@@ -133,7 +133,7 @@ def mastodon_public_status_ids():
     return ids
 
 
-def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None, couchbase_seed=None, arangodb_seed=None, opensearch_seed=None, wide_column_seeds=None, duckdb_seed=None, sqlserver_seed=None, cockroach_seed=None, clickhouse_seed=None, influx_seed=None, weaviate_seed=None, ravendb_seed=None, memcached_seed=None, oracle_seed=None, solid_seed=None, ipfs_seed=None, temporal_seed=None):
+def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None, couchbase_seed=None, arangodb_seed=None, opensearch_seed=None, wide_column_seeds=None, duckdb_seed=None, sqlserver_seed=None, cockroach_seed=None, clickhouse_seed=None, influx_seed=None, weaviate_seed=None, ravendb_seed=None, memcached_seed=None, oracle_seed=None, solid_seed=None, ipfs_seed=None, temporal_seed=None, gomap_seed=None):
     """Enroll the selected reviewed read-only catalogues for the owned browser."""
     admission = json.loads(environment['PREPARED_STORAGE_ADMISSION_JSON'])
     accounts = ['eosio', 'eosio.token', 'eosio.msig']
@@ -598,6 +598,12 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         if provider in requested:
             catalogues.append((provider, None, None, keys, 30000, {}))
             environment[configuration_key] = 'b05b1234-1000-4000-8000-000000000194'
+    if 'GOMapOASIS' in requested:
+        if gomap_seed is None or len(gomap_seed['ids']) != 3:
+            raise RuntimeError('Owned GOMap route catalogue is required.')
+        catalogues.append(('GOMapOASIS', None, None, gomap_seed['ids'], 30000, {}))
+        environment['CQL_GOMAP_LOCAL_SOURCE_OWNER'] = gomap_seed['owner']
+        environment['SSL_CERT_FILE'] = '/run/oasis-gomap-ca.pem'
     if 'TemporalOASIS' in requested:
         if temporal_seed is None or len(temporal_seed['runs']) != 3:
             raise RuntimeError('Owned Temporal workflow catalogue is required.')
@@ -1556,6 +1562,119 @@ def build_owned_api_seed(docker, marker, created, work, api_image, project, refe
     if build.returncode:
         raise RuntimeError(f'The owned {work.name} seed harness did not compile: ' + build.stdout[-3500:])
     return built
+
+
+def seed_owned_gomap(docker, network, marker, created, directory, api_image, source):
+    engine = 'docker.io/osrm/osrm-backend@sha256:bdfa60e64ae1376bff6ff5605991be50600132a27469a4a9e77c23afd3a6d555'
+    proxy = 'docker.io/library/nginx@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10'
+    work = Path(directory) / 'gomap'
+    work.mkdir(mode=0o700)
+    graph = work / 'graph'
+    graph.mkdir(mode=0o755)
+    coordinates = [(52.517037, 13.388860), (52.529407, 13.397634), (52.523219, 13.428555)]
+    nodes = [f'<node id="{i}" lat="{lat}" lon="{lon}" version="1"/>'
+             for i, (lat, lon) in enumerate(coordinates, start=1)]
+    street = ('<way id="100" version="1"><nd ref="1"/><nd ref="2"/><nd ref="3"/><nd ref="1"/>'
+              '<tag k="highway" v="primary"/><tag k="name" v="Owned route fixture"/></way>')
+    (graph / 'routes.osm').write_text('<osm version="0.6">' + ''.join(nodes) + street + '</osm>')
+    owner_labels = ['--label', 'oasis.startup.owner=' + marker, '--label', 'owner=sandy-gpt']
+    for suffix, command in [('extract', ['osrm-extract', '-p', '/opt/car.lua', '/graph/routes.osm']),
+                            ('contract', ['osrm-contract', '/graph/routes.osrm'])]:
+        tool = marker + '_osrm_' + suffix
+        docker('create', '--name', tool, *owner_labels, '--network', 'none', '--memory', '800m', '--cpus', '2',
+               '--user', f'{os.getuid()}:{os.getgid()}', '--mount', f'type=bind,src={graph},dst=/graph',
+               engine, *command, timeout=180)
+        created.append(('container', tool))
+        docker('start', '-a', tool, timeout=60)
+    router = marker + '_osrm'
+    docker('create', '--name', router, *owner_labels, '--network', network, '--network-alias', 'gomap-engine',
+           '--memory', '512m', '--cpus', '1', '--mount', f'type=bind,src={graph},dst=/graph,readonly',
+           engine, 'osrm-routed', '--algorithm', 'CH', '/graph/routes.osrm', timeout=180)
+    created.append(('container', router))
+    docker('start', router)
+
+    def ssl(*args):
+        r = subprocess.run(['openssl', *map(str, args)], capture_output=True, timeout=35)
+        if r.returncode:
+            raise RuntimeError('Owned GOMap TLS provisioning failed.')
+
+    certificate = work / 'gomap-ca.pem'
+    private = work / 'ca.key'
+    tls = work / 'tls'
+    tls.mkdir(mode=0o700)
+    ssl('req', '-x509', '-newkey', 'rsa:3072', '-nodes', '-days', '1', '-subj', '/CN=Owned GOMap CA',
+        '-addext', 'basicConstraints=critical,CA:TRUE', '-addext', 'keyUsage=critical,keyCertSign,cRLSign',
+        '-keyout', private, '-out', certificate)
+    ssl('req', '-new', '-newkey', 'rsa:3072', '-nodes', '-subj', '/CN=gomap', '-keyout', tls / 'server.key',
+        '-out', work / 'server.csr')
+    extensions = work / 'extensions.conf'
+    extensions.write_text('subjectAltName=DNS:gomap\nextendedKeyUsage=serverAuth\nbasicConstraints=critical,CA:FALSE\n')
+    ssl('x509', '-req', '-in', work / 'server.csr', '-CA', certificate, '-CAkey', private, '-CAcreateserial',
+        '-days', '1', '-sha256', '-extfile', extensions, '-out', tls / 'server.crt')
+    certificate.chmod(0o444)
+    nginx = work / 'nginx.conf'
+    nginx.write_text('''server {
+    listen 8443 ssl;
+    server_name gomap;
+    ssl_certificate /run/gomap/server.crt;
+    ssl_certificate_key /run/gomap/server.key;
+    location /route/v1/driving/ {
+        limit_except GET { deny all; }
+        proxy_pass http://gomap-engine:5000;
+    }
+    location / { return 404; }
+}
+''')
+    gateway = marker + '_gomap'
+    docker('create', '--name', gateway, *owner_labels, '--network', network, '--network-alias', 'gomap',
+           '--memory', '160m', '--cpus', '1', '--mount', f'type=bind,src={tls},dst=/run/gomap,readonly',
+           '--mount', f'type=bind,src={nginx},dst=/etc/nginx/conf.d/default.conf,readonly', proxy, timeout=180)
+    created.append(('container', gateway))
+    docker('start', gateway)
+    addresses = []
+    for name in (router, gateway):
+        state = json.loads(docker('inspect', name).stdout)[0]
+        assert state['Config']['Labels']['oasis.startup.owner'] == marker
+        assert set(state['NetworkSettings']['Networks']) == {network} and not state['HostConfig']['PortBindings']
+        address = ipaddress.IPv4Address(state['NetworkSettings']['Networks'][network]['IPAddress'])
+        assert address.is_private and not address.is_loopback
+        addresses.append(address)
+    tls_probe = ['curl', '--silent', '--show-error', '--max-time', '5', '--noproxy', '*',
+                 '--proto', '=https', '--resolve', f'gomap:8443:{addresses[1]}', '--cacert', str(certificate)]
+    for i, (lat, lon) in enumerate(coordinates):
+        next_lat, next_lon = coordinates[(i + 1) % len(coordinates)]
+        route = f'https://gomap:8443/route/v1/driving/{lon},{lat};{next_lon},{next_lat}'
+        deadline = time.monotonic() + 45
+        while True:
+            result = subprocess.run([*tls_probe, '--fail', route], capture_output=True, timeout=8)
+            if not result.returncode:
+                break
+            if time.monotonic() >= deadline:
+                raise RuntimeError('The owned OSRM TLS route did not become ready.')
+            time.sleep(1)
+        response = json.loads(result.stdout)
+        assert response['code'] == 'Ok' and response['routes'][0]['distance'] > 0
+        denied = subprocess.run([*tls_probe, '--request', 'POST', '--output', '/dev/null',
+                                 '--write-out', '%{http_code}', route], capture_output=True, timeout=8)
+        assert denied.returncode == 0 and denied.stdout == b'403'
+
+    owner = str(uuid4())
+    fixture = source / 'Scripts/TestHosts/Fixtures/GoMapSandboxSeed/GoMapSandboxSeed.csproj'
+    output = build_owned_api_seed(docker, marker, created, work, api_image, fixture, (
+        'NextGenSoftware.OASIS.API.Core', 'NextGenSoftware.OASIS.Common', 'NextGenSoftware.Utilities',
+        'NextGenSoftware.OASIS.API.Providers.GOMapOASIS', 'NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage',
+    ), 'GoMapSeedReferences')
+    cid = marker + '_gomap_keys'
+    api = '/app/NextGenSoftware.OASIS.API.ONODE.WebAPI'
+    docker('create', '--name', cid, *owner_labels, '--network', 'none', '--entrypoint', 'dotnet', api_image,
+           'exec', '--runtimeconfig', api + '.runtimeconfig.json', '--depsfile', api + '.deps.json',
+           '/app/GoMapSandboxSeed.dll', owner)
+    created.append(('container', cid))
+    docker('cp', str(output / 'GoMapSandboxSeed.dll'), cid + ':/app/GoMapSandboxSeed.dll')
+    result = docker('start', '-a', cid, timeout=35)
+    ids = json.loads(result.stdout)
+    assert len(ids) == len(set(ids)) == 3 and all(str(UUID(value)) == value for value in ids)
+    return {'ids': ids, 'owner': owner, 'ca': certificate}
 
 
 def seed_owned_temporal(docker, network, marker, created):
@@ -4162,7 +4281,7 @@ def main():
         'GUNOASIS', 'OrbitDBOASIS', 'PouchDBOASIS', 'DynamoDBOASIS',
         'PgVectorOASIS', 'ArcadeDBOASIS', 'MilvusOASIS', 'MinIOOASIS',
         'LanceDBOASIS', 'MarqoOASIS', 'PostgreSQLOASIS', 'TursoOASIS',
-        'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'GarnetOASIS', 'PocketBaseOASIS', 'MeilisearchOASIS', 'TypesenseOASIS', 'QdrantOASIS', 'SolrOASIS', 'ChromaOASIS', 'SurrealDBOASIS', 'ElasticsearchOASIS', 'CouchDBOASIS', 'TimescaleDBOASIS', 'CouchbaseOASIS', 'ArangoDBOASIS', 'OpenSearchOASIS', 'CassandraOASIS', 'ScyllaDBOASIS', 'DuckDBOASIS', 'SQLServerDBOASIS', 'CockroachDBOASIS', 'ClickHouseOASIS', 'InfluxDBOASIS', 'WeaviateOASIS', 'RavenDBOASIS', 'MemcachedOASIS', 'OracleDBOASIS', 'SOLIDOASIS', 'IPFSOASIS', 'TemporalOASIS', 'RedisOASIS', 'ValKeyOASIS',
+        'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'GarnetOASIS', 'PocketBaseOASIS', 'MeilisearchOASIS', 'TypesenseOASIS', 'QdrantOASIS', 'SolrOASIS', 'ChromaOASIS', 'SurrealDBOASIS', 'ElasticsearchOASIS', 'CouchDBOASIS', 'TimescaleDBOASIS', 'CouchbaseOASIS', 'ArangoDBOASIS', 'OpenSearchOASIS', 'CassandraOASIS', 'ScyllaDBOASIS', 'DuckDBOASIS', 'SQLServerDBOASIS', 'CockroachDBOASIS', 'ClickHouseOASIS', 'InfluxDBOASIS', 'WeaviateOASIS', 'RavenDBOASIS', 'MemcachedOASIS', 'OracleDBOASIS', 'SOLIDOASIS', 'IPFSOASIS', 'TemporalOASIS', 'GOMapOASIS', 'RedisOASIS', 'ValKeyOASIS',
     }
     external_providers = tuple(provider for provider in public_providers if provider not in local_providers)
     nats_seed = None
@@ -4365,6 +4484,7 @@ def main():
             druid_ids = seed_owned_analytical_provider(seed_owned_druid, 'druid', docker, network, marker, created, tmp, out) if 'DruidOASIS' in public_providers else None
             pinot_ids = seed_owned_analytical_provider(seed_owned_pinot, 'pinot', docker, network, marker, created, tmp, out) if 'PinotOASIS' in public_providers else None
             scuttlebutt_seed = seed_owned_scuttlebutt(docker, network, marker, created, tmp, image, root) if 'ScuttlebuttOASIS' in public_providers else None
+            gomap_seed = seed_owned_gomap(docker, network, marker, created, tmp, image, root) if 'GOMapOASIS' in public_providers else None
             temporal_seed = seed_owned_temporal(docker, network, marker, created) if 'TemporalOASIS' in public_providers else None
             ipfs_seed = seed_owned_ipfs(docker, marker, created, tmp, image, root) if 'IPFSOASIS' in public_providers else None
             solid_seed = seed_owned_solid(docker, marker, created, tmp, image, root) if 'SOLIDOASIS' in public_providers else None
@@ -4375,6 +4495,8 @@ def main():
             influx_seed = seed_owned_influxdb(docker, network, marker, created) if 'InfluxDBOASIS' in public_providers else None
             clickhouse_seed = seed_owned_clickhouse(docker, network, marker, created) if 'ClickHouseOASIS' in public_providers else None
             cockroach_seed = seed_owned_cockroach(docker, network, marker, created, tmp) if 'CockroachDBOASIS' in public_providers else None
+            gomap_mount = [] if gomap_seed is None else [
+                '--mount', f"type=bind,src={gomap_seed['ca']},dst=/run/oasis-gomap-ca.pem,readonly"]
             ravendb_mounts = []
             if ravendb_seed is not None:
                 ravendb_mounts = [
@@ -4414,7 +4536,7 @@ def main():
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
                     browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids,
-                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed, couchdb_seed=couchdb_seed, timescale_seed=timescale_seed, couchbase_seed=couchbase_seed, arangodb_seed=arangodb_seed, opensearch_seed=opensearch_seed, wide_column_seeds=wide_column_seeds, duckdb_seed=duckdb_seed, sqlserver_seed=sqlserver_seed, cockroach_seed=cockroach_seed, clickhouse_seed=clickhouse_seed, influx_seed=influx_seed, weaviate_seed=weaviate_seed, ravendb_seed=ravendb_seed, memcached_seed=memcached_seed, oracle_seed=oracle_seed, solid_seed=solid_seed, ipfs_seed=ipfs_seed, temporal_seed=temporal_seed)
+                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed, couchdb_seed=couchdb_seed, timescale_seed=timescale_seed, couchbase_seed=couchbase_seed, arangodb_seed=arangodb_seed, opensearch_seed=opensearch_seed, wide_column_seeds=wide_column_seeds, duckdb_seed=duckdb_seed, sqlserver_seed=sqlserver_seed, cockroach_seed=cockroach_seed, clickhouse_seed=clickhouse_seed, influx_seed=influx_seed, weaviate_seed=weaviate_seed, ravendb_seed=ravendb_seed, memcached_seed=memcached_seed, oracle_seed=oracle_seed, solid_seed=solid_seed, ipfs_seed=ipfs_seed, temporal_seed=temporal_seed, gomap_seed=gomap_seed)
             if popup_breadth or popup_group != 'none':
                 # This explicit new-image scenario needs collection authority under passive boot.
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
@@ -4582,7 +4704,7 @@ def main():
                 assert result == {'ids': [dapr_plan['prefix'] + suffix for suffix in ('e', '1', '2')],
                                   'records': 4, 'recoveryVerified': True}
             docker('create','--name',api,'--label','oasis.startup.owner='+marker,'--network',network,
-                '--memory','3g','--cpus','2','--env-file',str(envfile),*data_mount,*lance_mount,*cockroach_mount,*ravendb_mounts,image);created.append(('container',api));docker('start',api)
+                '--memory','3g','--cpus','2','--env-file',str(envfile),*data_mount,*lance_mount,*cockroach_mount,*ravendb_mounts,*gomap_mount,image);created.append(('container',api));docker('start',api)
             if catalogue_proxy:
                 selected_api=json.loads(docker('inspect',api).stdout)[0]
                 assert selected_api['Config']['Labels']['oasis.startup.owner']==marker
