@@ -3468,6 +3468,17 @@ async function main(){
    assert.equal(earlier.overrides.warningsEnabled??null,null);
    assert.equal(changed.overrides.warningsEnabled,false);
    assert.equal(appSwitchFixture.writes,1);
+   stage='Enter and read back the app billing cap and UTC billing month drafts';
+   const cap=detail.locator('#ap-cap'),month=detail.locator('#ap-billing-month');
+   const priorCap=await cap.inputValue(),priorMonth=await month.inputValue();
+   assert.equal(Number(priorCap),5);
+   await cap.fill('7.25');
+   await month.fill('2025-12');
+   await cap.focus();
+   assert.equal(await cap.inputValue(),'7.25');
+   assert.equal(await month.inputValue(),'2025-12');
+   await cap.fill(priorCap);
+   await month.fill(priorMonth);
    stage='Turn off the exact app overage setting and read its native audit';
    const off=detail.locator('#ap-off');
    await off.waitFor({state:'visible'});
@@ -3488,7 +3499,7 @@ async function main(){
    assert.equal(appSwitchFixture.optOutWrites,1);
    await modal.locator('#settings-modal-close-btn').click();
    await modal.waitFor({state:'hidden'});assert.deepEqual(errors,[]);
-   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'SubscriptionAppSwitch',passed:true,stage:'Native app owner overage opt-out and attributed audit passed',closePassed:true}]));
+   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'SubscriptionAppSwitch',passed:true,stage:'Native app billing drafts and attributed opt-out passed',closePassed:true}]));
    console.log('PORTAL_STARTUP_BROWSER_PROOF: both real owned apps rendered separate settings and only the selected app changed.');
    return;
   }
