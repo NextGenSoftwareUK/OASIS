@@ -74,6 +74,19 @@ jobs:
             "WEB8/NextGenSoftware.OASIS.Web8.Core.UnitTests/NextGenSoftware.OASIS.Web8.Core.UnitTests.csproj"
             "WEB9/NextGenSoftware.OASIS.Web9.Core.UnitTests/NextGenSoftware.OASIS.Web9.Core.UnitTests.csproj"
             "WEB10/NextGenSoftware.OASIS.Web10.Core.UnitTests/NextGenSoftware.OASIS.Web10.Core.UnitTests.csproj"
+            "OASIS Architecture/NextGenSoftware.OASIS.Contracts.UnitTests/NextGenSoftware.OASIS.Contracts.UnitTests.csproj"
+            "Providers/Other/TestProjects/NextGenSoftware.OASIS.API.Core.ARC.Membrane.UnitTests/NextGenSoftware.OASIS.API.Core.ARC.Membrane.UnitTests.csproj"
+            "Providers/Other/TestProjects/NextGenSoftware.OASIS.API.Core.Apollo.Server.UnitTests/NextGenSoftware.OASIS.API.Core.Apollo.Server.UnitTests.csproj"
+            "Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.CrossChain.UnitTests/NextGenSoftware.OASIS.Providers.Shared.CrossChain.UnitTests.csproj"
+            "Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.Maps.UnitTests/NextGenSoftware.OASIS.Providers.Shared.Maps.UnitTests.csproj"
+            "Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.S3.UnitTests/NextGenSoftware.OASIS.Providers.Shared.S3.UnitTests.csproj"
+            "Scripts/EdgeReleaseInspector.UnitTests/EdgeReleaseInspector.UnitTests.csproj"
+            "Tools/MongoReplicaSetCoordinator.UnitTests/MongoReplicaSetCoordinator.UnitTests.csproj"
+            "Tools/OasisDnaTrim.UnitTests/OasisDnaTrim.UnitTests.csproj"
+            "WEB7/NextGenSoftware.OASIS.Web7.WebAPI.UnitTests/NextGenSoftware.OASIS.Web7.WebAPI.UnitTests.csproj"
+            "WEB8/NextGenSoftware.OASIS.Web8.WebAPI.UnitTests/NextGenSoftware.OASIS.Web8.WebAPI.UnitTests.csproj"
+            "WEB9/NextGenSoftware.OASIS.Web9.WebAPI.UnitTests/NextGenSoftware.OASIS.Web9.WebAPI.UnitTests.csproj"
+            "WEB10/NextGenSoftware.OASIS.Web10.WebAPI.UnitTests/NextGenSoftware.OASIS.Web10.WebAPI.UnitTests.csproj"
           )
           for project in "${test_projects[@]}"; do
             dotnet test "$project" --configuration Release -m:2 -nr:false -p:UseSharedCompilation=false \
