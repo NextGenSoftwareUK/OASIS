@@ -133,7 +133,7 @@ def mastodon_public_status_ids():
     return ids
 
 
-def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None, couchbase_seed=None, arangodb_seed=None, opensearch_seed=None, wide_column_seeds=None, duckdb_seed=None, sqlserver_seed=None):
+def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None, couchbase_seed=None, arangodb_seed=None, opensearch_seed=None, wide_column_seeds=None, duckdb_seed=None, sqlserver_seed=None, cockroach_seed=None):
     """Enroll the selected reviewed read-only catalogues for the owned browser."""
     admission = json.loads(environment['PREPARED_STORAGE_ADMISSION_JSON'])
     accounts = ['eosio', 'eosio.token', 'eosio.msig']
@@ -559,6 +559,12 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         if provider in requested:
             catalogues.append((provider, None, None, keys, 30000, {}))
             environment[configuration_key] = 'b05b1234-1000-4000-8000-000000000194'
+    if 'CockroachDBOASIS' in requested:
+        if cockroach_seed is None or len(cockroach_seed['ids']) != 3:
+            raise RuntimeError('Owned CockroachDB catalogue is required.')
+        catalogues.append(('CockroachDBOASIS', None, None, cockroach_seed['ids'], 30000, {}))
+        environment['CQL_COCKROACHDB_LOCAL_READER_PASSWORD'] = cockroach_seed['password']
+        environment['CQL_COCKROACHDB_LOCAL_PROBE_ID'] = cockroach_seed['ids'][0]
     if 'SQLServerDBOASIS' in requested:
         if sqlserver_seed is None or len(sqlserver_seed['ids']) != 3:
             raise ValueError('An exact owned SQL Server catalogue is required.')
@@ -1437,6 +1443,107 @@ def build_owned_api_seed(docker, marker, created, work, api_image, project, refe
     if build.returncode:
         raise RuntimeError(f'The owned {work.name} seed harness did not compile: ' + build.stdout[-3500:])
     return built
+
+
+def seed_owned_cockroach(docker, network, marker, created, directory):
+    import shutil
+
+    image = 'docker.io/cockroachdb/cockroach@sha256:736a42385c600673d034e0be6c4475d55975eaa6a7b5a57114b0dadbe2fac511'
+    name = marker + '_cockroach'
+    work = Path(directory) / 'cockroach'
+    work.mkdir(mode=0o700)
+    admin = work / 'admin'
+    admin.mkdir(mode=0o700)
+    server = work / 'server'
+    server.mkdir(mode=0o755)
+    user = f'{os.getuid()}:{os.getgid()}'
+    owned = ['--label', 'oasis.startup.owner=' + marker, '--label', 'owner=sandy-gpt', '--user', user]
+    admin_mount = f'type=bind,src={admin},dst=/certs'
+    for command in [
+        ['create-ca'],
+        ['create-node', 'cockroach', 'localhost', '127.0.0.1'],
+        ['create-client', 'root'],
+    ]:
+        docker('run', '--rm', *owned, '--network', 'none', '--mount', admin_mount, image,
+               'cert', *command, '--certs-dir=/certs', '--ca-key=/certs/ca.key', timeout=180)
+    for filename in ('ca.crt', 'node.crt', 'node.key'):
+        shutil.move(admin / filename, server / filename)
+    shutil.copy2(server / 'ca.crt', admin / 'ca.crt')
+    data = work / 'data'
+    data.mkdir(mode=0o700)
+    reader_cert = work / 'reader-ca.crt'
+    shutil.copy2(server / 'ca.crt', reader_cert)
+    reader_cert.chmod(0o644)
+    reader_mount = f'type=bind,src={reader_cert},dst=/reader-ca.crt,readonly'
+
+    docker('create', '--name', name, *owned, '--network', network, '--network-alias', 'cockroach',
+           '--memory', '1536m', '--cpus', '2',
+           '--mount', f'type=bind,src={server},dst=/certs,readonly',
+           '--mount', f'type=bind,src={data},dst=/cockroach/cockroach-data',
+           image, 'start-single-node', '--certs-dir=/certs', '--listen-addr=0.0.0.0:26257',
+           '--advertise-addr=cockroach:26257', '--http-addr=0.0.0.0:8080', '--cache=128MiB',
+           '--max-sql-memory=128MiB', timeout=180)
+    created.append(('container', name))
+    docker('start', name)
+    state = json.loads(docker('inspect', name).stdout)[0]
+    assert state['Config']['Labels']['oasis.startup.owner'] == marker
+    assert set(state['NetworkSettings']['Networks']) == {network}
+    assert not state['HostConfig']['PortBindings']
+
+    def sql(statement, *, reader=False):
+        if reader:
+            url = (f'postgresql://oasis_reader:{password}@cockroach:26257/oasis_cockroach'
+                   '?sslmode=verify-full&sslrootcert=/reader-ca.crt')
+            connect = ['--mount', reader_mount]
+            options = ['--url', url]
+        else:
+            connect = ['--mount', admin_mount + ',readonly']
+            options = ['--host=cockroach:26257', '--certs-dir=/certs', '--user=root']
+        return subprocess.run(['docker', 'run', '--rm', '-i', *owned, '--network', network, *connect,
+                               image, 'sql', '--format=csv', *options],
+                              input=statement, text=True, capture_output=True, timeout=20)
+
+    password = secrets.token_hex(32)
+    deadline = time.monotonic() + 90
+    while sql('SELECT 1;').returncode:
+        if time.monotonic() >= deadline:
+            raise RuntimeError('Owned CockroachDB TLS listener was not ready.')
+        time.sleep(1)
+    ids = [str(uuid4()) for _ in range(3)]
+    avatar = str(uuid4())
+    steps = [
+        'CREATE DATABASE oasis_cockroach;',
+        'USE oasis_cockroach;',
+        'CREATE TABLE public.oasis_holons (id uuid PRIMARY KEY, parent_holon_id uuid, '
+        'holon_type int NOT NULL DEFAULT 0, is_deleted bool NOT NULL DEFAULT false, '
+        'created_date timestamptz NOT NULL DEFAULT now(), modified_date timestamptz NOT NULL DEFAULT now(), '
+        'data_json text NOT NULL);',
+        'CREATE TABLE public.outside_catalogue (id uuid PRIMARY KEY);',
+        "CREATE USER oasis_reader WITH PASSWORD '" + password + "';",
+        'GRANT CONNECT ON DATABASE oasis_cockroach TO oasis_reader;',
+        'REVOKE CREATE ON SCHEMA public FROM public;',
+        'GRANT USAGE ON SCHEMA public TO oasis_reader;',
+        'GRANT SELECT ON TABLE public.oasis_holons TO oasis_reader;',
+    ]
+    for index, record_id in enumerate(ids, start=1):
+        row = {'Id': record_id, 'CreatedByAvatarId': avatar, 'Name': f'Owned CockroachDB record {index}',
+               'IsPublic': True, 'IsDeleted': False, 'MetaData': {'DemoSource': 'Owned CockroachDB'}}
+        document = json.dumps(row, separators=(',', ':')).replace("'", "''")
+        steps.append(f"INSERT INTO public.oasis_holons (id, data_json) VALUES ('{record_id}', '{document}');")
+    if sql('\n'.join(steps)).returncode:
+        raise RuntimeError('Owned CockroachDB source or reader setup failed.')
+    selected = sql("SELECT id FROM public.oasis_holons WHERE data_json::jsonb->>'IsPublic' = 'true' ORDER BY id;",
+                   reader=True)
+    if selected.returncode or selected.stdout.splitlines() != ['id', *sorted(ids)]:
+        raise RuntimeError('Owned CockroachDB reader could not recover its native catalogue over verified TLS.')
+    for statement in [
+        'UPDATE public.oasis_holons SET is_deleted = true;',
+        'SELECT id FROM public.outside_catalogue;',
+    ]:
+        denied = sql(statement, reader=True)
+        if denied.returncode == 0 or '42501' not in denied.stderr:
+            raise RuntimeError('Owned CockroachDB reader needs native permission-denied evidence.')
+    return {'ids': ids, 'password': password, 'certificate': reader_cert}
 
 
 def seed_owned_sqlserver(docker, network, marker, created):
@@ -3375,7 +3482,7 @@ def main():
         'GUNOASIS', 'OrbitDBOASIS', 'PouchDBOASIS', 'DynamoDBOASIS',
         'PgVectorOASIS', 'ArcadeDBOASIS', 'MilvusOASIS', 'MinIOOASIS',
         'LanceDBOASIS', 'MarqoOASIS', 'PostgreSQLOASIS', 'TursoOASIS',
-        'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'GarnetOASIS', 'PocketBaseOASIS', 'MeilisearchOASIS', 'TypesenseOASIS', 'QdrantOASIS', 'SolrOASIS', 'ChromaOASIS', 'SurrealDBOASIS', 'ElasticsearchOASIS', 'CouchDBOASIS', 'TimescaleDBOASIS', 'CouchbaseOASIS', 'ArangoDBOASIS', 'OpenSearchOASIS', 'CassandraOASIS', 'ScyllaDBOASIS', 'DuckDBOASIS', 'SQLServerDBOASIS', 'RedisOASIS', 'ValKeyOASIS',
+        'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'GarnetOASIS', 'PocketBaseOASIS', 'MeilisearchOASIS', 'TypesenseOASIS', 'QdrantOASIS', 'SolrOASIS', 'ChromaOASIS', 'SurrealDBOASIS', 'ElasticsearchOASIS', 'CouchDBOASIS', 'TimescaleDBOASIS', 'CouchbaseOASIS', 'ArangoDBOASIS', 'OpenSearchOASIS', 'CassandraOASIS', 'ScyllaDBOASIS', 'DuckDBOASIS', 'SQLServerDBOASIS', 'CockroachDBOASIS', 'RedisOASIS', 'ValKeyOASIS',
     }
     external_providers = tuple(provider for provider in public_providers if provider not in local_providers)
     nats_seed = None
@@ -3572,6 +3679,9 @@ def main():
             milvus_seed = seed_owned_milvus(docker, network, marker, created, tmp) if 'MilvusOASIS' in public_providers else None
             minio_seed = seed_owned_minio(docker, network, marker, created, tmp, image, root) if 'MinIOOASIS' in public_providers else None
             lance_seed = seed_owned_lancedb(docker, marker, created, tmp, image) if 'LanceDBOASIS' in public_providers else None
+            cockroach_mount = []
+            if cockroach_seed is not None:
+                cockroach_mount = ['--mount', f"type=bind,src={cockroach_seed['certificate']},dst=/run/oasis-cockroach-ca.crt,readonly"]
             lance_mount = ['--mount', lance_seed['mount']] if lance_seed is not None else []
             marqo_ids = seed_owned_marqo(docker, network, marker, created) if 'MarqoOASIS' in public_providers else None
             postgres_seed = seed_owned_postgres(docker, network, marker, created, vector=False) if 'PostgreSQLOASIS' in public_providers else None
@@ -3579,6 +3689,7 @@ def main():
             druid_ids = seed_owned_analytical_provider(seed_owned_druid, 'druid', docker, network, marker, created, tmp, out) if 'DruidOASIS' in public_providers else None
             pinot_ids = seed_owned_analytical_provider(seed_owned_pinot, 'pinot', docker, network, marker, created, tmp, out) if 'PinotOASIS' in public_providers else None
             scuttlebutt_seed = seed_owned_scuttlebutt(docker, network, marker, created, tmp, image, root) if 'ScuttlebuttOASIS' in public_providers else None
+            cockroach_seed = seed_owned_cockroach(docker, network, marker, created, tmp) if 'CockroachDBOASIS' in public_providers else None
             sqlserver_seed = seed_owned_sqlserver(docker, network, marker, created) if 'SQLServerDBOASIS' in public_providers else None
             duckdb_seed = seed_owned_duckdb(docker, marker, created, tmp) if 'DuckDBOASIS' in public_providers else None
             wide_column_seeds = {
@@ -3608,7 +3719,7 @@ def main():
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
                     browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids,
-                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed, couchdb_seed=couchdb_seed, timescale_seed=timescale_seed, couchbase_seed=couchbase_seed, arangodb_seed=arangodb_seed, opensearch_seed=opensearch_seed, wide_column_seeds=wide_column_seeds, duckdb_seed=duckdb_seed, sqlserver_seed=sqlserver_seed)
+                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed, couchdb_seed=couchdb_seed, timescale_seed=timescale_seed, couchbase_seed=couchbase_seed, arangodb_seed=arangodb_seed, opensearch_seed=opensearch_seed, wide_column_seeds=wide_column_seeds, duckdb_seed=duckdb_seed, sqlserver_seed=sqlserver_seed, cockroach_seed=cockroach_seed)
             if popup_breadth or popup_group != 'none':
                 # This explicit new-image scenario needs collection authority under passive boot.
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
@@ -3776,7 +3887,7 @@ def main():
                 assert result == {'ids': [dapr_plan['prefix'] + suffix for suffix in ('e', '1', '2')],
                                   'records': 4, 'recoveryVerified': True}
             docker('create','--name',api,'--label','oasis.startup.owner='+marker,'--network',network,
-                '--memory','3g','--cpus','2','--env-file',str(envfile),*data_mount,*lance_mount,image);created.append(('container',api));docker('start',api)
+                '--memory','3g','--cpus','2','--env-file',str(envfile),*data_mount,*lance_mount,*cockroach_mount,image);created.append(('container',api));docker('start',api)
             if catalogue_proxy:
                 selected_api=json.loads(docker('inspect',api).stdout)[0]
                 assert selected_api['Config']['Labels']['oasis.startup.owner']==marker
