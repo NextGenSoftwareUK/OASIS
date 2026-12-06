@@ -664,6 +664,12 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         environment.update(CQL_ALCHEMY_NFT_OWNER=str(uuid4()),
                            CQL_ALCHEMY_NFT_IDS=','.join(alchemy_token_ids))
 
+    if 'SuiZkLoginOASIS' in requested:
+        zklogin_issuer_ids = [str(uuid4()) for _ in range(3)]
+        catalogues.append(('SuiZkLoginOASIS', None, None, zklogin_issuer_ids, 45000, {}))
+        environment.update(CQL_SUI_ZKLOGIN_OWNER=str(uuid4()),
+                           CQL_SUI_ZKLOGIN_IDS=','.join(zklogin_issuer_ids))
+
     if 'ChainlinkFunctionsOASIS' in requested:
         functions_ids = [str(uuid4()) for _ in range(3)]
         catalogues.append(('ChainlinkFunctionsOASIS', None, None, functions_ids, 45000, {}))
