@@ -59,3 +59,5 @@ Of 54 link elements, 53 opened the intended destination with HTTP 200. Duplicate
 | Contributing | [Open page](https://github.com/NextGenSoftwareUK/OASIS/blob/master/Docs/Devs/CONTRIBUTING.md) | 200 |
 | Code of Conduct | [Open page](https://github.com/NextGenSoftwareUK/OASIS/blob/master/Docs/Devs/CODE_OF_CONDUCT.md) | 200 |
 | NextGen Software Ltd. | [Open page](https://www.nextgenworld.co.uk/) | 200 |
+
+6 December follow-up. The exact Visual Studio Marketplace listing and matching Open VSX package both returned HTTP 404. Git could read NextGenSoftwareUK/IDE at `3c434aec675f`. Its only package manifest names the desktop package, has no VS Code engine or publisher, and points to `dist/main/index.js`. The tree contains no VSIX or VS Code extension packaging files. The separate NextGenSoftwareUK/OASIS-IDE repository was inaccessible to workspace Git. Restoring the Marketplace action requires the actual extension source and publisher access, or a confirmed replacement listing for that extension.
