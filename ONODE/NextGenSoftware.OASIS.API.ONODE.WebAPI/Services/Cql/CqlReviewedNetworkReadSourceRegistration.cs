@@ -120,7 +120,7 @@ public static class CqlReviewedNetworkReadSourceRegistration
 
         if (configuration["CQL_SQLSERVER_LOCAL_READER_PASSWORD"] is string sqlServerKey)
         {
-            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(sqlServerKey, @"\A[0-9a-f]{64}\z") ||
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(sqlServerKey, @"\AOwned1!Aa-[0-9a-f]{52}\z") ||
                 !Guid.TryParseExact(configuration["CQL_SQLSERVER_LOCAL_PROBE_ID"], "D", out var sqlServerProbe) ||
                 sqlServerProbe == Guid.Empty)
                 throw new InvalidOperationException("Explicit sandbox mode and an owned SQL Server reader and probe are required.");
