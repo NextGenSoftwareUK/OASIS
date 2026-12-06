@@ -4773,7 +4773,8 @@ def main():
     fixture_workspace = None
     web5_app=os.environ.get('OASIS_STARTUP_WEB5_APP', '')
     sandbox_site = os.environ.get('OASIS_SANDBOX_SITE_ROOT', '')
-    selection = os.environ.get('OASIS_SANDBOX_BROWSER_PUBLIC_PROVIDERS', '')
+    core_stores = os.environ.get('OASIS_SANDBOX_BROWSER_CORE_STORES') == 'true'
+    selection = '' if core_stores else os.environ.get('OASIS_SANDBOX_BROWSER_PUBLIC_PROVIDERS', '')
     public_providers = tuple(selection.split(',')) if selection else ()
     urbit_source = read_urbit_browser_source()
     assert urbit_source is None or (sandbox_site and not public_providers and o.profile == 'cql-api')
