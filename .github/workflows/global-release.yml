@@ -732,7 +732,7 @@ jobs:
     secrets: inherit
 
   optional-established-release-workflows:
-    if: inputs.publish && (contains(inputs.optional_components, 'oide') || contains(inputs.optional_components, 'hyperdrive_client'))
+    if: inputs.publish && !inputs.mirror_existing_component_assets && (contains(inputs.optional_components, 'oide') || contains(inputs.optional_components, 'hyperdrive_client'))
     needs: plan
     runs-on: ubuntu-latest
     steps:

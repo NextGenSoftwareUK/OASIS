@@ -1,0 +1,105 @@
+name: Mirror public component release
+
+on:
+  workflow_dispatch:
+    inputs:
+      component:
+        description: Component to mirror
+        type: choice
+        options: [oide, hyperdrive_client]
+        required: true
+      version:
+        description: Version of the existing source release (X.Y.Z)
+        type: string
+        required: true
+      publish:
+        description: Publish the verified assets to public OASIS Releases
+        type: boolean
+        default: false
+  workflow_call:
+    inputs:
+      component:
+        type: string
+        required: true
+      version:
+        type: string
+        required: true
+      publish:
+        type: boolean
+        default: false
+    secrets:
+      PRIVATE_SUBMODULE_PAT:
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: public-component-${{ inputs.component }}-${{ inputs.version }}
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Download selected installer assets from the source release
+        id: source
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          VERSION: ${{ inputs.version }}
+          COMPONENT: ${{ inputs.component }}
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          case "$COMPONENT" in
+            oide)
+              repo=NextGenSoftwareUK/OIDE
+              title="OASIS IDE"
+              patterns=('OASIS-IDE-Setup-*.exe' 'OASIS-IDE-*.AppImage' 'OASIS-IDE-*.dmg')
+              ;;
+            hyperdrive_client)
+              repo=NextGenSoftwareUK/OASIS-HyperDrive-Client
+              title="HyperDrive Client"
+              patterns=('OasisHyperDriveClient-win-x64.exe' 'OasisHyperDriveClient-linux-x64'
+                        'OasisHyperDriveClient-osx-x64' 'OasisHyperDriveClient-osx-arm64')
+              ;;
+            *) echo "Unsupported component" >&2; exit 1 ;;
+          esac
+
+          mkdir assets
+          for pattern in "${patterns[@]}"; do
+            gh release download "v$VERSION" --repo "$repo" --dir assets --pattern "$pattern"
+          done
+          if [[ -n "$(find assets -maxdepth 1 -type f -empty -print -quit)" ]]; then
+            echo "A downloaded installer is empty" >&2
+            exit 1
+          fi
+          (
+            cd assets
+            sha256sum -- * > ../SHA256SUMS
+            mv ../SHA256SUMS .
+          )
+          prerelease=$(gh release view "v$VERSION" --repo "$repo" --json isPrerelease --jq .isPrerelease)
+          printf 'title=%s\nprerelease=%s\n' "$title" "$prerelease" >> "$GITHUB_OUTPUT"
+          cat assets/SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish versioned assets without replacing an existing release
+        if: inputs.publish
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          COMPONENT: ${{ inputs.component }}
+          TITLE: ${{ steps.source.outputs.title }}
+          PRERELEASE: ${{ steps.source.outputs.prerelease }}
+        run: |
+          set -euo pipefail
+          tag="${COMPONENT//_/-}-v$VERSION"
+          args=()
+          if [[ "$PRERELEASE" == true ]]; then args+=(--prerelease); fi
+          gh release create "$tag" assets/* --repo NextGenSoftwareUK/OASIS \
+            --target "$GITHUB_SHA" --latest=false "${args[@]}" \
+            --title "$TITLE v$VERSION" \
+            --notes "Installer assets from the canonical $TITLE v$VERSION build. Verify downloads using SHA256SUMS."
