@@ -8,7 +8,7 @@ the submodule commits it pins (`.csproj` files; archived, sample and template pr
 
 | Kind | Done/total |
 |---|---|
-| Unit test project | 270/290 |
+| Unit test project | 272/290 |
 | Integration test project | 200/290 |
 | Test harness project | 197/290 |
 | All three | 186/290 |
@@ -28,14 +28,14 @@ JavaScript sites and the Python tools, which will be added as their own rows.
 | Providers/Network | 49 | 49/49 | 32/49 | 27/49 |
 | Providers/Cloud | 18 | 18/18 | 17/18 | 18/18 |
 | OASIS Architecture | 14 | 11/14 | 5/14 | 6/14 |
-| Providers/Other | 13 | 11/13 | 9/13 | 11/13 |
+| Providers/Other | 13 | 12/13 | 9/13 | 11/13 |
 | Providers/Social | 12 | 12/12 | 12/12 | 12/12 |
 | Providers/Maps | 10 | 10/10 | 6/10 | 3/10 |
 | External Libs | 7 | 1/7 | 0/7 | 0/7 |
 | Providers/Identity | 7 | 7/7 | 4/7 | 4/7 |
 | Providers/Shared | 4 | 4/4 | 0/4 | 0/4 |
 | Providers/AI | 3 | 3/3 | 0/3 | 0/3 |
-| Scripts | 3 | 1/3 | 0/3 | 0/3 |
+| Scripts | 3 | 2/3 | 0/3 | 0/3 |
 | Tools | 3 | 3/3 | 0/3 | 0/3 |
 | Native EndPoint | 2 | 0/2 | 0/2 | 1/2 |
 | OASIS Omniverse | 2 | 0/2 | 0/2 | 0/2 |
@@ -232,7 +232,7 @@ Unit and integration columns give the number of test methods; harness projects a
 | NextGenSoftware.OASIS.API.Providers.ZapperOASIS | `Providers/Network/NextGenSoftware.OASIS.API.Providers.ZapperOASIS` | 6 | - | - |
 | NextGenSoftware.OASIS.API.Providers.ZeroDevOASIS | `Providers/Network/NextGenSoftware.OASIS.API.Providers.ZeroDevOASIS` | 7 | - | - |
 | NextGenSoftware.OASIS.API.Providers.ZkSyncSSOOASIS | `Providers/Network/NextGenSoftware.OASIS.API.Providers.ZkSyncSSOOASIS` | 5 | 5 | yes |
-| NextGenSoftware.OASIS.API.Core.Apollo.Server | `Providers/Other/NextGenSoftware.OASIS.API.Core.Apollo.Server` | - | - | yes |
+| NextGenSoftware.OASIS.API.Core.Apollo.Server | `Providers/Other/NextGenSoftware.OASIS.API.Core.Apollo.Server` | 2 | - | yes |
 | NextGenSoftware.OASIS.API.Core.ARC.Membrane | `Providers/Other/NextGenSoftware.OASIS.API.Core.ARC.Membrane` | - | - | yes |
 | NextGenSoftware.OASIS.API.Providers.CargoOASIS | `Providers/Other/NextGenSoftware.OASIS.API.Providers.CargoOASIS` | 7 | 6 | yes |
 | NextGenSoftware.OASIS.API.Providers.DaprOASIS | `Providers/Other/NextGenSoftware.OASIS.API.Providers.DaprOASIS` | 1 | 2 | yes |
@@ -328,7 +328,7 @@ Unit and integration columns give the number of test methods; harness projects a
 | NextGenSoftware.OASIS.API.Providers.WeaviateOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.WeaviateOASIS` | 26 | 10 | yes |
 | NextGenSoftware.OASIS.API.Providers.XataOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.XataOASIS` | 1 | 5 | yes |
 | NextGenSoftware.OASIS.API.Providers.ZillizOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.ZillizOASIS` | 1 | 5 | yes |
-| EdgeReleaseInspector | `Scripts/EdgeReleaseInspector` | - | - | - |
+| EdgeReleaseInspector | `Scripts/EdgeReleaseInspector` | 5 | - | - |
 | SubscriptionLedger.Migration | `Scripts/SubscriptionLedger.Migration` | - | - | - |
 | SubscriptionLedger.OutboxAdmin | `Scripts/SubscriptionLedger.OutboxAdmin` | 9 | - | - |
 | MongoReplicaSetCoordinator | `Tools/MongoReplicaSetCoordinator` | 2 | - | - |
