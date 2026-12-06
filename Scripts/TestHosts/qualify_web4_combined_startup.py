@@ -4199,16 +4199,6 @@ def main():
             milvus_seed = seed_owned_milvus(docker, network, marker, created, tmp) if 'MilvusOASIS' in public_providers else None
             minio_seed = seed_owned_minio(docker, network, marker, created, tmp, image, root) if 'MinIOOASIS' in public_providers else None
             lance_seed = seed_owned_lancedb(docker, marker, created, tmp, image) if 'LanceDBOASIS' in public_providers else None
-            ravendb_mounts = []
-            if ravendb_seed is not None:
-                ravendb_mounts = [
-                    '--mount', f"type=bind,src={ravendb_seed['reader']},dst=/run/oasis-ravendb-reader.pfx,readonly",
-                    '--mount', f"type=bind,src={ravendb_seed['ca']},dst=/run/oasis-ravendb-ca.pem,readonly",
-                ]
-            cockroach_mount = []
-            if cockroach_seed is not None:
-                cockroach_mount = ['--mount', f"type=bind,src={cockroach_seed['certificate']},dst=/run/oasis-cockroach-ca.crt,readonly"]
-            lance_mount = ['--mount', lance_seed['mount']] if lance_seed is not None else []
             marqo_ids = seed_owned_marqo(docker, network, marker, created) if 'MarqoOASIS' in public_providers else None
             postgres_seed = seed_owned_postgres(docker, network, marker, created, vector=False) if 'PostgreSQLOASIS' in public_providers else None
             turso_seed = seed_owned_turso(docker, network, marker, created, tmp) if 'TursoOASIS' in public_providers else None
@@ -4222,6 +4212,16 @@ def main():
             influx_seed = seed_owned_influxdb(docker, network, marker, created) if 'InfluxDBOASIS' in public_providers else None
             clickhouse_seed = seed_owned_clickhouse(docker, network, marker, created) if 'ClickHouseOASIS' in public_providers else None
             cockroach_seed = seed_owned_cockroach(docker, network, marker, created, tmp) if 'CockroachDBOASIS' in public_providers else None
+            ravendb_mounts = []
+            if ravendb_seed is not None:
+                ravendb_mounts = [
+                    '--mount', f"type=bind,src={ravendb_seed['reader']},dst=/run/oasis-ravendb-reader.pfx,readonly",
+                    '--mount', f"type=bind,src={ravendb_seed['ca']},dst=/run/oasis-ravendb-ca.pem,readonly",
+                ]
+            cockroach_mount = []
+            if cockroach_seed is not None:
+                cockroach_mount = ['--mount', f"type=bind,src={cockroach_seed['certificate']},dst=/run/oasis-cockroach-ca.crt,readonly"]
+            lance_mount = ['--mount', lance_seed['mount']] if lance_seed is not None else []
             sqlserver_seed = seed_owned_sqlserver(docker, network, marker, created) if 'SQLServerDBOASIS' in public_providers else None
             duckdb_seed = seed_owned_duckdb(docker, marker, created, tmp) if 'DuckDBOASIS' in public_providers else None
             wide_column_seeds = {
