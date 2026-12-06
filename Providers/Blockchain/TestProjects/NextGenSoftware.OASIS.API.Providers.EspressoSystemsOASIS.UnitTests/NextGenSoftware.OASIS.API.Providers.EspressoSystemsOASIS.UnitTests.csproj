@@ -14,4 +14,5 @@
   <ItemGroup>
     <ProjectReference Include="..\..\NextGenSoftware.OASIS.API.Providers.EspressoSystemsOASIS\NextGenSoftware.OASIS.API.Providers.EspressoSystemsOASIS.csproj" />
   </ItemGroup>
+  <ItemGroup><Compile Include="../../../../Examples/CosmicCqlDemo/NativeKeySetWalkthrough.cs" Link="Demo/NativeKeySetWalkthrough.cs" /></ItemGroup>
 </Project>

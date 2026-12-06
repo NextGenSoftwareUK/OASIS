@@ -24,6 +24,8 @@ on:
       - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.RadixOASIS/RadixPublic*.cs"
       - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.EOSIOOASIS/EosioPublic*.cs"
       - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.TONOASIS/TonPublic*.cs"
+      - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.EspressoSystemsOASIS/EspressoPublic*.cs"
+      - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EspressoSystemsOASIS.UnitTests/EspressoPublicHeaderNativeTests.cs"
       - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EOSIOOASIS.UnitTests/EosioPublicAccountNativeTests.cs"
       - "Examples/CosmicCqlDemo/**"
       - ".github/workflows/public-chain-native-cql.yml"
@@ -39,7 +41,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        chain: [stellar, xrpl, bitcoin, cardano, arweave, tron, starknet, bittensor, algorand, elrond, hedera, cosmos, radix, eosio, ton]
+        chain: [stellar, xrpl, bitcoin, cardano, arweave, tron, starknet, bittensor, algorand, elrond, hedera, cosmos, radix, eosio, ton, espresso]
     name: native-cql (${{ matrix.chain }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -181,6 +183,9 @@ jobs:
                   ident = get(root + "getBlockHeader?workchain=-1&shard=-9223372036854775808&seqno=%d" % (head - n))["result"]["id"]
                   blocks.append(dict(seqno=ident["seqno"], rootHash=ident["root_hash"], fileHash=ident["file_hash"]))
               config = dict(schema=1, restUrl=root, globalId=-239, blocks=blocks, sourceOwner=owner)
+          elif chain == "espresso":
+              tip = int(get("https://query.main.net.espresso.network/v1/status/block-height"))
+              config = dict(schema=1, heights=[tip - 100000, tip - 100001, tip - 100002], sourceOwner=owner)
           elif chain == "cosmos":
               root = "https://cosmoshub.api.kjnodes.com/"
               validators = get(root + "cosmos/staking/v1beta1/validators?status=BOND_STATUS_BONDED&pagination.limit=3")["validators"]
@@ -205,6 +210,7 @@ jobs:
             hedera) project=$b.HashgraphOASIS.UnitTests; test=HederaPublicAccountMetadataTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             cosmos) project=$b.CosmosBlockChainOASIS.UnitTests; test=CosmosPublicValidatorMetadataTests.ConfiguredRealEndpointReturnsThreeAndFilteredTwo ;;
             radix) project=$b.RadixOASIS.UnitTests; test=RadixPublicResourceMetadataTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
+            espresso) project=$b.EspressoSystemsOASIS.UnitTests; test=EspressoPublicHeaderNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             eosio) project=$b.EOSIOOASIS.UnitTests; test=EosioPublicAccountNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             ton) project=$b.TONOASIS.UnitTests; test=TonPublicHeaderMetadataTests.ExplicitRealCatalogueReturnsThreeAndTwo ;;
           esac
