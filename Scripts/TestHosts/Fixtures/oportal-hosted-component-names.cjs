@@ -423,7 +423,13 @@ const componentBatches = [
   [["NuGet (50 pkgs)","https://www.nuget.org/profiles/OASISOmniverse"]],
   [["All Packages (50+)","https://www.nuget.org/profiles/OASISOmniverse"]],
   [["OASIS WEB 4 (Legacy Site)","https://www.oasisweb4.com"]],
-  [["Next.js","https://github.com/NextGenSoftwareUK/OASIS-NextJS-UI-Component-Library"]]
+  [["Next.js","https://github.com/NextGenSoftwareUK/OASIS-NextJS-UI-Component-Library"]],
+  [
+    ["Investor Evaluation Guide","https://github.com/NextGenSoftwareUK/OASIS/blob/master/Docs/INVESTOR_EVALUATION_GUIDE.md"],
+    ["HyperDrive Whitepaper","https://github.com/NextGenSoftwareUK/OASIS/blob/master/Docs/OASIS_HYPERDRIVE_WHITEPAPER.md"],
+    ["Cosmic ORM Whitepaper","https://github.com/NextGenSoftwareUK/OASIS/blob/master/Docs/OASIS_COSMIC_ORM_WHITEPAPER.md"],
+    ["Docker Deployment","https://github.com/NextGenSoftwareUK/OASIS/blob/master/Docs/Devs/DOCKER_DEPLOYMENT_GUIDE.md"]
+  ]
 ];
 const batch = Number(process.env.OPORTAL_COMPONENT_BATCH||0);
 assert.ok(Number.isInteger(batch)&&componentBatches[batch]);
@@ -463,7 +469,7 @@ async function run() {
       return request.method()==='GET' && (portalAsset||githubPublic||githubStatic||publicDocs||publicX||publicCard||companyPage||invitation||channels||nugetProfile||openSeaAsset) ? route.continue() : route.abort();
     });
     const page = await context.newPage();
-    if([43,44,45].includes(batch)){
+    if([43,44,45,50].includes(batch)){
       stage='open the hosted Developer resource lists';
       const response=await page.goto(portal+'/developer',{waitUntil:'domcontentloaded',timeout:25000});
       assert.equal(response.status(),200);
