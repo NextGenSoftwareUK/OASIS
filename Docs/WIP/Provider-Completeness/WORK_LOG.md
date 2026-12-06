@@ -135,3 +135,4 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 - Read The Graph and Chainlink Functions pages 2026-12-06; both support the N/A verdicts (query-only; subscription request/response). Citations updated.
 - CI 47626205379 (Development 8c857e05d7) green; ChainLink GetTransactionsFindsNativeTransferSentOnAnvil result checked. Zapper N/A not applied: build.zapper.xyz returns 403 to automated reads, so no citation could be read; revisit with a browser.
 - chainlink-wallet job: Passed 4, Skipped 0 (includes GetTransactionsFindsNativeTransferSentOnAnvil).
+- Zapper: npm/GitHub (Zapper-fi/studio README) describes adapters feeding the Zapper API, with no statement that the API is read-only; left open (no citable source). Note the code still targets api.zapper.xyz/v2, which answers 525 today.
