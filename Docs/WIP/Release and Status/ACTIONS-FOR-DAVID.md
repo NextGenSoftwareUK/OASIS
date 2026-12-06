@@ -6,7 +6,7 @@
 
 - Status: open. Raised by the website audit session.
 - oasisweb4.com products/bridges.html and nfts.html say "20+ blockchains" for the Universal Asset Bridge and NFT Mint Studio, while the platform figure is 60+. These are product-specific claims; decide whether the bridge/mint really covers 60+ chains before we change them.
-- RESOLVED 4 December 2026: the WEB6 pricing, home and white paper pages now match the WEB4 code (Free 1,000 / Bronze 10,000 / Silver 100,000 / Gold 1,000,000 calls a day, karma 1x-10x), which David set on purpose on 9 November.
+- RESOLVED 4 December 2026: the WEB6 pricing, home and white paper pages now match the WEB4 code (Free 1,000 / Bronze 10,000 / Silver 100,000 / Gold 1,000,000 calls a day, karma 1x-10x), which David set on purpose on 9 November. Superseded 6 December 2026, see PLAN-LIMITS-2026-12-06.
 - The website audit still needs public destinations for the legacy SDK links on oasisomniverse.one and the missing VS Code Marketplace item NextGenSoftware.oasis-ide. Public website references to the private HyperDrive, IDE, and OASIS-IDE source repositories also need a destination or access label. OPORTAL dev now serves its legacy SDK ZIPs locally and opens the verified OIDE, HyperDrive Client, HoloNET Manager, OGEditor SDK, and ONODE Service public releases.
   - 6 December follow-up from Mike (GPT). The fourteen Developer Portal SDK controls now download the republished legacy archives on hosted dev. [Hosted archive proof](../OPORTAL/Evidence/OPORTAL_HOSTED_LEGACY_SDK_DOWNLOADS_2026-12-06.md) The official WEB4 and WEB5 JavaScript npm links were corrected and verified on dev. [Browser evidence](../OPORTAL/Evidence/OPORTAL_DEVICE_PUBLIC_JAVASCRIPT_SDK_LINKS_2026-12-06.md) [Visible resource inventory](../OPORTAL/Evidence/OPORTAL_VISIBLE_DEVELOPER_RESOURCES_AUDIT_2026-12-06.md).
   - 5 December follow-up from Mike (GPT). The OPORTAL-JS repository card returned HTTP 404 to a signed-out browser. Confirm whether this repository should remain access-controlled and provide a public source or documentation URL for guests, or authorize changing the card to identify its access requirement. [Browser evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_COMPANION_CARDS_2026-12-05.md).
@@ -25,6 +25,15 @@
 - HoloNET sandbox: the page calls api.sandbox.holonet.oasisomniverse.one, which does not resolve, so the live sandbox shows no status or demos. Deploy the sandbox service and add its DNS record, or tell me to hide the live panel until it exists. (Website audit, 2026-12-04.)
 - api.oasisweb4.com does not resolve. oasisweb4.com now calls api.web4.oasisomniverse.one (commit 2c6a14b), so sign-in, register and pricing work again. Add the DNS record only if you want the old host back.
 - I pushed the docs fixes straight to holochain-client-csharp main as the docs rule says, but its branch protection reported "Bypassed rule violations" (PR required). Tell me if you want docs to go through PRs there instead.
+
+## PLAN-LIMITS-2026-12-06 - Approve the new plan limits for production
+
+Status: on the way to Development, 6 December 2026. You approved lower karma multipliers (up to 3x, was 10x) and monthly AI budgets (Bronze $4, Silver $14, Gold $50; were $10, $50, $250). [Pull request 547](https://github.com/NextGenSoftwareUK/OASIS/pull/547)
+
+Before production:
+- Engineering: size WEB6 cost reservations to the requested model. The current worst-case reservation can be larger than the Bronze budget.
+- David: check Stripe for customers already on Bronze, Silver or Gold, because this lowers what they get. Decide whether to give them notice.
+- Then release the WEB4 code, WEB6, Web6Site and the master docs together. Until then master and the live site keep the old numbers on purpose.
 
 ## PYPI-WEB6-SDK-3.0.0-2026-12-04 - Upload the WEB6 Python SDK 3.0.0 to PyPI
 
