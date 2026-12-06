@@ -8,7 +8,7 @@ the submodule commits it pins (`.csproj` files; archived, sample and template pr
 
 | Kind | Done/total |
 |---|---|
-| Unit test project | 266/290 |
+| Unit test project | 270/290 |
 | Integration test project | 199/290 |
 | Test harness project | 196/290 |
 | All three | 185/290 |
@@ -40,10 +40,10 @@ JavaScript sites and the Python tools, which will be added as their own rows.
 | Native EndPoint | 2 | 0/2 | 0/2 | 1/2 |
 | OASIS Omniverse | 2 | 0/2 | 0/2 | 0/2 |
 | ONODE | 2 | 2/2 | 2/2 | 2/2 |
-| WEB10 | 2 | 1/2 | 0/2 | 0/2 |
-| WEB7 | 2 | 1/2 | 0/2 | 0/2 |
-| WEB8 | 2 | 1/2 | 0/2 | 0/2 |
-| WEB9 | 2 | 1/2 | 0/2 | 0/2 |
+| WEB10 | 2 | 2/2 | 0/2 | 0/2 |
+| WEB7 | 2 | 2/2 | 0/2 | 0/2 |
+| WEB8 | 2 | 2/2 | 0/2 | 0/2 |
+| WEB9 | 2 | 2/2 | 0/2 | 0/2 |
 | HoloNET-ORM | 1 | 0/1 | 0/1 | 0/1 |
 | UnityPackages | 1 | 0/1 | 0/1 | 0/1 |
 
@@ -336,10 +336,10 @@ Unit and integration columns give the number of test methods; harness projects a
 | OasisDnaTrim | `Tools/OasisDnaTrim` | 4 | - | - |
 | NextGenSoftware.OASIS.Edge.Unity | `UnityPackages/NextGenSoftware.OASIS.Edge.Unity.NuGet` | - | - | - |
 | NextGenSoftware.OASIS.Web10.Core | `WEB10/NextGenSoftware.OASIS.Web10.Core` | 3 | - | - |
-| NextGenSoftware.OASIS.Web10.WebAPI | `WEB10/NextGenSoftware.OASIS.Web10.WebAPI` | - | - | - |
+| NextGenSoftware.OASIS.Web10.WebAPI | `WEB10/NextGenSoftware.OASIS.Web10.WebAPI` | 3 | - | - |
 | NextGenSoftware.OASIS.Web7.Core | `WEB7/NextGenSoftware.OASIS.Web7.Core` | 8 | - | - |
-| NextGenSoftware.OASIS.Web7.WebAPI | `WEB7/NextGenSoftware.OASIS.Web7.WebAPI` | - | - | - |
+| NextGenSoftware.OASIS.Web7.WebAPI | `WEB7/NextGenSoftware.OASIS.Web7.WebAPI` | 3 | - | - |
 | NextGenSoftware.OASIS.Web8.Core | `WEB8/NextGenSoftware.OASIS.Web8.Core` | 7 | - | - |
-| NextGenSoftware.OASIS.Web8.WebAPI | `WEB8/NextGenSoftware.OASIS.Web8.WebAPI` | - | - | - |
+| NextGenSoftware.OASIS.Web8.WebAPI | `WEB8/NextGenSoftware.OASIS.Web8.WebAPI` | 3 | - | - |
 | NextGenSoftware.OASIS.Web9.Core | `WEB9/NextGenSoftware.OASIS.Web9.Core` | 5 | - | - |
-| NextGenSoftware.OASIS.Web9.WebAPI | `WEB9/NextGenSoftware.OASIS.Web9.WebAPI` | - | - | - |
+| NextGenSoftware.OASIS.Web9.WebAPI | `WEB9/NextGenSoftware.OASIS.Web9.WebAPI` | 3 | - | - |
