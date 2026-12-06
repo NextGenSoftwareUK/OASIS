@@ -449,6 +449,7 @@ async function run() {
       const invitation=batch===38&&(url.hostname==='discord.gg'&&url.pathname==='/q9gMKU6'||url.hostname==='discord.com'&&(/^(\/invite\/q9gMKU6|\/assets\/)/.test(url.pathname)||/^\/api(?:\/v[0-9]+)?\/invites\/q9gMKU6$/.test(url.pathname))||url.hostname==='cdn.discordapp.com');
       const channels=[39,40,41].includes(batch)&&(['www.youtube.com','youtube.com','i.ytimg.com','s.ytimg.com','www.gstatic.com'].includes(url.hostname))||batch===42&&(url.hostname==='www.facebook.com'||url.hostname.endsWith('.fbcdn.net'));
       const nugetProfile=[46,47].includes(batch)&&url.hostname==='www.nuget.org'&&(url.pathname==='/profiles/OASISOmniverse'||url.pathname.startsWith('/Content/'));
+      const openSeaAsset=batch===24&&(url.hostname==='api.opensea.io'||url.hostname.endsWith('.seadn.io')||url.hostname==='seadn.io');
       const publicX=batch===15 && (url.origin==='https://x.com'||url.origin==='https://api.x.com'||url.hostname.endsWith('.twimg.com'));
       if([16,17,18].includes(batch)){
         const player=['www.youtube-nocookie.com','www.youtube.com'].includes(url.hostname);
@@ -459,7 +460,7 @@ async function run() {
         if(request.method()==='GET'&&(chosenEmbed||player&&!embed||trustedAsset)||
           ['OPTIONS','POST'].includes(request.method())&&playerDetails)return route.continue();
       }
-      return request.method()==='GET' && (portalAsset||githubPublic||githubStatic||publicDocs||publicX||publicCard||companyPage||invitation||channels||nugetProfile) ? route.continue() : route.abort();
+      return request.method()==='GET' && (portalAsset||githubPublic||githubStatic||publicDocs||publicX||publicCard||companyPage||invitation||channels||nugetProfile||openSeaAsset) ? route.continue() : route.abort();
     });
     const page = await context.newPage();
     if([43,44,45].includes(batch)){
@@ -532,8 +533,9 @@ async function run() {
         if(batch===23)assert.match(await destination.title(),/MetaBricks/i);
         if(batch===24){
           stage='match the public OpenSea collection identity';
-          await destination.waitForFunction(()=>document.title.includes('The OASIS & Our World')&&
-            document.body.innerText.includes('The OASIS & Our World'));
+          await destination.waitForFunction(()=>document.title.includes('The OASIS & Our World'));
+          stage='read the visible OpenSea collection name';
+          await destination.getByText('The OASIS & Our World',{exact:true}).first().waitFor({state:'visible'});
         }
         if(batch===25)await destination.getByRole('heading',{name:'ODOOM v.1.0.0 ALPHA',exact:true}).waitFor({state:'visible'});
         if(batch===26)await destination.getByRole('heading',{name:'OQUAKE v1.0.0 ALPHA',exact:true}).waitFor({state:'visible'});
