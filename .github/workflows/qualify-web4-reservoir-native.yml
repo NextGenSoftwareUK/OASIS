@@ -52,7 +52,7 @@ jobs:
           dc build indexer rabbit
           diagnose() {
             dc ps -a
-            dc logs --no-color --tail 45 postgres redis rabbit indexer | sed -E 's#(postgres(ql)?|redis|amqp)://[^[:space:]@]+@#[redacted database connection]@#g'
+            dc logs --no-color --tail 45 postgres redis rabbit indexer | sed -E 's#(postgres(ql)?|redis|amqp|https?)://[^[:space:]@]+@#[redacted database connection]@#g'
           }
           if ! dc up -d postgres redis rabbit chain indexer; then
             diagnose
