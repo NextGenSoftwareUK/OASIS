@@ -133,7 +133,7 @@ def mastodon_public_status_ids():
     return ids
 
 
-def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None, couchbase_seed=None, arangodb_seed=None, opensearch_seed=None, wide_column_seeds=None, duckdb_seed=None, sqlserver_seed=None, cockroach_seed=None, clickhouse_seed=None, influx_seed=None, weaviate_seed=None, ravendb_seed=None, memcached_seed=None, oracle_seed=None, solid_seed=None, ipfs_seed=None, temporal_seed=None, gomap_seed=None, appwrite_seed=None, holo_seed=None, supabase_seed=None, d1_seed=None, convex_seed=None, vitess_seed=None, tron_seed=None):
+def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None, couchbase_seed=None, arangodb_seed=None, opensearch_seed=None, wide_column_seeds=None, duckdb_seed=None, sqlserver_seed=None, cockroach_seed=None, clickhouse_seed=None, influx_seed=None, weaviate_seed=None, ravendb_seed=None, memcached_seed=None, oracle_seed=None, solid_seed=None, ipfs_seed=None, temporal_seed=None, gomap_seed=None, appwrite_seed=None, holo_seed=None, supabase_seed=None, d1_seed=None, convex_seed=None, vitess_seed=None, tron_seed=None, tableland_seed=None):
     """Enroll the selected reviewed read-only catalogues for the owned browser."""
     admission = json.loads(environment['PREPARED_STORAGE_ADMISSION_JSON'])
     accounts = ['eosio', 'eosio.token', 'eosio.msig']
@@ -610,6 +610,14 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         catalogues.append(('AppwriteOASIS', None, None, appwrite_seed['ids'], 30000, {}))
         environment['CQL_APPWRITE_LOCAL_DOCUMENT_READER'] = appwrite_seed['key']
         environment['CQL_APPWRITE_LOCAL_PROBE'] = appwrite_seed['ids'][0]
+    if 'TablelandOASIS' in requested:
+        if tableland_seed is None or len(tableland_seed['ids']) != 3:
+            raise RuntimeError('Tableland requires the exact native validator catalogue.')
+        catalogues.append(('TablelandOASIS', None, None, tableland_seed['ids'], 30000, {}))
+        environment.update(CQL_TABLELAND_OWNED_TABLE=tableland_seed['table'],
+                           CQL_TABLELAND_OWNED_IDS=','.join(tableland_seed['ids']),
+                           SSL_CERT_FILE='/run/oasis-tableland-ca.pem')
+
     if 'TRONOASIS' in requested:
         if tron_seed is None or len(tron_seed['heights']) != 3:
             raise RuntimeError('Owned TRON requires three exact solidified native headers.')
@@ -1942,6 +1950,117 @@ def seed_owned_supabase(docker, network, marker, created, directory):
     if denied_write not in (401, 403) or denied_anon not in (401, 403) or denied_bad_signature != 401:
         raise RuntimeError('The real PostgREST endpoint did not deny mutation, anonymous or invalid credentials.')
     return {'ids': ids, 'gateway': anon, 'reader': reader, 'ca': ca}
+
+
+def seed_owned_tableland(docker, network, marker, created, directory, source):
+    import shutil
+    from urllib.parse import urlencode
+
+    work = Path(directory) / 'tableland'
+    work.mkdir(mode=0o700)
+    fixture = source / 'Scripts/TestHosts/Fixtures/TablelandSandbox'
+    for file in ('package.json', 'package-lock.json', 'seed.mjs'):
+        shutil.copy2(fixture / file, work / file)
+    owner = str(uuid4())
+    ids = [str(uuid4()) for _ in range(5)]
+    documents = [
+        {'holon': {'id': identifier, 'name': f'Tableland teaching holon {index}', 'holonType': 0,
+                   'createdByAvatarId': owner, 'isPublic': index != 3}, 'deleted': index == 4}
+        for index, identifier in enumerate(ids)]
+    (work / 'records.json').write_text(json.dumps(documents))
+    labels = ['--label', 'oasis.startup.owner=' + marker, '--label', 'owner=sandy-gpt']
+    image = 'docker.io/library/node@sha256:8f693eaa7e0a8e71560c9a82b55fd54c2ae920a2ba5d2cde28bac7d1c01c9ba5'
+    home = work / 'home'
+    home.mkdir(mode=0o700)
+    runner = ['--user', f'{os.getuid()}:{os.getgid()}', '--workdir', '/fixture',
+              '--mount', f'type=bind,src={work},dst=/fixture', '-e', 'HOME=/fixture/home']
+    installer = marker + '_tableland_install'
+    docker('create', '--name', installer, *labels, *runner, '--network', 'bridge', image, 'sh', '-ec',
+           'npm ci --no-audit --no-fund && cd node_modules/@tableland/local/registry && '
+           './node_modules/.bin/hardhat compile', timeout=180)
+    created.append(('container', installer))
+    docker('start', '-a', installer, timeout=270)
+    native = marker + '_tableland_runtime'
+    docker('create', '--name', native, *labels, *runner, '--network', network, '--network-alias', 'tableland-native',
+           '--memory', '1650m', '--cpus', '2', image, 'node', 'node_modules/.bin/local-tableland', '--silent', timeout=180)
+    created.append(('container', native))
+    docker('start', native)
+
+    native_probe = (
+        "const rpc=await fetch('http://127.0.0.1:8545',{method:'POST',headers:{'Content-Type':'application/json'},"
+        "body:JSON.stringify({jsonrpc:'2.0',id:1,method:'eth_chainId',params:[]})});"
+        "const health=await fetch('http://127.0.0.1:8080/api/v1/health');"
+        "if((await rpc.json()).result!=='0x7a69'||!health.ok)process.exit(1);"
+    )
+    deadline = time.monotonic() + 175
+    while docker('exec', native, 'node', '--input-type=module', '-e', native_probe,
+                 check=False, timeout=12).returncode != 0:
+        if time.monotonic() >= deadline:
+            detail = docker('logs', '--tail', '18', native, check=False)
+            raise RuntimeError('Owned Tableland registry and validator were unavailable.\n' +
+                               (detail.stdout + detail.stderr)[-2500:])
+        time.sleep(2)
+    docker('exec', native, 'node', '/fixture/seed.mjs', timeout=130)
+    table = json.loads((work / 'catalogue.json').read_text())['table']
+
+    host = 'tableland-owned'
+    tls, ca = owned_fixture_tls(work, host)
+    config = tls / 'owned.conf'
+    config.write_text(
+        'server {\n  listen 8443 ssl;\n  server_name tableland-owned;\n'
+        '  ssl_certificate /owned/server.pem;\n  ssl_certificate_key /owned/server.key;\n'
+        '  location = /api/v1/query { limit_except GET { deny all; } proxy_pass http://tableland-native:8080; }\n'
+        '  location / { return 404; }\n}\n')
+    proxy = marker + '_tableland_https'
+    nginx = 'docker.io/library/nginx@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10'
+    docker('create', '--name', proxy, *labels, '--network', network, '--network-alias', host,
+           '--memory', '128m', '--mount', f'type=bind,src={tls},dst=/owned,readonly',
+           '--mount', f'type=bind,src={config},dst=/etc/nginx/conf.d/default.conf,readonly', nginx, timeout=180)
+    created.append(('container', proxy))
+    docker('start', proxy)
+    for name in (native, proxy):
+        state = json.loads(docker('inspect', name).stdout)[0]
+        if set(state['NetworkSettings']['Networks']) != {network} or state['HostConfig']['PortBindings']:
+            raise RuntimeError('Owned Tableland must stay on the isolated network.')
+    address = state['NetworkSettings']['Networks'][network]['IPAddress']
+
+    def request(statement, method='GET'):
+        url = f'https://{host}:8443/api/v1/query?' + urlencode({'format': 'objects', 'statement': statement})
+        result = subprocess.run(['curl', '--silent', '--show-error', '--max-time', '9', '--noproxy', '*',
+                                 '--resolve', f'{host}:8443:{address}', '--cacert', str(ca), '--request', method,
+                                 '--write-out', '\n%{http_code}', url],
+                                text=True, capture_output=True, timeout=12)
+        body, _, status = result.stdout.rpartition('\n')
+        return (int(status), body) if result.returncode == 0 else (None, '')
+
+    def exact(identifier):
+        return f"SELECT id, data_json FROM {table} WHERE id = '{identifier}' AND is_public = 1 AND is_deleted = 0 LIMIT 2"
+
+    deadline = time.monotonic() + 20
+    while True:
+        status, body = request(exact(ids[0]))
+        if status == 200:
+            break
+        if time.monotonic() >= deadline:
+            raise RuntimeError(f'Native Tableland HTTPS fixture was unavailable (HTTP {status}).')
+        time.sleep(1)
+    for index, identifier in enumerate(ids[:3]):
+        status, body = request(exact(identifier))
+        rows = json.loads(body) if status == 200 else []
+        if (len(rows) != 1 or rows[0]['id'] != identifier or
+                json.loads(rows[0]['data_json']) != documents[index]['holon']):
+            raise RuntimeError('Native Tableland returned a wrong or missing exact teaching row.')
+    for identifier in ids[3:]:
+        status, body = request(exact(identifier))
+        if status != 200 or json.loads(body) != []:
+            raise RuntimeError('Native teaching selection included a private or deleted row.')
+    denied = request(f"DELETE FROM {table} WHERE id = '{ids[0]}'")
+    if denied[0] not in (400, 403, 405, 422) or request(exact(ids[0]), 'POST')[0] != 403:
+        raise RuntimeError('Tableland HTTP reader did not reject writes.')
+    status, body = request(exact(ids[0]))
+    if status != 200 or [row['id'] for row in json.loads(body)] != [ids[0]]:
+        raise RuntimeError('Tableland catalogue changed after the rejected write.')
+    return {'ids': ids[:3], 'table': table, 'ca': ca}
 
 
 def seed_owned_tron(docker, network, marker, created, directory):
@@ -5289,7 +5408,7 @@ def main():
         'GUNOASIS', 'OrbitDBOASIS', 'PouchDBOASIS', 'DynamoDBOASIS',
         'PgVectorOASIS', 'ArcadeDBOASIS', 'MilvusOASIS', 'MinIOOASIS',
         'LanceDBOASIS', 'MarqoOASIS', 'PostgreSQLOASIS', 'TursoOASIS',
-        'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'GarnetOASIS', 'PocketBaseOASIS', 'MeilisearchOASIS', 'TypesenseOASIS', 'QdrantOASIS', 'SolrOASIS', 'ChromaOASIS', 'SurrealDBOASIS', 'ElasticsearchOASIS', 'CouchDBOASIS', 'TimescaleDBOASIS', 'CouchbaseOASIS', 'ArangoDBOASIS', 'OpenSearchOASIS', 'CassandraOASIS', 'ScyllaDBOASIS', 'DuckDBOASIS', 'SQLServerDBOASIS', 'CockroachDBOASIS', 'ClickHouseOASIS', 'InfluxDBOASIS', 'WeaviateOASIS', 'RavenDBOASIS', 'MemcachedOASIS', 'OracleDBOASIS', 'SOLIDOASIS', 'IPFSOASIS', 'TemporalOASIS', 'GOMapOASIS', 'AppwriteOASIS', 'RedisOASIS', 'ValKeyOASIS', 'HoloOASIS', 'SupabaseOASIS', 'CloudflareD1OASIS', 'ConvexOASIS', 'PlanetScaleOASIS', 'TRONOASIS',
+        'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'GarnetOASIS', 'PocketBaseOASIS', 'MeilisearchOASIS', 'TypesenseOASIS', 'QdrantOASIS', 'SolrOASIS', 'ChromaOASIS', 'SurrealDBOASIS', 'ElasticsearchOASIS', 'CouchDBOASIS', 'TimescaleDBOASIS', 'CouchbaseOASIS', 'ArangoDBOASIS', 'OpenSearchOASIS', 'CassandraOASIS', 'ScyllaDBOASIS', 'DuckDBOASIS', 'SQLServerDBOASIS', 'CockroachDBOASIS', 'ClickHouseOASIS', 'InfluxDBOASIS', 'WeaviateOASIS', 'RavenDBOASIS', 'MemcachedOASIS', 'OracleDBOASIS', 'SOLIDOASIS', 'IPFSOASIS', 'TemporalOASIS', 'GOMapOASIS', 'AppwriteOASIS', 'RedisOASIS', 'ValKeyOASIS', 'HoloOASIS', 'SupabaseOASIS', 'CloudflareD1OASIS', 'ConvexOASIS', 'PlanetScaleOASIS', 'TRONOASIS', 'TablelandOASIS',
     }
     external_providers = tuple(provider for provider in public_providers if provider not in local_providers)
     nats_seed = None
@@ -5496,6 +5615,9 @@ def main():
             pinot_ids = seed_owned_analytical_provider(seed_owned_pinot, 'pinot', docker, network, marker, created, tmp, out) if 'PinotOASIS' in public_providers else None
             scuttlebutt_seed = seed_owned_scuttlebutt(docker, network, marker, created, tmp, image, root) if 'ScuttlebuttOASIS' in public_providers else None
             appwrite_seed = seed_owned_appwrite(docker, network, marker, created) if 'AppwriteOASIS' in public_providers else None
+            tableland_seed = seed_owned_tableland(docker, network, marker, created, tmp, root) if 'TablelandOASIS' in public_providers else None
+            tableland_mount = [] if tableland_seed is None else [
+                '--mount', f"type=bind,src={tableland_seed['ca']},dst=/run/oasis-tableland-ca.pem,readonly"]
             tron_seed = seed_owned_tron(docker, network, marker, created, tmp) if 'TRONOASIS' in public_providers else None
             tron_mount = [] if tron_seed is None else [
                 '--mount', f"type=bind,src={tron_seed['ca']},dst=/run/oasis-tron-ca.pem,readonly"]
@@ -5566,7 +5688,7 @@ def main():
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
                     browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids,
-                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed, couchdb_seed=couchdb_seed, timescale_seed=timescale_seed, couchbase_seed=couchbase_seed, arangodb_seed=arangodb_seed, opensearch_seed=opensearch_seed, wide_column_seeds=wide_column_seeds, duckdb_seed=duckdb_seed, sqlserver_seed=sqlserver_seed, cockroach_seed=cockroach_seed, clickhouse_seed=clickhouse_seed, influx_seed=influx_seed, weaviate_seed=weaviate_seed, ravendb_seed=ravendb_seed, memcached_seed=memcached_seed, oracle_seed=oracle_seed, solid_seed=solid_seed, ipfs_seed=ipfs_seed, temporal_seed=temporal_seed, gomap_seed=gomap_seed, appwrite_seed=appwrite_seed, holo_seed=holo_seed, supabase_seed=supabase_seed, d1_seed=d1_seed, convex_seed=convex_seed, vitess_seed=vitess_seed, tron_seed=tron_seed)
+                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed, couchdb_seed=couchdb_seed, timescale_seed=timescale_seed, couchbase_seed=couchbase_seed, arangodb_seed=arangodb_seed, opensearch_seed=opensearch_seed, wide_column_seeds=wide_column_seeds, duckdb_seed=duckdb_seed, sqlserver_seed=sqlserver_seed, cockroach_seed=cockroach_seed, clickhouse_seed=clickhouse_seed, influx_seed=influx_seed, weaviate_seed=weaviate_seed, ravendb_seed=ravendb_seed, memcached_seed=memcached_seed, oracle_seed=oracle_seed, solid_seed=solid_seed, ipfs_seed=ipfs_seed, temporal_seed=temporal_seed, gomap_seed=gomap_seed, appwrite_seed=appwrite_seed, holo_seed=holo_seed, supabase_seed=supabase_seed, d1_seed=d1_seed, convex_seed=convex_seed, vitess_seed=vitess_seed, tron_seed=tron_seed, tableland_seed=tableland_seed)
             if popup_breadth or popup_group != 'none':
                 # This explicit new-image scenario needs collection authority under passive boot.
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
@@ -5734,7 +5856,7 @@ def main():
                 assert result == {'ids': [dapr_plan['prefix'] + suffix for suffix in ('e', '1', '2')],
                                   'records': 4, 'recoveryVerified': True}
             docker('create','--name',api,'--label','oasis.startup.owner='+marker,'--network',network,
-                '--memory','3g','--cpus','2','--env-file',str(envfile),*data_mount,*lance_mount,*cockroach_mount,*ravendb_mounts,*gomap_mount,*holo_mount,*supabase_mount,*d1_mount,*convex_mount,*vitess_mount,*tron_mount,image)
+                '--memory','3g','--cpus','2','--env-file',str(envfile),*data_mount,*lance_mount,*cockroach_mount,*ravendb_mounts,*gomap_mount,*holo_mount,*supabase_mount,*d1_mount,*convex_mount,*vitess_mount,*tron_mount,*tableland_mount,image)
             created.append(('container', api))
             if lance_seed is not None:
                 docker('cp', str(lance_seed['managedProbe']), api + ':/app/LanceSdkProbe.dll')

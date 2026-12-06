@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
@@ -361,6 +362,19 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 throw new InvalidOperationException("Explicit sandbox mode is required for the owned LanceDB dataset.");
             services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
                 NextGenSoftware.OASIS.API.Providers.LanceDBOASIS.LanceDBOASIS.ForOwnedSandboxQueries()));
+        }
+
+        var tableland = configuration["CQL_TABLELAND_OWNED_TABLE"];
+        var tablelandIds = configuration["CQL_TABLELAND_OWNED_IDS"];
+        if (tableland != null || tablelandIds != null)
+        {
+            if (!sandboxEnabled || tableland == null || tablelandIds == null)
+                throw new InvalidOperationException("The owned Tableland reader requires sandbox mode and a bounded catalogue.");
+            var ids = tablelandIds.Split(',');
+            if (ids.Length != 3 || ids.Any(id => !Guid.TryParseExact(id, "D", out var key) || key.ToString("D") != id))
+                throw new InvalidOperationException("The owned Tableland reader requires three canonical Holon IDs.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new Providers.TablelandOASIS.TablelandSandboxQuerySource(tableland, ids.Select(Guid.Parse).ToArray())));
         }
 
         var tron = configuration["CQL_TRON_PUBLIC_HEADER_QUERY_SOURCE_JSON"];
