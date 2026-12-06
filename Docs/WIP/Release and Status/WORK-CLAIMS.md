@@ -1297,7 +1297,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Qualify AWS S3 end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | DONE. End-to-end qualification passed in [CI 47607269465](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47607269465). Sandy (GPT) |
 
-| Qualify Cloudflare D1 end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Qualify the exact native catalogue, original-owner private browser pairing and exact replicas. Sandy (GPT) |
+| Qualify Cloudflare D1 end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | DONE. End-to-end qualification passed in [CI 47608998733](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47608998733). Sandy (GPT) |
 
 | Qualify Convex end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Qualify the exact native catalogue, original-owner private browser pairing and exact replicas. Sandy (GPT) |
 
