@@ -370,6 +370,9 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
          {'rpcUrl': 'https://tenderly.rpc.polygon.community/', 'chainId': '0x89', 'addresses': ["0xdb46d1dc155634fbc732f92e853b10b288ad5a1d","0xe7e7ead361f3aacd73a61a9bd6c10ca17f38e945","0xd4f2f33680fccb36748fa9831851643781608844"]}),
         ('LitProtocolOASIS', 'CQL_LIT_CHIPOTLE_PUBLIC_SOURCE_JSON', 'LitChipotleContractAddress', ["0x3f91deaf16ff7c823ee65081d6bafa1ceea05ffc","0xaaaaa9120fe271f653cfdb6bf400db93d2dea7aa","0xa2d54cd1d1df1735718a857ac49caf9ecab0093b"], 30000,
          {'rpcUrl': 'https://mainnet.base.org/', 'chainId': '0x2105', 'addresses': ["0x3f91deaf16ff7c823ee65081d6bafa1ceea05ffc","0xaaaaa9120fe271f653cfdb6bf400db93d2dea7aa","0xa2d54cd1d1df1735718a857ac49caf9ecab0093b"]}),
+        ('GelatoNetworkOASIS', 'CQL_GELATO_RELAY_PUBLIC_SOURCE_JSON', 'GelatoRelayContractAddress',
+         ["0xabcc9b596420a9e9172fd5938620e265a0f9df92","0xb539068872230f20456cf38ec52ef2f91af4ae49","0x8598806401a63ddf52473f1b3c55bc9e33e2d73b"], 30000,
+         {'rpcUrl': 'https://mainnet.base.org/', 'chainId': '0x2105', 'addresses': ["0xabcc9b596420a9e9172fd5938620e265a0f9df92","0xb539068872230f20456cf38ec52ef2f91af4ae49","0x8598806401a63ddf52473f1b3c55bc9e33e2d73b"]}),
         ('GitcoinPassportOASIS', 'CQL_GITCOIN_PASSPORT_PUBLIC_SOURCE_JSON', 'GitcoinPassportContractAddress', ["0xaa24a127d10c68c8f9ac06199aa606953cd82ee7","0x90e2c4472df225e8d31f44725b75ffaa244d5d33","0x45fa2e93d79fc44d44b697a94330031b8ccbf68e"], 30000,
          {'rpcUrl': 'https://mainnet.base.org/', 'chainId': '0x2105', 'addresses': ["0xaa24a127d10c68c8f9ac06199aa606953cd82ee7","0x90e2c4472df225e8d31f44725b75ffaa244d5d33","0x45fa2e93d79fc44d44b697a94330031b8ccbf68e"]}),
         ('RoninOASIS', 'CQL_RONIN_PUBLIC_SOURCE_JSON', 'RoninAccountAddress', evm_balance_addresses, 30000,
@@ -2362,16 +2365,24 @@ def seed_owned_neon(docker, network, marker, created, directory):
         f"INSERT INTO public.outside_holons VALUES ('{ids[0]}');",
     ]
     for index, identifier in enumerate(ids):
-        record = json.dumps({'id': identifier, 'createdByAvatarId': owner,
-                             'name': f'Neon teaching holon {index}', 'isPublic': True, 'isDeleted': False})
+        record = json.dumps({'Id': identifier, 'CreatedByAvatarId': owner,
+                             'Name': f'Neon teaching holon {index}', 'IsPublic': True,
+                             'IsDeleted': False, 'MetaData': {'DemoSource': 'Owned Neon'}})
         statements.append(f"INSERT INTO public.oasis_holons (id,data_json) VALUES ('{identifier}','{record}');")
     seeded = sql(' '.join(statements))
     if seeded.returncode:
         raise RuntimeError('Native Neon catalogue provisioning failed: ' + seeded.stderr.replace(reader, '[redacted]')[:500])
-    select = "SELECT id FROM public.oasis_holons WHERE data_json::jsonb->>'isPublic'='true' ORDER BY id;"
+    select = "SELECT id FROM public.oasis_holons WHERE data_json::jsonb->>'IsPublic'='true' ORDER BY id;"
     observed = sql(select, read=True, password=reader)
     if observed.returncode or observed.stdout.splitlines() != sorted(ids):
         raise RuntimeError('Neon verify-full reader did not get the exact native table.')
+    activation = sql(
+        f"SELECT current_setting('neon.timeline_id', true) = '{timeline}' "
+        "AND has_table_privilege(current_user, 'public.oasis_holons', 'SELECT') "
+        "AND NOT has_table_privilege(current_user, 'public.oasis_holons', 'INSERT,UPDATE,DELETE,TRUNCATE');",
+        read=True, password=reader)
+    if activation.returncode or activation.stdout.strip() != 't':
+        raise RuntimeError('The Neon reader cannot independently attest the expected timeline and read-only grant.')
     for text in ('SELECT id FROM public.outside_holons;', f"DELETE FROM public.oasis_holons WHERE id='{ids[0]}';"):
         denied = sql(text, read=True, password=reader)
         if denied.returncode == 0 or '42501' not in denied.stderr:
