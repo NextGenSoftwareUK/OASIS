@@ -822,6 +822,8 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
             raise ValueError('LanceDB browser qualification requires three verified rows from the embedded SDK.')
         catalogues.append(('LanceDBOASIS', None, None, lance_seed['ids'], 30000, {}))
         environment['CQL_LANCEDB_LOCAL_QUERY_SOURCE'] = 'true'
+        environment['RAYON_NUM_THREADS'] = '2'
+        environment['TOKIO_WORKER_THREADS'] = '2'
     if 'MinIOOASIS' in requested:
         if minio_seed is None or len(minio_seed['ids']) != 3:
             raise ValueError('MinIO browser qualification requires three verified native encrypted objects.')
