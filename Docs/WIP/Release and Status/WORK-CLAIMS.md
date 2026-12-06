@@ -1375,7 +1375,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Qualify Neon end to end using native storage and compute in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | DONE. End-to-end qualification passed in [CI 47616907448](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47616907448). Sandy (GPT) |
 
-| Qualify BasechainOASIS end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Qualify the exact native catalogue, original-owner private browser pairing and exact replicas. Sandy (GPT) |
+| Qualify BasechainOASIS end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | DONE. End-to-end qualification passed in [CI 47619591983](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47619591983). Sandy (GPT) |
 
 | Qualify Farcaster end to end using native Snapchain in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | DONE. End-to-end qualification passed in [CI 47614407122](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47614407122). Sandy (GPT) |
 
@@ -1399,7 +1399,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Qualify Web3Core’s own deployed storage contract end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Qualify the exact native catalogue, original-owner private browser pairing and exact replicas. Sandy (GPT) |
 
-| Qualify finalized Chainlink Functions subscription reads end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Qualify the exact native catalogue, original-owner private browser pairing and exact replicas. Sandy (GPT) |
+| Qualify finalized Chainlink Functions subscription reads end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | DONE. End-to-end qualification passed in [CI 47619583763](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47619583763). Sandy (GPT) |
 
 | Qualify the official self-hosted Polybase node end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Qualify the exact native catalogue, original-owner private browser pairing and exact replicas. Sandy (GPT) |
 
@@ -1409,19 +1409,19 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Qualify Lit Chipotle public deployment metadata end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | DONE. End-to-end qualification passed in [CI 47618539346](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47618539346). Sandy (GPT) |
 
-| Qualify Alchemy’s documented public NFT API end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Qualify the exact native catalogue, original-owner private browser pairing and exact replicas. Sandy (GPT) |
+| Qualify Alchemy’s documented public NFT API end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | DONE. End-to-end qualification passed in [CI 47619587872](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47619587872). Sandy (GPT) |
 
 | Resolve Infura native WEB4 CQL access after the IPFS sunset | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | OWNER DECISION. The dedicated Infura RPC key and IPFS product action are recorded in ACTIONS-FOR-DAVID.md. Sandy (GPT) |
 
 | Qualify Sui zkLogin’s native authenticator registry end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Qualify the exact native catalogue, original-owner private browser pairing and exact replicas. Sandy (GPT) |
 
-| Qualify Telegram’s official public-post read surface end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Qualify the exact native catalogue, original-owner private browser pairing and exact replicas. Sandy (GPT) |
+| Qualify Telegram’s official public-post read surface end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | DONE. End-to-end qualification passed in [CI 47619579302](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47619579302). Sandy (GPT) |
 
-| Qualify the Human Passport native deployment behind GitcoinPassportOASIS end to end | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Qualify the exact native catalogue, original-owner private browser pairing and exact replicas. Sandy (GPT) |
+| Qualify the Human Passport native deployment behind GitcoinPassportOASIS end to end | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | DONE. End-to-end qualification passed in [CI 47619634347](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47619634347). Sandy (GPT) |
 
 | Resolve Orion native market-data access for the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | OWNER DECISION. The authorized market-data endpoint or historical roster decision is recorded in ACTIONS-FOR-DAVID.md. Sandy (GPT) |
 
-| Qualify genuine native zkPass attestations end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Qualify the exact native catalogue, original-owner private browser pairing and exact replicas. Sandy (GPT) |
+| Qualify genuine native zkPass attestations end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | DONE. End-to-end qualification passed in [CI 47619574825](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47619574825). Sandy (GPT) |
 
 | Qualify Ankr anonymous first-party native RPC in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | OWNER DECISION. An authorized read-only Ankr project or roster determination is recorded in ACTIONS-FOR-DAVID.md. Sandy (GPT) |
 
