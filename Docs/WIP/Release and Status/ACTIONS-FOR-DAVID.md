@@ -2194,6 +2194,14 @@ Provide the approved isolated Founders deployment and a controlled test mailbox 
 
 Once available, Mike (GPT) will verify native activation, first sign-in with the new password, and delivery of the resent activation link. Hosted and isolated results will be recorded separately.
 
+## OPORTAL Subscription test-mode Stripe fixture
+
+Open 2026-12-06, Mike (GPT). Configure an isolated WEB4 deployment with Stripe test-mode credentials, corresponding test Price IDs and a test webhook configuration for the portal checkout, billing, and invoice paths. Supply credential material through the existing secret store. The fixture must use its own accounting and avatar stores outside shared Atlas. The native Free and no-checkout flows already have receipts. Test-mode checkout and payment cases are awaiting this fixture.
+
+## OPORTAL WEB6 chat and image acceptance
+
+Open 2026-12-06, Mike (GPT). Provide an approved isolated WEB6 inference configuration and a permitted test budget for the portal’s OpenServ chat and OpenAI or Stability image-generation options. Use the service secret store and record the approved test models or limits without recording credentials. The current portal already renders the real WEB6 catalogue, memory, orchestration and reasoning agent data. Positive inference calls through these specific gateways need the approved environment.
+
 ## OPORTAL production My Avatar entry
 
 Promote a portal build that includes the existing /avatar alias fix (add32be) to oportal.oasisomniverse.one through the normal production release process. Production currently serves the standalone Avatar page at this path and returns signed-out visitors to the landing page. Both the feature card and footer link reach Beam In on the hosted dev alias. After promotion, verify that /avatar redirects to /avatar-popup, /avatar/ still serves the standalone page, and both landing links reach Beam In. [Hosted browser proof](../OPORTAL/Evidence/OPORTAL_HOSTED_LANDING_NAV_2026-12-04.md)

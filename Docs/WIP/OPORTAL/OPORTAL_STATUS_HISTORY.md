@@ -1,5 +1,29 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 2026-12-06 — native WEB5 Zome search and ONODE provider routing
+
+Global Search reached 15/15. The integrated WEB5 run created a typed Zome and found both typed and legacy Zomes under the Zomes and All filters. ONODE reached 21/27 after persisting Include, both priority directions and Remove in the selected supervisor policy. Inventory is 1805/2246 (813 isolated and 992 hosted). [WEB5 evidence](Evidence/OPORTAL_ISOLATED_WEB5_ZOME_STORAGE_SEARCH_2026-12-06.md) [ONODE evidence](Evidence/OPORTAL_ISOLATED_ONODE_PROVIDER_ROUTING_2026-12-06.md)
+
+## 2026-12-06 — native MapLibre layer and pointer controls
+
+Map reached 46/64. The shipping map fitted and opened the exact saved pin, all six visible controls changed the corresponding MapLibre layer, and pointer pan and zoom changed the viewport. The duplicate generic layer-visibility entry was removed. Inventory is 1799/2246 (807 isolated and 992 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_MAP_RENDERER_INTERACTIONS_2026-12-06.md)
+
+## 2026-12-06 — native Wallet token pagination
+
+Wallet reached 23/23. Show more tokens appended the exact 51st persisted asset after WEB4 returned SOL and 50 minted SPL tokens from the private validator. The breadth inventory is 1789/2247 (797 isolated and 992 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_WALLET_MORE_TOKENS_2026-12-06.md)
+
+## 2026-12-06 — native Subscription Admin analytics and ledger tabs
+
+Subscription Admin reached 33/60. Wizard analytics honored both dates, the native Usage, Audit and USD Overages views matched their returned rows, and Outboxes refreshed with the selected state. The existing Audit entry now represents the billing audit read, and the separate outbox Refresh control is listed. Inventory is 1788/2247 (796 isolated and 992 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_ADMIN_ANALYTICS_AND_LEDGER_TABS_2026-12-06.md)
+
+## 2026-12-06 — native older Wallet activity
+
+Wallet reached 22/23 after displaying 50 finalized signatures and appending the exact 51st from native WEB4 using the private validator’s cursor. Inventory is 1778/2247 (786 isolated and 992 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_WALLET_OLDER_ACTIVITY_2026-12-06.md)
+
+## 2026-12-06 — native Settings recovery and subscription handoffs
+
+Settings reached 28/45. The browser opened the terms, issued a new native reset token for the isolated avatar and opened both authenticated subscription destinations. The duplicate reset action was removed from the inventory. Overall inventory is 1777/2247 (785 isolated and 992 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_SETTINGS_RECOVERY_AND_SUBSCRIPTION_2026-12-06.md)
+
 ## 2026-12-06 — private Wallet transfer and native GeoNFT placement
 
 Wallet reached 21/23. The browser sent and confirmed one test-lamport transfer on a private validator and verified the exact finalized receipt and balances. NFT Wallet reached 21/65 after an owned NFT placement persisted the exact coordinates and spawn settings, then rendered in Geo-NFTs. Inventory is 1773/2248 (781 isolated and 992 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_WALLET_TRANSFER_AND_GEONFT_2026-12-06.md)
