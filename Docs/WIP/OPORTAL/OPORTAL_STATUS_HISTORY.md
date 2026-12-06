@@ -1,5 +1,41 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 2026-12-06 — WEB6 Image Generation controls and NFT admission check
+
+The signed-in browser verified the actual Image Generation tab, model selector and size selector, including the retained selection after revisiting the tab. Native NFT Mint rejected the on-chain metadata provider under the current preparation policy. The owner action records the required profile decision. AI is 32/39 and the inventory is 2162/2354 (932 isolated and 1230 hosted). [Image controls](Evidence/OPORTAL_NATIVE_AI_IMAGE_FORM_CONTROLS_2026-12-06.md)
+
+## 2026-12-06 — Place GeoNFT dismiss controls, Developer Flight Map and ODAO
+
+Close and Cancel each dismissed the actual Place form and left the native catalogue empty before the intended single placement. Signed-out hosted Chromium opened the exact Flight Map and ODAO links and matched both destinations. NFT Wallet is 66/85, Developer Portal is 1052/1160 and inventory is 2159/2354 (929 isolated and 1230 hosted). [Place form evidence](Evidence/OPORTAL_NATIVE_NFT_PLACE_FORM_DISMISSALS_2026-12-06.md) [Hosted public links](Evidence/OPORTAL_HOSTED_DEVELOPER_FLIGHTMAP_AND_ODAO_2026-12-06.md)
+
+## 2026-12-06 — Settings reset email delivery remains open
+
+The real native acknowledgement and persisted reset token establish issuance. Delivery was disabled in that runner. The visible email action remains open until its approved owned inbox can receive and open the reset link. Settings is 34/36 and inventory is 2155/2354. [Native issuance evidence](Evidence/OPORTAL_ISOLATED_SETTINGS_RECOVERY_AND_SUBSCRIPTION_2026-12-06.md)
+
+## 2026-12-06 — native app-owner settings and hosted public gallery links
+
+The browser saved all six exact app-owner preference controls and independently read their persisted values from native WEB4. Two hosted Developer Portal links opened the intended public campaign and gallery. Subscription is 34/56, Developer Portal is 1050/1160 and inventory is 2156/2354 (928 isolated and 1228 hosted). [App settings evidence](Evidence/OPORTAL_NATIVE_SUBSCRIBER_APP_FIELDS_2026-12-06.md) [Hosted gallery evidence](Evidence/OPORTAL_HOSTED_DEVELOPER_GALLERY_LINKS_2026-12-06.md)
+
+## 2026-12-06 — native Map older visits
+
+The browser loaded the exact oldest native visit after the initial 50, rendered its distinct saved location and hid the paging control. Map is 50/60 and the inventory is 2148/2354 (922 isolated and 1226 hosted). [Map history evidence](Evidence/OPORTAL_NATIVE_MAP_OLDER_VISITS_2026-12-06.md)
+
+## 2026-12-06 — conditional subscriber app-owner fields inventoried
+
+The subscription app-owner panel generates six separate settings inputs and seven additional billing actions. The inventory names both existing billing submissions as displayed and tracks the generated actions individually. Subscription is 28/56 and inventory is 2147/2354 before the new checks.
+
+## 2026-12-06 — exact subscriber Copy and mounted Close controls
+
+MCP Server has one Copy button for the current avatar access token. The Subscription content mounts inside Settings and uses its actual Close button. Removed the duplicated clipboard label and the unmounted shell Close, keeping both native receipts. Subscription is 28/43 and the inventory is 2147/2341. [Subscriber control audit](Evidence/OPORTAL_SUBSCRIBER_COPY_AND_MOUNT_CLOSE_AUDIT_2026-12-06.md)
+
+## 2026-12-06 — native Map GeoNFT marker details
+
+The shipping map opened the real WebGL marker and showed the exact placement ID independently read from native WEB4. Map is 49/60 and the inventory is 2147/2343 (921 isolated and 1226 hosted). [Map GeoNFT marker evidence](Evidence/OPORTAL_NATIVE_MAP_GEONFT_MARKER_2026-12-06.md)
+
+## 2026-12-06 — native Developer Portal Subscription Plans handoff
+
+The exact Developer Portal link opened the real subscriber Plans view. The visible fallback after native price unavailability loaded the exact owned Free plan. Developer Portal is 1048/1160 and the inventory is 2146/2343 (920 isolated and 1226 hosted). [Native handoff evidence](Evidence/OPORTAL_NATIVE_DEVELOPER_SUBSCRIPTION_HANDOFF_2026-12-06.md)
+
 ## 2026-12-06 — native My Subscription list Retry
 
 After a real native refusal, Retry subscriptions restored and rendered the exact previously read Free subscription. Subscription is 28/45. Inventory is 2145/2343 (919 isolated and 1226 hosted). [Subscriber list Retry evidence](Evidence/OPORTAL_NATIVE_SUBSCRIBER_LIST_RETRY_2026-12-06.md)
