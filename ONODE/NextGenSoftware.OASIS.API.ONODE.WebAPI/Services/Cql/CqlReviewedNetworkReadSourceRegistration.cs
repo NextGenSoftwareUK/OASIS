@@ -82,6 +82,16 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 NextGenSoftware.OASIS.API.Providers.TursoOASIS.TursoOASIS.ForOwnedSandboxQueries(tursoToken, tursoCatalogue)));
         }
 
+        if (configuration["CQL_COCKROACHDB_LOCAL_READER_PASSWORD"] is string cockroachPassword)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(cockroachPassword, @"\A[0-9a-f]{64}\z") ||
+                !Guid.TryParseExact(configuration["CQL_COCKROACHDB_LOCAL_PROBE_ID"], "D", out var cockroachProbe) ||
+                cockroachProbe == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an owned CockroachDB reader and probe are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.CockroachDBOASIS.CockroachDBOASIS.ForOwnedSandboxQueries(cockroachPassword, cockroachProbe)));
+        }
+
         if (configuration["CQL_POSTGRESQL_LOCAL_READER_PASSWORD"] is string postgresSecret)
         {
             if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(postgresSecret, @"\A[0-9a-f]{64}\z"))
