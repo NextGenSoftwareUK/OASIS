@@ -96,7 +96,38 @@ def accept_main_branch(token, branches, branch):
     clusters = json.loads(found.stdout)['items']
     if len(clusters) != 1 or clusters[0]['metadata']['name'] != branch:
         raise RuntimeError('The native CNPG target does not belong to the exact Xata branch.')
-    accept_reader(credentials, branch, clusters[0])
+    credentials, cluster = rotate_and_confirm_app_login(token, branches + '/' + branch, credentials, clusters[0])
+    accept_reader(credentials, branch, cluster)
+
+
+def rotate_and_confirm_app_login(token, resource, credentials, cluster):
+    namespace = resource_id(cluster['metadata']['namespace'])
+    cluster_name = resource_id(cluster['metadata']['name'])
+    username = credentials['username']
+    native_api('POST', resource + '/credentials/rotate', token, {'username': username}, (204,))
+    fresh = native_api('GET', resource + '/credentials', token)
+    if any(fresh[field] != credentials[field] for field in ('hostname', 'port', 'dbname', 'username')):
+        raise RuntimeError('Xata rotation changed the native branch connection identity.')
+    if not fresh['password'] or fresh['password'] == credentials['password']:
+        raise RuntimeError('Xata rotation did not return a fresh app credential.')
+    print('::add-mask::' + fresh['password'], flush=True)
+    secret_version = command(['kubectl', '-n', namespace, 'get', 'secret', cluster_name + '-app',
+                              '-o', 'jsonpath={.metadata.resourceVersion}'])
+    version = secret_version.stdout.strip()
+    if secret_version.returncode or not version.isdecimal():
+        raise RuntimeError('The isolated branch did not expose its native app password version.')
+    deadline = time.monotonic() + 120
+    while time.monotonic() < deadline:
+        current = command(['kubectl', '-n', namespace, 'get', 'clusters.postgresql.cnpg.io',
+                           cluster_name, '-o', 'json'])
+        if current.returncode == 0:
+            cluster = json.loads(current.stdout)
+            status = cluster.get('status', {}).get('managedRolesStatus', {})
+            synced = status.get('passwordStatus', {}).get(username, {}).get('resourceVersion')
+            if synced == version:
+                return fresh, cluster
+        time.sleep(2)
+    raise RuntimeError('The native Xata primary did not reconcile the rotated app password within 120 seconds.')
 
 
 class NativeSqlReadinessError(RuntimeError):
@@ -186,7 +217,7 @@ def accept_reader(credentials, branch, cluster):
             raise RuntimeError('The native Xata reader did not enforce restricted access.')
     if sql(select_public, reader=True).stdout.splitlines() != ids:
         raise RuntimeError('The native Xata catalogue changed after the denied SQL operations.')
-    Path(os.environ['XATA_RECEIPT']).write_text(json.dumps({'nativeBranchHealthy': True,
+    Path(os.environ['XATA_RECEIPT']).write_text(json.dumps({'nativeBranchHealthy': True, 'nativeCredentialRotationVerified': True,
         'nativeReadIdsMatched': len(ids), 'restrictedWriteRejected': True, 'privateTableDenied': True}))
 
 
