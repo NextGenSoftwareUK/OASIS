@@ -133,7 +133,7 @@ def mastodon_public_status_ids():
     return ids
 
 
-def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None, couchbase_seed=None, arangodb_seed=None, opensearch_seed=None, wide_column_seeds=None, duckdb_seed=None, sqlserver_seed=None, cockroach_seed=None, clickhouse_seed=None, influx_seed=None, weaviate_seed=None, ravendb_seed=None, memcached_seed=None, oracle_seed=None, solid_seed=None, ipfs_seed=None, temporal_seed=None, gomap_seed=None, appwrite_seed=None, holo_seed=None, supabase_seed=None, d1_seed=None, convex_seed=None, vitess_seed=None, tron_seed=None, tableland_seed=None, deno_seed=None):
+def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None, couchbase_seed=None, arangodb_seed=None, opensearch_seed=None, wide_column_seeds=None, duckdb_seed=None, sqlserver_seed=None, cockroach_seed=None, clickhouse_seed=None, influx_seed=None, weaviate_seed=None, ravendb_seed=None, memcached_seed=None, oracle_seed=None, solid_seed=None, ipfs_seed=None, temporal_seed=None, gomap_seed=None, appwrite_seed=None, holo_seed=None, supabase_seed=None, d1_seed=None, convex_seed=None, vitess_seed=None, tron_seed=None, tableland_seed=None, deno_seed=None, pinecone_seed=None):
     """Enroll the selected reviewed read-only catalogues for the owned browser."""
     admission = json.loads(environment['PREPARED_STORAGE_ADMISSION_JSON'])
     accounts = ['eosio', 'eosio.token', 'eosio.msig']
@@ -610,6 +610,14 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         catalogues.append(('AppwriteOASIS', None, None, appwrite_seed['ids'], 30000, {}))
         environment['CQL_APPWRITE_LOCAL_DOCUMENT_READER'] = appwrite_seed['key']
         environment['CQL_APPWRITE_LOCAL_PROBE'] = appwrite_seed['ids'][0]
+    if 'PineconeOASIS' in requested:
+        if pinecone_seed is None or len(pinecone_seed['ids']) != 3:
+            raise RuntimeError('Pinecone requires the exact native index catalogue.')
+        catalogues.append(('PineconeOASIS', None, None, pinecone_seed['ids'], 30000, {}))
+        environment.update(CQL_PINECONE_OWNED_READ_TOKEN=pinecone_seed['reader'],
+                           CQL_PINECONE_OWNED_IDS=','.join(pinecone_seed['ids']),
+                           SSL_CERT_FILE='/run/oasis-pinecone-ca.pem')
+
     if 'DenoDeployOASIS' in requested:
         if deno_seed is None or len(deno_seed['ids']) != 3:
             raise RuntimeError('Deno KV requires the exact owned native catalogue.')
@@ -1958,6 +1966,113 @@ def seed_owned_supabase(docker, network, marker, created, directory):
     if denied_write not in (401, 403) or denied_anon not in (401, 403) or denied_bad_signature != 401:
         raise RuntimeError('The real PostgREST endpoint did not deny mutation, anonymous or invalid credentials.')
     return {'ids': ids, 'gateway': anon, 'reader': reader, 'ca': ca}
+
+
+def seed_owned_pinecone(docker, network, marker, created, directory):
+    import urllib.error
+    import urllib.request
+    from urllib.parse import urlencode
+
+    work = Path(directory) / 'pinecone'
+    work.mkdir(mode=0o700)
+    labels = ['--label', 'oasis.startup.owner=' + marker, '--label', 'owner=sandy-gpt']
+    native = marker + '_pinecone_index'
+    image = 'ghcr.io/pinecone-io/pinecone-index@sha256:d60708292452e1e1d0740da86f653706a73b3682f302e1f0c18908f59e7ec7e0'
+    docker('create', '--name', native, *labels, '--network', network, '--network-alias', 'pinecone-index',
+           '--memory', '768m', '--cpus', '2', '-e', 'PORT=5081', '-e', 'INDEX_TYPE=serverless',
+           '-e', 'VECTOR_TYPE=dense', '-e', 'DIMENSION=1', '-e', 'METRIC=cosine', image, timeout=180)
+    created.append(('container', native))
+    docker('start', native)
+    state = json.loads(docker('inspect', native).stdout)[0]
+    if set(state['NetworkSettings']['Networks']) != {network} or state['HostConfig']['PortBindings']:
+        raise RuntimeError('Pinecone Local must stay on the isolated network.')
+    native_address = state['NetworkSettings']['Networks'][network]['IPAddress']
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+    def native_post(route, document):
+        request = urllib.request.Request(f'http://{native_address}:5081' + route, data=json.dumps(document).encode(),
+            headers={'Api-Key': 'pclocal', 'X-Pinecone-API-Version': '2026-07', 'Content-Type': 'application/json'})
+        with opener.open(request, timeout=10) as response:
+            return json.load(response)
+
+    deadline = time.monotonic() + 35
+    while True:
+        try:
+            if native_post('/describe_index_stats', {}).get('dimension') != 1:
+                raise RuntimeError('The Pinecone Local fixture must be a one-dimensional native index.')
+            break
+        except (OSError, TimeoutError):
+            if time.monotonic() >= deadline:
+                raise RuntimeError('Pinecone Local native index did not become ready.') from None
+            time.sleep(1)
+
+    ids = [str(uuid4()) for _ in range(4)]
+    owner = str(uuid4())
+    documents = [{'id': identifier, 'name': f'Pinecone teaching holon {index}', 'holonType': 0,
+                  'createdByAvatarId': owner, 'isPublic': index != 3}
+                 for index, identifier in enumerate(ids)]
+    for document in documents:
+        vector = {'id': 'oasis-teaching/' + document['id'], 'values': [1], 'metadata': {'v': json.dumps(document)}}
+        if native_post('/vectors/upsert', {'namespace': 'oasis', 'vectors': [vector]}) != {'upsertedCount': 1}:
+            raise RuntimeError('Pinecone Local did not acknowledge the exact seed vector.')
+
+    host = 'pinecone-owned'
+    reader = secrets.token_hex(32)
+    print('::add-mask::' + reader, flush=True)
+    tls, ca = owned_fixture_tls(work, host)
+    config = tls / 'owned.conf'
+    selectors = ''.join('  "namespace=oasis&ids=oasis-teaching%2F' + identifier + '" 1;\n' for identifier in ids[:3])
+    config.write_text('map $args $oasis_exact_vector {\n  default 0;\n' + selectors + '}\n'
+        'server {\n  listen 8443 ssl;\n  server_name pinecone-owned;\n'
+        '  ssl_certificate /owned/server.pem;\n  ssl_certificate_key /owned/server.key;\n'
+        '  location = /vectors/fetch {\n'
+        '    if ($request_method != GET) { return 405; }\n'
+        '    if ($http_api_key != "' + reader + '") { return 401; }\n'
+        '    if ($oasis_exact_vector = 0) { return 403; }\n'
+        '    proxy_set_header Api-Key pclocal;\n'
+        '    proxy_pass http://pinecone-index:5081;\n'
+        '  }\n  location / { return 404; }\n}\n')
+    proxy = marker + '_pinecone_https'
+    nginx = 'docker.io/library/nginx@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10'
+    docker('create', '--name', proxy, *labels, '--network', network, '--network-alias', host,
+           '--memory', '128m', '--mount', f'type=bind,src={tls},dst=/owned,readonly',
+           '--mount', f'type=bind,src={config},dst=/etc/nginx/conf.d/default.conf,readonly', nginx, timeout=180)
+    created.append(('container', proxy))
+    docker('start', proxy)
+    state = json.loads(docker('inspect', proxy).stdout)[0]
+    if set(state['NetworkSettings']['Networks']) != {network} or state['HostConfig']['PortBindings']:
+        raise RuntimeError('The Pinecone Local teaching gateway must remain isolated.')
+    address = state['NetworkSettings']['Networks'][network]['IPAddress']
+
+    def request(identifier, token=reader, method='GET', route='/vectors/fetch'):
+        params = urlencode({'namespace': 'oasis', 'ids': 'oasis-teaching/' + identifier})
+        result = subprocess.run(['curl', '--silent', '--show-error', '--max-time', '8', '--noproxy', '*',
+                                 '--resolve', f'{host}:8443:{address}', '--cacert', str(ca), '--request', method,
+                                 '--header', 'Api-Key: ' + token, '--header', 'X-Pinecone-API-Version: 2026-07',
+                                 '--write-out', '\n%{http_code}', f'https://{host}:8443{route}?' + params],
+                                text=True, capture_output=True, timeout=12)
+        body, _, status = result.stdout.rpartition('\n')
+        return (int(status), body) if result.returncode == 0 else (None, '')
+
+    deadline = time.monotonic() + 25
+    while True:
+        status, body = request(ids[0])
+        if status == 200 and json.loads(body).get('vectors'):
+            break
+        if time.monotonic() >= deadline:
+            raise RuntimeError(f'The native Pinecone fixture failed to materialize the seed (HTTP {status}).')
+        time.sleep(1)
+    for doc in documents[:3]:
+        key = 'oasis-teaching/' + doc['id']
+        status, body = request(doc['id'])
+        result = json.loads(body) if status == 200 else {}
+        vectors = result.get('vectors', {})
+        if list(vectors) != [key] or vectors[key]['values'] != [1] or json.loads(vectors[key]['metadata']['v']) != doc:
+            raise RuntimeError('Pinecone Local returned an unexpected native vector.')
+    if (request(ids[0], 'invalid')[0] != 401 or request(ids[3])[0] != 403 or
+            request(ids[0], method='POST', route='/vectors/delete')[0] != 404):
+        raise RuntimeError('The exact Pinecone Local reader exposed a write or outside-catalogue route.')
+    return {'ids': ids[:3], 'reader': reader, 'ca': ca}
 
 
 def seed_owned_denokv(docker, network, marker, created, directory, source):
@@ -3897,7 +4012,7 @@ def seed_owned_couchbase(docker, network, marker, created):
     address = ipaddress.IPv4Address(state['NetworkSettings']['Networks'][network]['IPAddress'])
     assert address.is_private and not address.is_loopback
 
-    def request(port, method, path, body=None, user=None, password=None, form=False, expected=(200,)):
+    def request(port, method, path, body=None, user=None, password=None, form=False, expected=(200,), include_status=False):
         headers = {'Content-Type': 'application/x-www-form-urlencoded' if form else 'application/json'}
         if user:
             headers['Authorization'] = 'Basic ' + b64encode((user + ':' + password).encode()).decode()
@@ -3908,7 +4023,8 @@ def seed_owned_couchbase(docker, network, marker, created):
                 raw = response.read(65537)
                 if response.status not in expected or len(raw) > 65536:
                     raise RuntimeError(f'Owned Couchbase operation {method} returned HTTP {response.status}.')
-                return json.loads(raw) if raw.strip() else None
+                content = json.loads(raw) if raw.strip() else None
+                return (response.status, content) if include_status else content
 
     deadline = time.monotonic() + 45
     while True:
@@ -3932,9 +4048,9 @@ def seed_owned_couchbase(docker, network, marker, created):
         'password': reader, 'roles': 'data_reader[oasis:_default:holons],query_select[oasis:_default:holons]'},
         'Administrator', writer, form=True)
 
-    def sql(statement, args, user, password, expected=(200,)):
-        return request(8093, 'POST', '/query/service', dict(statement=statement, timeout='12s', **args),
-                       user, password, expected=expected)
+    def sql(statement, args, user, password, expected=(200,), *, read_only=False, include_status=False):
+        return request(8093, 'POST', '/query/service', dict(statement=statement, timeout='12s', readonly=read_only, **args),
+                       user, password, expected=expected, include_status=include_status)
 
     deadline = time.monotonic() + 30
     while True:
@@ -3952,8 +4068,8 @@ def seed_owned_couchbase(docker, network, marker, created):
     ids = [str(uuid4()) for _ in range(3)]
     insert = 'INSERT INTO `oasis`.`_default`.`holons` (KEY, VALUE) VALUES ($key, $value);'
     for index, identity in enumerate(ids):
-        source = {'Id': identity, 'CreatedByAvatarId': actor, 'IsPublic': True, 'IsDeleted': False,
-                  'Name': f'Owned Couchbase record {index + 1}'}
+        source = {'id': identity, 'createdByAvatarId': actor, 'isPublic': True, 'isDeleted': False,
+                  'name': f'Owned Couchbase record {index + 1}'}
         answer = sql(insert, {'$key': identity, '$value': {'id': identity, 'isDeleted': False, 'dataJson': json.dumps(source)}},
                      'Administrator', writer)
         assert answer['status'] == 'success' and answer['metrics']['mutationCount'] == 1
@@ -3961,17 +4077,35 @@ def seed_owned_couchbase(docker, network, marker, created):
     outside_write = sql(insert.replace('`oasis`.`_default`.`holons`', '`oasis`.`_default`.`other`'),
                         {'$key': outside_id, '$value': {'sentinel': True}}, 'Administrator', writer)
     assert outside_write['status'] == 'success' and outside_write['metrics']['mutationCount'] == 1
-    found = sql('SELECT RAW META(h).id FROM `oasis`.`_default`.`holons` h USE KEYS $keys;',
-                {'$keys': ids}, 'oasis_reader', reader)
-    assert found['status'] == 'success' and sorted(found['results']) == sorted(ids)
-    denied = sql(insert, {'$key': str(uuid4()), '$value': {'sentinel': True}}, 'oasis_reader', reader, (200, 401, 403))
-    outside = sql('SELECT RAW META(h).id FROM `oasis`.`_default`.`other` h USE KEYS $keys;',
-                  {'$keys': [outside_id]}, 'oasis_reader', reader, (200, 401, 403))
-    for response in (denied, outside):
-        errors = response.get('errors') or []
-        if response.get('status') == 'success' or not any(
-                re.search(r'(?i)authoriz|privilege|permission', error.get('msg', '')) for error in errors):
-            raise RuntimeError('The native Couchbase engine did not confirm the scoped reader permission denial.')
+    exact = ('SELECT META(h).id AS `Key`, h.id AS `Id`, h.isDeleted AS `IsDeleted`, h.dataJson AS `DataJson` '
+             'FROM `oasis`.`_default`.`holons` AS h USE KEYS $keys')
+    deadline = time.monotonic() + 55
+    while True:
+        try:
+            found = sql(exact, {'$keys': ids}, 'oasis_reader', reader, read_only=True)
+            break
+        except (OSError, HTTPException):
+            if time.monotonic() >= deadline:
+                raise RuntimeError('The collection-scoped Couchbase SQL++ reader did not respond.') from None
+    expected_rows = [(identifier, identifier) for identifier in sorted(ids)]
+    if found['status'] != 'success' or sorted((row['Key'], row['Id']) for row in found['results']
+                                             if not row['IsDeleted']) != expected_rows:
+        raise RuntimeError('Native Couchbase did not return the exact three active reader documents.')
+    for row in found['results']:
+        doc = json.loads(row['DataJson'])
+        if doc['id'] != row['Id'] or not doc['isPublic'] or doc['createdByAvatarId'] != actor:
+            raise RuntimeError('Native Couchbase returned a different public teaching payload.')
+    denied = sql(insert, {'$key': str(uuid4()), '$value': {'sentinel': True}}, 'oasis_reader', reader,
+                 (200, 401, 403), include_status=True)
+    outside = sql(exact.replace('oasis`.`_default`.`holons', 'oasis`.`_default`.`other'),
+                  {'$keys': [outside_id]}, 'oasis_reader', reader, (200, 401, 403),
+                  read_only=True, include_status=True)
+    for status, payload in (denied, outside):
+        if status in (401, 403):
+            continue
+        errors = (payload or {}).get('errors') or []
+        if not any(re.search(r'(?i)authoriz|privilege|permission', item.get('msg', '')) for item in errors):
+            raise RuntimeError('Native Couchbase did not confirm a scoped reader permission denial.')
     return {'ids': ids, 'password': reader}
 
 
@@ -4364,6 +4498,7 @@ def seed_owned_solr(docker, network, marker, created, directory):
         query = urlencode({'action': 'CREATE', 'name': collection, 'numShards': 1,
                            'replicationFactor': 1, 'collection.configName': 'oasis-cql', 'wt': 'json'})
         assert request('GET', '/solr/admin/collections?' + query, 'oasiswriter', writer)['responseHeader']['status'] == 0
+    actor = str(uuid4())
     ids = [str(uuid4()) for _ in range(3)]
     records = []
     for index, identity in enumerate(ids):
@@ -5518,7 +5653,7 @@ def main():
         'GUNOASIS', 'OrbitDBOASIS', 'PouchDBOASIS', 'DynamoDBOASIS',
         'PgVectorOASIS', 'ArcadeDBOASIS', 'MilvusOASIS', 'MinIOOASIS',
         'LanceDBOASIS', 'MarqoOASIS', 'PostgreSQLOASIS', 'TursoOASIS',
-        'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'GarnetOASIS', 'PocketBaseOASIS', 'MeilisearchOASIS', 'TypesenseOASIS', 'QdrantOASIS', 'SolrOASIS', 'ChromaOASIS', 'SurrealDBOASIS', 'ElasticsearchOASIS', 'CouchDBOASIS', 'TimescaleDBOASIS', 'CouchbaseOASIS', 'ArangoDBOASIS', 'OpenSearchOASIS', 'CassandraOASIS', 'ScyllaDBOASIS', 'DuckDBOASIS', 'SQLServerDBOASIS', 'CockroachDBOASIS', 'ClickHouseOASIS', 'InfluxDBOASIS', 'WeaviateOASIS', 'RavenDBOASIS', 'MemcachedOASIS', 'OracleDBOASIS', 'SOLIDOASIS', 'IPFSOASIS', 'TemporalOASIS', 'GOMapOASIS', 'AppwriteOASIS', 'RedisOASIS', 'ValKeyOASIS', 'HoloOASIS', 'SupabaseOASIS', 'CloudflareD1OASIS', 'ConvexOASIS', 'PlanetScaleOASIS', 'TRONOASIS', 'TablelandOASIS', 'DenoDeployOASIS',
+        'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'GarnetOASIS', 'PocketBaseOASIS', 'MeilisearchOASIS', 'TypesenseOASIS', 'QdrantOASIS', 'SolrOASIS', 'ChromaOASIS', 'SurrealDBOASIS', 'ElasticsearchOASIS', 'CouchDBOASIS', 'TimescaleDBOASIS', 'CouchbaseOASIS', 'ArangoDBOASIS', 'OpenSearchOASIS', 'CassandraOASIS', 'ScyllaDBOASIS', 'DuckDBOASIS', 'SQLServerDBOASIS', 'CockroachDBOASIS', 'ClickHouseOASIS', 'InfluxDBOASIS', 'WeaviateOASIS', 'RavenDBOASIS', 'MemcachedOASIS', 'OracleDBOASIS', 'SOLIDOASIS', 'IPFSOASIS', 'TemporalOASIS', 'GOMapOASIS', 'AppwriteOASIS', 'RedisOASIS', 'ValKeyOASIS', 'HoloOASIS', 'SupabaseOASIS', 'CloudflareD1OASIS', 'ConvexOASIS', 'PlanetScaleOASIS', 'TRONOASIS', 'TablelandOASIS', 'DenoDeployOASIS', 'PineconeOASIS',
     }
     external_providers = tuple(provider for provider in public_providers if provider not in local_providers)
     nats_seed = None
@@ -5725,6 +5860,9 @@ def main():
             pinot_ids = seed_owned_analytical_provider(seed_owned_pinot, 'pinot', docker, network, marker, created, tmp, out) if 'PinotOASIS' in public_providers else None
             scuttlebutt_seed = seed_owned_scuttlebutt(docker, network, marker, created, tmp, image, root) if 'ScuttlebuttOASIS' in public_providers else None
             appwrite_seed = seed_owned_appwrite(docker, network, marker, created) if 'AppwriteOASIS' in public_providers else None
+            pinecone_seed = seed_owned_pinecone(docker, network, marker, created, tmp) if 'PineconeOASIS' in public_providers else None
+            pinecone_mount = [] if pinecone_seed is None else [
+                '--mount', f"type=bind,src={pinecone_seed['ca']},dst=/run/oasis-pinecone-ca.pem,readonly"]
             deno_seed = seed_owned_denokv(docker, network, marker, created, tmp, root) if 'DenoDeployOASIS' in public_providers else None
             deno_mount = [] if deno_seed is None else [
                 '--mount', f"type=bind,src={deno_seed['ca']},dst=/run/oasis-denokv-ca.pem,readonly"]
@@ -5801,7 +5939,7 @@ def main():
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
                     browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids,
-                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed, couchdb_seed=couchdb_seed, timescale_seed=timescale_seed, couchbase_seed=couchbase_seed, arangodb_seed=arangodb_seed, opensearch_seed=opensearch_seed, wide_column_seeds=wide_column_seeds, duckdb_seed=duckdb_seed, sqlserver_seed=sqlserver_seed, cockroach_seed=cockroach_seed, clickhouse_seed=clickhouse_seed, influx_seed=influx_seed, weaviate_seed=weaviate_seed, ravendb_seed=ravendb_seed, memcached_seed=memcached_seed, oracle_seed=oracle_seed, solid_seed=solid_seed, ipfs_seed=ipfs_seed, temporal_seed=temporal_seed, gomap_seed=gomap_seed, appwrite_seed=appwrite_seed, holo_seed=holo_seed, supabase_seed=supabase_seed, d1_seed=d1_seed, convex_seed=convex_seed, vitess_seed=vitess_seed, tron_seed=tron_seed, tableland_seed=tableland_seed, deno_seed=deno_seed)
+                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed, couchdb_seed=couchdb_seed, timescale_seed=timescale_seed, couchbase_seed=couchbase_seed, arangodb_seed=arangodb_seed, opensearch_seed=opensearch_seed, wide_column_seeds=wide_column_seeds, duckdb_seed=duckdb_seed, sqlserver_seed=sqlserver_seed, cockroach_seed=cockroach_seed, clickhouse_seed=clickhouse_seed, influx_seed=influx_seed, weaviate_seed=weaviate_seed, ravendb_seed=ravendb_seed, memcached_seed=memcached_seed, oracle_seed=oracle_seed, solid_seed=solid_seed, ipfs_seed=ipfs_seed, temporal_seed=temporal_seed, gomap_seed=gomap_seed, appwrite_seed=appwrite_seed, holo_seed=holo_seed, supabase_seed=supabase_seed, d1_seed=d1_seed, convex_seed=convex_seed, vitess_seed=vitess_seed, tron_seed=tron_seed, tableland_seed=tableland_seed, deno_seed=deno_seed, pinecone_seed=pinecone_seed)
             if popup_breadth or popup_group != 'none':
                 # This explicit new-image scenario needs collection authority under passive boot.
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
@@ -5969,7 +6107,7 @@ def main():
                 assert result == {'ids': [dapr_plan['prefix'] + suffix for suffix in ('e', '1', '2')],
                                   'records': 4, 'recoveryVerified': True}
             docker('create','--name',api,'--label','oasis.startup.owner='+marker,'--network',network,
-                '--memory','3g','--cpus','2','--env-file',str(envfile),*data_mount,*lance_mount,*cockroach_mount,*ravendb_mounts,*gomap_mount,*holo_mount,*supabase_mount,*d1_mount,*convex_mount,*vitess_mount,*tron_mount,*tableland_mount,*deno_mount,image)
+                '--memory','3g','--cpus','2','--env-file',str(envfile),*data_mount,*lance_mount,*cockroach_mount,*ravendb_mounts,*gomap_mount,*holo_mount,*supabase_mount,*d1_mount,*convex_mount,*vitess_mount,*tron_mount,*tableland_mount,*deno_mount,*pinecone_mount,image)
             created.append(('container', api))
             if lance_seed is not None:
                 docker('cp', str(lance_seed['managedProbe']), api + ':/app/LanceSdkProbe.dll')

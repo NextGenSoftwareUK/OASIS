@@ -364,6 +364,19 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 NextGenSoftware.OASIS.API.Providers.LanceDBOASIS.LanceDBOASIS.ForOwnedSandboxQueries()));
         }
 
+        var pineToken = configuration["CQL_PINECONE_OWNED_READ_TOKEN"];
+        var pineIds = configuration["CQL_PINECONE_OWNED_IDS"];
+        if (pineToken != null || pineIds != null)
+        {
+            if (!sandboxEnabled || pineToken == null || pineIds == null)
+                throw new InvalidOperationException("The owned Pinecone reader requires sandbox mode and a bounded catalogue.");
+            var ids = pineIds.Split(',');
+            if (ids.Length != 3 || ids.Any(id => !Guid.TryParseExact(id, "D", out var key) || key.ToString("D") != id))
+                throw new InvalidOperationException("The owned Pinecone reader requires three canonical Holon IDs.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new Providers.PineconeOASIS.PineconeSandboxQuerySource(pineToken, ids.Select(Guid.Parse).ToArray())));
+        }
+
         var denoToken = configuration["CQL_DENO_OWNED_READ_TOKEN"];
         var denoIds = configuration["CQL_DENO_OWNED_IDS"];
         if (denoToken != null || denoIds != null)
