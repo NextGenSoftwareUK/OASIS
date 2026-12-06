@@ -912,13 +912,17 @@ def seed_owned_analytical_provider(seed, provider, docker, network, marker, crea
             logs = docker('logs', '--tail', '80', name, check=False)
             lines = (logs.stdout + '\n' + logs.stderr).splitlines()
             if provider == 'druid' and state['State']['Running']:
-                log_files = 'for f in /tmp/druid-owned/apache-druid-39.0.0/log/*.log; do ' \
-                            'if test -f "$f"; then basename "$f"; tail -n 18 "$f"; fi; done'
+                log_files = ('for f in /tmp/druid-owned/apache-druid-39.0.0/log/*.log '
+                             '/tmp/druid-owned/apache-druid-39.0.0/var/sv/*.log; do '
+                             'if test -f "$f"; then basename "$f"; '
+                             'grep -iEm 15 "Caused by:|no implementation|no binding|cannot|could not|'
+                             'configuration error|Error:|Exception:|missing|refused|denied|unknown host" "$f" '
+                             '| grep -vE "^[[:space:]]+(at |\\.\\.\\.)" || true; fi; done')
                 service_logs = docker('exec', name, '/bin/bash', '-c', log_files, check=False, timeout=15)
                 lines.extend(service_logs.stdout.splitlines())
             safe = [line for line in lines if re.search(r'(?i)error|exception|failed|killed|not found', line)
                     and not re.search(r'(?i)secret|password|token|key|connectionstring|[{}]', line)]
-            details['engineErrors'] = [line[:400] for line in safe[-15:]]
+            details['engineErrors'] = [line[:400] for line in list(dict.fromkeys(safe))[-60:]]
         (out / (provider + '-engine-failure.json')).write_text(json.dumps(details, indent=2))
         raise
 
