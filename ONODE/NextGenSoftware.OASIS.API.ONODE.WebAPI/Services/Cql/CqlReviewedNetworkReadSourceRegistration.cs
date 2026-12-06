@@ -364,6 +364,19 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 NextGenSoftware.OASIS.API.Providers.LanceDBOASIS.LanceDBOASIS.ForOwnedSandboxQueries()));
         }
 
+        var denoToken = configuration["CQL_DENO_OWNED_READ_TOKEN"];
+        var denoIds = configuration["CQL_DENO_OWNED_IDS"];
+        if (denoToken != null || denoIds != null)
+        {
+            if (!sandboxEnabled || denoToken == null || denoIds == null)
+                throw new InvalidOperationException("The owned Deno KV reader requires sandbox mode and a restricted catalogue.");
+            var ids = denoIds.Split(',');
+            if (ids.Length != 3 || ids.Any(id => !Guid.TryParseExact(id, "D", out var key) || key.ToString("D") != id))
+                throw new InvalidOperationException("The owned Deno KV reader requires three canonical Holon IDs.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new Providers.DenoDeployOASIS.DenoKvSandboxQuerySource(denoToken, ids.Select(Guid.Parse).ToArray())));
+        }
+
         var tableland = configuration["CQL_TABLELAND_OWNED_TABLE"];
         var tablelandIds = configuration["CQL_TABLELAND_OWNED_IDS"];
         if (tableland != null || tablelandIds != null)
