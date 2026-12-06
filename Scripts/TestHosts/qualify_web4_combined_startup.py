@@ -2292,7 +2292,7 @@ def seed_owned_neon(docker, network, marker, created, directory):
         'password_encryption': ('scram-sha-256', 'enum'),
     }
     spec = tls / 'compute.json'
-    spec.write_text(json.dumps({'spec': {
+    spec.write_text(json.dumps({'compute_ctl_config': {'jwks': {'keys': []}, 'tls': None}, 'spec': {
         'format_version': 1.0, 'operation_uuid': str(uuid4()), 'suspend_timeout_seconds': -1,
         'cluster': {'cluster_id': 'oasis-sandbox', 'name': 'oasis-sandbox', 'state': 'restarted',
                     'roles': [{'name': 'cloud_admin', 'encrypted_password': None, 'options': None}],
@@ -2515,9 +2515,14 @@ def seed_owned_ceramic(docker, network, marker, created, directory, source):
         return (int(status), body) if result.returncode == 0 else (None, '')
 
     deadline = time.monotonic() + 25
-    while request(records[0])[0] != 200:
+    while True:
+        status, _ = request(records[0])
+        if status == 200:
+            break
         if time.monotonic() >= deadline:
-            raise RuntimeError('The owned Ceramic reader could not read the reopened native stream.')
+            detail = docker('logs', '--tail', '12', proxy, check=False)
+            text = (detail.stdout + detail.stderr).replace(reader, '[redacted]').replace(writer, '[redacted]')
+            raise RuntimeError(f'The owned Ceramic reader could not read the reopened stream (HTTP {status}). ' + text[-1150:])
         time.sleep(1)
     for row in data[:3]:
         status, body = request(row['id'])
@@ -3435,7 +3440,7 @@ def seed_owned_pinecone(docker, network, marker, created, directory):
         '    if ($http_api_key != "' + reader + '") { return 401; }\n'
         '    if ($oasis_exact_vector = 0) { return 403; }\n'
         '    proxy_set_header Api-Key pclocal;\n'
-        '    proxy_pass http://pinecone-index:5081;\n'
+        f'    proxy_pass http://{native_address}:5081;\n'
         '  }\n  location / { return 404; }\n}\n')
     proxy = marker + '_pinecone_https'
     nginx = 'docker.io/library/nginx@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10'
@@ -3465,7 +3470,9 @@ def seed_owned_pinecone(docker, network, marker, created, directory):
         if status == 200 and json.loads(body).get('vectors'):
             break
         if time.monotonic() >= deadline:
-            raise RuntimeError(f'The native Pinecone fixture failed to materialize the seed (HTTP {status}).')
+            detail = docker('logs', '--tail', '12', proxy, check=False)
+            text = (detail.stdout + detail.stderr).replace(reader, '[redacted]')
+            raise RuntimeError(f'The native Pinecone fixture failed to materialize the seed (HTTP {status}). ' + text[-1100:])
         time.sleep(1)
     for doc in documents[:3]:
         key = 'oasis-teaching/' + doc['id']
@@ -3713,6 +3720,7 @@ def seed_owned_tron(docker, network, marker, created, directory):
         '  client_max_body_size 1k;\n'
         '  location = /walletsolidity/getblock { limit_except POST { deny all; } proxy_pass http://tron-engine:9090; }\n'
         '  location = /walletsolidity/getblockbylimitnext { limit_except POST { deny all; } proxy_pass http://tron-engine:9090; }\n'
+        '  location = /walletsolidity/getnowblock { limit_except POST { deny all; } proxy_pass http://tron-engine:9090; }\n'
         '  location / { return 404; }\n}\n')
     gateway = marker + '_tron_https'
     nginx = 'docker.io/library/nginx@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10'
@@ -3747,7 +3755,10 @@ def seed_owned_tron(docker, network, marker, created, directory):
         if status == 200 and head.get('block_header', {}).get('raw_data', {}).get('number') == 5:
             break
         if time.monotonic() >= deadline:
-            raise RuntimeError(f'Native Java-Tron solidified header 5 was unavailable (HTTP {status}).')
+            current_status, current = request('walletsolidity/getnowblock', {})
+            head_height = current.get('block_header', {}).get('raw_data', {}).get('number', 0)
+            kind = ','.join(sorted(head.keys()))
+            raise RuntimeError(f'Native Java-Tron solidified height 5 unavailable: response {status} {kind}, latest {current_status} height {head_height}.')
         time.sleep(2)
     genesis_result = request(route, {'id_or_num': '0', 'detail': False})
     if genesis_result[0] != 200 or genesis_result[1].get('blockID') != genesis:
