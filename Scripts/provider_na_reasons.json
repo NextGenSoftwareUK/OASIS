@@ -15,6 +15,18 @@
       "reason": "World ID is anonymous by design: it uses zero-knowledge proofs to show a user is verified without revealing their identity, and the only identifier an integrator receives is the nullifier (unique per user, app and action). There is no email, profile, user list or avatar record to load, save, delete, export or enumerate, and no geolocation. Only the nullifier lookup and proof verification have a data source; the remaining methods return an explicit error.",
       "pattern": "^(DeleteAvatarAsync|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|DeleteHolonAsync|ExportAllAsync|ExportAllDataForAvatarByEmailAsync|ExportAllDataForAvatarByIdAsync|ExportAllDataForAvatarByUsernameAsync|GetAvatarsNearMe|GetHolonsNearMe|ImportAsync|LoadAllAvatarDetailsAsync|LoadAllAvatarsAsync|LoadAllHolonsAsync|LoadAvatarByEmailAsync|LoadAvatarDetailAsync|LoadAvatarDetailByEmailAsync|LoadAvatarDetailByUsernameAsync|LoadHolonsByMetaDataAsync|SaveAvatarAsync|SaveAvatarDetailAsync|SaveHolonAsync|SaveHolonsAsync|SearchAsync)$",
       "source": "https://docs.world.org/world-id/concepts.md (Zero-Knowledge Proof and Nullifier definitions, read 2026-12-06)"
+    },
+    {
+      "reason": "World ID proofs are produced on the user's device and checked by the Developer Portal; the portal API has no endpoint to create, update or delete a nullifier or verification record, so write methods are refused.",
+      "pattern": "^(Save.*|Delete.*|Import.*|PutAsync)$"
+    },
+    {
+      "reason": "The Developer Portal API reads a single nullifier by app id and nullifier hash; it has no list, export, email or geolocation query.",
+      "pattern": "^(LoadAll.*|Export.*|LoadAvatarByEmail.*|LoadAvatarDetailByEmail.*|LoadAvatarDetailByUsername.*|GetAvatarsNearMe|GetHolonsNearMe)$"
+    },
+    {
+      "reason": "World ID is privacy-preserving: the portal resolves a record only by its nullifier hash string (LoadAvatarByProviderKey/LoadHolon(providerKey) are implemented); it has no Guid, metadata, free-text or key-value index to query.",
+      "pattern": "^(LoadAvatarDetailAsync|LoadHolonsByMetaDataAsync|SearchAsync|GetAsync|VerifyAsync)$"
     }
   ],
   "LayerZeroOASIS": [
@@ -92,6 +104,10 @@
       "reason": "A zkLogin address is derived one-way from the OpenID provider's sub claim plus a salt, so no registry of users exists on chain and the address cannot be turned back into an email or profile. There is therefore nothing to enumerate for all avatars or avatar details, and no email lookup or export by email.",
       "pattern": "^(LoadAllAvatarsAsync|LoadAllAvatarDetailsAsync|LoadAvatarDetailByEmailAsync|ExportAllDataForAvatarByEmailAsync)$",
       "source": "https://docs.sui.io/concepts/cryptography/zklogin (key claim sub, salt service; read 2026-12-06)"
+    },
+    {
+      "reason": "Sui zkLogin derives a wallet address from an OAuth proof; it has no avatar-detail, email lookup, geolocation, bulk export/import, metadata-query or key-value store.",
+      "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
     }
   ],
   "ZkSyncSSOOASIS": [
@@ -105,6 +121,10 @@
       "reason": "The Graph is a read-only indexer: subgraphs are populated from on-chain events and the query endpoint exposes only GraphQL reads, so avatars and holons cannot be saved, deleted, imported or exported through it, and entities carry no email.",
       "pattern": "^(Delete\\w+Async|Save\\w+Async|ImportAsync|ExportAll\\w*Async|LoadAvatarByEmailAsync|LoadAvatarDetailByEmailAsync)$",
       "source": "https://thegraph.com/docs/en/subgraphs/querying/introduction/ (querying a subgraph = sending a GraphQL query; read 2026-12-06)"
+    },
+    {
+      "reason": "The Graph serves read-only subgraph GraphQL queries; it has no avatar-detail, email lookup, geolocation, bulk export/import, metadata-query or key-value store.",
+      "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
     }
   ],
   "AkashOASIS": [
@@ -173,6 +193,10 @@
       "reason": "Chainlink Functions is an off-chain compute request/response service: subscriptions and requests are created through the router contract, not stored as OASIS avatars or holons, so OASIS save, delete, import and export have no data store, and subscriptions have no email.",
       "pattern": "^(Delete\\w+Async|Save\\w+Async|ImportAsync|ExportAll\\w*Async|LoadAvatarByEmailAsync|LoadAvatarDetailByEmailAsync)$",
       "source": "https://docs.chain.link/chainlink-functions/getting-started (subscription, consumer contract and JavaScript request flow; read 2026-12-06)"
+    },
+    {
+      "reason": "Chainlink Functions runs off-chain compute requests; it has no avatar-detail, email lookup, geolocation, bulk export/import, metadata-query or key-value store.",
+      "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
     }
   ],
   "TenderlyOASIS": [
@@ -305,6 +329,11 @@
     }
   ],
   "BlockscoutOASIS": [
+    {
+      "reason": "The Blockscout API v2 OpenAPI document has 95 GET routes and only three non-GET routes (POST smart-contract audit reports, and two PATCH token-instance metadata refetches); none writes, deletes, imports or exports avatars or holons, none looks a user up by email or OASIS Guid, and chain data is immutable. Reads of addresses, transactions, blocks, token balances and search are implemented.",
+      "pattern": "^(DeleteAvatarAsync|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|DeleteHolonAsync|ExportAllDataForAvatarByEmailAsync|ExportAllDataForAvatarByIdAsync|ImportAsync|LoadAllAvatarDetailsAsync|LoadAvatarAsync|LoadAvatarByEmailAsync|SaveAvatarAsync|SaveAvatarDetailAsync|SaveHolonAsync)$",
+      "source": "https://github.com/blockscout/swaggers/blob/master/blockscout/10.1.0/default/swagger.yaml (read 2026-12-06)"
+    },
     {
       "reason": "The provider's own code records this limitation: \"BlockscoutOASIS is a read-only block explorer API; it cannot delete avatars.\". The backend API has no avatar enumeration/detail/delete, record write, key-value, geolocation or export operation for these methods.",
       "pattern": "^(LoadAllAvatars.*|LoadAllHolons.*|DeleteAsync|GetAsync|PutAsync|VerifyAsync|GetAvatarsNearMe|GetHolonsNearMe|LoadAvatarDetail.*|DeleteAvatar.*|LoadAvatarAsync|SaveAvatar.*|LoadHolonsForParent.*|SearchAsync|DeleteHolonAsync|Export.*|Import.*)$",
