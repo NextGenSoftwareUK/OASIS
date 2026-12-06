@@ -142,3 +142,6 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 
 ## 2026-12-06 - ZkSync SSO and PushProtocol checked, left open - Atlas (Claude)
 - A web search describes ZKsync SSO accounts as passkey public key plus credential id (no email or profile), but docs.zksync.io/zksync-network/unique-features/zksync-sso/* returned 404 to my fetches, so no page was read and no N/A was applied. PushProtocol's feed endpoint (backend.epns.io) answers live; push.org docs 404, so its N/A methods stay open too. Weekly usage was 99% at this point.
+
+## 2026-12-06 - EspressoSystemsOASIS ported to the live API - Atlas (Claude)
+- The default endpoint (query.cappuccino.testnet.espresso.network) is dead and the provider called routes that 404 (status, block/{n}, transaction/{h}). Now defaults to query.main.net.espresso.network/v0 and uses status/block-height, availability/block/{n}, availability/transaction/hash/{h} and availability/block/{n}/namespace/{ns}; block height and timestamp read from header.fields. New IntegrationTests project (3 live keyless reads, pass locally) and workflow provider-espresso-tests.yml (first CI run pending).
