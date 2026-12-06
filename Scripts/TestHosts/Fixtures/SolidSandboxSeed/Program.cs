@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using NextGenSoftware.OASIS.API.Core.Holons;
+using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Providers.SOLIDOASIS;
 
 if (Environment.GetEnvironmentVariable("OASIS_SOLID_SEED_SCOPE") != "owned-runner")
@@ -22,8 +23,8 @@ var records = Enumerable.Range(1, 3).Select(number =>
         IsPublic = true,
         IsNewHolon = true
     };
-    var turtle = codec.Encode(row);
-    var decoded = codec.Decode<Holon>(turtle, row.Id);
+    var turtle = codec.Encode<IHolon>(row);
+    var decoded = codec.Decode<IHolon>(turtle, row.Id);
     if (decoded.Id != row.Id || decoded.CreatedByAvatarId != owner || !decoded.IsPublic)
         throw new InvalidOperationException("The packaged SOLID codec did not recover its exact public fixture record.");
     var bytes = Encoding.UTF8.GetBytes(turtle);

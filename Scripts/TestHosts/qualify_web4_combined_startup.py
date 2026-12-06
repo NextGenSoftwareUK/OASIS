@@ -2264,8 +2264,8 @@ def seed_owned_sqlserver(docker, network, marker, created):
     ids = [str(uuid4()) for _ in range(3)]
     actor = str(uuid4())
     for index, identity in enumerate(ids):
-        row = {'Id': identity, 'CreatedByAvatarId': actor, 'IsPublic': True, 'IsDeleted': False,
-               'Name': f'Owned SQL Server record {index + 1}'}
+        row = {'id': identity, 'createdByAvatarId': actor, 'isPublic': True, 'isDeleted': False,
+               'name': f'Owned SQL Server record {index + 1}'}
         document = json.dumps(row, separators=(',', ':')).replace("'", "''")
         commands.append(f"INSERT INTO dbo.OASISHolons VALUES ('{identity}', N'{document}', 0);")
     seeded = execute('\n'.join(commands), database=database)
