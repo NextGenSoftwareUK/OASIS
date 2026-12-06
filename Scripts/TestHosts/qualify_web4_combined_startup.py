@@ -236,6 +236,8 @@ def main():
                 assert ipaddress.ip_address(selected_ip).version==4 and ipaddress.ip_address(selected_ip).is_private
                 mongo_uri='mongodb://'+selected_ip+':27017/?replicaSet=rs0&directConnection=true'
             fixture_env=configuration(root,mongo_uri,marker,o.profile)
+            if popup_group == 'admin-usage-owner':
+                fixture_env['OASIS_POOLED_APP_QUOTAS']='true'
             if popup_group in ('gifts','karma-ledger','chat-controls'):
                 # The seeded browser groups combine dozens of native writes and reads from one runner IP.
                 seeded_dna=json.loads(fixture_env['OASIS_DNA_JSON'])

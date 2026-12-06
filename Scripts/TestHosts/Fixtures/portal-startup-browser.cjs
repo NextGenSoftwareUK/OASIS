@@ -1257,7 +1257,7 @@ async function main(){
    const id='owned-'+require('node:crypto').randomBytes(8).toString('hex');
    const rootPath='/api/subscription/admin/app-accounts';
    const created=await account.call('create owned pooled app','POST',rootPath,{
-    appId:id,name:'Owned usage fixture app',planId:'enterprise',pooledQuota:true,perUserPlanId:'free',reason:'Owned OPORTAL usage fixture provisioning'
+    appId:id,name:'Owned usage fixture app',planId:'gold',pooledQuota:true,perUserPlanId:'bronze',reason:'Owned OPORTAL usage fixture provisioning'
    },ownedToken);
    assert.equal(created.account.appId,id);
    assert.equal(created.account.pooledQuota,true);
@@ -1273,6 +1273,7 @@ async function main(){
    const body=await metered.json();
    const code=[body.code,body.errorCode,body.result?.errorCode].find(v=>typeof v==='string'&&/^[A-Z0-9_]{1,80}$/.test(v));
    httpFacts.push({path:'/api/data/query-cql',status:metered.status(),errorCode:code});
+   if(!metered.ok())stage='Native pooled usage HTTP '+metered.status()+' '+(code||'UNKNOWN');
    assert.equal(metered.status(),200);
    assert.equal(body.isError,false);
    assert.equal(metered.headers()['x-oasis-usage-settlement'],'settled');
@@ -1445,6 +1446,7 @@ async function main(){
    assert.equal(new URL(seriesReply.url()).searchParams.get('to'),to);
    assert.equal(series.series.subject,'app:'+fixture.id);
    assert.equal(series.pool.account.appId,fixture.id);
+   assert.equal(series.pool.poolActive,true);
    assert.equal(series.pool.usage.monthlyRequests,1);
    assert.equal(series.series.days.find(day=>day.date===to)?.requests,1);
    assert.deepEqual(top.map(row=>[row.userId,row.requests]),[[fixture.user.avatar.id,1]]);
@@ -1470,7 +1472,7 @@ async function main(){
    assert.deepEqual(owner.ownerAvatarIds,[userId]);
    await modal.getByText('Owners for '+fixture.id+' saved and recorded in the audit trail.',{exact:true}).waitFor({state:'visible'});
    const apps=await fixture.user.call('read native owner assignment as the grantee','GET','/api/subscription/app-owner/apps',undefined,fixture.userToken);
-   assert.deepEqual(apps.filter(row=>row.appId===fixture.id).map(row=>[row.appId,row.planId]),[[fixture.id,'enterprise']]);
+   assert.deepEqual(apps.filter(row=>row.appId===fixture.id).map(row=>[row.appId,row.planId]),[[fixture.id,'gold']]);
    assert.equal(fixture.ownerWrites,1);
    await modal.locator('#subscription-admin-close-btn').click();
    await modal.waitFor({state:'hidden'});assert.deepEqual(errors,[]);
