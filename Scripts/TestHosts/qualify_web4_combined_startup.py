@@ -3661,9 +3661,10 @@ def seed_owned_solr(docker, network, marker, created, directory):
         <field name="_version_" type="plong" indexed="false" stored="false" docValues="true" multiValued="false"/>
     </schema>''', encoding='utf-8')
     docker('create', '--name', name, '--label', 'oasis.startup.owner=' + marker, '--label', 'owner=sandy-gpt',
-           '--network', network, '--network-alias', 'solr', '--memory', '1024m', '-e', 'SOLR_HEAP=384m',
-           '--mount', f'type=bind,src={security},dst=/var/solr/data/security.json,readonly',
-           image, 'solr-foreground', '--user-managed', timeout=180)
+           '--network', network, '--network-alias', 'solr', '--hostname', 'solr',
+           '--memory', '1280m', '-e', 'SOLR_HEAP=384m', '-e', 'SOLR_HOST=solr',
+           '--mount', f'type=bind,src={security},dst=/run/oasis-solr-security.json,readonly',
+           image, 'solr-foreground', '--cloud', timeout=180)
     created.append(('container', name))
     docker('start', name)
     state = json.loads(docker('inspect', name).stdout)[0]
@@ -3692,16 +3693,18 @@ def seed_owned_solr(docker, network, marker, created, directory):
             if time.monotonic() >= deadline:
                 raise
             time.sleep(0.5)
-    for core in ('oasis_holons', 'oasis_other'):
-        folder = '/var/solr/data/' + core
-        docker('exec', '--user', 'root', name, 'install', '-d', '-o', 'solr', '-g', 'solr', '-m', '0755', folder)
-        docker('exec', name, 'cp', '-r', '/opt/solr/server/solr/configsets/_default/conf', folder + '/conf')
-        for file in (config, schema):
-            docker('cp', str(file), name + ':' + folder + '/conf/' + file.name)
-        query = urlencode({'action': 'CREATE', 'name': core, 'instanceDir': core,
-                           'config': config.name, 'schema': schema.name, 'wt': 'json'})
-        assert request('GET', '/solr/admin/cores?' + query, 'oasiswriter', writer)['responseHeader']['status'] == 0
-    actor = str(uuid4())
+    conf = '/tmp/oasis-solr-conf'
+    docker('exec', name, 'cp', '-r', '/opt/solr/server/solr/configsets/_default/conf', conf)
+    for file in (config, schema):
+        docker('cp', str(file), name + ':' + conf + '/' + file.name)
+    zk = '127.0.0.1:9983'
+    docker('exec', name, 'solr', 'zk', 'upconfig', '-n', 'oasis-cql', '-d', conf, '-z', zk, timeout=45)
+    docker('exec', name, 'solr', 'zk', 'cp', 'file:/run/oasis-solr-security.json',
+           'zk:/security.json', '-z', zk, timeout=45)
+    for collection in ('oasis_holons', 'oasis_other'):
+        query = urlencode({'action': 'CREATE', 'name': collection, 'numShards': 1,
+                           'replicationFactor': 1, 'collection.configName': 'oasis-cql', 'wt': 'json'})
+        assert request('GET', '/solr/admin/collections?' + query, 'oasiswriter', writer)['responseHeader']['status'] == 0
     ids = [str(uuid4()) for _ in range(3)]
     records = []
     for index, identity in enumerate(ids):
