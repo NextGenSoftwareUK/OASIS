@@ -47,7 +47,7 @@ async function main(){
  const memoryValue='oportal'+require('node:crypto').randomUUID().replaceAll('-','');
  const memoryItem={fieldName:'Insight',value:memoryValue,tags:['oportal'],retentionPolicy:'Persistent'};
  let memoryEarth, memoryHolon, memoryOwner, memoryRecords=0, memoryCreates=0;
- assert.ok(['none','dashboard-web4','dashboard-web4-cards','nft-provider-controls','nft-place-controls','nft-transfer-native','dashboard-network','dashboard-configuration','dashboard-map','dashboard-subscription','header-web4','sidebar-web4','sidebar-grouped-account','sidebar-network','sidebar-grouped-network','sidebar-legacy-platform','sidebar-grouped-platform','web4-direct-links','web4-avatar-alias','web4-direct-utilities','web4-search-onode-direct','web4-avatar-search-direct','web4-onode-direct','web4-onode-providers','web4-onode-lifecycle','holon-designer-direct','header-sign-out','header-grouped-sign-out','header-search','mfa-restart','remember-login','standalone-avatar','avatar-popup','avatar-portrait','settings-preferences','settings-account-actions','settings-sessions','settings-mfa','activity-populated','provider-activity-pages','karma-ledger','gifts','web5-celestial','web5-grouped-celestial','web5-games-renewal','signup','eggs-quests','eggs-grouped-quests','web5-competition','web5-grouped-competition','web5-competition-pages','eggs-populated','eggs-navigation','eggs-grouped-navigation','eggs-popup-controls','provider-health','wallet-dashboard','web5-records','web5-grouped-records','web5-search','web5-search-directory','web5-game-links','web5-grouped-game-links','web5-games-controls','web5-missions','web5-grouped-missions','web5-inventory','web5-grouped-inventory','wallet-create','wallet-controls','wallet-native-portfolio','wallet-native-transfer','wallet-native-history','wallet-native-assets','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-visibility','map-geo','map-places','onet','onet-peer-controls','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-controls','data-offchain','data-edit','data-search','data-search-fields','data-export','data-children','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','ai-grouped-orchestrator','ai-reasoning','ai-reasoning-dispatch','startup-timing','admin-renewal','admin-read-tabs','admin-usage-owner','admin-plan-grant','admin-app-account','security-history','files-write','map-route','map-route-controls','map-routes-page','messaging','messaging-read','notifications-list','messaging-notifications','messaging-realtime','chat','chat-directory','chat-renewal','chat-controls','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','social-graph-direct','social-graph-pages','account-recovery','inline-reset'].includes(popupGroup));
+ assert.ok(['none','dashboard-web4','dashboard-web4-cards','nft-provider-controls','nft-place-controls','nft-transfer-native','dashboard-network','dashboard-configuration','dashboard-map','dashboard-subscription','header-web4','sidebar-web4','sidebar-grouped-account','sidebar-network','sidebar-grouped-network','sidebar-legacy-platform','sidebar-grouped-platform','web4-direct-links','web4-avatar-alias','web4-direct-utilities','web4-search-onode-direct','web4-avatar-search-direct','web4-onode-direct','web4-onode-providers','web4-onode-lifecycle','holon-designer-direct','header-sign-out','header-grouped-sign-out','header-search','mfa-restart','remember-login','standalone-avatar','avatar-popup','avatar-portrait','settings-preferences','settings-account-actions','settings-sessions','settings-mfa','activity-populated','provider-activity-pages','karma-ledger','gifts','web5-celestial','web5-grouped-celestial','web5-games-renewal','signup','eggs-quests','eggs-grouped-quests','web5-competition','web5-grouped-competition','web5-competition-pages','eggs-populated','eggs-navigation','eggs-grouped-navigation','eggs-popup-controls','provider-health','wallet-dashboard','web5-records','web5-grouped-records','web5-search','web5-search-directory','web5-game-links','web5-grouped-game-links','web5-games-controls','web5-missions','web5-grouped-missions','web5-inventory','web5-grouped-inventory','wallet-create','wallet-controls','wallet-native-portfolio','wallet-native-transfer','wallet-native-history','wallet-native-assets','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-visibility','map-geo','map-places','onet','onet-peer-controls','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-controls','data-offchain','data-edit','data-search','data-search-fields','data-export','data-children','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','ai-grouped-orchestrator','ai-reasoning','ai-reasoning-dispatch','startup-timing','admin-renewal','admin-read-tabs','admin-usage-owner','admin-plan-grant','admin-app-account','security-history','files-write','map-route','map-route-controls','map-routes-page','messaging','messaging-read','notifications-list','messaging-notifications','messaging-realtime','chat','chat-directory','chat-renewal','chat-controls','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','hyperdrive-app-storage','data-messaging','nft-messaging-data','social-activity','social-graph-direct','social-graph-pages','account-recovery','inline-reset'].includes(popupGroup));
  let signupName,signupPassword,signupToken,signupAvatarId,signupRegistrations=0,signupVerifications=0;
  let visitWrites=0,competitionJoins=0,competitionTournamentId,eggHatchId,eggHatches=0;
  let recordStoredId,recordIdentity,recordOappIdentity,recordOappStoredId;
@@ -61,7 +61,7 @@ async function main(){
  const groupedRecords=popupGroup==='web5-grouped-records';
  const selectedPopups=popupGroup==='hyperdrive-refresh'?['HyperDriveRefresh']:popupGroup==='provider-activity-pages'?['ProviderActivityPopulated']:popupGroup==='activity-populated'?['ActivityPopulated','ProviderActivityPopulated']:['web5-celestial','web5-grouped-celestial'].includes(popupGroup)?['CelestialPopulated']:popupGroup==='signup'?['Signup']:['eggs-quests','eggs-grouped-quests'].includes(popupGroup)?['EggQuests']:['web5-competition','web5-grouped-competition'].includes(popupGroup)?['CompetitionPopulated']:popupGroup==='eggs-populated'?['EggsPopulated']:popupGroup==='provider-health'?['ProviderHealth']:popupGroup==='wallet-dashboard'?['WalletDashboard']:['web5-records','web5-grouped-records'].includes(popupGroup)?['HolonBrowserPopulated','RecordSearch','SearchQuests']:popupGroup==='web5-search-directory'?['SearchCelestialBodies','SearchAll']:popupGroup==='web5-search'?['SearchCelestialBodies','SearchZomes','SearchAll']:['wallet-create','wallet-controls','wallet-native-portfolio','wallet-native-transfer','wallet-native-history','wallet-native-assets'].includes(popupGroup)?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:['map-renderer','map-visibility'].includes(popupGroup)?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:['onet','onet-peer-controls'].includes(popupGroup)?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:['social-graph-direct','social-graph-pages'].includes(popupGroup)?['SocialGraph']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
   popupGroup==='data-messaging'?['Data','Messaging']:
-  ['none','holon-designer-direct','dashboard-web4','dashboard-web4-cards','nft-provider-controls','nft-place-controls','nft-transfer-native','dashboard-network','dashboard-configuration','dashboard-map','dashboard-subscription','header-web4','sidebar-web4','sidebar-grouped-account','web4-direct-links','web4-avatar-alias','web4-direct-utilities','web4-search-onode-direct','web4-avatar-search-direct','web4-onode-direct','web4-onode-providers','header-sign-out','header-grouped-sign-out','header-search','mfa-restart','remember-login','standalone-avatar','avatar-popup','avatar-portrait','settings-preferences','settings-account-actions','settings-sessions','settings-mfa','inline-reset','web5-missions','web5-grouped-missions','web5-inventory','web5-grouped-inventory','notifications-list','messaging-notifications','karma-ledger','gifts','web5-games-renewal','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','ai-grouped-orchestrator','ai-reasoning','ai-reasoning-dispatch','startup-timing','admin-renewal','admin-read-tabs','admin-usage-owner','admin-plan-grant','admin-app-account','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-controls':'DataWrite','data-offchain':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-search-fields':'DataSearch','data-export':'DataExport','data-children':'DataChildren','files-write':'FilesWrite','map-route':'MapRoute','map-route-controls':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead','messaging-realtime':'MessagingRealtime',chat:'Chat','chat-renewal':'Chat','chat-controls':'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
+  ['none','hyperdrive-app-storage','map-routes-page','holon-designer-direct','dashboard-web4','dashboard-web4-cards','nft-provider-controls','nft-place-controls','nft-transfer-native','dashboard-network','dashboard-configuration','dashboard-map','dashboard-subscription','header-web4','sidebar-web4','sidebar-grouped-account','web4-direct-links','web4-avatar-alias','web4-direct-utilities','web4-search-onode-direct','web4-avatar-search-direct','web4-onode-direct','web4-onode-providers','header-sign-out','header-grouped-sign-out','header-search','mfa-restart','remember-login','standalone-avatar','avatar-popup','avatar-portrait','settings-preferences','settings-account-actions','settings-sessions','settings-mfa','inline-reset','web5-missions','web5-grouped-missions','web5-inventory','web5-grouped-inventory','notifications-list','messaging-notifications','karma-ledger','gifts','web5-games-renewal','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','ai-grouped-orchestrator','ai-reasoning','ai-reasoning-dispatch','startup-timing','admin-renewal','admin-read-tabs','admin-usage-owner','admin-plan-grant','admin-app-account','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-controls':'DataWrite','data-offchain':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-search-fields':'DataSearch','data-export':'DataExport','data-children':'DataChildren','files-write':'FilesWrite','map-route':'MapRoute','map-route-controls':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead','messaging-realtime':'MessagingRealtime',chat:'Chat','chat-renewal':'Chat','chat-controls':'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
  let expectedMapSearchQuery=null,mapSearchRequestCount=0;
  let mapRendererRecordId;
  let mapGeoVisibleId,mapGeoHiddenId,mapGeoQuestId;
@@ -265,7 +265,7 @@ async function main(){
    assert.ok(Array.isArray(subs)&&subs.some(s=>s.planId==='free'&&s.status==='active'),'Persisted free subscription');
    return signed.jwtToken;
   }
-  if(api5||['map-search','map-visit','map-purpose','map-routes-page'].includes(popupGroup))ownedToken=await admitFree(account);
+  if(api5||['map-search','map-visit','map-purpose','map-routes-page','hyperdrive-app-storage'].includes(popupGroup))ownedToken=await admitFree(account);
   if(popupGroup==='ai-reasoning-dispatch'){
    stage='Grant the isolated reasoning avatar a native Enterprise plan without Stripe';
    const wizard=await createOwnedAvatar(api.href,readOwnedVerificationToken);
@@ -537,6 +537,8 @@ async function main(){
   let heldChatEnd, chatRenewalTickets=0;
   let heldAdminInvoices, adminInvoiceReads=0;
   let ownedAdminApp, appAccountWrites=0, adminOwnerFixture;
+  const storageAppId=require('node:crypto').randomUUID();
+  let storageWrites=0;
   let adminGrantTarget, adminGrantPosts=0;
   if(['chat-renewal','chat-controls'].includes(popupGroup))await context.routeWebSocket(/.*/,socket=>socket.close());
   let realtimeSocketReady, realtimeTicketRequests=0, realtimeMessageId, preventRealtimeCatchup=false, releaseRealtimeCatchup;
@@ -726,6 +728,17 @@ async function main(){
      assert.match(url.searchParams.get('expectedRevision')||'',/^[a-f0-9]{64}$/);
      if(action==='priority')assert.deepEqual(request.postDataJSON(),{priority:onodeProviderWrites-1});
      else assert.equal(request.postData(),null);
+     ownedOperation=true;
+    }
+    if(popupGroup==='hyperdrive-app-storage'&&['PUT','DELETE'].includes(request.method())&&url.pathname==='/api/settings/holon-storage-policy'){
+     const selected=++storageWrites;
+     assert.ok(selected<=3);
+     assert.equal(url.searchParams.get('applicationId'),selected===1?null:storageAppId);
+     if(selected===3){assert.equal(request.method(),'DELETE');assert.equal(request.postData(),null);}
+     else {
+      assert.equal(request.method(),'PUT');
+      assert.deepEqual(request.postDataJSON(),{schemaVersion:1,mode:selected===1?'Virtual':'Hybrid',readCache:'None',maximumCacheBytes:0,maximumCacheAgeSeconds:0,materializeOnExplicitSave:selected===2});
+     }
      ownedOperation=true;
     }
     if(popupGroup==='hyperdrive-refresh' && request.method()==='PUT' && url.pathname.toLowerCase()==='/api/settings/hyperdrive-settings'){
@@ -1301,7 +1314,7 @@ async function main(){
    const body=await metered.json();
    const code=[body.code,body.errorCode,body.result?.errorCode].find(v=>typeof v==='string'&&/^[A-Z0-9_]{1,80}$/.test(v));
    httpFacts.push({path:'/api/data/query-cql',status:metered.status(),errorCode:code});
-   if(!metered.ok())stage='Native pooled usage HTTP '+metered.status()+' '+(code||'UNKNOWN');
+   if(!metered.ok())stage='Native pooled usage HTTP '+metered.status()+' '+(code||'UNKNOWN').replaceAll('_',' ');
    assert.equal(metered.status(),200);
    assert.equal(body.isError,false);
    assert.equal(metered.headers()['x-oasis-usage-settlement'],'settled');
@@ -2766,6 +2779,63 @@ async function main(){
    await page.waitForURL(url=>url.pathname==='/');
    console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'StandaloneAvatar',passed:true,stage:'Owned standalone profile saved and independently reloaded',closePassed:true}]));
    console.log('PORTAL_STARTUP_BROWSER_PROOF: standalone Avatar loads owned WEB4 profile, cancels edits, confirms profile update, reloads persisted values and returns to portal.');
+   return;
+  }
+  if(popupGroup==='hyperdrive-app-storage'){
+   const endpoint='/api/settings/holon-storage-policy';
+   const modal=page.locator('#hd-modal-block'),form=modal.locator('#hd-storage-form');
+   const field=name=>form.locator('[name="'+name+'"]');
+   const native=async response=>{
+    assert.equal(response.status(),200);const raw=await response.json(),body=typeof raw.isError==='boolean'?raw:raw.result;
+    assert.equal(body.isError,false);return body.result;
+   };
+   const wait=(method,appId)=>page.waitForResponse(r=>{
+    const url=new URL(r.url());return url.pathname===endpoint&&r.request().method()===method&&url.searchParams.get('applicationId')===appId;
+   });
+   const submit=async(method,id)=>{
+    const [written,read]=await Promise.all([wait(method,id),wait('GET',id),form.locator('#hd-storage-save').click()]);
+    assert.equal(await native(written),true);
+    const value=await native(read);
+    await modal.locator('#hd-storage-feedback').getByText(/^Storage settings saved/).waitFor({state:'visible'});
+    return value;
+   };
+   stage='Open real HyperDrive Data storage and save the avatar Virtual policy';
+   await visitSignedInRoute('/hyperdrive');
+   const [opened]=await Promise.all([wait('GET',null),modal.locator('[data-tab="storage"]').click()]);
+   assert.equal((await native(opened)).memoryCacheSupported,false);
+   await field('mode').selectOption('Virtual');
+   const avatar=await submit('PUT',null);
+   assert.equal(avatar.avatarPolicy.mode,'Virtual');
+   stage='Load the exact isolated application scope and save a Hybrid materialization override';
+   await field('scope').selectOption('application');
+   await field('applicationId').fill(storageAppId);
+   const [app]=await Promise.all([wait('GET',storageAppId),form.locator('#hd-storage-load').click()]);
+   const inherited=await native(app);
+   assert.equal(inherited.applicationId,storageAppId);
+   assert.equal(inherited.applicationPolicy??null,null);
+   assert.equal(inherited.effectivePolicy.mode,'Virtual');
+   await field('mode').selectOption('Hybrid');
+   await field('materializeOnExplicitSave').uncheck();
+   await field('materializeOnExplicitSave').check();
+   const stored=await submit('PUT',storageAppId);
+   assert.equal(stored.applicationPolicy.mode,'Hybrid');
+   assert.equal(stored.applicationPolicy.materializeOnExplicitSave,true);
+   assert.equal(stored.avatarPolicy.mode,'Virtual');
+   const independent=await account.call('read exact owned application storage policy','GET',endpoint+'?applicationId='+storageAppId,undefined,ownedToken);
+   assert.deepEqual(independent.applicationPolicy,stored.applicationPolicy);
+   stage='Reset the native application policy and independently read the inherited avatar selection';
+   await field('mode').selectOption('');
+   const reset=await submit('DELETE',storageAppId);
+   assert.equal(reset.applicationPolicy??null,null);
+   assert.equal(reset.effectivePolicy.mode,'Virtual');
+   const after=await account.call('read native reset and inherited policy','GET',endpoint+'?applicationId='+storageAppId,undefined,ownedToken);
+   assert.equal(after.applicationPolicy??null,null);
+   assert.deepEqual(after.effectivePolicy,avatar.avatarPolicy);
+   assert.equal(storageWrites,3);
+   await modal.locator('#hd-close-btn').click();
+   await modal.waitFor({state:'hidden'});assert.deepEqual(errors,[]);
+   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'HyperDriveAppStorage',passed:true,stage:'Native application scope policy save and inherited reset verified',closePassed:true}]));
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: actual scoped storage preferences persisted and reset through shipping OPORTAL.');
    return;
   }
   if(popupGroup==='map-routes-page'){
@@ -7308,7 +7378,7 @@ assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('
 }
 main().catch(error=>{
  const match=String(error.stack||'').match(/portal-startup-browser\.cjs:(\d+):/);
- const caseName={'web4-avatar-alias':'Web4DirectLinks','holon-designer-direct':'HolonDesignerDirect','web5-competition-pages':'CompetitionPages','web4-search-onode-direct':'SearchAndOnodeDirect','web4-avatar-search-direct':'SearchAndOnodeDirect','web4-onode-direct':'SearchAndOnodeDirect','web4-onode-providers':'ONODEProviders','web4-onode-lifecycle':'ONODELifecycle','nft-provider-controls':'NftProviderControls','nft-place-controls':'NftPlaceControls','nft-transfer-native':'NftTransferNative','web5-game-links':'GameLinks','web5-grouped-game-links':'GameLinks','web5-games-controls':'GamesControls','sidebar-legacy-platform':'SidebarPlatform','sidebar-grouped-platform':'SidebarPlatform','eggs-navigation':'EggsNavigation','eggs-grouped-navigation':'EggsNavigation','eggs-popup-controls':'EggsNavigation','avatar-portrait':'AvatarPortrait','sidebar-network':'SidebarNetwork','sidebar-grouped-network':'SidebarNetwork','dashboard-map':'DashboardMap','dashboard-configuration':'DashboardConfiguration','dashboard-network':'DashboardNetwork','avatar-popup':'AvatarPopup',gifts:'Gifts','web4-direct-links':'Web4DirectLinks','web4-direct-utilities':'Web4DirectLinks','mfa-restart':'MfaRestart','web5-missions':'MissionControls','web5-grouped-missions':'MissionControls','remember-login':'RememberLogin','settings-preferences':'SettingsPreferences','settings-account-actions':'SettingsAccountActions','settings-sessions':'SettingsSessions','map-routes-page':'MapRoutesPage','admin-read-tabs':'AdminReadTabs','admin-usage-owner':'AdminUsageOwner','settings-mfa':'SettingsAuthenticator','dashboard-web4':'DashboardWeb4','dashboard-web4-cards':'DashboardAccountCards','dashboard-subscription':'DashboardSubscription','standalone-avatar':'StandaloneAvatar','avatar-popup':'AvatarPopup','header-web4':'HeaderWeb4','sidebar-web4':'SidebarWeb4','sidebar-grouped-account':'SidebarWeb4','header-sign-out':'HeaderSignOut','header-grouped-sign-out':'HeaderSignOut','header-search':'HeaderSearch','inline-reset':'InlineReset',
+ const caseName={'web4-avatar-alias':'Web4DirectLinks','holon-designer-direct':'HolonDesignerDirect','web5-competition-pages':'CompetitionPages','web4-search-onode-direct':'SearchAndOnodeDirect','web4-avatar-search-direct':'SearchAndOnodeDirect','web4-onode-direct':'SearchAndOnodeDirect','web4-onode-providers':'ONODEProviders','web4-onode-lifecycle':'ONODELifecycle','nft-provider-controls':'NftProviderControls','nft-place-controls':'NftPlaceControls','nft-transfer-native':'NftTransferNative','web5-game-links':'GameLinks','web5-grouped-game-links':'GameLinks','web5-games-controls':'GamesControls','sidebar-legacy-platform':'SidebarPlatform','sidebar-grouped-platform':'SidebarPlatform','eggs-navigation':'EggsNavigation','eggs-grouped-navigation':'EggsNavigation','eggs-popup-controls':'EggsNavigation','avatar-portrait':'AvatarPortrait','sidebar-network':'SidebarNetwork','sidebar-grouped-network':'SidebarNetwork','dashboard-map':'DashboardMap','dashboard-configuration':'DashboardConfiguration','dashboard-network':'DashboardNetwork','avatar-popup':'AvatarPopup',gifts:'Gifts','web4-direct-links':'Web4DirectLinks','web4-direct-utilities':'Web4DirectLinks','mfa-restart':'MfaRestart','web5-missions':'MissionControls','web5-grouped-missions':'MissionControls','remember-login':'RememberLogin','settings-preferences':'SettingsPreferences','settings-account-actions':'SettingsAccountActions','settings-sessions':'SettingsSessions','map-routes-page':'MapRoutesPage','hyperdrive-app-storage':'HyperDriveAppStorage','admin-read-tabs':'AdminReadTabs','admin-usage-owner':'AdminUsageOwner','settings-mfa':'SettingsAuthenticator','dashboard-web4':'DashboardWeb4','dashboard-web4-cards':'DashboardAccountCards','dashboard-subscription':'DashboardSubscription','standalone-avatar':'StandaloneAvatar','avatar-popup':'AvatarPopup','header-web4':'HeaderWeb4','sidebar-web4':'SidebarWeb4','sidebar-grouped-account':'SidebarWeb4','header-sign-out':'HeaderSignOut','header-grouped-sign-out':'HeaderSignOut','header-search':'HeaderSearch','inline-reset':'InlineReset',
   'notifications-list':'NotificationsList','karma-ledger':'KarmaLedger','web5-inventory':'Inventory','web5-grouped-inventory':'Inventory',
   'ai-braid':'PortalAI','ai-memory':'PortalAI','ai-orchestrator':'PortalAI','ai-grouped-orchestrator':'PortalAI','ai-reasoning':'PortalAI','ai-reasoning-dispatch':'PortalAI'}[process.env.OASIS_STARTUP_POPUP_GROUP];
  if(match&&caseName){
