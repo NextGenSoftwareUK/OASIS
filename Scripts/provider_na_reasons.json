@@ -104,7 +104,7 @@
     {
       "reason": "The Graph is a read-only indexer: subgraphs are populated from on-chain events and the query endpoint exposes only GraphQL reads, so avatars and holons cannot be saved, deleted, imported or exported through it, and entities carry no email.",
       "pattern": "^(Delete\\w+Async|Save\\w+Async|ImportAsync|ExportAll\\w*Async|LoadAvatarByEmailAsync|LoadAvatarDetailByEmailAsync)$",
-      "source": "https://thegraph.com/docs/en/subgraphs/querying/introduction/"
+      "source": "https://thegraph.com/docs/en/subgraphs/querying/introduction/ (querying a subgraph = sending a GraphQL query; read 2026-12-06)"
     }
   ],
   "AkashOASIS": [
@@ -172,7 +172,7 @@
     {
       "reason": "Chainlink Functions is an off-chain compute request/response service: subscriptions and requests are created through the router contract, not stored as OASIS avatars or holons, so OASIS save, delete, import and export have no data store, and subscriptions have no email.",
       "pattern": "^(Delete\\w+Async|Save\\w+Async|ImportAsync|ExportAll\\w*Async|LoadAvatarByEmailAsync|LoadAvatarDetailByEmailAsync)$",
-      "source": "https://docs.chain.link/chainlink-functions"
+      "source": "https://docs.chain.link/chainlink-functions/getting-started (subscription, consumer contract and JavaScript request flow; read 2026-12-06)"
     }
   ],
   "TenderlyOASIS": [
