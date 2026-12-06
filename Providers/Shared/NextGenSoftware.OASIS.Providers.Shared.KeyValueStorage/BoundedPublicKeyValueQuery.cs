@@ -25,6 +25,13 @@ public sealed class BoundedPublicKeyValueQuery(ProviderType provider, Func<Guid,
     public BoundedPublicKeyValueQuery(ProviderType provider, Func<Guid, CancellationToken, Task<string>> read)
         : this(provider, read, 1) { }
 
+    public bool AdmitsPublicIdentityLookup<T>(CosmicQuery<T> query) where T : IHolon
+    {
+        if (recordIds == null) return false;
+        var selection = BoundedIdentityCqlCompiler.Compile(query, provider, provider);
+        return !selection.IsError && selection.Result.All(recordIds.Contains);
+    }
+
     public async Task<OASISResult<bool>> VerifyProbeAsync(Guid probe, CancellationToken cancellationToken)
     {
         try
