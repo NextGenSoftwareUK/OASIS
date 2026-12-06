@@ -415,6 +415,19 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 new Providers.CeramicOASIS.CeramicSandboxQuerySource(ceramicToken, ids.Select(Guid.Parse).ToArray())));
         }
 
+        var faunaToken = configuration["CQL_FAUNA_OWNED_READ_TOKEN"];
+        var faunaIds = configuration["CQL_FAUNA_OWNED_IDS"];
+        if (faunaToken != null || faunaIds != null)
+        {
+            if (!sandboxEnabled || faunaToken == null || faunaIds == null)
+                throw new InvalidOperationException("The owned Fauna reader requires sandbox mode and a bounded catalogue.");
+            var ids = faunaIds.Split(',');
+            if (ids.Length != 3 || ids.Any(id => !Guid.TryParseExact(id, "D", out var key) || key.ToString("D") != id))
+                throw new InvalidOperationException("The owned Fauna reader requires three canonical Holon IDs.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new Providers.FaunaOASIS.FaunaSandboxQuerySource(faunaToken, ids.Select(Guid.Parse).ToArray())));
+        }
+
         var netlifyToken = configuration["CQL_NETLIFY_BLOBS_OWNED_READ_TOKEN"];
         var netlifyIds = configuration["CQL_NETLIFY_BLOBS_OWNED_IDS"];
         if (netlifyToken != null || netlifyIds != null)
