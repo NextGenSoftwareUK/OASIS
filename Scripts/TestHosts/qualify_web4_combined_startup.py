@@ -133,7 +133,7 @@ def mastodon_public_status_ids():
     return ids
 
 
-def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None):
+def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None, couchbase_seed=None):
     """Enroll the selected reviewed read-only catalogues for the owned browser."""
     admission = json.loads(environment['PREPARED_STORAGE_ADMISSION_JSON'])
     accounts = ['eosio', 'eosio.token', 'eosio.msig']
@@ -559,6 +559,12 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         if provider in requested:
             catalogues.append((provider, None, None, keys, 30000, {}))
             environment[configuration_key] = 'b05b1234-1000-4000-8000-000000000194'
+    if 'CouchbaseOASIS' in requested:
+        if couchbase_seed is None or len(couchbase_seed['ids']) != 3:
+            raise ValueError('An exact owned Couchbase catalogue is required.')
+        catalogues.append(('CouchbaseOASIS', None, None, couchbase_seed['ids'], 30000, {}))
+        environment['CQL_COUCHBASE_LOCAL_READER_PASSWORD'] = couchbase_seed['password']
+        environment['CQL_COUCHBASE_LOCAL_PROBE_ID'] = couchbase_seed['ids'][0]
     if 'TimescaleDBOASIS' in requested:
         if timescale_seed is None or len(timescale_seed['ids']) != 3:
             raise ValueError('An exact owned TimescaleDB catalogue is required.')
@@ -1337,6 +1343,92 @@ def build_owned_api_seed(docker, marker, created, work, api_image, project, refe
     if build.returncode:
         raise RuntimeError(f'The owned {work.name} seed harness did not compile: ' + build.stdout[-3500:])
     return built
+
+
+def seed_owned_couchbase(docker, network, marker, created):
+    from urllib.parse import urlencode
+    image = 'docker.io/couchbase/server@sha256:99d7bd27194ae768e3e95c280f68b4d31fccb0d8103121a40b32051de360752b'
+    name = marker + '_couchbase'
+    writer, reader = secrets.token_hex(32), secrets.token_hex(32)
+    docker('create', '--name', name, '--label', 'oasis.startup.owner=' + marker, '--label', 'owner=sandy-gpt',
+           '--network', network, '--network-alias', 'couchbase', '--memory', '3g', '--cpus', '2', image, timeout=180)
+    created.append(('container', name))
+    docker('start', name)
+    state = json.loads(docker('inspect', name).stdout)[0]
+    assert state['Config']['Labels']['oasis.startup.owner'] == marker
+    assert set(state['NetworkSettings']['Networks']) == {network}
+    address = ipaddress.IPv4Address(state['NetworkSettings']['Networks'][network]['IPAddress'])
+    assert address.is_private and not address.is_loopback
+
+    def request(port, method, path, body=None, user=None, password=None, form=False, expected=(200,)):
+        headers = {'Content-Type': 'application/x-www-form-urlencoded' if form else 'application/json'}
+        if user:
+            headers['Authorization'] = 'Basic ' + b64encode((user + ':' + password).encode()).decode()
+        with closing(HTTPConnection(str(address), port, timeout=12)) as connection:
+            payload = (urlencode(body) if form else json.dumps(body)) if body is not None else None
+            connection.request(method, path, payload, headers)
+            with connection.getresponse() as response:
+                raw = response.read(65537)
+                if response.status not in expected or len(raw) > 65536:
+                    raise RuntimeError(f'Owned Couchbase operation {method} returned HTTP {response.status}.')
+                return json.loads(raw) if raw.strip() else None
+
+    deadline = time.monotonic() + 45
+    while True:
+        try:
+            assert request(8091, 'GET', '/pools') is not None
+            break
+        except (OSError, HTTPException):
+            if time.monotonic() >= deadline:
+                raise
+            time.sleep(0.5)
+
+    request(8091, 'POST', '/node/controller/rename', {'hostname': 'couchbase'}, form=True)
+    docker('exec', name, 'couchbase-cli', 'cluster-init', '-c', 'couchbase', '--cluster-username', 'Administrator',
+           '--cluster-password', writer, '--services', 'data,index,query', '--cluster-ramsize', '1024',
+           '--cluster-index-ramsize', '256', '--index-storage-setting', 'default', timeout=90)
+    docker('exec', name, 'couchbase-cli', 'bucket-create', '-c', 'couchbase', '-u', 'Administrator', '-p', writer,
+           '--bucket', 'oasis', '--bucket-type', 'couchbase', '--bucket-ramsize', '512', '--wait', timeout=90)
+    for collection in ('holons', 'other'):
+        request(8091, 'POST', '/pools/default/buckets/oasis/scopes/_default/collections', {'name': collection},
+                'Administrator', writer, form=True, expected=(200, 201, 202))
+    request(8091, 'PUT', '/settings/rbac/users/local/oasis_reader', {
+        'password': reader, 'roles': 'data_reader[oasis:_default:holons],query_select[oasis:_default:holons]'},
+        'Administrator', writer, form=True)
+
+    def sql(statement, args, user, password, expected=(200,)):
+        return request(8093, 'POST', '/query/service', dict(statement=statement, **args), user, password, expected=expected)
+
+    deadline = time.monotonic() + 30
+    while True:
+        try:
+            if sql('SELECT RAW 1', {}, 'Administrator', writer)['status'] == 'success':
+                break
+        except (OSError, HTTPException):
+            if time.monotonic() >= deadline:
+                raise
+        if time.monotonic() >= deadline:
+            raise RuntimeError('The Couchbase query service did not become ready.')
+        time.sleep(0.5)
+
+    actor = str(uuid4())
+    ids = [str(uuid4()) for _ in range(3)]
+    insert = 'INSERT INTO oasis._default.holons (KEY, VALUE) VALUES ($key, $value);'
+    for index, identity in enumerate(ids):
+        source = {'Id': identity, 'CreatedByAvatarId': actor, 'IsPublic': True, 'IsDeleted': False,
+                  'Name': f'Owned Couchbase record {index + 1}'}
+        answer = sql(insert, {'$key': identity, '$value': {'id': identity, 'isDeleted': False, 'dataJson': json.dumps(source)}},
+                     'Administrator', writer)
+        assert answer['status'] == 'success' and answer['metrics']['mutationCount'] == 1
+    denied = sql(insert, {'$key': str(uuid4()), '$value': {'sentinel': True}}, 'oasis_reader', reader, (200, 403))
+    assert denied['status'] != 'success' and denied['errors']
+    outside = sql('SELECT RAW META(h).id FROM oasis._default.other h USE KEYS $keys;',
+                  {'$keys': ids}, 'oasis_reader', reader, (200, 403))
+    assert outside['status'] != 'success' and outside['errors']
+    found = sql('SELECT RAW META(h).id FROM oasis._default.holons h USE KEYS $keys;',
+                {'$keys': ids}, 'oasis_reader', reader)
+    assert found['status'] == 'success' and sorted(found['results']) == sorted(ids)
+    return {'ids': ids, 'password': reader}
 
 
 def seed_owned_couchdb(docker, network, marker, created):
@@ -2851,7 +2943,7 @@ def main():
         'GUNOASIS', 'OrbitDBOASIS', 'PouchDBOASIS', 'DynamoDBOASIS',
         'PgVectorOASIS', 'ArcadeDBOASIS', 'MilvusOASIS', 'MinIOOASIS',
         'LanceDBOASIS', 'MarqoOASIS', 'PostgreSQLOASIS', 'TursoOASIS',
-        'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'PocketBaseOASIS', 'MeilisearchOASIS', 'TypesenseOASIS', 'QdrantOASIS', 'SolrOASIS', 'ChromaOASIS', 'SurrealDBOASIS', 'ElasticsearchOASIS', 'CouchDBOASIS', 'TimescaleDBOASIS', 'RedisOASIS', 'ValKeyOASIS',
+        'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'PocketBaseOASIS', 'MeilisearchOASIS', 'TypesenseOASIS', 'QdrantOASIS', 'SolrOASIS', 'ChromaOASIS', 'SurrealDBOASIS', 'ElasticsearchOASIS', 'CouchDBOASIS', 'TimescaleDBOASIS', 'CouchbaseOASIS', 'RedisOASIS', 'ValKeyOASIS',
     }
     external_providers = tuple(provider for provider in public_providers if provider not in local_providers)
     nats_seed = None
@@ -3055,6 +3147,7 @@ def main():
             druid_ids = seed_owned_analytical_provider(seed_owned_druid, 'druid', docker, network, marker, created, tmp, out) if 'DruidOASIS' in public_providers else None
             pinot_ids = seed_owned_analytical_provider(seed_owned_pinot, 'pinot', docker, network, marker, created, tmp, out) if 'PinotOASIS' in public_providers else None
             scuttlebutt_seed = seed_owned_scuttlebutt(docker, network, marker, created, tmp, image, root) if 'ScuttlebuttOASIS' in public_providers else None
+            couchbase_seed = seed_owned_couchbase(docker, network, marker, created) if 'CouchbaseOASIS' in public_providers else None
             timescale_seed = seed_owned_postgres(docker, network, marker, created, vector=False, timescale=True) if 'TimescaleDBOASIS' in public_providers else None
             couchdb_seed = seed_owned_couchdb(docker, network, marker, created) if 'CouchDBOASIS' in public_providers else None
             elasticsearch_seed = seed_owned_elasticsearch(docker, network, marker, created) if 'ElasticsearchOASIS' in public_providers else None
@@ -3075,7 +3168,7 @@ def main():
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
                     browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids,
-                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed, couchdb_seed=couchdb_seed, timescale_seed=timescale_seed)
+                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed, couchdb_seed=couchdb_seed, timescale_seed=timescale_seed, couchbase_seed=couchbase_seed)
             if popup_breadth or popup_group != 'none':
                 # This explicit new-image scenario needs collection authority under passive boot.
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
