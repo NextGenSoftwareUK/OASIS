@@ -133,7 +133,7 @@ def mastodon_public_status_ids():
     return ids
 
 
-def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None, couchbase_seed=None, arangodb_seed=None, opensearch_seed=None, wide_column_seeds=None, duckdb_seed=None, sqlserver_seed=None, cockroach_seed=None, clickhouse_seed=None):
+def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None, couchbase_seed=None, arangodb_seed=None, opensearch_seed=None, wide_column_seeds=None, duckdb_seed=None, sqlserver_seed=None, cockroach_seed=None, clickhouse_seed=None, influx_seed=None):
     """Enroll the selected reviewed read-only catalogues for the owned browser."""
     admission = json.loads(environment['PREPARED_STORAGE_ADMISSION_JSON'])
     accounts = ['eosio', 'eosio.token', 'eosio.msig']
@@ -559,6 +559,12 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         if provider in requested:
             catalogues.append((provider, None, None, keys, 30000, {}))
             environment[configuration_key] = 'b05b1234-1000-4000-8000-000000000194'
+    if 'InfluxDBOASIS' in requested:
+        if influx_seed is None or len(influx_seed['ids']) != 3:
+            raise RuntimeError('Owned InfluxDB catalogue is required.')
+        catalogues.append(('InfluxDBOASIS', None, None, influx_seed['ids'], 30000, {}))
+        environment['CQL_INFLUXDB_LOCAL_READER_TOKEN'] = influx_seed['token']
+        environment['CQL_INFLUXDB_LOCAL_PROBE_ID'] = influx_seed['ids'][0]
     if 'ClickHouseOASIS' in requested:
         if clickhouse_seed is None or len(clickhouse_seed['ids']) != 3:
             raise RuntimeError('Owned ClickHouse catalogue is required.')
@@ -1449,6 +1455,72 @@ def build_owned_api_seed(docker, marker, created, work, api_image, project, refe
     if build.returncode:
         raise RuntimeError(f'The owned {work.name} seed harness did not compile: ' + build.stdout[-3500:])
     return built
+
+
+def seed_owned_influxdb(docker, network, marker, created):
+    image = 'docker.io/library/influxdb@sha256:b8d940ca9376f85118260f5b6bd236b8a00b1749c3350c5578d4cde8e27f31f2'
+    name = marker + '_influxdb'
+    operator_token = secrets.token_hex(48)
+    docker('create', '--name', name, '--label', 'oasis.startup.owner=' + marker,
+           '--label', 'owner=sandy-gpt', '--network', network, '--network-alias', 'influxdb',
+           '--memory', '1100m', '--cpus', '2', '-e', 'DOCKER_INFLUXDB_INIT_MODE=setup',
+           '-e', 'DOCKER_INFLUXDB_INIT_USERNAME=oasis_admin',
+           '-e', 'DOCKER_INFLUXDB_INIT_PASSWORD=' + secrets.token_hex(32),
+           '-e', 'DOCKER_INFLUXDB_INIT_ORG=oasis', '-e', 'DOCKER_INFLUXDB_INIT_BUCKET=public_catalogue',
+           '-e', 'DOCKER_INFLUXDB_INIT_ADMIN_TOKEN=' + operator_token, image, timeout=180)
+    created.append(('container', name))
+    docker('start', name)
+    state = json.loads(docker('inspect', name).stdout)[0]
+    assert state['Config']['Labels']['oasis.startup.owner'] == marker
+    assert set(state['NetworkSettings']['Networks']) == {network}
+    assert not state['HostConfig']['PortBindings']
+
+    def influx(*args, token=operator_token, feed=None):
+        return subprocess.run(['docker', 'exec', '-i', '-e', 'INFLUX_TOKEN=' + token, name, 'influx',
+                               *args, '--host', 'http://influxdb:8086', '--org', 'oasis'],
+                              input=feed, text=True, capture_output=True, timeout=20)
+
+    deadline = time.monotonic() + 75
+    while True:
+        buckets = influx('bucket', 'list', '--name', 'public_catalogue', '--json')
+        if not buckets.returncode:
+            bucket_id = next(bucket['id'] for bucket in json.loads(buckets.stdout)
+                             if bucket['name'] == 'public_catalogue')
+            break
+        if time.monotonic() >= deadline:
+            raise RuntimeError('Owned InfluxDB engine was not ready.')
+        time.sleep(1)
+    outside = influx('bucket', 'create', '--name', 'outside_catalogue')
+    if outside.returncode:
+        raise RuntimeError('Owned InfluxDB could not create the out-of-scope bucket.')
+    ids = [str(uuid4()) for _ in range(3)]
+    avatar = str(uuid4())
+    points = []
+    for index, record_id in enumerate(ids, start=1):
+        row = {'Id': record_id, 'CreatedByAvatarId': avatar, 'Name': f'Owned InfluxDB record {index}',
+               'IsPublic': True, 'IsDeleted': False, 'MetaData': {'DemoSource': 'Owned InfluxDB'}}
+        document = json.dumps(json.dumps(row, separators=(',', ':')))
+        points.append(f'oasis_holons,id={record_id},parent_holon_id={UUID(int=0)},holon_type=Holon '
+                      f'is_deleted=false,data_json={document} {time.time_ns()}')
+    seeded = influx('write', '--bucket', 'public_catalogue', '--precision', 'ns', '--file', '/dev/stdin',
+                    feed='\n'.join(points) + '\n')
+    created_reader = influx('auth', 'create', '--description', 'owned browser bucket reader',
+                            '--read-bucket', bucket_id, '--json')
+    if seeded.returncode or created_reader.returncode:
+        raise RuntimeError('Owned InfluxDB could not seed native records and provision the bucket reader.')
+    reader = json.loads(created_reader.stdout)['token']
+    select = 'from(bucket: "{bucket}") |> range(start: -1h) |> filter(fn: (r) => r._field == "data_json")'
+    rows = influx('query', '--raw', select.replace('{bucket}', 'public_catalogue'), token=reader)
+    if rows.returncode or any(record_id not in rows.stdout for record_id in ids):
+        raise RuntimeError('Owned InfluxDB reader could not recover the native catalogue.')
+    mutations = influx('write', '--bucket', 'public_catalogue', '--file', '/dev/stdin',
+                       token=reader, feed='mutation value=1\n')
+    scope = influx('query', '--raw', select.replace('{bucket}', 'outside_catalogue'), token=reader)
+    if not all(result.returncode and re.search(r'unauthorized|forbidden|not authorized|could not find bucket',
+                                               result.stderr, re.IGNORECASE)
+               for result in (mutations, scope)):
+        raise RuntimeError('Owned InfluxDB reader needs native permission-denied evidence.')
+    return {'ids': ids, 'token': reader}
 
 
 def seed_owned_clickhouse(docker, network, marker, created):
@@ -3549,7 +3621,7 @@ def main():
         'GUNOASIS', 'OrbitDBOASIS', 'PouchDBOASIS', 'DynamoDBOASIS',
         'PgVectorOASIS', 'ArcadeDBOASIS', 'MilvusOASIS', 'MinIOOASIS',
         'LanceDBOASIS', 'MarqoOASIS', 'PostgreSQLOASIS', 'TursoOASIS',
-        'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'GarnetOASIS', 'PocketBaseOASIS', 'MeilisearchOASIS', 'TypesenseOASIS', 'QdrantOASIS', 'SolrOASIS', 'ChromaOASIS', 'SurrealDBOASIS', 'ElasticsearchOASIS', 'CouchDBOASIS', 'TimescaleDBOASIS', 'CouchbaseOASIS', 'ArangoDBOASIS', 'OpenSearchOASIS', 'CassandraOASIS', 'ScyllaDBOASIS', 'DuckDBOASIS', 'SQLServerDBOASIS', 'CockroachDBOASIS', 'ClickHouseOASIS', 'RedisOASIS', 'ValKeyOASIS',
+        'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'GarnetOASIS', 'PocketBaseOASIS', 'MeilisearchOASIS', 'TypesenseOASIS', 'QdrantOASIS', 'SolrOASIS', 'ChromaOASIS', 'SurrealDBOASIS', 'ElasticsearchOASIS', 'CouchDBOASIS', 'TimescaleDBOASIS', 'CouchbaseOASIS', 'ArangoDBOASIS', 'OpenSearchOASIS', 'CassandraOASIS', 'ScyllaDBOASIS', 'DuckDBOASIS', 'SQLServerDBOASIS', 'CockroachDBOASIS', 'ClickHouseOASIS', 'InfluxDBOASIS', 'RedisOASIS', 'ValKeyOASIS',
     }
     external_providers = tuple(provider for provider in public_providers if provider not in local_providers)
     nats_seed = None
@@ -3756,6 +3828,7 @@ def main():
             druid_ids = seed_owned_analytical_provider(seed_owned_druid, 'druid', docker, network, marker, created, tmp, out) if 'DruidOASIS' in public_providers else None
             pinot_ids = seed_owned_analytical_provider(seed_owned_pinot, 'pinot', docker, network, marker, created, tmp, out) if 'PinotOASIS' in public_providers else None
             scuttlebutt_seed = seed_owned_scuttlebutt(docker, network, marker, created, tmp, image, root) if 'ScuttlebuttOASIS' in public_providers else None
+            influx_seed = seed_owned_influxdb(docker, network, marker, created) if 'InfluxDBOASIS' in public_providers else None
             clickhouse_seed = seed_owned_clickhouse(docker, network, marker, created) if 'ClickHouseOASIS' in public_providers else None
             cockroach_seed = seed_owned_cockroach(docker, network, marker, created, tmp) if 'CockroachDBOASIS' in public_providers else None
             sqlserver_seed = seed_owned_sqlserver(docker, network, marker, created) if 'SQLServerDBOASIS' in public_providers else None
@@ -3787,7 +3860,7 @@ def main():
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
                     browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids,
-                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed, couchdb_seed=couchdb_seed, timescale_seed=timescale_seed, couchbase_seed=couchbase_seed, arangodb_seed=arangodb_seed, opensearch_seed=opensearch_seed, wide_column_seeds=wide_column_seeds, duckdb_seed=duckdb_seed, sqlserver_seed=sqlserver_seed, cockroach_seed=cockroach_seed, clickhouse_seed=clickhouse_seed)
+                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed, couchdb_seed=couchdb_seed, timescale_seed=timescale_seed, couchbase_seed=couchbase_seed, arangodb_seed=arangodb_seed, opensearch_seed=opensearch_seed, wide_column_seeds=wide_column_seeds, duckdb_seed=duckdb_seed, sqlserver_seed=sqlserver_seed, cockroach_seed=cockroach_seed, clickhouse_seed=clickhouse_seed, influx_seed=influx_seed)
             if popup_breadth or popup_group != 'none':
                 # This explicit new-image scenario needs collection authority under passive boot.
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
