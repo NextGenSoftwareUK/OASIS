@@ -130,6 +130,13 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 NextGenSoftware.OASIS.API.Providers.SOLANAOASIS.SolanaPublicAccountMetadataSource.FromJson(solanaSandboxSource)));
         }
 
+        if (configuration["CQL_TENDERLY_SANDBOX_PUBLIC_SOURCE_JSON"] is string tenderlySource)
+        {
+            if (!sandboxEnabled) throw new InvalidOperationException("Explicit sandbox mode is required for the Tenderly public source.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.TenderlyOASIS.TenderlyPolygonAccountMetadataSource.FromJson(tenderlySource)));
+        }
+
         var tron = configuration["CQL_TRON_PUBLIC_HEADER_QUERY_SOURCE_JSON"];
         var tronKey = configuration["COSMIC_TRON_PUBLIC_READER_KEY"];
         if (tron != null || tronKey != null)
