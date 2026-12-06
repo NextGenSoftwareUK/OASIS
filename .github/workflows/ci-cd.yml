@@ -370,6 +370,9 @@ jobs:
             test_env: |
               MINIO_ACCESS_KEY=minioadmin
               MINIO_SECRET_KEY=minioadmin
+              OASIS_MINIO_NATIVE_IMPORT_ACCESS_KEY=minioadmin
+              OASIS_MINIO_NATIVE_IMPORT_PASSWORD=minioadmin
+              OASIS_MINIO_NATIVE_IMPORT_PORT=9000
 
     steps:
       - uses: actions/checkout@v7
