@@ -96,6 +96,16 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 NextGenSoftware.OASIS.API.Providers.TypesenseOASIS.TypesenseOASIS.ForOwnedSandboxQueries(typesenseKey, typesenseProbe)));
         }
 
+        if (configuration["CQL_QDRANT_LOCAL_READER_TOKEN"] is string qdrantToken)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(qdrantToken, @"\A[A-Za-z0-9_-]{1,1024}\.[A-Za-z0-9_-]{1,2048}\.[A-Za-z0-9_-]{1,1024}\z") ||
+                !Guid.TryParseExact(configuration["CQL_QDRANT_LOCAL_PROBE_ID"], "D", out var qdrantProbe) ||
+                qdrantProbe == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an owned Qdrant reader and probe are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.QdrantOASIS.QdrantOASIS.ForOwnedSandboxQueries(qdrantToken, qdrantProbe)));
+        }
+
         var tron = configuration["CQL_TRON_PUBLIC_HEADER_QUERY_SOURCE_JSON"];
         var tronKey = configuration["COSMIC_TRON_PUBLIC_READER_KEY"];
         if (tron != null || tronKey != null)
