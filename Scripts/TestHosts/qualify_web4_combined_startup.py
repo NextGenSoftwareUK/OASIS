@@ -2151,15 +2151,20 @@ def seed_owned_duckdb(docker, marker, created, directory):
 
     writer = run('writer', False, '\n'.join(statements))
     if writer.returncode:
-        raise RuntimeError('The version-matched DuckDB writer failed.')
+        raise RuntimeError(f'The version-matched DuckDB writer failed ({writer.returncode}): {writer.stderr[-600:]}')
     source = work / 'source.duckdb'
-    assert source.is_file() and not (work / 'source.duckdb.wal').exists()
+    if not source.is_file() or (work / 'source.duckdb.wal').exists():
+        raise RuntimeError('The native DuckDB writer did not leave exactly one checkpointed database.')
     data = source.read_bytes()
     assert 16 <= len(data) <= 8 * 1024 * 1024
     proof = run('reader', True, 'SELECT id FROM oasis_holons ORDER BY id;')
-    assert proof.returncode == 0 and proof.stdout.splitlines() == sorted(ids)
+    if proof.returncode or proof.stdout.splitlines() != sorted(ids):
+        raise RuntimeError(f'The read-only native DuckDB catalogue differed ({proof.returncode}, '
+                           f'{len(proof.stdout.splitlines())} rows): {proof.stderr[-600:]}')
     denied = run('denied', True, 'CREATE TABLE refused (id INTEGER);')
-    assert denied.returncode != 0 and 'read-only' in denied.stderr.lower()
+    if not denied.returncode or 'read-only' not in (denied.stderr + denied.stdout).lower():
+        raise RuntimeError(f'The native DuckDB reader did not reject mutation as read-only ({denied.returncode}): '
+                           f'{denied.stderr[-600:]}')
     assert source.read_bytes() == data and not (work / 'source.duckdb.wal').exists()
     digest = sha256(data).hexdigest()
     bundle = json.dumps({'schema': 1, 'bytes': len(data), 'sha256': digest,
