@@ -10,7 +10,6 @@ from uuid import UUID, uuid4
 import socket
 from owned_web5_startup import OwnedApiBridge, OwnedWeb5Process, run_owned_browser
 from owned_docker_resources import missing_resource
-from owned_reservoir_startup import seed_owned_reservoir
 
 
 def configuration(root, mongo, marker, profile='full'):
@@ -7458,7 +7457,10 @@ def main():
             nile_seed = seed_owned_nile(docker, network, marker, created) if 'NileOASIS' in public_providers else None
             fly_seed = seed_owned_fly_postgres(docker, network, marker, created, tmp) if 'FlyIOOASIS' in public_providers else None
             onion_seed = seed_owned_onion(docker, network, marker, created, tmp, root) if 'OnionOASIS' in public_providers else None
-            reservoir_seed = seed_owned_reservoir(docker, network, marker, created, tmp, root, processes) if 'ReservoirOASIS' in public_providers else None
+            reservoir_seed = None
+            if 'ReservoirOASIS' in public_providers:
+                from owned_reservoir_startup import seed_owned_reservoir
+                reservoir_seed = seed_owned_reservoir(docker, network, marker, created, tmp, root, processes)
             web3core_seed = seed_owned_web3core(docker, network, marker, created, tmp, root) if 'Web3CoreOASIS' in public_providers else None
             polybase_seed = seed_owned_polybase(docker, network, marker, created, tmp, root) if 'PolybaseOASIS' in public_providers else None
             fastly_mount = [] if fastly_seed is None else [

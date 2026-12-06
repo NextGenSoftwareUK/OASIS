@@ -26,7 +26,13 @@ const server = https.createServer({
     send(response, 401);
     return;
   }
-  const url = new URL(request.url, 'https://reservoir-owned');
+  let url;
+  try {
+    url = new URL(request.url, 'https://reservoir-owned');
+  } catch {
+    send(response, 400);
+    return;
+  }
   const token = url.searchParams.get('tokens');
   if (request.method !== 'GET' || url.pathname !== '/tokens/v7' ||
       [...url.searchParams].length !== 1 || !tokens.has(token)) {

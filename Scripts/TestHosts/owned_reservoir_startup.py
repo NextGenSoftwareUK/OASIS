@@ -9,6 +9,8 @@ import shutil
 import subprocess
 import time
 
+from owned_docker_resources import missing_resource
+
 PIN = '9fd3f81164353f44b3c0d824fbdbe278effa75df'
 PLUGIN_NAME = 'rabbitmq_delayed_message_exchange-3.13.0.ez'
 PLUGIN_URL = ('https://github.com/rabbitmq/rabbitmq-delayed-message-exchange/releases/'
@@ -63,9 +65,22 @@ def seed_owned_reservoir(docker, network, marker, created, directory, source, pr
     def cleanup():
         result = compose('down', '--volumes', '--remove-orphans', '--rmi', 'local')
         remaining = docker('ps', '-aq', '--filter', 'label=com.docker.compose.project=' + project).stdout.strip()
-        absent_db = docker('volume', 'inspect', project + '_db', check=False).returncode
-        if result.returncode or remaining or not absent_db:
-            raise RuntimeError('The owned Reservoir resources were not fully removed.')
+        resources = [('volume', project + '_db'),
+                     ('image', project + '-engine'), ('image', project + '-rabbit')]
+        for kind, name in resources:
+            checked = docker(kind, 'inspect', name, check=False)
+            if not missing_resource(kind, name, checked.returncode, checked.stderr):
+                raise RuntimeError(f'The owned Reservoir {kind} was not removed.')
+        if result.returncode or remaining:
+            raise RuntimeError('The owned Reservoir containers were not fully removed.')
+
+    def engine_failure(label, result):
+        diagnostics = compose('logs', '--no-color', '--tail', '20', 'postgres', 'redis', 'rabbit', 'indexer')
+        summary = '\n'.join((result.stderr + diagnostics.stdout).splitlines()[-35:])
+        for value in (admin, reader):
+            summary = summary.replace(value, '[redacted]')
+        summary = re.sub(r'(?:postgres(?:ql)?|redis|amqp|https?)://[^\s@]+@', '[redacted connection]@', summary)
+        raise RuntimeError(f'Reservoir {label} failed with exit {result.returncode}.\n{summary}')
 
     processes.callback(cleanup)
     for label, operation, limit in (
@@ -74,10 +89,10 @@ def seed_owned_reservoir(docker, network, marker, created, directory, source, pr
     ):
         result = compose(*operation, timeout=limit)
         if result.returncode:
-            raise RuntimeError(f'Reservoir {label} failed with exit {result.returncode}.')
+            engine_failure(label, result)
     native = compose('run', '--rm', '--no-deps', 'proof', timeout=520)
     if native.returncode:
-        raise RuntimeError(f'Reservoir native ingestion failed with exit {native.returncode}.')
+        engine_failure('native ingestion', native)
     receipts = [line.removeprefix('SANDY_RESERVOIR_NATIVE_PROOF ') for line in native.stdout.splitlines()
                 if line.startswith('SANDY_RESERVOIR_NATIVE_PROOF ')]
     if len(receipts) != 1:
