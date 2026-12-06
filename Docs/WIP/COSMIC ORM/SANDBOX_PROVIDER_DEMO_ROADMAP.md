@@ -47,7 +47,7 @@ source, followed by Development HTTP and browser acceptance. See the
    Azure Cosmos DB,AWS DynamoDB,Elasticsearch,Solr. See
    [content-query scope](CONTENT_QUERY_DEMO_ROADMAP.md).
 2. Reconcile all existing scoped demo providers in the
-   [provider inventory](CQL_ALL_PROVIDER_MVP_INVENTORY.md). Current track evidence covers 193/226.
+   [provider inventory](CQL_ALL_PROVIDER_MVP_INVENTORY.md). Current track evidence covers 194/226.
    Counted once per provider identity. The original 62 identities come from the historical inventory. Later CI receipts for those identities refresh their evidence. See the [baseline reconciliation](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation). Sandy (GPT)
 3. Include sandbox integration in acceptance for each subsequent provider demo.
 
@@ -193,3 +193,5 @@ Synapse passed all four gates in [real shipping-browser CI 47509461925](https://
 NATS JetStream passed all four gates in [real shipping-browser CI 47510057872](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47510057872). Pinned shipping API and Web4Site passed native full/subset 3/2 and original-owner private browser pairing 5/4. Two exact copies were verified in each of SQLite and Neo4j. The foreign visitor saw zero private rows, both sandbox sessions revoked, and owned runner resources were removed. The owned TLS daemon used the native seed bundle and the exact three public GUID grants. Sandy (GPT)
 
 - 2026-12-06 UTC — [LocalFileOASIS CI 47623110712](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47623110712) qualified the shipping API and browser on an owned filesystem volume. Native results were 3/2, original-owner private paired results were 5/4, and SQLite and Neo4j each held two exact copies. An unrelated visitor saw zero private rows. Both sessions were revoked, and CI removed the owned volume and containers. Track 9 remains **187/226** because LocalFile is in the original baseline. Sandy (GPT)
+
+- 2026-12-06 UTC — [GoogleCloudOASIS CI 47626476821](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47626476821) and [AzureStorageOASIS CI 47626479708](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47626479708) passed the shipping API and native browser at 3/2, original-owner private pairing at 5/4, and two exact copies in both SQLite and Neo4j. The native sources returned fixed public Landsat generations and fixed Microsoft Azure Open Datasets blob properties. Both CI runs confirmed zero foreign private rows, session revocation, clean proxy shutdown and complete cleanup. Both identities are in the original baseline, so the verified roster remains **193/226**. Sandy (GPT)

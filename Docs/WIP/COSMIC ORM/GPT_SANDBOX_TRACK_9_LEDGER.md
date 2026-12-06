@@ -1,6 +1,6 @@
 # WEB4 CQL sandbox track 9 ledger
 
-The current verified Track 9 roster is **193/226** as of 6 December 2026 UTC. Sandy (GPT)
+The current verified Track 9 roster is **194/226** as of 6 December 2026 UTC. Sandy (GPT)
 
 ## Provider count reconciliation
 
@@ -642,3 +642,23 @@ MultiversX uses the canonical `ElrondOASIS` identity in Core. The roadmap keeps 
 - 2026-12-06 UTC — Audited **193/226** current identities and 33 outstanding identities. The owned Reservoir and Xata cases have active native verification work. The other 31 identities have current account, service, or roster decisions in the shared owner-action document. Sandy (GPT)
 
 - 2026-12-06 UTC — [Reservoir native CI 47626035693](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47626035693) passed with explicit ERC-721 token identities 91, 92 and 93 and a bounded real indexer search. The full shipping-browser candidate is building in [CI 47626527696](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47626527696). The latest [Xata run 47626622035](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47626622035) connects an owned PostgreSQL client pod through the native Kubernetes branch service after the diagnostic port-forward refused the pod connection. Sandy (GPT)
+
+- 2026-12-06 UTC — Checked repository-level protected GitHub Actions setting names against the 22 named outstanding provider-service patterns. The repository returned no matches for those patterns. No secret values were requested. The shared owner-action document retains the exact requests. Sandy (GPT)
+
+- 2026-12-06 UTC — Published **193/226** to Development `945f139f77` and master `a95831f737`, including the scoped managed-account follow-ups. Development received the exact verified-reader code from [integrated image CI 47624898599](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47624898599), with matching Railway dependency manifest and proved Core ancestry. [Integrated Fauna CI 47627413372](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47627413372) and [integrated Gitcoin Passport CI 47627416707](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47627416707) are representative repeat checks on that exact image. Sandy (GPT)
+
+- 2026-12-06 UTC — The [Reservoir and Sui diagnostic image 47626527696](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47626527696) passed. Started [Reservoir full-browser CI 47627714858](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47627714858) and [Sui mainnet diagnostic CI 47627717253](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47627717253). The next verified reader integration is building in [CI 47627410738](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47627410738). Sandy (GPT)
+
+- 2026-12-06 UTC — [GoogleCloudOASIS CI 47626476821](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47626476821) and [AzureStorageOASIS CI 47626479708](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47626479708) passed the shipping API and native browser at 3/2, original-owner private pairing at 5/4, and two exact copies in both SQLite and Neo4j. The native sources returned fixed public Landsat generations and fixed Microsoft Azure Open Datasets blob properties. Both CI runs confirmed zero foreign private rows, session revocation, clean proxy shutdown and complete cleanup. Both identities are in the original baseline, so the verified roster remains **193/226**. Sandy (GPT)
+
+- 2026-12-06 UTC — [Integrated Fauna CI 47627413372](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47627413372) passed native and browser 3/2, private owner pairing 5/4, and the two exact replicas on both stores against the exact integrated Development image. The checked API image source was `1f9f330fa3b2`. Fauna was already counted, and track 9 remains **193/226**. Sandy (GPT)
+
+- 2026-12-06 UTC — The consolidated public-reader image [CI 47627410738](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47627410738) failed because the copied registration block was missing its Core enum import. Restored the import from the passing provider image. [CI 47629183025](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47629183025) builds the corrected integration with the now-verified Google Cloud and Azure Blob readers. The verified count remains **193/226**. Sandy (GPT)
+
+- 2026-12-06 UTC — [Xata CI 47626622035](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47626622035) provisioned the exact native branch, but the direct Kubernetes service timed out from the owned SQL client pod. The rerun [CI 47629816958](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47629816958) uses the first-party Xata SQL gateway exposed by the upstream local profile and the exact advertised branch hostname. The fixture still requires three matching rows and independently denied write and private-table access. Sandy (GPT)
+
+- 2026-12-06 UTC — [Integrated Gitcoin Passport CI 47627416707](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47627416707) passed native and browser 3/2, private owner pairing 5/4, exact SQLite and Neo4j copies, zero foreign private rows and owned proxy cleanup on API source `1f9f330fa3b2`. Integrated Fauna and Gitcoin Passport repeat gates both passed. The verified tally is **193/226**. Sandy (GPT)
+
+- 2026-12-06 UTC — The Sui diagnostic run [CI 47627717253](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47627717253) still showed a disabled browser option and no native activation failure. The fixture generated GUID filters, while the production Sui adapter supports its bounded `SuiObjectId` string selector. Updated the preset and dispatched [CI 47631066894](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47631066894). Track 9 remains **193/226** pending further evidence. Sandy (GPT)
+
+- **194/226 named inventory providers.** [ReservoirOASIS CI 47627714858](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47627714858) passed the shipping API and native browser at 3/2 and original-owner private pairing at 5/4. The owned archived Reservoir v7 engine indexed all three native ERC-721 mint records. SQLite and Neo4j each held two exact replicas, an unrelated visitor saw zero private rows, and CI verified cleanup. Sandy (GPT)
