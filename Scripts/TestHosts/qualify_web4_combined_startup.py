@@ -246,6 +246,13 @@ def main():
                 rate=seeded_dna['OASIS']['Security'].setdefault('RateLimiting',{})
                 rate['RequestsPerWindow']=200
                 fixture_env['OASIS_DNA_JSON']=json.dumps(seeded_dna,separators=(',', ':'))
+            if popup_group == 'messaging':
+                # Exercise the real Retry control after one native rejection on this disposable API.
+                seeded_dna=json.loads(fixture_env['OASIS_DNA_JSON'])
+                seeded_dna['OASIS']['Security']['RateLimiting']={
+                    'Enabled':True,'RequestsPerWindow':48,'WindowSeconds':5,'WindowSegments':1,'QueueLimit':0,
+                }
+                fixture_env['OASIS_DNA_JSON']=json.dumps(seeded_dna,separators=(',', ':'))
             if popup_group in ('mfa-restart','settings-mfa'):
                 mfa_dna=json.loads(fixture_env['OASIS_DNA_JSON'])
                 mfa_dna['OASIS']['Security']['Mfa']={'Enabled':True}

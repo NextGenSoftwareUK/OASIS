@@ -113,7 +113,7 @@ async function main(){
  let chatId,chatStarts=0,chatSends=0,chatEnds=0;
  let earlierContact;
   let recipient,recipientToken,ownedToken,incomingMessageId,incomingNotificationIds,expectedPanelMessageIds,markedMessages=0,markedNotifications=0,sentMessage=0,dataReads=0;
-  let directBrowserOffline=false;
+  let directBeforeRetry=false,directRetryId;
  const fileBytes=Buffer.from('Owned portal file roundtrip.\n','utf8');
  const fileDisplayName='owned-portal-display.txt';
  let fileId,fileUploads=0,fileDeletes=0;
@@ -1152,7 +1152,11 @@ async function main(){
     }
     if(popupGroup==='messaging'&&request.method()==='POST'&&url.pathname==='/api/messaging/send'){
      const body=request.postDataJSON();
-     if(!directBrowserOffline)assert.equal(++sentMessage,1,'One explicit owned direct message after reconnection');
+     if(directBeforeRetry)directRetryId=body.id;
+     else{
+      assert.equal(++sentMessage,1,'One explicit owned message Retry');
+      assert.equal(body.id,directRetryId);
+     }
      assert.match(body.id,/^[a-f0-9-]{36}$/i);
      assert.equal(body.toAvatarId,recipient.avatar.id);
      assert.equal(body.content,messageText);
@@ -7939,20 +7943,28 @@ assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('
     await form.getByRole('button',{name:'Chat',exact:true}).click();
     const composer=view.locator('.oasis-chat__composer');
     await composer.getByRole('textbox',{name:'Message',exact:true}).fill(messageText);
-    stage='Disconnect the browser for one message and wait for the shipping Retry action';
+    stage='Reach the configured isolated native rate window before sending';
     const retry=view.locator('.oasis-chat__msg[data-state="failed"]').filter({hasText:messageText})
      .getByRole('button',{name:'Retry',exact:true});
-    directBrowserOffline=true;
-    await context.setOffline(true);
-    try{
-     await composer.getByRole('button',{name:'Send',exact:true}).click();
-     await retry.waitFor({state:'visible',timeout:12000});
-     const before=await recipient.call('recipient inbox before retry','GET','/api/messaging/messages?limit=50&offset=0',undefined,recipientToken);
-     assert.equal(before.filter(m=>m.content===messageText).length,0);
-    }finally{
-     await context.setOffline(false);
-     directBrowserOffline=false;
-    }
+    const limited=await page.evaluate(async()=>{
+     const url='https://api.web4.oasisomniverse.one/api/health';
+     const reads=await Promise.all(Array.from({length:54},()=>fetch(url,{cache:'no-store'}).then(r=>r.status)));
+     return reads.some(status=>status===429);
+    });
+    assert.equal(limited,true);
+    stage='Read the real native refusal and open the shipping Retry action';
+    directBeforeRetry=true;
+    const [refused]=await Promise.all([
+     page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname==='/api/messaging/send'),
+     composer.getByRole('button',{name:'Send',exact:true}).click()
+    ]);
+    directBeforeRetry=false;
+    assert.equal(refused.status(),429);
+    await retry.waitFor({state:'visible',timeout:12000});
+    // The owned WEB4 fixture uses a five-second sliding rate window.
+    await new Promise(resolve=>setTimeout(resolve,5100));
+    const before=await recipient.call('recipient inbox before retry','GET','/api/messaging/messages?limit=50&offset=0',undefined,recipientToken);
+    assert.equal(before.filter(m=>m.content===messageText).length,0);
     stage='Retry the failed direct message against native WEB4 and read the recipient inbox';
     const [response]=await Promise.all([
      page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname==='/api/messaging/send'),
