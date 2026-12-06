@@ -1413,7 +1413,7 @@ def seed_owned_couchbase(docker, network, marker, created):
 
     actor = str(uuid4())
     ids = [str(uuid4()) for _ in range(3)]
-    insert = 'INSERT INTO oasis._default.holons (KEY, VALUE) VALUES ($key, $value);'
+    insert = 'INSERT INTO `oasis`.`_default`.`holons` (KEY, VALUE) VALUES ($key, $value);'
     for index, identity in enumerate(ids):
         source = {'Id': identity, 'CreatedByAvatarId': actor, 'IsPublic': True, 'IsDeleted': False,
                   'Name': f'Owned Couchbase record {index + 1}'}
@@ -1422,10 +1422,10 @@ def seed_owned_couchbase(docker, network, marker, created):
         assert answer['status'] == 'success' and answer['metrics']['mutationCount'] == 1
     denied = sql(insert, {'$key': str(uuid4()), '$value': {'sentinel': True}}, 'oasis_reader', reader, (200, 403))
     assert denied['status'] != 'success' and denied['errors']
-    outside = sql('SELECT RAW META(h).id FROM oasis._default.other h USE KEYS $keys;',
+    outside = sql('SELECT RAW META(h).id FROM `oasis`.`_default`.`other` h USE KEYS $keys;',
                   {'$keys': ids}, 'oasis_reader', reader, (200, 403))
     assert outside['status'] != 'success' and outside['errors']
-    found = sql('SELECT RAW META(h).id FROM oasis._default.holons h USE KEYS $keys;',
+    found = sql('SELECT RAW META(h).id FROM `oasis`.`_default`.`holons` h USE KEYS $keys;',
                 {'$keys': ids}, 'oasis_reader', reader)
     assert found['status'] == 'success' and sorted(found['results']) == sorted(ids)
     return {'ids': ids, 'password': reader}
