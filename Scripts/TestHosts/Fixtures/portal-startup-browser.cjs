@@ -931,7 +931,8 @@ async function main(){
       assert.equal(body.waitForNFTToVerifyInSeconds,40);
       assert.equal(body.attemptToVerifyEveryXSeconds,2);
      }
-     assert.equal(body.waitTillNFTMinted,true);
+     assert.deepEqual([body.waitTillNFTMinted,body.waitForNFTToMintInSeconds,body.attemptToMintEveryXSeconds],[true,45,2]);
+     assert.deepEqual([body.waitTillNFTSent,body.waitForNFTToSendInSeconds,body.attemptToSendEveryXSeconds],[true,50,3]);
      assert.equal(body.sendToAddressAfterMinting,recipient.method==='address'?recipient.address:'');
      assert.equal(body.sendToAvatarAfterMintingId,['none','id'].includes(recipient.method)?account.avatar.id:'');
      assert.equal(body.sendToAvatarAfterMintingUsername,recipient.method==='username'?recipient.value:'');
@@ -3852,9 +3853,14 @@ async function main(){
     const fields={address:'#nft-mint-send-to-address',id:'#nft-mint-send-to-avatar-id',username:'#nft-mint-send-to-username',email:'#nft-mint-send-to-email'};
     if(recipient.value)await form.locator(fields[recipient.method]).fill(recipient.value);
     if(await form.locator('#nft-mint-advanced-panel').isHidden())await form.locator('#nft-mint-advanced-toggle').click();
+    await form.locator('#nft-mint-wait-till-minted').uncheck();
     await form.locator('#nft-mint-wait-till-minted').check();
     await form.locator('#nft-mint-wait-mint-seconds').fill('45');
     await form.locator('#nft-mint-attempt-mint-every').fill('2');
+    await form.locator('#nft-mint-wait-till-sent').uncheck();
+    await form.locator('#nft-mint-wait-till-sent').check();
+    await form.locator('#nft-mint-wait-send-seconds').fill('50');
+    await form.locator('#nft-mint-attempt-send-every').fill('3');
     if(mintFixture.collection){
      await form.locator('#nft-mint-collection-key').fill(mintFixture.collection);
      await form.locator('#nft-mint-wait-till-verified').uncheck();
