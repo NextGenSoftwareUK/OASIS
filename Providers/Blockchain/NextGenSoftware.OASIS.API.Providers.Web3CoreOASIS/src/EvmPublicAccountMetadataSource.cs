@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
+using System.Security.Cryptography;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Threading;
@@ -55,6 +56,26 @@ public abstract class EvmPublicAccountMetadataSource : KeyValueStorageProviderBa
         public bool SupportsRequireCanonical { get; init; } = true;
         public EnrichContractMetadata ReadContractMetadata { get; init; }
     }
+    protected static async Task VerifyDeployedContractAsync(string address, string expectedHash,
+        string implementation, string implementationHash, object block, NativeRpc rpc, CancellationToken token)
+    {
+        await VerifyCode(address, expectedHash);
+        if (implementation == null) return;
+        const string implementationSlot = "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc";
+        var slot = (await rpc("eth_getStorageAt", new[] { address, implementationSlot, block }, token)).GetString();
+        if (slot != "0x" + new string('0', 24) + implementation[2..])
+            throw new InvalidDataException("The finalized proxy implementation differs from the reviewed deployment.");
+        await VerifyCode(implementation, implementationHash);
+
+        async Task VerifyCode(string target, string sha256)
+        {
+            var hex = (await rpc("eth_getCode", new[] { target, block }, token)).GetString();
+            if (hex is not { Length: > 2 and <= 160002 } || !hex.StartsWith("0x", StringComparison.Ordinal) ||
+                !Convert.ToHexStringLower(SHA256.HashData(Convert.FromHexString(hex.AsSpan(2)))).Equals(sha256, StringComparison.Ordinal))
+                throw new InvalidDataException("The finalized contract bytecode differs from the reviewed deployment.");
+        }
+    }
+
     private readonly AccountsBackend accounts;
     private bool disposed;
 

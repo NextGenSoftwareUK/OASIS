@@ -1,9 +1,7 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Net.Http;
-using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
 using NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS;
@@ -16,7 +14,6 @@ public sealed class ZkSyncSsoPublicContractSource : EvmPublicAccountMetadataSour
 {
     public const string AddressMetadata = "ZkSyncSsoContractAddress";
     private const string RpcHost = "sepolia.era.zksync.dev";
-    private const string ImplementationSlot = "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc";
     private sealed record Module(string Role, string Sha256, string Implementation = null, string ImplementationSha256 = null);
 
     // Matter Labs zksync-sso v0.4.3, packages/auth-server/stores/era-sepolia.json.
@@ -59,27 +56,16 @@ public sealed class ZkSyncSsoPublicContractSource : EvmPublicAccountMetadataSour
         IDictionary<string, object> fields, CancellationToken cancellationToken)
     {
         var module = Modules[address];
-        await VerifyCode(address, module.Sha256);
+        await VerifyDeployedContractAsync(address, module.Sha256, module.Implementation,
+            module.ImplementationSha256, block, rpc, cancellationToken);
         fields["name"] = "ZKsync SSO " + module.Role;
         fields["description"] = "Public finalized Era Sepolia contract metadata for the official ZKsync SSO release.";
         fields["ZkSyncSsoContractRole"] = module.Role;
         fields["ZkSyncSsoBytecodeSha256"] = module.Sha256;
         if (module.Implementation is { } implementation)
         {
-            var slot = (await rpc("eth_getStorageAt", new[] { address, ImplementationSlot, block }, cancellationToken)).GetString();
-            if (slot != "0x" + new string('0', 24) + implementation[2..])
-                throw new InvalidDataException("The deployed SSO proxy implementation does not match the reviewed release.");
-            await VerifyCode(implementation, module.ImplementationSha256);
             fields["ZkSyncSsoImplementationAddress"] = implementation;
             fields["ZkSyncSsoImplementationSha256"] = module.ImplementationSha256;
-        }
-
-        async Task VerifyCode(string target, string expectedHash)
-        {
-            var hex = (await rpc("eth_getCode", new[] { target, block }, cancellationToken)).GetString();
-            if (hex is not { Length: > 2 and <= 160002 } || !hex.StartsWith("0x", StringComparison.Ordinal) ||
-                !Convert.ToHexStringLower(SHA256.HashData(Convert.FromHexString(hex.AsSpan(2)))).Equals(expectedHash, StringComparison.Ordinal))
-                throw new InvalidDataException("The finalized SSO bytecode does not match the reviewed release.");
         }
     }
 }
