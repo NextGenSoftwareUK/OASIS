@@ -4,6 +4,10 @@ name: provider-endpoint-probe
 # Used to tell a dead endpoint from a network problem on a developer PC.
 on:
   workflow_dispatch:
+  push:
+    branches: [Development]
+    paths:
+      - '.github/workflows/provider-endpoint-probe.yml'
 
 permissions:
   contents: read
