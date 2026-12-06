@@ -372,15 +372,15 @@ async function main(){
   },origin);
   if(popupGroup==='map-renderer')await context.addInitScript(()=>{window.portalMapStyle={version:8,sources:{},layers:[{id:'background',type:'background',paint:{'background-color':'#102030'}}]};});
   const errors=[],otherServices=[],reads=[];
-  const publicDocuments=['web5-grouped-inventory','web5-grouped-celestial'].includes(popupGroup)?
+  const publicDocuments=['holon-designer-direct','web5-depth'].includes(popupGroup)?
+   [['STARNET CLI','https://starnet.oasisomniverse.one/#cli']]:['web5-grouped-inventory','web5-grouped-celestial'].includes(popupGroup)?
    [['STARNET guide','https://starnet.oasisomniverse.one/#holons']]:[
    ['Overview','https://oasisomniverse.one/'],
    ['Documentation','https://github.com/NextGenSoftwareUK/OASIS/blob/master/Docs/Devs/GETTING_STARTED_INDEX.md'],
    ['Architecture','https://oasisomniverse.one/#web5'],
    ['Flightmap','https://oasisomniverse.one/#flightmap'],
    ...(popupGroup==='sidebar-grouped-platform'?[['Publish quests on STARNET','https://starnet.oasisomniverse.one/#cli',['World','Quests']]]:[]),
-   ...(groupedRecords?[['Publish an OAPP with STARNET','https://starnet.oasisomniverse.one/#cli']]:[]),
-   ...(['holon-designer-direct','web5-depth'].includes(popupGroup)?[['STARNET CLI','https://starnet.oasisomniverse.one/#cli']]:[])
+   ...(groupedRecords?[['Publish an OAPP with STARNET','https://starnet.oasisomniverse.one/#cli']]:[])
   ];
 
   let settingsMfaWrites=0;
@@ -435,7 +435,7 @@ async function main(){
   await context.route('**/*',async route=>{
    try {
    const request=route.request(),url=new URL(request.url());
-   if(['sidebar-legacy-platform','sidebar-grouped-platform','web5-grouped-inventory','web5-grouped-celestial','web5-grouped-records'].includes(popupGroup)&&request.isNavigationRequest()&&request.method()==='GET'&&
+   if(['sidebar-legacy-platform','sidebar-grouped-platform','web5-grouped-inventory','web5-grouped-celestial','web5-grouped-records','holon-designer-direct','web5-depth'].includes(popupGroup)&&request.isNavigationRequest()&&request.method()==='GET'&&
       publicDocuments.some(([,link])=>{
        const target=new URL(link);
        const publicHost=url.origin===target.origin||target.hostname==='oasisomniverse.one'&&url.origin==='https://www.oasisomniverse.one';
