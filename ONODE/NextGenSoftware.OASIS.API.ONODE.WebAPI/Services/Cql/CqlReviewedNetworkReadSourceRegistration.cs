@@ -90,6 +90,16 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS.PostgreSQLOASIS.ForOwnedSandboxQueries(postgresSecret)));
         }
 
+        if (configuration["CQL_SURREALDB_LOCAL_READER_PASSWORD"] is string surrealDbKey)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(surrealDbKey, @"\A[0-9a-f]{64}\z") ||
+                !Guid.TryParseExact(configuration["CQL_SURREALDB_LOCAL_PROBE_ID"], "D", out var surrealDbProbe) ||
+                surrealDbProbe == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an owned SurrealDB reader and probe are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.SurrealDBOASIS.SurrealDBOASIS.ForOwnedSandboxQueries(surrealDbKey, surrealDbProbe)));
+        }
+
         var tron = configuration["CQL_TRON_PUBLIC_HEADER_QUERY_SOURCE_JSON"];
         var tronKey = configuration["COSMIC_TRON_PUBLIC_READER_KEY"];
         if (tron != null || tronKey != null)
