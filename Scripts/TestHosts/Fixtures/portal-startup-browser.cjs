@@ -1413,7 +1413,7 @@ async function main(){
     if(typeof body.isError==='boolean'){assert.equal(body.isError,false);return body.result;}
     return body;
    };
-   const [initial]=await Promise.all([reply(endpoint+'analytics'),visitSignedInRoute('/subscription-admin')]);
+   const [initial]=await Promise.all([reply(endpoint+'analytics'),visitSignedInRoute('/admin')]);
    stage='Read the native Subscription Admin analytics and change its calendar range';
    await native(initial);
    await panel.locator('#admin-kpis strong').first().waitFor({state:'visible'});
