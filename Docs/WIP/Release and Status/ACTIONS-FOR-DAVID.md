@@ -2388,3 +2388,10 @@ Update 2026-12-06 (Warp (Claude)): checked replacements. Gelato's legacy host ap
 Update 2026-12-06 (Warp (Claude)), keyless-replacement search for the dead endpoints: none found. Gelato's new Relayer API needs an `X-API-Key`; Biconomy and ZeroDev bundlers are project-key gated; Reservoir's host is gone and its successors need keys; Fhenix Helium and Nitrogen RPCs refuse connections; SubQuery's old `api.subquery.network/sq/subquery/subql-starter` returns 404 and I found no public keyless project URL (the OnFinality sample also 404s). So these stay on this list: a free key for Gelato, Biconomy, ZeroDev (then the rewrite for Gelato is mine), or a "retire" decision.
 
 Update 2026-12-06 (Warp (Claude)), new dead endpoints found by the Identity/AI/Maps integration tests: Galadriel devnet (`devnet.galadriel.com` does not resolve), ReadyPlayerMe (`api.readyplayer.me` does not resolve) and The Sandbox (`api.sandbox.game/v1` returns 404). No keyless replacement is known. Say "retire", "re-point to <service>" or "keep" for each.
+
+## PROVIDER-TEST-KEYS-2026-12-06: keys for the key-gated Maps and Oracle provider tests (added by Warp (Claude), open)
+
+**Context:** GoogleMaps, HEREMaps and OracleObjectStorage now have unit tests and harnesses; their integration tests and harness runs fail with a clear message until real accounts are provided. Existing GoogleMaps and HEREMaps live tests already read the same variables.
+
+**Steps:** add Actions secrets (never paste them in chat): `OASIS_GOOGLE_ROUTES_API_KEY` (Routes, Places (New) and Geocoding APIs enabled), `OASIS_HERE_ROUTING_API_KEY` (HERE Routing v8 and Geocoding & Search), and an Oracle Cloud test tenancy API key for OracleObjectStorage (tenancy, user, fingerprint, private key, region, namespace, bucket). Free tiers exist for Google and HERE.
+**Why:** provider test coverage (every provider has unit, integration and harness tests). Status: open, 2026-12-06.
