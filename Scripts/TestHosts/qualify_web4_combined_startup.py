@@ -133,7 +133,7 @@ def mastodon_public_status_ids():
     return ids
 
 
-def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None, couchbase_seed=None, arangodb_seed=None, opensearch_seed=None, wide_column_seeds=None):
+def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None, couchbase_seed=None, arangodb_seed=None, opensearch_seed=None, wide_column_seeds=None, duckdb_seed=None):
     """Enroll the selected reviewed read-only catalogues for the owned browser."""
     admission = json.loads(environment['PREPARED_STORAGE_ADMISSION_JSON'])
     accounts = ['eosio', 'eosio.token', 'eosio.msig']
@@ -559,6 +559,13 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         if provider in requested:
             catalogues.append((provider, None, None, keys, 30000, {}))
             environment[configuration_key] = 'b05b1234-1000-4000-8000-000000000194'
+    if 'DuckDBOASIS' in requested:
+        if duckdb_seed is None or len(duckdb_seed['ids']) != 3:
+            raise ValueError('An exact owned DuckDB catalogue is required.')
+        catalogues.append(('DuckDBOASIS', None, None, duckdb_seed['ids'], 30000, {}))
+        environment['OASIS_SANDBOX_DUCKDB'] = 'true'
+        environment['OASIS_SANDBOX_DUCKDB_BOOTSTRAP_JSON'] = duckdb_seed['bundle']
+        environment['CQL_DUCKDB_QUERY_CONNECTION_STRING'] = 'Data Source=/data/COSMIC/SandboxDuckDB/source.duckdb;access_mode=READ_ONLY'
     for provider, seed in (wide_column_seeds or {}).items():
         if len(seed['ids']) != 3:
             raise ValueError('An exact owned wide-column catalogue is required.')
@@ -1401,6 +1408,54 @@ def build_owned_api_seed(docker, marker, created, work, api_image, project, refe
     if build.returncode:
         raise RuntimeError(f'The owned {work.name} seed harness did not compile: ' + build.stdout[-3500:])
     return built
+
+
+def seed_owned_duckdb(docker, marker, created, directory):
+    from gzip import compress
+
+    image = 'docker.io/duckdb/duckdb@sha256:4a13cfeb742e7372fd51c953a928aa64ca3a39f2f23b63e4e5f1d7af0079b5c4'
+    work = Path(directory) / 'duckdb-source'
+    work.mkdir(mode=0o700)
+    ids = [str(uuid4()) for _ in range(3)]
+    actor = str(uuid4())
+    statements = ["CREATE TABLE oasis_holons (id VARCHAR PRIMARY KEY, doc VARCHAR NOT NULL);"]
+    for index, identity in enumerate(ids):
+        row = {'Id': identity, 'Name': f'Owned DuckDB record {index + 1}', 'CreatedByAvatarId': actor,
+               'IsPublic': True, 'IsDeleted': False, 'MetaData': {'DemoSource': 'Owned DuckDB'}}
+        document = json.dumps(row, separators=(',', ':')).replace("'", "''")
+        statements.append(f"INSERT INTO oasis_holons VALUES ('{identity}', '{document}');")
+    statements.append('CHECKPOINT;')
+
+    def run(suffix, readonly, statement):
+        name = marker + '_duckdb_' + suffix
+        mode = ',readonly' if readonly else ''
+        options = ['-bail', '-csv', '-noheader']
+        if readonly:
+            options.append('-readonly')
+        docker('create', '--name', name, '--label', 'oasis.startup.owner=' + marker, '--label', 'owner=sandy-gpt',
+               '--network', 'none', '--user', f'{os.getuid()}:{os.getgid()}',
+               '--mount', f'type=bind,src={work},dst=/source{mode}', image,
+               *options, '/source/source.duckdb', '-c', statement, timeout=120)
+        created.append(('container', name))
+        return docker('start', '-a', name, check=False, timeout=35)
+
+    writer = run('writer', False, '\n'.join(statements))
+    if writer.returncode:
+        raise RuntimeError('The version-matched DuckDB writer failed.')
+    source = work / 'source.duckdb'
+    assert source.is_file() and not (work / 'source.duckdb.wal').exists()
+    data = source.read_bytes()
+    assert 16 <= len(data) <= 8 * 1024 * 1024
+    proof = run('reader', True, 'SELECT id FROM oasis_holons ORDER BY id;')
+    assert proof.returncode == 0 and proof.stdout.splitlines() == sorted(ids)
+    denied = run('denied', True, 'CREATE TABLE refused (id INTEGER);')
+    assert denied.returncode != 0 and 'read-only' in denied.stderr.lower()
+    assert source.read_bytes() == data and not (work / 'source.duckdb.wal').exists()
+    digest = sha256(data).hexdigest()
+    bundle = json.dumps({'schema': 1, 'bytes': len(data), 'sha256': digest,
+                         'archiveGzipBase64': b64encode(compress(data, mtime=0)).decode('ascii')}, separators=(',', ':'))
+    assert len(bundle) <= 32768
+    return {'ids': ids, 'bundle': bundle, 'sha256': digest}
 
 
 def seed_owned_wide_column(docker, network, marker, created, provider):
@@ -3232,7 +3287,7 @@ def main():
         'GUNOASIS', 'OrbitDBOASIS', 'PouchDBOASIS', 'DynamoDBOASIS',
         'PgVectorOASIS', 'ArcadeDBOASIS', 'MilvusOASIS', 'MinIOOASIS',
         'LanceDBOASIS', 'MarqoOASIS', 'PostgreSQLOASIS', 'TursoOASIS',
-        'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'GarnetOASIS', 'PocketBaseOASIS', 'MeilisearchOASIS', 'TypesenseOASIS', 'QdrantOASIS', 'SolrOASIS', 'ChromaOASIS', 'SurrealDBOASIS', 'ElasticsearchOASIS', 'CouchDBOASIS', 'TimescaleDBOASIS', 'CouchbaseOASIS', 'ArangoDBOASIS', 'OpenSearchOASIS', 'CassandraOASIS', 'ScyllaDBOASIS', 'RedisOASIS', 'ValKeyOASIS',
+        'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'GarnetOASIS', 'PocketBaseOASIS', 'MeilisearchOASIS', 'TypesenseOASIS', 'QdrantOASIS', 'SolrOASIS', 'ChromaOASIS', 'SurrealDBOASIS', 'ElasticsearchOASIS', 'CouchDBOASIS', 'TimescaleDBOASIS', 'CouchbaseOASIS', 'ArangoDBOASIS', 'OpenSearchOASIS', 'CassandraOASIS', 'ScyllaDBOASIS', 'DuckDBOASIS', 'RedisOASIS', 'ValKeyOASIS',
     }
     external_providers = tuple(provider for provider in public_providers if provider not in local_providers)
     nats_seed = None
@@ -3436,6 +3491,7 @@ def main():
             druid_ids = seed_owned_analytical_provider(seed_owned_druid, 'druid', docker, network, marker, created, tmp, out) if 'DruidOASIS' in public_providers else None
             pinot_ids = seed_owned_analytical_provider(seed_owned_pinot, 'pinot', docker, network, marker, created, tmp, out) if 'PinotOASIS' in public_providers else None
             scuttlebutt_seed = seed_owned_scuttlebutt(docker, network, marker, created, tmp, image, root) if 'ScuttlebuttOASIS' in public_providers else None
+            duckdb_seed = seed_owned_duckdb(docker, marker, created, tmp) if 'DuckDBOASIS' in public_providers else None
             wide_column_seeds = {
                 provider: seed_owned_wide_column(docker, network, marker, created, provider)
                 for provider in ('CassandraOASIS', 'ScyllaDBOASIS') if provider in public_providers
@@ -3463,7 +3519,7 @@ def main():
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
                     browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids,
-                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed, couchdb_seed=couchdb_seed, timescale_seed=timescale_seed, couchbase_seed=couchbase_seed, arangodb_seed=arangodb_seed, opensearch_seed=opensearch_seed, wide_column_seeds=wide_column_seeds)
+                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed, couchdb_seed=couchdb_seed, timescale_seed=timescale_seed, couchbase_seed=couchbase_seed, arangodb_seed=arangodb_seed, opensearch_seed=opensearch_seed, wide_column_seeds=wide_column_seeds, duckdb_seed=duckdb_seed)
             if popup_breadth or popup_group != 'none':
                 # This explicit new-image scenario needs collection authority under passive boot.
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
@@ -3599,7 +3655,7 @@ def main():
                 del generated,wallet_dna
             envfile=Path(tmp)/'environment';envfile.write_text(''.join(k+'='+v+'\n' for k,v in fixture_env.items()));envfile.chmod(0o600)
             portal_root = os.environ.get('OASIS_STARTUP_PORTAL_ROOT', '')
-            if not data_mount and (nats_seed is not None or dapr_plan is not None or waku_seed is not None
+            if not data_mount and (duckdb_seed is not None or nats_seed is not None or dapr_plan is not None or waku_seed is not None
                                    or 'PouchDBOASIS' in public_providers):
                 volume = marker + '_native_catalogue'
                 docker('volume', 'create', '--label', 'oasis.startup.owner=' + marker, volume)
@@ -3777,6 +3833,12 @@ console.log(JSON.stringify(b));
                 proof['privateUrbit'] = private_urbit
             else:
                 assert private_urbit is None
+            if 'DuckDBOASIS' in public_proof:
+                checked = docker('exec', api, 'node', '-e',
+                    "const fs=require('node:fs'),c=require('node:crypto'),p='/data/COSMIC/SandboxDuckDB/source.duckdb';"
+                    "if(fs.existsSync(p+'.wal'))process.exit(1);console.log(c.createHash('sha256').update(fs.readFileSync(p)).digest('hex'))")
+                assert checked.stdout.strip() == duckdb_seed['sha256']
+                proof['duckDbNativeSourceUnchanged'] = True
             if 'DynamoDBOASIS' in public_proof:
                 proof['dynamoPricing'] = verify_owned_dynamo_pricing(docker, mongo, marker)
             proof['sqliteReadinessRetries'] = sqlite_readiness_retries
