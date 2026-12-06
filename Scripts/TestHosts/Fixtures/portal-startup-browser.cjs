@@ -4,6 +4,33 @@ const http=require('node:http'),https=require('node:https'),{execFileSync,spawnS
 const {createOwnedAvatar}=require('./startup-authentication.cjs');
 let stage='preparation';
 const httpFacts=[];
+function reportOwnedNftFailure(result,action){
+ const source=String(result?.message||'').slice(0,1400);
+ const matches=[
+  [/NFT sending requires|NFT minting requires/i,'current role rejected'],
+  [/sender wallet owned/i,'sender wallet ownership'],
+  [/does not support NFT transfers/i,'native provider capability refused'],
+  [/could not be registered|no NFT provider/i,'native provider registration'],
+  [/bound wallet|bound signer/i,'bound signer or wallet'],
+  [/metadata to the OASIS|JSON metadata/i,'metadata storage'],
+  [/mint can only|does not support|not supported/i,'native unsupported operation'],
+  [/insufficient|lamport/i,'private chain account balance'],
+  [/signer|private key|seed phrase|credentials/i,'native signing material'],
+  [/custom program error|instruction.*failed|simulation failed/i,'native program rejected transaction'],
+  [/program.*not found|accountnotfound/i,'native program account unavailable'],
+  [/duplicate|revision|concurrency/i,'native record revision'],
+  [/reconcile|outcome unknown/i,'unconfirmed native receipt']
+ ];
+ const label=matches.find(([pattern])=>pattern.test(source))?.[1]||'unclassified native error';
+ const clean=source
+  .replace(/(?:https?|mongodb(?:\+srv)?):\/\/[^\s]+/gi,'[location]')
+  .replace(/[A-Za-z0-9_+\/-]{25,}/g,'[identifier]')
+  .replace(/[^\x20-\x7e]/g,' ')
+  .slice(0,370);
+ if(!/session|password|private.?key|seed.?phrase|bearer|refresh.?token|credential|secret/i.test(clean))
+   console.error('PORTAL_OWNED_NFT_DIAGNOSTIC:'+JSON.stringify({action,label,message:clean}));
+ return label;
+}
 function reportBrowserPhase(phase){
  console.error('PORTAL_STARTUP_BROWSER_PHASE:'+phase);
 }
@@ -3366,9 +3393,7 @@ async function main(){
     assert.equal(r.status(),200);
     const raw=await r.json(),body=typeof raw.isError==='boolean'?raw:raw.result;
     if(body.isError){
-     const description=String(body.message||'').toLowerCase();
-     const cause=['metadata','provider','solana','balance','lamport','authorization','transaction','mint'].find(k=>description.includes(k))||'unknown';
-     stage='Native NFT application rejection '+cause;
+     stage='Native NFT mint rejection '+reportOwnedNftFailure(body,'mint');
     }
     assert.equal(body.isError,false);
     return body.result;
@@ -3532,6 +3557,7 @@ async function main(){
      const [sent]=await Promise.all([page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname==='/api/nft/send-nft'),
       panel.locator('#nft-detail-send-submit-btn').click()]);
      const raw=await sent.json(),body=typeof raw.isError==='boolean'?raw:raw.result;
+     if(body?.isError)stage='Native NFT transfer rejection '+reportOwnedNftFailure(body,'send');
      assert.equal(sent.status(),200);assert.equal(body.isError,false);
      const signature=body.result?.sendTransactionResult;
      assert.match(signature,/^[1-9A-HJ-NP-Za-km-z]{64,88}$/);

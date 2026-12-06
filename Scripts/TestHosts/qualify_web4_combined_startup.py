@@ -718,6 +718,17 @@ console.log(JSON.stringify(b));
                 assert popup_proof and len(outcomes) == 1 and outcomes[0]['name'] == expected
                 assert outcomes[0]['passed'] and outcomes[0]['closePassed']
             if browser.returncode:
+                if popup_group in ('nft-transfer-native','nft-mint-native'):
+                    diagnostics=[]
+                    marker='PORTAL_OWNED_NFT_DIAGNOSTIC:'
+                    for line in browser.stderr.splitlines():
+                        if not line.startswith(marker):
+                            continue
+                        row=json.loads(line[len(marker):])
+                        if set(row)=={'action','label','message'} and row['action'] in ('send','mint') and re.fullmatch(r'[ -~]{0,370}',row['message']):
+                            diagnostics.append(row)
+                    if diagnostics:
+                        (out/'owned-nft-diagnostics.json').write_text(json.dumps(diagnostics,indent=2))
                 failures=[]
                 for match in re.finditer(r'PORTAL_STARTUP_POPUP_FAILURE:(\{[^\n]*\})',browser.stderr):
                     failure=json.loads(match.group(1))
