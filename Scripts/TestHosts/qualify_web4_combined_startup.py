@@ -2312,7 +2312,7 @@ def seed_owned_oracle(docker, network, marker, created):
     if result.returncode or sorted(result.stdout.split()) != sorted(record_id.bytes_le.hex().upper() for record_id in ids):
         raise RuntimeError('Owned Oracle Database reader could not recover the exact native catalogue.')
     for statement, expected_codes in [
-        ('UPDATE OASIS_CATALOGUE.OASIS_HOLONS SET IS_DELETED=1;', {'ORA-01031', 'ORA-00942'}),
+        ('UPDATE OASIS_CATALOGUE.OASIS_HOLONS SET IS_DELETED=1;', {'ORA-01031', 'ORA-00942', 'ORA-41900'}),
         ('SELECT ID FROM OASIS_CATALOGUE.OUTSIDE_CATALOGUE;', {'ORA-00942'}),
     ]:
         denied = sql(statement, reader=True)
@@ -2425,11 +2425,13 @@ def seed_owned_ravendb(docker, network, marker, created, directory):
         'ServerUrl': 'https://0.0.0.0:8080', 'PublicServerUrl': 'https://ravendb:8080',
         'ServerUrl.Tcp': 'tcp://0.0.0.0:38888', 'Setup.Mode': 'None',
         'Security.Certificate.Path': '/run/server.pfx', 'DataDir': '/var/lib/ravendb/data',
+        'Logs.Path': '/var/lib/ravendb/data/logs', 'AuditLogs.Path': '/var/lib/ravendb/data/audit',
         'License.Eula.Accepted': True,
     }))
     docker('create', '--name', name, '--hostname', 'ravendb', '--label', 'oasis.startup.owner=' + marker,
            '--label', 'owner=sandy-gpt', '--network', network, '--network-alias', 'ravendb',
            '--memory', '1600m', '--cpus', '2', '--user', f'{os.getuid()}:{os.getgid()}',
+           '--workdir', '/var/lib/ravendb/data', '-e', 'HOME=/var/lib/ravendb/data',
            '--mount', f'type=bind,src={work / "ravendb.pfx"},dst=/run/server.pfx,readonly',
            '--mount', f'type=bind,src={config},dst=/etc/ravendb/settings.json,readonly',
            '--mount', f'type=bind,src={data},dst=/var/lib/ravendb/data',
@@ -2759,7 +2761,8 @@ def seed_owned_cockroach(docker, network, marker, created, directory):
            '--mount', f'type=bind,src={server},dst=/certs,readonly',
            '--mount', f'type=bind,src={data},dst=/cockroach/cockroach-data',
            image, 'start-single-node', '--certs-dir=/certs', '--listen-addr=0.0.0.0:26257',
-           '--advertise-addr=cockroach:26257', '--http-addr=0.0.0.0:8080', '--cache=128MiB',
+           '--store=path=/cockroach/cockroach-data', '--advertise-addr=cockroach:26257',
+           '--http-addr=0.0.0.0:8080', '--cache=128MiB',
            '--max-sql-memory=128MiB', timeout=180)
     created.append(('container', name))
     docker('start', name)
@@ -2785,10 +2788,12 @@ def seed_owned_cockroach(docker, network, marker, created, directory):
     password = secrets.token_hex(32)
     deadline = time.monotonic() + 90
     while (ready := sql('SELECT 1;')).returncode:
-        if time.monotonic() >= deadline:
-            state = json.loads(docker('inspect', name).stdout)[0]['State']
-            failure = (ready.stderr or ready.stdout).strip().splitlines()[-2:]
-            raise RuntimeError(f'Owned CockroachDB TLS listener was not ready (engine {state["Status"]}): {failure}.')
+        state = json.loads(docker('inspect', name).stdout)[0]['State']
+        if not state['Running'] or time.monotonic() >= deadline:
+            logs = docker('logs', '--tail', '35', name, check=False, timeout=10)
+            lines = (logs.stdout + '\n' + logs.stderr).splitlines()
+            failures = [line[:300] for line in lines if re.search('fatal|error|permission|cannot', line, re.I)]
+            raise RuntimeError(f'Owned CockroachDB TLS was not ready (engine exit {state["ExitCode"]}): {failures[-8:]}.')
         time.sleep(1)
     ids = [str(uuid4()) for _ in range(3)]
     avatar = str(uuid4())
