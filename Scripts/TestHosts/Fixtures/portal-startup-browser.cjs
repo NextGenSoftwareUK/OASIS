@@ -356,8 +356,12 @@ async function main(){
     name:'Owned default NFT mint receiver',walletProviderType:'SolanaOASIS',generateKeyPair:true,isDefaultWallet:true
    },ownedToken);
    assert.match(saved.walletAddress,/^[1-9A-HJ-NP-Za-km-z]{32,44}$/);
-   const solana=require(path.join(process.env.OASIS_STARTUP_WALLET_ASSET_MODULES,'@solana','web3.js'));
-   const explicit=solana.Keypair.generate().publicKey.toBase58();
+   const alternate=await account.call('create owned explicit mint receiver','POST','/api/wallet/avatar/'+account.avatar.id+'/create-wallet',{
+    name:'Owned explicit NFT mint receiver',walletProviderType:'SolanaOASIS',generateKeyPair:true,isDefaultWallet:false
+   },ownedToken);
+   const explicit=alternate.walletAddress;
+   assert.match(explicit,/^[1-9A-HJ-NP-Za-km-z]{32,44}$/);
+   assert.notEqual(explicit,saved.walletAddress);
    assert.ok(saved.walletAddress!==key&&explicit!==key);
    mintFixture={chain,program,writes:0,title:'Owned Metaplex '+process.env.GITHUB_RUN_ID,owner:account.avatar.id,
     recipients:[{method:'none',address:saved.walletAddress},{method:'address',address:explicit}]};
