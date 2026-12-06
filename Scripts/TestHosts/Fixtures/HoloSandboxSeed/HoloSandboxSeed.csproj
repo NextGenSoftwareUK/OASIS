@@ -14,5 +14,7 @@
     <Reference Include="NextGenSoftware.OASIS.API.Providers.HoloOASIS" HintPath="$(OasisReferences)/NextGenSoftware.OASIS.API.Providers.HoloOASIS.dll" />
     <Reference Include="NextGenSoftware.OASIS.Common" HintPath="$(OasisReferences)/NextGenSoftware.OASIS.Common.dll" />
     <Reference Include="NextGenSoftware.Utilities" HintPath="$(OasisReferences)/NextGenSoftware.Utilities.dll" />
+    <Reference Include="NextGenSoftware.Logging" HintPath="$(OasisReferences)/NextGenSoftware.Logging.dll" />
+    <Reference Include="NextGenSoftware.WebSocket" HintPath="$(OasisReferences)/NextGenSoftware.WebSocket.dll" />
   </ItemGroup>
 </Project>

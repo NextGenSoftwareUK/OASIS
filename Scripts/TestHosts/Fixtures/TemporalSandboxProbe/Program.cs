@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Temporalio.Client;
+using NextGenSoftware.OASIS.API.Core.Interfaces;
 using Provider = NextGenSoftware.OASIS.API.Providers.TemporalOASIS.TemporalOASIS;
 
 var stage = "configuration";
@@ -22,7 +23,7 @@ try
     stage = "provider";
     var provider = Provider.ForOwnedSandboxQueries(runs, Guid.Parse(args[1]));
     var result = await provider.ActivateProviderAsync();
-    if (result.IsError || !result.Result)
+    if (result.IsError || !result.Result || provider is not ICosmicReadOnlyQueryActivation { IsQuerySourceActivated: true })
         throw result.Exception ?? new InvalidOperationException("The provider did not acknowledge activation.");
     Console.WriteLine(JsonSerializer.Serialize(new { active = true, stage }));
     return 0;

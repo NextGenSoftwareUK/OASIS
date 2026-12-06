@@ -1968,6 +1968,7 @@ def seed_owned_holo(docker, network, marker, created, directory, api_image, sour
         'NextGenSoftware.Holochain.HoloNET.Client', 'NextGenSoftware.OASIS.API.Core',
         'NextGenSoftware.OASIS.API.DNA', 'NextGenSoftware.OASIS.API.Providers.HoloOASIS',
         'NextGenSoftware.OASIS.Common', 'NextGenSoftware.Utilities',
+        'NextGenSoftware.Logging', 'NextGenSoftware.WebSocket',
     ), 'OasisReferences')
     state = work / 'state'
     state.mkdir(mode=0o700)
@@ -4036,9 +4037,12 @@ def seed_owned_redis_family(docker, network, marker, created, directory, api_ima
     writer, reader = secrets.token_hex(32), secrets.token_hex(32)
     key = b64encode(secrets.token_bytes(32)).decode('ascii')
     acl = work / 'users.acl'
+    # Garnet accepts allkeys only. The fresh instance holds the three teaching records,
+    # and the named reader has no scan, administration, or mutation commands.
+    reader_keys = '~*' if provider == 'Garnet' else '~oasis/private/v1/*'
     acl.write_text(f'user default on #{sha256(writer.encode()).hexdigest()} ~* +@all\n'
                    f'user oasisreader on #{sha256(reader.encode()).hexdigest()} '
-                   '~oasis/private/v1/* -@all +get +ping +echo +info +client\n', encoding='ascii')
+                   f'{reader_keys} -@all +get +ping +echo +info +client\n', encoding='ascii')
     acl.chmod(0o444)
     name = marker + '_' + alias
     common = ['--label', 'oasis.startup.owner=' + marker, '--label', 'owner=sandy-gpt', '--network', network]
