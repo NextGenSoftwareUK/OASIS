@@ -137,6 +137,14 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 NextGenSoftware.OASIS.API.Providers.TenderlyOASIS.TenderlyPolygonAccountMetadataSource.FromJson(tenderlySource)));
         }
 
+        if (configuration["CQL_AWS_S3_SANDBOX_CATALOGUE_OWNER"] is string awsS3Owner)
+        {
+            if (!sandboxEnabled || !Guid.TryParseExact(awsS3Owner, "D", out var owner) || owner == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and a public AWS S3 catalogue owner are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.AWSS3OASIS.AwsS3PublicMetadataSource.ForReviewedNoaaCatalogue(owner)));
+        }
+
         var tron = configuration["CQL_TRON_PUBLIC_HEADER_QUERY_SOURCE_JSON"];
         var tronKey = configuration["COSMIC_TRON_PUBLIC_READER_KEY"];
         if (tron != null || tronKey != null)
