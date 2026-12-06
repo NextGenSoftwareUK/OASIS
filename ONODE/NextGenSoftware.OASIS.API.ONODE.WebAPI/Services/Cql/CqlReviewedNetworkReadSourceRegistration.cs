@@ -436,6 +436,86 @@ public static class CqlReviewedNetworkReadSourceRegistration
             services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(new FarcasterCastQuerySource(owner)));
         }
 
+        var zkPassOwner = configuration["CQL_ZKPASS_ATTESTATION_OWNER"];
+        var zkPassIds = configuration["CQL_ZKPASS_ATTESTATION_IDS"];
+        if (zkPassOwner != null || zkPassIds != null)
+        {
+            if (!sandboxEnabled || !Guid.TryParseExact(zkPassOwner, "D", out var owner) || zkPassIds == null)
+                throw new InvalidOperationException("The zkPass attestation reader requires the owned teaching catalogue.");
+            var ids = zkPassIds.Split(',');
+            if (ids.Length != 3 || ids.Any(id => !Guid.TryParseExact(id, "D", out var key) || key.ToString("D") != id))
+                throw new InvalidOperationException("The zkPass attestation reader requires three canonical teaching identities.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new Providers.zkPassOASIS.ZkPassPublicAttestationQuerySource(owner, ids.Select(Guid.Parse).ToArray())));
+        }
+
+        var telegramOwner = configuration["CQL_TELEGRAM_POST_OWNER"];
+        var telegramPostIds = configuration["CQL_TELEGRAM_POST_IDS"];
+        if (telegramOwner != null || telegramPostIds != null)
+        {
+            if (!sandboxEnabled || !Guid.TryParseExact(telegramOwner, "D", out var owner) || telegramPostIds == null)
+                throw new InvalidOperationException("The Telegram post reader requires the owned teaching catalogue.");
+            var ids = telegramPostIds.Split(',');
+            if (ids.Length != 3 || ids.Any(id => !Guid.TryParseExact(id, "D", out var key) || key.ToString("D") != id))
+                throw new InvalidOperationException("The Telegram post reader requires three canonical teaching identities.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new Providers.TelegramOASIS.TelegramPublicPostQuerySource(owner, ids.Select(Guid.Parse).ToArray())));
+        }
+
+        var alchemyOwner = configuration["CQL_ALCHEMY_NFT_OWNER"];
+        var alchemyIds = configuration["CQL_ALCHEMY_NFT_IDS"];
+        if (alchemyOwner != null || alchemyIds != null)
+        {
+            if (!sandboxEnabled || !Guid.TryParseExact(alchemyOwner, "D", out var owner) || alchemyIds == null)
+                throw new InvalidOperationException("The Alchemy NFT reader requires the owned teaching catalogue.");
+            var ids = alchemyIds.Split(',');
+            if (ids.Length != 3 || ids.Any(id => !Guid.TryParseExact(id, "D", out var key) || key.ToString("D") != id))
+                throw new InvalidOperationException("The Alchemy NFT reader requires three canonical teaching identities.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new Providers.AlchemyOASIS.AlchemyPublicNftQuerySource(owner, ids.Select(Guid.Parse).ToArray())));
+        }
+
+        var functionsOwner = configuration["CQL_CHAINLINK_FUNCTIONS_OWNER"];
+        var functionsIds = configuration["CQL_CHAINLINK_FUNCTIONS_IDS"];
+        if (functionsOwner != null || functionsIds != null)
+        {
+            if (!sandboxEnabled || !Guid.TryParseExact(functionsOwner, "D", out var owner) || functionsIds == null)
+                throw new InvalidOperationException("The Functions Router reader requires the owned teaching catalogue.");
+            var ids = functionsIds.Split(',');
+            if (ids.Length != 3 || ids.Any(id => !Guid.TryParseExact(id, "D", out var key) || key.ToString("D") != id))
+                throw new InvalidOperationException("The Functions Router reader requires three canonical teaching identities.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new Providers.ChainlinkFunctionsOASIS.ChainlinkFunctionsSandboxQuerySource(owner, ids.Select(Guid.Parse).ToArray())));
+        }
+
+        var onionOrigin = configuration["CQL_ONION_OWNED_ORIGIN"];
+        var onionReader = configuration["CQL_ONION_OWNED_READ_TOKEN"];
+        var onionKey = configuration["CQL_ONION_OWNED_RECORD_KEY"];
+        var onionIds = configuration["CQL_ONION_OWNED_IDS"];
+        if (onionOrigin != null || onionReader != null || onionKey != null || onionIds != null)
+        {
+            if (!sandboxEnabled || onionOrigin == null || onionReader == null || onionKey == null || onionIds == null)
+                throw new InvalidOperationException("The isolated Onion reader requires an exact Tor teaching catalogue.");
+            var ids = onionIds.Split(',');
+            if (ids.Length != 3 || ids.Any(id => !Guid.TryParseExact(id, "D", out var parsed) || parsed.ToString("D") != id))
+                throw new InvalidOperationException("The Onion reader requires three canonical Holon IDs.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new Providers.ONION_Protocol.OnionSandboxQuerySource(
+                    onionOrigin, onionReader, Convert.FromBase64String(onionKey), ids.Select(Guid.Parse).ToArray())));
+        }
+
+        if (configuration["CQL_LOOM_BASECHAIN_OWNED_HEADERS"] is string loomHeaders)
+        {
+            if (!sandboxEnabled || loomHeaders.Length > 2048 ||
+                !Guid.TryParseExact(configuration["CQL_LOOM_BASECHAIN_OWNED_OWNER"], "D", out var owner) ||
+                owner == Guid.Empty)
+                throw new InvalidOperationException("The owned Loom Basechain reader requires sandbox mode and a bounded catalogue.");
+            var catalogue = System.Text.Json.JsonSerializer.Deserialize<LoomBasechainSandboxQuerySource.NativeHeader[]>(
+                loomHeaders, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new LoomBasechainSandboxQuerySource(owner, catalogue)));
+        }
+
         var flyPostgresReader = configuration["CQL_FLY_POSTGRES_OWNED_READ_PASSWORD"];
         if (flyPostgresReader != null)
         {
