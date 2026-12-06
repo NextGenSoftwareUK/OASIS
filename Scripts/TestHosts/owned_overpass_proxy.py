@@ -67,6 +67,8 @@ class OwnedOverpassProxy:
             'PushProtocolOASIS': ('backend.epns.io:443',),
             'DiscordOASIS': ('discord.com:443',),
             'TheGraphOASIS': ('api.studio.thegraph.com:443',),
+            'RoninOASIS': ('api.roninchain.com:443',),
+            'ImmutableZkEVMOASIS': ('rpc.immutable.com:443',),
             'CosmosBlockChainOASIS': ('cosmoshub.api.kjnodes.com:443',),
             'PolkadotOASIS': ('rpc.polkadot.io:443',),
             'NEAROASIS': ('rpc.mainnet.fastnear.com:443',),
