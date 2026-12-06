@@ -46,6 +46,16 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 NextGenSoftware.OASIS.API.Providers.MilvusOASIS.MilvusOASIS.ForOwnedSandboxQueries(milvusSecret)));
         }
 
+        if (configuration["CQL_POCKETBASE_LOCAL_READER_TOKEN"] is string pocketBaseToken)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(pocketBaseToken, @"\A[A-Za-z0-9_-]{1,1024}\.[A-Za-z0-9_-]{1,2048}\.[A-Za-z0-9_-]{1,1024}\z") ||
+                !Guid.TryParseExact(configuration["CQL_POCKETBASE_LOCAL_PROBE_ID"], "D", out var pocketBaseProbe) ||
+                pocketBaseProbe == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an owned PocketBase reader and probe are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.PocketBaseOASIS.PocketBaseOASIS.ForOwnedSandboxQueries(pocketBaseToken, pocketBaseProbe)));
+        }
+
         var tron = configuration["CQL_TRON_PUBLIC_HEADER_QUERY_SOURCE_JSON"];
         var tronKey = configuration["COSMIC_TRON_PUBLIC_READER_KEY"];
         if (tron != null || tronKey != null)
