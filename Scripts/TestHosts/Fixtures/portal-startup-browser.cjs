@@ -339,7 +339,7 @@ async function main(){
    assert.equal(registered.status,200);
    const active=await fetch(api.origin+'/api/provider/is-provider-registered/SolanaOASIS',{headers,signal:AbortSignal.timeout(15000)});
    assert.equal((await active.json()).result,true);
-   mintFixture={chain,program,writes:0,title:'Owned Metaplex '+process.env.GITHUB_RUN_ID,owner:account.avatar.id};
+   mintFixture={chain,program,writes:0,title:'Owned Metaplex '+process.env.GITHUB_RUN_ID,owner:account.avatar.id,recipient:key};
   }
   let nftNative;
   if(popupGroup==='nft-transfer-native'){
@@ -359,6 +359,13 @@ async function main(){
      name:'Owned NFT wallet',walletProviderType:'SolanaOASIS',generateKeyPair:true,isDefaultWallet:true
     },auth);
     assert.match(wallet.walletAddress,/^[1-9A-HJ-NP-Za-km-z]{32,44}$/);
+    stage='Read back the exact native NFT wallet owner and provider';
+    const stored=await avatar.call('read native Solana wallet','GET','/api/wallet/avatar/'+avatar.avatar.id+'/wallets/false/false',undefined,auth);
+    const group=Object.entries(stored).find(([provider])=>provider==='SolanaOASIS'||provider==='3')?.[1];
+    assert.ok(Array.isArray(group),'Native wallet provider group missing');
+    const owned=group.find(saved=>saved.walletAddress===wallet.walletAddress);
+    assert.ok(owned,'Native NFT wallet missing on independent read');
+    assert.ok(owned.avatarId===avatar.avatar.id,'Native wallet owner mismatch');
     return {auth,address:wallet.walletAddress};
    };
    const sender=await makeWallet(account,senderToken),target=await makeWallet(receiver,await admitFree(receiver));
@@ -3424,7 +3431,8 @@ async function main(){
    await form.locator('#nft-mint-nft-standard-type').selectOption('SPL');
    await form.locator('#nft-mint-off-chain-provider').selectOption('MongoDBOASIS');
    await form.locator('#nft-mint-off-chain-meta-type').selectOption('OASIS');
-   await form.locator('#nft-mint-send-to-method').selectOption('none');
+   await form.locator('#nft-mint-send-to-method').selectOption('address');
+   await form.locator('#nft-mint-send-to-address').fill(mintFixture.recipient);
    await form.locator('#nft-mint-advanced-toggle').click();
    await form.locator('#nft-mint-wait-till-minted').check();
    await form.locator('#nft-mint-wait-mint-seconds').fill('45');
