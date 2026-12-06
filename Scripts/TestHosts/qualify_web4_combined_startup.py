@@ -133,7 +133,7 @@ def mastodon_public_status_ids():
     return ids
 
 
-def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None, couchbase_seed=None, arangodb_seed=None, opensearch_seed=None, wide_column_seeds=None, duckdb_seed=None, sqlserver_seed=None, cockroach_seed=None, clickhouse_seed=None, influx_seed=None, weaviate_seed=None, ravendb_seed=None, memcached_seed=None):
+def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None, couchbase_seed=None, arangodb_seed=None, opensearch_seed=None, wide_column_seeds=None, duckdb_seed=None, sqlserver_seed=None, cockroach_seed=None, clickhouse_seed=None, influx_seed=None, weaviate_seed=None, ravendb_seed=None, memcached_seed=None, oracle_seed=None):
     """Enroll the selected reviewed read-only catalogues for the owned browser."""
     admission = json.loads(environment['PREPARED_STORAGE_ADMISSION_JSON'])
     accounts = ['eosio', 'eosio.token', 'eosio.msig']
@@ -559,6 +559,12 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         if provider in requested:
             catalogues.append((provider, None, None, keys, 30000, {}))
             environment[configuration_key] = 'b05b1234-1000-4000-8000-000000000194'
+    if 'OracleDBOASIS' in requested:
+        if oracle_seed is None or len(oracle_seed['ids']) != 3:
+            raise RuntimeError('Owned Oracle Database catalogue is required.')
+        catalogues.append(('OracleDBOASIS', None, None, oracle_seed['ids'], 30000, {}))
+        environment['CQL_ORACLE_LOCAL_READER_PASSWORD'] = oracle_seed['password']
+        environment['CQL_ORACLE_LOCAL_PROBE_ID'] = oracle_seed['ids'][0]
     if 'MemcachedOASIS' in requested:
         if memcached_seed is None or len(memcached_seed['ids']) != 3:
             raise RuntimeError('Owned Memcached catalogue is required.')
@@ -1476,6 +1482,77 @@ def build_owned_api_seed(docker, marker, created, work, api_image, project, refe
     if build.returncode:
         raise RuntimeError(f'The owned {work.name} seed harness did not compile: ' + build.stdout[-3500:])
     return built
+
+
+def seed_owned_oracle(docker, network, marker, created):
+    image = 'docker.io/gvenzl/oracle-free@sha256:d86d09794ae138a8951e97d7ee010778dcd43088e8d0f83a51002abab8c6d7fd'
+    name = marker + '_oracle'
+    admin_password = 'Aa9' + secrets.token_hex(12)
+    owner_password = 'Aa9' + secrets.token_hex(12)
+    reader_password = 'Aa9' + secrets.token_hex(12)
+    docker('create', '--name', name, '--label', 'oasis.startup.owner=' + marker, '--label', 'owner=sandy-gpt',
+           '--network', network, '--network-alias', 'oracle', '--memory', '3g', '--cpus', '2',
+           '-e', 'ORACLE_PASSWORD=' + admin_password, image, timeout=180)
+    created.append(('container', name))
+    docker('start', name)
+    state = json.loads(docker('inspect', name).stdout)[0]
+    assert state['Config']['Labels']['oasis.startup.owner'] == marker
+    assert set(state['NetworkSettings']['Networks']) == {network}
+    assert not state['HostConfig']['PortBindings']
+
+    def sql(statement, *, reader=False):
+        user, password = ('OASIS_READER', reader_password) if reader else ('SYSTEM', admin_password)
+        script = ('WHENEVER SQLERROR EXIT SQL.SQLCODE\nWHENEVER OSERROR EXIT FAILURE\n'
+                  f'CONNECT {user}/"{password}"@//127.0.0.1:1521/FREEPDB1\n'
+                  'SET HEADING OFF FEEDBACK OFF ECHO OFF VERIFY OFF PAGESIZE 0 LINESIZE 200\n'
+                  + statement + '\nEXIT SUCCESS\n')
+        return subprocess.run(['docker', 'exec', '-i', name, 'sqlplus', '-L', '-S', '/nolog'],
+                              input=script, text=True, capture_output=True, timeout=40)
+
+    deadline = time.monotonic() + 190
+    while True:
+        ready = docker('exec', name, 'healthcheck.sh', check=False, timeout=10)
+        if not ready.returncode and not sql('SELECT 1 FROM DUAL;').returncode:
+            break
+        if time.monotonic() >= deadline:
+            raise RuntimeError('Owned Oracle Database was not ready.')
+        time.sleep(2)
+    steps = [
+        f'CREATE USER OASIS_CATALOGUE IDENTIFIED BY "{owner_password}" QUOTA 8M ON USERS;',
+        f'CREATE USER OASIS_READER IDENTIFIED BY "{reader_password}";',
+        'GRANT CREATE SESSION TO OASIS_READER;',
+        'CREATE TABLE OASIS_CATALOGUE.OASIS_HOLONS (ID RAW(16) PRIMARY KEY, PARENT_HOLON_ID RAW(16), '
+        'HOLON_TYPE NUMBER(10) DEFAULT 0 NOT NULL, IS_DELETED NUMBER(1) DEFAULT 0 NOT NULL, '
+        'CREATED_DATE TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL, MODIFIED_DATE TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL, '
+        'DATA_JSON CLOB NOT NULL);',
+        'CREATE TABLE OASIS_CATALOGUE.OUTSIDE_CATALOGUE (ID RAW(16) PRIMARY KEY);',
+    ]
+    ids = [uuid4() for _ in range(3)]
+    avatar = str(uuid4())
+    for index, record_id in enumerate(ids, start=1):
+        row = {'Id': str(record_id), 'CreatedByAvatarId': avatar, 'Name': f'Owned Oracle Database record {index}',
+               'IsPublic': True, 'IsDeleted': False, 'MetaData': {'DemoSource': 'Owned Oracle Database'}}
+        document = json.dumps(row, separators=(',', ':')).replace("'", "''")
+        steps.append(f"INSERT INTO OASIS_CATALOGUE.OASIS_HOLONS (ID, DATA_JSON) "
+                     f"VALUES (HEXTORAW('{record_id.bytes_le.hex()}'), '{document}');")
+    steps.extend(['COMMIT;', 'GRANT READ ON OASIS_CATALOGUE.OASIS_HOLONS TO OASIS_READER;',
+                  'CREATE SYNONYM OASIS_READER.OASIS_HOLONS FOR OASIS_CATALOGUE.OASIS_HOLONS;'])
+    setup = sql('\n'.join(steps))
+    if setup.returncode:
+        codes = sorted(set(re.findall(r'ORA-[0-9]{5}', setup.stdout + setup.stderr)))
+        raise RuntimeError(f'Owned Oracle Database fixture setup failed with codes {codes}.')
+    result = sql("SELECT RAWTOHEX(ID) FROM OASIS_HOLONS WHERE IS_DELETED=0 "
+                 "AND JSON_VALUE(DATA_JSON, '$.IsPublic')='true';", reader=True)
+    if result.returncode or sorted(result.stdout.split()) != sorted(record_id.bytes_le.hex().upper() for record_id in ids):
+        raise RuntimeError('Owned Oracle Database reader could not recover the exact native catalogue.')
+    for statement, code in [
+        ('UPDATE OASIS_HOLONS SET IS_DELETED=1;', 'ORA-01031'),
+        ('SELECT ID FROM OASIS_CATALOGUE.OUTSIDE_CATALOGUE;', 'ORA-00942'),
+    ]:
+        denied = sql(statement, reader=True)
+        if denied.returncode == 0 or code not in denied.stdout + denied.stderr:
+            raise RuntimeError('Owned Oracle Database reader needs native permission-denied evidence.')
+    return {'ids': [str(record_id) for record_id in ids], 'password': reader_password}
 
 
 def seed_owned_memcached(docker, network, marker, created):
@@ -3900,7 +3977,7 @@ def main():
         'GUNOASIS', 'OrbitDBOASIS', 'PouchDBOASIS', 'DynamoDBOASIS',
         'PgVectorOASIS', 'ArcadeDBOASIS', 'MilvusOASIS', 'MinIOOASIS',
         'LanceDBOASIS', 'MarqoOASIS', 'PostgreSQLOASIS', 'TursoOASIS',
-        'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'GarnetOASIS', 'PocketBaseOASIS', 'MeilisearchOASIS', 'TypesenseOASIS', 'QdrantOASIS', 'SolrOASIS', 'ChromaOASIS', 'SurrealDBOASIS', 'ElasticsearchOASIS', 'CouchDBOASIS', 'TimescaleDBOASIS', 'CouchbaseOASIS', 'ArangoDBOASIS', 'OpenSearchOASIS', 'CassandraOASIS', 'ScyllaDBOASIS', 'DuckDBOASIS', 'SQLServerDBOASIS', 'CockroachDBOASIS', 'ClickHouseOASIS', 'InfluxDBOASIS', 'WeaviateOASIS', 'RavenDBOASIS', 'MemcachedOASIS', 'RedisOASIS', 'ValKeyOASIS',
+        'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'GarnetOASIS', 'PocketBaseOASIS', 'MeilisearchOASIS', 'TypesenseOASIS', 'QdrantOASIS', 'SolrOASIS', 'ChromaOASIS', 'SurrealDBOASIS', 'ElasticsearchOASIS', 'CouchDBOASIS', 'TimescaleDBOASIS', 'CouchbaseOASIS', 'ArangoDBOASIS', 'OpenSearchOASIS', 'CassandraOASIS', 'ScyllaDBOASIS', 'DuckDBOASIS', 'SQLServerDBOASIS', 'CockroachDBOASIS', 'ClickHouseOASIS', 'InfluxDBOASIS', 'WeaviateOASIS', 'RavenDBOASIS', 'MemcachedOASIS', 'OracleDBOASIS', 'RedisOASIS', 'ValKeyOASIS',
     }
     external_providers = tuple(provider for provider in public_providers if provider not in local_providers)
     nats_seed = None
@@ -4113,6 +4190,7 @@ def main():
             druid_ids = seed_owned_analytical_provider(seed_owned_druid, 'druid', docker, network, marker, created, tmp, out) if 'DruidOASIS' in public_providers else None
             pinot_ids = seed_owned_analytical_provider(seed_owned_pinot, 'pinot', docker, network, marker, created, tmp, out) if 'PinotOASIS' in public_providers else None
             scuttlebutt_seed = seed_owned_scuttlebutt(docker, network, marker, created, tmp, image, root) if 'ScuttlebuttOASIS' in public_providers else None
+            oracle_seed = seed_owned_oracle(docker, network, marker, created) if 'OracleDBOASIS' in public_providers else None
             memcached_seed = seed_owned_memcached(docker, network, marker, created) if 'MemcachedOASIS' in public_providers else None
             ravendb_seed = seed_owned_ravendb(docker, network, marker, created, tmp) if 'RavenDBOASIS' in public_providers else None
             weaviate_seed = seed_owned_weaviate(docker, network, marker, created) if 'WeaviateOASIS' in public_providers else None
@@ -4148,7 +4226,7 @@ def main():
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
                     browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids,
-                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed, couchdb_seed=couchdb_seed, timescale_seed=timescale_seed, couchbase_seed=couchbase_seed, arangodb_seed=arangodb_seed, opensearch_seed=opensearch_seed, wide_column_seeds=wide_column_seeds, duckdb_seed=duckdb_seed, sqlserver_seed=sqlserver_seed, cockroach_seed=cockroach_seed, clickhouse_seed=clickhouse_seed, influx_seed=influx_seed, weaviate_seed=weaviate_seed, ravendb_seed=ravendb_seed, memcached_seed=memcached_seed)
+                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed, couchdb_seed=couchdb_seed, timescale_seed=timescale_seed, couchbase_seed=couchbase_seed, arangodb_seed=arangodb_seed, opensearch_seed=opensearch_seed, wide_column_seeds=wide_column_seeds, duckdb_seed=duckdb_seed, sqlserver_seed=sqlserver_seed, cockroach_seed=cockroach_seed, clickhouse_seed=clickhouse_seed, influx_seed=influx_seed, weaviate_seed=weaviate_seed, ravendb_seed=ravendb_seed, memcached_seed=memcached_seed, oracle_seed=oracle_seed)
             if popup_breadth or popup_group != 'none':
                 # This explicit new-image scenario needs collection authority under passive boot.
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
