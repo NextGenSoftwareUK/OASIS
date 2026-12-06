@@ -89,11 +89,11 @@ async function main() {
     const rows = await Promise.all(tokenIds.map((tokenId) => requestToken(contract, tokenId)));
     if (!rows.every((items) => items.length === 1)) return false;
     if (rows.some((items, position) => items[0].token.contract !== contract ||
-      items[0].token.tokenId !== tokenIds[position])) throw new Error('Reservoir returned an unreviewed token identity');
+      items[0].token.tokenId !== tokenIds[position] || items[0].token.kind !== 'erc721')) throw new Error('Reservoir returned an unreviewed token identity');
     return rows.length;
   });
   if ((await requestToken(contract, '999')).length !== 0) throw new Error('A nonexistent native token was materialized');
-  process.stdout.write('SANDY_RESERVOIR_NATIVE_PROOF ' + JSON.stringify({ indexedTokenCount: found,
+  process.stdout.write('SANDY_RESERVOIR_NATIVE_PROOF ' + JSON.stringify({ contract, tokenIds, indexedTokenCount: found,
     nativeErc721ReceiptsMatched: true, nonexistentAbsent: true, unauthorizedIngestionDenied: true }) + '\n');
 }
 
