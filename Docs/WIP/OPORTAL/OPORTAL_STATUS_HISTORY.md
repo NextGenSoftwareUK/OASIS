@@ -1,5 +1,13 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 2026-12-06 — OASIS Development CI repair passed
+
+[PR 551](https://github.com/NextGenSoftwareUK/OASIS/pull/551) passed all 52 applicable jobs in the [CI pipeline](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47690907279). Solution Integrity, the native and shipping MinIO tests, Memcached integration, and the STAR integration restore, build, and test all passed. The [subscription protocol run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47690907166) passed separately. OPORTAL breadth remains 2343/2372.
+
+## 2026-12-06 — real MinIO and Memcached CI passed
+
+The [final PR run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47690907279) passed Solution Integrity, MinIO integration and conformance, and Memcached integration. The STAR integration restore passed with the aligned gRPC reference. Its build and tests were still running at 19:53 UTC. The hosted breadth count remains 2343/2372.
+
 ## 2026-12-06 — hosted WEB10 GraphQL query passed
 
 The authorized WEB10 API returned HTTP 200. The shipping Developer Portal then ran the exact signed-in query and displayed the real Query response. Developer Portal is 1154/1163 and overall breadth is 2343/2372, with 1330 hosted checks. The roadmap checklist is 19/24. [Hosted receipt](Evidence/OPORTAL_HOSTED_DEVELOPER_GRAPHQL_2026-12-04.md)
