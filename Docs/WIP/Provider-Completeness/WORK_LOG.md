@@ -155,3 +155,6 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 
 ## 2026-12-06 - Endpoint probe result - Atlas (Claude)
 - CI run 47665057802: relay.gelato.network, api.gelato.digital (3 routes) and devnet.galadriel.com all fail (curl 000) from a runner while Espresso mainnet answers 200 in the same run. Galadriel is NXDOMAIN from my PC too, so GALADRIEL-DEVNET-GONE-2026-12-06 is in ACTIONS. Gelato: both documented hosts are unreachable, and its docs now live under gelato.cloud, which also does not answer from here; GelatoNetworkOASIS is left unchanged until a Gelato page is read that names a live host.
+
+## 2026-12-06 - Espresso N/A verdict - Atlas (Claude)
+- Read the node's own OpenAPI (query.main.net.espresso.network/v1/docs/openapi.json): GET reads only (+3 POST range reads), no submit, no avatar or email entity. Save, delete, import, avatar and email methods marked N/A. Progress 11648/12121 (473 not done).
