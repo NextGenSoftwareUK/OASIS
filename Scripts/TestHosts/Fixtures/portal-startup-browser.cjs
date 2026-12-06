@@ -4487,6 +4487,23 @@ assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('
      await page.keyboard.press('Escape');
      await page.locator('#holon-browser-modal-block').waitFor({state:'hidden'});
      await page.waitForURL(origin+'/portal.html');
+    }else{
+     stage='Open direct Holon Browser and show the same stored WEB5 identities';
+     const browser=page.locator('#holon-browser-modal-block');
+     await browser.locator('#holon-browser-modal-close-btn').click();
+     await browser.waitFor({state:'hidden'});
+     const [directCatalogue]=await Promise.all([
+      page.waitForResponse(response=>new URL(response.url()).pathname==='/api/holons'&&response.request().method()==='GET'),
+      visitSignedInRoute('/holon-browser')
+     ]);
+     assert.equal(directCatalogue.status(),200);
+     const body=await directCatalogue.json();
+     assert.equal(body.isError,false);
+     assert.ok(body.result.some(item=>item.id===recordStoredId&&item.starnetdna?.id===recordIdentity));
+     await row.click();
+     await browser.locator('#hbrow-detail-name').getByText(recordName,{exact:true}).waitFor();
+     const exact=await browser.locator('#hbrow-detail-fields').textContent();
+     assert.ok(exact.includes(recordStoredId)&&exact.includes(recordIdentity));
     }
 
    });
