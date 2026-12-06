@@ -6359,6 +6359,10 @@ async function main(){
    assert.equal(keyboardMatches.isError,false);
    assert.ok(keyboardMatches.result.some(row=>row.id===mapRendererRecordId));
    await map.locator('#map-search-results .map-visit-btn[data-id="'+mapRendererRecordId+'"]').waitFor({state:'visible'});
+   stage='Return to Nearby and reopen the independently stored map result';
+   await map.locator('[data-tab=nearby]').click();
+   await map.locator('#map-tab-search').waitFor({state:'hidden'});
+   await owned.waitFor({state:'visible'});
    await map.locator('#map-close-btn').click();
    await map.waitFor({state:'hidden'});
    assert.deepEqual(errors,[]);
