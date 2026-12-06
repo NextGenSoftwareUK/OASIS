@@ -373,18 +373,22 @@ async function run() {
       await modal.waitFor({state:'visible',timeout:20000});
       stage='play the exact signed-out embedded Developer Portal demos';
       for(const [name,expected] of componentLinks){
-        let phase='frame',frame;
+        let phase='frame title',frame;
         try{
           const css='iframe[title='+JSON.stringify(name)+']';
           const tag=modal.locator(css);
+          await tag.waitFor({state:'attached',timeout:12000});
           assert.equal(await tag.count(),1);
+          phase='frame source';
           assert.equal(await tag.getAttribute('src'),expected);
+          phase='frame attachment';
           await tag.scrollIntoViewIfNeeded({timeout:12000});
           await modal.frameLocator(css).locator('body').waitFor({state:'attached',timeout:12000});
           frame=await (await tag.elementHandle()).contentFrame();
           assert.ok(frame);
           phase='play';
-          await frame.locator('.ytp-large-play-button').click({timeout:15000});
+          const play=frame.locator('.ytp-large-play-button:visible,.ytp-play-button:visible').first();
+          await play.click({timeout:15000});
           phase='playback';
           await frame.waitForFunction(()=>{const player=document.querySelector('video'); return player&&!player.paused&&player.currentTime>2&&player.readyState>=2;},null,{timeout:17000});
           phase='pause';
@@ -396,10 +400,12 @@ async function run() {
           if(frame)try{
             reason=await frame.evaluate(()=>{
               const text=document.body?.textContent||'';
-              if(/sign in to confirm|unusual traffic/i.test(text))return 'provider verification required';
-              if(/error 153|configuration error/i.test(text))return 'embedded player configuration error';
+              if(/sign in to confirm|unusual traffic|not a bot/i.test(text))return 'provider verification required';
+              if(/error 15[03]|configuration error/i.test(text))return 'embedded player configuration error';
               if(/video unavailable|watch on youtube/i.test(text))return 'provider reported unavailable';
               if(document.querySelector('.ytp-large-play-button'))return 'standard play button rendered';
+              if(document.querySelector('.ytp-error'))return 'embedded player displayed an error';
+              if(document.querySelector('.ytp-play-button'))return 'small play button was present';
               return document.querySelector('#movie_player')?'player rendered without play button':'player did not render';
             });
           }catch(_){}
