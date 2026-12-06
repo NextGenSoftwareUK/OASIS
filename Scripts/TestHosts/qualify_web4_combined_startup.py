@@ -94,7 +94,7 @@ def owned_solana_wallet(processes, gateway):
     assert 'solana-test-validator 4.3.0 (src:825efd18;' in version
     log = processes.enter_context((owner / 'validator.log').open('wb'))
     validator = subprocess.Popen([binary, '--ledger', str(owner / 'ledger'), '--bind-address', gateway,
-        '--rpc-bind-address', gateway, '--rpc-port', '18899', '--faucet-port', '18900',
+        '--rpc-port', '18899', '--faucet-port', '18900',
         '--dynamic-port-range', '18901-18927', '--rpc-pubsub-worker-threads', '1',
         '--rpc-pubsub-notification-threads', '1', '--quiet'], stdout=log, stderr=subprocess.STDOUT, cwd=owner)
 
@@ -122,7 +122,11 @@ def owned_solana_wallet(processes, gateway):
         except OSError:
             pass
         time.sleep(1)
-    raise RuntimeError('Owned Agave validator did not reach a finalized slot.')
+    code = validator.poll()
+    message = (owner / 'validator.log').read_text(errors='replace').lower()
+    reason = next((hint for hint in ('unexpected argument', 'address already in use', 'unable to bind',
+        'failed to start faucet', 'insufficient disk space', 'permission denied') if hint in message), 'no bounded startup reason')
+    raise RuntimeError(f'Owned Agave validator did not reach a finalized slot ({code}; {reason}).');
 
 
 def main():
