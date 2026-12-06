@@ -253,7 +253,7 @@ jobs:
           cp Scripts/TestHosts/owned_docker_resources.py "$RUNNER_TEMP/owned_docker_resources.py"
           cp Scripts/TestHosts/owned_web5_startup.py "$RUNNER_TEMP/owned_web5_startup.py"
           cp Scripts/TestHosts/owned_overpass_proxy.py "$RUNNER_TEMP/owned_overpass_proxy.py"
-          if [[ "$POPUP_GROUP" == map-places-isolated || "$POPUP_GROUP" == map-places-graphql || "$POPUP_GROUP" == map-places-mcp || "$POPUP_GROUP" == map-places-graphql-billing ]]; then
+          if [[ "$POPUP_GROUP" == map-places-isolated || "$POPUP_GROUP" == map-places-history-older || "$POPUP_GROUP" == map-places-graphql || "$POPUP_GROUP" == map-places-mcp || "$POPUP_GROUP" == map-places-graphql-billing ]]; then
             cp Scripts/TestHosts/Fixtures/liechtenstein-peak.osm "$RUNNER_TEMP/oasis-liechtenstein-peak.osm"
             cp Scripts/TestHosts/Fixtures/places-mcp-probe.cjs "$RUNNER_TEMP/places-mcp-probe.cjs"
           fi
