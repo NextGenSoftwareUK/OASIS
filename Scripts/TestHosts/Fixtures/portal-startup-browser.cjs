@@ -633,7 +633,7 @@ async function main(){
   let realtimeSocketReady, realtimeTicketRequests=0, realtimeMessageId, preventRealtimeCatchup=false, releaseRealtimeCatchup;
   const realtimeCatchup=new Promise(resolve=>{releaseRealtimeCatchup=resolve;});
   const realtimeHandshake=new Promise(resolve=>{realtimeSocketReady=resolve;});
-  const usesOwnedMessagingSocket=['messaging-realtime','social-activity','web4-direct-links','web4-avatar-alias','sidebar-web4','sidebar-grouped-account'].includes(popupGroup);
+  const usesOwnedMessagingSocket=['messaging','messaging-realtime','social-activity','web4-direct-links','web4-avatar-alias','sidebar-web4','sidebar-grouped-account'].includes(popupGroup);
   if(usesOwnedMessagingSocket){
    const localSocketOrigin=proxyOrigin.replace(/^https:/,'wss:');
    proxy.on('upgrade',(request,browserSocket,browserHead)=>{
@@ -1084,6 +1084,14 @@ async function main(){
       assert.equal(++recoveryRequests.login,1);assert.equal(request.postDataJSON().username,account.username);
       assert.equal(request.postDataJSON().password,recoveryPassword);ownedOperation=true;
      }
+    }
+    if(popupGroup==='messaging'&&request.method()==='POST'&&url.pathname==='/api/messaging/send'){
+     const body=request.postDataJSON();
+     assert.equal(++sentMessage,1,'One explicit owned direct message');
+     assert.match(body.id,/^[a-f0-9-]{36}$/i);
+     assert.equal(body.toAvatarId,recipient.avatar.id);
+     assert.equal(body.content,messageText);
+     ownedOperation=true;
     }
     if((selectedPopups.length||popupGroup==='dashboard-web4')&&request.method()==='POST'){
      if((selectedPopups.includes('Data')||popupGroup==='dashboard-web4')&&url.pathname==='/api/data/load-holons-for-parent'){
@@ -7617,21 +7625,35 @@ assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('
     assert.equal(routeCreates,1);assert.equal(routeUpdates,popupGroup==='map-route-controls'?2:1);
    });
    await checkPopup('Messaging','#messaging-modal-close-btn',async()=>{
-   stage='Messaging send';await page.locator('#dash-card-messages').click();
-   await page.waitForFunction(()=>document.getElementById('msg-conversations-list').textContent.includes('No conversations yet'));
-   await page.locator('#messaging-modal-block [data-tab="send"]').click();
-   await page.locator('#msg-to-avatar').fill(recipient.avatar.id);await page.locator('#msg-body').fill(messageText);
-   await page.locator('#msg-send-btn').click();
-   await page.waitForFunction(()=>document.getElementById('messaging-modal-status').textContent==='Message sent.');
-   stage='Messaging recipient readback';
-   const inbox=await recipient.call('recipient inbox','GET','/api/messaging/messages?limit=50&offset=0',undefined,recipientToken);
-   assert.ok(Array.isArray(inbox));
-   const delivered=inbox.filter(m=>m.content===messageText&&m.fromAvatarId===account.avatar.id&&m.toAvatarId===recipient.avatar.id);
-   assert.equal(delivered.length,1,'Exactly one persisted recipient message');assert.ok(delivered[0].id);
-   stage='Messaging conversation';await page.locator('#messaging-modal-block [data-tab="conversations"]').click();
-   await page.locator('[data-msg-open="'+recipient.avatar.id+'"]').click();
-   await page.waitForFunction(content=>document.getElementById('msg-thread-messages')?.textContent.includes(content),messageText);
-   assert.equal(sentMessage,1);
+    stage='Open the native Direct Messages tab and its Chat form';
+    await page.locator('#dash-card-messages').click();
+    const modal=page.locator('#messaging-modal-block');
+    await modal.locator('[data-tab="conversations"]').click();
+    const view=modal.locator('#msg-view');
+    const form=view.locator('.oasis-chat__new');
+    await form.getByRole('textbox',{name:'Username, email or avatar ID',exact:true}).fill(recipient.avatar.id);
+    await form.getByRole('button',{name:'Chat',exact:true}).click();
+    const composer=view.locator('.oasis-chat__composer');
+    await composer.getByRole('textbox',{name:'Message',exact:true}).fill(messageText);
+    stage='Send one message through the shipping composer and independently read the recipient inbox';
+    const [response]=await Promise.all([
+     page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname==='/api/messaging/send'),
+     composer.getByRole('button',{name:'Send',exact:true}).click()
+    ]);
+    assert.equal(response.status(),200);
+    const raw=await response.json(),body=typeof raw.isError==='boolean'?raw:raw.result;
+    assert.equal(body.isError,false);
+    const sent=body.result;
+    assert.match(sent.id,/^[a-f0-9-]{36}$/i);
+    const inbox=await recipient.call('recipient inbox','GET','/api/messaging/messages?limit=50&offset=0',undefined,recipientToken);
+    const delivered=inbox.filter(m=>m.id===sent.id&&m.content===messageText&&m.fromAvatarId===account.avatar.id&&m.toAvatarId===recipient.avatar.id);
+    assert.equal(delivered.length,1);
+    stage='Go back and reopen the same persisted direct thread';
+    await view.getByRole('button',{name:'Back to conversations',exact:true}).click();
+    assert.equal(await view.locator('.oasis-chat').getAttribute('data-view'),'list');
+    await view.getByRole('option').filter({hasText:messageText}).click();
+    await view.getByRole('log').getByText(messageText,{exact:true}).waitFor({state:'visible'});
+    assert.equal(sentMessage,1);
    });
    if(errors.length)outcomes.forEach(outcome=>{outcome.passed=false;});
    console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify(outcomes));
