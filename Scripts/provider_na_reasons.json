@@ -323,6 +323,11 @@
   ],
   "AnkrOASIS": [
     {
+      "reason": "Ankr's Advanced API is a collection of JSON-RPC read methods in three groups: query (ankr_getBlocks, ankr_getLogs, ankr_getTransactionsByAddress, ankr_getTransactionsByHash, ankr_getInteractions), NFT (ankr_getNFTsByOwner, ankr_getNFTMetadata, ankr_getNFTHolders, ankr_getNftTransfers) and token (ankr_getAccountBalance, ankr_getCurrencies, ankr_getTokenHolders, ankr_getTokenHoldersCount, ankr_getTokenPrice, ankr_getTokenPriceHistory, ankr_getTokenTransfers). None writes, deletes, imports or exports avatars or holons, none looks up a user by email or OASIS Guid, and chain data is immutable. Wallet balances, transfers and NFTs by address are implemented.",
+      "pattern": "^(DeleteAvatarAsync|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|DeleteHolonAsync|ExportAllDataForAvatarByEmailAsync|ExportAllDataForAvatarByIdAsync|ImportAsync|LoadAllAvatarDetailsAsync|LoadAvatarAsync|LoadAvatarByEmailAsync|SaveAvatarAsync|SaveAvatarDetailAsync|SaveHolonAsync)$",
+      "source": "https://www.ankr.com/docs/advanced-api/overview/index.md and the query-methods, nft-methods and token-methods pages beside it (read 2026-12-06)"
+    },
+    {
       "reason": "The provider's own code records this limitation: \"AnkrOASIS is a read-only multi-chain RPC and data API; it cannot delete avatars.\". The backend API has no avatar enumeration/detail/delete, record write, key-value, geolocation or export operation for these methods.",
       "pattern": "^(LoadAllAvatars.*|LoadAllHolons.*|DeleteAsync|GetAsync|PutAsync|VerifyAsync|GetAvatarsNearMe|GetHolonsNearMe|LoadAvatarDetail.*|DeleteAvatar.*|LoadAvatarAsync|SaveAvatar.*|LoadHolonsForParent.*|SearchAsync|DeleteHolonAsync|Export.*|Import.*)$",
       "source": "https://www.ankr.com/docs/api-reference/"

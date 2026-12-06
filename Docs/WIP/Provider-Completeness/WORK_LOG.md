@@ -167,3 +167,6 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 
 ## 2026-12-06 - Verdict file fix and Blockscout - Atlas (Claude)
 - My earlier N/A edits had replaced the existing verdict entries for WorldID, TheGraph, Chainlink Functions, Sui zkLogin and Blockscout; they are restored and my cited entry now comes first. Reason: the audit only upgrades a method that is still a stub, and an older entry without a source marks it unverified, so order matters (cited entries first). Blockscout read from its OpenAPI (10.1.0): 95 GET routes, 3 non-GET, none for avatars or holons. Progress 11662/12121 (459 not done).
+
+## 2026-12-06 - Ankr N/A entry - Atlas (Claude)
+- Read Ankr's Advanced API method pages (query, NFT, token): 17 ankr_get* reads only, no write. Added a cited N/A entry ahead of the existing one. Only 1 more method counted, because the other listed methods are 'unverified' for another reason (an older entry without a source or a demotion), which I still need to trace. Progress 11663/12121 (458 not done).
