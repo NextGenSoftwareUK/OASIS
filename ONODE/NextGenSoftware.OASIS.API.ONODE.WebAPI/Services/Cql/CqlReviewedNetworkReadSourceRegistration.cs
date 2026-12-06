@@ -116,6 +116,17 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 NextGenSoftware.OASIS.API.Providers.SolrOASIS.SolrOASIS.ForOwnedSandboxQueries(solrKey, solrProbe)));
         }
 
+        if (configuration["CQL_CHROMA_LOCAL_READER_KEY"] is string chromaKey)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(chromaKey, @"\A[0-9a-f]{64}\z") ||
+                !Guid.TryParseExact(configuration["CQL_CHROMA_LOCAL_PROBE_ID"], "D", out var chromaProbe) ||
+                !Guid.TryParseExact(configuration["CQL_CHROMA_LOCAL_COLLECTION_ID"], "D", out var chromaCollection) ||
+                chromaProbe == Guid.Empty || chromaCollection == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an exact owned Chroma catalogue are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.ChromaOASIS.ChromaOASIS.ForOwnedSandboxQueries(chromaKey, chromaCollection, chromaProbe)));
+        }
+
         var tron = configuration["CQL_TRON_PUBLIC_HEADER_QUERY_SOURCE_JSON"];
         var tronKey = configuration["COSMIC_TRON_PUBLIC_READER_KEY"];
         if (tron != null || tronKey != null)
