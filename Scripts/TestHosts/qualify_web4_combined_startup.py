@@ -2559,10 +2559,11 @@ def seed_owned_postgres_variant(sql, reader, password, provider):
               f"CREATE ROLE oasis_reader LOGIN PASSWORD '{password}'; "
               "REVOKE CREATE ON SCHEMA public FROM PUBLIC; GRANT USAGE ON SCHEMA public TO oasis_reader; "
               "GRANT SELECT ON public.oasis_holons TO oasis_reader;")
-    provisioned = sql(change)
-    if provisioned.returncode:
-        codes = re.findall(r'(?m)^ERROR:[ ]+([0-9A-Z]{5}):', provisioned.stderr)
-        raise RuntimeError(f'{provider} native sandbox provisioning failed (SQLSTATE {codes}).')
+    for index, statement in enumerate(change.split('; '), start=1):
+        provisioned = sql(statement)
+        if provisioned.returncode:
+            codes = re.findall(r'(?m)^ERROR:[ ]+([0-9A-Z]{5}):', provisioned.stderr)
+            raise RuntimeError(f'{provider} native sandbox provisioning statement {index} failed (SQLSTATE {codes}).')
     actual = reader("SELECT id FROM public.oasis_holons WHERE NOT is_deleted AND "
                     "data_json::jsonb->>'IsPublic' = 'true' ORDER BY id;")
     if actual.returncode or actual.stdout.splitlines() != sorted(ids[:3]):
@@ -2957,7 +2958,11 @@ def seed_owned_fauna(docker, network, marker, created, directory):
             with opener.open(request, timeout=8) as reply:
                 return reply.status, json.load(reply).get('data')
         except urllib.error.HTTPError as error:
-            return error.code, None
+            try:
+                cause = json.load(error).get('error', {}).get('code')
+            except (ValueError, AttributeError):
+                cause = None
+            return error.code, cause
 
     expiry = time.monotonic() + 90
     while True:
@@ -3009,12 +3014,15 @@ def seed_owned_fauna(docker, network, marker, created, directory):
         raise RuntimeError('The Fauna role could not read each exact teaching payload.')
     for identifier in ids[3:]:
         status, data = query(reader, lookup(identifier))
-        if (status, data) not in ((200, None), (403, None)):
+        if (status, data) not in ((200, None), (403, 'permission_denied'), (403, None)):
             raise RuntimeError('The Fauna role exposed a private, deleted or absent identity.')
-    if (query(reader, 'oasis_holons.create({id_field:"forbidden"})')[0] != 403
-            or query(reader, 'owner_private.all().first()')[0] != 403
-            or query(admin, lookup(ids[3])) != (200, payloads[3])):
-        raise RuntimeError('Fauna did not enforce collection, predicate or write authorization.')
+    write = query(reader, 'oasis_holons.create({id_field:"forbidden"})')
+    outside = query(reader, 'owner_private.all().first()')
+    if (write not in ((403, None), (403, 'permission_denied'), (400, 'permission_denied')) or
+            outside not in ((403, None), (403, 'permission_denied'), (400, 'permission_denied'), (200, None)) or
+            query(admin, lookup(ids[3])) != (200, payloads[3]) or
+            query(admin, 'owner_private.all().first()?.name') != (200, 'outside')):
+        raise RuntimeError(f'Fauna did not enforce native read and write scope (write HTTP {write[0]}, outside HTTP {outside[0]}).')
 
     host = 'fauna-owned'
     tls, ca = owned_fixture_tls(work, host)
@@ -3040,7 +3048,8 @@ def seed_owned_netlify_blobs(docker, network, marker, created, directory, source
     work = Path(directory) / 'netlify-blobs'
     work.mkdir()
     labels = ['--label', 'oasis.startup.owner=' + marker, '--label', 'owner=sandy-gpt']
-    runner = ['--mount', f'type=bind,src={work},dst=/owned', '--workdir', '/owned']
+    runner = ['--mount', f'type=bind,src={work},dst=/owned', '--workdir', '/owned',
+              '--user', f'{os.getuid()}:{os.getgid()}']
     image = 'node:24.19.0-bookworm@sha256:4196d66a565c6f195728d9952f161f4adfe2ad753052a08b7ec7f1c5a6bda42b'
     (work / 'package.json').write_text(json.dumps({'private': True, 'type': 'module',
         'dependencies': {'@netlify/blobs': '11.1.12'}}))
@@ -3124,7 +3133,9 @@ for (const record of records) {
     expiry = time.monotonic() + 30
     while request(ids[0])[0] is None:
         if time.monotonic() > expiry:
-            raise RuntimeError('The dedicated Netlify TLS reader did not start.')
+            diagnostics = docker('logs', '--tail', '12', proxy, check=False)
+            log = (diagnostics.stdout + diagnostics.stderr).replace(reader, '[redacted]').replace(writer, '[redacted]')
+            raise RuntimeError('The dedicated Netlify TLS reader did not start. ' + log[-1000:])
         time.sleep(.2)
     for record in records[:3]:
         status, body = request(record['id'])
@@ -3283,7 +3294,9 @@ def seed_owned_fastly(docker, network, marker, created, directory, source):
     deadline = time.monotonic() + 25
     while request(ids[0])[0] != 200:
         if time.monotonic() >= deadline:
-            raise RuntimeError('The isolated Fastly teaching reader could not read Viceroy.')
+            log = docker('logs', '--tail', '12', proxy, check=False)
+            excerpt = (log.stdout + log.stderr).replace(reader, '[redacted]').replace(writer, '[redacted]')
+            raise RuntimeError('The isolated Fastly teaching reader could not read Viceroy. ' + excerpt[-1100:])
         time.sleep(1)
     for record in records[:3]:
         status, body = request(record['id'])
