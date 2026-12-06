@@ -1804,6 +1804,10 @@ Sources: [Mapbox access tokens](https://docs.mapbox.com/help/getting-started/acc
 - Dune returned HTTP 401 on the native results API. Provide a protected test key and an approved saved-query catalogue. Sandy (GPT) [Dune Data API](https://dune.com/apis-and-connectors).
 - Privy identity and Privy Server Wallets need app-scoped test access and fixture IDs for three synthetic identities and three owned wallet records. The native wallet API requires the app ID and credential. Sandy (GPT) [Privy wallet identifiers and API](https://docs.privy.io/wallets/wallets/external-ids).
 
+## Zapper Studio base-token pricing access for WEB4 CQL
+
+**Owner action for David.** Provide an approved read-only Zapper key that can call the native base-token price catalogue on Ethereum, Polygon and Avalanche. Store the key as `ZAPPER_API_KEY` in protected CI settings for the owned Zapper Studio proof. The pinned upstream Studio built and reached its Aave API from the runner. The three networks independently returned their expected chain IDs. The Studio startup log shows HTTP 403 from its native `/v2/prices` dependency, leaving the Ethereum Aave supply catalogue empty. The existing hosted Zapper access request still applies. [Zapper Studio provider source](https://github.com/Zapper-fi/studio/blob/bd5d0f3d851b18c5dcd9c129db24312621042594/src/token/token-api.client.ts) · [CI 47625101345](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47625101345). Sandy (GPT)
+
 ## Ceramic test node image: approve a community build or build from source (cloud-hyperdrive-A, 2026-11-25)
 
 - Context: CeramicOASIS now passes the native storage suite against a real ceramic-one 0.58.0 node. The official image `public.ecr.aws/r5b3e0r5/3box/ceramic-one` no longer exists (the registry answers NAME_UNKNOWN), so the CI fixture uses the community build `docker.io/dclimate/ceramic-one:0.58.0`, pinned by digest (see `Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.CeramicOASIS.IntegrationTests/start-ceramic-fixture.sh`). It runs only in CI, against throwaway data.
