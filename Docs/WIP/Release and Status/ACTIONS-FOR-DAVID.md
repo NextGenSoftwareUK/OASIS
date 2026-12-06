@@ -2209,6 +2209,14 @@ Open 2026-12-06, Mike (GPT). Configure an isolated WEB4 deployment with Stripe t
 
 Open 2026-12-06, Mike (GPT). Provide an approved isolated WEB6 inference configuration and a permitted test budget for the portal’s OpenServ chat and OpenAI or Stability image-generation options. Use the service secret store and record the approved test models or limits without recording credentials. The current portal already renders the real WEB6 catalogue, memory, orchestration and reasoning agent data. Positive inference calls through these specific gateways need the approved environment. The Open billing settings action from the native Chat consent notice also remains open. With credentials absent, native completion returned provider unavailable (HTTP 503) before exposing the notice. [Isolated WEB6 CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47607759996)
 
+## OPORTAL hosted Developer Portal demo playback
+
+Open 2026-12-06, Mike (GPT). Confirm whether the 15 linked YouTube videos are intended to play embedded for signed-out viewers, and supply stable public embed URLs or an approved browser session where needed. The shipping Development portal opened all 15 exact frames. Player script and data requests returned HTTP 200, but signed-out Chromium on GitHub Actions showed no Play control in any frame. No playback checks were awarded. [Hosted runtime CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47608941096) [Player status CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47609329814)
+
+## OPORTAL NFT explorer and desktop email handoffs
+
+Open 2026-12-06, Mike (GPT). Provide an approved signed-in desktop test session with a regular browser and a default mail client, or confirm an alternative public NFT explorer for the portal. The Last Sale link opened the exact official Solana Explorer destination, where the signed-out runner reached the provider’s external browser checkpoint. The Settings Contact Support action remains open until the correct unsent mail draft can be confirmed. [Explorer browser CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47610762677)
+
 ## OPORTAL HyperDrive read-through cache availability
 
 - [ ] David: confirm the WEB4 host profile and release that support read-through memory caching for OPORTAL. The Development storage-policy endpoint currently reports `memoryCacheSupported: false`. The portal honors that capability and keeps the memory option, size and age inputs disabled. The native scope, save and reset controls are tracked separately in the [OPORTAL roadmap](../OPORTAL/OPORTAL_ROADMAP.md).
