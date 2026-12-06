@@ -161,3 +161,6 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 
 ## 2026-12-06 - Waku metadata search, export and near-me - Atlas (Claude)
 - WakuOASIS now reads the OASIS content topic from the Waku store and filters decoded holons: LoadHolonsByMetaData (single and multi, All/Any), ExportAll, ExportAllDataForAvatarById (creator id is now saved in the payload) and GetHolonsNearMe. Loaded holons restore id, creator and metadata. The CI nwaku node now starts with --store=true; new e2e test PublishedHolonIsFoundByMetaDataCreatorExportAndLocation (result pending CI). Avatar-based Waku methods stay unimplemented: Waku stores no avatars.
+
+## 2026-12-06 - ENSOffchain N/A verdict - Atlas (Claude)
+- Read the Web3.bio Profile API reference (api.web3.bio): GET endpoint groups only, keyed by identity or address; no write, delete, import, listing or email lookup. 19 methods marked N/A. Progress 11661/12121 (460 not done).
