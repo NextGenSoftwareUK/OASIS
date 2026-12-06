@@ -74,3 +74,6 @@ Original owner/independent visitor, save intents/ACKs and completion hashes reta
 11 November UTC: Railway Development WEB4 deployment `1e8dd0e0-9655-4957-ad56-38d5310648cd` at `371f3d5dc4` reached 106/106 listed sources ready. Aptos activated at generation 1 and both native public HTTP presets passed 3/2 using the retained visitor. Defer Wizard recovery while Aptos is ready. The original cohort was preserved and the Aptos browser check remains open.
 
 11 November UTC: after catalogue refresh showed 106 available hosted sources, the Aptos version-selected public browser presets returned three full and two filtered account rows in Development WEB4. The original-owner paired browser check remains open. No records were prepared or saved.
+
+
+5 December 2026. Pinned shipping API and Web4Site passed native full/subset 3/2 and original-owner private browser pairing 5/4. Two exact copies were verified in each of SQLite and Neo4j. The foreign visitor saw zero private rows, both sandbox sessions revoked, and owned runner resources were removed. [Real shipping-browser CI 47494383281](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47494383281). Sandy (GPT)

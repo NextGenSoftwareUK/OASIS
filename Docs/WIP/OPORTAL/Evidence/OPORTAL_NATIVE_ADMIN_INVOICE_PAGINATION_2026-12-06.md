@@ -1,0 +1,3 @@
+# Native Subscription Admin invoice pagination
+
+Mike (GPT) used shipping portal dev `7ba59a1b3874d5e754327c2a10fdacf2f8761ffc` with native WEB4 `85d41ba799643d18dfaa9cf37343d6912069f531`. An isolated owned MongoDB collection contained 101 zero-amount void invoice records. The actual Admin Invoices tab loaded 100 rows. Load more sent the two native continuation values and rendered the exact final invoice identity. The native API returned the second page with the expected record. Normal close and all cleanup passed. This read-only journey leaves invoice creation and payment open. [Native CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47618076083)

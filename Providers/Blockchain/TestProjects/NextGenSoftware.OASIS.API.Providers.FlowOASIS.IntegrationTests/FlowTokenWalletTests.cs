@@ -16,6 +16,11 @@ public sealed class FlowTokenWalletTests
         public string WalletAddress { get; set; } = "";
     }
 
+    private sealed class TxRequest : NextGenSoftware.OASIS.API.Core.Interfaces.Wallet.Requests.IGetWeb3TransactionsRequest
+    {
+        public string WalletAddress { get; set; } = "";
+    }
+
     private static (string node, string account) Emulator()
     {
         var node = Environment.GetEnvironmentVariable("OASIS_FLOW_ACCESS_NODE");
@@ -83,5 +88,11 @@ public sealed class FlowTokenWalletTests
         Assert.AreEqual(BridgeTransactionStatus.Completed, status.Result);
         var after = (await provider.GetBalanceAsync(new BalanceRequest { WalletAddress = account })).Result;
         Assert.IsTrue(after <= before, "Only the transaction fee may leave the account.");
+
+        // The transfer just sealed must appear in the account's FlowToken history.
+        var history = await provider.GetTransactionsAsync(new TxRequest { WalletAddress = account });
+        Assert.IsFalse(history.IsError, history.Message);
+        Assert.IsTrue(history.Result.Any(t => t.Description.Contains(sent.Result.TransactionResult) && t.Amount == 1d),
+            $"tx {sent.Result.TransactionResult} not in history of {account}: " + string.Join(" | ", history.Result.Select(t => $"{t.Description} {t.FromWalletAddress}->{t.ToWalletAddress} {t.Amount}")) + $" ({history.Message})");
     }
 }

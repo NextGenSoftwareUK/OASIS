@@ -30,6 +30,396 @@ public static class CqlReviewedNetworkReadSourceRegistration
 {
     public static void AddReviewedNetworkReadSources(this IServiceCollection services, IConfiguration configuration, bool sandboxEnabled = false)
     {
+        if (configuration["CQL_PGVECTOR_LOCAL_READER_PASSWORD"] is string pgVectorSecret)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(pgVectorSecret, @"\A[0-9a-f]{64}\z"))
+                throw new InvalidOperationException("Explicit sandbox mode and an owned pgvector reader are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.PgVectorOASIS.PgVectorOASIS.ForOwnedSandboxQueries(pgVectorSecret)));
+        }
+
+        if (configuration["CQL_MILVUS_LOCAL_READER_PASSWORD"] is string milvusSecret)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(milvusSecret, @"\AAa7![0-9a-f]{24}\z"))
+                throw new InvalidOperationException("Explicit sandbox mode and an owned Milvus reader are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.MilvusOASIS.MilvusOASIS.ForOwnedSandboxQueries(milvusSecret)));
+        }
+
+        if (configuration["CQL_MINIO_LOCAL_READER_PASSWORD"] is string minioSecret)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(minioSecret, @"\A[0-9a-f]{48}\z") ||
+                !Guid.TryParseExact(configuration["CQL_MINIO_LOCAL_PROBE_ID"], "D", out var minioProbe) ||
+                minioProbe == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an owned MinIO reader and probe are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.MinIOOASIS.MinIOOASIS.ForOwnedSandboxQueries(minioSecret, minioProbe)));
+        }
+
+        if (configuration["CQL_ARCADEDB_LOCAL_READER_PASSWORD"] is string arcadeSecret)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(arcadeSecret, @"\A[0-9a-f]{64}\z"))
+                throw new InvalidOperationException("Explicit sandbox mode and an owned ArcadeDB reader are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.ArcadeDBOASIS.ArcadeDBOASIS.ForOwnedSandboxQueries(arcadeSecret)));
+        }
+
+        if (configuration["CQL_MARQO_LOCAL_CATALOGUE"] is string marqoCatalogue)
+        {
+            if (!sandboxEnabled)
+                throw new InvalidOperationException("Explicit sandbox mode is required for the owned Marqo catalogue.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.MarqoOASIS.MarqoOASIS.ForOwnedSandboxQueries(marqoCatalogue)));
+        }
+
+        if (configuration["CQL_TURSO_LOCAL_READER_TOKEN"] is string tursoToken)
+        {
+            var tursoCatalogue = configuration["CQL_TURSO_LOCAL_CATALOGUE"];
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(tursoToken, @"\A[A-Za-z0-9_-]{4,256}\.[A-Za-z0-9_-]{4,512}\.[A-Za-z0-9_-]{86}\z") ||
+                string.IsNullOrWhiteSpace(tursoCatalogue))
+                throw new InvalidOperationException("Explicit sandbox mode and an owned Turso reader and catalogue are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.TursoOASIS.TursoOASIS.ForOwnedSandboxQueries(tursoToken, tursoCatalogue)));
+        }
+
+        if (configuration["CQL_CASSANDRA_LOCAL_READER_PASSWORD"] is string cassandraSecret)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(cassandraSecret, @"\A[0-9a-f]{64}\z") ||
+                !Guid.TryParseExact(configuration["CQL_CASSANDRA_LOCAL_PROBE_ID"], "D", out var cassandraProbe) ||
+                cassandraProbe == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an owned Cassandra reader and probe are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.CassandraOASIS.CassandraOASIS.ForOwnedSandboxQueries(cassandraSecret, cassandraProbe)));
+        }
+
+        if (configuration["CQL_POSTGRESQL_LOCAL_READER_PASSWORD"] is string postgresSecret)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(postgresSecret, @"\A[0-9a-f]{64}\z"))
+                throw new InvalidOperationException("Explicit sandbox mode and an owned PostgreSQL reader are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS.PostgreSQLOASIS.ForOwnedSandboxQueries(postgresSecret)));
+        }
+
+        if (configuration["CQL_DYNAMODB_LOCAL_QUERY_SOURCE"] is string dynamoLocal)
+        {
+            if (!sandboxEnabled || dynamoLocal != "true")
+                throw new InvalidOperationException("Explicit sandbox mode is required for the owned DynamoDB query source.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.DynamoDBOASIS.DynamoDBOASIS.ForOwnedSandboxQueries()));
+        }
+
+        if (configuration["CQL_PINOT_LOCAL_CATALOGUE"] is string pinotCatalogue)
+        {
+            if (!sandboxEnabled)
+                throw new InvalidOperationException("Explicit sandbox mode is required for the owned Pinot catalogue.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.PinotOASIS.PinotOASIS.ForOwnedSandboxQueries(pinotCatalogue)));
+        }
+
+        if (configuration["CQL_DRUID_LOCAL_CATALOGUE"] is string druidCatalogue)
+        {
+            if (!sandboxEnabled)
+                throw new InvalidOperationException("Explicit sandbox mode is required for the owned Druid catalogue.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.DruidOASIS.DruidOASIS.ForOwnedSandboxQueries(druidCatalogue)));
+        }
+
+        if (configuration["CQL_SQLSERVER_LOCAL_READER_PASSWORD"] is string sqlServerKey)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(sqlServerKey, @"\AOwned1!Aa-[0-9a-f]{52}\z") ||
+                !Guid.TryParseExact(configuration["CQL_SQLSERVER_LOCAL_PROBE_ID"], "D", out var sqlServerProbe) ||
+                sqlServerProbe == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an owned SQL Server reader and probe are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.SQLServerDBOASIS.SQLServerDBOASIS.ForOwnedSandboxQueries(sqlServerKey, sqlServerProbe)));
+        }
+
+        if (configuration["CQL_CLICKHOUSE_LOCAL_READER_PASSWORD"] is string clickHousePassword)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(clickHousePassword, @"\A[0-9a-f]{64}\z") ||
+                !Guid.TryParseExact(configuration["CQL_CLICKHOUSE_LOCAL_PROBE_ID"], "D", out var clickHouseProbe) ||
+                clickHouseProbe == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an owned ClickHouse reader and probe are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.ClickHouseOASIS.ClickHouseOASIS.ForOwnedSandboxQueries(clickHousePassword, clickHouseProbe)));
+        }
+
+        if (configuration["CQL_WEAVIATE_LOCAL_READER_KEY"] is string weaviateKey)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(weaviateKey, @"\A[0-9a-f]{64}\z") ||
+                !Guid.TryParseExact(configuration["CQL_WEAVIATE_LOCAL_PROBE_ID"], "D", out var weaviateProbe) ||
+                weaviateProbe == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an owned Weaviate reader and probe are required.");
+            const string weaviateClientKey = "cql-weaviate-owned-reader";
+            services.AddKeyedSingleton<System.Net.Http.HttpClient>(weaviateClientKey, (_, _) =>
+                new System.Net.Http.HttpClient(new System.Net.Http.HttpClientHandler
+                    { AllowAutoRedirect = false, UseProxy = false }));
+            services.AddSingleton<CqlReadSourceProfile>(provider => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.WeaviateOASIS.WeaviateQuerySource.ForOwnedSandboxQueries(
+                    provider.GetRequiredKeyedService<System.Net.Http.HttpClient>(weaviateClientKey), weaviateKey, weaviateProbe)));
+        }
+
+        if (configuration["CQL_MEILISEARCH_LOCAL_READER_KEY"] is string meilisearchKey)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(meilisearchKey, @"\A[0-9a-f]{64}\z") ||
+                !Guid.TryParseExact(configuration["CQL_MEILISEARCH_LOCAL_PROBE_ID"], "D", out var meilisearchProbe) ||
+                meilisearchProbe == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an owned Meilisearch reader and probe are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.MeilisearchOASIS.MeilisearchOASIS.ForOwnedSandboxQueries(meilisearchKey, meilisearchProbe)));
+        }
+
+        if (configuration["CQL_QDRANT_LOCAL_READER_TOKEN"] is string qdrantToken)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(qdrantToken, @"\A[A-Za-z0-9_-]{1,1024}\.[A-Za-z0-9_-]{1,2048}\.[A-Za-z0-9_-]{1,1024}\z") ||
+                !Guid.TryParseExact(configuration["CQL_QDRANT_LOCAL_PROBE_ID"], "D", out var qdrantProbe) ||
+                qdrantProbe == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an owned Qdrant reader and probe are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.QdrantOASIS.QdrantOASIS.ForOwnedSandboxQueries(qdrantToken, qdrantProbe)));
+        }
+
+        if (configuration["CQL_CHROMA_LOCAL_READER_KEY"] is string chromaKey)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(chromaKey, @"\A[0-9a-f]{64}\z") ||
+                !Guid.TryParseExact(configuration["CQL_CHROMA_LOCAL_PROBE_ID"], "D", out var chromaProbe) ||
+                !Guid.TryParseExact(configuration["CQL_CHROMA_LOCAL_COLLECTION_ID"], "D", out var chromaCollection) ||
+                chromaProbe == Guid.Empty || chromaCollection == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an exact owned Chroma catalogue are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.ChromaOASIS.ChromaOASIS.ForOwnedSandboxQueries(chromaKey, chromaCollection, chromaProbe)));
+        }
+
+        if (sandboxEnabled)
+        {
+            Register(services, configuration["CQL_POLYGON_HEADER_CATALOGUE_OWNER"], "Polygon public block headers",
+                owner => NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.ReviewedEvmHeaderQuerySource.ForReviewedTeachingCatalogue(NextGenSoftware.OASIS.API.Core.Enums.ProviderType.PolygonOASIS, owner));
+            Register(services, configuration["CQL_ARBITRUM_HEADER_CATALOGUE_OWNER"], "Arbitrum public block headers",
+                owner => NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.ReviewedEvmHeaderQuerySource.ForReviewedTeachingCatalogue(NextGenSoftware.OASIS.API.Core.Enums.ProviderType.ArbitrumOASIS, owner));
+        }
+
+        if (configuration["CQL_SCUTTLEBUTT_LOCAL_READER_TOKEN"] is string scuttlebuttToken)
+        {
+            var catalogue = configuration["CQL_SCUTTLEBUTT_LOCAL_CATALOGUE"];
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(scuttlebuttToken, @"\A[0-9a-f]{64}\z") ||
+                string.IsNullOrWhiteSpace(catalogue))
+                throw new InvalidOperationException("Explicit sandbox mode and an owned Scuttlebutt reader and catalogue are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.ScuttlebuttOASIS.ScuttlebuttOASIS.ForOwnedSandboxQueries(scuttlebuttToken, catalogue)));
+        }
+
+        if (configuration["CQL_COUCHDB_LOCAL_READER_PASSWORD"] is string couchDbPassword)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(couchDbPassword, @"\A[0-9a-f]{64}\z") ||
+                !Guid.TryParseExact(configuration["CQL_COUCHDB_LOCAL_PROBE_ID"], "D", out var couchDbProbe) ||
+                couchDbProbe == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an owned CouchDB reader and probe are required.");
+            const string couchDbClientKey = "cql-couchdb-owned-reader";
+            var couchDbOrigin = new Uri("http://couchdb:5984/");
+            services.AddKeyedSingleton<System.Net.Http.HttpClient>(couchDbClientKey, (_, _) =>
+                new System.Net.Http.HttpClient(new CqlCouchDbReadSourceRegistration.ExactReadHandler(couchDbOrigin,
+                    new System.Net.Http.HttpClientHandler { AllowAutoRedirect = false, UseProxy = false })));
+            services.AddSingleton<CqlReadSourceProfile>(provider => new CqlReadSourceProfile(
+                new NextGenSoftware.OASIS.API.Providers.CouchDBOASIS.CouchDbQuerySource(couchDbOrigin.AbsoluteUri,
+                    "oasis_reader", couchDbPassword, provider.GetRequiredKeyedService<System.Net.Http.HttpClient>(couchDbClientKey),
+                    couchDbProbe)));
+        }
+
+        if (configuration["CQL_REDIS_LOCAL_READER_PASSWORD"] is string redisSecret)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(redisSecret, @"\A[0-9a-f]{64}\z") ||
+                !Guid.TryParseExact(configuration["CQL_REDIS_LOCAL_PROBE_ID"], "D", out var redisProbe) ||
+                redisProbe == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an owned Redis reader and probe are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.RedisOASIS.RedisOASIS.ForOwnedRedisSandboxQueries(redisSecret, redisProbe)));
+        }
+
+        if (configuration["CQL_VALKEY_LOCAL_READER_PASSWORD"] is string valkeySecret)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(valkeySecret, @"\A[0-9a-f]{64}\z") ||
+                !Guid.TryParseExact(configuration["CQL_VALKEY_LOCAL_PROBE_ID"], "D", out var valkeyProbe) ||
+                valkeyProbe == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an owned Valkey reader and probe are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.ValKeyOASIS.ValKeyOASIS.ForOwnedSandboxQueries(valkeySecret, valkeyProbe)));
+        }
+
+        if (configuration["CQL_ARANGODB_LOCAL_READER_PASSWORD"] is string arangodbKey)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(arangodbKey, @"\A[0-9a-f]{64}\z") ||
+                !Guid.TryParseExact(configuration["CQL_ARANGODB_LOCAL_PROBE_ID"], "D", out var arangodbProbe) ||
+                arangodbProbe == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an owned ArangoDB reader and probe are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.ArangoDBOASIS.ArangoDBOASIS.ForOwnedSandboxQueries(arangodbKey, arangodbProbe)));
+        }
+
+        if (configuration["CQL_GOMAP_LOCAL_SOURCE_OWNER"] is string ownedGoMap)
+        {
+            if (!sandboxEnabled) throw new InvalidOperationException("Explicit sandbox mode is required for the owned GOMap catalogue.");
+            Register(services, ownedGoMap, "Owned native GOMap route", GOMapRouteQuerySource.ForOwnedSandboxTeachingCatalogue);
+        }
+
+        if (configuration["CQL_SOLANA_SANDBOX_PUBLIC_SOURCE_JSON"] is string solanaSandboxSource)
+        {
+            if (!sandboxEnabled) throw new InvalidOperationException("Explicit sandbox mode is required for the Solana public source.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.SOLANAOASIS.SolanaPublicAccountMetadataSource.FromJson(solanaSandboxSource)));
+        }
+
+        if (configuration["CQL_INFLUXDB_LOCAL_READER_TOKEN"] is string influxReader)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(influxReader, @"\A[A-Za-z0-9_-]{64,128}={0,2}\z") ||
+                !Guid.TryParseExact(configuration["CQL_INFLUXDB_LOCAL_PROBE_ID"], "D", out var influxProbe) ||
+                influxProbe == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an owned InfluxDB reader and probe are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new NextGenSoftware.OASIS.API.Providers.InfluxDBOASIS.InfluxDBOASIS(
+                    "http://influxdb:8086", influxReader, "oasis", "public_catalogue", influxProbe)));
+        }
+
+        if (configuration["CQL_POCKETBASE_LOCAL_READER_TOKEN"] is string pocketBaseToken)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(pocketBaseToken, @"\A[A-Za-z0-9_-]{1,1024}\.[A-Za-z0-9_-]{1,2048}\.[A-Za-z0-9_-]{1,1024}\z") ||
+                !Guid.TryParseExact(configuration["CQL_POCKETBASE_LOCAL_PROBE_ID"], "D", out var pocketBaseProbe) ||
+                pocketBaseProbe == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an owned PocketBase reader and probe are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.PocketBaseOASIS.PocketBaseOASIS.ForOwnedSandboxQueries(pocketBaseToken, pocketBaseProbe)));
+        }
+
+        if (configuration["CQL_TYPESENSE_LOCAL_READER_KEY"] is string typesenseKey)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(typesenseKey, @"\A[A-Za-z0-9_-]{16,128}\z") ||
+                !Guid.TryParseExact(configuration["CQL_TYPESENSE_LOCAL_PROBE_ID"], "D", out var typesenseProbe) ||
+                typesenseProbe == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an owned Typesense reader and probe are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.TypesenseOASIS.TypesenseOASIS.ForOwnedSandboxQueries(typesenseKey, typesenseProbe)));
+        }
+
+        if (configuration["CQL_KEYDB_LOCAL_READER_PASSWORD"] is string keydbSecret)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(keydbSecret, @"\A[0-9a-f]{64}\z") ||
+                !Guid.TryParseExact(configuration["CQL_KEYDB_LOCAL_PROBE_ID"], "D", out var keydbProbe) ||
+                keydbProbe == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an owned KeyDB reader and probe are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.KeyDBOASIS.KeyDBOASIS.ForOwnedSandboxQueries(keydbSecret, keydbProbe)));
+        }
+
+        if (configuration["CQL_DRAGONFLY_LOCAL_READER_PASSWORD"] is string dragonflySecret)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(dragonflySecret, @"\A[0-9a-f]{64}\z") ||
+                !Guid.TryParseExact(configuration["CQL_DRAGONFLY_LOCAL_PROBE_ID"], "D", out var dragonflyProbe) ||
+                dragonflyProbe == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an owned Dragonfly reader and probe are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.DragonflyOASIS.DragonflyOASIS.ForOwnedSandboxQueries(dragonflySecret, dragonflyProbe)));
+        }
+
+        if (configuration["CQL_MEMCACHED_LOCAL_PROBE_ID"] is string memcachedProbe)
+        {
+            if (!sandboxEnabled || !Guid.TryParseExact(memcachedProbe, "D", out var memcachedProbeId) ||
+                memcachedProbeId == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an owned Memcached probe are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.MemcachedOASIS.MemcachedOASIS.ForOwnedSandboxQueries(memcachedProbeId)));
+        }
+
+        if (configuration["CQL_ORACLE_LOCAL_READER_PASSWORD"] is string oraclePassword)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(oraclePassword, @"\AAa9[0-9a-f]{24}\z") ||
+                !Guid.TryParseExact(configuration["CQL_ORACLE_LOCAL_PROBE_ID"], "D", out var oracleProbe) ||
+                oracleProbe == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an owned Oracle Database reader and probe are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.OracleDBOASIS.OracleDBOASIS.ForOwnedSandboxQueries(oraclePassword, oracleProbe)));
+        }
+
+        if (configuration["CQL_SCYLLADB_LOCAL_READER_PASSWORD"] is string scylladbSecret)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(scylladbSecret, @"\A[0-9a-f]{64}\z") ||
+                !Guid.TryParseExact(configuration["CQL_SCYLLADB_LOCAL_PROBE_ID"], "D", out var scylladbProbe) ||
+                scylladbProbe == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an owned ScyllaDB reader and probe are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.ScyllaDBOASIS.ScyllaDBOASIS.ForOwnedSandboxQueries(scylladbSecret, scylladbProbe)));
+        }
+
+        if (configuration["CQL_ETHEREUM_SANDBOX_PUBLIC_SOURCE_JSON"] is string ethereumSandboxSource)
+        {
+            if (!sandboxEnabled) throw new InvalidOperationException("Explicit sandbox mode is required for the Ethereum public source.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.EthereumOASIS.EthereumPublicAccountMetadataSource.FromJson(ethereumSandboxSource)));
+        }
+
+        if (configuration.GetValue<bool>("CQL_LANCEDB_LOCAL_QUERY_SOURCE"))
+        {
+            if (!sandboxEnabled)
+                throw new InvalidOperationException("Explicit sandbox mode is required for the owned LanceDB dataset.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.LanceDBOASIS.LanceDBOASIS.ForOwnedSandboxQueries()));
+        }
+
+        if (configuration["CQL_SAFE_SANDBOX_CATALOGUE_OWNER"] is string safeOwner)
+        {
+            if (!sandboxEnabled || !Guid.TryParseExact(safeOwner, "D", out var owner) || owner == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and a Safe catalogue owner are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new NextGenSoftware.OASIS.API.Providers.SafeOASIS.SafeIndexingQuerySource(
+                    owner, ["base", "arb1", "oeth"], "base")));
+        }
+
+        if (configuration["CQL_TENDERLY_SANDBOX_PUBLIC_SOURCE_JSON"] is string tenderlySource)
+        {
+            if (!sandboxEnabled) throw new InvalidOperationException("Explicit sandbox mode is required for the Tenderly public source.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.TenderlyOASIS.TenderlyPolygonAccountMetadataSource.FromJson(tenderlySource)));
+        }
+
+        if (configuration["CQL_AWS_S3_SANDBOX_CATALOGUE_OWNER"] is string awsS3Owner)
+        {
+            if (!sandboxEnabled || !Guid.TryParseExact(awsS3Owner, "D", out var owner) || owner == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and a public AWS S3 catalogue owner are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.AWSS3OASIS.AwsS3PublicMetadataSource.ForReviewedNoaaCatalogue(owner)));
+        }
+
+        if (configuration["CQL_COUCHBASE_LOCAL_READER_PASSWORD"] is string couchbaseKey)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(couchbaseKey, @"\A[0-9a-f]{64}\z") ||
+                !Guid.TryParseExact(configuration["CQL_COUCHBASE_LOCAL_PROBE_ID"], "D", out var couchbaseProbe) ||
+                couchbaseProbe == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an owned Couchbase reader and probe are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.CouchbaseOASIS.CouchbaseOASIS.ForOwnedSandboxQueries(couchbaseKey, couchbaseProbe)));
+        }
+
+        if (configuration["CQL_D1_SANDBOX_CATALOGUE_OWNER"] is string d1Owner)
+        {
+            if (!sandboxEnabled || !Guid.TryParseExact(d1Owner, "D", out var owner) || owner == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and a D1 Worker catalogue owner are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.CloudflareD1OASIS.D1WorkerSymbolQuerySource.ForOwnedSandbox(owner)));
+        }
+
+        if (configuration["CQL_APPWRITE_LOCAL_DOCUMENT_READER"] is string appwriteReader)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(appwriteReader, @"\A[A-Za-z0-9_-]{32,512}\z") ||
+                !Guid.TryParseExact(configuration["CQL_APPWRITE_LOCAL_PROBE"], "D", out var appwriteProbe) ||
+                appwriteProbe == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an owned Appwrite reader and probe are required.");
+            const string appwriteClientKey = "cql-appwrite-owned-reader";
+            services.AddKeyedSingleton<System.Net.Http.HttpClient>(appwriteClientKey, (_, _) =>
+                new System.Net.Http.HttpClient(new System.Net.Http.HttpClientHandler
+                    { AllowAutoRedirect = false, UseProxy = false, UseCookies = false }));
+            services.AddSingleton<CqlReadSourceProfile>(provider => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.AppwriteOASIS.AppwriteOASIS.ForOwnedSandboxQueries(
+                    provider.GetRequiredKeyedService<System.Net.Http.HttpClient>(appwriteClientKey), appwriteReader, appwriteProbe)));
+        }
+
         var tron = configuration["CQL_TRON_PUBLIC_HEADER_QUERY_SOURCE_JSON"];
         var tronKey = configuration["COSMIC_TRON_PUBLIC_READER_KEY"];
         if (tron != null || tronKey != null)

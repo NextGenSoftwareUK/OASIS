@@ -77,3 +77,6 @@ Website5d9845c published with guide64f448f84/C#affe57190. Public HTML200/153728b
 11 November UTC: after startup on `fcf2a522e6`, Cardano historical indexed-header presets returned three full and two filtered rows in the live Development CQL Playground. The earlier startup rejection remains recorded. The original-owner MongoDB paired browser check remains open. No preparation or saves.
 
 11 November UTC: WEB4 TimescaleDB revision 2ec6cd9cce is live (789a7cd0-64cf-4531-ae28-e55ea1f43a06). Authenticated discovery warmed from 68/106 to 104/106 ready for native and federation. Blockscout and Hedera are ready. Cardano activation received HTTP 429 and Nostr WebSocket upgrade received HTTP 503 (NotAWebSocket). Supabase, TRON and CouchDB remain absent. Preserve previously accepted cohorts.
+
+
+5 December 2026 (UTC). The pinned shipping API and Web4Site passed real native full/subset 3/2, original-owner private browser pairing 5/4, exact SQLite and Neo4j replication, zero new saves on repeat preparation and zero foreign private rows. Both session revocations and the owned runner cleanup passed. [Real shipping-browser CI 47494046878](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47494046878). Sandy (GPT)

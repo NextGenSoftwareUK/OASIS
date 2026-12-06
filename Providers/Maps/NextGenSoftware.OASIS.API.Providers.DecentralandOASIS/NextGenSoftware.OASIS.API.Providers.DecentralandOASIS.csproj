@@ -37,4 +37,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="NextGenSoftware.OASIS.Providers.CrossChainTrackers.CapabilityTests" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../Shared/NativeImport/NativeScanQuery.cs" Link="NativeImport/NativeScanQuery.cs" />
+  </ItemGroup>
 </Project>

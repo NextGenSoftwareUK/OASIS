@@ -76,3 +76,6 @@ Hosted immutable evidence:
 - `TestResults/HostedCqlIntegrationCurrent/FilecoinOASIS-isolation-http.json`: 5212bytes; SHA256 `e336263f393a69489e9c2ccefced858d88fff2bf21943273deee77a7083d4d01`.
 
 11 November UTC: Filecoin RPC-v1 finalized-balance presets returned three full and two filtered rows in the live Development CQL Playground. Original-owner MongoDB paired browser verification remains open. No preparation or record saves.
+
+
+5 December 2026. Filecoin, Bluesky, ENS and ThreeFold passed all four gates in [real shipping-browser CI 47505179303](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47505179303). Pinned shipping API and Web4Site passed native full/subset 3/2 and original-owner private browser pairing 5/4. Two exact copies were verified in each of SQLite and Neo4j. The foreign visitor saw zero private rows, both sandbox sessions revoked, and owned runner resources were removed. Sandy (GPT)

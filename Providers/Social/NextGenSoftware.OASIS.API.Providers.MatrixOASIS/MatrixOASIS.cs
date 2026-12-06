@@ -48,18 +48,5 @@ namespace NextGenSoftware.OASIS.API.Providers.MatrixOASIS
             return new PrivateKeyValueBackend(backend, encryptionKey, compress: true);
         }
 
-        public OASISResult<IEnumerable<IAvatar>> GetAvatarsNearMe(long geoLat, long geoLong, int radiusInMeters)
-        {
-            var result = new OASISResult<IEnumerable<IAvatar>>();
-            OASISErrorHandling.HandleError(ref result, "MatrixOASIS: Geolocation is not supported.");
-            return result;
-        }
-
-        public OASISResult<IEnumerable<IHolon>> GetHolonsNearMe(long geoLat, long geoLong, int radiusInMeters, HolonType Type)
-        {
-            var result = new OASISResult<IEnumerable<IHolon>>();
-            OASISErrorHandling.HandleError(ref result, "MatrixOASIS: Geolocation is not supported.");
-            return result;
-        }
     }
 }

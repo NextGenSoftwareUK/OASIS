@@ -101,3 +101,21 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 ### 2026-12-05 Atlas (Claude): verified batch merged to Development (Tech Lead: merge what CI has verified)
 - Merged: ThreeFold TFChain twin reader (threefold-tfchain/zdb jobs), ChainLink and Connext BIP-39 + Connext SendToken (run 47478353691), Algorand ExportAll/export-by-email/near-me (run 47482232958), Moralis SendNFT/BurnNFT (run 47483396826), provider-evm-wallet-tests workflow, audit script and verdicts, docs. Shared docs merged with a 3-way patch so other agents' ACTIONS entries are kept. All merged test projects build against current Development.
 - Kept on work/provider-completeness until verified: Flow GetTransactions (rerun 47487572083 pending), EOSIO/Miden explicit errors (local build only), PolygonID, key-value near-me, PrivyServerWallets, Lens v3 port.
+
+### 2026-12-05 Atlas (Claude): dead endpoints found (next items)
+- LitProtocolOASIS calls https://api.litprotocol.com/api (health, user, resource), which does not resolve: the REST surface it targets does not exist (Lit is a key network driven by its JS SDK). Same class of defect as PLANOASIS; needs a rewrite against real Lit (e.g. Lit Actions/relayer) or retirement.
+- StoryProtocolOASIS calls https://api.storyprotocol.xyz/api/v3, which does not resolve; Story's API now lives at https://api.storyapis.com/api/v3 (answers 404 without a key; needs an X-Api-Key). Re-point and add a key request to ACTIONS-FOR-DAVID.
+- LensV2OASIS targets https://api-v2.lens.dev, which no longer answers; LensOASIS (now on v3) covers Lens.
+
+### 2026-12-05 Atlas (Claude): Flow GetTransactions root cause
+- Rerun 47487572083 showed the cause: GET /v1/events returns blocks without an "events" key when a block in the range has no matching event (e.g. genesis, block_height 0). The parser required the key; it now skips such blocks. Rerun dispatched.
+- Rerun 47493331087: history empty (no FlowToken.TokensWithdrawn/Deposited events on the Cadence 1.0 emulator for the transfer). GetTransactions now reads the Cadence 1.0 standard A.<FungibleToken>.FungibleToken.Withdrawn/Deposited events (emulator ee82856bf20e2aa6, testnet 9a0766d93b6608b7, mainnet f233dcee88fe0abe) and keeps only those whose `type` is the FlowToken vault. Rerun dispatched.
+
+### 2026-12-05 Atlas (Claude): STOPPED at 96% weekly usage (Tech Lead hold; resets 6 December 14:59 UTC)
+- Everything is committed and pushed on work/provider-completeness. Merged to Development: afa159b27e (docs on master 7b3c1dbe62).
+- Resume here: check Flow run 47495566784 (FungibleToken Withdrawn/Deposited history). If green, merge Flow plus the other branch-only items once each has CI evidence: PolygonID, key-value near-me, PrivyServerWallets, Lens v3 port, EOSIO/Miden. Then the dead endpoints (Lit, Story, LensV2) from the handover.
+
+### 2026-12-06 Atlas (Claude): second batch merged to Development
+- Flow run 47495566784 passed: GetTransactionsAsync reads the Cadence 1.0 FungibleToken Withdrawn/Deposited events (FlowToken.TokensWithdrawn is not emitted for the transfer), skips blocks without events, and the SendToken test finds the transfer in the history.
+- Checked Mira (GPT)'s Lens commit e7c16c16f8 before merging the Lens v3 port: it only touches the boot loader import readers, the EVM native log reader and docs; no overlap with LensOASIS.
+- Merged with Flow: PolygonID Baby Jubjub keys (+ circomlibjs integration test and harness), key-value near-me (8 providers), PrivyServerWallets Guid/email (+ unit/integration/harness), LensOASIS v3 port (+ live read tests), EOSIO/Miden explicit errors. Evidence: local real tests (KV near-me 3/3, Lens unit 14/14 plus 3 live reads, PolygonID 25 + 1 circomlibjs cross-check, Privy unit 2/2); the new provider-polygonid-tests and provider-lens-tests workflows run for the first time on this push, so check them next.

@@ -16,6 +16,56 @@ namespace NextGenSoftware.OASIS.API.Providers.PocketBaseOASIS;
 
 public partial class PocketBaseOASIS : ICosmicQueryStorageProvider
 {
+    public static PocketBaseOASIS ForOwnedSandboxQueries(string token, Guid probeId)
+        => new OwnedSandboxReadSource(token, probeId);
+
+    private sealed class OwnedSandboxReadSource(string token, Guid probeId)
+        : PocketBaseOASIS("http://pocketbase:8090", string.Empty, string.Empty, CreateReadClient(token)),
+          ICosmicReadOnlyQueryActivation, IDisposable
+    {
+        public async Task<OASISResult<bool>> ActivateQuerySourceAsync(CancellationToken cancellationToken)
+        {
+            IsProviderActivated = false;
+            try
+            {
+                var filter = Uri.EscapeDataString($"oasis_id='{probeId:D}'&&is_deleted=false");
+                using var response = await _http.GetAsync(
+                    $"{_baseUrl}/api/collections/oasis_holons/records?perPage=1&page=1&skipTotal=false&filter={filter}",
+                    cancellationToken);
+                response.EnsureSuccessStatusCode();
+                var page = ReadPage(await response.Content.ReadAsStringAsync(cancellationToken), 1);
+                if (page.TotalItems != 1 || page.Items?.Count != 1 ||
+                    ParseHolon(page.Items[0]) is not { IsPublic: true } row || row.Id != probeId)
+                    throw new InvalidDataException("The owned native PocketBase teaching record did not match its identity.");
+                IsProviderActivated = true;
+                return new(true);
+            }
+            catch (Exception error)
+            {
+                return new(false)
+                {
+                    IsError = true,
+                    ErrorCount = 1,
+                    Exception = error,
+                    ErrorCode = cancellationToken.IsCancellationRequested ? "CQL_QUERY_CANCELLED" : "CQL_SOURCE_UNAVAILABLE",
+                    Message = "The owned PocketBase source could not be activated."
+                };
+            }
+        }
+
+        public void Dispose() => _http.Dispose();
+
+        private static HttpClient CreateReadClient(string token)
+        {
+            var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false })
+            {
+                Timeout = TimeSpan.FromSeconds(8), MaxResponseContentBufferSize = 1024 * 1024
+            };
+            client.DefaultRequestHeaders.Add("Authorization", token);
+            return client;
+        }
+    }
+
     public ProviderType QueryProviderType => ProviderType.Value;
     private static readonly CosmicQueryCapabilities UnsupportedAlias = new(CosmicQueryFeatures.None,
         Array.Empty<CosmicQueryFieldCapability>());
@@ -49,7 +99,8 @@ public partial class PocketBaseOASIS : ICosmicQueryStorageProvider
                 // over the same oasis_id/data_json records written by SaveHolon.
                 var filter = "(" + string.Join("||", selection.Result.Select(id => "oasis_id='" + id.ToString("D") + "'")) + ")&&is_deleted=false";
                 var url = _baseUrl + "/api/collections/oasis_holons/records?perPage=100&page=1&sort=oasis_id&skipTotal=false&filter=" + Uri.EscapeDataString(filter);
-                await EnsureAuthAsync();
+                if (this is not OwnedSandboxReadSource)
+                    await EnsureAuthAsync();
                 using var response = await _http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
                 response.EnsureSuccessStatusCode();
                 await using var source = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);

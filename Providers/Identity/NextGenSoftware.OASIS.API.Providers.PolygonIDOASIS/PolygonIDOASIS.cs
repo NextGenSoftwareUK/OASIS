@@ -23,12 +23,8 @@ using NextGenSoftware.OASIS.API.Core.Managers.Bridge.Enums;
 namespace NextGenSoftware.OASIS.API.Providers.PolygonIDOASIS
 {
     /// <summary>
-    /// Chainflip Native Cross-Chain Swap OASIS Provider.
-    /// Enables decentralised, non-custodial cross-chain swaps for BTC, ETH, DOT, and USDC
-    /// via the Chainflip AMM protocol.
-    ///
-    /// REST base: 
-    /// Docs:      https://docs.chainflip.io/lp-api/overview
+    /// Polygon ID (Privado ID) OASIS Provider: issuer-node credential schemas and claims, plus iden3 Baby Jubjub identity keys.
+    /// Docs: https://docs.privado.id/docs/issuer-node/issuer-node-api/claim/apis
     /// </summary>
     public class PolygonIDOASIS : OASISStorageProviderBase, IOASISStorageProvider, IOASISNETProvider, IOASISBlockchainStorageProvider
     {
@@ -54,10 +50,10 @@ namespace NextGenSoftware.OASIS.API.Providers.PolygonIDOASIS
         public PolygonIDOASIS(string apiUrl = "")
         {
             _apiUrl = apiUrl?.TrimEnd('/') ?? "";
-            _http = new HttpClient { BaseAddress = new Uri(_apiUrl + "/") };
+            _http = _apiUrl.Length == 0 ? new HttpClient() : new HttpClient { BaseAddress = new Uri(_apiUrl + "/") };
 
             ProviderName = "PolygonIDOASIS";
-            ProviderDescription = "Chainflip native cross-chain swap provider";
+            ProviderDescription = "Polygon ID (Privado ID) issuer-node verifiable credentials and Baby Jubjub identity keys";
             ProviderType = new EnumValue<ProviderType>(Core.Enums.ProviderType.PolygonIDOASIS);
             ProviderCategory = new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.Identity);
         }
@@ -167,8 +163,26 @@ namespace NextGenSoftware.OASIS.API.Providers.PolygonIDOASIS
         public async Task<OASISResult<double>> GetBalanceAsync(IGetWeb3WalletBalanceRequest request) { var r = new OASISResult<double>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
         public OASISResult<IList<IWalletTransaction>> GetTransactions(IGetWeb3TransactionsRequest request) { var r = new OASISResult<IList<IWalletTransaction>>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
         public async Task<OASISResult<IList<IWalletTransaction>>> GetTransactionsAsync(IGetWeb3TransactionsRequest request) { var r = new OASISResult<IList<IWalletTransaction>>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
-        public OASISResult<IKeyPairAndWallet> GenerateKeyPair() { var r = new OASISResult<IKeyPairAndWallet>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
-        public async Task<OASISResult<IKeyPairAndWallet>> GenerateKeyPairAsync() { var r = new OASISResult<IKeyPairAndWallet>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
+        /// <summary>New iden3 Baby Jubjub key pair (the key type of a Polygon ID identity). PrivateKey is 32 bytes hex;
+        /// PublicKey is the iden3 compressed point (hex) and WalletAddressLegacy the uncompressed "x,y" decimal pair.</summary>
+        public OASISResult<IKeyPairAndWallet> GenerateKeyPair()
+        {
+            var r = new OASISResult<IKeyPairAndWallet>();
+            try
+            {
+                byte[] prv = BabyJubJub.NewPrivateKey();
+                var pub = BabyJubJub.PublicKey(prv);
+                r.Result = new KeyHelper.KeyPairAndWallet
+                {
+                    PrivateKey = Convert.ToHexString(prv).ToLowerInvariant(),
+                    PublicKey = Convert.ToHexString(BabyJubJub.Compress(pub)).ToLowerInvariant(),
+                    WalletAddressLegacy = pub.X + "," + pub.Y
+                };
+            }
+            catch (Exception ex) { OASISErrorHandling.HandleError(ref r, $"Error generating Baby Jubjub key pair: {ex.Message}", ex); }
+            return r;
+        }
+        public Task<OASISResult<IKeyPairAndWallet>> GenerateKeyPairAsync() => Task.FromResult(GenerateKeyPair());
         public async Task<OASISResult<(string PublicKey, string PrivateKey, string SeedPhrase)>> CreateAccountAsync(System.Threading.CancellationToken token = default) { var r = new OASISResult<(string, string, string)>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
         public async Task<OASISResult<(string PublicKey, string PrivateKey)>> RestoreAccountAsync(string seedPhrase, System.Threading.CancellationToken token = default) { var r = new OASISResult<(string, string)>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
         public async Task<OASISResult<BridgeTransactionResponse>> WithdrawAsync(decimal amount, string senderAccountAddress, string senderPrivateKey) { var r = new OASISResult<BridgeTransactionResponse>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }

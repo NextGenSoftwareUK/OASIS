@@ -80,9 +80,5 @@ namespace NextGenSoftware.OASIS.API.Providers.StellarOASIS
         }
 
         // ─── IOASISNETProvider ────────────────────────────────────────────────────
-        public OASISResult<IEnumerable<IAvatar>> GetAvatarsNearMe(long geoLat, long geoLong, int radiusInMeters)
-        { var r = new OASISResult<IEnumerable<IAvatar>>(); OASISErrorHandling.HandleError(ref r, "StellarOASIS: Geolocation not supported."); return r; }
-        public OASISResult<IEnumerable<IHolon>> GetHolonsNearMe(long geoLat, long geoLong, int radiusInMeters, HolonType Type)
-        { var r = new OASISResult<IEnumerable<IHolon>>(); OASISErrorHandling.HandleError(ref r, "StellarOASIS: Geolocation not supported."); return r; }
     }
 }
