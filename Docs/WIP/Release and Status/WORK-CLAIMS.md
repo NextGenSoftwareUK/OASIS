@@ -1176,15 +1176,15 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Qualify Scuttlebutt end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-05 UTC | DONE. End-to-end qualification passed in [CI 47600507302](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47600507302). Sandy (GPT) |
 
-| Qualify KeyDB end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Qualify the exact native catalogue, original-owner private browser pairing and exact replicas. Sandy (GPT) |
+| Qualify KeyDB end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | DONE. End-to-end qualification passed in [CI 47602512003](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47602512003). Sandy (GPT) |
 
-| Qualify Dragonfly end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Qualify the exact native catalogue, original-owner private browser pairing and exact replicas. Sandy (GPT) |
+| Qualify Dragonfly end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | DONE. End-to-end qualification passed in [CI 47602513903](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47602513903). Sandy (GPT) |
 
 | Qualify PocketBase end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | DONE. End-to-end qualification passed in [CI 47601836433](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47601836433). Sandy (GPT) |
 
 | Qualify Meilisearch end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | DONE. End-to-end qualification passed in [CI 47600494500](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47600494500). Sandy (GPT) |
 
-| Qualify Typesense end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Qualify the exact native catalogue, original-owner private browser pairing and exact replicas. Sandy (GPT) |
+| Qualify Typesense end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | DONE. End-to-end qualification passed in [CI 47602499420](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47602499420). Sandy (GPT) |
 
 | Qualify Qdrant end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | DONE. End-to-end qualification passed in [CI 47600498889](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47600498889). Sandy (GPT) |
 
