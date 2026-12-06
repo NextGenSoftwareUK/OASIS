@@ -26,33 +26,39 @@ public partial class PostgreSQLOASIS : ICosmicQueryStorageProvider
         SslMode = SslMode.Disable, Pooling = false, Timeout = 5, CommandTimeout = 5
     }.ConnectionString), ICosmicReadOnlyQueryActivation
     {
-        public async Task<OASISResult<bool>> ActivateQuerySourceAsync(CancellationToken cancellationToken = default)
+        public Task<OASISResult<bool>> ActivateQuerySourceAsync(CancellationToken cancellationToken = default)
+            => ActivateOwnedPostgresQueryAsync(cancellationToken);
+    }
+
+    protected async Task<OASISResult<bool>> ActivateOwnedPostgresQueryAsync(CancellationToken cancellationToken, bool requireTimescaleHypertable = false)
+    {
+        IsProviderActivated = false;
+        try
         {
-            IsProviderActivated = false;
-            try
+            await using var connection = CreateConnection();
+            await connection.OpenAsync(cancellationToken);
+            await using var query = new NpgsqlCommand(
+                "SELECT has_table_privilege(current_user, 'public.oasis_holons', 'SELECT') " +
+                "AND NOT has_table_privilege(current_user, 'public.oasis_holons', 'INSERT,UPDATE,DELETE,TRUNCATE')",
+                connection);
+            if (requireTimescaleHypertable)
+                query.CommandText += " AND EXISTS (SELECT 1 FROM timescaledb_information.hypertables " +
+                    "WHERE hypertable_schema = 'public' AND hypertable_name = 'oasis_holons')";
+            if (await query.ExecuteScalarAsync(cancellationToken) is not true)
+                throw new InvalidOperationException("The owned PostgreSQL reader lacks an exact read-only table grant.");
+            IsProviderActivated = true;
+            return new(true);
+        }
+        catch (Exception error)
+        {
+            return new(false)
             {
-                await using var connection = CreateConnection();
-                await connection.OpenAsync(cancellationToken);
-                await using var query = new NpgsqlCommand(
-                    "SELECT has_table_privilege(current_user, 'public.oasis_holons', 'SELECT') " +
-                    "AND NOT has_table_privilege(current_user, 'public.oasis_holons', 'INSERT,UPDATE,DELETE,TRUNCATE')",
-                    connection);
-                if (await query.ExecuteScalarAsync(cancellationToken) is not true)
-                    throw new InvalidOperationException("The owned PostgreSQL reader lacks an exact read-only table grant.");
-                IsProviderActivated = true;
-                return new(true);
-            }
-            catch (Exception error)
-            {
-                return new(false)
-                {
-                    IsError = true,
-                    ErrorCount = 1,
-                    Exception = error,
-                    ErrorCode = cancellationToken.IsCancellationRequested ? "CQL_QUERY_CANCELLED" : "CQL_SOURCE_UNAVAILABLE",
-                    Message = "The owned PostgreSQL source could not be activated."
-                };
-            }
+                IsError = true,
+                ErrorCount = 1,
+                Exception = error,
+                ErrorCode = cancellationToken.IsCancellationRequested ? "CQL_QUERY_CANCELLED" : "CQL_SOURCE_UNAVAILABLE",
+                Message = "The owned PostgreSQL source could not be activated."
+            };
         }
     }
 
