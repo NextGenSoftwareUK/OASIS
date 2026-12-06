@@ -2414,8 +2414,9 @@ def seed_owned_ravendb(docker, network, marker, created, directory):
     name = marker + '_ravendb'
     work = Path(directory) / 'ravendb'
     work.mkdir(mode=0o700)
-    data = work / 'data'
-    data.mkdir(mode=0o700)
+    volume = marker + '_ravendb_data'
+    docker('volume', 'create', '--label', 'oasis.startup.owner=' + marker, '--label', 'owner=sandy-gpt', volume)
+    created.append(('volume', volume))
 
     def ssl(*args):
         result = subprocess.run(['openssl', *map(str, args)], capture_output=True, timeout=35)
@@ -2450,11 +2451,11 @@ def seed_owned_ravendb(docker, network, marker, created, directory):
     }))
     docker('create', '--name', name, '--hostname', 'ravendb', '--label', 'oasis.startup.owner=' + marker,
            '--label', 'owner=sandy-gpt', '--network', network, '--network-alias', 'ravendb',
-           '--memory', '1600m', '--cpus', '2', '--user', f'{os.getuid()}:{os.getgid()}',
+           '--memory', '1600m', '--cpus', '2', '--user', 'root',
            '--workdir', '/var/lib/ravendb/data', '-e', 'HOME=/var/lib/ravendb/data',
            '--mount', f'type=bind,src={work / "ravendb.pfx"},dst=/run/server.pfx,readonly',
            '--mount', f'type=bind,src={config},dst=/etc/ravendb/settings.json,readonly',
-           '--mount', f'type=bind,src={data},dst=/var/lib/ravendb/data',
+           '--mount', f'type=volume,src={volume},dst=/var/lib/ravendb/data',
            '--entrypoint', '/usr/lib/ravendb/server/Raven.Server', image,
            '--config-path', '/etc/ravendb/settings.json', '--non-interactive', timeout=180)
     created.append(('container', name))
@@ -2780,8 +2781,8 @@ def seed_owned_cockroach(docker, network, marker, created, directory):
            '--memory', '1536m', '--cpus', '2',
            '--mount', f'type=bind,src={server},dst=/certs,readonly',
            '--mount', f'type=bind,src={data},dst=/cockroach/cockroach-data',
-           image, 'start-single-node', '--certs-dir=/certs', '--listen-addr=0.0.0.0:26257',
-           '--store=path=/cockroach/cockroach-data', '--advertise-addr=cockroach:26257',
+           image, 'start', '--certs-dir=/certs', '--listen-addr=0.0.0.0:26257',
+           '--store=path=/cockroach/cockroach-data', '--advertise-addr=cockroach:26257', '--join=cockroach:26257',
            '--http-addr=0.0.0.0:8080', '--cache=128MiB',
            '--max-sql-memory=128MiB', timeout=180)
     created.append(('container', name))
@@ -2807,6 +2808,19 @@ def seed_owned_cockroach(docker, network, marker, created, directory):
 
     password = secrets.token_hex(32)
     deadline = time.monotonic() + 90
+    while True:
+        initialized = docker('run', '--rm', *owned, '--network', network, '--mount', admin_mount + ',readonly',
+                             image, 'init', '--host=cockroach:26257', '--certs-dir=/certs',
+                             check=False, timeout=15)
+        if not initialized.returncode or 'already been initialized' in initialized.stderr:
+            break
+        state = json.loads(docker('inspect', name).stdout)[0]['State']
+        if not state['Running'] or time.monotonic() >= deadline:
+            logs = docker('logs', '--tail', '20', name, check=False, timeout=10)
+            details = [line[:300] for line in (logs.stdout + logs.stderr).splitlines()
+                       if re.search('fatal|error|permission|cannot', line, re.I)]
+            raise RuntimeError(f'Owned CockroachDB cluster could not initialize: {details[-8:]}.')
+        time.sleep(1)
     while (ready := sql('SELECT 1;')).returncode:
         state = json.loads(docker('inspect', name).stdout)[0]['State']
         if not state['Running'] or time.monotonic() >= deadline:
@@ -5454,6 +5468,7 @@ const limits = () => ({
             failed_stages = proof.pop('failedPublicStages')
             failed_queries = proof.pop('failedPublicQueries')
             private_urbit = proof.pop('privateUrbit', None)
+            core_storage = proof.pop('coreStorage', None)
             sqlite_readiness_retries = proof.pop('sqliteReadinessRetries')
             assert type(sqlite_readiness_retries) is int and 0 <= sqlite_readiness_retries <= 30 * (2 * len(browser_profiles) + 1)
             assert set(cohort) == {'ownerAvatarId', 'visitorAvatarId', 'recordId', 'version'}
@@ -5467,6 +5482,16 @@ const limits = () => ({
                              'replicaProviders': ['Neo4jOASIS', 'SQLLiteDBOASIS'],
                              'foreignPrivateRows': 0, 'sandboxSessionsRevoked': 2}
             assert isinstance(failed_public, list) and len(failed_public) == len(set(failed_public))
+            if core_stores:
+                core_ids = core_storage['ids']
+                assert len(core_ids) == len(set(core_ids)) == 3 and core_ids[0] == cohort['recordId']
+                assert len(set(core_ids + ids)) == 5 and all(str(UUID(value)) == value for value in core_ids)
+                assert core_storage == {'ids': core_ids, 'providers': ['MongoDBOASIS', *proof['replicaProviders']],
+                                        'native': [3, 2], 'federation': [9, 6],
+                                        'replicas': proof['replicaProviders'], 'exactReplicaRows': 3,
+                                        'foreignPrivateRows': 0}
+            else:
+                assert core_storage is None
             assert bool(failed_public) == bool(browser.returncode)
             assert isinstance(failed_stages, dict) and set(failed_stages) == set(failed_public)
             assert all(stage in ('native', 'preparation', 'pairing', 'repeat-preparation', 'replicas', 'privacy')
@@ -5510,6 +5535,8 @@ const limits = () => ({
             if 'DynamoDBOASIS' in public_proof:
                 proof['dynamoPricing'] = verify_owned_dynamo_pricing(docker, mongo, marker)
             proof['sqliteReadinessRetries'] = sqlite_readiness_retries
+            if core_storage is not None:
+                proof['coreStorage'] = core_storage
             proof['publicSources'] = public_proof
             proof['failedPublicSources'] = failed_public
             proof['failedPublicStages'] = failed_stages
