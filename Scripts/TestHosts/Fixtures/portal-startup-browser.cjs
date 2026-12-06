@@ -5031,10 +5031,28 @@ assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('
     await page.waitForFunction(expected=>document.getElementById('oapp-launcher-status').textContent===expected,popupGroup==='web5-depth'?'1 OAPP':'0 OAPPs');
     if(popupGroup==='web5-depth'){
      stage='OAPP launcher category';assert.ok((await page.locator('#oapp-store-grid').textContent()).includes('OAPP type: GeneratedCodeOnly'));await page.locator('#oapp-launcher-search').fill('GeneratedCodeOnly');assert.equal(await page.locator('#oapp-launcher-status').textContent(),'1 OAPP');
-     stage='OAPP launcher actual detail';await page.evaluate(id=>window.openOappLauncherModal(id),catalogueIdentity);await page.waitForFunction(()=>document.getElementById('oapp-launcher-status').textContent==='OAPP details');assert.ok((await page.locator('#oapp-store-grid').textContent()).includes(catalogueName));
+     stage='Open the saved OAPP through its View details button';
+     await page.locator('#oapp-store-grid .oapp-store-card').filter({hasText:catalogueName}).getByRole('button',{name:'View details',exact:true}).click();await page.waitForFunction(()=>document.getElementById('oapp-launcher-status').textContent==='OAPP details');assert.ok((await page.locator('#oapp-store-grid').textContent()).includes(catalogueName));
      stage='OAPP launcher browse return';await page.locator('#oapp-launcher-browse-btn').click();await page.waitForFunction(()=>document.getElementById('oapp-launcher-status').textContent==='1 OAPP');
     }
-    stage='OAPP launcher filter';await page.locator('#oapp-launcher-search').fill('no matching OAPP');assert.equal(await page.locator('#oapp-launcher-browse-btn').isHidden(),true);
+    stage='OAPP Launcher search hides a nonmatching native record';
+    const launcher=page.locator('#oapp-launcher-modal-block');
+    await launcher.locator('#oapp-launcher-search').fill('no matching OAPP');
+    assert.equal(await launcher.locator('.oapp-store-card').count(),0);
+    assert.equal(await launcher.locator('#oapp-launcher-browse-btn').isHidden(),true);
+    stage='Refresh OAPP Launcher and read the exact persisted identity';
+    await launcher.locator('#oapp-launcher-search').clear();
+    const [refresh]=await Promise.all([
+     page.waitForResponse(r=>new URL(r.url()).pathname.toLowerCase()==='/api/oapps'&&new URL(r.url()).searchParams.get('loadChildren')===null),
+     launcher.locator('#oapp-launcher-refresh-btn').click()
+    ]);
+    assert.equal(refresh.status(),200);
+    const refreshed=await refresh.json();assert.equal(refreshed.isError,false);
+    assert.deepEqual(refreshed.result.map(app=>app.id),raw.result.map(app=>app.id));
+    await launcher.getByRole('heading',{name:catalogueName,exact:true}).waitFor({state:'visible'});
+    stage='Open the real STARNET CLI guide and dismiss Launcher with Escape';
+    await verifyPublicTab('https://starnet.oasisomniverse.one/#cli',()=>launcher.getByRole('link',{name:'STARNET CLI',exact:true}).click());
+    await page.keyboard.press('Escape');await launcher.waitFor({state:'hidden'});
    });
    await checkPopup('SocialGraph','#social-graph-modal-close-btn',async()=>{
     stage='Open direct Social Graph with the persisted contact';
