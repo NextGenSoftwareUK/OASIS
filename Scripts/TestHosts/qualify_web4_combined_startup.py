@@ -3016,7 +3016,7 @@ def seed_owned_wide_column(docker, network, marker, created, provider):
     replication = "{'class':'SimpleStrategy','replication_factor':1}"
     if is_scylla:
         topology = cql('SELECT JSON data_center FROM system.local;', admin)
-        matches = re.findall(r'"data_center"s*:s*"([A-Za-z0-9_-]{1,40})"', topology.stdout)
+        matches = re.findall(r'"data_center"[ ]*:[ ]*"([A-Za-z0-9_-]{1,40})"', topology.stdout)
         if topology.returncode or len(matches) != 1:
             raise RuntimeError('The owned ScyllaDB datacenter was not identified.')
         replication = "{'class':'NetworkTopologyStrategy','" + matches[0] + "':1}"
