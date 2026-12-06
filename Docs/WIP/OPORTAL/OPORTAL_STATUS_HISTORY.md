@@ -1,5 +1,29 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 2026-12-06 — exact published Plans card inventory
+
+The four separate Plans Subscribe buttons are listed under their native plan identities. The earlier native Free activation credit belongs to the distinct My Subscription fallback. Subscription is 41/66 and inventory is 2240/2369. [Plans card evidence](Evidence/OPORTAL_SUBSCRIPTION_PLAN_CARD_CONTROLS_2026-12-06.md)
+
+## 2026-12-06 — Enterprise Contact Sales inventory
+
+Added the distinct Enterprise action generated from the real plan catalogue. Its unsent mail draft still needs end-to-end verification. Subscription is 41/64 and inventory is 2240/2367. [Enterprise control evidence](Evidence/OPORTAL_ENTERPRISE_CONTACT_SALES_CONTROL_2026-12-06.md)
+
+## 2026-12-06 — unfinished checkout continuation inventory
+
+Added both exact actions generated when WEB4 reports an open original checkout. Resume and Cancel need the existing isolated Stripe test fixture. Subscription is 41/63 and inventory is 2240/2366. [Checkout control evidence](Evidence/OPORTAL_UNFINISHED_CHECKOUT_CONTROLS_2026-12-06.md)
+
+## 2026-12-06 — personal Usage overage controls and native no-charge result
+
+Added five separately rendered personal billing controls and mapped the exact Pay incurred overages now button to the accepted native no-charge result and empty statement readback. Subscription is 41/61 and inventory is 2240/2364. Stripe payments stay open. [Personal overage evidence](Evidence/OPORTAL_NATIVE_PERSONAL_OVERAGE_CONTROLS_2026-12-06.md)
+
+## 2026-12-06 — exact native Retry orders control
+
+The accepted isolated browser retried Orders by keyboard, rendered the saved native invoice and restored focus. The inventory also uses the exact View invoice and Invoice PDF labels. Subscription is 40/56 and inventory is 2239/2359. [Orders retry evidence](Evidence/OPORTAL_NATIVE_SUBSCRIBER_ORDERS_RETRY_2026-12-06.md)
+
+## 2026-12-06 — exact native checkout recovery control
+
+Check original checkout used the owned operation, showed the native unavailability response and kept the original journal state on a separate WEB4 read. The checkout notice uses the same Settings Close as the mounted Subscription popup. Subscription is 39/55 and inventory is 2238/2358. [Checkout recovery evidence](Evidence/OPORTAL_NATIVE_CHECKOUT_RECOVERY_CONTROL_2026-12-06.md)
+
 ## 2026-12-06 — Developer Portal device playback
 
 The regular Windows browser played all 15 exact embedded demos and confirmed that the video clocks advanced. Developer Portal is 1084/1160 and inventory is 2237/2359 (975 isolated, 1247 hosted and 15 device). [Playback evidence](Evidence/OPORTAL_DEVICE_DEVELOPER_DEMO_PLAYBACK_2026-12-06.md)
