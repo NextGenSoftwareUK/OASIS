@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Verify AI Reasoning Network refresh and select a persisted native WEB6 agent | OPORTAL WEB6 Reasoning Network | local: Mike (GPT), session 01a243d0-2f33-7ba2-920c-8ee067b4cf1d | OPORTAL-JS/dev; OASIS work/oportal | 2026-12-06 01:12 UTC | IN PROGRESS. Isolated native WEB6 registration, refresh and agent choice. Model execution has a separate provider prerequisite. |
 | Fix Place Geo-NFT provider attribution and verify isolated native placement | OPORTAL NFT Wallet popup | local: Mike (GPT), session 01a243d0-2f33-7ba2-920c-8ee067b4cf1d | OPORTAL-JS/dev; OASIS work/oportal | 2026-12-06 01:08 UTC | IN PROGRESS. The portal omits the native destination provider and sends the catalogue filter as off-chain storage. |
 | Verify ONODE Providers role selection, enable, priority and disable through a real supervisor | OPORTAL ONODE popup | local: Mike (GPT), session 01a243d0-2f33-7ba2-920c-8ee067b4cf1d | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-06 01:01 UTC | IN PROGRESS. Run a pinned local supervisor in the owned CI namespace; only its disposable DNA is edited. |
 | Verify Map route sharing, clipboard link and saved list opening | OPORTAL Map popup | local: Mike (GPT), session 01a243d0-2f33-7ba2-920c-8ee067b4cf1d | OPORTAL-JS/dev; OASIS work/oportal | 2026-12-06 00:58 UTC | IN PROGRESS. Real WEB4 publication and shared owner/reader proof pending. |
