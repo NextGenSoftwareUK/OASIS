@@ -236,7 +236,7 @@ def main():
                 assert ipaddress.ip_address(selected_ip).version==4 and ipaddress.ip_address(selected_ip).is_private
                 mongo_uri='mongodb://'+selected_ip+':27017/?replicaSet=rs0&directConnection=true'
             fixture_env=configuration(root,mongo_uri,marker,o.profile)
-            if popup_group in ('gifts','karma-ledger'):
+            if popup_group in ('gifts','karma-ledger','chat-controls'):
                 # The seeded browser groups combine dozens of native writes and reads from one runner IP.
                 seeded_dna=json.loads(fixture_env['OASIS_DNA_JSON'])
                 rate=seeded_dna['OASIS']['Security'].setdefault('RateLimiting',{})
@@ -250,7 +250,7 @@ def main():
                 # This explicit new-image scenario needs collection authority under passive boot.
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
                 admission['authoritativeProvider']='MongoDBOASIS'
-                if popup_group in ('web5-competition-pages', 'nft-provider-controls', 'gifts', 'data-crud', 'data-controls', 'data-offchain', 'data-edit', 'data-search', 'data-search-fields', 'data-export', 'data-children', 'ai-orchestrator', 'ai-grouped-orchestrator', 'files-write', 'map-route', 'web5-celestial', 'web5-grouped-celestial', 'web5-depth', 'web5-diff', 'web5-records', 'web5-grouped-records', 'web5-search', 'web5-search-directory', 'web5-game-links', 'web5-grouped-game-links', 'web5-games-controls', 'web5-missions', 'web5-grouped-missions', 'web5-inventory', 'web5-grouped-inventory', 'map-search', 'map-renderer', 'map-geo', 'map-places'):
+                if popup_group in ('web5-competition-pages', 'nft-provider-controls', 'gifts', 'data-crud', 'data-controls', 'data-offchain', 'data-edit', 'data-search', 'data-search-fields', 'data-export', 'data-children', 'ai-orchestrator', 'ai-grouped-orchestrator', 'files-write', 'map-route', 'map-route-controls', 'web5-celestial', 'web5-grouped-celestial', 'web5-depth', 'web5-diff', 'web5-records', 'web5-grouped-records', 'web5-search', 'web5-search-directory', 'web5-game-links', 'web5-grouped-game-links', 'web5-games-controls', 'web5-missions', 'web5-grouped-missions', 'web5-inventory', 'web5-grouped-inventory', 'map-search', 'map-renderer', 'map-geo', 'map-places'):
                     # Same free ordinary-operation tariff kinds as the admitted dev write profile.
                     catalogue=admission['routes'][0]['policy']['pricingCatalogueVersion']
                     admission['storageTariffs']=[{'provider':'MongoDBOASIS','operation':operation,'costUsd':0,'catalogueVersion':catalogue}
