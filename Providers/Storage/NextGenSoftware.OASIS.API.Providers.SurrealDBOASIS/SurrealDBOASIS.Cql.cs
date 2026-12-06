@@ -16,6 +16,44 @@ namespace NextGenSoftware.OASIS.API.Providers.SurrealDBOASIS;
 
 public partial class SurrealDBOASIS : ICosmicQueryStorageProvider
 {
+    public static SurrealDBOASIS ForOwnedSandboxQueries(string password, Guid probeId)
+        => new OwnedSandboxReadSource(password, probeId);
+
+    private sealed class OwnedSandboxReadSource(string password, Guid probeId) :
+        SurrealDBOASIS("ws://surrealdb:8000/rpc", "oasis_reader", password, "oasis", "sandbox", "Database"),
+        ICosmicReadOnlyQueryActivation
+    {
+        public async Task<OASISResult<bool>> ActivateQuerySourceAsync(CancellationToken cancellationToken)
+        {
+            IsProviderActivated = false;
+            try
+            {
+                using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                deadline.CancelAfter(TimeSpan.FromSeconds(12));
+                await using var client = await GetClientAsync(deadline.Token);
+                var key = RecordId.From("oasis_holons", probeId.ToString("D"));
+                var stored = await client.Select<HolonRecord>(key, deadline.Token);
+                var row = Des<Holon>(stored?.DataJson);
+                if (stored?.Id?.ToString() != key.ToString() || stored.IsDeleted ||
+                    row == null || row.Id != probeId || !row.IsPublic || row.IsDeleted)
+                    throw new InvalidDataException("The native SurrealDB teaching record did not match its exact public identity.");
+                IsProviderActivated = true;
+                return new(true);
+            }
+            catch (Exception error)
+            {
+                return new(false)
+                {
+                    IsError = true,
+                    ErrorCount = 1,
+                    Exception = error,
+                    ErrorCode = cancellationToken.IsCancellationRequested ? "CQL_QUERY_CANCELLED" : "CQL_SOURCE_UNAVAILABLE",
+                    Message = "The owned SurrealDB query source could not be activated."
+                };
+            }
+        }
+    }
+
     public ProviderType QueryProviderType => Core.Enums.ProviderType.SurrealDBOASIS;
     public CosmicQueryCapabilities QueryCapabilities => SurrealDbCqlCompiler.Capabilities;
 
