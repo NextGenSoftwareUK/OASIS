@@ -410,7 +410,6 @@ def main():
                 fixture_env['OASIS_DNA_JSON']=json.dumps(onet_dna,separators=(',',':'))
             envfile=Path(tmp)/'environment';envfile.write_text(''.join(k+'='+v+'\n' for k,v in fixture_env.items()));envfile.chmod(0o600)
             portal_root = os.environ.get('OASIS_STARTUP_PORTAL_ROOT', '')
-            supervisor_mount=[]
             if popup_group == 'web4-onode-providers':
                 supervisor_app=Path(os.environ['OASIS_STARTUP_SUPERVISOR_APP']).resolve(strict=True)
                 expected_app=Path(os.environ['RUNNER_TEMP']).resolve(strict=True)/'oportal-supervisor-owned'/'app'
@@ -424,9 +423,8 @@ def main():
                     'AutoFailOverEnabled':False,'AutoReplicationProviders':'MongoDBOASIS','AutoReplicationEnabled':False,
                     'AutoLoadBalanceProviders':'','AutoLoadBalanceEnabled':False}}}))
                 supervisor_dna.chmod(0o600)
-                supervisor_mount=['--mount',f'type=bind,source={supervisor_token},target=/root/.oasis/supervisor-token,readonly']
             docker('create','--name',api,'--label','oasis.startup.owner='+marker,'--network',network,
-                '--memory','3g','--cpus','2','--env-file',str(envfile),*supervisor_mount,image);created.append(('container',api));docker('start',api)
+                '--memory','3g','--cpus','2','--env-file',str(envfile),image);created.append(('container',api));docker('start',api)
             if popup_group == 'onet-peer-controls':
                 onet['InstanceId']=marker+'_peer'
                 peer_env=dict(fixture_env,OASIS_DNA_JSON=json.dumps(onet_dna,separators=(',',':')))
@@ -470,8 +468,11 @@ console.log(JSON.stringify(b));
         if popup_group in ('provider-migration', 'onet', 'onet-peer-controls', 'web4-search-onode-direct', 'web4-onode-direct', 'web4-onode-providers', 'dashboard-network', 'sidebar-network', 'sidebar-grouped-network', 'map-search', 'web5-competition', 'web5-grouped-competition', 'web5-competition-pages', 'eggs-populated', 'eggs-quests', 'eggs-grouped-quests', 'admin-renewal', 'admin-read-tabs', 'admin-plan-grant', 'admin-app-account'):
             from owned_migration_bootstrap import prepare
             fixture = "eggs-collection-bootstrap.cs" if popup_group in ("eggs-populated", "eggs-quests", "eggs-grouped-quests") else "migration-wizard-bootstrap.cs"
-            prepare(root,api,marker,fixture,copy_via_exec=popup_group=="web4-onode-providers")
+            prepare(root,api,marker,fixture)
         if popup_group == 'web4-onode-providers':
+            subprocess.run(['docker','exec','-i',api,'sh','-ec',
+                            'umask 077; mkdir -p /root/.oasis; cat > /root/.oasis/supervisor-token'],
+                           input=supervisor_token.read_bytes(),capture_output=True,check=True,timeout=20)
             supervisor_name=marker+'_supervisor'
             services=[setting for number in range(4,11) for setting in ('--env',f'Supervisor__Services__web{number}__Enabled=false')]
             docker('create','--name',supervisor_name,'--label','oasis.startup.owner='+marker,'--label','owner=mike-gpt',

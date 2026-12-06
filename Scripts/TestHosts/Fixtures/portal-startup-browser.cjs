@@ -115,7 +115,9 @@ async function main(){
    const response=await fetch(validator,{method:'POST',headers:{'content-type':'application/json'},signal:AbortSignal.timeout(5000),
     body:JSON.stringify({id:1,jsonrpc:'2.0',method,params})});
    assert.equal(response.status,200);
-   const reply=await response.json();assert.ok(!reply.error);return reply.result;
+   const reply=await response.json();
+   if(reply.error)stage += ' RPC '+method+' code '+String(Number(reply.error.code)||0);
+   assert.ok(!reply.error);return reply.result;
   };
   const finalized=async signatures=>{
    for(let attempt=0;attempt<45;attempt++){
@@ -5448,9 +5450,11 @@ assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('
       if(popupGroup==='wallet-native-history'){
        stage='Persist 51 different finalized transactions in the private Agave ledger';
        const {rpc,finalized}=ownedWalletLedger();
-       const signatures=[];
-       for(let offset=1;offset<=51;offset+=6){
-        const amounts=Array.from({length:Math.min(6,52-offset)},(_,index)=>offset+index);
+       const funded=await rpc('requestAirdrop',[transferRecipient,1000000000]);
+       await finalized([funded]);
+       const signatures=[funded];
+       for(let offset=1;offset<=50;offset+=6){
+        const amounts=Array.from({length:Math.min(6,51-offset)},(_,index)=>offset+index);
         signatures.push(...await Promise.all(amounts.map(amount=>rpc('requestAirdrop',[transferRecipient,amount]))));
        }
        assert.equal(new Set(signatures).size,51);
