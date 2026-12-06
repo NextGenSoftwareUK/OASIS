@@ -401,10 +401,14 @@ async function main(){
       nftOffChainMetaType:'OASIS',waitForNFTToMintInSeconds:45,waitTillCollectionSizeSet:false
      })
     });
+    const raw=await created.json().catch(()=>null),collection=typeof raw?.isError==='boolean'?raw:raw?.result;
+    if(created.status!==200||collection?.isError){
+     const category=collection?.isError?reportOwnedNftFailure(collection,'mint'):
+      raw?.errors?'request binding':raw?.title?'native problem response':'unclassified';
+     stage='Native collection setup HTTP '+created.status+' '+category;
+    }
     assert.equal(created.status,200);
-    const raw=await created.json(),collection=typeof raw.isError==='boolean'?raw:raw.result;
-    if(collection?.isError)stage='Native collection setup rejected '+reportOwnedNftFailure(collection,'mint');
-    assert.equal(collection.isError,false);
+    assert.equal(collection?.isError,false);
     const token=(collection.result.web3NFTs||collection.result.web3Nfts)?.[0];
     mintFixture.collection=token?.nftTokenAddress;
     assert.match(mintFixture.collection,/^[1-9A-HJ-NP-Za-km-z]{32,44}$/);
