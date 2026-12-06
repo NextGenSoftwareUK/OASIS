@@ -1,5 +1,21 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 2026-12-06 — private Wallet transfer and native GeoNFT placement
+
+Wallet reached 21/23. The browser sent and confirmed one test-lamport transfer on a private validator and verified the exact finalized receipt and balances. NFT Wallet reached 21/65 after an owned NFT placement persisted the exact coordinates and spawn settings, then rendered in Geo-NFTs. Inventory is 1773/2248 (781 isolated and 992 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_WALLET_TRANSFER_AND_GEONFT_2026-12-06.md)
+
+## 2026-12-06 — hosted Developer Portal matrix source links
+
+Edge opened eight exact source files from the public development alias. The React and Next.js Avatar Profile cells now point to their entry files. Developer Portal is 813/1066 and inventory is 1763/2248 (771 isolated and 992 hosted). [Evidence](Evidence/OPORTAL_HOSTED_MATRIX_AVATAR_AND_SOURCE_LINKS_2026-12-06.md)
+
+## 2026-12-06 — native Map sharing and Messaging history
+
+Map reached 36/65 after the browser saved route sharing, a second avatar reread it, and the exact copied link and saved-list entry both reopened the native record. Messaging reached 19/27 after a native active-session refresh and appending the 51st persisted chat message. Inventory is 1755/2248 (771 isolated and 984 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_MAP_SHARING_AND_CHAT_HISTORY_2026-12-06.md)
+
+## 2026-12-06 — native Wallet portfolio and WEB6 reasoning agent catalogue
+
+Wallet reached 19/23 after Portfolio, wallet selection, balance, and finalized history passed against a private Solana validator. AI reached 23/39 after the browser opened Reasoning Network, refreshed a saved agent and selected its exact native ID. Inventory is 1750/2248 (766 isolated and 984 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_WALLET_AND_REASONING_AGENTS_2026-12-06.md)
+
 ## 2026-12-06 — Games launch and publishing guide
 
 Games reached 11/11. The native WEB5 catalogue returned the published launch URL. The browser opened and closed the exact game details, opened that stored URL and loaded the public STARNET CLI guide. Inventory is 1743/2248 (759 isolated and 984 hosted). [Evidence](Evidence/OPORTAL_GAMES_DETAIL_AND_LAUNCH_2026-12-06.md)
