@@ -3856,6 +3856,9 @@ async function main(){
      await panel.locator('#nft-detail-send-status').getByText('Transfer submitted. Transaction: '+signature,{exact:true}).waitFor({state:'visible'});
      stage='Read the finalized NFT signer and recipient token accounts from private Agave';
      await nftNative.finalized([signature]);
+     const transaction=await nftNative.connection.getParsedTransaction(signature,{commitment:'finalized',maxSupportedTransactionVersion:0});
+     const memo=transaction?.transaction.message.instructions.find(instruction=>instruction.program==='spl-memo');
+     assert.equal(memo?.parsed,'Owned OPORTAL '+token.method);
      assert.equal((await nftNative.spl.getAccount(nftNative.connection,token.source,'finalized')).amount,0n);
      assert.equal((await nftNative.spl.getAccount(nftNative.connection,token.recipient,'finalized')).amount,1n);
      await nft.locator('#nft-detail-back-btn').click();
