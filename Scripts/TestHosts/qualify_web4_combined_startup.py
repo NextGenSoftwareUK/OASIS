@@ -3946,8 +3946,8 @@ def seed_owned_pocketbase(docker, network, marker, created, directory):
     stored = {}
     for index, record_id in enumerate(ids):
         visible = index < 3
-        row = {'Id': record_id, 'Name': f'Owned PocketBase record {index + 1}', 'CreatedByAvatarId': actor,
-               'IsPublic': visible, 'IsDeleted': False, 'MetaData': {'DemoSource': 'Owned PocketBase'}}
+        row = {'id': record_id, 'name': f'Owned PocketBase record {index + 1}', 'createdByAvatarId': actor,
+               'isPublic': visible, 'isDeleted': False, 'metaData': {'DemoSource': 'Owned PocketBase'}}
         stored[record_id] = request('POST', endpoint, {'oasis_id': record_id, 'data_json': json.dumps(row),
             'is_deleted': False, 'demo_public': visible}, writer)['id']
     token = request('POST', '/api/collections/oasis_readers/auth-with-password', {
