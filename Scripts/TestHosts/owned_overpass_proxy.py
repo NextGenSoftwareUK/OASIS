@@ -74,6 +74,7 @@ class OwnedOverpassProxy:
             'TenderlyOASIS': ('tenderly.rpc.polygon.community:443',),
             'SafeOASIS': ('api.safe.global:443',),
             'PinataOASIS': ('gateway.pinata.cloud:443',),
+            'AWSS3OASIS': ('s3.us-east-1.amazonaws.com:443',),
             'ImmutableZkEVMOASIS': ('rpc.immutable.com:443',),
             'CosmosBlockChainOASIS': ('cosmoshub.api.kjnodes.com:443',),
             'PolkadotOASIS': ('rpc.polkadot.io:443',),

@@ -610,6 +610,14 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         catalogues.append(('AppwriteOASIS', None, None, appwrite_seed['ids'], 30000, {}))
         environment['CQL_APPWRITE_LOCAL_DOCUMENT_READER'] = appwrite_seed['key']
         environment['CQL_APPWRITE_LOCAL_PROBE'] = appwrite_seed['ids'][0]
+    if 'AWSS3OASIS' in requested:
+        environment['CQL_AWS_S3_SANDBOX_CATALOGUE_OWNER'] = '1ed62053-0441-4666-810f-13a003dc6a71'
+        noaa_keys = [
+            'ABI-L2-CMIPF/2023/001/00/OR_ABI-L2-CMIPF-M6C01_G16_s20230010000206_e20230010009514_c20230010009594.nc',
+            'ABI-L2-CMIPF/2023/001/00/OR_ABI-L2-CMIPF-M6C01_G16_s20230010010206_e20230010019514_c20230010019594.nc',
+            'ABI-L2-CMIPF/2023/001/00/OR_ABI-L2-CMIPF-M6C01_G16_s20230010020206_e20230010029514_c20230010030008.nc',
+        ]
+        catalogues.append(('AWSS3OASIS', None, 'S3ObjectKey', noaa_keys, 30000, {}))
     if 'PinataOASIS' in requested:
         environment['CQL_PINATA_PUBLIC_BLOCK_QUERY_SOURCE_OWNER'] = 'ab798e60-bc72-4428-ad80-e06303a53f2a'
         # PinataPublicBlockQuerySource.LogicalId for the reviewed root and its two blocks.
