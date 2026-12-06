@@ -4791,7 +4791,7 @@ assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('
         if(response.status()!==200)stage='Native Zome search HTTP '+response.status();
         else if(result?.isError===true){
           const cause=classifier?.toLowerCase().includes('numeric')?' numeric':classifier?.toLowerCase().includes('interface')?' interface':'';
-          stage='Zome search failed'+cause+' point read '+zomePoint+(field?' '+field:'');
+          stage='Zome search failed'+(classifier?' '+classifier.toLowerCase():cause)+' point read '+zomePoint+(field?' '+field:'');
          }
        }else httpFacts.push({path,status:response.status(),isError:result?.isError===true});
        assert.equal(response.status(),200);assert.equal(result.isError,false);

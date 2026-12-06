@@ -186,6 +186,7 @@ jobs:
         env:
           DIGEST: ${{ steps.source.outputs.image }}
           OASIS_STARTUP_POPUP_GROUP: ${{ inputs.popup_group || 'none' }}
+          OASIS_OPORTAL_ZOME_DIAGNOSTIC: '1'
           OASIS_STARTUP_AUTHENTICATION: 'true'
           OASIS_STARTUP_PORTAL_ROOT: ${{ github.workspace }}/oportal-source
           OASIS_STARTUP_WEB5_APP: ${{ github.workspace }}/portal-web5-owned/app
