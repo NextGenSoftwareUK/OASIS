@@ -1573,7 +1573,7 @@ return 0;
     if result.returncode:
         raise RuntimeError('The packaged .NET LanceDB activation failed: ' + result.stderr[-1400:])
     assert 'Packaged .NET LanceDB query activation verified.' in result.stdout
-    return {'ids': ids, 'mount': readonly_mount}
+    return {'ids': ids, 'mount': readonly_mount, 'managedProbe': built / 'LanceSdkProbe.dll'}
 
 
 def build_owned_api_seed(docker, marker, created, work, api_image, project, references, reference_option):
@@ -4881,7 +4881,11 @@ def main():
                 assert result == {'ids': [dapr_plan['prefix'] + suffix for suffix in ('e', '1', '2')],
                                   'records': 4, 'recoveryVerified': True}
             docker('create','--name',api,'--label','oasis.startup.owner='+marker,'--network',network,
-                '--memory','3g','--cpus','2','--env-file',str(envfile),*data_mount,*lance_mount,*cockroach_mount,*ravendb_mounts,*gomap_mount,image);created.append(('container',api));docker('start',api)
+                '--memory','3g','--cpus','2','--env-file',str(envfile),*data_mount,*lance_mount,*cockroach_mount,*ravendb_mounts,*gomap_mount,image)
+            created.append(('container', api))
+            if lance_seed is not None:
+                docker('cp', str(lance_seed['managedProbe']), api + ':/app/LanceSdkProbe.dll')
+            docker('start', api)
             if catalogue_proxy:
                 selected_api=json.loads(docker('inspect',api).stdout)[0]
                 assert selected_api['Config']['Labels']['oasis.startup.owner']==marker
@@ -4915,6 +4919,18 @@ console.log(JSON.stringify(b));
                     time.sleep(2)
 
         wait_for_api()
+        if sandbox_site and lance_seed is not None:
+            runtime = '/app/NextGenSoftware.OASIS.API.ONODE.WebAPI'
+            activation = docker('exec', api, 'dotnet', 'exec',
+                                '--runtimeconfig', runtime + '.runtimeconfig.json', '--depsfile', runtime + '.deps.json',
+                                '/app/LanceSdkProbe.dll', check=False, timeout=35)
+            details = {'sameContainer': True, 'exitCode': activation.returncode,
+                       'verified': 'Packaged .NET LanceDB query activation verified.' in activation.stdout}
+            diagnostics = [line[:300] for line in activation.stderr.splitlines()
+                           if line.startswith(('LanceDB activation ', 'Official LanceDB SDK '))]
+            if diagnostics:
+                details['activation'] = diagnostics[-5:]
+            (out / 'lancedb-api-container-probe.json').write_text(json.dumps(details, indent=2))
         if popup_group in ('provider-migration', 'onet', 'map-search', 'web5-competition', 'eggs-populated', 'eggs-quests', 'admin-renewal', 'admin-plan-grant', 'admin-app-account'):
             from owned_migration_bootstrap import prepare
             prepare(root,api,marker, "eggs-collection-bootstrap.cs" if popup_group in ("eggs-populated", "eggs-quests") else "migration-wizard-bootstrap.cs")
