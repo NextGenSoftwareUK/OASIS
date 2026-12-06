@@ -613,3 +613,4 @@ OPORTAL isolated browser: Orders retry 46459343666 recovered the exact WEB4 invo
 - Blockchain integration results, one local run each: pass Axelar 3/3, EigenLayer 4/4, EspressoSystems 4/4, Hyperlane 3/3, LayerZeroV2 3/3, Stargate 5/5, Wormhole 3/3, deBridge 3/3.
 - Failing, not yet diagnosed (next session): Chainflip 2/3, Fhenix 1/3, GelatoNetwork 0/3, ImmutableZkEVM 2/3, Ronin 2/3, Synapse 2/3. Not run: ChainlinkFunctions, OpenZeppelinDefender, Moralis, Flow, Connext (no result captured).
 - Stopped at the 99% usage ceiling.
+- 2026-12-06: matrix regenerated, 402/489 (DuckDB cells pass in CI; CQL restart run 47619867938 passes).

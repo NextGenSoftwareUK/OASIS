@@ -17,10 +17,10 @@ Branch `work/hd-matrix-wiring`, worktree `.claude/worktrees/hyperdrive-f221b6`. 
 
 - SOLID, Holo Unity, Holo Desktop and Convex pass in CI. Holo conductors now run offline (memory transport, loopback bootstrap).
 - BigQuery: the emulator (0.8.1) refuses the provider's MERGE save; moved to the hosted-only list in ACTIONS-FOR-DAVID.
-- Matrix regenerated: 390/489 cells, 130 providers. MASTER_ROADMAP row 5 updated.
+- Matrix regenerated: 402/489 cells, 130 providers. MASTER_ROADMAP row 5 updated.
 - Batch landed on Development (adadca9673); docs on master (a3cb51cd16).
 
 ## Remaining
 
 - Hosted-only providers (16): need David's test accounts (ACTIONS-FOR-DAVID, track 5 entry).
-- DuckDB save-acknowledgement regression: its own task (proposal task_0f23b226).
+- DuckDB regression fixed (cbf13903ad); CI passes; matrix now 402/489.
