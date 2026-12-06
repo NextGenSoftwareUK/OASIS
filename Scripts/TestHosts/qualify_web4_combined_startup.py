@@ -133,7 +133,7 @@ def mastodon_public_status_ids():
     return ids
 
 
-def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None):
+def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None):
     """Enroll the selected reviewed read-only catalogues for the owned browser."""
     admission = json.loads(environment['PREPARED_STORAGE_ADMISSION_JSON'])
     accounts = ['eosio', 'eosio.token', 'eosio.msig']
@@ -559,6 +559,13 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         if provider in requested:
             catalogues.append((provider, None, None, keys, 30000, {}))
             environment[configuration_key] = 'b05b1234-1000-4000-8000-000000000194'
+    if 'ChromaOASIS' in requested:
+        if chroma_seed is None or len(chroma_seed['ids']) != 3:
+            raise ValueError('An exact owned Chroma catalogue is required.')
+        catalogues.append(('ChromaOASIS', None, None, chroma_seed['ids'], 30000, {}))
+        environment['CQL_CHROMA_LOCAL_READER_KEY'] = chroma_seed['key']
+        environment['CQL_CHROMA_LOCAL_PROBE_ID'] = chroma_seed['ids'][0]
+        environment['CQL_CHROMA_LOCAL_COLLECTION_ID'] = chroma_seed['collection']
     if 'SolrOASIS' in requested:
         if solr_seed is None or len(solr_seed['ids']) != 3:
             raise ValueError('An exact owned Solr catalogue is required.')
@@ -1193,6 +1200,90 @@ def build_owned_api_seed(docker, marker, created, work, api_image, project, refe
     if build.returncode:
         raise RuntimeError(f'The owned {work.name} seed harness did not compile: ' + build.stdout[-3500:])
     return built
+
+
+def seed_owned_chroma(docker, network, marker, created, directory, source):
+    image = 'docker.io/chromadb/chroma@sha256:abcce7c335e2dab9f11ef629296f7309b09cb19ae4b34da32ac7e34ff5773140'
+    native_network = marker + '_chroma_native'
+    labels = ['--label', 'oasis.startup.owner=' + marker, '--label', 'owner=sandy-gpt']
+    docker('network', 'create', '--internal', *labels, native_network)
+    created.append(('network', native_network))
+    config = Path(directory) / 'chroma-config.yaml'
+    config.write_text(json.dumps({'persist_path': '/data', 'max_payload_size_bytes': 4194304,
+                                 'frontend': {'allow_reset': False}}), encoding='utf-8')
+    name = marker + '_chroma'
+    docker('create', '--name', name, *labels, '--network', native_network, '--network-alias', 'chroma-engine',
+           '--memory', '768m', '--tmpfs', '/data:rw,size=128m,mode=1777',
+           '--mount', f'type=bind,src={config},dst=/config.yaml,readonly', '-e', 'ANONYMIZED_TELEMETRY=false',
+           '-e', 'CHROMA_ANONYMIZED_TELEMETRY=false', image, timeout=180)
+    created.append(('container', name))
+    docker('start', name)
+    state = json.loads(docker('inspect', name).stdout)[0]
+    assert state['Config']['Labels']['oasis.startup.owner'] == marker
+    assert set(state['NetworkSettings']['Networks']) == {native_network}
+    address = ipaddress.IPv4Address(state['NetworkSettings']['Networks'][native_network]['IPAddress'])
+    assert address.is_private and not address.is_loopback
+
+    def request(address, method, route, body=None, key=None, expected=200):
+        headers = {'Content-Type': 'application/json'}
+        if key:
+            headers['Authorization'] = 'Bearer ' + key
+        with closing(HTTPConnection(str(address), 8000, timeout=10)) as connection:
+            connection.request(method, route, json.dumps(body) if body is not None else None, headers)
+            with connection.getresponse() as response:
+                content = response.read(65537)
+                if response.status != expected or len(content) > 65536:
+                    raise RuntimeError(f'Owned Chroma operation {method} returned HTTP {response.status}.')
+                return json.loads(content) if content else None
+
+    def ready(address, method, route, expected):
+        deadline = time.monotonic() + 40
+        while True:
+            try:
+                request(address, method, route, expected=expected)
+                return
+            except (OSError, HTTPException):
+                if time.monotonic() >= deadline:
+                    raise
+                time.sleep(0.4)
+
+    ready(address, 'GET', '/api/v2/heartbeat', 200)
+    collections = '/api/v2/tenants/default_tenant/databases/default_database/collections'
+    collection = request(address, 'POST', collections, {'name': 'oasis_holons', 'get_or_create': False})['id']
+    assert str(UUID(collection)) == collection
+    route = collections + '/' + collection
+    actor = str(uuid4())
+    ids = [str(uuid4()) for _ in range(3)]
+    rows = [json.dumps({'Id': key, 'CreatedByAvatarId': actor, 'IsPublic': True, 'IsDeleted': False,
+                       'Name': f'Owned Chroma record {index + 1}'}) for index, key in enumerate(ids)]
+    request(address, 'POST', route + '/add', {'ids': ids, 'documents': rows, 'embeddings': [[1], [2], [3]]},
+            expected=201)
+    selection = {'ids': ids, 'include': ['documents'], 'limit': 4, 'offset': 0}
+    assert sorted(request(address, 'POST', route + '/get', selection)['ids']) == sorted(ids)
+
+    router = name + '_reader'
+    key = secrets.token_hex(32)
+    gate = source / 'Scripts/TestHosts/Fixtures/ChromaSandboxReadGate.mjs'
+    node = 'node:24.19.0-bookworm@sha256:4196d66a565c6f195728d9952f161f4adfe2ad753052a08b7ec7f1c5a6bda42b'
+    docker('create', '--name', router, *labels, '--network', network, '--network-alias', 'chroma',
+           '--memory', '128m', '-e', 'OASIS_CHROMA_GATE_KEY=' + key,
+           '--mount', f'type=bind,src={gate},dst=/tmp/chroma-read-gate.mjs,readonly',
+           node, 'node', '/tmp/chroma-read-gate.mjs', collection, *ids, timeout=150)
+    created.append(('container', router))
+    docker('network', 'connect', native_network, router)
+    docker('start', router)
+    state = json.loads(docker('inspect', router).stdout)[0]
+    assert state['Config']['Labels']['oasis.startup.owner'] == marker
+    assert set(state['NetworkSettings']['Networks']) == {network, native_network}
+    gateway = ipaddress.IPv4Address(state['NetworkSettings']['Networks'][network]['IPAddress'])
+    assert gateway.is_private and not gateway.is_loopback
+    ready(gateway, 'GET', '/api/v2/heartbeat', 401)
+    request(gateway, 'POST', route + '/add', {'ids': ids}, key, expected=403)
+    request(gateway, 'POST', route + '/get', dict(selection, ids=[str(uuid4())], limit=2), key, expected=403)
+    result = request(gateway, 'POST', route + '/get', selection, key)
+    assert sorted(result['ids']) == sorted(ids)
+    assert {key: json.loads(doc)['Id'] for key, doc in zip(result['ids'], result['documents'])} == {key: key for key in ids}
+    return {'ids': ids, 'collection': collection, 'key': key}
 
 
 def seed_owned_solr(docker, network, marker, created, directory):
@@ -2400,7 +2491,7 @@ def main():
         'GUNOASIS', 'OrbitDBOASIS', 'PouchDBOASIS', 'DynamoDBOASIS',
         'PgVectorOASIS', 'ArcadeDBOASIS', 'MilvusOASIS', 'MinIOOASIS',
         'LanceDBOASIS', 'MarqoOASIS', 'PostgreSQLOASIS', 'TursoOASIS',
-        'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'PocketBaseOASIS', 'MeilisearchOASIS', 'TypesenseOASIS', 'QdrantOASIS', 'SolrOASIS',
+        'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'PocketBaseOASIS', 'MeilisearchOASIS', 'TypesenseOASIS', 'QdrantOASIS', 'SolrOASIS', 'ChromaOASIS',
     }
     external_providers = tuple(provider for provider in public_providers if provider not in local_providers)
     nats_seed = None
@@ -2604,6 +2695,7 @@ def main():
             druid_ids = seed_owned_druid(docker, network, marker, created, tmp) if 'DruidOASIS' in public_providers else None
             pinot_ids = seed_owned_pinot(docker, network, marker, created, tmp) if 'PinotOASIS' in public_providers else None
             scuttlebutt_seed = seed_owned_scuttlebutt(docker, network, marker, created, tmp, image, root) if 'ScuttlebuttOASIS' in public_providers else None
+            chroma_seed = seed_owned_chroma(docker, network, marker, created, tmp, root) if 'ChromaOASIS' in public_providers else None
             solr_seed = seed_owned_solr(docker, network, marker, created, tmp) if 'SolrOASIS' in public_providers else None
             qdrant_seed = seed_owned_qdrant(docker, network, marker, created) if 'QdrantOASIS' in public_providers else None
             typesense_seed = seed_owned_typesense(docker, network, marker, created) if 'TypesenseOASIS' in public_providers else None
@@ -2619,7 +2711,7 @@ def main():
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
                     browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids,
-                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed)
+                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed)
             if popup_breadth or popup_group != 'none':
                 # This explicit new-image scenario needs collection authority under passive boot.
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
