@@ -31,6 +31,7 @@ on:
       - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.deBridgeOASIS.UnitTests/**"
       - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS.UnitTests/**"
       - "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.EASOASIS.UnitTests/**"
+      - "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS.UnitTests/**"
       - "Providers/AI/TestProjects/NextGenSoftware.OASIS.API.Providers.RitualOASIS.UnitTests/**"
       - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.EspressoSystemsOASIS/EspressoPublic*.cs"
       - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EspressoSystemsOASIS.UnitTests/*.csproj"
@@ -50,7 +51,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        chain: [stellar, xrpl, bitcoin, cardano, arweave, tron, starknet, bittensor, algorand, elrond, hedera, cosmos, radix, eosio, ton, espresso, ritual, axelar, fhenix, eigenlayer, debridge, chainlink, eas]
+        chain: [stellar, xrpl, bitcoin, cardano, arweave, tron, starknet, bittensor, algorand, elrond, hedera, cosmos, radix, eosio, ton, espresso, ritual, axelar, fhenix, eigenlayer, debridge, chainlink, eas, blockscout]
     name: native-cql (${{ matrix.chain }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -224,6 +225,10 @@ jobs:
               rows = get("https://easscan.org/graphql", dict(query="{ attestations(take:3, orderBy:{time:desc}, where:{revoked:{equals:false}}){ id } }"))["data"]["attestations"]
               if len(rows) != 3: raise SystemExit("EAS returned fewer than three live attestations")
               config = dict(schema=1, origin="https://easscan.org/graphql", sourceOwner=owner, uids=[row["id"] for row in rows])
+          elif chain == "blockscout":
+              # Three long-lived Ethereum mainnet contracts: the Connext diamond, the EigenLayer DelegationManager and USDC.
+              config = dict(schema=1, apiUrl="https://eth.blockscout.com/api/v2/", sourceOwner=owner,
+                            addresses=["0x8898b472c54c31894e3b9bb83cea802a5d0e63c6", "0x39053d51b77dc0d36036fc1fcc8cb819df8ef37a", "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"])
           elif chain == "cosmos":
               root = "https://cosmoshub.api.kjnodes.com/"
               validators = get(root + "cosmos/staking/v1beta1/validators?status=BOND_STATUS_BONDED&pagination.limit=3")["validators"]
@@ -256,6 +261,7 @@ jobs:
             debridge) project=$b.deBridgeOASIS.UnitTests; test=DeBridgePublicOrderNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             chainlink) project=$b.ChainLinkOASIS.UnitTests; test=ChainLinkPublicFeedNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             eas) project=Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.EASOASIS.UnitTests; test=EasAttestationNativeCqlTests.RetainedNativeCatalogueReturnsThreeAndFilteredTwo ;;
+            blockscout) project=Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS.UnitTests; test=BlockscoutPublicAddressNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             eosio) project=$b.EOSIOOASIS.UnitTests; test=EosioPublicAccountNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             ton) project=$b.TONOASIS.UnitTests; test=TonPublicHeaderMetadataTests.ExplicitRealCatalogueReturnsThreeAndTwo ;;
           esac
