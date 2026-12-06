@@ -208,7 +208,7 @@ async function main(){
    await new Promise(resolve=>setTimeout(resolve,1000));
   }
   assert.equal(ready,true,'Owned API restart ready; clears pre-grant process caches');
-  if(['ai-chat-models','ai-chat-consent','ai-reasoning-dispatch'].includes(popupGroup)){
+  if(['admin-catalogue-editor','ai-chat-models','ai-chat-consent','ai-reasoning-dispatch'].includes(popupGroup)){
    const services=popupGroup==='ai-reasoning-dispatch'?['_ollama','_web6']:['_web6'];
    for(const suffix of services){
     const service=owner+suffix;
