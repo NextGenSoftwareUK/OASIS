@@ -298,6 +298,156 @@ const componentBatches = [
     ["Provider Dev Guide","https://github.com/NextGenSoftwareUK/OASIS/blob/master/Docs/Devs/OASIS_Provider_Development_Guide.md",null,"OASIS Managers",1],
     ["DNA System Guide","https://github.com/NextGenSoftwareUK/OASIS/blob/master/Docs/Devs/DNA_SYSTEM_GUIDE.md",null,"Dev Guides",0],
     ["DNA System Guide","https://github.com/NextGenSoftwareUK/OASIS/blob/master/Docs/Devs/DNA_SYSTEM_GUIDE.md",null,"OASIS Managers",1]
+  ],
+  [
+    [
+      "Proto files → GitHub",
+      "https://github.com/NextGenSoftwareUK/OASIS/tree/master/ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Protos",
+      null,
+      "Public GitHub resource"
+    ],
+    [
+      "Original GitHub Wiki",
+      "https://github.com/NextGenSoftwareUK/OASIS/wiki",
+      null,
+      "Public GitHub resource"
+    ],
+    [
+      "WEB4 API Endpoints Reference",
+      "https://github.com/NextGenSoftwareUK/OASIS/blob/master/Docs/Devs/API%20Documentation/WEB4_OASIS_API_Complete_Endpoints_Reference.md",
+      null,
+      "Public GitHub resource"
+    ],
+    [
+      "IP & Repository Structure Report 🔐",
+      "https://github.com/NextGenSoftwareUK/OASIS/blob/master/Docs/OASIS-IP-Repository-Report.md",
+      null,
+      "Public GitHub resource"
+    ],
+    [
+      "IP & Repository Structure Report (HTML)",
+      "https://github.com/NextGenSoftwareUK/OASIS/blob/master/Docs/OASIS-IP-Repository-Report.html",
+      null,
+      "Public GitHub resource"
+    ],
+    [
+      "OGEngine Overview",
+      "https://github.com/NextGenSoftwareUK/OASIS/blob/master/OASIS%20Omniverse/Docs/OGEngine_Overview.md",
+      null,
+      "Public GitHub resource"
+    ],
+    [
+      "STARNET GitHub",
+      "https://github.com/NextGenSoftwareUK/STARNET",
+      null,
+      "Public GitHub resource"
+    ],
+    [
+      "WEB4 API README",
+      "https://github.com/NextGenSoftwareUK/OASIS/blob/master/Docs/Devs/API%20Documentation/WEB4%20OASIS%20API/README.md",
+      null,
+      "Public GitHub resource"
+    ]
+  ],
+  [
+    [
+      "Angular",
+      "https://github.com/NextGenSoftwareUK/OASIS/tree/master/STAR%20ODK/NextGenSoftware.OASIS.STAR.WebUI/ClientApp/public/downloads/oasis-avatar-sso-sdk-angular",
+      null,
+      "Public GitHub resource"
+    ],
+    [
+      "Next.js",
+      "https://github.com/NextGenSoftwareUK/OASIS/tree/master/STAR%20ODK/NextGenSoftware.OASIS.STAR.WebUI/ClientApp/public/downloads/oasis-avatar-sso-sdk-nextjs",
+      null,
+      "Public GitHub resource"
+    ],
+    [
+      "React",
+      "https://github.com/NextGenSoftwareUK/OASIS/tree/master/STAR%20ODK/NextGenSoftware.OASIS.STAR.WebUI/ClientApp/public/downloads/oasis-avatar-sso-sdk-react",
+      null,
+      "Public GitHub resource"
+    ],
+    [
+      "Svelte",
+      "https://github.com/NextGenSoftwareUK/OASIS/tree/master/STAR%20ODK/NextGenSoftware.OASIS.STAR.WebUI/ClientApp/public/downloads/oasis-avatar-sso-sdk-svelte",
+      null,
+      "Public GitHub resource"
+    ],
+    [
+      "Vanilla JS",
+      "https://github.com/NextGenSoftwareUK/OASIS/tree/master/STAR%20ODK/NextGenSoftware.OASIS.STAR.WebUI/ClientApp/public/downloads/oasis-avatar-sso-sdk-vanilla",
+      null,
+      "Public GitHub resource"
+    ],
+    [
+      "Vue",
+      "https://github.com/NextGenSoftwareUK/OASIS/tree/master/STAR%20ODK/NextGenSoftware.OASIS.STAR.WebUI/ClientApp/public/downloads/oasis-avatar-sso-sdk-vue",
+      null,
+      "Public GitHub resource"
+    ],
+    [
+      "Full SDK Pack",
+      "https://github.com/NextGenSoftwareUK/OASIS/tree/master/STAR%20ODK/NextGenSoftware.OASIS.STAR.WebUI/ClientApp/public/downloads/oasis-avatar-sso-sdk-pack",
+      null,
+      "Public GitHub resource"
+    ],
+    [
+      "Web4 API JS Client",
+      "https://github.com/NextGenSoftwareUK/OASIS/tree/master/STAR%20ODK/NextGenSoftware.OASIS.STAR.WebUI/ClientApp/public/downloads/oasis-web4-api-client",
+      null,
+      "Public GitHub resource"
+    ]
+  ],
+  [
+    [
+      "Python SDK",
+      "https://github.com/NextGenSoftwareUK/OASIS/tree/master/STAR%20ODK/NextGenSoftware.OASIS.STAR.WebUI/ClientApp/public/downloads/oasis-web4-python-sdk",
+      null,
+      "Public GitHub resource"
+    ],
+    [
+      "Rust SDK",
+      "https://github.com/NextGenSoftwareUK/OASIS/tree/master/STAR%20ODK/NextGenSoftware.OASIS.STAR.WebUI/ClientApp/public/downloads/oasis-web4-rust-sdk",
+      null,
+      "Public GitHub resource"
+    ],
+    [
+      "Unity SDK",
+      "https://github.com/NextGenSoftwareUK/OASIS/tree/master/STAR%20ODK/NextGenSoftware.OASIS.STAR.WebUI/ClientApp/public/downloads/oasis-web4-unity-sdk",
+      null,
+      "Public GitHub resource"
+    ],
+    [
+      "Unreal SDK",
+      "https://github.com/NextGenSoftwareUK/OASIS/tree/master/STAR%20ODK/NextGenSoftware.OASIS.STAR.WebUI/ClientApp/public/downloads/oasis-web4-unreal-sdk",
+      null,
+      "Public GitHub resource"
+    ],
+    [
+      "STAR API JS Client",
+      "https://github.com/NextGenSoftwareUK/OASIS/tree/master/STAR%20ODK/NextGenSoftware.OASIS.STAR.WebUI/ClientApp/public/downloads/oasis-web5-star-api-client",
+      null,
+      "Public GitHub resource"
+    ],
+    [
+      "Rust SDK",
+      "https://github.com/NextGenSoftwareUK/OASIS/tree/master/STAR%20ODK/NextGenSoftware.OASIS.STAR.WebUI/ClientApp/public/downloads/oasis-web5-star-rust-sdk",
+      null,
+      "Public GitHub resource"
+    ],
+    [
+      "Unity SDK",
+      "https://github.com/NextGenSoftwareUK/OASIS/tree/master/STAR%20ODK/NextGenSoftware.OASIS.STAR.WebUI/ClientApp/public/downloads/oasis-web5-star-unity-sdk",
+      null,
+      "Public GitHub resource"
+    ],
+    [
+      "Unreal SDK",
+      "https://github.com/NextGenSoftwareUK/OASIS/tree/master/STAR%20ODK/NextGenSoftware.OASIS.STAR.WebUI/ClientApp/public/downloads/oasis-web5-star-unreal-sdk",
+      null,
+      "Public GitHub resource"
+    ]
   ]
 ];
 const batch = Number(process.env.OPORTAL_COMPONENT_BATCH||0);
@@ -338,7 +488,7 @@ async function run() {
         if(column!=null)assert.equal(await row.count(),1);
         const repeated = opened.getByRole('link',{name,exact:true});
         if(occurrence!=null)assert.equal(await repeated.count(),2);
-        const link = occurrence!=null ? repeated.nth(occurrence) : column==null ? matrix.getByRole('link',{name,exact:true}) : row.locator('td').nth(column).getByRole('link');
+        const link = framework==='Public GitHub resource' ? opened.locator('a[href='+JSON.stringify(expected)+']:visible').and(repeated) : occurrence!=null ? repeated.nth(occurrence) : column==null ? matrix.getByRole('link',{name,exact:true}) : row.locator('td').nth(column).getByRole('link');
         assert.equal(await link.count(),1);
         assert.equal(await link.getAttribute('href'),expected);
         assert.equal(await link.getAttribute('target'),'_blank');
@@ -351,8 +501,8 @@ async function run() {
           await popup.waitForFunction(()=>/OASIS/i.test(document.title)&&!/page not found/i.test(document.title),null,{timeout:14000});
         }else{
           assert.equal(popup.url(),expected);
-          const filename=expected.split('/').at(-1);
-          await popup.waitForFunction(file=>document.title.includes(file)&&!document.title.includes('Page not found'),filename,{timeout:14000});
+          const filename=decodeURIComponent(expected.split('/').at(-1));
+          await popup.waitForFunction(file=>document.title.toLowerCase().includes(file.toLowerCase())&&!document.title.includes('Page not found'),filename,{timeout:14000});
         }
         assert.equal(await popup.evaluate(()=>window.opener===null),true);
         results.push({name,url:expected,framework,pageTitle:await popup.title(),passed:true});
