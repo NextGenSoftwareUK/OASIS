@@ -1450,13 +1450,13 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Qualify Ankr anonymous first-party native RPC in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | OWNER DECISION. An authorized read-only Ankr project or roster determination is recorded in ACTIONS-FOR-DAVID.md. Sandy (GPT) |
 
-| Qualify Gelato Relay native deployment reads in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Qualify the exact native catalogue, original-owner private browser pairing and exact replicas. Sandy (GPT) |
+| Qualify Gelato Relay native deployment reads in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | DONE. Exact native API, original-owner private browser pairing and replicas in CI 47625638948. Sandy (GPT) |
 
-| Qualify Goldsky public indexed entity reads in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Qualify the exact native catalogue, original-owner private browser pairing and exact replicas. Sandy (GPT) |
+| Qualify Goldsky public indexed entity reads in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | DONE. Exact native API, original-owner private browser pairing and replicas in CI 47625635957. Sandy (GPT) |
 
 | Qualify Algolia’s official search-only demo index in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | DONE. Exact native, API, original-owner private browser and replica CI 47621096218. Sandy (GPT) |
 
-| Qualify the official QuickNode public Ethereum demo end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Qualify the exact native catalogue, original-owner private browser pairing and exact replicas. Sandy (GPT) |
+| Qualify the official QuickNode public Ethereum demo end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | DONE. Exact native API, original-owner private browser pairing and replicas in CI 47625645077. Sandy (GPT) |
 
 | Resolve the retired Vercel KV roster scope for WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | OWNER DECISION. See the corresponding supported engine or roster scope in ACTIONS-FOR-DAVID.md. Sandy (GPT) |
 
@@ -1474,7 +1474,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Resolve the owned Mapbox style catalogue credential for WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | OWNER DECISION. The exact supported map service decision or authorized token is recorded in ACTIONS-FOR-DAVID.md. Sandy (GPT) |
 
-| Qualify the distinct LoomOASIS native Atlassian Loom video catalogue in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. The shipping LoomOASIS provider is Atlassian Loom video. Verify three publisher-linked native oEmbed records, owner pairing and replicas. Basechain has its separate accepted claim. Sandy (GPT) |
+| Qualify the distinct LoomOASIS native Atlassian Loom video catalogue in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | DONE. Exact native API, original-owner private browser pairing and replicas in CI 47625642048. Sandy (GPT) |
 
 | Qualify first-party Zapper Studio native portfolio reads in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | OWNER ACTION. CI 47625101345 built Studio and reached its Aave route. Native base-token pricing returned HTTP 403. Requested protected ZAPPER_API_KEY in ACTIONS-FOR-DAVID. Sandy (GPT) |
 
