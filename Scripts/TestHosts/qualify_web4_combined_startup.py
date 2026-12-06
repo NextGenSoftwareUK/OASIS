@@ -133,7 +133,7 @@ def mastodon_public_status_ids():
     return ids
 
 
-def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None, couchbase_seed=None, arangodb_seed=None, opensearch_seed=None, wide_column_seeds=None, duckdb_seed=None, sqlserver_seed=None, cockroach_seed=None, clickhouse_seed=None, influx_seed=None, weaviate_seed=None, ravendb_seed=None, memcached_seed=None, oracle_seed=None, solid_seed=None, ipfs_seed=None, temporal_seed=None, gomap_seed=None, appwrite_seed=None, holo_seed=None, supabase_seed=None, d1_seed=None, convex_seed=None, vitess_seed=None, tron_seed=None, tableland_seed=None, deno_seed=None, pinecone_seed=None, workers_kv_seed=None, fastly_seed=None, netlify_seed=None, fauna_seed=None, nile_seed=None, fly_seed=None, ceramic_seed=None, neon_seed=None, basechain_seed=None):
+def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None, couchbase_seed=None, arangodb_seed=None, opensearch_seed=None, wide_column_seeds=None, duckdb_seed=None, sqlserver_seed=None, cockroach_seed=None, clickhouse_seed=None, influx_seed=None, weaviate_seed=None, ravendb_seed=None, memcached_seed=None, oracle_seed=None, solid_seed=None, ipfs_seed=None, temporal_seed=None, gomap_seed=None, appwrite_seed=None, holo_seed=None, supabase_seed=None, d1_seed=None, convex_seed=None, vitess_seed=None, tron_seed=None, tableland_seed=None, deno_seed=None, pinecone_seed=None, workers_kv_seed=None, fastly_seed=None, netlify_seed=None, fauna_seed=None, nile_seed=None, fly_seed=None, onion_seed=None, ceramic_seed=None, neon_seed=None, basechain_seed=None):
     """Enroll the selected reviewed read-only catalogues for the owned browser."""
     admission = json.loads(environment['PREPARED_STORAGE_ADMISSION_JSON'])
     accounts = ['eosio', 'eosio.token', 'eosio.msig']
@@ -651,6 +651,15 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
             raise RuntimeError('Fly.io requires the exact first-party Postgres Flex catalogue.')
         catalogues.append(('FlyIOOASIS', None, None, fly_seed['ids'], 30000, {}))
         environment['CQL_FLY_POSTGRES_OWNED_READ_PASSWORD'] = fly_seed['password']
+
+    if 'OnionOASIS' in requested:
+        if onion_seed is None or len(onion_seed['ids']) != 3:
+            raise RuntimeError('Onion requires the exact native Tor catalogue.')
+        catalogues.append(('OnionOASIS', None, None, onion_seed['ids'], 45000, {}))
+        environment.update(CQL_ONION_OWNED_ORIGIN=onion_seed['origin'],
+                           CQL_ONION_OWNED_READ_TOKEN=onion_seed['token'],
+                           CQL_ONION_OWNED_RECORD_KEY=onion_seed['key'],
+                           CQL_ONION_OWNED_IDS=','.join(onion_seed['ids']))
 
     if 'NileOASIS' in requested:
         if nile_seed is None or len(nile_seed['ids']) != 3:
@@ -2505,6 +2514,84 @@ def seed_owned_postgres_variant(sql, reader, password, provider):
     if verified.returncode or verified.stdout.strip() != '5':
         raise RuntimeError(f'The {provider} owner could not independently verify unchanged native records.')
     return {'ids': ids[:3], 'password': password}
+
+
+def seed_owned_onion(docker, network, marker, created, directory, source):
+    import base64
+    import hashlib
+    import hmac
+    import shutil
+    from urllib.parse import quote
+
+    work = Path(directory) / 'onion'
+    work.mkdir(mode=0o700)
+    checkout = source / 'Providers/Other/NextGenSoftware.OASIS.API.Providers.OrbitDBOASIS/StorageService'
+    for file in ('package.json', 'package-lock.json', 'storage-service.mjs'):
+        shutil.copyfile(checkout / file, work / file)
+    fixture = source / 'Providers/Other/TestProjects/NextGenSoftware.OASIS.API.Providers.OnionOASIS.IntegrationTests/Fixture'
+    tor_script = (fixture / 'start-loopback-tor-network.sh').read_text()
+    if tor_script.count('echo "SocksPort 127.0.0.1:$socks_port"') != 1:
+        raise RuntimeError('The private Tor fixture no longer has the expected SOCKS listener.')
+    (work / 'start-tor.sh').write_text(tor_script.replace('echo "SocksPort 127.0.0.1:$socks_port"',
+                                                       'echo "SocksPort 0.0.0.0:$socks_port"'))
+    shutil.copyfile(source / 'Scripts/TestHosts/Fixtures/OnionSandbox/seed-and-serve.mjs', work / 'seed-and-serve.mjs')
+    (work / 'Dockerfile').write_text("""FROM node:24.19.0-bookworm@sha256:4196d66a565c6f195728d9952f161f4adfe2ad753052a08b7ec7f1c5a6bda42b
+RUN apt-get update && apt-get install -y --no-install-recommends tor curl && rm -rf /var/lib/apt/lists/*
+WORKDIR /opt/onion
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund && npm cache clean --force
+COPY storage-service.mjs start-tor.sh seed-and-serve.mjs ./
+""")
+    image = marker.lower().replace('_', '-') + '-onion-fixture'
+    labels = ['--label', 'oasis.startup.owner=' + marker, '--label', 'owner=sandy-gpt']
+    docker('build', '--tag', image, *labels, str(work), timeout=420)
+    created.append(('image', image))
+    ids = [str(uuid4()) for _ in range(4)]
+    key = secrets.token_bytes(32)
+    index = hmac.digest(key, b'OASIS private storage index v1', hashlib.sha256)
+    writer, reader = secrets.token_hex(32), secrets.token_hex(32)
+    (work / 'records.json').write_text(json.dumps({'ids': ids, 'owner': str(uuid4())}))
+    launch = """set -e
+node /opt/onion/storage-service.mjs /owned/data 9081 &
+node /opt/onion/seed-and-serve.mjs &
+bash /opt/onion/start-tor.sh /owned 19050 teaching=9080
+wait -n
+"""
+    runtime = marker + '_onion'
+    docker('create', '--name', runtime, *labels, '--network', network, '--network-alias', 'onion-owned',
+           '--mount', f'type=bind,src={work},dst=/owned', '--env', f'OASIS_ORBITDB_STORAGE_TOKEN={writer}',
+           '--env', f'OASIS_ONION_READER={reader}', '--env', f'OASIS_ONION_KEY={base64.b64encode(key).decode()}',
+           '--entrypoint', '/bin/bash', image, '-c', launch)
+    created.append(('container', runtime))
+    docker('start', runtime)
+    ready = work / 'tor' / 'teaching.onion'
+    expiry = time.monotonic() + 340
+    while not ready.exists():
+        if time.monotonic() >= expiry or docker('inspect', '--format', '{{.State.Running}}', runtime).stdout.strip() != 'true':
+            raise RuntimeError('The isolated native Tor network did not serve its onion catalogue.')
+        time.sleep(2)
+    endpoint = 'http://' + ready.read_text().strip()
+    if not re.fullmatch(r'http://[a-z2-7]{56}\.onion', endpoint):
+        raise RuntimeError('The isolated Tor fixture returned an invalid v3 onion origin.')
+
+    def probe(identifier, token=reader, method='GET'):
+        hashed = hmac.digest(index, ('oasis-teaching/' + identifier).encode(), hashlib.sha256).hex()
+        encoded = quote('oasis/private/v1/' + hashed, safe='')
+        result = docker('exec', runtime, 'curl', '--silent', '--show-error', '--max-time', '25',
+                        '--socks5-hostname', '127.0.0.1:19050', '--request', method,
+                        '--header', 'Authorization: Bearer ' + token, '--write-out', '\n%{http_code}',
+                        endpoint + '/kv?key=' + encoded, timeout=30)
+        body, _, status = result.stdout.rpartition('\n')
+        return int(status), body
+
+    for identifier in ids[:3]:
+        status, body = probe(identifier)
+        if status != 200 or not body.startswith('oasis-aes256gcm-gzip-v2:') or identifier in body:
+            raise RuntimeError('The verified native Tor route did not return the exact encrypted teaching record.')
+    if (probe(ids[3])[0] != 403 or probe(ids[0], 'invalid')[0] != 401
+            or probe(ids[0], method='DELETE')[0] != 405):
+        raise RuntimeError('The onion gateway did not enforce the reader restrictions.')
+    return {'ids': ids[:3], 'origin': endpoint, 'token': reader, 'key': base64.b64encode(key).decode()}
 
 
 def seed_owned_fly_postgres(docker, network, marker, created, directory):
@@ -6977,6 +7064,7 @@ def main():
             fauna_seed = seed_owned_fauna(docker, network, marker, created, tmp) if 'FaunaOASIS' in public_providers else None
             nile_seed = seed_owned_nile(docker, network, marker, created) if 'NileOASIS' in public_providers else None
             fly_seed = seed_owned_fly_postgres(docker, network, marker, created, tmp) if 'FlyIOOASIS' in public_providers else None
+            onion_seed = seed_owned_onion(docker, network, marker, created, tmp, root) if 'OnionOASIS' in public_providers else None
             fastly_mount = [] if fastly_seed is None else [
                 '--mount', f"type=bind,src={fastly_seed['ca']},dst=/run/oasis-fastly-ca.pem,readonly"]
             netlify_mount = [] if netlify_seed is None else [
@@ -7067,7 +7155,7 @@ def main():
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
                     browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids,
-                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed, couchdb_seed=couchdb_seed, timescale_seed=timescale_seed, couchbase_seed=couchbase_seed, arangodb_seed=arangodb_seed, opensearch_seed=opensearch_seed, wide_column_seeds=wide_column_seeds, duckdb_seed=duckdb_seed, sqlserver_seed=sqlserver_seed, cockroach_seed=cockroach_seed, clickhouse_seed=clickhouse_seed, influx_seed=influx_seed, weaviate_seed=weaviate_seed, ravendb_seed=ravendb_seed, memcached_seed=memcached_seed, oracle_seed=oracle_seed, solid_seed=solid_seed, ipfs_seed=ipfs_seed, temporal_seed=temporal_seed, gomap_seed=gomap_seed, appwrite_seed=appwrite_seed, holo_seed=holo_seed, supabase_seed=supabase_seed, d1_seed=d1_seed, convex_seed=convex_seed, vitess_seed=vitess_seed, tron_seed=tron_seed, tableland_seed=tableland_seed, deno_seed=deno_seed, pinecone_seed=pinecone_seed, workers_kv_seed=workers_kv_seed, fastly_seed=fastly_seed, netlify_seed=netlify_seed, fauna_seed=fauna_seed, nile_seed=nile_seed, fly_seed=fly_seed, ceramic_seed=ceramic_seed, neon_seed=neon_seed, basechain_seed=basechain_seed)
+                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed, couchdb_seed=couchdb_seed, timescale_seed=timescale_seed, couchbase_seed=couchbase_seed, arangodb_seed=arangodb_seed, opensearch_seed=opensearch_seed, wide_column_seeds=wide_column_seeds, duckdb_seed=duckdb_seed, sqlserver_seed=sqlserver_seed, cockroach_seed=cockroach_seed, clickhouse_seed=clickhouse_seed, influx_seed=influx_seed, weaviate_seed=weaviate_seed, ravendb_seed=ravendb_seed, memcached_seed=memcached_seed, oracle_seed=oracle_seed, solid_seed=solid_seed, ipfs_seed=ipfs_seed, temporal_seed=temporal_seed, gomap_seed=gomap_seed, appwrite_seed=appwrite_seed, holo_seed=holo_seed, supabase_seed=supabase_seed, d1_seed=d1_seed, convex_seed=convex_seed, vitess_seed=vitess_seed, tron_seed=tron_seed, tableland_seed=tableland_seed, deno_seed=deno_seed, pinecone_seed=pinecone_seed, workers_kv_seed=workers_kv_seed, fastly_seed=fastly_seed, netlify_seed=netlify_seed, fauna_seed=fauna_seed, nile_seed=nile_seed, fly_seed=fly_seed, onion_seed=onion_seed, ceramic_seed=ceramic_seed, neon_seed=neon_seed, basechain_seed=basechain_seed)
             if popup_breadth or popup_group != 'none':
                 # This explicit new-image scenario needs collection authority under passive boot.
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
