@@ -126,3 +126,6 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 
 ## 2026-12-06 - WorldID N/A verdict - Atlas (Claude)
 - WorldIDOASIS: 24 methods marked N/A with citation (docs.world.org/world-id/concepts: proofs expose only a nullifier_hash, no identity or store). Progress 11623/12121 (498 not done). Connext GetTransactions was already real (PostgREST transfers). PolygonID workflow failure was a wrong grep pattern; fixed (a71836fce0), re-run pending.
+
+## 2026-12-06 - TheGraph and Chainlink Functions N/A - Atlas (Claude)
+- Write, delete, import, export and email methods of TheGraphOASIS (read-only indexer) and ChainlinkFunctionsOASIS (compute request/response) marked N/A with citations; both already return explicit errors. Progress 11636/12121 (485 not done).
