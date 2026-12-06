@@ -1,5 +1,29 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 2026-12-06 — Developer Portal Ecosystem illustration inventory
+
+The Ecosystem illustration has no link or click handler. The ten interactive infographic links retain their own hosted receipts. Developer Portal is 1106/1159 and inventory is 2268/2368. [Interactive infographic evidence](Evidence/OPORTAL_HOSTED_RESOURCES_2026-12-04.md)
+
+## 2026-12-06 — hosted Developer Portal reference documents
+
+Hosted Chromium opened the exact Investor Evaluation Guide, HyperDrive Whitepaper, Cosmic ORM Whitepaper and Docker Deployment controls. Developer Portal is 1106/1160 and inventory is 2268/2369. [Hosted reference evidence](Evidence/OPORTAL_HOSTED_DEVELOPER_REFERENCE_DOCS_2026-12-06.md)
+
+## 2026-12-06 — native app consent draft
+
+The owner changed and restored the exact app Usage consent checkbox. Independent native WEB4 readback confirmed the original terms and settings were still saved. Subscription is 47/66 and inventory is 2264/2369. [App consent evidence](Evidence/OPORTAL_NATIVE_APP_CONSENT_DRAFT_2026-12-06.md)
+
+## 2026-12-06 — native app Billing no-charge result and personal Retry
+
+App Usage showed no charges for an empty month and its statement list stayed empty. Personal Usage retried the exact original billing request and independently confirmed no statement was created. Subscription is 46/66 and inventory is 2263/2369. [App no-charge evidence](Evidence/OPORTAL_NATIVE_APP_EMPTY_MONTH_BILLING_2026-12-06.md) [Personal retry evidence](Evidence/OPORTAL_NATIVE_PERSONAL_BILLING_RETRY_2026-12-06.md)
+
+## 2026-12-06 — native billing drafts and retry, hosted NuGet and sites
+
+Personal Usage verified the cap and consent drafts against real WEB4. App billing retried the exact original request and independently confirmed an empty statement list. Hosted Chromium verified four exact Developer Portal controls. Subscription is 44/66, Developer Portal is 1102/1160 and inventory is 2261/2369. [Personal drafts](Evidence/OPORTAL_NATIVE_PERSONAL_OVERAGE_DRAFTS_2026-12-06.md) [App retry](Evidence/OPORTAL_NATIVE_APP_BILLING_RETRY_CONTROL_2026-12-06.md) [Hosted destinations](Evidence/OPORTAL_HOSTED_DEVELOPER_NUGET_AND_SITE_CONTROLS_2026-12-06.md)
+
+## 2026-12-06 — hosted Developer Portal repository and resource lists
+
+Hosted Chromium verified ten exact public repository controls and four separate documentation or release links. Developer Portal is 1098/1160 and inventory is 2254/2369. [Hosted resource list evidence](Evidence/OPORTAL_HOSTED_DEVELOPER_RESOURCE_LIST_2026-12-06.md)
+
 ## 2026-12-06 — exact published Plans card inventory
 
 The four separate Plans Subscribe buttons are listed under their native plan identities. The earlier native Free activation credit belongs to the distinct My Subscription fallback. Subscription is 41/66 and inventory is 2240/2369. [Plans card evidence](Evidence/OPORTAL_SUBSCRIPTION_PLAN_CARD_CONTROLS_2026-12-06.md)
