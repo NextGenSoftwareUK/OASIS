@@ -46,6 +46,50 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 NextGenSoftware.OASIS.API.Providers.MilvusOASIS.MilvusOASIS.ForOwnedSandboxQueries(milvusSecret)));
         }
 
+        if (configuration["CQL_MINIO_LOCAL_READER_PASSWORD"] is string minioSecret)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(minioSecret, @"\A[0-9a-f]{48}\z") ||
+                !Guid.TryParseExact(configuration["CQL_MINIO_LOCAL_PROBE_ID"], "D", out var minioProbe) ||
+                minioProbe == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an owned MinIO reader and probe are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.MinIOOASIS.MinIOOASIS.ForOwnedSandboxQueries(minioSecret, minioProbe)));
+        }
+
+        if (configuration["CQL_ARCADEDB_LOCAL_READER_PASSWORD"] is string arcadeSecret)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(arcadeSecret, @"\A[0-9a-f]{64}\z"))
+                throw new InvalidOperationException("Explicit sandbox mode and an owned ArcadeDB reader are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.ArcadeDBOASIS.ArcadeDBOASIS.ForOwnedSandboxQueries(arcadeSecret)));
+        }
+
+        if (configuration["CQL_MARQO_LOCAL_CATALOGUE"] is string marqoCatalogue)
+        {
+            if (!sandboxEnabled)
+                throw new InvalidOperationException("Explicit sandbox mode is required for the owned Marqo catalogue.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.MarqoOASIS.MarqoOASIS.ForOwnedSandboxQueries(marqoCatalogue)));
+        }
+
+        if (configuration["CQL_TURSO_LOCAL_READER_TOKEN"] is string tursoToken)
+        {
+            var tursoCatalogue = configuration["CQL_TURSO_LOCAL_CATALOGUE"];
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(tursoToken, @"\A[A-Za-z0-9_-]{4,256}\.[A-Za-z0-9_-]{4,512}\.[A-Za-z0-9_-]{86}\z") ||
+                string.IsNullOrWhiteSpace(tursoCatalogue))
+                throw new InvalidOperationException("Explicit sandbox mode and an owned Turso reader and catalogue are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.TursoOASIS.TursoOASIS.ForOwnedSandboxQueries(tursoToken, tursoCatalogue)));
+        }
+
+        if (configuration["CQL_POSTGRESQL_LOCAL_READER_PASSWORD"] is string postgresSecret)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(postgresSecret, @"\A[0-9a-f]{64}\z"))
+                throw new InvalidOperationException("Explicit sandbox mode and an owned PostgreSQL reader are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS.PostgreSQLOASIS.ForOwnedSandboxQueries(postgresSecret)));
+        }
+
         var tron = configuration["CQL_TRON_PUBLIC_HEADER_QUERY_SOURCE_JSON"];
         var tronKey = configuration["COSMIC_TRON_PUBLIC_READER_KEY"];
         if (tron != null || tronKey != null)
