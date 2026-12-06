@@ -497,6 +497,7 @@ console.log(JSON.stringify(b));
                     '--env','Supervisor__HolonPushIntervalSeconds=1','--env','Supervisor__HealthPollIntervalSeconds=2']
                 entry=['--entrypoint','sh',image,'-ec',
                     'while [ ! -s /oportal-state/web4-access-token ]; do sleep 1; done; '
+                    'export Supervisor__AvatarId="$(cat /oportal-state/web4-avatar-id)"; '
                     'export Supervisor__Web4AccessToken="$(cat /oportal-state/web4-access-token)"; '
                     'exec dotnet /oportal-supervisor/NextGenSoftware.OASIS.ONODE.Service.dll']
                 memory='2g'

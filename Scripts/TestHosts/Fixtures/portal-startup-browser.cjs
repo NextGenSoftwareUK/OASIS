@@ -292,7 +292,7 @@ async function main(){
    assert.match(owner,/^oasis_startup_[0-9]+_[0-9]+$/);
    const supervisor=owner+'_supervisor';
    assert.equal(execFileSync('docker',['inspect','--format','{{ index .Config.Labels "oasis.startup.owner" }}',supervisor],{encoding:'utf8',timeout:15000}).trim(),owner);
-   const update=spawnSync('docker',['exec','-i',supervisor,'sh','-ec','umask 077; cat > /oportal-state/web4-access-pending; mv /oportal-state/web4-access-pending /oportal-state/web4-access-token'],{input:ownedToken,timeout:15000});
+   const update=spawnSync('docker',['exec','-i',supervisor,'sh','-ec','umask 077; IFS= read -r avatar; printf %s "$avatar" > /oportal-state/web4-avatar-id; cat > /oportal-state/web4-access-pending; mv /oportal-state/web4-access-pending /oportal-state/web4-access-token'],{input:account.avatar.id+'\n'+ownedToken,timeout:15000});
    assert.equal(update.status,0);
    ownedLifecycle={node,commandIndex:0};
   }
@@ -2220,6 +2220,7 @@ async function main(){
      if(reply.status()===200){
       const data=await reply.json();
       assert.equal(data.nodeId,node);
+      assert.equal(data.avatarId,account.avatar.id);
       const web4=data.services.find(row=>row.id==='web4');
       const status=String(web4?.status).toLowerCase();
       if(status===expected&&(expected==='stopped'?web4.pid==null:Number.isInteger(web4.pid)&&web4.pid>1&&web4.pid!==previous))return web4;
