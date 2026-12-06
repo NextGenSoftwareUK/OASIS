@@ -4669,12 +4669,14 @@ assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('
       httpFacts.push({path:endpoint,status:created.status(),isError:body?.isError===true});
       assert.equal(created.status(),200);assert.equal(body.isError,false);assert.ok(body.result?.id);
       const storedId=body.result.id;
+      let zomePoint='not checked';
       if(caseName==='SearchZomes'){
        stage='Confirm the owned native STARZome identity before searching';
        assert.equal(body.result.starnetdna?.id,id);
        assert.equal(body.result.starnetdna?.createdByAvatarId,account.avatar.id);
        const loaded=await context.request.get(proxy5Origin+'/api/zomes/'+id+'/load',{headers});
        const reply=await loaded.json();
+       zomePoint=String(loaded.status())+' '+(reply?.result?.starnetdna?.id===id?'identity matched':reply?.errorCode==='COSMIC_METADATA_HYDRATION_FAILED'?'hydration failed':'identity missing');
        httpFacts.push({path:'/api/zomes/{id}/load',status:loaded.status(),isError:reply?.isError===true,
         resultHasIdentity:reply?.result?.starnetdna?.id===id,
         ...(typeof reply.errorCode==='string'&&/^[A-Z0-9_]{1,80}$/.test(reply.errorCode)?{errorCode:reply.errorCode}:{})});
@@ -4710,7 +4712,10 @@ assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('
           .replace(/[\r\n]+/g,' ').slice(0,220);
         httpFacts.push({path,status:response.status(),isError:result?.isError===true,routingMessage});
         if(response.status()!==200)stage='Native Zome search HTTP '+response.status();
-        else if(result?.isError===true)stage='Native Zome search returned a logical error';
+        else if(result?.isError===true){
+          const cause=classifier?.toLowerCase().includes('numeric')?' numeric':classifier?.toLowerCase().includes('interface')?' interface':'';
+          stage='Zome search failed'+cause+' point read '+zomePoint+(field?' '+field:'');
+         }
        }else httpFacts.push({path,status:response.status(),isError:result?.isError===true});
        assert.equal(response.status(),200);assert.equal(result.isError,false);
        if(path===endpoint+'/search')assert.ok(result.result.some(row=>row.id===storedId));
