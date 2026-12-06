@@ -191,3 +191,7 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 
 - Algorand LocalNet test now asserts GetAvatarsNearMe near (found) and far (not found); the avatar carries Latitude/Longitude metadata. Near-me methods stay in `_demote` until the Algorand CI run proves it.
 - ChainLink: MintToken, BurnToken, LockToken, UnlockToken, WithdrawAsync, DepositAsync, MintNFT, BurnNFT, LoadOnChainNFTData and DepositNFTAsync (sync and async) now delegate to the shared Web3CoreOASISBaseProvider over the provider's own RPC (`ChainLinkOASIS.Evm.cs`, `ConfigureEvm(key, storageContract)`). Without both, each call returns an OASISResult error and sends nothing. CI test `BridgeDepositAndWithdrawMoveNativeCoinThroughSharedEvmCore` (anvil only) deploys the storage contract, deposits 0.5 and checks the receiver balance. Pending CI result; audit counts not changed until it is green.
+
+## 2026-12-06 (later) - Atlas (Claude): audit credits cited N/A on demoted methods; Blockscout verdict
+- Audit rule fixed: a cited N/A verdict now also applies to methods the `_demote` list had marked unverified (before, only stubs). Read-only providers with cited entries (Blockscout, Ankr, QuickNode, Covalent, Goldsky, Nansen, TheGraph, Bittensor, Ritual, EigenLayer, ChainlinkFunctions and others) were being held at unverified although the citation already covered them. Added a Blockscout cited entry (95 GET routes, 3 non-GET, none writes records).
+- Progress 11785/12122 (337 not done). ChainLink bridge, token and NFT operations count once the anvil CI test is green.
