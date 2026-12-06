@@ -893,6 +893,11 @@ def seed_owned_analytical_provider(seed, provider, docker, network, marker, crea
             details['engineExitCode'] = state['State']['ExitCode']
             logs = docker('logs', '--tail', '80', name, check=False)
             lines = (logs.stdout + '\n' + logs.stderr).splitlines()
+            if provider == 'druid' and state['State']['Running']:
+                log_files = 'for f in /tmp/druid-owned/apache-druid-39.0.0/log/*.log; do ' \
+                            'if test -f "$f"; then basename "$f"; tail -n 18 "$f"; fi; done'
+                service_logs = docker('exec', name, '/bin/bash', '-c', log_files, check=False, timeout=15)
+                lines.extend(service_logs.stdout.splitlines())
             safe = [line for line in lines if re.search(r'(?i)error|exception|failed|killed|not found', line)
                     and not re.search(r'(?i)secret|password|token|key|connectionstring|[{}]', line)]
             details['engineErrors'] = [line[:400] for line in safe[-15:]]
@@ -906,7 +911,11 @@ def seed_owned_pinot(docker, network, marker, created, directory):
     docker('create', '--name', name, '--label', 'oasis.startup.owner=' + marker,
            '--label', 'owner=sandy-gpt', '--network', network, '--network-alias', 'pinot',
            '--memory', '5g', '--cpus', '2',
-           '-e', 'JAVA_OPTS=-Xms256m -Xmx768m -XX:ActiveProcessorCount=2', image, 'QuickStart', '-type', 'EMPTY', timeout=180)
+           '-e', 'JAVA_OPTS=-Xms256m -Xmx768m -XX:ActiveProcessorCount=2',
+           '--entrypoint', '/bin/bash', image, '-c',
+           'for i in {1..40}; do if test -f /tmp/oasis-pinot-start; then '
+           'exec /opt/pinot/bin/pinot-admin.sh QuickStart -type EMPTY; fi; sleep 1; done; exit 19',
+           timeout=180)
     created.append(('container', name))
     docker('start', name)
     state = json.loads(docker('inspect', name).stdout)[0]
@@ -914,6 +923,20 @@ def seed_owned_pinot(docker, network, marker, created, directory):
     assert set(state['NetworkSettings']['Networks']) == {network}
     address = ipaddress.IPv4Address(state['NetworkSettings']['Networks'][network]['IPAddress'])
     assert address.is_private and not address.is_loopback
+    # Pinot 1.5 computes its advertised IP by connecting a UDP socket to a fixed probe address.
+    # Supply an on-link lookup inside only the owned namespace. The bridge still has no default route.
+    pid = state['State']['Pid']
+    assert type(pid) is int and pid > 1
+    namespace = ['sudo', '-n', 'nsenter', '--target', str(pid), '--net', '--', 'ip', '-4', 'route']
+    no_default = subprocess.run(namespace + ['show', 'default'], check=True,
+                                capture_output=True, text=True, timeout=10).stdout
+    assert not no_default.strip()
+    subprocess.run(namespace + ['add', '8.8.8.8/32', 'dev', 'eth0', 'scope', 'link', 'src', str(address)],
+                   check=True, capture_output=True, timeout=10)
+    route = subprocess.run(namespace + ['get', '8.8.8.8'], check=True,
+                           capture_output=True, text=True, timeout=10).stdout
+    assert f'src {address}' in route and ' via ' not in route
+    docker('exec', name, 'touch', '/tmp/oasis-pinot-start')
 
     def request(port, path, body=None):
         with closing(HTTPConnection(str(address), port, timeout=10)) as connection:
