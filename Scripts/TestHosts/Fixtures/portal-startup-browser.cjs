@@ -4465,7 +4465,8 @@ assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('
       const entry=persistedRecord[source];
       const value=String(entry?.name??entry?.value??entry??'');
       const savedProvider=persistedRecord.instanceSavedOnProviderType;
-      stage='Filter Holons by '+source+' ('+value+'; saved provider '+String(savedProvider?.name??savedProvider?.value??savedProvider??'absent')+')';
+      const shown=value=>/^[A-Za-z0-9-]{1,20}$/.test(value)?value:'absent';
+      stage='Filter Holons '+field+' '+shown(value)+' saved '+shown(String(savedProvider?.name??savedProvider?.value??savedProvider??''));
       assert.ok(value,'The owned native record must contain filter metadata');
       assert.ok(await control.locator('option').evaluateAll((options,expected)=>options.some(option=>option.value===expected),value),'The native category must be offered by its selector');
       await control.selectOption(value);
@@ -4509,7 +4510,7 @@ assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('
      assert.equal(body.isError,false);
      assert.ok(body.result.some(item=>item.id===recordStoredId&&item.starnetdna?.id===recordIdentity));
      await row.click();
-     await browser.locator('#hbrow-detail-name').getByText(recordName,{exact:true}).waitFor();
+     assert.equal(await browser.locator('#hbrow-detail-name').textContent(),recordName);
      const exact=await browser.locator('#hbrow-detail-fields').textContent();
      assert.ok(exact.includes(recordStoredId)&&exact.includes(recordIdentity));
     }
