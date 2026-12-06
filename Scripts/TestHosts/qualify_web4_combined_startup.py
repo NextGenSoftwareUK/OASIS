@@ -3136,7 +3136,7 @@ def seed_owned_opensearch(docker, network, marker, created):
         assert request('PUT', '/' + index, 'admin', admin, {'settings': {'number_of_replicas': 0}})[1]['acknowledged']
     security = '/_plugins/_security/api/'
     request('PUT', security + 'roles/oasis_reader', 'admin', admin, {
-        'cluster_permissions': [], 'index_permissions': [
+        'cluster_permissions': ['indices:data/read/mget'], 'index_permissions': [
             {'index_patterns': ['oasis_holons'], 'allowed_actions': ['read']}], 'tenant_permissions': []},
         expected=(200, 201))
     request('PUT', security + 'internalusers/oasisreader', 'admin', admin,
@@ -3295,10 +3295,10 @@ def seed_owned_couchbase(docker, network, marker, created):
         answer = sql(insert, {'$key': identity, '$value': {'id': identity, 'isDeleted': False, 'dataJson': json.dumps(source)}},
                      'Administrator', writer)
         assert answer['status'] == 'success' and answer['metrics']['mutationCount'] == 1
-    denied = sql(insert, {'$key': str(uuid4()), '$value': {'sentinel': True}}, 'oasis_reader', reader, (200, 403))
+    denied = sql(insert, {'$key': str(uuid4()), '$value': {'sentinel': True}}, 'oasis_reader', reader, (200, 401, 403))
     assert denied['status'] != 'success' and denied['errors']
     outside = sql('SELECT RAW META(h).id FROM `oasis`.`_default`.`other` h USE KEYS $keys;',
-                  {'$keys': ids}, 'oasis_reader', reader, (200, 403))
+                  {'$keys': ids}, 'oasis_reader', reader, (200, 401, 403))
     assert outside['status'] != 'success' and outside['errors']
     found = sql('SELECT RAW META(h).id FROM `oasis`.`_default`.`holons` h USE KEYS $keys;',
                 {'$keys': ids}, 'oasis_reader', reader)
@@ -3407,9 +3407,9 @@ def seed_owned_elasticsearch(docker, network, marker, created):
     for index in ('oasis-holons', 'oasis-other'):
         assert request('PUT', '/' + index, 'elastic', writer, {'settings': {'number_of_replicas': 0}})['acknowledged']
     role = {'cluster': [], 'indices': [{'names': ['oasis-holons'], 'privileges': ['read']}]}
-    assert request('PUT', '/_security/role/oasis_reader', 'elastic', writer, role)['role']['created']
-    assert request('PUT', '/_security/user/oasis_reader', 'elastic', writer,
-                   {'password': reader, 'roles': ['oasis_reader']})['created']
+    assert request('PUT', '/_security/role/oasisreader', 'elastic', writer, role)['role']['created']
+    assert request('PUT', '/_security/user/oasisreader', 'elastic', writer,
+                   {'password': reader, 'roles': ['oasisreader']})['created']
     ids = [str(uuid4()) for _ in range(3)]
     actor = str(uuid4())
     for index, identity in enumerate(ids):
@@ -3419,15 +3419,15 @@ def seed_owned_elasticsearch(docker, network, marker, created):
                          {'dataJson': json.dumps(row), 'isDeleted': False}, expected=(201,))
         assert result['result'] == 'created'
     marker_id = str(uuid4())
-    request('PUT', '/oasis-holons/_doc/' + marker_id, 'oasis_reader', reader,
+    request('PUT', '/oasis-holons/_doc/' + marker_id, 'oasisreader', reader,
             {'isDeleted': False}, expected=(403,))
     request('PUT', '/oasis-other/_doc/' + marker_id, 'elastic', writer,
             {'isDeleted': False}, expected=(201,))
-    outside = request('POST', '/oasis-other/_mget', 'oasis_reader', reader, {'ids': [marker_id]}, expected=(200, 403))
+    outside = request('POST', '/oasis-other/_mget', 'oasisreader', reader, {'ids': [marker_id]}, expected=(200, 403))
     refusals = outside.get('docs') or [outside]
     if len(refusals) != 1 or refusals[0].get('error', {}).get('type') != 'security_exception':
         raise RuntimeError('Owned Elasticsearch did not return a native security refusal for the outside record.')
-    docs = request('POST', '/oasis-holons/_mget', 'oasis_reader', reader, {'ids': ids})['docs']
+    docs = request('POST', '/oasis-holons/_mget', 'oasisreader', reader, {'ids': ids})['docs']
     assert sorted(doc['_id'] for doc in docs if doc['found'] and doc['_version'] > 0) == sorted(ids)
     return {'ids': ids, 'password': reader}
 
@@ -4605,7 +4605,7 @@ def seed_owned_postgres(docker, network, marker, created, *, vector, timescale=F
             'CREATE TABLE oasis_holons (id uuid NOT NULL, parent_holon_id uuid, holon_type int NOT NULL DEFAULT 0, '
             'is_deleted boolean NOT NULL DEFAULT false, created_date timestamptz NOT NULL DEFAULT now(), '
             'modified_date timestamptz NOT NULL DEFAULT now(), data_json text NOT NULL, PRIMARY KEY (id, created_date));',
-            "DO $ BEGIN PERFORM create_hypertable('oasis_holons', 'created_date'); END $;",
+            "DO $$ BEGIN PERFORM create_hypertable('oasis_holons', 'created_date'); END; $$;",
         ]
     statements.extend([
         "CREATE ROLE oasis_reader LOGIN PASSWORD '" + password + "';",
@@ -4628,10 +4628,14 @@ def seed_owned_postgres(docker, network, marker, created, *, vector, timescale=F
         f"SELECT id FROM oasis_holons WHERE {document_column}::jsonb->>'{public_key}' = 'true' ORDER BY id;",
     ])
     result = subprocess.run(['docker', 'exec', '-i', name, 'psql', '-qAt', '-v', 'ON_ERROR_STOP=1',
-                             '-U', 'postgres', '-d', database], input='\n'.join(statements), text=True,
+                             '-v', 'VERBOSITY=verbose', '-U', 'postgres', '-d', database], input='\n'.join(statements), text=True,
                             capture_output=True, timeout=35)
     if result.returncode or result.stdout.splitlines() != ['f', *sorted(ids)]:
-        raise RuntimeError(f'Owned {provider} catalogue or read-only role verification failed.')
+        codes = re.findall(r'(?m)^ERROR:[ ]+([0-9A-Z]{5}):', result.stderr)
+        rows = result.stdout.splitlines()
+        raise RuntimeError(f'Owned {provider} read-only role did not verify: exit {result.returncode}, '
+                           f'SQLSTATE {codes}, read-only marker {rows[:1] == ["f"]}, '
+                           f'exact identities {sum(row in ids for row in rows)}/{len(ids)}.')
     return {'ids': ids, 'password': password}
 
 
