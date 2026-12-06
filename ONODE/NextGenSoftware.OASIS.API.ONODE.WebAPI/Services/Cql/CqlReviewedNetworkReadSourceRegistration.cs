@@ -82,6 +82,16 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 NextGenSoftware.OASIS.API.Providers.TursoOASIS.TursoOASIS.ForOwnedSandboxQueries(tursoToken, tursoCatalogue)));
         }
 
+        if (configuration["CQL_CASSANDRA_LOCAL_READER_PASSWORD"] is string cassandraSecret)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(cassandraSecret, @"\A[0-9a-f]{64}\z") ||
+                !Guid.TryParseExact(configuration["CQL_CASSANDRA_LOCAL_PROBE_ID"], "D", out var cassandraProbe) ||
+                cassandraProbe == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an owned Cassandra reader and probe are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.CassandraOASIS.CassandraOASIS.ForOwnedSandboxQueries(cassandraSecret, cassandraProbe)));
+        }
+
         if (configuration["CQL_POSTGRESQL_LOCAL_READER_PASSWORD"] is string postgresSecret)
         {
             if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(postgresSecret, @"\A[0-9a-f]{64}\z"))
