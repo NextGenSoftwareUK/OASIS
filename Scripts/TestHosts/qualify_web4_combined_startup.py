@@ -663,7 +663,8 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         catalogues.append(('PlanetScaleOASIS', None, None, vitess_seed['ids'], 30000, {}))
         environment['CQL_PLANETSCALE_QUERY_CONNECTION_STRING'] = (
             'Server=vitess-owned;Port=15306;Database=oasis;User ID=oasis_reader;Password=' +
-            vitess_seed['reader'] + ';SslMode=VerifyFull;SslCa=/run/oasis-vitess-ca.pem;')
+            vitess_seed['reader'] + ';SslMode=VerifyFull;SSL CA=/run/oasis-vitess-ca.pem;'
+            'Pooling=false;Pipelining=false;ConnectionTimeout=10;')
         environment['CQL_PLANETSCALE_QUERY_PROBE_ID'] = vitess_seed['ids'][0]
 
     if 'ConvexOASIS' in requested:
@@ -2548,6 +2549,13 @@ def seed_owned_vitess(docker, network, marker, created, directory, source):
         time.sleep(1)
     if 'Vitess' not in sql('SELECT VERSION();').stdout:
         raise RuntimeError('The PlanetScale fixture did not resolve to native VTGate.')
+    point = sql(f"SELECT id, data_json FROM oasis_holons WHERE id = '{ids[0]}' AND is_deleted = 0 LIMIT 2;")
+    if point.returncode or len(point.stdout.splitlines()) != 1:
+        raise RuntimeError('The VTGate reader could not execute the exact activation point projection.')
+    key, document = point.stdout.strip().split('\t', 1)
+    payload = json.loads(document)
+    if key != ids[0] or payload['id'] != key or not payload['isPublic']:
+        raise RuntimeError('The VTGate activation point differs from the canonical stored Holon.')
     scope = sql('SELECT id FROM outside_holons;', user='oasis_admin')
     if scope.returncode or scope.stdout.strip() != ids[0]:
         raise RuntimeError('Vitess owner could not verify the outside-scope row.')
