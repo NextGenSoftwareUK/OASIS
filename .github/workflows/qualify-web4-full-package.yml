@@ -167,7 +167,7 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        batch: ${{ fromJSON(inputs.startup_popup_group == 'hosted-developer-marketplace-verified' && '[23,24]' || inputs.startup_popup_group == 'hosted-developer-marketplace-cards' && '[22,23,24,25]' || inputs.startup_popup_group == 'hosted-developer-public-cards' && '[19,20,21]' || inputs.startup_popup_group == 'hosted-demo-media' && '[16,17,18]' || inputs.startup_popup_group == 'hosted-landing-social' && '[15]' || inputs.startup_popup_group == 'hosted-github-resources' && '[14]' || inputs.startup_popup_group == 'hosted-resource-repeat' && '[13]' || inputs.startup_popup_group == 'hosted-framework-shared' && '[6,7,8,9,10,11,12]' || inputs.startup_popup_group == 'hosted-component-rest' && '[1,2,3,4,5]' || '[0]') }}
+        batch: ${{ fromJSON(inputs.startup_popup_group == 'hosted-developer-marketplace-verified' && '[22,23]' || inputs.startup_popup_group == 'hosted-developer-marketplace-cards' && '[21,22,23,24]' || inputs.startup_popup_group == 'hosted-developer-public-cards' && '[19,20]' || inputs.startup_popup_group == 'hosted-demo-media' && '[16,17,18]' || inputs.startup_popup_group == 'hosted-landing-social' && '[15]' || inputs.startup_popup_group == 'hosted-github-resources' && '[14]' || inputs.startup_popup_group == 'hosted-resource-repeat' && '[13]' || inputs.startup_popup_group == 'hosted-framework-shared' && '[6,7,8,9,10,11,12]' || inputs.startup_popup_group == 'hosted-component-rest' && '[1,2,3,4,5]' || '[0]') }}
     steps:
       - uses: actions/checkout@v7
         with:
