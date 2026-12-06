@@ -353,7 +353,11 @@ const componentBatches = [
   [['NEXTGEN WORLD','https://www.nextgenworld.co.uk']],
   [['OASIS WEB 4 SITE','https://www.oasisweb4.com/']],
   [['Telegram','https://t.me/oasisweb4chat']],
-  [['Discord','https://discord.gg/q9gMKU6']]
+  [['Discord','https://discord.gg/q9gMKU6']],
+  [['YOUTUBE (LEGACY)','https://www.youtube.com/channel/UC0_O4RwdY3lq1m3-K-njUxA']],
+  [['YOUTUBE OASIS','https://www.youtube.com/@WEB4OASIS']],
+  [['YOUTUBE OUR WORLD','https://www.youtube.com/@ourworld-the-game']],
+  [['FACEBOOK','https://www.facebook.com/ourworldthegame']]
 ];
 const batch = Number(process.env.OPORTAL_COMPONENT_BATCH||0);
 assert.ok(Number.isInteger(batch)&&componentBatches[batch]);
@@ -377,6 +381,7 @@ async function run() {
         !url.pathname.startsWith('/api/');
       const companyPage=[35,36,37].includes(batch)&&['www.nextgenworld.co.uk','nextgenworld.co.uk','www.oasisweb4.com','oasisweb4.com','t.me','telegram.org','static.wixstatic.com'].includes(url.hostname)&&!url.pathname.startsWith('/api/');
       const invitation=batch===38&&(url.hostname==='discord.gg'&&url.pathname==='/q9gMKU6'||url.hostname==='discord.com'&&(/^(\/invite\/q9gMKU6|\/assets\/)/.test(url.pathname)||/^\/api(?:\/v[0-9]+)?\/invites\/q9gMKU6$/.test(url.pathname))||url.hostname==='cdn.discordapp.com');
+      const channels=[39,40,41].includes(batch)&&(['www.youtube.com','youtube.com','i.ytimg.com','s.ytimg.com','www.gstatic.com'].includes(url.hostname))||batch===42&&(url.hostname==='www.facebook.com'||url.hostname.endsWith('.fbcdn.net'));
       const publicX=batch===15 && (url.origin==='https://x.com'||url.origin==='https://api.x.com'||url.hostname.endsWith('.twimg.com'));
       if([16,17,18].includes(batch)){
         const player=['www.youtube-nocookie.com','www.youtube.com'].includes(url.hostname);
@@ -387,7 +392,7 @@ async function run() {
         if(request.method()==='GET'&&(chosenEmbed||player&&!embed||trustedAsset)||
           ['OPTIONS','POST'].includes(request.method())&&playerDetails)return route.continue();
       }
-      return request.method()==='GET' && (portalAsset||githubPublic||githubStatic||publicDocs||publicX||publicCard||companyPage||invitation) ? route.continue() : route.abort();
+      return request.method()==='GET' && (portalAsset||githubPublic||githubStatic||publicDocs||publicX||publicCard||companyPage||invitation||channels) ? route.continue() : route.abort();
     });
     const page = await context.newPage();
     if(batch===34){
@@ -403,7 +408,7 @@ async function run() {
       results.push({name:'Developer Portal Escape',url:portal+'/developer',passed:true});
       return;
     }
-    if([19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,35,36,37,38].includes(batch)){
+    if([19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,35,36,37,38,39,40,41,42].includes(batch)){
       const [name,expected]=componentLinks[0];
       stage='open the hosted Developer Portal public resource';
       const modal=page.locator('#dev-portal-modal-block');
@@ -447,6 +452,11 @@ async function run() {
         if(batch===36)assert.match(await destination.title(),/OASIS/i);
         if(batch===37)assert.match(await destination.title(),/Telegram.*oasisweb4chat/i);
         if(batch===38)await destination.getByText('The Our World Tribe',{exact:true}).first().waitFor({state:'visible'});
+        if([39,40,41,42].includes(batch)){
+          stage='confirm the exact public social channel identity';
+          const label=batch===40?'OASIS':'Our World';
+          await destination.waitForFunction(label=>document.title.toLowerCase().includes(label.toLowerCase()),label);
+        }
         results.push({name,url:expected,passed:true});
       }catch(error){
         results.push({name,url:expected,passed:false,errorType:error.name});
