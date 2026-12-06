@@ -27,6 +27,7 @@ on:
       - "Providers/AI/NextGenSoftware.OASIS.API.Providers.RitualOASIS/RitualPublic*.cs"
       - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.AxelarOASIS.UnitTests/**"
       - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.FhenixOASIS.UnitTests/**"
+      - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EigenLayerOASIS.UnitTests/**"
       - "Providers/AI/TestProjects/NextGenSoftware.OASIS.API.Providers.RitualOASIS.UnitTests/**"
       - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.EspressoSystemsOASIS/EspressoPublic*.cs"
       - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EspressoSystemsOASIS.UnitTests/*.csproj"
@@ -46,7 +47,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        chain: [stellar, xrpl, bitcoin, cardano, arweave, tron, starknet, bittensor, algorand, elrond, hedera, cosmos, radix, eosio, ton, espresso, ritual, axelar, fhenix]
+        chain: [stellar, xrpl, bitcoin, cardano, arweave, tron, starknet, bittensor, algorand, elrond, hedera, cosmos, radix, eosio, ton, espresso, ritual, axelar, fhenix, eigenlayer]
     name: native-cql (${{ matrix.chain }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -199,6 +200,12 @@ jobs:
               config = dict(schema=1, heights=[tip - 1000, tip - 1001, tip - 1002], sourceOwner=owner)
           elif chain == "fhenix":
               config = dict(schema=1, chainIds=["1", "11155111", "84532"], sourceOwner=owner)
+          elif chain == "eigenlayer":
+              # Three operators registered with the EigenLayer DelegationManager, listed from its OperatorRegistered events.
+              logs = get("https://eth.blockscout.com/api?module=logs&action=getLogs&fromBlock=19000000&toBlock=latest&address=0x39053D51B77DC0d36036Fc1fCc8Cb819df8Ef37A&topic0=0x8e8485583a2310d41f7c82b9427d0bd49bad74bb9cff9d3402a29d8f9b28a0e2")["result"]
+              operators = ["0x" + row["topics"][1][-40:] for row in logs[:3]]
+              if len(operators) != 3: raise SystemExit("Fewer than three EigenLayer operator registrations")
+              config = dict(schema=1, addresses=operators, sourceOwner=owner)
           elif chain == "cosmos":
               root = "https://cosmoshub.api.kjnodes.com/"
               validators = get(root + "cosmos/staking/v1beta1/validators?status=BOND_STATUS_BONDED&pagination.limit=3")["validators"]
@@ -227,6 +234,7 @@ jobs:
             ritual) project=Providers/AI/TestProjects/NextGenSoftware.OASIS.API.Providers.RitualOASIS.UnitTests; test=RitualPublicBlockNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             axelar) project=$b.AxelarOASIS.UnitTests; test=AxelarPublicBlockNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             fhenix) project=$b.FhenixOASIS.UnitTests; test=FhenixPublicTaskManagerNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
+            eigenlayer) project=$b.EigenLayerOASIS.UnitTests; test=EigenLayerPublicOperatorNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             eosio) project=$b.EOSIOOASIS.UnitTests; test=EosioPublicAccountNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             ton) project=$b.TONOASIS.UnitTests; test=TonPublicHeaderMetadataTests.ExplicitRealCatalogueReturnsThreeAndTwo ;;
           esac
