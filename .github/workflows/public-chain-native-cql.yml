@@ -36,6 +36,8 @@ on:
       - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.MidenOASIS.UnitTests/**"
       - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.FlowOASIS.UnitTests/**"
       - "Examples/CosmicCqlDemo/NativeIdentityWalkthrough.cs"
+      - "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.SignProtocolOASIS.UnitTests/**"
+      - "Providers/Network/NextGenSoftware.OASIS.API.Providers.SignProtocolOASIS/**"
       - "Providers/AI/TestProjects/NextGenSoftware.OASIS.API.Providers.RitualOASIS.UnitTests/**"
       - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.EspressoSystemsOASIS/EspressoPublic*.cs"
       - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EspressoSystemsOASIS.UnitTests/*.csproj"
@@ -55,7 +57,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        chain: [stellar, xrpl, bitcoin, cardano, arweave, tron, starknet, bittensor, algorand, elrond, hedera, cosmos, radix, eosio, ton, espresso, ritual, axelar, fhenix, eigenlayer, debridge, chainlink, eas, blockscout, wormhole, miden, flow]
+        chain: [stellar, xrpl, bitcoin, cardano, arweave, tron, starknet, bittensor, algorand, elrond, hedera, cosmos, radix, eosio, ton, espresso, ritual, axelar, fhenix, eigenlayer, debridge, chainlink, eas, blockscout, wormhole, miden, flow, sign]
     name: native-cql (${{ matrix.chain }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -258,6 +260,9 @@ jobs:
               tip = int(get("https://rest-mainnet.onflow.org/v1/blocks?height=sealed")[0]["header"]["height"])
               blocks = get("https://rest-mainnet.onflow.org/v1/blocks?height=%d,%d,%d" % (tip - 100000, tip - 100001, tip - 100002))
               config = dict(schema=1, origin="https://rest-mainnet.onflow.org/", blocks=[dict(height=b["header"]["height"], id=b["header"]["id"]) for b in blocks], sourceOwner=owner)
+          elif chain == "sign":
+              # The source accepts exactly these three Base attestations.
+              config = dict(schema=1, origin="https://mainnet-rpc.sign.global/api/", uids=["onchain_evm_8453_0x1", "onchain_evm_8453_0x2", "onchain_evm_8453_0x3"], sourceOwner=owner)
           elif chain == "cosmos":
               root = "https://cosmoshub.api.kjnodes.com/"
               validators = get(root + "cosmos/staking/v1beta1/validators?status=BOND_STATUS_BONDED&pagination.limit=3")["validators"]
@@ -294,6 +299,7 @@ jobs:
             wormhole) project=$b.WormholeOASIS.UnitTests; test=WormholePublicOperationNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             miden) project=$b.MidenOASIS.UnitTests; test=MidenPublicHeaderNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             flow) project=$b.FlowOASIS.UnitTests; test=FlowPublicHeaderNativeTests.RetainedNativeCatalogueRunsIdentityLookupThreeAndTwo ;;
+            sign) project=Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.SignProtocolOASIS.UnitTests; test=SignProtocolPublicNativeTests.RetainedNativeCatalogueRunsIdentityLookupThreeAndTwo ;;
             eosio) project=$b.EOSIOOASIS.UnitTests; test=EosioPublicAccountNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             ton) project=$b.TONOASIS.UnitTests; test=TonPublicHeaderMetadataTests.ExplicitRealCatalogueReturnsThreeAndTwo ;;
           esac
