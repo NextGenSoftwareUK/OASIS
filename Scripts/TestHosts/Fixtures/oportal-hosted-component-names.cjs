@@ -131,6 +131,161 @@ const componentBatches = [
     ["Settings","https://github.com/NextGenSoftwareUK/OASIS-JS-UI-Component-Library/blob/main/src/settings.js"],
     ["Star Field","https://github.com/NextGenSoftwareUK/OASIS-JS-UI-Component-Library/blob/main/src/star-field.js"],
     ["Wallet","https://github.com/NextGenSoftwareUK/OASIS-JS-UI-Component-Library/blob/main/src/wallet.js"]
+  ],
+  [
+    ["Search Avatar","https://github.com/NextGenSoftwareUK/OASIS-Angular-UI-Component-Library/blob/main/src/components/avatar/search-avatar.component.ts",3,"Angular"],
+    ["Search Profiles","https://github.com/NextGenSoftwareUK/OASIS-Angular-UI-Component-Library/blob/main/src/components/avatar/search-avatar.component.ts",3,"Angular"],
+    ["Search Avatar","https://github.com/NextGenSoftwareUK/OASIS-Vue-UI-Component-Library/blob/main/src/components/Avatar/SearchAvatar.vue",4,"Vue"],
+    ["Search Profiles","https://github.com/NextGenSoftwareUK/OASIS-Vue-UI-Component-Library/blob/main/src/components/Avatar/SearchAvatar.vue",4,"Vue"],
+    ["Search Avatar","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/SearchAvatars.svelte",5,"Svelte"],
+    ["Search Avatars","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/SearchAvatars.svelte",5,"Svelte"],
+    ["Avatar Profile","https://github.com/NextGenSoftwareUK/OASIS-Angular-UI-Component-Library/blob/main/src/components/avatar-profile/avatar-profile.component.ts",3,"Angular"],
+    ["View Achievements","https://github.com/NextGenSoftwareUK/OASIS-Angular-UI-Component-Library/blob/main/src/components/avatar-profile/avatar-profile.component.ts",3,"Angular"],
+    ["View Leagues","https://github.com/NextGenSoftwareUK/OASIS-Angular-UI-Component-Library/blob/main/src/components/avatar-profile/avatar-profile.component.ts",3,"Angular"],
+    ["View Tournaments","https://github.com/NextGenSoftwareUK/OASIS-Angular-UI-Component-Library/blob/main/src/components/avatar-profile/avatar-profile.component.ts",3,"Angular"],
+    ["Avatar Profile","https://github.com/NextGenSoftwareUK/OASIS-Vue-UI-Component-Library/blob/main/src/components/AvatarProfile/AvatarProfile.vue",4,"Vue"],
+    ["View Achievements","https://github.com/NextGenSoftwareUK/OASIS-Vue-UI-Component-Library/blob/main/src/components/AvatarProfile/AvatarProfile.vue",4,"Vue"],
+    ["View Leagues","https://github.com/NextGenSoftwareUK/OASIS-Vue-UI-Component-Library/blob/main/src/components/AvatarProfile/AvatarProfile.vue",4,"Vue"],
+    ["View Tournaments","https://github.com/NextGenSoftwareUK/OASIS-Vue-UI-Component-Library/blob/main/src/components/AvatarProfile/AvatarProfile.vue",4,"Vue"],
+    ["Avatar Profile","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/AvatarProfile.svelte",5,"Svelte"],
+    ["Avatar Wallet","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/AvatarProfile.svelte",5,"Svelte"],
+    ["Edit Avatar","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/AvatarProfile.svelte",5,"Svelte"],
+    ["Search Profiles","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/AvatarProfile.svelte",5,"Svelte"],
+    ["View Achievements","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/AvatarProfile.svelte",5,"Svelte"],
+    ["View Avatar","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/AvatarProfile.svelte",5,"Svelte"],
+    ["View Leagues","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/AvatarProfile.svelte",5,"Svelte"]
+  ],
+  [
+    ["View Tournaments","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/AvatarProfile.svelte",5,"Svelte"],
+    ["View Avatar Karma","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/KarmaPanel.svelte",5,"Svelte"],
+    ["Karma Panel","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/KarmaPanel.svelte",5,"Svelte"],
+    ["Search Karma","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/KarmaPanel.svelte",5,"Svelte"],
+    ["View Karma","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/KarmaPanel.svelte",5,"Svelte"],
+    ["Vote Karma","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/KarmaPanel.svelte",5,"Svelte"],
+    ["View Organizations","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/Seeds.svelte",5,"Svelte"],
+    ["Accept Invite","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/Seeds.svelte",5,"Svelte"],
+    ["Donate Seeds","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/Seeds.svelte",5,"Svelte"],
+    ["Manage Seeds","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/Seeds.svelte",5,"Svelte"],
+    ["Pay With Seeds","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/Seeds.svelte",5,"Svelte"],
+    ["Reward Seeds","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/Seeds.svelte",5,"Svelte"],
+    ["Search Seeds","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/Seeds.svelte",5,"Svelte"],
+    ["Seeds","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/Seeds.svelte",5,"Svelte"],
+    ["Send Invite","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/Seeds.svelte",5,"Svelte"],
+    ["View Seeds","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/Seeds.svelte",5,"Svelte"],
+    ["Activity Pub","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/Providers.svelte",5,"Svelte"],
+    ["Add Data","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/Providers.svelte",5,"Svelte"],
+    ["EOSIO","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/Providers.svelte",5,"Svelte"],
+    ["Ethereum","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/Providers.svelte",5,"Svelte"],
+    ["Holochain","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/Providers.svelte",5,"Svelte"]
+  ],
+  [
+    ["IPFS","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/Providers.svelte",5,"Svelte"],
+    ["Load Data","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/Providers.svelte",5,"Svelte"],
+    ["Manage Data","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/Providers.svelte",5,"Svelte"],
+    ["MongoDB","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/Providers.svelte",5,"Svelte"],
+    ["Neo4j","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/Providers.svelte",5,"Svelte"],
+    ["Off Chain Management","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/Providers.svelte",5,"Svelte"],
+    ["Search Data","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/Providers.svelte",5,"Svelte"],
+    ["Solana","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/Providers.svelte",5,"Svelte"],
+    ["Solid","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/Providers.svelte",5,"Svelte"],
+    ["SQLite","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/Providers.svelte",5,"Svelte"],
+    ["ThreeFold","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/Providers.svelte",5,"Svelte"],
+    ["Compare Provider Speeds","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/Providers.svelte",5,"Svelte"],
+    ["Cross Chain Management","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/Providers.svelte",5,"Svelte"],
+    ["Manage Auto Failover","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/Providers.svelte",5,"Svelte"],
+    ["Manage Auto Replication","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/Providers.svelte",5,"Svelte"],
+    ["Manage Load Balancing","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/Providers.svelte",5,"Svelte"],
+    ["Manage Providers","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/Providers.svelte",5,"Svelte"],
+    ["Providers","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/Providers.svelte",5,"Svelte"],
+    ["Search Providers","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/Providers.svelte",5,"Svelte"],
+    ["Seeds Provider","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/Providers.svelte",5,"Svelte"],
+    ["View Provider Stats","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/Providers.svelte",5,"Svelte"]
+  ],
+  [
+    ["View Providers","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/Providers.svelte",5,"Svelte"],
+    ["Eggs","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/Eggs.svelte",5,"Svelte"],
+    ["Manage Eggs","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/Eggs.svelte",5,"Svelte"],
+    ["Search Eggs","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/Eggs.svelte",5,"Svelte"],
+    ["View Eggs","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/Eggs.svelte",5,"Svelte"],
+    ["Add 2D Object to Map","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/Map.svelte",5,"Svelte"],
+    ["Add 3D Object to Map","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/Map.svelte",5,"Svelte"],
+    ["Add Quest to Map","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/Map.svelte",5,"Svelte"],
+    ["Download Map","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/Map.svelte",5,"Svelte"],
+    ["Manage Map","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/Map.svelte",5,"Svelte"],
+    ["Map","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/Map.svelte",5,"Svelte"],
+    ["Plot Route on Map","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/Map.svelte",5,"Svelte"],
+    ["Search Map","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/Map.svelte",5,"Svelte"],
+    ["View Global 3D Map","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/Map.svelte",5,"Svelte"],
+    ["View Holons On Map","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/Map.svelte",5,"Svelte"],
+    ["View OApp on Map","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/Map.svelte",5,"Svelte"],
+    ["View Quest on Map","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/Map.svelte",5,"Svelte"],
+    ["Message","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/Messaging.svelte",5,"Svelte"],
+    ["Message Contacts","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/Messaging.svelte",5,"Svelte"],
+    ["Messaging","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/Messaging.svelte",5,"Svelte"],
+    ["Message Contacts","https://github.com/NextGenSoftwareUK/OASIS-React-UI-Component-Library/blob/main/src/components/common/Messaging.jsx",2,"React"]
+  ],
+  [
+    ["Messaging","https://github.com/NextGenSoftwareUK/OASIS-React-UI-Component-Library/blob/main/src/components/common/Messaging.jsx",2,"React"],
+    ["Message Contacts","https://github.com/NextGenSoftwareUK/OASIS-Angular-UI-Component-Library/blob/main/src/components/messaging/messaging.component.ts",3,"Angular"],
+    ["Messaging","https://github.com/NextGenSoftwareUK/OASIS-Angular-UI-Component-Library/blob/main/src/components/messaging/messaging.component.ts",3,"Angular"],
+    ["Message Contacts","https://github.com/NextGenSoftwareUK/OASIS-Vue-UI-Component-Library/blob/main/src/components/Messaging/Messaging.vue",4,"Vue"],
+    ["Messaging","https://github.com/NextGenSoftwareUK/OASIS-Vue-UI-Component-Library/blob/main/src/components/Messaging/Messaging.vue",4,"Vue"],
+    ["Message Contacts","https://github.com/NextGenSoftwareUK/OASIS-NextJS-UI-Component-Library/blob/main/src/components/common/Messaging.tsx",6,"Next.js"],
+    ["Messaging","https://github.com/NextGenSoftwareUK/OASIS-NextJS-UI-Component-Library/blob/main/src/components/common/Messaging.tsx",6,"Next.js"],
+    ["Manage Mission","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/Mission.svelte",5,"Svelte"],
+    ["Mission","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/Mission.svelte",5,"Svelte"],
+    ["Search Mission","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/Mission.svelte",5,"Svelte"],
+    ["View Mission","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/Mission.svelte",5,"Svelte"],
+    ["Contact Popup NFT","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/NFT.svelte",5,"Svelte"],
+    ["Manage NFT","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/NFT.svelte",5,"Svelte"],
+    ["NFT","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/NFT.svelte",5,"Svelte"],
+    ["Purchase NFT","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/NFT.svelte",5,"Svelte"],
+    ["Purchase Virtual Land NFT","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/NFT.svelte",5,"Svelte"],
+    ["Search NFT","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/NFT.svelte",5,"Svelte"],
+    ["View NFT","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/NFT.svelte",5,"Svelte"],
+    ["Create OApp","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/OApp.svelte",5,"Svelte"],
+    ["Deploy OApp","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/OApp.svelte",5,"Svelte"],
+    ["Download OApp","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/OApp.svelte",5,"Svelte"]
+  ],
+  [
+    ["Edit OApp","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/OApp.svelte",5,"Svelte"],
+    ["Install OApp","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/OApp.svelte",5,"Svelte"],
+    ["Launch OApp","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/OApp.svelte",5,"Svelte"],
+    ["Manage OApp","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/OApp.svelte",5,"Svelte"],
+    ["OApp","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/OApp.svelte",5,"Svelte"],
+    ["Search OApp","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/OApp.svelte",5,"Svelte"],
+    ["Compare Provider Speeds","https://github.com/NextGenSoftwareUK/OASIS-React-UI-Component-Library/blob/main/src/components/popups/provider/components/CompareProviderSpeeds.jsx",2,"React"],
+    ["View Provider Stats","https://github.com/NextGenSoftwareUK/OASIS-React-UI-Component-Library/blob/main/src/components/popups/provider/components/CompareProviderSpeeds.jsx",2,"React"],
+    ["Compare Provider Speeds","https://github.com/NextGenSoftwareUK/OASIS-NextJS-UI-Component-Library/blob/main/src/components/popups/provider/components/CompareProviderSpeeds.tsx",6,"Next.js"],
+    ["View Provider Stats","https://github.com/NextGenSoftwareUK/OASIS-NextJS-UI-Component-Library/blob/main/src/components/popups/provider/components/CompareProviderSpeeds.tsx",6,"Next.js"],
+    ["Providers","https://github.com/NextGenSoftwareUK/OASIS-React-UI-Component-Library/blob/main/src/components/common/Providers.jsx",2,"React"],
+    ["View Providers","https://github.com/NextGenSoftwareUK/OASIS-React-UI-Component-Library/blob/main/src/components/common/Providers.jsx",2,"React"],
+    ["Providers","https://github.com/NextGenSoftwareUK/OASIS-Angular-UI-Component-Library/blob/main/src/components/providers/providers.component.ts",3,"Angular"],
+    ["View Providers","https://github.com/NextGenSoftwareUK/OASIS-Angular-UI-Component-Library/blob/main/src/components/providers/providers.component.ts",3,"Angular"],
+    ["Providers","https://github.com/NextGenSoftwareUK/OASIS-Vue-UI-Component-Library/blob/main/src/components/Providers/Providers.vue",4,"Vue"],
+    ["View Providers","https://github.com/NextGenSoftwareUK/OASIS-Vue-UI-Component-Library/blob/main/src/components/Providers/Providers.vue",4,"Vue"],
+    ["Providers","https://github.com/NextGenSoftwareUK/OASIS-NextJS-UI-Component-Library/blob/main/src/components/common/Providers.tsx",6,"Next.js"],
+    ["View Providers","https://github.com/NextGenSoftwareUK/OASIS-NextJS-UI-Component-Library/blob/main/src/components/common/Providers.tsx",6,"Next.js"],
+    ["Search Providers","https://github.com/NextGenSoftwareUK/OASIS-React-UI-Component-Library/blob/main/src/components/popups/provider/components/SearchProviders.jsx",2,"React"],
+    ["Seeds Provider","https://github.com/NextGenSoftwareUK/OASIS-React-UI-Component-Library/blob/main/src/components/popups/provider/components/SearchProviders.jsx",2,"React"],
+    ["Search Providers","https://github.com/NextGenSoftwareUK/OASIS-NextJS-UI-Component-Library/blob/main/src/components/popups/provider/components/SearchProviders.tsx",6,"Next.js"]
+  ],
+  [
+    ["Seeds Provider","https://github.com/NextGenSoftwareUK/OASIS-NextJS-UI-Component-Library/blob/main/src/components/popups/provider/components/SearchProviders.tsx",6,"Next.js"],
+    ["Manage Quest","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/Quest.svelte",5,"Svelte"],
+    ["Quest","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/Quest.svelte",5,"Svelte"],
+    ["Search Quest","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/Quest.svelte",5,"Svelte"],
+    ["View Quest","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/Quest.svelte",5,"Svelte"],
+    ["NavBar","https://github.com/NextGenSoftwareUK/OASIS-React-UI-Component-Library/blob/main/src/components/common/NavBar.jsx",2,"React"],
+    ["Side Nav","https://github.com/NextGenSoftwareUK/OASIS-React-UI-Component-Library/blob/main/src/components/common/NavBar.jsx",2,"React"],
+    ["NavBar","https://github.com/NextGenSoftwareUK/OASIS-Angular-UI-Component-Library/blob/main/src/components/navbar/navbar.component.ts",3,"Angular"],
+    ["Side Nav","https://github.com/NextGenSoftwareUK/OASIS-Angular-UI-Component-Library/blob/main/src/components/navbar/navbar.component.ts",3,"Angular"],
+    ["NavBar","https://github.com/NextGenSoftwareUK/OASIS-Vue-UI-Component-Library/blob/main/src/components/NavBar/NavBar.vue",4,"Vue"],
+    ["Side Nav","https://github.com/NextGenSoftwareUK/OASIS-Vue-UI-Component-Library/blob/main/src/components/NavBar/NavBar.vue",4,"Vue"],
+    ["NavBar","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/NavBar.svelte",5,"Svelte"],
+    ["Side Nav","https://github.com/NextGenSoftwareUK/OASIS-Svelte-UI-Component-Library/blob/main/src/components/NavBar.svelte",5,"Svelte"],
+    ["NavBar","https://github.com/NextGenSoftwareUK/OASIS-NextJS-UI-Component-Library/blob/main/src/components/common/NavBar.tsx",6,"Next.js"],
+    ["Side Nav","https://github.com/NextGenSoftwareUK/OASIS-NextJS-UI-Component-Library/blob/main/src/components/common/NavBar.tsx",6,"Next.js"]
   ]
 ];
 const batch = Number(process.env.OPORTAL_COMPONENT_BATCH||0);
@@ -140,6 +295,7 @@ const componentLinks = componentBatches[batch];
 async function run() {
   const browser = await chromium.launch({channel:'chrome',headless:true});
   const results = [];
+  const destinations = new Set(componentLinks.map(([,url])=>url));
   let stage='open hosted route';
   try {
     const context = await browser.newContext({serviceWorkers:'block'});
@@ -147,7 +303,7 @@ async function run() {
       const request = route.request();
       const url = new URL(request.url());
       const portalAsset = url.origin===portal && !url.pathname.startsWith('/api/');
-      const githubPublic = url.origin==='https://github.com' && url.pathname.startsWith('/NextGenSoftwareUK/OASIS-JS-UI-Component-Library/');
+      const githubPublic = url.origin==='https://github.com' && destinations.has(url.origin+url.pathname);
       const githubStatic = url.origin==='https://github.githubassets.com';
       return request.method()==='GET' && (portalAsset||githubPublic||githubStatic) ? route.continue() : route.abort();
     });
@@ -162,10 +318,12 @@ async function run() {
     await matrix.waitFor({state:'visible',timeout:20000});
     assert.equal(await matrix.count(),1);
     stage='open the exact visible component-name links';
-    for (const [name, expected] of componentLinks) {
+    for (const [name, expected, column, framework] of componentLinks) {
       let destination;
       try {
-        const link = matrix.getByRole('link',{name,exact:true});
+        const row = matrix.locator('tbody tr').filter({has:page.getByText(name,{exact:true})});
+        if(column!=null)assert.equal(await row.count(),1);
+        const link = column==null ? matrix.getByRole('link',{name,exact:true}) : row.locator('td').nth(column).getByRole('link');
         assert.equal(await link.count(),1);
         assert.equal(await link.getAttribute('href'),expected);
         assert.equal(await link.getAttribute('target'),'_blank');
@@ -177,9 +335,9 @@ async function run() {
         const filename = expected.split('/').at(-1);
         await popup.waitForFunction(file=>document.title.includes(file)&&!document.title.includes('Page not found'),filename,{timeout:14000});
         assert.equal(await popup.evaluate(()=>window.opener===null),true);
-        results.push({name,url:expected,pageTitle:await popup.title(),passed:true});
+        results.push({name,url:expected,framework,pageTitle:await popup.title(),passed:true});
       } catch(error) {
-        results.push({name,url:expected,passed:false,errorType:error.name});
+        results.push({name,url:expected,framework,passed:false,errorType:error.name});
         throw error;
       } finally {
         if (destination) await destination.close();
