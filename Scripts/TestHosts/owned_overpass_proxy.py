@@ -84,6 +84,7 @@ class OwnedOverpassProxy:
             'GelatoNetworkOASIS': ('mainnet.base.org:443',),
             'GitcoinPassportOASIS': ('mainnet.base.org:443',),
             'TelegramOASIS': ('t.me:443',),
+            'SuiOASIS': ('graphql.mainnet.sui.io:443',),
             'SuiZkLoginOASIS': ('graphql.mainnet.sui.io:443',),
             'AlchemyOASIS': ('eth-mainnet.g.alchemy.com:443',),
             'LitProtocolOASIS': ('mainnet.base.org:443',),
