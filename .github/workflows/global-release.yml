@@ -42,6 +42,10 @@ on:
         required: true
         type: boolean
         default: true
+      restore_legacy_holonet_manager:
+        description: Verify or republish the original HoloNET Manager v3.1.0 MSI to OASIS Releases
+        type: boolean
+        default: false
       ogeditor_sdk_source:
         description: Exact UltimateDoomBuilder source SHA for an optional OGEditor SDK build
         type: string
@@ -118,6 +122,10 @@ on:
         description: "Release OASIS Native Endpoint"
         type: boolean
         default: true
+      restore_legacy_holonet_manager:
+        description: Verify or republish the original HoloNET Manager v3.1.0 MSI to OASIS Releases
+        type: boolean
+        default: false
       ogeditor_sdk_source:
         description: Exact UltimateDoomBuilder source SHA for an optional OGEditor SDK build
         type: string
@@ -773,6 +781,16 @@ jobs:
           if [[ '${{ contains(inputs.optional_components, 'hyperdrive_client') }}' == 'true' ]]; then
             gh workflow run release.yml --repo NextGenSoftwareUK/OASIS-HyperDrive-Client --ref main -f version='${{ needs.plan.outputs.hyperdrive_client_version }}'
           fi
+
+  restore-holonet-manager:
+    if: inputs.restore_legacy_holonet_manager
+    permissions:
+      contents: write
+    uses: ./.github/workflows/restore-legacy-holonet-manager.yml
+    with:
+      publish: ${{ inputs.publish }}
+    secrets:
+      PRIVATE_SUBMODULE_PAT: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
 
   ogeditor-sdk:
     if: inputs.ogeditor_sdk_source != ''
