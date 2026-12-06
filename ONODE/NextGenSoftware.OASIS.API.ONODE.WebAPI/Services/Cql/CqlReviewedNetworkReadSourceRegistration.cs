@@ -82,6 +82,16 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 NextGenSoftware.OASIS.API.Providers.TursoOASIS.TursoOASIS.ForOwnedSandboxQueries(tursoToken, tursoCatalogue)));
         }
 
+        if (configuration["CQL_ORACLE_LOCAL_READER_PASSWORD"] is string oraclePassword)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(oraclePassword, @"\AAa9[0-9a-f]{24}\z") ||
+                !Guid.TryParseExact(configuration["CQL_ORACLE_LOCAL_PROBE_ID"], "D", out var oracleProbe) ||
+                oracleProbe == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an owned Oracle Database reader and probe are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.OracleDBOASIS.OracleDBOASIS.ForOwnedSandboxQueries(oraclePassword, oracleProbe)));
+        }
+
         if (configuration["CQL_MEMCACHED_LOCAL_PROBE_ID"] is string memcachedProbe)
         {
             if (!sandboxEnabled || !Guid.TryParseExact(memcachedProbe, "D", out var memcachedProbeId) ||
