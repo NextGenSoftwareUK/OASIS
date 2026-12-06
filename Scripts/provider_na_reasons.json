@@ -541,5 +541,12 @@
       "pattern": "^(LoadAvatarByEmailAsync|ExportAllDataForAvatarByEmailAsync)$",
       "source": "https://github.com/lens-protocol/metadata (ProfileMetadata schema)"
     }
+  ],
+  "EspressoSystemsOASIS": [
+    {
+      "reason": "The Espresso query node's OpenAPI document (served by the node itself) lists only GET reads of blocks, headers, leaves, payloads, transactions, namespaces and fee/reward state, plus three POST range reads; it has no submit, delete or import route and no avatar, user or email entity. Saving, deleting or importing holons and the avatar and email methods therefore have no endpoint on this API, and committed data is immutable. Block and transaction reads (LoadHolon, LoadAllHolons, LoadHolonsForParent) are implemented.",
+      "pattern": "^(DeleteAvatarAsync|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|ExportAllDataForAvatarByEmailAsync|ExportAllDataForAvatarByIdAsync|ImportAsync|LoadAllAvatarDetailsAsync|LoadAllAvatarsAsync|LoadAvatarAsync|LoadAvatarByEmailAsync|LoadAvatarDetailAsync|LoadAvatarDetailByEmailAsync|SaveAvatarAsync|SaveAvatarDetailAsync|SaveHolonAsync|SaveHolonsAsync)$",
+      "source": "https://query.main.net.espresso.network/v1/docs/openapi.json (Espresso Node API v1 1.0.0, read 2026-12-06)"
+    }
   ]
 }
