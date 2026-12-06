@@ -3871,6 +3871,25 @@ async function main(){
    ];
    const collectionKey=crypto.randomUUID();
    const outside={name:'Owned standalone NFT',provider:'SolanaOASIS',value:3,id:crypto.randomUUID()};
+   if(popupGroup==='nft-provider-controls'){
+    stage='Read the archived public Solana sale transaction without making a chain write';
+    const sale={
+     signature:'5nNtjezQMYBHvgSQmoRmJPiXGsPAWmJPoGSa64xanqrauogiVzFyGQhKeFataHGXq51jR2hjbzNTkPUpP787HAmL',
+     mint:'FdsNQE5EeCe57tbEYCRV1JwW5dzNCof7MUTaGWhmzYqu',slot:171942732
+    };
+    const receipt=await fetch('https://api.mainnet-beta.solana.com',{
+     method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(12000),
+     body:JSON.stringify({jsonrpc:'2.0',id:1,method:'getTransaction',
+      params:[sale.signature,{encoding:'jsonParsed',commitment:'finalized',maxSupportedTransactionVersion:0}]})
+    });
+    assert.equal(receipt.status,200);
+    const chain=(await receipt.json()).result;
+    assert.equal(chain?.slot,sale.slot);
+    assert.equal(chain.meta.err,null);
+    assert.ok(chain.transaction.signatures.includes(sale.signature));
+    assert.ok(chain.meta.postTokenBalances.some(token=>token.mint===sale.mint));
+    outside.publicSale=sale;
+   }
    const persisted=[fixtures[0],outside,fixtures[1]];
    for(const nft of persisted){
     const operationId=crypto.randomUUID();
@@ -3878,7 +3897,7 @@ async function main(){
     const saved=await context.request.post(proxyOrigin+'/api/data/save-holon',{
      headers:{Authorization:'Bearer '+ownedToken,'Idempotency-Key':operationId,'X-COSMIC-Operation-Id':operationId},
      data:{holon:{id:nft.id,name:nft.name,description:'Owned NFT catalogue metadata',holonType:'Web4NFT',parentHolonId:account.avatar.id,
-      metaData:{'NFT.MintedByAvatarId':account.avatar.id,'NFT.WEB4NFT':JSON.stringify({Id:nft.id,Title:nft.name,CollectionPublicKey:nft===outside?'':collectionKey,MintedByAvatarId:account.avatar.id,CurrentOwnerAvatarId:account.avatar.id,OnChainProvider:{Value:nft.value},OffChainProvider:{Value:47},NFTOffChainMetaType:{Value:0},NFTStandardType:{Value:0},MintWalletAddress:native?nftNative.sender:'',Web3NFTs:native?[{NFTTokenAddress:native.mint,TokenId:native.mint,OnChainProvider:{Value:3}}]:[]})}},
+      metaData:{'NFT.MintedByAvatarId':account.avatar.id,'NFT.WEB4NFT':JSON.stringify({Id:nft.id,Title:nft.name,CollectionPublicKey:nft===outside?'':collectionKey,MintedByAvatarId:account.avatar.id,CurrentOwnerAvatarId:account.avatar.id,OnChainProvider:{Value:nft.value},OffChainProvider:{Value:47},NFTOffChainMetaType:{Value:0},NFTStandardType:{Value:0},MintWalletAddress:native?nftNative.sender:'',LastSaleTransactionHash:nft.publicSale?.signature,Web3NFTs:native?[{NFTTokenAddress:native.mint,TokenId:native.mint,OnChainProvider:{Value:3}}]:nft.publicSale?[{NFTTokenAddress:nft.publicSale.mint,TokenId:nft.publicSale.mint,OnChainProvider:{Value:3}}]:[]})}},
       saveChildren:false,recursive:false,providerType:'MongoDBOASIS',operationId,expectedRevisions:{[nft.id]:null}}
     });
     if(saved.status()!==200)stage='Native NFT catalogue metadata save HTTP '+saved.status();
@@ -3901,6 +3920,7 @@ async function main(){
      assert.equal(stored?.onChainProvider?.name,expected.provider);
      assert.equal(stored?.title,expected.name);
      assert.equal(stored?.collectionPublicKey||'',expected===outside?'':collectionKey);
+     if(expected.publicSale)assert.equal(stored?.lastSaleTransactionHash,expected.publicSale.signature);
     }
    };
    stage='Read both exact native NFT catalogue entries from the shipping popup';
@@ -4024,6 +4044,16 @@ async function main(){
    await expanded.waitFor({state:'hidden'});
    await group.uncheck();
    for(const record of persisted)await grid.getByText(record.name,{exact:true}).waitFor({state:'visible'});
+   if(outside.publicSale){
+    stage='Copy the exact archived public sale signature from the native NFT detail';
+    await grid.getByRole('button',{name:'View details for '+outside.name,exact:true}).click();
+    const row=nft.locator('.nft-detail-row').filter({has:page.locator('.nft-detail-row-label').getByText('Last Sale Tx',{exact:true})});
+    await row.getByRole('button',{name:'Copy',exact:true}).click();
+    await page.waitForFunction(async exact=>await navigator.clipboard.readText()===exact,outside.publicSale.signature);
+    await page.evaluate(()=>navigator.clipboard.writeText(''));
+    await nft.locator('#nft-detail-back-btn').click();
+   }
+
    if(popupGroup==='nft-place-controls'){
     stage='Fill every Place Geo-NFT field for the persisted owned asset';
     geoPlacementRequest={originalOASISNFTId:outside.id,originalOASISNFTOffChainProvider:'MongoDBOASIS',
