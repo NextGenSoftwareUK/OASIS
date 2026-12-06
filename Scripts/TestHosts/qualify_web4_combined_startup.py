@@ -378,7 +378,7 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         ('RootstockOASIS', 'CQL_ROOTSTOCK_PUBLIC_SOURCE_JSON', 'RootstockAccountAddress', evm_balance_addresses, 30000,
          {'rpcUrl': 'https://public-node.rsk.co/', 'chainId': '0x1e', 'addresses': evm_balance_addresses}),
         ('BNBChainOASIS', 'CQL_BNB_PUBLIC_SOURCE_JSON', 'BNBChainAccountAddress', evm_balance_addresses, 30000,
-         {'rpcUrl': 'https://bsc-rpc.publicnode.com/', 'chainId': '0x38', 'addresses': evm_balance_addresses}),
+         {'rpcUrl': 'https://bsc-dataseed.bnbchain.org/', 'chainId': '0x38', 'addresses': evm_balance_addresses}),
         ('OptimismOASIS', 'CQL_OPTIMISM_PUBLIC_SOURCE_JSON', 'OptimismAccountAddress', evm_balance_addresses, 30000,
          {'rpcUrl': 'https://optimism-rpc.publicnode.com/', 'chainId': '0xa', 'addresses': evm_balance_addresses}),
         ('LineaOASIS', 'CQL_LINEA_PUBLIC_SOURCE_JSON', 'LineaAccountAddress', evm_balance_addresses, 30000,

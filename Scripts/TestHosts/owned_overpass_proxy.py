@@ -75,7 +75,7 @@ class OwnedOverpassProxy:
             'FantomOASIS': ('rpcapi.fantom.network:443',),
             'MonadOASIS': ('rpc3.monad.xyz:443',),
             'RootstockOASIS': ('public-node.rsk.co:443',),
-            'BNBChainOASIS': ('bsc-rpc.publicnode.com:443',),
+            'BNBChainOASIS': ('bsc-dataseed.bnbchain.org:443',),
             'OptimismOASIS': ('optimism-rpc.publicnode.com:443',),
             'LineaOASIS': ('linea-rpc.publicnode.com:443',),
             'EthereumOASIS': ('ethereum-rpc.publicnode.com:443',),
