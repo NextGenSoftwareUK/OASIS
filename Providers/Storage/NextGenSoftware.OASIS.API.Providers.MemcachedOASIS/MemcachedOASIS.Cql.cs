@@ -16,6 +16,42 @@ namespace NextGenSoftware.OASIS.API.Providers.MemcachedOASIS;
 
 public partial class MemcachedOASIS : ICosmicQueryStorageProvider
 {
+    public static MemcachedOASIS ForOwnedSandboxQueries(Guid probeId)
+        => new OwnedSandboxReadSource(probeId);
+
+    private sealed class OwnedSandboxReadSource(Guid probeId)
+        : MemcachedOASIS("memcached", 11211), ICosmicReadOnlyQueryActivation
+    {
+        public async Task<OASISResult<bool>> ActivateQuerySourceAsync(CancellationToken cancellationToken)
+        {
+            IsProviderActivated = false;
+            try
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                ConnectClient();
+                var json = await GetStoredJsonAsync($"holon:{probeId:D}");
+                var row = Des<Holon>(json);
+                if (row == null || row.IsDeleted || row.Id != probeId)
+                    throw new InvalidOperationException("The owned Memcached probe record could not be read.");
+                cancellationToken.ThrowIfCancellationRequested();
+                IsProviderActivated = true;
+                return new(true);
+            }
+            catch (Exception error)
+            {
+                await DeActivateProviderAsync();
+                return new(false)
+                {
+                    IsError = true,
+                    ErrorCount = 1,
+                    Exception = error,
+                    ErrorCode = cancellationToken.IsCancellationRequested ? "CQL_QUERY_CANCELLED" : "CQL_SOURCE_UNAVAILABLE",
+                    Message = "The owned Memcached source could not be activated."
+                };
+            }
+        }
+    }
+
     public ProviderType QueryProviderType => ProviderType.Value;
     private static readonly CosmicQueryCapabilities UnsupportedAliasCapabilities = new(CosmicQueryFeatures.None,
         Array.Empty<CosmicQueryFieldCapability>());
