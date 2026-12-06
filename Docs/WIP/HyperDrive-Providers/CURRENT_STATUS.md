@@ -629,3 +629,9 @@ OPORTAL isolated browser: Orders retry 46459343666 recovered the exact WEB4 invo
 - 2026-12-06: AWSS3 integration test and harness PASS in CI on MinIO (awss3-minio.yml run 47644365202).
 - 2026-12-06: EdgeSQLite integration test and harness added and passing (real SQLite file, close and reopen). Its unit tests stay in Providers/Storage/NextGenSoftware.OASIS.API.Providers.EdgeSQLiteOASIS.UnitTests (xunit, outside TestProjects). Still open in this claim: OracleObjectStorage integration and harness (needs an OCI account), GoogleMaps and HEREMaps (key-gated).
 - 2026-12-06: GoogleMaps and HEREMaps unit tests (pass) and harnesses added; their integration tests already existed. OracleObjectStorage integration and harness remain: client-injected constructor needs an OCI account (ACTIONS-FOR-DAVID, PROVIDER-TEST-KEYS-2026-12-06). Claim on the claims branch to be marked DONE except these keyed items.
+
+## 6 Dec 2026 (Warp (Claude)): merge with Development, solution repaired
+- Merged origin/Development into work/hd-matrix-wiring (fe72fcc509). Matrix stays 402/489.
+- The solution did not load with `dotnet sln` (duplicate project names). Fixed: removed my Cloud copies of the Qdrant and Weaviate test projects (the providers live in Storage), removed my duplicate Pinata harness stub (the original is `PinataOASIS.TestHarnes`) and two duplicate sln entries (zkPass, ENSOffchain, Espresso), and renamed the Storage/TestProjects Mongo lifecycle test project to `MongoOASIS.LifecycleIntegrationTests` because the Cosmic project already owned the name. Added the 6 tracked test projects that were not in the sln.
+- Gap scan: every provider now has unit, integration and harness projects except OracleObjectStorage (needs an OCI account), HoloOASIS Desktop/Edge/Unity integration and harness, IntelOpenVINO and ONION-Protocol integration.
+- Next: the Holo*, IntelOpenVINO and ONION-Protocol gaps.
