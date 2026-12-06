@@ -133,7 +133,7 @@ def mastodon_public_status_ids():
     return ids
 
 
-def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None, couchbase_seed=None, arangodb_seed=None, opensearch_seed=None, wide_column_seeds=None, duckdb_seed=None, sqlserver_seed=None, cockroach_seed=None, clickhouse_seed=None, influx_seed=None, weaviate_seed=None, ravendb_seed=None, memcached_seed=None, oracle_seed=None, solid_seed=None, ipfs_seed=None, temporal_seed=None, gomap_seed=None, appwrite_seed=None, holo_seed=None, supabase_seed=None, d1_seed=None, convex_seed=None, vitess_seed=None, tron_seed=None, tableland_seed=None, deno_seed=None, pinecone_seed=None, workers_kv_seed=None, fastly_seed=None, netlify_seed=None, fauna_seed=None, ceramic_seed=None, neon_seed=None, basechain_seed=None):
+def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None, couchbase_seed=None, arangodb_seed=None, opensearch_seed=None, wide_column_seeds=None, duckdb_seed=None, sqlserver_seed=None, cockroach_seed=None, clickhouse_seed=None, influx_seed=None, weaviate_seed=None, ravendb_seed=None, memcached_seed=None, oracle_seed=None, solid_seed=None, ipfs_seed=None, temporal_seed=None, gomap_seed=None, appwrite_seed=None, holo_seed=None, supabase_seed=None, d1_seed=None, convex_seed=None, vitess_seed=None, tron_seed=None, tableland_seed=None, deno_seed=None, pinecone_seed=None, workers_kv_seed=None, fastly_seed=None, netlify_seed=None, fauna_seed=None, nile_seed=None, ceramic_seed=None, neon_seed=None, basechain_seed=None):
     """Enroll the selected reviewed read-only catalogues for the owned browser."""
     admission = json.loads(environment['PREPARED_STORAGE_ADMISSION_JSON'])
     accounts = ['eosio', 'eosio.token', 'eosio.msig']
@@ -645,6 +645,12 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         environment.update(CQL_CERAMIC_OWNED_READ_TOKEN=ceramic_seed['reader'],
                            CQL_CERAMIC_OWNED_IDS=','.join(ceramic_seed['ids']),
                            SSL_CERT_FILE='/run/oasis-ceramic-ca.pem')
+
+    if 'NileOASIS' in requested:
+        if nile_seed is None or len(nile_seed['ids']) != 3:
+            raise RuntimeError('Nile requires the exact official local engine catalogue.')
+        catalogues.append(('NileOASIS', None, None, nile_seed['ids'], 30000, {}))
+        environment['CQL_NILE_OWNED_READ_PASSWORD'] = nile_seed['password']
 
     if 'FaunaOASIS' in requested:
         if fauna_seed is None or len(fauna_seed['ids']) != 3:
@@ -2458,6 +2464,61 @@ def seed_owned_ceramic(docker, network, marker, created, directory, source):
             request(records[3])[0] != 403):
         raise RuntimeError('The owned Ceramic reader admitted a write or an outside-catalogue record.')
     return {'ids': records[:3], 'reader': reader, 'ca': ca}
+
+
+def seed_owned_nile(docker, network, marker, created):
+    name = marker + '_nile_native'
+    image = 'ghcr.io/niledatabase/testingcontainer@sha256:83735c90f37032128f7377cdf2e6b1e39c29bd1ef7636dc9ef98a8768a735f01'
+    admin = '00000000-0000-0000-0000-000000000000'
+    password = secrets.token_hex(32)
+    docker('create', '--name', name, '--label', 'owner=sandy-gpt', '--label', 'oasis.scope=web4-sandbox',
+           '--network', network, '--network-alias', 'nile-owned', '--memory', '3g', '--cpus', '2', image)
+    created.append(name)
+    docker('start', name)
+
+    def sql(statement, user=admin, secret='password'):
+        return docker('exec', '-e', f'PGPASSWORD={secret}', '-e', 'PGCONNECT_TIMEOUT=3', name,
+            'psql', '-h', '127.0.0.1', '-U', user, '-d', 'test', '-qAt', '-v', 'ON_ERROR_STOP=1',
+            '-v', 'VERBOSITY=verbose', '-c', statement, check=False, timeout=12)
+
+    timeout = time.monotonic() + 90
+    while sql("SELECT to_regclass('tenants') IS NOT NULL").stdout.strip() != 't':
+        if time.monotonic() >= timeout:
+            raise RuntimeError('The official local Nile engine did not expose its native tenant relation.')
+        time.sleep(1)
+    ids = [str(uuid4()) for _ in range(6)]
+    owner = str(uuid4())
+    rows = []
+    for index, identifier in enumerate(ids[:5]):
+        row = {'Id': identifier, 'CreatedByAvatarId': owner, 'Name': f'Owned Nile record {index}',
+               'IsPublic': index < 3 or index == 4, 'IsDeleted': index == 4, 'MetaData': {'DemoSource': 'Owned Nile'}}
+        rows.append(f"('{identifier}', {'true' if index == 4 else 'false'}, '{json.dumps(row)}')")
+    change = ("CREATE TABLE public.oasis_holons (id uuid PRIMARY KEY, parent_holon_id uuid, "
+              "holon_type int NOT NULL DEFAULT 0, is_deleted boolean NOT NULL DEFAULT false, "
+              "created_date timestamptz NOT NULL DEFAULT now(), modified_date timestamptz NOT NULL DEFAULT now(), "
+              "data_json text NOT NULL); CREATE TABLE public.oasis_owner_only (value text NOT NULL); "
+              "INSERT INTO public.oasis_owner_only VALUES ('private'); "
+              "INSERT INTO public.oasis_holons (id,is_deleted,data_json) VALUES " + ','.join(rows) + "; "
+              f"CREATE ROLE oasis_reader LOGIN PASSWORD '{password}'; "
+              "REVOKE CREATE ON SCHEMA public FROM PUBLIC; GRANT USAGE ON SCHEMA public TO oasis_reader; "
+              "GRANT SELECT ON public.oasis_holons TO oasis_reader;")
+    provisioned = sql(change)
+    if provisioned.returncode:
+        codes = re.findall(r'(?m)^ERROR:[ ]+([0-9A-Z]{5}):', provisioned.stderr)
+        raise RuntimeError(f'Nile native sandbox provisioning failed (SQLSTATE {codes}).')
+    reader = lambda query: sql(query, 'oasis_reader', password)
+    actual = reader("SELECT id FROM public.oasis_holons WHERE NOT is_deleted AND "
+                    "data_json::jsonb->>'IsPublic' = 'true' ORDER BY id;")
+    if actual.returncode or actual.stdout.splitlines() != sorted(ids[:3]):
+        raise RuntimeError('The Nile read-only postgresql session did not return the exact public catalogue.')
+    for forbidden in ('DELETE FROM public.oasis_holons;', 'SELECT value FROM public.oasis_owner_only;'):
+        denied = reader(forbidden)
+        if not denied.returncode or '42501' not in denied.stderr:
+            raise RuntimeError('The independent Nile session did not enforce readonly and table isolation.')
+    verified = sql('SELECT count(*) FROM public.oasis_holons;')
+    if verified.returncode or verified.stdout.strip() != '5':
+        raise RuntimeError('The Nile owner could not independently verify unchanged native records.')
+    return {'ids': ids[:3], 'password': password}
 
 
 def seed_owned_fauna(docker, network, marker, created, directory):
@@ -6851,6 +6912,7 @@ def main():
             fastly_seed = seed_owned_fastly(docker, network, marker, created, tmp, root) if 'FastlyOASIS' in public_providers else None
             netlify_seed = seed_owned_netlify_blobs(docker, network, marker, created, tmp, root) if 'NetlifyBlobsOASIS' in public_providers else None
             fauna_seed = seed_owned_fauna(docker, network, marker, created, tmp) if 'FaunaOASIS' in public_providers else None
+            nile_seed = seed_owned_nile(docker, network, marker, created) if 'NileOASIS' in public_providers else None
             fastly_mount = [] if fastly_seed is None else [
                 '--mount', f"type=bind,src={fastly_seed['ca']},dst=/run/oasis-fastly-ca.pem,readonly"]
             netlify_mount = [] if netlify_seed is None else [
@@ -6939,7 +7001,7 @@ def main():
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
                     browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids,
-                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed, couchdb_seed=couchdb_seed, timescale_seed=timescale_seed, couchbase_seed=couchbase_seed, arangodb_seed=arangodb_seed, opensearch_seed=opensearch_seed, wide_column_seeds=wide_column_seeds, duckdb_seed=duckdb_seed, sqlserver_seed=sqlserver_seed, cockroach_seed=cockroach_seed, clickhouse_seed=clickhouse_seed, influx_seed=influx_seed, weaviate_seed=weaviate_seed, ravendb_seed=ravendb_seed, memcached_seed=memcached_seed, oracle_seed=oracle_seed, solid_seed=solid_seed, ipfs_seed=ipfs_seed, temporal_seed=temporal_seed, gomap_seed=gomap_seed, appwrite_seed=appwrite_seed, holo_seed=holo_seed, supabase_seed=supabase_seed, d1_seed=d1_seed, convex_seed=convex_seed, vitess_seed=vitess_seed, tron_seed=tron_seed, tableland_seed=tableland_seed, deno_seed=deno_seed, pinecone_seed=pinecone_seed, workers_kv_seed=workers_kv_seed, fastly_seed=fastly_seed, netlify_seed=netlify_seed, fauna_seed=fauna_seed, ceramic_seed=ceramic_seed, neon_seed=neon_seed, basechain_seed=basechain_seed)
+                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed, couchdb_seed=couchdb_seed, timescale_seed=timescale_seed, couchbase_seed=couchbase_seed, arangodb_seed=arangodb_seed, opensearch_seed=opensearch_seed, wide_column_seeds=wide_column_seeds, duckdb_seed=duckdb_seed, sqlserver_seed=sqlserver_seed, cockroach_seed=cockroach_seed, clickhouse_seed=clickhouse_seed, influx_seed=influx_seed, weaviate_seed=weaviate_seed, ravendb_seed=ravendb_seed, memcached_seed=memcached_seed, oracle_seed=oracle_seed, solid_seed=solid_seed, ipfs_seed=ipfs_seed, temporal_seed=temporal_seed, gomap_seed=gomap_seed, appwrite_seed=appwrite_seed, holo_seed=holo_seed, supabase_seed=supabase_seed, d1_seed=d1_seed, convex_seed=convex_seed, vitess_seed=vitess_seed, tron_seed=tron_seed, tableland_seed=tableland_seed, deno_seed=deno_seed, pinecone_seed=pinecone_seed, workers_kv_seed=workers_kv_seed, fastly_seed=fastly_seed, netlify_seed=netlify_seed, fauna_seed=fauna_seed, nile_seed=nile_seed, ceramic_seed=ceramic_seed, neon_seed=neon_seed, basechain_seed=basechain_seed)
             if popup_breadth or popup_group != 'none':
                 # This explicit new-image scenario needs collection authority under passive boot.
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
