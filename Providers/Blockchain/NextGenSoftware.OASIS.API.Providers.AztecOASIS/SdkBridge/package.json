@@ -6,5 +6,15 @@
     "@aztec/accounts": "5.3.0",
     "@aztec/aztec.js": "5.3.0",
     "@aztec/wallets": "5.3.0"
+  },
+  "overrides": {
+    "ws": "^8.23.1",
+    "undici": "^6.29.2",
+    "zod": "^4.6.7",
+    "systeminformation": "^5.33.32",
+    "@fastify/busboy": "^3.2.7",
+    "@opentelemetry/propagator-jaeger": "^2.12.0",
+    "@opentelemetry/sdk-trace-node": "^2.12.0",
+    "@opentelemetry/host-metrics": "^0.40.0"
   }
 }
