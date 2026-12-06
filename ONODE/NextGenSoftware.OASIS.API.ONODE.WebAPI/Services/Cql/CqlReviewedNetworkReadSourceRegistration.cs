@@ -38,6 +38,14 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 NextGenSoftware.OASIS.API.Providers.PgVectorOASIS.PgVectorOASIS.ForOwnedSandboxQueries(pgVectorSecret)));
         }
 
+        if (sandboxEnabled)
+        {
+            Register(services, configuration["CQL_POLYGON_HEADER_CATALOGUE_OWNER"], "Polygon public block headers",
+                owner => ReviewedEvmHeaderQuerySource.ForReviewedTeachingCatalogue(Core.Enums.ProviderType.PolygonOASIS, owner));
+            Register(services, configuration["CQL_ARBITRUM_HEADER_CATALOGUE_OWNER"], "Arbitrum public block headers",
+                owner => ReviewedEvmHeaderQuerySource.ForReviewedTeachingCatalogue(Core.Enums.ProviderType.ArbitrumOASIS, owner));
+        }
+
         var tron = configuration["CQL_TRON_PUBLIC_HEADER_QUERY_SOURCE_JSON"];
         var tronKey = configuration["COSMIC_TRON_PUBLIC_READER_KEY"];
         if (tron != null || tronKey != null)
