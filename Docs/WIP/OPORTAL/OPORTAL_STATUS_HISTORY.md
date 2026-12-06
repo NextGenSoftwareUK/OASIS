@@ -1,5 +1,13 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 2026-12-06 — actual Settings reset email delivered
+
+The shipping Settings action requested one dev reset email. The owned mailbox received it and its exact dev link loaded the reset form without a redirect. Settings is 35/36 and breadth is 2342/2372. [Hosted receipt](Evidence/OPORTAL_HOSTED_SETTINGS_RESET_DELIVERY_2026-12-06.md)
+
+## 2026-12-06 — hosted Founder activation draft fields verified
+
+Both password fields accept and retain independent typed drafts and can be cleared. Activate and Resend still need the isolated activation fixture. Founder activation is 7/9, and breadth is 2341/2372. [Hosted receipt](Evidence/OPORTAL_HOSTED_FOUNDER_ACTIVATION_DRAFTS_2026-12-06.md)
+
 ## 2026-12-06 — protected source sign-in handoffs verified
 
 All three restricted Developer Portal links opened the GitHub sign-in form with the correct return repository. Full authenticated browser repository rendering remains open. Breadth is 2339/2372. [Developer evidence](Evidence/OPORTAL_DEVELOPER_REMAINING_RESOURCE_AUDIT_2026-12-06.md)
