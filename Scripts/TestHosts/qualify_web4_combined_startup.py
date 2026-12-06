@@ -1614,7 +1614,7 @@ def seed_owned_gomap(docker, network, marker, created, directory, api_image, sou
     router = marker + '_osrm'
     docker('create', '--name', router, *owner_labels, '--network', network, '--network-alias', 'gomap-engine',
            '--memory', '512m', '--cpus', '1', '--mount', f'type=bind,src={graph},dst=/graph,readonly',
-           engine, 'osrm-routed', '--algorithm', 'CH', '/graph/routes.osrm', timeout=180)
+           engine, 'osrm-routed', '--algorithm', 'ch', '/graph/routes.osrm', timeout=180)
     created.append(('container', router))
     docker('start', router)
 
