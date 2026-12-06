@@ -39,7 +39,7 @@ internal sealed class LoomBasechainSandboxQuerySource : OASISProvider, ICosmicQu
             headers.Any(h => h.Id == Guid.Empty || !CanonicalHash(h.Hash) || !CanonicalHash(h.Parent)) ||
             headers.Select(h => h.Id).Distinct().Count() != 3 ||
             headers.Select(h => h.Hash).Distinct(StringComparer.Ordinal).Count() != 3 ||
-            !headers.Select(h => h.Height).SequenceEqual([1, 2, 3]) ||
+            !headers.Select(h => h.Height).SequenceEqual([2, 3, 4]) ||
             headers[1].Parent != headers[0].Hash || headers[2].Parent != headers[1].Hash)
             throw new ArgumentException("The owned Loom Basechain catalogue requires three exact linked native headers.");
 

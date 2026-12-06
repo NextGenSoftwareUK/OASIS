@@ -133,7 +133,7 @@ def mastodon_public_status_ids():
     return ids
 
 
-def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None, couchbase_seed=None, arangodb_seed=None, opensearch_seed=None, wide_column_seeds=None, duckdb_seed=None, sqlserver_seed=None, cockroach_seed=None, clickhouse_seed=None, influx_seed=None, weaviate_seed=None, ravendb_seed=None, memcached_seed=None, oracle_seed=None, solid_seed=None, ipfs_seed=None, temporal_seed=None, gomap_seed=None, appwrite_seed=None, holo_seed=None, supabase_seed=None, d1_seed=None, convex_seed=None, vitess_seed=None, tron_seed=None, tableland_seed=None, deno_seed=None, pinecone_seed=None, workers_kv_seed=None, fastly_seed=None, ceramic_seed=None, neon_seed=None, basechain_seed=None):
+def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None, couchbase_seed=None, arangodb_seed=None, opensearch_seed=None, wide_column_seeds=None, duckdb_seed=None, sqlserver_seed=None, cockroach_seed=None, clickhouse_seed=None, influx_seed=None, weaviate_seed=None, ravendb_seed=None, memcached_seed=None, oracle_seed=None, solid_seed=None, ipfs_seed=None, temporal_seed=None, gomap_seed=None, appwrite_seed=None, holo_seed=None, supabase_seed=None, d1_seed=None, convex_seed=None, vitess_seed=None, tron_seed=None, tableland_seed=None, deno_seed=None, pinecone_seed=None, workers_kv_seed=None, fastly_seed=None, netlify_seed=None, fauna_seed=None, nile_seed=None, fly_seed=None, onion_seed=None, web3core_seed=None, polybase_seed=None, ceramic_seed=None, neon_seed=None, basechain_seed=None):
     """Enroll the selected reviewed read-only catalogues for the owned browser."""
     admission = json.loads(environment['PREPARED_STORAGE_ADMISSION_JSON'])
     accounts = ['eosio', 'eosio.token', 'eosio.msig']
@@ -362,6 +362,16 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
           'genesisHash': 'EAQLJCV2mh23BsK2P9oYpV5CHVLDNHTxYss3URrNmg3s', 'addresses': eclipse_addresses}),
         ('TenderlyOASIS', 'CQL_TENDERLY_SANDBOX_PUBLIC_SOURCE_JSON', 'TenderlyPolygonAccountAddress', evm_balance_addresses, 30000,
          {'rpcUrl': 'https://tenderly.rpc.polygon.community/', 'chainId': '0x89', 'addresses': evm_balance_addresses}),
+        ('LensOASIS', 'CQL_LENS_PUBLIC_SOURCE_JSON', 'LensAccountAddress', evm_balance_addresses, 30000,
+         {'rpcUrl': 'https://rpc.lens.xyz/', 'chainId': '0xe8', 'addresses': evm_balance_addresses}),
+        ('ZkSyncSSOOASIS', 'CQL_ZKSYNC_SSO_PUBLIC_SOURCE_JSON', 'ZkSyncSsoContractAddress', ["0x7230ae6d4a2c367ff8493a76c15f8832c62f9fe9","0x006ecc2d79242f1986b7cb5f636d6e3f499f1026","0x64fa4b6fcf655024e6d540e0dfca4142107d4fbc"], 30000,
+         {'rpcUrl': 'https://sepolia.era.zksync.dev/', 'chainId': '0x12c', 'addresses': ["0x7230ae6d4a2c367ff8493a76c15f8832c62f9fe9","0x006ecc2d79242f1986b7cb5f636d6e3f499f1026","0x64fa4b6fcf655024e6d540e0dfca4142107d4fbc"]}),
+        ('LensV2OASIS', 'CQL_LENS_V2_PUBLIC_SOURCE_JSON', 'LensV2ContractAddress', ["0xdb46d1dc155634fbc732f92e853b10b288ad5a1d","0xe7e7ead361f3aacd73a61a9bd6c10ca17f38e945","0xd4f2f33680fccb36748fa9831851643781608844"], 30000,
+         {'rpcUrl': 'https://tenderly.rpc.polygon.community/', 'chainId': '0x89', 'addresses': ["0xdb46d1dc155634fbc732f92e853b10b288ad5a1d","0xe7e7ead361f3aacd73a61a9bd6c10ca17f38e945","0xd4f2f33680fccb36748fa9831851643781608844"]}),
+        ('LitProtocolOASIS', 'CQL_LIT_CHIPOTLE_PUBLIC_SOURCE_JSON', 'LitChipotleContractAddress', ["0x3f91deaf16ff7c823ee65081d6bafa1ceea05ffc","0xaaaaa9120fe271f653cfdb6bf400db93d2dea7aa","0xa2d54cd1d1df1735718a857ac49caf9ecab0093b"], 30000,
+         {'rpcUrl': 'https://mainnet.base.org/', 'chainId': '0x2105', 'addresses': ["0x3f91deaf16ff7c823ee65081d6bafa1ceea05ffc","0xaaaaa9120fe271f653cfdb6bf400db93d2dea7aa","0xa2d54cd1d1df1735718a857ac49caf9ecab0093b"]}),
+        ('GitcoinPassportOASIS', 'CQL_GITCOIN_PASSPORT_PUBLIC_SOURCE_JSON', 'GitcoinPassportContractAddress', ["0xaa24a127d10c68c8f9ac06199aa606953cd82ee7","0x90e2c4472df225e8d31f44725b75ffaa244d5d33","0x45fa2e93d79fc44d44b697a94330031b8ccbf68e"], 30000,
+         {'rpcUrl': 'https://mainnet.base.org/', 'chainId': '0x2105', 'addresses': ["0xaa24a127d10c68c8f9ac06199aa606953cd82ee7","0x90e2c4472df225e8d31f44725b75ffaa244d5d33","0x45fa2e93d79fc44d44b697a94330031b8ccbf68e"]}),
         ('RoninOASIS', 'CQL_RONIN_PUBLIC_SOURCE_JSON', 'RoninAccountAddress', evm_balance_addresses, 30000,
          {'rpcUrl': 'https://api.roninchain.com/rpc/', 'chainId': '0x7e4', 'addresses': evm_balance_addresses}),
         ('ImmutableZkEVMOASIS', 'CQL_IMMUTABLE_ZKEVM_PUBLIC_SOURCE_JSON', 'ImmutableZkEVMAccountAddress', evm_balance_addresses, 30000,
@@ -625,7 +635,9 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
             raise RuntimeError('Loom Basechain requires the exact owned native headers.')
         catalogues.append(('BasechainOASIS', None, None,
                            [row['id'] for row in basechain_seed['records']], 30000, {}))
-        environment.update(CQL_LOOM_BASECHAIN_OWNED_HEADERS=json.dumps(basechain_seed['records']),
+        environment.update(CQL_LOOM_BASECHAIN_OWNED_HEADERS=json.dumps([
+                               {'Id': row['id'], 'Height': row['height'], 'Hash': row['hash'], 'Parent': row['parent']}
+                               for row in basechain_seed['records']]),
                            CQL_LOOM_BASECHAIN_OWNED_OWNER=basechain_seed['owner'],
                            SSL_CERT_FILE='/run/oasis-loom-basechain-ca.pem')
 
@@ -643,6 +655,89 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         environment.update(CQL_CERAMIC_OWNED_READ_TOKEN=ceramic_seed['reader'],
                            CQL_CERAMIC_OWNED_IDS=','.join(ceramic_seed['ids']),
                            SSL_CERT_FILE='/run/oasis-ceramic-ca.pem')
+
+    if 'FlyIOOASIS' in requested:
+        if fly_seed is None or len(fly_seed['ids']) != 3:
+            raise RuntimeError('Fly.io requires the exact first-party Postgres Flex catalogue.')
+        catalogues.append(('FlyIOOASIS', None, None, fly_seed['ids'], 30000, {}))
+        environment['CQL_FLY_POSTGRES_OWNED_READ_PASSWORD'] = fly_seed['password']
+
+    if 'AlchemyOASIS' in requested:
+        alchemy_token_ids = [str(uuid4()) for _ in range(3)]
+        catalogues.append(('AlchemyOASIS', None, None, alchemy_token_ids, 45000, {}))
+        environment.update(CQL_ALCHEMY_NFT_OWNER=str(uuid4()),
+                           CQL_ALCHEMY_NFT_IDS=','.join(alchemy_token_ids))
+
+    if 'SuiZkLoginOASIS' in requested:
+        zklogin_issuer_ids = [str(uuid4()) for _ in range(3)]
+        catalogues.append(('SuiZkLoginOASIS', None, None, zklogin_issuer_ids, 45000, {}))
+        environment.update(CQL_SUI_ZKLOGIN_OWNER=str(uuid4()),
+                           CQL_SUI_ZKLOGIN_IDS=','.join(zklogin_issuer_ids))
+
+    if 'TelegramOASIS' in requested:
+        telegram_post_ids = [str(uuid4()) for _ in range(3)]
+        catalogues.append(('TelegramOASIS', None, None, telegram_post_ids, 45000, {}))
+        environment.update(CQL_TELEGRAM_POST_OWNER=str(uuid4()),
+                           CQL_TELEGRAM_POST_IDS=','.join(telegram_post_ids))
+
+    if 'zkPassOASIS' in requested:
+        zkpass_attestation_ids = [str(uuid4()) for _ in range(3)]
+        catalogues.append(('zkPassOASIS', None, None, zkpass_attestation_ids, 45000, {}))
+        environment.update(CQL_ZKPASS_ATTESTATION_OWNER=str(uuid4()),
+                           CQL_ZKPASS_ATTESTATION_IDS=','.join(zkpass_attestation_ids))
+
+    if 'ChainlinkFunctionsOASIS' in requested:
+        functions_ids = [str(uuid4()) for _ in range(3)]
+        catalogues.append(('ChainlinkFunctionsOASIS', None, None, functions_ids, 45000, {}))
+        environment.update(CQL_CHAINLINK_FUNCTIONS_OWNER=str(uuid4()),
+                           CQL_CHAINLINK_FUNCTIONS_IDS=','.join(functions_ids))
+
+    if 'Web3CoreOASIS' in requested:
+        if web3core_seed is None or len(web3core_seed['ids']) != 3:
+            raise RuntimeError('Web3Core requires the exact deployed storage contract catalogue.')
+        catalogues.append(('Web3CoreOASIS', None, None, web3core_seed['ids'], 30000, {}))
+        environment.update(CQL_WEB3CORE_OWNED_CONTRACT=web3core_seed['address'],
+                           CQL_WEB3CORE_OWNED_BYTECODE_SHA256=web3core_seed['digest'],
+                           CQL_WEB3CORE_OWNED_IDS=','.join(web3core_seed['ids']))
+
+    if 'OnionOASIS' in requested:
+        if onion_seed is None or len(onion_seed['ids']) != 3:
+            raise RuntimeError('Onion requires the exact native Tor catalogue.')
+        catalogues.append(('OnionOASIS', None, None, onion_seed['ids'], 45000, {}))
+        environment.update(CQL_ONION_OWNED_ORIGIN=onion_seed['origin'],
+                           CQL_ONION_OWNED_READ_TOKEN=onion_seed['token'],
+                           CQL_ONION_OWNED_RECORD_KEY=onion_seed['key'],
+                           CQL_ONION_OWNED_IDS=','.join(onion_seed['ids']))
+
+    if 'NileOASIS' in requested:
+        if nile_seed is None or len(nile_seed['ids']) != 3:
+            raise RuntimeError('Nile requires the exact official local engine catalogue.')
+        catalogues.append(('NileOASIS', None, None, nile_seed['ids'], 30000, {}))
+        environment['CQL_NILE_OWNED_READ_PASSWORD'] = nile_seed['password']
+
+    if 'FaunaOASIS' in requested:
+        if fauna_seed is None or len(fauna_seed['ids']) != 3:
+            raise RuntimeError('Fauna requires the exact native FQL catalogue.')
+        catalogues.append(('FaunaOASIS', None, None, fauna_seed['ids'], 30000, {}))
+        environment.update(CQL_FAUNA_OWNED_READ_TOKEN=fauna_seed['reader'],
+                           CQL_FAUNA_OWNED_IDS=','.join(fauna_seed['ids']),
+                           SSL_CERT_FILE='/run/oasis-fauna-ca.pem')
+
+    if 'PolybaseOASIS' in requested:
+        if polybase_seed is None or len(polybase_seed['ids']) != 3:
+            raise RuntimeError('Polybase requires the exact official node catalogue.')
+        catalogues.append(('PolybaseOASIS', None, None, polybase_seed['ids'], 30000, {}))
+        environment.update(CQL_POLYBASE_OWNED_READ_TOKEN=polybase_seed['reader'],
+                           CQL_POLYBASE_OWNED_IDS=','.join(polybase_seed['ids']),
+                           SSL_CERT_FILE='/run/oasis-polybase-ca.pem')
+
+    if 'NetlifyBlobsOASIS' in requested:
+        if netlify_seed is None or len(netlify_seed['ids']) != 3:
+            raise RuntimeError('Netlify Blobs requires the exact native filesystem catalogue.')
+        catalogues.append(('NetlifyBlobsOASIS', None, None, netlify_seed['ids'], 30000, {}))
+        environment.update(CQL_NETLIFY_BLOBS_OWNED_READ_TOKEN=netlify_seed['reader'],
+                           CQL_NETLIFY_BLOBS_OWNED_IDS=','.join(netlify_seed['ids']),
+                           SSL_CERT_FILE='/run/oasis-netlify-ca.pem')
 
     if 'FastlyOASIS' in requested:
         if fastly_seed is None or len(fastly_seed['ids']) != 3:
@@ -711,7 +806,7 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         environment.update(CQL_CONVEX_OWNED_DATA_PLANE='true',
                            CQL_CONVEX_QUERY_SITE='https://convex-owned:8443/',
                            CQL_CONVEX_QUERY_READER_TOKEN=convex_seed['reader'],
-                           CQL_CONVEX_QUERY_PROBE=convex_seed['ids'][0],
+                           CQL_CONVEX_QUERY_PROBE_ID=convex_seed['ids'][0],
                            SSL_CERT_FILE='/run/oasis-convex-ca.pem')
 
     if 'CloudflareD1OASIS' in requested:
@@ -2054,7 +2149,7 @@ def seed_owned_basechain(docker, network, marker, created, directory):
     deadline = time.monotonic() + 85
     while True:
         try:
-            if int(direct('eth_blockNumber', []), 16) >= 3:
+            if int(direct('eth_blockNumber', []), 16) >= 4:
                 break
         except (OSError, TimeoutError):
             pass
@@ -2064,7 +2159,8 @@ def seed_owned_basechain(docker, network, marker, created, directory):
                                (logs.stderr + logs.stdout)[-2400:])
         time.sleep(1)
     expected = []
-    for height in range(1, 4):
+    # Begin after the first block so every selected block has an ordinary native parent hash.
+    for height in range(2, 5):
         row = direct('eth_getBlockByNumber', [hex(height), False])
         if int(row['number'], 16) != height or re.fullmatch(r'0x[0-9a-f]{64}', row['hash']) is None:
             raise RuntimeError('The native Loom block identity differs from the exact requested key.')
@@ -2205,7 +2301,7 @@ def seed_owned_neon(docker, network, marker, created, directory):
         'password_encryption': ('scram-sha-256', 'enum'),
     }
     spec = tls / 'compute.json'
-    spec.write_text(json.dumps({'spec': {
+    spec.write_text(json.dumps({'compute_ctl_config': {'jwks': {'keys': []}, 'tls': None}, 'spec': {
         'format_version': 1.0, 'operation_uuid': str(uuid4()), 'suspend_timeout_seconds': -1,
         'cluster': {'cluster_id': 'oasis-sandbox', 'name': 'oasis-sandbox', 'state': 'restarted',
                     'roles': [{'name': 'cloud_admin', 'encrypted_password': None, 'options': None}],
@@ -2396,7 +2492,7 @@ def seed_owned_ceramic(docker, network, marker, created, directory, source):
         return urlencode({'key': 'oasis-teaching/' + identifier})
 
     allowed = ''.join('  "' + selection(identifier) + '" 1;\n' for identifier in records[:3])
-    config.write_text('map $args $oasis_ceramic_read {\n  default 0;\n' + allowed + '}\n'
+    config.write_text('map_hash_bucket_size 256;\nmap $args $oasis_ceramic_read {\n  default 0;\n' + allowed + '}\n'
         'server {\n  listen 8443 ssl;\n  server_name ceramic-owned;\n'
         '  ssl_certificate /owned/server.pem;\n  ssl_certificate_key /owned/server.key;\n'
         '  location = /kv {\n'
@@ -2428,9 +2524,14 @@ def seed_owned_ceramic(docker, network, marker, created, directory, source):
         return (int(status), body) if result.returncode == 0 else (None, '')
 
     deadline = time.monotonic() + 25
-    while request(records[0])[0] != 200:
+    while True:
+        status, _ = request(records[0])
+        if status == 200:
+            break
         if time.monotonic() >= deadline:
-            raise RuntimeError('The owned Ceramic reader could not read the reopened native stream.')
+            detail = docker('logs', '--tail', '12', proxy, check=False)
+            text = (detail.stdout + detail.stderr).replace(reader, '[redacted]').replace(writer, '[redacted]')
+            raise RuntimeError(f'The owned Ceramic reader could not read the reopened stream (HTTP {status}). ' + text[-1150:])
         time.sleep(1)
     for row in data[:3]:
         status, body = request(row['id'])
@@ -2440,6 +2541,616 @@ def seed_owned_ceramic(docker, network, marker, created, directory, source):
             request(records[3])[0] != 403):
         raise RuntimeError('The owned Ceramic reader admitted a write or an outside-catalogue record.')
     return {'ids': records[:3], 'reader': reader, 'ca': ca}
+
+
+def seed_owned_postgres_variant(sql, reader, password, provider):
+    ids = [str(uuid4()) for _ in range(6)]
+    owner = str(uuid4())
+    rows = []
+    for index, identifier in enumerate(ids[:5]):
+        row = {'Id': identifier, 'CreatedByAvatarId': owner, 'Name': f'Owned {provider} record {index}',
+               'IsPublic': index < 3 or index == 4, 'IsDeleted': index == 4, 'MetaData': {'DemoSource': f'Owned {provider}'}}
+        rows.append(f"('{identifier}', {'true' if index == 4 else 'false'}, '{json.dumps(row)}')")
+    change = ("CREATE TABLE public.oasis_holons (id uuid PRIMARY KEY, parent_holon_id uuid, "
+              "holon_type int NOT NULL DEFAULT 0, is_deleted boolean NOT NULL DEFAULT false, "
+              "created_date timestamptz NOT NULL DEFAULT now(), modified_date timestamptz NOT NULL DEFAULT now(), "
+              "data_json text NOT NULL); CREATE TABLE public.oasis_owner_only (value text NOT NULL); "
+              "INSERT INTO public.oasis_owner_only VALUES ('private'); "
+              "INSERT INTO public.oasis_holons (id,is_deleted,data_json) VALUES " + ','.join(rows) + "; "
+              f"CREATE ROLE oasis_reader LOGIN PASSWORD '{password}'; "
+              "REVOKE CREATE ON SCHEMA public FROM PUBLIC; GRANT USAGE ON SCHEMA public TO oasis_reader; "
+              "GRANT SELECT ON public.oasis_holons TO oasis_reader;")
+    for index, statement in enumerate(change.split('; '), start=1):
+        provisioned = sql(statement)
+        if provisioned.returncode:
+            codes = re.findall(r'(?m)^ERROR:[ ]+([0-9A-Z]{5}):', provisioned.stderr)
+            raise RuntimeError(f'{provider} native sandbox provisioning statement {index} failed (SQLSTATE {codes}).')
+    actual = reader("SELECT id FROM public.oasis_holons WHERE NOT is_deleted AND "
+                    "data_json::jsonb->>'IsPublic' = 'true' ORDER BY id;")
+    if actual.returncode or actual.stdout.splitlines() != sorted(ids[:3]):
+        states = re.findall(r'(?m)^(?:ERROR|FATAL):[ ]+([0-9A-Z]{5}):', actual.stderr)
+        raise RuntimeError(f'The {provider} read-only PostgreSQL session did not return the exact public catalogue '
+                           f'(exit {actual.returncode}, SQLSTATE {states}, rows {len(actual.stdout.splitlines())}).')
+    for forbidden in ('DELETE FROM public.oasis_holons;', 'SELECT value FROM public.oasis_owner_only;'):
+        denied = reader(forbidden)
+        if not denied.returncode or '42501' not in denied.stderr:
+            raise RuntimeError(f'The independent {provider} session did not enforce read-only and table isolation.')
+    verified = sql('SELECT count(*) FROM public.oasis_holons;')
+    if verified.returncode or verified.stdout.strip() != '5':
+        raise RuntimeError(f'The {provider} owner could not independently verify unchanged native records.')
+    return {'ids': ids[:3], 'password': password}
+
+
+def seed_owned_polybase(docker, network, marker, created, directory, source):
+    import shutil
+    import urllib.error
+    import urllib.request
+    from urllib.parse import quote
+
+    work = Path(directory) / 'polybase'
+    work.mkdir(mode=0o700)
+    shutil.copyfile(source / 'Scripts/TestHosts/Fixtures/PolybaseSandbox/Dockerfile', work / 'Dockerfile')
+    tag = marker.lower().replace('_', '-') + '-polybase'
+    builder = tag + '-builder'
+    labels = ['--label', 'oasis.startup.owner=' + marker, '--label', 'owner=sandy-gpt']
+    docker('buildx', 'create', '--name', builder, '--driver', 'docker-container')
+    try:
+        docker('buildx', 'build', '--builder', builder, '--load', '--tag', tag, *labels, str(work), timeout=1500)
+        created.append(('image', tag))
+    finally:
+        docker('buildx', 'rm', builder, timeout=75)
+    engine = marker + '_polybase_node'
+    docker('create', '--name', engine, *labels, '--network', network, '--network-alias', 'polybase-node',
+           tag, '--rpc-laddr=0.0.0.0:18084', '--root-dir=/tmp/oasis-fixture')
+    created.append(('container', engine))
+    docker('start', engine)
+    observed = json.loads(docker('inspect', engine).stdout)[0]
+    native_ip = observed['NetworkSettings']['Networks'][network]['IPAddress']
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+    def native(route, args=None, expected=200):
+        headers = {'Content-Type': 'application/json'} if args is not None else {}
+        data = json.dumps({'args': args}).encode() if args is not None else None
+        request = urllib.request.Request(f'http://{native_ip}:18084' + route, data=data, headers=headers)
+        try:
+            with opener.open(request, timeout=8) as response:
+                if response.status != expected and not (args is not None and response.status == 201):
+                    raise RuntimeError(f'Unexpected native Polybase status {response.status}.')
+                return json.load(response)
+        except urllib.error.HTTPError as error:
+            if error.code != expected:
+                raise RuntimeError(f'Unexpected native Polybase status {error.code}.') from None
+            return None
+
+    expiry = time.monotonic() + 60
+    while True:
+        try:
+            with opener.open(f'http://{native_ip}:18084/v0/health', timeout=5) as reply:
+                if reply.status == 200:
+                    break
+        except (urllib.error.URLError, ConnectionError, TimeoutError):
+            pass
+        if time.monotonic() > expiry:
+            raise RuntimeError('The official Polybase node did not expose its native v0 service.')
+        time.sleep(.5)
+    collection = 'oasis-sandbox/OASISHolons'
+    route = '/v0/collections/' + quote(collection, safe='') + '/records'
+    schema = """@public
+collection OASISHolons {
+    id: string;
+    payload: string;
+    constructor (id: string, payload: string) {
+        this.id = id;
+        this.payload = payload;
+    }
+}
+"""
+    native('/v0/collections/Collection/records', [collection, schema])
+    ids = [str(uuid4()) for _ in range(5)]
+    owner = str(uuid4())
+    rows = {}
+    for index, identifier in enumerate(ids[:4]):
+        payload = {'id': identifier, 'name': f'Owned Polybase record {index}', 'createdByAvatarId': owner,
+                   'isPublic': index < 3, 'holonType': 0}
+        serialized = json.dumps(payload, separators=(',', ':'))
+        native(route, [identifier, serialized])
+        readback = native(route + '/' + identifier)
+        if readback['data']['id'] != identifier or json.loads(readback['data']['payload']) != payload:
+            raise RuntimeError('The Polybase node did not return the exact native record.')
+        rows[identifier] = readback['data']
+    native(route + '/' + ids[4], expected=404)
+
+    host = 'polybase-owned'
+    tls, ca = owned_fixture_tls(work, host)
+    reader = secrets.token_hex(32)
+    allowed = ''.join(f'  "{route}/{identifier}" 1;\n' for identifier in ids[:3])
+    config = tls / 'owned.conf'
+    config.write_text('map_hash_bucket_size 256;\nmap $request_uri $oasis_polybase_read {\n  default 0;\n' + allowed + '}\n'
+        'server {\n  listen 8443 ssl;\n  server_name polybase-owned;\n'
+        '  ssl_certificate /owned/server.pem;\n  ssl_certificate_key /owned/server.key;\n'
+        '  location / {\n'
+        '    if ($request_method != GET) { return 405; }\n'
+        '    if ($http_authorization != "Bearer ' + reader + '") { return 401; }\n'
+        '    if ($oasis_polybase_read = 0) { return 403; }\n'
+        '    proxy_set_header Authorization "";\n'
+        '    proxy_pass http://polybase-node:18084;\n'
+        '  }\n}\n')
+    proxy = marker + '_polybase_https'
+    nginx = 'docker.io/library/nginx@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10'
+    docker('create', '--name', proxy, *labels, '--network', network, '--network-alias', host,
+           '--mount', f'type=bind,src={tls},dst=/owned,readonly',
+           '--mount', f'type=bind,src={config},dst=/etc/nginx/conf.d/default.conf,readonly', nginx)
+    created.append(('container', proxy))
+    docker('start', proxy)
+    state = json.loads(docker('inspect', proxy).stdout)[0]
+    proxy_ip = state['NetworkSettings']['Networks'][network]['IPAddress']
+
+    def restricted(identifier, token=reader, method='GET'):
+        result = subprocess.run(['curl', '--silent', '--show-error', '--max-time', '8', '--noproxy', '*',
+                                 '--resolve', f'{host}:8443:{proxy_ip}', '--cacert', str(ca), '--request', method,
+                                 '--header', 'Authorization: Bearer ' + token, '--write-out', '\n%{http_code}',
+                                 f'https://{host}:8443' + route + '/' + identifier], capture_output=True, text=True)
+        body, _, status = result.stdout.rpartition('\n')
+        return (int(status), body) if result.returncode == 0 else (None, '')
+
+    expiry = time.monotonic() + 25
+    while restricted(ids[0])[0] is None:
+        if time.monotonic() > expiry:
+            raise RuntimeError('The owned Polybase TLS reader did not start.')
+        time.sleep(.2)
+    for identifier in ids[:3]:
+        status, encoded = restricted(identifier)
+        if status != 200 or json.loads(encoded)['data'] != rows[identifier]:
+            raise RuntimeError('The restricted Polybase gateway did not serve the exact native record.')
+    if (restricted(ids[3])[0] != 403 or restricted(ids[4])[0] != 403 or
+            restricted(ids[0], 'invalid')[0] != 401 or restricted(ids[0], method='POST')[0] != 405):
+        raise RuntimeError('The Polybase local TLS gateway did not enforce the reader scope.')
+    return {'ids': ids[:3], 'reader': reader, 'ca': ca}
+
+
+def seed_owned_web3core(docker, network, marker, created, directory, source):
+    import shutil
+    import urllib.error
+    import urllib.request
+
+    work = Path(directory) / 'web3core'
+    work.mkdir(mode=0o700)
+    runtime = source / 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS'
+    for file in ('package.json', 'package-lock.json', 'hardhat.config.cjs'):
+        shutil.copyfile(runtime / file, work / file)
+    shutil.copytree(runtime / 'Contracts', work / 'Contracts')
+    shutil.copyfile(source / 'Scripts/TestHosts/Fixtures/Web3CoreSandbox/run.cjs', work / 'run.cjs')
+    fixture_ids = [str(uuid4()) for _ in range(4)]
+    owner = str(uuid4())
+    records = [{'id': identifier, 'name': f'Owned Web3Core record {index}', 'createdByAvatarId': owner,
+                'isPublic': index < 3, 'holonType': 0} for index, identifier in enumerate(fixture_ids)]
+    (work / 'records.json').write_text(json.dumps({'records': records}))
+    image = 'node:22-bookworm@sha256:01b8b70140312dbece7b4b0a802eee55558165fbc2086ca3fd4dce66a5401c38'
+    labels = ['--label', 'oasis.startup.owner=' + marker, '--label', 'owner=sandy-gpt']
+    mount = ['--mount', f'type=bind,src={work},dst=/owned', '--workdir', '/owned']
+    npm = marker + '_web3core_npm'
+    docker('create', '--name', npm, *labels, '--network', 'bridge', *mount, '--env', 'npm_config_cache=/owned/npm-cache',
+           image, 'npm', 'ci', '--no-audit', '--no-fund')
+    created.append(('container', npm))
+    docker('start', '-a', npm, timeout=210)
+    chain = marker + '_web3core_chain'
+    docker('create', '--name', chain, *labels, '--network', network, '--network-alias', 'web3core-owned', *mount,
+           image, 'node', '/owned/run.cjs')
+    created.append(('container', chain))
+    docker('start', chain)
+    ready = work / 'ready.json'
+    expiry = time.monotonic() + 60
+    while not ready.exists():
+        if time.monotonic() >= expiry or docker('inspect', '--format', '{{.State.Running}}', chain).stdout.strip() != 'true':
+            logs = docker('logs', '--tail', '8', chain, check=False)
+            detail = [line for line in (logs.stdout + '\n' + logs.stderr).splitlines()
+                      if not re.search(r'(?i)private.?key|token|secret|password|0x[0-9a-f]{64}', line)]
+            raise RuntimeError('The native Web3Core fixture did not become ready. ' + ' '.join(detail)[-500:])
+        time.sleep(.25)
+    info = json.loads(ready.read_text())
+    address, digest, calls = info['address'], info['hash'], info['selectors']
+    if not re.fullmatch(r'0x[0-9a-f]{40}', address) or not re.fullmatch(r'[0-9a-f]{64}', digest) or len(calls) != 3:
+        raise RuntimeError('The owned native Web3Core fixture receipt is incomplete.')
+    state = json.loads(docker('inspect', chain).stdout)[0]
+    host_ip = state['NetworkSettings']['Networks'][network]['IPAddress']
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+    def query(method, parameters, *, expected=200):
+        request = urllib.request.Request(f'http://{host_ip}:8545/',
+            data=json.dumps({'jsonrpc': '2.0', 'id': 1, 'method': method, 'params': parameters}).encode(),
+            headers={'Content-Type': 'application/json'})
+        try:
+            with opener.open(request, timeout=8) as reply:
+                if expected != reply.status:
+                    raise RuntimeError('The owned read-only Web3Core gateway accepted a forbidden route.')
+                return json.load(reply)['result']
+        except urllib.error.HTTPError as error:
+            if error.code != expected:
+                raise RuntimeError(f'The owned Web3Core gateway returned unexpected HTTP {error.code}.') from None
+            return None
+
+    if query('eth_chainId', []) != '0x539':
+        raise RuntimeError('The exact owned Web3Core chain was not selected.')
+    for call in calls:
+        result = query('eth_call', [{'to': address, 'data': call}, 'latest'])
+        if not isinstance(result, str) or len(result) <= 130:
+            raise RuntimeError('The owned Web3Core contract did not return a native ABI record.')
+    private_call = calls[0][:10] + fixture_ids[3].replace('-', '').rjust(64, '0')
+    query('eth_call', [{'to': address, 'data': private_call}, 'latest'], expected=403)
+    query('eth_sendRawTransaction', ['0x'], expected=403)
+    return {'ids': fixture_ids[:3], 'address': address, 'digest': digest}
+
+
+def seed_owned_onion(docker, network, marker, created, directory, source):
+    import base64
+    import hashlib
+    import hmac
+    import shutil
+    from urllib.parse import quote
+
+    work = Path(directory) / 'onion'
+    work.mkdir(mode=0o700)
+    checkout = source / 'Providers/Other/NextGenSoftware.OASIS.API.Providers.OrbitDBOASIS/StorageService'
+    for file in ('package.json', 'package-lock.json', 'storage-service.mjs'):
+        shutil.copyfile(checkout / file, work / file)
+    fixture = source / 'Providers/Other/TestProjects/NextGenSoftware.OASIS.API.Providers.OnionOASIS.IntegrationTests/Fixture'
+    tor_script = (fixture / 'start-loopback-tor-network.sh').read_text()
+    if tor_script.count('echo "SocksPort 127.0.0.1:$socks_port"') != 1:
+        raise RuntimeError('The private Tor fixture no longer has the expected SOCKS listener.')
+    (work / 'start-tor.sh').write_text(tor_script.replace('echo "SocksPort 127.0.0.1:$socks_port"',
+                                                       'echo "SocksPort 0.0.0.0:$socks_port"'))
+    shutil.copyfile(source / 'Scripts/TestHosts/Fixtures/OnionSandbox/seed-and-serve.mjs', work / 'seed-and-serve.mjs')
+    (work / 'Dockerfile').write_text("""FROM node:24.19.0-bookworm@sha256:4196d66a565c6f195728d9952f161f4adfe2ad753052a08b7ec7f1c5a6bda42b
+RUN apt-get update && apt-get install -y --no-install-recommends tor curl && rm -rf /var/lib/apt/lists/*
+WORKDIR /opt/onion
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund && npm cache clean --force
+COPY storage-service.mjs start-tor.sh seed-and-serve.mjs ./
+""")
+    image = marker.lower().replace('_', '-') + '-onion-fixture'
+    labels = ['--label', 'oasis.startup.owner=' + marker, '--label', 'owner=sandy-gpt']
+    docker('build', '--tag', image, *labels, str(work), timeout=420)
+    created.append(('image', image))
+    ids = [str(uuid4()) for _ in range(4)]
+    key = secrets.token_bytes(32)
+    index = hmac.digest(key, b'OASIS private storage index v1', hashlib.sha256)
+    writer, reader = secrets.token_hex(32), secrets.token_hex(32)
+    (work / 'records.json').write_text(json.dumps({'ids': ids, 'owner': str(uuid4())}))
+    launch = """set -e
+node /opt/onion/storage-service.mjs /owned/data 9081 &
+node /opt/onion/seed-and-serve.mjs &
+bash /opt/onion/start-tor.sh /owned 19050 teaching=9080
+wait -n
+"""
+    runtime = marker + '_onion'
+    docker('create', '--name', runtime, *labels, '--network', network, '--network-alias', 'onion-owned',
+           '--mount', f'type=bind,src={work},dst=/owned', '--env', f'OASIS_ORBITDB_STORAGE_TOKEN={writer}',
+           '--env', f'OASIS_ONION_READER={reader}', '--env', f'OASIS_ONION_KEY={base64.b64encode(key).decode()}',
+           '--entrypoint', '/bin/bash', image, '-c', launch)
+    created.append(('container', runtime))
+    docker('start', runtime)
+    ready = work / 'tor' / 'teaching.onion'
+    expiry = time.monotonic() + 340
+    while not ready.exists():
+        if time.monotonic() >= expiry or docker('inspect', '--format', '{{.State.Running}}', runtime).stdout.strip() != 'true':
+            raise RuntimeError('The isolated native Tor network did not serve its onion catalogue.')
+        time.sleep(2)
+    endpoint = 'http://' + ready.read_text().strip()
+    if not re.fullmatch(r'http://[a-z2-7]{56}\.onion', endpoint):
+        raise RuntimeError('The isolated Tor fixture returned an invalid v3 onion origin.')
+
+    def probe(identifier, token=reader, method='GET'):
+        hashed = hmac.digest(index, ('oasis-teaching/' + identifier).encode(), hashlib.sha256).hex()
+        encoded = quote('oasis/private/v1/' + hashed, safe='')
+        result = docker('exec', runtime, 'curl', '--silent', '--show-error', '--max-time', '25',
+                        '--socks5-hostname', '127.0.0.1:19050', '--request', method,
+                        '--header', 'Authorization: Bearer ' + token, '--write-out', '\n%{http_code}',
+                        endpoint + '/kv?key=' + encoded, timeout=30)
+        body, _, status = result.stdout.rpartition('\n')
+        return int(status), body
+
+    for identifier in ids[:3]:
+        status, body = probe(identifier)
+        if status != 200 or not body.startswith('oasis-aes256gcm-gzip-v2:') or identifier in body:
+            raise RuntimeError('The verified native Tor route did not return the exact encrypted teaching record.')
+    if (probe(ids[3])[0] != 403 or probe(ids[0], 'invalid')[0] != 401
+            or probe(ids[0], method='DELETE')[0] != 405):
+        raise RuntimeError('The onion gateway did not enforce the reader restrictions.')
+    return {'ids': ids[:3], 'origin': endpoint, 'token': reader, 'key': base64.b64encode(key).decode()}
+
+
+def seed_owned_fly_postgres(docker, network, marker, created, directory):
+    host = 'fly-postgres-owned'
+    work = Path(directory) / 'fly-postgres'
+    work.mkdir()
+    tls, ca = owned_fixture_tls(work, host)
+    info = json.loads(docker('network', 'inspect', network).stdout)[0]
+    subnet = ipaddress.IPv4Network(info['IPAM']['Config'][0]['Subnet'])
+    start = work / 'init-postgres.sh'
+    start.write_text(f"""#!/bin/bash
+set -euo pipefail
+test -x /usr/lib/postgresql/17/bin/repmgr || command -v repmgr >/dev/null
+install -d -m 0700 -o postgres -g postgres /var/lib/oasis-fly
+install -m 0600 -o postgres -g postgres /owned/tls/server.key /var/lib/oasis-fly/server.key
+install -m 0644 -o postgres -g postgres /owned/tls/server.pem /var/lib/oasis-fly/server.crt
+runuser -u postgres -- initdb -D /var/lib/oasis-fly/data --auth-local=peer --auth-host=scram-sha-256
+printf '%s\n' 'hostssl oasis_fly oasis_reader {subnet} scram-sha-256' >> /var/lib/oasis-fly/data/pg_hba.conf
+exec runuser -u postgres -- postgres -D /var/lib/oasis-fly/data -c listen_addresses=0.0.0.0 \\
+    -c ssl=on -c ssl_cert_file=/var/lib/oasis-fly/server.crt -c ssl_key_file=/var/lib/oasis-fly/server.key
+""")
+    name = marker + '_fly_postgres'
+    image = 'docker.io/flyio/postgres-flex@sha256:864a803e5717c2968424d44c658707870528dba6a41fe92a3cf8585899a68931'
+    docker('create', '--name', name, '--label', 'owner=sandy-gpt', '--label', 'oasis.startup.owner=' + marker,
+           '--network', network, '--network-alias', host, '--memory', '3g', '--cpus', '2',
+           '--mount', f'type=bind,src={work},dst=/owned,readonly',
+           '--entrypoint', '/bin/bash', image, '/owned/init-postgres.sh')
+    created.append(('container', name))
+    docker('start', name)
+    package = json.loads(docker('inspect', name).stdout)[0]['Config']['Labels']
+    if package.get('fly.pg-manager') != 'repmgr' or package.get('fly.pg-version') != '17.7':
+        raise RuntimeError('The native engine did not match Fly.io Postgres Flex 17.7.')
+    expiry = time.monotonic() + 60
+    while docker('exec', name, 'pg_isready', '-h', '127.0.0.1', '-U', 'postgres',
+                 check=False, timeout=5).returncode:
+        if time.monotonic() >= expiry:
+            raise RuntimeError('The official Fly.io Postgres package did not start.')
+        time.sleep(1)
+    docker('exec', '-u', 'postgres', name, 'createdb', 'oasis_fly')
+    password = secrets.token_hex(32)
+
+    def admin(statement):
+        return docker('exec', '-u', 'postgres', name, 'psql', '-d', 'oasis_fly', '-qAt', '-v', 'ON_ERROR_STOP=1',
+                      '-v', 'VERBOSITY=verbose', '-c', statement, check=False, timeout=12)
+
+    def reader(statement):
+        return docker('exec', '-e', f'PGPASSWORD={password}', '-e', 'PGSSLMODE=verify-full',
+            '-e', 'PGSSLROOTCERT=/owned/fixture-ca.pem', name, 'psql', '-h', host, '-U', 'oasis_reader',
+            '-d', 'oasis_fly', '-qAt', '-v', 'ON_ERROR_STOP=1', '-v', 'VERBOSITY=verbose',
+            '-c', statement, check=False, timeout=12)
+
+    result = seed_owned_postgres_variant(admin, reader, password, 'Fly.io Postgres')
+    verified_tls = reader('SELECT ssl FROM pg_stat_ssl WHERE pid=pg_backend_pid();')
+    if verified_tls.returncode or verified_tls.stdout.strip() != 't':
+        raise RuntimeError('The Fly.io reader did not establish verified TLS.')
+    return {**result, 'ca': ca}
+
+
+def seed_owned_nile(docker, network, marker, created):
+    name = marker + '_nile_native'
+    image = 'ghcr.io/niledatabase/testingcontainer@sha256:83735c90f37032128f7377cdf2e6b1e39c29bd1ef7636dc9ef98a8768a735f01'
+    admin = '00000000-0000-0000-0000-000000000000'
+    password = secrets.token_hex(32)
+    docker('create', '--name', name, '--label', 'owner=sandy-gpt', '--label', 'oasis.startup.owner=' + marker,
+           '--network', network, '--network-alias', 'nile-owned', '--memory', '3g', '--cpus', '2', image)
+    created.append(('container', name))
+    docker('start', name)
+
+    def sql(statement, user=admin, secret='password'):
+        return docker('exec', '-e', f'PGPASSWORD={secret}', '-e', 'PGCONNECT_TIMEOUT=3', name,
+            'psql', '-h', '127.0.0.1', '-U', user, '-d', 'test', '-qAt', '-v', 'ON_ERROR_STOP=1',
+            '-v', 'VERBOSITY=verbose', '-c', statement, check=False, timeout=12)
+
+    timeout = time.monotonic() + 90
+    while sql("SELECT to_regclass('tenants') IS NOT NULL").stdout.strip() != 't':
+        if time.monotonic() >= timeout:
+            raise RuntimeError('The official local Nile engine did not expose its native tenant relation.')
+        time.sleep(1)
+    reader = lambda query: sql(query, 'oasis_reader', password)
+    return seed_owned_postgres_variant(sql, reader, password, 'Nile')
+
+
+def seed_owned_fauna(docker, network, marker, created, directory):
+    import urllib.error
+    import urllib.request
+
+    work = Path(directory) / 'fauna'
+    work.mkdir()
+    image = 'docker.io/fauna/faunadb@sha256:9de237ee088382be20fe9a740f447ddae4632fb5c5b031035d923b14b11a31c3'
+    labels = ['--label', 'oasis.startup.owner=' + marker, '--label', 'owner=sandy-gpt']
+    engine = marker + '_fauna_engine'
+    docker('create', '--name', engine, *labels, '--network', network, '--network-alias', 'fauna-engine',
+           '--memory', '6g', image)
+    created.append(('container', engine))
+    docker('start', engine)
+    state = json.loads(docker('inspect', engine).stdout)[0]
+    address = state['NetworkSettings']['Networks'][network]['IPAddress']
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+    def query(secret, expression):
+        request = urllib.request.Request(f'http://{address}:8443/query/1',
+            data=json.dumps({'query': expression}).encode(),
+            headers={'Authorization': 'Bearer ' + secret, 'Content-Type': 'application/json', 'X-Format': 'simple'})
+        try:
+            with opener.open(request, timeout=8) as reply:
+                return reply.status, json.load(reply).get('data')
+        except urllib.error.HTTPError as error:
+            try:
+                cause = json.load(error).get('error', {}).get('code')
+            except (ValueError, AttributeError):
+                cause = None
+            return error.code, cause
+
+    expiry = time.monotonic() + 90
+    while True:
+        try:
+            if query('secret', '1 + 1') == (200, 2):
+                break
+        except (urllib.error.URLError, TimeoutError, ConnectionError):
+            pass
+        if time.monotonic() >= expiry:
+            raise RuntimeError('The official local Fauna FQL v10 engine did not become ready.')
+        time.sleep(1)
+
+    database = json.dumps(marker + '_teaching')
+    if query('secret', 'Database.create({name:' + database + '})')[0] != 200:
+        raise RuntimeError('Fauna could not create the isolated teaching database.')
+    status, admin = query('secret', 'Key.create({role:"admin",database:' + database + '}).secret')
+    if status != 200 or not isinstance(admin, str):
+        raise RuntimeError('Fauna did not provision the owned database key.')
+    for collection in ('oasis_holons', 'owner_private'):
+        if query(admin, 'Collection.create({name:' + json.dumps(collection) + '})')[0] != 200:
+            raise RuntimeError('Fauna did not create the native teaching and private collections.')
+    role = ('Role.create({name:"oasis_reader",privileges:[{resource:"oasis_holons",'
+            'actions:{read:"(doc) => doc.is_public == true"}}]})')
+    if query(admin, role)[0] != 200:
+        raise RuntimeError('Fauna did not provision the public-document read predicate.')
+    status, reader = query(admin, 'Key.create({role:"oasis_reader"}).secret')
+    if status != 200 or not isinstance(reader, str) or reader == admin:
+        raise RuntimeError('Fauna did not issue a separate read-only role key.')
+
+    ids = [str(uuid4()) for _ in range(6)]
+    owner = str(uuid4())
+    records = [{'id': identifier, 'name': f'Fauna teaching holon {index}', 'holonType': 0,
+                'createdByAvatarId': owner, 'isPublic': index != 3}
+               for index, identifier in enumerate(ids[:5])]
+    payloads = [json.dumps(record, separators=(',', ':')) for record in records]
+    for index, payload in enumerate(payloads):
+        fields = {'id_field': ids[index], 'data_json': payload, 'is_public': index != 3, 'is_deleted': index == 4}
+        if query(admin, 'oasis_holons.create(' + json.dumps(fields) + ')')[0] != 200:
+            raise RuntimeError('Fauna did not save the exact teaching data natively.')
+    if query(admin, 'owner_private.create({name:"outside"})')[0] != 200:
+        raise RuntimeError('Fauna did not seed the separate private collection.')
+
+    def lookup(identifier):
+        return ('oasis_holons.where(.id_field == ' + json.dumps(identifier) +
+                ' && .is_deleted == false).first()?.data_json')
+
+    if any(query(reader, lookup(identifier)) != (200, payload)
+           for identifier, payload in zip(ids[:3], payloads[:3])):
+        raise RuntimeError('The Fauna role could not read each exact teaching payload.')
+    for identifier in ids[3:]:
+        status, data = query(reader, lookup(identifier))
+        if (status, data) not in ((200, None), (403, 'permission_denied'), (403, None)):
+            raise RuntimeError('The Fauna role exposed a private, deleted or absent identity.')
+    write = query(reader, 'oasis_holons.create({id_field:"forbidden"})')
+    outside = query(reader, 'owner_private.all().first()')
+    if (write not in ((403, None), (403, 'permission_denied'), (400, 'permission_denied')) or
+            outside not in ((403, None), (403, 'permission_denied'), (400, 'permission_denied'), (200, None)) or
+            query(admin, lookup(ids[3])) != (200, payloads[3]) or
+            query(admin, 'owner_private.all().first()?.name') != (200, 'outside')):
+        raise RuntimeError(f'Fauna did not enforce native read and write scope (write HTTP {write[0]}, outside HTTP {outside[0]}).')
+
+    host = 'fauna-owned'
+    tls, ca = owned_fixture_tls(work, host)
+    config = tls / 'owned.conf'
+    config.write_text('server {\n  listen 8443 ssl;\n  server_name fauna-owned;\n'
+        '  ssl_certificate /owned/server.pem;\n  ssl_certificate_key /owned/server.key;\n'
+        '  location = /query/1 {\n'
+        '    if ($request_method != POST) { return 405; }\n'
+        '    client_max_body_size 8k;\n'
+        '    proxy_pass http://fauna-engine:8443;\n'
+        '  }\n  location / { return 404; }\n}\n')
+    proxy = marker + '_fauna_https'
+    nginx = 'docker.io/library/nginx@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10'
+    docker('create', '--name', proxy, *labels, '--network', network, '--network-alias', host,
+           '--mount', f'type=bind,src={tls},dst=/owned,readonly',
+           '--mount', f'type=bind,src={config},dst=/etc/nginx/conf.d/default.conf,readonly', nginx)
+    created.append(('container', proxy))
+    docker('start', proxy)
+    return {'ids': ids[:3], 'reader': reader, 'ca': ca}
+
+
+def seed_owned_netlify_blobs(docker, network, marker, created, directory, source):
+    work = Path(directory) / 'netlify-blobs'
+    work.mkdir()
+    labels = ['--label', 'oasis.startup.owner=' + marker, '--label', 'owner=sandy-gpt']
+    runner = ['--mount', f'type=bind,src={work},dst=/owned', '--workdir', '/owned',
+              '--user', f'{os.getuid()}:{os.getgid()}']
+    image = 'node:24.19.0-bookworm@sha256:4196d66a565c6f195728d9952f161f4adfe2ad753052a08b7ec7f1c5a6bda42b'
+    (work / 'package.json').write_text(json.dumps({'private': True, 'type': 'module',
+        'dependencies': {'@netlify/blobs': '11.1.12'}}))
+    wrapper = (source / 'Scripts/TestHosts/netlify_native_server.mjs').read_text()
+    wrapper = wrapper.replace('new BlobsServer({ directory:', 'new BlobsServer({ port: 7687, directory:')
+    (work / 'server.mjs').write_text(wrapper)
+    installer = marker + '_netlify_install'
+    docker('create', '--name', installer, *labels, *runner, '--network', 'bridge',
+           '--env', 'npm_config_cache=/owned/npm-cache', image, 'npm', 'install', '--ignore-scripts', '--no-audit', '--no-fund')
+    created.append(('container', installer))
+    docker('start', '-a', installer, timeout=180)
+    locked = json.loads((work / 'package-lock.json').read_text())['packages']['node_modules/@netlify/blobs']
+    if (locked.get('version'), locked.get('integrity')) != ('11.1.12',
+            'sha512-ZWz93bFnawIlMgFE4+nid/NnNTB6/dYCgh6MIWZYjVU4+Em8UdLr30q5qpTWCeWNvueUGYk0gevGNhM1QSAvFQ=='):
+        raise RuntimeError('The official Netlify Blobs runtime did not match its reviewed package pin.')
+    writer, reader = secrets.token_hex(32), secrets.token_hex(32)
+    ids = [str(uuid4()) for _ in range(5)]
+    owner = str(uuid4())
+    records = [{'id': identifier, 'name': f'Netlify Blobs teaching holon {index}',
+                'holonType': 0, 'createdByAvatarId': owner, 'isPublic': index < 3}
+               for index, identifier in enumerate(ids[:4])]
+    prefix = '/oasis-sandbox/site%3Aoasis/oasis-teaching/'
+    (work / 'records.json').write_text(json.dumps(records))
+    (work / 'seed.mjs').write_text("""import {readFile} from 'node:fs/promises';
+const records = JSON.parse(await readFile('/owned/records.json'));
+const prefix = 'http://127.0.0.1:7687/oasis-sandbox/site%3Aoasis/oasis-teaching/';
+const headers = {authorization: 'Bearer ' + process.env.OASIS_NETLIFY_NATIVE_TOKEN,
+                 'content-type': 'application/octet-stream'};
+for (const record of records) {
+  const encoded = JSON.stringify(record);
+  const written = await fetch(prefix + record.id, {method:'PUT', headers, body:encoded});
+  if (!written.ok) throw Error('Netlify native PUT returned ' + written.status);
+  const read = await fetch(prefix + record.id, {headers});
+  if (!read.ok || await read.text() !== encoded) throw Error('Netlify did not return the exact native bytes');
+}
+""")
+    runtime = marker + '_netlify_runtime'
+    host = 'netlify-owned'
+    docker('create', '--name', runtime, *labels, *runner, '--network', network, '--network-alias', host,
+           '--env', 'OASIS_NETLIFY_OWNED=/owned', '--env', f'OASIS_NETLIFY_NATIVE_TOKEN={writer}',
+           image, 'node', '/owned/server.mjs')
+    created.append(('container', runtime))
+    docker('start', runtime)
+    expiry = time.monotonic() + 30
+    while not (work / 'server-ready.json').exists():
+        if time.monotonic() > expiry:
+            raise RuntimeError('The official Netlify Blobs server did not start.')
+        time.sleep(.2)
+    docker('exec', runtime, 'node', '/owned/seed.mjs')
+    tls, ca = owned_fixture_tls(work, host)
+    allowed = ''.join(f'  "{prefix}{identifier}" 1;\n' for identifier in ids[:3])
+    config = tls / 'owned.conf'
+    config.write_text('map_hash_bucket_size 256;\nmap $request_uri $oasis_netlify_read {\n  default 0;\n' + allowed + '}\n'
+        'server {\n  listen 8443 ssl;\n  server_name netlify-owned;\n'
+        '  ssl_certificate /owned/server.pem;\n  ssl_certificate_key /owned/server.key;\n'
+        '  location / {\n'
+        '    if ($request_method != GET) { return 405; }\n'
+        '    if ($http_authorization != "Bearer ' + reader + '") { return 401; }\n'
+        '    if ($oasis_netlify_read = 0) { return 403; }\n'
+        '    proxy_set_header Authorization "Bearer ' + writer + '";\n'
+        '    proxy_pass http://127.0.0.1:7687;\n'
+        '  }\n}\n')
+    proxy = marker + '_netlify_https'
+    nginx = 'docker.io/library/nginx@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10'
+    docker('create', '--name', proxy, *labels, '--network', f'container:{runtime}',
+           '--mount', f'type=bind,src={tls},dst=/owned,readonly',
+           '--mount', f'type=bind,src={config},dst=/etc/nginx/conf.d/default.conf,readonly', nginx)
+    created.append(('container', proxy))
+    docker('start', proxy)
+    state = json.loads(docker('inspect', runtime).stdout)[0]
+    address = state['NetworkSettings']['Networks'][network]['IPAddress']
+
+    def request(identifier, token=reader, method='GET'):
+        result = subprocess.run(['curl', '--silent', '--show-error', '--max-time', '8', '--noproxy', '*',
+                                 '--resolve', f'{host}:8443:{address}', '--cacert', str(ca), '--request', method,
+                                 '--header', 'Authorization: Bearer ' + token, '--write-out', '\n%{http_code}',
+                                 f'https://{host}:8443' + prefix + identifier], capture_output=True, text=True)
+        body, _, status = result.stdout.rpartition('\n')
+        return (int(status), body) if result.returncode == 0 else (None, '')
+
+    expiry = time.monotonic() + 30
+    while request(ids[0])[0] is None:
+        if time.monotonic() > expiry:
+            diagnostics = docker('logs', '--tail', '12', proxy, check=False)
+            log = (diagnostics.stdout + diagnostics.stderr).replace(reader, '[redacted]').replace(writer, '[redacted]')
+            raise RuntimeError('The dedicated Netlify TLS reader did not start. ' + log[-1000:])
+        time.sleep(.2)
+    for record in records[:3]:
+        status, body = request(record['id'])
+        if status != 200 or json.loads(body) != record:
+            raise RuntimeError('The restricted Netlify reader did not recover the exact native teaching bytes.')
+    if (request(ids[0], 'invalid')[0] != 401 or request(ids[0], method='DELETE')[0] != 405
+            or request(ids[3])[0] != 403 or request(ids[4])[0] != 403):
+        raise RuntimeError('The Netlify reader did not enforce its exact public scope.')
+    return {'ids': ids[:3], 'reader': reader, 'ca': ca}
 
 
 def seed_owned_fastly(docker, network, marker, created, directory, source):
@@ -2503,6 +3214,8 @@ def seed_owned_fastly(docker, network, marker, created, directory, source):
     base = 'docker.io/library/ubuntu@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391'
     docker('create', '--name', runtime, *labels, '--network', network, '--network-alias', 'fastly-viceroy',
            '--memory', '768m', '--cpus', '2', '--mount', f'type=bind,src={native},dst=/owned,readonly',
+           '--mount', 'type=bind,src=/etc/ssl/certs/ca-certificates.crt,dst=/etc/ssl/certs/ca-certificates.crt,readonly',
+           '--env', 'SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt',
            '--entrypoint', '/owned/viceroy', base, 'serve', '-C', '/owned/fastly.toml', '--addr', '0.0.0.0:7681',
            '/owned/main.wasm', timeout=180)
     created.append(('container', runtime))
@@ -2553,7 +3266,7 @@ def seed_owned_fastly(docker, network, marker, created, directory, source):
     tls, ca = owned_fixture_tls(work, host)
     config = tls / 'owned.conf'
     allowed = ''.join('  "' + selection(identifier) + '" 1;\n' for identifier in ids[:3])
-    config.write_text('map $args $oasis_fastly_read {\n  default 0;\n' + allowed + '}\n'
+    config.write_text('map_hash_bucket_size 256;\nmap $args $oasis_fastly_read {\n  default 0;\n' + allowed + '}\n'
         'server {\n  listen 8443 ssl;\n  server_name fastly-owned;\n'
         '  ssl_certificate /owned/server.pem;\n  ssl_certificate_key /owned/server.key;\n'
         '  location = /kv {\n'
@@ -2587,7 +3300,9 @@ def seed_owned_fastly(docker, network, marker, created, directory, source):
     deadline = time.monotonic() + 25
     while request(ids[0])[0] != 200:
         if time.monotonic() >= deadline:
-            raise RuntimeError('The isolated Fastly teaching reader could not read Viceroy.')
+            log = docker('logs', '--tail', '12', proxy, check=False)
+            excerpt = (log.stdout + log.stderr).replace(reader, '[redacted]').replace(writer, '[redacted]')
+            raise RuntimeError('The isolated Fastly teaching reader could not read Viceroy. ' + excerpt[-1100:])
         time.sleep(1)
     for record in records[:3]:
         status, body = request(record['id'])
@@ -2744,7 +3459,7 @@ def seed_owned_pinecone(docker, network, marker, created, directory):
     tls, ca = owned_fixture_tls(work, host)
     config = tls / 'owned.conf'
     selectors = ''.join('  "namespace=oasis&ids=oasis-teaching%2F' + identifier + '" 1;\n' for identifier in ids[:3])
-    config.write_text('map $args $oasis_exact_vector {\n  default 0;\n' + selectors + '}\n'
+    config.write_text('map_hash_bucket_size 256;\nmap $args $oasis_exact_vector {\n  default 0;\n' + selectors + '}\n'
         'server {\n  listen 8443 ssl;\n  server_name pinecone-owned;\n'
         '  ssl_certificate /owned/server.pem;\n  ssl_certificate_key /owned/server.key;\n'
         '  location = /vectors/fetch {\n'
@@ -2752,7 +3467,7 @@ def seed_owned_pinecone(docker, network, marker, created, directory):
         '    if ($http_api_key != "' + reader + '") { return 401; }\n'
         '    if ($oasis_exact_vector = 0) { return 403; }\n'
         '    proxy_set_header Api-Key pclocal;\n'
-        '    proxy_pass http://pinecone-index:5081;\n'
+        f'    proxy_pass http://{native_address}:5081;\n'
         '  }\n  location / { return 404; }\n}\n')
     proxy = marker + '_pinecone_https'
     nginx = 'docker.io/library/nginx@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10'
@@ -2782,7 +3497,9 @@ def seed_owned_pinecone(docker, network, marker, created, directory):
         if status == 200 and json.loads(body).get('vectors'):
             break
         if time.monotonic() >= deadline:
-            raise RuntimeError(f'The native Pinecone fixture failed to materialize the seed (HTTP {status}).')
+            detail = docker('logs', '--tail', '12', proxy, check=False)
+            text = (detail.stdout + detail.stderr).replace(reader, '[redacted]')
+            raise RuntimeError(f'The native Pinecone fixture failed to materialize the seed (HTTP {status}). ' + text[-1100:])
         time.sleep(1)
     for doc in documents[:3]:
         key = 'oasis-teaching/' + doc['id']
@@ -2994,7 +3711,8 @@ def seed_owned_tableland(docker, network, marker, created, directory, source):
         status, body = request(exact(identifier))
         rows = json.loads(body) if status == 200 else []
         if (len(rows) != 1 or rows[0]['id'] != identifier or
-                json.loads(rows[0]['data_json']) != documents[index]['holon']):
+                (json.loads(rows[0]['data_json']) if isinstance(rows[0]['data_json'], str) else rows[0]['data_json'])
+                != documents[index]['holon']):
             raise RuntimeError('Native Tableland returned a wrong or missing exact teaching row.')
     for identifier in ids[3:]:
         status, body = request(exact(identifier))
@@ -3029,6 +3747,7 @@ def seed_owned_tron(docker, network, marker, created, directory):
         '  client_max_body_size 1k;\n'
         '  location = /walletsolidity/getblock { limit_except POST { deny all; } proxy_pass http://tron-engine:9090; }\n'
         '  location = /walletsolidity/getblockbylimitnext { limit_except POST { deny all; } proxy_pass http://tron-engine:9090; }\n'
+        '  location = /walletsolidity/getnowblock { limit_except POST { deny all; } proxy_pass http://tron-engine:9090; }\n'
         '  location / { return 404; }\n}\n')
     gateway = marker + '_tron_https'
     nginx = 'docker.io/library/nginx@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10'
@@ -3063,7 +3782,10 @@ def seed_owned_tron(docker, network, marker, created, directory):
         if status == 200 and head.get('block_header', {}).get('raw_data', {}).get('number') == 5:
             break
         if time.monotonic() >= deadline:
-            raise RuntimeError(f'Native Java-Tron solidified header 5 was unavailable (HTTP {status}).')
+            current_status, current = request('walletsolidity/getnowblock', {})
+            head_height = current.get('block_header', {}).get('raw_data', {}).get('number', 0)
+            kind = ','.join(sorted(head.keys()))
+            raise RuntimeError(f'Native Java-Tron solidified height 5 unavailable: response {status} {kind}, latest {current_status} height {head_height}.')
         time.sleep(2)
     genesis_result = request(route, {'id_or_num': '0', 'detail': False})
     if genesis_result[0] != 200 or genesis_result[1].get('blockID') != genesis:
@@ -6411,6 +7133,7 @@ def main():
         'PgVectorOASIS', 'ArcadeDBOASIS', 'MilvusOASIS', 'MinIOOASIS',
         'LanceDBOASIS', 'MarqoOASIS', 'PostgreSQLOASIS', 'TursoOASIS',
         'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'GarnetOASIS', 'PocketBaseOASIS', 'MeilisearchOASIS', 'TypesenseOASIS', 'QdrantOASIS', 'SolrOASIS', 'ChromaOASIS', 'SurrealDBOASIS', 'ElasticsearchOASIS', 'CouchDBOASIS', 'TimescaleDBOASIS', 'CouchbaseOASIS', 'ArangoDBOASIS', 'OpenSearchOASIS', 'CassandraOASIS', 'ScyllaDBOASIS', 'DuckDBOASIS', 'SQLServerDBOASIS', 'CockroachDBOASIS', 'ClickHouseOASIS', 'InfluxDBOASIS', 'WeaviateOASIS', 'RavenDBOASIS', 'MemcachedOASIS', 'OracleDBOASIS', 'SOLIDOASIS', 'IPFSOASIS', 'TemporalOASIS', 'GOMapOASIS', 'AppwriteOASIS', 'RedisOASIS', 'ValKeyOASIS', 'HoloOASIS', 'SupabaseOASIS', 'CloudflareD1OASIS', 'ConvexOASIS', 'PlanetScaleOASIS', 'TRONOASIS', 'TablelandOASIS', 'DenoDeployOASIS', 'PineconeOASIS', 'CloudflareOASIS', 'FastlyOASIS', 'CeramicOASIS', 'NeonOASIS', 'BasechainOASIS',
+        'NetlifyBlobsOASIS', 'FaunaOASIS', 'NileOASIS', 'FlyIOOASIS', 'OnionOASIS', 'Web3CoreOASIS', 'PolybaseOASIS',
     }
     external_providers = tuple(provider for provider in public_providers if provider not in local_providers)
     nats_seed = None
@@ -6627,8 +7350,23 @@ def main():
             ceramic_mount = [] if ceramic_seed is None else [
                 '--mount', f"type=bind,src={ceramic_seed['ca']},dst=/run/oasis-ceramic-ca.pem,readonly"]
             fastly_seed = seed_owned_fastly(docker, network, marker, created, tmp, root) if 'FastlyOASIS' in public_providers else None
+            netlify_seed = seed_owned_netlify_blobs(docker, network, marker, created, tmp, root) if 'NetlifyBlobsOASIS' in public_providers else None
+            fauna_seed = seed_owned_fauna(docker, network, marker, created, tmp) if 'FaunaOASIS' in public_providers else None
+            nile_seed = seed_owned_nile(docker, network, marker, created) if 'NileOASIS' in public_providers else None
+            fly_seed = seed_owned_fly_postgres(docker, network, marker, created, tmp) if 'FlyIOOASIS' in public_providers else None
+            onion_seed = seed_owned_onion(docker, network, marker, created, tmp, root) if 'OnionOASIS' in public_providers else None
+            web3core_seed = seed_owned_web3core(docker, network, marker, created, tmp, root) if 'Web3CoreOASIS' in public_providers else None
+            polybase_seed = seed_owned_polybase(docker, network, marker, created, tmp, root) if 'PolybaseOASIS' in public_providers else None
             fastly_mount = [] if fastly_seed is None else [
                 '--mount', f"type=bind,src={fastly_seed['ca']},dst=/run/oasis-fastly-ca.pem,readonly"]
+            netlify_mount = [] if netlify_seed is None else [
+                '--mount', f"type=bind,src={netlify_seed['ca']},dst=/run/oasis-netlify-ca.pem,readonly"]
+            polybase_mount = [] if polybase_seed is None else [
+                '--mount', f"type=bind,src={polybase_seed['ca']},dst=/run/oasis-polybase-ca.pem,readonly"]
+            fauna_mount = [] if fauna_seed is None else [
+                '--mount', f"type=bind,src={fauna_seed['ca']},dst=/run/oasis-fauna-ca.pem,readonly"]
+            fly_mount = [] if fly_seed is None else [
+                '--mount', f"type=bind,src={fly_seed['ca']},dst=/run/oasis-fly-postgres-ca.pem,readonly"]
             workers_kv_seed = seed_owned_workers_kv(docker, network, marker, created, tmp, root) if 'CloudflareOASIS' in public_providers else None
             workers_kv_mount = [] if workers_kv_seed is None else [
                 '--mount', f"type=bind,src={workers_kv_seed['ca']},dst=/run/oasis-workers-kv-ca.pem,readonly"]
@@ -6711,7 +7449,7 @@ def main():
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
                     browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids,
-                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed, couchdb_seed=couchdb_seed, timescale_seed=timescale_seed, couchbase_seed=couchbase_seed, arangodb_seed=arangodb_seed, opensearch_seed=opensearch_seed, wide_column_seeds=wide_column_seeds, duckdb_seed=duckdb_seed, sqlserver_seed=sqlserver_seed, cockroach_seed=cockroach_seed, clickhouse_seed=clickhouse_seed, influx_seed=influx_seed, weaviate_seed=weaviate_seed, ravendb_seed=ravendb_seed, memcached_seed=memcached_seed, oracle_seed=oracle_seed, solid_seed=solid_seed, ipfs_seed=ipfs_seed, temporal_seed=temporal_seed, gomap_seed=gomap_seed, appwrite_seed=appwrite_seed, holo_seed=holo_seed, supabase_seed=supabase_seed, d1_seed=d1_seed, convex_seed=convex_seed, vitess_seed=vitess_seed, tron_seed=tron_seed, tableland_seed=tableland_seed, deno_seed=deno_seed, pinecone_seed=pinecone_seed, workers_kv_seed=workers_kv_seed, fastly_seed=fastly_seed, ceramic_seed=ceramic_seed, neon_seed=neon_seed, basechain_seed=basechain_seed)
+                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed, couchdb_seed=couchdb_seed, timescale_seed=timescale_seed, couchbase_seed=couchbase_seed, arangodb_seed=arangodb_seed, opensearch_seed=opensearch_seed, wide_column_seeds=wide_column_seeds, duckdb_seed=duckdb_seed, sqlserver_seed=sqlserver_seed, cockroach_seed=cockroach_seed, clickhouse_seed=clickhouse_seed, influx_seed=influx_seed, weaviate_seed=weaviate_seed, ravendb_seed=ravendb_seed, memcached_seed=memcached_seed, oracle_seed=oracle_seed, solid_seed=solid_seed, ipfs_seed=ipfs_seed, temporal_seed=temporal_seed, gomap_seed=gomap_seed, appwrite_seed=appwrite_seed, holo_seed=holo_seed, supabase_seed=supabase_seed, d1_seed=d1_seed, convex_seed=convex_seed, vitess_seed=vitess_seed, tron_seed=tron_seed, tableland_seed=tableland_seed, deno_seed=deno_seed, pinecone_seed=pinecone_seed, workers_kv_seed=workers_kv_seed, fastly_seed=fastly_seed, netlify_seed=netlify_seed, fauna_seed=fauna_seed, nile_seed=nile_seed, fly_seed=fly_seed, onion_seed=onion_seed, web3core_seed=web3core_seed, polybase_seed=polybase_seed, ceramic_seed=ceramic_seed, neon_seed=neon_seed, basechain_seed=basechain_seed)
             if popup_breadth or popup_group != 'none':
                 # This explicit new-image scenario needs collection authority under passive boot.
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
@@ -6879,7 +7617,7 @@ def main():
                 assert result == {'ids': [dapr_plan['prefix'] + suffix for suffix in ('e', '1', '2')],
                                   'records': 4, 'recoveryVerified': True}
             docker('create','--name',api,'--label','oasis.startup.owner='+marker,'--network',network,
-                '--memory','3g','--cpus','2','--env-file',str(envfile),*data_mount,*lance_mount,*cockroach_mount,*ravendb_mounts,*gomap_mount,*holo_mount,*supabase_mount,*d1_mount,*convex_mount,*vitess_mount,*tron_mount,*tableland_mount,*deno_mount,*pinecone_mount,*workers_kv_mount,*fastly_mount,*ceramic_mount,*neon_mount,*basechain_mount,image)
+                '--memory','3g','--cpus','2','--env-file',str(envfile),*data_mount,*lance_mount,*cockroach_mount,*ravendb_mounts,*gomap_mount,*holo_mount,*supabase_mount,*d1_mount,*convex_mount,*vitess_mount,*tron_mount,*tableland_mount,*deno_mount,*pinecone_mount,*workers_kv_mount,*fastly_mount,*netlify_mount,*polybase_mount,*fauna_mount,*fly_mount,*ceramic_mount,*neon_mount,*basechain_mount,image)
             created.append(('container', api))
             if lance_seed is not None:
                 docker('cp', str(lance_seed['managedProbe']), api + ':/app/LanceSdkProbe.dll')
