@@ -475,6 +475,33 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 new Providers.AlchemyOASIS.AlchemyPublicNftQuerySource(owner, ids.Select(Guid.Parse).ToArray())));
         }
 
+        var web3Contract = configuration["CQL_WEB3CORE_OWNED_CONTRACT"];
+        var web3Digest = configuration["CQL_WEB3CORE_OWNED_BYTECODE_SHA256"];
+        var web3Ids = configuration["CQL_WEB3CORE_OWNED_IDS"];
+        if (web3Contract != null || web3Digest != null || web3Ids != null)
+        {
+            if (!sandboxEnabled || web3Contract == null || web3Digest == null || web3Ids == null)
+                throw new InvalidOperationException("The Web3Core reader requires its owned contract and bounded catalogue.");
+            var ids = web3Ids.Split(',');
+            if (ids.Length != 3 || ids.Any(id => !Guid.TryParseExact(id, "D", out var key) || key.ToString("D") != id))
+                throw new InvalidOperationException("The Web3Core reader requires three canonical Holon IDs.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new Providers.Web3CoreOASIS.Web3CoreSandboxQuerySource(web3Contract, web3Digest, ids.Select(Guid.Parse).ToArray())));
+        }
+
+        var faunaToken = configuration["CQL_FAUNA_OWNED_READ_TOKEN"];
+        var faunaIds = configuration["CQL_FAUNA_OWNED_IDS"];
+        if (faunaToken != null || faunaIds != null)
+        {
+            if (!sandboxEnabled || faunaToken == null || faunaIds == null)
+                throw new InvalidOperationException("The owned Fauna reader requires sandbox mode and a bounded catalogue.");
+            var ids = faunaIds.Split(',');
+            if (ids.Length != 3 || ids.Any(id => !Guid.TryParseExact(id, "D", out var key) || key.ToString("D") != id))
+                throw new InvalidOperationException("The owned Fauna reader requires three canonical Holon IDs.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new Providers.FaunaOASIS.FaunaSandboxQuerySource(faunaToken, ids.Select(Guid.Parse).ToArray())));
+        }
+
         var functionsOwner = configuration["CQL_CHAINLINK_FUNCTIONS_OWNER"];
         var functionsIds = configuration["CQL_CHAINLINK_FUNCTIONS_IDS"];
         if (functionsOwner != null || functionsIds != null)
