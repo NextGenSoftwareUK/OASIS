@@ -3717,7 +3717,7 @@ async function main(){
    ]);
    assert.equal(retried.status(),503);
    await retryPlans.waitFor({state:'visible'});
-   assert.equal(await settings.getByRole('tab',{name:'Plans',exact:true}).evaluate(el=>el===document.activeElement),true);
+   assert.equal(await settings.locator('#sub-tab-plans').evaluate(el=>el===document.activeElement),true);
    await settings.locator('#settings-modal-close-btn').click();
    await settings.waitFor({state:'hidden'});
    assert.deepEqual(errors,[]);
