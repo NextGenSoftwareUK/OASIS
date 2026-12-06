@@ -312,6 +312,27 @@ const componentBatches = [
     ["X OASIS WEB 4","https://x.com/OASISWEB4"],
     ["X Our World","https://x.com/OurWorldTheGame"],
     ["X HoloNET","https://x.com/HoloNET_OASIS"]
+  ],
+  [
+    ["Our World GeoNFT AR Demo","https://www.youtube-nocookie.com/embed/s4aCSoD84pw"],
+    ["OGEngine Demo 1 - SSO Inventory","https://www.youtube-nocookie.com/embed/3O4ykhDzsiE"],
+    ["OGEngine Demo 2 - Cross-Game Quests","https://www.youtube-nocookie.com/embed/ZH5u6OVPVYg?start=1"],
+    ["STAR CLI Demo 1 - Intro & OAPPs","https://www.youtube-nocookie.com/embed/DlWXW2U9SfQ"],
+    ["STAR CLI Demo 2 - OAPPs & NFTs","https://www.youtube-nocookie.com/embed/abqXaiVz2zs?start=1"]
+  ],
+  [
+    ["STAR CLI Demo 3 - GeoNFTs","https://www.youtube-nocookie.com/embed/hf5cT4s04BA?start=1"],
+    ["OPORTAL Preview","https://www.youtube-nocookie.com/embed/UOggBNRH9Dk?start=1"],
+    ["AI NFT Generation On OASIS","https://www.youtube-nocookie.com/embed/Xr0HCKiSfAU?start=1"],
+    ["AI Holonic Architecture - WEB 6","https://www.youtube-nocookie.com/embed/2d8deWOI7u8?start=1"],
+    ["OASIS API Demo Session 1 - Full","https://www.youtube-nocookie.com/embed/PAZwFPGrvkc"]
+  ],
+  [
+    ["Holochain Interview Part 1","https://www.youtube-nocookie.com/embed/UICajpltv1Y"],
+    ["Holochain Interview Part 2","https://www.youtube-nocookie.com/embed/SsNsEDPglos"],
+    ["AR World Explainer Preview","https://www.youtube-nocookie.com/embed/a7CePybCoA8"],
+    ["Our World AR Geolocation Prototype 1/2","https://www.youtube-nocookie.com/embed/1n2Zf5XG9v0"],
+    ["Founders Introduction to Our World","https://www.youtube-nocookie.com/embed/SB97mvzJiRg"]
   ]
 ];
 const batch = Number(process.env.OPORTAL_COMPONENT_BATCH||0);
@@ -333,9 +354,46 @@ async function run() {
       const githubStatic = url.origin==='https://github.githubassets.com';
       const publicDocs = destinations.has('https://docs.oasisomniverse.one') && url.origin==='https://docs.oasisomniverse.one';
       const publicX=batch===15 && (url.origin==='https://x.com'||url.origin==='https://api.x.com'||url.hostname.endsWith('.twimg.com'));
+      if([16,17,18].includes(batch)){
+        const player=['www.youtube-nocookie.com','www.youtube.com'].includes(url.hostname);
+        const embed=player&&url.pathname.startsWith('/embed/');
+        const media=url.hostname.endsWith('.googlevideo.com')||url.hostname.endsWith('.ytimg.com');
+        const chosenEmbed=embed&&destinations.has(url.href);
+        const playerCode=player&&!embed&&(url.pathname.startsWith('/s/player/')||url.pathname.startsWith('/youtubei/'));
+        const playerData=playerCode&&url.pathname==='/youtubei/v1/player';
+        if(request.method()==='GET'&&(chosenEmbed||playerCode||media)||request.method()==='POST'&&playerData)return route.continue();
+      }
       return request.method()==='GET' && (portalAsset||githubPublic||githubStatic||publicDocs||publicX) ? route.continue() : route.abort();
     });
     const page = await context.newPage();
+    if([16,17,18].includes(batch)){
+      const response=await page.goto(portal+'/developer',{waitUntil:'domcontentloaded',timeout:25000});
+      assert.equal(response.status(),200);
+      const modal=page.locator('#dev-portal-modal-block');
+      await modal.waitFor({state:'visible',timeout:20000});
+      stage='play the exact signed-out embedded Developer Portal demos';
+      for(const [name,expected] of componentLinks){
+        let phase='frame';
+        try{
+          const tag=modal.locator('iframe[title='+JSON.stringify(name)+']');
+          assert.equal(await tag.count(),1);
+          assert.equal(await tag.getAttribute('src'),expected);
+          await tag.scrollIntoViewIfNeeded({timeout:12000});
+          const frame=await (await tag.elementHandle()).contentFrame();
+          assert.ok(frame);
+          phase='play';
+          await frame.locator('.ytp-large-play-button').click({timeout:15000});
+          phase='playback';
+          await frame.waitForFunction(()=>{const player=document.querySelector('video'); return player&&!player.paused&&player.currentTime>2&&player.readyState>=2;},null,{timeout:17000});
+          phase='pause';
+          await frame.locator('.ytp-play-button').click({timeout:8500});
+          await frame.waitForFunction(()=>document.querySelector('video')?.paused===true,null,{timeout:7500});
+          results.push({name,url:expected,passed:true});
+        }catch(error){results.push({name,url:expected,phase,passed:false,errorType:error.name});}
+      }
+      assert.ok(results.every(result=>result.passed),'Every selected real demo must play and pause');
+      return;
+    }
     if(batch===15){
       const response=await page.goto(portal+'/',{waitUntil:'domcontentloaded',timeout:25000});
       assert.equal(response.status(),200);
