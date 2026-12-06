@@ -4770,6 +4770,7 @@ def main():
     assert re.fullmatch('oasis_startup_[0-9]+_[0-9]+',marker)
     network=marker+'_net';mongo=marker+'_mongo';api=marker+'_api';created=[]
     processes=ExitStack();web5_process=None;catalogue_proxy=None
+    fixture_workspace = None
     web5_app=os.environ.get('OASIS_STARTUP_WEB5_APP', '')
     sandbox_site = os.environ.get('OASIS_SANDBOX_SITE_ROOT', '')
     selection = os.environ.get('OASIS_SANDBOX_BROWSER_PUBLIC_PROVIDERS', '')
@@ -4917,7 +4918,10 @@ def main():
             if r.returncode!=2: raise RuntimeError('Mongo primary check failed outside the not-yet-primary contract.')
             if time.monotonic()>deadline: raise RuntimeError('Owned primary readiness deadline.')
             time.sleep(1)
-        with tempfile.TemporaryDirectory(prefix='oasis-startup-',dir=os.environ['RUNNER_TEMP']) as tmp:
+        # The bind-mounted data must survive browser verification and API shutdown.
+        fixture_workspace = tempfile.TemporaryDirectory(
+            prefix='oasis-startup-', dir=os.environ['RUNNER_TEMP'], delete=False)
+        with fixture_workspace as tmp:
             mongo_uri='mongodb://mongo:27017/?replicaSet=rs0'
             if web5_app:
                 selected_mongo=json.loads(docker('inspect', mongo).stdout)[0]
@@ -5745,6 +5749,8 @@ print(JSON.stringify(facts));
                         assert absent('volume',volume), 'Owned anonymous database volume remains.'
             else: docker(kind,'rm',name)
             assert absent(kind,name)
+        if fixture_workspace is not None:
+            fixture_workspace.cleanup()
         (out/'cleanup.json').write_text(json.dumps({'ownedContainersAbsent':True,'ownedNetworkAbsent':True,'ephemeralDatabaseVolumesRemoved':True,'web5ProcessStopped':web5_process is None or web5_process.process.poll() is not None,'web5DnaAbsent':web5_process is None or not web5_process.dna_path.exists()}))
         if shutdown_error:
             raise RuntimeError('Owned process cleanup failed ('+shutdown_error+').')
