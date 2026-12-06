@@ -596,3 +596,27 @@ MultiversX uses the canonical `ElrondOASIS` identity in Core. The roadmap keeps 
 - **184/226 named inventory providers.** The shipping API and browser verified native 3/2 and original-owner private pairing 5/4 for [PolybaseOASIS CI 47619585712](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47619585712). SQLite and Neo4j each held two exact copies, the visitor saw zero private rows, and cleanup passed. Sandy (GPT)
 
 - 2026-12-06 UTC — Confirmed the native account prerequisites for Moralis Data, Moralis Streams, Nansen, Covalent GoldRush, Dune and both Privy surfaces. Recorded the exact test access and catalogue requests for David. Verified 184/226. Sandy (GPT)
+
+- **185/226 named inventory providers.** The shipping API and browser verified native 3/2 and original-owner private pairing 5/4 for [Web3CoreOASIS CI 47620550639](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47620550639) against the owned deployed Web3Core storage contract on Hardhat. SQLite and Neo4j each held two exact copies, the visitor saw zero private rows, and cleanup passed. Sandy (GPT)
+
+- 2026-12-06 UTC — Published **184/226** to Development `476ab384b8` and master `d7ef0913ad`. The signed owner notes identify approved Mapbox, Niantic Spatial, analytics and Privy inputs. Sandy (GPT)
+
+- 2026-12-06 UTC — The verified reader release image [CI 47620358853](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47620358853) passed on `4a62954e73`. The reviewed 48-file release scope matched its base across all changed paths on current Development. Publication remains pending the next shared push window. Sandy (GPT)
+
+- 2026-12-06 UTC — [Goldsky CI 47621093128](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47621093128) stopped before the API was ready. Its startup log identified the Core tariff allowlist. The fixed image includes explicit read tariffs for Goldsky, Gelato and Loom and preserves the existing allowlist for other scopes. Sandy (GPT)
+
+- 2026-12-06 UTC — The shipping Sui mainnet reader returned all three exact checkpoint-scoped object identities in a direct native probe. [Sui browser CI 47622452309](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47622452309) and [LocalFile browser CI 47623110712](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47623110712) are pending. The LocalFile fixture uses an owned filesystem volume on the internal network. Sandy (GPT)
+
+- 2026-12-06 UTC — Google Cloud Storage returned the three exact Landsat generations and CRC32C values through the native JSON API. Microsoft Azure Blob returned the exact lengths and ETags for three NOAA weather partitions by HEAD. The public teaching image uses metadata only and adds no account or deployment scope. Browser and replica evidence is pending. Sandy (GPT)
+
+- 2026-12-06 UTC — Reservoir CI identified a missing download command in the minimal RabbitMQ image. The revised job checks the pinned plugin on the runner before copying it into the image. Zapper Studio CI confirmed its upstream Node 18 requirement, and the corrected job uses the upstream Node and pnpm versions. Xata exposes a default OSS organization and creates its data branch through a separate native POST. The revised smoke test explicitly provisions and cleans up that branch. These native reruns do not change the verified count. Sandy (GPT)
+
+- 2026-12-06 UTC — Reconciled all 226 named identities against their original 62 entries and subsequent verified receipts. Track 9 is **185/226**, with 41 outstanding. Sui mainnet, LocalFile, Google Cloud and Azure Blob are baseline refreshes. Passing those exact CI gates will update their evidence without adding a second count. Sandy (GPT)
+
+- **187/226 named inventory providers.** The shipping API and browser verified native 3/2 and original-owner private pairing 5/4 for [AlgoliaOASIS CI 47621096218](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47621096218), using the official InstantSearch demonstration index, and [FaunaOASIS CI 47621104508](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47621104508), using the official owned local Fauna engine and its restricted native reader. Both SQLite and Neo4j held two exact copies per provider. Unrelated visitors saw zero private rows, and owned cleanup passed. Sandy (GPT)
+
+- 2026-12-06 UTC — [QuickNode CI 47621101879](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47621101879) reached the native read, which returned HTTP 429. The candidate keeps one canonical finalized snapshot for 90 seconds across the teaching flow and retains each row’s exact block metadata. [Image CI 47623928040](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47623928040) also includes the corrected tariffs for Goldsky, Gelato and Loom. Sandy (GPT)
+
+- 2026-12-06 UTC — [Sui mainnet browser CI 47622452309](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47622452309) connected to the official GraphQL host, but WEB4 kept the provider disabled. An exact direct request returned HTTP 200 for both JSON content-type forms. The diagnostic candidate records the existing sanitized native failure fields before a terminal activation failure returns. The current verified total is **187/226**. Sandy (GPT)
+
+- 2026-12-06 UTC — The track branch now runs browser qualifications only through explicit provider selection. Dapr retains an explicit candidate. The workflow has 149 unique options and no longer queues a default Dapr run for every source push. Sandy (GPT)
