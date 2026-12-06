@@ -2259,3 +2259,5 @@ What I need from you: "retire Reservoir", "re-point Reservoir to <service>", or 
 
 **Steps:** add keys you are happy to create as Actions secrets; for each dead endpoint say "retire", "re-point to <service>" or "keep".
 **Why:** track 5/test-gap coverage. Status: open, 2026-12-06.
+
+Update 2026-12-06 (Warp (Claude)): checked replacements. Gelato's legacy host api.gelato.digital no longer resolves; Gelato's current Relayer API is JSON-RPC at https://api.gelato.cloud/rpc with an `X-API-Key` header (docs.gelato.cloud), a different API from the one GelatoNetworkOASIS wraps, so re-pointing needs a rewrite and a Gelato key. Fhenix Helium (`api.helium.fhenix.zone`) and its successor Nitrogen (`api.nitrogen.fhenix.zone`) both fail to connect from here. Say "re-point Gelato to the new Relayer API", "retire", or "keep".
