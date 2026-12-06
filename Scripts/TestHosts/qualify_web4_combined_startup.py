@@ -2022,6 +2022,57 @@ def seed_owned_postgres(docker, network, marker, created, *, vector):
     return {'ids': ids, 'password': password}
 
 
+def verify_owned_dynamo_pricing(docker, mongo, marker):
+    from decimal import Decimal
+
+    database = json.dumps(marker + '_outbox')
+    script = """
+const operations = db.getSiblingDB(DATABASE).subscription_usage_outbox_v1;
+const rows = operations.find({"ResourceObservations.Provider": "DynamoDBOASIS"},
+    {State:1, ObservedOutcome:1, ResourceObservations:1, ProviderAttempts:1, Receipts:1}).limit(100).toArray();
+const priced = [];
+for (const row of rows) {
+    if (row.State !== "settled" || row.ObservedOutcome !== "succeeded") throw Error("Unsettled DynamoDB attempt");
+    for (const attempt of row.ProviderAttempts.filter(value => value.Provider === "DynamoDBOASIS")) {
+        const batches = row.ResourceObservations.filter(value => value.ClientRequestId === attempt.ClientRequestId
+            && value.ProviderRequestId === attempt.ProviderRequestId && value.Provider === attempt.Provider);
+        const receipts = row.Receipts.filter(value => value.ClientRequestId === attempt.ClientRequestId
+            && value.ProviderRequestId === attempt.ProviderRequestId && value.Provider === attempt.Provider);
+        if (batches.length < 1 || receipts.length !== 1 ||
+            attempt.ResourceCaptureCount !== batches.length ||
+            receipts[0].CostSource !== "DynamoDB-configured-read-capacity-tariff") throw Error("Unbound DynamoDB receipt");
+        const original = batches.flatMap(value => value.Observations);
+        const identities = values => values.map(value => EJSON.stringify(value)).sort().join("|");
+        if (identities(original) !== identities(receipts[0].NativeResourceUsage)) throw Error("Changed DynamoDB evidence");
+        const totals = {};
+        for (const value of original) {
+            if (value.View !== "Total") continue;
+            if (!value.NativeRequestId || value.ResourceScope !== "us-east-1/table/OasisHolons")
+                throw Error("Unexpected DynamoDB capacity scope");
+            totals[value.NativeRequestId] ??= {};
+            totals[value.NativeRequestId][value.Unit] = value.Quantity.toString();
+        }
+        priced.push({cost: receipts[0].ActualCostUsd.toString(), totals: Object.values(totals)});
+    }
+}
+print(JSON.stringify(priced));
+""".replace('DATABASE', database)
+    measurements = json.loads(docker('exec', mongo, 'mongosh', '--quiet', '--eval', script, timeout=10).stdout)
+    rate = Decimal('0.000000125')
+    assert 4 <= len(measurements) < 100
+    total_units = Decimal(0)
+    total_cost = Decimal(0)
+    for receipt in measurements:
+        assert receipt['totals']
+        units = sum(Decimal(group.get('read-capacity-units') or group['capacity-units']) for group in receipt['totals'])
+        cost = Decimal(receipt['cost'])
+        assert units > 0 and cost == units * rate
+        total_units += units
+        total_cost += cost
+    return {'settledAttempts': len(measurements), 'readCapacityUnits': str(total_units),
+            'usdPerUnit': str(rate), 'actualCostUsd': str(total_cost)}
+
+
 def seed_owned_dynamodb(docker, network, marker, created):
     name = marker + '_dynamo'
     docker('create', '--name', name, '--label', 'oasis.startup.owner=' + marker,
@@ -2699,6 +2750,8 @@ console.log(JSON.stringify(b));
                 proof['privateUrbit'] = private_urbit
             else:
                 assert private_urbit is None
+            if 'DynamoDBOASIS' in public_proof:
+                proof['dynamoPricing'] = verify_owned_dynamo_pricing(docker, mongo, marker)
             proof['sqliteReadinessRetries'] = sqlite_readiness_retries
             proof['publicSources'] = public_proof
             proof['failedPublicSources'] = failed_public
