@@ -133,7 +133,7 @@ def mastodon_public_status_ids():
     return ids
 
 
-def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None):
+def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None):
     """Enroll the selected reviewed read-only catalogues for the owned browser."""
     admission = json.loads(environment['PREPARED_STORAGE_ADMISSION_JSON'])
     accounts = ['eosio', 'eosio.token', 'eosio.msig']
@@ -559,6 +559,11 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         if provider in requested:
             catalogues.append((provider, None, None, keys, 30000, {}))
             environment[configuration_key] = 'b05b1234-1000-4000-8000-000000000194'
+    if 'TimescaleDBOASIS' in requested:
+        if timescale_seed is None or len(timescale_seed['ids']) != 3:
+            raise ValueError('An exact owned TimescaleDB catalogue is required.')
+        catalogues.append(('TimescaleDBOASIS', None, None, timescale_seed['ids'], 30000, {}))
+        environment['CQL_TIMESCALE_LOCAL_READER_PASSWORD'] = timescale_seed['password']
     if 'CouchDBOASIS' in requested:
         if couchdb_seed is None or len(couchdb_seed['ids']) != 3:
             raise ValueError('An exact owned CouchDB catalogue is required.')
@@ -2571,16 +2576,21 @@ process.once('SIGTERM', () => server.close());
     return {'ids': ids, 'password': reader_password}
 
 
-def seed_owned_postgres(docker, network, marker, created, *, vector):
-    provider = 'pgvector' if vector else 'postgres'
+def seed_owned_postgres(docker, network, marker, created, *, vector, timescale=False):
+    assert not (vector and timescale)
+    provider = 'timescale' if timescale else 'pgvector' if vector else 'postgres'
     image = 'pgvector/pgvector:pg17' if vector else 'postgres:17'
+    tune = []
+    if timescale:
+        image = 'docker.io/timescale/timescaledb@sha256:9192a05d435e360c861cfdb0f4b9f5ae11d33609713163465e46a64fcc577d49'
+        tune = ['-e', 'TS_TUNE_MEMORY=512MB', '-e', 'TS_TUNE_NUM_CPUS=2']
     name = marker + '_' + provider
     database = 'oasis_' + provider
     password = secrets.token_hex(32)
     docker('create', '--name', name, '--label', 'oasis.startup.owner=' + marker,
            '--label', 'owner=sandy-gpt', '--network', network, '--network-alias', provider,
            '--memory', '768m', '-e', 'POSTGRES_DB=' + database,
-           '-e', 'POSTGRES_PASSWORD=' + secrets.token_hex(32), image, timeout=180)
+           '-e', 'POSTGRES_PASSWORD=' + secrets.token_hex(32), *tune, image, timeout=180)
     created.append(('container', name))
     docker('start', name)
     state = json.loads(docker('inspect', name).stdout)[0]
@@ -2607,6 +2617,14 @@ def seed_owned_postgres(docker, network, marker, created, *, vector):
             'CREATE TABLE oasis_holons (id uuid PRIMARY KEY, parent_holon_id uuid, holon_type int NOT NULL DEFAULT 0, '
             'is_deleted boolean NOT NULL DEFAULT false, created_date timestamptz NOT NULL DEFAULT now(), '
             'modified_date timestamptz NOT NULL DEFAULT now(), data_json text NOT NULL);',
+        ]
+    if timescale:
+        statements = [
+            'CREATE EXTENSION IF NOT EXISTS timescaledb;',
+            'CREATE TABLE oasis_holons (id uuid NOT NULL, parent_holon_id uuid, holon_type int NOT NULL DEFAULT 0, '
+            'is_deleted boolean NOT NULL DEFAULT false, created_date timestamptz NOT NULL DEFAULT now(), '
+            'modified_date timestamptz NOT NULL DEFAULT now(), data_json text NOT NULL, PRIMARY KEY (id, created_date));',
+            "DO $ BEGIN PERFORM create_hypertable('oasis_holons', 'created_date'); END $;",
         ]
     statements.extend([
         "CREATE ROLE oasis_reader LOGIN PASSWORD '" + password + "';",
@@ -2833,7 +2851,7 @@ def main():
         'GUNOASIS', 'OrbitDBOASIS', 'PouchDBOASIS', 'DynamoDBOASIS',
         'PgVectorOASIS', 'ArcadeDBOASIS', 'MilvusOASIS', 'MinIOOASIS',
         'LanceDBOASIS', 'MarqoOASIS', 'PostgreSQLOASIS', 'TursoOASIS',
-        'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'PocketBaseOASIS', 'MeilisearchOASIS', 'TypesenseOASIS', 'QdrantOASIS', 'SolrOASIS', 'ChromaOASIS', 'SurrealDBOASIS', 'ElasticsearchOASIS', 'CouchDBOASIS', 'RedisOASIS', 'ValKeyOASIS',
+        'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'PocketBaseOASIS', 'MeilisearchOASIS', 'TypesenseOASIS', 'QdrantOASIS', 'SolrOASIS', 'ChromaOASIS', 'SurrealDBOASIS', 'ElasticsearchOASIS', 'CouchDBOASIS', 'TimescaleDBOASIS', 'RedisOASIS', 'ValKeyOASIS',
     }
     external_providers = tuple(provider for provider in public_providers if provider not in local_providers)
     nats_seed = None
@@ -3037,6 +3055,7 @@ def main():
             druid_ids = seed_owned_analytical_provider(seed_owned_druid, 'druid', docker, network, marker, created, tmp, out) if 'DruidOASIS' in public_providers else None
             pinot_ids = seed_owned_analytical_provider(seed_owned_pinot, 'pinot', docker, network, marker, created, tmp, out) if 'PinotOASIS' in public_providers else None
             scuttlebutt_seed = seed_owned_scuttlebutt(docker, network, marker, created, tmp, image, root) if 'ScuttlebuttOASIS' in public_providers else None
+            timescale_seed = seed_owned_postgres(docker, network, marker, created, vector=False, timescale=True) if 'TimescaleDBOASIS' in public_providers else None
             couchdb_seed = seed_owned_couchdb(docker, network, marker, created) if 'CouchDBOASIS' in public_providers else None
             elasticsearch_seed = seed_owned_elasticsearch(docker, network, marker, created) if 'ElasticsearchOASIS' in public_providers else None
             surrealdb_seed = seed_owned_surrealdb(docker, network, marker, created, tmp, image, root) if 'SurrealDBOASIS' in public_providers else None
@@ -3056,7 +3075,7 @@ def main():
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
                     browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids,
-                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed, couchdb_seed=couchdb_seed)
+                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed, couchdb_seed=couchdb_seed, timescale_seed=timescale_seed)
             if popup_breadth or popup_group != 'none':
                 # This explicit new-image scenario needs collection authority under passive boot.
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
