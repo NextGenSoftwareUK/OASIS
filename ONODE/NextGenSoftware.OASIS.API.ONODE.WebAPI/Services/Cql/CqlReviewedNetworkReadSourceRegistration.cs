@@ -100,6 +100,17 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 NextGenSoftware.OASIS.API.Providers.ArangoDBOASIS.ArangoDBOASIS.ForOwnedSandboxQueries(arangodbKey, arangodbProbe)));
         }
 
+        if (configuration["CQL_OPENSEARCH_LOCAL_READER_PASSWORD"] is string openSearchKey)
+        {
+            var certificate = configuration["CQL_OPENSEARCH_LOCAL_CERT_SHA256"];
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(certificate ?? string.Empty, @"\A[0-9a-f]{64}\z") || !System.Text.RegularExpressions.Regex.IsMatch(openSearchKey, @"\A[0-9a-f]{64}\z") ||
+                !Guid.TryParseExact(configuration["CQL_OPENSEARCH_LOCAL_PROBE_ID"], "D", out var openSearchProbe) ||
+                openSearchProbe == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an owned OpenSearch reader and probe are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.OpenSearchOASIS.OpenSearchOASIS.ForOwnedSandboxQueries(openSearchKey, certificate, openSearchProbe)));
+        }
+
         var tron = configuration["CQL_TRON_PUBLIC_HEADER_QUERY_SOURCE_JSON"];
         var tronKey = configuration["COSMIC_TRON_PUBLIC_READER_KEY"];
         if (tron != null || tronKey != null)
