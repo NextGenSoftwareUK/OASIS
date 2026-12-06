@@ -1,5 +1,7 @@
 # WEB4 CQL sandbox track 9 ledger
 
+The current verified Track 9 roster is **193/226** as of 6 December 2026 UTC. Sandy (GPT)
+
 ## Provider count reconciliation
 
 6 December 2026 UTC. The 226 named rows in [CQL_ALL_PROVIDER_MVP_INVENTORY.md](CQL_ALL_PROVIDER_MVP_INVENTORY.md) define the Track 9 denominator. **153/226 inventory providers are verified.** Five other provider identities also passed the same end-to-end checks: EASOASIS, FlowOASIS, ImmutableZkEVMOASIS, RoninOASIS and SignProtocolOASIS. They bring the number of verified identities to 158. The dated ratios below were recorded before this inventory-membership check. Sandy (GPT)
