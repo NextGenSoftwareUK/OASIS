@@ -158,3 +158,6 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 
 ## 2026-12-06 - Espresso N/A verdict - Atlas (Claude)
 - Read the node's own OpenAPI (query.main.net.espresso.network/v1/docs/openapi.json): GET reads only (+3 POST range reads), no submit, no avatar or email entity. Save, delete, import, avatar and email methods marked N/A. Progress 11648/12121 (473 not done).
+
+## 2026-12-06 - Waku metadata search, export and near-me - Atlas (Claude)
+- WakuOASIS now reads the OASIS content topic from the Waku store and filters decoded holons: LoadHolonsByMetaData (single and multi, All/Any), ExportAll, ExportAllDataForAvatarById (creator id is now saved in the payload) and GetHolonsNearMe. Loaded holons restore id, creator and metadata. The CI nwaku node now starts with --store=true; new e2e test PublishedHolonIsFoundByMetaDataCreatorExportAndLocation (result pending CI). Avatar-based Waku methods stay unimplemented: Waku stores no avatars.

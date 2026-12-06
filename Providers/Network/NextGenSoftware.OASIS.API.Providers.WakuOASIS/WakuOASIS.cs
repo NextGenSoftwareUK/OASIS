@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Collections.Generic;
 using System.Net.Http;
 using System.Net.Http.Json;
@@ -61,7 +62,7 @@ namespace NextGenSoftware.OASIS.API.Providers.WakuOASIS
             var result = new OASISResult<IHolon>();
             try
             {
-                var json = JsonSerializer.Serialize(new { id = holon.Id, name = holon.Name, description = holon.Description, holonType = holon.HolonType.ToString(), metaData = holon.MetaData });
+                var json = JsonSerializer.Serialize(new { id = holon.Id, name = holon.Name, description = holon.Description, holonType = holon.HolonType.ToString(), createdByAvatarId = holon.CreatedByAvatarId, metaData = holon.MetaData });
                 var payloadBase64 = Convert.ToBase64String(Encoding.UTF8.GetBytes(json));
                 var topic = holon.MetaData.ContainsKey("waku_topic") ? holon.MetaData["waku_topic"]?.ToString() : _contentTopic;
                 var message = new { contentTopic = topic, payload = payloadBase64, version = 1 };
@@ -120,6 +121,10 @@ namespace NextGenSoftware.OASIS.API.Providers.WakuOASIS
                                 var jsonStr = Encoding.UTF8.GetString(Convert.FromBase64String(payload));
                                 var doc = JsonDocument.Parse(jsonStr);
                                 var holon = new Holon();
+                                if (doc.RootElement.TryGetProperty("id", out var idEl) && Guid.TryParse(idEl.ToString(), out var hid)) holon.Id = hid;
+                                if (doc.RootElement.TryGetProperty("createdByAvatarId", out var cbEl) && Guid.TryParse(cbEl.ToString(), out var cb)) holon.CreatedByAvatarId = cb;
+                                if (doc.RootElement.TryGetProperty("metaData", out var mdEl) && mdEl.ValueKind == JsonValueKind.Object)
+                                    foreach (var kv in mdEl.EnumerateObject()) holon.MetaData[kv.Name] = kv.Value.ValueKind == JsonValueKind.String ? kv.Value.GetString() : kv.Value.ToString();
                                 holon.Name = doc.RootElement.TryGetProperty("name", out var n) ? n.GetString() : "";
                                 holon.Description = doc.RootElement.TryGetProperty("description", out var d) ? d.GetString() : "";
                                 holon.MetaData["waku_content_topic"] = topic;
@@ -164,11 +169,13 @@ namespace NextGenSoftware.OASIS.API.Providers.WakuOASIS
         public override OASISResult<IEnumerable<IHolon>> LoadHolonsForParent(Guid id, HolonType type = HolonType.All, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
             => LoadHolonsForParentAsync(id, type, loadChildren, recursive, maxChildDepth, curentChildDepth, continueOnError, loadChildrenFromProvider, version).Result;
         public override async Task<OASISResult<IEnumerable<IHolon>>> LoadHolonsByMetaDataAsync(string metaKey, string metaValue, HolonType type = HolonType.All, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
-        { var r = new OASISResult<IEnumerable<IHolon>>(); OASISErrorHandling.HandleError(ref r, "WakuOASIS: MetaData search not supported."); return await Task.FromResult(r); }
+        => await FilterTopicAsync(h => MetaEquals(h, metaKey, metaValue));
         public override OASISResult<IEnumerable<IHolon>> LoadHolonsByMetaData(string metaKey, string metaValue, HolonType type = HolonType.All, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
             => LoadHolonsByMetaDataAsync(metaKey, metaValue, type, loadChildren, recursive, maxChildDepth, curentChildDepth, continueOnError, loadChildrenFromProvider, version).Result;
         public override async Task<OASISResult<IEnumerable<IHolon>>> LoadHolonsByMetaDataAsync(Dictionary<string, string> metaKeyValuePairs, MetaKeyValuePairMatchMode metaKeyValuePairMatchMode, HolonType type = HolonType.All, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
-        { var r = new OASISResult<IEnumerable<IHolon>>(); OASISErrorHandling.HandleError(ref r, "WakuOASIS: MetaData search not supported."); return await Task.FromResult(r); }
+        => await FilterTopicAsync(h => metaKeyValuePairMatchMode == MetaKeyValuePairMatchMode.All
+            ? metaKeyValuePairs.All(kv => MetaEquals(h, kv.Key, kv.Value))
+            : metaKeyValuePairs.Any(kv => MetaEquals(h, kv.Key, kv.Value)));
         public override OASISResult<IEnumerable<IHolon>> LoadHolonsByMetaData(Dictionary<string, string> metaKeyValuePairs, MetaKeyValuePairMatchMode metaKeyValuePairMatchMode, HolonType type = HolonType.All, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
             => LoadHolonsByMetaDataAsync(metaKeyValuePairs, metaKeyValuePairMatchMode, type, loadChildren, recursive, maxChildDepth, curentChildDepth, continueOnError, loadChildrenFromProvider, version).Result;
         public override async Task<OASISResult<IHolon>> DeleteHolonAsync(Guid id)
@@ -230,7 +237,7 @@ namespace NextGenSoftware.OASIS.API.Providers.WakuOASIS
         { var r = new OASISResult<bool>(); OASISErrorHandling.HandleError(ref r, "WakuOASIS: Import not supported."); return await Task.FromResult(r); }
         public override OASISResult<bool> Import(IEnumerable<IHolon> holons) => ImportAsync(holons).Result;
         public override async Task<OASISResult<IEnumerable<IHolon>>> ExportAllDataForAvatarByIdAsync(Guid avatarId, int version = 0)
-        { var r = new OASISResult<IEnumerable<IHolon>>(); OASISErrorHandling.HandleError(ref r, "WakuOASIS: Export not supported."); return await Task.FromResult(r); }
+        => await FilterTopicAsync(h => h.CreatedByAvatarId == avatarId);
         public override OASISResult<IEnumerable<IHolon>> ExportAllDataForAvatarById(Guid avatarId, int version = 0) => ExportAllDataForAvatarByIdAsync(avatarId, version).Result;
         public override async Task<OASISResult<IEnumerable<IHolon>>> ExportAllDataForAvatarByUsernameAsync(string avatarUsername, int version = 0)
         { var r = new OASISResult<IEnumerable<IHolon>>(); OASISErrorHandling.HandleError(ref r, "WakuOASIS: Export not supported."); return await Task.FromResult(r); }
@@ -239,8 +246,19 @@ namespace NextGenSoftware.OASIS.API.Providers.WakuOASIS
         { var r = new OASISResult<IEnumerable<IHolon>>(); OASISErrorHandling.HandleError(ref r, "WakuOASIS: Export not supported."); return await Task.FromResult(r); }
         public override OASISResult<IEnumerable<IHolon>> ExportAllDataForAvatarByEmail(string avatarEmailAddress, int version = 0) => ExportAllDataForAvatarByEmailAsync(avatarEmailAddress, version).Result;
         public override async Task<OASISResult<IEnumerable<IHolon>>> ExportAllAsync(int version = 0)
-        { var r = new OASISResult<IEnumerable<IHolon>>(); OASISErrorHandling.HandleError(ref r, "WakuOASIS: Export not supported."); return await Task.FromResult(r); }
+        => await FilterTopicAsync(_ => true);
         public override OASISResult<IEnumerable<IHolon>> ExportAll(int version = 0) => ExportAllAsync(version).Result;
+        private static bool MetaEquals(IHolon h, string key, string value) => h.MetaData != null && h.MetaData.TryGetValue(key, out var v) && string.Equals(v?.ToString(), value, StringComparison.Ordinal);
+
+        /// <summary>The Waku store keeps messages per content topic, so holon queries read the OASIS content topic and filter the decoded holons.</summary>
+        private async Task<OASISResult<IEnumerable<IHolon>>> FilterTopicAsync(Func<IHolon, bool> keep)
+        {
+            var all = await LoadHolonsForParentAsync(_contentTopic);
+            if (all.IsError) return all;
+            all.Result = all.Result.Where(keep).ToList();
+            return all;
+        }
+
         public OASISResult<IEnumerable<IAvatar>> GetAvatarsNearMe(long geoLat, long geoLong, int radiusInMeters)
         {
             var result = new OASISResult<IEnumerable<IAvatar>>();
@@ -264,7 +282,7 @@ namespace NextGenSoftware.OASIS.API.Providers.WakuOASIS
                && double.TryParse(x?.ToString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var a)
                && double.TryParse(y?.ToString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var b)
                && NextGenSoftware.OASIS.API.Core.Helpers.GeoHelper.CalculateDistance(la / 1e6d, lo / 1e6d, a, b) <= rad;
-            var all = LoadAllHolons(Type);
+            var all = LoadHolonsForParent(_contentTopic, Type);
             if (all.IsError || all.Result == null) { OASISErrorHandling.HandleError(ref result, $"Error loading holons: {all.Message}", all.Exception); return result; }
             var nearby = new List<IHolon>();
             foreach (var holon in all.Result) if (Near(holon?.MetaData, geoLat, geoLong, radiusInMeters)) nearby.Add(holon);
