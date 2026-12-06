@@ -4465,10 +4465,9 @@ assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('
      for(const [field,source] of [['hbrow-type-sel','holonType'],['hbrow-provider-sel','createdProviderType']]){
       const control=page.locator('#'+field);
       const entry=persistedRecord[source];
-      const value=String(entry?.name??entry?.value??entry??'');
-      const savedProvider=persistedRecord.instanceSavedOnProviderType;
-      const shown=value=>/^[A-Za-z0-9-]{1,20}$/.test(value)?value:'absent';
-      stage='Filter Holons '+field+' '+shown(value)+' saved '+shown(String(savedProvider?.name??savedProvider?.value??savedProvider??''));
+      const nativeValue=entry?.name??entry?.value??entry;
+      const value=nativeValue!=null?String(nativeValue):source==='createdProviderType'?'Provider not recorded':'';
+      stage=source==='createdProviderType'?'Filter exact native Holons by recorded provider availability':'Filter exact native Holons by type';
       assert.ok(value,'The owned native record must contain filter metadata');
       assert.ok(await control.locator('option').evaluateAll((options,expected)=>options.some(option=>option.value===expected),value),'The native category must be offered by its selector');
       await control.selectOption(value);
