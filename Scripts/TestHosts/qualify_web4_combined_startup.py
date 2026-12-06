@@ -2166,7 +2166,8 @@ def seed_owned_vitess(docker, network, marker, created, directory, source):
     (tls / 'ca.pem').write_bytes(ca.read_bytes())
     for username, password in [('oasis_admin', admin), ('oasis_reader', reader), ('oasis_bad', secrets.token_hex(24))]:
         (tls / (username + '.cnf')).write_text('[client]\nuser=' + username + '\npassword=' + password + '\n')
-    # The pinned image runs as its own Vitess user. The isolated container has no host ports.
+    # The host work directory remains private while the mounted files are readable by Vitess.
+    tls.chmod(0o755)
     for file in tls.iterdir():
         file.chmod(0o644)
     bootstrap = source / 'Scripts/TestHosts/Fixtures/VitessSandbox/start.sh'
@@ -2209,9 +2210,9 @@ def seed_owned_vitess(docker, network, marker, created, directory, source):
             if result.stdout.splitlines() != sorted(ids[:3]):
                 raise RuntimeError('Vitess returned a different native catalogue.')
             break
-        if time.monotonic() >= deadline:
-            status = docker('inspect', '--format={{.State.Status}}', db, check=False).stdout.strip()
-            logs = docker('logs', '--tail', '18', db, check=False)
+        status = docker('inspect', '--format={{.State.Status}}', db, check=False).stdout.strip()
+        if status == 'exited' or time.monotonic() >= deadline:
+            logs = docker('logs', '--tail', '24', db, check=False)
             details = (logs.stdout + logs.stderr + result.stderr)[-3500:]
             for password in (reader, admin):
                 details = details.replace(password, '[redacted]')
