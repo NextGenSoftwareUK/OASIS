@@ -7613,7 +7613,8 @@ assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('
     const inbox=await recipient.call('recipient inbox','GET','/api/messaging/messages?limit=50&offset=0',undefined,recipientToken);
     const delivered=inbox.filter(m=>m.id===sent.id&&m.content===messageText&&m.fromAvatarId===account.avatar.id&&m.toAvatarId===recipient.avatar.id);
     assert.equal(delivered.length,1);
-    stage='Go back and reopen the same persisted direct thread';
+    stage='Use the responsive Back control and reopen the same persisted direct thread';
+    await page.setViewportSize({width:390,height:844});
     await view.getByRole('button',{name:'Back to conversations',exact:true}).click();
     assert.equal(await view.locator('.oasis-chat').getAttribute('data-view'),'list');
     await view.getByRole('option').filter({hasText:messageText}).click();
