@@ -445,35 +445,43 @@ jobs:
         with:
           path: artifacts/
 
+      - name: Verify the three standalone service archives
+        shell: bash
+        env:
+          VERSION: ${{ needs.prepare.outputs.package_version }}
+        run: |
+          set -euo pipefail
+          windows="release-windows/ONODE-Service-v$VERSION-win-x64.zip"
+          macos="release-macos/ONODE-Service-v$VERSION-osx-x64.tar.gz"
+          linux="release-linux/ONODE-Service-v$VERSION-linux-x64.tar.gz"
+          cd artifacts
+          test -s "$windows" && test -s "$macos" && test -s "$linux"
+          for file in "$windows" "$macos" "$linux"; do
+            (cd "${file%/*}" && sha256sum -- "${file##*/}")
+          done > ONODE-Service-SHA256SUMS
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
           tag_name: ${{ needs.prepare.outputs.release_tag }}
           name: "ONODE Manager v${{ needs.prepare.outputs.package_version }}"
           body: |
-            ## ONODE Manager Release
+            ## ONODE Manager and ONODE Service v${{ needs.prepare.outputs.package_version }}
 
-            Cross-platform desktop tray app for managing OASIS Web4–Web10 node services.
+            ONODE Manager is the desktop tray app for managing OASIS Web4–Web10 node processes. ONODE Service is the local supervisor that the Manager connects to. The Manager installers include the Service.
 
-            ### Downloads
-            | Platform | File |
-            |---|---|
-            | Windows | `ONODEManagerSetup.exe` (Velopack installer) |
-            | macOS | `ONODEManager.dmg` |
-            | Linux | `ONODEManager.AppImage` |
+            ### Desktop Manager
+            - **Windows x64:** Run the `ONODEManager-win-Setup.exe` installer.
+            - **macOS Intel:** Open the `ONODEManager-osx-Setup.pkg` installer.
+            - **Linux x64:** Make `ONODEManager.AppImage` executable and launch it.
 
-            ### Install
-            - **Windows**: run `ONODEManagerSetup.exe`
-            - **macOS**: open `ONODEManager.dmg` and drag to Applications
-            - **Linux**: `chmod +x ONODEManager.AppImage && ./ONODEManager.AppImage`
-
-            ### Standalone ONODE Service
-            Download the `ONODE-Service` archive for your platform if you only need the supervisor.
-            Extract it and run the included `NextGenSoftware.OASIS.ONODE.Service` host.
-            The Manager installers also include the Service.
+            ### Standalone Service
+            Choose the `ONODE-Service` ZIP or tar.gz for your operating system if you only need the supervisor. Extract it and run the included `NextGenSoftware.OASIS.ONODE.Service` executable. Pass `install` to register it as a system service. Check the archive against `ONODE-Service-SHA256SUMS` before use.
           files: |
             artifacts/release-windows/**
             artifacts/release-macos/**
             artifacts/release-linux/**
+            artifacts/ONODE-Service-SHA256SUMS
           draft: false
           prerelease: false
