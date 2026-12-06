@@ -388,7 +388,7 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         ('LineaOASIS', 'CQL_LINEA_PUBLIC_SOURCE_JSON', 'LineaAccountAddress', evm_balance_addresses, 30000,
          {'rpcUrl': 'https://linea-rpc.publicnode.com/', 'chainId': '0xe708', 'addresses': evm_balance_addresses}),
         ('EthereumOASIS', 'CQL_ETHEREUM_SANDBOX_PUBLIC_SOURCE_JSON', 'EthereumAccountAddress', evm_balance_addresses, 30000,
-         {'rpcUrl': 'https://ethereum-rpc.publicnode.com/', 'chainId': '0x1', 'addresses': evm_balance_addresses}),
+         {'rpcUrl': 'https://eth.drpc.org/', 'chainId': '0x1', 'addresses': evm_balance_addresses}),
         ('BaseOASIS', 'CQL_BASE_PUBLIC_SOURCE_JSON', 'BaseAccountAddress', evm_balance_addresses, 30000,
          {'rpcUrl': 'https://mainnet.base.org/', 'chainId': '0x2105', 'addresses': evm_balance_addresses}),
         ('AvalancheOASIS', 'CQL_AVALANCHE_PUBLIC_SOURCE_JSON', 'AvalancheAccountAddress', evm_balance_addresses, 30000,
