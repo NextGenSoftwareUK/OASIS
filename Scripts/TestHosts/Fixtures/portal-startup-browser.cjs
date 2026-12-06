@@ -3031,7 +3031,7 @@ async function main(){
    await avatarPopup.waitFor({state:'hidden'});
    await page.locator('.js-modal.is-visible').waitFor({state:'hidden'});
    assert.deepEqual(errors,[]);
-   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'SharedPortalMobile',passed:true,stage:'Native Usage warning dismissal persisted and responsive account menu drawer and backdrop passed',closePassed:true}]));
+   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'SharedPortalMobile',passed:true,stage:'Native Usage warning dismissal persisted after reload',closePassed:true}]));
    console.log('PORTAL_STARTUP_BROWSER_PROOF: responsive account and drawer controls and an actual native popup backdrop passed.');
    return;
   }
@@ -3485,7 +3485,7 @@ async function main(){
     await clan.waitFor({state:'visible'});
     await close(clan,'#clan-close-btn');
     assert.deepEqual(errors,[]);
-    console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'DashboardConfiguration',passed:true,stage:'Native HyperDrive provider cards and Overview Refresh passed alongside Settings and Clans reads',closePassed:true}]));
+    console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'DashboardConfiguration',passed:true,stage:'Native HyperDrive provider cards and Overview Refresh passed',closePassed:true}]));
     console.log('PORTAL_STARTUP_BROWSER_PROOF: Dashboard configuration shortcuts opened and read native WEB4 data.');
     return;
    }
@@ -3596,7 +3596,7 @@ async function main(){
    assert.equal(mintFixture.writes,2);
    await nft.locator('#nft-modal-close-btn').click();
    await nft.waitFor({state:'hidden'});assert.deepEqual(errors,[]);
-   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'NftMintNative',passed:true,stage:'Finalized native Metaplex mint and delivery to the default and explicit wallets with exact WEB4 metadata readback',closePassed:true}]));
+   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'NftMintNative',passed:true,stage:'Native Metaplex mint and delivery to both exact wallets passed',closePassed:true}]));
    console.log('PORTAL_STARTUP_BROWSER_PROOF: OPORTAL minted a real private ledger NFT and reopened exact native metadata.');
    return;
   }
