@@ -362,6 +362,8 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
           'genesisHash': 'EAQLJCV2mh23BsK2P9oYpV5CHVLDNHTxYss3URrNmg3s', 'addresses': eclipse_addresses}),
         ('TenderlyOASIS', 'CQL_TENDERLY_SANDBOX_PUBLIC_SOURCE_JSON', 'TenderlyPolygonAccountAddress', evm_balance_addresses, 30000,
          {'rpcUrl': 'https://tenderly.rpc.polygon.community/', 'chainId': '0x89', 'addresses': evm_balance_addresses}),
+        ('LensOASIS', 'CQL_LENS_PUBLIC_SOURCE_JSON', 'LensAccountAddress', evm_balance_addresses, 30000,
+         {'rpcUrl': 'https://rpc.lens.xyz/', 'chainId': '0xe8', 'addresses': evm_balance_addresses}),
         ('RoninOASIS', 'CQL_RONIN_PUBLIC_SOURCE_JSON', 'RoninAccountAddress', evm_balance_addresses, 30000,
          {'rpcUrl': 'https://api.roninchain.com/rpc/', 'chainId': '0x7e4', 'addresses': evm_balance_addresses}),
         ('ImmutableZkEVMOASIS', 'CQL_IMMUTABLE_ZKEVM_PUBLIC_SOURCE_JSON', 'ImmutableZkEVMAccountAddress', evm_balance_addresses, 30000,

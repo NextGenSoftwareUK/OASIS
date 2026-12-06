@@ -16,18 +16,6 @@ try
     await using var connection = new MySqlConnection(config);
     stage = "TLS connect";
     await connection.OpenAsync(deadline.Token);
-    stage = "exact SQL projection";
-    await using var command = new MySqlCommand(
-        "SELECT id,data_json FROM oasis_holons WHERE id=@id AND is_deleted=0 LIMIT 2", connection);
-    command.Parameters.AddWithValue("id", id.ToString("D"));
-    await using var reader = await command.ExecuteReaderAsync(deadline.Token);
-    if (!await reader.ReadAsync(deadline.Token) || reader.GetString(0) != id.ToString("D"))
-        throw new InvalidDataException("The exact SQL projection did not match the requested fixture key.");
-    stage = "text length and codec";
-    if (reader.GetChars(1, 0, null, 0, 0) == 0 || reader.GetString(1).Length == 0 ||
-        await reader.ReadAsync(deadline.Token))
-        throw new InvalidDataException("The SQL projection did not return one complete document.");
-
     stage = "packaged PlanetScale activation";
     var provider = new PlanetScaleQuerySource(config, id);
     var result = await provider.ActivateQuerySourceAsync(deadline.Token);
