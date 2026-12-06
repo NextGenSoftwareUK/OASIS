@@ -692,6 +692,27 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         environment.update(CQL_ALCHEMY_NFT_OWNER=str(uuid4()),
                            CQL_ALCHEMY_NFT_IDS=','.join(alchemy_token_ids))
 
+    if 'LocalFileOASIS' in requested:
+        owner = str(uuid4())
+        records = []
+        for index in range(3):
+            record_id = str(uuid4())
+            payload = json.dumps({
+                'Id': record_id, 'CreatedByAvatarId': owner, 'IsPublic': True,
+                'Name': f'LocalFile teaching row {index + 1}',
+            }, separators=(',', ':')).encode('utf-8')
+            records.append({'id': record_id, 'sha256': sha256(payload).hexdigest(),
+                            'contentBase64': b64encode(payload).decode('ascii')})
+        source_records = [{'id': row['id'], 'sha256': row['sha256']} for row in records]
+        environment['CQL_LOCALFILE_PUBLIC_SOURCE_JSON'] = json.dumps({
+            'schema': 1, 'directory': '/data/COSMIC/Track9LocalFile',
+            'sourceOwner': owner, 'records': source_records,
+        }, separators=(',', ':'))
+        environment['CQL_LOCALFILE_PUBLIC_BOOTSTRAP_JSON'] = json.dumps({
+            'schema': 1, 'records': records,
+        }, separators=(',', ':'))
+        catalogues.append(('LocalFileOASIS', None, None, [row['id'] for row in records], 30000, {}))
+
     if 'SuiZkLoginOASIS' in requested:
         zklogin_issuer_ids = [str(uuid4()) for _ in range(3)]
         catalogues.append(('SuiZkLoginOASIS', None, None, zklogin_issuer_ids, 30000, {}))
@@ -7644,9 +7665,10 @@ def main():
             envfile=Path(tmp)/'environment';envfile.write_text(''.join(k+'='+v+'\n' for k,v in fixture_env.items()));envfile.chmod(0o600)
             portal_root = os.environ.get('OASIS_STARTUP_PORTAL_ROOT', '')
             if not data_mount and (ipfs_seed is not None or solid_seed is not None or duckdb_seed is not None or nats_seed is not None or dapr_plan is not None or waku_seed is not None
-                                   or 'PouchDBOASIS' in public_providers):
+                                   or 'PouchDBOASIS' in public_providers or 'LocalFileOASIS' in public_providers):
                 volume = marker + '_native_catalogue'
-                docker('volume', 'create', '--label', 'oasis.startup.owner=' + marker, volume)
+                docker('volume', 'create', '--label', 'oasis.startup.owner=' + marker,
+                       '--label', 'owner=sandy-gpt', volume)
                 created.append(('volume', volume))
                 data_mount = ['--mount', 'type=volume,src=' + volume + ',dst=/data/COSMIC']
             if dapr_plan is not None:
