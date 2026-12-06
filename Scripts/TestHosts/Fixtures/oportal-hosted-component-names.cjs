@@ -334,7 +334,7 @@ async function run() {
     for (const [name, expected, column, framework, occurrence] of componentLinks) {
       let destination;
       try {
-        const row = matrix.locator('tbody tr').filter({has:page.getByText(name,{exact:true})});
+        const row = matrix.locator('tbody tr:has(> td:nth-child(7))').filter({has:page.getByText(name,{exact:true})});
         if(column!=null)assert.equal(await row.count(),1);
         const repeated = opened.getByRole('link',{name,exact:true});
         if(occurrence!=null)assert.equal(await repeated.count(),2);
