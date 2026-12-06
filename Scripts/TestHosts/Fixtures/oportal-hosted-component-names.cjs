@@ -333,7 +333,10 @@ const componentBatches = [
     ["AR World Explainer Preview","https://www.youtube-nocookie.com/embed/a7CePybCoA8"],
     ["Our World AR Geolocation Prototype 1/2","https://www.youtube-nocookie.com/embed/1n2Zf5XG9v0"],
     ["Founders Introduction to Our World","https://www.youtube-nocookie.com/embed/SB97mvzJiRg"]
-  ]
+  ],
+  [["Flight Map","https://oasisomniverse.one#flightmap"]],
+  [["ODAO","https://odao.oasisomniverse.one"]],
+  [["OGEngine Client v1.0.0","https://github.com/NextGenSoftwareUK/OASIS/releases/tag/STAR-API-CLIENT-v1.0.0"]]
 ];
 const batch = Number(process.env.OPORTAL_COMPONENT_BATCH||0);
 assert.ok(Number.isInteger(batch)&&componentBatches[batch]);
@@ -353,6 +356,8 @@ async function run() {
       const githubPublic = url.origin==='https://github.com' && destinations.has(url.origin+url.pathname);
       const githubStatic = url.origin==='https://github.githubassets.com';
       const publicDocs = destinations.has('https://docs.oasisomniverse.one') && url.origin==='https://docs.oasisomniverse.one';
+      const publicCard=[19,20].includes(batch) && ['oasisomniverse.one','www.oasisomniverse.one','odao.oasisomniverse.one','www.odao.oasisomniverse.one'].includes(url.hostname) &&
+        !url.pathname.startsWith('/api/');
       const publicX=batch===15 && (url.origin==='https://x.com'||url.origin==='https://api.x.com'||url.hostname.endsWith('.twimg.com'));
       if([16,17,18].includes(batch)){
         const player=['www.youtube-nocookie.com','www.youtube.com'].includes(url.hostname);
@@ -363,9 +368,31 @@ async function run() {
         if(request.method()==='GET'&&(chosenEmbed||player&&!embed||trustedAsset)||
           ['OPTIONS','POST'].includes(request.method())&&playerDetails)return route.continue();
       }
-      return request.method()==='GET' && (portalAsset||githubPublic||githubStatic||publicDocs||publicX) ? route.continue() : route.abort();
+      return request.method()==='GET' && (portalAsset||githubPublic||githubStatic||publicDocs||publicX||publicCard) ? route.continue() : route.abort();
     });
     const page = await context.newPage();
+    if([19,20,21].includes(batch)){
+      const [name,expected]=componentLinks[0];
+      stage='open the hosted Developer Portal public resource';
+      const modal=page.locator('#dev-portal-modal-block');
+      await page.goto(portal+'/developer',{waitUntil:'domcontentloaded',timeout:25000});
+      await modal.waitFor({state:'visible'});
+      const exact=modal.locator('a[href='+JSON.stringify(expected)+']:visible').filter({hasText:name});
+      const [destination]=await Promise.all([page.waitForEvent('popup'),exact.click()]);
+      try{
+        await destination.waitForLoadState('domcontentloaded');
+        const target=new URL(expected);
+        await destination.waitForURL(next=>next.hostname.replace(/^www\./,'')===target.hostname.replace(/^www\./,'')&&
+          next.pathname===target.pathname&&next.hash===target.hash);
+        assert.equal(await destination.evaluate(()=>window.opener===null),true);
+        if(batch===19)await destination.locator('#flightmap').waitFor({state:'attached'});
+        if(batch===20)assert.match(await destination.title(),/ODAO|OASIS/i);
+        if(batch===21)await destination.getByRole('heading',{name:/STAR API CLIENT|OGEngine Client/i}).first().waitFor({state:'visible'});
+        results.push({name,url:expected,passed:true});
+      }finally{await destination.close();}
+      return;
+    }
+
     if([16,17,18].includes(batch)){
       const response=await page.goto(portal+'/developer',{waitUntil:'domcontentloaded',timeout:25000});
       assert.equal(response.status(),200);
