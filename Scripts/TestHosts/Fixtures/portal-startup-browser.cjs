@@ -399,7 +399,8 @@ async function main(){
       title:'Owned Coll '+process.env.GITHUB_RUN_ID,symbol:'OWNED',numberToMint:1,
       description:'Private OPORTAL collection',imageUrl:origin+'/assets/img/dummy-logo.svg',
       onChainProvider:'SolanaOASIS',offChainProvider:'MongoDBOASIS',nftStandardType:'SPL',
-      nftOffChainMetaType:'OASIS',waitForNFTToMintInSeconds:45,waitTillCollectionSizeSet:false
+      nftOffChainMetaType:'OASIS',sendToAddressAfterMinting:saved.walletAddress,
+      waitForNFTToMintInSeconds:45,waitTillCollectionSizeSet:false
      })
     });
     const raw=await created.json().catch(()=>null),collection=typeof raw?.isError==='boolean'?raw:raw?.result;
