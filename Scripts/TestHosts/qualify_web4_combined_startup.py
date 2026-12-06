@@ -368,6 +368,8 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
          {'rpcUrl': 'https://sepolia.era.zksync.dev/', 'chainId': '0x12c', 'addresses': ["0x7230ae6d4a2c367ff8493a76c15f8832c62f9fe9","0x006ecc2d79242f1986b7cb5f636d6e3f499f1026","0x64fa4b6fcf655024e6d540e0dfca4142107d4fbc"]}),
         ('LensV2OASIS', 'CQL_LENS_V2_PUBLIC_SOURCE_JSON', 'LensV2ContractAddress', ["0xdb46d1dc155634fbc732f92e853b10b288ad5a1d","0xe7e7ead361f3aacd73a61a9bd6c10ca17f38e945","0xd4f2f33680fccb36748fa9831851643781608844"], 30000,
          {'rpcUrl': 'https://tenderly.rpc.polygon.community/', 'chainId': '0x89', 'addresses': ["0xdb46d1dc155634fbc732f92e853b10b288ad5a1d","0xe7e7ead361f3aacd73a61a9bd6c10ca17f38e945","0xd4f2f33680fccb36748fa9831851643781608844"]}),
+        ('LitProtocolOASIS', 'CQL_LIT_CHIPOTLE_PUBLIC_SOURCE_JSON', 'LitChipotleContractAddress', ["0x3f91deaf16ff7c823ee65081d6bafa1ceea05ffc","0xaaaaa9120fe271f653cfdb6bf400db93d2dea7aa","0xa2d54cd1d1df1735718a857ac49caf9ecab0093b"], 30000,
+         {'rpcUrl': 'https://mainnet.base.org/', 'chainId': '0x2105', 'addresses': ["0x3f91deaf16ff7c823ee65081d6bafa1ceea05ffc","0xaaaaa9120fe271f653cfdb6bf400db93d2dea7aa","0xa2d54cd1d1df1735718a857ac49caf9ecab0093b"]}),
         ('RoninOASIS', 'CQL_RONIN_PUBLIC_SOURCE_JSON', 'RoninAccountAddress', evm_balance_addresses, 30000,
          {'rpcUrl': 'https://api.roninchain.com/rpc/', 'chainId': '0x7e4', 'addresses': evm_balance_addresses}),
         ('ImmutableZkEVMOASIS', 'CQL_IMMUTABLE_ZKEVM_PUBLIC_SOURCE_JSON', 'ImmutableZkEVMAccountAddress', evm_balance_addresses, 30000,
