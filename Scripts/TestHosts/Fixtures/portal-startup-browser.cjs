@@ -199,16 +199,20 @@ async function main(){
    await new Promise(resolve=>setTimeout(resolve,1000));
   }
   assert.equal(ready,true,'Owned API restart ready; clears pre-grant process caches');
-  if(popupGroup==='ai-reasoning-dispatch'){
-   for(const suffix of ['_ollama','_web6']){
+  if(['ai-chat-models','ai-reasoning-dispatch'].includes(popupGroup)){
+   const services=popupGroup==='ai-reasoning-dispatch'?['_ollama','_web6']:['_web6'];
+   for(const suffix of services){
     const service=owner+suffix;
     assert.equal(execFileSync('docker',['inspect','--format','{{ index .Config.Labels "oasis.startup.owner" }}',service],{encoding:'utf8',timeout:15000}).trim(),owner);
     execFileSync('docker',['restart','--time','10',service],{encoding:'utf8',timeout:30000});
    }
-   const health="Promise.all([fetch('http://127.0.0.1:8081/v1/health',{headers:{'X-Forwarded-Proto':'https'}}),fetch('http://127.0.0.1:11434/api/tags')]).then(rs=>process.exit(rs.every(r=>r.ok)?0:1)).catch(()=>process.exit(1));";
+   const web6Health="fetch('http://127.0.0.1:8081/v1/health',{headers:{'X-Forwarded-Proto':'https'}})";
+   const status=popupGroup==='ai-reasoning-dispatch'
+    ? "Promise.all(["+web6Health+",fetch('http://127.0.0.1:11434/api/tags')])" : "Promise.all(["+web6Health+"])";
+   const health=status+".then(rs=>process.exit(rs.every(r=>r.ok)?0:1)).catch(()=>process.exit(1));";
    const waitUntil=Date.now()+60000;
    while(spawnSync('docker',['exec',apiName,'node','-e',health],{encoding:'utf8',timeout:3500}).status!==0){
-    if(Date.now()>=waitUntil)throw Error('Owned WEB6 and Ollama did not rejoin the API namespace.');
+    if(Date.now()>=waitUntil)throw Error('Owned WEB6 dependencies did not rejoin the API namespace.');
     await new Promise(resolve=>setTimeout(resolve,1000));
    }
   }
