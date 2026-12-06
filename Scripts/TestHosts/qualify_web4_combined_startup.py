@@ -2008,13 +2008,15 @@ def seed_owned_oracle(docker, network, marker, created):
                  "AND JSON_VALUE(DATA_JSON, '$.IsPublic')='true';", reader=True)
     if result.returncode or sorted(result.stdout.split()) != sorted(record_id.bytes_le.hex().upper() for record_id in ids):
         raise RuntimeError('Owned Oracle Database reader could not recover the exact native catalogue.')
-    for statement, code in [
-        ('UPDATE OASIS_HOLONS SET IS_DELETED=1;', 'ORA-01031'),
-        ('SELECT ID FROM OASIS_CATALOGUE.OUTSIDE_CATALOGUE;', 'ORA-00942'),
+    for statement, expected_codes in [
+        ('UPDATE OASIS_CATALOGUE.OASIS_HOLONS SET IS_DELETED=1;', {'ORA-01031', 'ORA-00942'}),
+        ('SELECT ID FROM OASIS_CATALOGUE.OUTSIDE_CATALOGUE;', {'ORA-00942'}),
     ]:
         denied = sql(statement, reader=True)
-        if denied.returncode == 0 or code not in denied.stdout + denied.stderr:
-            raise RuntimeError('Owned Oracle Database reader needs native permission-denied evidence.')
+        codes = set(re.findall(r'ORA-[0-9]{5}', denied.stdout + denied.stderr))
+        if denied.returncode == 0 or not codes.intersection(expected_codes):
+            raise RuntimeError(f'Owned Oracle Database reader needs native permission-denied evidence '
+                               f'(exit {denied.returncode}; codes {sorted(codes)}).')
     return {'ids': [str(record_id) for record_id in ids], 'password': reader_password}
 
 
@@ -2150,7 +2152,8 @@ def seed_owned_ravendb(docker, network, marker, created, directory):
         result = subprocess.run(args, input=json.dumps(body) if body is not None else None,
                                 text=True, capture_output=True, timeout=15)
         if result.returncode:
-            raise OSError('Owned RavenDB verified TLS request could not connect.')
+            raise OSError(f'Owned RavenDB verified TLS request failed (curl exit {result.returncode}): '
+                          f'{result.stderr.strip()[:220]}')
         raw, _, status = result.stdout.rpartition('\n')
         if len(raw) > 262144 or int(status) not in statuses:
             raise RuntimeError(f'Owned RavenDB operation {method} failed with HTTP {status}.')
@@ -2161,9 +2164,14 @@ def seed_owned_ravendb(docker, network, marker, created, directory):
         try:
             request('GET', '/build/version')
             break
-        except (OSError, RuntimeError):
+        except (OSError, RuntimeError) as failure:
             if time.monotonic() >= deadline:
-                raise
+                state = json.loads(docker('inspect', name).stdout)[0]['State']
+                logs = docker('logs', '--tail', '30', name, check=False, timeout=10)
+                categories = re.findall(r'\b\w+(?:Exception|Error)\b|permission denied|unknown option',
+                                        logs.stdout + logs.stderr, re.IGNORECASE)
+                raise RuntimeError(f'Owned RavenDB was unavailable (engine {state["Status"]}; '
+                                   f'exit {state["ExitCode"]}; categories {categories[:10]}): {failure}') from None
             time.sleep(1)
     for database in ('oasis', 'outside'):
         request('PUT', f'/admin/databases?name={database}&replicationFactor=1&raft-request-id={uuid4()}',
@@ -2329,12 +2337,20 @@ def seed_owned_influxdb(docker, network, marker, created):
         raise RuntimeError('Owned InfluxDB could not seed native records and provision the bucket reader.')
     reader = json.loads(created_reader.stdout)['token']
     select = 'from(bucket: "{bucket}") |> range(start: -1h) |> filter(fn: (r) => r._field == "data_json")'
-    rows = influx('query', '--raw', select.replace('{bucket}', 'public_catalogue'), token=reader)
-    if rows.returncode or any(record_id not in rows.stdout for record_id in ids):
-        raise RuntimeError('Owned InfluxDB reader could not recover the native catalogue.')
+    def query(bucket):
+        return influx('query', '--raw', '--file', '/dev/stdin',
+                      token=reader, feed=select.replace('{bucket}', bucket))
+
+    rows = query('public_catalogue')
+    found = sum(record_id in rows.stdout for record_id in ids)
+    if rows.returncode or found != len(ids):
+        detail = re.findall(r'unauthorized|forbidden|not authorized|unknown flag|invalid|error',
+                            rows.stderr, re.IGNORECASE)
+        raise RuntimeError(f'Owned InfluxDB reader recovered {found}/{len(ids)} native rows '
+                           f'(exit {rows.returncode}; categories {detail[:8]}).')
     mutations = influx('write', '--bucket', 'public_catalogue', '--file', '/dev/stdin',
                        token=reader, feed='mutation value=1\n')
-    scope = influx('query', '--raw', select.replace('{bucket}', 'outside_catalogue'), token=reader)
+    scope = query('outside_catalogue')
     if not all(result.returncode and re.search(r'unauthorized|forbidden|not authorized|could not find bucket',
                                                result.stderr, re.IGNORECASE)
                for result in (mutations, scope)):
@@ -2434,7 +2450,8 @@ def seed_owned_cockroach(docker, network, marker, created, directory):
     reader_cert.chmod(0o644)
     reader_mount = f'type=bind,src={reader_cert},dst=/reader-ca.crt,readonly'
 
-    docker('create', '--name', name, *owned, '--network', network, '--network-alias', 'cockroach',
+    docker('create', '--name', name, *owned, '--hostname', 'cockroach', '--network', network,
+           '--network-alias', 'cockroach',
            '--memory', '1536m', '--cpus', '2',
            '--mount', f'type=bind,src={server},dst=/certs,readonly',
            '--mount', f'type=bind,src={data},dst=/cockroach/cockroach-data',
@@ -2456,16 +2473,19 @@ def seed_owned_cockroach(docker, network, marker, created, directory):
             options = ['--url', url]
         else:
             connect = ['--mount', admin_mount + ',readonly']
-            options = ['--host=cockroach:26257', '--certs-dir=/certs', '--user=root']
+            options = ['--url', 'postgresql://root@cockroach:26257/defaultdb?sslmode=verify-full'
+                       '&sslrootcert=/certs/ca.crt&sslcert=/certs/client.root.crt&sslkey=/certs/client.root.key']
         return subprocess.run(['docker', 'run', '--rm', '-i', *owned, '--network', network, *connect,
                                image, 'sql', '--format=csv', *options],
                               input=statement, text=True, capture_output=True, timeout=20)
 
     password = secrets.token_hex(32)
     deadline = time.monotonic() + 90
-    while sql('SELECT 1;').returncode:
+    while (ready := sql('SELECT 1;')).returncode:
         if time.monotonic() >= deadline:
-            raise RuntimeError('Owned CockroachDB TLS listener was not ready.')
+            state = json.loads(docker('inspect', name).stdout)[0]['State']
+            failure = (ready.stderr or ready.stdout).strip().splitlines()[-2:]
+            raise RuntimeError(f'Owned CockroachDB TLS listener was not ready (engine {state["Status"]}): {failure}.')
         time.sleep(1)
     ids = [str(uuid4()) for _ in range(3)]
     avatar = str(uuid4())
