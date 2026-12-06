@@ -133,7 +133,7 @@ def mastodon_public_status_ids():
     return ids
 
 
-def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None, couchbase_seed=None, arangodb_seed=None, opensearch_seed=None, wide_column_seeds=None, duckdb_seed=None, sqlserver_seed=None, cockroach_seed=None, clickhouse_seed=None, influx_seed=None, weaviate_seed=None, ravendb_seed=None, memcached_seed=None, oracle_seed=None, solid_seed=None, ipfs_seed=None, temporal_seed=None, gomap_seed=None, appwrite_seed=None, holo_seed=None, supabase_seed=None, d1_seed=None, convex_seed=None, vitess_seed=None, tron_seed=None, tableland_seed=None, deno_seed=None, pinecone_seed=None, workers_kv_seed=None, fastly_seed=None, ceramic_seed=None, neon_seed=None):
+def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None, couchbase_seed=None, arangodb_seed=None, opensearch_seed=None, wide_column_seeds=None, duckdb_seed=None, sqlserver_seed=None, cockroach_seed=None, clickhouse_seed=None, influx_seed=None, weaviate_seed=None, ravendb_seed=None, memcached_seed=None, oracle_seed=None, solid_seed=None, ipfs_seed=None, temporal_seed=None, gomap_seed=None, appwrite_seed=None, holo_seed=None, supabase_seed=None, d1_seed=None, convex_seed=None, vitess_seed=None, tron_seed=None, tableland_seed=None, deno_seed=None, pinecone_seed=None, workers_kv_seed=None, fastly_seed=None, ceramic_seed=None, neon_seed=None, basechain_seed=None):
     """Enroll the selected reviewed read-only catalogues for the owned browser."""
     admission = json.loads(environment['PREPARED_STORAGE_ADMISSION_JSON'])
     accounts = ['eosio', 'eosio.token', 'eosio.msig']
@@ -614,6 +614,15 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         environment['CQL_AZTEC_FINALIZED_CATALOGUE_OWNER'] = str(uuid4())
         aztec_ids = ['2292b1f1-0069-b433-619b-128600dd787a', '0ab9ffd9-0816-a399-0323-24f690486a59', '187eb252-7ed9-f8af-3c59-5724adc9bafc']
         catalogues.append(('AztecOASIS', None, None, aztec_ids, 30000, {}))
+
+    if 'BasechainOASIS' in requested:
+        if basechain_seed is None or len(basechain_seed['records']) != 3:
+            raise RuntimeError('Loom Basechain requires the exact owned native headers.')
+        catalogues.append(('BasechainOASIS', None, None,
+                           [row['id'] for row in basechain_seed['records']], 30000, {}))
+        environment.update(CQL_LOOM_BASECHAIN_OWNED_HEADERS=json.dumps(basechain_seed['records']),
+                           CQL_LOOM_BASECHAIN_OWNED_OWNER=basechain_seed['owner'],
+                           SSL_CERT_FILE='/run/oasis-loom-basechain-ca.pem')
 
     if 'NeonOASIS' in requested:
         if neon_seed is None or len(neon_seed['ids']) != 3:
@@ -2003,6 +2012,111 @@ def seed_owned_supabase(docker, network, marker, created, directory):
     if denied_write not in (401, 403) or denied_anon not in (401, 403) or denied_bad_signature != 401:
         raise RuntimeError('The real PostgREST endpoint did not deny mutation, anonymous or invalid credentials.')
     return {'ids': ids, 'gateway': anon, 'reader': reader, 'ca': ca}
+
+
+def seed_owned_basechain(docker, network, marker, created, directory):
+    import urllib.error
+    import urllib.request
+
+    work = Path(directory) / 'loom-basechain'
+    work.mkdir(mode=0o700)
+    labels = ['--label', 'oasis.startup.owner=' + marker, '--label', 'owner=sandy-gpt']
+    chain = marker + '_loom_engine'
+    image = 'docker.io/loomnetwork/loom@sha256:b4de6fc757b318d9d3aaad38c19842693a59c653e9df8df632aa4784abf0bbd5'
+    docker('create', '--name', chain, *labels, '--network', network, '--network-alias', 'loom-basechain',
+           '--memory', '768m', '--cpus', '2', image, 'loom', 'run', timeout=180)
+    created.append(('container', chain))
+    docker('start', chain)
+    state = json.loads(docker('inspect', chain).stdout)[0]
+    if set(state['NetworkSettings']['Networks']) != {network} or state['HostConfig']['PortBindings']:
+        raise RuntimeError('The native Loom Basechain must stay on the isolated network.')
+    native = state['NetworkSettings']['Networks'][network]['IPAddress']
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+    def direct(method, parameters):
+        request = urllib.request.Request(f'http://{native}:46658/eth',
+            data=json.dumps({'jsonrpc': '2.0', 'id': 1, 'method': method, 'params': parameters}).encode(),
+            headers={'Content-Type': 'application/json'})
+        with opener.open(request, timeout=8) as result:
+            body = result.read(262145)
+            if len(body) > 262144:
+                raise RuntimeError('Native Loom response exceeded the bounded read.')
+            reply = json.loads(body)
+            if reply.get('id') != 1 or reply.get('jsonrpc') != '2.0' or 'error' in reply:
+                raise RuntimeError('Native Loom RPC did not return the requested result.')
+            return reply['result']
+
+    deadline = time.monotonic() + 85
+    while True:
+        try:
+            if int(direct('eth_blockNumber', []), 16) >= 3:
+                break
+        except (OSError, TimeoutError):
+            pass
+        if time.monotonic() >= deadline:
+            logs = docker('logs', '--tail', '15', chain, check=False)
+            raise RuntimeError('The owned native Loom chain did not produce three blocks.\n' +
+                               (logs.stderr + logs.stdout)[-2400:])
+        time.sleep(1)
+    expected = []
+    for height in range(1, 4):
+        row = direct('eth_getBlockByNumber', [hex(height), False])
+        if int(row['number'], 16) != height or re.fullmatch(r'0x[0-9a-f]{64}', row['hash']) is None:
+            raise RuntimeError('The native Loom block identity differs from the exact requested key.')
+        if expected and row['parentHash'] != expected[-1]['hash']:
+            raise RuntimeError('The native Loom block chain did not preserve its parent link.')
+        expected.append({'id': str(uuid4()), 'height': height, 'hash': row['hash'], 'parent': row['parentHash']})
+
+    host = 'loom-basechain-owned'
+    tls, ca = owned_fixture_tls(work, host)
+    config = tls / 'owned.conf'
+    paths = []
+    for height in range(1, 4):
+        payload = json.dumps({'jsonrpc': '2.0', 'id': height, 'method': 'eth_getBlockByNumber',
+                              'params': [hex(height), False]}, separators=(',', ':'))
+        paths.append(f'  location = /headers/{height} {{\n'
+                     '    if ($request_method != GET) { return 405; }\n'
+                     '    proxy_method POST;\n'
+                     '    proxy_set_header Content-Type application/json;\n'
+                     f"    proxy_set_body '{payload}';\n"
+                     '    proxy_pass http://loom-basechain:46658/eth;\n  }\n')
+    config.write_text('server {\n  listen 8443 ssl;\n  server_name loom-basechain-owned;\n'
+                      '  ssl_certificate /owned/server.pem;\n  ssl_certificate_key /owned/server.key;\n'
+                      + ''.join(paths) + '  location / { return 404; }\n}\n')
+    proxy = marker + '_loom_https'
+    nginx = 'docker.io/library/nginx@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10'
+    docker('create', '--name', proxy, *labels, '--network', network, '--network-alias', host,
+           '--memory', '128m', '--mount', f'type=bind,src={tls},dst=/owned,readonly',
+           '--mount', f'type=bind,src={config},dst=/etc/nginx/conf.d/default.conf,readonly', nginx, timeout=180)
+    created.append(('container', proxy))
+    docker('start', proxy)
+    state = json.loads(docker('inspect', proxy).stdout)[0]
+    if set(state['NetworkSettings']['Networks']) != {network} or state['HostConfig']['PortBindings']:
+        raise RuntimeError('Loom Basechain HTTPS gateway must remain isolated.')
+    address = state['NetworkSettings']['Networks'][network]['IPAddress']
+
+    def request(height, method='GET'):
+        result = subprocess.run(['curl', '--silent', '--show-error', '--max-time', '8', '--noproxy', '*',
+                                 '--resolve', f'{host}:8443:{address}', '--cacert', str(ca), '--request', method,
+                                 '--write-out', '\n%{http_code}', f'https://{host}:8443/headers/{height}'],
+                                text=True, capture_output=True, timeout=12)
+        body, _, status = result.stdout.rpartition('\n')
+        return (int(status), body) if result.returncode == 0 else (None, '')
+
+    deadline = time.monotonic() + 22
+    while request(1)[0] != 200:
+        if time.monotonic() >= deadline:
+            raise RuntimeError('The owned Loom Basechain header gateway did not become ready.')
+        time.sleep(1)
+    for identity in expected:
+        status, body = request(identity['height'])
+        envelope = json.loads(body) if status == 200 else {}
+        result = envelope.get('result', {})
+        if envelope.get('id') != identity['height'] or result.get('hash') != identity['hash']:
+            raise RuntimeError('The Loom Basechain reader did not reach the pinned native header.')
+    if request(4)[0] != 404 or request(1, method='POST')[0] != 405:
+        raise RuntimeError('The owned Loom Basechain gateway admitted an outside read or arbitrary RPC method.')
+    return {'records': expected, 'owner': str(uuid4()), 'ca': ca}
 
 
 def seed_owned_neon(docker, network, marker, created, directory):
@@ -6291,7 +6405,7 @@ def main():
         'GUNOASIS', 'OrbitDBOASIS', 'PouchDBOASIS', 'DynamoDBOASIS',
         'PgVectorOASIS', 'ArcadeDBOASIS', 'MilvusOASIS', 'MinIOOASIS',
         'LanceDBOASIS', 'MarqoOASIS', 'PostgreSQLOASIS', 'TursoOASIS',
-        'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'GarnetOASIS', 'PocketBaseOASIS', 'MeilisearchOASIS', 'TypesenseOASIS', 'QdrantOASIS', 'SolrOASIS', 'ChromaOASIS', 'SurrealDBOASIS', 'ElasticsearchOASIS', 'CouchDBOASIS', 'TimescaleDBOASIS', 'CouchbaseOASIS', 'ArangoDBOASIS', 'OpenSearchOASIS', 'CassandraOASIS', 'ScyllaDBOASIS', 'DuckDBOASIS', 'SQLServerDBOASIS', 'CockroachDBOASIS', 'ClickHouseOASIS', 'InfluxDBOASIS', 'WeaviateOASIS', 'RavenDBOASIS', 'MemcachedOASIS', 'OracleDBOASIS', 'SOLIDOASIS', 'IPFSOASIS', 'TemporalOASIS', 'GOMapOASIS', 'AppwriteOASIS', 'RedisOASIS', 'ValKeyOASIS', 'HoloOASIS', 'SupabaseOASIS', 'CloudflareD1OASIS', 'ConvexOASIS', 'PlanetScaleOASIS', 'TRONOASIS', 'TablelandOASIS', 'DenoDeployOASIS', 'PineconeOASIS', 'CloudflareOASIS', 'FastlyOASIS', 'CeramicOASIS', 'NeonOASIS',
+        'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'GarnetOASIS', 'PocketBaseOASIS', 'MeilisearchOASIS', 'TypesenseOASIS', 'QdrantOASIS', 'SolrOASIS', 'ChromaOASIS', 'SurrealDBOASIS', 'ElasticsearchOASIS', 'CouchDBOASIS', 'TimescaleDBOASIS', 'CouchbaseOASIS', 'ArangoDBOASIS', 'OpenSearchOASIS', 'CassandraOASIS', 'ScyllaDBOASIS', 'DuckDBOASIS', 'SQLServerDBOASIS', 'CockroachDBOASIS', 'ClickHouseOASIS', 'InfluxDBOASIS', 'WeaviateOASIS', 'RavenDBOASIS', 'MemcachedOASIS', 'OracleDBOASIS', 'SOLIDOASIS', 'IPFSOASIS', 'TemporalOASIS', 'GOMapOASIS', 'AppwriteOASIS', 'RedisOASIS', 'ValKeyOASIS', 'HoloOASIS', 'SupabaseOASIS', 'CloudflareD1OASIS', 'ConvexOASIS', 'PlanetScaleOASIS', 'TRONOASIS', 'TablelandOASIS', 'DenoDeployOASIS', 'PineconeOASIS', 'CloudflareOASIS', 'FastlyOASIS', 'CeramicOASIS', 'NeonOASIS', 'BasechainOASIS',
     }
     external_providers = tuple(provider for provider in public_providers if provider not in local_providers)
     nats_seed = None
@@ -6498,6 +6612,9 @@ def main():
             pinot_ids = seed_owned_analytical_provider(seed_owned_pinot, 'pinot', docker, network, marker, created, tmp, out) if 'PinotOASIS' in public_providers else None
             scuttlebutt_seed = seed_owned_scuttlebutt(docker, network, marker, created, tmp, image, root) if 'ScuttlebuttOASIS' in public_providers else None
             appwrite_seed = seed_owned_appwrite(docker, network, marker, created) if 'AppwriteOASIS' in public_providers else None
+            basechain_seed = seed_owned_basechain(docker, network, marker, created, tmp) if 'BasechainOASIS' in public_providers else None
+            basechain_mount = [] if basechain_seed is None else [
+                '--mount', f"type=bind,src={basechain_seed['ca']},dst=/run/oasis-loom-basechain-ca.pem,readonly"]
             neon_seed = seed_owned_neon(docker, network, marker, created, tmp) if 'NeonOASIS' in public_providers else None
             neon_mount = [] if neon_seed is None else [
                 '--mount', f"type=bind,src={neon_seed['ca']},dst=/run/oasis-neon-ca.pem,readonly"]
@@ -6589,7 +6706,7 @@ def main():
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
                     browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids,
-                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed, couchdb_seed=couchdb_seed, timescale_seed=timescale_seed, couchbase_seed=couchbase_seed, arangodb_seed=arangodb_seed, opensearch_seed=opensearch_seed, wide_column_seeds=wide_column_seeds, duckdb_seed=duckdb_seed, sqlserver_seed=sqlserver_seed, cockroach_seed=cockroach_seed, clickhouse_seed=clickhouse_seed, influx_seed=influx_seed, weaviate_seed=weaviate_seed, ravendb_seed=ravendb_seed, memcached_seed=memcached_seed, oracle_seed=oracle_seed, solid_seed=solid_seed, ipfs_seed=ipfs_seed, temporal_seed=temporal_seed, gomap_seed=gomap_seed, appwrite_seed=appwrite_seed, holo_seed=holo_seed, supabase_seed=supabase_seed, d1_seed=d1_seed, convex_seed=convex_seed, vitess_seed=vitess_seed, tron_seed=tron_seed, tableland_seed=tableland_seed, deno_seed=deno_seed, pinecone_seed=pinecone_seed, workers_kv_seed=workers_kv_seed, fastly_seed=fastly_seed, ceramic_seed=ceramic_seed, neon_seed=neon_seed)
+                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed, couchdb_seed=couchdb_seed, timescale_seed=timescale_seed, couchbase_seed=couchbase_seed, arangodb_seed=arangodb_seed, opensearch_seed=opensearch_seed, wide_column_seeds=wide_column_seeds, duckdb_seed=duckdb_seed, sqlserver_seed=sqlserver_seed, cockroach_seed=cockroach_seed, clickhouse_seed=clickhouse_seed, influx_seed=influx_seed, weaviate_seed=weaviate_seed, ravendb_seed=ravendb_seed, memcached_seed=memcached_seed, oracle_seed=oracle_seed, solid_seed=solid_seed, ipfs_seed=ipfs_seed, temporal_seed=temporal_seed, gomap_seed=gomap_seed, appwrite_seed=appwrite_seed, holo_seed=holo_seed, supabase_seed=supabase_seed, d1_seed=d1_seed, convex_seed=convex_seed, vitess_seed=vitess_seed, tron_seed=tron_seed, tableland_seed=tableland_seed, deno_seed=deno_seed, pinecone_seed=pinecone_seed, workers_kv_seed=workers_kv_seed, fastly_seed=fastly_seed, ceramic_seed=ceramic_seed, neon_seed=neon_seed, basechain_seed=basechain_seed)
             if popup_breadth or popup_group != 'none':
                 # This explicit new-image scenario needs collection authority under passive boot.
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
@@ -6757,7 +6874,7 @@ def main():
                 assert result == {'ids': [dapr_plan['prefix'] + suffix for suffix in ('e', '1', '2')],
                                   'records': 4, 'recoveryVerified': True}
             docker('create','--name',api,'--label','oasis.startup.owner='+marker,'--network',network,
-                '--memory','3g','--cpus','2','--env-file',str(envfile),*data_mount,*lance_mount,*cockroach_mount,*ravendb_mounts,*gomap_mount,*holo_mount,*supabase_mount,*d1_mount,*convex_mount,*vitess_mount,*tron_mount,*tableland_mount,*deno_mount,*pinecone_mount,*workers_kv_mount,*fastly_mount,*ceramic_mount,*neon_mount,image)
+                '--memory','3g','--cpus','2','--env-file',str(envfile),*data_mount,*lance_mount,*cockroach_mount,*ravendb_mounts,*gomap_mount,*holo_mount,*supabase_mount,*d1_mount,*convex_mount,*vitess_mount,*tron_mount,*tableland_mount,*deno_mount,*pinecone_mount,*workers_kv_mount,*fastly_mount,*ceramic_mount,*neon_mount,*basechain_mount,image)
             created.append(('container', api))
             if lance_seed is not None:
                 docker('cp', str(lance_seed['managedProbe']), api + ':/app/LanceSdkProbe.dll')

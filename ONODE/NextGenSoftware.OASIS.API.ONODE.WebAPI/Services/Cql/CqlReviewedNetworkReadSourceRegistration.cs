@@ -372,6 +372,18 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 new AztecFinalizedBlockQuerySource(owner)));
         }
 
+        if (configuration["CQL_LOOM_BASECHAIN_OWNED_HEADERS"] is string loomHeaders)
+        {
+            if (!sandboxEnabled || loomHeaders.Length > 2048 ||
+                !Guid.TryParseExact(configuration["CQL_LOOM_BASECHAIN_OWNED_OWNER"], "D", out var owner) ||
+                owner == Guid.Empty)
+                throw new InvalidOperationException("The owned Loom Basechain reader requires sandbox mode and a bounded catalogue.");
+            var catalogue = System.Text.Json.JsonSerializer.Deserialize<LoomBasechainSandboxQuerySource.NativeHeader[]>(
+                loomHeaders, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new LoomBasechainSandboxQuerySource(owner, catalogue)));
+        }
+
         var neonPassword = configuration["CQL_NEON_OWNED_READER"];
         var neonTimeline = configuration["CQL_NEON_OWNED_TIMELINE"];
         if (neonPassword != null || neonTimeline != null)
