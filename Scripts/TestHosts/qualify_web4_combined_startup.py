@@ -133,7 +133,7 @@ def mastodon_public_status_ids():
     return ids
 
 
-def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None, couchbase_seed=None, arangodb_seed=None, opensearch_seed=None, wide_column_seeds=None, duckdb_seed=None, sqlserver_seed=None, cockroach_seed=None, clickhouse_seed=None, influx_seed=None, weaviate_seed=None, ravendb_seed=None):
+def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None, couchbase_seed=None, arangodb_seed=None, opensearch_seed=None, wide_column_seeds=None, duckdb_seed=None, sqlserver_seed=None, cockroach_seed=None, clickhouse_seed=None, influx_seed=None, weaviate_seed=None, ravendb_seed=None, memcached_seed=None):
     """Enroll the selected reviewed read-only catalogues for the owned browser."""
     admission = json.loads(environment['PREPARED_STORAGE_ADMISSION_JSON'])
     accounts = ['eosio', 'eosio.token', 'eosio.msig']
@@ -559,6 +559,11 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         if provider in requested:
             catalogues.append((provider, None, None, keys, 30000, {}))
             environment[configuration_key] = 'b05b1234-1000-4000-8000-000000000194'
+    if 'MemcachedOASIS' in requested:
+        if memcached_seed is None or len(memcached_seed['ids']) != 3:
+            raise RuntimeError('Owned Memcached catalogue is required.')
+        catalogues.append(('MemcachedOASIS', None, None, memcached_seed['ids'], 30000, {}))
+        environment['CQL_MEMCACHED_LOCAL_PROBE_ID'] = memcached_seed['ids'][0]
     if 'RavenDBOASIS' in requested:
         if ravendb_seed is None or len(ravendb_seed['ids']) != 3:
             raise RuntimeError('Owned RavenDB catalogue is required.')
@@ -1471,6 +1476,72 @@ def build_owned_api_seed(docker, marker, created, work, api_image, project, refe
     if build.returncode:
         raise RuntimeError(f'The owned {work.name} seed harness did not compile: ' + build.stdout[-3500:])
     return built
+
+
+def seed_owned_memcached(docker, network, marker, created):
+    image = 'docker.io/library/memcached@sha256:462fa779babc9b64a235a69dd843cb79fb3591f229ee1f3ff6cb2ca058d8a759'
+    name = marker + '_memcached'
+    docker('create', '--name', name, '--label', 'oasis.startup.owner=' + marker,
+           '--label', 'owner=sandy-gpt', '--network', network, '--network-alias', 'memcached',
+           '--memory', '192m', '--cpus', '1', image, 'memcached', '-m', '32', '-U', '0',
+           '-B', 'binary', timeout=180)
+    created.append(('container', name))
+    docker('start', name)
+    state = json.loads(docker('inspect', name).stdout)[0]
+    assert state['Config']['Labels']['oasis.startup.owner'] == marker
+    assert set(state['NetworkSettings']['Networks']) == {network}
+    assert not state['HostConfig']['PortBindings']
+    address = ipaddress.IPv4Address(state['NetworkSettings']['Networks'][network]['IPAddress'])
+    assert address.is_private and not address.is_loopback
+
+    def request(opcode, key='', value=b'', extras=b''):
+        import struct
+
+        key = key.encode()
+        body = extras + key + value
+        opaque = secrets.randbits(32)
+        frame = struct.pack('!BBHBBHIIQ', 0x80, opcode, len(key), len(extras), 0, 0, len(body), opaque, 0)
+        with socket.create_connection((str(address), 11211), timeout=5) as connection:
+            connection.sendall(frame + body)
+            with connection.makefile('rb') as response:
+                magic, received, key_size, extras_size, _, status, size, ack, cas = struct.unpack(
+                    '!BBHBBHIIQ', response.read(24))
+                if magic != 0x81 or received != opcode or ack != opaque or size > 65536:
+                    raise RuntimeError('Owned Memcached native frame did not match its request.')
+                payload = response.read(size)
+                if len(payload) != size or size < key_size + extras_size or status != 0:
+                    raise RuntimeError(f'Owned Memcached native operation failed with status {status}.')
+                return cas, payload[extras_size + key_size:]
+
+    deadline = time.monotonic() + 45
+    while True:
+        try:
+            _, version = request(0x0B)
+            if version.decode() != '1.6.39':
+                raise ValueError('Unexpected Memcached native server version.')
+            break
+        except OSError:
+            if time.monotonic() >= deadline:
+                raise
+            time.sleep(1)
+    import struct
+
+    avatar = str(uuid4())
+    ids = [str(uuid4()) for _ in range(3)]
+    snapshot = {}
+    # Enyim's UTF-8 string type flag and zero TTL match the existing provider writes.
+    set_flags = struct.pack('!II', 0x112, 0)
+    for index, record_id in enumerate(ids, start=1):
+        row = {'id': record_id, 'createdByAvatarId': avatar, 'name': f'Owned Memcached record {index}',
+               'isPublic': True, 'isDeleted': False, 'metaData': {'DemoSource': 'Owned Memcached'}}
+        content = json.dumps(row, separators=(',', ':')).encode()
+        key = 'holon:' + record_id
+        request(0x01, key, content, set_flags)
+        cas, observed = request(0x00, key)
+        if cas == 0 or observed != content:
+            raise RuntimeError('The native Memcached state did not acknowledge the exact record and CAS.')
+        snapshot[key] = (cas, sha256(content).hexdigest())
+    return {'ids': ids, 'snapshot': snapshot, 'request': request}
 
 
 def seed_owned_ravendb(docker, network, marker, created, directory):
@@ -3829,7 +3900,7 @@ def main():
         'GUNOASIS', 'OrbitDBOASIS', 'PouchDBOASIS', 'DynamoDBOASIS',
         'PgVectorOASIS', 'ArcadeDBOASIS', 'MilvusOASIS', 'MinIOOASIS',
         'LanceDBOASIS', 'MarqoOASIS', 'PostgreSQLOASIS', 'TursoOASIS',
-        'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'GarnetOASIS', 'PocketBaseOASIS', 'MeilisearchOASIS', 'TypesenseOASIS', 'QdrantOASIS', 'SolrOASIS', 'ChromaOASIS', 'SurrealDBOASIS', 'ElasticsearchOASIS', 'CouchDBOASIS', 'TimescaleDBOASIS', 'CouchbaseOASIS', 'ArangoDBOASIS', 'OpenSearchOASIS', 'CassandraOASIS', 'ScyllaDBOASIS', 'DuckDBOASIS', 'SQLServerDBOASIS', 'CockroachDBOASIS', 'ClickHouseOASIS', 'InfluxDBOASIS', 'WeaviateOASIS', 'RavenDBOASIS', 'RedisOASIS', 'ValKeyOASIS',
+        'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'GarnetOASIS', 'PocketBaseOASIS', 'MeilisearchOASIS', 'TypesenseOASIS', 'QdrantOASIS', 'SolrOASIS', 'ChromaOASIS', 'SurrealDBOASIS', 'ElasticsearchOASIS', 'CouchDBOASIS', 'TimescaleDBOASIS', 'CouchbaseOASIS', 'ArangoDBOASIS', 'OpenSearchOASIS', 'CassandraOASIS', 'ScyllaDBOASIS', 'DuckDBOASIS', 'SQLServerDBOASIS', 'CockroachDBOASIS', 'ClickHouseOASIS', 'InfluxDBOASIS', 'WeaviateOASIS', 'RavenDBOASIS', 'MemcachedOASIS', 'RedisOASIS', 'ValKeyOASIS',
     }
     external_providers = tuple(provider for provider in public_providers if provider not in local_providers)
     nats_seed = None
@@ -4042,6 +4113,7 @@ def main():
             druid_ids = seed_owned_analytical_provider(seed_owned_druid, 'druid', docker, network, marker, created, tmp, out) if 'DruidOASIS' in public_providers else None
             pinot_ids = seed_owned_analytical_provider(seed_owned_pinot, 'pinot', docker, network, marker, created, tmp, out) if 'PinotOASIS' in public_providers else None
             scuttlebutt_seed = seed_owned_scuttlebutt(docker, network, marker, created, tmp, image, root) if 'ScuttlebuttOASIS' in public_providers else None
+            memcached_seed = seed_owned_memcached(docker, network, marker, created) if 'MemcachedOASIS' in public_providers else None
             ravendb_seed = seed_owned_ravendb(docker, network, marker, created, tmp) if 'RavenDBOASIS' in public_providers else None
             weaviate_seed = seed_owned_weaviate(docker, network, marker, created) if 'WeaviateOASIS' in public_providers else None
             influx_seed = seed_owned_influxdb(docker, network, marker, created) if 'InfluxDBOASIS' in public_providers else None
@@ -4076,7 +4148,7 @@ def main():
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
                     browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids,
-                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed, couchdb_seed=couchdb_seed, timescale_seed=timescale_seed, couchbase_seed=couchbase_seed, arangodb_seed=arangodb_seed, opensearch_seed=opensearch_seed, wide_column_seeds=wide_column_seeds, duckdb_seed=duckdb_seed, sqlserver_seed=sqlserver_seed, cockroach_seed=cockroach_seed, clickhouse_seed=clickhouse_seed, influx_seed=influx_seed, weaviate_seed=weaviate_seed, ravendb_seed=ravendb_seed)
+                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed, couchdb_seed=couchdb_seed, timescale_seed=timescale_seed, couchbase_seed=couchbase_seed, arangodb_seed=arangodb_seed, opensearch_seed=opensearch_seed, wide_column_seeds=wide_column_seeds, duckdb_seed=duckdb_seed, sqlserver_seed=sqlserver_seed, cockroach_seed=cockroach_seed, clickhouse_seed=clickhouse_seed, influx_seed=influx_seed, weaviate_seed=weaviate_seed, ravendb_seed=ravendb_seed, memcached_seed=memcached_seed)
             if popup_breadth or popup_group != 'none':
                 # This explicit new-image scenario needs collection authority under passive boot.
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
@@ -4396,6 +4468,11 @@ console.log(JSON.stringify(b));
                     "if(fs.existsSync(p+'.wal'))process.exit(1);console.log(c.createHash('sha256').update(fs.readFileSync(p)).digest('hex'))")
                 assert checked.stdout.strip() == duckdb_seed['sha256']
                 proof['duckDbNativeSourceUnchanged'] = True
+            if memcached_seed is not None:
+                for key, expected in memcached_seed['snapshot'].items():
+                    cas, content = memcached_seed['request'](0x00, key)
+                    assert (cas, sha256(content).hexdigest()) == expected
+                proof['memcachedNativeValuesAndCasUnchanged'] = True
             if 'DynamoDBOASIS' in public_proof:
                 proof['dynamoPricing'] = verify_owned_dynamo_pricing(docker, mongo, marker)
             proof['sqliteReadinessRetries'] = sqlite_readiness_retries
