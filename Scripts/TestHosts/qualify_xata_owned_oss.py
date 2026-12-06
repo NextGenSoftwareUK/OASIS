@@ -5,7 +5,6 @@ from pathlib import Path
 import re
 import secrets
 import subprocess
-import tempfile
 import time
 from urllib.error import HTTPError
 from urllib.request import ProxyHandler, Request, build_opener
@@ -16,8 +15,8 @@ API = 'http://127.0.0.1:5081'
 OPENER = build_opener(ProxyHandler({}))
 
 
-def command(arguments, *, env=None, timeout=35):
-    return subprocess.run(arguments, text=True, capture_output=True, env=env, timeout=timeout)
+def command(arguments, *, input_text=None, timeout=35):
+    return subprocess.run(arguments, text=True, capture_output=True, input=input_text, timeout=timeout)
 
 
 def native_api(method, resource, token, payload=None, allowed=(200,)):
@@ -98,27 +97,24 @@ def accept_main_branch(token, branches, branch):
     if len(clusters) != 1 or clusters[0]['metadata']['name'] != branch:
         raise RuntimeError('The native CNPG target does not belong to the exact Xata branch.')
     namespace = clusters[0]['metadata']['namespace']
-    with tempfile.TemporaryFile(mode='w+t') as transport_events:
-        forwarding = subprocess.Popen(['kubectl', '-n', namespace, 'port-forward', 'service/' + branch + '-rw',
-                                       '--address', '127.0.0.1', '--pod-running-timeout=2m', '15439:5432'],
-                                      stdout=transport_events, stderr=subprocess.STDOUT)
-        try:
-            accept_reader(credentials, forwarding)
-        except NativeSqlReadinessError:
-            transport_events.seek(0)
-            events = transport_events.read(8192).lower()
-            ready = 'forwarding from 127.0.0.1:15439' in events
-            linked = 'handling connection for 15439' in events
-            print(f'Xata port-forward diagnostics: listening={ready}, forwarded_request={linked}, '
-                  f'process_exit={forwarding.poll()}', flush=True)
-            raise
-        finally:
-            forwarding.terminate()
-            try:
-                forwarding.wait(timeout=8)
-            except subprocess.TimeoutExpired:
-                forwarding.kill()
-                forwarding.wait(timeout=5)
+    service = branch + '-rw'
+    pod = 'sandy-xata-reader-' + uuid4().hex[:10]
+    client_image = 'postgres@sha256:2c70671424b21cc706545c364bc96d12ea1526d6080e29abf7e25b50b28ba97b'
+    kubectl = ['kubectl', '-n', namespace]
+    client = command(kubectl + ['run', pod, '--image=' + client_image, '--restart=Never',
+                               '--labels=owner=sandy-gpt', '--command', '--', 'sleep', '600'])
+    if client.returncode:
+        raise RuntimeError('Could not start the owned native PostgreSQL client pod.')
+    try:
+        ready = command(kubectl + ['wait', '--for=condition=Ready', 'pod/' + pod, '--timeout=120s'],
+                        timeout=135)
+        if ready.returncode:
+            raise RuntimeError('The owned native PostgreSQL client pod did not become ready.')
+        accept_reader(credentials, kubectl, pod, service)
+    finally:
+        removed = command(kubectl + ['delete', 'pod/' + pod, '--wait=true', '--timeout=65s'], timeout=75)
+        if removed.returncode:
+            raise RuntimeError('Could not verify removal of the owned PostgreSQL client pod.')
 
 
 class NativeSqlReadinessError(RuntimeError):
@@ -141,16 +137,24 @@ def sql_readiness_category(stderr):
     return 'other'
 
 
-def accept_reader(credentials, forwarding):
+def accept_reader(credentials, kubectl, pod, service):
     password = secrets.token_hex(32)
     print('::add-mask::' + password, flush=True)
-    environment = dict(os.environ, PGHOST='127.0.0.1', PGPORT='15439', PGCONNECT_TIMEOUT='5',
-                       PGDATABASE=credentials['dbname'], PGSSLMODE='require')
+    database = credentials['dbname']
+    owner = credentials['username']
+    run_psql = (
+        'IFS= read -r PGPASSWORD || exit 2; export PGPASSWORD; '
+        'export PGCONNECT_TIMEOUT=5 PGSSLMODE=require; '
+        'exec psql -h "$1" -d "$2" -U "$3" -XqAt '
+        '-v ON_ERROR_STOP=1 -v VERBOSITY=verbose -f -'
+    )
 
     def sql(statement, *, reader=False):
-        session = dict(environment, PGUSER='oasis_reader' if reader else credentials['username'],
-                       PGPASSWORD=password if reader else credentials['password'])
-        return command(['psql', '-XqAt', '-v', 'ON_ERROR_STOP=1', '-v', 'VERBOSITY=verbose', '-c', statement], env=session)
+        login = 'oasis_reader' if reader else owner
+        secret = password if reader else credentials['password']
+        return command(kubectl + ['exec', '-i', pod, '--', 'sh', '-c', run_psql,
+                                  'sh', service, database, login],
+                       input_text=secret + '\n' + statement + '\n')
 
     deadline = time.monotonic() + 45
     while True:
@@ -159,7 +163,7 @@ def accept_reader(credentials, forwarding):
             if check.stdout.strip() != credentials['dbname']:
                 raise NativeSqlReadinessError('Xata answered for an unexpected native database.')
             break
-        if time.monotonic() >= deadline or forwarding.poll() is not None:
+        if time.monotonic() >= deadline:
             category = sql_readiness_category(check.stderr)
             raise NativeSqlReadinessError(f'Xata PostgreSQL readiness failed: {category}.')
         time.sleep(1)
@@ -174,7 +178,7 @@ def accept_reader(credentials, forwarding):
     for position, operation in enumerate(operations, start=1):
         result = sql(operation)
         if result.returncode:
-            states = re.findall(r'(?m)^ERROR: +([0-9A-Z]{5}):', result.stderr)
+            states = re.findall(r'(?:ERROR|FATAL): +([0-9A-Z]{5}):', result.stderr)
             raise RuntimeError(f'Xata native setup statement {position} failed (SQLSTATE {states}).')
     select_public = 'SELECT id FROM public.oasis_cql_teaching WHERE is_public ORDER BY id'
     actual = sql(select_public, reader=True)
