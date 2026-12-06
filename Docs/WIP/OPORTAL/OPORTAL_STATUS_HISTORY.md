@@ -1,5 +1,41 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 2026-12-06 — Developer Portal device playback
+
+The regular Windows browser played all 15 exact embedded demos and confirmed that the video clocks advanced. Developer Portal is 1084/1160 and inventory is 2237/2359 (975 isolated, 1247 hosted and 15 device). [Playback evidence](Evidence/OPORTAL_DEVICE_DEVELOPER_DEMO_PLAYBACK_2026-12-06.md)
+
+## 2026-12-06 — Developer Portal matrix and remaining resource audit
+
+The complete framework matrix accounts for 814/814 verified source controls. The remaining Developer scope is outside the matrix. Exact public repository and resource-list checks are in CI. [Resource audit](Evidence/OPORTAL_DEVELOPER_REMAINING_RESOURCE_AUDIT_2026-12-06.md)
+
+## 2026-12-06 — native app billing cap and UTC month inputs
+
+The owner opened the actual app billing settings, edited the USD cap and UTC month, and read back both draft values after changing focus. The test restored the originals before the separate native opt-out. Subscription is 38/56 and inventory is 2222/2359 (975 isolated and 1247 hosted). [Native app billing input evidence](Evidence/OPORTAL_NATIVE_APP_OWNER_BILLING_DRAFTS_2026-12-06.md)
+
+## 2026-12-06 — hosted Developer company and community links
+
+The hosted Developer Portal opened the two company sites and the exact Telegram and Discord community controls. Signed-out Chromium confirmed the public destinations, including Telegram’s rendered channel preview. Developer Portal is 1069/1160 and inventory is 2220/2359 (973 isolated and 1247 hosted). [Hosted company and community evidence](Evidence/OPORTAL_HOSTED_DEVELOPER_COMPANY_AND_COMMUNITY_2026-12-06.md)
+
+## 2026-12-06 — reconcile Apply account action
+
+The existing native receipt clicked the normal Apply account action button and independently read back the owned app. This credits the button separately from the specific Create, Edit and Disable actions already evidenced. Subscription Admin is 63/65 and inventory is 2216/2359. Catalogue publication and its reason remain open. [Exact control receipt](Evidence/OPORTAL_NATIVE_ADMIN_APPLY_ACCOUNT_ACTION_2026-12-06.md)
+
+## 2026-12-06 — native WEB6 Pricing editor read and validation
+
+The owned Wizard opened the actual WEB6 Pricing tab, refreshed the saved catalogue, edited the JSON, formatted it, and received native validation of the exact version. Subscription Admin is 62/65 and inventory is 2215/2359 (972 isolated and 1243 hosted). Catalogue publication remains open. [Native Pricing evidence](Evidence/OPORTAL_NATIVE_WEB6_PRICING_EDITOR_2026-12-06.md)
+
+## 2026-12-06 — hosted Developer social footer
+
+Signed-out Chromium opened the exact Developer footer controls for the three YouTube channels and Facebook. It confirmed the public identities and the current case-normalized Facebook path. Developer Portal is 1065/1160 and inventory is 2210/2359 (967 isolated and 1243 hosted). [Hosted social footer evidence](Evidence/OPORTAL_HOSTED_DEVELOPER_SOCIAL_FOOTER_2026-12-06.md)
+
+## 2026-12-06 — native Subscription Admin Escape
+
+The actual Admin popup displayed owned paged records from WEB4. With focus on Invoices, Escape dismissed the popup. Subscription Admin is 57/65 and inventory is 2206/2359 (967 isolated and 1239 hosted). [Native keyboard evidence](Evidence/OPORTAL_NATIVE_SUBSCRIPTION_ADMIN_ESCAPE_2026-12-06.md)
+
+## 2026-12-06 — native app owner overage opt-out
+
+From the normal subscriber Usage popup, the owner clicked Turn off for the exact app. A separate native read returned the disabled setting and its preserved prior cap and terms. The native audit recorded exactly one change attributed to the owner. Subscription is 36/56 and inventory is 2205/2359 (966 isolated and 1239 hosted). [Native app opt-out evidence](Evidence/OPORTAL_NATIVE_APP_OWNER_OVERAGE_OPT_OUT_2026-12-06.md)
+
 ## 2026-12-06 — native Plans Try again
 
 The shipping browser clicked Try again, repeated the real WEB4 price-catalogue read and restored focus to the Plans panel as the native unavailable state reappeared. Subscription is 35/56 and inventory is 2204/2359 (965 isolated and 1239 hosted). Published prices remain open. [Native Plans retry evidence](Evidence/OPORTAL_NATIVE_SUBSCRIPTION_PLANS_RETRY_2026-12-06.md)
