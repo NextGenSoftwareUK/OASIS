@@ -69,8 +69,7 @@ jobs:
             for handle in bsky.app atproto.com jay.bsky.team; do
               actors+=("$(curl -fsS "https://public.api.bsky.app/xrpc/com.atproto.identity.resolveHandle?handle=$handle" | jq -r .did)")
             done
-            printf '%s
-' "${actors[@]}" | jq -R . | jq -s --arg owner "$owner" '{schema:1, apiUrl:"https://public.api.bsky.app/", actors:., sourceOwner:$owner} | select((.actors|length)==3)' > "$catalogue"
+            printf '%s\n' "${actors[@]}" | jq -R . | jq -s --arg owner "$owner" '{schema:1, apiUrl:"https://public.api.bsky.app/", actors:., sourceOwner:$owner} | select((.actors|length)==3)' > "$catalogue"
             export COSMIC_BLUESKY_PUBLIC_SOURCE="$catalogue"
           else
             jq -n --arg owner "$owner" '{schema:1, apiUrl:"https://matrix-client.matrix.org/", aliases:["#matrix:matrix.org","#element-web:matrix.org","#synapse:matrix.org"], sourceOwner:$owner}' > "$catalogue"
