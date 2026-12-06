@@ -1,5 +1,9 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 2026-12-06 — public development plan catalogue available
+
+Development WEB4 returned all five public plans and positive monthly prices for all three paid plans. Authenticated portal and checkout verification still require confirmed isolated account and accounting stores. The inventory remains 2274/2368. [Public catalogue evidence](Evidence/OPORTAL_HOSTED_PUBLIC_STRIPE_CATALOGUE_2026-12-06.md)
+
 ## 2026-12-06 — subscriber Plans coverage reconciliation
 
 The carried Plans read receipt covered the active Free subscription, which already has its own credit. The published-price catalogue remains open. Subscription is 46/66 and the inventory is 2274/2368. [Exact remaining subscriber controls](Evidence/OPORTAL_SUBSCRIBER_REMAINING_CONTROLS_2026-12-06.md)
