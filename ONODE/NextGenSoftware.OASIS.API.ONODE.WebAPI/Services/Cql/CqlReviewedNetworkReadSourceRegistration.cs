@@ -118,6 +118,16 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 NextGenSoftware.OASIS.API.Providers.ScyllaDBOASIS.ScyllaDBOASIS.ForOwnedSandboxQueries(scylladbSecret, scylladbProbe)));
         }
 
+        if (configuration["CQL_SQLSERVER_LOCAL_READER_PASSWORD"] is string sqlServerKey)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(sqlServerKey, @"\A[0-9a-f]{64}\z") ||
+                !Guid.TryParseExact(configuration["CQL_SQLSERVER_LOCAL_PROBE_ID"], "D", out var sqlServerProbe) ||
+                sqlServerProbe == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an owned SQL Server reader and probe are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.SQLServerDBOASIS.SQLServerDBOASIS.ForOwnedSandboxQueries(sqlServerKey, sqlServerProbe)));
+        }
+
         var tron = configuration["CQL_TRON_PUBLIC_HEADER_QUERY_SOURCE_JSON"];
         var tronKey = configuration["COSMIC_TRON_PUBLIC_READER_KEY"];
         if (tron != null || tronKey != null)
