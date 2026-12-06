@@ -3,8 +3,8 @@
 | Developer Portal area | Verified / listed |
 | --- | ---: |
 | Framework component matrix | 814/814 |
-| Other Developer Portal controls | 299/345 |
-| Total | 1113/1159 |
+| Other Developer Portal controls | 307/345 |
+| Total | 1121/1159 |
 
 The framework matrix includes 592 distinct framework-source destinations, 114 component-name controls and 108 additional framework controls that share destinations. All have accepted browser receipts. [Visible resource audit](OPORTAL_VISIBLE_DEVELOPER_RESOURCES_AUDIT_2026-12-06.md) [Shared framework receipts](OPORTAL_HOSTED_SHARED_FRAMEWORK_CELL_LINKS_2026-12-06.md) [Component-name receipts](OPORTAL_HOSTED_COMPONENT_NAME_LINKS_REMAINING_2026-12-06.md)
 
@@ -18,11 +18,8 @@ The final sweep verified fourteen exact developer-facing documentation actions t
 | Authenticated GraphQL destinations | 6 | [WEB 5 STAR GraphQL LIVE](https://api.starnet.oasisomniverse.one/graphql) · [WEB 6 AI GraphQL LIVE](https://api.web6.oasisomniverse.one/graphql) · [WEB 7 GraphQL LIVE](https://api.web7.oasisomniverse.one/graphql) · [WEB 8 GraphQL LIVE](https://api.web8.oasisomniverse.one/graphql) · [WEB 9 GraphQL LIVE](https://api.web9.oasisomniverse.one/graphql) · [WEB 10 GraphQL LIVE](https://api.web10.oasisomniverse.one/graphql) |
 | Source repositories awaiting public access or a replacement | 3 | [OPORTAL-JS GitHub](https://github.com/NextGenSoftwareUK/OPORTAL-JS) · [STARNET GitHub](https://github.com/NextGenSoftwareUK/STARNET) · [📁 OPORTAL-JS Repo](https://github.com/NextGenSoftwareUK/OPORTAL-JS) |
 | Product-specific releases or SDK download destinations | 7 | [⬇️ OGEditor SDK v1.0.0 Alpha](https://oportal.oasisomniverse.one/downloads/OGEditorSDK) · [⬇️ OGEditor SDK v1.0.0 Alpha (GitHub)](https://github.com/NextGenSoftwareUK/UltimateDoomBuilder/releases) · [⬇️ OIDE v1.0.0 Alpha](https://oportal.oasisomniverse.one/downloads/OIDE) · [⬇️ ONODE Service v1.0.0 Alpha](https://oportal.oasisomniverse.one/downloads/ONODEService) · [⬇️ HoloNET Manager v3.1.0](https://oportal.oasisomniverse.one/downloads/HoloNETManager) · [⬇️ HyperDrive Client v1.0.0 Alpha](https://oportal.oasisomniverse.one/downloads/HyperDrive) · [OIDE Download](https://oportal.oasisomniverse.one/downloads/OIDE) |
-| Public site DNS or canonical alias | 5 | [Global Healing Network](https://ghnetwork.oasisomniverse.one) · [Justice League Academy](https://jla.oasisomniverse.one) · [Sovereign Trust](https://sovereigntrust.oasisomniverse.one) · [OPORTAL-React LIVE](https://react.oportal.oasisomniverse.one) · [⚛️ React Portal LIVE](https://react.oportal.oasisomniverse.one) |
+| Public site DNS or canonical alias | 2 | [OPORTAL-React LIVE](https://react.oportal.oasisomniverse.one) · [⚛️ React Portal LIVE](https://react.oportal.oasisomniverse.one) |
 | Companion LIVE deployment or label | 3 | [🅰️ Angular — GHN LIVE](https://github.com/NextGenSoftwareUK/Global-Healing-Network-Angular) · [💚 Vue — NoahsArk LIVE](https://github.com/NextGenSoftwareUK/NoahsArkAnimalRescueNetwork-Vue) · [🔥 Svelte — JLA LIVE](https://github.com/NextGenSoftwareUK/Justice-League-Academy-Svelte) |
-| Alternate Justice League Academy destination | 1 | [⚔️ Justice League Academy](https://www.thejusticeleagueaccademy.icu/) |
-| Public X profile identity | 3 | [X OASIS WEB 4](https://x.com/OASISWEB4) · [X HOLONET](https://x.com/H0L0NET) · [X OUR WORLD](https://x.com/OurWorldTheGame) |
 | Desktop Contact draft | 1 | CONTACT (mailto:enquiries@nextgenworld.co.uk) |
-| OpenSea hosted collection identity | 1 | [🌊 OpenSea NFT Store](https://opensea.io/collection/theoasisandourworld) |
 
 [GraphQL results](OPORTAL_HOSTED_DEVELOPER_GRAPHQL_2026-12-04.md) [OpenSea hosted results](OPORTAL_HOSTED_WINDOWS_OPENSEA_FOLLOWUP_2026-12-06.md) [Owner actions](../../Release%20and%20Status/ACTIONS-FOR-DAVID.md)

@@ -29,3 +29,7 @@ OGEngine Client, ODOOM and OQuake. Browser checks against the exact local
 checkout and the hosted dev alias confirmed all 3/3 corrected labels and
 opened their GitHub release destinations. Release asset downloads remain
 open. No WEB4/WEB5/WEB6 calls, shared data requests or payments occurred.
+
+## 6 December public OGEditor SDK cross-check
+
+The product links on the official OGEngine and OASIS Omniverse sites both resolve to the public ODOOM Editor releases page. Its sole named release is ODOOM Editor v1.0.0 ALPHA. The OASIS repository separately contains the NativeAOT SDK project and its C header. The project emits a native shared library and declares version 1.0.0. The existing editor release does not establish a standalone SDK package or public SDK release URL. Leave the landing SDK action and both Developer Portal SDK links open for a published SDK package. [OGEngine site](https://ogengine.oasisomniverse.one/) [OASIS Omniverse site](https://www.oasisomniverse.one/) [Public editor release](https://github.com/NextGenSoftwareUK/ODOOM-Editor/releases) [SDK native source](https://github.com/NextGenSoftwareUK/OASIS/tree/master/OASIS%20Omniverse/OGEditorSDK/Native)
