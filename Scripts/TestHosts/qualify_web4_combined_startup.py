@@ -2790,7 +2790,7 @@ def seed_owned_tron(docker, network, marker, created, directory):
     return {'heights': heights, 'genesis': genesis, 'owner': str(uuid4()), 'ca': ca}
 
 
-def seed_owned_vitess(docker, network, marker, created, directory, source):
+def seed_owned_vitess(docker, network, marker, created, directory, api_image, source):
     work = Path(directory) / 'vitess'
     work.mkdir(mode=0o700)
     host = 'vitess-owned'
@@ -2902,6 +2902,26 @@ def seed_owned_vitess(docker, network, marker, created, directory, source):
     after = sql(exact_read, user='oasis_admin')
     if after.returncode or after.stdout.splitlines() != sorted(ids[:3]):
         raise RuntimeError('Vitess catalogue changed after the rejected mutation.')
+    project = source / 'Scripts/TestHosts/Fixtures/VitessSandbox/PlanetScaleProbe.csproj'
+    output = build_owned_api_seed(docker, marker, created, work, api_image, project, (
+        'NextGenSoftware.OASIS.API.Core', 'NextGenSoftware.OASIS.Common', 'NextGenSoftware.Utilities',
+        'NextGenSoftware.OASIS.API.Providers.PlanetScaleOASIS', 'MySqlConnector',
+    ), 'OasisReferences')
+    env_file = work / 'probe.env'
+    env_file.write_text('OASIS_VITESS_READER=' + reader + '\nOASIS_VITESS_PROBE=' + ids[0] + '\n')
+    env_file.chmod(0o600)
+    probe = marker + '_vitess_api_probe'
+    api_runtime = '/app/NextGenSoftware.OASIS.API.ONODE.WebAPI'
+    docker('create', '--name', probe, *labels, '--network', network, '--env-file', str(env_file),
+           '--mount', f'type=bind,src={ca},dst=/run/oasis-vitess-ca.pem,readonly',
+           '--entrypoint', 'dotnet', api_image, 'exec', '--runtimeconfig', api_runtime + '.runtimeconfig.json',
+           '--depsfile', api_runtime + '.deps.json', '/app/PlanetScaleProbe.dll')
+    created.append(('container', probe))
+    env_file.unlink()
+    docker('cp', str(output / 'PlanetScaleProbe.dll'), probe + ':/app/PlanetScaleProbe.dll')
+    result = docker('start', '-a', probe, check=False, timeout=45)
+    if result.returncode or 'Packaged PlanetScale native activation passed.' not in result.stdout:
+        raise RuntimeError('The packaged PlanetScale native probe failed. ' + result.stderr[-1400:])
     return {'ids': ids[:3], 'reader': reader, 'ca': ca}
 
 
@@ -6330,7 +6350,7 @@ def main():
             tron_seed = seed_owned_tron(docker, network, marker, created, tmp) if 'TRONOASIS' in public_providers else None
             tron_mount = [] if tron_seed is None else [
                 '--mount', f"type=bind,src={tron_seed['ca']},dst=/run/oasis-tron-ca.pem,readonly"]
-            vitess_seed = seed_owned_vitess(docker, network, marker, created, tmp, root) if 'PlanetScaleOASIS' in public_providers else None
+            vitess_seed = seed_owned_vitess(docker, network, marker, created, tmp, image, root) if 'PlanetScaleOASIS' in public_providers else None
             vitess_mount = [] if vitess_seed is None else [
                 '--mount', f"type=bind,src={vitess_seed['ca']},dst=/run/oasis-vitess-ca.pem,readonly"]
             convex_seed = seed_owned_convex(docker, network, marker, created, tmp, root) if 'ConvexOASIS' in public_providers else None
