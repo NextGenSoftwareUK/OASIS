@@ -1446,9 +1446,7 @@ def seed_owned_sqlserver(docker, network, marker, created):
     # The login is isolated to the fixture and has select permission only on the teaching table.
     if execute('CREATE DATABASE oasis_sandbox;').returncode:
         raise RuntimeError('The owned SQL Server database was not created.')
-    # SQL Server complexity is required for the administrator. The query role uses a generated hex key.
-    reader = secrets.token_hex(32)
-    login = f"CREATE LOGIN oasis_reader WITH PASSWORD = '{reader}', CHECK_POLICY = OFF;"
+    login = f"CREATE LOGIN oasis_reader WITH PASSWORD = '{reader}';"
     if execute(login).returncode:
         raise RuntimeError('The owned SQL Server reader login was not created.')
     database = 'oasis_sandbox'
