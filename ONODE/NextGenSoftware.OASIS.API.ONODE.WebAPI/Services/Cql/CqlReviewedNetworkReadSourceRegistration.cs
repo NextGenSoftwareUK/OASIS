@@ -98,6 +98,14 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 NextGenSoftware.OASIS.API.Providers.DynamoDBOASIS.DynamoDBOASIS.ForOwnedSandboxQueries()));
         }
 
+        if (configuration["CQL_PINOT_LOCAL_CATALOGUE"] is string pinotCatalogue)
+        {
+            if (!sandboxEnabled)
+                throw new InvalidOperationException("Explicit sandbox mode is required for the owned Pinot catalogue.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.PinotOASIS.PinotOASIS.ForOwnedSandboxQueries(pinotCatalogue)));
+        }
+
         var tron = configuration["CQL_TRON_PUBLIC_HEADER_QUERY_SOURCE_JSON"];
         var tronKey = configuration["COSMIC_TRON_PUBLIC_READER_KEY"];
         if (tron != null || tronKey != null)
