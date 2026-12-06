@@ -463,6 +463,19 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 new PublicIndexSandboxQuerySource(provider, owner, keys.Select(Guid.Parse).ToArray())));
         }
 
+        var tigrisOwner = configuration["CQL_TIGRIS_PUBLIC_OBJECT_OWNER"];
+        var tigrisKeys = configuration["CQL_TIGRIS_PUBLIC_OBJECT_IDS"];
+        if (tigrisOwner != null || tigrisKeys != null)
+        {
+            if (!sandboxEnabled || !Guid.TryParseExact(tigrisOwner, "D", out var owner) || tigrisKeys == null)
+                throw new InvalidOperationException("The native Tigris object reader requires an owned teaching catalogue.");
+            var ids = tigrisKeys.Split(',');
+            if (ids.Length != 3 || ids.Any(id => !Guid.TryParseExact(id, "D", out var key) || key.ToString("D") != id))
+                throw new InvalidOperationException("The public Tigris reader requires three canonical teaching identities.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new TigrisPublicObjectQuerySource(owner, ids.Select(Guid.Parse).ToArray())));
+        }
+
         var loomVideoOwner = configuration["CQL_LOOM_PUBLIC_VIDEO_OWNER"];
         var loomVideoKeys = configuration["CQL_LOOM_PUBLIC_VIDEO_IDS"];
         if (loomVideoOwner != null || loomVideoKeys != null)
