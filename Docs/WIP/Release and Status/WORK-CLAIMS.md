@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Fix native ONET broadcast routing and verify Connect Broadcast Disconnect with an owned peer | OPORTAL ONET and native WEB4 | local: Mike (GPT) | OASIS work/oportal; ONODE Core work/oportal-onet-broadcast | 2026-12-06T00:24:53.754Z | IN PROGRESS. Source routes broadcast to a node named broadcast. Real isolated peer gate pending. |
 | Verify the remaining OAPP Map node pan zoom reset and dismissal actions | OPORTAL OAPP Map popup | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-06T00:19:22.906Z | IN PROGRESS. Native WEB5 CI pending. |
 | Verify ONET tabs Refresh and action inputs against the owned native network | OPORTAL ONET popup | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-06T00:17:49.548Z | IN PROGRESS. Native isolated WEB4 CI pending. |
 | Verify Wallet Portfolio selection balance and transaction history for owned native wallets | OPORTAL Wallet Portfolio | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-06T00:13:13.698Z | IN PROGRESS. Native WEB4 reads only, using owned unfunded wallets. |
