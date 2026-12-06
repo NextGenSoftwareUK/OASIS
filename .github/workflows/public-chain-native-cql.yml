@@ -34,6 +34,8 @@ on:
       - "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS.UnitTests/**"
       - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.WormholeOASIS.UnitTests/**"
       - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.MidenOASIS.UnitTests/**"
+      - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.FlowOASIS.UnitTests/**"
+      - "Examples/CosmicCqlDemo/NativeIdentityWalkthrough.cs"
       - "Providers/AI/TestProjects/NextGenSoftware.OASIS.API.Providers.RitualOASIS.UnitTests/**"
       - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.EspressoSystemsOASIS/EspressoPublic*.cs"
       - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EspressoSystemsOASIS.UnitTests/*.csproj"
@@ -53,7 +55,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        chain: [stellar, xrpl, bitcoin, cardano, arweave, tron, starknet, bittensor, algorand, elrond, hedera, cosmos, radix, eosio, ton, espresso, ritual, axelar, fhenix, eigenlayer, debridge, chainlink, eas, blockscout, wormhole, miden]
+        chain: [stellar, xrpl, bitcoin, cardano, arweave, tron, starknet, bittensor, algorand, elrond, hedera, cosmos, radix, eosio, ton, espresso, ritual, axelar, fhenix, eigenlayer, debridge, chainlink, eas, blockscout, wormhole, miden, flow]
     name: native-cql (${{ matrix.chain }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -252,6 +254,10 @@ jobs:
           elif chain == "miden":
               # Early testnet blocks always exist, so fixed heights give a stable catalogue.
               config = dict(schema=1, heights=[10, 11, 12], sourceOwner=owner)
+          elif chain == "flow":
+              tip = int(get("https://rest-mainnet.onflow.org/v1/blocks?height=sealed")[0]["header"]["height"])
+              blocks = get("https://rest-mainnet.onflow.org/v1/blocks?height=%d,%d,%d" % (tip - 100000, tip - 100001, tip - 100002))
+              config = dict(schema=1, origin="https://rest-mainnet.onflow.org/", blocks=[dict(height=b["header"]["height"], id=b["header"]["id"]) for b in blocks], sourceOwner=owner)
           elif chain == "cosmos":
               root = "https://cosmoshub.api.kjnodes.com/"
               validators = get(root + "cosmos/staking/v1beta1/validators?status=BOND_STATUS_BONDED&pagination.limit=3")["validators"]
@@ -287,6 +293,7 @@ jobs:
             blockscout) project=Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS.UnitTests; test=BlockscoutPublicAddressNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             wormhole) project=$b.WormholeOASIS.UnitTests; test=WormholePublicOperationNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             miden) project=$b.MidenOASIS.UnitTests; test=MidenPublicHeaderNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
+            flow) project=$b.FlowOASIS.UnitTests; test=FlowPublicHeaderNativeTests.RetainedNativeCatalogueRunsIdentityLookupThreeAndTwo ;;
             eosio) project=$b.EOSIOOASIS.UnitTests; test=EosioPublicAccountNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             ton) project=$b.TONOASIS.UnitTests; test=TonPublicHeaderMetadataTests.ExplicitRealCatalogueReturnsThreeAndTwo ;;
           esac
