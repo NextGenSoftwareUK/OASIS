@@ -29,6 +29,7 @@ on:
       - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.FhenixOASIS.UnitTests/**"
       - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EigenLayerOASIS.UnitTests/**"
       - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.deBridgeOASIS.UnitTests/**"
+      - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS.UnitTests/**"
       - "Providers/AI/TestProjects/NextGenSoftware.OASIS.API.Providers.RitualOASIS.UnitTests/**"
       - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.EspressoSystemsOASIS/EspressoPublic*.cs"
       - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EspressoSystemsOASIS.UnitTests/*.csproj"
@@ -48,7 +49,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        chain: [stellar, xrpl, bitcoin, cardano, arweave, tron, starknet, bittensor, algorand, elrond, hedera, cosmos, radix, eosio, ton, espresso, ritual, axelar, fhenix, eigenlayer, debridge]
+        chain: [stellar, xrpl, bitcoin, cardano, arweave, tron, starknet, bittensor, algorand, elrond, hedera, cosmos, radix, eosio, ton, espresso, ritual, axelar, fhenix, eigenlayer, debridge, chainlink]
     name: native-cql (${{ matrix.chain }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -212,6 +213,12 @@ jobs:
               ids = [row["orderId"]["stringValue"] for row in orders]
               if len(ids) != 3: raise SystemExit("deBridge returned fewer than three fulfilled orders")
               config = dict(schema=1, messageIds=ids, sourceOwner=owner)
+          elif chain == "chainlink":
+              # Three long-lived Chainlink USD price feeds on Ethereum mainnet; the source checks name and decimals on chain.
+              feeds = [dict(address="0x5f4ec3df9cbd43714fe2740f5e3616155c5b8419", name="ETH / USD", decimals=8),
+                       dict(address="0xf4030086522a5beea4988f8ca5b36dbc97bee88c", name="BTC / USD", decimals=8),
+                       dict(address="0x2c1d072e956affc0d435cb7ac38ef18d24d9127c", name="LINK / USD", decimals=8)]
+              config = dict(schema=1, rpcUrl="https://eth-mainnet.public.blastapi.io/", chainId="0x1", feeds=feeds, sourceOwner=owner)
           elif chain == "cosmos":
               root = "https://cosmoshub.api.kjnodes.com/"
               validators = get(root + "cosmos/staking/v1beta1/validators?status=BOND_STATUS_BONDED&pagination.limit=3")["validators"]
@@ -242,6 +249,7 @@ jobs:
             fhenix) project=$b.FhenixOASIS.UnitTests; test=FhenixPublicTaskManagerNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             eigenlayer) project=$b.EigenLayerOASIS.UnitTests; test=EigenLayerPublicOperatorNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             debridge) project=$b.deBridgeOASIS.UnitTests; test=DeBridgePublicOrderNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
+            chainlink) project=$b.ChainLinkOASIS.UnitTests; test=ChainLinkPublicFeedNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             eosio) project=$b.EOSIOOASIS.UnitTests; test=EosioPublicAccountNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             ton) project=$b.TONOASIS.UnitTests; test=TonPublicHeaderMetadataTests.ExplicitRealCatalogueReturnsThreeAndTwo ;;
           esac
