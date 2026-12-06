@@ -1781,6 +1781,18 @@ Source: [OpenZeppelin Defender sunset FAQ](https://www.openzeppelin.com/news/def
 
 **Owner action for David.** Identify a maintained Cargo API and authorized teaching catalogue, or decide the historical roster treatment. On 2026-12-06 UTC, `cargo.build`, `api2.cargo.build`, and `docs.cargo.build` all failed DNS resolution. The shipping Cargo request handlers depend on the first-party marketplace API for contract, showcase, and token records. No exact Cargo catalogue or maintained replacement contract was verified. Sandy (GPT)
 
+## Legacy Niantic Lightship Maps identity for WEB4 CQL
+
+**Owner action for David.** Decide whether to retain the unavailable legacy Maps scope or nominate a specific Niantic Spatial API and teaching project for this roster row. The shipping `NianticLightshipOASIS` implements the retired Maps provider and reports unavailability. Niantic Spatial migrated Lightship VPS projects to Scaniverse. Its new VPS and SDK capabilities need a recognized project and are distinct from the former Maps endpoints. Sandy (GPT)
+
+Source: [Niantic Spatial Lightship migration guide](https://ardk-documentation.nianticspatial.com/docs/nsdk/migration_guide/index.html).
+
+## Authorized Mapbox teaching styles for WEB4 CQL
+
+**Owner action for David.** Provide an approved Mapbox account token scoped to `styles:read` through protected CI settings for the teaching style check. The existing provider reads `OASIS_MAPBOX_ACCESS_TOKEN`. The official Streets v12, Light v11, and Outdoors v12 Styles API requests each returned HTTP 401 without authorization. Sandy (GPT)
+
+Sources: [Mapbox access tokens](https://docs.mapbox.com/help/getting-started/access-tokens/) and [Mapbox style guides](https://docs.mapbox.com/map-styles/guides/).
+
 ## Ceramic test node image: approve a community build or build from source (cloud-hyperdrive-A, 2026-11-25)
 
 - Context: CeramicOASIS now passes the native storage suite against a real ceramic-one 0.58.0 node. The official image `public.ecr.aws/r5b3e0r5/3box/ceramic-one` no longer exists (the registry answers NAME_UNKNOWN), so the CI fixture uses the community build `docker.io/dclimate/ceramic-one:0.58.0`, pinned by digest (see `Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.CeramicOASIS.IntegrationTests/start-ceramic-fixture.sh`). It runs only in CI, against throwaway data.
