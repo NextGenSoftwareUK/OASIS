@@ -359,7 +359,7 @@ async function run() {
         const embed=player&&url.pathname.startsWith('/embed/');
         const media=url.hostname.endsWith('.googlevideo.com')||url.hostname.endsWith('.ytimg.com')||url.hostname.endsWith('.gstatic.com');
         const chosenEmbed=embed&&destinations.has(url.href);
-        const playerCode=player&&!embed&&(url.pathname.startsWith('/s/player/')||url.pathname.startsWith('/youtubei/'));
+        const playerCode=player&&!embed&&(url.pathname.startsWith('/s/player/')||url.pathname.startsWith('/s/_/ytembeds/')||url.pathname.startsWith('/youtubei/'));
         const playerData=playerCode&&url.pathname==='/youtubei/v1/player';
         if(request.method()==='GET'&&(chosenEmbed||playerCode||media)||['OPTIONS','POST'].includes(request.method())&&playerData)return route.continue();
       }
