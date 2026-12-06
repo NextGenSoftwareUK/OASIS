@@ -67,4 +67,5 @@ jobs:
           curl -sS --retry 30 --retry-all-errors --retry-delay 1 --max-time 3 -f http://127.0.0.1:19011/minio/health/live >/dev/null
           aws --endpoint-url "$OASIS_AWSS3_SERVICE_URL" s3 mb "s3://$OASIS_AWSS3_BUCKET"
           dotnet test Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.AWSS3OASIS.IntegrationTests
+          export AWSS3OASIS_STORAGEKEY_HEX="$OASIS_AWSS3_STORAGE_KEY" AWSS3OASIS_ACCESSKEY="$AWS_ACCESS_KEY_ID" AWSS3OASIS_SECRETKEY="$AWS_SECRET_ACCESS_KEY" AWSS3OASIS_SERVICEURL="$OASIS_AWSS3_SERVICE_URL" AWSS3OASIS_BUCKET="$OASIS_AWSS3_BUCKET"
           dotnet run --project Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.AWSS3OASIS.TestHarness
