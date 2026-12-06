@@ -4534,6 +4534,8 @@ async function main(){
      await modal.locator('#ai-chat-input').fill('Owned browser consent check');
      const [denied]=await Promise.all([responseFor('POST','/v1/complete'),modal.locator('#ai-chat-send-btn').click()]);
      const problem=await denied.json();
+     const category=/PERSONAL_OVERAGE_CONSENT|overage terms/i.test(JSON.stringify(problem))?'consent':/provider|openserv|configuration/i.test(JSON.stringify(problem))?'provider':/unauthorized|auth/i.test(JSON.stringify(problem))?'authorization':'unknown';
+     stage='Native WEB6 completion returned '+denied.status()+' '+category;
      assert.ok([400,402,409].includes(denied.status()));
      assert.match(JSON.stringify(problem),/PERSONAL_OVERAGE_CONSENT|overage terms/i);
      const button=modal.getByRole('button',{name:'Open billing settings',exact:true});
