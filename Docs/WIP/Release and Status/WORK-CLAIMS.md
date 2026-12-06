@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Verify Map route sharing, clipboard link and saved list opening | OPORTAL Map popup | local: Mike (GPT), session 01a243d0-2f33-7ba2-920c-8ee067b4cf1d | OPORTAL-JS/dev; OASIS work/oportal | 2026-12-06 00:58 UTC | IN PROGRESS. Real WEB4 publication and shared owner/reader proof pending. |
 | Verify Messaging active chat Refresh and older native chat history | OPORTAL Messaging popup | local: Mike (GPT), session 01a243d0-2f33-7ba2-920c-8ee067b4cf1d | OPORTAL-JS/dev; OASIS work/oportal | 2026-12-06 00:56 UTC | IN PROGRESS. Owned participant pair and saved WEB4 chat messages. |
 | Verify Games publish-guide navigation, detail disclosure close and stored launch navigation | OPORTAL Games popup | local: Mike (GPT), session 01a243d0-2f33-7ba2-920c-8ee067b4cf1d | OPORTAL-JS/dev; OASIS work/oportal | 2026-12-06 00:51 UTC | IN PROGRESS. Retain prior populated API and detail receipts. |
 | Verify all six HyperDrive My routing fields with native saved readback | OPORTAL HyperDrive popup | local: Mike (GPT), session 01a243d0-2f33-7ba2-920c-8ee067b4cf1d | OPORTAL-JS/dev; OASIS work/oportal | 2026-12-06 00:50 UTC | IN PROGRESS. Native WEB4 CI run pending. Existing single-field save 46529929822 retained. |
