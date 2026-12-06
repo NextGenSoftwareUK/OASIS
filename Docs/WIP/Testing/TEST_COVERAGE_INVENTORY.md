@@ -8,10 +8,10 @@ the submodule commits it pins (`.csproj` files; archived, sample and template pr
 
 | Kind | Done/total |
 |---|---|
-| Unit test project | 272/290 |
-| Integration test project | 200/290 |
-| Test harness project | 197/290 |
-| All three | 186/290 |
+| Unit test project | 273/290 |
+| Integration test project | 204/290 |
+| Test harness project | 200/290 |
+| All three | 189/290 |
 | Line coverage | CI gate live (`Scripts/CI/coverage-baseline.json`; first baseline lines 9.53%, branches 11.40% over 17 unit projects) |
 
 A test project counts when its name is the component's name plus `.UnitTests`/`.Tests`, `.IntegrationTests` or `.TestHarness`.
@@ -25,15 +25,15 @@ JavaScript sites and the Python tools, which will be added as their own rows.
 |---|---|---|---|---|
 | Providers/Storage | 67 | 67/67 | 63/67 | 64/67 |
 | Providers/Blockchain | 64 | 63/64 | 50/64 | 49/64 |
-| Providers/Network | 49 | 49/49 | 32/49 | 27/49 |
+| Providers/Network | 49 | 49/49 | 35/49 | 29/49 |
 | Providers/Cloud | 18 | 18/18 | 17/18 | 18/18 |
-| OASIS Architecture | 14 | 11/14 | 5/14 | 6/14 |
+| OASIS Architecture | 14 | 12/14 | 5/14 | 6/14 |
 | Providers/Other | 13 | 12/13 | 9/13 | 11/13 |
 | Providers/Social | 12 | 12/12 | 12/12 | 12/12 |
 | Providers/Maps | 10 | 10/10 | 6/10 | 3/10 |
 | External Libs | 7 | 1/7 | 0/7 | 0/7 |
 | Providers/Identity | 7 | 7/7 | 4/7 | 4/7 |
-| Providers/Shared | 4 | 4/4 | 0/4 | 0/4 |
+| Providers/Shared | 4 | 4/4 | 1/4 | 1/4 |
 | Providers/AI | 3 | 3/3 | 0/3 | 0/3 |
 | Scripts | 3 | 2/3 | 0/3 | 0/3 |
 | Tools | 3 | 3/3 | 0/3 | 0/3 |
@@ -68,7 +68,7 @@ Unit and integration columns give the number of test methods; harness projects a
 | NextGenSoftware.OASIS.API.DNA | `OASIS Architecture/NextGenSoftware.OASIS.API.DNA` | 17 | 23 | yes |
 | NextGenSoftware.OASIS.API.Managers | `OASIS Architecture/NextGenSoftware.OASIS.API.Managers` | 14 | 14 | yes |
 | NextGenSoftware.OASIS.Common | `OASIS Architecture/NextGenSoftware.OASIS.Common` | 6 | 10 | yes |
-| NextGenSoftware.OASIS.Contracts | `OASIS Architecture/NextGenSoftware.OASIS.Contracts` | - | - | - |
+| NextGenSoftware.OASIS.Contracts | `OASIS Architecture/NextGenSoftware.OASIS.Contracts` | 5 | - | - |
 | NextGenSoftware.OASIS.Edge.Messaging | `OASIS Architecture/NextGenSoftware.OASIS.Edge.Messaging` | 14 | - | - |
 | NextGenSoftware.OASIS.Edge.NearbySync.Ble | `OASIS Architecture/NextGenSoftware.OASIS.Edge.NearbySync.Ble` | - | - | - |
 | NextGenSoftware.OASIS.Edge.NearbySync | `OASIS Architecture/NextGenSoftware.OASIS.Edge.NearbySync` | 17 | - | - |
@@ -198,9 +198,9 @@ Unit and integration columns give the number of test methods; harness projects a
 | NextGenSoftware.OASIS.API.Providers.ENSOASIS | `Providers/Network/NextGenSoftware.OASIS.API.Providers.ENSOASIS` | 5 | 5 | yes |
 | NextGenSoftware.OASIS.API.Providers.GitcoinPassportOASIS | `Providers/Network/NextGenSoftware.OASIS.API.Providers.GitcoinPassportOASIS` | 5 | 5 | yes |
 | NextGenSoftware.OASIS.API.Providers.GoldskyOASIS | `Providers/Network/NextGenSoftware.OASIS.API.Providers.GoldskyOASIS` | 7 | - | - |
-| NextGenSoftware.OASIS.API.Providers.HoloOASIS.Desktop | `Providers/Network/NextGenSoftware.OASIS.API.Providers.HoloOASIS.Desktop` | 6 | - | - |
-| NextGenSoftware.OASIS.API.Providers.HoloOASIS.Edge | `Providers/Network/NextGenSoftware.OASIS.API.Providers.HoloOASIS.Edge` | 11 | - | - |
-| NextGenSoftware.OASIS.API.Providers.HoloOASIS.Unity | `Providers/Network/NextGenSoftware.OASIS.API.Providers.HoloOASIS.Unity` | 8 | - | - |
+| NextGenSoftware.OASIS.API.Providers.HoloOASIS.Desktop | `Providers/Network/NextGenSoftware.OASIS.API.Providers.HoloOASIS.Desktop` | 6 | 0 | yes |
+| NextGenSoftware.OASIS.API.Providers.HoloOASIS.Edge | `Providers/Network/NextGenSoftware.OASIS.API.Providers.HoloOASIS.Edge` | 11 | 0 | - |
+| NextGenSoftware.OASIS.API.Providers.HoloOASIS.Unity | `Providers/Network/NextGenSoftware.OASIS.API.Providers.HoloOASIS.Unity` | 8 | 0 | yes |
 | NextGenSoftware.OASIS.API.Providers.HoloOASIS | `Providers/Network/NextGenSoftware.OASIS.API.Providers.HoloOASIS` | 14 | 10 | yes |
 | NextGenSoftware.OASIS.API.Providers.InfuraOASIS | `Providers/Network/NextGenSoftware.OASIS.API.Providers.InfuraOASIS` | 5 | 5 | yes |
 | NextGenSoftware.OASIS.API.Providers.IPFSOASIS | `Providers/Network/NextGenSoftware.OASIS.API.Providers.IPFSOASIS` | 76 | 8 | yes |
@@ -247,7 +247,7 @@ Unit and integration columns give the number of test methods; harness projects a
 | NextGenSoftware.OASIS.API.Providers.UrbitOASIS | `Providers/Other/NextGenSoftware.OASIS.API.Providers.UrbitOASIS` | 8 | 7 | yes |
 | NextGenSoftware.OASIS.Providers.Shared.CrossChain | `Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.CrossChain` | 4 | - | - |
 | NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage | `Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage` | 593 | - | - |
-| NextGenSoftware.OASIS.Providers.Shared.Maps | `Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.Maps` | 12 | - | - |
+| NextGenSoftware.OASIS.Providers.Shared.Maps | `Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.Maps` | 12 | 2 | yes |
 | NextGenSoftware.OASIS.Providers.Shared.S3 | `Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.S3` | 7 | - | - |
 | NextGenSoftware.OASIS.API.Providers.BlueSkyOASIS | `Providers/Social/NextGenSoftware.OASIS.API.Providers.BlueSkyOASIS` | 14 | 2 | yes |
 | NextGenSoftware.OASIS.API.Providers.DiscordOASIS | `Providers/Social/NextGenSoftware.OASIS.API.Providers.DiscordOASIS` | 5 | 5 | yes |
