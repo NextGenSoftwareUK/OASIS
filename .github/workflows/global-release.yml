@@ -798,6 +798,8 @@ jobs:
     with:
       source: ${{ inputs.ogeditor_sdk_source }}
       publish: ${{ inputs.publish }}
+    secrets:
+      PRIVATE_SUBMODULE_PAT: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
 
   refresh-legacy-portal-sdks:
     if: inputs.refresh_legacy_portal_sdks

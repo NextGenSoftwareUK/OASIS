@@ -9,6 +9,9 @@ on:
       publish:
         type: boolean
         default: false
+    secrets:
+      PRIVATE_SUBMODULE_PAT:
+        required: false
   workflow_dispatch:
     inputs:
       source:
@@ -100,7 +103,7 @@ jobs:
           path: dist
       - name: Publish exact native and managed assets to OASIS Releases
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
           SOURCE: ${{ needs.source.outputs.sha }}
         run: |
           set -euo pipefail
@@ -115,6 +118,6 @@ jobs:
           test -s OGEditor-SDK-linux-x64.zip
           sha256sum -- OGEditor-SDK-*.zip "${managed[0]}" > SHA256SUMS
           gh release create "ogeditor-sdk-v$version" OGEditor-SDK-*.zip "${managed[0]}" SHA256SUMS \
-            --repo NextGenSoftwareUK/OASIS --target "$GITHUB_SHA" --latest=false --prerelease \
+            --repo NextGenSoftwareUK/OASIS --latest=false --prerelease \
             --title "OGEditor SDK v$version Alpha" \
             --notes "Native SDK binaries and matching C header, plus the managed NuGet package. [Exact source](https://github.com/NextGenSoftwareUK/UltimateDoomBuilder/tree/$SOURCE)."
