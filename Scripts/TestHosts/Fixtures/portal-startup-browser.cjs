@@ -405,7 +405,7 @@ async function main(){
    };
    const sender=await makeWallet(account,senderToken),target=await makeWallet(receiver,await admitFree(receiver));
    ownedToken=sender.auth;
-   stage='Mint two single-supply SPL tokens into the exact native sender accounts';
+   stage='Mint the selected single-supply SPL tokens into the native sender account';
    const {validator,rpc,finalized}=ownedWalletLedger();
    const packages=process.env.OASIS_STARTUP_WALLET_ASSET_MODULES;
    assert.equal(packages,path.join(process.env.RUNNER_TEMP,'oportal-wallet-asset-sdk','node_modules'));
@@ -3812,7 +3812,7 @@ async function main(){
     await nft.locator('#nft-modal-close-btn').click();
     await nft.waitFor({state:'hidden'});assert.deepEqual(errors,[]);
     console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'NftTransferNative',passed:true,stage:'Exact native NFT transfers reached the selected owned recipients',closePassed:true}]));
-    console.log('PORTAL_STARTUP_BROWSER_PROOF: OPORTAL delivered two owned tokens across private Agave and read back the finalized accounts.');
+    console.log('PORTAL_STARTUP_BROWSER_PROOF: OPORTAL delivered the owned tokens across private Agave and read back the finalized accounts.');
     return;
    }
    stage='Select Ethereum and open the exact filtered NFT detail';

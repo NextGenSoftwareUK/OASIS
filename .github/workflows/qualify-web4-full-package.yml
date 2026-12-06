@@ -393,7 +393,7 @@ jobs:
           dotnet publish "$source/NextGenSoftware.OASIS.ONODE.Service/NextGenSoftware.OASIS.ONODE.Service.csproj" -c Release -o "$owned/app" -m:2 -nr:false -p:UseSharedCompilation=false -p:UseAppHost=false
           test -f "$owned/app/NextGenSoftware.OASIS.ONODE.Service.dll"
       - name: Install pinned Solana packages for the private Wallet asset fixture
-        if: (inputs.startup_popup_group == 'wallet-native-assets' || inputs.startup_popup_group == 'nft-transfer-native')
+        if: (inputs.startup_popup_group == 'wallet-native-assets' || inputs.startup_popup_group == 'nft-transfer-native' || inputs.startup_popup_group == 'nft-transfer-wallet-native')
         env:
           npm_config_cache: ${{ runner.temp }}/oportal-wallet-asset-sdk/cache
         run: |
@@ -452,7 +452,7 @@ jobs:
           rm -rf -- "$source" "$owned"
           test ! -e "$source" && test ! -e "$owned"
       - name: Remove the private Wallet asset SDK and its cache
-        if: always() && (inputs.startup_popup_group == 'wallet-native-assets' || inputs.startup_popup_group == 'nft-transfer-native')
+        if: always() && (inputs.startup_popup_group == 'wallet-native-assets' || inputs.startup_popup_group == 'nft-transfer-native' || inputs.startup_popup_group == 'nft-transfer-wallet-native')
         run: |
           set -euo pipefail
           owned="$RUNNER_TEMP/oportal-wallet-asset-sdk"

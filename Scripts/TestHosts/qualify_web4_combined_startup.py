@@ -551,7 +551,7 @@ console.log(JSON.stringify(b));
                 browser_env['OASIS_STARTUP_WALLET_VALIDATOR_RPC']=wallet_validator[0]
             if popup_group in ('nft-mint-native','nft-mint-address-native'):
                 browser_env['OASIS_STARTUP_NFT_MINT_PAYER']=public_mint_payer
-            if popup_group in ('wallet-native-assets','nft-transfer-native'):
+            if popup_group in ('wallet-native-assets','nft-transfer-native','nft-transfer-wallet-native'):
                 browser_env['OASIS_STARTUP_WALLET_ASSET_MODULES']=str(Path(os.environ['RUNNER_TEMP'])/'oportal-wallet-asset-sdk'/'node_modules')
             if popup_group == 'onet-peer-controls':
                 peer_state=json.loads(docker('inspect',peer).stdout)[0]
