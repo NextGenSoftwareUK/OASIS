@@ -1408,6 +1408,6 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Qualify genuine native zkPass attestations end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Qualify the exact native catalogue, original-owner private browser pairing and exact replicas. Sandy (GPT) |
 
-| Qualify Ankr anonymous first-party native RPC in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Qualify the exact native catalogue, original-owner private browser pairing and exact replicas. Sandy (GPT) |
+| Qualify Ankr anonymous first-party native RPC in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | OWNER DECISION. An authorized read-only Ankr project or roster determination is recorded in ACTIONS-FOR-DAVID.md. Sandy (GPT) |
 
 | Qualify Gelato Relay native deployment reads in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Qualify the exact native catalogue, original-owner private browser pairing and exact replicas. Sandy (GPT) |
