@@ -7,6 +7,8 @@ from http.client import HTTPConnection, HTTPException, HTTPSConnection
 from base64 import b64encode
 from hashlib import file_digest, sha256
 from uuid import UUID, uuid4
+from hashlib import sha256
+import socket
 from owned_web5_startup import OwnedApiBridge, OwnedWeb5Process, run_owned_browser
 from owned_docker_resources import missing_resource
 
@@ -132,7 +134,7 @@ def mastodon_public_status_ids():
     return ids
 
 
-def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None):
+def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None):
     """Enroll the selected reviewed read-only catalogues for the owned browser."""
     admission = json.loads(environment['PREPARED_STORAGE_ADMISSION_JSON'])
     accounts = ['eosio', 'eosio.token', 'eosio.msig']
@@ -558,6 +560,12 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         if provider in requested:
             catalogues.append((provider, None, None, keys, 30000, {}))
             environment[configuration_key] = 'b05b1234-1000-4000-8000-000000000194'
+    for provider, seed in (redis_family_seeds or {}).items():
+        stem = 'CQL_' + provider.removesuffix('OASIS').upper() + '_LOCAL_'
+        catalogues.append((provider, None, None, seed['ids'], 30000, {}))
+        environment[stem + 'READER_PASSWORD'] = seed['password']
+        environment[stem + 'PROBE_ID'] = seed['ids'][0]
+        environment[stem + 'STORAGE_KEY'] = seed['key']
     if 'ScuttlebuttOASIS' in requested:
         if scuttlebutt_seed is None or len(scuttlebutt_seed['ids']) != 3:
             raise ValueError('Scuttlebutt browser qualification requires three encrypted native feed records.')
@@ -1156,6 +1164,75 @@ def build_owned_api_seed(docker, marker, created, work, api_image, project, refe
     if build.returncode:
         raise RuntimeError(f'The owned {work.name} seed harness did not compile: ' + build.stdout[-3500:])
     return built
+
+
+def seed_owned_redis_family(docker, network, marker, created, directory, api_image, source, provider):
+    engines = {
+        'KeyDB': ('docker.io/eqalpha/keydb@sha256:eceb1806730c7850395b8262300182c2e15a6e5dacbf0b72cbab110518caf43f',
+                  ['keydb-server', '--protected-mode', 'no', '--save', '', '--appendonly', 'no']),
+        'Dragonfly': ('ghcr.io/dragonflydb/dragonfly@sha256:94891bb22ce2fb0f7a5a3ff1bb3b2fbbc5830e2523293e47723d87fa3e5b1184',
+                      ['dragonfly', '--logtostderr', '--dbfilename=', '--proactor_threads=1']),
+    }
+    image, server = engines[provider]
+    alias = provider.lower()
+    work = Path(directory) / alias
+    work.mkdir(mode=0o700)
+    writer, reader = secrets.token_hex(32), secrets.token_hex(32)
+    key = b64encode(secrets.token_bytes(32)).decode('ascii')
+    acl = work / 'users.acl'
+    acl.write_text(f'user default on #{sha256(writer.encode()).hexdigest()} ~* +@all\n'
+                   f'user oasisreader on #{sha256(reader.encode()).hexdigest()} '
+                   '~oasis/private/v1/* -@all +get +ping +echo +info +client\n', encoding='ascii')
+    acl.chmod(0o444)
+    name = marker + '_' + alias
+    common = ['--label', 'oasis.startup.owner=' + marker, '--label', 'owner=sandy-gpt', '--network', network]
+    docker('create', '--name', name, *common, '--network-alias', alias, '--memory', '512m',
+           '--mount', f'type=bind,src={acl},dst=/run/oasis/users.acl,readonly',
+           image, *server, '--aclfile=/run/oasis/users.acl' if provider == 'Dragonfly' else '--aclfile',
+           *([] if provider == 'Dragonfly' else ['/run/oasis/users.acl']))
+    created.append(('container', name))
+    docker('start', name)
+    state = json.loads(docker('inspect', name).stdout)[0]
+    assert state['Config']['Labels']['oasis.startup.owner'] == marker
+    assert set(state['NetworkSettings']['Networks']) == {network}
+    address = ipaddress.IPv4Address(state['NetworkSettings']['Networks'][network]['IPAddress'])
+    assert address.is_private and not address.is_loopback
+    deadline = time.monotonic() + 25
+    while True:
+        try:
+            with socket.create_connection((str(address), 6379), timeout=1):
+                break
+        except OSError:
+            if time.monotonic() >= deadline:
+                raise
+            time.sleep(0.4)
+    project = source / 'Scripts/TestHosts/Fixtures/RedisFamilySandboxSeed/RedisFamilySandboxSeed.csproj'
+    references = ('NextGenSoftware.OASIS.API.Core', 'NextGenSoftware.OASIS.Common',
+                  'NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage', 'StackExchange.Redis',
+                  *('NextGenSoftware.OASIS.API.Providers.' + candidate + 'OASIS'
+                    for candidate in ('Redis', 'KeyDB', 'Dragonfly')))
+    built = build_owned_api_seed(docker, marker, created, work, api_image, project, references,
+                                 'RedisFamilySeedReferences')
+    seed_env = work / 'seed.env'
+    with os.fdopen(os.open(seed_env, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600), 'w') as config:
+        config.write(f'OASIS_REDIS_FAMILY_PROVIDER={provider}\nOASIS_REDIS_FAMILY_SCOPE=owned-runner\n'
+                     f'OASIS_REDIS_FAMILY_WRITER={writer}\nOASIS_REDIS_FAMILY_READER={reader}\n'
+                     f'OASIS_REDIS_FAMILY_KEY={key}\n')
+    seeder = name + '_seed'
+    api_name = 'NextGenSoftware.OASIS.API.ONODE.WebAPI'
+    docker('create', '--name', seeder, *common, '--env-file', str(seed_env), '--entrypoint', 'dotnet', api_image,
+           'exec', '--runtimeconfig', '/app/' + api_name + '.runtimeconfig.json',
+           '--depsfile', '/app/' + api_name + '.deps.json', '/app/RedisFamilySandboxSeed.dll')
+    created.append(('container', seeder))
+    seed_env.unlink()
+    docker('cp', str(built / 'RedisFamilySandboxSeed.dll'), seeder + ':/app/RedisFamilySandboxSeed.dll')
+    result = docker('start', '-a', seeder, timeout=45)
+    prefix = 'OASIS_REDIS_FAMILY_SEED='
+    results = [line.removeprefix(prefix) for line in result.stdout.splitlines() if line.startswith(prefix)]
+    assert len(results) == 1
+    ids = json.loads(results[0])
+    assert len(set(ids)) == 3 and all(str(UUID(value)) == value for value in ids)
+    return {'ids': ids, 'password': reader, 'key': key}
 
 
 def seed_owned_scuttlebutt(docker, network, marker, created, directory, api_image, source):
@@ -1837,7 +1914,7 @@ def main():
         'GUNOASIS', 'OrbitDBOASIS', 'PouchDBOASIS', 'DynamoDBOASIS',
         'PgVectorOASIS', 'ArcadeDBOASIS', 'MilvusOASIS', 'MinIOOASIS',
         'LanceDBOASIS', 'MarqoOASIS', 'PostgreSQLOASIS', 'TursoOASIS',
-        'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS',
+        'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS',
     }
     external_providers = tuple(provider for provider in public_providers if provider not in local_providers)
     nats_seed = None
@@ -2041,13 +2118,17 @@ def main():
             druid_ids = seed_owned_druid(docker, network, marker, created, tmp) if 'DruidOASIS' in public_providers else None
             pinot_ids = seed_owned_pinot(docker, network, marker, created, tmp) if 'PinotOASIS' in public_providers else None
             scuttlebutt_seed = seed_owned_scuttlebutt(docker, network, marker, created, tmp, image, root) if 'ScuttlebuttOASIS' in public_providers else None
+            redis_family_seeds = {
+                provider: seed_owned_redis_family(docker, network, marker, created, tmp, image, root, provider.removesuffix('OASIS'))
+                for provider in ('KeyDBOASIS', 'DragonflyOASIS') if provider in public_providers
+            }
             fixture_env=configuration(root,mongo_uri,marker,o.profile)
             if sandbox_site:
                 configure_sandbox_browser(fixture_env, marker, neo_password)
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
                     browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids,
-                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed)
+                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds)
             if popup_breadth or popup_group != 'none':
                 # This explicit new-image scenario needs collection authority under passive boot.
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
