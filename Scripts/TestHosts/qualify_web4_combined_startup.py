@@ -133,7 +133,7 @@ def mastodon_public_status_ids():
     return ids
 
 
-def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None, couchbase_seed=None, arangodb_seed=None, opensearch_seed=None, wide_column_seeds=None, duckdb_seed=None, sqlserver_seed=None, cockroach_seed=None, clickhouse_seed=None, influx_seed=None, weaviate_seed=None, ravendb_seed=None, memcached_seed=None, oracle_seed=None, solid_seed=None, ipfs_seed=None, temporal_seed=None, gomap_seed=None, appwrite_seed=None, holo_seed=None, supabase_seed=None, d1_seed=None, convex_seed=None, vitess_seed=None, tron_seed=None, tableland_seed=None, deno_seed=None, pinecone_seed=None, workers_kv_seed=None, fastly_seed=None, ceramic_seed=None):
+def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None, couchbase_seed=None, arangodb_seed=None, opensearch_seed=None, wide_column_seeds=None, duckdb_seed=None, sqlserver_seed=None, cockroach_seed=None, clickhouse_seed=None, influx_seed=None, weaviate_seed=None, ravendb_seed=None, memcached_seed=None, oracle_seed=None, solid_seed=None, ipfs_seed=None, temporal_seed=None, gomap_seed=None, appwrite_seed=None, holo_seed=None, supabase_seed=None, d1_seed=None, convex_seed=None, vitess_seed=None, tron_seed=None, tableland_seed=None, deno_seed=None, pinecone_seed=None, workers_kv_seed=None, fastly_seed=None, ceramic_seed=None, neon_seed=None):
     """Enroll the selected reviewed read-only catalogues for the owned browser."""
     admission = json.loads(environment['PREPARED_STORAGE_ADMISSION_JSON'])
     accounts = ['eosio', 'eosio.token', 'eosio.msig']
@@ -614,6 +614,13 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         environment['CQL_AZTEC_FINALIZED_CATALOGUE_OWNER'] = str(uuid4())
         aztec_ids = ['2292b1f1-0069-b433-619b-128600dd787a', '0ab9ffd9-0816-a399-0323-24f690486a59', '187eb252-7ed9-f8af-3c59-5724adc9bafc']
         catalogues.append(('AztecOASIS', None, None, aztec_ids, 30000, {}))
+
+    if 'NeonOASIS' in requested:
+        if neon_seed is None or len(neon_seed['ids']) != 3:
+            raise RuntimeError('Neon requires the exact native timeline catalogue.')
+        catalogues.append(('NeonOASIS', None, None, neon_seed['ids'], 30000, {}))
+        environment.update(CQL_NEON_OWNED_READER=neon_seed['reader'],
+                           CQL_NEON_OWNED_TIMELINE=neon_seed['timeline'])
 
     if 'CeramicOASIS' in requested:
         if ceramic_seed is None or len(ceramic_seed['ids']) != 3:
@@ -1996,6 +2003,168 @@ def seed_owned_supabase(docker, network, marker, created, directory):
     if denied_write not in (401, 403) or denied_anon not in (401, 403) or denied_bad_signature != 401:
         raise RuntimeError('The real PostgREST endpoint did not deny mutation, anonymous or invalid credentials.')
     return {'ids': ids, 'gateway': anon, 'reader': reader, 'ca': ca}
+
+
+def seed_owned_neon(docker, network, marker, created, directory):
+    import shutil
+    import urllib.request
+
+    work = Path(directory) / 'neon'
+    work.mkdir(mode=0o700)
+    labels = ['--label', 'oasis.startup.owner=' + marker, '--label', 'owner=sandy-gpt']
+    storage = 'ghcr.io/neondatabase/neon@sha256:ead56a7b33925ca4df9f1ee0d29f55fa25e165a3fee6a4f19055050c68e8cad0'
+    compute = 'ghcr.io/neondatabase/compute-node-v16@sha256:203a5ae32992a109b26053067378b417a0f6f6d795e38c7af133cd01daa9e68d'
+
+    def start(suffix, alias, image, options, *command):
+        name = marker + '_neon_' + suffix
+        docker('create', '--name', name, *labels, '--network', network, '--network-alias', alias,
+               *options, image, *command, timeout=180)
+        created.append(('container', name))
+        docker('start', name)
+        state = json.loads(docker('inspect', name).stdout)[0]
+        if set(state['NetworkSettings']['Networks']) != {network} or state['HostConfig']['PortBindings']:
+            raise RuntimeError('The Neon data plane cannot leave its owned network.')
+        return name, state['NetworkSettings']['Networks'][network]['IPAddress']
+
+    start('broker', 'neon-broker', storage, ['--memory', '220m'],
+          '/usr/local/bin/storage_broker', '--listen-addr=0.0.0.0:50051')
+    start('safekeeper', 'neon-safekeeper', storage, ['--memory', '450m'],
+          '/usr/local/bin/safekeeper', '--listen-pg=neon-safekeeper:5454', '--listen-http=0.0.0.0:7676',
+          '--id=1', '--broker-endpoint=http://neon-broker:50051', '-D', '/data')
+    config = work / 'pageserver.toml'
+    config.write_text("broker_endpoint = 'http://neon-broker:50051'\npg_distrib_dir = '/usr/local/'\n"
+                      "listen_pg_addr = '0.0.0.0:6400'\nlisten_http_addr = '0.0.0.0:9898'\n"
+                      "control_plane_api = 'http://127.0.0.1:6666'\ncontrol_plane_emergency_mode = true\n"
+                      "remote_storage = { local_path = '/data/oasis-backup' }\n")
+    pages, address = start('pageserver', 'neon-pageserver', storage,
+        ['--memory', '1450m', '--mount', f'type=bind,src={config},dst=/data/.neon/pageserver.toml,readonly'],
+        '/usr/local/bin/pageserver', '-D', '/data/.neon')
+    no_proxy = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+    def page_request(method, suffix, payload=None):
+        url = f'http://{address}:9898' + suffix
+        body = None if payload is None else json.dumps(payload).encode()
+        request = urllib.request.Request(url, method=method, data=body, headers={'Content-Type': 'application/json'})
+        with no_proxy.open(request, timeout=30) as response:
+            contents = response.read(65536)
+            return json.loads(contents) if contents else None
+
+    deadline = time.monotonic() + 45
+    while True:
+        try:
+            page_request('GET', '/v1/status')
+            break
+        except (OSError, TimeoutError):
+            if time.monotonic() >= deadline:
+                logs = docker('logs', '--tail', '12', pages, check=False)
+                raise RuntimeError('Owned Neon pageserver did not become ready.\n' + (logs.stderr + logs.stdout)[-2400:]) from None
+            time.sleep(1)
+
+    tenant, timeline = uuid4().hex, uuid4().hex
+    page_request('PUT', f'/v1/tenant/{tenant}/location_config',
+                 {'mode': 'AttachedSingle', 'generation': 1, 'tenant_conf': {}})
+    created_timeline = page_request('POST', f'/v1/tenant/{tenant}/timeline/',
+                                     {'new_timeline_id': timeline, 'pg_version': 16})
+    if created_timeline['timeline_id'] != timeline:
+        raise RuntimeError('Neon did not create the exact owned native timeline.')
+
+    host = 'neon-owned'
+    tls, ca = owned_fixture_tls(work, host)
+    hba = tls / 'pg_hba.conf'
+    hba.write_text('local all cloud_admin trust\nhost all cloud_admin 127.0.0.1/32 trust\n'
+                   'hostssl all oasis_reader 0.0.0.0/0 scram-sha-256\n')
+    settings = {
+        'port': ('55433', 'integer'), 'listen_addresses': ('0.0.0.0', 'string'),
+        'fsync': ('on', 'bool'), 'wal_level': ('logical', 'enum'), 'wal_log_hints': ('on', 'bool'),
+        'shared_buffers': ('16MB', 'string'), 'max_connections': ('20', 'integer'),
+        'max_wal_senders': ('10', 'integer'), 'max_replication_slots': ('10', 'integer'),
+        'synchronous_standby_names': ('walproposer', 'string'), 'shared_preload_libraries': ('neon', 'string'),
+        'neon.safekeepers': ('neon-safekeeper:5454', 'string'), 'neon.timeline_id': (timeline, 'string'),
+        'neon.tenant_id': (tenant, 'string'), 'neon.pageserver_connstring': ('host=neon-pageserver port=6400', 'string'),
+        'ssl': ('on', 'bool'), 'ssl_cert_file': ('/owned/server.pem', 'string'),
+        'ssl_key_file': ('/owned/server.key', 'string'), 'hba_file': ('/owned/pg_hba.conf', 'string'),
+        'password_encryption': ('scram-sha-256', 'enum'),
+    }
+    spec = tls / 'compute.json'
+    spec.write_text(json.dumps({'spec': {
+        'format_version': 1.0, 'operation_uuid': str(uuid4()), 'suspend_timeout_seconds': -1,
+        'cluster': {'cluster_id': 'oasis-sandbox', 'name': 'oasis-sandbox', 'state': 'restarted',
+                    'roles': [{'name': 'cloud_admin', 'encrypted_password': None, 'options': None}],
+                    'databases': [], 'settings': [
+                        {'name': name, 'value': value, 'vartype': kind} for name, (value, kind) in settings.items()]},
+        'delta_operations': [],
+    }}))
+    shutil.copy2(ca, tls / 'ca.pem')
+    tls.chmod(0o755)
+    key_copy = marker + '_neon_fixture_key'
+    docker('create', '--name', key_copy, *labels, '--network', 'none', '--user', 'root',
+           '--mount', f'type=bind,src={tls},dst=/owned', '--entrypoint', '/bin/sh', compute,
+           '-ec', 'chown postgres /owned/server.key && chmod 600 /owned/server.key', timeout=180)
+    created.append(('container', key_copy))
+    docker('start', '-a', key_copy, timeout=30)
+    pg, _ = start('compute', host, compute,
+        ['--memory', '1400m', '--mount', f'type=bind,src={tls},dst=/owned,readonly'],
+        '--pgdata', '/var/db/postgres/compute', '-C', 'postgresql://cloud_admin@127.0.0.1:55433/postgres',
+        '-b', '/usr/local/bin/postgres', '--compute-id', 'oasis-sandbox', '--config', '/owned/compute.json',
+        '--dev')
+
+    def sql(query, *, read=False, password=''):
+        options = ['--env', 'PGCONNECT_TIMEOUT=4']
+        hostname, user = '127.0.0.1', 'cloud_admin'
+        if read:
+            hostname, user = host, 'oasis_reader'
+            options += ['--env', 'PGPASSWORD=' + password, '--env', 'PGSSLMODE=verify-full',
+                        '--env', 'PGSSLROOTCERT=/owned/ca.pem']
+        return docker('exec', *options, pg, '/usr/local/bin/psql', '-qAt', '-v', 'ON_ERROR_STOP=1',
+                      '-v', 'VERBOSITY=verbose', '-h', hostname, '-p', '55433', '-U', user, '-d', 'postgres',
+                      '-c', query, check=False, timeout=20)
+
+    deadline = time.monotonic() + 90
+    while True:
+        ready = sql("SELECT current_setting('neon.timeline_id');")
+        if ready.returncode == 0:
+            if ready.stdout.strip() != timeline:
+                raise RuntimeError('Native Neon compute attached to the wrong timeline.')
+            break
+        if time.monotonic() >= deadline:
+            logs = docker('logs', '--tail', '14', pg, check=False)
+            raise RuntimeError('The Neon compute did not attach to its native timeline.\n' +
+                               (logs.stderr + logs.stdout)[-2800:])
+        time.sleep(2)
+
+    reader, owner = secrets.token_hex(32), str(uuid4())
+    print('::add-mask::' + reader, flush=True)
+    ids = [str(uuid4()) for _ in range(3)]
+    statements = [
+        'CREATE TABLE public.oasis_holons (id uuid PRIMARY KEY, parent_holon_id uuid, holon_type int NOT NULL DEFAULT 0, '
+        'is_deleted boolean NOT NULL DEFAULT false, created_date timestamptz NOT NULL DEFAULT now(), '
+        'modified_date timestamptz NOT NULL DEFAULT now(), data_json text NOT NULL);',
+        'CREATE TABLE public.outside_holons (id uuid PRIMARY KEY);',
+        "CREATE ROLE oasis_reader LOGIN PASSWORD '" + reader + "';",
+        'REVOKE CREATE ON SCHEMA public FROM PUBLIC;',
+        'GRANT USAGE ON SCHEMA public TO oasis_reader;',
+        'GRANT SELECT ON public.oasis_holons TO oasis_reader;',
+        f"INSERT INTO public.outside_holons VALUES ('{ids[0]}');",
+    ]
+    for index, identifier in enumerate(ids):
+        record = json.dumps({'id': identifier, 'createdByAvatarId': owner,
+                             'name': f'Neon teaching holon {index}', 'isPublic': True, 'isDeleted': False})
+        statements.append(f"INSERT INTO public.oasis_holons (id,data_json) VALUES ('{identifier}','{record}');")
+    seeded = sql(' '.join(statements))
+    if seeded.returncode:
+        raise RuntimeError('Native Neon catalogue provisioning failed: ' + seeded.stderr.replace(reader, '[redacted]')[:500])
+    select = "SELECT id FROM public.oasis_holons WHERE data_json::jsonb->>'isPublic'='true' ORDER BY id;"
+    observed = sql(select, read=True, password=reader)
+    if observed.returncode or observed.stdout.splitlines() != sorted(ids):
+        raise RuntimeError('Neon verify-full reader did not get the exact native table.')
+    for text in ('SELECT id FROM public.outside_holons;', f"DELETE FROM public.oasis_holons WHERE id='{ids[0]}';"):
+        denied = sql(text, read=True, password=reader)
+        if denied.returncode == 0 or '42501' not in denied.stderr:
+            raise RuntimeError('Native Neon did not reject the restricted reader operation.')
+    after = sql(select, read=True, password=reader)
+    if after.returncode or after.stdout.splitlines() != sorted(ids):
+        raise RuntimeError('Native Neon table changed after a rejected write.')
+    return {'ids': ids, 'reader': reader, 'timeline': timeline, 'ca': ca}
 
 
 def seed_owned_ceramic(docker, network, marker, created, directory, source):
@@ -6122,7 +6291,7 @@ def main():
         'GUNOASIS', 'OrbitDBOASIS', 'PouchDBOASIS', 'DynamoDBOASIS',
         'PgVectorOASIS', 'ArcadeDBOASIS', 'MilvusOASIS', 'MinIOOASIS',
         'LanceDBOASIS', 'MarqoOASIS', 'PostgreSQLOASIS', 'TursoOASIS',
-        'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'GarnetOASIS', 'PocketBaseOASIS', 'MeilisearchOASIS', 'TypesenseOASIS', 'QdrantOASIS', 'SolrOASIS', 'ChromaOASIS', 'SurrealDBOASIS', 'ElasticsearchOASIS', 'CouchDBOASIS', 'TimescaleDBOASIS', 'CouchbaseOASIS', 'ArangoDBOASIS', 'OpenSearchOASIS', 'CassandraOASIS', 'ScyllaDBOASIS', 'DuckDBOASIS', 'SQLServerDBOASIS', 'CockroachDBOASIS', 'ClickHouseOASIS', 'InfluxDBOASIS', 'WeaviateOASIS', 'RavenDBOASIS', 'MemcachedOASIS', 'OracleDBOASIS', 'SOLIDOASIS', 'IPFSOASIS', 'TemporalOASIS', 'GOMapOASIS', 'AppwriteOASIS', 'RedisOASIS', 'ValKeyOASIS', 'HoloOASIS', 'SupabaseOASIS', 'CloudflareD1OASIS', 'ConvexOASIS', 'PlanetScaleOASIS', 'TRONOASIS', 'TablelandOASIS', 'DenoDeployOASIS', 'PineconeOASIS', 'CloudflareOASIS', 'FastlyOASIS', 'CeramicOASIS',
+        'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'GarnetOASIS', 'PocketBaseOASIS', 'MeilisearchOASIS', 'TypesenseOASIS', 'QdrantOASIS', 'SolrOASIS', 'ChromaOASIS', 'SurrealDBOASIS', 'ElasticsearchOASIS', 'CouchDBOASIS', 'TimescaleDBOASIS', 'CouchbaseOASIS', 'ArangoDBOASIS', 'OpenSearchOASIS', 'CassandraOASIS', 'ScyllaDBOASIS', 'DuckDBOASIS', 'SQLServerDBOASIS', 'CockroachDBOASIS', 'ClickHouseOASIS', 'InfluxDBOASIS', 'WeaviateOASIS', 'RavenDBOASIS', 'MemcachedOASIS', 'OracleDBOASIS', 'SOLIDOASIS', 'IPFSOASIS', 'TemporalOASIS', 'GOMapOASIS', 'AppwriteOASIS', 'RedisOASIS', 'ValKeyOASIS', 'HoloOASIS', 'SupabaseOASIS', 'CloudflareD1OASIS', 'ConvexOASIS', 'PlanetScaleOASIS', 'TRONOASIS', 'TablelandOASIS', 'DenoDeployOASIS', 'PineconeOASIS', 'CloudflareOASIS', 'FastlyOASIS', 'CeramicOASIS', 'NeonOASIS',
     }
     external_providers = tuple(provider for provider in public_providers if provider not in local_providers)
     nats_seed = None
@@ -6329,6 +6498,9 @@ def main():
             pinot_ids = seed_owned_analytical_provider(seed_owned_pinot, 'pinot', docker, network, marker, created, tmp, out) if 'PinotOASIS' in public_providers else None
             scuttlebutt_seed = seed_owned_scuttlebutt(docker, network, marker, created, tmp, image, root) if 'ScuttlebuttOASIS' in public_providers else None
             appwrite_seed = seed_owned_appwrite(docker, network, marker, created) if 'AppwriteOASIS' in public_providers else None
+            neon_seed = seed_owned_neon(docker, network, marker, created, tmp) if 'NeonOASIS' in public_providers else None
+            neon_mount = [] if neon_seed is None else [
+                '--mount', f"type=bind,src={neon_seed['ca']},dst=/run/oasis-neon-ca.pem,readonly"]
             ceramic_seed = seed_owned_ceramic(docker, network, marker, created, tmp, root) if 'CeramicOASIS' in public_providers else None
             ceramic_mount = [] if ceramic_seed is None else [
                 '--mount', f"type=bind,src={ceramic_seed['ca']},dst=/run/oasis-ceramic-ca.pem,readonly"]
@@ -6417,7 +6589,7 @@ def main():
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
                     browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids,
-                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed, couchdb_seed=couchdb_seed, timescale_seed=timescale_seed, couchbase_seed=couchbase_seed, arangodb_seed=arangodb_seed, opensearch_seed=opensearch_seed, wide_column_seeds=wide_column_seeds, duckdb_seed=duckdb_seed, sqlserver_seed=sqlserver_seed, cockroach_seed=cockroach_seed, clickhouse_seed=clickhouse_seed, influx_seed=influx_seed, weaviate_seed=weaviate_seed, ravendb_seed=ravendb_seed, memcached_seed=memcached_seed, oracle_seed=oracle_seed, solid_seed=solid_seed, ipfs_seed=ipfs_seed, temporal_seed=temporal_seed, gomap_seed=gomap_seed, appwrite_seed=appwrite_seed, holo_seed=holo_seed, supabase_seed=supabase_seed, d1_seed=d1_seed, convex_seed=convex_seed, vitess_seed=vitess_seed, tron_seed=tron_seed, tableland_seed=tableland_seed, deno_seed=deno_seed, pinecone_seed=pinecone_seed, workers_kv_seed=workers_kv_seed, fastly_seed=fastly_seed, ceramic_seed=ceramic_seed)
+                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed, couchdb_seed=couchdb_seed, timescale_seed=timescale_seed, couchbase_seed=couchbase_seed, arangodb_seed=arangodb_seed, opensearch_seed=opensearch_seed, wide_column_seeds=wide_column_seeds, duckdb_seed=duckdb_seed, sqlserver_seed=sqlserver_seed, cockroach_seed=cockroach_seed, clickhouse_seed=clickhouse_seed, influx_seed=influx_seed, weaviate_seed=weaviate_seed, ravendb_seed=ravendb_seed, memcached_seed=memcached_seed, oracle_seed=oracle_seed, solid_seed=solid_seed, ipfs_seed=ipfs_seed, temporal_seed=temporal_seed, gomap_seed=gomap_seed, appwrite_seed=appwrite_seed, holo_seed=holo_seed, supabase_seed=supabase_seed, d1_seed=d1_seed, convex_seed=convex_seed, vitess_seed=vitess_seed, tron_seed=tron_seed, tableland_seed=tableland_seed, deno_seed=deno_seed, pinecone_seed=pinecone_seed, workers_kv_seed=workers_kv_seed, fastly_seed=fastly_seed, ceramic_seed=ceramic_seed, neon_seed=neon_seed)
             if popup_breadth or popup_group != 'none':
                 # This explicit new-image scenario needs collection authority under passive boot.
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
@@ -6585,7 +6757,7 @@ def main():
                 assert result == {'ids': [dapr_plan['prefix'] + suffix for suffix in ('e', '1', '2')],
                                   'records': 4, 'recoveryVerified': True}
             docker('create','--name',api,'--label','oasis.startup.owner='+marker,'--network',network,
-                '--memory','3g','--cpus','2','--env-file',str(envfile),*data_mount,*lance_mount,*cockroach_mount,*ravendb_mounts,*gomap_mount,*holo_mount,*supabase_mount,*d1_mount,*convex_mount,*vitess_mount,*tron_mount,*tableland_mount,*deno_mount,*pinecone_mount,*workers_kv_mount,*fastly_mount,*ceramic_mount,image)
+                '--memory','3g','--cpus','2','--env-file',str(envfile),*data_mount,*lance_mount,*cockroach_mount,*ravendb_mounts,*gomap_mount,*holo_mount,*supabase_mount,*d1_mount,*convex_mount,*vitess_mount,*tron_mount,*tableland_mount,*deno_mount,*pinecone_mount,*workers_kv_mount,*fastly_mount,*ceramic_mount,*neon_mount,image)
             created.append(('container', api))
             if lance_seed is not None:
                 docker('cp', str(lance_seed['managedProbe']), api + ':/app/LanceSdkProbe.dll')
