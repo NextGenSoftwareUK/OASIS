@@ -1006,7 +1006,7 @@ async function main(){
      url.pathname.toLowerCase()==='/api/subscription/checkout/operations/'+checkoutOperation+'/reconcile') ownedOperation=true;
     if(popupGroup==='app-owner-startup'&&request.method()==='POST'&&url.pathname==='/api/subscription/app-owner/'+billingAppId+'/settings'){
      assert.equal(++ownerSettingsWrites,1,'Exactly one settings save from the browser');
-     assert.deepEqual(request.postDataJSON(),{ownerViewEnabled:true,warningsEnabled:false,accessLogEnabled:null,sealedHistoryEnabled:null,versionPurgeEnabled:null,versionPurgeDays:null});
+     assert.deepEqual(request.postDataJSON(),{ownerViewEnabled:false,warningsEnabled:false,accessLogEnabled:true,sealedHistoryEnabled:true,versionPurgeEnabled:false,versionPurgeDays:37});
      ownedOperation=true;
     }
     if(selectedPopups.includes('Clan')){
@@ -5253,7 +5253,7 @@ async function main(){
    await page.locator('#dash-card-plan').click();
    const settings=page.locator('#settings-modal-block.is-selected');
    const modal=settings.locator('#settings-tab-subscription #subscription-content');
-   const [list]=await Promise.all([ownerRead('apps'),modal.getByRole('button',{name:'Usage',exact:true}).click()]);
+   const [list]=await Promise.all([ownerRead('apps'),modal.locator('#sub-tab-button-usage').click()]);
    assert.equal(list.status(),200);
    const apps=(await list.json()).result;
    assert.deepEqual(apps.map(app=>app.appId),[billingAppId]);
@@ -5277,10 +5277,15 @@ async function main(){
     console.log('PORTAL_STARTUP_BROWSER_PROOF: owner sees the loaded 47-day policy and history availability.');
     return;
    }
-   stage='Owner saves warning preference';
+   stage='Save the six individually edited native app settings';
    const settingsPath=prefix+billingAppId+'/settings';
    const save=detail.getByRole('button',{name:'Save app settings'});
-   await detail.getByLabel('Usage warnings').selectOption('off');
+   await detail.locator('#ao-view').selectOption('off');
+   await detail.locator('#ao-warn').selectOption('off');
+   await detail.locator('#ao-log').selectOption('on');
+   await detail.locator('#ao-seal').check();
+   await detail.locator('#ao-purge').selectOption('off');
+   await detail.locator('#ao-purge-days').fill('37');
    const [saveReply]=await Promise.all([
     page.waitForResponse(r=>new URL(r.url()).pathname===settingsPath&&r.request().method()==='POST'),save.click()]);
    assert.equal(saveReply.status(),200);
@@ -5293,7 +5298,11 @@ async function main(){
     const body=await response.json();assert.equal(body.isError,false);
     return body.result.overrides;
    };
-   assert.equal((await readSettings()).warningsEnabled,false);
+   const expected={ownerViewEnabled:false,warningsEnabled:false,accessLogEnabled:true,sealedHistoryEnabled:true,versionPurgeEnabled:false,versionPurgeDays:37};
+   const saved=await readSettings();
+   for(const field of Object.keys(expected))assert.equal(saved[field],expected[field]);
+   const hiddenUsage=await context.request.get(proxyOrigin+prefix+billingAppId+'/usage',{headers:ownerHeaders});
+   assert.equal(hiddenUsage.status(),409);
    stage='Ordinary non-owner isolation';
    const headers={Authorization:'Bearer '+billingForeignToken};
    const foreignApps=await context.request.get(proxyOrigin+prefix+'apps',{headers});
@@ -5302,7 +5311,8 @@ async function main(){
    assert.equal(refused.status(),403);
    const refusedWrite=await context.request.post(proxyOrigin+settingsPath,{headers,data:{warningsEnabled:true}});
    assert.equal(refusedWrite.status(),403);
-   assert.equal((await readSettings()).warningsEnabled,false);
+   const persisted=await readSettings();
+   for(const field of Object.keys(expected))assert.equal(persisted[field],expected[field]);
    await settings.getByRole('button',{name:'Close',exact:true}).click();
    await settings.waitFor({state:'hidden'});
    assert.deepEqual(errors,[]);
