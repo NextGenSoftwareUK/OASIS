@@ -1,6 +1,6 @@
 # WEB4 CQL sandbox track 9 ledger
 
-The current verified Track 9 roster is **193/226** as of 6 December 2026 UTC. Sandy (GPT)
+The current verified Track 9 roster is **194/226** as of 6 December 2026 UTC. Sandy (GPT)
 
 ## Provider count reconciliation
 
@@ -660,3 +660,5 @@ MultiversX uses the canonical `ElrondOASIS` identity in Core. The roadmap keeps 
 - 2026-12-06 UTC — [Integrated Gitcoin Passport CI 47627416707](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47627416707) passed native and browser 3/2, private owner pairing 5/4, exact SQLite and Neo4j copies, zero foreign private rows and owned proxy cleanup on API source `1f9f330fa3b2`. Integrated Fauna and Gitcoin Passport repeat gates both passed. The verified tally is **193/226**. Sandy (GPT)
 
 - 2026-12-06 UTC — The Sui diagnostic run [CI 47627717253](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47627717253) still showed a disabled browser option and no native activation failure. The fixture generated GUID filters, while the production Sui adapter supports its bounded `SuiObjectId` string selector. Updated the preset and dispatched [CI 47631066894](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47631066894). Track 9 remains **193/226** pending further evidence. Sandy (GPT)
+
+- **194/226 named inventory providers.** [ReservoirOASIS CI 47627714858](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47627714858) passed the shipping API and native browser at 3/2 and original-owner private pairing at 5/4. The owned archived Reservoir v7 engine indexed all three native ERC-721 mint records. SQLite and Neo4j each held two exact replicas, an unrelated visitor saw zero private rows, and CI verified cleanup. Sandy (GPT)
