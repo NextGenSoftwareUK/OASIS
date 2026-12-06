@@ -225,8 +225,8 @@ public sealed class CqlHostedSourceRegistry : ICqlHostedSourceRegistry
                 return;
             var failure = new InvalidOperationException("CQL_SOURCE_ACTIVATION_FAILED", activation?.Exception);
             int? status = policy.RetryStatus(activation?.Exception, attempt);
-            if (!status.HasValue || deadline.IsCancellationRequested) throw failure;
             CqlNativeFailureDiagnostics.Record(logger, provider, true, failure);
+            if (!status.HasValue || deadline.IsCancellationRequested) throw failure;
             logger.LogWarning(new EventId(4832, "CqlSourceActivationRetry"),
                 "CQL source activation retry provider={Provider} completedAttempt={Attempt} maximumAttempts={MaximumAttempts} delayMilliseconds={DelayMilliseconds} httpStatus={HttpStatus}",
                 provider, attempt, policy.MaximumAttempts, (int)policy.RetryDelay.TotalMilliseconds, status.Value);
