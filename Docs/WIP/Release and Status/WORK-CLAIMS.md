@@ -1451,3 +1451,5 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | Resolve the owned Mapbox style catalogue credential for WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | OWNER DECISION. The exact supported map service decision or authorized token is recorded in ACTIONS-FOR-DAVID.md. Sandy (GPT) |
 
 | Qualify the distinct LoomOASIS native storage protocol in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Verify a native Loom storage read beyond the separately accepted Basechain header catalogue. Sandy (GPT) |
+
+| Qualify first-party Zapper Studio native portfolio reads in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Check a native first-party Studio read over real chain state. Sandy (GPT) |
