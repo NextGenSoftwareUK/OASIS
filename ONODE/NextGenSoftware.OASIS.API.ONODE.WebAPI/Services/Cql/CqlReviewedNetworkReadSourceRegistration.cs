@@ -537,6 +537,18 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 Providers.NileOASIS.NileOASIS.ForOwnedSandboxQueries(nileReader)));
         }
 
+        var xataReader = configuration["CQL_XATA_OWNED_READER"];
+        var xataBranch = configuration["CQL_XATA_OWNED_BRANCH_MARKER"];
+        var xataDatabase = configuration["CQL_XATA_OWNED_DATABASE"];
+        if (xataReader != null || xataBranch != null || xataDatabase != null)
+        {
+            if (!sandboxEnabled || xataReader == null || xataDatabase == null ||
+                !Guid.TryParseExact(xataBranch, "D", out var marker))
+                throw new InvalidOperationException("The Xata Postgres query source requires an owned branch fixture.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new XataPostgresSandboxQuerySource(xataDatabase, xataReader, marker)));
+        }
+
         var neonPassword = configuration["CQL_NEON_OWNED_READER"];
         var neonTimeline = configuration["CQL_NEON_OWNED_TIMELINE"];
         if (neonPassword != null || neonTimeline != null)
