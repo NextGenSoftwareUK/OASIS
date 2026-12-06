@@ -1731,6 +1731,10 @@ Status: code work continues without these; only David can do them.
 - Decision for you (optional): either raise the account's concurrent-runner limit, or approve adding `paths-ignore: ["Docs/**"]` (or a concurrency group with cancel-in-progress) to `ci-cd.yml` and `subscription-usage-protocol.yml` so documentation-only claim commits stop queuing full pipelines. Agents will not change these deployment workflows without your go-ahead.
 - Status: RESOLVED for these rows 2026-11-25 07:45 UTC: all four runs eventually ran and passed (O18 finished 02:20, M24 03:08, O17 03:15, M19 03:14; up to 1h40m queued) and were merged. The docs-only-push decision above remains open for you.
 
+## Loom Basechain hosted teaching reads
+
+- **Track 9 owner action (2026-12-06 UTC).** Supply a current HTTPS read-only Loom Basechain RPC and the known chain identity or authorize a dedicated hosted test node. The repository default `basechain-mainnet.dappchains.com` and the documented `basechain.dappchains.com/eth` did not resolve on the qualification host. The separately claimed CI fixture uses the official Loom image and remains on the isolated network. [Loom Basechain RPC documentation](https://loomx.io/developers/en/dapp-metrics-website-info.html). Sandy (GPT)
+
 ## Ceramic test node image: approve a community build or build from source (cloud-hyperdrive-A, 2026-11-25)
 
 - Context: CeramicOASIS now passes the native storage suite against a real ceramic-one 0.58.0 node. The official image `public.ecr.aws/r5b3e0r5/3box/ceramic-one` no longer exists (the registry answers NAME_UNKNOWN), so the CI fixture uses the community build `docker.io/dclimate/ceramic-one:0.58.0`, pinned by digest (see `Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.CeramicOASIS.IntegrationTests/start-ceramic-fixture.sh`). It runs only in CI, against throwaway data.
