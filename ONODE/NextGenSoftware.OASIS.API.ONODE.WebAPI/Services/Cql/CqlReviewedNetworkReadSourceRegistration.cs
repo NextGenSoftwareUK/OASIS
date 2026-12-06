@@ -98,6 +98,26 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 NextGenSoftware.OASIS.API.Providers.DynamoDBOASIS.DynamoDBOASIS.ForOwnedSandboxQueries()));
         }
 
+        if (configuration["CQL_CASSANDRA_LOCAL_READER_PASSWORD"] is string cassandraSecret)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(cassandraSecret, @"\A[0-9a-f]{64}\z") ||
+                !Guid.TryParseExact(configuration["CQL_CASSANDRA_LOCAL_PROBE_ID"], "D", out var cassandraProbe) ||
+                cassandraProbe == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an owned Cassandra reader and probe are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.CassandraOASIS.CassandraOASIS.ForOwnedSandboxQueries(cassandraSecret, cassandraProbe)));
+        }
+
+        if (configuration["CQL_SCYLLADB_LOCAL_READER_PASSWORD"] is string scylladbSecret)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(scylladbSecret, @"\A[0-9a-f]{64}\z") ||
+                !Guid.TryParseExact(configuration["CQL_SCYLLADB_LOCAL_PROBE_ID"], "D", out var scylladbProbe) ||
+                scylladbProbe == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an owned ScyllaDB reader and probe are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.ScyllaDBOASIS.ScyllaDBOASIS.ForOwnedSandboxQueries(scylladbSecret, scylladbProbe)));
+        }
+
         var tron = configuration["CQL_TRON_PUBLIC_HEADER_QUERY_SOURCE_JSON"];
         var tronKey = configuration["COSMIC_TRON_PUBLIC_READER_KEY"];
         if (tron != null || tronKey != null)
