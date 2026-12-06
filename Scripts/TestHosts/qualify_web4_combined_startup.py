@@ -2321,6 +2321,8 @@ def seed_owned_pocketbase(docker, network, marker, created, directory):
 
 def seed_owned_redis_family(docker, network, marker, created, directory, api_image, source, provider):
     engines = {
+        'Garnet': ('ghcr.io/microsoft/garnet@sha256:87e22ffa38533c207c5210ed2c11c39ed34f5b84981837a752ac2b4ec813a674',
+                   ['--lua', '--lua-transaction-mode', '--memory', '256m', '--index', '16m']),
         'Redis': ('docker.io/library/redis@sha256:6b645a37f49b0546582468706b32e71a8b7fbb5ba4583d0f9e27a8004716b738', ['redis-server', '--save', '', '--appendonly', 'no']),
         'ValKey': ('docker.io/valkey/valkey@sha256:a2e5c43e94e919e0b8c9771938202c08ed841a45991f11f142ccbf9db61b9b79', ['valkey-server', '--save', '', '--appendonly', 'no']),
         'KeyDB': ('docker.io/eqalpha/keydb@sha256:eceb1806730c7850395b8262300182c2e15a6e5dacbf0b72cbab110518caf43f',
@@ -2341,10 +2343,11 @@ def seed_owned_redis_family(docker, network, marker, created, directory, api_ima
     acl.chmod(0o444)
     name = marker + '_' + alias
     common = ['--label', 'oasis.startup.owner=' + marker, '--label', 'owner=sandy-gpt', '--network', network]
+    acl_args = {'Garnet': ['--auth', 'ACL', '--acl-file', '/run/oasis/users.acl'],
+                'Dragonfly': ['--aclfile=/run/oasis/users.acl']}
     docker('create', '--name', name, *common, '--network-alias', alias, '--memory', '512m',
            '--mount', f'type=bind,src={acl},dst=/run/oasis/users.acl,readonly',
-           image, *server, '--aclfile=/run/oasis/users.acl' if provider == 'Dragonfly' else '--aclfile',
-           *([] if provider == 'Dragonfly' else ['/run/oasis/users.acl']))
+           image, *server, *acl_args.get(provider, ['--aclfile', '/run/oasis/users.acl']))
     created.append(('container', name))
     docker('start', name)
     state = json.loads(docker('inspect', name).stdout)[0]
@@ -2367,7 +2370,7 @@ def seed_owned_redis_family(docker, network, marker, created, directory, api_ima
     references = ('NextGenSoftware.OASIS.API.Core', 'NextGenSoftware.OASIS.Common',
                   'NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage', 'StackExchange.Redis',
                   *('NextGenSoftware.OASIS.API.Providers.' + candidate + 'OASIS'
-                    for candidate in (('Redis', 'ValKey') if redis_or_valkey else ('Redis', 'KeyDB', 'Dragonfly'))))
+                    for candidate in (('Redis', 'ValKey') if redis_or_valkey else ('Redis', 'KeyDB', 'Dragonfly', 'Garnet'))))
     built = build_owned_api_seed(docker, marker, created, work, api_image, project, references,
                                  'RedisFamilySeedReferences')
     seed_env = work / 'seed.env'
@@ -3139,7 +3142,7 @@ def main():
         'GUNOASIS', 'OrbitDBOASIS', 'PouchDBOASIS', 'DynamoDBOASIS',
         'PgVectorOASIS', 'ArcadeDBOASIS', 'MilvusOASIS', 'MinIOOASIS',
         'LanceDBOASIS', 'MarqoOASIS', 'PostgreSQLOASIS', 'TursoOASIS',
-        'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'PocketBaseOASIS', 'MeilisearchOASIS', 'TypesenseOASIS', 'QdrantOASIS', 'SolrOASIS', 'ChromaOASIS', 'SurrealDBOASIS', 'ElasticsearchOASIS', 'CouchDBOASIS', 'TimescaleDBOASIS', 'CouchbaseOASIS', 'ArangoDBOASIS', 'OpenSearchOASIS', 'RedisOASIS', 'ValKeyOASIS',
+        'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'GarnetOASIS', 'PocketBaseOASIS', 'MeilisearchOASIS', 'TypesenseOASIS', 'QdrantOASIS', 'SolrOASIS', 'ChromaOASIS', 'SurrealDBOASIS', 'ElasticsearchOASIS', 'CouchDBOASIS', 'TimescaleDBOASIS', 'CouchbaseOASIS', 'ArangoDBOASIS', 'OpenSearchOASIS', 'RedisOASIS', 'ValKeyOASIS',
     }
     external_providers = tuple(provider for provider in public_providers if provider not in local_providers)
     nats_seed = None
@@ -3358,7 +3361,7 @@ def main():
             pocketbase_seed = seed_owned_pocketbase(docker, network, marker, created, tmp) if 'PocketBaseOASIS' in public_providers else None
             redis_family_seeds = {
                 provider: seed_owned_redis_family(docker, network, marker, created, tmp, image, root, provider.removesuffix('OASIS'))
-                for provider in ('KeyDBOASIS', 'DragonflyOASIS', 'RedisOASIS', 'ValKeyOASIS') if provider in public_providers
+                for provider in ('KeyDBOASIS', 'DragonflyOASIS', 'GarnetOASIS', 'RedisOASIS', 'ValKeyOASIS') if provider in public_providers
             }
             fixture_env=configuration(root,mongo_uri,marker,o.profile)
             if sandbox_site:
