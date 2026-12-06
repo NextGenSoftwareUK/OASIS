@@ -82,7 +82,7 @@ async function main(){
  const memoryValue='oportal'+require('node:crypto').randomUUID().replaceAll('-','');
  const memoryItem={fieldName:'Insight',value:memoryValue,tags:['oportal'],retentionPolicy:'Persistent'};
  let memoryEarth, memoryHolon, memoryOwner, memoryRecords=0, memoryCreates=0;
- assert.ok(['none','dashboard-web4','dashboard-web4-cards','portal-shared-mobile','nft-provider-controls','nft-sale-explorer','nft-place-controls','nft-transfer-native','nft-transfer-wallet-native','nft-mint-native','nft-mint-address-native','nft-mint-avatar-native','nft-mint-collection-native','dashboard-network','dashboard-configuration','dashboard-map','dashboard-subscription','header-web4','sidebar-web4','sidebar-grouped-account','sidebar-network','sidebar-grouped-network','sidebar-legacy-platform','sidebar-grouped-platform','web4-direct-links','web4-avatar-alias','web4-direct-utilities','web4-search-onode-direct','web4-avatar-search-direct','web4-onode-direct','web4-onode-providers','web4-onode-lifecycle','holon-designer-direct','header-sign-out','header-grouped-sign-out','header-search','mfa-restart','remember-login','standalone-avatar','avatar-popup','avatar-portrait','settings-preferences','settings-account-actions','settings-account-tabs','developer-subscription-handoff','settings-sessions','settings-mfa','settings-mfa-retry','activity-populated','provider-activity-pages','karma-ledger','gifts','web5-celestial','web5-grouped-celestial','web5-games-renewal','signup','eggs-quests','eggs-grouped-quests','web5-competition','web5-grouped-competition','web5-competition-pages','eggs-populated','eggs-navigation','eggs-grouped-navigation','eggs-popup-controls','provider-health','wallet-dashboard','web5-records','web5-grouped-records','web5-search','web5-search-directory','web5-game-links','web5-grouped-game-links','web5-games-controls','web5-missions','web5-grouped-missions','web5-inventory','web5-grouped-inventory','wallet-create','wallet-controls','wallet-native-portfolio','wallet-native-transfer','wallet-native-history','wallet-native-assets','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-visibility','map-use-location','map-geonft-marker','map-geo','map-places','onet','onet-peer-controls','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-controls','data-offchain','data-edit','data-search','data-search-fields','data-export','data-children','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-warning-preferences','subscription-app-switch','subscription-list-retry','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-chat-models','ai-chat-consent','ai-orchestrator','ai-grouped-orchestrator','ai-reasoning','ai-reasoning-dispatch','startup-timing','admin-renewal','admin-read-tabs','admin-usage-owner','admin-plan-grant','admin-app-account','security-history','files-write','map-route','map-route-controls','map-routes-page','messaging','messaging-read','notifications-list','messaging-notifications','messaging-realtime','chat','chat-directory','chat-renewal','chat-controls','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','hyperdrive-app-storage','data-messaging','nft-messaging-data','social-activity','social-graph-direct','social-graph-pages','account-recovery','inline-reset'].includes(popupGroup));
+ assert.ok(['none','dashboard-web4','dashboard-web4-cards','portal-shared-mobile','nft-provider-controls','nft-sale-explorer','nft-place-controls','nft-transfer-native','nft-transfer-wallet-native','nft-mint-native','nft-mint-address-native','nft-mint-avatar-native','nft-mint-collection-native','dashboard-network','dashboard-configuration','dashboard-map','dashboard-subscription','header-web4','sidebar-web4','sidebar-grouped-account','sidebar-network','sidebar-grouped-network','sidebar-legacy-platform','sidebar-grouped-platform','web4-direct-links','web4-avatar-alias','web4-direct-utilities','web4-search-onode-direct','web4-avatar-search-direct','web4-onode-direct','web4-onode-providers','web4-onode-lifecycle','holon-designer-direct','header-sign-out','header-grouped-sign-out','header-search','mfa-restart','remember-login','standalone-avatar','avatar-popup','avatar-portrait','settings-preferences','settings-account-actions','settings-account-tabs','developer-subscription-handoff','settings-sessions','settings-mfa','settings-mfa-retry','activity-populated','provider-activity-pages','karma-ledger','gifts','web5-celestial','web5-grouped-celestial','web5-games-renewal','signup','eggs-quests','eggs-grouped-quests','web5-competition','web5-grouped-competition','web5-competition-pages','eggs-populated','eggs-navigation','eggs-grouped-navigation','eggs-popup-controls','provider-health','wallet-dashboard','web5-records','web5-grouped-records','web5-search','web5-search-directory','web5-game-links','web5-grouped-game-links','web5-games-controls','web5-missions','web5-grouped-missions','web5-inventory','web5-grouped-inventory','wallet-create','wallet-controls','wallet-native-portfolio','wallet-native-transfer','wallet-native-history','wallet-native-assets','clan-leave','clan-membership','map-purpose','map-visit','map-visit-history-older','map-search','map-renderer','map-visibility','map-use-location','map-geonft-marker','map-geo','map-places','onet','onet-peer-controls','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-controls','data-offchain','data-edit','data-search','data-search-fields','data-export','data-children','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-warning-preferences','subscription-app-switch','subscription-list-retry','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-chat-models','ai-chat-consent','ai-orchestrator','ai-grouped-orchestrator','ai-reasoning','ai-reasoning-dispatch','startup-timing','admin-renewal','admin-read-tabs','admin-usage-owner','admin-plan-grant','admin-app-account','security-history','files-write','map-route','map-route-controls','map-routes-page','messaging','messaging-read','notifications-list','messaging-notifications','messaging-realtime','chat','chat-directory','chat-renewal','chat-controls','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','hyperdrive-app-storage','data-messaging','nft-messaging-data','social-activity','social-graph-direct','social-graph-pages','account-recovery','inline-reset'].includes(popupGroup));
  let signupName,signupPassword,signupToken,signupAvatarId,signupRegistrations=0,signupVerifications=0;
  let visitWrites=0,competitionJoins=0,competitionTournamentId,eggHatchId,eggHatches=0;
  let recordStoredId,recordIdentity,recordOappIdentity,recordOappStoredId;
@@ -5890,6 +5890,73 @@ async function main(){
    const response=await context.request.get(proxyOrigin+'/api/map/nearby?latitude=46.98&longitude=8.25&radiusKm=5',{headers:{Authorization:'Bearer '+ownedToken}});
    const nearby=await response.json();assert.equal(response.status(),200);assert.equal(nearby.isError,false);assert.equal(nearby.result.length,1);assert.equal(nearby.result[0].id,mapRendererRecordId);
    }
+  }
+  if(popupGroup==='map-visit-history-older'){
+   stage='Create two real owned map locations and record fifty one native visits';
+   const crypto=require('node:crypto'),bytes=crypto.createHash('sha256').update('oasis:map-locations:v1').digest().subarray(0,16);
+   const catalogueId=[bytes.readUInt32LE(0).toString(16).padStart(8,'0'),bytes.readUInt16LE(4).toString(16).padStart(4,'0'),bytes.readUInt16LE(6).toString(16).padStart(4,'0'),bytes.subarray(8,10).toString('hex'),bytes.subarray(10,16).toString('hex')].join('-');
+   const token=await page.evaluate(()=>window.oasisClient.http.tokenStore.getToken());
+   const oldest='af7763fe-829a-4cc3-b620-27dcd93f1227';
+   const recent='6bf56398-6aa1-4f22-b01b-42cf941b8d38';
+   const reply=async response=>{
+    assert.equal(response.status(),200);
+    const raw=await response.json(),body=typeof raw.isError==='boolean'?raw:raw.result;
+    assert.equal(body.isError,false);
+    return body.result;
+   };
+   const write=async (route,format)=>{
+    const operationId=crypto.randomUUID();
+    return reply(await context.request.post(proxyOrigin+route,{
+     headers:{Authorization:'Bearer '+token,'Idempotency-Key':operationId,'X-COSMIC-Operation-Id':operationId,'Content-Type':'application/json'},
+     data:format(operationId)
+    }));
+   };
+   for(const [id,location] of [[oldest,'Owned earliest map point'],[recent,'Owned recent map point']]){
+    const stored=await write('/api/data/save-holon',operationId=>({
+     holon:{id,name:location,holonType:'Custom',customHolonType:'OASIS.MapLocation',parentHolonId:catalogueId,
+      metaData:{mapLocation:JSON.stringify({Latitude:46.98,Longitude:8.25,Type:6,IsActive:true})}},
+     saveChildren:false,recursive:false,providerType:'MongoDBOASIS',operationId,expectedRevisions:{[id]:null}
+    }));
+    assert.equal(stored.id,id);
+   }
+   for(let number=0;number<51;number++){
+    const location=number===0?oldest:recent;
+    const saved=await write('/api/map/visit/'+location,()=>JSON.stringify('Owned map visit '+number));
+    assert.equal(saved,true);
+   }
+   const endpoint='/api/map/visit-history';
+   const expected=await reply(await context.request.get(proxyOrigin+endpoint+'?limit=50&offset=50',{headers:{Authorization:'Bearer '+token}}));
+   assert.equal(expected.length,1);
+   assert.equal(expected[0].locationId,oldest);
+   assert.equal(expected[0].avatarId,account.avatar.id);
+   stage='Open Visit History and load the exact older native WEB4 visit';
+   await visitSignedInRoute('/map');
+   const map=page.locator('#map-modal-block');
+   const more=map.getByRole('button',{name:'Load older visits',exact:true});
+   const pageAt=offset=>page.waitForResponse(response=>{
+    const url=new URL(response.url());
+    return response.request().method()==='GET'&&url.pathname===endpoint&&Number(url.searchParams.get('offset'))===offset;
+   });
+   const [first]=await Promise.all([pageAt(0),map.locator('[data-tab="history"]').click()]);
+   const visits=await reply(first);
+   assert.equal(visits.length,50);
+   assert.ok(visits.every(entry=>entry.locationId===recent));
+   const rows=map.locator('#map-history-list .map-history-row');
+   await more.waitFor({state:'visible'});
+   assert.equal(await rows.count(),50);
+   assert.equal(await rows.getByText(oldest,{exact:true}).count(),0);
+   const [older]=await Promise.all([pageAt(50),more.click()]);
+   const result=await reply(older);
+   assert.deepEqual(result.map(visit=>visit.id),expected.map(visit=>visit.id));
+   await rows.getByText(oldest,{exact:true}).waitFor({state:'visible'});
+   assert.equal(await rows.count(),51);
+   await more.waitFor({state:'hidden'});
+   await map.locator('#map-close-btn').click();
+   await map.waitFor({state:'hidden'});
+   assert.deepEqual(errors,[]);
+   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'MapVisit',passed:true,stage:'Load older visits appended the exact native oldest visit',closePassed:true}]));
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: the real Map history control appended a native persisted visit.');
+   return;
   }
   if(popupGroup==='map-geonft-marker'){
    stage='Persist an owned native NFT and place it through the real WEB4 API';
