@@ -82,6 +82,15 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 NextGenSoftware.OASIS.API.Providers.TursoOASIS.TursoOASIS.ForOwnedSandboxQueries(tursoToken, tursoCatalogue)));
         }
 
+        if (configuration["CQL_MEMCACHED_LOCAL_PROBE_ID"] is string memcachedProbe)
+        {
+            if (!sandboxEnabled || !Guid.TryParseExact(memcachedProbe, "D", out var memcachedProbeId) ||
+                memcachedProbeId == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an owned Memcached probe are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.MemcachedOASIS.MemcachedOASIS.ForOwnedSandboxQueries(memcachedProbeId)));
+        }
+
         if (configuration["CQL_RAVENDB_LOCAL_PROBE_ID"] is string ravenProbe)
         {
             if (!sandboxEnabled || !Guid.TryParseExact(ravenProbe, "D", out var ravenProbeId) || ravenProbeId == Guid.Empty)
