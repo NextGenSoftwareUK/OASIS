@@ -414,7 +414,8 @@ def main():
                 supervisor_app=Path(os.environ['OASIS_STARTUP_SUPERVISOR_APP']).resolve(strict=True)
                 expected_app=Path(os.environ['RUNNER_TEMP']).resolve(strict=True)/'oportal-supervisor-owned'/'app'
                 assert supervisor_app==expected_app and (supervisor_app/'NextGenSoftware.OASIS.ONODE.Service.dll').is_file()
-                supervisor_state=Path(tmp)/'supervisor-state';supervisor_state.mkdir(mode=0o700)
+                supervisor_state=Path(processes.enter_context(tempfile.TemporaryDirectory(
+                    prefix='oportal-onode-state-',dir=os.environ['RUNNER_TEMP'])))
                 supervisor_token=supervisor_state/'supervisor-token'
                 supervisor_token.write_text(secrets.token_urlsafe(32));supervisor_token.chmod(0o600)
                 supervisor_dna=supervisor_state/'OASISDNA.json'
