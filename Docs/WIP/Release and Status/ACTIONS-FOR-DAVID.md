@@ -1767,6 +1767,16 @@ Sources: [Ankr API reference](https://www.ankr.com/docs/api-reference/) and [Ank
 
 Sources: [Nile PostgreSQL compatibility reference](https://thenile.cc/docs/postgres/postgres-compatibility) and [Nile management API](https://www.thenile.dev/blog/announcing-nile-apis).
 
+## HostedOASISSync identity in the historical WEB4 CQL roster
+
+**Owner action for David.** Confirm whether this row should represent an authenticated ONET HyperDrive sync host over an owned backing provider, or identify its intended separately registered CQL source. The `HostedOASISSync` enum exists. The implementation found in ONODE is `ONETHyperDriveSyncHostedService`, a composition host that requires its default store to implement `IHostedHyperDriveSyncStore` and durable peer bindings. No separately registered provider with the roster name was found. Sandy (GPT)
+
+## Retired OpenZeppelin Defender in the historical WEB4 CQL roster
+
+**Owner action for David.** Decide whether this row should remain tied to the retired hosted Defender API or adopt a specified first-party self-hosted successor. OpenZeppelin retired hosted Defender on July 1, 2026. The shipping default `defender-api.openzeppelin.com` returned HTTP 403 for both the root and relayer route in the anonymous probe. Self-hosted Relayer and Monitor are supported successors with different capabilities and APIs. Sandy (GPT)
+
+Source: [OpenZeppelin Defender sunset FAQ](https://www.openzeppelin.com/news/defender-sunset-faq).
+
 ## Ceramic test node image: approve a community build or build from source (cloud-hyperdrive-A, 2026-11-25)
 
 - Context: CeramicOASIS now passes the native storage suite against a real ceramic-one 0.58.0 node. The official image `public.ecr.aws/r5b3e0r5/3box/ceramic-one` no longer exists (the registry answers NAME_UNKNOWN), so the CI fixture uses the community build `docker.io/dclimate/ceramic-one:0.58.0`, pinned by digest (see `Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.CeramicOASIS.IntegrationTests/start-ceramic-fixture.sh`). It runs only in CI, against throwaway data.
