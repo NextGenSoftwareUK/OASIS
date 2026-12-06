@@ -3634,7 +3634,7 @@ async function main(){
    assert.deepEqual(finalBilling.settings,reloaded.settings);
    await modal.locator('#settings-modal-close-btn').click();
    await modal.waitFor({state:'hidden'});assert.deepEqual(errors,[]);
-   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'SubscriptionAppSwitch',passed:true,stage:retrying?'Native app billing retry reused the request with no charge': 'Native app billing drafts, attributed opt-out, and empty-month no-charge result passed',closePassed:true}]));
+   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'SubscriptionAppSwitch',passed:true,stage:retrying?'Native app billing retry reused the request with no charge': 'Native app empty-month billing returned no charges',closePassed:true}]));
    console.log('PORTAL_STARTUP_BROWSER_PROOF: both real owned apps rendered separate settings and only the selected app changed.');
    return;
   }
