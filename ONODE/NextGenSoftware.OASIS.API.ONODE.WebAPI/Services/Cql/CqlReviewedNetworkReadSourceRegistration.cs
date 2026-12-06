@@ -515,6 +515,38 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 new Providers.SuiZkLoginOASIS.SuiZkLoginPublicIssuerQuerySource(owner, ids.Select(Guid.Parse).ToArray())));
         }
 
+        foreach (var (provider, prefix) in new[]
+        {
+            (ProviderType.AlgoliaOASIS, "CQL_ALGOLIA_DEMO"),
+            (ProviderType.GoldskyOASIS, "CQL_GOLDSKY_TAIKO")
+        })
+        {
+            var ownerValue = configuration[prefix + "_OWNER"];
+            var keysValue = configuration[prefix + "_IDS"];
+            if (ownerValue == null && keysValue == null)
+                continue;
+            if (!sandboxEnabled || !Guid.TryParseExact(ownerValue, "D", out var owner) || keysValue == null)
+                throw new InvalidOperationException("The public index reader requires an owned teaching catalogue.");
+            var keys = keysValue.Split(',');
+            if (keys.Length != 3 || keys.Any(id => !Guid.TryParseExact(id, "D", out var key) || key.ToString("D") != id))
+                throw new InvalidOperationException("The public index reader requires three canonical teaching identities.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new PublicIndexSandboxQuerySource(provider, owner, keys.Select(Guid.Parse).ToArray())));
+        }
+
+        var loomVideoOwner = configuration["CQL_LOOM_PUBLIC_VIDEO_OWNER"];
+        var loomVideoKeys = configuration["CQL_LOOM_PUBLIC_VIDEO_IDS"];
+        if (loomVideoOwner != null || loomVideoKeys != null)
+        {
+            if (!sandboxEnabled || !Guid.TryParseExact(loomVideoOwner, "D", out var owner) || loomVideoKeys == null)
+                throw new InvalidOperationException("The Loom public video reader requires an owned teaching catalogue.");
+            var ids = loomVideoKeys.Split(',');
+            if (ids.Length != 3 || ids.Any(id => !Guid.TryParseExact(id, "D", out var key) || key.ToString("D") != id))
+                throw new InvalidOperationException("The Loom public video reader requires three canonical teaching identities.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new LoomPublicVideoQuerySource(owner, ids.Select(Guid.Parse).ToArray())));
+        }
+
         var tigrisOwner = configuration["CQL_TIGRIS_PUBLIC_OBJECT_OWNER"];
         var tigrisKeys = configuration["CQL_TIGRIS_PUBLIC_OBJECT_IDS"];
         if (tigrisOwner != null || tigrisKeys != null)
