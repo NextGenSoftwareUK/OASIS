@@ -71,6 +71,7 @@ class OwnedOverpassProxy:
             'EASOASIS': ('easscan.org:443',),
             'SignProtocolOASIS': ('mainnet-rpc.sign.global:443',),
             'RoninOASIS': ('api.roninchain.com:443',),
+            'AztecOASIS': ('aztec-mainnet.drpc.org:443',),
             'TenderlyOASIS': ('tenderly.rpc.polygon.community:443',),
             'SafeOASIS': ('api.safe.global:443',),
             'PinataOASIS': ('gateway.pinata.cloud:443',),
@@ -118,7 +119,12 @@ class OwnedOverpassProxy:
         self.destinations = tuple(host for p in public_providers for host in public_hosts[p]) if count else ('overpass-api.de:443',)
         # Ronin closes TLS between RPCs. The full journey includes idempotent
         # preparation and repeated owner/visitor reads, each with a chain proof.
-        connections_per_destination = 96 if 'RoninOASIS' in public_providers else 12
+        # Aztec connects for three activation RPCs and repeated exact-key block reads.
+        connections_per_destination = 12
+        if 'RoninOASIS' in public_providers:
+            connections_per_destination = 96
+        elif 'AztecOASIS' in public_providers:
+            connections_per_destination = 36
         self.maximum_connections = connections_per_destination * len(self.destinations) if count else 2
         self.maximum_window = 120 * count if count else 90
         # These anonymous catalogue checks deliberately space requests and reuse TLS connections.
