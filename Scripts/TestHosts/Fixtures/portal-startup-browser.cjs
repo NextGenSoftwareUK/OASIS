@@ -3382,11 +3382,25 @@ async function main(){
      assert.ok(Number.isInteger(stats.totalVisits)&&Number.isInteger(stats.uniqueLocations));
      await map.locator('#map-tab-nearby').waitFor({state:'visible'});
      await page.waitForFunction(values=>document.getElementById('map-stat-visits')?.textContent===String(values.totalVisits)&&document.getElementById('map-stat-unique')?.textContent===String(values.uniqueLocations),stats);
+     if(label==='Map'){
+      stage='Open Map Stats and match both native counters to the rendered cards';
+      const [fresh]=await Promise.all([read('/api/map/stats'),map.locator('[data-tab="stats"]').click()]);
+      const current=await result(fresh);
+      assert.equal(current.totalVisits,stats.totalVisits);
+      assert.equal(current.uniqueLocations,stats.uniqueLocations);
+      const cards=map.locator('#map-stats-grid .map-stat-card');
+      await cards.filter({hasText:/Total Visits/i}).locator('.map-stat-card-value').getByText(String(current.totalVisits),{exact:true}).waitFor({state:'visible'});
+      await cards.filter({hasText:/Unique Locations/i}).locator('.map-stat-card-value').getByText(String(current.uniqueLocations),{exact:true}).waitFor({state:'visible'});
+      const bearer=await page.evaluate(()=>window.oasisClient.http.tokenStore.getToken());
+      const independent=await account.call('independently read native map stats','GET','/api/map/stats',undefined,bearer);
+      assert.equal(independent.totalVisits,current.totalVisits);
+      assert.equal(independent.uniqueLocations,current.uniqueLocations);
+     }
      await map.locator('#map-close-btn').click();
      await map.waitFor({state:'hidden'});
     }
     assert.deepEqual(errors,[]);
-    console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'DashboardMap',passed:true,stage:'Both Map buttons loaded and rendered native WEB4 statistics',closePassed:true}]));
+    console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'DashboardMap',passed:true,stage:'The Map Stats tab rendered the exact independent native WEB4 statistics',closePassed:true}]));
     console.log('PORTAL_STARTUP_BROWSER_PROOF: Both Dashboard Map buttons loaded and rendered real WEB4 statistics.');
     return;
    }
