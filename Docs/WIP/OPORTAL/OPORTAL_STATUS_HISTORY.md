@@ -1,5 +1,37 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 2026-12-06 — native NFT details JSON and finalized Send memo
+
+View JSON read the exact authorized native metadata record and rendered its saved contents. The Send memo matched the actual SPL Memo instruction in a finalized private Agave transaction. NFT Wallet is 58/85 and the inventory is 2130/2345 (904 isolated and 1226 hosted). [Native View JSON evidence](Evidence/OPORTAL_NATIVE_NFT_VIEW_JSON_2026-12-06.md) [Native Send evidence](Evidence/OPORTAL_NATIVE_NFT_SEND_WALLET_2026-12-06.md)
+
+## 2026-12-06 — Solana NFT wallet fixes promoted
+
+Development includes the exact CI-qualified native wallet-recipient controller and legacy Metaplex mint delivery changes. The shipped portal dev build already supplies the native minter identity and the Metaplex title limit. [Development wallet and mint fix](https://github.com/NextGenSoftwareUK/OASIS/commit/5d093272752216ca73b3e1d33d85485884ef4d5e)
+
+## 2026-12-06 — Developer Portal embeds and native NFT avatar lookup
+
+Hosted signed-out CI opened all 15 exact video frames. The players did not expose playback controls, so all 15 playback actions remain open. Native CI finalized NFT delivery to both a wallet address and an avatar username using the metered-directory candidate. A fresh packaged build will replay that candidate with the Core baseline currently pinned by Development. [Hosted demo evidence](Evidence/OPORTAL_HOSTED_DEMO_PLAYER_STATUS_2026-12-06.md) [Native username delivery CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47608268375)
+
+## 2026-12-06 — native NFT Send to an explicit wallet
+
+The shipping Send form delivered the owned NFT to the exact wallet on private Agave. The browser confirmed that Cancel and Close left the ledger untouched before entering the same native token and sending it. NFT Wallet is 56/85 and the inventory is 2128/2345 (902 isolated and 1226 hosted). The Memo field still needs an independent persisted read. [Native NFT Send evidence](Evidence/OPORTAL_NATIVE_NFT_SEND_WALLET_2026-12-06.md)
+
+## 2026-12-06 — native NFT Mint metadata and exact detail clipboard values
+
+Native browser CI verified six persisted Mint form inputs and five detail Copy controls. NFT Wallet is 47/85 and the inventory is 2119/2345 (893 isolated and 1226 hosted). A separate native WEB6 completion returned 503 from the unconfigured provider before the consent notice could be reached. The existing owner action now includes the consent and billing settings link. [NFT Mint and clipboard evidence](Evidence/OPORTAL_NATIVE_NFT_MINT_FIELDS_AND_COPY_2026-12-06.md)
+
+## 2026-12-06 — native NFT mint and delivery to both wallet choices
+
+Independent real Agave and Metaplex CI runs passed My default wallet and an explicitly entered wallet address. Each browser reopened the stored WEB4 metadata and independently verified the finalized recipient account. Fourteen new controls bring NFT Wallet to 36/85 and the inventory to 2108/2345 (882 isolated and 1226 hosted). [Native NFT Mint evidence](Evidence/OPORTAL_ISOLATED_NATIVE_NFT_MINT_WALLET_DELIVERY_2026-12-06.md)
+
+## 2026-12-06 — inventory NFT detail Copy buttons
+
+The detail panel exposes six separately rendered Copy buttons when the corresponding native values are present. Added the mint, send, token, collection, owner wallet and last sale values. NFT Wallet is 22/85 and the inventory is 2094/2345 before native clipboard verification.
+
+## 2026-12-06 — native review of unfinished checkouts
+
+The accepted native browser run clicked Review unfinished checkouts and matched the exact owned Bronze journal record. Subscription is 26/43 and the inventory is 2094/2339 (868 isolated and 1226 hosted). Stripe reconciliation remains pending. [Journal browser evidence](OPORTAL_CHECKOUT_JOURNAL_2026-11-29.md)
+
 ## 2026-12-06 — native WEB6 Chat model picker and Subscriber MCP help links
 
 Chat selected and refreshed the model picker against native WEB6 and the owned Bronze entitlement in WEB4. The signed-in Subscriber MCP tab opened both exact public help destinations. OASIS AI is 29/39, Subscription is 25/43 and the inventory is 2093/2339 (867 isolated and 1226 hosted). [WEB6 Chat browser evidence](Evidence/OPORTAL_ISOLATED_WEB6_CHAT_MODEL_PICKER_2026-12-06.md) [Subscriber MCP link evidence](Evidence/OPORTAL_SUBSCRIBER_MCP_PUBLIC_HELP_LINKS_2026-12-06.md)
