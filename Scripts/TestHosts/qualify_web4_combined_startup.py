@@ -72,7 +72,7 @@ def image_health_ready(state):
 
 
 
-def owned_solana_wallet(processes, gateway):
+def owned_solana_wallet(processes, gateway, nft_metadata=False):
     """Start the pinned Agave validator on this CI job's private Docker gateway."""
     import hashlib
     from urllib.request import ProxyHandler, Request, build_opener
@@ -93,7 +93,9 @@ def owned_solana_wallet(processes, gateway):
     version = subprocess.check_output([binary, '--version'], text=True, timeout=15)
     assert 'solana-test-validator 4.3.0 (src:825efd18;' in version
     log = processes.enter_context((owner / 'validator.log').open('wb'))
-    validator = subprocess.Popen([binary, '--ledger', str(owner / 'ledger'), '--bind-address', gateway,
+    program = ['--url','https://api.mainnet-beta.solana.com','--clone-upgradeable-program',
+               'metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s'] if nft_metadata else []
+    validator = subprocess.Popen([binary, *program, '--ledger', str(owner / 'ledger'), '--bind-address', gateway,
         '--rpc-port', '18899', '--faucet-port', '18900',
         '--dynamic-port-range', '18901-18927', '--rpc-pubsub-worker-threads', '1',
         '--rpc-pubsub-notification-threads', '1', '--quiet'], stdout=log, stderr=subprocess.STDOUT, cwd=owner)
@@ -156,7 +158,7 @@ def main():
     isolated_catalogue = places_graphql or places_mcp or popup_group == 'map-places-isolated'
     if isolated_catalogue:
         popup_group = 'map-places'
-    if popup_group not in ('none', 'dashboard-web4', 'dashboard-web4-cards', 'nft-provider-controls', 'nft-place-controls', 'nft-transfer-native', 'dashboard-network', 'dashboard-configuration', 'dashboard-map', 'dashboard-subscription', 'header-web4', 'sidebar-web4', 'sidebar-grouped-account', 'sidebar-network', 'sidebar-grouped-network', 'sidebar-legacy-platform', 'sidebar-grouped-platform', 'web4-direct-links', 'web4-avatar-alias', 'web4-direct-utilities', 'web4-search-onode-direct', 'web4-avatar-search-direct', 'web4-onode-direct', 'web4-onode-providers', 'web4-onode-lifecycle', 'holon-designer-direct', 'header-sign-out', 'header-grouped-sign-out', 'header-search', 'mfa-restart', 'remember-login', 'standalone-avatar', 'avatar-popup', 'avatar-portrait', 'settings-preferences', 'settings-account-actions', 'settings-sessions', 'settings-mfa', 'activity-populated', 'provider-activity-pages', 'karma-ledger', 'gifts', 'web5-celestial', 'web5-grouped-celestial', 'web5-games-renewal', 'signup', 'eggs-quests', 'eggs-grouped-quests', 'web5-competition', 'web5-grouped-competition', 'web5-competition-pages', 'eggs-populated', 'eggs-navigation', 'eggs-grouped-navigation', 'eggs-popup-controls', 'provider-health', 'wallet-dashboard', 'web5-records', 'web5-grouped-records', 'web5-search', 'web5-search-directory', 'web5-game-links', 'web5-grouped-game-links', 'web5-games-controls', 'web5-missions', 'web5-grouped-missions', 'web5-inventory', 'web5-grouped-inventory', 'wallet-create', 'wallet-controls', 'wallet-native-portfolio', 'wallet-native-transfer', 'wallet-native-history', 'wallet-native-assets', 'clan-leave', 'clan-membership', 'map-purpose', 'map-visit', 'map-search', 'map-renderer', 'map-visibility', 'map-geo', 'map-places', 'onet', 'onet-peer-controls', 'web5-diff', 'web5-errors', 'provider-migration', 'web5-depth', 'nft', 'data', 'data-crud', 'data-controls', 'data-offchain', 'data-edit', 'data-search', 'data-search-fields', 'data-export', 'data-children', 'app-owner-startup', 'app-owner-policy', 'checkout-journal', 'checkout-unavailable', 'subscription-orders', 'subscription-order-labels', 'subscription-usage-opt-out', 'subscription-app-switch', 'subscription-statement-links', 'subscription-mcp', 'ai-braid', 'ai-memory', 'ai-orchestrator', 'ai-grouped-orchestrator', 'ai-reasoning', 'ai-reasoning-dispatch', 'startup-timing', 'admin-renewal', 'admin-read-tabs', 'admin-usage-owner', 'admin-plan-grant', 'admin-app-account', 'security-history', 'files-write', 'map-route', 'map-route-controls', 'map-routes-page', 'messaging', 'messaging-read', 'notifications-list', 'messaging-notifications', 'messaging-realtime', 'chat', 'chat-directory', 'chat-renewal', 'chat-controls', 'directory-message', 'clan', 'portal-breadth', 'chat-hyperdrive', 'hyperdrive-refresh', 'hyperdrive-app-storage', 'data-messaging', 'nft-messaging-data', 'social-activity', 'social-graph-direct', 'social-graph-pages', 'account-recovery', 'inline-reset'):
+    if popup_group not in ('none', 'dashboard-web4', 'dashboard-web4-cards', 'nft-provider-controls', 'nft-place-controls', 'nft-transfer-native', 'nft-mint-native', 'dashboard-network', 'dashboard-configuration', 'dashboard-map', 'dashboard-subscription', 'header-web4', 'sidebar-web4', 'sidebar-grouped-account', 'sidebar-network', 'sidebar-grouped-network', 'sidebar-legacy-platform', 'sidebar-grouped-platform', 'web4-direct-links', 'web4-avatar-alias', 'web4-direct-utilities', 'web4-search-onode-direct', 'web4-avatar-search-direct', 'web4-onode-direct', 'web4-onode-providers', 'web4-onode-lifecycle', 'holon-designer-direct', 'header-sign-out', 'header-grouped-sign-out', 'header-search', 'mfa-restart', 'remember-login', 'standalone-avatar', 'avatar-popup', 'avatar-portrait', 'settings-preferences', 'settings-account-actions', 'settings-sessions', 'settings-mfa', 'activity-populated', 'provider-activity-pages', 'karma-ledger', 'gifts', 'web5-celestial', 'web5-grouped-celestial', 'web5-games-renewal', 'signup', 'eggs-quests', 'eggs-grouped-quests', 'web5-competition', 'web5-grouped-competition', 'web5-competition-pages', 'eggs-populated', 'eggs-navigation', 'eggs-grouped-navigation', 'eggs-popup-controls', 'provider-health', 'wallet-dashboard', 'web5-records', 'web5-grouped-records', 'web5-search', 'web5-search-directory', 'web5-game-links', 'web5-grouped-game-links', 'web5-games-controls', 'web5-missions', 'web5-grouped-missions', 'web5-inventory', 'web5-grouped-inventory', 'wallet-create', 'wallet-controls', 'wallet-native-portfolio', 'wallet-native-transfer', 'wallet-native-history', 'wallet-native-assets', 'clan-leave', 'clan-membership', 'map-purpose', 'map-visit', 'map-search', 'map-renderer', 'map-visibility', 'map-geo', 'map-places', 'onet', 'onet-peer-controls', 'web5-diff', 'web5-errors', 'provider-migration', 'web5-depth', 'nft', 'data', 'data-crud', 'data-controls', 'data-offchain', 'data-edit', 'data-search', 'data-search-fields', 'data-export', 'data-children', 'app-owner-startup', 'app-owner-policy', 'checkout-journal', 'checkout-unavailable', 'subscription-orders', 'subscription-order-labels', 'subscription-usage-opt-out', 'subscription-app-switch', 'subscription-statement-links', 'subscription-mcp', 'ai-braid', 'ai-memory', 'ai-orchestrator', 'ai-grouped-orchestrator', 'ai-reasoning', 'ai-reasoning-dispatch', 'startup-timing', 'admin-renewal', 'admin-read-tabs', 'admin-usage-owner', 'admin-plan-grant', 'admin-app-account', 'security-history', 'files-write', 'map-route', 'map-route-controls', 'map-routes-page', 'messaging', 'messaging-read', 'notifications-list', 'messaging-notifications', 'messaging-realtime', 'chat', 'chat-directory', 'chat-renewal', 'chat-controls', 'directory-message', 'clan', 'portal-breadth', 'chat-hyperdrive', 'hyperdrive-refresh', 'hyperdrive-app-storage', 'data-messaging', 'nft-messaging-data', 'social-activity', 'social-graph-direct', 'social-graph-pages', 'account-recovery', 'inline-reset'):
         raise ValueError('Unknown owned popup group.')
     popup_breadth=os.environ.get('OASIS_STARTUP_POPUP_BREADTH') == 'true'
     if popup_breadth and popup_group != 'none':
@@ -254,7 +256,7 @@ def main():
                 admission['authoritativeProvider']='MongoDBOASIS'
                 if popup_group == 'admin-usage-owner':
                     admission['routes'][0]['policy']['meterCategory']='api.request'
-                if popup_group in ('web5-competition-pages', 'nft-provider-controls', 'nft-place-controls', 'nft-transfer-native', 'gifts', 'data-crud', 'data-controls', 'data-offchain', 'data-edit', 'data-search', 'data-search-fields', 'data-export', 'data-children', 'ai-orchestrator', 'ai-grouped-orchestrator', 'files-write', 'map-route', 'map-route-controls', 'map-routes-page', 'web5-celestial', 'web5-grouped-celestial', 'web5-depth', 'web5-diff', 'web5-records', 'web5-grouped-records', 'web5-search', 'web5-search-directory', 'web5-game-links', 'web5-grouped-game-links', 'web5-games-controls', 'web5-missions', 'web5-grouped-missions', 'web5-inventory', 'web5-grouped-inventory', 'map-search', 'map-renderer', 'map-visibility', 'map-geo', 'map-places'):
+                if popup_group in ('web5-competition-pages', 'nft-provider-controls', 'nft-place-controls', 'nft-transfer-native', 'nft-mint-native', 'gifts', 'data-crud', 'data-controls', 'data-offchain', 'data-edit', 'data-search', 'data-search-fields', 'data-export', 'data-children', 'ai-orchestrator', 'ai-grouped-orchestrator', 'files-write', 'map-route', 'map-route-controls', 'map-routes-page', 'web5-celestial', 'web5-grouped-celestial', 'web5-depth', 'web5-diff', 'web5-records', 'web5-grouped-records', 'web5-search', 'web5-search-directory', 'web5-game-links', 'web5-grouped-game-links', 'web5-games-controls', 'web5-missions', 'web5-grouped-missions', 'web5-inventory', 'web5-grouped-inventory', 'map-search', 'map-renderer', 'map-visibility', 'map-geo', 'map-places'):
                     # Same free ordinary-operation tariff kinds as the admitted dev write profile.
                     catalogue=admission['routes'][0]['policy']['pricingCatalogueVersion']
                     admission['storageTariffs']=[{'provider':'MongoDBOASIS','operation':operation,'costUsd':0,'catalogueVersion':catalogue}
@@ -271,9 +273,10 @@ def main():
                         for operation in ('LoadAvatarDetail','SaveAvatarDetail')]
                     portrait_policy=dict(admission['routes'][0]['policy'],meterCategory='api.request',maximumProviderAttempts=16)
                     admission['routes'].append({'method':'POST','path':'/api/avatar/upload-avatar-portrait','policy':portrait_policy})
-                if popup_group == 'nft-transfer-native':
-                    admission['routes'].append({'method':'POST','path':'/api/nft/send-nft','policy':write_policy})
-                if popup_group in ('nft-provider-controls','nft-place-controls','nft-transfer-native') and not any(item['provider']=='MongoDBOASIS' and item['operation']=='LoadHolonsByMetaData' for item in admission['storageTariffs']):
+                if popup_group in ('nft-transfer-native','nft-mint-native'):
+                    action='mint-nft' if popup_group=='nft-mint-native' else 'send-nft'
+                    admission['routes'].append({'method':'POST','path':'/api/nft/'+action,'policy':write_policy})
+                if popup_group in ('nft-provider-controls','nft-place-controls','nft-transfer-native','nft-mint-native') and not any(item['provider']=='MongoDBOASIS' and item['operation']=='LoadHolonsByMetaData' for item in admission['storageTariffs']):
                     admission['storageTariffs'].append({'provider':'MongoDBOASIS','operation':'LoadHolonsByMetaData','costUsd':0,'catalogueVersion':catalogue})
                 if popup_group in ('standalone-avatar','avatar-popup'):
                     catalogue=admission['routes'][0]['policy']['pricingCatalogueVersion']
@@ -387,10 +390,10 @@ def main():
             if popup_group == 'map-search' or places_graphql:
                 fixture_env['ASPNETCORE_Kestrel__Endpoints__MapProbeGrpc__Url']='http://0.0.0.0:5002'
                 fixture_env['ASPNETCORE_Kestrel__Endpoints__MapProbeGrpc__Protocols']='Http2'
-            if popup_group in ('wallet-create','wallet-dashboard','wallet-native-portfolio','wallet-native-transfer','wallet-native-history','wallet-native-assets','nft-transfer-native'):
-                if popup_group in ('wallet-native-portfolio','wallet-native-transfer','wallet-native-history','wallet-native-assets','nft-transfer-native'):
+            if popup_group in ('wallet-create','wallet-dashboard','wallet-native-portfolio','wallet-native-transfer','wallet-native-history','wallet-native-assets','nft-transfer-native','nft-mint-native'):
+                if popup_group in ('wallet-native-portfolio','wallet-native-transfer','wallet-native-history','wallet-native-assets','nft-transfer-native','nft-mint-native'):
                     ipam=json.loads(docker('network','inspect',network).stdout)[0]['IPAM']['Config'][0]
-                    wallet_validator=owned_solana_wallet(processes,ipam['Gateway'])
+                    wallet_validator=owned_solana_wallet(processes,ipam['Gateway'],nft_metadata=popup_group=='nft-mint-native')
                 # Ephemeral, unfunded Ed25519 node identity; no external chain/network operation.
                 signer=marker+'_wallet_signer'
                 docker('create','--name',signer,'--label','oasis.startup.owner='+marker,
@@ -407,6 +410,8 @@ def main():
                 encryption=wallet_dna['OASIS']['Security']['OASISProviderPrivateKeys']
                 encryption['Rijndael256Key']=secrets.token_hex(16)
                 fixture_env['OASIS_DNA_JSON']=json.dumps(wallet_dna,separators=(',',':'))
+                if popup_group == 'nft-mint-native':
+                    public_mint_payer=generated['publicKey']
                 del generated,wallet_dna
             if popup_group == 'onet-peer-controls':
                 onet_dna=json.loads(fixture_env['OASIS_DNA_JSON'])
@@ -474,7 +479,7 @@ console.log(JSON.stringify(b));
                 if time.monotonic() > deadline:
                     raise RuntimeError('Full image Docker health readiness deadline.')
                 time.sleep(2)
-        if popup_group in ('provider-migration', 'onet', 'onet-peer-controls', 'web4-search-onode-direct', 'web4-onode-direct', 'web4-onode-providers', 'web4-onode-lifecycle', 'dashboard-network', 'sidebar-network', 'sidebar-grouped-network', 'map-search', 'web5-competition', 'web5-grouped-competition', 'web5-competition-pages', 'eggs-populated', 'eggs-quests', 'eggs-grouped-quests', 'admin-renewal', 'admin-read-tabs', 'admin-usage-owner', 'admin-plan-grant', 'admin-app-account', 'ai-reasoning-dispatch', 'nft-transfer-native', 'subscription-app-switch'):
+        if popup_group in ('provider-migration', 'onet', 'onet-peer-controls', 'web4-search-onode-direct', 'web4-onode-direct', 'web4-onode-providers', 'web4-onode-lifecycle', 'dashboard-network', 'sidebar-network', 'sidebar-grouped-network', 'map-search', 'web5-competition', 'web5-grouped-competition', 'web5-competition-pages', 'eggs-populated', 'eggs-quests', 'eggs-grouped-quests', 'admin-renewal', 'admin-read-tabs', 'admin-usage-owner', 'admin-plan-grant', 'admin-app-account', 'ai-reasoning-dispatch', 'nft-transfer-native', 'nft-mint-native', 'subscription-app-switch'):
             from owned_migration_bootstrap import prepare
             fixture = "eggs-collection-bootstrap.cs" if popup_group in ("eggs-populated", "eggs-quests", "eggs-grouped-quests") else "migration-wizard-bootstrap.cs"
             prepare(root,api,marker,fixture)
@@ -533,9 +538,11 @@ console.log(JSON.stringify(b));
             browser_env=dict(os.environ, OASIS_STARTUP_API_URL=bridge.url, OASIS_STARTUP_POPUP_GROUP=popup_group)
             if popup_group == 'web4-onode-lifecycle':
                 browser_env['OASIS_STARTUP_SUPERVISOR_NODE']=supervisor_node
-            if popup_group in ('wallet-native-transfer','wallet-native-history','wallet-native-assets','nft-transfer-native'):
+            if popup_group in ('wallet-native-transfer','wallet-native-history','wallet-native-assets','nft-transfer-native','nft-mint-native'):
                 assert wallet_validator
                 browser_env['OASIS_STARTUP_WALLET_VALIDATOR_RPC']=wallet_validator[0]
+            if popup_group == 'nft-mint-native':
+                browser_env['OASIS_STARTUP_NFT_MINT_PAYER']=public_mint_payer
             if popup_group in ('wallet-native-assets','nft-transfer-native'):
                 browser_env['OASIS_STARTUP_WALLET_ASSET_MODULES']=str(Path(os.environ['RUNNER_TEMP'])/'oportal-wallet-asset-sdk'/'node_modules')
             if popup_group == 'onet-peer-controls':
@@ -637,7 +644,8 @@ console.log(JSON.stringify(b));
                 web5_environment.pop('OASIS_DNA_JSON', None)
                 web5_process=processes.enter_context(OwnedWeb5Process(web5_app, web5_dna, web5_environment))
                 browser_env['OASIS_STARTUP_WEB5_URL']=web5_process.url
-            browser = run_owned_browser(['node', str(root / 'Scripts/TestHosts/Fixtures/portal-startup-browser.cjs')], browser_env)
+            browser_timeout=240 if popup_group in ('nft-transfer-native','nft-mint-native','web4-onode-lifecycle') else 150
+            browser = run_owned_browser(['node', str(root / 'Scripts/TestHosts/Fixtures/portal-startup-browser.cjs')], browser_env, timeout=browser_timeout)
             billing_proof = {
                 'subscription-order-labels': 'Orders distinguished open and credited native invoices.',
                 'subscription-usage-opt-out': 'saved overage opt-out persisted on isolated WEB4 while the pricing request failed.',
@@ -670,7 +678,7 @@ console.log(JSON.stringify(b));
                 assert isinstance(outcomes,list) and 1 <= len(outcomes) <= 3
                 for item in outcomes:
                     assert set(item) <= {'name','passed','stage','closePassed'}
-                    assert item['name'] in ('ActivityPopulated','ProviderActivityPopulated','CelestialPopulated','MissionControls','GameLinks','GamesControls','CompetitionPages','HolonDesignerDirect','SearchAndOnodeDirect','Signup','EggQuests','CompetitionPopulated','EggsPopulated','EggsNavigation','ProviderHealth','WalletDashboard','HolonBrowserPopulated','RecordSearch','SearchQuests','SearchCelestialBodies','SearchZomes','SearchAll','WalletCreate','ClanLeave','ClanMembership','MapVisit','MapRenderer','MapGeo','MapPlaces','ONET','HolonDiff','CatalogueErrors','Migration','OappMap','Launcher','NFT','Data','DataWrite','DataSearch','DataExport','DataChildren','FilesWrite','MapRoute','MapRoutesPage','Messaging','MessagingRead','MessagingRealtime','Chat','AdminRenewal','AdminReadTabs','AdminUsageOwner','AdminPlanGrant','AdminAppAccount','DirectoryMessage','Clan','HyperDrive','HyperDriveRefresh','HyperDriveAppStorage','SubscriptionAppSwitch','SocialGraph','ActivityFeed','AccountRecovery','HolonicBraid','HolonicMemory','Orchestrator','KarmaLedger','Gifts','Inventory','NotificationsList','DashboardWeb4','DashboardAccountCards','NftProviderControls','NftPlaceControls','NftTransferNative','ONODEProviders','ONODELifecycle','ReasoningNetwork','DashboardNetwork','DashboardConfiguration','DashboardMap','DashboardSubscription','SettingsPreferences','SettingsAccountActions','SettingsSessions','SettingsAuthenticator','HeaderWeb4','SidebarWeb4','SidebarNetwork','SidebarPlatform','Web4DirectLinks','HeaderSignOut','HeaderSearch','MfaRestart','RememberLogin','StandaloneAvatar','AvatarPopup','AvatarPortrait','InlineReset','MessagingNotifications') and isinstance(item['passed'],bool)
+                    assert item['name'] in ('ActivityPopulated','ProviderActivityPopulated','CelestialPopulated','MissionControls','GameLinks','GamesControls','CompetitionPages','HolonDesignerDirect','SearchAndOnodeDirect','Signup','EggQuests','CompetitionPopulated','EggsPopulated','EggsNavigation','ProviderHealth','WalletDashboard','HolonBrowserPopulated','RecordSearch','SearchQuests','SearchCelestialBodies','SearchZomes','SearchAll','WalletCreate','ClanLeave','ClanMembership','MapVisit','MapRenderer','MapGeo','MapPlaces','ONET','HolonDiff','CatalogueErrors','Migration','OappMap','Launcher','NFT','Data','DataWrite','DataSearch','DataExport','DataChildren','FilesWrite','MapRoute','MapRoutesPage','Messaging','MessagingRead','MessagingRealtime','Chat','AdminRenewal','AdminReadTabs','AdminUsageOwner','AdminPlanGrant','AdminAppAccount','DirectoryMessage','Clan','HyperDrive','HyperDriveRefresh','HyperDriveAppStorage','SubscriptionAppSwitch','SocialGraph','ActivityFeed','AccountRecovery','HolonicBraid','HolonicMemory','Orchestrator','KarmaLedger','Gifts','Inventory','NotificationsList','DashboardWeb4','DashboardAccountCards','NftProviderControls','NftPlaceControls','NftTransferNative','NftMintNative','ONODEProviders','ONODELifecycle','ReasoningNetwork','DashboardNetwork','DashboardConfiguration','DashboardMap','DashboardSubscription','SettingsPreferences','SettingsAccountActions','SettingsSessions','SettingsAuthenticator','HeaderWeb4','SidebarWeb4','SidebarNetwork','SidebarPlatform','Web4DirectLinks','HeaderSignOut','HeaderSearch','MfaRestart','RememberLogin','StandaloneAvatar','AvatarPopup','AvatarPortrait','InlineReset','MessagingNotifications') and isinstance(item['passed'],bool)
                     assert isinstance(item['closePassed'],bool)
                     assert re.fullmatch(r'[A-Za-z0-9 /-]{1,80}',item['stage'])
                 portal_source=subprocess.check_output(['git','-C',portal_root,'rev-parse','HEAD'],text=True).strip()
@@ -695,6 +703,9 @@ console.log(JSON.stringify(b));
                 assert outcomes[0]['passed'] and outcomes[0]['closePassed']
             if popup_group == 'admin-usage-owner' and not browser.returncode:
                 assert popup_proof and len(outcomes)==1 and outcomes[0]['name']=='AdminUsageOwner'
+                assert outcomes[0]['passed'] and outcomes[0]['closePassed']
+            if popup_group == 'nft-mint-native' and not browser.returncode:
+                assert popup_proof and len(outcomes)==1 and outcomes[0]['name']=='NftMintNative'
                 assert outcomes[0]['passed'] and outcomes[0]['closePassed']
             if popup_group == 'nft-transfer-native' and not browser.returncode:
                 assert popup_proof and len(outcomes)==1 and outcomes[0]['name']=='NftTransferNative'
