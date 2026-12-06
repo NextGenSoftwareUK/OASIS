@@ -4,7 +4,8 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using NextGenSoftware.OASIS.API.Core.Enums;
+using ProviderCategory = NextGenSoftware.OASIS.API.Core.Enums.ProviderCategory;
+using PType = NextGenSoftware.OASIS.API.Core.Enums.ProviderType;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Objects.NativeData;
 using NextGenSoftware.OASIS.API.Core.Queries;
@@ -17,12 +18,12 @@ public sealed class ReviewedEvmHeaderQuerySource : KeyValueStorageProviderBase, 
     ICosmicReadOnlyQueryActivation, IDisposable
 {
     private const string Source = "reviewed-evm-block-header";
-    private sealed record Chain(ProviderType Provider, string Name, Uri Rpc, string ChainId, string Genesis,
+    private sealed record Chain(PType Provider, string Name, Uri Rpc, string ChainId, string Genesis,
         ReviewedEvmReadClient.Block[] Headers);
 
-    private static readonly Dictionary<ProviderType, Chain> Chains = new()
+    private static readonly Dictionary<PType, Chain> Chains = new()
     {
-        [ProviderType.PolygonOASIS] = new(ProviderType.PolygonOASIS, "Polygon",
+        [PType.PolygonOASIS] = new(PType.PolygonOASIS, "Polygon",
             new Uri("https://polygon-bor-rpc.publicnode.com/"), "0x89",
             "0xa9c28ce2141b56c474f1dc504bee9b01eb1bd7d1a507580d5519d4437a97de1b",
             [
@@ -30,7 +31,7 @@ public sealed class ReviewedEvmHeaderQuerySource : KeyValueStorageProviderBase, 
                 new("0x2", "0x4f72c4a4e1c69b3035f1d3f3e4685230c1d7802a215f9594a0c915abdec57f50"),
                 new("0x3", "0x449afa8d9ea4c39c65a508414aa1b1110a225e2d8d4a86d40e5f8ae23103186a")
             ]),
-        [ProviderType.ArbitrumOASIS] = new(ProviderType.ArbitrumOASIS, "Arbitrum One",
+        [PType.ArbitrumOASIS] = new(PType.ArbitrumOASIS, "Arbitrum One",
             new Uri("https://arbitrum-one-rpc.publicnode.com/"), "0xa4b1",
             "0x7ee576b35482195fc49205cec9af72ce14f003b9ae69f6ba0faef4514be8b442",
             [
@@ -44,7 +45,7 @@ public sealed class ReviewedEvmHeaderQuerySource : KeyValueStorageProviderBase, 
     private readonly BoundedPublicKeyValueQuery query;
     private readonly Guid probe;
 
-    public static ReviewedEvmHeaderQuerySource ForReviewedTeachingCatalogue(ProviderType provider, Guid owner)
+    public static ReviewedEvmHeaderQuerySource ForReviewedTeachingCatalogue(PType provider, Guid owner)
     {
         if (owner == Guid.Empty || !Chains.TryGetValue(provider, out var chain))
             throw new ArgumentException("The EVM header reader requires an explicit reviewed chain and teaching owner.");
@@ -56,13 +57,13 @@ public sealed class ReviewedEvmHeaderQuerySource : KeyValueStorageProviderBase, 
         native = backend;
         ProviderName = chain.Name + " block headers";
         ProviderDescription = "Reviewed public canonical EVM block headers";
-        ProviderType = new NextGenSoftware.Utilities.EnumValue<ProviderType>(chain.Provider);
+        ProviderType = new NextGenSoftware.Utilities.EnumValue<PType>(chain.Provider);
         ProviderCategory = new NextGenSoftware.Utilities.EnumValue<ProviderCategory>(NextGenSoftware.OASIS.API.Core.Enums.ProviderCategory.Network);
         probe = NativeRecordHolonMapper.StableHolonId(owner, chain.Provider, Source, chain.Headers[0].Number);
         query = new(chain.Provider, backend.ReadAsync, 2);
     }
 
-    public ProviderType QueryProviderType => ProviderType.Value;
+    public PType QueryProviderType => ProviderType.Value;
     public CosmicQueryCapabilities QueryCapabilities => BoundedIdentityCqlCompiler.Capabilities;
 
     public override Task<OASISResult<bool>> ActivateProviderAsync() => ActivateQuerySourceAsync();
