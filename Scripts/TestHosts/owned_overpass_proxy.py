@@ -75,6 +75,7 @@ class OwnedOverpassProxy:
             'FarcasterOASIS': ('haatz.quilibrium.com:443',),
             'TenderlyOASIS': ('tenderly.rpc.polygon.community:443',),
             'LensOASIS': ('rpc.lens.xyz:443',),
+            'LensV2OASIS': ('tenderly.rpc.polygon.community:443',),
             'ZkSyncSSOOASIS': ('sepolia.era.zksync.dev:443',),
             'SafeOASIS': ('api.safe.global:443',),
             'PinataOASIS': ('gateway.pinata.cloud:443',),
