@@ -42,6 +42,10 @@ on:
         required: true
         type: boolean
         default: true
+      ogeditor_sdk_source:
+        description: Exact UltimateDoomBuilder source SHA for an optional OGEditor SDK build
+        type: string
+        default: ''
       refresh_legacy_portal_sdks:
         description: Rebuild reviewed legacy OPORTAL SDK ZIPs from the pinned STAR ODK source
         type: boolean
@@ -114,6 +118,10 @@ on:
         description: "Release OASIS Native Endpoint"
         type: boolean
         default: true
+      ogeditor_sdk_source:
+        description: Exact UltimateDoomBuilder source SHA for an optional OGEditor SDK build
+        type: string
+        default: ''
       refresh_legacy_portal_sdks:
         description: Rebuild reviewed legacy OPORTAL SDK ZIPs from the pinned STAR ODK source
         type: boolean
@@ -765,6 +773,13 @@ jobs:
           if [[ '${{ contains(inputs.optional_components, 'hyperdrive_client') }}' == 'true' ]]; then
             gh workflow run release.yml --repo NextGenSoftwareUK/OASIS-HyperDrive-Client --ref main -f version='${{ needs.plan.outputs.hyperdrive_client_version }}'
           fi
+
+  ogeditor-sdk:
+    if: inputs.ogeditor_sdk_source != ''
+    uses: ./.github/workflows/publish-ogeditor-sdk.yml
+    with:
+      source: ${{ inputs.ogeditor_sdk_source }}
+      publish: ${{ inputs.publish }}
 
   refresh-legacy-portal-sdks:
     if: inputs.refresh_legacy_portal_sdks
