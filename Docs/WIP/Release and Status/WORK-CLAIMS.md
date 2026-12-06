@@ -1431,4 +1431,4 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Resolve the HostedOASISSync provider identity in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | OWNER DECISION. See the corresponding supported engine or roster scope in ACTIONS-FOR-DAVID.md. Sandy (GPT) |
 
-| Qualify Cargo’s first-party historical NFT catalogue in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Identify and qualify the first-party native catalogue. Sandy (GPT) |
+| Qualify Cargo’s first-party historical NFT catalogue in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | OWNER DECISION. The first-party Cargo catalogue or historical roster determination is recorded in ACTIONS-FOR-DAVID.md. Sandy (GPT) |
