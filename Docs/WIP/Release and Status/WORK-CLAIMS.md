@@ -1443,6 +1443,6 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Qualify native reads on the preserved Reservoir NFT indexer in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Determine whether a true upstream indexer snapshot can ingest a runner-owned chain. Sandy (GPT) |
 
-| Resolve the legacy Niantic Lightship map scope for WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Confirm the exact native map qualification dependency. Sandy (GPT) |
+| Resolve the legacy Niantic Lightship map scope for WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | OWNER DECISION. The exact supported map service decision or authorized token is recorded in ACTIONS-FOR-DAVID.md. Sandy (GPT) |
 
-| Resolve the owned Mapbox style catalogue credential for WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Confirm the exact native map qualification dependency. Sandy (GPT) |
+| Resolve the owned Mapbox style catalogue credential for WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | OWNER DECISION. The exact supported map service decision or authorized token is recorded in ACTIONS-FOR-DAVID.md. Sandy (GPT) |
