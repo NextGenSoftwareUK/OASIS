@@ -596,3 +596,5 @@ MultiversX uses the canonical `ElrondOASIS` identity in Core. The roadmap keeps 
 - **184/226 named inventory providers.** The shipping API and browser verified native 3/2 and original-owner private pairing 5/4 for [PolybaseOASIS CI 47619585712](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47619585712). SQLite and Neo4j each held two exact copies, the visitor saw zero private rows, and cleanup passed. Sandy (GPT)
 
 - 2026-12-06 UTC — Confirmed the native account prerequisites for Moralis Data, Moralis Streams, Nansen, Covalent GoldRush, Dune and both Privy surfaces. Recorded the exact test access and catalogue requests for David. Verified 184/226. Sandy (GPT)
+
+- **185/226 named inventory providers.** The shipping API and browser verified native 3/2 and original-owner private pairing 5/4 for [Web3CoreOASIS CI 47620550639](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47620550639) against the owned deployed Web3Core storage contract on Hardhat. SQLite and Neo4j each held two exact copies, the visitor saw zero private rows, and cleanup passed. Sandy (GPT)
