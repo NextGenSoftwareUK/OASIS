@@ -1260,8 +1260,7 @@ probe binding, and the paired native and Mongo HTTP checks.
 
 ### Xata PostgreSQL teaching reader
 
-Deferred behind the priority WEB4 demo. The Xata provider and protected
-configuration checks passed. WEB4 verification is in progress.
+The owned first-party Xata sandbox passed the native API, browser, original-owner private pairing, and exact SQLite and Neo4j replica checks. Track 9 has no outstanding Xata owner action for that scope. Managed-service qualification remains a separate hosted action. [Xata sandbox CI 47636945825](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47636945825). Sandy (GPT)
 
 Managed qualification requires an existing approved Xata PostgreSQL
 teaching database and a dedicated SELECT-only role. Keep the verified
