@@ -296,6 +296,12 @@
 <ItemGroup><ProjectReference Include="../../Providers/Other/NextGenSoftware.OASIS.API.Providers.SEEDSOASIS/NextGenSoftware.OASIS.API.Providers.SEEDSOASIS.csproj" /></ItemGroup>
 <ItemGroup><ProjectReference Include="../../Providers/Other/NextGenSoftware.OASIS.API.Providers.IntelOpenVINOOASIS/NextGenSoftware.OASIS.API.Providers.IntelOpenVINOOASIS.csproj" /></ItemGroup>
 <ItemGroup><ProjectReference Include="../../Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.TRONOASIS/NextGenSoftware.OASIS.API.Providers.TRONOASIS.csproj" /></ItemGroup>
+<ItemGroup><ProjectReference Include="../../Providers/Network/NextGenSoftware.OASIS.API.Providers.TablelandOASIS/NextGenSoftware.OASIS.API.Providers.TablelandOASIS.csproj" /></ItemGroup>
+<ItemGroup><ProjectReference Include="../../Providers/Social/NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS/NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS.csproj" /></ItemGroup>
+<ItemGroup><ProjectReference Include="../../Providers/Social/NextGenSoftware.OASIS.API.Providers.LensV2OASIS/NextGenSoftware.OASIS.API.Providers.LensV2OASIS.csproj" /></ItemGroup>
+<ItemGroup><ProjectReference Include="../../Providers/Network/NextGenSoftware.OASIS.API.Providers.ZkSyncSSOOASIS/NextGenSoftware.OASIS.API.Providers.ZkSyncSSOOASIS.csproj" /></ItemGroup>
+<ItemGroup><ProjectReference Include="../../Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.CeramicOASIS/NextGenSoftware.OASIS.API.Providers.CeramicOASIS.csproj" /></ItemGroup>
+<ItemGroup><ProjectReference Include="../../Providers/Social/NextGenSoftware.OASIS.API.Providers.FarcasterOASIS/NextGenSoftware.OASIS.API.Providers.FarcasterOASIS.csproj" /></ItemGroup>
 <ItemGroup><ProjectReference Include="../../Providers/Other/NextGenSoftware.OASIS.API.Providers.UrbitOASIS/NextGenSoftware.OASIS.API.Providers.UrbitOASIS.csproj" /></ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="Services\Cql\Text\cql-text.js" LogicalName="OASIS.Cql.Text.cql-text.js" />
