@@ -6,6 +6,7 @@ using System.Net;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using Amazon.DynamoDBv2;
 using Amazon.DynamoDBv2.Model;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Holons;
@@ -17,6 +18,51 @@ namespace NextGenSoftware.OASIS.API.Providers.DynamoDBOASIS;
 
 public partial class DynamoDBOASIS : ICosmicQueryStorageProvider
 {
+    public static DynamoDBOASIS ForOwnedSandboxQueries() => new OwnedSandboxReadSource();
+
+    private sealed class OwnedSandboxReadSource() :
+        DynamoDBOASIS("sandbox", "sandboxLocal1", "us-east-1", "http://dynamodb:8000"),
+        ICosmicReadOnlyQueryActivation, IDisposable
+    {
+        public async Task<OASISResult<bool>> ActivateQuerySourceAsync(CancellationToken cancellationToken)
+        {
+            IsProviderActivated = false;
+            try
+            {
+                var source = (DynamoDBOASIS)this;
+                if (source._clientDisposed)
+                {
+                    source._client = source._createClient();
+                    source._clientDisposed = false;
+                }
+                var table = RequireTableObservation(await source._client.DescribeTableAsync(
+                    new DescribeTableRequest { TableName = "OasisHolons" }, cancellationToken));
+                if (table.TableName != "OasisHolons" || table.TableStatus != TableStatus.ACTIVE ||
+                    table.KeySchema is not { Count: 1 } || table.KeySchema[0].AttributeName != "id" ||
+                    table.KeySchema[0].KeyType != KeyType.HASH || table.AttributeDefinitions == null ||
+                    table.AttributeDefinitions.Count(key => key.AttributeName == "id" && key.AttributeType == ScalarAttributeType.S) != 1)
+                    throw new InvalidDataException("The owned DynamoDB query table requires its active canonical string key.");
+                IsProviderActivated = true;
+                return new(true);
+            }
+            catch (Exception error)
+            {
+                return new(false) { IsError = true, ErrorCount = 1, Exception = error,
+                    ErrorCode = error is OperationCanceledException ? "CQL_QUERY_CANCELLED" : "CQL_SOURCE_UNAVAILABLE",
+                    Message = "The owned DynamoDB query source could not be activated." };
+            }
+        }
+
+        public void Dispose()
+        {
+            var source = (DynamoDBOASIS)this;
+            if (source._clientDisposed) return;
+            source._client.Dispose();
+            source._clientDisposed = true;
+            IsProviderActivated = false;
+        }
+    }
+
     public ProviderType QueryProviderType => StorageProviderType;
     public CosmicQueryCapabilities QueryCapabilities => DynamoCqlCompiler.Capabilities;
 
