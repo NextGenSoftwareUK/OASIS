@@ -419,7 +419,11 @@ const componentBatches = [
       "STAR CLI / ODK Runtime v4.2.0",
       "https://github.com/NextGenSoftwareUK/OASIS/releases/tag/STAR-ODK-Runtime-v4.2.0"
     ]
-  ]
+  ],
+  [["NuGet (50 pkgs)","https://www.nuget.org/profiles/OASISOmniverse"]],
+  [["All Packages (50+)","https://www.nuget.org/profiles/OASISOmniverse"]],
+  [["OASIS WEB 4 (Legacy Site)","https://www.oasisweb4.com"]],
+  [["Next.js","https://github.com/NextGenSoftwareUK/OASIS-NextJS-UI-Component-Library"]]
 ];
 const batch = Number(process.env.OPORTAL_COMPONENT_BATCH||0);
 assert.ok(Number.isInteger(batch)&&componentBatches[batch]);
@@ -441,9 +445,10 @@ async function run() {
       const publicDocs = destinations.has('https://docs.oasisomniverse.one') && url.origin==='https://docs.oasisomniverse.one';
       const publicCard=[19,20,21,22,23,24].includes(batch) && ['oasisomniverse.one','www.oasisomniverse.one','odao.oasisomniverse.one','www.odao.oasisomniverse.one','thejusticeleagueaccademy.icu','www.thejusticeleagueaccademy.icu','www.panxpan.com','panxpan.com','metabricks.xyz','www.metabricks.xyz','opensea.io','www.opensea.io'].includes(url.hostname) &&
         !url.pathname.startsWith('/api/');
-      const companyPage=[35,36,37].includes(batch)&&['www.nextgenworld.co.uk','nextgenworld.co.uk','www.oasisweb4.com','oasisweb4.com','t.me','telegram.me','telegram.org','static.wixstatic.com'].includes(url.hostname)&&!url.pathname.startsWith('/api/');
+      const companyPage=[35,36,37,48].includes(batch)&&['www.nextgenworld.co.uk','nextgenworld.co.uk','www.oasisweb4.com','oasisweb4.com','t.me','telegram.me','telegram.org','static.wixstatic.com'].includes(url.hostname)&&!url.pathname.startsWith('/api/');
       const invitation=batch===38&&(url.hostname==='discord.gg'&&url.pathname==='/q9gMKU6'||url.hostname==='discord.com'&&(/^(\/invite\/q9gMKU6|\/assets\/)/.test(url.pathname)||/^\/api(?:\/v[0-9]+)?\/invites\/q9gMKU6$/.test(url.pathname))||url.hostname==='cdn.discordapp.com');
       const channels=[39,40,41].includes(batch)&&(['www.youtube.com','youtube.com','i.ytimg.com','s.ytimg.com','www.gstatic.com'].includes(url.hostname))||batch===42&&(url.hostname==='www.facebook.com'||url.hostname.endsWith('.fbcdn.net'));
+      const nugetProfile=[46,47].includes(batch)&&url.hostname==='www.nuget.org'&&(url.pathname==='/profiles/OASISOmniverse'||url.pathname.startsWith('/Content/'));
       const publicX=batch===15 && (url.origin==='https://x.com'||url.origin==='https://api.x.com'||url.hostname.endsWith('.twimg.com'));
       if([16,17,18].includes(batch)){
         const player=['www.youtube-nocookie.com','www.youtube.com'].includes(url.hostname);
@@ -454,7 +459,7 @@ async function run() {
         if(request.method()==='GET'&&(chosenEmbed||player&&!embed||trustedAsset)||
           ['OPTIONS','POST'].includes(request.method())&&playerDetails)return route.continue();
       }
-      return request.method()==='GET' && (portalAsset||githubPublic||githubStatic||publicDocs||publicX||publicCard||companyPage||invitation||channels) ? route.continue() : route.abort();
+      return request.method()==='GET' && (portalAsset||githubPublic||githubStatic||publicDocs||publicX||publicCard||companyPage||invitation||channels||nugetProfile) ? route.continue() : route.abort();
     });
     const page = await context.newPage();
     if([43,44,45].includes(batch)){
@@ -501,13 +506,13 @@ async function run() {
       results.push({name:'Developer Portal Escape',url:portal+'/developer',passed:true});
       return;
     }
-    if([19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,35,36,37,38,39,40,41,42].includes(batch)){
+    if([19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,35,36,37,38,39,40,41,42,46,47,48,49].includes(batch)){
       const [name,expected]=componentLinks[0];
       stage='open the hosted Developer Portal public resource';
       const modal=page.locator('#dev-portal-modal-block');
       await page.goto(portal+'/developer',{waitUntil:'domcontentloaded',timeout:25000});
       await modal.waitFor({state:'visible'});
-      const exact=modal.locator('a[href='+JSON.stringify(expected)+']:visible').filter({hasText:batch===27?'GitHub':batch===31?/^\s*ODOOM Editor\s*$/i:name});
+      const exact=modal.locator('a[href='+JSON.stringify(expected)+']:visible').filter({hasText:batch===27?'GitHub':batch===31?/^\s*ODOOM Editor\s*$/i:batch===49?/^\s*(?:▲\s*)?Next\.js\s*$/i:name});
       stage='click the exact hosted Developer Portal link';
       const [destination]=await Promise.all([page.waitForEvent('popup'),exact.click()]);
       try{
@@ -556,6 +561,9 @@ async function run() {
           const label=batch===40?'OASIS':'Our World';
           await destination.waitForFunction(label=>document.title.toLowerCase().includes(label.toLowerCase()),label);
         }
+        if([46,47].includes(batch))assert.match(await destination.title(),/OASISOmniverse/i);
+        if(batch===48)assert.match(await destination.title(),/OASIS/i);
+        if(batch===49)assert.match(await destination.title(),/NextGenSoftwareUK\/OASIS-NextJS-UI-Component-Library/i);
         results.push({name,url:expected,passed:true});
       }catch(error){
         const final=new URL(destination.url());
