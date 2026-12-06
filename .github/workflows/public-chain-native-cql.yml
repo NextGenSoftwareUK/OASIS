@@ -32,6 +32,7 @@ on:
       - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS.UnitTests/**"
       - "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.EASOASIS.UnitTests/**"
       - "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS.UnitTests/**"
+      - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.WormholeOASIS.UnitTests/**"
       - "Providers/AI/TestProjects/NextGenSoftware.OASIS.API.Providers.RitualOASIS.UnitTests/**"
       - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.EspressoSystemsOASIS/EspressoPublic*.cs"
       - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EspressoSystemsOASIS.UnitTests/*.csproj"
@@ -51,7 +52,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        chain: [stellar, xrpl, bitcoin, cardano, arweave, tron, starknet, bittensor, algorand, elrond, hedera, cosmos, radix, eosio, ton, espresso, ritual, axelar, fhenix, eigenlayer, debridge, chainlink, eas, blockscout]
+        chain: [stellar, xrpl, bitcoin, cardano, arweave, tron, starknet, bittensor, algorand, elrond, hedera, cosmos, radix, eosio, ton, espresso, ritual, axelar, fhenix, eigenlayer, debridge, chainlink, eas, blockscout, wormhole]
     name: native-cql (${{ matrix.chain }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -229,6 +230,24 @@ jobs:
               # Three long-lived Ethereum mainnet contracts: the Connext diamond, the EigenLayer DelegationManager and USDC.
               config = dict(schema=1, apiUrl="https://eth.blockscout.com/api/v2/", sourceOwner=owner,
                             addresses=["0x8898b472c54c31894e3b9bb83cea802a5d0e63c6", "0x39053d51b77dc0d36036fc1fcc8cb819df8ef37a", "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"])
+          elif chain == "wormhole":
+              import base64, hashlib
+              root = "https://api.wormholescan.io/"
+              messages = {}
+              for op in get(root + "api/v1/operations?pageSize=20&sortOrder=DESC")["operations"]:
+                  vaa = get(root + "api/v1/operations/" + op["id"]).get("vaa") or {}
+                  raw = vaa.get("raw")
+                  if not raw or vaa.get("isDuplicated") is not False: continue
+                  data = base64.b64decode(raw)
+                  if data[0] != 1 or data[5] == 0: continue
+                  offset = 6 + 66 * data[5]
+                  indices = [data[6 + 66 * i] for i in range(data[5])]
+                  if len(data) < offset + 51 or any(indices[i] <= indices[i - 1] for i in range(1, len(indices))): continue
+                  # The source binds each operation to the SHA-256 of its VAA body (the bytes after the signatures).
+                  messages[op["id"]] = hashlib.sha256(data[offset:]).hexdigest()
+                  if len(messages) == 3: break
+              if len(messages) != 3: raise SystemExit("Fewer than three complete Wormhole operations")
+              config = dict(schema=1, apiUrl=root, messages=messages, sourceOwner=owner)
           elif chain == "cosmos":
               root = "https://cosmoshub.api.kjnodes.com/"
               validators = get(root + "cosmos/staking/v1beta1/validators?status=BOND_STATUS_BONDED&pagination.limit=3")["validators"]
@@ -262,6 +281,7 @@ jobs:
             chainlink) project=$b.ChainLinkOASIS.UnitTests; test=ChainLinkPublicFeedNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             eas) project=Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.EASOASIS.UnitTests; test=EasAttestationNativeCqlTests.RetainedNativeCatalogueReturnsThreeAndFilteredTwo ;;
             blockscout) project=Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS.UnitTests; test=BlockscoutPublicAddressNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
+            wormhole) project=$b.WormholeOASIS.UnitTests; test=WormholePublicOperationNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             eosio) project=$b.EOSIOOASIS.UnitTests; test=EosioPublicAccountNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             ton) project=$b.TONOASIS.UnitTests; test=TonPublicHeaderMetadataTests.ExplicitRealCatalogueReturnsThreeAndTwo ;;
           esac
