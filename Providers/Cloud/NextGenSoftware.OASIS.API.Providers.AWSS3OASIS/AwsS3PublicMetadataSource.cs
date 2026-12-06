@@ -1,3 +1,4 @@
+using Amazon.Runtime;
 using Amazon.S3;
 using Amazon.S3.Model;
 using NextGenSoftware.OASIS.API.Core.Enums;
@@ -26,6 +27,39 @@ public sealed class AwsS3PublicMetadataSource : KeyValueStorageProviderBase,
     public AwsS3PublicMetadataSource(IAmazonS3 client, string bucket, IEnumerable<string> keys,
         Guid sourceOwner, bool ownsClient = false)
         : this(new MetadataBackend(client, bucket, keys, sourceOwner, ownsClient)) { }
+
+    public static AwsS3PublicMetadataSource ForReviewedNoaaCatalogue(Guid owner)
+    {
+        var config = new AmazonS3Config
+        {
+            ServiceURL = "https://s3.us-east-1.amazonaws.com",
+            AuthenticationRegion = "us-east-1",
+            ForcePathStyle = true,
+            MaxErrorRetry = 0,
+            HttpClientFactory = new ReviewedTransportFactory()
+        };
+        var client = new AmazonS3Client(new AnonymousAWSCredentials(), config);
+        try
+        {
+            return new AwsS3PublicMetadataSource(client, "noaa-goes16",
+            [
+                "ABI-L2-CMIPF/2023/001/00/OR_ABI-L2-CMIPF-M6C01_G16_s20230010000206_e20230010009514_c20230010009594.nc",
+                "ABI-L2-CMIPF/2023/001/00/OR_ABI-L2-CMIPF-M6C01_G16_s20230010010206_e20230010019514_c20230010019594.nc",
+                "ABI-L2-CMIPF/2023/001/00/OR_ABI-L2-CMIPF-M6C01_G16_s20230010020206_e20230010029514_c20230010030008.nc"
+            ], owner, ownsClient: true);
+        }
+        catch
+        {
+            client.Dispose();
+            throw;
+        }
+    }
+
+    private sealed class ReviewedTransportFactory : HttpClientFactory
+    {
+        public override HttpClient CreateHttpClient(IClientConfig clientConfig)
+            => new(NativeConnectionGuard.CreateGuardedHttpHandler());
+    }
 
     private AwsS3PublicMetadataSource(MetadataBackend backend) : base(backend, Prefix)
     {
