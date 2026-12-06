@@ -133,7 +133,7 @@ def mastodon_public_status_ids():
     return ids
 
 
-def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None, couchbase_seed=None, arangodb_seed=None, opensearch_seed=None, wide_column_seeds=None, duckdb_seed=None, sqlserver_seed=None, cockroach_seed=None, clickhouse_seed=None, influx_seed=None, weaviate_seed=None, ravendb_seed=None, memcached_seed=None, oracle_seed=None, solid_seed=None, ipfs_seed=None, temporal_seed=None, gomap_seed=None, appwrite_seed=None, holo_seed=None, supabase_seed=None, d1_seed=None, convex_seed=None, vitess_seed=None, tron_seed=None, tableland_seed=None, deno_seed=None, pinecone_seed=None, workers_kv_seed=None, fastly_seed=None, netlify_seed=None, fauna_seed=None, nile_seed=None, ceramic_seed=None, neon_seed=None, basechain_seed=None):
+def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None, couchbase_seed=None, arangodb_seed=None, opensearch_seed=None, wide_column_seeds=None, duckdb_seed=None, sqlserver_seed=None, cockroach_seed=None, clickhouse_seed=None, influx_seed=None, weaviate_seed=None, ravendb_seed=None, memcached_seed=None, oracle_seed=None, solid_seed=None, ipfs_seed=None, temporal_seed=None, gomap_seed=None, appwrite_seed=None, holo_seed=None, supabase_seed=None, d1_seed=None, convex_seed=None, vitess_seed=None, tron_seed=None, tableland_seed=None, deno_seed=None, pinecone_seed=None, workers_kv_seed=None, fastly_seed=None, netlify_seed=None, fauna_seed=None, nile_seed=None, fly_seed=None, ceramic_seed=None, neon_seed=None, basechain_seed=None):
     """Enroll the selected reviewed read-only catalogues for the owned browser."""
     admission = json.loads(environment['PREPARED_STORAGE_ADMISSION_JSON'])
     accounts = ['eosio', 'eosio.token', 'eosio.msig']
@@ -645,6 +645,12 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         environment.update(CQL_CERAMIC_OWNED_READ_TOKEN=ceramic_seed['reader'],
                            CQL_CERAMIC_OWNED_IDS=','.join(ceramic_seed['ids']),
                            SSL_CERT_FILE='/run/oasis-ceramic-ca.pem')
+
+    if 'FlyIOOASIS' in requested:
+        if fly_seed is None or len(fly_seed['ids']) != 3:
+            raise RuntimeError('Fly.io requires the exact first-party Postgres Flex catalogue.')
+        catalogues.append(('FlyIOOASIS', None, None, fly_seed['ids'], 30000, {}))
+        environment['CQL_FLY_POSTGRES_OWNED_READ_PASSWORD'] = fly_seed['password']
 
     if 'NileOASIS' in requested:
         if nile_seed is None or len(nile_seed['ids']) != 3:
@@ -2466,6 +2472,94 @@ def seed_owned_ceramic(docker, network, marker, created, directory, source):
     return {'ids': records[:3], 'reader': reader, 'ca': ca}
 
 
+def seed_owned_postgres_variant(sql, reader, password, provider):
+    ids = [str(uuid4()) for _ in range(6)]
+    owner = str(uuid4())
+    rows = []
+    for index, identifier in enumerate(ids[:5]):
+        row = {'Id': identifier, 'CreatedByAvatarId': owner, 'Name': f'Owned {provider} record {index}',
+               'IsPublic': index < 3 or index == 4, 'IsDeleted': index == 4, 'MetaData': {'DemoSource': f'Owned {provider}'}}
+        rows.append(f"('{identifier}', {'true' if index == 4 else 'false'}, '{json.dumps(row)}')")
+    change = ("CREATE TABLE public.oasis_holons (id uuid PRIMARY KEY, parent_holon_id uuid, "
+              "holon_type int NOT NULL DEFAULT 0, is_deleted boolean NOT NULL DEFAULT false, "
+              "created_date timestamptz NOT NULL DEFAULT now(), modified_date timestamptz NOT NULL DEFAULT now(), "
+              "data_json text NOT NULL); CREATE TABLE public.oasis_owner_only (value text NOT NULL); "
+              "INSERT INTO public.oasis_owner_only VALUES ('private'); "
+              "INSERT INTO public.oasis_holons (id,is_deleted,data_json) VALUES " + ','.join(rows) + "; "
+              f"CREATE ROLE oasis_reader LOGIN PASSWORD '{password}'; "
+              "REVOKE CREATE ON SCHEMA public FROM PUBLIC; GRANT USAGE ON SCHEMA public TO oasis_reader; "
+              "GRANT SELECT ON public.oasis_holons TO oasis_reader;")
+    provisioned = sql(change)
+    if provisioned.returncode:
+        codes = re.findall(r'(?m)^ERROR:[ ]+([0-9A-Z]{5}):', provisioned.stderr)
+        raise RuntimeError(f'{provider} native sandbox provisioning failed (SQLSTATE {codes}).')
+    actual = reader("SELECT id FROM public.oasis_holons WHERE NOT is_deleted AND "
+                    "data_json::jsonb->>'IsPublic' = 'true' ORDER BY id;")
+    if actual.returncode or actual.stdout.splitlines() != sorted(ids[:3]):
+        raise RuntimeError(f'The {provider} read-only postgresql session did not return the exact public catalogue.')
+    for forbidden in ('DELETE FROM public.oasis_holons;', 'SELECT value FROM public.oasis_owner_only;'):
+        denied = reader(forbidden)
+        if not denied.returncode or '42501' not in denied.stderr:
+            raise RuntimeError(f'The independent {provider} session did not enforce read-only and table isolation.')
+    verified = sql('SELECT count(*) FROM public.oasis_holons;')
+    if verified.returncode or verified.stdout.strip() != '5':
+        raise RuntimeError(f'The {provider} owner could not independently verify unchanged native records.')
+    return {'ids': ids[:3], 'password': password}
+
+
+def seed_owned_fly_postgres(docker, network, marker, created, directory):
+    host = 'fly-postgres-owned'
+    work = Path(directory) / 'fly-postgres'
+    work.mkdir()
+    tls, ca = owned_fixture_tls(work, host)
+    start = work / 'init-postgres.sh'
+    start.write_text("""#!/bin/bash
+set -euo pipefail
+test -x /usr/lib/postgresql/17/bin/repmgr || command -v repmgr >/dev/null
+install -d -m 0700 -o postgres -g postgres /var/lib/oasis-fly
+install -m 0600 -o postgres -g postgres /owned/tls/server.key /var/lib/oasis-fly/server.key
+install -m 0644 -o postgres -g postgres /owned/tls/server.pem /var/lib/oasis-fly/server.crt
+runuser -u postgres -- initdb -D /var/lib/oasis-fly/data --auth-local=peer --auth-host=scram-sha-256
+exec runuser -u postgres -- postgres -D /var/lib/oasis-fly/data -c listen_addresses=0.0.0.0 \\
+    -c ssl=on -c ssl_cert_file=/var/lib/oasis-fly/server.crt -c ssl_key_file=/var/lib/oasis-fly/server.key
+""")
+    name = marker + '_fly_postgres'
+    image = 'docker.io/flyio/postgres-flex@sha256:864a803e5717c2968424d44c658707870528dba6a41fe92a3cf8585899a68931'
+    docker('create', '--name', name, '--label', 'owner=sandy-gpt', '--label', 'oasis.scope=web4-sandbox',
+           '--network', network, '--network-alias', host, '--memory', '3g', '--cpus', '2',
+           '--mount', f'type=bind,src={work},dst=/owned,readonly',
+           '--entrypoint', '/bin/bash', image, '/owned/init-postgres.sh')
+    created.append(name)
+    docker('start', name)
+    package = json.loads(docker('inspect', name).stdout)[0]['Config']['Labels']
+    if package.get('fly.pg-manager') != 'repmgr' or package.get('fly.pg-version') != '17.7':
+        raise RuntimeError('The native engine did not match Fly.io Postgres Flex 17.7.')
+    expiry = time.monotonic() + 60
+    while docker('exec', name, 'pg_isready', '-h', '127.0.0.1', '-U', 'postgres',
+                 check=False, timeout=5).returncode:
+        if time.monotonic() >= expiry:
+            raise RuntimeError('The official Fly.io Postgres package did not start.')
+        time.sleep(1)
+    docker('exec', '-u', 'postgres', name, 'createdb', 'oasis_fly')
+    password = secrets.token_hex(32)
+
+    def admin(statement):
+        return docker('exec', '-u', 'postgres', name, 'psql', '-d', 'oasis_fly', '-qAt', '-v', 'ON_ERROR_STOP=1',
+                      '-v', 'VERBOSITY=verbose', '-c', statement, check=False, timeout=12)
+
+    def reader(statement):
+        return docker('exec', '-e', f'PGPASSWORD={password}', '-e', 'PGSSLMODE=verify-full',
+            '-e', 'PGSSLROOTCERT=/owned/fixture-ca.pem', name, 'psql', '-h', host, '-U', 'oasis_reader',
+            '-d', 'oasis_fly', '-qAt', '-v', 'ON_ERROR_STOP=1', '-v', 'VERBOSITY=verbose',
+            '-c', statement, check=False, timeout=12)
+
+    result = seed_owned_postgres_variant(admin, reader, password, 'Fly.io Postgres')
+    verified_tls = reader('SELECT ssl FROM pg_stat_ssl WHERE pid=pg_backend_pid();')
+    if verified_tls.returncode or verified_tls.stdout.strip() != 't':
+        raise RuntimeError('The Fly.io reader did not establish verified TLS.')
+    return {**result, 'ca': ca}
+
+
 def seed_owned_nile(docker, network, marker, created):
     name = marker + '_nile_native'
     image = 'ghcr.io/niledatabase/testingcontainer@sha256:83735c90f37032128f7377cdf2e6b1e39c29bd1ef7636dc9ef98a8768a735f01'
@@ -2486,39 +2580,8 @@ def seed_owned_nile(docker, network, marker, created):
         if time.monotonic() >= timeout:
             raise RuntimeError('The official local Nile engine did not expose its native tenant relation.')
         time.sleep(1)
-    ids = [str(uuid4()) for _ in range(6)]
-    owner = str(uuid4())
-    rows = []
-    for index, identifier in enumerate(ids[:5]):
-        row = {'Id': identifier, 'CreatedByAvatarId': owner, 'Name': f'Owned Nile record {index}',
-               'IsPublic': index < 3 or index == 4, 'IsDeleted': index == 4, 'MetaData': {'DemoSource': 'Owned Nile'}}
-        rows.append(f"('{identifier}', {'true' if index == 4 else 'false'}, '{json.dumps(row)}')")
-    change = ("CREATE TABLE public.oasis_holons (id uuid PRIMARY KEY, parent_holon_id uuid, "
-              "holon_type int NOT NULL DEFAULT 0, is_deleted boolean NOT NULL DEFAULT false, "
-              "created_date timestamptz NOT NULL DEFAULT now(), modified_date timestamptz NOT NULL DEFAULT now(), "
-              "data_json text NOT NULL); CREATE TABLE public.oasis_owner_only (value text NOT NULL); "
-              "INSERT INTO public.oasis_owner_only VALUES ('private'); "
-              "INSERT INTO public.oasis_holons (id,is_deleted,data_json) VALUES " + ','.join(rows) + "; "
-              f"CREATE ROLE oasis_reader LOGIN PASSWORD '{password}'; "
-              "REVOKE CREATE ON SCHEMA public FROM PUBLIC; GRANT USAGE ON SCHEMA public TO oasis_reader; "
-              "GRANT SELECT ON public.oasis_holons TO oasis_reader;")
-    provisioned = sql(change)
-    if provisioned.returncode:
-        codes = re.findall(r'(?m)^ERROR:[ ]+([0-9A-Z]{5}):', provisioned.stderr)
-        raise RuntimeError(f'Nile native sandbox provisioning failed (SQLSTATE {codes}).')
     reader = lambda query: sql(query, 'oasis_reader', password)
-    actual = reader("SELECT id FROM public.oasis_holons WHERE NOT is_deleted AND "
-                    "data_json::jsonb->>'IsPublic' = 'true' ORDER BY id;")
-    if actual.returncode or actual.stdout.splitlines() != sorted(ids[:3]):
-        raise RuntimeError('The Nile read-only postgresql session did not return the exact public catalogue.')
-    for forbidden in ('DELETE FROM public.oasis_holons;', 'SELECT value FROM public.oasis_owner_only;'):
-        denied = reader(forbidden)
-        if not denied.returncode or '42501' not in denied.stderr:
-            raise RuntimeError('The independent Nile session did not enforce readonly and table isolation.')
-    verified = sql('SELECT count(*) FROM public.oasis_holons;')
-    if verified.returncode or verified.stdout.strip() != '5':
-        raise RuntimeError('The Nile owner could not independently verify unchanged native records.')
-    return {'ids': ids[:3], 'password': password}
+    return seed_owned_postgres_variant(sql, reader, password, 'Nile')
 
 
 def seed_owned_fauna(docker, network, marker, created, directory):
@@ -6913,12 +6976,15 @@ def main():
             netlify_seed = seed_owned_netlify_blobs(docker, network, marker, created, tmp, root) if 'NetlifyBlobsOASIS' in public_providers else None
             fauna_seed = seed_owned_fauna(docker, network, marker, created, tmp) if 'FaunaOASIS' in public_providers else None
             nile_seed = seed_owned_nile(docker, network, marker, created) if 'NileOASIS' in public_providers else None
+            fly_seed = seed_owned_fly_postgres(docker, network, marker, created, tmp) if 'FlyIOOASIS' in public_providers else None
             fastly_mount = [] if fastly_seed is None else [
                 '--mount', f"type=bind,src={fastly_seed['ca']},dst=/run/oasis-fastly-ca.pem,readonly"]
             netlify_mount = [] if netlify_seed is None else [
                 '--mount', f"type=bind,src={netlify_seed['ca']},dst=/run/oasis-netlify-ca.pem,readonly"]
             fauna_mount = [] if fauna_seed is None else [
                 '--mount', f"type=bind,src={fauna_seed['ca']},dst=/run/oasis-fauna-ca.pem,readonly"]
+            fly_mount = [] if fly_seed is None else [
+                '--mount', f"type=bind,src={fly_seed['ca']},dst=/run/oasis-fly-postgres-ca.pem,readonly"]
             workers_kv_seed = seed_owned_workers_kv(docker, network, marker, created, tmp, root) if 'CloudflareOASIS' in public_providers else None
             workers_kv_mount = [] if workers_kv_seed is None else [
                 '--mount', f"type=bind,src={workers_kv_seed['ca']},dst=/run/oasis-workers-kv-ca.pem,readonly"]
@@ -7001,7 +7067,7 @@ def main():
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
                     browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids,
-                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed, couchdb_seed=couchdb_seed, timescale_seed=timescale_seed, couchbase_seed=couchbase_seed, arangodb_seed=arangodb_seed, opensearch_seed=opensearch_seed, wide_column_seeds=wide_column_seeds, duckdb_seed=duckdb_seed, sqlserver_seed=sqlserver_seed, cockroach_seed=cockroach_seed, clickhouse_seed=clickhouse_seed, influx_seed=influx_seed, weaviate_seed=weaviate_seed, ravendb_seed=ravendb_seed, memcached_seed=memcached_seed, oracle_seed=oracle_seed, solid_seed=solid_seed, ipfs_seed=ipfs_seed, temporal_seed=temporal_seed, gomap_seed=gomap_seed, appwrite_seed=appwrite_seed, holo_seed=holo_seed, supabase_seed=supabase_seed, d1_seed=d1_seed, convex_seed=convex_seed, vitess_seed=vitess_seed, tron_seed=tron_seed, tableland_seed=tableland_seed, deno_seed=deno_seed, pinecone_seed=pinecone_seed, workers_kv_seed=workers_kv_seed, fastly_seed=fastly_seed, netlify_seed=netlify_seed, fauna_seed=fauna_seed, nile_seed=nile_seed, ceramic_seed=ceramic_seed, neon_seed=neon_seed, basechain_seed=basechain_seed)
+                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed, couchdb_seed=couchdb_seed, timescale_seed=timescale_seed, couchbase_seed=couchbase_seed, arangodb_seed=arangodb_seed, opensearch_seed=opensearch_seed, wide_column_seeds=wide_column_seeds, duckdb_seed=duckdb_seed, sqlserver_seed=sqlserver_seed, cockroach_seed=cockroach_seed, clickhouse_seed=clickhouse_seed, influx_seed=influx_seed, weaviate_seed=weaviate_seed, ravendb_seed=ravendb_seed, memcached_seed=memcached_seed, oracle_seed=oracle_seed, solid_seed=solid_seed, ipfs_seed=ipfs_seed, temporal_seed=temporal_seed, gomap_seed=gomap_seed, appwrite_seed=appwrite_seed, holo_seed=holo_seed, supabase_seed=supabase_seed, d1_seed=d1_seed, convex_seed=convex_seed, vitess_seed=vitess_seed, tron_seed=tron_seed, tableland_seed=tableland_seed, deno_seed=deno_seed, pinecone_seed=pinecone_seed, workers_kv_seed=workers_kv_seed, fastly_seed=fastly_seed, netlify_seed=netlify_seed, fauna_seed=fauna_seed, nile_seed=nile_seed, fly_seed=fly_seed, ceramic_seed=ceramic_seed, neon_seed=neon_seed, basechain_seed=basechain_seed)
             if popup_breadth or popup_group != 'none':
                 # This explicit new-image scenario needs collection authority under passive boot.
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
@@ -7169,7 +7235,7 @@ def main():
                 assert result == {'ids': [dapr_plan['prefix'] + suffix for suffix in ('e', '1', '2')],
                                   'records': 4, 'recoveryVerified': True}
             docker('create','--name',api,'--label','oasis.startup.owner='+marker,'--network',network,
-                '--memory','3g','--cpus','2','--env-file',str(envfile),*data_mount,*lance_mount,*cockroach_mount,*ravendb_mounts,*gomap_mount,*holo_mount,*supabase_mount,*d1_mount,*convex_mount,*vitess_mount,*tron_mount,*tableland_mount,*deno_mount,*pinecone_mount,*workers_kv_mount,*fastly_mount,*netlify_mount,*fauna_mount,*ceramic_mount,*neon_mount,*basechain_mount,image)
+                '--memory','3g','--cpus','2','--env-file',str(envfile),*data_mount,*lance_mount,*cockroach_mount,*ravendb_mounts,*gomap_mount,*holo_mount,*supabase_mount,*d1_mount,*convex_mount,*vitess_mount,*tron_mount,*tableland_mount,*deno_mount,*pinecone_mount,*workers_kv_mount,*fastly_mount,*netlify_mount,*fauna_mount,*fly_mount,*ceramic_mount,*neon_mount,*basechain_mount,image)
             created.append(('container', api))
             if lance_seed is not None:
                 docker('cp', str(lance_seed['managedProbe']), api + ':/app/LanceSdkProbe.dll')
