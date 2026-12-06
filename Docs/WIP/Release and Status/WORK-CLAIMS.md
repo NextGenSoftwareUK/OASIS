@@ -1285,7 +1285,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Qualify Sign Protocol end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | DONE. End-to-end qualification passed in [CI 47598281715](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47598281715). Sandy (GPT) |
 
-| Qualify Appwrite end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Qualify the exact native catalogue, original-owner private browser pairing and exact replicas. Sandy (GPT) |
+| Qualify Appwrite end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | DONE. End-to-end qualification passed in [CI 47609000899](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47609000899). Sandy (GPT) |
 
 | Qualify self-hosted Supabase PostgreSQL and PostgREST in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | DONE. End-to-end qualification passed in [CI 47605285586](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47605285586). Sandy (GPT) |
 
