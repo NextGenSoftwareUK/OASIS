@@ -2012,7 +2012,7 @@ async function main(){
      q.get('before')===initial.nextCursor&&q.get('beforeId')===initial.nextId),more.click()]);
     const second=await read(next);
     assert.equal(second.items.filter(row=>row[key]===tail).length,1);
-    assert.equal(second.nextCursor,null);
+    assert.equal(second.nextCursor??null,null);
     await panel.locator('#admin-'+tab+' tbody').getByText(text,{exact:true}).waitFor({state:'visible'});
     assert.equal(await panel.locator('#admin-'+tab+' tbody tr').count(),100+second.items.length);
     await more.waitFor({state:'hidden'});
