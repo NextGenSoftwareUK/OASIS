@@ -2137,7 +2137,7 @@ def seed_owned_gomap(docker, network, marker, created, directory, api_image, sou
     return {'ids': ids, 'owner': owner, 'ca': certificate}
 
 
-def seed_owned_temporal(docker, network, marker, created):
+def seed_owned_temporal(docker, network, marker, created, directory, api_image, source):
     image = 'docker.io/temporalio/temporal@sha256:b228dadf9cdb6c7c02a1394b89dd76f827aac9760e458fce42f0899a10141225'
     name = marker + '_temporal'
     docker('create', '--name', name, '--label', 'oasis.startup.owner=' + marker,
@@ -2172,7 +2172,14 @@ def seed_owned_temporal(docker, network, marker, created):
             raise RuntimeError('The owned Temporal server did not acknowledge the exact workflow execution.')
         runs[workflow] = execution['runId']
     assert len(set(runs.values())) == 3
-    return {'runs': runs, 'owner': str(uuid4())}
+    work = Path(directory) / 'temporal_probe'
+    work.mkdir(mode=0o700)
+    project = source / 'Scripts/TestHosts/Fixtures/TemporalSandboxProbe/TemporalSandboxProbe.csproj'
+    built = build_owned_api_seed(docker, marker, created, work, api_image, project, (
+        'Temporalio', 'NextGenSoftware.OASIS.API.Core', 'NextGenSoftware.OASIS.API.Providers.TemporalOASIS',
+        'NextGenSoftware.OASIS.Common',
+    ), 'OasisReferences')
+    return {'runs': runs, 'owner': str(uuid4()), 'probe': built / 'TemporalSandboxProbe.dll'}
 
 
 def seed_owned_ipfs(docker, marker, created, directory, api_image, source):
@@ -4985,7 +4992,7 @@ def main():
             holo_mount = [] if holo_seed is None else [
                 '--mount', f"type=bind,src={holo_seed['ca']},dst=/run/oasis-holo-ca.pem,readonly"]
             gomap_seed = seed_owned_gomap(docker, network, marker, created, tmp, image, root) if 'GOMapOASIS' in public_providers else None
-            temporal_seed = seed_owned_temporal(docker, network, marker, created) if 'TemporalOASIS' in public_providers else None
+            temporal_seed = seed_owned_temporal(docker, network, marker, created, tmp, image, root) if 'TemporalOASIS' in public_providers else None
             ipfs_seed = seed_owned_ipfs(docker, marker, created, tmp, image, root) if 'IPFSOASIS' in public_providers else None
             solid_seed = seed_owned_solid(docker, marker, created, tmp, image, root) if 'SOLIDOASIS' in public_providers else None
             oracle_seed = seed_owned_oracle(docker, network, marker, created) if 'OracleDBOASIS' in public_providers else None
@@ -5208,6 +5215,8 @@ def main():
             created.append(('container', api))
             if lance_seed is not None:
                 docker('cp', str(lance_seed['managedProbe']), api + ':/app/LanceSdkProbe.dll')
+            if temporal_seed is not None:
+                docker('cp', str(temporal_seed['probe']), api + ':/app/TemporalSandboxProbe.dll')
             docker('start', api)
             if catalogue_proxy:
                 selected_api=json.loads(docker('inspect',api).stdout)[0]
@@ -5242,6 +5251,17 @@ console.log(JSON.stringify(b));
                     time.sleep(2)
 
         wait_for_api()
+        if sandbox_site and temporal_seed is not None:
+            runtime = '/app/NextGenSoftware.OASIS.API.ONODE.WebAPI'
+            probe = docker('exec', api, 'dotnet', 'exec', '--runtimeconfig', runtime + '.runtimeconfig.json',
+                           '--depsfile', runtime + '.deps.json', '/app/TemporalSandboxProbe.dll',
+                           json.dumps(temporal_seed['runs']), temporal_seed['owner'], check=False, timeout=35)
+            try:
+                evidence = json.loads(probe.stdout.splitlines()[-1])
+            except (IndexError, json.JSONDecodeError):
+                evidence = {'active': False, 'jsonReceipt': False}
+            evidence['exitCode'] = probe.returncode
+            (out / 'temporal-native-probe.json').write_text(json.dumps(evidence, indent=2))
         if sandbox_site and lance_seed is not None:
             runtime = '/app/NextGenSoftware.OASIS.API.ONODE.WebAPI'
             activation = docker('exec', api, 'dotnet', 'exec',

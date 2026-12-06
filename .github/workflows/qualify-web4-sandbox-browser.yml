@@ -128,7 +128,7 @@ jobs:
           [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
           printf 'API_DIGEST=%s\n' "$digest" >> "$GITHUB_ENV"
       - uses: actions/setup-dotnet@v4
-        if: inputs.direct_candidate == 'holo' || inputs.direct_candidate == 'gomap' || inputs.direct_candidate == 'ipfs' || inputs.direct_candidate == 'solid' || inputs.direct_candidate == 'redis-valkey' || inputs.direct_candidate == 'lancedb' || inputs.direct_candidate == 'surrealdb' || inputs.direct_candidate == 'minio' || inputs.direct_candidate == 'scuttlebutt' || inputs.direct_candidate == 'redis-family'
+        if: inputs.direct_candidate == 'temporal' || inputs.direct_candidate == 'holo' || inputs.direct_candidate == 'gomap' || inputs.direct_candidate == 'ipfs' || inputs.direct_candidate == 'solid' || inputs.direct_candidate == 'redis-valkey' || inputs.direct_candidate == 'lancedb' || inputs.direct_candidate == 'surrealdb' || inputs.direct_candidate == 'minio' || inputs.direct_candidate == 'scuttlebutt' || inputs.direct_candidate == 'redis-family'
         with:
           dotnet-version: '10.0.x'
       - name: Verify the pinned API and run the private browser journey
@@ -160,6 +160,7 @@ jobs:
           if [[ "$OASIS_SANDBOX_BROWSER_PUBLIC_PROVIDERS" == "GOMapOASIS" ]]; then
             cp -r "$source/Fixtures/GoMapSandboxSeed" "$target/Fixtures/"
             cp -r "$source/Fixtures/HoloSandboxSeed" "$target/Fixtures/"
+            cp -r "$source/Fixtures/TemporalSandboxProbe" "$target/Fixtures/"
           fi
           teaching=()
           if [[ "$TEACHING_IMAGE" == true ]]; then teaching+=(--teaching-image); fi
