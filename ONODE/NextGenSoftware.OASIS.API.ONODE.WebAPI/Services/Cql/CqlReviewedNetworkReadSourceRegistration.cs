@@ -404,6 +404,19 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 new Providers.PolybaseOASIS.PolybaseSandboxQuerySource(polybaseToken, ids.Select(Guid.Parse).ToArray())));
         }
 
+        var zkPassOwner = configuration["CQL_ZKPASS_ATTESTATION_OWNER"];
+        var zkPassIds = configuration["CQL_ZKPASS_ATTESTATION_IDS"];
+        if (zkPassOwner != null || zkPassIds != null)
+        {
+            if (!sandboxEnabled || !Guid.TryParseExact(zkPassOwner, "D", out var owner) || zkPassIds == null)
+                throw new InvalidOperationException("The zkPass attestation reader requires the owned teaching catalogue.");
+            var ids = zkPassIds.Split(',');
+            if (ids.Length != 3 || ids.Any(id => !Guid.TryParseExact(id, "D", out var key) || key.ToString("D") != id))
+                throw new InvalidOperationException("The zkPass attestation reader requires three canonical teaching identities.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new Providers.zkPassOASIS.ZkPassPublicAttestationQuerySource(owner, ids.Select(Guid.Parse).ToArray())));
+        }
+
         var telegramOwner = configuration["CQL_TELEGRAM_POST_OWNER"];
         var telegramPostIds = configuration["CQL_TELEGRAM_POST_IDS"];
         if (telegramOwner != null || telegramPostIds != null)
