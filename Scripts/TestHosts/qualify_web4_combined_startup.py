@@ -137,7 +137,7 @@ def main():
     image='ghcr.io/nextgensoftwareuk/oasis-web4@'+o.digest;assert package['image']==image
     marker='oasis_startup_'+os.environ['GITHUB_RUN_ID']+'_'+os.environ['GITHUB_RUN_ATTEMPT']
     assert re.fullmatch('oasis_startup_[0-9]+_[0-9]+',marker)
-    network=marker+'_net';mongo=marker+'_mongo';api=marker+'_api';created=[]
+    network=marker+'_net';mongo=marker+'_mongo';api=marker+'_api';peer=marker+'_onet_peer';created=[]
     processes=ExitStack();web5_process=None;catalogue_proxy=None;wallet_validator=None
     web5_app=os.environ.get('OASIS_STARTUP_WEB5_APP', '')
     popup_group=os.environ.get('OASIS_STARTUP_POPUP_GROUP', '') or 'none'
@@ -152,7 +152,7 @@ def main():
     isolated_catalogue = places_graphql or places_mcp or popup_group == 'map-places-isolated'
     if isolated_catalogue:
         popup_group = 'map-places'
-    if popup_group not in ('none', 'dashboard-web4', 'dashboard-web4-cards', 'nft-provider-controls', 'dashboard-network', 'dashboard-configuration', 'dashboard-map', 'dashboard-subscription', 'header-web4', 'sidebar-web4', 'sidebar-grouped-account', 'sidebar-network', 'sidebar-grouped-network', 'sidebar-legacy-platform', 'sidebar-grouped-platform', 'web4-direct-links', 'web4-avatar-alias', 'web4-direct-utilities', 'web4-search-onode-direct', 'web4-avatar-search-direct', 'web4-onode-direct', 'holon-designer-direct', 'header-sign-out', 'header-grouped-sign-out', 'header-search', 'mfa-restart', 'remember-login', 'standalone-avatar', 'avatar-popup', 'avatar-portrait', 'settings-preferences', 'settings-mfa', 'activity-populated', 'provider-activity-pages', 'karma-ledger', 'gifts', 'web5-celestial', 'web5-grouped-celestial', 'web5-games-renewal', 'signup', 'eggs-quests', 'eggs-grouped-quests', 'web5-competition', 'web5-grouped-competition', 'web5-competition-pages', 'eggs-populated', 'eggs-navigation', 'eggs-grouped-navigation', 'eggs-popup-controls', 'provider-health', 'wallet-dashboard', 'web5-records', 'web5-grouped-records', 'web5-search', 'web5-search-directory', 'web5-game-links', 'web5-grouped-game-links', 'web5-games-controls', 'web5-missions', 'web5-grouped-missions', 'web5-inventory', 'web5-grouped-inventory', 'wallet-create', 'wallet-controls', 'wallet-native-portfolio', 'clan-leave', 'clan-membership', 'map-purpose', 'map-visit', 'map-search', 'map-renderer', 'map-geo', 'map-places', 'onet', 'web5-diff', 'web5-errors', 'provider-migration', 'web5-depth', 'nft', 'data', 'data-crud', 'data-controls', 'data-offchain', 'data-edit', 'data-search', 'data-search-fields', 'data-export', 'data-children', 'app-owner-startup', 'app-owner-policy', 'checkout-journal', 'checkout-unavailable', 'subscription-orders', 'subscription-order-labels', 'subscription-usage-opt-out', 'subscription-statement-links', 'subscription-mcp', 'ai-braid', 'ai-memory', 'ai-orchestrator', 'ai-grouped-orchestrator', 'startup-timing', 'admin-renewal', 'admin-plan-grant', 'admin-app-account', 'security-history', 'files-write', 'map-route', 'messaging', 'messaging-read', 'notifications-list', 'messaging-notifications', 'messaging-realtime', 'chat', 'chat-directory', 'chat-renewal', 'directory-message', 'clan', 'portal-breadth', 'chat-hyperdrive', 'hyperdrive-refresh', 'data-messaging', 'nft-messaging-data', 'social-activity', 'social-graph-direct', 'social-graph-pages', 'account-recovery', 'inline-reset'):
+    if popup_group not in ('none', 'dashboard-web4', 'dashboard-web4-cards', 'nft-provider-controls', 'dashboard-network', 'dashboard-configuration', 'dashboard-map', 'dashboard-subscription', 'header-web4', 'sidebar-web4', 'sidebar-grouped-account', 'sidebar-network', 'sidebar-grouped-network', 'sidebar-legacy-platform', 'sidebar-grouped-platform', 'web4-direct-links', 'web4-avatar-alias', 'web4-direct-utilities', 'web4-search-onode-direct', 'web4-avatar-search-direct', 'web4-onode-direct', 'holon-designer-direct', 'header-sign-out', 'header-grouped-sign-out', 'header-search', 'mfa-restart', 'remember-login', 'standalone-avatar', 'avatar-popup', 'avatar-portrait', 'settings-preferences', 'settings-mfa', 'activity-populated', 'provider-activity-pages', 'karma-ledger', 'gifts', 'web5-celestial', 'web5-grouped-celestial', 'web5-games-renewal', 'signup', 'eggs-quests', 'eggs-grouped-quests', 'web5-competition', 'web5-grouped-competition', 'web5-competition-pages', 'eggs-populated', 'eggs-navigation', 'eggs-grouped-navigation', 'eggs-popup-controls', 'provider-health', 'wallet-dashboard', 'web5-records', 'web5-grouped-records', 'web5-search', 'web5-search-directory', 'web5-game-links', 'web5-grouped-game-links', 'web5-games-controls', 'web5-missions', 'web5-grouped-missions', 'web5-inventory', 'web5-grouped-inventory', 'wallet-create', 'wallet-controls', 'wallet-native-portfolio', 'clan-leave', 'clan-membership', 'map-purpose', 'map-visit', 'map-search', 'map-renderer', 'map-geo', 'map-places', 'onet', 'onet-peer-controls', 'web5-diff', 'web5-errors', 'provider-migration', 'web5-depth', 'nft', 'data', 'data-crud', 'data-controls', 'data-offchain', 'data-edit', 'data-search', 'data-search-fields', 'data-export', 'data-children', 'app-owner-startup', 'app-owner-policy', 'checkout-journal', 'checkout-unavailable', 'subscription-orders', 'subscription-order-labels', 'subscription-usage-opt-out', 'subscription-statement-links', 'subscription-mcp', 'ai-braid', 'ai-memory', 'ai-orchestrator', 'ai-grouped-orchestrator', 'startup-timing', 'admin-renewal', 'admin-plan-grant', 'admin-app-account', 'security-history', 'files-write', 'map-route', 'messaging', 'messaging-read', 'notifications-list', 'messaging-notifications', 'messaging-realtime', 'chat', 'chat-directory', 'chat-renewal', 'directory-message', 'clan', 'portal-breadth', 'chat-hyperdrive', 'hyperdrive-refresh', 'data-messaging', 'nft-messaging-data', 'social-activity', 'social-graph-direct', 'social-graph-pages', 'account-recovery', 'inline-reset'):
         raise ValueError('Unknown owned popup group.')
     popup_breadth=os.environ.get('OASIS_STARTUP_POPUP_BREADTH') == 'true'
     if popup_breadth and popup_group != 'none':
@@ -397,10 +397,26 @@ def main():
                 encryption['Rijndael256Key']=secrets.token_hex(16)
                 fixture_env['OASIS_DNA_JSON']=json.dumps(wallet_dna,separators=(',',':'))
                 del generated,wallet_dna
+            if popup_group == 'onet-peer-controls':
+                onet_dna=json.loads(fixture_env['OASIS_DNA_JSON'])
+                onet=onet_dna['OASIS']['ONET']
+                onet.update(InstanceId=marker+'_primary', NodeId='', NodePublicKey='', NodePrivateKey='',
+                            TcpPort=38470, AdvertisedAddress='', BootstrapServers=[])
+                fixture_env['OASIS_DNA_JSON']=json.dumps(onet_dna,separators=(',',':'))
             envfile=Path(tmp)/'environment';envfile.write_text(''.join(k+'='+v+'\n' for k,v in fixture_env.items()));envfile.chmod(0o600)
             portal_root = os.environ.get('OASIS_STARTUP_PORTAL_ROOT', '')
             docker('create','--name',api,'--label','oasis.startup.owner='+marker,'--network',network,
                 '--memory','3g','--cpus','2','--env-file',str(envfile),image);created.append(('container',api));docker('start',api)
+            if popup_group == 'onet-peer-controls':
+                onet['InstanceId']=marker+'_peer'
+                peer_env=dict(fixture_env,OASIS_DNA_JSON=json.dumps(onet_dna,separators=(',',':')))
+                peer_file=Path(tmp)/'peer-environment'
+                peer_file.write_text(''.join(k+'='+v+'\n' for k,v in peer_env.items()))
+                peer_file.chmod(0o600)
+                docker('create','--name',peer,'--label','oasis.startup.owner='+marker,'--network',network,
+                    '--memory','3g','--cpus','2','--env-file',str(peer_file),image)
+                created.append(('container',peer))
+                docker('start',peer)
             if catalogue_proxy:
                 selected_api=json.loads(docker('inspect',api).stdout)[0]
                 assert selected_api['Config']['Labels']['oasis.startup.owner']==marker
@@ -431,7 +447,7 @@ console.log(JSON.stringify(b));
                 if time.monotonic() > deadline:
                     raise RuntimeError('Full image Docker health readiness deadline.')
                 time.sleep(2)
-        if popup_group in ('provider-migration', 'onet', 'web4-search-onode-direct', 'web4-onode-direct', 'dashboard-network', 'sidebar-network', 'sidebar-grouped-network', 'map-search', 'web5-competition', 'web5-grouped-competition', 'web5-competition-pages', 'eggs-populated', 'eggs-quests', 'eggs-grouped-quests', 'admin-renewal', 'admin-plan-grant', 'admin-app-account'):
+        if popup_group in ('provider-migration', 'onet', 'onet-peer-controls', 'web4-search-onode-direct', 'web4-onode-direct', 'dashboard-network', 'sidebar-network', 'sidebar-grouped-network', 'map-search', 'web5-competition', 'web5-grouped-competition', 'web5-competition-pages', 'eggs-populated', 'eggs-quests', 'eggs-grouped-quests', 'admin-renewal', 'admin-plan-grant', 'admin-app-account'):
             from owned_migration_bootstrap import prepare
             prepare(root,api,marker, "eggs-collection-bootstrap.cs" if popup_group in ("eggs-populated", "eggs-quests", "eggs-grouped-quests") else "migration-wizard-bootstrap.cs")
         auth_checked = os.environ.get('OASIS_STARTUP_AUTHENTICATION') == 'true'
@@ -445,6 +461,13 @@ console.log(JSON.stringify(b));
             assert parsed_ip.version == 4 and parsed_ip.is_private, 'Owned internal API IPv4 required.'
             bridge=processes.enter_context(OwnedApiBridge(private_ip))
             browser_env=dict(os.environ, OASIS_STARTUP_API_URL=bridge.url, OASIS_STARTUP_POPUP_GROUP=popup_group)
+            if popup_group == 'onet-peer-controls':
+                peer_state=json.loads(docker('inspect',peer).stdout)[0]
+                assert peer_state['Config']['Labels']['oasis.startup.owner']==marker
+                peer_ip=peer_state['NetworkSettings']['Networks'][network]['IPAddress']
+                peer_bridge=processes.enter_context(OwnedApiBridge(peer_ip))
+                browser_env.update(OASIS_STARTUP_ONET_PEER_API=peer_bridge.url,
+                    OASIS_STARTUP_ONET_PEER_ADDRESS=peer_ip+':38470',OASIS_STARTUP_ONET_PRIMARY_ADDRESS=private_ip+':38470')
             if isolated_catalogue:
                 browser_env['OASIS_STARTUP_ISOLATED_CATALOGUE']='true'
             if web6_digest:
