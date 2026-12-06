@@ -983,10 +983,13 @@ async function main(){
     await resetPopup.getByRole('button',{name:'Close',exact:true}).click();
     await resetPopup.waitFor({state:'hidden'});
    }
-   stage='Forgot password form';await page.goto(origin+'/forgot',{waitUntil:'domcontentloaded'});
+   stage=inline?'Open the inline forgot form':'Open the standalone forgot form';
+   const forgotRoute=inline?'/forgot':'/avatar/forgot-password/';
+   assert.equal((await page.goto(origin+forgotRoute,{waitUntil:'domcontentloaded'})).status(),200);
    await page.locator('#forgot-email').fill(account.username+'@startup.invalid');
    stage='Forgot password acknowledgement';await page.locator('#forgot-submit').click();
-   await page.locator('#forgot-msg.forgot-status--success').waitFor({state:'visible'});
+   await page.locator(inline?'#forgot-msg.forgot-status--success':'#forgot-status.status-card--success').waitFor({state:'visible'});
+   if(!inline)await page.getByRole('button',{name:'Submit',exact:true}).waitFor({state:'visible'});
    const reset=ownedResetState();assert.equal(typeof reset.token,'string');assert.ok(reset.token.length>=32);
    const remaining=Date.parse(reset.expires)-Date.now();
    assert.ok(remaining>23.9*3600000&&remaining<=24*3600000,'Reset token must match the promised one-day lifetime');recoveryToken=reset.token;
