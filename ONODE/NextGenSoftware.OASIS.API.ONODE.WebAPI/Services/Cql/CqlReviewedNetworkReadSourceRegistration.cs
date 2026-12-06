@@ -502,6 +502,32 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 new Providers.FaunaOASIS.FaunaSandboxQuerySource(faunaToken, ids.Select(Guid.Parse).ToArray())));
         }
 
+        var zkLoginOwner = configuration["CQL_SUI_ZKLOGIN_OWNER"];
+        var zkLoginIds = configuration["CQL_SUI_ZKLOGIN_IDS"];
+        if (zkLoginOwner != null || zkLoginIds != null)
+        {
+            if (!sandboxEnabled || !Guid.TryParseExact(zkLoginOwner, "D", out var owner) || zkLoginIds == null)
+                throw new InvalidOperationException("The Sui zkLogin reader requires the owned teaching catalogue.");
+            var ids = zkLoginIds.Split(',');
+            if (ids.Length != 3 || ids.Any(id => !Guid.TryParseExact(id, "D", out var key) || key.ToString("D") != id))
+                throw new InvalidOperationException("The Sui zkLogin reader requires three canonical teaching identities.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new Providers.SuiZkLoginOASIS.SuiZkLoginPublicIssuerQuerySource(owner, ids.Select(Guid.Parse).ToArray())));
+        }
+
+        var tigrisOwner = configuration["CQL_TIGRIS_PUBLIC_OBJECT_OWNER"];
+        var tigrisKeys = configuration["CQL_TIGRIS_PUBLIC_OBJECT_IDS"];
+        if (tigrisOwner != null || tigrisKeys != null)
+        {
+            if (!sandboxEnabled || !Guid.TryParseExact(tigrisOwner, "D", out var owner) || tigrisKeys == null)
+                throw new InvalidOperationException("The native Tigris object reader requires an owned teaching catalogue.");
+            var ids = tigrisKeys.Split(',');
+            if (ids.Length != 3 || ids.Any(id => !Guid.TryParseExact(id, "D", out var key) || key.ToString("D") != id))
+                throw new InvalidOperationException("The public Tigris reader requires three canonical teaching identities.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new TigrisPublicObjectQuerySource(owner, ids.Select(Guid.Parse).ToArray())));
+        }
+
         var functionsOwner = configuration["CQL_CHAINLINK_FUNCTIONS_OWNER"];
         var functionsIds = configuration["CQL_CHAINLINK_FUNCTIONS_IDS"];
         if (functionsOwner != null || functionsIds != null)
