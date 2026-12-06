@@ -82,6 +82,17 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 NextGenSoftware.OASIS.API.Providers.TursoOASIS.TursoOASIS.ForOwnedSandboxQueries(tursoToken, tursoCatalogue)));
         }
 
+        if (configuration["CQL_TEMPORAL_LOCAL_RUNS"] is string temporalRuns)
+        {
+            if (!sandboxEnabled || temporalRuns.Length > 512 ||
+                !Guid.TryParseExact(configuration["CQL_TEMPORAL_LOCAL_OWNER"], "D", out var temporalOwner) ||
+                temporalOwner == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an owned Temporal workflow catalogue are required.");
+            var temporalCatalogue = System.Text.Json.JsonSerializer.Deserialize<System.Collections.Generic.Dictionary<Guid, Guid>>(temporalRuns);
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.TemporalOASIS.TemporalOASIS.ForOwnedSandboxQueries(temporalCatalogue, temporalOwner)));
+        }
+
         if (configuration["CQL_POSTGRESQL_LOCAL_READER_PASSWORD"] is string postgresSecret)
         {
             if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(postgresSecret, @"\A[0-9a-f]{64}\z"))
