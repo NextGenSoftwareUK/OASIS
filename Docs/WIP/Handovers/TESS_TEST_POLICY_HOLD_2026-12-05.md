@@ -17,3 +17,11 @@ Stopped on the Tech Lead's hold; nothing in progress. Resume after the reset (6 
 - Coverage run 47490892861 gave the first baseline: lines 40056/420423 (9.53%), branches 27031/237194 (11.40%); API.Core 41.7%, ONODE.Core 7.4%, STAR.WebAPI 2.0%, STAR.CLI.Lib 2.3%, STAR 6.5%, ONET 12.0%. Committed as `Scripts/CI/coverage-baseline.json` (bda52ba4). The next run on work/tess-coverage must pass the gate; then remove the `work/tess-coverage` push trigger from `coverage.yml` and land the branch on Development.
 - Harness run 47483341137 failed only in the build job: the AWSS3 harness had the same shadowed provider name (names with a digit were missed by my earlier fix). Fixed in 00b9462c on work/harness-run; a new run starts from that push. Check it with one `gh run view`, fix failures, merge to Development, update the ledger and roadmap row 7.
 - Biggest coverage gaps to raise next: ONODE.Core (30k lines, 7.4%), STAR.WebAPI (35k lines, 2.0%), API.Core remaining 58%.
+
+## Update 2026-12-06 (later), Tess (Claude)
+
+- Coverage gate passed (run 47643999332 on f898a495); the temporary work/tess-coverage trigger is removed. work/tess-coverage is merged into Development (efe6f317). Baseline: Scripts/CI/coverage-baseline.json.
+- Harness run 47619915290: 133/154 applicable pass (ledger updated on Development and master). AWSS3 (MaxErrorRetry 0) and Cardano (diagnostic on timeout) fixed, rerun pending.
+- New Core tests since the baseline: AdvancedAnalyticsEngine, StatsManager, helpers (Geo, Hash, Tag, HtmlColor, DID store, Token, tombstone evidence, memo, login budget, WIF, session identity). Not yet counted in the baseline; raise it with a workflow_dispatch update_baseline run.
+- Privy unit tests: another agent added MapUserTests in the same project; both sets run (9 tests).
+- Next: dispatch coverage with update_baseline, then ONODE.Core, STAR.WebAPI, API.Core gaps; EggsManager needs a real storage backend.
