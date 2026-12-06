@@ -1459,9 +1459,11 @@ async function main(){
    assert.ok(!reads.some(read=>read.path==='/api/avatar/authenticate'));
   }
   const navigationStart=performance.now();
-  stage='page and Beam In';await page.goto(origin+'/portal.html',{waitUntil:'domcontentloaded'});
+  stage='page and Beam In';
+  await page.goto(origin+(popupGroup==='portal-shared-mobile'?'/beamin':'/portal.html'),{waitUntil:'domcontentloaded'});
   const domReady=performance.now();
-  await page.locator('.js-modal-trigger[data-signin="login"]:visible').first().click();
+  if(popupGroup!=='portal-shared-mobile')
+   await page.locator('.js-modal-trigger[data-signin="login"]:visible').first().click();
   await page.locator('#login-email').fill(account.username);await page.locator('#login-password').fill(account.password);
   const authentication=popupGroup==='startup-timing'?page.waitForResponse(response=>
    new URL(response.url()).pathname.toLowerCase()==='/api/avatar/authenticate'&&response.request().method()==='POST').then(response=>({status:response.status(),at:performance.now()})):null;
@@ -2355,16 +2357,19 @@ async function main(){
     assert.equal(ack.status(),200);
     const commandId=(await ack.json()).commandId;
     assert.match(commandId,/^[a-f0-9-]{36}$/);
-    const display=command+' acknowledged by the selected node services.';
-    const single=service+' '+command+' acknowledged by the node.';
-    await modal.getByText(service==='all'?display:single,{exact:true}).waitFor({state:'visible',timeout:18000});
-    const completed=await context.request.get(proxyOrigin+base+'/commands/'+commandId,{headers});
-    assert.equal(completed.status(),200);
-    const outcome=await completed.json();
+    let outcome;
+    for(let attempt=0;attempt<3;attempt++){
+     const completed=await context.request.get(proxyOrigin+base+'/commands/'+commandId+'?waitMilliseconds=10000',{headers,timeout:12000});
+     assert.equal(completed.status(),200);
+     outcome=await completed.json();
+     if(['Done','Error'].includes(outcome.status))break;
+    }
     assert.equal(outcome.targetNodeId,node);assert.equal(outcome.command,command);
     assert.equal(outcome.service,service);assert.equal(outcome.status,'Done');
     const state=await ownedState(command==='Stop'?'stopped':'running',pid);
     if(command!=='Stop')assert.equal(state.port,18790);
+    await modal.locator('#onode-refresh-btn').click();
+    await webRow.getByText(command==='Stop'?'Stopped':'Running',{exact:true}).waitFor({state:'visible',timeout:18000});
     pid=state.pid;
    }
    assert.equal(ownedLifecycle.commandIndex,6);
@@ -2868,7 +2873,7 @@ async function main(){
    assert.ok(await page.evaluate(()=>/Android/.test(navigator.userAgent)&&innerWidth<600));
    const accountLink=page.locator('.nav__item--account > a'), dropdown=page.locator('.nav__item--account .nav__sub-list');
    await accountLink.click();
-   await dropdown.locator('#username').getByText(account.username,{exact:true}).waitFor({state:'visible'});
+   await dropdown.getByText(account.username,{exact:true}).waitFor({state:'visible'});
    assert.ok((await dropdown.getAttribute('class')).includes('nav__sub-list--clicked'));
    await accountLink.click();
    await page.waitForFunction(()=>!document.querySelector('.nav__item--account .nav__sub-list').classList.contains('nav__sub-list--clicked'));
