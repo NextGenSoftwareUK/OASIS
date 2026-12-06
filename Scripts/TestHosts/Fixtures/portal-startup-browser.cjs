@@ -2039,8 +2039,23 @@ async function main(){
     assert.notEqual(body.isError,true);
     return body.result??body.Result??body;
    };
-   const [opened]=await Promise.all([responseFor('GET',cataloguePath),panel.locator('[data-admin-tab="catalogue"]').click()]);
+   const authorization={Authorization:'Bearer '+await page.evaluate(()=>window.oasisClient.http.tokenStore.getToken())};
+   stage='Read the native WEB6 catalogue independently as the owned Wizard';
+   const direct=await read(await context.request.get(proxy6Origin+cataloguePath,{headers:authorization}));
+   assert.ok(typeof direct.version==='string'&&direct.version);
+   stage='Load the catalogue through the shipping WEB6 Pricing tab';
+   let sawBrowserRequest=false,sawRequestFailure=false;
+   page.on('request',request=>{if(new URL(request.url()).pathname===cataloguePath)sawBrowserRequest=true;});
+   page.on('requestfailed',request=>{if(new URL(request.url()).pathname===cataloguePath)sawRequestFailure=true;});
+   let opened;
+   try{
+    [opened]=await Promise.all([responseFor('GET',cataloguePath),panel.locator('[data-admin-tab="catalogue"]').click()]);
+   }catch(error){
+    stage='WEB6 Pricing browser read '+(sawBrowserRequest?'sent':'not sent')+' '+(sawRequestFailure?'request failed':'response absent');
+    throw error;
+   }
    const saved=await read(opened);
+   assert.deepEqual(saved,direct);
    assert.ok(typeof saved.version==='string'&&saved.version);
    assert.ok(Array.isArray(saved.models));
    await page.waitForFunction(value=>document.getElementById('admin-catalogue-json')?.value===value,JSON.stringify(saved,null,2));
