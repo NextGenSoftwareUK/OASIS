@@ -9,8 +9,8 @@ the submodule commits it pins (`.csproj` files; archived, sample and template pr
 | Kind | Done/total |
 |---|---|
 | Unit test project | 216/309 |
-| Integration test project | 191/309 |
-| Test harness project | 197/309 |
+| Integration test project | 192/309 |
+| Test harness project | 198/309 |
 | All three | 174/309 |
 | Line coverage measured | 0/309 (coverlet report not set up yet) |
 
@@ -33,7 +33,7 @@ JavaScript sites and the Python tools, which will be added as their own rows.
 | Providers/Maps | 10 | 5/10 | 5/10 | 3/10 |
 | STAR ODK | 8 | 4/8 | 2/8 | 2/8 |
 | External Libs | 7 | 1/7 | 0/7 | 0/7 |
-| Providers/Identity | 7 | 7/7 | 3/7 | 3/7 |
+| Providers/Identity | 7 | 7/7 | 4/7 | 4/7 |
 | OASIS Omniverse | 5 | 1/5 | 0/5 | 0/5 |
 | ONODE | 5 | 3/5 | 2/5 | 2/5 |
 | Providers/Shared | 4 | 1/4 | 0/4 | 0/4 |
