@@ -1,5 +1,25 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 2026-12-06 — repeated hosted resource links
+
+All ten controls across the five repeated Developer Portal link labels opened the exact destination. Five previously uncredited controls bring Developer Portal to 1040/1145. The inventory is 2062/2333 (843 isolated and 1219 hosted). [Repeated resource links](Evidence/OPORTAL_HOSTED_REPEATED_RESOURCE_LINKS_2026-12-06.md)
+
+## 2026-12-06 — native ONODE lifecycle and hosted framework cells
+
+The ONODE popup reached 27/27 after the registered node and an individual service each passed Start, Stop and Restart on the owned native supervisor. The hosted browser opened 141 exact framework cells across 33 destinations. This added 108 separate controls and brought Developer Portal to 1035/1145. The responsive account, mobile drawer and modal backdrop received additional isolated evidence. The inventory is 2057/2333 (843 isolated and 1214 hosted). [Framework cell evidence](Evidence/OPORTAL_HOSTED_SHARED_FRAMEWORK_CELL_LINKS_2026-12-06.md) [Native ONODE evidence](Evidence/OPORTAL_ISOLATED_ONODE_LIFECYCLE_2026-12-06.md) [Responsive controls evidence](Evidence/OPORTAL_ISOLATED_SHARED_RESPONSIVE_CONTROLS_2026-12-06.md)
+
+## 2026-12-06 — native subscriber app switching and visible Developer Portal resources
+
+Subscription reached 18/39 after the browser opened two native owned apps and independently verified which app settings changed. The Developer Portal inventory now lists both instances of five repeated resource links and uses actual framework cells for links also present in the hidden reference list. The audited inventory is 1943/2333 (837 isolated and 1106 hosted). [Subscriber evidence](Evidence/OPORTAL_ISOLATED_SUBSCRIBER_APP_SWITCH_2026-12-06.md) [Resource audit](Evidence/OPORTAL_VISIBLE_DEVELOPER_RESOURCES_AUDIT_2026-12-06.md)
+
+## 2026-12-06 — rendered matrix, Chat, Map and subscriber Usage inventory
+
+Distinct framework cells now carry their component and framework names. This lists 108 separately clickable controls that shared one of 33 previously counted source destinations. The audit also reconciled five duplicate or absent actions in Messaging, Map and subscriber Usage. The verified count stays at 1942 against 2362 listed controls. [Audit evidence](Evidence/OPORTAL_SHIPPING_MATRIX_AND_ACTION_AUDIT_2026-12-06.md)
+
+## 2026-12-06 — hosted Developer Portal component names and native Admin app ownership
+
+Developer Portal reached 927/1066 after the remaining 97 component-name controls opened their exact public source files. Subscription Admin reached 43/60 after the native app and avatar date range and usage controls rendered real ledger activity and the app owner change persisted for the recipient. Inventory is 1942/2259 (836 isolated and 1106 hosted). [Hosted link evidence](Evidence/OPORTAL_HOSTED_COMPONENT_NAME_LINKS_REMAINING_2026-12-06.md) [Native Admin evidence](Evidence/OPORTAL_ISOLATED_ADMIN_APP_USAGE_AND_OWNERS_2026-12-06.md)
+
 ## 2026-12-06 — native HyperDrive application policy and hosted Developer Portal component names
 
 HyperDrive reached 25/34 after the browser loaded the exact app scope, persisted Hybrid materialization, and reset the app to its independently confirmed avatar policy. Developer Portal reached 830/1066 after 17 distinct Auth and Avatar component-name links opened their exact source files in the hosted browser. Inventory is 1835/2259 (826 isolated and 1009 hosted). [HyperDrive evidence](Evidence/OPORTAL_ISOLATED_HYPERDRIVE_APP_STORAGE_2026-12-06.md) [Hosted component links](Evidence/OPORTAL_HOSTED_COMPONENT_NAME_LINKS_AUTH_AND_AVATAR_2026-12-06.md)
