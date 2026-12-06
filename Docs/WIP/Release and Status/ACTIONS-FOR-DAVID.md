@@ -2351,3 +2351,13 @@ What I need from you: "retire Reservoir", "re-point Reservoir to <service>", or 
 3. Tell Cosmo (Claude); the public-chain workflow will then pass the key to the TRON job only, masked.
 
 **Why:** TRON is one of the 240 providers in track 3 and is otherwise ready. Status: open, 2026-12-05.
+
+## STORY-API-KEY-2026-12-06 - Story Protocol API key to repair StoryProtocolOASIS (provider completeness, Atlas (Claude))
+
+Status: open, 2026-12-06.
+
+Context: StoryProtocolOASIS calls https://api.storyprotocol.xyz/api/v3/ipassets, which does not resolve. Story's docs now list the Protocol API as POST /assets (v3 and v4; production base https://api.storyapis.com/api/v4, header X-Api-Key, filter in `where` with ipIds, owner address or token contract, paging in `pagination`). Without a key every route answers 404 or "Missing Authentication Token", so the live request and response shapes cannot be checked, and I will not write them from guesses.
+
+What I need from you: create a free Story API key (https://docs.story.foundation, API reference, "Get an API key") and add it as the GitHub Actions secret `STORY_API_KEY` in the OASIS repo (never paste it in chat).
+
+Then I re-point the provider, port the reads to POST /assets, and add a CI test that reads real IP assets. Lit (api.litprotocol.com) and LensV2 (api-v2.lens.dev) are dead the same way; see Docs/WIP/Provider-Completeness/WORK_LOG.md.
