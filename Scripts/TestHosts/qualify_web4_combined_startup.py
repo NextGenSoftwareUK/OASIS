@@ -828,6 +828,34 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
     return browser_profiles
 
 
+def seed_owned_analytical_provider(seed, provider, docker, network, marker, created, directory, out):
+    try:
+        return seed(docker, network, marker, created, directory)
+    except (OSError, HTTPException, ValueError, RuntimeError, subprocess.SubprocessError) as error:
+        details = {'provider': provider, 'errorType': type(error).__name__}
+        traceback = error.__traceback__
+        while traceback is not None:
+            details['sourceLine'] = traceback.tb_lineno
+            traceback = traceback.tb_next
+        if isinstance(error, subprocess.CalledProcessError):
+            details['nativeExitCode'] = error.returncode
+        name = marker + '_' + provider
+        if ('container', name) in created:
+            state = json.loads(docker('inspect', name).stdout)[0]
+            if state['Config']['Labels']['oasis.startup.owner'] != marker:
+                raise RuntimeError('Owned native engine label changed.') from error
+            details['running'] = state['State']['Running']
+            details['oomKilled'] = state['State']['OOMKilled']
+            details['engineExitCode'] = state['State']['ExitCode']
+            logs = docker('logs', '--tail', '80', name, check=False)
+            lines = (logs.stdout + '\n' + logs.stderr).splitlines()
+            safe = [line for line in lines if re.search(r'(?i)error|exception|failed|killed|not found', line)
+                    and not re.search(r'(?i)secret|password|token|key|connectionstring|[{}]', line)]
+            details['engineErrors'] = [line[:400] for line in safe[-15:]]
+        (out / (provider + '-engine-failure.json')).write_text(json.dumps(details, indent=2))
+        raise
+
+
 def seed_owned_pinot(docker, network, marker, created, directory):
     name = marker + '_pinot'
     image = 'docker.io/apachepinot/pinot@sha256:922d95a946546b377e9e7a8c208e138bdc91c904d2d6397a89a64a6593c03915'
@@ -3006,8 +3034,8 @@ def main():
             marqo_ids = seed_owned_marqo(docker, network, marker, created) if 'MarqoOASIS' in public_providers else None
             postgres_seed = seed_owned_postgres(docker, network, marker, created, vector=False) if 'PostgreSQLOASIS' in public_providers else None
             turso_seed = seed_owned_turso(docker, network, marker, created, tmp) if 'TursoOASIS' in public_providers else None
-            druid_ids = seed_owned_druid(docker, network, marker, created, tmp) if 'DruidOASIS' in public_providers else None
-            pinot_ids = seed_owned_pinot(docker, network, marker, created, tmp) if 'PinotOASIS' in public_providers else None
+            druid_ids = seed_owned_analytical_provider(seed_owned_druid, 'druid', docker, network, marker, created, tmp, out) if 'DruidOASIS' in public_providers else None
+            pinot_ids = seed_owned_analytical_provider(seed_owned_pinot, 'pinot', docker, network, marker, created, tmp, out) if 'PinotOASIS' in public_providers else None
             scuttlebutt_seed = seed_owned_scuttlebutt(docker, network, marker, created, tmp, image, root) if 'ScuttlebuttOASIS' in public_providers else None
             couchdb_seed = seed_owned_couchdb(docker, network, marker, created) if 'CouchDBOASIS' in public_providers else None
             elasticsearch_seed = seed_owned_elasticsearch(docker, network, marker, created) if 'ElasticsearchOASIS' in public_providers else None
