@@ -12,7 +12,11 @@ public sealed class QuickNodePublicAccountMetadataSource : EvmPublicAccountMetad
 {
     public const string AddressMetadata = "QuickNodeAccountAddress";
     private static readonly Network Mainnet = new(PType.QuickNodeOASIS, "QuickNode", "0x1",
-        "0xd4e56740f876aef8c010b86a40d5f56745a118d0906a34e69aec8c0db1cb8fa3", AddressMetadata);
+        "0xd4e56740f876aef8c010b86a40d5f56745a118d0906a34e69aec8c0db1cb8fa3", AddressMetadata)
+    {
+        // Keep one finalized teaching view across the browser journey within the public demo rate limit.
+        FinalizedTeachingSnapshotLifetime = TimeSpan.FromSeconds(90)
+    };
 
     private QuickNodePublicAccountMetadataSource(HttpClient client, Uri rpc, string chainId,
         IEnumerable<string> addresses, Guid sourceOwner, bool ownsClient = false)
