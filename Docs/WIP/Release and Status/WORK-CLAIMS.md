@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Verify ONODE operator tabs logs refresh live updates and HyperDrive handoff | OPORTAL ONODE popup | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-06T00:36:55.988Z | IN PROGRESS. Native WEB4 Wizard CI pending. |
 | Verify Settings retention days and Refresh sign-in records through native WEB4 | OPORTAL Settings Security | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-06T00:32:44.576Z | IN PROGRESS. Native WEB4 CI pending. |
 | Fix native ONET broadcast routing and verify Connect Broadcast Disconnect with an owned peer | OPORTAL ONET and native WEB4 | local: Mike (GPT) | OASIS work/oportal; ONODE Core work/oportal-onet-broadcast | 2026-12-06T00:24:53.754Z | IN PROGRESS. ONODE Core 209cd1f, paired image source 830f850ec9. Isolated image CI 47588165931. Two-peer browser verifier 3b87f5c474. |
 | Verify the remaining OAPP Map node pan zoom reset and dismissal actions | OPORTAL OAPP Map popup | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-06T00:19:22.906Z | IN PROGRESS. Native WEB5 CI pending. |
