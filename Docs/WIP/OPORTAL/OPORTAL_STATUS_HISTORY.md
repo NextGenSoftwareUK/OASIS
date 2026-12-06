@@ -1,5 +1,13 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 2026-12-06 — protected source sign-in handoffs verified
+
+All three restricted Developer Portal links opened the GitHub sign-in form with the correct return repository. Full authenticated browser repository rendering remains open. Breadth is 2339/2372. [Developer evidence](Evidence/OPORTAL_DEVELOPER_REMAINING_RESOURCE_AUDIT_2026-12-06.md)
+
+## 2026-12-06 — image and WEB10 fixes in CI
+
+One hosted Stability image request failed before a provider attempt was recorded. WEB6 PR 49 and OASIS PR 549 record known preflight failures explicitly. OASIS PR 548 initializes WEB10 login authority on ordinary hosts. A third dev avatar had no eligible personal overage statements or owned apps. The latest twelve public HoloNET descriptions are substantive. Breadth remains 2339/2372. [Image evidence](Evidence/OPORTAL_HOSTED_WEB6_IMAGE_RECONCILIATION_2026-12-06.md) [WEB10 PR](https://github.com/NextGenSoftwareUK/OASIS/pull/548)
+
 ## 2026-12-06 — five hosted GraphQL browser flows verified
 
 The Developer Portal now opens the authenticated query form on each of the six cards. WEB5–WEB9 returned the queried root. WEB10 rejects the current dev session. The signed-out Beam In handoff passed after requiring the explicit active portal session. Breadth is 2339/2372. [GraphQL evidence](Evidence/OPORTAL_HOSTED_DEVELOPER_GRAPHQL_2026-12-04.md)
