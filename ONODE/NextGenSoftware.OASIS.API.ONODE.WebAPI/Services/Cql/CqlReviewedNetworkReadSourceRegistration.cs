@@ -391,6 +391,19 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 new LoomBasechainSandboxQuerySource(owner, catalogue)));
         }
 
+        var polybaseToken = configuration["CQL_POLYBASE_OWNED_READ_TOKEN"];
+        var polybaseIds = configuration["CQL_POLYBASE_OWNED_IDS"];
+        if (polybaseToken != null || polybaseIds != null)
+        {
+            if (!sandboxEnabled || polybaseToken == null || polybaseIds == null)
+                throw new InvalidOperationException("The owned Polybase reader requires sandbox mode and a bounded catalogue.");
+            var ids = polybaseIds.Split(',');
+            if (ids.Length != 3 || ids.Any(id => !Guid.TryParseExact(id, "D", out var key) || key.ToString("D") != id))
+                throw new InvalidOperationException("The owned Polybase reader requires three canonical Holon IDs.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new Providers.PolybaseOASIS.PolybaseSandboxQuerySource(polybaseToken, ids.Select(Guid.Parse).ToArray())));
+        }
+
         var functionsOwner = configuration["CQL_CHAINLINK_FUNCTIONS_OWNER"];
         var functionsIds = configuration["CQL_CHAINLINK_FUNCTIONS_IDS"];
         if (functionsOwner != null || functionsIds != null)
