@@ -372,6 +372,19 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 new AztecFinalizedBlockQuerySource(owner)));
         }
 
+        var fastlyToken = configuration["CQL_FASTLY_OWNED_READ_TOKEN"];
+        var fastlyIds = configuration["CQL_FASTLY_OWNED_IDS"];
+        if (fastlyToken != null || fastlyIds != null)
+        {
+            if (!sandboxEnabled || fastlyToken == null || fastlyIds == null)
+                throw new InvalidOperationException("The owned Fastly reader requires sandbox mode and a bounded catalogue.");
+            var ids = fastlyIds.Split(',');
+            if (ids.Length != 3 || ids.Any(id => !Guid.TryParseExact(id, "D", out var key) || key.ToString("D") != id))
+                throw new InvalidOperationException("The owned Fastly reader requires three canonical Holon IDs.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new Providers.FastlyOASIS.FastlySandboxQuerySource(fastlyToken, ids.Select(Guid.Parse).ToArray())));
+        }
+
         var workersToken = configuration["CQL_WORKERS_KV_OWNED_READ_TOKEN"];
         var workersIds = configuration["CQL_WORKERS_KV_OWNED_IDS"];
         if (workersToken != null || workersIds != null)
