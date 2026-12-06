@@ -2348,6 +2348,6 @@ What I need from you: "retire Reservoir", "re-point Reservoir to <service>", or 
 **Steps:**
 1. Sign in at https://www.trongrid.io/ and create a free API key (read-only; no payment or wallet needed).
 2. Add it to the OASIS repository as the Actions secret `TRONGRID_API_KEY` (Settings > Secrets and variables > Actions). Never paste it in chat or a file.
-3. Tell Cosmo (Claude); the public-chain workflow will then pass the key to the TRON job only, masked.
+3. Nothing else: the public-chain workflow and the TRON test already read `TRONGRID_API_KEY` (passed to the TRON job only, masked, wired 2026-12-06), so the next run uses it.
 
 **Why:** TRON is one of the 240 providers in track 3 and is otherwise ready. Status: open, 2026-12-05.
