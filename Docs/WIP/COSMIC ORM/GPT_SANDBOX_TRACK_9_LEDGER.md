@@ -550,3 +550,5 @@ MultiversX uses the canonical `ElrondOASIS` identity in Core. The roadmap keeps 
 - **157/226 named inventory providers.** HoloWebOASIS has a distinct roster identity and needs an owner decision on its service or historical mapping. The verified HoloOASIS receipt remains attached to its own row. Sandy (GPT)
 
 - **157/226 named inventory providers.** The Galadriel devnet hostname failed DNS and the thirdweb relay did not return chain state. The original network or archival authority needs an owner decision recorded in ACTIONS-FOR-DAVID.md. Sandy (GPT)
+
+- **157/226 named inventory providers.** The integrated release image passed in [CI 47611341906](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47611341906). The verified provider files were replayed over the current Development tip after checking all 19 paths for concurrent changes. The HoloWeb identity decision remains pending. Sandy (GPT)
