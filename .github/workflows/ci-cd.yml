@@ -206,6 +206,8 @@ jobs:
             image: memcached:1.6-alpine
             ports: 11211:11211
             wait: 11211
+            test_env: |
+              OASIS_TRACK4_MEMCACHED_PORT=11211
 
           # Document and graph stores.
           - name: MongoDB
