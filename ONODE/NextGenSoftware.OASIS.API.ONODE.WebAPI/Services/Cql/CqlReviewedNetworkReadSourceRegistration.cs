@@ -404,6 +404,19 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 new Providers.PolybaseOASIS.PolybaseSandboxQuerySource(polybaseToken, ids.Select(Guid.Parse).ToArray())));
         }
 
+        var telegramOwner = configuration["CQL_TELEGRAM_POST_OWNER"];
+        var telegramPostIds = configuration["CQL_TELEGRAM_POST_IDS"];
+        if (telegramOwner != null || telegramPostIds != null)
+        {
+            if (!sandboxEnabled || !Guid.TryParseExact(telegramOwner, "D", out var owner) || telegramPostIds == null)
+                throw new InvalidOperationException("The Telegram post reader requires the owned teaching catalogue.");
+            var ids = telegramPostIds.Split(',');
+            if (ids.Length != 3 || ids.Any(id => !Guid.TryParseExact(id, "D", out var key) || key.ToString("D") != id))
+                throw new InvalidOperationException("The Telegram post reader requires three canonical teaching identities.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new Providers.TelegramOASIS.TelegramPublicPostQuerySource(owner, ids.Select(Guid.Parse).ToArray())));
+        }
+
         var zkLoginOwner = configuration["CQL_SUI_ZKLOGIN_OWNER"];
         var zkLoginIds = configuration["CQL_SUI_ZKLOGIN_IDS"];
         if (zkLoginOwner != null || zkLoginIds != null)
