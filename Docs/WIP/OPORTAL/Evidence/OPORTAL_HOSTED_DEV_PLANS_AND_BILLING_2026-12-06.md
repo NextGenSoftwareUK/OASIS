@@ -1,6 +1,6 @@
 # Hosted development Plans and billing
 
-6 December 2026, Mike (GPT). OPORTAL dev used the owner-authorized account and the development database confirmed by David. Shipping client: OPORTAL-JS dev `7ba59a1b`. Manual hosted browser checks ran on Windows in the background. The initial catalogue, invoice and billing handoff checks did not change the subscription.
+6 December 2026, Mike (GPT). OPORTAL dev used the owner-authorized account and the hosted development APIs. David confirmed dev uses a separate Atlas database from live. Tests used the portal and its APIs without any direct database connection. Shipping client: OPORTAL-JS dev `7ba59a1b`. Manual hosted browser checks ran on Windows in the background. The initial catalogue, invoice and billing handoff checks did not change the subscription.
 
 | Exact action | Verified result |
 | --- | --- |
@@ -24,4 +24,4 @@ Gold Subscribe opened Stripe Sandbox from the active Bronze account. Update subs
 
 ## Period-end cancellation and restoration
 
-Manage billing opened the labelled Stripe Sandbox. Cancel subscription showed that access continued until period end, and confirmation showed Cancels Jan 4, 2027 and the reversal control. Dev My Subscription returned Bronze active with Ends. Don’t cancel subscription and Renew subscription removed the cancellation. Dev My Subscription read back Bronze active with Renews. Stripe displayed Jan 4 while the portal printed 03/01/2027. The action verified the persisted cancellation and restoration flags. The displayed-day discrepancy needs separate timestamp and time-zone verification.
+Manage billing opened the labelled Stripe Sandbox. Cancel subscription showed that access continued until period end, and confirmation showed Cancels Jan 4, 2027 and the reversal control. Dev My Subscription returned Bronze active with Ends. Don’t cancel subscription and Renew subscription removed the cancellation. Dev My Subscription read back Bronze active with Renews. Stripe displayed Jan 4 while the portal printed 03/01/2027. The action verified the persisted cancellation and restoration flags. A follow-up authenticated WEB4 read returned the exact renewal instant 4 January at 03:27 UTC. In Cancún it is 3 January at 22:27, reproducing the OPORTAL calendar day. London displays 4 January, as shown by Stripe. Both dates represent the same renewal instant. The native cancel-at-period-end flag was false after restoration.

@@ -10,3 +10,5 @@
 | Desktop Enterprise mail draft | 1 | Enterprise Contact Sales |
 
 The isolated no-charge and retry runs confirmed the original request identities and empty statements. [Personal billing Retry](OPORTAL_NATIVE_PERSONAL_BILLING_RETRY_2026-12-06.md) [App billing no-charge result](OPORTAL_NATIVE_APP_EMPTY_MONTH_BILLING_2026-12-06.md) [Owner actions](../../Release%20and%20Status/ACTIONS-FOR-DAVID.md)
+
+The owner-authorized dev account was checked through the actual WEB4 read routes. Personal overage statements returned HTTP 200 with zero rows. App Owner Apps returned HTTP 200 with zero owned apps. Existing paid subscription orders use a separate invoice path. The personal and application overage invoice actions still need identified owned test fixtures. No billing settings or statements were changed.
