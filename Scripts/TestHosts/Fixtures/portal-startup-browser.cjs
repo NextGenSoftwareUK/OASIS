@@ -339,7 +339,15 @@ async function main(){
    assert.equal(registered.status,200);
    const active=await fetch(api.origin+'/api/provider/is-provider-registered/SolanaOASIS',{headers,signal:AbortSignal.timeout(15000)});
    assert.equal((await active.json()).result,true);
-   mintFixture={chain,program,writes:0,title:'Owned Metaplex '+process.env.GITHUB_RUN_ID,owner:account.avatar.id,recipient:key};
+   const saved=await account.call('create owned mint receiver', 'POST', '/api/wallet/avatar/'+account.avatar.id+'/create-wallet',{
+    name:'Owned default NFT mint receiver',walletProviderType:'SolanaOASIS',generateKeyPair:true,isDefaultWallet:true
+   },ownedToken);
+   assert.match(saved.walletAddress,/^[1-9A-HJ-NP-Za-km-z]{32,44}$/);
+   const solana=require(path.join(process.env.OASIS_STARTUP_WALLET_ASSET_MODULES,'@solana','web3.js'));
+   const explicit=solana.Keypair.generate().publicKey.toBase58();
+   assert.ok(saved.walletAddress!==key&&explicit!==key);
+   mintFixture={chain,program,writes:0,title:'Owned Metaplex '+process.env.GITHUB_RUN_ID,owner:account.avatar.id,
+    recipients:[{method:'none',address:saved.walletAddress},{method:'address',address:explicit}]};
   }
   let nftNative;
   if(popupGroup==='nft-transfer-native'){
@@ -796,15 +804,19 @@ async function main(){
     }
     if(popupGroup==='nft-mint-native'&&request.method()==='POST'&&url.pathname==='/api/nft/mint-nft'){
      const body=request.postDataJSON();
-     assert.equal(++mintFixture.writes,1);
-     assert.equal(body.title,mintFixture.title);
+     const recipient=mintFixture.recipients[mintFixture.writes++];
+     assert.ok(recipient);
+     assert.equal(body.title,mintFixture.title+' '+recipient.method);
      assert.equal(body.onChainProvider,'SolanaOASIS');
      assert.equal(body.offChainProvider,'MongoDBOASIS');
      assert.equal(body.nftOffChainMetaType,'OASIS');
      assert.equal(body.nftStandardType,'SPL');
      assert.equal(body.numberToMint,1);
      assert.equal(body.waitTillNFTMinted,true);
-     assert.equal(body.sendToAddressAfterMinting,mintFixture.recipient);
+     assert.equal(body.sendToAddressAfterMinting,recipient.method==='address'?recipient.address:'');
+     assert.equal(body.sendToAvatarAfterMintingId,recipient.method==='none'?account.avatar.id:'');
+     assert.equal(body.sendToAvatarAfterMintingUsername,'');
+     assert.equal(body.sendToAvatarAfterMintingEmail,'');
      assert.equal(body.collectionPublicKey,'');
      ownedOperation=true;
     }
@@ -3484,58 +3496,66 @@ async function main(){
    await form.getByRole('button',{name:'Cancel',exact:true}).click();
    await form.waitFor({state:'hidden'});
    assert.equal(mintFixture.writes,0);
-   await trigger.click();
-   stage='Fill the actual Mint form and save one native private-chain NFT';
-   await form.locator('#nft-mint-title').fill(mintFixture.title);
-   await form.locator('#nft-mint-symbol').fill('OWNED');
-   await form.locator('#nft-mint-desc').fill('Owned OPORTAL native Metaplex mint');
-   await form.locator('#nft-mint-image-url').fill(image);
-   await form.locator('#nft-mint-thumbnail-url').fill(image);
-   await form.locator('#nft-mint-price').fill('0');
-   await form.locator('#nft-mint-discount').fill('0');
-   await form.locator('#nft-mint-memo').fill('Owned no payment NFT');
-   await form.locator('#nft-mint-quantity').fill('1');
-   await form.locator('#nft-mint-on-chain-provider').selectOption('SolanaOASIS');
-   await form.locator('#nft-mint-nft-standard-type').selectOption('SPL');
-   await form.locator('#nft-mint-off-chain-provider').selectOption('MongoDBOASIS');
-   await form.locator('#nft-mint-off-chain-meta-type').selectOption('OASIS');
-   await form.locator('#nft-mint-send-to-method').selectOption('address');
-   await form.locator('#nft-mint-send-to-address').fill(mintFixture.recipient);
-   await form.locator('#nft-mint-advanced-toggle').click();
-   await form.locator('#nft-mint-wait-till-minted').check();
-   await form.locator('#nft-mint-wait-mint-seconds').fill('45');
-   await form.locator('#nft-mint-attempt-mint-every').fill('2');
-   const [created]=await Promise.all([
-    page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname==='/api/nft/mint-nft',{timeout:95000}),
-    form.locator('#nft-mint-submit-btn').click()
-   ]);
-   const record=await checked(created);
-   assert.match(record.id,/^[a-f0-9-]{36}$/);
-   assert.equal(record.title,mintFixture.title);
-   const token=(record.web3NFTs||record.web3Nfts)?.[0];
-   const address=token?.nftTokenAddress;
-   const transaction=token?.mintTransactionHash||record.mintTransactionHash||token?.transactionResult;
-   assert.match(address,/^[1-9A-HJ-NP-Za-km-z]{32,44}$/);
-   assert.match(transaction,/^[1-9A-HJ-NP-Za-km-z]{64,88}$/);
-   stage='Independently confirm the finalized mint account and reopen its exact native metadata';
-   const chain=mintFixture.chain;
-   await chain.finalized([transaction]);
-   assert.deepEqual((await chain.rpc('getTokenSupply',[address,{commitment:'finalized'}])).value.amount,'1');
-   const [catalogue]=await Promise.all([
-    page.waitForResponse(r=>r.request().method()==='GET'&&new URL(r.url()).pathname===getPath),
-    nft.locator('#nft-refresh-btn').click()
-   ]);
-   const persisted=(await checked(catalogue)).find(row=>row.id===record.id);
-   assert.equal(persisted.title,mintFixture.title);
-   assert.equal(persisted.imageUrl,image);
-   assert.equal(persisted.mintedByAvatarId,account.avatar.id);
-   assert.equal((persisted.web3NFTs||persisted.web3Nfts)?.[0]?.nftTokenAddress,address);
-   await nft.getByRole('button',{name:'View details for '+mintFixture.title,exact:true}).click();
-   await nft.getByRole('heading',{name:mintFixture.title,exact:true}).waitFor({state:'visible'});
-   assert.equal(mintFixture.writes,1);
+   for(const recipient of mintFixture.recipients){
+    await trigger.click();
+    const title=mintFixture.title+' '+recipient.method;
+    stage='Mint and deliver a native Metaplex NFT using '+recipient.method;
+    await form.locator('#nft-mint-title').fill(title);
+    await form.locator('#nft-mint-symbol').fill('OWNED');
+    await form.locator('#nft-mint-desc').fill('Owned OPORTAL native Metaplex mint');
+    await form.locator('#nft-mint-image-url').fill(image);
+    await form.locator('#nft-mint-thumbnail-url').fill(image);
+    await form.locator('#nft-mint-price').fill('0');
+    await form.locator('#nft-mint-discount').fill('0');
+    await form.locator('#nft-mint-memo').fill('Owned no payment NFT');
+    await form.locator('#nft-mint-quantity').fill('1');
+    await form.locator('#nft-mint-on-chain-provider').selectOption('SolanaOASIS');
+    await form.locator('#nft-mint-nft-standard-type').selectOption('SPL');
+    await form.locator('#nft-mint-off-chain-provider').selectOption('MongoDBOASIS');
+    await form.locator('#nft-mint-off-chain-meta-type').selectOption('OASIS');
+    await form.locator('#nft-mint-send-to-method').selectOption(recipient.method);
+    if(recipient.method==='address')await form.locator('#nft-mint-send-to-address').fill(recipient.address);
+    await form.locator('#nft-mint-advanced-toggle').click();
+    await form.locator('#nft-mint-wait-till-minted').check();
+    await form.locator('#nft-mint-wait-mint-seconds').fill('45');
+    await form.locator('#nft-mint-attempt-mint-every').fill('2');
+    const [created]=await Promise.all([
+     page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname==='/api/nft/mint-nft',{timeout:95000}),
+     form.locator('#nft-mint-submit-btn').click()
+    ]);
+    const record=await checked(created);
+    assert.match(record.id,/^[a-f0-9-]{36}$/);
+    assert.equal(record.title,title);
+    const token=(record.web3NFTs||record.web3Nfts)?.[0];
+    const address=token?.nftTokenAddress;
+    const transaction=token?.mintTransactionHash||record.mintTransactionHash||token?.transactionResult;
+    assert.match(address,/^[1-9A-HJ-NP-Za-km-z]{32,44}$/);
+    assert.match(transaction,/^[1-9A-HJ-NP-Za-km-z]{64,88}$/);
+    stage='Independently confirm the finalized mint account and reopen its exact native metadata';
+    const chain=mintFixture.chain;
+    const delivery=token?.sendNFTTransactionHash||token?.sendNftTransactionHash;
+    assert.match(delivery,/^[1-9A-HJ-NP-Za-km-z]{64,88}$/);
+    await chain.finalized([transaction,delivery]);
+    const holdings=await chain.rpc('getTokenAccountsByOwner',[recipient.address,{mint:address},{encoding:'jsonParsed',commitment:'finalized'}]);
+    assert.equal(holdings.value.reduce((total,item)=>total+Number(item.account.data.parsed.info.tokenAmount.amount),0),1);
+    assert.deepEqual((await chain.rpc('getTokenSupply',[address,{commitment:'finalized'}])).value.amount,'1');
+    const [catalogue]=await Promise.all([
+     page.waitForResponse(r=>r.request().method()==='GET'&&new URL(r.url()).pathname===getPath),
+     nft.locator('#nft-refresh-btn').click()
+    ]);
+    const persisted=(await checked(catalogue)).find(row=>row.id===record.id);
+    assert.equal(persisted.title,title);
+    assert.equal(persisted.imageUrl,image);
+    assert.equal(persisted.mintedByAvatarId,account.avatar.id);
+    assert.equal((persisted.web3NFTs||persisted.web3Nfts)?.[0]?.nftTokenAddress,address);
+    await nft.getByRole('button',{name:'View details for '+title,exact:true}).click();
+    await nft.getByRole('heading',{name:title,exact:true}).waitFor({state:'visible'});
+    await nft.locator('#nft-detail-back-btn').click();
+   }
+   assert.equal(mintFixture.writes,2);
    await nft.locator('#nft-modal-close-btn').click();
    await nft.waitFor({state:'hidden'});assert.deepEqual(errors,[]);
-   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'NftMintNative',passed:true,stage:'Finalized native Metaplex mint and exact WEB4 metadata read back',closePassed:true}]));
+   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'NftMintNative',passed:true,stage:'Finalized native Metaplex mint and delivery to the default and explicit wallets with exact WEB4 metadata readback',closePassed:true}]));
    console.log('PORTAL_STARTUP_BROWSER_PROOF: OPORTAL minted a real private ledger NFT and reopened exact native metadata.');
    return;
   }
