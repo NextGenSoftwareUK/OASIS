@@ -1382,15 +1382,15 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Qualify the official Nile engine end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | OWNER DECISION. A restricted native read credential or fixture provisioning route is recorded in ACTIONS-FOR-DAVID.md. Sandy (GPT) |
 
-| Qualify Fly.io Postgres on its first-party image end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Qualify the exact native catalogue, original-owner private browser pairing and exact replicas. Sandy (GPT) |
+| Qualify Fly.io Postgres on its first-party image end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | DONE. End-to-end qualification passed in [CI 47618561240](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47618561240). Sandy (GPT) |
 
 | Qualify Onion end to end over an isolated native Tor network in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Qualify the exact native catalogue, original-owner private browser pairing and exact replicas. Sandy (GPT) |
 
 | Resolve the HoloWebOASIS roster identity for the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | OWNER DECISION. The intended service/repository or historical-roster correction is recorded in ACTIONS-FOR-DAVID.md. Sandy (GPT) |
 
-| Qualify official deployed ZKsync SSO contract metadata end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Qualify the exact native catalogue, original-owner private browser pairing and exact replicas. Sandy (GPT) |
+| Qualify official deployed ZKsync SSO contract metadata end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | DONE. End-to-end qualification passed in [CI 47618566339](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47618566339). Sandy (GPT) |
 
-| Qualify Lens V2 Polygon deployment metadata end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Qualify the exact native catalogue, original-owner private browser pairing and exact replicas. Sandy (GPT) |
+| Qualify Lens V2 Polygon deployment metadata end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | DONE. End-to-end qualification passed in [CI 47618569287](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47618569287). Sandy (GPT) |
 
 | Qualify Web3Core’s own deployed storage contract end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Qualify the exact native catalogue, original-owner private browser pairing and exact replicas. Sandy (GPT) |
 
