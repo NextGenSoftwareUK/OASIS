@@ -443,6 +443,25 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 new Providers.SuiZkLoginOASIS.SuiZkLoginPublicIssuerQuerySource(owner, ids.Select(Guid.Parse).ToArray())));
         }
 
+        foreach (var (provider, prefix) in new[]
+        {
+            (ProviderType.AlgoliaOASIS, "CQL_ALGOLIA_DEMO"),
+            (ProviderType.GoldskyOASIS, "CQL_GOLDSKY_TAIKO")
+        })
+        {
+            var ownerValue = configuration[prefix + "_OWNER"];
+            var keysValue = configuration[prefix + "_IDS"];
+            if (ownerValue == null && keysValue == null)
+                continue;
+            if (!sandboxEnabled || !Guid.TryParseExact(ownerValue, "D", out var owner) || keysValue == null)
+                throw new InvalidOperationException("The public index reader requires an owned teaching catalogue.");
+            var keys = keysValue.Split(',');
+            if (keys.Length != 3 || keys.Any(id => !Guid.TryParseExact(id, "D", out var key) || key.ToString("D") != id))
+                throw new InvalidOperationException("The public index reader requires three canonical teaching identities.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new PublicIndexSandboxQuerySource(provider, owner, keys.Select(Guid.Parse).ToArray())));
+        }
+
         var alchemyOwner = configuration["CQL_ALCHEMY_NFT_OWNER"];
         var alchemyIds = configuration["CQL_ALCHEMY_NFT_IDS"];
         if (alchemyOwner != null || alchemyIds != null)

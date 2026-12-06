@@ -76,6 +76,8 @@ class OwnedOverpassProxy:
             'TenderlyOASIS': ('tenderly.rpc.polygon.community:443',),
             'LensOASIS': ('rpc.lens.xyz:443',),
             'zkPassOASIS': ('eth-sepolia.blockscout.com:443',),
+            'GoldskyOASIS': ('api.goldsky.com:443',),
+            'AlgoliaOASIS': ('latency-dsn.algolia.net:443',),
             'GelatoNetworkOASIS': ('mainnet.base.org:443',),
             'GitcoinPassportOASIS': ('mainnet.base.org:443',),
             'TelegramOASIS': ('t.me:443',),
