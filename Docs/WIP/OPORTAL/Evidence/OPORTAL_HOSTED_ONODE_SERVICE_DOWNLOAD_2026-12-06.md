@@ -1,0 +1,5 @@
+# Hosted ONODE Service download
+
+Portal dev `c81c0cd7`. The standalone Service control opened the exact public ONODE Manager and Service v1.0.2 release in the hosted browser. The published Windows x64, Intel macOS and Linux x64 Service archive digests match the public checksum manifest. The Windows ZIP independently downloaded and passed SHA-256 and ZIP integrity verification. It contains the standalone Service executable and its application configuration. [Public release](https://github.com/NextGenSoftwareUK/OASIS/releases/tag/onode-manager-v1.0.2) [Three-platform verification](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47653745879) [Public release CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47654876292)
+
+The exact portal dev commit passed [Portal checks](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/47655584225), [mobile CI](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/47655584261) and [browser e2e](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/47655584308).

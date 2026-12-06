@@ -78,7 +78,7 @@ The mappings below credit individual documented actions. Hosted and device credi
 | subscription | Orders | [46295585817](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46295585817) |
 | subscription | MCP Server · Copy | [46296139315](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46296139315) |
 | subscription | My Subscription · Read subscription | [46478322683](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46478322683) |
-| subscription | Plans · Read plans | [46553972569](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46553972569) |
+| subscription | Plans authenticated opening | [46553972569](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46553972569) |
 | subscription | Activate Free | [46502374413](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46502374413) |
 | subscription-admin | Open subscription-admin · App accounts · Rotate app key · Dismiss popup | [46587710364](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46587710364) |
 | oapp-map | Open oapp-map · Open in OAPP Launcher · Dismiss popup | [46547434904](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46547434904) |

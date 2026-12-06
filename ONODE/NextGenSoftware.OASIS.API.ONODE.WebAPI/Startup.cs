@@ -574,6 +574,12 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
             if (Configuration["CQL_ELROND_PUBLIC_SOURCE_JSON"] is string elrondPublicSource)
                 services.AddSingleton<Services.Cql.CqlReadSourceProfile>(_ => new Services.Cql.CqlReadSourceProfile(
                     NextGenSoftware.OASIS.API.Providers.ElrondOASIS.ElrondPublicAccountMetadataSource.FromJson(elrondPublicSource)));
+            if (Configuration["CQL_QUICKNODE_PUBLIC_SOURCE_JSON"] is string quickNodePublicSource)
+                services.AddSingleton<Services.Cql.CqlReadSourceProfile>(_ => new Services.Cql.CqlReadSourceProfile(
+                    Services.Cql.QuickNodePublicAccountMetadataSource.FromJson(quickNodePublicSource)));
+            if (Configuration["CQL_GELATO_RELAY_PUBLIC_SOURCE_JSON"] is string gelatoRelayPublicSource)
+                services.AddSingleton<Services.Cql.CqlReadSourceProfile>(_ => new Services.Cql.CqlReadSourceProfile(
+                    Services.Cql.GelatoRelayPublicContractMetadataSource.FromJson(gelatoRelayPublicSource)));
             if (Configuration["CQL_SUI_PUBLIC_SOURCE_JSON"] is string suiPublicSource)
                 services.AddSingleton<Services.Cql.CqlReadSourceProfile>(_ => new Services.Cql.CqlReadSourceProfile(
                     NextGenSoftware.OASIS.API.Providers.SuiOASIS.SuiPublicObjectMetadataSource.FromJson(suiPublicSource)));
@@ -725,6 +731,9 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
             if (Configuration["CQL_STORY_PUBLIC_SOURCE_JSON"] is string storyPublicSource)
                 services.AddSingleton<Services.Cql.CqlReadSourceProfile>(_ => new Services.Cql.CqlReadSourceProfile(
                     NextGenSoftware.OASIS.API.Providers.StoryProtocolOASIS.StoryPublicAccountMetadataSource.FromJson(storyPublicSource)));
+            if (Configuration["CQL_GITCOIN_PASSPORT_PUBLIC_SOURCE_JSON"] is string passportPublicSource)
+                services.AddSingleton<Services.Cql.CqlReadSourceProfile>(_ => new Services.Cql.CqlReadSourceProfile(
+                    NextGenSoftware.OASIS.API.Providers.GitcoinPassportOASIS.GitcoinPassportPublicContractMetadataSource.FromJson(passportPublicSource)));
             if (Configuration["CQL_LIT_CHIPOTLE_PUBLIC_SOURCE_JSON"] is string litPublicSource)
                 services.AddSingleton<Services.Cql.CqlReadSourceProfile>(_ => new Services.Cql.CqlReadSourceProfile(
                     NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS.LitChipotlePublicContractMetadataSource.FromJson(litPublicSource)));

@@ -1,0 +1,104 @@
+name: Code coverage
+
+# Line and branch coverage (coverlet) for the Core, ONODE and STAR unit test projects, a per-project table published as an
+# artifact and in the job summary, and a gate that fails when any project's coverage falls below
+# Scripts/CI/coverage-baseline.json. Raise the baseline by dispatching with update_baseline and committing the result.
+on:
+  push:
+    branches: [ Development, master ]
+    paths-ignore: [ 'Docs/**', '**/*.md' ]
+  pull_request:
+    branches: [ Development, master ]
+  workflow_dispatch:
+    inputs:
+      update_baseline:
+        description: Write the measured coverage as the new baseline artifact instead of gating
+        type: boolean
+        default: false
+
+concurrency:
+  group: coverage-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+
+jobs:
+  coverage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: OASIS
+          submodules: recursive
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - name: Read pinned holochain-client-csharp commit
+        id: holochain-pin
+        run: echo "commit=$(sed -n 's/^HOLOCHAIN_COMMIT=//p' "$GITHUB_WORKSPACE/OASIS/Docker/oasis-dependency-versions.env")" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          path: holochain-client-csharp
+          ref: ${{ steps.holochain-pin.outputs.commit }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      - name: Prepare the WEB4 controller artifact the ONODE tests load
+        working-directory: OASIS
+        run: dotnet build "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/NextGenSoftware.OASIS.API.ONODE.WebAPI.csproj" --configuration Release -m:2 -nr:false -p:UseSharedCompilation=false -v:minimal
+      - name: Run the unit tests with coverage
+        working-directory: OASIS
+        run: |
+          set -euo pipefail
+          test_projects=(
+            "OASIS Architecture/NextGenSoftware.OASIS.API.Core.UnitTests/NextGenSoftware.OASIS.API.Core.UnitTests.csproj"
+            "OASIS Architecture/NextGenSoftware.OASIS.API.DNA.UnitTests/NextGenSoftware.OASIS.API.DNA.UnitTests.csproj"
+            "OASIS Architecture/NextGenSoftware.OASIS.Common.UnitTests/NextGenSoftware.OASIS.Common.UnitTests.csproj"
+            "OASIS Architecture/NextGenSoftware.OASIS.OASISBootLoader.UnitTests/NextGenSoftware.OASIS.OASISBootLoader.UnitTests.csproj"
+            "ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests/NextGenSoftware.OASIS.API.ONODE.Core.Tests/NextGenSoftware.OASIS.API.ONODE.Core.Tests.csproj"
+            "ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.csproj"
+            "STAR ODK/NextGenSoftware.OASIS.STAR.UnitTests/NextGenSoftware.OASIS.STAR.UnitTests.csproj"
+            "STAR ODK/NextGenSoftware.OASIS.STAR.CLI.UnitTests/NextGenSoftware.OASIS.STAR.CLI.UnitTests.csproj"
+            "STAR ODK/NextGenSoftware.OASIS.STAR.CLI.Lib.UnitTests/NextGenSoftware.OASIS.STAR.CLI.Lib.UnitTests.csproj"
+            "STAR ODK/NextGenSoftware.OASIS.STAR.STARDNA.UnitTests/NextGenSoftware.OASIS.STAR.STARDNA.UnitTests.csproj"
+            "STAR ODK/NextGenSoftware.OASIS.STAR.WebAPI.UnitTests/NextGenSoftware.OASIS.STAR.WebAPI.UnitTests.csproj"
+            "OASIS Architecture/NextGenSoftware.OASIS.HyperDrive.Synchronization.UnitTests/NextGenSoftware.OASIS.HyperDrive.Synchronization.UnitTests.csproj"
+            "OASIS Architecture/NextGenSoftware.OASIS.ONET.UnitTests/NextGenSoftware.OASIS.ONET.UnitTests.csproj"
+            "WEB7/NextGenSoftware.OASIS.Web7.Core.UnitTests/NextGenSoftware.OASIS.Web7.Core.UnitTests.csproj"
+            "WEB8/NextGenSoftware.OASIS.Web8.Core.UnitTests/NextGenSoftware.OASIS.Web8.Core.UnitTests.csproj"
+            "WEB9/NextGenSoftware.OASIS.Web9.Core.UnitTests/NextGenSoftware.OASIS.Web9.Core.UnitTests.csproj"
+            "WEB10/NextGenSoftware.OASIS.Web10.Core.UnitTests/NextGenSoftware.OASIS.Web10.Core.UnitTests.csproj"
+          )
+          for project in "${test_projects[@]}"; do
+            dotnet test "$project" --configuration Release -m:2 -nr:false -p:UseSharedCompilation=false \
+              --collect:"XPlat Code Coverage" --results-directory "$RUNNER_TEMP/coverage"
+          done
+      - name: Per-project coverage table and no-drop gate
+        working-directory: OASIS
+        env:
+          UPDATE_BASELINE: ${{ inputs.update_baseline && '--update-baseline' || '' }}
+        run: |
+          set -euo pipefail
+          python3 Scripts/CI/test_coverage_summary.py
+          status=0
+          python3 Scripts/CI/coverage_summary.py "$RUNNER_TEMP/coverage" Scripts/CI/coverage-baseline.json "$RUNNER_TEMP/coverage-summary" $UPDATE_BASELINE || status=$?
+          cat "$RUNNER_TEMP/coverage-summary/coverage-summary.md" >> "$GITHUB_STEP_SUMMARY"
+          [[ -z "$UPDATE_BASELINE" ]] || cp Scripts/CI/coverage-baseline.json "$RUNNER_TEMP/coverage-summary/"
+          exit "$status"
+      - name: HTML report
+        if: always()
+        run: |
+          dotnet tool install -g dotnet-reportgenerator-globaltool --version 5.4.1
+          reportgenerator -reports:"$RUNNER_TEMP/coverage/**/coverage.cobertura.xml" -targetdir:"$RUNNER_TEMP/coverage-summary/html" -reporttypes:"Html"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: coverage-report
+          path: ${{ runner.temp }}/coverage-summary/
+          retention-days: 30

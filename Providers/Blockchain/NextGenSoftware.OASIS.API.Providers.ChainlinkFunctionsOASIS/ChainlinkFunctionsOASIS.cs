@@ -29,7 +29,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ChainlinkFunctionsOASIS
         /// <summary>Ethereum mainnet Functions Router (typeAndVersion: "Functions Router v1.0.0").</summary>
         public const string MainnetRouter = "0x65Dcc24F8ff9e51F10DCc7Ed1e4e2A61e6E14bd6";
         private const string TypeAndVersionSelector = "0x181f5a77";
-        private const string GetSubscriptionSelector = "0xa47c7696";
+        internal const string GetSubscriptionSelector = "0xa47c7696";
         private const string GetSubscriptionCountSelector = "0x66419970";
 
         private readonly HttpClient _http;
@@ -85,6 +85,8 @@ namespace NextGenSoftware.OASIS.API.Providers.ChainlinkFunctionsOASIS
             var owner = Address(Word(hex, tuple + 1));
             var consumersAt = tuple + (int)(Uint(Word(hex, tuple + 4)) / 32);
             var count = (int)Uint(Word(hex, consumersAt));
+            if (count < 0 || count > hex.Length / 64 - consumersAt - 1)
+                throw new FormatException("The Functions Router consumer list exceeds its ABI reply.");
             var consumers = new List<string>(count);
             for (var i = 0; i < count; i++) consumers.Add(Address(Word(hex, consumersAt + 1 + i)));
             return new Subscription(id, Uint(Word(hex, tuple)), owner, Uint(Word(hex, tuple + 2)), Address(Word(hex, tuple + 3)), consumers, "0x" + Word(hex, tuple + 5));

@@ -3,15 +3,13 @@
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>disable</Nullable>
-    <IsPackable>false</IsPackable>
-    
+    <Nullable>enable</Nullable>
   </PropertyGroup>
-  
   <ItemGroup>
     <ProjectReference Include="..\..\NextGenSoftware.OASIS.API.Providers.AWSS3OASIS\NextGenSoftware.OASIS.API.Providers.AWSS3OASIS.csproj" />
+    <ProjectReference Include="..\..\..\..\OASIS Architecture\NextGenSoftware.OASIS.API.Core\NextGenSoftware.OASIS.API.Core.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="AWSSDK.S3" Version="3.7.502" />
+    <Compile Include="..\..\..\Blockchain\TestProjects\Shared\LocalChainRoundTrip.cs" Link="LocalChainRoundTrip.cs" />
   </ItemGroup>
 </Project>

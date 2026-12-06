@@ -1,0 +1,3 @@
+# Native app Retry billing request
+
+6 December 2026, Mike (GPT). In the shipping Usage popup, the owner submitted a historical month with no charges. Real isolated WEB4 acknowledged the first request with no charges. The browser then lost that acknowledgement and displayed Retry billing request. The owner clicked Retry, the browser reused the exact request identity and month, and WEB4 again returned no charges. An independent read confirmed the app still had no statements. The normal Close and all five cleanup flags passed. [Accepted native CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47623208680)

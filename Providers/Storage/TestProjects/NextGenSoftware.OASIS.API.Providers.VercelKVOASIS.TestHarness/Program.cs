@@ -1,39 +1,19 @@
-// VercelKVOASIS test harness: activates the real provider against a real backend and round-trips a holon (save, load, delete).
-// Exit codes: 0 all steps passed, 1 a step failed, 2 a required environment variable is missing.
-// Environment variables:
-//   OASIS_VERCELKV_REST_URL (required)
-//   OASIS_VERCELKV_REST_TOKEN (required)
-using NextGenSoftware.OASIS.API.Core.Enums;
-using NextGenSoftware.OASIS.API.Core.Holons;
+using NextGenSoftware.OASIS.Providers.TestHarnessSupport;
 using NextGenSoftware.OASIS.API.Providers.VercelKVOASIS;
+namespace NextGenSoftware.OASIS.API.Providers.VercelKVOASIS.TestHarness;
 
-static string E(string name) => Environment.GetEnvironmentVariable(name);
-static string O(string name) => Environment.GetEnvironmentVariable(name) is { Length: > 0 } v ? v : null;
-if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("OASIS_VERCELKV_REST_URL"))) { Console.WriteLine("OASIS_VERCELKV_REST_URL must be set."); return 2; }
-if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("OASIS_VERCELKV_REST_TOKEN"))) { Console.WriteLine("OASIS_VERCELKV_REST_TOKEN must be set."); return 2; }
-
-var failures = 0;
-void Report(string step, bool ok, string detail)
+/// <summary>
+/// Runs one real save, load and compare round trip of an avatar and a holon against a live backend.
+/// Configure with VERCELKVOASIS_RESTAPIURL and VERCELKVOASIS_RESTAPITOKEN (the Upstash REST protocol Vercel KV speaks).
+/// </summary>
+public static class Program
 {
-    Console.WriteLine($"[{(ok ? "PASS" : "FAIL")}] {step}: {detail}");
-    if (!ok) failures++;
-}
+    private static string Required(string name) => Environment.GetEnvironmentVariable(name) is { Length: > 0 } value
+        ? value : throw new InvalidOperationException($"Set {name} for the disposable test backend.");
 
-var provider = new VercelKVOASIS(E("OASIS_VERCELKV_REST_URL"), E("OASIS_VERCELKV_REST_TOKEN"));
-var activated = await provider.ActivateProviderAsync();
-Report("ActivateProviderAsync", !activated.IsError && activated.Result, activated.Message);
-if (!activated.IsError && activated.Result)
-{
-var holon = new Holon { Id = Guid.NewGuid(), Name = "oasis-harness-" + Guid.NewGuid().ToString("N"), HolonType = HolonType.Holon };
-var saved = await provider.SaveHolonAsync(holon);
-Report("SaveHolonAsync", !saved.IsError, saved.Message);
-var loaded = await provider.LoadHolonAsync(holon.Id);
-Report("LoadHolonAsync", !loaded.IsError && loaded.Result != null && loaded.Result.Id == holon.Id, loaded.Message);
-var deleted = await provider.DeleteHolonAsync(holon.Id);
-Report("DeleteHolonAsync", !deleted.IsError, deleted.Message);
+    public static async Task Main()
+    {
+        Console.WriteLine("VercelKVOASIS Test Harness");
+        await LocalChainRoundTrip.RoundTripAsync(new global::NextGenSoftware.OASIS.API.Providers.VercelKVOASIS.VercelKVOASIS(Required("VERCELKVOASIS_RESTAPIURL"), Required("VERCELKVOASIS_RESTAPITOKEN")));
+    }
 }
-var deactivated = await provider.DeActivateProviderAsync();
-Report("DeActivateProviderAsync", !deactivated.IsError && deactivated.Result, deactivated.Message);
-
-Console.WriteLine(failures == 0 ? "VercelKVOASIS harness: all steps passed." : $"VercelKVOASIS harness: {failures} step(s) failed.");
-return failures == 0 ? 0 : 1;

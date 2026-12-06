@@ -21,6 +21,10 @@ on:
       - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.ElrondOASIS/ElrondPublic*.cs"
       - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.HashgraphOASIS/HederaPublic*.cs"
       - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.CosmosBlockChainOASIS/CosmosPublic*.cs"
+      - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.RadixOASIS/RadixPublic*.cs"
+      - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.EOSIOOASIS/EosioPublic*.cs"
+      - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.TONOASIS/TonPublic*.cs"
+      - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EOSIOOASIS.UnitTests/EosioPublicAccountNativeTests.cs"
       - "Examples/CosmicCqlDemo/**"
       - ".github/workflows/public-chain-native-cql.yml"
 
@@ -35,7 +39,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        chain: [stellar, xrpl, bitcoin, cardano, arweave, tron, starknet, bittensor, algorand, elrond, hedera, cosmos]
+        chain: [stellar, xrpl, bitcoin, cardano, arweave, tron, starknet, bittensor, algorand, elrond, hedera, cosmos, radix, eosio, ton]
     name: native-cql (${{ matrix.chain }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -75,17 +79,21 @@ jobs:
         shell: bash
         env:
           CHAIN: ${{ matrix.chain }}
+          TRONGRID_API_KEY: ${{ matrix.chain == 'tron' && secrets.TRONGRID_API_KEY || '' }}
         run: |
           set -euo pipefail
           catalogue="$RUNNER_TEMP/$CHAIN-public-source.json"
           python3 - "$CHAIN" "$catalogue" <<'PY'
-          import json, sys, uuid, urllib.request
+          import json, sys, uuid, urllib.request, urllib.error
           chain, path = sys.argv[1], sys.argv[2]
           def get(url, body=None):
               data = json.dumps(body).encode() if body is not None else None
               request = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json", "User-Agent": "oasis-ci"})
-              with urllib.request.urlopen(request, timeout=30) as reply:
-                  raw = reply.read().decode()
+              try:
+                  with urllib.request.urlopen(request, timeout=30) as reply:
+                      raw = reply.read().decode()
+              except urllib.error.HTTPError as error:
+                  raise SystemExit(f"{url} -> HTTP {error.code}: {error.read()[:300]!r} (request {str(body)[:200]})")
               return json.loads(raw) if raw[:1] in "{[" else raw.strip()
           owner = str(uuid.uuid4())
           if chain == "stellar":
@@ -155,6 +163,24 @@ jobs:
               root = "https://mainnet.mirrornode.hedera.com/api/v1/"
               accounts = [a["account"] for a in get(root + "accounts?limit=3&account.id=gte:0.0.1000&order=asc")["accounts"]]
               config = dict(schema=1, mirrorUrl=root, network="mainnet", consistency="LatestIndexed", accounts=accounts, sourceOwner=owner)
+          elif chain == "radix":
+              # Radix Babylon mainnet: XRD plus two long-lived bridged assets; the source reads their metadata at one ledger state.
+              config = dict(schema=1, gatewayUrl="https://mainnet.radixdlt.com/", networkId=1, consistency="PerQueryLedgerState", sourceOwner=owner,
+                            resources=["resource_rdx1tknxxxxxxxxxradxrdxxxxxxxxx009923554798xxxxxxxxxradxrd",
+                                       "resource_rdx1t580qxc7upat7lww4l2c4jckacafjeudxj5wpjrrct0p3e82sq4y75",
+                                       "resource_rdx1th88qcj5syl9ghka2g9l7tw497vy5x6zaatyvgfkwcfe8n9jt2npww"])
+          elif chain == "eosio":
+              config = dict(schema=1, apiUrl="https://eos.greymass.com/", chainId="aca376f206b8fc25a6ed44dbdc66547c36c6c33e3a119ffbeaef943642f0e906", accounts=["eosio", "eosio.token", "eosio.msig"], sourceOwner=owner)
+          elif chain == "ton":
+              import time
+              root = "https://toncenter.com/api/v2/"
+              head = get(root + "getMasterchainInfo")["result"]["last"]["seqno"]
+              blocks = []
+              for n in (5000, 5001, 5002):
+                  time.sleep(2)  # the anonymous TON Center limit is one request per second
+                  ident = get(root + "getBlockHeader?workchain=-1&shard=-9223372036854775808&seqno=%d" % (head - n))["result"]["id"]
+                  blocks.append(dict(seqno=ident["seqno"], rootHash=ident["root_hash"], fileHash=ident["file_hash"]))
+              config = dict(schema=1, restUrl=root, globalId=-239, blocks=blocks, sourceOwner=owner)
           elif chain == "cosmos":
               root = "https://cosmoshub.api.kjnodes.com/"
               validators = get(root + "cosmos/staking/v1beta1/validators?status=BOND_STATUS_BONDED&pagination.limit=3")["validators"]
@@ -178,8 +204,13 @@ jobs:
             elrond) project=$b.ElrondOASIS.UnitTests; test=ElrondPublicAccountMetadataTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             hedera) project=$b.HashgraphOASIS.UnitTests; test=HederaPublicAccountMetadataTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             cosmos) project=$b.CosmosBlockChainOASIS.UnitTests; test=CosmosPublicValidatorMetadataTests.ConfiguredRealEndpointReturnsThreeAndFilteredTwo ;;
+            radix) project=$b.RadixOASIS.UnitTests; test=RadixPublicResourceMetadataTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
+            eosio) project=$b.EOSIOOASIS.UnitTests; test=EosioPublicAccountNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
+            ton) project=$b.TONOASIS.UnitTests; test=TonPublicHeaderMetadataTests.ExplicitRealCatalogueReturnsThreeAndTwo ;;
           esac
           # The test reads the catalogue from COSMIC_<CHAIN>_PUBLIC_SOURCE.
+          # TronGrid rejects anonymous shared-runner IPs; the repository secret (if set) is passed to the TRON job only.
+          if [[ "$CHAIN" == tron && -n "${TRONGRID_API_KEY:-}" ]]; then echo "::add-mask::$TRONGRID_API_KEY"; export COSMIC_TRON_READER_KEY="$TRONGRID_API_KEY"; fi
           export "COSMIC_${CHAIN^^}_PUBLIC_SOURCE=$catalogue"
           # Bittensor also records a fresh, never-replayed durable intent before its manager read.
           [[ "$CHAIN" != bittensor ]] || export COSMIC_BITTENSOR_CQL_INTENT="$RUNNER_TEMP/bittensor-cql-intent.json"

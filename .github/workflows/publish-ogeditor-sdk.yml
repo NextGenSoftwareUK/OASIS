@@ -1,0 +1,136 @@
+name: Build and publish OGEditor SDK
+
+on:
+  workflow_call:
+    inputs:
+      source:
+        type: string
+        required: true
+      publish:
+        type: boolean
+        default: false
+    secrets:
+      PRIVATE_SUBMODULE_PAT:
+        required: false
+  workflow_dispatch:
+    inputs:
+      source:
+        description: Full commit SHA from NextGenSoftwareUK/UltimateDoomBuilder
+        type: string
+        required: true
+      publish:
+        description: Publish the verified archives to OASIS Releases
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.pin.outputs.sha }}
+    steps:
+      - name: Require an exact editor source revision
+        id: pin
+        env:
+          SOURCE: ${{ inputs.source }}
+        run: |
+          [[ "$SOURCE" =~ ^[0-9a-f]{40}$ ]]
+          echo "sha=$SOURCE" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: source
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-latest
+            rid: win-x64
+            library: ogeditor_api.dll
+          - runner: ubuntu-latest
+            rid: linux-x64
+            library: ogeditor_api.so
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/UltimateDoomBuilder
+          ref: ${{ needs.source.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 8.0.x
+      - name: Build the native SDK and matching SDK package
+        shell: bash
+        env:
+          RID: ${{ matrix.rid }}
+          LIBRARY: ${{ matrix.library }}
+          SOURCE: ${{ needs.source.outputs.sha }}
+        run: |
+          set -euo pipefail
+          sdk=Source/OGEditorSDK
+          mkdir -p package dist
+          dotnet publish "$sdk/Native/OGEditorSDK.Native.csproj" -c Release -r "$RID" -o native-publish
+          binary="native-publish/$LIBRARY"
+          if [[ "$RID" == linux-x64 && ! -s "$binary" ]]; then binary="native-publish/lib$LIBRARY"; fi
+          test -s "$binary"
+          test -s "$sdk/Native/OGEditorClient.h"
+          cp "$binary" "$sdk/Native/OGEditorClient.h" LICENSE.txt package/
+          printf '%s\n' "$SOURCE" > package/SOURCE-COMMIT.txt
+          python -m zipfile -c "dist/OGEditor-SDK-$RID.zip" package/*
+          if [[ "$RID" == win-x64 ]]; then
+            dotnet pack "$sdk/OGEditorSDK.csproj" -c Release -o dist
+          fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ogeditor-sdk-${{ matrix.rid }}
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    if: inputs.publish
+    needs: [source, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: ogeditor-sdk-*
+          merge-multiple: true
+          path: dist
+      - name: Publish exact native and managed assets to OASIS Releases
+        env:
+          GH_TOKEN: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          SOURCE: ${{ needs.source.outputs.sha }}
+        run: |
+          set -euo pipefail
+          cd dist
+          shopt -s nullglob
+          managed=(OGEditorSDK.*.nupkg)
+          [[ "${#managed[@]}" -eq 1 ]]
+          version=${managed[0]#OGEditorSDK.}
+          version=${version%.nupkg}
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test -s OGEditor-SDK-win-x64.zip
+          test -s OGEditor-SDK-linux-x64.zip
+          sha256sum -- OGEditor-SDK-*.zip "${managed[0]}" > SHA256SUMS
+          cat > release-notes.md <<EOF
+          ## OGEditor SDK v$version Alpha
+
+          The OGEditor SDK is a library for integrating OASIS map and asset workflows into external editors. This release includes a native C interface for Windows and Linux and a managed .NET Standard package.
+
+          ### Downloads
+          - \`OGEditor-SDK-win-x64.zip\` for the Windows x64 library and matching C header.
+          - \`OGEditor-SDK-linux-x64.zip\` for the Linux x64 library and matching C header.
+          - \`OGEditorSDK.$version.nupkg\` for managed .NET integrations.
+
+          Verify the selected asset against \`SHA256SUMS\`. The native ZIPs include the matching source commit and license.
+          [Exact source](https://github.com/NextGenSoftwareUK/UltimateDoomBuilder/tree/$SOURCE)
+          EOF
+          gh release create "ogeditor-sdk-v$version" OGEditor-SDK-*.zip "${managed[0]}" SHA256SUMS \
+            --repo NextGenSoftwareUK/OASIS --latest=false --prerelease \
+            --title "OGEditor SDK v$version Alpha" \
+            --notes-file release-notes.md

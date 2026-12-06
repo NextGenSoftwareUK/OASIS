@@ -129,3 +129,26 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 
 ## 2026-12-06 - TheGraph and Chainlink Functions N/A - Atlas (Claude)
 - Write, delete, import, export and email methods of TheGraphOASIS (read-only indexer) and ChainlinkFunctionsOASIS (compute request/response) marked N/A with citations; both already return explicit errors. Progress 11636/12121 (485 not done).
+
+## 2026-12-06 - Citations read; Sui zkLogin N/A - Atlas (Claude)
+- Read docs.world.org/world-id/concepts.md and tightened the WorldID reason to match it (ZK proof, nullifier only). Read docs.sui.io zkLogin: address derives from sub + salt, so 4 enumerate/email methods are N/A. ZkSync SSO and the delete/near-me methods were left open because no cited page was read for them. Progress 11640/12121 (481 not done). ChainLink GetTransactions code pushed to Development (8c857e05d7) for CI.
+- Read The Graph and Chainlink Functions pages 2026-12-06; both support the N/A verdicts (query-only; subscription request/response). Citations updated.
+- CI 47626205379 (Development 8c857e05d7) green; ChainLink GetTransactionsFindsNativeTransferSentOnAnvil result checked. Zapper N/A not applied: build.zapper.xyz returns 403 to automated reads, so no citation could be read; revisit with a browser.
+- chainlink-wallet job: Passed 4, Skipped 0 (includes GetTransactionsFindsNativeTransferSentOnAnvil).
+- Zapper: npm/GitHub (Zapper-fi/studio README) describes adapters feeding the Zapper API, with no statement that the API is read-only; left open (no citable source). Note the code still targets api.zapper.xyz/v2, which answers 525 today.
+
+## 2026-12-06 - Zapper is closed - Atlas (Claude)
+- Tech Lead asked for a port to Zapper's GraphQL API. api.zapper.xyz and public.zapper.xyz return 525, Zapper docs 403, and Zerion's migration guide says Zapper wound down on 3 Aug 2026. A port has no live target, so ZapperOASIS is left unchanged and ZAPPER-CLOSED-2026-12-06 is in ACTIONS-FOR-DAVID (retire or re-point to Zerion).
+
+## 2026-12-06 - ZkSync SSO and PushProtocol checked, left open - Atlas (Claude)
+- A web search describes ZKsync SSO accounts as passkey public key plus credential id (no email or profile), but docs.zksync.io/zksync-network/unique-features/zksync-sso/* returned 404 to my fetches, so no page was read and no N/A was applied. PushProtocol's feed endpoint (backend.epns.io) answers live; push.org docs 404, so its N/A methods stay open too. Weekly usage was 99% at this point.
+
+## 2026-12-06 - EspressoSystemsOASIS ported to the live API - Atlas (Claude)
+- The default endpoint (query.cappuccino.testnet.espresso.network) is dead and the provider called routes that 404 (status, block/{n}, transaction/{h}). Now defaults to query.main.net.espresso.network/v0 and uses status/block-height, availability/block/{n}, availability/transaction/hash/{h} and availability/block/{n}/namespace/{ns}; block height and timestamp read from header.fields. New IntegrationTests project (3 live keyless reads, pass locally) and workflow provider-espresso-tests.yml (first CI run pending).
+
+## 2026-12-06 - Endpoint probe of the largest remaining providers - Atlas (Claude)
+- Live: Decentraland (peer.decentraland.org profiles and scene routes work; zero-address profile 404 was just an unknown address), Livepeer studio, Espresso mainnet (ported). Dead or unreachable from here: Gelato (relay.gelato.network no DNS answer), Galadriel (devnet.galadriel.com no answer). 404 on their bare base URL (not proof of breakage): Subquery, Goldsky, Nansen. Key required (401): Covalent, Farcaster/Neynar. TheSandbox 403. Next: read Gelato and Galadriel status and repoint or add to ACTIONS.
+- Added workflow provider-endpoint-probe (manual) to print endpoint status from a runner; Gelato docs say relay moved to api.gelato.digital (sponsored-call, tasks/status/{id}); repoint after the probe confirms.
+
+## 2026-12-06 - Livepeer Studio is retired - Atlas (Claude)
+- livepeer.studio/api/* returns 410 with 'Livepeer Studio has been retired' (shut down December 2026). LivepeerOASIS cannot work; LIVEPEER-STUDIO-RETIRED-2026-12-06 added to ACTIONS-FOR-DAVID. Provider left unchanged pending the decision.
