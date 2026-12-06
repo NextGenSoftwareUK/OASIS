@@ -33,7 +33,7 @@ public class LocalStoresHyperDriveFeatureTests
     [TestMethod, TestCategory("HyperDriveFeatures")]
     public Task SqliteWithLocalFilePeer() => RunOwned(async directory =>
     {
-        using var provider = new SQLLiteDBOASIS($"Data Source={Path.Combine(directory, "storage.sqlite")};Pooling=False");
+        using var provider = new SQLLiteDBOASIS.SQLLiteDBOASIS($"Data Source={Path.Combine(directory, "storage.sqlite")};Pooling=False");
         return await HyperDriveFeatureConformance.RunAsync(provider, ProviderType.SQLLiteDBOASIS, "native", null,
             peerDirectory => new LocalFileOASIS(storageDirectory: Path.Combine(peerDirectory, "peer-localfile")), ProviderType.LocalFileOASIS);
     });
