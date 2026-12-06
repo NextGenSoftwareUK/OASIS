@@ -14,22 +14,25 @@ internal sealed class LanceSdkKeyValueBackend : IKeyValueBackend, IDisposable
 {
     private const string Frame = "@@OASIS-LANCE@@";
     private readonly string _directory;
+    private readonly bool _readOnly;
     private readonly SemaphoreSlim _gate = new(1, 1);
     private Process _process;
     private long _nextId;
     private bool _disposed;
     internal int? WorkerProcessId => _process is { HasExited: false } ? _process.Id : null;
 
-    public LanceSdkKeyValueBackend(string directory)
+    public LanceSdkKeyValueBackend(string directory, bool readOnly = false)
     {
         if (string.IsNullOrWhiteSpace(directory) || !Path.IsPathFullyQualified(directory))
             throw new ArgumentException("An explicit persistent absolute LanceDB directory is required.", nameof(directory));
         _directory = Path.GetFullPath(directory);
+        _readOnly = readOnly;
     }
 
     private async Task<JsonElement> Invoke(string operation, object args, CancellationToken ct)
     {
         await _gate.WaitAsync(ct).ConfigureAwait(false);
+        var stage = "lance_worker_start";
         try
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
@@ -37,6 +40,8 @@ internal sealed class LanceSdkKeyValueBackend : IKeyValueBackend, IDisposable
             deadline.CancelAfter(TimeSpan.FromSeconds(30));
             if (_process == null)
             {
+                if (_readOnly && !Directory.Exists(_directory))
+                    throw new DirectoryNotFoundException("The owned LanceDB dataset is missing.");
                 var bridge = Path.Combine(AppContext.BaseDirectory, "LanceDbSdkBridge", "worker.mjs");
                 if (!File.Exists(bridge)) throw new FileNotFoundException("The packaged LanceDB SDK bridge is missing.", bridge);
                 var start = new ProcessStartInfo("node") { UseShellExecute = false, CreateNoWindow = true,
@@ -47,12 +52,16 @@ internal sealed class LanceSdkKeyValueBackend : IKeyValueBackend, IDisposable
                 // Drain SDK/runtime diagnostics; request failures travel in correlated, data-free error frames.
                 _process.ErrorDataReceived += (_, _) => { };
                 _process.BeginErrorReadLine();
-                await Send("init", new { directory = _directory, table = LanceDBOASIS.RecordTable }, deadline.Token).ConfigureAwait(false);
+                stage = "lance_worker_init";
+                await Send("init", new { directory = _directory, table = LanceDBOASIS.RecordTable, readOnly = _readOnly }, deadline.Token).ConfigureAwait(false);
             }
+            stage = operation == "verify" ? "lance_worker_verify" : "lance_worker_request";
             return await Send(operation, args, deadline.Token).ConfigureAwait(false);
         }
-        catch
+        catch (Exception error)
         {
+            if (_readOnly && !error.Data.Contains("COSMIC.NativeStage"))
+                error.Data["COSMIC.NativeStage"] = stage;
             Stop();
             throw;
         }
@@ -82,7 +91,26 @@ internal sealed class LanceSdkKeyValueBackend : IKeyValueBackend, IDisposable
             var root = doc.RootElement;
             if (root.GetProperty("id").GetInt64() != id) throw new InvalidDataException("LanceDB SDK replied out of order.");
             if (!root.GetProperty("ok").GetBoolean())
-                throw new InvalidOperationException("Official LanceDB SDK " + operation + " failed (" + root.GetProperty("errorType").GetString() + ").");
+            {
+                var errorType = root.GetProperty("errorType").GetString();
+                var error = new InvalidOperationException("Official LanceDB SDK " + operation + " failed (" + errorType + ").");
+                if (_readOnly)
+                {
+                    var category = errorType switch
+                    {
+                        "ERR_MODULE_NOT_FOUND" => "lance_sdk_module",
+                        "LANCE_KV_SCHEMA_MISMATCH" => "lance_native_schema",
+                        "LANCE_NATIVE_VERSION_REQUIRED" => "lance_native_version",
+                        "LANCE_READ_ONLY_DATASET_MISSING" => "lance_native_path",
+                        "LANCE_READ_ONLY_FILESYSTEM" => "lance_readonly_filesystem",
+                        "LANCE_READ_ONLY_PERMISSION" => "lance_native_permission",
+                        _ => null
+                    };
+                    if (category != null)
+                        error.Data["COSMIC.NativeStage"] = category;
+                }
+                throw error;
+            }
             return root.GetProperty("result").Clone();
         }
     }

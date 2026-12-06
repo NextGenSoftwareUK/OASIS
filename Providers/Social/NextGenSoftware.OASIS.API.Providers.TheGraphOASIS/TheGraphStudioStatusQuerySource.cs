@@ -29,7 +29,8 @@ public sealed class TheGraphStudioStatusQuerySource : KeyValueStorageProviderBas
     private static readonly Dictionary<string, Deployment> Reviewed = new(StringComparer.Ordinal)
     {
         [Probe] = new("1757874/adexto-arbitrum/v1.0.1", "QmYpYjRUayUUBmiJpciHa4zgE91fonUVhdEg2gaTehvMo9", "arbitrum-one"),
-        ["adexto-base"] = new("1757874/adexto-base/v1.0.1", "QmT1W8wYCgRoTSBaPrw8wtZJhv1avLxiQkNRXmvtqGCj9m", "base"),
+        // adexto-base/v1.0.1 was removed from Subgraph Studio (December 2026); Kleros Board on Ethereum replaced it.
+        ["klerosboard-mainnet"] = new("66145/klerosboard-mainnet/version/latest", "QmU6ofMabbKbZpktVCipj7EY5AiFa9UU14wAowTVvrS2CB", "mainnet"),
         ["klerosboard-gnosis"] = new("66145/klerosboard-gnosis/version/latest", "QmYaqJVD9qHhjiqrsywQqcQ2TimGRzfqQA8nBew1ZRvL2z", "gnosis")
     };
 
@@ -97,7 +98,7 @@ public sealed class TheGraphStudioStatusQuerySource : KeyValueStorageProviderBas
             {
                 var transport = (SocketsHttpHandler)NativeConnectionGuard.CreateGuardedHttpHandler();
                 transport.UseCookies = false;
-                transport.UseProxy = false;
+                transport.UseProxy = NativeConnectionGuard.AllowPrivate;
                 handler = transport;
             }
             client = new HttpClient(handler);

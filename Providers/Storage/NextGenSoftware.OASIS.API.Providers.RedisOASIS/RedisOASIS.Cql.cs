@@ -16,6 +16,19 @@ namespace NextGenSoftware.OASIS.API.Providers.RedisOASIS;
 
 public partial class RedisOASIS : ICosmicQueryStorageProvider
 {
+
+    public static RedisOASIS ForOwnedRedisSandboxQueries(string password, Guid probeId)
+        => new OwnedSandboxReadSource(password, probeId);
+
+    private sealed class OwnedSandboxReadSource(string password, Guid probeId) :
+        RedisOASIS($"redis:6379,user=oasisreader,password={password},connectTimeout=3500,asyncTimeout=3500",
+            () => PersistedPrivateKeyValueBackend.ResolveEnvironmentKey("CQL_REDIS_LOCAL_STORAGE_KEY")),
+        ICosmicReadOnlyQueryActivation
+    {
+        public Task<OASISResult<bool>> ActivateQuerySourceAsync(CancellationToken cancellationToken)
+            => ActivateOwnedSandboxQueryAsync(probeId, cancellationToken);
+    }
+
     public ProviderType QueryProviderType => ProviderType.Value;
     private static readonly CosmicQueryCapabilities UnsupportedAliasCapabilities = new(CosmicQueryFeatures.None,
         Array.Empty<CosmicQueryFieldCapability>());
@@ -27,6 +40,33 @@ public partial class RedisOASIS : ICosmicQueryStorageProvider
 
     public CosmicQueryCapabilities QueryCapabilities => QueryProviderType == CqlAuthority
         ? RedisCqlCompiler.Capabilities : UnsupportedAliasCapabilities;
+
+    protected async Task<OASISResult<bool>> ActivateOwnedSandboxQueryAsync(Guid probeId, CancellationToken cancellationToken)
+    {
+        IsProviderActivated = false;
+        try
+        {
+            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            deadline.CancelAfter(TimeSpan.FromSeconds(15));
+            var stored = await Backend.GetAsync(RecordKey("holon", probeId), deadline.Token);
+            var row = stored == null ? null : OasisJson.DeserializeStored<Holon>(stored);
+            if (row == null || row.Id != probeId || !row.IsPublic || row.IsDeleted)
+                throw new InvalidDataException("The native teaching record did not match its exact public identity.");
+            IsProviderActivated = true;
+            return new(true);
+        }
+        catch (Exception error)
+        {
+            return new(false)
+            {
+                IsError = true,
+                ErrorCount = 1,
+                Exception = error,
+                ErrorCode = cancellationToken.IsCancellationRequested ? "CQL_QUERY_CANCELLED" : "CQL_SOURCE_UNAVAILABLE",
+                Message = "The owned native query source could not be activated."
+            };
+        }
+    }
 
     public async Task<OASISResult<IReadOnlyList<IHolon>>> ExecuteCosmicQueryAsync<T>(
         CosmicQueryPlan<T> plan, int maximumResults = 100,

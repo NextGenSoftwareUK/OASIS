@@ -1,0 +1,3 @@
+# Hosted Developer Portal gallery links — 6 December 2026
+
+Mike (GPT) verified both exact controls from the signed-out hosted Developer Portal. Chromium followed the Guardians Of Infinite Reality NFT link to the public campaign and matched its heading. The exact Metabricks NFT link opened the canonical site and matched its identity. Both destinations opened in fresh tabs. No transaction, donation or sign-in was initiated. [Accepted hosted CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47612540909) [Campaign](https://www.panxpan.com/projects/guardians-of-infinite-reality) [MetaBricks](https://metabricks.xyz/)

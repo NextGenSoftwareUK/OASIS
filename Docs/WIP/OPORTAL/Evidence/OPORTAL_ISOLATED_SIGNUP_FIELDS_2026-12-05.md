@@ -1,0 +1,3 @@
+# Isolated signup fields and Terms — 5 December 2026
+
+Mike (GPT) verified six remaining form fields in shipping OPORTAL dev `068b5d6c424a6264f4afa15208bdf0c170a7978a` with isolated WEB4 source `85d41ba799643d18dfaa9cf37343d6912069f531`. The browser opened the actual Terms document, filled both names, username, email, password and confirmation, submitted the exact request, verified the created identity and signed in as the same avatar. All five cleanup flags passed. The native test environment does not exercise email delivery. [CI 47505739670](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47505739670).

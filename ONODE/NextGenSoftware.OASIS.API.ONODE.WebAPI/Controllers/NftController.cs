@@ -1,6 +1,9 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NextGenSoftware.OASIS.API.Core.Enums;
+using NextGenSoftware.OASIS.API.Core.Helpers;
+using NextGenSoftware.OASIS.API.Core.Managers;
+using NextGenSoftware.OASIS.API.Core.Objects.Wallet.Responses;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Interfaces.NFT;
 using NextGenSoftware.OASIS.API.Core.Interfaces.NFT.GeoSpatialNFT;
@@ -354,40 +357,77 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         public async Task<OASISResult<ISendWeb4NFTResponse>> SendNFTAsync(Models.NFT.NFTWalletTransactionRequest request)
         {
             if (Avatar?.AvatarType.Value != AvatarType.Wizard)
-                return new OASISResult<ISendWeb4NFTResponse>() { IsError = true, Message = "NFT sending requires an active subscription. Please upgrade to a paid plan to use this feature." };
+                return RejectNftSend("NFT sending requires a Wizard avatar.");
+            if (request == null || string.IsNullOrWhiteSpace(request.FromWalletAddress) ||
+                (string.IsNullOrWhiteSpace(request.TokenAddress) && string.IsNullOrWhiteSpace(request.TokenId)) ||
+                request.Amount <= 0)
+                return RejectNftSend("Supply a sender wallet, NFT identity and positive amount.");
 
-            ProviderType fromProviderType = ProviderType.None;
-            ProviderType toProviderType = ProviderType.None;
-            Object fromProviderTypeObject = null;
-            Object toProviderTypeObject = null;
+            if (!Enum.TryParse(request.FromProvider, out ProviderType fromProvider) || !Enum.IsDefined(fromProvider) ||
+                !Enum.TryParse(request.ToProvider, out ProviderType toProvider) || !Enum.IsDefined(toProvider) ||
+                fromProvider != toProvider || fromProvider == ProviderType.None || fromProvider == ProviderType.Default)
+                return RejectNftSend("Choose the same NFT provider for both wallets.");
 
-            if (Enum.TryParse(typeof(ProviderType), request.FromProvider, out fromProviderTypeObject))
-                fromProviderType = (ProviderType)fromProviderTypeObject;
-            else
-                return new OASISResult<ISendWeb4NFTResponse>() { IsError = true, Message = $"The FromProvider is not a valid OASIS NFT Provider. It must be one of the following:  {EnumHelper.GetEnumValues(typeof(ProviderType), EnumHelperListType.ItemsSeperatedByComma)}" };
+            var toAddress = request.ToWalletAddress?.Trim();
+            var toUsername = request.ToAvatarUsername?.Trim();
+            if (string.IsNullOrEmpty(toAddress) == string.IsNullOrEmpty(toUsername))
+                return RejectNftSend("Supply either a recipient wallet address or a recipient avatar username.");
 
+            var walletManager = WalletManager.Instance;
+            var actorId = AvatarId;
+            var wallets = await walletManager.LoadProviderWalletsForAvatarByIdAsync(actorId,
+                showPrivateKeys: false, showSecretWords: false);
+            if (wallets?.IsError != false || wallets.Result == null)
+                return RejectNftSend("The authenticated avatar's wallet storage could not be read.");
 
-            if (Enum.TryParse(typeof(ProviderType), request.ToProvider, out toProviderTypeObject))
-                toProviderType = (ProviderType)toProviderTypeObject;
-            else
-                return new OASISResult<ISendWeb4NFTResponse>() { IsError = true, Message = $"The ToProvider is not a valid OASIS Storage Provider. It must be one of the following:  {EnumHelper.GetEnumValues(typeof(ProviderType), EnumHelperListType.ItemsSeperatedByComma)}" };
+            var fromAddress = request.FromWalletAddress.Trim();
+            if (!wallets.Result.TryGetValue(fromProvider, out var providerWallets) || providerWallets == null)
+                return RejectNftSend("The authenticated avatar has no wallet on the selected NFT provider.");
 
-            API.Core.Objects.NFT.Requests.SendWeb4NFTRequest nftRequest = new API.Core.Objects.NFT.Requests.SendWeb4NFTRequest()
+            var sender = providerWallets.Find(wallet =>
+                wallet.AvatarId == actorId && string.Equals(wallet.WalletAddress, fromAddress, StringComparison.Ordinal));
+            if (sender == null)
+                return RejectNftSend("Select a sender wallet owned by the authenticated avatar.");
+
+            if (!string.IsNullOrEmpty(toUsername))
             {
-                 //MintWalletAddress = request.MintWalletAddress,
-                 FromWalletAddress = request.FromWalletAddress,
-                 ToWalletAddress = request.ToWalletAddress,
-                 FromProvider = new EnumValue<ProviderType>(fromProviderType),
-                 ToProvider = new EnumValue<ProviderType>(toProviderType),
-                 Amount = request.Amount,
-                 MemoText = request.MemoText,
-                 WaitTillNFTSent = request.WaitTillNFTSent,
-                 WaitForNFTToSendInSeconds = request.WaitForNFTToSendInSeconds,
-                 AttemptToSendNFTEveryXSeconds = request.AttemptToSendEveryXSeconds
-            };
+                var recipient = await walletManager.GetAvatarDefaultWalletByUsernameAsync(toUsername,
+                    showOnlyDefaultWallet: true, providerType: toProvider);
+                if (recipient?.IsError != false || string.IsNullOrWhiteSpace(recipient.Result?.WalletAddress))
+                    return RejectNftSend("The recipient avatar has no default wallet on this provider.");
+                toAddress = recipient.Result.WalletAddress;
+            }
 
-            return await NFTManager.SendNFTAsync(AvatarId, nftRequest);
+            var providers = ProviderManager.Instance;
+            if (!providers.IsProviderRegistered(fromProvider))
+            {
+                var registration = await OASISBootLoader.OASISBootLoader.RegisterProviderAsync(fromProvider,
+                    activateProviderIfOASISProviderBootTypeIsHot: false);
+                if (registration.IsError)
+                    return RejectNftSend("The requested NFT provider could not be registered.");
+            }
+
+            var provider = await providers.ResolveStorageProviderAsync(fromProvider);
+            if (provider.IsError || provider.Result is not IOASISNFTProvider)
+                return RejectNftSend("The requested provider does not support NFT transfers.");
+
+            var native = await sender.SendNFTAsync(new SendWeb3NFTRequest
+            {
+                FromWalletAddress = fromAddress,
+                ToWalletAddress = toAddress,
+                TokenAddress = request.TokenAddress?.Trim(),
+                TokenId = request.TokenId?.Trim(),
+                Amount = request.Amount,
+                MemoText = request.MemoText
+            });
+            var response = OASISResultHelper.CopyOASISResultOnlyWithNoInnerResult<IWeb3NFTTransactionResponse, ISendWeb4NFTResponse>(native);
+            if (native.Result != null)
+                response.Result = new SendWeb4NFTResponse { SendTransactionResult = native.Result.TransactionResult };
+            return response;
         }
+
+        private static OASISResult<ISendWeb4NFTResponse> RejectNftSend(string message) =>
+            new() { IsError = true, Message = message };
 
         [Authorize]
         [HttpPost]

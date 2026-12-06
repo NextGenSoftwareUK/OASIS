@@ -1,5 +1,17 @@
 name: Holo Unity actual constructor native storage
 on:
+  # Standalone runs publish the HYPERDRIVE_MATRIX line under this workflow's own name (track 5 matrix).
+  push:
+    branches: [Development, work/hd-matrix-wiring]
+    paths:
+      - '.github/workflows/holo-unity-native-storage.yml'
+      - 'Scripts/test_holonet_live_release.ps1'
+      - 'Providers/Shared/TestSupport/HyperDriveFeatureConformance.cs'
+      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.HoloOASIS/**'
+      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.HoloOASIS.Unity/**'
+      - 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.HoloOASIS.IntegrationTests/**'
+      - 'Scripts/TestHosts/run_holo_unity_native.py'
+  workflow_dispatch:
   workflow_call:
     inputs:
       source:
@@ -18,7 +30,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
-          ref: ${{ inputs.source }}
+          ref: ${{ inputs.source || github.sha }}
           path: OASIS
           submodules: recursive
           persist-credentials: false

@@ -66,5 +66,7 @@ public partial class CosmosNativeStorageTests
         }
         var result = await CoreStorageConformance.RunAsync(provider, "AzureCosmosDBOASIS", "native", sync, Checkpoint);
         Assert.IsTrue(result.Succeeded, result.CurrentCase + ": " + result.FailureType);
+        var hyperDrive = await NextGenSoftware.OASIS.Providers.TestSupport.HyperDriveFeatureConformance.RunAsync(provider, provider.ProviderType.Value, "native");
+        if (!hyperDrive.Succeeded && Environment.GetEnvironmentVariable("OASIS_HYPERDRIVE_STRICT") == "1") throw new InvalidOperationException($"HyperDrive features: {hyperDrive.CurrentCase}: {hyperDrive.FailureType} {hyperDrive.FailureContract}; {hyperDrive.Passed.Count} checks passed.");
     }
 }

@@ -73,15 +73,14 @@ jobs:
           # The CSS account API steps Initialize-ReusableSolidIdentity.ps1 performs locally.
           json() {
             local body status
-            body="$(curl -sS -w '
-%{http_code}' -H 'Accept: application/json' -H 'Content-Type: application/json' "$@")"
-            status="${body##*$'
-'}"; body="${body%$'
-'*}"
+            body="$(mktemp)"
+            # A JSON Content-Type only with a body: CSS parses any request that declares JSON, and an empty body is a 500.
+            local type=(); [[ " $* " == *" -d "* ]] && type=(-H 'Content-Type: application/json')
+            status="$(curl -sS -o "$body" -w '%{http_code}' -H 'Accept: application/json' "${type[@]}" "$@")"
             if [[ "$status" != 2* ]]; then
-              echo "CSS account API returned $status for: ${*: -1}" >&2; echo "$body" >&2; tail -40 "$css/css.log" >&2; return 1
+              echo "CSS account API returned $status for: ${*: -1}" >&2; cat "$body" >&2; rm -f "$body"; tail -40 "$css/css.log" >&2; return 1
             fi
-            printf '%s' "$body"
+            cat "$body"; rm -f "$body"
           }
           create="$(json http://localhost:13000/.account/ | jq -er .controls.account.create)"
           token="$(json -X POST -d '{}' "$create" | jq -er .authorization)"; echo "::add-mask::$token"

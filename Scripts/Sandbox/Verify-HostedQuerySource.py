@@ -68,7 +68,7 @@ FIXED_PUBLIC_CATALOGUES = {
     ),
     "TheGraphOASIS": (
         "CQL_THE_GRAPH_STUDIO_QUERY_SOURCE_OWNER", "the-graph-studio-index-status",
-        ("adexto-arbitrum", "adexto-base", "klerosboard-gnosis"),
+        ("adexto-arbitrum", "klerosboard-mainnet", "klerosboard-gnosis"),
     ),
     "DiscordOASIS": (
         "CQL_DISCORD_PUBLIC_GUILD_QUERY_SOURCE_OWNER", "discord-public-guild",
