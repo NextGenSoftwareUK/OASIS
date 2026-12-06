@@ -4388,7 +4388,10 @@ async function main(){
    stage='Open signed-in AI popup and load owned WEB6 models';
    const responseFor=(method,path)=>page.waitForResponse(response=>
     new URL(response.url()).pathname===path&&response.request().method()===method);
-   const [models]=await Promise.all([responseFor('GET','/v1/models'),page.goto(origin+'/ai',{waitUntil:'domcontentloaded'})]);
+   const openAi=popupGroup==='ai-chat-models'
+    ? ()=>page.locator('#dashboard button.dash-qa-btn').filter({has:page.getByText('OASIS AI',{exact:true})}).click({timeout:10000})
+    : ()=>page.goto(origin+'/ai',{waitUntil:'domcontentloaded'});
+   const [models]=await Promise.all([responseFor('GET','/v1/models'),openAi()]);
    assert.equal(models.status(),200);
    const modal=page.locator('#ai-modal-block');
    if(popupGroup==='ai-chat-models'){
