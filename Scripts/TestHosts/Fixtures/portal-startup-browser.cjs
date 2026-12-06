@@ -1089,7 +1089,7 @@ async function main(){
     await page.locator('#login-email').waitFor({state:'attached'});
     await page.locator('.js-modal-trigger[data-signin="login"]:visible').first().click();
    }
-   assert.equal(ownedResetState().token,null,'Reset token consumed in native storage');
+   assert.equal(ownedResetState(account).token,null,'Reset token consumed in native storage');
    stage='New password login';
    await page.locator('#login-email').fill(account.username);await page.locator('#login-password').fill(recoveryPassword);
    await page.locator('#login-submit').click();
@@ -2402,7 +2402,8 @@ async function main(){
    const reset=settings.locator('#settings-reset-btn');
    const [sent]=await Promise.all([responseFor('POST','/api/avatar/forgot-password'),reset.click()]);
    assert.equal(sent.status(),200);
-   const acknowledged=await sent.json();
+   const returned=await sent.json();
+   const acknowledged=typeof returned.isError==='boolean'?returned:returned.result;
    assert.equal(acknowledged.isError,false);
    const state=ownedResetState(account);
    assert.equal(typeof state.token,'string');
@@ -5078,14 +5079,20 @@ assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('
        const legacyDna={...body.result.starnetdna,id:legacyId,name:legacyName,starnetCategory:'STARZome'};
        const legacy=await context.request.post(proxyOrigin+'/api/data/save-holon',{
         headers:{...headers,'Idempotency-Key':operationId,'X-COSMIC-Operation-Id':operationId},
-        data:{holon:{id:legacyId,name:legacyName,description:'Owned legacy persisted Zome metadata',holonType:'STARZome',metaData:{
+        data:{holon:{id:legacyId,name:legacyName,description:'Owned legacy persisted Zome metadata',holonType:'STARZome',parentHolonId:account.avatar.id,metaData:{
          STARNETHolonId:legacyId,ZomeName:legacyName,ZomeType:'STARZome',Version:'1.0.0',VersionSequence:1,
          Active:'1',CreatedByAvatarId:account.avatar.id,STARZomeDNAJSON:JSON.stringify(legacyDna)
         }},saveChildren:false,recursive:false,providerType:'MongoDBOASIS',operationId,expectedRevisions:{[legacyId]:null}}
        });
        assert.equal(legacy.status(),200);
-       const savedLegacy=await legacy.json();
-       assert.equal(savedLegacy.isError,false);
+       const legacyRaw=await legacy.json();
+       const savedLegacy=typeof legacyRaw.isError==='boolean'?legacyRaw:legacyRaw.result;
+       if(savedLegacy?.isError){
+        const code=savedLegacy.errorCode;
+        const category=typeof code==='string'&&/^[A-Z][A-Z0-9_]{2,50}$/.test(code)? code:'native save rejected';
+        stage='Native legacy Zome seed '+category;
+       }
+       assert.equal(savedLegacy?.isError,false);
        assert.equal(savedLegacy.result.id,legacyId);
        const loadedLegacy=await context.request.get(proxy5Origin+'/api/zomes/'+legacyId+'/load',{headers});
        assert.equal(loadedLegacy.status(),200);
