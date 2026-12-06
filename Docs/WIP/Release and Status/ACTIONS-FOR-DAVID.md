@@ -2361,3 +2361,13 @@ Context: StoryProtocolOASIS calls https://api.storyprotocol.xyz/api/v3/ipassets,
 What I need from you: create a free Story API key (https://docs.story.foundation, API reference, "Get an API key") and add it as the GitHub Actions secret `STORY_API_KEY` in the OASIS repo (never paste it in chat).
 
 Then I re-point the provider, port the reads to POST /assets, and add a CI test that reads real IP assets. Lit (api.litprotocol.com) and LensV2 (api-v2.lens.dev) are dead the same way; see Docs/WIP/Provider-Completeness/WORK_LOG.md.
+
+## ZAPPER-CLOSED-2026-12-06 - Zapper API wound down; retire or re-point ZapperOASIS (provider completeness, Atlas (Claude))
+
+Status: open, 2026-12-06.
+
+Context: Zerion's migration guide (https://developers.zerion.io/migrate-from-zapper.md) says Zapper wound down all of its services on 3 August 2026, including the GraphQL API at build.zapper.xyz. This agrees with what I see: api.zapper.xyz and public.zapper.xyz both return HTTP 525 today, and Zapper's docs return 403 to automated reads. The Tech Lead's suggestion to port ZapperOASIS to the GraphQL API therefore cannot work. Zerion is a competitor, so this rests on one third-party statement plus the dead endpoints.
+
+Recommendation: retire ZapperOASIS, or re-point it to Zerion (REST, HTTP Basic auth, 40+ EVM chains and Solana, same wallet balances, positions and NFTs) which needs a Zerion key from https://dashboard.zerion.io.
+
+What I need from you: "retire Zapper", "re-point Zapper to Zerion" (and a Zerion key), or "keep Zapper as is".
