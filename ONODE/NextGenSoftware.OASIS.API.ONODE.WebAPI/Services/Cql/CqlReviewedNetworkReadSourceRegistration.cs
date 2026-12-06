@@ -391,6 +391,19 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 new LoomBasechainSandboxQuerySource(owner, catalogue)));
         }
 
+        var functionsOwner = configuration["CQL_CHAINLINK_FUNCTIONS_OWNER"];
+        var functionsIds = configuration["CQL_CHAINLINK_FUNCTIONS_IDS"];
+        if (functionsOwner != null || functionsIds != null)
+        {
+            if (!sandboxEnabled || !Guid.TryParseExact(functionsOwner, "D", out var owner) || functionsIds == null)
+                throw new InvalidOperationException("The Functions Router reader requires the owned teaching catalogue.");
+            var ids = functionsIds.Split(',');
+            if (ids.Length != 3 || ids.Any(id => !Guid.TryParseExact(id, "D", out var key) || key.ToString("D") != id))
+                throw new InvalidOperationException("The Functions Router reader requires three canonical teaching identities.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new Providers.ChainlinkFunctionsOASIS.ChainlinkFunctionsSandboxQuerySource(owner, ids.Select(Guid.Parse).ToArray())));
+        }
+
         var web3Contract = configuration["CQL_WEB3CORE_OWNED_CONTRACT"];
         var web3Digest = configuration["CQL_WEB3CORE_OWNED_BYTECODE_SHA256"];
         var web3Ids = configuration["CQL_WEB3CORE_OWNED_IDS"];
