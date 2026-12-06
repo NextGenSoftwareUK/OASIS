@@ -307,6 +307,11 @@ const componentBatches = [
     ["IP & Repository Structure Report (HTML)","https://github.com/NextGenSoftwareUK/OASIS/blob/master/Docs/OASIS-IP-Repository-Report.html",null,"Public GitHub resource"],
     ["OGEngine Overview","https://github.com/NextGenSoftwareUK/OASIS/blob/master/OASIS%20Omniverse/Docs/OGEngine_Overview.md",null,"Public GitHub resource"],
     ["WEB4 API README","https://github.com/NextGenSoftwareUK/OASIS/blob/master/Docs/Devs/API%20Documentation/WEB4%20OASIS%20API/README.md",null,"Public GitHub resource"]
+  ],
+  [
+    ["X OASIS WEB 4","https://x.com/OASISWEB4"],
+    ["X Our World","https://x.com/OurWorldTheGame"],
+    ["X HoloNET","https://x.com/HoloNET_OASIS"]
   ]
 ];
 const batch = Number(process.env.OPORTAL_COMPONENT_BATCH||0);
@@ -327,9 +332,39 @@ async function run() {
       const githubPublic = url.origin==='https://github.com' && destinations.has(url.origin+url.pathname);
       const githubStatic = url.origin==='https://github.githubassets.com';
       const publicDocs = destinations.has('https://docs.oasisomniverse.one') && url.origin==='https://docs.oasisomniverse.one';
-      return request.method()==='GET' && (portalAsset||githubPublic||githubStatic||publicDocs) ? route.continue() : route.abort();
+      const publicX=batch===15 && (url.origin==='https://x.com'||url.origin==='https://api.x.com'||url.hostname.endsWith('.twimg.com'));
+      return request.method()==='GET' && (portalAsset||githubPublic||githubStatic||publicDocs||publicX) ? route.continue() : route.abort();
     });
     const page = await context.newPage();
+    if(batch===15){
+      const response=await page.goto(portal+'/',{waitUntil:'domcontentloaded',timeout:25000});
+      assert.equal(response.status(),200);
+      stage='open the exact public X landing profiles';
+      for(const [name,expected] of componentLinks){
+        let popup;
+        try{
+          const link=page.getByRole('link',{name,exact:true});
+          assert.equal(await link.getAttribute('href'),expected);
+          assert.equal(await link.getAttribute('target'),'_blank');
+          assert.match(await link.getAttribute('rel'),/\bnoopener\b/);
+          [popup]=await Promise.all([page.waitForEvent('popup',{timeout:12000}),link.click({timeout:12000})]);
+          await popup.waitForLoadState('domcontentloaded',{timeout:20000});
+          const url=new URL(popup.url());
+          assert.equal(url.origin,'https://x.com');
+          assert.equal(url.pathname.toLowerCase(),new URL(expected).pathname.toLowerCase());
+          const handle='@'+url.pathname.slice(1);
+          await popup.locator('[data-testid="UserName"]').getByText(handle,{exact:true}).waitFor({state:'visible',timeout:16000});
+          assert.equal(await popup.evaluate(()=>window.opener===null),true);
+          results.push({name,url:expected,passed:true});
+        }catch(error){
+          results.push({name,url:expected,passed:false,errorType:error.name});
+        }finally{
+          if(popup)await popup.close();
+        }
+      }
+      assert.ok(results.every(result=>result.passed),'Every exact signed-out public X profile must render');
+      return;
+    }
     const response = await page.goto(portal+'/developer',{waitUntil:'domcontentloaded',timeout:25000});
     assert.equal(response.status(),200);
     const opened = page.locator('#dev-portal-modal-block');
