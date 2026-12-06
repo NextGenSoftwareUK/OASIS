@@ -1,0 +1,65 @@
+name: Restore legacy HoloNET Manager MSI
+
+on:
+  workflow_call:
+    inputs:
+      publish:
+        type: boolean
+        default: false
+    secrets:
+      PRIVATE_SUBMODULE_PAT:
+        required: true
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the original 3.1.0 MSI to OASIS Releases
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: public-holonet-manager-v3.1.0
+  cancel-in-progress: false
+
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/HoloNET-Manager
+          ref: d81f222cd36904b633f750d9384555d389f4d3fa
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+          sparse-checkout: NextGenSoftware.Holochain.HoloNET.Manager.Installer
+      - name: Verify the exact original 3.1.0 installer
+        run: |
+          set -euo pipefail
+          mkdir dist
+          cp 'NextGenSoftware.Holochain.HoloNET.Manager.Installer/HoloNET Manager v3.1.0.msi' dist/HoloNET-Manager-v3.1.0.msi
+          cd dist
+          echo '4ba4a146e63c9f96fe0d8a5b73174ac0c2b5c76764ce363272afd978779d03f5  HoloNET-Manager-v3.1.0.msi' > SHA256SUMS
+          sha256sum -c SHA256SUMS
+          cat SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish the original Windows MSI
+        if: inputs.publish
+        env:
+          GH_TOKEN: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+        run: |
+          cat > release-notes.md <<'EOF'
+          ## HoloNET Manager v3.1.0 for Windows
+
+          This restores the original legacy desktop installer for HoloNET Manager, the graphical tool for working with a Holochain conductor and its apps. The MSI is the original v3.1.0 binary recovered from the canonical Manager repository.
+
+          ### Download and install
+
+          - Download `HoloNET-Manager-v3.1.0.msi` and run the installer on Windows.
+          - Compare the file’s SHA-256 hash with `SHA256SUMS` before installing.
+          - The [HoloNET documentation](https://docs.holonet.oasisomniverse.one/) covers current HoloNET packages and conductor setup.
+          EOF
+          gh release create holonet-manager-v3.1.0 dist/HoloNET-Manager-v3.1.0.msi dist/SHA256SUMS \
+            --repo NextGenSoftwareUK/OASIS --latest=false \
+            --title 'HoloNET Manager v3.1.0' \
+            --notes-file release-notes.md

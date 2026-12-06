@@ -2,21 +2,33 @@
 
 2026-11-18 — CLOUD ACTIONS SUPERSEDED / DEFERRED BY DAVID: cloud migration is abandoned and work resumes locally with isolated remote CI. This supersedes CLOUD-CQL-ACCESS-PREFLIGHT-2026-11-18 and CLOUD-CQL-HANDOFF-START-2026-11-18 for the current task; no cloud setup or repeated sign-in is requested. The latest named cloud chat reports Core read restored, startup still failed without a task ID. Historical access failures below are retained. Full roadmap and shared-cluster/deployment stand-down remain intact.
 
+## LAPTOP-CRASHES-2026-12-06 - Test the PC's memory
+
+Status: open, 6 December 2026. Windows logged four blue screens in two days: 4 December 20:58 (0xEF), 5 December 02:59 (0x0A) and 06:11 (0x4E), and 6 December 10:46 (0x1A). 0x4E and 0x1A are memory management errors. Faulty RAM is the first thing to rule out; a bad driver can cause the same codes.
+
+Why: the 6 December crash stopped every agent and zeroed the shared git config and about 810 files in one worktree.
+
+Steps:
+1. Save your work, press Windows+R, run `mdsched.exe` and choose "Restart now and check for problems". It takes from 20 minutes to over an hour, and no agent can work during it.
+2. After the restart, tell the Tech Lead. The result is in Event Viewer, Windows Logs, System, source MemoryDiagnostics-Results.
+3. If it finds errors, the RAM needs reseating or replacing. If it finds none, run MemTest86 overnight, then check for BIOS and driver updates. If the BIOS has a memory overclock (XMP/EXPO) on, turn it off first.
+
 ## Website audit: decisions needed (2026-12-04)
 
 - Status: open. Raised by the website audit session.
 - oasisweb4.com products/bridges.html and nfts.html say "20+ blockchains" for the Universal Asset Bridge and NFT Mint Studio, while the platform figure is 60+. These are product-specific claims; decide whether the bridge/mint really covers 60+ chains before we change them.
 - RESOLVED 4 December 2026: the WEB6 pricing, home and white paper pages now match the WEB4 code (Free 1,000 / Bronze 10,000 / Silver 100,000 / Gold 1,000,000 calls a day, karma 1x-10x), which David set on purpose on 9 November.
-- Links to things that do not exist publicly (publish them, or say to remove the links): the Avatar SSO SDK and WEB4/WEB5 SDK download links in the OPORTAL dev portal and on oasisomniverse.one point into the private STAR ODK submodule; github.com/NextGenSoftwareUK/HyperDrive, /IDE and /OASIS-IDE and OASIS-HyperDrive-Client releases return 404; the VS Code Marketplace item NextGenSoftware.oasis-ide returns 404 (linked from 13 sites).
-  - 6 December follow-up from Mike (GPT). Sixteen visible Developer Portal SDK download controls resolve to distinct paths inside the private STAR ODK submodule. They remain open under the existing public publication or replacement decision. [Visible resource inventory](../OPORTAL/Evidence/OPORTAL_VISIBLE_DEVELOPER_RESOURCES_AUDIT_2026-12-06.md).
+- The website audit still needs public destinations for the legacy SDK links on oasisomniverse.one and the missing VS Code Marketplace item NextGenSoftware.oasis-ide. Public website references to the private HyperDrive, IDE, and OASIS-IDE source repositories also need a destination or access label. OPORTAL dev now serves its legacy SDK ZIPs locally and opens the verified OIDE, HyperDrive Client, HoloNET Manager, OGEditor SDK, and ONODE Service public releases.
+  - 6 December follow-up from Mike (GPT). The fourteen Developer Portal SDK controls now download the republished legacy archives on hosted dev. [Hosted archive proof](../OPORTAL/Evidence/OPORTAL_HOSTED_LEGACY_SDK_DOWNLOADS_2026-12-06.md) The official WEB4 and WEB5 JavaScript npm links were corrected and verified on dev. [Browser evidence](../OPORTAL/Evidence/OPORTAL_DEVICE_PUBLIC_JAVASCRIPT_SDK_LINKS_2026-12-06.md) [Visible resource inventory](../OPORTAL/Evidence/OPORTAL_VISIBLE_DEVELOPER_RESOURCES_AUDIT_2026-12-06.md).
   - 5 December follow-up from Mike (GPT). The OPORTAL-JS repository card returned HTTP 404 to a signed-out browser. Confirm whether this repository should remain access-controlled and provide a public source or documentation URL for guests, or authorize changing the card to identify its access requirement. [Browser evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_COMPANION_CARDS_2026-12-05.md).
   - 5 December follow-up from Mike (GPT). The Developer Portal STARNET GitHub link returned HTTP 404 when signed out. Provide the canonical public repository URL or confirm the link should indicate restricted access. [Browser evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_PUBLIC_REPOSITORY_LINKS_2026-12-05.md).
-- OPORTAL landing X profiles: confirm the public destinations for @OASISWEB4, @OurWorldTheGame and @HoloNET_OASIS or supply replacement public links. Signed-out hosted Chromium reached the exact links but did not render the profile identities. [Browser evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_LANDING_X_PROFILES_2026-12-06.md).
-  - 6 December follow-up from Mike (GPT). The Developer footer uses @H0L0NET while the landing page uses @HoloNET_OASIS. Confirm the intended HoloNET profile for both surfaces along with the other existing public X destinations. The muted Windows Edge follow-up reached a browser navigation error for all six exact controls. [Device follow-up](../OPORTAL/Evidence/OPORTAL_DEVICE_X_PROFILE_HANDOFF_2026-12-06.md).
+- OPORTAL X profiles verified on 6 December 2026. The interactive browser confirmed five exact visible controls. Portal dev 85f99d1 corrected the broken HoloNET landing URL to the confirmed public HoloNET profile. The corrected hosted landing control displayed the expected public HoloNET profile. All six profile controls passed. [Profile evidence](../OPORTAL/Evidence/OPORTAL_DEVICE_PUBLIC_X_PROFILES_2026-12-06.md)
+  - Earlier muted Edge navigation errors remain recorded in the original run.
 - OPORTAL /downloads/<product> now redirects to the GitHub release (commit 2c3120c). HyperDrive, OIDE, ONODEService and HoloNETManager have no release yet, so they land on the general OASIS releases page.
-  - 4 December follow-up from Mike (GPT). OGEditor SDK points to an ODOOM Editor release whose only listed asset is the editor ZIP. Provide the canonical public SDK release or decide whether to remove that download link. The existing publication decisions for OIDE, ONODE Service, HoloNET Manager and HyperDrive Client remain open. [Browser receipt](../OPORTAL/Evidence/OPORTAL_DOWNLOAD_ROUTES_2026-12-04.md).
-- DNS: ghnetwork, jla, react.oportal, sovereigntrust and staging.web4 (.oasisomniverse.one) do not resolve but are linked from the OPORTAL dev portal; ourworld.oasisomniverse.one/blog returns 404; akenheadcrosswordsolutions.com (NextGen Crosswords) does not resolve.
+  - 4 December follow-up from Mike (GPT). OGEditor SDK points to an ODOOM Editor release whose only listed asset is the editor ZIP. Provide the canonical public SDK release or decide whether to remove that download link. Both official product sites use the editor release, and its 544-entry binary ZIP contains neither the SDK library nor the SDK header. The native SDK project and C header are present in OASIS for packaging. [Publication trace](../OPORTAL/Evidence/OPORTAL_DOWNLOAD_ROUTES_2026-12-04.md) OIDE’s documented v1.0.0 Alpha tag exists in its protected product repository, but the public release assets return 404. ONODE Service, HoloNET Manager and HyperDrive Client still need product-specific public artifacts. [Browser receipt](../OPORTAL/Evidence/OPORTAL_DOWNLOAD_ROUTES_2026-12-04.md).
+- DNS: react.oportal and staging.web4 (.oasisomniverse.one) do not resolve but are linked from the OPORTAL dev portal; ourworld.oasisomniverse.one/blog returns 404; akenheadcrosswordsolutions.com (NextGen Crosswords) does not resolve. The three affected ecosystem aliases and the alternate Academy link were corrected on OPORTAL dev. [Browser evidence](../OPORTAL/Evidence/OPORTAL_DEVICE_CANONICAL_ECOSYSTEM_LINKS_2026-12-06.md)
   - 5 December follow-up from Mike (GPT). Hosted Edge could not open the React Portal card, and DNS lookup returned NXDOMAIN. Restore the React portal DNS record or supply the canonical public deployment URL so both Developer Portal links can be verified. [Browser evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_COMPANION_CARDS_2026-12-05.md).
+  - Current verification found the three canonical ecosystem homepages, and those separate public navigation links now pass. The Angular GHN, Vue NoahsArk and Svelte JLA LIVE controls still open their GitHub source repositories. Provide the framework-specific public app URLs. The official React npm README continues to name the unresolved `react.oportal.oasisomniverse.one` address. [React SDK README](https://www.npmjs.com/package/%40oasisomniverse/react) [Open Developer controls](../OPORTAL/Evidence/OPORTAL_DEVELOPER_REMAINING_RESOURCE_AUDIT_2026-12-06.md)
   - 6 December follow-up from Mike (GPT). The alternate Developer Portal Justice League Academy domain also needs replacement. Its public page is a domain-sale placeholder and does not identify the academy. Both declared academy destinations remain open. [Hosted browser run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47611858991).
   - 6 December follow-up from Mike (GPT). The Framework Companion LIVE cards for Angular GHN, Vue Noah’s Ark and Svelte Justice League Academy currently open their source repositories. Supply the three intended app deployment URLs or confirm changes to the LIVE labels. The existing Vercel connector was denied read access to the OASIS team scope. A team project lookup with read access would also resolve the intended aliases. The separately linked Noah’s Ark site serves its public landing page. Its Vue repository declares no deployment website. [Vue repository](https://github.com/NextGenSoftwareUK/NoahsArkAnimalRescueNetwork-Vue)
 - The GraphQL buttons on the WEB6-WEB10 and STARNET sites open api.webN.oasisomniverse.one/graphql, which returns 401 to a browser. Decide whether to allow an unauthenticated GraphiQL page or point the buttons at the docs.
@@ -1259,8 +1271,7 @@ probe binding, and the paired native and Mongo HTTP checks.
 
 ### Xata PostgreSQL teaching reader
 
-Deferred behind the priority WEB4 demo. The Xata provider and protected
-configuration checks passed. WEB4 verification is in progress.
+The owned first-party Xata sandbox passed the native API, browser, original-owner private pairing, and exact SQLite and Neo4j replica checks. Track 9 has no outstanding Xata owner action for that scope. Managed-service qualification remains a separate hosted action. [Xata sandbox CI 47636945825](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47636945825). Sandy (GPT)
 
 Managed qualification requires an existing approved Xata PostgreSQL
 teaching database and a dedicated SELECT-only role. Keep the verified
@@ -2072,6 +2083,18 @@ Status: OPEN (2026-11-27). Details: `API_SURFACE_SYNC_STATUS.md`. npm publishing
 
 Verified2026-11-28: registry latest WEB4 2.0.17/WEB5 1.0.6/WEB6 2.1.2. WEB4 publish45945446516 and WEB5 publish45574421308 reached npm and failed E404/access; tests had passed. Follow existing A1/A2 account/trusted-publisher steps; do not copy a token into source. OPORTAL now has qualified3/3current Git-source deliveries (CI46125573999): WEB4 2.0.18 merged source56449c9e retains atomic Profile absent from default main4e49abe; WEB5 source5266ed88; WEB6 sourceed3843bd includes unpublished changes at the same2.1.2version. Review/promote the merged WEB4 source before publishing so Profile is retained. No known-blocked publication rerun or new competing owner action; MCP action above is unchanged.
 
+## OPORTAL owner actions in unblock order
+
+6 December 2026, Mike (GPT). Verified inventory is 2339/2372. The items below link to existing requests and omit credential values. [Remaining controls](../OPORTAL/OPORTAL_ROADMAP.md#remaining-breadth-checks)
+
+1. Provide the owned Sandbox personal and app overage fixtures for six remaining controls. Free activation, checkout resume, checkout cancellation and payment return passed using an existing spare dev avatar. [Hosted Stripe Sandbox evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_STRIPE_SANDBOX_CHECKOUT_2026-12-06.md)
+2. Confirm the remaining public Developer Portal destinations. The live framework cards need actual framework deployments, the protected repositories need a public destination or access decision, and React needs its demo DNS restored. [Developer controls](../OPORTAL/Evidence/OPORTAL_DEVELOPER_REMAINING_RESOURCE_AUDIT_2026-12-06.md) The exact React app build also needs the npm component package to ship valid JavaScript and its assets and declare the WEB4 SDK.
+3. Provide the Founder activation and Settings recovery mailbox fixtures, and an approved default mail client for the three desktop drafts. [Founder activation](#oportal-founder-activation-and-resend-fixture) [Settings reset](#oportal-settings-password-reset-email-fixture) [Desktop mail](#oportal-desktop-email-handoffs)
+4. Compare the effective WEB10 Development avatar-login authority policy with the approved WEB4 Development provider binding. The authorized session declares MongoDBOASIS and native admission uses AutoFailOverProvidersForAvatarLogin. The shipping GraphQL client verifies WEB5–WEB9. WEB10 returns ACCESS_SESSION_AUTHORITY_NOT_ADMITTED for the current dev session. [GraphQL evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_DEVELOPER_GRAPHQL_2026-12-04.md)
+5. Identify the named HyperDrive cache-capable release, the approved Solana metadata persistence profile. [Read-through cache](#oportal-hyperdrive-read-through-cache-availability) [NFT metadata](#oportal-nft-on-chain-metadata-storage)
+6. Confirm one WEB6 image-generation test route and its provider budget. The pinned source lists StabilityAI Stable Image Core and OpenAI GPT Image 1. Both are metered, and the hosted published catalogue controls the actual reservation. Both hosted chat submission controls passed within the spare Bronze avatar’s included allowance. [WEB6 image generation](#oportal-web6-chat-and-image-acceptance)
+7. Provide the OASIS IDE VS Code extension source and publisher access, or a confirmed replacement Marketplace listing for that extension. The accessible IDE repository is the desktop package, and the exact Marketplace and Open VSX entries return 404. The OPORTAL legacy SDK archives, OIDE, HyperDrive Client, HoloNET Manager, OGEditor SDK, and standalone ONODE Service downloads have hosted receipts. [Portal download evidence](../OPORTAL/Evidence/OPORTAL_DEVELOPER_REMAINING_RESOURCE_AUDIT_2026-12-06.md) [Release automation](https://github.com/NextGenSoftwareUK/OASIS/pull/539)
+
 ## OPORTAL-CI1 — approved signed-in test credential custody
 
 2026-12-04 update. The OPORTAL-JS repository Actions secret list is still empty. The custody action below remains open. The approved account must target an isolated hosted fixture for this breadth pass.
@@ -2080,7 +2103,7 @@ Open, verified2026-11-27 by gpt-hyperdrive. OPORTAL-JS repository Actions secret
 
 Owner/custodian action: arrange for the previously approved dedicated account credentials to be placed in those two repository Actions secrets (Settings → Secrets and variables → Actions). Use the existing approved custody route; do not paste credentials into this document or chat, and do not create a competing account solely for this entry. Source handoff: OPORTAL-JS `Docs/WIP/OPORTAL-E2E.md`.
 
-Engineering will first review the authenticated request scope and shared-Atlas isolation rules before dispatching signed-in acceptance; adding secrets alone does not authorize a broad shared-cluster test. The current signed-out run46102330540reported203passes/80skips per target and cannot establish that every authenticated popup is100% complete. Other portal fixes and provider work continue independently.
+David confirmed on 6 December that hosted dev uses a separate Atlas database from live. Manual signed-in portal checks can use the approved hosted dev account. Signed-in GitHub Actions acceptance still needs the credentials in the repository secret store and must target hosted dev APIs. The current signed-out run46102330540reported203passes/80skips per target and cannot establish that every authenticated popup is100% complete. Other portal fixes and provider work continue independently.
 
 
 ## MIDEN-HOSTED1 — persistent hosted storage fixture
@@ -2296,27 +2319,37 @@ Open 2026-12-06, Mike (GPT). Enable isolated native WEB4 reset delivery to an ap
 
 ## OPORTAL subscriber warning email fixture
 
-Open 2026-12-06, Mike (GPT). Provide an isolated WEB4 email-delivery configuration and an approved owned inbox for the subscriber Usage action Email current warnings. Only send to the approved mailbox. The native service exposes the action when usage email is enabled and its delivery provider is configured. The isolated browser already verified saving and rereading warning preferences. [Native preferences evidence](../OPORTAL/Evidence/OPORTAL_ISOLATED_SUBSCRIBER_WARNING_PREFERENCES_2026-12-06.md)
+Open 2026-12-06, Mike (GPT). Provide an isolated WEB4 email-delivery configuration and an approved owned inbox for the subscriber Usage action Email current warnings. Only send to the approved mailbox. The native service exposes the action when usage email is enabled and its delivery provider is configured. Isolated CI verified warning preferences and the exact enabled send action, including a durable acknowledgement from the real Resend test sink. The remaining owner input applies to hosted delivery into an approved mailbox. [Isolated send evidence](../OPORTAL/Evidence/OPORTAL_ISOLATED_USAGE_WARNING_EMAIL_2026-12-06.md) [Native preferences evidence](../OPORTAL/Evidence/OPORTAL_ISOLATED_SUBSCRIBER_WARNING_PREFERENCES_2026-12-06.md)
 
-## OPORTAL Subscription test-mode Stripe fixture
+## OPORTAL fresh checkout and sandbox invoice fixtures
 
-Open 2026-12-06, Mike (GPT). Configure an isolated WEB4 deployment with Stripe test-mode credentials, corresponding test Price IDs and a test webhook configuration for the portal checkout, billing, and invoice paths. Supply credential material through the existing secret store. The fixture must use its own accounting and avatar stores outside shared Atlas. The native Free and no-checkout flows already have receipts. Test-mode checkout and payment cases are awaiting this fixture, including Resume original checkout and Cancel unfinished checkout after WEB4 confirms the original checkout is open. [Continuation controls](../OPORTAL/Evidence/OPORTAL_UNFINISHED_CHECKOUT_CONTROLS_2026-12-06.md)
+Open 6 December 2026, Mike (GPT). The existing dev WEB4 deployment and Stripe Sandbox are already verified for catalogue pricing, existing paid plan switching, billing portal access, subscriber invoice documents, and period-end cancellation and restoration. David confirmed separation of the development database. The authorized dev account was restored to active Bronze. [Hosted billing receipts](../OPORTAL/Evidence/OPORTAL_HOSTED_DEV_PLANS_AND_BILLING_2026-12-06.md)
+
+An existing spare dev avatar passed the four checkout actions without requiring signup. The separate personal and application overage invoice fixtures remain open. [Checkout evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_STRIPE_SANDBOX_CHECKOUT_2026-12-06.md)
 
 ## OPORTAL WEB6 chat and image acceptance
 
-Open 2026-12-06, Mike (GPT). Provide an approved isolated WEB6 inference configuration and a permitted test budget for the portal’s OpenServ chat and OpenAI or Stability image-generation options. Use the service secret store and record the approved test models or limits without recording credentials. The current portal already renders the real WEB6 catalogue, memory, orchestration and reasoning agent data. Positive inference calls through these specific gateways need the approved environment. The Open billing settings action from the native Chat consent notice also remains open. With credentials absent, native completion returned provider unavailable (HTTP 503) before exposing the notice. [Isolated WEB6 CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47607759996)
+Open 2026-12-06, Mike (GPT). Provide an approved WEB6 image-generation configuration and permitted test limits for OpenAI or Stability. Use the service secret store and record the approved test models or limits without recording credentials. The current portal already renders the real WEB6 catalogue, memory, orchestration and reasoning agent data. A positive image-generation call through either gateway needs that approved environment. The hosted authenticated catalogue returned all 35 OpenServ entries with positive rates and no Free-tier or zero-rate entry. [Hosted catalogue evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_WEB6_OPENSERV_AVAILABILITY_2026-12-06.md) The Open billing settings action from the real hosted Chat consent notice passed and loaded Usage. Hosted chat now passes on the spare Bronze avatar with both requests metered within its allowance. Image generation remains open. [Hosted chat evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_WEB6_CHAT_ALLOWANCE_2026-12-06.md) With credentials absent, native completion returned provider unavailable (HTTP 503) before exposing the notice. [Isolated WEB6 CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47607759996)
 
 ## OPORTAL hosted OpenSea collection handoff
 
-Open 2026-12-06, Mike (GPT). The signed-out shipping Developer Portal opened the exact public OpenSea collection URL in its new browser tab. GitHub Actions Chromium loaded the document but the collection name never became visible. Muted Windows Edge subsequently rendered the exact collection name after the portal click. The hosted Chromium follow-up reached the same route and still timed out at the expected collection title. Confirm whether the Windows browser proof is sufficient for this public link, or provide a runner path that can render the public identity. [Hosted follow-up CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47620591589) [Windows preflight](../OPORTAL/Evidence/OPORTAL_HOSTED_RESOURCE_BROWSER_PREFLIGHT_2026-12-06.md)
+Closed for the public link on 6 December 2026, Mike (GPT). The exact shipping control opened the public collection and the interactive browser rendered the collection heading and item count. The Windows and Linux CI outcomes remain recorded as timeouts. [Browser evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_WINDOWS_OPENSEA_FOLLOWUP_2026-12-06.md)
 
-## OPORTAL NFT explorer and desktop email handoffs
+## OPORTAL desktop email handoffs
 
-Open 2026-12-06, Mike (GPT). Provide an approved signed-in desktop test session with a regular browser and a default mail client, or confirm an alternative public NFT explorer for the portal. The Last Sale link opened the exact official Solana Explorer destination, where the signed-out runner reached the provider’s external browser checkpoint. The Settings Contact Support action and the Developer Portal Contact action remain open until their unsent mail drafts can be confirmed. The Developer Portal publishes the expected recipient. The catalogue-driven Plans Contact Sales action also needs a desktop compose check with the Enterprise plan and the documented recipient and subject. [Enterprise Contact Sales evidence](../OPORTAL/Evidence/OPORTAL_ENTERPRISE_CONTACT_SALES_CONTROL_2026-12-06.md). [Developer Portal Contact evidence](../OPORTAL/Evidence/OPORTAL_DEVELOPER_CONTACT_DESKTOP_HANDOFF_2026-12-06.md). [Explorer browser CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47610762677)
+Open 6 December 2026, Mike (GPT). Use an approved signed-in desktop test session with a regular browser and Outlook. Windows on the test PC already registers Outlook as the default mail handler. The remaining check needs a foreground desktop session so the unsent compose drafts can be inspected. The Settings Contact Support action and the Developer Portal Contact action remain open until their unsent mail drafts can be confirmed. The Developer Portal publishes the expected recipient. The catalogue-driven Plans Contact Sales action also needs a desktop compose check with the Enterprise plan and the documented recipient and subject. [Enterprise Contact Sales evidence](../OPORTAL/Evidence/OPORTAL_ENTERPRISE_CONTACT_SALES_CONTROL_2026-12-06.md). [Developer Portal Contact evidence](../OPORTAL/Evidence/OPORTAL_DEVELOPER_CONTACT_DESKTOP_HANDOFF_2026-12-06.md).
+
+## OPORTAL NFT Last Sale explorer
+
+Closed 6 December 2026, Mike (GPT). The canonical public explorer rendered the exact archived signature as Success and Finalized. [Paired browser evidence](../OPORTAL/Evidence/OPORTAL_NATIVE_NFT_LAST_SALE_COPY_2026-12-06.md)
+
+## OPORTAL NFT Devnet catalogue fixture
+
+Closed 6 December 2026, Mike (GPT). The spare dev avatar had a populated WEB4 Collection field. The exact portal link reached the real OASIS Founders Collection mint on Solana Devnet. [Hosted NFT evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_NFT_DEVNET_EXPLORER_2026-12-06.md)
 
 ## OPORTAL NFT on-chain metadata storage
 
-Open 2026-12-06, Mike (GPT). Confirm the supported native WEB4 profile for Store NFT Metadata On-Chain and whether Solana is approved for the required storage preparation policy. The isolated private-ledger browser submitted the exact visible toggle. WEB4 rejected the selected provider during metadata persistence. The existing off-chain NFT metadata and delivery checks have separate passing receipts. [Native admission CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47613389792)
+Open 2026-12-06, Mike (GPT). Identify the approved WEB4 CI profile that prepares Solana for holon persistence for Store NFT Metadata On-Chain. The NFT mint manager uses the chain provider for metadata storage even when an external JSON URL is supplied. [Native dependency trace](../OPORTAL/Evidence/OPORTAL_NFT_ONCHAIN_METADATA_STORAGE_GATE_2026-12-06.md) The isolated private-ledger browser submitted the exact visible toggle. WEB4 rejected the selected provider during metadata persistence. The existing off-chain NFT metadata and delivery checks have separate passing receipts. [Native admission CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47613389792)
 
 ## OPORTAL HyperDrive read-through cache availability
 
@@ -2403,3 +2436,67 @@ Context: Zerion's migration guide (https://developers.zerion.io/migrate-from-zap
 Recommendation: retire ZapperOASIS, or re-point it to Zerion (REST, HTTP Basic auth, 40+ EVM chains and Solana, same wallet balances, positions and NFTs) which needs a Zerion key from https://dashboard.zerion.io.
 
 What I need from you: "retire Zapper", "re-point Zapper to Zerion" (and a Zerion key), or "keep Zapper as is".
+
+## LIVEPEER-STUDIO-RETIRED-2026-12-06 - Livepeer Studio shut down; retire or re-point LivepeerOASIS (provider completeness, Atlas (Claude))
+
+Status: open, 2026-12-06.
+
+Context: https://livepeer.studio/api/asset, /api/stream and /api/user/me all return HTTP 410 with the message "Livepeer Studio has been retired. This API is no longer available." The site itself says Livepeer Studio shut down in December 2026 and that stored video and account data were deleted. LivepeerOASIS calls exactly those routes, so none of its methods can work.
+
+Recommendation: retire LivepeerOASIS, or re-point it to the Livepeer network directly (Livepeer's own docs now describe the network, Streamplace and gateways rather than a hosted REST API, so this needs a design decision and likely a different provider shape).
+
+What I need from you: "retire Livepeer", "re-point Livepeer to <service>", or "keep Livepeer as is".
+
+## GALADRIEL-DEVNET-GONE-2026-12-06 - Galadriel devnet does not exist; retire or re-point GaladrielOASIS (provider completeness, Atlas (Claude))
+
+Status: open, 2026-12-06.
+
+Context: devnet.galadriel.com does not resolve (NXDOMAIN from my PC) and fails from a GitHub Actions runner too (workflow provider-endpoint-probe, run 47665057802, where the control endpoint query.main.net.espresso.network answered 200 in the same run). GaladrielOASIS targets that host by default, so none of its methods can work.
+
+Recommendation: retire GaladrielOASIS unless you know the network's current public RPC; I could not find one.
+
+What I need from you: "retire Galadriel", "re-point Galadriel to <RPC URL>", or "keep Galadriel as is".
+
+## API audit: set up trusted publishing for npm and PyPI (API Audit (Claude), 6 Dec 2026)
+
+- Status: waiting on David (you have said yes to both publishes). Neither publish can run until each registry trusts the GitHub workflow; there is no token to create. Context: `Docs/WIP/API_AUDIT_2026-12-06.md`.
+- Nothing is published to npm, PyPI or NuGet by the audit.
+
+**1. npm: `@oasisomniverse/mcp-server` (E404 on 13 November for 3.1.2; npm latest is 3.1.0)**
+
+The 404 on publish is what npm returns when the package has no matching trusted publisher. On npmjs.com sign in as the package owner, open the package, then Settings, Trusted publishing, GitHub Actions, and enter:
+
+| Field | Value |
+| --- | --- |
+| Package | `@oasisomniverse/mcp-server` |
+| Organization or user | `NextGenSoftwareUK` |
+| Repository | `OASIS` |
+| Workflow filename | `publish-mcp.yml` |
+| Environment name | leave blank (the job uses none) |
+
+Why `publish-mcp.yml`: the npm publish step is the `publish-npm` job in `.github/workflows/publish-mcp.yml` (it has `id-token: write` and runs `npm publish --access public`). No workflow in the repo calls it with `uses:`; `global-release.yml` does not, so it is not the one to name. If the failed run was started through another workflow that calls `publish-mcp.yml`, npm validates the top-level (calling) workflow instead, and that filename would be the one to enter. Check the failed run's "Run" header: whichever workflow file is shown at the top is the name. A package can have only one trusted publisher.
+
+Then re-run `publish-mcp.yml` (workflow dispatch, version 3.1.2, publish on).
+
+**2. PyPI: `oasis-web6` (never published; 404)**
+
+On pypi.org, sign in, open Your projects, Publishing (https://pypi.org/manage/account/publishing/), and under "Add a new pending publisher" choose GitHub and enter:
+
+| Field | Value |
+| --- | --- |
+| PyPI Project Name | `oasis-web6` |
+| Owner | `NextGenSoftwareUK` |
+| Repository name | `OASIS` |
+| Workflow name | `publish-web6-python.yml` |
+| Environment name | `pypi` |
+
+Then in GitHub create the environment `pypi` for `NextGenSoftwareUK/OASIS` (Settings, Environments, New environment; add yourself as a required reviewer if you want an approval click). Run Actions, "Publish WEB6 Python SDK (oasis-web6)", with **publish** ticked. The build, tests and `twine check` pass without publishing (run once with publish off). Details: `WEB6/sdk-python/PUBLISHING.md`.
+
+- Optional: publish `@oasisomniverse/web4-api` from SDK `main` if you want the regenerated 856-operation SDK out.
+- Optional check: live GraphQL `issueVc` with bad JSON needs a WEB4 bearer for a dev avatar (needs your yes to create one); unit tests already cover it.
+
+## API audit: approve one push to the WEB4 SDK repo (API Audit (Claude), 6 Dec 2026)
+
+- Status: waiting on David. The SDK repo `OASIS-API-Javascipt-Package-WEB4` has a local commit `fe3351c031` on `main` that adds `.github/workflows/endpoint-drift.yml` (checks out the public OASIS controllers and runs `npm test` with `OASIS_CONTROLLERS_DIR`, so endpoint drift fails the build) and `scripts/route-constants.json`. The push was refused by the permission check, so it is not on GitHub yet.
+- Steps: in `C:\Source\OASIS-API-Javascipt-Package-WEB4` run `git push origin main`, or tell the audit session "push it". Then one run of `endpoint-drift` should be green.
+- Verified locally: 21/21 tests pass with the controllers in a layout like the CI checkout (no private Core submodule).

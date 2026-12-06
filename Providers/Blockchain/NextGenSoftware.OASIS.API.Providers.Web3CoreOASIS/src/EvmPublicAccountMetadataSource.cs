@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -55,6 +56,7 @@ public abstract class EvmPublicAccountMetadataSource : KeyValueStorageProviderBa
         /// (Rootstock answers -32603), canonicality is proven by the post-read height fence.</summary>
         public bool SupportsRequireCanonical { get; init; } = true;
         public EnrichContractMetadata ReadContractMetadata { get; init; }
+        public TimeSpan FinalizedTeachingSnapshotLifetime { get; init; }
     }
     protected static async Task VerifyDeployedContractAsync(string address, string expectedHash,
         string implementation, string implementationHash, object block, NativeRpc rpc, CancellationToken token)
@@ -256,6 +258,8 @@ public abstract class EvmPublicAccountMetadataSource : KeyValueStorageProviderBa
         private readonly Guid owner;
         private readonly bool ownsClient;
         private readonly Dictionary<string, string> records;
+        private readonly SemaphoreSlim refreshTeachingSnapshot = new(1, 1);
+        private (long CapturedAt, Dictionary<string, string> Rows)? teachingSnapshot;
         public IReadOnlyList<string> Addresses { get; }
         public Network Identity { get; }
         public CosmicQueryCapabilities Capabilities { get; }
@@ -273,6 +277,10 @@ public abstract class EvmPublicAccountMetadataSource : KeyValueStorageProviderBa
 
         public AccountsBackend(HttpClient client, Uri rpc, string chainId, IEnumerable<string> addresses, Guid owner, bool ownsClient, Network network)
         {
+            if (network.FinalizedTeachingSnapshotLifetime != TimeSpan.Zero &&
+                (network.ReadPolicy != ReadBlockPolicy.Finalized || !network.SupportsRequireCanonical ||
+                 network.FinalizedTeachingSnapshotLifetime < TimeSpan.Zero || network.FinalizedTeachingSnapshotLifetime > TimeSpan.FromMinutes(2)))
+                throw new ArgumentException("Teaching snapshots require canonical finalized reads and a bounded lifetime.", nameof(network));
             Identity = network;
             Capabilities = CosmicQueryCapabilities.ForStringMetadataKeyLookup(network.AddressMetadata, 42, 8);
             ArgumentNullException.ThrowIfNull(client);
@@ -316,6 +324,34 @@ public abstract class EvmPublicAccountMetadataSource : KeyValueStorageProviderBa
         }
 
         public async Task<IReadOnlyList<IHolon>> ReadAsync(IReadOnlyList<string> keys, CancellationToken token)
+        {
+            var lifetime = Identity.FinalizedTeachingSnapshotLifetime;
+            if (lifetime == TimeSpan.Zero)
+                return await ReadNativeAsync(keys, token);
+
+            await refreshTeachingSnapshot.WaitAsync(token);
+            try
+            {
+                var snapshot = teachingSnapshot;
+                if (snapshot == null || Stopwatch.GetElapsedTime(snapshot.Value.CapturedAt) >= lifetime)
+                {
+                    var rows = await ReadNativeAsync(Addresses, token);
+                    var recordsByAddress = Addresses.Zip(rows).ToDictionary(pair => pair.First,
+                        pair => StoredRecordJson.Serialize<IHolon>(pair.Second), StringComparer.Ordinal);
+                    snapshot = (Stopwatch.GetTimestamp(), recordsByAddress);
+                    teachingSnapshot = snapshot;
+                }
+                token.ThrowIfCancellationRequested();
+                var snapshotRows = snapshot.Value.Rows;
+                return Array.AsReadOnly(keys.Select(key => StoredRecordJson.Deserialize<IHolon>(snapshotRows[key])).ToArray());
+            }
+            finally
+            {
+                refreshTeachingSnapshot.Release();
+            }
+        }
+
+        private async Task<IReadOnlyList<IHolon>> ReadNativeAsync(IReadOnlyList<string> keys, CancellationToken token)
         {
             // Bind the network before selecting account state. A matching chain ID
             // alone is insufficient to distinguish a misconfigured chain.

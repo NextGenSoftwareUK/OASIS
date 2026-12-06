@@ -100,6 +100,15 @@ jobs:
         working-directory: holochain-client-csharp
         run: python scripts/holonet_packages.py check
 
+      # Before anything is packed or published: a release can't go out without its description.
+      - name: Check the release description is in CHANGELOG.md
+        if: inputs.release_tag != ''
+        working-directory: holochain-client-csharp
+        shell: bash
+        env:
+          TAG: ${{ inputs.release_tag }}
+        run: python scripts/release_notes.py check "$TAG"
+
       - name: Build and pack HoloNET (every library x every variant, plus the dotnet new templates)
         working-directory: holochain-client-csharp
         run: python scripts/holonet_packages.py pack nupkgs
@@ -180,7 +189,6 @@ jobs:
           RUNTIME_TAG: ${{ inputs.runtime_tag }}
         run: |
           $repo = 'holochain-open-dev/holochain-client-csharp'
-          $version = $env:TAG.TrimStart('v')
           New-Item -ItemType Directory -Force -Path release-assets | Out-Null
           $packages = @(Get-ChildItem holochain-client-csharp/nupkgs/*.nupkg)
           if (Test-Path nupkgs-libraries) { $packages += Get-ChildItem nupkgs-libraries/*.nupkg }
@@ -208,17 +216,18 @@ jobs:
               Copy-Item $f.FullName (Join-Path release-assets $name)
             }
           }
-          # Notes: this version's CHANGELOG section.
-          $log = Get-Content holochain-client-csharp/CHANGELOG.md -Raw
-          $m = [regex]::Match($log, "(?ms)^## v$([regex]::Escape($version))b.*?(?=^## v)")
-          $notes = if ($m.Success) { $m.Value } else { "HoloNET $version" }
-          $notes += "`n`nFull history: https://github.com/$repo/blob/main/CHANGELOG.md"
-          Set-Content release-notes.md $notes
+          # Title and description come from this version's CHANGELOG section (scripts/release_notes.py), for a new or an existing release.
+          python holochain-client-csharp/scripts/release_notes.py write $env:TAG holochain-client-csharp/nupkgs release-notes
+          if ($LASTEXITCODE -ne 0) { throw "No release description for $($env:TAG)" }
+          $title = (Get-Content release-notes/title.txt -Raw -Encoding utf8).Trim()
           gh release view $env:TAG --repo $repo 2>$null
           if ($LASTEXITCODE -ne 0) {
             git -C holochain-client-csharp tag $env:TAG 2>$null
-            gh release create $env:TAG --repo $repo --target (git -C holochain-client-csharp rev-parse HEAD) --title "HoloNET $version" --notes-file release-notes.md
+            gh release create $env:TAG --repo $repo --target (git -C holochain-client-csharp rev-parse HEAD) --title $title --notes-file release-notes/notes.md
+          } else {
+            gh release edit $env:TAG --repo $repo --notes-file release-notes/notes.md
           }
+          if ($LASTEXITCODE -ne 0) { throw "Cannot write the release $($env:TAG)" }
           gh release upload $env:TAG (Get-ChildItem release-assets/*).FullName --repo $repo --clobber
 
   # After a real publish, record what was published so the next global release plans cleanly. The global release's

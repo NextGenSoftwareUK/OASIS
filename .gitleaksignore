@@ -1,3 +1,5 @@
 # gitleaks false positives (reviewed by the 2026-12-04 security audit)
 # AWS-key-shaped text quoted in the audit notes, not a key
 d43269eed1cb5275ed610940cf4c56b15b5fb8b9:Docs/WIP/Security/AUDIT_2026-12-04.md:aws-access-token:46
+# The exact Core Git object ID in this manifest update is a repository pin, not a credential.
+d27c734df00335815f4f81bf9ad277b82af2216e:Docker/oasis-dependency-versions.env:generic-api-key:12

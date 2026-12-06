@@ -139,3 +139,39 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 
 ## 2026-12-06 - Zapper is closed - Atlas (Claude)
 - Tech Lead asked for a port to Zapper's GraphQL API. api.zapper.xyz and public.zapper.xyz return 525, Zapper docs 403, and Zerion's migration guide says Zapper wound down on 3 Aug 2026. A port has no live target, so ZapperOASIS is left unchanged and ZAPPER-CLOSED-2026-12-06 is in ACTIONS-FOR-DAVID (retire or re-point to Zerion).
+
+## 2026-12-06 - ZkSync SSO and PushProtocol checked, left open - Atlas (Claude)
+- A web search describes ZKsync SSO accounts as passkey public key plus credential id (no email or profile), but docs.zksync.io/zksync-network/unique-features/zksync-sso/* returned 404 to my fetches, so no page was read and no N/A was applied. PushProtocol's feed endpoint (backend.epns.io) answers live; push.org docs 404, so its N/A methods stay open too. Weekly usage was 99% at this point.
+
+## 2026-12-06 - EspressoSystemsOASIS ported to the live API - Atlas (Claude)
+- The default endpoint (query.cappuccino.testnet.espresso.network) is dead and the provider called routes that 404 (status, block/{n}, transaction/{h}). Now defaults to query.main.net.espresso.network/v0 and uses status/block-height, availability/block/{n}, availability/transaction/hash/{h} and availability/block/{n}/namespace/{ns}; block height and timestamp read from header.fields. New IntegrationTests project (3 live keyless reads, pass locally) and workflow provider-espresso-tests.yml (first CI run pending).
+
+## 2026-12-06 - Endpoint probe of the largest remaining providers - Atlas (Claude)
+- Live: Decentraland (peer.decentraland.org profiles and scene routes work; zero-address profile 404 was just an unknown address), Livepeer studio, Espresso mainnet (ported). Dead or unreachable from here: Gelato (relay.gelato.network no DNS answer), Galadriel (devnet.galadriel.com no answer). 404 on their bare base URL (not proof of breakage): Subquery, Goldsky, Nansen. Key required (401): Covalent, Farcaster/Neynar. TheSandbox 403. Next: read Gelato and Galadriel status and repoint or add to ACTIONS.
+- Added workflow provider-endpoint-probe (manual) to print endpoint status from a runner; Gelato docs say relay moved to api.gelato.digital (sponsored-call, tasks/status/{id}); repoint after the probe confirms.
+
+## 2026-12-06 - Livepeer Studio is retired - Atlas (Claude)
+- livepeer.studio/api/* returns 410 with 'Livepeer Studio has been retired' (shut down December 2026). LivepeerOASIS cannot work; LIVEPEER-STUDIO-RETIRED-2026-12-06 added to ACTIONS-FOR-DAVID. Provider left unchanged pending the decision.
+
+## 2026-12-06 - Endpoint probe result - Atlas (Claude)
+- CI run 47665057802: relay.gelato.network, api.gelato.digital (3 routes) and devnet.galadriel.com all fail (curl 000) from a runner while Espresso mainnet answers 200 in the same run. Galadriel is NXDOMAIN from my PC too, so GALADRIEL-DEVNET-GONE-2026-12-06 is in ACTIONS. Gelato: both documented hosts are unreachable, and its docs now live under gelato.cloud, which also does not answer from here; GelatoNetworkOASIS is left unchanged until a Gelato page is read that names a live host.
+
+## 2026-12-06 - Espresso N/A verdict - Atlas (Claude)
+- Read the node's own OpenAPI (query.main.net.espresso.network/v1/docs/openapi.json): GET reads only (+3 POST range reads), no submit, no avatar or email entity. Save, delete, import, avatar and email methods marked N/A. Progress 11648/12121 (473 not done).
+
+## 2026-12-06 - Waku metadata search, export and near-me - Atlas (Claude)
+- WakuOASIS now reads the OASIS content topic from the Waku store and filters decoded holons: LoadHolonsByMetaData (single and multi, All/Any), ExportAll, ExportAllDataForAvatarById (creator id is now saved in the payload) and GetHolonsNearMe. Loaded holons restore id, creator and metadata. The CI nwaku node now starts with --store=true; new e2e test PublishedHolonIsFoundByMetaDataCreatorExportAndLocation (result pending CI). Avatar-based Waku methods stay unimplemented: Waku stores no avatars.
+
+## 2026-12-06 - ENSOffchain N/A verdict - Atlas (Claude)
+- Read the Web3.bio Profile API reference (api.web3.bio): GET endpoint groups only, keyed by identity or address; no write, delete, import, listing or email lookup. 19 methods marked N/A. Progress 11661/12121 (460 not done).
+
+## 2026-12-06 - Verdict file fix and Blockscout - Atlas (Claude)
+- My earlier N/A edits had replaced the existing verdict entries for WorldID, TheGraph, Chainlink Functions, Sui zkLogin and Blockscout; they are restored and my cited entry now comes first. Reason: the audit only upgrades a method that is still a stub, and an older entry without a source marks it unverified, so order matters (cited entries first). Blockscout read from its OpenAPI (10.1.0): 95 GET routes, 3 non-GET, none for avatars or holons. Progress 11662/12121 (459 not done).
+
+## 2026-12-06 - Ankr N/A entry - Atlas (Claude)
+- Read Ankr's Advanced API method pages (query, NFT, token): 17 ankr_get* reads only, no write. Added a cited N/A entry ahead of the existing one. Only 1 more method counted, because the other listed methods are 'unverified' for another reason (an older entry without a source or a demotion), which I still need to trace. Progress 11663/12121 (458 not done).
+
+## 2026-12-06 - Verdict tool and history check - Atlas (Claude)
+- New Scripts/add_na_verdict.py: 'add' prepends a cited entry and refuses to write if any existing entry would be dropped (needs a source URL and a real reason); 'check' fails if an entry from a git revision is missing or an uncited entry sits before a cited one. Use it instead of editing provider_na_reasons.json by hand.
+- History scan of every commit since 2026-12-05: only my own earlier drafts for TheGraph, Chainlink Functions and WorldID differ from today (rewritten on purpose with better citations); no other agent's entry was lost. check found one ordering hazard, ActivityPubOASIS (cited entry after an uncited one); fixed, no count change.
+- Incident: the shared C:/Source/OASIS/.git/config and this worktree's index were zero-filled at 10:46 (disk write cut off); the config had already been rewritten by someone else when I looked, so I left it alone. I rebuilt this worktree's index with git reset and restored WORK_LOG.md from HEAD (its tail was null bytes). Nothing committed was lost. Progress 11663/12121 (458 not done).

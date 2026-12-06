@@ -574,6 +574,12 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
             if (Configuration["CQL_ELROND_PUBLIC_SOURCE_JSON"] is string elrondPublicSource)
                 services.AddSingleton<Services.Cql.CqlReadSourceProfile>(_ => new Services.Cql.CqlReadSourceProfile(
                     NextGenSoftware.OASIS.API.Providers.ElrondOASIS.ElrondPublicAccountMetadataSource.FromJson(elrondPublicSource)));
+            if (Configuration["CQL_QUICKNODE_PUBLIC_SOURCE_JSON"] is string quickNodePublicSource)
+                services.AddSingleton<Services.Cql.CqlReadSourceProfile>(_ => new Services.Cql.CqlReadSourceProfile(
+                    Services.Cql.QuickNodePublicAccountMetadataSource.FromJson(quickNodePublicSource)));
+            if (Configuration["CQL_GELATO_RELAY_PUBLIC_SOURCE_JSON"] is string gelatoRelayPublicSource)
+                services.AddSingleton<Services.Cql.CqlReadSourceProfile>(_ => new Services.Cql.CqlReadSourceProfile(
+                    Services.Cql.GelatoRelayPublicContractMetadataSource.FromJson(gelatoRelayPublicSource)));
             if (Configuration["CQL_SUI_PUBLIC_SOURCE_JSON"] is string suiPublicSource)
                 services.AddSingleton<Services.Cql.CqlReadSourceProfile>(_ => new Services.Cql.CqlReadSourceProfile(
                     NextGenSoftware.OASIS.API.Providers.SuiOASIS.SuiPublicObjectMetadataSource.FromJson(suiPublicSource)));

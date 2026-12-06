@@ -26,10 +26,10 @@ namespace NextGenSoftware.OASIS.API.Providers.PrivyServerWalletsOASIS
         private readonly string _appId;
         private bool _isActivated;
 
-        public PrivyServerWalletsOASIS(string appId = "", string appSecret = "")
+        public PrivyServerWalletsOASIS(string appId = "", string appSecret = "", Uri apiBaseAddress = null)
         {
             _appId = appId;
-            _http = new HttpClient { BaseAddress = new Uri("https://auth.privy.io/api/v1/") };
+            _http = new HttpClient { BaseAddress = apiBaseAddress ?? new Uri("https://auth.privy.io/api/v1/") };
             if (!string.IsNullOrEmpty(appId) && !string.IsNullOrEmpty(appSecret))
             {
                 var encoded = Convert.ToBase64String(Encoding.ASCII.GetBytes($"{appId}:{appSecret}"));
