@@ -3663,10 +3663,19 @@ async function main(){
    ]);
    assert.equal(plans.status(),503);
    await settings.locator('#sub-tab-plans').getByText('Could not load subscription plans from WEB4.',{exact:true}).waitFor({state:'visible'});
+   stage='Retry native WEB4 pricing through the exact visible Try again control';
+   const retryPlans=settings.locator('#sub-tab-plans').getByRole('button',{name:'Try again',exact:true});
+   const [retried]=await Promise.all([
+    page.waitForResponse(r=>r.request().method()==='GET'&&new URL(r.url()).pathname==='/api/subscription/plans'),
+    retryPlans.click()
+   ]);
+   assert.equal(retried.status(),503);
+   await retryPlans.waitFor({state:'visible'});
+   assert.equal(await settings.getByRole('tab',{name:'Plans',exact:true}).evaluate(el=>el===document.activeElement),true);
    await settings.locator('#settings-modal-close-btn').click();
    await settings.waitFor({state:'hidden'});
    assert.deepEqual(errors,[]);
-   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'SubscriptionAppSwitch',passed:true,stage:'Native Retry subscriptions and the exact Plans tab controls passed',closePassed:true}]));
+   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'SubscriptionAppSwitch',passed:true,stage:'Native Plans Try again issued the catalogue read and restored focus',closePassed:true}]));
    console.log('PORTAL_STARTUP_BROWSER_PROOF: the real subscriber list recovered through the visible Retry subscriptions button.');
    return;
   }
