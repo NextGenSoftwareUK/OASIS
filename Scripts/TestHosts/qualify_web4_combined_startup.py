@@ -2757,7 +2757,7 @@ def seed_owned_web3core(docker, network, marker, created, directory, source):
     docker('start', '-a', npm, timeout=210)
     chain = marker + '_web3core_chain'
     docker('create', '--name', chain, *labels, '--network', network, '--network-alias', 'web3core-owned', *mount,
-           image, 'node', '/owned/run.cjs')
+           '--env', 'HOME=/owned', '--env', 'XDG_CONFIG_HOME=/owned/config', image, 'node', '/owned/run.cjs')
     created.append(('container', chain))
     docker('start', chain)
     ready = work / 'ready.json'
