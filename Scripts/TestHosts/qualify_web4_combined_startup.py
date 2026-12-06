@@ -2452,10 +2452,14 @@ def seed_owned_vitess(docker, network, marker, created, directory, source):
     scope = sql('SELECT id FROM outside_holons;', user='oasis_admin')
     if scope.returncode or scope.stdout.strip() != ids[0]:
         raise RuntimeError('Vitess owner could not verify the outside-scope row.')
-    for candidate in (sql('SELECT id FROM outside_holons;'),
-                      sql(f"DELETE FROM oasis_holons WHERE id='{ids[0]}';")):
-        if candidate.returncode == 0 or 'table acl' not in candidate.stderr.lower():
-            raise RuntimeError('Vitess tablet did not enforce native table and write permissions.')
+    for boundary, candidate in (
+            ('outside table', sql('SELECT id FROM outside_holons;')),
+            ('write', sql(f"DELETE FROM oasis_holons WHERE id='{ids[0]}';"))):
+        detail = candidate.stderr.strip()
+        if candidate.returncode == 0 or not re.search(
+                r'(?i)table acl|permission[ _-]*denied|command denied', detail):
+            detail = detail.replace(reader, '[redacted]').replace(admin, '[redacted]')
+            raise RuntimeError(f'Vitess did not prove native {boundary} denial (exit {candidate.returncode}): {detail[:500]}')
     invalid = sql(exact_read, user='oasis_bad')
     if invalid.returncode == 0 or 'access denied' not in invalid.stderr.lower():
         raise RuntimeError('VTGate did not reject the unprovisioned login.')
