@@ -372,6 +372,19 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 new AztecFinalizedBlockQuerySource(owner)));
         }
 
+        var workersToken = configuration["CQL_WORKERS_KV_OWNED_READ_TOKEN"];
+        var workersIds = configuration["CQL_WORKERS_KV_OWNED_IDS"];
+        if (workersToken != null || workersIds != null)
+        {
+            if (!sandboxEnabled || workersToken == null || workersIds == null)
+                throw new InvalidOperationException("The owned Workers KV reader requires sandbox mode and a bounded catalogue.");
+            var ids = workersIds.Split(',');
+            if (ids.Length != 3 || ids.Any(id => !Guid.TryParseExact(id, "D", out var key) || key.ToString("D") != id))
+                throw new InvalidOperationException("The owned Workers KV reader requires three canonical Holon IDs.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new Providers.CloudflareOASIS.WorkersKvSandboxQuerySource(workersToken, ids.Select(Guid.Parse).ToArray())));
+        }
+
         var pineToken = configuration["CQL_PINECONE_OWNED_READ_TOKEN"];
         var pineIds = configuration["CQL_PINECONE_OWNED_IDS"];
         if (pineToken != null || pineIds != null)
