@@ -1466,3 +1466,5 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | Resolve the native Dune teaching-query credential for WEB4 CQL | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Confirm the native teaching-account requirement. Sandy (GPT) |
 
 | Resolve the owned Privy identity teaching app for WEB4 CQL | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Confirm the native teaching-account requirement. Sandy (GPT) |
+
+| Resolve the owned Privy Server Wallets teaching app for WEB4 CQL | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Confirm the native teaching-account requirement. Sandy (GPT) |
