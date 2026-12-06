@@ -1,4 +1,5 @@
 """Project and SQL controls for the pinned first-party Xata CI cluster."""
+from contextlib import contextmanager
 import json
 import os
 from pathlib import Path
@@ -39,7 +40,8 @@ def resource_id(value):
     return value
 
 
-def main():
+@contextmanager
+def native_branch():
     minted = command(['kubectl', '-n', 'xata', 'exec', 'deploy/auth', '-c', 'auth', '--', '/server', 'create_dev_api_key'])
     token = minted.stdout.strip()
     if minted.returncode or not token or any(ch.isspace() for ch in token):
@@ -70,14 +72,15 @@ def main():
         try:
             if created['name'] != 'main' or created['region'] != region:
                 raise RuntimeError('Xata created an unexpected teaching branch.')
-            accept_main_branch(token, branches, branch)
+            credentials, cluster = ready_main_branch(token, branches, branch)
+            yield credentials, branch, cluster
         finally:
             native_api('DELETE', branches + '/' + branch, token, allowed=(200, 202, 204))
     finally:
         native_api('DELETE', project_path, token, allowed=(200, 202, 204))
 
 
-def accept_main_branch(token, branches, branch):
+def ready_main_branch(token, branches, branch):
     deadline = time.monotonic() + 300
     while time.monotonic() < deadline:
         state = native_api('GET', branches + '/' + branch, token)
@@ -96,7 +99,7 @@ def accept_main_branch(token, branches, branch):
     clusters = json.loads(found.stdout)['items']
     if len(clusters) != 1 or clusters[0]['metadata']['name'] != branch:
         raise RuntimeError('The native CNPG target does not belong to the exact Xata branch.')
-    accept_reader(credentials, branch, clusters[0])
+    return credentials, clusters[0]
 
 
 class NativeSqlReadinessError(RuntimeError):
@@ -191,4 +194,5 @@ def accept_reader(credentials, branch, cluster):
 
 
 if __name__ == '__main__':
-    main()
+    with native_branch() as (credentials, branch, cluster):
+        accept_reader(credentials, branch, cluster)
