@@ -69,6 +69,7 @@ namespace NextGenSoftware.OASIS.API.Providers.TemporalOASIS
 
             public ProviderType QueryProviderType => Core.Enums.ProviderType.TemporalOASIS;
             public CosmicQueryCapabilities QueryCapabilities => BoundedIdentityCqlCompiler.Capabilities;
+            public bool IsQuerySourceActivated => IsProviderActivated;
 
             public override Task<OASISResult<bool>> ActivateProviderAsync() => ActivateQuerySourceAsync(default);
 
