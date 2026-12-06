@@ -7,7 +7,6 @@ from http.client import HTTPConnection, HTTPException, HTTPSConnection
 from base64 import b64encode
 from hashlib import file_digest, sha256
 from uuid import UUID, uuid4
-from hashlib import sha256
 import socket
 from owned_web5_startup import OwnedApiBridge, OwnedWeb5Process, run_owned_browser
 from owned_docker_resources import missing_resource
@@ -134,7 +133,7 @@ def mastodon_public_status_ids():
     return ids
 
 
-def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None):
+def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None):
     """Enroll the selected reviewed read-only catalogues for the owned browser."""
     admission = json.loads(environment['PREPARED_STORAGE_ADMISSION_JSON'])
     accounts = ['eosio', 'eosio.token', 'eosio.msig']
@@ -560,6 +559,12 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         if provider in requested:
             catalogues.append((provider, None, None, keys, 30000, {}))
             environment[configuration_key] = 'b05b1234-1000-4000-8000-000000000194'
+    if 'PocketBaseOASIS' in requested:
+        if pocketbase_seed is None or len(pocketbase_seed['ids']) != 3:
+            raise ValueError('An exact owned PocketBase catalogue is required.')
+        catalogues.append(('PocketBaseOASIS', None, None, pocketbase_seed['ids'], 30000, {}))
+        environment['CQL_POCKETBASE_LOCAL_READER_TOKEN'] = pocketbase_seed['token']
+        environment['CQL_POCKETBASE_LOCAL_PROBE_ID'] = pocketbase_seed['ids'][0]
     for provider, seed in (redis_family_seeds or {}).items():
         stem = 'CQL_' + provider.removesuffix('OASIS').upper() + '_LOCAL_'
         catalogues.append((provider, None, None, seed['ids'], 30000, {}))
@@ -1164,6 +1169,114 @@ def build_owned_api_seed(docker, marker, created, work, api_image, project, refe
     if build.returncode:
         raise RuntimeError(f'The owned {work.name} seed harness did not compile: ' + build.stdout[-3500:])
     return built
+
+
+def seed_owned_pocketbase(docker, network, marker, created, directory):
+    from urllib.request import urlopen
+    from zipfile import ZipFile
+
+    runtime = 'https://github.com/pocketbase/pocketbase/releases/download/v0.40.6/pocketbase_0.40.6_linux_amd64.zip'
+    expected = '0e1f609158ed945f809f8a02ae012aa0427129c66ebb63c1aee76f2c0309373f'
+    image = 'node:24.19.0-bookworm@sha256:4196d66a565c6f195728d9952f161f4adfe2ad753052a08b7ec7f1c5a6bda42b'
+    work = Path(directory) / 'pocketbase'
+    work.mkdir(mode=0o700)
+    archive = work / 'runtime.zip'
+    limit = 32 * 1024 * 1024
+    with urlopen(runtime, timeout=35) as response:
+        payload = response.read(limit + 1)
+    if len(payload) > limit or sha256(payload).hexdigest() != expected:
+        raise RuntimeError('The owned PocketBase runtime did not match its pinned digest.')
+    archive.write_bytes(payload)
+    binary = work / 'pocketbase'
+    with ZipFile(archive) as package:
+        binary.write_bytes(package.read('pocketbase'))
+    archive.unlink()
+    binary.chmod(0o555)
+    data = work / 'data'
+    data.mkdir(mode=0o700)
+
+    common = ['--label', 'oasis.startup.owner=' + marker, '--label', 'owner=sandy-gpt',
+              '--user', f'{os.getuid()}:{os.getgid()}', '--memory', '384m',
+              '--mount', f'type=bind,src={binary},dst=/bin/pocketbase,readonly',
+              '--mount', f'type=bind,src={data},dst=/data', '--entrypoint', '/bin/pocketbase']
+    email, admin_secret = 'sandbox-admin@example.invalid', secrets.token_hex(32)
+    initializer = marker + '_pocketbase_init'
+    docker('create', '--name', initializer, *common, '--network', 'none',
+           image, 'superuser', 'create', email, admin_secret, '--dir=/data')
+    created.append(('container', initializer))
+    docker('start', '-a', initializer, timeout=35)
+    name = marker + '_pocketbase'
+    docker('create', '--name', name, *common, '--network', network, '--network-alias', 'pocketbase',
+           image, 'serve', '--http=0.0.0.0:8090', '--dir=/data')
+    created.append(('container', name))
+    docker('start', name)
+    state = json.loads(docker('inspect', name).stdout)[0]
+    assert state['Config']['Labels']['oasis.startup.owner'] == marker
+    assert set(state['NetworkSettings']['Networks']) == {network}
+    address = ipaddress.IPv4Address(state['NetworkSettings']['Networks'][network]['IPAddress'])
+    assert address.is_private and not address.is_loopback
+
+    def request(method, route, body=None, token=None, expected=200):
+        headers = {'Content-Type': 'application/json'}
+        if token:
+            headers['Authorization'] = token
+        with closing(HTTPConnection(str(address), 8090, timeout=5)) as connection:
+            connection.request(method, route, json.dumps(body) if body is not None else None, headers)
+            with connection.getresponse() as response:
+                content = response.read(65537)
+                if response.status != expected or len(content) > 65536:
+                    raise RuntimeError(f'Owned PocketBase operation {method} returned HTTP {response.status}.')
+                return json.loads(content) if content else None
+
+    deadline = time.monotonic() + 30
+    while True:
+        try:
+            request('GET', '/api/health')
+            break
+        except (OSError, HTTPException):
+            if time.monotonic() >= deadline:
+                raise
+            time.sleep(0.4)
+
+    endpoint = '/api/collections/'
+    writer = request('POST', endpoint + '_superusers/auth-with-password', {
+        'identity': email, 'password': admin_secret})['token']
+    request('POST', '/api/collections', {
+        'name': 'oasis_readers', 'type': 'auth', 'authRule': '',
+        'passwordAuth': {'enabled': True, 'identityFields': ['email']}}, writer)
+    reader_email, reader_secret = 'sandbox-reader@example.invalid', secrets.token_hex(32)
+    reader_id = request('POST', endpoint + 'oasis_readers/records', {
+        'email': reader_email, 'password': reader_secret, 'passwordConfirm': reader_secret}, writer)['id']
+    assert re.fullmatch('[a-z0-9]{15}', reader_id)
+    rule = f"@request.auth.id = '{reader_id}' && demo_public = true"
+    request('POST', '/api/collections', {
+        'name': 'oasis_holons', 'type': 'base', 'listRule': rule, 'viewRule': rule,
+        'createRule': None, 'updateRule': None, 'deleteRule': None,
+        'fields': [{'name': 'oasis_id', 'type': 'text', 'required': True},
+                   {'name': 'data_json', 'type': 'text', 'max': 32768},
+                   {'name': 'is_deleted', 'type': 'bool'}, {'name': 'demo_public', 'type': 'bool'}],
+        'indexes': ['CREATE UNIQUE INDEX idx_oasis_holons_id ON oasis_holons (oasis_id)']}, writer)
+    actor = str(uuid4())
+    ids = [str(uuid4()) for _ in range(4)]
+    endpoint += 'oasis_holons/records'
+    stored = {}
+    for index, record_id in enumerate(ids):
+        visible = index < 3
+        row = {'Id': record_id, 'Name': f'Owned PocketBase record {index + 1}', 'CreatedByAvatarId': actor,
+               'IsPublic': visible, 'IsDeleted': False, 'MetaData': {'DemoSource': 'Owned PocketBase'}}
+        stored[record_id] = request('POST', endpoint, {'oasis_id': record_id, 'data_json': json.dumps(row),
+            'is_deleted': False, 'demo_public': visible}, writer)['id']
+    token = request('POST', '/api/collections/oasis_readers/auth-with-password', {
+        'identity': reader_email, 'password': reader_secret})['token']
+    published = request('GET', endpoint+'?perPage=5&sort=oasis_id', token=token)
+    assert published['totalItems'] == 3 and [row['oasis_id'] for row in published['items']] == sorted(ids[:3])
+    assert request('GET', endpoint+'?perPage=5')['totalItems'] == 0
+    request('GET', endpoint + '/' + stored[ids[3]], token=token, expected=404)
+    request('POST', endpoint, {'oasis_id': str(uuid4()), 'data_json': '{}', 'demo_public': True}, token, 403)
+    request('PATCH', endpoint + '/' + stored[ids[0]], {'demo_public': False}, token, 403)
+    request('DELETE', endpoint + '/' + stored[ids[0]], token=token, expected=403)
+    assert request('GET', endpoint, token=token)['totalItems'] == 3
+    return {'ids': ids[:3], 'token': token}
 
 
 def seed_owned_redis_family(docker, network, marker, created, directory, api_image, source, provider):
@@ -1918,7 +2031,7 @@ def main():
         'GUNOASIS', 'OrbitDBOASIS', 'PouchDBOASIS', 'DynamoDBOASIS',
         'PgVectorOASIS', 'ArcadeDBOASIS', 'MilvusOASIS', 'MinIOOASIS',
         'LanceDBOASIS', 'MarqoOASIS', 'PostgreSQLOASIS', 'TursoOASIS',
-        'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS',
+        'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'PocketBaseOASIS',
     }
     external_providers = tuple(provider for provider in public_providers if provider not in local_providers)
     nats_seed = None
@@ -2122,6 +2235,7 @@ def main():
             druid_ids = seed_owned_druid(docker, network, marker, created, tmp) if 'DruidOASIS' in public_providers else None
             pinot_ids = seed_owned_pinot(docker, network, marker, created, tmp) if 'PinotOASIS' in public_providers else None
             scuttlebutt_seed = seed_owned_scuttlebutt(docker, network, marker, created, tmp, image, root) if 'ScuttlebuttOASIS' in public_providers else None
+            pocketbase_seed = seed_owned_pocketbase(docker, network, marker, created, tmp) if 'PocketBaseOASIS' in public_providers else None
             redis_family_seeds = {
                 provider: seed_owned_redis_family(docker, network, marker, created, tmp, image, root, provider.removesuffix('OASIS'))
                 for provider in ('KeyDBOASIS', 'DragonflyOASIS') if provider in public_providers
@@ -2132,7 +2246,7 @@ def main():
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
                     browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids,
-                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds)
+                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed)
             if popup_breadth or popup_group != 'none':
                 # This explicit new-image scenario needs collection authority under passive boot.
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
