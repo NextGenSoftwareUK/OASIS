@@ -42,8 +42,11 @@ jobs:
           echo "::add-mask::$FIXTURE_PASSWORD"
           dc() { docker compose -f oasis-fixture/compose.yml --project-directory . "$@"; }
           trap 'dc down --volumes --remove-orphans --rmi local' EXIT
-          dc build indexer
-          dc up -d postgres redis rabbit chain indexer
+          dc build indexer rabbit
+          if ! dc up -d postgres redis rabbit chain indexer; then
+            dc ps -a
+            exit 1
+          fi
           dc run --rm --no-deps proof | tee "$RUNNER_TEMP/reservoir-native.log"
           sed -n 's/^SANDY_RESERVOIR_NATIVE_PROOF //p' "$RUNNER_TEMP/reservoir-native.log" > "$RUNNER_TEMP/reservoir-native-proof.json"
           test -s "$RUNNER_TEMP/reservoir-native-proof.json"

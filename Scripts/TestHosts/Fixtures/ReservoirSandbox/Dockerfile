@@ -1,4 +1,5 @@
 FROM node@sha256:23d8c295bddde37ad2ca6bfc81fb236aec83ee2a919411aeb520fcde195f98fe
+LABEL owner=sandy-gpt
 WORKDIR /indexer
 ENV HUSKY=0
 COPY . .

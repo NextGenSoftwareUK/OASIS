@@ -28,7 +28,11 @@ services:
       timeout: 4s
       retries: 25
   rabbit:
-    image: ipelegi/rabbitmq@sha256:ceb3f19d2ac67429ba2f03b0c88cbde37dd79992ea48e358956686711f7ec70a
+    image: ${COMPOSE_PROJECT_NAME}-rabbit
+    platform: linux/amd64
+    build:
+      context: .
+      dockerfile: oasis-fixture/Rabbit.Dockerfile
     environment:
       RABBITMQ_DEFAULT_USER: oasis
       RABBITMQ_DEFAULT_PASS: ${FIXTURE_PASSWORD:?}
