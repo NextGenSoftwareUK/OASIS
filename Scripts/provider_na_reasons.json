@@ -252,13 +252,13 @@
   ],
   "ActivityPubOASIS": [
     {
-      "reason": "ActivityPub federates actors and activities over HTTP inboxes/outboxes; it has no avatar-detail, email lookup, geolocation, bulk export/import, metadata-query or key-value store.",
-      "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
-    },
-    {
       "reason": "Mastodon (the ActivityPub server this provider talks to) serves statuses only by id or through paged timelines (public timeline: at most 40 statuses per page, cursor based); there is no endpoint that returns a complete collection of an instance's statuses, so LoadAllHolons cannot be answered. Explicit-scope alternatives are LoadStatusBatch and LoadPublicTimelinePage.",
       "pattern": "^LoadAllHolons(Async)?$",
       "source": "https://docs.joinmastodon.org/methods/timelines/"
+    },
+    {
+      "reason": "ActivityPub federates actors and activities over HTTP inboxes/outboxes; it has no avatar-detail, email lookup, geolocation, bulk export/import, metadata-query or key-value store.",
+      "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
     }
   ],
   "LoomOASIS": [

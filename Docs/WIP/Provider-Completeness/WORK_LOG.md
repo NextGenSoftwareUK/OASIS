@@ -170,3 +170,8 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 
 ## 2026-12-06 - Ankr N/A entry - Atlas (Claude)
 - Read Ankr's Advanced API method pages (query, NFT, token): 17 ankr_get* reads only, no write. Added a cited N/A entry ahead of the existing one. Only 1 more method counted, because the other listed methods are 'unverified' for another reason (an older entry without a source or a demotion), which I still need to trace. Progress 11663/12121 (458 not done).
+
+## 2026-12-06 - Verdict tool and history check - Atlas (Claude)
+- New Scripts/add_na_verdict.py: 'add' prepends a cited entry and refuses to write if any existing entry would be dropped (needs a source URL and a real reason); 'check' fails if an entry from a git revision is missing or an uncited entry sits before a cited one. Use it instead of editing provider_na_reasons.json by hand.
+- History scan of every commit since 2026-12-05: only my own earlier drafts for TheGraph, Chainlink Functions and WorldID differ from today (rewritten on purpose with better citations); no other agent's entry was lost. check found one ordering hazard, ActivityPubOASIS (cited entry after an uncited one); fixed, no count change.
+- Incident: the shared C:/Source/OASIS/.git/config and this worktree's index were zero-filled at 10:46 (disk write cut off); the config had already been rewritten by someone else when I looked, so I left it alone. I rebuilt this worktree's index with git reset and restored WORK_LOG.md from HEAD (its tail was null bytes). Nothing committed was lost. Progress 11663/12121 (458 not done).
