@@ -79,6 +79,7 @@ const componentLinks = [
 async function run() {
   const browser = await chromium.launch({channel:'chrome',headless:true});
   const results = [];
+  let stage='open hosted route';
   try {
     const context = await browser.newContext({serviceWorkers:'block'});
     await context.route('**/*', async route => {
@@ -93,9 +94,13 @@ async function run() {
     const response = await page.goto(portal+'/developer',{waitUntil:'domcontentloaded',timeout:25000});
     assert.equal(response.status(),200);
     const opened = page.locator('#dev-portal-modal-block');
+    stage='open Developer Portal modal';
     await opened.waitFor({state:'visible',timeout:20000});
     const matrix = opened.locator('table').filter({has:page.getByRole('columnheader',{name:'Next.js',exact:true})});
+    stage='load visible component matrix';
+    await matrix.waitFor({state:'visible',timeout:20000});
     assert.equal(await matrix.count(),1);
+    stage='open the exact visible component-name links';
     for (const [name, expected] of componentLinks) {
       let destination;
       try {
@@ -121,7 +126,7 @@ async function run() {
     }
   } finally {
     await browser.close();
-    await fs.writeFile(path.join(ownRuntime,'browser-receipt.json'),JSON.stringify({portal,results},null,2)+'\n');
+    await fs.writeFile(path.join(ownRuntime,'browser-receipt.json'),JSON.stringify({portal,stage,results},null,2)+'\n');
   }
 }
 
