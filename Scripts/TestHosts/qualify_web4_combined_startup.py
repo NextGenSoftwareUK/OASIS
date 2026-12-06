@@ -1,5 +1,5 @@
 """Cloud-only combined WEB4/OpenVINO startup with fresh isolated accounting data."""
-import argparse, bz2, ipaddress, json, os, re, secrets, subprocess, tempfile, time
+import argparse, bz2, ipaddress, json, os, re, secrets, subprocess, tempfile, time, uuid
 from pathlib import Path
 from contextlib import ExitStack
 from owned_web5_startup import OwnedApiBridge, OwnedWeb5Process, run_owned_browser
@@ -156,7 +156,7 @@ def main():
     isolated_catalogue = places_graphql or places_mcp or popup_group == 'map-places-isolated'
     if isolated_catalogue:
         popup_group = 'map-places'
-    if popup_group not in ('none', 'dashboard-web4', 'dashboard-web4-cards', 'nft-provider-controls', 'dashboard-network', 'dashboard-configuration', 'dashboard-map', 'dashboard-subscription', 'header-web4', 'sidebar-web4', 'sidebar-grouped-account', 'sidebar-network', 'sidebar-grouped-network', 'sidebar-legacy-platform', 'sidebar-grouped-platform', 'web4-direct-links', 'web4-avatar-alias', 'web4-direct-utilities', 'web4-search-onode-direct', 'web4-avatar-search-direct', 'web4-onode-direct', 'holon-designer-direct', 'header-sign-out', 'header-grouped-sign-out', 'header-search', 'mfa-restart', 'remember-login', 'standalone-avatar', 'avatar-popup', 'avatar-portrait', 'settings-preferences', 'settings-mfa', 'activity-populated', 'provider-activity-pages', 'karma-ledger', 'gifts', 'web5-celestial', 'web5-grouped-celestial', 'web5-games-renewal', 'signup', 'eggs-quests', 'eggs-grouped-quests', 'web5-competition', 'web5-grouped-competition', 'web5-competition-pages', 'eggs-populated', 'eggs-navigation', 'eggs-grouped-navigation', 'eggs-popup-controls', 'provider-health', 'wallet-dashboard', 'web5-records', 'web5-grouped-records', 'web5-search', 'web5-search-directory', 'web5-game-links', 'web5-grouped-game-links', 'web5-games-controls', 'web5-missions', 'web5-grouped-missions', 'web5-inventory', 'web5-grouped-inventory', 'wallet-create', 'wallet-controls', 'wallet-native-portfolio', 'clan-leave', 'clan-membership', 'map-purpose', 'map-visit', 'map-search', 'map-renderer', 'map-geo', 'map-places', 'onet', 'onet-peer-controls', 'web5-diff', 'web5-errors', 'provider-migration', 'web5-depth', 'nft', 'data', 'data-crud', 'data-controls', 'data-offchain', 'data-edit', 'data-search', 'data-search-fields', 'data-export', 'data-children', 'app-owner-startup', 'app-owner-policy', 'checkout-journal', 'checkout-unavailable', 'subscription-orders', 'subscription-order-labels', 'subscription-usage-opt-out', 'subscription-statement-links', 'subscription-mcp', 'ai-braid', 'ai-memory', 'ai-orchestrator', 'ai-grouped-orchestrator', 'startup-timing', 'admin-renewal', 'admin-plan-grant', 'admin-app-account', 'security-history', 'files-write', 'map-route', 'map-route-controls', 'messaging', 'messaging-read', 'notifications-list', 'messaging-notifications', 'messaging-realtime', 'chat', 'chat-directory', 'chat-renewal', 'chat-controls', 'directory-message', 'clan', 'portal-breadth', 'chat-hyperdrive', 'hyperdrive-refresh', 'data-messaging', 'nft-messaging-data', 'social-activity', 'social-graph-direct', 'social-graph-pages', 'account-recovery', 'inline-reset'):
+    if popup_group not in ('none', 'dashboard-web4', 'dashboard-web4-cards', 'nft-provider-controls', 'dashboard-network', 'dashboard-configuration', 'dashboard-map', 'dashboard-subscription', 'header-web4', 'sidebar-web4', 'sidebar-grouped-account', 'sidebar-network', 'sidebar-grouped-network', 'sidebar-legacy-platform', 'sidebar-grouped-platform', 'web4-direct-links', 'web4-avatar-alias', 'web4-direct-utilities', 'web4-search-onode-direct', 'web4-avatar-search-direct', 'web4-onode-direct', 'web4-onode-providers', 'holon-designer-direct', 'header-sign-out', 'header-grouped-sign-out', 'header-search', 'mfa-restart', 'remember-login', 'standalone-avatar', 'avatar-popup', 'avatar-portrait', 'settings-preferences', 'settings-mfa', 'activity-populated', 'provider-activity-pages', 'karma-ledger', 'gifts', 'web5-celestial', 'web5-grouped-celestial', 'web5-games-renewal', 'signup', 'eggs-quests', 'eggs-grouped-quests', 'web5-competition', 'web5-grouped-competition', 'web5-competition-pages', 'eggs-populated', 'eggs-navigation', 'eggs-grouped-navigation', 'eggs-popup-controls', 'provider-health', 'wallet-dashboard', 'web5-records', 'web5-grouped-records', 'web5-search', 'web5-search-directory', 'web5-game-links', 'web5-grouped-game-links', 'web5-games-controls', 'web5-missions', 'web5-grouped-missions', 'web5-inventory', 'web5-grouped-inventory', 'wallet-create', 'wallet-controls', 'wallet-native-portfolio', 'clan-leave', 'clan-membership', 'map-purpose', 'map-visit', 'map-search', 'map-renderer', 'map-geo', 'map-places', 'onet', 'onet-peer-controls', 'web5-diff', 'web5-errors', 'provider-migration', 'web5-depth', 'nft', 'data', 'data-crud', 'data-controls', 'data-offchain', 'data-edit', 'data-search', 'data-search-fields', 'data-export', 'data-children', 'app-owner-startup', 'app-owner-policy', 'checkout-journal', 'checkout-unavailable', 'subscription-orders', 'subscription-order-labels', 'subscription-usage-opt-out', 'subscription-statement-links', 'subscription-mcp', 'ai-braid', 'ai-memory', 'ai-orchestrator', 'ai-grouped-orchestrator', 'startup-timing', 'admin-renewal', 'admin-plan-grant', 'admin-app-account', 'security-history', 'files-write', 'map-route', 'map-route-controls', 'messaging', 'messaging-read', 'notifications-list', 'messaging-notifications', 'messaging-realtime', 'chat', 'chat-directory', 'chat-renewal', 'chat-controls', 'directory-message', 'clan', 'portal-breadth', 'chat-hyperdrive', 'hyperdrive-refresh', 'data-messaging', 'nft-messaging-data', 'social-activity', 'social-graph-direct', 'social-graph-pages', 'account-recovery', 'inline-reset'):
         raise ValueError('Unknown owned popup group.')
     popup_breadth=os.environ.get('OASIS_STARTUP_POPUP_BREADTH') == 'true'
     if popup_breadth and popup_group != 'none':
@@ -410,8 +410,43 @@ def main():
                 fixture_env['OASIS_DNA_JSON']=json.dumps(onet_dna,separators=(',',':'))
             envfile=Path(tmp)/'environment';envfile.write_text(''.join(k+'='+v+'\n' for k,v in fixture_env.items()));envfile.chmod(0o600)
             portal_root = os.environ.get('OASIS_STARTUP_PORTAL_ROOT', '')
+            supervisor_mount=[]
+            if popup_group == 'web4-onode-providers':
+                supervisor_app=Path(os.environ['OASIS_STARTUP_SUPERVISOR_APP']).resolve(strict=True)
+                expected_app=Path(os.environ['RUNNER_TEMP']).resolve(strict=True)/'oportal-supervisor-owned'/'app'
+                assert supervisor_app==expected_app and (supervisor_app/'NextGenSoftware.OASIS.ONODE.Service.dll').is_file()
+                supervisor_state=Path(tmp)/'supervisor-state';supervisor_state.mkdir(mode=0o700)
+                supervisor_token=supervisor_state/'supervisor-token'
+                supervisor_token.write_text(secrets.token_urlsafe(32));supervisor_token.chmod(0o600)
+                supervisor_dna=supervisor_state/'OASISDNA.json'
+                supervisor_dna.write_text(json.dumps({'OASIS':{'HyperDriveMode':'Legacy','StorageProviders':{
+                    'MongoDBOASIS':{},'SQLLiteDBOASIS':{},'AutoFailOverProviders':'MongoDBOASIS',
+                    'AutoFailOverEnabled':False,'AutoReplicationProviders':'MongoDBOASIS','AutoReplicationEnabled':False,
+                    'AutoLoadBalanceProviders':'','AutoLoadBalanceEnabled':False}}}))
+                supervisor_dna.chmod(0o600)
+                supervisor_mount=['--mount',f'type=bind,source={supervisor_token},target=/root/.oasis/supervisor-token,readonly']
             docker('create','--name',api,'--label','oasis.startup.owner='+marker,'--network',network,
-                '--memory','3g','--cpus','2','--env-file',str(envfile),image);created.append(('container',api));docker('start',api)
+                '--memory','3g','--cpus','2','--env-file',str(envfile),*supervisor_mount,image);created.append(('container',api));docker('start',api)
+            if popup_group == 'web4-onode-providers':
+                supervisor_name=marker+'_supervisor'
+                services=[setting for number in range(4,11) for setting in ('--env',f'Supervisor__Services__web{number}__Enabled=false')]
+                docker('create','--name',supervisor_name,'--label','oasis.startup.owner='+marker,'--label','owner=mike-gpt',
+                    '--network','container:'+api,'--no-healthcheck','--memory','512m','--cpus','1',
+                    '--mount',f'type=bind,source={supervisor_app},target=/oportal-supervisor,readonly',
+                    '--mount',f'type=bind,source={supervisor_state},target=/oportal-state',
+                    '--env','Supervisor__TokenPath=/oportal-state/supervisor-token',
+                    '--env','Supervisor__OASISDNAPath=/oportal-state/OASISDNA.json',
+                    '--env','Supervisor__Web4ApiBaseUrl=http://127.0.0.1:8080',
+                    '--env','Supervisor__NodeId='+str(uuid.uuid4()),*services,
+                    '--entrypoint','dotnet',image,'/oportal-supervisor/NextGenSoftware.OASIS.ONODE.Service.dll')
+                created.append(('container',supervisor_name));docker('start',supervisor_name)
+                deadline=time.monotonic()+40
+                while True:
+                    ready=docker('exec',api,'node','-e',
+                        "fetch('http://127.0.0.1:8765/supervisor/providers',{signal:AbortSignal.timeout(1200)}).then(r=>process.exit(r.status===401?0:1)).catch(()=>process.exit(1))",check=False)
+                    if ready.returncode==0:break
+                    if time.monotonic()>=deadline:raise RuntimeError('Owned ONODE supervisor did not accept loopback requests.')
+                    time.sleep(1)
             if popup_group == 'onet-peer-controls':
                 onet['InstanceId']=marker+'_peer'
                 peer_env=dict(fixture_env,OASIS_DNA_JSON=json.dumps(onet_dna,separators=(',',':')))
