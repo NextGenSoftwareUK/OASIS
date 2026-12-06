@@ -90,6 +90,26 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS.PostgreSQLOASIS.ForOwnedSandboxQueries(postgresSecret)));
         }
 
+        if (configuration["CQL_REDIS_LOCAL_READER_PASSWORD"] is string redisSecret)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(redisSecret, @"\A[0-9a-f]{64}\z") ||
+                !Guid.TryParseExact(configuration["CQL_REDIS_LOCAL_PROBE_ID"], "D", out var redisProbe) ||
+                redisProbe == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an owned Redis reader and probe are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.RedisOASIS.RedisOASIS.ForOwnedRedisSandboxQueries(redisSecret, redisProbe)));
+        }
+
+        if (configuration["CQL_VALKEY_LOCAL_READER_PASSWORD"] is string valkeySecret)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(valkeySecret, @"\A[0-9a-f]{64}\z") ||
+                !Guid.TryParseExact(configuration["CQL_VALKEY_LOCAL_PROBE_ID"], "D", out var valkeyProbe) ||
+                valkeyProbe == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an owned Valkey reader and probe are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.ValKeyOASIS.ValKeyOASIS.ForOwnedSandboxQueries(valkeySecret, valkeyProbe)));
+        }
+
         var tron = configuration["CQL_TRON_PUBLIC_HEADER_QUERY_SOURCE_JSON"];
         var tronKey = configuration["COSMIC_TRON_PUBLIC_READER_KEY"];
         if (tron != null || tronKey != null)
