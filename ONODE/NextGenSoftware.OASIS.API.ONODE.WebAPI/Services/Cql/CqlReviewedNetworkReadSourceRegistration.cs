@@ -82,6 +82,17 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 NextGenSoftware.OASIS.API.Providers.TursoOASIS.TursoOASIS.ForOwnedSandboxQueries(tursoToken, tursoCatalogue)));
         }
 
+        if (configuration["CQL_INFLUXDB_LOCAL_READER_TOKEN"] is string influxReader)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(influxReader, @"\A[A-Za-z0-9_-]{64,128}={0,2}\z") ||
+                !Guid.TryParseExact(configuration["CQL_INFLUXDB_LOCAL_PROBE_ID"], "D", out var influxProbe) ||
+                influxProbe == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an owned InfluxDB reader and probe are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new NextGenSoftware.OASIS.API.Providers.InfluxDBOASIS.InfluxDBOASIS(
+                    "http://influxdb:8086", influxReader, "oasis", "public_catalogue", influxProbe)));
+        }
+
         if (configuration["CQL_CLICKHOUSE_LOCAL_READER_PASSWORD"] is string clickHousePassword)
         {
             if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(clickHousePassword, @"\A[0-9a-f]{64}\z") ||
