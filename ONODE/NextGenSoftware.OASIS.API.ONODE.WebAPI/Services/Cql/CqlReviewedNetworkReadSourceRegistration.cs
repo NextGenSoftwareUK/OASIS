@@ -404,6 +404,19 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 new Providers.PolybaseOASIS.PolybaseSandboxQuerySource(polybaseToken, ids.Select(Guid.Parse).ToArray())));
         }
 
+        var alchemyOwner = configuration["CQL_ALCHEMY_NFT_OWNER"];
+        var alchemyIds = configuration["CQL_ALCHEMY_NFT_IDS"];
+        if (alchemyOwner != null || alchemyIds != null)
+        {
+            if (!sandboxEnabled || !Guid.TryParseExact(alchemyOwner, "D", out var owner) || alchemyIds == null)
+                throw new InvalidOperationException("The Alchemy NFT reader requires the owned teaching catalogue.");
+            var ids = alchemyIds.Split(',');
+            if (ids.Length != 3 || ids.Any(id => !Guid.TryParseExact(id, "D", out var key) || key.ToString("D") != id))
+                throw new InvalidOperationException("The Alchemy NFT reader requires three canonical teaching identities.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new Providers.AlchemyOASIS.AlchemyPublicNftQuerySource(owner, ids.Select(Guid.Parse).ToArray())));
+        }
+
         var functionsOwner = configuration["CQL_CHAINLINK_FUNCTIONS_OWNER"];
         var functionsIds = configuration["CQL_CHAINLINK_FUNCTIONS_IDS"];
         if (functionsOwner != null || functionsIds != null)
