@@ -658,7 +658,7 @@ async function main(){
    assert.ok(incomingNotificationIds.length>0);
   }
   browser=await chromium.launch({channel:'chrome',headless:true,...(['map-renderer','map-visibility'].includes(popupGroup)?{args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}: {})});
-  context=await browser.newContext({...(popupGroup==='portal-shared-mobile'?devices['Pixel 7']:{}),serviceWorkers:'block',ignoreHTTPSErrors:true,...(['data-export','subscription-mcp','admin-app-account','wallet-create','wallet-controls','wallet-native-portfolio','wallet-native-transfer','wallet-native-history','wallet-native-assets','map-route-controls'].includes(popupGroup)?{permissions:['clipboard-read','clipboard-write']}: {})});
+  context=await browser.newContext({...(popupGroup==='portal-shared-mobile'?devices['Pixel 7']:{}),serviceWorkers:'block',ignoreHTTPSErrors:true,...(['data-export','subscription-mcp','admin-app-account','nft-mint-address-native','nft-provider-controls','wallet-create','wallet-controls','wallet-native-portfolio','wallet-native-transfer','wallet-native-history','wallet-native-assets','map-route-controls'].includes(popupGroup)?{permissions:['clipboard-read','clipboard-write']}: {})});
   if(['sidebar-grouped-account','sidebar-grouped-network','web5-grouped-game-links','web5-grouped-missions','web5-grouped-records','eggs-grouped-navigation','eggs-grouped-quests','sidebar-grouped-platform','header-grouped-sign-out','web5-grouped-inventory','web5-grouped-celestial','ai-grouped-orchestrator','web5-grouped-competition'].includes(popupGroup))await context.addInitScript(portalOrigin=>{
    if(location.origin===portalOrigin)localStorage.setItem('nav_old_menu','false');
   },origin);
@@ -3700,6 +3700,15 @@ async function main(){
     assert.equal((persisted.web3NFTs||persisted.web3Nfts)?.[0]?.nftTokenAddress,address);
     await nft.getByRole('button',{name:'View details for '+title,exact:true}).click();
     await nft.getByRole('heading',{name:title,exact:true}).waitFor({state:'visible'});
+    if(popupGroup==='nft-mint-address-native'){
+     stage='Copy all four exact native mint and delivery records shown in NFT Details';
+     for(const [label,expected] of [['Mint Tx',transaction],['Send Tx',delivery],['Token Address',address],['Owner Wallet',recipient.address]]){
+      const row=nft.locator('.nft-detail-row').filter({has:nft.locator('.nft-detail-row-label').getByText(label,{exact:true})});
+      await row.getByRole('button',{name:'Copy',exact:true}).click();
+      await page.waitForFunction(async exact=>await navigator.clipboard.readText()===exact,expected);
+     }
+     await page.evaluate(()=>navigator.clipboard.writeText(''));
+    }
     await nft.locator('#nft-detail-back-btn').click();
    }
    assert.equal(mintFixture.writes,mintFixture.recipients.length);
@@ -3709,7 +3718,7 @@ async function main(){
    console.log('PORTAL_STARTUP_BROWSER_PROOF: OPORTAL minted a real private ledger NFT and reopened exact native metadata.');
    return;
   }
-  if(['nft-provider-controls','nft-place-controls','nft-transfer-native'].includes(popupGroup)){
+  if(['nft-provider-controls','nft-place-controls','nft-transfer-native','nft-transfer-wallet-native'].includes(popupGroup)){
    stage='Save two owned NFT catalogue metadata records in native WEB4';
    const crypto=require('node:crypto');
    const fixtures=[
@@ -3855,6 +3864,13 @@ async function main(){
    for(const record of fixtures){
     await expanded.getByRole('button',{name:'View details for '+record.name,exact:true}).click();
     await nft.getByRole('heading',{name:record.name,exact:true}).waitFor({state:'visible'});
+    if(popupGroup==='nft-provider-controls'){
+     stage='Copy the exact persisted native collection address';
+     const row=nft.locator('.nft-detail-row').filter({has:nft.locator('.nft-detail-row-label').getByText('Collection',{exact:true})});
+     await row.getByRole('button',{name:'Copy',exact:true}).click();
+     await page.waitForFunction(async exact=>await navigator.clipboard.readText()===exact,collectionKey);
+     await page.evaluate(()=>navigator.clipboard.writeText(''));
+    }
     await nft.locator('#nft-detail-back-btn').click();
    }
    await expanded.getByRole('button',{name:'← Back to Collections',exact:true}).click();
