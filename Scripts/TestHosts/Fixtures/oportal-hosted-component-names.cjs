@@ -393,7 +393,8 @@ async function run() {
         if(batch===21)assert.match(await destination.title(),/Justice League Academy/i);
         if(batch===22)await destination.getByRole('heading',{name:'Guardians of Infinite Reality',exact:true}).waitFor({state:'visible'});
         if(batch===23)assert.match(await destination.title(),/MetaBricks/i);
-        if(batch===24)await destination.getByRole('heading',{name:'The OASIS & Our World',exact:true}).first().waitFor({state:'visible'});
+        if(batch===24)await destination.waitForFunction(()=>document.title.includes('The OASIS & Our World')&&
+          document.body.innerText.includes('The OASIS & Our World'));
         results.push({name,url:expected,passed:true});
       }finally{await destination.close();}
       return;
