@@ -10,6 +10,9 @@ def missing_resource(kind, name, returncode, stderr):
     if kind == 'container':
         return text in ['error: no such container: ' + name,
                         'error response from daemon: no such container: ' + name]
+    if kind == 'image':
+        return text in ['error: no such image: ' + name,
+                        'error response from daemon: no such image: ' + name]
     if kind == 'volume':
         return text == 'error response from daemon: get ' + name + ': no such volume'
     raise ValueError('Unknown owned Docker resource kind.')
