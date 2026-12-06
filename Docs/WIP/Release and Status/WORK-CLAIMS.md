@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Fix the standalone forgot form acknowledgement and verify native password recovery | OPORTAL standalone forgot password | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-06T00:02:21.479Z | IN PROGRESS. Native WEB4 CI pending. |
 | Verify the direct Global Search route with persisted native WEB5 records | OPORTAL deep links | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T23:57:38.745Z | IN PROGRESS. Native WEB5 CI 47585173588 and verifier 95c5c5cc58. |
 | Verify every Holon Designer control and direct route with exact exported schema bytes | OPORTAL Holon Designer and deep links | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T23:56:43.956Z | IN PROGRESS. Native CI 47585110543 and verifier 6be76d3fae. |
 | Verify the direct Subscription Admin route and native plan grant readback | OPORTAL Subscription Admin and deep links | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-05T23:55:47.978Z | IN PROGRESS. Native CI 47585023140 and verifier 50897fba95. |
