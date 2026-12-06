@@ -133,7 +133,7 @@ def mastodon_public_status_ids():
     return ids
 
 
-def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None, couchbase_seed=None, arangodb_seed=None, opensearch_seed=None, wide_column_seeds=None, duckdb_seed=None, sqlserver_seed=None, cockroach_seed=None, clickhouse_seed=None, influx_seed=None, weaviate_seed=None, ravendb_seed=None, memcached_seed=None, oracle_seed=None, solid_seed=None, ipfs_seed=None, temporal_seed=None, gomap_seed=None, appwrite_seed=None, holo_seed=None, supabase_seed=None, d1_seed=None, convex_seed=None, vitess_seed=None):
+def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None, couchbase_seed=None, arangodb_seed=None, opensearch_seed=None, wide_column_seeds=None, duckdb_seed=None, sqlserver_seed=None, cockroach_seed=None, clickhouse_seed=None, influx_seed=None, weaviate_seed=None, ravendb_seed=None, memcached_seed=None, oracle_seed=None, solid_seed=None, ipfs_seed=None, temporal_seed=None, gomap_seed=None, appwrite_seed=None, holo_seed=None, supabase_seed=None, d1_seed=None, convex_seed=None, vitess_seed=None, tron_seed=None):
     """Enroll the selected reviewed read-only catalogues for the owned browser."""
     admission = json.loads(environment['PREPARED_STORAGE_ADMISSION_JSON'])
     accounts = ['eosio', 'eosio.token', 'eosio.msig']
@@ -610,6 +610,16 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         catalogues.append(('AppwriteOASIS', None, None, appwrite_seed['ids'], 30000, {}))
         environment['CQL_APPWRITE_LOCAL_DOCUMENT_READER'] = appwrite_seed['key']
         environment['CQL_APPWRITE_LOCAL_PROBE'] = appwrite_seed['ids'][0]
+    if 'TRONOASIS' in requested:
+        if tron_seed is None or len(tron_seed['heights']) != 3:
+            raise RuntimeError('Owned TRON requires three exact solidified native headers.')
+        catalogues.append(('TRONOASIS', None, 'TronBlockHeight', tron_seed['heights'], 30000, {}))
+        environment['CQL_TRON_OWNED_HEADER_SOURCE_JSON'] = json.dumps({
+            'schema': 1, 'rpcUrl': 'https://tron-owned:8443/walletsolidity/getblock',
+            'genesisHash': tron_seed['genesis'], 'consistency': 'SolidityNodeSolidified',
+            'blockHeights': tron_seed['heights'], 'sourceOwner': tron_seed['owner']})
+        environment['SSL_CERT_FILE'] = '/run/oasis-tron-ca.pem'
+
     if 'PlanetScaleOASIS' in requested:
         if vitess_seed is None or len(vitess_seed['ids']) != 3:
             raise RuntimeError('PlanetScale requires the exact owned Vitess catalogue.')
@@ -1932,6 +1942,75 @@ def seed_owned_supabase(docker, network, marker, created, directory):
     if denied_write not in (401, 403) or denied_anon not in (401, 403) or denied_bad_signature != 401:
         raise RuntimeError('The real PostgREST endpoint did not deny mutation, anonymous or invalid credentials.')
     return {'ids': ids, 'gateway': anon, 'reader': reader, 'ca': ca}
+
+
+def seed_owned_tron(docker, network, marker, created, directory):
+    work = Path(directory) / 'java-tron'
+    work.mkdir(mode=0o700)
+    labels = ['--label', 'oasis.startup.owner=' + marker, '--label', 'owner=sandy-gpt']
+    node = marker + '_tron_engine'
+    java_tron = 'docker.io/tronbox/tre@sha256:cbf2973095933e3ae3237767082e29add2f9b647d7a4aebdfb7a953c6e5656ba'
+    docker('create', '--name', node, *labels, '--network', network, '--network-alias', 'tron-engine',
+           '--memory', '2g', '--cpus', '2', '-e', 'accounts=2', '-e', 'NO_COLOR=1',
+           '-e', 'useDefaultPrivateKey=true', java_tron, timeout=180)
+    created.append(('container', node))
+    docker('start', node)
+    host = 'tron-owned'
+    tls, ca = owned_fixture_tls(work, host)
+    config = tls / 'owned.conf'
+    config.write_text(
+        'server {\n  listen 8443 ssl;\n  server_name tron-owned;\n'
+        '  ssl_certificate /owned/server.pem;\n  ssl_certificate_key /owned/server.key;\n'
+        '  client_max_body_size 1k;\n'
+        '  location = /walletsolidity/getblock { limit_except POST { deny all; } proxy_pass http://tron-engine:9090; }\n'
+        '  location = /walletsolidity/getblockbylimitnext { limit_except POST { deny all; } proxy_pass http://tron-engine:9090; }\n'
+        '  location / { return 404; }\n}\n')
+    gateway = marker + '_tron_https'
+    nginx = 'docker.io/library/nginx@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10'
+    docker('create', '--name', gateway, *labels, '--network', network, '--network-alias', host,
+           '--memory', '128m', '--mount', f'type=bind,src={tls},dst=/owned,readonly',
+           '--mount', f'type=bind,src={config},dst=/etc/nginx/conf.d/default.conf,readonly', nginx, timeout=180)
+    created.append(('container', gateway))
+    docker('start', gateway)
+    for name in (node, gateway):
+        state = json.loads(docker('inspect', name).stdout)[0]
+        if set(state['NetworkSettings']['Networks']) != {network} or state['HostConfig']['PortBindings']:
+            raise RuntimeError('Owned Java-Tron and HTTPS gateway must stay on the isolated network.')
+    address = state['NetworkSettings']['Networks'][network]['IPAddress']
+
+    def request(route, payload, method='POST'):
+        arguments = ['curl', '--silent', '--show-error', '--max-time', '9', '--noproxy', '*',
+                     '--resolve', f'{host}:8443:{address}', '--cacert', str(ca), '--request', method,
+                     '--header', 'Content-Type: application/json', '--data-binary', json.dumps(payload),
+                     '--write-out', '\n%{http_code}', f'https://{host}:8443/' + route]
+        result = subprocess.run(arguments, text=True, capture_output=True, timeout=12)
+        body, _, status = result.stdout.rpartition('\n')
+        if result.returncode != 0:
+            return None, {}
+        return int(status), json.loads(body) if body.startswith('{') else {}
+
+    route = 'walletsolidity/getblock'
+    genesis = '0000000000000000c93baa76a4a508f798a96f59156d9eb17ecede8ec845df2f'
+    heights = ['1', '3', '5']
+    deadline = time.monotonic() + 115
+    while True:
+        status, head = request(route, {'id_or_num': heights[-1], 'detail': False})
+        if status == 200 and head.get('block_header', {}).get('raw_data', {}).get('number') == 5:
+            break
+        if time.monotonic() >= deadline:
+            raise RuntimeError(f'Native Java-Tron solidified header 5 was unavailable (HTTP {status}).')
+        time.sleep(2)
+    genesis_result = request(route, {'id_or_num': '0', 'detail': False})
+    if genesis_result[0] != 200 or genesis_result[1].get('blockID') != genesis:
+        raise RuntimeError('Native Java-Tron fixture has a different genesis.')
+    for height in heights:
+        status, header = request(route, {'id_or_num': height, 'detail': False})
+        if (status != 200 or int(header.get('blockID', '0')[:16], 16) != int(height) or
+                header['block_header']['raw_data'].get('number') != int(height) or 'transactions' in header):
+            raise RuntimeError('Native Java-Tron returned a different or non-header-only record.')
+    if request('wallet/broadcasttransaction', {})[0] != 404 or request(route, {}, 'GET')[0] != 403:
+        raise RuntimeError('Owned Java-Tron gateway exposed a non-reader route.')
+    return {'heights': heights, 'genesis': genesis, 'owner': str(uuid4()), 'ca': ca}
 
 
 def seed_owned_vitess(docker, network, marker, created, directory, source):
@@ -5210,7 +5289,7 @@ def main():
         'GUNOASIS', 'OrbitDBOASIS', 'PouchDBOASIS', 'DynamoDBOASIS',
         'PgVectorOASIS', 'ArcadeDBOASIS', 'MilvusOASIS', 'MinIOOASIS',
         'LanceDBOASIS', 'MarqoOASIS', 'PostgreSQLOASIS', 'TursoOASIS',
-        'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'GarnetOASIS', 'PocketBaseOASIS', 'MeilisearchOASIS', 'TypesenseOASIS', 'QdrantOASIS', 'SolrOASIS', 'ChromaOASIS', 'SurrealDBOASIS', 'ElasticsearchOASIS', 'CouchDBOASIS', 'TimescaleDBOASIS', 'CouchbaseOASIS', 'ArangoDBOASIS', 'OpenSearchOASIS', 'CassandraOASIS', 'ScyllaDBOASIS', 'DuckDBOASIS', 'SQLServerDBOASIS', 'CockroachDBOASIS', 'ClickHouseOASIS', 'InfluxDBOASIS', 'WeaviateOASIS', 'RavenDBOASIS', 'MemcachedOASIS', 'OracleDBOASIS', 'SOLIDOASIS', 'IPFSOASIS', 'TemporalOASIS', 'GOMapOASIS', 'AppwriteOASIS', 'RedisOASIS', 'ValKeyOASIS', 'HoloOASIS', 'SupabaseOASIS', 'CloudflareD1OASIS', 'ConvexOASIS', 'PlanetScaleOASIS',
+        'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'GarnetOASIS', 'PocketBaseOASIS', 'MeilisearchOASIS', 'TypesenseOASIS', 'QdrantOASIS', 'SolrOASIS', 'ChromaOASIS', 'SurrealDBOASIS', 'ElasticsearchOASIS', 'CouchDBOASIS', 'TimescaleDBOASIS', 'CouchbaseOASIS', 'ArangoDBOASIS', 'OpenSearchOASIS', 'CassandraOASIS', 'ScyllaDBOASIS', 'DuckDBOASIS', 'SQLServerDBOASIS', 'CockroachDBOASIS', 'ClickHouseOASIS', 'InfluxDBOASIS', 'WeaviateOASIS', 'RavenDBOASIS', 'MemcachedOASIS', 'OracleDBOASIS', 'SOLIDOASIS', 'IPFSOASIS', 'TemporalOASIS', 'GOMapOASIS', 'AppwriteOASIS', 'RedisOASIS', 'ValKeyOASIS', 'HoloOASIS', 'SupabaseOASIS', 'CloudflareD1OASIS', 'ConvexOASIS', 'PlanetScaleOASIS', 'TRONOASIS',
     }
     external_providers = tuple(provider for provider in public_providers if provider not in local_providers)
     nats_seed = None
@@ -5417,6 +5496,9 @@ def main():
             pinot_ids = seed_owned_analytical_provider(seed_owned_pinot, 'pinot', docker, network, marker, created, tmp, out) if 'PinotOASIS' in public_providers else None
             scuttlebutt_seed = seed_owned_scuttlebutt(docker, network, marker, created, tmp, image, root) if 'ScuttlebuttOASIS' in public_providers else None
             appwrite_seed = seed_owned_appwrite(docker, network, marker, created) if 'AppwriteOASIS' in public_providers else None
+            tron_seed = seed_owned_tron(docker, network, marker, created, tmp) if 'TRONOASIS' in public_providers else None
+            tron_mount = [] if tron_seed is None else [
+                '--mount', f"type=bind,src={tron_seed['ca']},dst=/run/oasis-tron-ca.pem,readonly"]
             vitess_seed = seed_owned_vitess(docker, network, marker, created, tmp, root) if 'PlanetScaleOASIS' in public_providers else None
             vitess_mount = [] if vitess_seed is None else [
                 '--mount', f"type=bind,src={vitess_seed['ca']},dst=/run/oasis-vitess-ca.pem,readonly"]
@@ -5484,7 +5566,7 @@ def main():
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
                     browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids,
-                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed, couchdb_seed=couchdb_seed, timescale_seed=timescale_seed, couchbase_seed=couchbase_seed, arangodb_seed=arangodb_seed, opensearch_seed=opensearch_seed, wide_column_seeds=wide_column_seeds, duckdb_seed=duckdb_seed, sqlserver_seed=sqlserver_seed, cockroach_seed=cockroach_seed, clickhouse_seed=clickhouse_seed, influx_seed=influx_seed, weaviate_seed=weaviate_seed, ravendb_seed=ravendb_seed, memcached_seed=memcached_seed, oracle_seed=oracle_seed, solid_seed=solid_seed, ipfs_seed=ipfs_seed, temporal_seed=temporal_seed, gomap_seed=gomap_seed, appwrite_seed=appwrite_seed, holo_seed=holo_seed, supabase_seed=supabase_seed, d1_seed=d1_seed, convex_seed=convex_seed, vitess_seed=vitess_seed)
+                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed, couchdb_seed=couchdb_seed, timescale_seed=timescale_seed, couchbase_seed=couchbase_seed, arangodb_seed=arangodb_seed, opensearch_seed=opensearch_seed, wide_column_seeds=wide_column_seeds, duckdb_seed=duckdb_seed, sqlserver_seed=sqlserver_seed, cockroach_seed=cockroach_seed, clickhouse_seed=clickhouse_seed, influx_seed=influx_seed, weaviate_seed=weaviate_seed, ravendb_seed=ravendb_seed, memcached_seed=memcached_seed, oracle_seed=oracle_seed, solid_seed=solid_seed, ipfs_seed=ipfs_seed, temporal_seed=temporal_seed, gomap_seed=gomap_seed, appwrite_seed=appwrite_seed, holo_seed=holo_seed, supabase_seed=supabase_seed, d1_seed=d1_seed, convex_seed=convex_seed, vitess_seed=vitess_seed, tron_seed=tron_seed)
             if popup_breadth or popup_group != 'none':
                 # This explicit new-image scenario needs collection authority under passive boot.
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
@@ -5652,7 +5734,7 @@ def main():
                 assert result == {'ids': [dapr_plan['prefix'] + suffix for suffix in ('e', '1', '2')],
                                   'records': 4, 'recoveryVerified': True}
             docker('create','--name',api,'--label','oasis.startup.owner='+marker,'--network',network,
-                '--memory','3g','--cpus','2','--env-file',str(envfile),*data_mount,*lance_mount,*cockroach_mount,*ravendb_mounts,*gomap_mount,*holo_mount,*supabase_mount,*d1_mount,*convex_mount,*vitess_mount,image)
+                '--memory','3g','--cpus','2','--env-file',str(envfile),*data_mount,*lance_mount,*cockroach_mount,*ravendb_mounts,*gomap_mount,*holo_mount,*supabase_mount,*d1_mount,*convex_mount,*vitess_mount,*tron_mount,image)
             created.append(('container', api))
             if lance_seed is not None:
                 docker('cp', str(lance_seed['managedProbe']), api + ':/app/LanceSdkProbe.dll')
