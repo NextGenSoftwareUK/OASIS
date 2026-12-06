@@ -3455,9 +3455,23 @@ async function main(){
     await close(hyperdrive,'#hd-close-btn');
     stage='Dashboard HyperDrive shortcut opens the native overview';
     const [status,metrics]=await Promise.all([read('/api/hyperdrive/status'),read('/api/hyperdrive/metrics'),openShortcut('HyperDrive')]);
-    assert.ok(await result(status));
+    const initial=await result(status);
     assert.ok(await result(metrics));
     await hyperdrive.waitFor({state:'visible'});
+    stage='Read native provider cards and refresh the live HyperDrive Overview';
+    const names=initial.enabledProviders;
+    assert.ok(Array.isArray(names)&&names.includes('MongoDBOASIS'));
+    const cards=hyperdrive.locator('#hd-provider-grid .hd-provider-card strong');
+    const labels=names.map(name=>name==='SQLLiteDBOASIS'?'SQLite':name.replace(/OASIS$/i,''));
+    await cards.getByText('MongoDB',{exact:true}).waitFor({state:'visible'});
+    assert.deepEqual((await cards.allTextContents()).sort(),labels.sort());
+    const [fresh,observed]=await Promise.all([
+     read('/api/hyperdrive/status'),read('/api/hyperdrive/metrics'),hyperdrive.locator('#hd-refresh-btn').click()
+    ]);
+    const refreshed=await result(fresh);
+    assert.ok(await result(observed));
+    assert.deepEqual(refreshed.enabledProviders,names);
+    await page.waitForFunction(active=>document.getElementById('hd-stat-active')?.textContent===String(active),refreshed.activeProviders);
     await close(hyperdrive,'#hd-close-btn');
     stage='Dashboard Clans shortcut opens the native directory';
     const clan=page.locator('#clan-modal-block');
@@ -3466,7 +3480,7 @@ async function main(){
     await clan.waitFor({state:'visible'});
     await close(clan,'#clan-close-btn');
     assert.deepEqual(errors,[]);
-    console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'DashboardConfiguration',passed:true,stage:'Settings HyperDrive and Clans opened native WEB4 data',closePassed:true}]));
+    console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'DashboardConfiguration',passed:true,stage:'Native HyperDrive provider cards and Overview Refresh passed alongside Settings and Clans reads',closePassed:true}]));
     console.log('PORTAL_STARTUP_BROWSER_PROOF: Dashboard configuration shortcuts opened and read native WEB4 data.');
     return;
    }
