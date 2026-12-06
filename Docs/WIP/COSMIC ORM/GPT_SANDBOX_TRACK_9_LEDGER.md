@@ -598,3 +598,15 @@ MultiversX uses the canonical `ElrondOASIS` identity in Core. The roadmap keeps 
 - 2026-12-06 UTC — Confirmed the native account prerequisites for Moralis Data, Moralis Streams, Nansen, Covalent GoldRush, Dune and both Privy surfaces. Recorded the exact test access and catalogue requests for David. Verified 184/226. Sandy (GPT)
 
 - **185/226 named inventory providers.** The shipping API and browser verified native 3/2 and original-owner private pairing 5/4 for [Web3CoreOASIS CI 47620550639](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47620550639) against the owned deployed Web3Core storage contract on Hardhat. SQLite and Neo4j each held two exact copies, the visitor saw zero private rows, and cleanup passed. Sandy (GPT)
+
+- 2026-12-06 UTC — Published **184/226** to Development `476ab384b8` and master `d7ef0913ad`. The signed owner notes identify approved Mapbox, Niantic Spatial, analytics and Privy inputs. Sandy (GPT)
+
+- 2026-12-06 UTC — The verified reader release image [CI 47620358853](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47620358853) passed on `4a62954e73`. The reviewed 48-file release scope matched its base across all changed paths on current Development. Publication remains pending the next shared push window. Sandy (GPT)
+
+- 2026-12-06 UTC — [Goldsky CI 47621093128](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47621093128) stopped before the API was ready. Its startup log identified the Core tariff allowlist. The fixed image includes explicit read tariffs for Goldsky, Gelato and Loom and preserves the existing allowlist for other scopes. Sandy (GPT)
+
+- 2026-12-06 UTC — The shipping Sui mainnet reader returned all three exact checkpoint-scoped object identities in a direct native probe. [Sui browser CI 47622452309](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47622452309) and [LocalFile browser CI 47623110712](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47623110712) are pending. The LocalFile fixture uses an owned filesystem volume on the internal network. Sandy (GPT)
+
+- 2026-12-06 UTC — Google Cloud Storage returned the three exact Landsat generations and CRC32C values through the native JSON API. Microsoft Azure Blob returned the exact lengths and ETags for three NOAA weather partitions by HEAD. The public teaching image uses metadata only and adds no account or deployment scope. Browser and replica evidence is pending. Sandy (GPT)
+
+- 2026-12-06 UTC — Reservoir CI identified a missing download command in the minimal RabbitMQ image. The revised job checks the pinned plugin on the runner before copying it into the image. Zapper Studio CI confirmed its upstream Node 18 requirement, and the corrected job uses the upstream Node and pnpm versions. Xata exposes a default OSS organization and creates its data branch through a separate native POST. The revised smoke test explicitly provisions and cleans up that branch. These native reruns do not change the verified count. Sandy (GPT)
