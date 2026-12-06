@@ -1,0 +1,127 @@
+name: Mirror public component release
+
+on:
+  workflow_dispatch:
+    inputs:
+      component:
+        description: Component to mirror
+        type: choice
+        options: [oide, hyperdrive_client]
+        required: true
+      version:
+        description: Version of the existing source release (X.Y.Z)
+        type: string
+        required: true
+      publish:
+        description: Publish the verified assets to public OASIS Releases
+        type: boolean
+        default: false
+  workflow_call:
+    inputs:
+      component:
+        type: string
+        required: true
+      version:
+        type: string
+        required: true
+      publish:
+        type: boolean
+        default: false
+    secrets:
+      PRIVATE_SUBMODULE_PAT:
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: public-component-${{ inputs.component }}-${{ inputs.version }}
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Download selected installer assets from the source release
+        id: source
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          VERSION: ${{ inputs.version }}
+          COMPONENT: ${{ inputs.component }}
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          case "$COMPONENT" in
+            oide)
+              repo=NextGenSoftwareUK/OIDE
+              title="OASIS IDE"
+              summary="Standalone OASIS development editor with Git tools, STAR CLI terminals, and OASIS MCP integration."
+              install="Use the Windows installer, Linux AppImage, or macOS Apple Silicon disk image for your platform. Configure your OASIS services after launching."
+              patterns=("OASIS.IDE.Setup.$VERSION.exe" "OASIS.IDE-$VERSION.AppImage"
+                        "OASIS.IDE-$VERSION-"'*.dmg')
+              ;;
+            hyperdrive_client)
+              repo=NextGenSoftwareUK/OASIS-HyperDrive-Client
+              title="HyperDrive Client"
+              summary="Standalone client for OASIS HyperDrive, restored from the canonical client build."
+              install="Choose the Windows, Linux, or macOS binary for your operating system and CPU. On Linux and macOS, make it executable before launching."
+              patterns=('OasisHyperDriveClient-win-x64.exe' 'OasisHyperDriveClient-linux-x64'
+                        'OasisHyperDriveClient-osx-x64' 'OasisHyperDriveClient-osx-arm64')
+              ;;
+            *) echo "Unsupported component" >&2; exit 1 ;;
+          esac
+
+          mkdir assets
+          for pattern in "${patterns[@]}"; do
+            gh release download "v$VERSION" --repo "$repo" --dir assets --pattern "$pattern"
+          done
+          if [[ -n "$(find assets -maxdepth 1 -type f -empty -print -quit)" ]]; then
+            echo "A downloaded installer is empty" >&2
+            exit 1
+          fi
+          (
+            cd assets
+            sha256sum -- * > ../SHA256SUMS
+            mv ../SHA256SUMS .
+          )
+          prerelease=$(gh release view "v$VERSION" --repo "$repo" --json isPrerelease --jq .isPrerelease)
+          printf 'title=%s\nprerelease=%s\nsummary=%s\ninstall=%s\n' "$title" "$prerelease" "$summary" "$install" >> "$GITHUB_OUTPUT"
+          cat assets/SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish versioned assets without replacing an existing release
+        if: inputs.publish
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          VERSION: ${{ inputs.version }}
+          COMPONENT: ${{ inputs.component }}
+          TITLE: ${{ steps.source.outputs.title }}
+          PRERELEASE: ${{ steps.source.outputs.prerelease }}
+          SUMMARY: ${{ steps.source.outputs.summary }}
+          INSTALL: ${{ steps.source.outputs.install }}
+        run: |
+          set -euo pipefail
+          tag="${COMPONENT//_/-}-v$VERSION"
+          previous=$(mktemp -d)
+          trap 'rm -rf "$previous"' EXIT
+          if gh release download "$tag" --repo NextGenSoftwareUK/OASIS --dir "$previous" --pattern SHA256SUMS; then
+            cmp assets/SHA256SUMS "$previous/SHA256SUMS"
+            echo "Verified the existing public mirror has the same checksums."
+            exit 0
+          fi
+          args=()
+          if [[ "$PRERELEASE" == true ]]; then args+=(--prerelease); fi
+          {
+            printf '## %s v%s\n\n%s\n\n' "$TITLE" "$VERSION" "$SUMMARY"
+            printf '### Downloads\n\n'
+            for file in assets/*; do
+              [[ "$file" == assets/SHA256SUMS ]] || printf -- '- `%s`\n' "${file##*/}"
+            done
+            printf '\n%s\n\nCompare the selected download against `SHA256SUMS` before installing.\n' "$INSTALL"
+          } > release-notes.md
+          gh release create "$tag" assets/* --repo NextGenSoftwareUK/OASIS \
+            --latest=false "${args[@]}" \
+            --title "$TITLE v$VERSION" \
+            --notes-file release-notes.md

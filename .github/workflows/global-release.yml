@@ -42,6 +42,22 @@ on:
         required: true
         type: boolean
         default: true
+      restore_legacy_holonet_manager:
+        description: Verify or republish the original HoloNET Manager v3.1.0 MSI to OASIS Releases
+        type: boolean
+        default: false
+      ogeditor_sdk_source:
+        description: Exact UltimateDoomBuilder source SHA for an optional OGEditor SDK build
+        type: string
+        default: ''
+      refresh_legacy_portal_sdks:
+        description: Rebuild reviewed legacy OPORTAL SDK ZIPs from the pinned STAR ODK source
+        type: boolean
+        default: false
+      mirror_existing_component_assets:
+        description: Copy selected prebuilt OIDE and HyperDrive Client installers to public OASIS Releases
+        type: boolean
+        default: false
       optional_components:
         description: 'Optional comma-separated releases: our_world,odoom,oquake,oide,onode_manager,hyperdrive_client'
         required: true
@@ -106,6 +122,22 @@ on:
         description: "Release OASIS Native Endpoint"
         type: boolean
         default: true
+      restore_legacy_holonet_manager:
+        description: Verify or republish the original HoloNET Manager v3.1.0 MSI to OASIS Releases
+        type: boolean
+        default: false
+      ogeditor_sdk_source:
+        description: Exact UltimateDoomBuilder source SHA for an optional OGEditor SDK build
+        type: string
+        default: ''
+      refresh_legacy_portal_sdks:
+        description: Rebuild reviewed legacy OPORTAL SDK ZIPs from the pinned STAR ODK source
+        type: boolean
+        default: false
+      mirror_existing_component_assets:
+        description: Copy selected prebuilt OIDE and HyperDrive Client installers to public OASIS Releases
+        type: boolean
+        default: false
       optional_components:
         description: "Optional comma-separated releases: our_world,odoom,oquake,oide,onode_manager,hyperdrive_client"
         type: string
@@ -732,7 +764,7 @@ jobs:
     secrets: inherit
 
   optional-established-release-workflows:
-    if: inputs.publish && (contains(inputs.optional_components, 'oide') || contains(inputs.optional_components, 'hyperdrive_client'))
+    if: inputs.publish && !inputs.mirror_existing_component_assets && (contains(inputs.optional_components, 'oide') || contains(inputs.optional_components, 'hyperdrive_client'))
     needs: plan
     runs-on: ubuntu-latest
     steps:
@@ -750,6 +782,97 @@ jobs:
             gh workflow run release.yml --repo NextGenSoftwareUK/OASIS-HyperDrive-Client --ref main -f version='${{ needs.plan.outputs.hyperdrive_client_version }}'
           fi
 
+  restore-holonet-manager:
+    if: inputs.restore_legacy_holonet_manager
+    permissions:
+      contents: write
+    uses: ./.github/workflows/restore-legacy-holonet-manager.yml
+    with:
+      publish: ${{ inputs.publish }}
+    secrets:
+      PRIVATE_SUBMODULE_PAT: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+
+  ogeditor-sdk:
+    if: inputs.ogeditor_sdk_source != ''
+    uses: ./.github/workflows/publish-ogeditor-sdk.yml
+    with:
+      source: ${{ inputs.ogeditor_sdk_source }}
+      publish: ${{ inputs.publish }}
+    secrets:
+      PRIVATE_SUBMODULE_PAT: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+
+  refresh-legacy-portal-sdks:
+    if: inputs.refresh_legacy_portal_sdks
+    needs: plan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: .gitmodules
+          sparse-checkout-cone-mode: false
+      - name: Read the pinned STAR ODK source
+        id: star
+        run: |
+          sha=$(git rev-parse 'HEAD:STAR ODK')
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/STAR-ODK
+          ref: ${{ steps.star.outputs.sha }}
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: star-sdk-source
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/OPORTAL-JS
+          ref: dev
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: portal
+          persist-credentials: ${{ inputs.publish }}
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Rebuild the fourteen allowlisted SDK archives
+        env:
+          STAR_SHA: ${{ steps.star.outputs.sha }}
+        run: |
+          node portal/scripts/legacy-sdk-downloads.mjs --write star-sdk-source "$STAR_SHA"
+          node portal/scripts/legacy-sdk-downloads.mjs --check star-sdk-source "$STAR_SHA"
+          git -C portal diff --stat -- downloads/legacy-sdks >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish the reviewed SDK archives through OPORTAL dev
+        if: inputs.publish
+        run: |
+          git -C portal add -- downloads/legacy-sdks
+          if git -C portal diff --cached --quiet; then exit 0; fi
+          git -C portal -c user.name='github-actions[bot]' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m "Refresh legacy SDK downloads (global release $GITHUB_RUN_ID)"
+          git -C portal push origin HEAD:dev
+
+  public-oide-release:
+    if: inputs.publish && inputs.mirror_existing_component_assets && contains(inputs.optional_components, 'oide')
+    needs: plan
+    uses: ./.github/workflows/mirror-component-release.yml
+    with:
+      component: oide
+      version: ${{ needs.plan.outputs.oide_version }}
+      publish: true
+    secrets:
+      PRIVATE_SUBMODULE_PAT: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+
+  public-hyperdrive-client-release:
+    if: inputs.publish && inputs.mirror_existing_component_assets && contains(inputs.optional_components, 'hyperdrive_client')
+    needs: plan
+    uses: ./.github/workflows/mirror-component-release.yml
+    with:
+      component: hyperdrive_client
+      version: ${{ needs.plan.outputs.hyperdrive_client_version }}
+      publish: true
+    secrets:
+      PRIVATE_SUBMODULE_PAT: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+
   onode-manager:
     if: inputs.publish && contains(inputs.optional_components, 'onode_manager')
     needs: plan
@@ -758,6 +881,7 @@ jobs:
     uses: ./.github/workflows/release-onode-manager.yml
     with:
       version: ${{ needs.plan.outputs.onode_manager_version }}
+      publish: true
     secrets: inherit
 
   optional-game-release-workflows:
