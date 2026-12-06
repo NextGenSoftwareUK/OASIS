@@ -349,7 +349,11 @@ const componentBatches = [
   [["ODOOM Editor","https://github.com/NextGenSoftwareUK/ODOOM-Editor/releases/tag/ODOOM_Editor_v1.0.0_ALPHA"]],
   [["REPORT AN ISSUE","https://github.com/NextGenSoftwareUK/OASIS/issues"]],
   [["DISCUSSIONS","https://github.com/NextGenSoftwareUK/OASIS/discussions"]],
-  []
+  [],
+  [['NEXTGEN WORLD','https://www.nextgenworld.co.uk']],
+  [['OASIS WEB 4 SITE','https://www.oasisweb4.com/']],
+  [['Telegram','https://t.me/oasisweb4chat']],
+  [['Discord','https://discord.gg/q9gMKU6']]
 ];
 const batch = Number(process.env.OPORTAL_COMPONENT_BATCH||0);
 assert.ok(Number.isInteger(batch)&&componentBatches[batch]);
@@ -371,6 +375,8 @@ async function run() {
       const publicDocs = destinations.has('https://docs.oasisomniverse.one') && url.origin==='https://docs.oasisomniverse.one';
       const publicCard=[19,20,21,22,23,24].includes(batch) && ['oasisomniverse.one','www.oasisomniverse.one','odao.oasisomniverse.one','www.odao.oasisomniverse.one','thejusticeleagueaccademy.icu','www.thejusticeleagueaccademy.icu','www.panxpan.com','panxpan.com','metabricks.xyz','www.metabricks.xyz','opensea.io','www.opensea.io'].includes(url.hostname) &&
         !url.pathname.startsWith('/api/');
+      const companyPage=[35,36,37].includes(batch)&&['www.nextgenworld.co.uk','nextgenworld.co.uk','www.oasisweb4.com','oasisweb4.com','t.me','telegram.org','static.wixstatic.com'].includes(url.hostname)&&!url.pathname.startsWith('/api/');
+      const invitation=batch===38&&(url.hostname==='discord.gg'&&url.pathname==='/q9gMKU6'||url.hostname==='discord.com'&&(/^(\/invite\/q9gMKU6|\/assets\/)/.test(url.pathname)||/^\/api(?:\/v[0-9]+)?\/invites\/q9gMKU6$/.test(url.pathname))||url.hostname==='cdn.discordapp.com');
       const publicX=batch===15 && (url.origin==='https://x.com'||url.origin==='https://api.x.com'||url.hostname.endsWith('.twimg.com'));
       if([16,17,18].includes(batch)){
         const player=['www.youtube-nocookie.com','www.youtube.com'].includes(url.hostname);
@@ -381,7 +387,7 @@ async function run() {
         if(request.method()==='GET'&&(chosenEmbed||player&&!embed||trustedAsset)||
           ['OPTIONS','POST'].includes(request.method())&&playerDetails)return route.continue();
       }
-      return request.method()==='GET' && (portalAsset||githubPublic||githubStatic||publicDocs||publicX||publicCard) ? route.continue() : route.abort();
+      return request.method()==='GET' && (portalAsset||githubPublic||githubStatic||publicDocs||publicX||publicCard||companyPage||invitation) ? route.continue() : route.abort();
     });
     const page = await context.newPage();
     if(batch===34){
@@ -397,7 +403,7 @@ async function run() {
       results.push({name:'Developer Portal Escape',url:portal+'/developer',passed:true});
       return;
     }
-    if([19,20,21,22,23,24,25,26,27,28,29,30,31,32,33].includes(batch)){
+    if([19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,35,36,37,38].includes(batch)){
       const [name,expected]=componentLinks[0];
       stage='open the hosted Developer Portal public resource';
       const modal=page.locator('#dev-portal-modal-block');
@@ -411,8 +417,8 @@ async function run() {
         await destination.waitForLoadState('domcontentloaded');
         stage='match the final public destination URL';
         const target=new URL(expected);
-        await destination.waitForURL(next=>next.hostname.replace(/^www\./,'')===target.hostname.replace(/^www\./,'')&&
-          next.pathname===target.pathname&&next.hash===target.hash);
+        await destination.waitForURL(next=>batch===38&&next.hostname==='discord.com'&&next.pathname==='/invite/q9gMKU6'||
+          next.hostname.replace(/^www\./,'')===target.hostname.replace(/^www\./,'')&&next.pathname===target.pathname&&next.hash===target.hash);
         assert.equal(await destination.evaluate(()=>window.opener===null),true);
         if(batch===19)await destination.locator('#flightmap').waitFor({state:'attached'});
         if(batch===20)assert.match(await destination.title(),/ODAO|OASIS/i);
@@ -437,6 +443,10 @@ async function run() {
           await destination.getByRole('heading',{name:/OASIS Discussions|^Discussions$/i}).first().waitFor({state:'attached'});
           await destination.getByRole('heading',{name:'Categories',exact:true}).first().waitFor({state:'visible'});
         }
+        if(batch===35)assert.match(await destination.title(),/nextgensoftware/i);
+        if(batch===36)assert.match(await destination.title(),/OASIS/i);
+        if(batch===37)assert.match(await destination.title(),/Telegram.*oasisweb4chat/i);
+        if(batch===38)await destination.getByText('The Our World Tribe',{exact:true}).first().waitFor({state:'visible'});
         results.push({name,url:expected,passed:true});
       }catch(error){
         results.push({name,url:expected,passed:false,errorType:error.name});
