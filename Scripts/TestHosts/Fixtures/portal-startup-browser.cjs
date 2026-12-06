@@ -936,7 +936,7 @@ async function main(){
      assert.equal(body.sendToAvatarAfterMintingId,['none','id'].includes(recipient.method)?account.avatar.id:'');
      assert.equal(body.sendToAvatarAfterMintingUsername,recipient.method==='username'?recipient.value:'');
      assert.equal(body.sendToAvatarAfterMintingEmail,recipient.method==='email'?recipient.value:'');
-     assert.equal(body.collectionPublicKey,'');
+     assert.equal(body.collectionPublicKey,mintFixture.collection||'');
      ownedOperation=true;
     }
     if(['nft-transfer-native','nft-transfer-wallet-native'].includes(popupGroup)&&request.method()==='POST'&&url.pathname==='/api/nft/send-nft'){
