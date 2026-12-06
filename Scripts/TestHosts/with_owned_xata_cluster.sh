@@ -70,7 +70,8 @@ openssl x509 -req -days 1 -sha256 -in "$fixture_dir/tls.csr" -CA "$OASIS_XATA_GA
 chmod 0444 "$OASIS_XATA_GATEWAY_CA"
 kubectl -n xata rollout status deployment/gateway --timeout=5m
 kubectl -n xata create secret tls gateway-secret --cert="$fixture_dir/tls.crt" --key="$fixture_dir/tls.key" \
-  --dry-run=client -o json | kubectl -n xata apply --server-side --force-conflicts --field-manager=sandy-xata-ci -f -
+  --dry-run=client -o json | jq '{data}' |
+  kubectl -n xata patch secret gateway-secret --type=merge --patch-file=/dev/stdin
 kubectl -n xata rollout restart deployment/gateway
 kubectl -n xata rollout status deployment/gateway --timeout=3m
 "$@"
