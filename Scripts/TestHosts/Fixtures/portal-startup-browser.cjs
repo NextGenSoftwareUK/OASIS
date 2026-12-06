@@ -6173,6 +6173,20 @@ async function main(){
    assert.equal(matches.isError,false);
    assert.ok(matches.result.some(row=>row.id===mapRendererRecordId&&row.name==='Owned renderer point'));
    await map.locator('#map-search-results .map-visit-btn[data-id="'+mapRendererRecordId+'"]').waitFor({state:'visible'});
+   stage='Press Enter in Map Search and verify the exact stored native location again';
+   await search.fill('renderer point');
+   const [keyboard]=await Promise.all([
+    page.waitForResponse(r=>{
+     const url=new URL(r.url());
+     return r.request().method()==='GET'&&url.pathname==='/api/map/search-locations'&&url.searchParams.get('query')==='renderer point';
+    }),
+    search.press('Enter')
+   ]);
+   assert.equal(keyboard.status(),200);
+   const keyboardMatches=await keyboard.json();
+   assert.equal(keyboardMatches.isError,false);
+   assert.ok(keyboardMatches.result.some(row=>row.id===mapRendererRecordId));
+   await map.locator('#map-search-results .map-visit-btn[data-id="'+mapRendererRecordId+'"]').waitFor({state:'visible'});
    await map.locator('#map-close-btn').click();
    await map.waitFor({state:'hidden'});
    assert.deepEqual(errors,[]);
