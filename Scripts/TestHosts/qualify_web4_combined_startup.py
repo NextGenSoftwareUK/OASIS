@@ -1753,12 +1753,16 @@ def seed_owned_postgres(docker, network, marker, created, *, vector):
     for index, record_id in enumerate(ids, start=1):
         row = {'id': record_id, 'createdByAvatarId': owner, 'name': f'Owned {provider} record {index}',
                'isPublic': True, 'metadata': {'DemoSource': f'Owned {provider}'}}
+        if not vector:
+            row = {'Id': record_id, 'CreatedByAvatarId': owner, 'Name': f'Owned {provider} record {index}',
+                   'IsPublic': True, 'IsDeleted': False, 'MetaData': {'DemoSource': f'Owned {provider}'}}
         doc = json.dumps(row, separators=(',', ':')).replace("'", "''")
         statements.append(f"INSERT INTO oasis_holons(id, {document_column}) VALUES ('{record_id}', '{doc}');")
+    public_key = 'isPublic' if vector else 'IsPublic'
     statements.extend([
         'SET ROLE oasis_reader;',
         "SELECT has_table_privilege(current_user, 'public.oasis_holons', 'INSERT,UPDATE,DELETE,TRUNCATE');",
-        f"SELECT id FROM oasis_holons WHERE {document_column}::jsonb->>'isPublic' = 'true' ORDER BY id;",
+        f"SELECT id FROM oasis_holons WHERE {document_column}::jsonb->>'{public_key}' = 'true' ORDER BY id;",
     ])
     result = subprocess.run(['docker', 'exec', '-i', name, 'psql', '-qAt', '-v', 'ON_ERROR_STOP=1',
                              '-U', 'postgres', '-d', database], input='\n'.join(statements), text=True,
