@@ -12,16 +12,9 @@
   ],
   "WorldIDOASIS": [
     {
-      "reason": "World ID proofs are produced on the user's device and checked by the Developer Portal; the portal API has no endpoint to create, update or delete a nullifier or verification record, so write methods are refused.",
-      "pattern": "^(Save.*|Delete.*|Import.*|PutAsync)$"
-    },
-    {
-      "reason": "The Developer Portal API reads a single nullifier by app id and nullifier hash; it has no list, export, email or geolocation query.",
-      "pattern": "^(LoadAll.*|Export.*|LoadAvatarByEmail.*|LoadAvatarDetailByEmail.*|LoadAvatarDetailByUsername.*|GetAvatarsNearMe|GetHolonsNearMe)$"
-    },
-    {
-      "reason": "World ID is privacy-preserving: the portal resolves a record only by its nullifier hash string (LoadAvatarByProviderKey/LoadHolon(providerKey) are implemented); it has no Guid, metadata, free-text or key-value index to query.",
-      "pattern": "^(LoadAvatarDetailAsync|LoadHolonsByMetaDataAsync|SearchAsync|GetAsync|VerifyAsync)$"
+      "reason": "World ID is anonymous by design: a verified proof exposes only a per-app nullifier_hash and no identity data, email, profile or user list, and the Developer Portal API keeps no avatar, holon or geolocation store that OASIS could save to, delete from or enumerate. Only the nullifier lookup (LoadAvatarByProviderKey / LoadHolon by nullifier) and proof verification have a data source; the remaining methods return an explicit error.",
+      "pattern": "^(DeleteAvatarAsync|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|DeleteHolonAsync|ExportAllAsync|ExportAllDataForAvatarByEmailAsync|ExportAllDataForAvatarByIdAsync|ExportAllDataForAvatarByUsernameAsync|GetAvatarsNearMe|GetHolonsNearMe|ImportAsync|LoadAllAvatarDetailsAsync|LoadAllAvatarsAsync|LoadAllHolonsAsync|LoadAvatarByEmailAsync|LoadAvatarDetailAsync|LoadAvatarDetailByEmailAsync|LoadAvatarDetailByUsernameAsync|LoadHolonsByMetaDataAsync|SaveAvatarAsync|SaveAvatarDetailAsync|SaveHolonAsync|SaveHolonsAsync|SearchAsync)$",
+      "source": "https://docs.world.org/world-id/concepts"
     }
   ],
   "LayerZeroOASIS": [
@@ -484,5 +477,12 @@
         "ListKeysAsync"
       ]
     }
-  }
+  },
+  "LensOASIS": [
+    {
+      "reason": "Lens profiles carry no email: the Lens Profile Metadata standard defines name, bio, picture, coverPicture and attributes only, and the Lens API has no lookup by email. Load and export by email therefore have no data source; LoadAvatarByProviderKey (wallet or profile id) is the supported path.",
+      "pattern": "^(LoadAvatarByEmailAsync|ExportAllDataForAvatarByEmailAsync)$",
+      "source": "https://github.com/lens-protocol/metadata (ProfileMetadata schema)"
+    }
+  ]
 }
