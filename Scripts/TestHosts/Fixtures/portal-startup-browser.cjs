@@ -5076,10 +5076,12 @@ async function main(){
     assert.equal(await imageDraft.inputValue(),'An owned browser image draft');
     assert.equal(await imageModel.inputValue(),'gpt-image-1.5');
     assert.equal(await imageSize.inputValue(),'1024x1536');
-    await modal.locator('#ai-modal-close-btn').click();
+    stage='Dismiss the native AI popup by pressing Escape from the draft field';
+    await imageDraft.focus();
+    await imageDraft.press('Escape');
     await modal.waitFor({state:'hidden'});
     assert.deepEqual(errors,[]);
-    console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'ChatModelCatalogue',passed:true,stage:'Native WEB6 catalogue and both exact AI drafts passed',closePassed:true}]));
+    console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'ChatModelCatalogue',passed:true,stage:'The exact AI popup closed with Escape after the native catalogue loaded',closePassed:true}]));
     console.log('PORTAL_STARTUP_BROWSER_PROOF: the WEB6 Chat picker matched the real catalogue and current subscriber tier.');
     return;
    }
