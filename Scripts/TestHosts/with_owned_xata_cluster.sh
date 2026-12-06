@@ -21,6 +21,9 @@ cleanup() {
     remaining=$(docker ps -aq --filter "label=io.x-k8s.kind.cluster=$cluster") || teardown=1
     [[ -z "$remaining" ]] || teardown=1
   fi
+  if [[ -n "${restore_inotify_instances:-}" ]]; then
+    sudo sysctl -q -w "fs.inotify.max_user_instances=$restore_inotify_instances" || teardown=1
+  fi
   rm -rf -- "$fixture_dir" || teardown=1
   if (( teardown != 0 )); then
     printf 'Owned Xata cluster teardown failed.\n' >&2
@@ -29,6 +32,12 @@ cleanup() {
   exit "$status"
 }
 trap cleanup EXIT
+# Kind, Tilt and WEB4 share this ephemeral runner's inotify user quota.
+current_inotify_instances=$(sysctl -n fs.inotify.max_user_instances)
+if (( current_inotify_instances < 1024 )); then
+  restore_inotify_instances=$current_inotify_instances
+  sudo sysctl -q -w fs.inotify.max_user_instances=1024
+fi
 curl --fail --silent --show-error --location --proto '=https' \
   https://kind.sigs.k8s.io/dl/v0.31.0/kind-linux-amd64 -o "$fixture_dir/kind"
 echo 'eb244cbafcc157dff60cf68693c14c9a75c4e6e6fedaf9cd71c58117cb93e3fa  kind' | (cd "$fixture_dir" && sha256sum --check --status)
