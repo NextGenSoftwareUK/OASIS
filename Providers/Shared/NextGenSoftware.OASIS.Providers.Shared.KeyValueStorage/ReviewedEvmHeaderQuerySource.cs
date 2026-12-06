@@ -57,7 +57,7 @@ public sealed class ReviewedEvmHeaderQuerySource : KeyValueStorageProviderBase, 
         ProviderName = chain.Name + " block headers";
         ProviderDescription = "Reviewed public canonical EVM block headers";
         ProviderType = new NextGenSoftware.Utilities.EnumValue<ProviderType>(chain.Provider);
-        ProviderCategory = new NextGenSoftware.Utilities.EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.StorageAndNetwork);
+        ProviderCategory = new NextGenSoftware.Utilities.EnumValue<ProviderCategory>(NextGenSoftware.OASIS.API.Core.Enums.ProviderCategory.Network);
         probe = NativeRecordHolonMapper.StableHolonId(owner, chain.Provider, Source, chain.Headers[0].Number);
         query = new(chain.Provider, backend.ReadAsync, 2);
     }
@@ -70,10 +70,26 @@ public sealed class ReviewedEvmHeaderQuerySource : KeyValueStorageProviderBase, 
     public async Task<OASISResult<bool>> ActivateQuerySourceAsync(CancellationToken cancellationToken = default)
     {
         IsProviderActivated = false;
-        await native.VerifyAsync(cancellationToken);
-        var result = await query.VerifyProbeAsync(probe, cancellationToken);
-        IsProviderActivated = !result.IsError && result.Result;
-        return result;
+        try
+        {
+            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            deadline.CancelAfter(TimeSpan.FromSeconds(15));
+            await native.VerifyAsync(deadline.Token);
+            var result = await query.VerifyProbeAsync(probe, deadline.Token);
+            IsProviderActivated = !result.IsError && result.Result;
+            return result;
+        }
+        catch (Exception error)
+        {
+            return new(false)
+            {
+                IsError = true,
+                ErrorCount = 1,
+                Exception = error,
+                ErrorCode = cancellationToken.IsCancellationRequested ? "CQL_QUERY_CANCELLED" : "CQL_SOURCE_UNAVAILABLE",
+                Message = "The reviewed EVM chain identity could not be verified."
+            };
+        }
     }
 
     public Task<OASISResult<IReadOnlyList<IHolon>>> ExecuteCosmicQueryAsync<T>(CosmicQueryPlan<T> plan,
