@@ -1232,7 +1232,8 @@ def seed_owned_chroma(docker, network, marker, created, directory, source):
             connection.request(method, route, json.dumps(body) if body is not None else None, headers)
             with connection.getresponse() as response:
                 content = response.read(65537)
-                if response.status != expected or len(content) > 65536:
+                accepted = expected if isinstance(expected, tuple) else (expected,)
+                if response.status not in accepted or len(content) > 65536:
                     raise RuntimeError(f'Owned Chroma operation {method} returned HTTP {response.status}.')
                 return json.loads(content) if content else None
 
@@ -1249,7 +1250,7 @@ def seed_owned_chroma(docker, network, marker, created, directory, source):
 
     ready(address, 'GET', '/api/v2/heartbeat', 200)
     collections = '/api/v2/tenants/default_tenant/databases/default_database/collections'
-    collection = request(address, 'POST', collections, {'name': 'oasis_holons', 'get_or_create': False})['id']
+    collection = request(address, 'POST', collections, {'name': 'oasis_holons', 'get_or_create': False}, expected=(200, 201))['id']
     assert str(UUID(collection)) == collection
     route = collections + '/' + collection
     actor = str(uuid4())
@@ -1257,7 +1258,7 @@ def seed_owned_chroma(docker, network, marker, created, directory, source):
     rows = [json.dumps({'Id': key, 'CreatedByAvatarId': actor, 'IsPublic': True, 'IsDeleted': False,
                        'Name': f'Owned Chroma record {index + 1}'}) for index, key in enumerate(ids)]
     request(address, 'POST', route + '/add', {'ids': ids, 'documents': rows, 'embeddings': [[1], [2], [3]]},
-            expected=201)
+            expected=(200, 201))
     selection = {'ids': ids, 'include': ['documents'], 'limit': 4, 'offset': 0}
     assert sorted(request(address, 'POST', route + '/get', selection)['ids']) == sorted(ids)
 
@@ -1507,7 +1508,7 @@ def seed_owned_typesense(docker, network, marker, created):
     assert re.fullmatch(r'[A-Za-z0-9_-]{16,128}', key)
     request('POST', route, key, {'id': str(uuid4())}, expected=(401, 403))
     request('GET', '/collections/oasis_other/documents/search?q=*', key, expected=(401, 403))
-    filter_by = 'id:=[' + ','.join(chr(96) + value + chr(96) for value in ids) + ']'
+    filter_by = 'id:=[' + ','.join('`' + value + '`' for value in ids) + ']'
     query = urlencode({'q': '*', 'filter_by': filter_by, 'per_page': 4, 'page': 1, 'exhaustive_search': 'true'})
     matches = request('GET', route + '/search?' + query, key)
     assert matches['found'] == 3 and sorted(hit['document']['id'] for hit in matches['hits']) == sorted(ids)
