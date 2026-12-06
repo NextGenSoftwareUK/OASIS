@@ -2,6 +2,7 @@ using System.Text.Json;
 using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Providers.DragonflyOASIS;
 using NextGenSoftware.OASIS.API.Providers.KeyDBOASIS;
+using NextGenSoftware.OASIS.API.Providers.GarnetOASIS;
 using NextGenSoftware.OASIS.API.Providers.RedisOASIS;
 using NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
 using StackExchange.Redis;
@@ -22,11 +23,18 @@ var address = provider switch
 {
     "KeyDB" => "keydb:6379",
     "Dragonfly" => "dragonfly:6379",
+    "Garnet" => "garnet:6379",
     _ => throw new InvalidOperationException("Select an owned Redis-compatible engine.")
 };
 byte[] Key() => PersistedPrivateKeyValueBackend.ResolveEnvironmentKey("OASIS_REDIS_FAMILY_KEY");
 var writerAddress = $"{address},user=default,password={writerPassword},connectTimeout=3500,asyncTimeout=3500";
-using RedisOASIS writer = provider == "KeyDB" ? new KeyDBOASIS(writerAddress, Key) : new DragonflyOASIS(writerAddress, Key);
+using RedisOASIS writer = provider switch
+{
+    "KeyDB" => new KeyDBOASIS(writerAddress, Key),
+    "Dragonfly" => new DragonflyOASIS(writerAddress, Key),
+    "Garnet" => new GarnetOASIS(writerAddress, Key),
+    _ => throw new InvalidOperationException("Select an owned Redis-compatible writer.")
+};
 var activation = await writer.ActivateProviderAsync();
 if (activation.IsError)
     throw new InvalidOperationException("The production Redis-compatible writer did not activate.", activation.Exception);

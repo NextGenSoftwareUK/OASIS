@@ -322,6 +322,16 @@ public static class CqlReviewedNetworkReadSourceRegistration
 
 
 
+        if (configuration["CQL_GARNET_LOCAL_READER_PASSWORD"] is string garnetSecret)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(garnetSecret, @"\A[0-9a-f]{64}\z") ||
+                !Guid.TryParseExact(configuration["CQL_GARNET_LOCAL_PROBE_ID"], "D", out var garnetProbe) ||
+                garnetProbe == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an owned Garnet reader and probe are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.GarnetOASIS.GarnetOASIS.ForOwnedSandboxQueries(garnetSecret, garnetProbe)));
+        }
+
         var tron = configuration["CQL_TRON_PUBLIC_HEADER_QUERY_SOURCE_JSON"];
         var tronKey = configuration["COSMIC_TRON_PUBLIC_READER_KEY"];
         if (tron != null || tronKey != null)
