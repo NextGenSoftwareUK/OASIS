@@ -118,6 +118,33 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 NextGenSoftware.OASIS.API.Providers.SurrealDBOASIS.SurrealDBOASIS.ForOwnedSandboxQueries(surrealDbKey, surrealDbProbe)));
         }
 
+        if (configuration["CQL_ELASTICSEARCH_LOCAL_READER_PASSWORD"] is string elasticsearchKey)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(elasticsearchKey, @"\A[0-9a-f]{64}\z") ||
+                !Guid.TryParseExact(configuration["CQL_ELASTICSEARCH_LOCAL_PROBE_ID"], "D", out var elasticsearchProbe) ||
+                elasticsearchProbe == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an owned Elasticsearch reader and probe are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.ElasticsearchOASIS.ElasticsearchOASIS.ForOwnedSandboxQueries(elasticsearchKey, elasticsearchProbe)));
+        }
+
+        if (configuration["CQL_COUCHDB_LOCAL_READER_PASSWORD"] is string couchDbPassword)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(couchDbPassword, @"\A[0-9a-f]{64}\z") ||
+                !Guid.TryParseExact(configuration["CQL_COUCHDB_LOCAL_PROBE_ID"], "D", out var couchDbProbe) ||
+                couchDbProbe == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an owned CouchDB reader and probe are required.");
+            const string couchDbClientKey = "cql-couchdb-owned-reader";
+            var couchDbOrigin = new Uri("http://couchdb:5984/");
+            services.AddKeyedSingleton<System.Net.Http.HttpClient>(couchDbClientKey, (_, _) =>
+                new System.Net.Http.HttpClient(new CqlCouchDbReadSourceRegistration.ExactReadHandler(couchDbOrigin,
+                    new System.Net.Http.HttpClientHandler { AllowAutoRedirect = false, UseProxy = false })));
+            services.AddSingleton<CqlReadSourceProfile>(provider => new CqlReadSourceProfile(
+                new NextGenSoftware.OASIS.API.Providers.CouchDBOASIS.CouchDbQuerySource(couchDbOrigin.AbsoluteUri,
+                    "oasis_reader", couchDbPassword, provider.GetRequiredKeyedService<System.Net.Http.HttpClient>(couchDbClientKey),
+                    couchDbProbe)));
+        }
+
         var tron = configuration["CQL_TRON_PUBLIC_HEADER_QUERY_SOURCE_JSON"];
         var tronKey = configuration["COSMIC_TRON_PUBLIC_READER_KEY"];
         if (tron != null || tronKey != null)
