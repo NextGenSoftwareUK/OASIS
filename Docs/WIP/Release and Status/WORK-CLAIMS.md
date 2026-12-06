@@ -1383,4 +1383,4 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Qualify Alchemy’s documented public NFT API end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Qualify the exact native catalogue, original-owner private browser pairing and exact replicas. Sandy (GPT) |
 
-| Resolve Infura native WEB4 CQL access after the IPFS sunset | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Qualify the exact native catalogue, original-owner private browser pairing and exact replicas. Sandy (GPT) |
+| Resolve Infura native WEB4 CQL access after the IPFS sunset | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | OWNER DECISION. The dedicated Infura RPC key and IPFS product action are recorded in ACTIONS-FOR-DAVID.md. Sandy (GPT) |
