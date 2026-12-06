@@ -19,7 +19,7 @@ public sealed class FlowNativeStorageConformanceTests
     {
         var fixture = Environment.GetEnvironmentVariable("OASIS_NATIVE_STORAGE_FIXTURE");
         if (string.IsNullOrWhiteSpace(fixture))
-            Assert.Inconclusive("Requires the disposable Flow emulator CI fixture.");
+            Assert.Fail("The CI job must provide the disposable Flow emulator fixture.");
         Assert.AreEqual("true", Environment.GetEnvironmentVariable("GITHUB_ACTIONS"));
         var directory = Path.GetFullPath(fixture!);
         Assert.AreEqual(Path.GetFullPath(Env("RUNNER_TEMP")), Path.GetDirectoryName(directory));
