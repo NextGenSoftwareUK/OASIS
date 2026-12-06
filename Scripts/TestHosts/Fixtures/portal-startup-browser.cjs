@@ -4352,7 +4352,13 @@ async function main(){
    assert.equal(models.status(),200);
    const modal=page.locator('#ai-modal-block');
    if(popupGroup==='ai-chat-models'){
-    const initial=(await models.json()).result;
+    const getResult=async reply=>{
+     const raw=await reply.json();
+     if(typeof raw.isError!=='boolean')return raw;
+     assert.equal(raw.isError,false);
+     return raw.result;
+    };
+    const initial=await getResult(models);
     assert.ok(Array.isArray(initial?.models));
     stage='Open the Chat tab and refresh the two native catalogue inputs';
     await modal.locator('.ai-tab[data-tab="braid"]').click();
@@ -4363,20 +4369,19 @@ async function main(){
     ]);
     assert.equal(catalogue.status(),200);
     assert.equal(subscriptions.status(),200);
-    const native=await catalogue.json(), plans=await subscriptions.json();
-    assert.equal(native.isError,false);
-    assert.ok(plans.result.some(plan=>plan.planId==='bronze'&&plan.status==='active'));
+    const native=await getResult(catalogue), plans=await getResult(subscriptions);
+    assert.ok(plans.some(plan=>plan.planId==='bronze'&&plan.status==='active'));
     const eligible=model=>model.providerName==='OpenServ'&&[0,1,'Free','Bronze','free','bronze'].includes(model.minPlan);
     const names=list=>list.filter(eligible).map(model=>model.name+' ('+(model.minPlanLabel??model.minPlan)+')');
-    const expected=names(native.result.models);
+    const expected=names(native.models);
     assert.ok(expected.length>=2);
     assert.deepEqual(expected,names(initial.models));
     const select=modal.locator('#ai-chat-model');
-    await select.locator('option').getByText(expected[1],{exact:true}).waitFor({state:'attached'});
+    await page.waitForFunction(expected=>Array.from(document.querySelector('#ai-chat-model').options).some(option=>option.textContent===expected),expected[1]);
     assert.deepEqual(await select.locator('option').allTextContents(),expected);
     await select.selectOption({label:expected[1]});
     assert.equal(await select.locator('option:checked').textContent(),expected[1]);
-    await modal.locator('#ai-close-btn').click();
+    await modal.locator('#ai-modal-close-btn').click();
     await modal.waitFor({state:'hidden'});
     assert.deepEqual(errors,[]);
     console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'ChatModelCatalogue',passed:true,stage:'Native WEB6 Chat refresh and eligible model selection passed',closePassed:true}]));
