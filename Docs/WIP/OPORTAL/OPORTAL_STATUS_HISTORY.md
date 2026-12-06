@@ -1,5 +1,49 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 2026-12-06 — native Plans Try again
+
+The shipping browser clicked Try again, repeated the real WEB4 price-catalogue read and restored focus to the Plans panel as the native unavailable state reappeared. Subscription is 35/56 and inventory is 2204/2359 (965 isolated and 1239 hosted). Published prices remain open. [Native Plans retry evidence](Evidence/OPORTAL_NATIVE_SUBSCRIPTION_PLANS_RETRY_2026-12-06.md)
+
+## 2026-12-06 — native WEB6 Pricing editor remains open
+
+The owned Wizard opened Subscription Admin and received native WEB4 analytics. The Pricing tab timed out before a catalogue response, and the independent native WEB6 check remains unresolved. Existing Admin receipts and the release checklist are unchanged. [Shipping browser attempt](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47617586561) [Independent transport check](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47618486186)
+
+## 2026-12-06 — native invoice paging and four public Developer destinations
+
+The shipping Admin invoice list appended the exact oldest owned void invoice. Hosted Chromium opened the Developer Portal’s exact OASIS source repository, distinct ODOOM Editor ecosystem release, Issues and Discussions controls. Subscription Admin is 56/65, Developer Portal is 1061/1160 and inventory is 2203/2359 (964 isolated and 1239 hosted). [Native invoice paging](Evidence/OPORTAL_NATIVE_ADMIN_INVOICE_PAGINATION_2026-12-06.md) [Hosted Developer links](Evidence/OPORTAL_HOSTED_DEVELOPER_REPOSITORY_AND_FOOTER_2026-12-06.md)
+
+## 2026-12-06 — verified AI and Developer Portal Escape
+
+The isolated AI browser closed the popup with Escape after native WEB6 loaded, and signed-out hosted Chromium dismissed the loaded Developer Portal with Escape. AI is 35/39, Developer Portal is 1057/1160 and inventory is 2198/2359 (963 isolated and 1235 hosted). [Exact keyboard receipts](Evidence/OPORTAL_AI_AND_DEVELOPER_ESCAPE_2026-12-06.md)
+
+## 2026-12-06 — native Subscription Admin list continuation
+
+The shipping browser selected Load more in Subscriptions, Usage and Audit. Each exact continuation came from WEB4 and appended the independently seeded tail record. Subscription Admin is 55/65 and inventory is 2196/2359 (962 isolated and 1234 hosted). [Native paging evidence](Evidence/OPORTAL_NATIVE_ADMIN_LIST_PAGINATION_2026-12-06.md)
+
+## 2026-12-06 — AI draft inputs and exact public release cards
+
+The signed-in browser loaded the real WEB6 model catalogue and independently retained the Chat and Image Generation drafts across tab switches. Hosted Chromium opened the corrected MCP Server release and the direct ODOOM Editor release card. AI is 34/39, Developer Portal is 1056/1160 and inventory is 2193/2359 (959 isolated and 1234 hosted). [Native AI draft evidence](Evidence/OPORTAL_NATIVE_AI_DRAFT_FIELDS_2026-12-06.md) [Hosted release evidence](Evidence/OPORTAL_HOSTED_MCP_AND_EDITOR_RELEASES_2026-12-06.md)
+
+## 2026-12-06 — Developer Portal companion LIVE destinations
+
+The shipping Angular GHN, Vue Noah’s Ark and Svelte Justice League Academy LIVE cards use the three public source repositories. Their intended deployed app destinations remain open and are recorded with the existing DNS and link decisions in ACTIONS-FOR-DAVID.
+
+## 2026-12-06 — Map reaches 60/60
+
+The shipping browser switched from Search back to Nearby and displayed the exact saved native record again. Map is 60/60 and inventory is 2189/2359 (957 isolated and 1232 hosted). [Native Nearby evidence](Evidence/OPORTAL_NATIVE_MAP_TAB_RECEIPT_RECONCILIATION_2026-12-06.md)
+
+## 2026-12-06 — native Admin dead-letter requeue and MCP link fix
+
+The owned Wizard cancelled the first dead-letter reason prompt, then gave a reason for one native requeue. A separate read confirmed pending state, unchanged settlement and the persisted audit. Subscription Admin is 52/65 and inventory is 2188/2359 (956 isolated and 1232 hosted). Portal dev `7ba59a1b38` replaces the stale MCP Server download with the exact official v3.1.2 release. Hosted confirmation is pending. [Native Outboxes proof](Evidence/OPORTAL_NATIVE_ADMIN_OUTBOX_REQUEUE_2026-12-06.md) [Official MCP Server release](https://github.com/NextGenSoftwareUK/OASIS/releases/tag/mcp-v3.1.2)
+
+## 2026-12-06 — reconcile the single Admin publication button
+
+The shipping catalogue editor has one Publish and activate new version button. The generic Publish settings entry described the same action. Subscription Admin is 49/65 and inventory is 2185/2359.
+
+## 2026-12-06 — reconcile native Map tabs and Geo Assets loading
+
+Three accepted browser journeys also prove four separately visible controls. Geo Assets and Load geo assets use the stored GeoNFT catalogue, Visit History reads native WEB4, and Place Visits reads the native cross-app history. The nearby marker is covered by the existing Select map feature action. Map is 59/60 and inventory is 2185/2360. [Mapped browser receipts](Evidence/OPORTAL_NATIVE_MAP_TAB_RECEIPT_RECONCILIATION_2026-12-06.md)
+
 ## 2026-12-06 — native NFT collection and verification controls
 
 The browser minted into the exact owned Metaplex collection. Private Agave finalized the mint, collection verification and delivery. Native WEB4 reopened the same collection key. The provider request now carries the three visible verification settings for the default provider. NFT Wallet is 78/85 and inventory is 2181/2361 (949 isolated and 1232 hosted). [Native NFT collection evidence](Evidence/OPORTAL_NATIVE_NFT_COLLECTION_MINT_2026-12-06.md)
