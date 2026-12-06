@@ -98,6 +98,13 @@ jobs:
         run: |
           set -euo pipefail
           tag="${COMPONENT//_/-}-v$VERSION"
+          previous=$(mktemp -d)
+          trap 'rm -rf "$previous"' EXIT
+          if gh release download "$tag" --repo NextGenSoftwareUK/OASIS --dir "$previous" --pattern SHA256SUMS; then
+            cmp assets/SHA256SUMS "$previous/SHA256SUMS"
+            echo "Verified the existing public mirror has the same checksums."
+            exit 0
+          fi
           args=()
           if [[ "$PRERELEASE" == true ]]; then args+=(--prerelease); fi
           gh release create "$tag" assets/* --repo NextGenSoftwareUK/OASIS \
