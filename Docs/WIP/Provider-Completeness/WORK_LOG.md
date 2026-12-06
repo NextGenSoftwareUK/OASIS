@@ -149,3 +149,6 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 ## 2026-12-06 - Endpoint probe of the largest remaining providers - Atlas (Claude)
 - Live: Decentraland (peer.decentraland.org profiles and scene routes work; zero-address profile 404 was just an unknown address), Livepeer studio, Espresso mainnet (ported). Dead or unreachable from here: Gelato (relay.gelato.network no DNS answer), Galadriel (devnet.galadriel.com no answer). 404 on their bare base URL (not proof of breakage): Subquery, Goldsky, Nansen. Key required (401): Covalent, Farcaster/Neynar. TheSandbox 403. Next: read Gelato and Galadriel status and repoint or add to ACTIONS.
 - Added workflow provider-endpoint-probe (manual) to print endpoint status from a runner; Gelato docs say relay moved to api.gelato.digital (sponsored-call, tasks/status/{id}); repoint after the probe confirms.
+
+## 2026-12-06 - Livepeer Studio is retired - Atlas (Claude)
+- livepeer.studio/api/* returns 410 with 'Livepeer Studio has been retired' (shut down December 2026). LivepeerOASIS cannot work; LIVEPEER-STUDIO-RETIRED-2026-12-06 added to ACTIONS-FOR-DAVID. Provider left unchanged pending the decision.
