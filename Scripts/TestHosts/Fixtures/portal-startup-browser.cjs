@@ -2300,6 +2300,7 @@ async function main(){
    const {node,supervisor}=ownedLifecycle;
    const base='/api/v1/onode';
    const headers={Authorization:'Bearer '+ownedToken,'Cache-Control':'no-cache'};
+   const processProbe="const fs=require('node:fs');try{const line=fs.readFileSync('/proc/'+process.argv[1]+'/cmdline','utf8');process.exit(line.includes('NextGenSoftware.OASIS.API.ONODE.WebAPI.dll')?0:3);}catch(e){process.exit(e.code==='ENOENT'?3:1);}";
    const ownedState=async (expected,previous)=>{
     const deadline=Date.now()+45000;
     let lastHttp,lastStatus,lastPid;
@@ -2313,7 +2314,13 @@ async function main(){
       const web4=data.services.find(row=>row.id==='web4');
       const status=String(web4?.status).toLowerCase();
       lastStatus=status;lastPid=web4?.pid;
-      if(status===expected&&(expected==='stopped'?web4.pid==null||web4.pid===0:Number.isInteger(web4.pid)&&web4.pid>1&&web4.pid!==previous))return web4;
+      if(status===expected){
+       const pid=web4.pid;
+       const validPid=Number.isInteger(pid)&&pid>1;
+       const probe=validPid?spawnSync('docker',['exec',supervisor,'node','-e',processProbe,String(pid)],{encoding:'utf8',timeout:5000}).status:3;
+       if(expected==='stopped'&&probe===3)return web4;
+       if(expected==='running'&&validPid&&pid!==previous&&probe===0)return web4;
+      }
      }else assert.equal(reply.status(),404);
      await new Promise(resolve=>setTimeout(resolve,1000));
     }while(Date.now()<deadline);
@@ -2321,7 +2328,7 @@ async function main(){
     const raw=(log.stdout||'')+'\n'+(log.stderr||'');
     const reason=[[/authorization was rejected/i,'bridge denied'],[/invalid.*header|invalid.*URI/i,'bridge header invalid'],[/permission denied/i,'permission denied'],[/no remote polling was started/i,'missing bridge credential'],[/404.*Not Found/i,'native route not found'],[/HolonBridge state push failed/i,'state push failed'],[/Now listening/i,'supervisor listening']].find(([pattern])=>pattern.test(raw))?.[1]||'unknown';
     const status=['running','stopped','notinstalled','starting','stopping','degraded','crashed'].includes(lastStatus)?lastStatus:'unknown';
-    stage='Owned supervisor HTTP '+lastHttp+' state '+status+' pid '+(Number.isInteger(lastPid)?lastPid:'none')+' '+reason;
+    stage='Supervisor expected '+expected+' HTTP '+lastHttp+' state '+status+' pid '+(Number.isInteger(lastPid)?lastPid:'none')+' '+reason;
     throw Error('The private supervisor did not report the expected native process state.');
    };
    stage='Discover the exact registered supervisor and its stopped real WEB4 child';
