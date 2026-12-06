@@ -3190,11 +3190,13 @@ async function main(){
    return;
   }
   if(popupGroup==='subscription-mcp'){
-   stage='MCP tab uses the current isolated avatar session';
-   await page.locator('#dash-card-plan').click();
-   const settings=page.locator('#settings-modal-block.is-selected');
-   const modal=settings.locator('#settings-tab-subscription #subscription-content');
-   await modal.getByRole('button',{name:'MCP Server',exact:true}).click();
+   stage='Developer Portal opens the MCP tab for the current native WEB4 session';
+   await visitSignedInRoute('/developer');
+   const developer=page.locator('#dev-portal-modal-block');
+   await developer.getByRole('link',{name:'MCP License Key',exact:false}).click();
+   await developer.waitFor({state:'hidden'});
+   const settings=page.locator('#subscription-modal-block.is-selected');
+   const modal=settings.locator('#subscription-content');
    const copy=modal.locator('#sub-mcp-copy-btn');
    await page.waitForFunction(()=>!document.getElementById('sub-mcp-copy-btn')?.disabled&&
      Boolean(document.getElementById('sub-mcp-config-pre')?.textContent));
