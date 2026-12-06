@@ -1724,7 +1724,7 @@ def seed_owned_appwrite(docker, network, marker, created):
         request('POST', '/projects', {'projectId': project, 'name': project, 'teamId': 'oasisfixture', 'region': 'default'})
     keys = '/projects/oasisfixture/keys'
     writer = request('POST', keys, {'name': 'Owned source writer',
-                     'scopes': ['databases.write', 'collections.write', 'attributes.write', 'attributes.read',
+                     'scopes': ['databases.write', 'collections.write', 'collections.read', 'attributes.write', 'attributes.read',
                                 'documents.read', 'documents.write']})['secret']
     reader = request('POST', keys, {'name': 'Owned browser read-only source', 'scopes': ['documents.read']})['secret']
 
