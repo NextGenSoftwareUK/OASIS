@@ -82,7 +82,7 @@ async function main(){
  const memoryValue='oportal'+require('node:crypto').randomUUID().replaceAll('-','');
  const memoryItem={fieldName:'Insight',value:memoryValue,tags:['oportal'],retentionPolicy:'Persistent'};
  let memoryEarth, memoryHolon, memoryOwner, memoryRecords=0, memoryCreates=0;
- assert.ok(['none','dashboard-web4','dashboard-web4-cards','portal-shared-mobile','nft-provider-controls','nft-sale-explorer','nft-place-controls','nft-transfer-native','nft-transfer-wallet-native','nft-mint-native','nft-mint-address-native','nft-mint-avatar-native','nft-mint-collection-native','nft-mint-external-native','nft-mint-onchain-admission','dashboard-network','dashboard-configuration','dashboard-map','dashboard-subscription','header-web4','sidebar-web4','sidebar-grouped-account','sidebar-network','sidebar-grouped-network','sidebar-legacy-platform','sidebar-grouped-platform','web4-direct-links','web4-avatar-alias','web4-direct-utilities','web4-search-onode-direct','web4-avatar-search-direct','web4-onode-direct','web4-onode-providers','web4-onode-lifecycle','holon-designer-direct','header-sign-out','header-grouped-sign-out','header-search','mfa-restart','remember-login','standalone-avatar','avatar-popup','avatar-portrait','settings-preferences','settings-account-actions','settings-account-tabs','developer-subscription-handoff','settings-sessions','settings-mfa','settings-mfa-retry','activity-populated','provider-activity-pages','karma-ledger','gifts','web5-celestial','web5-grouped-celestial','web5-games-renewal','signup','eggs-quests','eggs-grouped-quests','web5-competition','web5-grouped-competition','web5-competition-pages','eggs-populated','eggs-navigation','eggs-grouped-navigation','eggs-popup-controls','provider-health','wallet-dashboard','web5-records','web5-grouped-records','web5-search','web5-search-directory','web5-game-links','web5-grouped-game-links','web5-games-controls','web5-missions','web5-grouped-missions','web5-inventory','web5-grouped-inventory','wallet-create','wallet-controls','wallet-native-portfolio','wallet-native-transfer','wallet-native-history','wallet-native-assets','clan-leave','clan-membership','map-purpose','map-visit','map-visit-history-older','map-search','map-renderer','map-visibility','map-use-location','map-geonft-marker','map-geo','map-places','onet','onet-peer-controls','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-controls','data-offchain','data-edit','data-search','data-search-fields','data-export','data-children','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-personal-overage-drafts','subscription-warning-preferences','subscription-app-switch','subscription-app-billing-retry','subscription-list-retry','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-chat-models','ai-chat-consent','ai-orchestrator','ai-grouped-orchestrator','ai-reasoning','ai-reasoning-dispatch','startup-timing','admin-renewal','admin-read-tabs','admin-list-pagination','admin-catalogue-editor','admin-usage-owner','admin-plan-grant','admin-app-account','security-history','files-write','map-route','map-route-controls','map-routes-page','messaging','messaging-read','notifications-list','messaging-notifications','messaging-realtime','chat','chat-directory','chat-renewal','chat-controls','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','hyperdrive-app-storage','data-messaging','nft-messaging-data','social-activity','social-graph-direct','social-graph-pages','account-recovery','inline-reset'].includes(popupGroup));
+ assert.ok(['none','dashboard-web4','dashboard-web4-cards','portal-shared-mobile','nft-provider-controls','nft-sale-explorer','nft-place-controls','nft-transfer-native','nft-transfer-wallet-native','nft-mint-native','nft-mint-address-native','nft-mint-avatar-native','nft-mint-collection-native','nft-mint-external-native','nft-mint-onchain-admission','dashboard-network','dashboard-configuration','dashboard-map','dashboard-subscription','header-web4','sidebar-web4','sidebar-grouped-account','sidebar-network','sidebar-grouped-network','sidebar-legacy-platform','sidebar-grouped-platform','web4-direct-links','web4-avatar-alias','web4-direct-utilities','web4-search-onode-direct','web4-avatar-search-direct','web4-onode-direct','web4-onode-providers','web4-onode-lifecycle','holon-designer-direct','header-sign-out','header-grouped-sign-out','header-search','mfa-restart','remember-login','standalone-avatar','avatar-popup','avatar-portrait','settings-preferences','settings-account-actions','settings-account-tabs','developer-subscription-handoff','settings-sessions','settings-mfa','settings-mfa-retry','activity-populated','provider-activity-pages','karma-ledger','gifts','web5-celestial','web5-grouped-celestial','web5-games-renewal','signup','eggs-quests','eggs-grouped-quests','web5-competition','web5-grouped-competition','web5-competition-pages','eggs-populated','eggs-navigation','eggs-grouped-navigation','eggs-popup-controls','provider-health','wallet-dashboard','web5-records','web5-grouped-records','web5-search','web5-search-directory','web5-game-links','web5-grouped-game-links','web5-games-controls','web5-missions','web5-grouped-missions','web5-inventory','web5-grouped-inventory','wallet-create','wallet-controls','wallet-native-portfolio','wallet-native-transfer','wallet-native-history','wallet-native-assets','clan-leave','clan-membership','map-purpose','map-visit','map-visit-history-older','map-search','map-renderer','map-visibility','map-use-location','map-geonft-marker','map-geo','map-places','onet','onet-peer-controls','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-controls','data-offchain','data-edit','data-search','data-search-fields','data-export','data-children','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-personal-overage-drafts','subscription-personal-overage-retry','subscription-warning-preferences','subscription-app-switch','subscription-app-billing-retry','subscription-list-retry','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-chat-models','ai-chat-consent','ai-orchestrator','ai-grouped-orchestrator','ai-reasoning','ai-reasoning-dispatch','startup-timing','admin-renewal','admin-read-tabs','admin-list-pagination','admin-catalogue-editor','admin-usage-owner','admin-plan-grant','admin-app-account','security-history','files-write','map-route','map-route-controls','map-routes-page','messaging','messaging-read','notifications-list','messaging-notifications','messaging-realtime','chat','chat-directory','chat-renewal','chat-controls','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','hyperdrive-app-storage','data-messaging','nft-messaging-data','social-activity','social-graph-direct','social-graph-pages','account-recovery','inline-reset'].includes(popupGroup));
  let signupName,signupPassword,signupToken,signupAvatarId,signupRegistrations=0,signupVerifications=0;
  let visitWrites=0,competitionJoins=0,competitionTournamentId,eggHatchId,eggHatches=0;
  let recordStoredId,recordIdentity,recordOappIdentity,recordOappStoredId;
@@ -96,7 +96,7 @@ async function main(){
  const groupedRecords=popupGroup==='web5-grouped-records';
  const selectedPopups=popupGroup==='hyperdrive-refresh'?['HyperDriveRefresh']:popupGroup==='provider-activity-pages'?['ProviderActivityPopulated']:popupGroup==='activity-populated'?['ActivityPopulated','ProviderActivityPopulated']:['web5-celestial','web5-grouped-celestial'].includes(popupGroup)?['CelestialPopulated']:popupGroup==='signup'?['Signup']:['eggs-quests','eggs-grouped-quests'].includes(popupGroup)?['EggQuests']:['web5-competition','web5-grouped-competition'].includes(popupGroup)?['CompetitionPopulated']:popupGroup==='eggs-populated'?['EggsPopulated']:popupGroup==='provider-health'?['ProviderHealth']:popupGroup==='wallet-dashboard'?['WalletDashboard']:['web5-records','web5-grouped-records'].includes(popupGroup)?['HolonBrowserPopulated','RecordSearch','SearchQuests']:popupGroup==='web5-search-directory'?['SearchCelestialBodies','SearchAll']:popupGroup==='web5-search'?['SearchCelestialBodies','SearchZomes','SearchAll']:['wallet-create','wallet-controls','wallet-native-portfolio','wallet-native-transfer','wallet-native-history','wallet-native-assets'].includes(popupGroup)?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:['map-renderer','map-visibility'].includes(popupGroup)?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:['onet','onet-peer-controls'].includes(popupGroup)?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:['social-graph-direct','social-graph-pages'].includes(popupGroup)?['SocialGraph']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
   popupGroup==='data-messaging'?['Data','Messaging']:
-  ['none','hyperdrive-app-storage','map-routes-page','holon-designer-direct','dashboard-web4','dashboard-web4-cards','portal-shared-mobile','nft-provider-controls','nft-sale-explorer','nft-place-controls','nft-transfer-native','nft-transfer-wallet-native','nft-mint-native','nft-mint-address-native','nft-mint-avatar-native','nft-mint-collection-native','nft-mint-external-native','nft-mint-onchain-admission','dashboard-network','dashboard-configuration','dashboard-map','dashboard-subscription','header-web4','sidebar-web4','sidebar-grouped-account','web4-direct-links','web4-avatar-alias','web4-direct-utilities','web4-search-onode-direct','web4-avatar-search-direct','web4-onode-direct','web4-onode-providers','header-sign-out','header-grouped-sign-out','header-search','mfa-restart','remember-login','standalone-avatar','avatar-popup','avatar-portrait','settings-preferences','settings-account-actions','settings-account-tabs','developer-subscription-handoff','settings-sessions','settings-mfa','inline-reset','web5-missions','web5-grouped-missions','web5-inventory','web5-grouped-inventory','notifications-list','messaging-notifications','karma-ledger','gifts','web5-games-renewal','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-personal-overage-drafts','subscription-warning-preferences','subscription-app-switch','subscription-app-billing-retry','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-chat-models','ai-chat-consent','ai-orchestrator','ai-grouped-orchestrator','ai-reasoning','ai-reasoning-dispatch','startup-timing','admin-renewal','admin-read-tabs','admin-list-pagination','admin-catalogue-editor','admin-usage-owner','admin-plan-grant','admin-app-account','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-controls':'DataWrite','data-offchain':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-search-fields':'DataSearch','data-export':'DataExport','data-children':'DataChildren','files-write':'FilesWrite','map-route':'MapRoute','map-route-controls':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead','messaging-realtime':'MessagingRealtime',chat:'Chat','chat-renewal':'Chat','chat-controls':'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
+  ['none','hyperdrive-app-storage','map-routes-page','holon-designer-direct','dashboard-web4','dashboard-web4-cards','portal-shared-mobile','nft-provider-controls','nft-sale-explorer','nft-place-controls','nft-transfer-native','nft-transfer-wallet-native','nft-mint-native','nft-mint-address-native','nft-mint-avatar-native','nft-mint-collection-native','nft-mint-external-native','nft-mint-onchain-admission','dashboard-network','dashboard-configuration','dashboard-map','dashboard-subscription','header-web4','sidebar-web4','sidebar-grouped-account','web4-direct-links','web4-avatar-alias','web4-direct-utilities','web4-search-onode-direct','web4-avatar-search-direct','web4-onode-direct','web4-onode-providers','header-sign-out','header-grouped-sign-out','header-search','mfa-restart','remember-login','standalone-avatar','avatar-popup','avatar-portrait','settings-preferences','settings-account-actions','settings-account-tabs','developer-subscription-handoff','settings-sessions','settings-mfa','inline-reset','web5-missions','web5-grouped-missions','web5-inventory','web5-grouped-inventory','notifications-list','messaging-notifications','karma-ledger','gifts','web5-games-renewal','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-personal-overage-drafts','subscription-personal-overage-retry','subscription-warning-preferences','subscription-app-switch','subscription-app-billing-retry','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-chat-models','ai-chat-consent','ai-orchestrator','ai-grouped-orchestrator','ai-reasoning','ai-reasoning-dispatch','startup-timing','admin-renewal','admin-read-tabs','admin-list-pagination','admin-catalogue-editor','admin-usage-owner','admin-plan-grant','admin-app-account','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-controls':'DataWrite','data-offchain':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-search-fields':'DataSearch','data-export':'DataExport','data-children':'DataChildren','files-write':'FilesWrite','map-route':'MapRoute','map-route-controls':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead','messaging-realtime':'MessagingRealtime',chat:'Chat','chat-renewal':'Chat','chat-controls':'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
  let expectedMapSearchQuery=null,mapSearchRequestCount=0;
  let mapRendererRecordId;
  let mapGeoVisibleId,mapGeoHiddenId,mapGeoQuestId;
@@ -545,8 +545,9 @@ async function main(){
    assert.equal(JSON.parse(execFileSync('docker',['exec',mongo,'mongosh','--quiet','--eval',write],{encoding:'utf8',timeout:15000})).acknowledged,true);
   }
   let optOutWrites=0, optOutFailedPricing=0;
+  let personalBillingMonth, originalPersonalBillingRequest, personalBillingRetries=0;
   if(['subscription-warning-preferences','subscription-list-retry'].includes(popupGroup))ownedToken=await admitFree(account);
-  if(['subscription-usage-opt-out','subscription-personal-overage-drafts'].includes(popupGroup)){
+  if(['subscription-usage-opt-out','subscription-personal-overage-drafts','subscription-personal-overage-retry'].includes(popupGroup)){
    stage='Seed owned usage preference';
    ownedToken=await admitFree(account);
    const owned='oasis_startup_'+process.env.GITHUB_RUN_ID+'_'+process.env.GITHUB_RUN_ATTEMPT;
@@ -1040,6 +1041,26 @@ async function main(){
     if(popupGroup==='subscription-warning-preferences'&&request.method()==='POST'&&url.pathname==='/api/subscription/usage/notifications'){
      assert.deepEqual(request.postDataJSON(),{thresholds:[67,91],emailRequested:false,warningsEnabled:false});
      ownedOperation=true;
+    }
+    if(popupGroup==='subscription-personal-overage-retry'&&request.method()==='POST'&&url.pathname==='/api/subscription/overages/pay-now'){
+     assert.ok(personalBillingMonth);
+     const requestBody=request.postDataJSON();
+     assert.deepEqual(Object.keys(requestBody).sort(),['billingRequestId','month']);
+     assert.equal(requestBody.month,personalBillingMonth);
+     assert.match(requestBody.billingRequestId,/^[0-9a-f-]{36}$/i);
+     if(++personalBillingRetries===1){
+      originalPersonalBillingRequest=requestBody;
+      const native=await route.fetch({url:proxyOrigin+url.pathname});
+      assert.equal(native.status(),200);
+      const body=await native.json();
+      assert.equal(body.isError,false);
+      assert.equal(body.noCharges,true);
+      assert.equal(body.statement??null,null);
+      return route.abort('failed');
+     }
+     assert.equal(personalBillingRetries,2);
+     assert.deepEqual(requestBody,originalPersonalBillingRequest);
+     return route.continue({url:proxyOrigin+url.pathname});
     }
     if(popupGroup==='subscription-usage-opt-out'){
      const path=url.pathname.toLowerCase();
@@ -2284,7 +2305,7 @@ async function main(){
    console.log('PORTAL_STARTUP_BROWSER_PROOF: isolated Wizard invoice read rendered after real WEB4 token renewal.');
    return;
   }
-  if(!["subscription-order-labels","subscription-usage-opt-out","subscription-personal-overage-drafts","subscription-statement-links"].includes(popupGroup)){
+  if(!["subscription-order-labels","subscription-usage-opt-out","subscription-personal-overage-drafts","subscription-personal-overage-retry","subscription-statement-links"].includes(popupGroup)){
    stage='dashboard';await page.locator('#dashboard').waitFor({state:'visible'});
    assert.equal(await page.locator('#dash-name').textContent(),account.username);
   }
@@ -2352,7 +2373,7 @@ async function main(){
    console.log('PORTAL_STARTUP_BROWSER_PROOF: actual subscriber warning preferences persisted and reopened on native WEB4.');
    return;
   }
-  if(popupGroup==='subscription-personal-overage-drafts'){
+  if(['subscription-personal-overage-drafts','subscription-personal-overage-retry'].includes(popupGroup)){
    stage='Load the real personal Usage and price catalogue';
    const settings=page.locator('#settings-modal-block.is-selected');
    const panel=settings.locator('#subscription-content #sub-usage-panel');
@@ -2380,10 +2401,36 @@ async function main(){
    assert.equal(independent.status(),200);
    const after=await independent.json();
    for(const key of ['monthlyOverageLimitUsd','paidOverageTermsVersion','paidOverageTermsSha256','payAsYouGoEnabled'])assert.equal(after[key],before[key]);
+   if(popupGroup==='subscription-personal-overage-retry'){
+    stage='Retry the exact native no-charge personal billing request';
+    const statementPath='/api/subscription/overages/statements';
+    const payPath='/api/subscription/overages/pay-now';
+    const readStatements=async()=>{
+     const read=await context.request.get(proxyOrigin+statementPath,{headers:{Authorization:'Bearer '+ownedToken}});
+     assert.equal(read.status(),200);
+     return read.json();
+    };
+    assert.deepEqual(await readStatements(),[]);
+    personalBillingMonth=new Date().toISOString().slice(0,7);
+    const lost=page.waitForEvent('requestfailed',{predicate:r=>r.method()==='POST'&&new URL(r.url()).pathname===payPath});
+    await panel.getByRole('button',{name:'Pay incurred overages now',exact:true}).click();
+    await lost;
+    const retry=panel.getByRole('button',{name:'Retry billing for '+personalBillingMonth,exact:true});
+    const [retried]=await Promise.all([
+     page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname===payPath),retry.click()]);
+    assert.equal(retried.status(),200);
+    const outcome=await retried.json();
+    assert.equal(outcome.isError,false);
+    assert.equal(outcome.noCharges,true);
+    assert.equal(outcome.statement??null,null);
+    await settings.getByText('There are no uninvoiced paid overages for '+personalBillingMonth+'.',{exact:true}).waitFor({state:'visible'});
+    assert.deepEqual(await readStatements(),[]);
+    assert.equal(personalBillingRetries,2);
+   }
    await settings.getByRole('button',{name:'Close',exact:true}).click();
    await settings.waitFor({state:'hidden'});
    assert.deepEqual(errors,[]);
-   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'PersonalOverageDrafts',passed:true,stage,closePassed:true}]));
+   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:popupGroup==='subscription-personal-overage-retry'?'PersonalOverageRetry':'PersonalOverageDrafts',passed:true,stage,closePassed:true}]));
    console.log('PORTAL_STARTUP_BROWSER_PROOF: native personal overage drafts changed locally with unchanged server settings.');
    return;
   }
