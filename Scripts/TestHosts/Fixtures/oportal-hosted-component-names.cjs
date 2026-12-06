@@ -339,7 +339,9 @@ const componentBatches = [
   [["Justice League Academy","https://www.thejusticeleagueaccademy.icu/"]],
   [["Guardians Of Infinite Reality NFT","https://www.panxpan.com/projects/guardians-of-infinite-reality"]],
   [["Metabricks NFT","https://metabricks.xyz/"]],
-  [["OpenSea NFT Store","https://opensea.io/collection/theoasisandourworld"]]
+  [["OpenSea NFT Store","https://opensea.io/collection/theoasisandourworld"]],
+  [["ODOOM v1.0.0 Alpha (GitHub)","https://github.com/NextGenSoftwareUK/ODOOM/releases/tag/ODOOM_v.1.0.0_ALPHA"]],
+  [["OQuake v1.0.0 Alpha (GitHub)","https://github.com/NextGenSoftwareUK/OQUAKE/releases/tag/OQUAKE_v1.0.0_ALPHA"]]
 ];
 const batch = Number(process.env.OPORTAL_COMPONENT_BATCH||0);
 assert.ok(Number.isInteger(batch)&&componentBatches[batch]);
@@ -374,7 +376,7 @@ async function run() {
       return request.method()==='GET' && (portalAsset||githubPublic||githubStatic||publicDocs||publicX||publicCard) ? route.continue() : route.abort();
     });
     const page = await context.newPage();
-    if([19,20,21,22,23,24].includes(batch)){
+    if([19,20,21,22,23,24,25,26].includes(batch)){
       const [name,expected]=componentLinks[0];
       stage='open the hosted Developer Portal public resource';
       const modal=page.locator('#dev-portal-modal-block');
@@ -395,6 +397,8 @@ async function run() {
         if(batch===23)assert.match(await destination.title(),/MetaBricks/i);
         if(batch===24)await destination.waitForFunction(()=>document.title.includes('The OASIS & Our World')&&
           document.body.innerText.includes('The OASIS & Our World'));
+        if(batch===25)await destination.getByRole('heading',{name:'ODOOM v.1.0.0 ALPHA',exact:true}).waitFor({state:'visible'});
+        if(batch===26)await destination.getByRole('heading',{name:'OQUAKE v1.0.0 ALPHA',exact:true}).waitFor({state:'visible'});
         results.push({name,url:expected,passed:true});
       }finally{await destination.close();}
       return;
