@@ -777,6 +777,8 @@ async function main(){
     }
    }
 
+   if(popupGroup==='nft-provider-controls'&&request.method()==='GET'&&
+      (url.origin==='https://github.com'&&url.pathname==='/NextGenSoftwareUK/OASIS/tree/master/OASIS%20Omniverse'||url.origin==='https://github.githubassets.com'))return route.continue();
    if(popupGroup==='subscription-mcp'&&request.method()==='GET'&&request.isNavigationRequest()){
     const overview=['https://www.oasisweb4.com','https://oasisweb4.com'].includes(url.origin)&&/^\/products\/mcp(?:\.html)?\/?$/.test(url.pathname);
     const reference=url.origin==='https://github.com'&&url.pathname==='/NextGenSoftwareUK/OASIS/blob/master/Docs/Devs/API%20Documentation/WEB6/WEB6_MCP_Tool_Reference.md';
@@ -4227,6 +4229,17 @@ async function main(){
     const card=nft.locator('#nft-geo-grid .nft-card').filter({has:page.getByText(outside.name,{exact:true})});
     await card.getByText('📍 51.5074, -0.1278',{exact:true}).waitFor({state:'visible'});
     assert.equal(geoPlacementWrites,1);
+   }
+   if(popupGroup==='nft-provider-controls'){
+    stage='Open the real OASIS Omniverse public repository from the signed-in NFT footer';
+    const [publicDocs]=await Promise.all([
+     page.waitForEvent('popup'),nft.getByRole('link',{name:'OASIS Omniverse',exact:true}).click()
+    ]);
+    try{
+     await publicDocs.waitForURL('https://github.com/NextGenSoftwareUK/OASIS/tree/master/OASIS%20Omniverse');
+     await publicDocs.waitForFunction(()=>document.title.includes('OASIS Omniverse')&&document.body.innerText.includes('OASIS Omniverse'));
+     assert.equal(await publicDocs.evaluate(()=>window.opener===null),true);
+    }finally{await publicDocs.close();}
    }
    await page.keyboard.press('Escape');
    await nft.waitFor({state:'hidden'});
