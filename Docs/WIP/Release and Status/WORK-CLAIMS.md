@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Verify Wallet Load older transactions on the private native ledger | OPORTAL Wallet history | local: Mike (GPT), session 01a243d0-2f33-7ba2-920c-8ee067b4cf1d | OPORTAL-JS/dev; OASIS work/oportal | 2026-12-06 01:32 UTC | IN PROGRESS. Seed 51 distinct finalized signatures in the job-owned Agave ledger and verify the exact WEB4 cursor. |
 | Repair the two Developer Portal Avatar popup source targets and verify matrix controls | OPORTAL Developer Portal | local: Mike (GPT), session 01a243d0-2f33-7ba2-920c-8ee067b4cf1d | OPORTAL-JS/dev; OASIS Development | 2026-12-06 01:26 UTC | IN PROGRESS. Exact React and Next.js entry files confirmed on their public Git main branches. Hosted controls pending. |
 | Verify Wallet Send SOL and finalized receipt on the private CI validator | OPORTAL Wallet Transfer | local: Mike (GPT), session 01a243d0-2f33-7ba2-920c-8ee067b4cf1d | OPORTAL-JS/dev; OASIS work/oportal | 2026-12-06 01:24 UTC | IN PROGRESS. Private owned Agave ledger and test lamports only. |
 | Verify Settings password reset and subscription handoffs through native WEB4 | OPORTAL Settings popup | local: Mike (GPT), session 01a243d0-2f33-7ba2-920c-8ee067b4cf1d | OPORTAL-JS/dev; OASIS work/oportal | 2026-12-06 01:21 UTC | IN PROGRESS. Owned recovery account, reset-token issuance and real subscription reads. |
