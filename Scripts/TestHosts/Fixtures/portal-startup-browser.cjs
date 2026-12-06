@@ -4202,6 +4202,11 @@ async function main(){
     await page.waitForFunction(()=>document.getElementById('activity-feed-status').textContent==='3 recent events');
     const live=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/karma/activity');await page.locator('#activity-feed-live-btn').click();assert.equal((await live).status(),200);
     assert.equal(await page.locator('#activity-feed-live-btn').textContent(),'Pause live updates');
+    stage='Pause live updates and dismiss the Activity Feed with Escape';
+    await page.locator('#activity-feed-live-btn').click();
+    assert.equal(await page.locator('#activity-feed-live-btn').textContent(),'Start live updates');
+    await page.keyboard.press('Escape');
+    await page.locator('#activity-feed-modal-block').waitFor({state:'hidden'});
    });
    await checkPopup('ProviderActivityPopulated','#chain-explorer-modal-close-btn',async()=>{
     stage='Open direct Provider activity with the persisted records';
