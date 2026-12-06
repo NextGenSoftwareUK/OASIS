@@ -305,6 +305,10 @@ async function main(){
    assert.equal(grant.planId,'bronze');
    assert.equal(grant.status,'active');
    assert.ok(!grant.stripeSubscriptionId);
+   const signed=await account.call('owned Bronze catalogue account sign-in','POST','/api/avatar/authenticate',{username:account.username,password:account.password},undefined,true);
+   ownedToken=signed.jwtToken;
+   const ownedPlans=await account.call('owned Bronze catalogue account plan','GET','/api/subscription/subscriptions/me',undefined,ownedToken);
+   assert.ok(ownedPlans.some(plan=>plan.planId==='bronze'&&plan.status==='active'));
   }
   if(popupGroup==='ai-reasoning-dispatch'){
    stage='Grant the isolated reasoning avatar a native Enterprise plan without Stripe';
@@ -4395,7 +4399,37 @@ async function main(){
    const openAi=popupGroup==='ai-chat-models'
     ? ()=>page.locator('#dashboard button.dash-qa-btn').filter({has:page.getByText('OASIS AI',{exact:true})}).click({timeout:10000})
     : ()=>page.goto(origin+'/ai',{waitUntil:'domcontentloaded'});
-   const [models]=await Promise.all([responseFor('GET','/v1/models'),openAi()]);
+   let models;
+   if(popupGroup==='ai-chat-models'){
+    const token=await page.evaluate(async()=>{
+     await window.jwtReadyPromise;
+     return window.oasisClient?.http.tokenStore.getToken();
+    });
+    assert.ok(token,'The shipping browser must own an authenticated account');
+    stage='Verify the actual WEB6 model endpoint responds to the owned browser account';
+    const native=await context.request.get(proxy6Origin+'/v1/models',{headers:{Authorization:'Bearer '+token}});
+    assert.equal(native.status(),200);
+    stage='Open Chat and wait for the shipping browser model catalogue request';
+    const observed=[];
+    const observe=request=>{
+     const url=new URL(request.url());
+     if(url.pathname==='/v1/models'||url.pathname.includes('oasis-web6-sdk.js'))observed.push(url.pathname);
+    };
+    page.on('request',observe);
+    try { [models]=await Promise.all([responseFor('GET','/v1/models'),openAi()]); }
+    catch(error) {
+     const facts=await page.evaluate(()=>{
+      const modal=document.getElementById('ai-modal-block');
+      const status=document.getElementById('ai-modal-status')?.textContent||'';
+      const kind=/sign in|beam in|avatar id/i.test(status)?'auth':/could not load oasis ai|sdk/i.test(status)?'sdk':/window has changed|session has changed/.test(status)?'scope':'other';
+      return [modal?.classList.contains('is-selected')?'visible':'hidden',kind];
+     });
+     stage='Chat catalogue '+facts.join(' ')+' requests '+observed.map(p=>p.includes('sdk')?'sdk':'models').join(' ');
+     throw error;
+    } finally {page.off('request',observe);}
+   }else{
+    [models]=await Promise.all([responseFor('GET','/v1/models'),openAi()]);
+   }
    assert.equal(models.status(),200);
    const modal=page.locator('#ai-modal-block');
    if(popupGroup==='ai-chat-models'){
