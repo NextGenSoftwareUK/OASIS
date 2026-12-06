@@ -548,5 +548,12 @@
       "pattern": "^(DeleteAvatarAsync|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|ExportAllDataForAvatarByEmailAsync|ExportAllDataForAvatarByIdAsync|ImportAsync|LoadAllAvatarDetailsAsync|LoadAllAvatarsAsync|LoadAvatarAsync|LoadAvatarByEmailAsync|LoadAvatarDetailAsync|LoadAvatarDetailByEmailAsync|SaveAvatarAsync|SaveAvatarDetailAsync|SaveHolonAsync|SaveHolonsAsync)$",
       "source": "https://query.main.net.espresso.network/v1/docs/openapi.json (Espresso Node API v1 1.0.0, read 2026-12-06)"
     }
+  ],
+  "ENSOffchainOASIS": [
+    {
+      "reason": "ENSOffchainOASIS reads through the Web3.bio Profile API, whose reference lists only GET endpoint groups (universal profiles, platform profiles, batch, credential, domain, wallet and avatar queries), each keyed by an ENS, Lens, Farcaster, Basenames or Solana identity or an address. It has no write, delete or import endpoint, no enumeration of all profiles or holons, no email lookup and no OASIS Guid keys, so these methods have no endpoint to call. Profile and name-service lookups by identity (LoadAvatarByProviderKey, LoadHolon, search) are implemented.",
+      "pattern": "^(DeleteAvatarAsync|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|DeleteHolonAsync|ExportAllAsync|ExportAllDataForAvatarByEmailAsync|ExportAllDataForAvatarByIdAsync|ImportAsync|LoadAllAvatarDetailsAsync|LoadAllAvatarsAsync|LoadAllHolonsAsync|LoadAvatarAsync|LoadAvatarByEmailAsync|LoadAvatarDetailAsync|LoadAvatarDetailByEmailAsync|SaveAvatarAsync|SaveAvatarDetailAsync|SaveHolonAsync|SaveHolonsAsync)$",
+      "source": "https://api.web3.bio/ (Web3.bio Profile API reference, endpoint groups and authentication sections, read 2026-12-06)"
+    }
   ]
 }
