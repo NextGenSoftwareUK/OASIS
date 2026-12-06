@@ -133,7 +133,7 @@ def mastodon_public_status_ids():
     return ids
 
 
-def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None):
+def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None):
     """Enroll the selected reviewed read-only catalogues for the owned browser."""
     admission = json.loads(environment['PREPARED_STORAGE_ADMISSION_JSON'])
     accounts = ['eosio', 'eosio.token', 'eosio.msig']
@@ -559,6 +559,12 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         if provider in requested:
             catalogues.append((provider, None, None, keys, 30000, {}))
             environment[configuration_key] = 'b05b1234-1000-4000-8000-000000000194'
+    if 'TypesenseOASIS' in requested:
+        if typesense_seed is None or len(typesense_seed['ids']) != 3:
+            raise ValueError('An exact owned Typesense catalogue is required.')
+        catalogues.append(('TypesenseOASIS', None, None, typesense_seed['ids'], 30000, {}))
+        environment['CQL_TYPESENSE_LOCAL_READER_KEY'] = typesense_seed['key']
+        environment['CQL_TYPESENSE_LOCAL_PROBE_ID'] = typesense_seed['ids'][0]
     if 'MeilisearchOASIS' in requested:
         if meilisearch_seed is None or len(meilisearch_seed['ids']) != 3:
             raise ValueError('An exact owned Meilisearch catalogue is required.')
@@ -1175,6 +1181,65 @@ def build_owned_api_seed(docker, marker, created, work, api_image, project, refe
     if build.returncode:
         raise RuntimeError(f'The owned {work.name} seed harness did not compile: ' + build.stdout[-3500:])
     return built
+
+
+def seed_owned_typesense(docker, network, marker, created):
+    from urllib.parse import urlencode
+
+    image = 'docker.io/typesense/typesense@sha256:610f2d34b1f93d00762869da2c67736775e5798d19a2c8b91b014b8a0cc1e110'
+    name = marker + '_typesense'
+    admin = secrets.token_hex(32)
+    docker('create', '--name', name, '--label', 'oasis.startup.owner=' + marker,
+           '--label', 'owner=sandy-gpt', '--network', network, '--network-alias', 'typesense',
+           '--memory', '768m', '--tmpfs', '/data:rw,size=128m', image,
+           '--data-dir=/data', '--api-key=' + admin, timeout=180)
+    created.append(('container', name))
+    docker('start', name)
+    state = json.loads(docker('inspect', name).stdout)[0]
+    assert state['Config']['Labels']['oasis.startup.owner'] == marker
+    assert set(state['NetworkSettings']['Networks']) == {network}
+    address = ipaddress.IPv4Address(state['NetworkSettings']['Networks'][network]['IPAddress'])
+    assert address.is_private and not address.is_loopback
+
+    def request(method, route, token, body=None, expected=(200,)):
+        headers = {'X-TYPESENSE-API-KEY': token, 'Content-Type': 'application/json'}
+        with closing(HTTPConnection(str(address), 8108, timeout=5)) as connection:
+            connection.request(method, route, json.dumps(body) if body is not None else None, headers)
+            with connection.getresponse() as response:
+                content = response.read(32769)
+                if response.status not in expected or len(content) > 32768:
+                    raise RuntimeError(f'Owned Typesense operation {method} returned HTTP {response.status}.')
+                return json.loads(content) if content else None
+
+    deadline = time.monotonic() + 35
+    while True:
+        try:
+            assert request('GET', '/health', admin)['ok']
+            break
+        except (OSError, HTTPException):
+            if time.monotonic() >= deadline:
+                raise
+            time.sleep(0.5)
+
+    for collection in ('oasis_holons', 'oasis_other'):
+        request('POST', '/collections', admin, {'name': collection, 'fields': [{'name': '.*', 'type': 'auto'}]},
+                expected=(201,))
+    actor = str(uuid4())
+    ids = [str(uuid4()) for _ in range(3)]
+    route = '/collections/oasis_holons/documents'
+    for index, identity in enumerate(ids):
+        request('POST', route, admin, {'id': identity, 'createdByAvatarId': actor, 'isPublic': True,
+            'isDeleted': False, 'name': f'Owned Typesense record {index + 1}'}, expected=(201,))
+    key = request('POST', '/keys', admin, {'description': 'Owned CQL reader',
+        'actions': ['documents:get', 'documents:search'], 'collections': ['oasis_holons']}, expected=(201,))['value']
+    assert re.fullmatch(r'[A-Za-z0-9_-]{16,128}', key)
+    request('POST', route, key, {'id': str(uuid4())}, expected=(401, 403))
+    request('GET', '/collections/oasis_other/documents/search?q=*', key, expected=(401, 403))
+    filter_by = 'id:=[' + ','.join(chr(96) + value + chr(96) for value in ids) + ']'
+    query = urlencode({'q': '*', 'filter_by': filter_by, 'per_page': 4, 'page': 1, 'exhaustive_search': 'true'})
+    matches = request('GET', route + '/search?' + query, key)
+    assert matches['found'] == 3 and sorted(hit['document']['id'] for hit in matches['hits']) == sorted(ids)
+    return {'ids': ids, 'key': key}
 
 
 def seed_owned_meilisearch(docker, network, marker, created):
@@ -2103,7 +2168,7 @@ def main():
         'GUNOASIS', 'OrbitDBOASIS', 'PouchDBOASIS', 'DynamoDBOASIS',
         'PgVectorOASIS', 'ArcadeDBOASIS', 'MilvusOASIS', 'MinIOOASIS',
         'LanceDBOASIS', 'MarqoOASIS', 'PostgreSQLOASIS', 'TursoOASIS',
-        'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'PocketBaseOASIS', 'MeilisearchOASIS',
+        'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'PocketBaseOASIS', 'MeilisearchOASIS', 'TypesenseOASIS',
     }
     external_providers = tuple(provider for provider in public_providers if provider not in local_providers)
     nats_seed = None
@@ -2307,6 +2372,7 @@ def main():
             druid_ids = seed_owned_druid(docker, network, marker, created, tmp) if 'DruidOASIS' in public_providers else None
             pinot_ids = seed_owned_pinot(docker, network, marker, created, tmp) if 'PinotOASIS' in public_providers else None
             scuttlebutt_seed = seed_owned_scuttlebutt(docker, network, marker, created, tmp, image, root) if 'ScuttlebuttOASIS' in public_providers else None
+            typesense_seed = seed_owned_typesense(docker, network, marker, created) if 'TypesenseOASIS' in public_providers else None
             meilisearch_seed = seed_owned_meilisearch(docker, network, marker, created) if 'MeilisearchOASIS' in public_providers else None
             pocketbase_seed = seed_owned_pocketbase(docker, network, marker, created, tmp) if 'PocketBaseOASIS' in public_providers else None
             redis_family_seeds = {
@@ -2319,7 +2385,7 @@ def main():
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
                     browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids,
-                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed)
+                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed)
             if popup_breadth or popup_group != 'none':
                 # This explicit new-image scenario needs collection authority under passive boot.
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
