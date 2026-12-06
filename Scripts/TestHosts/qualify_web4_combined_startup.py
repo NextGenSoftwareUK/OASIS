@@ -133,7 +133,7 @@ def mastodon_public_status_ids():
     return ids
 
 
-def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None, couchbase_seed=None, arangodb_seed=None, opensearch_seed=None):
+def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None, couchbase_seed=None, arangodb_seed=None, opensearch_seed=None, wide_column_seeds=None):
     """Enroll the selected reviewed read-only catalogues for the owned browser."""
     admission = json.loads(environment['PREPARED_STORAGE_ADMISSION_JSON'])
     accounts = ['eosio', 'eosio.token', 'eosio.msig']
@@ -559,6 +559,13 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         if provider in requested:
             catalogues.append((provider, None, None, keys, 30000, {}))
             environment[configuration_key] = 'b05b1234-1000-4000-8000-000000000194'
+    for provider, seed in (wide_column_seeds or {}).items():
+        if len(seed['ids']) != 3:
+            raise ValueError('An exact owned wide-column catalogue is required.')
+        stem = 'CQL_' + provider.removesuffix('OASIS').upper() + '_LOCAL_'
+        catalogues.append((provider, None, None, seed['ids'], 30000, {}))
+        environment[stem + 'READER_PASSWORD'] = seed['password']
+        environment[stem + 'PROBE_ID'] = seed['ids'][0]
     if 'OpenSearchOASIS' in requested:
         if opensearch_seed is None or len(opensearch_seed['ids']) != 3:
             raise ValueError('An exact owned OpenSearch catalogue is required.')
@@ -1394,6 +1401,89 @@ def build_owned_api_seed(docker, marker, created, work, api_image, project, refe
     if build.returncode:
         raise RuntimeError(f'The owned {work.name} seed harness did not compile: ' + build.stdout[-3500:])
     return built
+
+
+def seed_owned_wide_column(docker, network, marker, created, provider):
+    is_scylla = provider == 'ScyllaDBOASIS'
+    alias = 'scylladb' if is_scylla else 'cassandra'
+    name = marker + '_' + alias
+    common = ['--label', 'oasis.startup.owner=' + marker, '--label', 'owner=sandy-gpt',
+              '--network', network, '--network-alias', alias, '--memory', '1792m', '--cpus', '2']
+    if is_scylla:
+        image = 'docker.io/scylladb/scylla@sha256:2a3cf99b55d793a41e19b4d8afa4084744bc05517f4b4a211483c8d2abe4ef3a'
+        docker('create', '--name', name, *common, image,
+               '--smp', '1', '--memory', '1G', '--developer-mode', '1', '--overprovisioned', '1',
+               '--io-setup', '0', '--disable-version-check', '--authenticator', 'PasswordAuthenticator',
+               '--authorizer', 'CassandraAuthorizer', timeout=180)
+    else:
+        image = 'docker.io/library/cassandra@sha256:bd831e795776ac75bf993529c4edd83424c29fb7ba578e44c4ffd65c57d0e2e0'
+        setup = ("sed -i -e 's/^authenticator:.*/authenticator: PasswordAuthenticator/' "
+                 "-e 's/^authorizer:.*/authorizer: CassandraAuthorizer/' /etc/cassandra/cassandra.yaml "
+                 "&& exec docker-entrypoint.sh cassandra -f")
+        docker('create', '--name', name, *common, '-e', 'MAX_HEAP_SIZE=768M', '-e', 'HEAP_NEWSIZE=128M',
+               '--entrypoint', 'sh', image, '-c', setup, timeout=180)
+    created.append(('container', name))
+    docker('start', name)
+    state = json.loads(docker('inspect', name).stdout)[0]
+    assert state['Config']['Labels']['oasis.startup.owner'] == marker
+    assert set(state['NetworkSettings']['Networks']) == {network}
+    address = ipaddress.IPv4Address(state['NetworkSettings']['Networks'][network]['IPAddress'])
+    assert address.is_private and not address.is_loopback
+
+    admin_user = 'oasis_writer' if is_scylla else 'cassandra'
+    writer, reader = secrets.token_hex(32), secrets.token_hex(32)
+
+    def cql(statement, credentials=None, maintenance=False):
+        target = ['/var/lib/scylla/cql.m'] if maintenance else [str(address), '9042']
+        auth = ['-u', credentials[0], '-p', credentials[1]] if credentials is not None else []
+        return docker('exec', name, 'cqlsh', *target, *auth, '-e', statement, check=False, timeout=20)
+
+    deadline = time.monotonic() + 130
+    initial = None if is_scylla else ('cassandra', 'cassandra')
+    while cql('SELECT host_id FROM system.local;', initial, maintenance=is_scylla).returncode:
+        if docker('inspect', '--format', '{{.State.Running}}', name).stdout.strip() != 'true':
+            raise RuntimeError('The owned CQL engine exited before readiness.')
+        if time.monotonic() >= deadline:
+            raise RuntimeError('The owned CQL engine did not reach authenticated readiness.')
+        time.sleep(1)
+    if is_scylla:
+        provision = "CREATE ROLE oasis_writer WITH PASSWORD = '" + writer + "' AND LOGIN = true AND SUPERUSER = true;"
+    else:
+        provision = "ALTER ROLE cassandra WITH PASSWORD = '" + writer + "';"
+    if cql(provision, initial, maintenance=is_scylla).returncode:
+        raise RuntimeError('The owned CQL administrator credential was not provisioned.')
+
+    admin = (admin_user, writer)
+    deadline = time.monotonic() + 35
+    while cql('SELECT host_id FROM system.local;', admin).returncode:
+        if time.monotonic() >= deadline:
+            raise RuntimeError('The fresh CQL administrator credential was not admitted.')
+        time.sleep(1)
+    context = "CREATE KEYSPACE oasis WITH replication = {'class':'SimpleStrategy','replication_factor':1};"
+    context += " CREATE TABLE oasis.oasis_holons (id uuid PRIMARY KEY, is_deleted boolean, data_json text);"
+    context += " CREATE TABLE oasis.oasis_other (id uuid PRIMARY KEY);"
+    context += " CREATE ROLE oasis_reader WITH PASSWORD = '" + reader + "' AND LOGIN = true;"
+    context += " GRANT SELECT ON TABLE oasis.oasis_holons TO oasis_reader;"
+    if cql(context, admin).returncode:
+        raise RuntimeError('The owned CQL schema or table-scoped role was not provisioned.')
+
+    ids = [str(uuid4()) for _ in range(3)]
+    actor = str(uuid4())
+    for index, identity in enumerate(ids):
+        row = json.dumps({'id': identity, 'createdByAvatarId': actor, 'isPublic': True, 'isDeleted': False,
+                          'name': f'Owned {alias} record {index + 1}'})
+        insertion = f"INSERT INTO oasis.oasis_holons (id, is_deleted, data_json) VALUES ({identity}, false, '{row}');"
+        if cql(insertion, admin).returncode:
+            raise RuntimeError('The owned CQL teaching record was not written.')
+    owned = ('oasis_reader', reader)
+    keys = ', '.join(ids)
+    observed = cql(f'SELECT id FROM oasis.oasis_holons WHERE id IN ({keys});', owned)
+    assert observed.returncode == 0 and all(key in observed.stdout for key in ids)
+    outside = cql(f'SELECT id FROM oasis.oasis_other WHERE id = {ids[0]};', owned)
+    denied = cql(f'INSERT INTO oasis.oasis_holons (id, is_deleted) VALUES ({uuid4()}, false);', owned)
+    assert outside.returncode != 0 and re.search(r'(?i)unauthoriz|permission', outside.stderr)
+    assert denied.returncode != 0 and re.search(r'(?i)unauthoriz|permission', denied.stderr)
+    return {'ids': ids, 'password': reader}
 
 
 def seed_owned_opensearch(docker, network, marker, created):
@@ -3142,7 +3232,7 @@ def main():
         'GUNOASIS', 'OrbitDBOASIS', 'PouchDBOASIS', 'DynamoDBOASIS',
         'PgVectorOASIS', 'ArcadeDBOASIS', 'MilvusOASIS', 'MinIOOASIS',
         'LanceDBOASIS', 'MarqoOASIS', 'PostgreSQLOASIS', 'TursoOASIS',
-        'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'GarnetOASIS', 'PocketBaseOASIS', 'MeilisearchOASIS', 'TypesenseOASIS', 'QdrantOASIS', 'SolrOASIS', 'ChromaOASIS', 'SurrealDBOASIS', 'ElasticsearchOASIS', 'CouchDBOASIS', 'TimescaleDBOASIS', 'CouchbaseOASIS', 'ArangoDBOASIS', 'OpenSearchOASIS', 'RedisOASIS', 'ValKeyOASIS',
+        'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'GarnetOASIS', 'PocketBaseOASIS', 'MeilisearchOASIS', 'TypesenseOASIS', 'QdrantOASIS', 'SolrOASIS', 'ChromaOASIS', 'SurrealDBOASIS', 'ElasticsearchOASIS', 'CouchDBOASIS', 'TimescaleDBOASIS', 'CouchbaseOASIS', 'ArangoDBOASIS', 'OpenSearchOASIS', 'CassandraOASIS', 'ScyllaDBOASIS', 'RedisOASIS', 'ValKeyOASIS',
     }
     external_providers = tuple(provider for provider in public_providers if provider not in local_providers)
     nats_seed = None
@@ -3346,6 +3436,10 @@ def main():
             druid_ids = seed_owned_analytical_provider(seed_owned_druid, 'druid', docker, network, marker, created, tmp, out) if 'DruidOASIS' in public_providers else None
             pinot_ids = seed_owned_analytical_provider(seed_owned_pinot, 'pinot', docker, network, marker, created, tmp, out) if 'PinotOASIS' in public_providers else None
             scuttlebutt_seed = seed_owned_scuttlebutt(docker, network, marker, created, tmp, image, root) if 'ScuttlebuttOASIS' in public_providers else None
+            wide_column_seeds = {
+                provider: seed_owned_wide_column(docker, network, marker, created, provider)
+                for provider in ('CassandraOASIS', 'ScyllaDBOASIS') if provider in public_providers
+            }
             opensearch_seed = seed_owned_opensearch(docker, network, marker, created) if 'OpenSearchOASIS' in public_providers else None
             arangodb_seed = seed_owned_arangodb(docker, network, marker, created) if 'ArangoDBOASIS' in public_providers else None
             couchbase_seed = seed_owned_couchbase(docker, network, marker, created) if 'CouchbaseOASIS' in public_providers else None
@@ -3369,7 +3463,7 @@ def main():
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
                     browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids,
-                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed, couchdb_seed=couchdb_seed, timescale_seed=timescale_seed, couchbase_seed=couchbase_seed, arangodb_seed=arangodb_seed, opensearch_seed=opensearch_seed)
+                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed, couchdb_seed=couchdb_seed, timescale_seed=timescale_seed, couchbase_seed=couchbase_seed, arangodb_seed=arangodb_seed, opensearch_seed=opensearch_seed, wide_column_seeds=wide_column_seeds)
             if popup_breadth or popup_group != 'none':
                 # This explicit new-image scenario needs collection authority under passive boot.
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
