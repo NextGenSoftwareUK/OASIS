@@ -1774,10 +1774,15 @@ async function main(){
     page.waitForResponse(r=>new URL(r.url()).pathname===accountPath&&r.request().method()==='POST'),
     modal.locator('#admin-account-submit').click()
    ]);
-   assert.equal(edited.status(),200);
    const editedBody=await edited.json();
+   if(edited.status()!==200||editedBody.isError){
+    const code=[editedBody.code,editedBody.errorCode].find(value=>typeof value==='string'&&/^[A-Z0-9_]{1,60}$/.test(value));
+    stage='Native app edit rejected HTTP '+edited.status()+(code?' '+code.replaceAll('_',' '):'');
+   }
+   assert.equal(edited.status(),200);
    assert.equal(editedBody.isError,false);
    assert.equal(editedBody.result.appId,ownedAdminApp);
+   stage='Explicit Refresh accounts reads the exact edited native app';
    const [refreshed]=await Promise.all([
     page.waitForResponse(r=>new URL(r.url()).pathname===endpoint&&r.request().method()==='GET'),
     modal.locator('#admin-accounts-refresh').click()
