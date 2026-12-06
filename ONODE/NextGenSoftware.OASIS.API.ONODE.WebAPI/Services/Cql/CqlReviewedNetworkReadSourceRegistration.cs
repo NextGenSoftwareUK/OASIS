@@ -46,6 +46,56 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 NextGenSoftware.OASIS.API.Providers.MilvusOASIS.MilvusOASIS.ForOwnedSandboxQueries(milvusSecret)));
         }
 
+        if (configuration["CQL_KEYDB_LOCAL_READER_PASSWORD"] is string keydbSecret)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(keydbSecret, @"\A[0-9a-f]{64}\z") ||
+                !Guid.TryParseExact(configuration["CQL_KEYDB_LOCAL_PROBE_ID"], "D", out var keydbProbe) ||
+                keydbProbe == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an owned KeyDB reader and probe are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.KeyDBOASIS.KeyDBOASIS.ForOwnedSandboxQueries(keydbSecret, keydbProbe)));
+        }
+
+        if (configuration["CQL_DRAGONFLY_LOCAL_READER_PASSWORD"] is string dragonflySecret)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(dragonflySecret, @"\A[0-9a-f]{64}\z") ||
+                !Guid.TryParseExact(configuration["CQL_DRAGONFLY_LOCAL_PROBE_ID"], "D", out var dragonflyProbe) ||
+                dragonflyProbe == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an owned Dragonfly reader and probe are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.DragonflyOASIS.DragonflyOASIS.ForOwnedSandboxQueries(dragonflySecret, dragonflyProbe)));
+        }
+
+        if (configuration["CQL_POCKETBASE_LOCAL_READER_TOKEN"] is string pocketBaseToken)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(pocketBaseToken, @"\A[A-Za-z0-9_-]{1,1024}\.[A-Za-z0-9_-]{1,2048}\.[A-Za-z0-9_-]{1,1024}\z") ||
+                !Guid.TryParseExact(configuration["CQL_POCKETBASE_LOCAL_PROBE_ID"], "D", out var pocketBaseProbe) ||
+                pocketBaseProbe == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an owned PocketBase reader and probe are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.PocketBaseOASIS.PocketBaseOASIS.ForOwnedSandboxQueries(pocketBaseToken, pocketBaseProbe)));
+        }
+
+        if (configuration["CQL_MEILISEARCH_LOCAL_READER_KEY"] is string meilisearchKey)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(meilisearchKey, @"\A[0-9a-f]{64}\z") ||
+                !Guid.TryParseExact(configuration["CQL_MEILISEARCH_LOCAL_PROBE_ID"], "D", out var meilisearchProbe) ||
+                meilisearchProbe == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an owned Meilisearch reader and probe are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.MeilisearchOASIS.MeilisearchOASIS.ForOwnedSandboxQueries(meilisearchKey, meilisearchProbe)));
+        }
+
+        if (configuration["CQL_TYPESENSE_LOCAL_READER_KEY"] is string typesenseKey)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(typesenseKey, @"\A[A-Za-z0-9_-]{16,128}\z") ||
+                !Guid.TryParseExact(configuration["CQL_TYPESENSE_LOCAL_PROBE_ID"], "D", out var typesenseProbe) ||
+                typesenseProbe == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an owned Typesense reader and probe are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.TypesenseOASIS.TypesenseOASIS.ForOwnedSandboxQueries(typesenseKey, typesenseProbe)));
+        }
+
         var tron = configuration["CQL_TRON_PUBLIC_HEADER_QUERY_SOURCE_JSON"];
         var tronKey = configuration["COSMIC_TRON_PUBLIC_READER_KEY"];
         if (tron != null || tronKey != null)
