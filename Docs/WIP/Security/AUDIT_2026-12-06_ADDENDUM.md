@@ -1,0 +1,18 @@
+# Security audit addendum, 6 December 2026 (Security Audit (Claude))
+
+Closes the open items in AUDIT_2026-12-04.md "Where I stopped".
+
+- arlocal run 47487981626 passed; merged earlier (d7a0f52972).
+- Ceramic StorageService overrides merged (2c2655ccfb).
+- Aztec SdkBridge overrides: CI run 47664934265 passed; merged to Development (d10d87e7ec), branch deleted.
+- Same-major overrides (ws, undici, @fastify/busboy, adm-zip, serialize-javascript, tmp, decode-uri-component, axios) applied to the Sign Protocol, Tableland, Convex, near-local and arweave-local lockfiles (14da5e092b). Sign Protocol, Tableland and Convex audit clean at high level; npm ci --dry-run (npm 10.9.0) passes on all five.
+
+## Still open
+- near-local and arweave-local: 1 high each, fix needs a major bump (tar, axios 1.x).
+- LanceDB SdkBridge (sharp, tar, @lancedb) and OrbitDB (@libp2p/gossipsub): not yet overridden.
+- Apollo server: needs a real migration to @apollo/server 4 and graphql 16 plus NuGet republish (do not archive: it ships in the package).
+- Fastly decompress critical and Scuttlebutt ssb highs: no patched upstream release.
+- GitHub alert count (312) follows master, so it falls only after the next release promotion.
+
+## Waiting on David
+Nothing new. History-only keys (Pinata, Paystack, Google, CoinGecko) remain in ACTIONS-FOR-DAVID.md.
