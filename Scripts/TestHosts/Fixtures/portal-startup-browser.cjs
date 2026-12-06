@@ -137,6 +137,11 @@ async function main(){
    await new Promise(resolve=>setTimeout(resolve,1000));
   }
   assert.equal(ready,true,'Owned API restart ready; clears pre-grant process caches');
+  if(popupGroup==='web4-onode-providers'){
+   const supervisor=owner+'_supervisor';
+   assert.equal(execFileSync('docker',['inspect','--format','{{ index .Config.Labels "oasis.startup.owner" }}',supervisor],{encoding:'utf8',timeout:15000}).trim(),owner);
+   execFileSync('docker',['restart','--time','10',supervisor],{encoding:'utf8',timeout:30000});
+  }
  }
  const root=await fs.realpath(process.env.OASIS_STARTUP_PORTAL_ROOT),owned=await fs.realpath(process.env.OASIS_PROFILE_BROWSER_RUNTIME);
  const {chromium}=require(path.join(owned,'node_modules/playwright-core'));
