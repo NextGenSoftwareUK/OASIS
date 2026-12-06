@@ -198,6 +198,13 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         'akash1f6gmtjpx4r8qda9nxjwq26fp5mcjyqmaq5m6j7',
     ]
     filecoin_addresses = [f'0x{value:040x}' for value in (1, 2, 3)]
+    cosmos_keys = ['cosmosvaloper1qphf0ferqcch0jca9hlqfm3x0eds3dpkcvpafp',
+                   'cosmosvaloper1qr6sk28w4r6kqsg0737wzgu05505t4glezetwn',
+                   'cosmosvaloper1q9p73lx07tjqc34vs8jrsu5pg3q4ha534uqv4w']
+    polkadot_keys = ['0x72c606b7188cead0ec845a42ec33eb28417dc3d8c46d4c234ef48883d2a3c4ee',
+                     '0xedc6be196a342694de69b7835fcf585ca875313faa2591021c8d8bdd08e30788',
+                     '0xe23b02b4ea9cf23aae2d6f22248f7cd7c3af345f08feb6ce5e3a135d0cd4e08b']
+    near_keys = ['near', 'wrap.near', 'aurora']
     solana_addresses = ['SysvarC1ock11111111111111111111111111111111',
                         'SysvarRent111111111111111111111111111111111',
                         'SysvarEpochSchedu1e111111111111111111111111']
@@ -353,6 +360,12 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         ('EclipseOASIS', 'CQL_ECLIPSE_PUBLIC_SOURCE_JSON', 'EclipseAccountAddress', eclipse_addresses, 30000,
          {'rpcUrl': 'https://mainnetbeta-rpc.eclipse.xyz/',
           'genesisHash': 'EAQLJCV2mh23BsK2P9oYpV5CHVLDNHTxYss3URrNmg3s', 'addresses': eclipse_addresses}),
+        ('CosmosBlockChainOASIS', 'CQL_COSMOS_PUBLIC_SOURCE_JSON', 'CosmosValidatorAddress', cosmos_keys, 30000,
+         {'restUrl': 'https://cosmoshub.api.kjnodes.com/', 'chainId': 'cosmoshub-4', 'addresses': cosmos_keys}),
+        ('PolkadotOASIS', 'CQL_POLKADOT_PUBLIC_SOURCE_JSON', 'PolkadotBlockHash', polkadot_keys, 30000,
+         {'rpcUrl': 'https://rpc.polkadot.io/', 'genesisHash': '0x91b171bb158e2d3848fa23a9f1c25182fb8e20313b2c1eb49219da7a70ce90c3', 'blockHashes': polkadot_keys}),
+        ('NEAROASIS', 'CQL_NEAR_PUBLIC_SOURCE_JSON', 'NearAccountId', near_keys, 30000,
+         {'rpcUrl': 'https://rpc.mainnet.fastnear.com/', 'networkId': 'mainnet', 'accounts': near_keys}),
         ('SolanaOASIS', 'CQL_SOLANA_PUBLIC_SOURCE_JSON', 'SolanaAccountAddress', solana_addresses, 30000,
          {'rpcUrl': 'https://api.mainnet-beta.solana.com', 'genesisHash': '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d',
           'addresses': solana_addresses}),
