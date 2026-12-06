@@ -8,7 +8,7 @@ the submodule commits it pins (`.csproj` files; archived, sample and template pr
 
 | Kind | Done/total |
 |---|---|
-| Unit test project | 216/309 |
+| Unit test project | 218/309 |
 | Integration test project | 192/309 |
 | Test harness project | 198/309 |
 | All three | 174/309 |
@@ -36,7 +36,7 @@ JavaScript sites and the Python tools, which will be added as their own rows.
 | Providers/Identity | 7 | 7/7 | 4/7 | 4/7 |
 | OASIS Omniverse | 5 | 1/5 | 0/5 | 0/5 |
 | ONODE | 5 | 3/5 | 2/5 | 2/5 |
-| Providers/Shared | 4 | 1/4 | 0/4 | 0/4 |
+| Providers/Shared | 4 | 3/4 | 0/4 | 0/4 |
 | WEB6 | 4 | 2/4 | 1/4 | 0/4 |
 | Providers/AI | 3 | 1/3 | 0/3 | 0/3 |
 | Scripts | 3 | 1/3 | 0/3 | 0/3 |
@@ -255,7 +255,7 @@ Unit and integration columns give the number of test methods; harness projects a
 | NextGenSoftware.OASIS.API.Providers.SEEDSOASIS | `Providers/Other/NextGenSoftware.OASIS.API.Providers.SEEDSOASIS` | 1 | 4 | yes |
 | NextGenSoftware.OASIS.API.Providers.TemporalOASIS | `Providers/Other/NextGenSoftware.OASIS.API.Providers.TemporalOASIS` | - | 2 | - |
 | NextGenSoftware.OASIS.API.Providers.UrbitOASIS | `Providers/Other/NextGenSoftware.OASIS.API.Providers.UrbitOASIS` | 8 | 6 | yes |
-| NextGenSoftware.OASIS.Providers.Shared.CrossChain | `Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.CrossChain` | - | - | - |
+| NextGenSoftware.OASIS.Providers.Shared.CrossChain | `Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.CrossChain` | 4 | - | - |
 | NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage | `Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage` | 590 | - | - |
 | NextGenSoftware.OASIS.Providers.Shared.Maps | `Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.Maps` | - | - | - |
 | NextGenSoftware.OASIS.Providers.Shared.S3 | `Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.S3` | - | - | - |
