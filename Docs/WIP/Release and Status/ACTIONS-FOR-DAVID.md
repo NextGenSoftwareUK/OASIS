@@ -1740,6 +1740,11 @@ Status: code work continues without these; only David can do them.
 - Status (2026-12-06 UTC, Sandy (GPT)): open. The historical inventory lists a separate HoloWebOASIS row. The current Core enum and WEBAPI provider roster still contain that name. The provider tree has no HoloWebOASIS implementation or native source registration. HoloOASIS already has its own native sandbox receipt and its own row.
 - Owner decision: identify the HoloWeb service and repository or deployment that this row is intended to cover, or approve a correction to the historical inventory. If HoloWeb was an internal name, give its intended mapping and a reference. This keeps the published count at 157/226 until a named provider has fresh end-to-end evidence or the roster is formally corrected.
 
+## Galadriel devnet native state for WEB4 CQL
+
+- Status (2026-12-06 UTC, Sandy (GPT)): open. The shipping `devnet.galadriel.com` name did not resolve. The [public thirdweb relay](https://thirdweb.com/galadriel-devnet) returned chain ID 696969, then returned native JSON-RPC errors for genesis, finalized block, and current height. Galadriel marks its [L1 contracts repository](https://github.com/galadriel-ai/contracts) deprecated.
+- Owner decision: provide an approved Galadriel devnet RPC or a verifiable archival node and checkpoint for the original chain, or approve correcting the historical provider roster if the L1 is retired.
+
 ## Ceramic test node image: approve a community build or build from source (cloud-hyperdrive-A, 2026-11-25)
 
 - Context: CeramicOASIS now passes the native storage suite against a real ceramic-one 0.58.0 node. The official image `public.ecr.aws/r5b3e0r5/3box/ceramic-one` no longer exists (the registry answers NAME_UNKNOWN), so the CI fixture uses the community build `docker.io/dclimate/ceramic-one:0.58.0`, pinned by digest (see `Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.CeramicOASIS.IntegrationTests/start-ceramic-fixture.sh`). It runs only in CI, against throwaway data.

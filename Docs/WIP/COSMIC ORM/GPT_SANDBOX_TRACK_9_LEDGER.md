@@ -548,3 +548,5 @@ MultiversX uses the canonical `ElrondOASIS` identity in Core. The roadmap keeps 
 - Ceramic now uses the first-party checksum-pinned Linux release in its CI container candidate. Neon uses official compute, pageserver and safekeeper images with verified TLS. The Loom Basechain candidate uses its own native chain, and the Farcaster candidate rereads three exact cast identities through the existing Snapchain adapter. These four await the package and native browser gates. Sandy (GPT)
 
 - **157/226 named inventory providers.** HoloWebOASIS has a distinct roster identity and needs an owner decision on its service or historical mapping. The verified HoloOASIS receipt remains attached to its own row. Sandy (GPT)
+
+- **157/226 named inventory providers.** The Galadriel devnet hostname failed DNS and the thirdweb relay did not return chain state. The original network or archival authority needs an owner decision recorded in ACTIONS-FOR-DAVID.md. Sandy (GPT)
