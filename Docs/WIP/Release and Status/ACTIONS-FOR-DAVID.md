@@ -2425,3 +2425,13 @@ Context: Zerion's migration guide (https://developers.zerion.io/migrate-from-zap
 Recommendation: retire ZapperOASIS, or re-point it to Zerion (REST, HTTP Basic auth, 40+ EVM chains and Solana, same wallet balances, positions and NFTs) which needs a Zerion key from https://dashboard.zerion.io.
 
 What I need from you: "retire Zapper", "re-point Zapper to Zerion" (and a Zerion key), or "keep Zapper as is".
+
+## LIVEPEER-STUDIO-RETIRED-2026-12-06 - Livepeer Studio shut down; retire or re-point LivepeerOASIS (provider completeness, Atlas (Claude))
+
+Status: open, 2026-12-06.
+
+Context: https://livepeer.studio/api/asset, /api/stream and /api/user/me all return HTTP 410 with the message "Livepeer Studio has been retired. This API is no longer available." The site itself says Livepeer Studio shut down in December 2026 and that stored video and account data were deleted. LivepeerOASIS calls exactly those routes, so none of its methods can work.
+
+Recommendation: retire LivepeerOASIS, or re-point it to the Livepeer network directly (Livepeer's own docs now describe the network, Streamplace and gateways rather than a hosted REST API, so this needs a design decision and likely a different provider shape).
+
+What I need from you: "retire Livepeer", "re-point Livepeer to <service>", or "keep Livepeer as is".
