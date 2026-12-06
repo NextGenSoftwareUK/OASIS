@@ -43,4 +43,10 @@ public sealed class RootstockStoryLensPublicAccountMetadataTests
 
     [TestMethod, TestCategory("LensPublicAccountsNative")]
     public Task LensReturnsThreeAndTwo() => RunAsync("OASIS_LENS_PUBLIC_SOURCE", json => LensOASIS.LensPublicAccountMetadataSource.FromJson(json));
+
+    [TestMethod, TestCategory("RoninPublicAccountsNative")]
+    public Task RoninReturnsThreeAndTwo() => RunAsync("OASIS_RONIN_PUBLIC_SOURCE", json => RoninOASIS.RoninPublicAccountMetadataSource.FromJson(json));
+
+    [TestMethod, TestCategory("ImmutableZkEVMPublicAccountsNative")]
+    public Task ImmutableZkEVMReturnsThreeAndTwo() => RunAsync("OASIS_IMMUTABLEZKEVM_PUBLIC_SOURCE", json => ImmutableZkEVMOASIS.ImmutableZkEVMPublicAccountMetadataSource.FromJson(json));
 }
