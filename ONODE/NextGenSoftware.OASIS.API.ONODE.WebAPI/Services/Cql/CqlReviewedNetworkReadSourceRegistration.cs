@@ -391,6 +391,15 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 new LoomBasechainSandboxQuerySource(owner, catalogue)));
         }
 
+        var nileReader = configuration["CQL_NILE_OWNED_READ_PASSWORD"];
+        if (nileReader != null)
+        {
+            if (!sandboxEnabled || nileReader.Length != 64 || nileReader.Any(c => !char.IsAsciiHexDigitLower(c)))
+                throw new InvalidOperationException("The owned Nile reader requires sandbox mode and a restricted database password.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                Providers.NileOASIS.NileOASIS.ForOwnedSandboxQueries(nileReader)));
+        }
+
         var neonPassword = configuration["CQL_NEON_OWNED_READER"];
         var neonTimeline = configuration["CQL_NEON_OWNED_TIMELINE"];
         if (neonPassword != null || neonTimeline != null)

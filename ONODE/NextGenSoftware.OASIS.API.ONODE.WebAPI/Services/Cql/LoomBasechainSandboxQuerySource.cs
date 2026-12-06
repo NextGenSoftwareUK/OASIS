@@ -49,13 +49,13 @@ internal sealed class LoomBasechainSandboxQuerySource : OASISProvider, ICosmicQu
         ProviderType = new EnumValue<ProviderType>(QueryProviderType);
         ProviderName = QueryProviderType.ToString();
         ProviderDescription = "Exact header metadata from a dedicated Loom Basechain fixture.";
-        ProviderCategory = new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.StorageAndNetwork);
+        ProviderCategory = new EnumValue<ProviderCategory>(global::NextGenSoftware.OASIS.API.Core.Enums.ProviderCategory.StorageAndNetwork);
         query = new BoundedPublicKeyValueQuery(QueryProviderType, ReadAsync, 3, catalogue.Keys.ToHashSet());
     }
 
     public sealed record NativeHeader(Guid Id, int Height, string Hash, string Parent);
 
-    public ProviderType QueryProviderType => Core.Enums.ProviderType.BasechainOASIS;
+    public ProviderType QueryProviderType => global::NextGenSoftware.OASIS.API.Core.Enums.ProviderType.BasechainOASIS;
     public CosmicQueryCapabilities QueryCapabilities => BoundedIdentityCqlCompiler.Capabilities;
     public bool IsQuerySourceActivated => IsProviderActivated;
     public bool AdmitsPublicIdentityLookup<T>(CosmicQuery<T> plan) where T : IHolon =>

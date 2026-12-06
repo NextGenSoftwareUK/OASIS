@@ -1,7 +1,9 @@
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 using Npgsql;
 using NextGenSoftware.OASIS.API.Core.Enums;
+using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS;
 using NextGenSoftware.OASIS.Common;
 using NextGenSoftware.Utilities;
@@ -82,6 +84,20 @@ namespace NextGenSoftware.OASIS.API.Providers.NileOASIS
         {
             var source = DetachDataSource(true);
             if (source != null) await source.DisposeAsync().ConfigureAwait(false);
+        }
+
+
+        public static NileOASIS ForOwnedSandboxQueries(string password) => new OwnedSandboxReadSource(password);
+
+        private sealed class OwnedSandboxReadSource(string password) : NileOASIS(new NpgsqlConnectionStringBuilder
+        {
+            Host = "nile-owned", Port = 5432, Database = "test",
+            Username = "oasis_reader", Password = password,
+            SslMode = SslMode.Disable, Pooling = false, Timeout = 5, CommandTimeout = 5
+        }.ConnectionString), ICosmicReadOnlyQueryActivation
+        {
+            public Task<OASISResult<bool>> ActivateQuerySourceAsync(CancellationToken cancellationToken) =>
+                ActivateOwnedPostgresQueryAsync(cancellationToken);
         }
 
         private static string RequireNile(string connectionString)
