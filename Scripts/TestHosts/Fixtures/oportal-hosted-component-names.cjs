@@ -336,7 +336,11 @@ const componentBatches = [
   ],
   [["Flight Map","https://oasisomniverse.one#flightmap"]],
   [["ODAO","https://odao.oasisomniverse.one"]],
-  [["OGEngine Client v1.0.0","https://github.com/NextGenSoftwareUK/OASIS/releases/tag/STAR-API-CLIENT-v1.0.0"]]
+  [["OGEngine Client v1.0.0","https://github.com/NextGenSoftwareUK/OASIS/releases/tag/STAR-API-CLIENT-v1.0.0"]],
+  [["Justice League Academy","https://www.thejusticeleagueaccademy.icu/"]],
+  [["Guardians Of Infinite Reality NFT","https://www.panxpan.com/projects/guardians-of-infinite-reality"]],
+  [["Metabricks NFT","https://metabricks.xyz/"]],
+  [["OpenSea NFT Store","https://opensea.io/collection/theoasisandourworld"]]
 ];
 const batch = Number(process.env.OPORTAL_COMPONENT_BATCH||0);
 assert.ok(Number.isInteger(batch)&&componentBatches[batch]);
@@ -356,7 +360,7 @@ async function run() {
       const githubPublic = url.origin==='https://github.com' && destinations.has(url.origin+url.pathname);
       const githubStatic = url.origin==='https://github.githubassets.com';
       const publicDocs = destinations.has('https://docs.oasisomniverse.one') && url.origin==='https://docs.oasisomniverse.one';
-      const publicCard=[19,20].includes(batch) && ['oasisomniverse.one','www.oasisomniverse.one','odao.oasisomniverse.one','www.odao.oasisomniverse.one'].includes(url.hostname) &&
+      const publicCard=[19,20,22,23,24,25].includes(batch) && ['oasisomniverse.one','www.oasisomniverse.one','odao.oasisomniverse.one','www.odao.oasisomniverse.one','thejusticeleagueaccademy.icu','www.thejusticeleagueaccademy.icu','www.panxpan.com','panxpan.com','metabricks.xyz','www.metabricks.xyz','opensea.io','www.opensea.io'].includes(url.hostname) &&
         !url.pathname.startsWith('/api/');
       const publicX=batch===15 && (url.origin==='https://x.com'||url.origin==='https://api.x.com'||url.hostname.endsWith('.twimg.com'));
       if([16,17,18].includes(batch)){
@@ -371,7 +375,7 @@ async function run() {
       return request.method()==='GET' && (portalAsset||githubPublic||githubStatic||publicDocs||publicX||publicCard) ? route.continue() : route.abort();
     });
     const page = await context.newPage();
-    if([19,20,21].includes(batch)){
+    if([19,20,21,22,23,24,25].includes(batch)){
       const [name,expected]=componentLinks[0];
       stage='open the hosted Developer Portal public resource';
       const modal=page.locator('#dev-portal-modal-block');
@@ -388,6 +392,10 @@ async function run() {
         if(batch===19)await destination.locator('#flightmap').waitFor({state:'attached'});
         if(batch===20)assert.match(await destination.title(),/ODAO|OASIS/i);
         if(batch===21)await destination.getByRole('heading',{name:/STAR API CLIENT|OGEngine Client/i}).first().waitFor({state:'visible'});
+        if(batch===22)assert.match(await destination.title(),/Justice League Academy/i);
+        if(batch===23)await destination.getByRole('heading',{name:'Guardians of Infinite Reality',exact:true}).waitFor({state:'visible'});
+        if(batch===24)assert.match(await destination.title(),/MetaBricks/i);
+        if(batch===25)await destination.getByText('The OASIS & Our World',{exact:true}).first().waitFor({state:'visible'});
         results.push({name,url:expected,passed:true});
       }finally{await destination.close();}
       return;
