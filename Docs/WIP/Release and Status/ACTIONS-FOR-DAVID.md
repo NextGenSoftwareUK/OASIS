@@ -2453,3 +2453,9 @@ What I need from you: "retire Galadriel", "re-point Galadriel to <RPC URL>", or 
 - Publish `@oasisomniverse/web4-api` from SDK `main` `8e6de39a75` if you want the regenerated SDK out (856 operations, includes `capabilities()` for CQL).
 - Decision: WEB6 `KarmaGateManager` comment and `AvatarUsageSummary.KarmaMultiplier` are stale against the quotas; the pricing page is yours to decide.
 - Optional check: live GraphQL `issueVc` with bad JSON needs a WEB4 bearer for a dev avatar (needs your yes to create one); unit tests already cover it.
+
+## API audit: approve one push to the WEB4 SDK repo (API Audit (Claude), 6 Dec 2026)
+
+- Status: waiting on David. The SDK repo `OASIS-API-Javascipt-Package-WEB4` has a local commit `fe3351c031` on `main` that adds `.github/workflows/endpoint-drift.yml` (checks out the public OASIS controllers and runs `npm test` with `OASIS_CONTROLLERS_DIR`, so endpoint drift fails the build) and `scripts/route-constants.json`. The push was refused by the permission check, so it is not on GitHub yet.
+- Steps: in `C:\Source\OASIS-API-Javascipt-Package-WEB4` run `git push origin main`, or tell the audit session "push it". Then one run of `endpoint-drift` should be green.
+- Verified locally: 21/21 tests pass with the controllers in a layout like the CI checkout (no private Core submodule).
