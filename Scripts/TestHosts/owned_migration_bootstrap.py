@@ -8,7 +8,7 @@ import subprocess
 import tarfile
 
 
-def prepare(root, api, owner, fixture="migration-wizard-bootstrap.cs"):
+def prepare(root, api, owner, fixture="migration-wizard-bootstrap.cs", *, copy_via_exec=False):
     if fixture not in ("migration-wizard-bootstrap.cs", "eggs-collection-bootstrap.cs"):
         raise ValueError("Unsupported owned native fixture.")
     if os.environ.get('GITHUB_ACTIONS')!='true' or not re.fullmatch(r'oasis_startup_[0-9]+_[0-9]+',owner) or api!=owner+'_api':
@@ -48,7 +48,13 @@ def prepare(root, api, owner, fixture="migration-wizard-bootstrap.cs"):
         if built.returncode:
             errors=[line for line in (built.stdout+'\n'+built.stderr).splitlines() if re.search(r'error [A-Z]+[0-9]+',line)]
             raise RuntimeError('Owned fixture build failed: '+'\n'.join(errors[-5:]))
-        subprocess.run(['docker','cp',str(owned/'out/OwnedMigrationBootstrap.dll'),api+':/app/OwnedMigrationBootstrap.dll'],capture_output=True,check=True,timeout=20)
+        assembly=owned/'out/OwnedMigrationBootstrap.dll'
+        if copy_via_exec:
+            subprocess.run(['docker','exec','-i',api,'sh','-c','umask 077; cat > /app/OwnedMigrationBootstrap.dll'],
+                           input=assembly.read_bytes(),capture_output=True,check=True,timeout=20)
+        else:
+            subprocess.run(['docker','cp',str(assembly),api+':/app/OwnedMigrationBootstrap.dll'],
+                           capture_output=True,check=True,timeout=20)
     finally:
         if owned.resolve()!=runtime.parent/'migration-bootstrap' or owned.is_symlink() or (owned/'.owner').read_text()!=owner:
             raise ValueError('Refusing cleanup outside the owned native bootstrap.')

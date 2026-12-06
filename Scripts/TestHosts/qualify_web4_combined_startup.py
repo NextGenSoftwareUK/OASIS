@@ -427,26 +427,6 @@ def main():
                 supervisor_mount=['--mount',f'type=bind,source={supervisor_token},target=/root/.oasis/supervisor-token,readonly']
             docker('create','--name',api,'--label','oasis.startup.owner='+marker,'--network',network,
                 '--memory','3g','--cpus','2','--env-file',str(envfile),*supervisor_mount,image);created.append(('container',api));docker('start',api)
-            if popup_group == 'web4-onode-providers':
-                supervisor_name=marker+'_supervisor'
-                services=[setting for number in range(4,11) for setting in ('--env',f'Supervisor__Services__web{number}__Enabled=false')]
-                docker('create','--name',supervisor_name,'--label','oasis.startup.owner='+marker,'--label','owner=mike-gpt',
-                    '--network','container:'+api,'--no-healthcheck','--memory','512m','--cpus','1',
-                    '--mount',f'type=bind,source={supervisor_app},target=/oportal-supervisor,readonly',
-                    '--mount',f'type=bind,source={supervisor_state},target=/oportal-state',
-                    '--env','Supervisor__TokenPath=/oportal-state/supervisor-token',
-                    '--env','Supervisor__OASISDNAPath=/oportal-state/OASISDNA.json',
-                    '--env','Supervisor__Web4ApiBaseUrl=http://127.0.0.1:8080',
-                    '--env','Supervisor__NodeId='+str(uuid.uuid4()),*services,
-                    '--entrypoint','dotnet',image,'/oportal-supervisor/NextGenSoftware.OASIS.ONODE.Service.dll')
-                created.append(('container',supervisor_name));docker('start',supervisor_name)
-                deadline=time.monotonic()+40
-                while True:
-                    ready=docker('exec',api,'node','-e',
-                        "fetch('http://127.0.0.1:8765/supervisor/providers',{signal:AbortSignal.timeout(1200)}).then(r=>process.exit(r.status===401?0:1)).catch(()=>process.exit(1))",check=False)
-                    if ready.returncode==0:break
-                    if time.monotonic()>=deadline:raise RuntimeError('Owned ONODE supervisor did not accept loopback requests.')
-                    time.sleep(1)
             if popup_group == 'onet-peer-controls':
                 onet['InstanceId']=marker+'_peer'
                 peer_env=dict(fixture_env,OASIS_DNA_JSON=json.dumps(onet_dna,separators=(',',':')))
@@ -489,7 +469,28 @@ console.log(JSON.stringify(b));
                 time.sleep(2)
         if popup_group in ('provider-migration', 'onet', 'onet-peer-controls', 'web4-search-onode-direct', 'web4-onode-direct', 'web4-onode-providers', 'dashboard-network', 'sidebar-network', 'sidebar-grouped-network', 'map-search', 'web5-competition', 'web5-grouped-competition', 'web5-competition-pages', 'eggs-populated', 'eggs-quests', 'eggs-grouped-quests', 'admin-renewal', 'admin-plan-grant', 'admin-app-account'):
             from owned_migration_bootstrap import prepare
-            prepare(root,api,marker, "eggs-collection-bootstrap.cs" if popup_group in ("eggs-populated", "eggs-quests", "eggs-grouped-quests") else "migration-wizard-bootstrap.cs")
+            fixture = "eggs-collection-bootstrap.cs" if popup_group in ("eggs-populated", "eggs-quests", "eggs-grouped-quests") else "migration-wizard-bootstrap.cs"
+            prepare(root,api,marker,fixture,copy_via_exec=popup_group=="web4-onode-providers")
+        if popup_group == 'web4-onode-providers':
+            supervisor_name=marker+'_supervisor'
+            services=[setting for number in range(4,11) for setting in ('--env',f'Supervisor__Services__web{number}__Enabled=false')]
+            docker('create','--name',supervisor_name,'--label','oasis.startup.owner='+marker,'--label','owner=mike-gpt',
+                '--network','container:'+api,'--no-healthcheck','--memory','512m','--cpus','1',
+                '--mount',f'type=bind,source={supervisor_app},target=/oportal-supervisor,readonly',
+                '--mount',f'type=bind,source={supervisor_state},target=/oportal-state',
+                '--env','Supervisor__TokenPath=/oportal-state/supervisor-token',
+                '--env','Supervisor__OASISDNAPath=/oportal-state/OASISDNA.json',
+                '--env','Supervisor__Web4ApiBaseUrl=http://127.0.0.1:8080',
+                '--env','Supervisor__NodeId='+str(uuid.uuid4()),*services,
+                '--entrypoint','dotnet',image,'/oportal-supervisor/NextGenSoftware.OASIS.ONODE.Service.dll')
+            created.append(('container',supervisor_name));docker('start',supervisor_name)
+            deadline=time.monotonic()+40
+            while True:
+                ready=docker('exec',api,'node','-e',
+                    "fetch('http://127.0.0.1:8765/supervisor/providers',{signal:AbortSignal.timeout(1200)}).then(r=>process.exit(r.status===401?0:1)).catch(()=>process.exit(1))",check=False)
+                if ready.returncode==0:break
+                if time.monotonic()>=deadline:raise RuntimeError('Owned ONODE supervisor did not accept loopback requests.')
+                time.sleep(1)
         auth_checked = os.environ.get('OASIS_STARTUP_AUTHENTICATION') == 'true'
         portal_checked = False
         if portal_root:
