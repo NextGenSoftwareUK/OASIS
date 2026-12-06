@@ -1,0 +1,100 @@
+x-engine: &engine
+  image: ${COMPOSE_PROJECT_NAME}-engine
+  labels:
+    owner: sandy-gpt
+  networks: [owned]
+
+services:
+  postgres:
+    image: postgres@sha256:2c70671424b21cc706545c364bc96d12ea1526d6080e29abf7e25b50b28ba97b
+    environment:
+      POSTGRES_PASSWORD: ${FIXTURE_PASSWORD:?}
+      POSTGRES_DB: reservoir
+    volumes: [db:/var/lib/postgresql/data]
+    networks: [owned]
+    labels: {owner: sandy-gpt}
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d reservoir']
+      interval: 2s
+      timeout: 4s
+      retries: 25
+  redis:
+    image: redis@sha256:f452836040018082f5383b5969c66ed3009bfd38932ae188a28d206870ae277b
+    networks: [owned]
+    labels: {owner: sandy-gpt}
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 2s
+      timeout: 4s
+      retries: 25
+  rabbit:
+    image: ${COMPOSE_PROJECT_NAME}-rabbit
+    platform: linux/amd64
+    build:
+      context: .
+      dockerfile: oasis-fixture/Rabbit.Dockerfile
+    environment:
+      RABBITMQ_DEFAULT_USER: oasis
+      RABBITMQ_DEFAULT_PASS: ${FIXTURE_PASSWORD:?}
+    networks: [owned]
+    labels: {owner: sandy-gpt}
+    healthcheck:
+      test: ['CMD-SHELL', 'rabbitmq-diagnostics -q ping && rabbitmq-diagnostics -q listeners | grep -q "port: 15672"']
+      interval: 3s
+      timeout: 8s
+      retries: 30
+  chain:
+    <<: *engine
+    command: ['node', 'node_modules/hardhat/internal/cli/cli.js', '--config', 'oasis-fixture/hardhat.config.cjs', 'node', '--hostname', '0.0.0.0']
+  indexer:
+    <<: *engine
+    build:
+      context: .
+      dockerfile: oasis-fixture/Dockerfile
+    working_dir: /indexer/packages/indexer
+    entrypoint: ['/bin/sh', '-ec']
+    command: ['yarn migrate up && exec yarn start']
+    environment:
+      VERSION: oasis-reservoir-v7
+      IMAGE_TAG: ${COMPOSE_PROJECT_NAME}-indexer
+      PORT: '3000'
+      CHAIN_ID: '1'
+      GENESIS_BLOCK: '1'
+      ADMIN_API_KEY: ${FIXTURE_PASSWORD:?}
+      DATABASE_URL: postgres://postgres:${FIXTURE_PASSWORD:?}@postgres:5432/reservoir
+      READ_REPLICA_DATABASE_URL: postgres://postgres:${FIXTURE_PASSWORD:?}@postgres:5432/reservoir
+      WRITE_REPLICA_DATABASE_URL: postgres://postgres:${FIXTURE_PASSWORD:?}@postgres:5432/reservoir
+      REDIS_URL: redis://redis:6379
+      RABBIT_HOSTNAME: rabbit
+      RABBIT_USERNAME: oasis
+      RABBIT_PASSWORD: ${FIXTURE_PASSWORD:?}
+      ASSERT_RABBIT_VHOST: '1'
+      BASE_NETWORK_HTTP_URL: http://chain:8545
+      BASE_NETWORK_WS_URL: ws://chain:8545
+      DO_BACKGROUND_WORK: '1'
+      DO_EVENTS_SYNC_BACKFILL: '1'
+      DISABLE_ORDERS: '1'
+      METADATA_INDEXING_METHOD: onchain
+      METADATA_INDEXING_METHOD_COLLECTION: onchain
+      DISABLE_SYNC_TRACES: '1'
+      FORCE_ENABLE_RABBIT_JOBS_CONSUMER: '1'
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      rabbit: {condition: service_healthy}
+      chain: {condition: service_started}
+  proof:
+    <<: *engine
+    command: ['node', 'oasis-fixture/qualify.cjs']
+    environment:
+      FIXTURE_ADMIN: ${FIXTURE_PASSWORD:?}
+    depends_on:
+      indexer: {condition: service_started}
+
+networks:
+  owned:
+    internal: true
+    labels: {owner: sandy-gpt}
+volumes:
+  db:
+    labels: {owner: sandy-gpt}
