@@ -432,7 +432,7 @@ async function run() {
         if(batch===30)assert.match(await destination.title(),/GitHub - NextGenSoftwareUK\/OASIS/i);
         if(batch===31)await destination.getByRole('heading',{name:'ODOOM Editor v1.0.0 ALPHA',exact:true}).first().waitFor({state:'visible'});
         if(batch===32)assert.match(await destination.title(),/Issues.*NextGenSoftwareUK\/OASIS/i);
-        if(batch===33)assert.match(await destination.title(),/Discussions.*NextGenSoftwareUK\/OASIS/i);
+        if(batch===33)assert.match(await destination.title(),/^NextGenSoftwareUK OASIS.*Discussions/i);
         results.push({name,url:expected,passed:true});
       }catch(error){
         results.push({name,url:expected,passed:false,errorType:error.name});
