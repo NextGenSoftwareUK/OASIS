@@ -3784,6 +3784,24 @@ def seed_owned_tron(docker, network, marker, created, directory):
             return None, {}
         return int(status), json.loads(body) if body.startswith('{') else {}
 
+    # TRE defaults to mining on transactions. Create real blocks through its private test control
+    # route and keep that route unavailable through the sandbox’s read-only TLS gateway.
+    node_info = json.loads(docker('inspect', node).stdout)[0]
+    node_address = node_info['NetworkSettings']['Networks'][network]['IPAddress']
+    ready = time.monotonic() + 70
+    while request('walletsolidity/getnowblock', {})[0] != 200:
+        if time.monotonic() >= ready:
+            raise RuntimeError('The owned Java-Tron Solidity node did not become ready.')
+        time.sleep(1)
+    mined = subprocess.run(['curl', '--silent', '--show-error', '--fail', '--noproxy', '*', '--max-time', '35',
+                            '--header', 'Content-Type: application/json', '--data-binary', json.dumps({
+                                'jsonrpc': '2.0', 'id': 1, 'method': 'tre_mine', 'params': [{'blocks': 8}]}),
+                            f'http://{node_address}:9090/tre'], capture_output=True, text=True, timeout=40)
+    reply = json.loads(mined.stdout) if mined.returncode == 0 else {}
+    if reply.get('id') != 1 or 'error' in reply or 'result' not in reply:
+        error_code = reply.get('error', {}).get('code')
+        raise RuntimeError(f'TRE did not produce the owned native blocks (exit {mined.returncode}, RPC {error_code}).')
+
     route = 'walletsolidity/getblock'
     genesis = '0000000000000000c93baa76a4a508f798a96f59156d9eb17ecede8ec845df2f'
     heights = ['1', '3', '5']
@@ -3806,7 +3824,8 @@ def seed_owned_tron(docker, network, marker, created, directory):
         if (status != 200 or int(header.get('blockID', '0')[:16], 16) != int(height) or
                 header['block_header']['raw_data'].get('number') != int(height) or 'transactions' in header):
             raise RuntimeError('Native Java-Tron returned a different or non-header-only record.')
-    if request('wallet/broadcasttransaction', {})[0] != 404 or request(route, {}, 'GET')[0] != 403:
+    if (request('wallet/broadcasttransaction', {})[0] != 404 or
+            request('tre', {})[0] != 404 or request(route, {}, 'GET')[0] != 403):
         raise RuntimeError('Owned Java-Tron gateway exposed a non-reader route.')
     return {'heights': heights, 'genesis': genesis, 'owner': str(uuid4()), 'ca': ca}
 
