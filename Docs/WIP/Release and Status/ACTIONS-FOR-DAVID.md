@@ -2458,3 +2458,9 @@ Context: https://livepeer.studio/api/asset, /api/stream and /api/user/me all ret
 Recommendation: retire LivepeerOASIS, or re-point it to the Livepeer network directly (Livepeer's own docs now describe the network, Streamplace and gateways rather than a hosted REST API, so this needs a design decision and likely a different provider shape).
 
 What I need from you: "retire Livepeer", "re-point Livepeer to <service>", or "keep Livepeer as is".
+
+## TRACK5-REMAINING-HYPERDRIVE-CELLS-2026-12-06 (Warp (Claude))
+- Context: the HyperDrive matrix shows 402/405 proven. The providers still outside it (see REMAINING_PROVIDER_ELIGIBILITY_2026-11-29.json) have no free local engine, so CI cannot prove them.
+- Need an account or hosted service (David): Algolia, BigQuery (real project; the emulator reports no DML row counts), Cloudinary, Databricks, MotherDuck, Redshift, Snowflake, Xata, OracleObjectStorage (OCI), Pinata, Discord, PLAN. Existing entries above hold the concrete steps for each; this line only records that track 5 is waiting on them.
+- Not storage providers (no HyperDrive cells apply): Web3Core, HoloOASIS.Desktop, HoloOASIS.Edge, EdgeSQLite, EAS, CloudflareOASIS and ThreeFold (controlled-only), Farcaster, Lens, LensV2, Loom, StoryProtocol, Polybase (no record store).
+- Status 2026-12-06: open; engineering side done.
