@@ -3095,6 +3095,8 @@ def seed_owned_opensearch(docker, network, marker, created):
                 content = response.read(65537)
                 if response.status not in expected or len(content) > 65536:
                     raise RuntimeError(f'Owned OpenSearch operation {method} returned HTTP {response.status}.')
+                if response.status == 503:
+                    return response.status, None
                 return response.status, json.loads(content)
 
     deadline = time.monotonic() + 70
@@ -3204,7 +3206,8 @@ def seed_owned_couchbase(docker, network, marker, created):
     name = marker + '_couchbase'
     writer, reader = secrets.token_hex(32), secrets.token_hex(32)
     docker('create', '--name', name, '--label', 'oasis.startup.owner=' + marker, '--label', 'owner=sandy-gpt',
-           '--network', network, '--network-alias', 'couchbase', '--memory', '3g', '--cpus', '2', image, timeout=180)
+           '--network', network, '--network-alias', 'couchbase', '--hostname', 'couchbase',
+           '--memory', '3g', '--cpus', '2', image, timeout=180)
     created.append(('container', name))
     docker('start', name)
     state = json.loads(docker('inspect', name).stdout)[0]
@@ -3236,7 +3239,6 @@ def seed_owned_couchbase(docker, network, marker, created):
                 raise
             time.sleep(0.5)
 
-    request(8091, 'POST', '/node/controller/rename', {'hostname': 'couchbase'}, form=True)
     docker('exec', name, 'couchbase-cli', 'cluster-init', '-c', 'couchbase', '--cluster-username', 'Administrator',
            '--cluster-password', writer, '--services', 'data,index,query', '--cluster-ramsize', '1024',
            '--cluster-index-ramsize', '256', '--index-storage-setting', 'default', timeout=90)
@@ -3399,7 +3401,12 @@ def seed_owned_elasticsearch(docker, network, marker, created):
     marker_id = str(uuid4())
     request('PUT', '/oasis-holons/_doc/' + marker_id, 'oasis_reader', reader,
             {'isDeleted': False}, expected=(403,))
-    request('POST', '/oasis-other/_mget', 'oasis_reader', reader, {'ids': ids}, expected=(403,))
+    request('PUT', '/oasis-other/_doc/' + marker_id, 'elastic', writer,
+            {'isDeleted': False}, expected=(201,))
+    outside = request('POST', '/oasis-other/_mget', 'oasis_reader', reader, {'ids': [marker_id]}, expected=(200, 403))
+    refusals = outside.get('docs') or [outside]
+    if len(refusals) != 1 or refusals[0].get('error', {}).get('type') != 'security_exception':
+        raise RuntimeError('Owned Elasticsearch did not return a native security refusal for the outside record.')
     docs = request('POST', '/oasis-holons/_mget', 'oasis_reader', reader, {'ids': ids})['docs']
     assert sorted(doc['_id'] for doc in docs if doc['found'] and doc['_version'] > 0) == sorted(ids)
     return {'ids': ids, 'password': reader}
@@ -3652,7 +3659,7 @@ def seed_owned_solr(docker, network, marker, created, directory):
             time.sleep(0.5)
     for core in ('oasis_holons', 'oasis_other'):
         folder = '/var/solr/data/' + core
-        docker('exec', name, 'mkdir', '-p', folder)
+        docker('exec', '--user', 'root', name, 'install', '-d', '-o', 'solr', '-g', 'solr', '-m', '0755', folder)
         docker('exec', name, 'cp', '-r', '/opt/solr/server/solr/configsets/_default/conf', folder + '/conf')
         for file in (config, schema):
             docker('cp', str(file), name + ':' + folder + '/conf/' + file.name)
@@ -3771,15 +3778,16 @@ def seed_owned_typesense(docker, network, marker, created):
                     raise RuntimeError(f'Owned Typesense operation {method} returned HTTP {response.status}.')
                 return json.loads(content) if content else None
 
-    deadline = time.monotonic() + 35
+    deadline = time.monotonic() + 55
     while True:
         try:
-            assert request('GET', '/health', admin)['ok']
-            break
+            if request('GET', '/health', admin, expected=(200, 503)).get('ok') is True:
+                break
         except (OSError, HTTPException):
-            if time.monotonic() >= deadline:
-                raise
-            time.sleep(0.5)
+            pass
+        if time.monotonic() >= deadline:
+            raise RuntimeError('Owned Typesense did not report a healthy native engine.')
+        time.sleep(0.5)
 
     for collection in ('oasis_holons', 'oasis_other'):
         request('POST', '/collections', admin, {'name': collection, 'fields': [{'name': '.*', 'type': 'auto'}]},
@@ -4012,14 +4020,19 @@ def seed_owned_redis_family(docker, network, marker, created, directory, api_ima
     assert set(state['NetworkSettings']['Networks']) == {network}
     address = ipaddress.IPv4Address(state['NetworkSettings']['Networks'][network]['IPAddress'])
     assert address.is_private and not address.is_loopback
-    deadline = time.monotonic() + 25
+    deadline = time.monotonic() + 35
     while True:
         try:
             with socket.create_connection((str(address), 6379), timeout=1):
                 break
         except OSError:
-            if time.monotonic() >= deadline:
-                raise
+            state = json.loads(docker('inspect', name).stdout)[0]['State']
+            if not state['Running'] or time.monotonic() >= deadline:
+                logs = docker('logs', '--tail', '15', name, check=False, timeout=10)
+                categories = re.findall(r'permission denied|unknown (?:flag|option)|unsupported|out of memory|'
+                                        r'bind|cannot|acl|exception', logs.stdout + logs.stderr, re.IGNORECASE)
+                raise RuntimeError(f'Owned {provider} did not bind port 6379 (exit {state["ExitCode"]}; '
+                                   f'categories {categories[:10]}).') from None
             time.sleep(0.4)
     redis_or_valkey = provider in ('Redis', 'ValKey')
     executable = 'RedisValkeySandboxSeed' if redis_or_valkey else 'RedisFamilySandboxSeed'
