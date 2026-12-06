@@ -512,6 +512,18 @@ async function main(){
     assert.deepEqual(owned.ownerAvatarIds,[account.avatar.id]);
     appSwitchFixture.ids.push(appId);
    }
+   const owner='oasis_startup_'+process.env.GITHUB_RUN_ID+'_'+process.env.GITHUB_RUN_ATTEMPT;
+   assert.match(owner,/^oasis_startup_[0-9]+_[0-9]+$/);
+   const mongo=owner+'_mongo';
+   assert.equal(execFileSync('docker',['inspect','--format','{{ index .Config.Labels "oasis.startup.owner" }}',mongo],{encoding:'utf8',timeout:15000}).trim(),owner);
+   appSwitchFixture.mongo=mongo;
+   appSwitchFixture.database=owner+'_accounting';
+   appSwitchFixture.optOutWrites=0;
+   const seededTerms='owned-existing-app-terms';
+   appSwitchFixture.seededTerms=seededTerms;
+   const collection='db.getSiblingDB('+JSON.stringify(appSwitchFixture.database)+').subscription_app_accounts';
+   const seed='const result='+collection+'.updateOne({_id:'+JSON.stringify(appSwitchFixture.ids[1])+'},{$set:{Payg:{Enabled:true,MonthlyCapUsd:Decimal128("5"),PricingVersion:'+JSON.stringify(seededTerms)+',Currency:"USD"}}});print(JSON.stringify(result.modifiedCount));';
+   assert.equal(JSON.parse(execFileSync('docker',['exec',mongo,'mongosh','--quiet','--eval',seed],{encoding:'utf8',timeout:15000})),1);
   }
   let orderLabelInvoices;
   if(popupGroup==='subscription-order-labels'){
@@ -839,7 +851,13 @@ async function main(){
      return route.continue({url:proxyOrigin+url.pathname});
     }
     if(popupGroup==='subscription-app-switch'&&request.method()==='POST'&&url.pathname.startsWith('/api/subscription/app-owner/')){
-     assert.equal(url.pathname,'/api/subscription/app-owner/'+appSwitchFixture.ids[1]+'/settings');
+     const appRoot='/api/subscription/app-owner/'+appSwitchFixture.ids[1];
+     if(url.pathname===appRoot+'/payg'){
+      assert.equal(++appSwitchFixture.optOutWrites,1);
+      assert.equal(request.postDataJSON().enabled,false);
+      return route.continue({url:proxyOrigin+url.pathname});
+     }
+     assert.equal(url.pathname,appRoot+'/settings');
      assert.equal(++appSwitchFixture.writes,1);
      assert.equal(request.postDataJSON().warningsEnabled,false);
      return route.continue({url:proxyOrigin+url.pathname});
@@ -3437,9 +3455,27 @@ async function main(){
    assert.equal(earlier.overrides.warningsEnabled??null,null);
    assert.equal(changed.overrides.warningsEnabled,false);
    assert.equal(appSwitchFixture.writes,1);
+   stage='Turn off the exact app overage setting and read its native audit';
+   const off=detail.locator('#ap-off');
+   await off.waitFor({state:'visible'});
+   const [disabled]=await Promise.all([wait('POST',base+second+'/payg'),off.click()]);
+   const accountSaved=await native(disabled);
+   assert.equal(accountSaved.appId,second);
+   assert.equal(accountSaved.payg.enabled,false);
+   assert.equal(accountSaved.payg.pricingVersion,appSwitchFixture.seededTerms);
+   assert.equal(accountSaved.payg.monthlyCapUsd,5);
+   await off.waitFor({state:'hidden'});
+   const reloaded=await account.call('read the exact native app after opting out','GET',base+second+'/payg',undefined,ownedToken);
+   assert.equal(reloaded.settings.enabled,false);
+   assert.equal(reloaded.settings.pricingVersion,appSwitchFixture.seededTerms);
+   const filter={Kind:'app-payg-settings-changed',UserId:'app:'+second};
+   const audit='const rows=db.getSiblingDB('+JSON.stringify(appSwitchFixture.database)+').subscription_billing_audit.find('+JSON.stringify(filter)+').limit(2).toArray();print(JSON.stringify(rows.map(row=>{const p=JSON.parse(row.PayloadJson);return {actor:p.Actor,app:p.AppId,previous:p.Previous.Enabled,enabled:p.Settings.Enabled};})));';
+   const records=JSON.parse(execFileSync('docker',['exec',appSwitchFixture.mongo,'mongosh','--quiet','--eval',audit],{encoding:'utf8',timeout:15000}));
+   assert.deepEqual(records,[{actor:account.avatar.id,app:second,previous:true,enabled:false}]);
+   assert.equal(appSwitchFixture.optOutWrites,1);
    await modal.locator('#settings-modal-close-btn').click();
    await modal.waitFor({state:'hidden'});assert.deepEqual(errors,[]);
-   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'SubscriptionAppSwitch',passed:true,stage:'Separate native owned applications opened and second app changes persisted',closePassed:true}]));
+   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'SubscriptionAppSwitch',passed:true,stage:'Native app owner overage opt-out and attributed audit passed',closePassed:true}]));
    console.log('PORTAL_STARTUP_BROWSER_PROOF: both real owned apps rendered separate settings and only the selected app changed.');
    return;
   }
