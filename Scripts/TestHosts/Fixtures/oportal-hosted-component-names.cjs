@@ -383,9 +383,12 @@ async function run() {
       await page.goto(portal+'/developer',{waitUntil:'domcontentloaded',timeout:25000});
       await modal.waitFor({state:'visible'});
       const exact=modal.locator('a[href='+JSON.stringify(expected)+']:visible').filter({hasText:name});
+      stage='click the exact hosted Developer Portal link';
       const [destination]=await Promise.all([page.waitForEvent('popup'),exact.click()]);
       try{
+        stage='wait for the public destination document';
         await destination.waitForLoadState('domcontentloaded');
+        stage='match the final public destination URL';
         const target=new URL(expected);
         await destination.waitForURL(next=>next.hostname.replace(/^www\./,'')===target.hostname.replace(/^www\./,'')&&
           next.pathname===target.pathname&&next.hash===target.hash);
@@ -395,11 +398,17 @@ async function run() {
         if(batch===21)assert.match(await destination.title(),/Justice League Academy/i);
         if(batch===22)await destination.getByRole('heading',{name:'Guardians of Infinite Reality',exact:true}).waitFor({state:'visible'});
         if(batch===23)assert.match(await destination.title(),/MetaBricks/i);
-        if(batch===24)await destination.waitForFunction(()=>document.title.includes('The OASIS & Our World')&&
-          document.body.innerText.includes('The OASIS & Our World'));
+        if(batch===24){
+          stage='match the public OpenSea collection identity';
+          await destination.waitForFunction(()=>document.title.includes('The OASIS & Our World')&&
+            document.body.innerText.includes('The OASIS & Our World'));
+        }
         if(batch===25)await destination.getByRole('heading',{name:'ODOOM v.1.0.0 ALPHA',exact:true}).waitFor({state:'visible'});
         if(batch===26)await destination.getByRole('heading',{name:'OQUAKE v1.0.0 ALPHA',exact:true}).waitFor({state:'visible'});
         results.push({name,url:expected,passed:true});
+      }catch(error){
+        results.push({name,url:expected,passed:false,errorType:error.name});
+        throw error;
       }finally{await destination.close();}
       return;
     }
