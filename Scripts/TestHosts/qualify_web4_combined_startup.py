@@ -858,8 +858,6 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
             raise ValueError('LanceDB browser qualification requires three verified rows from the embedded SDK.')
         catalogues.append(('LanceDBOASIS', None, None, lance_seed['ids'], 30000, {}))
         environment['CQL_LANCEDB_LOCAL_QUERY_SOURCE'] = 'true'
-        environment['RAYON_NUM_THREADS'] = '2'
-        environment['TOKIO_WORKER_THREADS'] = '2'
     if 'MinIOOASIS' in requested:
         if minio_seed is None or len(minio_seed['ids']) != 3:
             raise ValueError('MinIO browser qualification requires three verified native encrypted objects.')
@@ -5091,6 +5089,56 @@ console.log(JSON.stringify(b));
                            if line.startswith(('LanceDB activation ', 'Official LanceDB SDK '))]
             if diagnostics:
                 details['activation'] = diagnostics[-5:]
+            native_script = r"""
+const { createRequire } = require('node:module');
+const load = createRequire('/app/LanceDbSdkBridge/package.json');
+const { statSync, accessSync, constants } = require('node:fs');
+const root = '/run/oasis-lance';
+const limits = () => ({
+  parallelism: require('node:os').availableParallelism(),
+  datasetReadable: (() => {
+    try { accessSync(root, constants.R_OK | constants.X_OK); return statSync(root).isDirectory(); }
+    catch { return false; }
+  })(),
+});
+(async () => {
+  let phase = 'load';
+  let db;
+  let table;
+  try {
+    const lance = load('@lancedb/lancedb');
+    phase = 'connect';
+    db = await lance.connect(root, { readConsistencyInterval: 0 });
+    phase = 'openTable';
+    table = await db.openTable('oasis_records_v2');
+    phase = 'schema';
+    const fields = (await table.schema()).fields.map(field => field.name);
+    if (fields.join(',') !== 'key,value') throw Error('wrong schema');
+    phase = 'version';
+    console.log(JSON.stringify({ok: true, version: await table.version(), ...limits()}));
+  } catch (err) {
+    const message = String(err?.message || '');
+    const patterns = {
+      permission: /permission denied|access denied|read.only file system/i,
+      missing: /no such file|not found|does not exist/i,
+      resource: /resource temporarily unavailable|out of memory|too many open files|failed to spawn/i,
+      objectStore: /object.store|storage|filesystem|parquet/i,
+      runtime: /tokio|rayon|runtime|panic/i,
+    };
+    const tags = Object.entries(patterns).filter(([, re]) => re.test(message)).map(([key]) => key);
+    console.log(JSON.stringify({ok: false, phase, tags, ...limits()}));
+    process.exitCode = 1;
+  } finally {
+    table?.close();
+    db?.close();
+  }
+})();
+"""
+            native = docker('exec', api, 'node', '-e', native_script, check=False, timeout=35)
+            try:
+                details['officialSdk'] = json.loads(native.stdout)
+            except json.JSONDecodeError:
+                details['officialSdk'] = {'exitCode': native.returncode, 'jsonReceipt': False}
             (out / 'lancedb-api-container-probe.json').write_text(json.dumps(details, indent=2))
         if popup_group in ('provider-migration', 'onet', 'map-search', 'web5-competition', 'eggs-populated', 'eggs-quests', 'admin-renewal', 'admin-plan-grant', 'admin-app-account'):
             from owned_migration_bootstrap import prepare
