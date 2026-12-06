@@ -1344,15 +1344,15 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Qualify Convex end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | DONE. End-to-end qualification passed in [CI 47615354520](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47615354520). Sandy (GPT) |
 
-| Qualify PlanetScale end to end with native Vitess in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Qualify the exact native catalogue, original-owner private browser pairing and exact replicas. Sandy (GPT) |
+| Qualify PlanetScale end to end with native Vitess in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | DONE. End-to-end qualification passed in [CI 47616826421](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47616826421). Sandy (GPT) |
 
 | Qualify isolated Java-Tron end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Qualify the exact native catalogue, original-owner private browser pairing and exact replicas. Sandy (GPT) |
 
-| Qualify Tableland end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Qualify the exact native catalogue, original-owner private browser pairing and exact replicas. Sandy (GPT) |
+| Qualify Tableland end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | DONE. End-to-end qualification passed in [CI 47616824054](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47616824054). Sandy (GPT) |
 
 | Qualify Deno Deploy end to end with owned Deno KV in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | DONE. End-to-end qualification passed in [CI 47614388932](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47614388932). Sandy (GPT) |
 
-| Qualify Pinecone Local end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Qualify the exact native catalogue, original-owner private browser pairing and exact replicas. Sandy (GPT) |
+| Qualify Pinecone Local end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | DONE. End-to-end qualification passed in [CI 47616819375](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47616819375). Sandy (GPT) |
 
 | Qualify Aztec end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | DONE. End-to-end qualification passed in [CI 47614393100](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47614393100). Sandy (GPT) |
 
@@ -1360,7 +1360,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Qualify Fastly end to end with the owned Viceroy KV sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Qualify the exact native catalogue, original-owner private browser pairing and exact replicas. Sandy (GPT) |
 
-| Qualify Ceramic end to end with the owned ceramic-one sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Qualify the exact native catalogue, original-owner private browser pairing and exact replicas. Sandy (GPT) |
+| Qualify Ceramic end to end with the owned ceramic-one sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | DONE. End-to-end qualification passed in [CI 47616821813](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47616821813). Sandy (GPT) |
 
 | Qualify Neon end to end using native storage and compute in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Qualify the exact native catalogue, original-owner private browser pairing and exact replicas. Sandy (GPT) |
 
