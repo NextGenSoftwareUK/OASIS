@@ -112,7 +112,10 @@ class OwnedOverpassProxy:
             raise ValueError('Choose distinct reviewed public catalogues.')
         count = len(public_providers)
         self.destinations = tuple(host for p in public_providers for host in public_hosts[p]) if count else ('overpass-api.de:443',)
-        self.maximum_connections = 12 * len(self.destinations) if count else 2
+        # The Ronin gateway closes TLS between calls; the browser journey repeats
+        # the chain, genesis, finalized block and account reads on that one host.
+        connections_per_destination = 36 if 'RoninOASIS' in public_providers else 12
+        self.maximum_connections = connections_per_destination * len(self.destinations) if count else 2
         self.maximum_window = 120 * count if count else 90
         # These anonymous catalogue checks deliberately space requests and reuse TLS connections.
         paced_uses = {'BittensorOASIS', 'ENSOffchainOASIS'}
