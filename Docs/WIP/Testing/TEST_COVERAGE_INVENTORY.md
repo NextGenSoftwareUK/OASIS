@@ -8,7 +8,7 @@ the submodule commits it pins (`.csproj` files; archived, sample and template pr
 
 | Kind | Done/total |
 |---|---|
-| Unit test project | 218/309 |
+| Unit test project | 220/309 |
 | Integration test project | 192/309 |
 | Test harness project | 198/309 |
 | All three | 174/309 |
@@ -40,7 +40,7 @@ JavaScript sites and the Python tools, which will be added as their own rows.
 | WEB6 | 4 | 2/4 | 1/4 | 0/4 |
 | Providers/AI | 3 | 1/3 | 0/3 | 0/3 |
 | Scripts | 3 | 1/3 | 0/3 | 0/3 |
-| Tools | 3 | 1/3 | 0/3 | 0/3 |
+| Tools | 3 | 3/3 | 0/3 | 0/3 |
 | Native EndPoint | 2 | 0/2 | 0/2 | 1/2 |
 | WEB10 | 2 | 1/2 | 0/2 | 0/2 |
 | WEB7 | 2 | 1/2 | 0/2 | 0/2 |
@@ -257,7 +257,7 @@ Unit and integration columns give the number of test methods; harness projects a
 | NextGenSoftware.OASIS.API.Providers.UrbitOASIS | `Providers/Other/NextGenSoftware.OASIS.API.Providers.UrbitOASIS` | 8 | 6 | yes |
 | NextGenSoftware.OASIS.Providers.Shared.CrossChain | `Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.CrossChain` | 4 | - | - |
 | NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage | `Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage` | 590 | - | - |
-| NextGenSoftware.OASIS.Providers.Shared.Maps | `Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.Maps` | - | - | - |
+| NextGenSoftware.OASIS.Providers.Shared.Maps | `Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.Maps` | 12 | - | - |
 | NextGenSoftware.OASIS.Providers.Shared.S3 | `Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.S3` | - | - | - |
 | NextGenSoftware.OASIS.API.Providers.BlueSkyOASIS | `Providers/Social/NextGenSoftware.OASIS.API.Providers.BlueSkyOASIS` | 14 | 1 | yes |
 | NextGenSoftware.OASIS.API.Providers.DiscordOASIS | `Providers/Social/NextGenSoftware.OASIS.API.Providers.DiscordOASIS` | 5 | 5 | yes |
@@ -349,9 +349,9 @@ Unit and integration columns give the number of test methods; harness projects a
 | NextGenSoftware.OASIS.STAR | `STAR ODK/NextGenSoftware.OASIS.STAR` | 10 | - | yes |
 | NextGenSoftware.OASIS.STAR.DNATemplates.OAPP.Console.DLL | `STAR ODK/STAR OAPP DNA Templates/NextGenSoftware.OASIS.STAR.DNATemplates.OAPP.Console.DLL` | - | - | - |
 | NextGenSoftware.OASIS.STAR.DNATemplates.OApp.Console.NuGet | `STAR ODK/STAR OAPP DNA Templates/NextGenSoftware.OASIS.STAR.DNATemplates.OAPP.Console.NuGet` | - | - | - |
-| MongoReplicaSetCoordinator | `Tools/MongoReplicaSetCoordinator` | - | - | - |
+| MongoReplicaSetCoordinator | `Tools/MongoReplicaSetCoordinator` | 2 | - | - |
 | NextGenSoftware.OASIS.HyperDrive.Migration | `Tools/NextGenSoftware.OASIS.HyperDrive.Migration` | 5 | - | - |
-| OasisDnaTrim | `Tools/OasisDnaTrim` | - | - | - |
+| OasisDnaTrim | `Tools/OasisDnaTrim` | 4 | - | - |
 | NextGenSoftware.OASIS.Edge.Unity | `UnityPackages/NextGenSoftware.OASIS.Edge.Unity.NuGet` | - | - | - |
 | NextGenSoftware.OASIS.Web10.Core | `WEB10/NextGenSoftware.OASIS.Web10.Core` | yes | - | - |
 | NextGenSoftware.OASIS.Web10.WebAPI | `WEB10/NextGenSoftware.OASIS.Web10.WebAPI` | - | - | - |
