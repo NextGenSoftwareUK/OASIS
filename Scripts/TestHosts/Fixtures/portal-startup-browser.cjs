@@ -722,6 +722,11 @@ async function main(){
   await context.route('**/*',async route=>{
    try {
    const request=route.request(),url=new URL(request.url());
+   if(popupGroup==='subscription-mcp'&&request.method()==='GET'&&request.isNavigationRequest()){
+    const overview=['https://www.oasisweb4.com','https://oasisweb4.com'].includes(url.origin)&&/^\/products\/mcp(?:\.html)?\/?$/.test(url.pathname);
+    const reference=url.origin==='https://github.com'&&url.pathname==='/NextGenSoftwareUK/OASIS/blob/master/Docs/Devs/API%20Documentation/WEB6/WEB6_MCP_Tool_Reference.md';
+    if(overview||reference)return route.continue();
+   }
    if(popupGroup==='settings-preferences'&&request.method()==='GET'&&request.isNavigationRequest()&&
      url.origin==='https://www.nextgenworld.co.uk'&&url.pathname==='/')return route.continue();
    if(['sidebar-legacy-platform','sidebar-grouped-platform','web5-grouped-inventory','web5-grouped-celestial','web5-grouped-records','holon-designer-direct','web5-depth'].includes(popupGroup)&&request.isNavigationRequest()&&request.method()==='GET'&&
@@ -4815,6 +4820,24 @@ async function main(){
    } finally {
     await page.evaluate(()=>navigator.clipboard.writeText(''));
    }
+   stage='Open both public MCP help links from the authenticated Subscription tab';
+   for(const [name,expected,title] of [
+    ['MCP Server overview','https://www.oasisweb4.com/products/mcp',/MCP/i],
+    ['MCP tool reference','https://github.com/NextGenSoftwareUK/OASIS/blob/master/Docs/Devs/API%20Documentation/WEB6/WEB6_MCP_Tool_Reference.md',/WEB6_MCP_Tool_Reference/i]
+   ]){
+    const link=modal.getByRole('link',{name,exact:true});
+    assert.equal(await link.getAttribute('href'),expected);
+    const [destination]=await Promise.all([page.waitForEvent('popup'),link.click()]);
+    try {
+     await destination.waitForLoadState('domcontentloaded',{timeout:23000});
+     const url=new URL(destination.url());
+     if(name==='MCP Server overview')assert.ok(['www.oasisweb4.com','oasisweb4.com'].includes(url.hostname)&&url.pathname.startsWith('/products/mcp'));
+     else assert.equal(destination.url(),expected);
+     await destination.waitForFunction(source=>new RegExp(source,'i').test(document.title),title.source,{timeout:13000});
+     assert.equal(await destination.evaluate(()=>window.opener===null),true);
+    }finally{await destination.close();}
+   }
+   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'SubscriberMcpLinks',passed:true,stage:'Both Subscriber MCP help links opened their public pages',closePassed:true}]));
    await settings.getByRole('button',{name:'Close',exact:true}).click();
    await settings.waitFor({state:'hidden'});
    assert.deepEqual(errors,[]);
@@ -7974,7 +7997,7 @@ assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('
 }
 main().catch(error=>{
  const match=String(error.stack||'').match(/portal-startup-browser\.cjs:(\d+):/);
- const caseName={'web4-avatar-alias':'Web4DirectLinks','holon-designer-direct':'HolonDesignerDirect','web5-competition-pages':'CompetitionPages','web4-search-onode-direct':'SearchAndOnodeDirect','web4-avatar-search-direct':'SearchAndOnodeDirect','web4-onode-direct':'SearchAndOnodeDirect','web4-onode-providers':'ONODEProviders','web4-onode-lifecycle':'ONODELifecycle','nft-provider-controls':'NftProviderControls','nft-place-controls':'NftPlaceControls','nft-transfer-native':'NftTransferNative','nft-mint-native':'NftMintNative','nft-mint-address-native':'NftMintNative','web5-game-links':'GameLinks','web5-grouped-game-links':'GameLinks','web5-games-controls':'GamesControls','sidebar-legacy-platform':'SidebarPlatform','sidebar-grouped-platform':'SidebarPlatform','eggs-navigation':'EggsNavigation','eggs-grouped-navigation':'EggsNavigation','eggs-popup-controls':'EggsNavigation','avatar-portrait':'AvatarPortrait','sidebar-network':'SidebarNetwork','sidebar-grouped-network':'SidebarNetwork','dashboard-map':'DashboardMap','dashboard-configuration':'DashboardConfiguration','dashboard-network':'DashboardNetwork','avatar-popup':'AvatarPopup',gifts:'Gifts','web4-direct-links':'Web4DirectLinks','web4-direct-utilities':'Web4DirectLinks','mfa-restart':'MfaRestart','web5-missions':'MissionControls','web5-grouped-missions':'MissionControls','remember-login':'RememberLogin','settings-preferences':'SettingsPreferences','settings-account-actions':'SettingsAccountActions','settings-sessions':'SettingsSessions','map-routes-page':'MapRoutesPage','hyperdrive-app-storage':'HyperDriveAppStorage','subscription-warning-preferences':'SubscriberWarningPreferences','subscription-app-switch':'SubscriptionAppSwitch','portal-shared-mobile':'SharedPortalMobile','admin-read-tabs':'AdminReadTabs','admin-usage-owner':'AdminUsageOwner','admin-app-account':'AdminAppAccount','settings-mfa':'SettingsAuthenticator','dashboard-web4':'DashboardWeb4','dashboard-web4-cards':'DashboardAccountCards','dashboard-subscription':'DashboardSubscription','standalone-avatar':'StandaloneAvatar','avatar-popup':'AvatarPopup','header-web4':'HeaderWeb4','sidebar-web4':'SidebarWeb4','sidebar-grouped-account':'SidebarWeb4','header-sign-out':'HeaderSignOut','header-grouped-sign-out':'HeaderSignOut','header-search':'HeaderSearch','inline-reset':'InlineReset',
+ const caseName={'web4-avatar-alias':'Web4DirectLinks','holon-designer-direct':'HolonDesignerDirect','web5-competition-pages':'CompetitionPages','web4-search-onode-direct':'SearchAndOnodeDirect','web4-avatar-search-direct':'SearchAndOnodeDirect','web4-onode-direct':'SearchAndOnodeDirect','web4-onode-providers':'ONODEProviders','web4-onode-lifecycle':'ONODELifecycle','nft-provider-controls':'NftProviderControls','nft-place-controls':'NftPlaceControls','nft-transfer-native':'NftTransferNative','nft-mint-native':'NftMintNative','nft-mint-address-native':'NftMintNative','web5-game-links':'GameLinks','web5-grouped-game-links':'GameLinks','web5-games-controls':'GamesControls','sidebar-legacy-platform':'SidebarPlatform','sidebar-grouped-platform':'SidebarPlatform','eggs-navigation':'EggsNavigation','eggs-grouped-navigation':'EggsNavigation','eggs-popup-controls':'EggsNavigation','avatar-portrait':'AvatarPortrait','sidebar-network':'SidebarNetwork','sidebar-grouped-network':'SidebarNetwork','dashboard-map':'DashboardMap','dashboard-configuration':'DashboardConfiguration','dashboard-network':'DashboardNetwork','avatar-popup':'AvatarPopup',gifts:'Gifts','web4-direct-links':'Web4DirectLinks','web4-direct-utilities':'Web4DirectLinks','mfa-restart':'MfaRestart','web5-missions':'MissionControls','web5-grouped-missions':'MissionControls','remember-login':'RememberLogin','settings-preferences':'SettingsPreferences','settings-account-actions':'SettingsAccountActions','settings-sessions':'SettingsSessions','map-routes-page':'MapRoutesPage','hyperdrive-app-storage':'HyperDriveAppStorage','subscription-mcp':'SubscriberMcpLinks','subscription-warning-preferences':'SubscriberWarningPreferences','subscription-app-switch':'SubscriptionAppSwitch','portal-shared-mobile':'SharedPortalMobile','admin-read-tabs':'AdminReadTabs','admin-usage-owner':'AdminUsageOwner','admin-app-account':'AdminAppAccount','settings-mfa':'SettingsAuthenticator','dashboard-web4':'DashboardWeb4','dashboard-web4-cards':'DashboardAccountCards','dashboard-subscription':'DashboardSubscription','standalone-avatar':'StandaloneAvatar','avatar-popup':'AvatarPopup','header-web4':'HeaderWeb4','sidebar-web4':'SidebarWeb4','sidebar-grouped-account':'SidebarWeb4','header-sign-out':'HeaderSignOut','header-grouped-sign-out':'HeaderSignOut','header-search':'HeaderSearch','inline-reset':'InlineReset',
   'notifications-list':'NotificationsList','karma-ledger':'KarmaLedger','web5-inventory':'Inventory','web5-grouped-inventory':'Inventory',
   'ai-braid':'PortalAI','ai-memory':'PortalAI','ai-chat-models':'PortalAI','ai-orchestrator':'PortalAI','ai-grouped-orchestrator':'PortalAI','ai-reasoning':'PortalAI','ai-reasoning-dispatch':'PortalAI'}[process.env.OASIS_STARTUP_POPUP_GROUP];
  if(match&&caseName){
