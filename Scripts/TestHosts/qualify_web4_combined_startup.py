@@ -276,11 +276,9 @@ def main():
                 if popup_group in ('nft-transfer-native','nft-mint-native'):
                     action='mint-nft' if popup_group=='nft-mint-native' else 'send-nft'
                     admission['routes'].append({'method':'POST','path':'/api/nft/'+action,'policy':write_policy})
-                    # NFT delivery resolves owned wallets and registered avatar recipients in MongoDB.
-                    known={(item['provider'],item['operation']) for item in admission['storageTariffs']}
-                    admission['storageTariffs'] += [{'provider':'MongoDBOASIS','operation':operation,'costUsd':0,'catalogueVersion':catalogue}
-                        for operation in ('LoadAvatar','LoadAvatarByUsername','LoadAvatarByEmail')
-                        if ('MongoDBOASIS',operation) not in known]
+                    # Admit the authoritative avatar read used by the stored wallet.
+                    if not any(item['provider']=='MongoDBOASIS' and item['operation']=='LoadAvatar' for item in admission['storageTariffs']):
+                        admission['storageTariffs'].append({'provider':'MongoDBOASIS','operation':'LoadAvatar','costUsd':0,'catalogueVersion':catalogue})
                 if popup_group in ('nft-provider-controls','nft-place-controls','nft-transfer-native','nft-mint-native') and not any(item['provider']=='MongoDBOASIS' and item['operation']=='LoadHolonsByMetaData' for item in admission['storageTariffs']):
                     admission['storageTariffs'].append({'provider':'MongoDBOASIS','operation':'LoadHolonsByMetaData','costUsd':0,'catalogueVersion':catalogue})
                 if popup_group in ('standalone-avatar','avatar-popup'):
