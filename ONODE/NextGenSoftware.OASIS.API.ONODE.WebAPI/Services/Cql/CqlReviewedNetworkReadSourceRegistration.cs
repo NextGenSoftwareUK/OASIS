@@ -372,6 +372,17 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 new AztecFinalizedBlockQuerySource(owner)));
         }
 
+        var neonPassword = configuration["CQL_NEON_OWNED_READER"];
+        var neonTimeline = configuration["CQL_NEON_OWNED_TIMELINE"];
+        if (neonPassword != null || neonTimeline != null)
+        {
+            if (!sandboxEnabled || neonPassword == null || neonTimeline == null ||
+                !Guid.TryParseExact(neonTimeline, "N", out var timeline) || timeline.ToString("N") != neonTimeline)
+                throw new InvalidOperationException("The owned Neon reader requires sandbox mode and the native timeline.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                Providers.NeonOASIS.NeonOASIS.ForOwnedSandboxQueries(neonPassword, neonTimeline)));
+        }
+
         var ceramicToken = configuration["CQL_CERAMIC_OWNED_READ_TOKEN"];
         var ceramicIds = configuration["CQL_CERAMIC_OWNED_IDS"];
         if (ceramicToken != null || ceramicIds != null)
