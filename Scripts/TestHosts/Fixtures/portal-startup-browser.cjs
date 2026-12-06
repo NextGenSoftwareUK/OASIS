@@ -798,7 +798,7 @@ async function main(){
      assert.equal(body.nftStandardType,'SPL');
      assert.equal(body.numberToMint,1);
      assert.equal(body.waitTillNFTMinted,true);
-     assert.equal(body.sendToAddressAfterMinting,'');
+     assert.equal(body.sendToAddressAfterMinting,mintFixture.recipient);
      assert.equal(body.collectionPublicKey,'');
      ownedOperation=true;
     }
@@ -3561,6 +3561,12 @@ async function main(){
      }
      await panel.locator('#nft-detail-send-amount').fill('1');
      await panel.locator('#nft-detail-send-memo').fill('Owned OPORTAL '+token.method);
+     stage='Check custody using the same shipping browser session immediately before NFT transfer';
+     const browserToken=await page.evaluate(()=>window.oasisClient.http.tokenStore.getToken());
+     assert.ok(browserToken);
+     const stored=await account.call('read browser-owned native Solana wallet','GET','/api/wallet/avatar/'+account.avatar.id+'/wallets/false/false',undefined,browserToken);
+     const group=Object.entries(stored).find(([provider])=>provider==='SolanaOASIS'||provider==='3')?.[1];
+     assert.ok(group?.some(wallet=>wallet.walletAddress===nftNative.sender&&wallet.avatarId===account.avatar.id),'Exact browser wallet custody missing');
      stage='Submit native NFT transfer to the owned '+token.method+' recipient';
      const [sent]=await Promise.all([page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname==='/api/nft/send-nft'),
       panel.locator('#nft-detail-send-submit-btn').click()]);
