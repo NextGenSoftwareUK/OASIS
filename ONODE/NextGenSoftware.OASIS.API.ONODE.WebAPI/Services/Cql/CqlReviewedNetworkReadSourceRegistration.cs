@@ -415,6 +415,19 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 new Providers.CeramicOASIS.CeramicSandboxQuerySource(ceramicToken, ids.Select(Guid.Parse).ToArray())));
         }
 
+        var netlifyToken = configuration["CQL_NETLIFY_BLOBS_OWNED_READ_TOKEN"];
+        var netlifyIds = configuration["CQL_NETLIFY_BLOBS_OWNED_IDS"];
+        if (netlifyToken != null || netlifyIds != null)
+        {
+            if (!sandboxEnabled || netlifyToken == null || netlifyIds == null)
+                throw new InvalidOperationException("The owned Netlify Blobs reader requires sandbox mode and a bounded catalogue.");
+            var ids = netlifyIds.Split(',');
+            if (ids.Length != 3 || ids.Any(id => !Guid.TryParseExact(id, "D", out var key) || key.ToString("D") != id))
+                throw new InvalidOperationException("The owned Netlify Blobs reader requires three canonical Holon IDs.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new Providers.NetlifyBlobsOASIS.NetlifyBlobsSandboxQuerySource(netlifyToken, ids.Select(Guid.Parse).ToArray())));
+        }
+
         var fastlyToken = configuration["CQL_FASTLY_OWNED_READ_TOKEN"];
         var fastlyIds = configuration["CQL_FASTLY_OWNED_IDS"];
         if (fastlyToken != null || fastlyIds != null)
