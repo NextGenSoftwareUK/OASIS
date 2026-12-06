@@ -67,6 +67,7 @@ class OwnedOverpassProxy:
             'PushProtocolOASIS': ('backend.epns.io:443',),
             'DiscordOASIS': ('discord.com:443',),
             'TheGraphOASIS': ('api.studio.thegraph.com:443',),
+            'SolanaOASIS': ('api.mainnet-beta.solana.com:443',),
             'ScrollOASIS': ('scroll-rpc.publicnode.com:443',),
             'FantomOASIS': ('rpcapi.fantom.network:443',),
             'MonadOASIS': ('rpc3.monad.xyz:443',),

@@ -198,6 +198,9 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         'akash1f6gmtjpx4r8qda9nxjwq26fp5mcjyqmaq5m6j7',
     ]
     filecoin_addresses = [f'0x{value:040x}' for value in (1, 2, 3)]
+    solana_addresses = ['SysvarC1ock11111111111111111111111111111111',
+                        'SysvarRent111111111111111111111111111111111',
+                        'SysvarEpochSchedu1e111111111111111111111111']
     evm_balance_addresses = [f'0x{value:040x}' for value in (1, 2, 3)]
     bluesky_actors = ['did:plc:z72i7hdynmk6r22z27h6tvur', 'did:plc:ewvi7nxzyoun6zhxrhs64oiz',
                       'did:plc:oky5czdrnfjpqslsw2a5iclo']
@@ -350,6 +353,9 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         ('EclipseOASIS', 'CQL_ECLIPSE_PUBLIC_SOURCE_JSON', 'EclipseAccountAddress', eclipse_addresses, 30000,
          {'rpcUrl': 'https://mainnetbeta-rpc.eclipse.xyz/',
           'genesisHash': 'EAQLJCV2mh23BsK2P9oYpV5CHVLDNHTxYss3URrNmg3s', 'addresses': eclipse_addresses}),
+        ('SolanaOASIS', 'CQL_SOLANA_PUBLIC_SOURCE_JSON', 'SolanaAccountAddress', solana_addresses, 30000,
+         {'rpcUrl': 'https://api.mainnet-beta.solana.com', 'genesisHash': '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d',
+          'addresses': solana_addresses}),
         ('ScrollOASIS', 'CQL_SCROLL_PUBLIC_SOURCE_JSON', 'ScrollAccountAddress', evm_balance_addresses, 30000,
          {'rpcUrl': 'https://scroll-rpc.publicnode.com/', 'chainId': '0x82750', 'addresses': evm_balance_addresses}),
         ('FantomOASIS', 'CQL_FANTOM_PUBLIC_SOURCE_JSON', 'FantomAccountAddress', evm_balance_addresses, 30000,
