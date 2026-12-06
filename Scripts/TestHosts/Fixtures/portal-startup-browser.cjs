@@ -2857,7 +2857,7 @@ async function main(){
    return;
   }
   if(popupGroup==='subscription-app-switch'){
-   const modal=page.locator('#subscription-modal-block'),panel=modal.locator('#sub-usage-panel');
+   const modal=page.locator('#settings-modal-block.is-selected'),panel=modal.locator('#subscription-content #sub-usage-panel');
    const base='/api/subscription/app-owner/';
    const wait=(method,endpoint)=>page.waitForResponse(r=>r.request().method()===method&&new URL(r.url()).pathname===endpoint);
    const native=async r=>{
@@ -2893,7 +2893,7 @@ async function main(){
    assert.equal(earlier.overrides.warningsEnabled??null,null);
    assert.equal(changed.overrides.warningsEnabled,false);
    assert.equal(appSwitchFixture.writes,1);
-   await modal.locator('#subscription-close-btn').click();
+   await modal.locator('#settings-modal-close-btn').click();
    await modal.waitFor({state:'hidden'});assert.deepEqual(errors,[]);
    console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'SubscriptionAppSwitch',passed:true,stage:'Separate native owned applications opened and second app changes persisted',closePassed:true}]));
    console.log('PORTAL_STARTUP_BROWSER_PROOF: both real owned apps rendered separate settings and only the selected app changed.');
