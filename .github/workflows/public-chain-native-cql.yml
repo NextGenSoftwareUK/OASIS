@@ -75,6 +75,7 @@ jobs:
         shell: bash
         env:
           CHAIN: ${{ matrix.chain }}
+          TRONGRID_API_KEY: ${{ matrix.chain == 'tron' && secrets.TRONGRID_API_KEY || '' }}
         run: |
           set -euo pipefail
           catalogue="$RUNNER_TEMP/$CHAIN-public-source.json"
@@ -180,6 +181,8 @@ jobs:
             cosmos) project=$b.CosmosBlockChainOASIS.UnitTests; test=CosmosPublicValidatorMetadataTests.ConfiguredRealEndpointReturnsThreeAndFilteredTwo ;;
           esac
           # The test reads the catalogue from COSMIC_<CHAIN>_PUBLIC_SOURCE.
+          # TronGrid rejects anonymous shared-runner IPs; the repository secret (if set) is passed to the TRON job only.
+          if [[ "$CHAIN" == tron && -n "${TRONGRID_API_KEY:-}" ]]; then echo "::add-mask::$TRONGRID_API_KEY"; export COSMIC_TRON_READER_KEY="$TRONGRID_API_KEY"; fi
           export "COSMIC_${CHAIN^^}_PUBLIC_SOURCE=$catalogue"
           # Bittensor also records a fresh, never-replayed durable intent before its manager read.
           [[ "$CHAIN" != bittensor ]] || export COSMIC_BITTENSOR_CQL_INTENT="$RUNNER_TEMP/bittensor-cql-intent.json"
