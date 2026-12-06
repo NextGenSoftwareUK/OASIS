@@ -1300,34 +1300,55 @@ console.log('LanceDB packaged read-only point reads verified.');
     project = work / 'LanceSdkProbe.csproj'
     project.write_text("""<Project Sdk="Microsoft.NET.Sdk">
       <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework></PropertyGroup>
-      <ItemGroup><Reference Include="$(LanceSeedReferences)/*.dll" Private="false" /></ItemGroup>
     </Project>""", encoding='utf-8')
     (work / 'Program.cs').write_text("""
 using System;
+using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Threading;
-using NextGenSoftware.OASIS.API.Core.Interfaces;
-using NextGenSoftware.OASIS.API.Providers.LanceDBOASIS;
-using var provider = LanceDBOASIS.ForOwnedSandboxQueries();
-using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(20));
-var result = await ((ICosmicReadOnlyQueryActivation)provider).ActivateQuerySourceAsync(deadline.Token);
-if (result.IsError || !result.Result)
+using System.Threading.Tasks;
+
+const string providerName = "NextGenSoftware.OASIS.API.Providers.LanceDBOASIS";
+try
 {
-    var error = result.Exception;
-    const string prefix = "Official LanceDB SDK ";
-    Console.Error.WriteLine("LanceDB activation " + (error?.GetType().Name ?? "missing") + " " + result.ErrorCode);
-    if (error?.Message is string message && message.StartsWith(prefix, StringComparison.Ordinal) &&
-        message.Length <= 150 && message.All(character => char.IsAsciiLetterOrDigit(character) ||
-            character == ' ' || character == '_' || character == '(' || character == ')' || character == '.'))
-        Console.Error.WriteLine(message);
-    return 1;
+    var assembly = Assembly.Load(providerName);
+    var providerType = assembly.GetType(providerName + ".LanceDBOASIS", throwOnError: true);
+    using var provider = (IDisposable)providerType.GetMethod("ForOwnedSandboxQueries").Invoke(null, null);
+    using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+    var task = (Task)provider.GetType().GetMethod("ActivateQuerySourceAsync").Invoke(provider,
+        new object[] { deadline.Token });
+    await task;
+    var result = task.GetType().GetProperty("Result").GetValue(task);
+    var type = result.GetType();
+    if ((bool)type.GetProperty("IsError").GetValue(result) || !(bool)type.GetProperty("Result").GetValue(result))
+    {
+        var error = type.GetProperty("Exception").GetValue(result) as Exception;
+        const string prefix = "Official LanceDB SDK ";
+        Console.Error.WriteLine("LanceDB activation " + (error?.GetType().Name ?? "missing"));
+        if (error?.Message is string message && message.StartsWith(prefix, StringComparison.Ordinal) &&
+            message.Length <= 150 && message.All(character => char.IsAsciiLetterOrDigit(character) ||
+                character == ' ' || character == '_' || character == '(' || character == ')' || character == '.'))
+            Console.Error.WriteLine(message);
+        return 1;
+    }
+}
+catch (Exception error)
+{
+    Console.Error.WriteLine("LanceDB activation harness failed: " + error.GetType().Name);
+    var files = Directory.EnumerateFiles("/app", "*Lance*", SearchOption.AllDirectories);
+    Console.Error.WriteLine("LanceDB runtime filenames: " + string.Join(", ", files.Select(Path.GetFileName).Take(18)));
+    return 2;
 }
 Console.WriteLine("Packaged .NET LanceDB query activation verified.");
 return 0;
 """, encoding='utf-8')
-    built = build_owned_api_seed(docker, marker, created, work, image, project,
-        ('NextGenSoftware.OASIS.API.Core', 'NextGenSoftware.OASIS.Common',
-         'NextGenSoftware.OASIS.Providers.LanceDBOASIS'), 'LanceSeedReferences')
+    built = work / 'bin'
+    build = subprocess.run(['dotnet', 'build', str(project), '--output', str(built), '--nologo', '-v:q',
+                            '-p:BaseIntermediateOutputPath=' + str(work / 'obj') + '/'],
+                           capture_output=True, text=True, timeout=120)
+    if build.returncode:
+        raise RuntimeError('The owned LanceDB activation harness did not compile: ' + build.stdout[-2500:])
     managed = marker + '_lance_managed_probe'
     api_name = 'NextGenSoftware.OASIS.API.ONODE.WebAPI'
     docker('create', '--name', managed, '--label', 'oasis.startup.owner=' + marker, '--label', 'owner=sandy-gpt',
