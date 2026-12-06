@@ -47,7 +47,7 @@ async function main(){
  const memoryValue='oportal'+require('node:crypto').randomUUID().replaceAll('-','');
  const memoryItem={fieldName:'Insight',value:memoryValue,tags:['oportal'],retentionPolicy:'Persistent'};
  let memoryEarth, memoryHolon, memoryOwner, memoryRecords=0, memoryCreates=0;
- assert.ok(['none','dashboard-web4','dashboard-web4-cards','nft-provider-controls','nft-place-controls','dashboard-network','dashboard-configuration','dashboard-map','dashboard-subscription','header-web4','sidebar-web4','sidebar-grouped-account','sidebar-network','sidebar-grouped-network','sidebar-legacy-platform','sidebar-grouped-platform','web4-direct-links','web4-avatar-alias','web4-direct-utilities','web4-search-onode-direct','web4-avatar-search-direct','web4-onode-direct','web4-onode-providers','holon-designer-direct','header-sign-out','header-grouped-sign-out','header-search','mfa-restart','remember-login','standalone-avatar','avatar-popup','avatar-portrait','settings-preferences','settings-account-actions','settings-mfa','activity-populated','provider-activity-pages','karma-ledger','gifts','web5-celestial','web5-grouped-celestial','web5-games-renewal','signup','eggs-quests','eggs-grouped-quests','web5-competition','web5-grouped-competition','web5-competition-pages','eggs-populated','eggs-navigation','eggs-grouped-navigation','eggs-popup-controls','provider-health','wallet-dashboard','web5-records','web5-grouped-records','web5-search','web5-search-directory','web5-game-links','web5-grouped-game-links','web5-games-controls','web5-missions','web5-grouped-missions','web5-inventory','web5-grouped-inventory','wallet-create','wallet-controls','wallet-native-portfolio','wallet-native-transfer','wallet-native-history','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','onet-peer-controls','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-controls','data-offchain','data-edit','data-search','data-search-fields','data-export','data-children','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','ai-grouped-orchestrator','ai-reasoning','startup-timing','admin-renewal','admin-read-tabs','admin-plan-grant','admin-app-account','security-history','files-write','map-route','map-route-controls','messaging','messaging-read','notifications-list','messaging-notifications','messaging-realtime','chat','chat-directory','chat-renewal','chat-controls','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','social-graph-direct','social-graph-pages','account-recovery','inline-reset'].includes(popupGroup));
+ assert.ok(['none','dashboard-web4','dashboard-web4-cards','nft-provider-controls','nft-place-controls','dashboard-network','dashboard-configuration','dashboard-map','dashboard-subscription','header-web4','sidebar-web4','sidebar-grouped-account','sidebar-network','sidebar-grouped-network','sidebar-legacy-platform','sidebar-grouped-platform','web4-direct-links','web4-avatar-alias','web4-direct-utilities','web4-search-onode-direct','web4-avatar-search-direct','web4-onode-direct','web4-onode-providers','holon-designer-direct','header-sign-out','header-grouped-sign-out','header-search','mfa-restart','remember-login','standalone-avatar','avatar-popup','avatar-portrait','settings-preferences','settings-account-actions','settings-mfa','activity-populated','provider-activity-pages','karma-ledger','gifts','web5-celestial','web5-grouped-celestial','web5-games-renewal','signup','eggs-quests','eggs-grouped-quests','web5-competition','web5-grouped-competition','web5-competition-pages','eggs-populated','eggs-navigation','eggs-grouped-navigation','eggs-popup-controls','provider-health','wallet-dashboard','web5-records','web5-grouped-records','web5-search','web5-search-directory','web5-game-links','web5-grouped-game-links','web5-games-controls','web5-missions','web5-grouped-missions','web5-inventory','web5-grouped-inventory','wallet-create','wallet-controls','wallet-native-portfolio','wallet-native-transfer','wallet-native-history','wallet-native-assets','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','onet-peer-controls','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-controls','data-offchain','data-edit','data-search','data-search-fields','data-export','data-children','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','ai-grouped-orchestrator','ai-reasoning','startup-timing','admin-renewal','admin-read-tabs','admin-plan-grant','admin-app-account','security-history','files-write','map-route','map-route-controls','messaging','messaging-read','notifications-list','messaging-notifications','messaging-realtime','chat','chat-directory','chat-renewal','chat-controls','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','social-graph-direct','social-graph-pages','account-recovery','inline-reset'].includes(popupGroup));
  let signupName,signupPassword,signupToken,signupAvatarId,signupRegistrations=0,signupVerifications=0;
  let visitWrites=0,competitionJoins=0,competitionTournamentId,eggHatchId,eggHatches=0;
  let recordStoredId,recordIdentity,recordOappIdentity,recordOappStoredId;
@@ -59,7 +59,7 @@ async function main(){
  let walletCreates=0, walletTransferWrites=0;
  let walletTransferRequest;
  const groupedRecords=popupGroup==='web5-grouped-records';
- const selectedPopups=popupGroup==='hyperdrive-refresh'?['HyperDriveRefresh']:popupGroup==='provider-activity-pages'?['ProviderActivityPopulated']:popupGroup==='activity-populated'?['ActivityPopulated','ProviderActivityPopulated']:['web5-celestial','web5-grouped-celestial'].includes(popupGroup)?['CelestialPopulated']:popupGroup==='signup'?['Signup']:['eggs-quests','eggs-grouped-quests'].includes(popupGroup)?['EggQuests']:['web5-competition','web5-grouped-competition'].includes(popupGroup)?['CompetitionPopulated']:popupGroup==='eggs-populated'?['EggsPopulated']:popupGroup==='provider-health'?['ProviderHealth']:popupGroup==='wallet-dashboard'?['WalletDashboard']:['web5-records','web5-grouped-records'].includes(popupGroup)?['HolonBrowserPopulated','RecordSearch','SearchQuests']:popupGroup==='web5-search-directory'?['SearchCelestialBodies','SearchAll']:popupGroup==='web5-search'?['SearchCelestialBodies','SearchZomes','SearchAll']:['wallet-create','wallet-controls','wallet-native-portfolio','wallet-native-transfer','wallet-native-history'].includes(popupGroup)?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:['onet','onet-peer-controls'].includes(popupGroup)?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:['social-graph-direct','social-graph-pages'].includes(popupGroup)?['SocialGraph']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
+ const selectedPopups=popupGroup==='hyperdrive-refresh'?['HyperDriveRefresh']:popupGroup==='provider-activity-pages'?['ProviderActivityPopulated']:popupGroup==='activity-populated'?['ActivityPopulated','ProviderActivityPopulated']:['web5-celestial','web5-grouped-celestial'].includes(popupGroup)?['CelestialPopulated']:popupGroup==='signup'?['Signup']:['eggs-quests','eggs-grouped-quests'].includes(popupGroup)?['EggQuests']:['web5-competition','web5-grouped-competition'].includes(popupGroup)?['CompetitionPopulated']:popupGroup==='eggs-populated'?['EggsPopulated']:popupGroup==='provider-health'?['ProviderHealth']:popupGroup==='wallet-dashboard'?['WalletDashboard']:['web5-records','web5-grouped-records'].includes(popupGroup)?['HolonBrowserPopulated','RecordSearch','SearchQuests']:popupGroup==='web5-search-directory'?['SearchCelestialBodies','SearchAll']:popupGroup==='web5-search'?['SearchCelestialBodies','SearchZomes','SearchAll']:['wallet-create','wallet-controls','wallet-native-portfolio','wallet-native-transfer','wallet-native-history','wallet-native-assets'].includes(popupGroup)?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:['onet','onet-peer-controls'].includes(popupGroup)?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:['social-graph-direct','social-graph-pages'].includes(popupGroup)?['SocialGraph']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
   popupGroup==='data-messaging'?['Data','Messaging']:
   ['none','holon-designer-direct','dashboard-web4','dashboard-web4-cards','nft-provider-controls','nft-place-controls','dashboard-network','dashboard-configuration','dashboard-map','dashboard-subscription','header-web4','sidebar-web4','sidebar-grouped-account','web4-direct-links','web4-avatar-alias','web4-direct-utilities','web4-search-onode-direct','web4-avatar-search-direct','web4-onode-direct','web4-onode-providers','header-sign-out','header-grouped-sign-out','header-search','mfa-restart','remember-login','standalone-avatar','avatar-popup','avatar-portrait','settings-preferences','settings-account-actions','settings-mfa','inline-reset','web5-missions','web5-grouped-missions','web5-inventory','web5-grouped-inventory','notifications-list','messaging-notifications','karma-ledger','gifts','web5-games-renewal','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','ai-grouped-orchestrator','ai-reasoning','startup-timing','admin-renewal','admin-read-tabs','admin-plan-grant','admin-app-account','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-controls':'DataWrite','data-offchain':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-search-fields':'DataSearch','data-export':'DataExport','data-children':'DataChildren','files-write':'FilesWrite','map-route':'MapRoute','map-route-controls':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead','messaging-realtime':'MessagingRealtime',chat:'Chat','chat-renewal':'Chat','chat-controls':'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
  let expectedMapSearchQuery=null,mapSearchRequestCount=0;
@@ -128,7 +128,7 @@ async function main(){
    }
    throw Error('The owned private validator did not finalize the transaction.');
   };
-  return {rpc,finalized};
+  return {validator,rpc,finalized};
  }
  function ownedResetState(account){
   const owner='oasis_startup_'+process.env.GITHUB_RUN_ID+'_'+process.env.GITHUB_RUN_ATTEMPT;
@@ -414,7 +414,7 @@ async function main(){
    assert.ok(incomingNotificationIds.length>0);
   }
   browser=await chromium.launch({channel:'chrome',headless:true,...(popupGroup==='map-renderer'?{args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}: {})});
-  context=await browser.newContext({serviceWorkers:'block',ignoreHTTPSErrors:true,...(['data-export','subscription-mcp','wallet-create','wallet-controls','wallet-native-portfolio','wallet-native-transfer','wallet-native-history','map-route-controls'].includes(popupGroup)?{permissions:['clipboard-read','clipboard-write']}: {})});
+  context=await browser.newContext({serviceWorkers:'block',ignoreHTTPSErrors:true,...(['data-export','subscription-mcp','wallet-create','wallet-controls','wallet-native-portfolio','wallet-native-transfer','wallet-native-history','wallet-native-assets','map-route-controls'].includes(popupGroup)?{permissions:['clipboard-read','clipboard-write']}: {})});
   if(['sidebar-grouped-account','sidebar-grouped-network','web5-grouped-game-links','web5-grouped-missions','web5-grouped-records','eggs-grouped-navigation','eggs-grouped-quests','sidebar-grouped-platform','header-grouped-sign-out','web5-grouped-inventory','web5-grouped-celestial','ai-grouped-orchestrator','web5-grouped-competition'].includes(popupGroup))await context.addInitScript(portalOrigin=>{
    if(location.origin===portalOrigin)localStorage.setItem('nav_old_menu','false');
   },origin);
@@ -764,9 +764,9 @@ async function main(){
      assert.deepEqual(request.postDataJSON(),walletTransferRequest);
      ownedOperation=true;
     }
-    if(['wallet-create','wallet-controls','wallet-native-portfolio','wallet-native-transfer','wallet-native-history','wallet-dashboard'].includes(popupGroup)&&request.method()==='POST'&&url.pathname==='/api/wallet/avatar/'+account.avatar.id+'/create-wallet'){
+    if(['wallet-create','wallet-controls','wallet-native-portfolio','wallet-native-transfer','wallet-native-history','wallet-native-assets','wallet-dashboard'].includes(popupGroup)&&request.method()==='POST'&&url.pathname==='/api/wallet/avatar/'+account.avatar.id+'/create-wallet'){
      assert.equal(++walletCreates,1,'One explicit owned wallet creation');
-     assert.deepEqual(request.postDataJSON(),{name:'Solana wallet',walletProviderType:'SolanaOASIS',generateKeyPair:true,isDefaultWallet:['wallet-controls','wallet-native-portfolio','wallet-native-transfer','wallet-native-history'].includes(popupGroup)});ownedOperation=true;
+     assert.deepEqual(request.postDataJSON(),{name:'Solana wallet',walletProviderType:'SolanaOASIS',generateKeyPair:true,isDefaultWallet:['wallet-controls','wallet-native-portfolio','wallet-native-transfer','wallet-native-history','wallet-native-assets'].includes(popupGroup)});ownedOperation=true;
     }
     if(popupGroup==='clan-leave'&&request.method()==='DELETE'&&clanId&&url.pathname==='/api/clan/'+clanId+'/members/'+account.avatar.id){
      assert.equal(++clanMemberRemovals,1,'One explicit authenticated self leave');ownedOperation=true;
@@ -5360,7 +5360,7 @@ assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('
     await page.locator('#wallet-modal-block.is-selected').waitFor({state:'visible'});
     await page.locator('#wallet-create-btn').waitFor({state:'visible'});
     await page.waitForFunction(()=>document.getElementById('wallet-modal-status').hidden);
-    await page.locator('#wallet-create-default').setChecked(['wallet-controls','wallet-native-portfolio','wallet-native-transfer','wallet-native-history'].includes(popupGroup));
+    await page.locator('#wallet-create-default').setChecked(['wallet-controls','wallet-native-portfolio','wallet-native-transfer','wallet-native-history','wallet-native-assets'].includes(popupGroup));
     const created=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/wallet/avatar/'+account.avatar.id+'/create-wallet'&&r.request().method()==='POST');
     await page.locator('#wallet-create-btn').click();
     const response=await created;assert.equal(response.status(),200);const body=await response.json();
@@ -5371,7 +5371,7 @@ assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('
     assert.equal(walletCreates,1);
     stage='Wallet independent persisted readback';
     const after=await readWallets();assert.equal(after.length,before.length+1);
-    const stored=after.find(w=>w.walletAddress===address);assert.ok(stored);assert.equal(stored.isDefaultWallet,['wallet-controls','wallet-native-portfolio','wallet-native-transfer','wallet-native-history'].includes(popupGroup));
+    const stored=after.find(w=>w.walletAddress===address);assert.ok(stored);assert.equal(stored.isDefaultWallet,['wallet-controls','wallet-native-portfolio','wallet-native-transfer','wallet-native-history','wallet-native-assets'].includes(popupGroup));
     assert.equal(await page.locator('#wallet-grid .wallet-card-address').evaluateAll((nodes,address)=>nodes.some(n=>n.title===address),address),true);
     assert.equal(await page.locator('#wallet-stat-wallets').textContent(),String(after.length));
 
@@ -5386,10 +5386,10 @@ assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('
     await copy.click();
     await copy.filter({hasText:'Copied!'}).waitFor({state:'visible'});
     assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),address);
-    if(['wallet-controls','wallet-native-portfolio','wallet-native-transfer','wallet-native-history'].includes(popupGroup)){
+    if(['wallet-controls','wallet-native-portfolio','wallet-native-transfer','wallet-native-history','wallet-native-assets'].includes(popupGroup)){
      const walletBlock=page.locator('#wallet-modal-block');
      let transferRecipient;
-     if(['wallet-native-portfolio','wallet-native-transfer','wallet-native-history'].includes(popupGroup)){
+     if(['wallet-native-portfolio','wallet-native-transfer','wallet-native-history','wallet-native-assets'].includes(popupGroup)){
       stage='Persist a second unfunded native wallet for portfolio selection';
       const secondWrite=await context.request.post(proxyOrigin+'/api/wallet/avatar/'+account.avatar.id+'/create-wallet',{
        headers:{...headers,'Idempotency-Key':require('node:crypto').randomUUID()},
@@ -5491,6 +5491,60 @@ assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('
        assert.equal(await panel.locator('li').count(),51);
        await more.waitFor({state:'hidden'});
       }
+      if(popupGroup==='wallet-native-assets'){
+       stage='Mint 50 distinct SPL assets into owned test accounts on the private Agave ledger';
+       const {validator,rpc,finalized}=ownedWalletLedger();
+       const packages=process.env.OASIS_STARTUP_WALLET_ASSET_MODULES;
+       assert.equal(packages,path.join(process.env.RUNNER_TEMP,'oportal-wallet-asset-sdk','node_modules'));
+       const solana=require(path.join(packages,'@solana','web3.js'));
+       const spl=require(path.join(packages,'@solana','spl-token'));
+       const payer=solana.Keypair.generate(),owner=new solana.PublicKey(transferRecipient);
+       await finalized([await rpc('requestAirdrop',[payer.publicKey.toBase58(),1000000000])]);
+       const connection=new solana.Connection(validator.href,'confirmed');
+       const mintRent=await connection.getMinimumBalanceForRentExemption(spl.MINT_SIZE);
+       const tokenRent=await connection.getMinimumBalanceForRentExemption(spl.ACCOUNT_SIZE);
+       const expected=new Set(),mintSignatures=[];
+       for(let start=0; start<50; start+=5){
+        const {blockhash}=await connection.getLatestBlockhash('confirmed');
+        const batch=await Promise.all(Array.from({length:5},async()=>{
+         const mint=solana.Keypair.generate(),token=solana.Keypair.generate();
+         expected.add(mint.publicKey.toBase58());
+         const tx=new solana.Transaction({feePayer:payer.publicKey,recentBlockhash:blockhash}).add(
+          solana.SystemProgram.createAccount({fromPubkey:payer.publicKey,newAccountPubkey:mint.publicKey,
+           space:spl.MINT_SIZE,lamports:mintRent,programId:spl.TOKEN_PROGRAM_ID}),
+          spl.createInitializeMint2Instruction(mint.publicKey,0,payer.publicKey,null),
+          solana.SystemProgram.createAccount({fromPubkey:payer.publicKey,newAccountPubkey:token.publicKey,
+           space:spl.ACCOUNT_SIZE,lamports:tokenRent,programId:spl.TOKEN_PROGRAM_ID}),
+          spl.createInitializeAccount3Instruction(token.publicKey,mint.publicKey,owner),
+          spl.createMintToInstruction(mint.publicKey,token.publicKey,payer.publicKey,1n)
+         );
+         tx.sign(payer,mint,token);
+         return connection.sendRawTransaction(tx.serialize(),{preflightCommitment:'confirmed'});
+        }));
+        mintSignatures.push(...batch);
+       }
+       assert.equal(expected.size,50);
+       await finalized(mintSignatures);
+       stage='Read the exact native Wallet token list and display its first 50 assets';
+       const tokensPath=walletPaths(secondId)[0];
+       await select.selectOption(defaultId);
+       const [assets]=await Promise.all([page.waitForResponse(r=>new URL(r.url()).pathname===tokensPath),select.selectOption(secondId)]);
+       const rows=await result(assets,'private SPL assets');
+       assert.equal(rows.length,51);
+       assert.equal(rows[0].symbol,'SOL');
+       assert.deepEqual(rows.slice(1).map(row=>row.mint).sort(),[...expected].sort());
+       assert.ok(rows.slice(1).every(row=>row.rawAmount==='1'));
+       const grid=walletBlock.locator('#wallet-tokens-grid'),more=grid.getByRole('button',{name:'Show more tokens',exact:true});
+       const finalMint=rows[50].mint;
+       await more.waitFor({state:'visible'});
+       assert.equal(await grid.locator('.wallet-token-card').count(),50);
+       assert.equal(await grid.getByText(finalMint,{exact:true}).count(),0);
+       stage='Show the exact remaining native asset from the normal Wallet control';
+       await more.click();
+       await grid.getByText(finalMint,{exact:true}).waitFor({state:'visible'});
+       assert.equal(await grid.locator('.wallet-token-card').count(),51);
+       await more.waitFor({state:'hidden'});
+      }
      }
      stage='Open Wallet Networks from the saved native wallet';
      const modal=page.locator('#wallet-modal-block');
@@ -5562,6 +5616,7 @@ assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('
      if(popupGroup==='wallet-native-portfolio')stage='Native wallet balances and history matched the isolated Agave ledger';
      if(popupGroup==='wallet-native-transfer')stage='Owned wallet transfer finalized on the private Agave ledger';
      if(popupGroup==='wallet-native-history')stage='Exact finalized older transaction appended through the native wallet cursor';
+     if(popupGroup==='wallet-native-assets')stage='Native token list revealed the exact 51st persisted asset';
     }
    });
    await checkPopup('MapRenderer','#map-close-btn',async()=>{

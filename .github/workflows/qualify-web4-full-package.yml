@@ -129,7 +129,7 @@ on:
         description: New popup journey only; reuses the exact shipping image without rebuilding
         required: false
         type: choice
-        options: [none, dashboard-web4, dashboard-web4-cards, nft-provider-controls, nft-place-controls, dashboard-network, dashboard-configuration, dashboard-map, dashboard-subscription, header-web4, sidebar-web4, sidebar-grouped-account, sidebar-network, sidebar-grouped-network, sidebar-legacy-platform, sidebar-grouped-platform, web4-direct-links, web4-avatar-alias, web4-direct-utilities, web4-search-onode-direct, web4-avatar-search-direct, web4-onode-direct, web4-onode-providers, holon-designer-direct, header-sign-out, header-grouped-sign-out, header-search, mfa-restart, remember-login, standalone-avatar, avatar-popup, avatar-portrait, settings-preferences, settings-account-actions, settings-mfa, activity-populated, provider-activity-pages, karma-ledger, gifts, web5-games-renewal, web5-celestial, web5-grouped-celestial, signup, eggs-quests, eggs-grouped-quests, web5-competition, web5-grouped-competition, web5-competition-pages, eggs-populated, eggs-navigation, eggs-grouped-navigation, eggs-popup-controls, provider-health, wallet-dashboard, web5-records, web5-grouped-records, web5-search, web5-search-directory, web5-game-links, web5-grouped-game-links, web5-games-controls, web5-missions, web5-grouped-missions, web5-inventory, web5-grouped-inventory, wallet-create, wallet-controls, wallet-native-portfolio, wallet-native-transfer, wallet-native-history, clan-leave, clan-membership, map-purpose, map-visit, map-search, map-renderer, map-geo, map-places, map-places-isolated, map-places-graphql, map-places-graphql-billing, map-places-mcp, onet, onet-peer-controls, web5-diff, web5-errors, provider-migration, web5-depth, nft, data, data-crud, data-controls, data-offchain, data-edit, data-search, data-search-fields, data-export, data-children, app-owner-startup, app-owner-policy, checkout-journal, checkout-unavailable, subscription-orders, subscription-mcp, ai-braid, ai-memory, ai-orchestrator, ai-grouped-orchestrator, ai-reasoning, startup-timing, admin-renewal, admin-read-tabs, admin-plan-grant, admin-app-account, security-history, files-write, map-route, map-route-controls, messaging, messaging-read, notifications-list, messaging-notifications, messaging-realtime, chat, chat-directory, chat-renewal, chat-controls, directory-message, clan, portal-breadth, chat-hyperdrive, data-messaging, nft-messaging-data, social-activity, social-graph-direct, social-graph-pages, account-recovery, inline-reset, subscription-order-labels, subscription-usage-opt-out, subscription-statement-links, hyperdrive-refresh]
+        options: [none, dashboard-web4, dashboard-web4-cards, nft-provider-controls, nft-place-controls, dashboard-network, dashboard-configuration, dashboard-map, dashboard-subscription, header-web4, sidebar-web4, sidebar-grouped-account, sidebar-network, sidebar-grouped-network, sidebar-legacy-platform, sidebar-grouped-platform, web4-direct-links, web4-avatar-alias, web4-direct-utilities, web4-search-onode-direct, web4-avatar-search-direct, web4-onode-direct, web4-onode-providers, holon-designer-direct, header-sign-out, header-grouped-sign-out, header-search, mfa-restart, remember-login, standalone-avatar, avatar-popup, avatar-portrait, settings-preferences, settings-account-actions, settings-mfa, activity-populated, provider-activity-pages, karma-ledger, gifts, web5-games-renewal, web5-celestial, web5-grouped-celestial, signup, eggs-quests, eggs-grouped-quests, web5-competition, web5-grouped-competition, web5-competition-pages, eggs-populated, eggs-navigation, eggs-grouped-navigation, eggs-popup-controls, provider-health, wallet-dashboard, web5-records, web5-grouped-records, web5-search, web5-search-directory, web5-game-links, web5-grouped-game-links, web5-games-controls, web5-missions, web5-grouped-missions, web5-inventory, web5-grouped-inventory, wallet-create, wallet-controls, wallet-native-portfolio, wallet-native-transfer, wallet-native-history, wallet-native-assets, clan-leave, clan-membership, map-purpose, map-visit, map-search, map-renderer, map-geo, map-places, map-places-isolated, map-places-graphql, map-places-graphql-billing, map-places-mcp, onet, onet-peer-controls, web5-diff, web5-errors, provider-migration, web5-depth, nft, data, data-crud, data-controls, data-offchain, data-edit, data-search, data-search-fields, data-export, data-children, app-owner-startup, app-owner-policy, checkout-journal, checkout-unavailable, subscription-orders, subscription-mcp, ai-braid, ai-memory, ai-orchestrator, ai-grouped-orchestrator, ai-reasoning, startup-timing, admin-renewal, admin-read-tabs, admin-plan-grant, admin-app-account, security-history, files-write, map-route, map-route-controls, messaging, messaging-read, notifications-list, messaging-notifications, messaging-realtime, chat, chat-directory, chat-renewal, chat-controls, directory-message, clan, portal-breadth, chat-hyperdrive, data-messaging, nft-messaging-data, social-activity, social-graph-direct, social-graph-pages, account-recovery, inline-reset, subscription-order-labels, subscription-usage-opt-out, subscription-statement-links, hyperdrive-refresh]
         default: none
       retained_waku:
         description: Verify the packaged native Waku runtime with the aged original archive
@@ -348,6 +348,23 @@ jobs:
           test ! -L "$owned"
           dotnet publish "$source/NextGenSoftware.OASIS.ONODE.Service/NextGenSoftware.OASIS.ONODE.Service.csproj" -c Release -o "$owned/app" -m:2 -nr:false -p:UseSharedCompilation=false -p:UseAppHost=false
           test -f "$owned/app/NextGenSoftware.OASIS.ONODE.Service.dll"
+      - name: Install pinned Solana packages for the private Wallet asset fixture
+        if: inputs.startup_popup_group == 'wallet-native-assets'
+        env:
+          npm_config_cache: ${{ runner.temp }}/oportal-wallet-asset-sdk/cache
+        run: |
+          set -euo pipefail
+          owned="$RUNNER_TEMP/oportal-wallet-asset-sdk"
+          test ! -L "$owned"
+          mkdir -m 700 "$owned"
+          printf '%s' '{}' > "$owned/package.json"
+          npm --prefix "$owned" install --ignore-scripts --no-audit --no-fund --save-exact @solana/web3.js@1.98.4 @solana/spl-token@0.4.14
+          python3 -B - "$owned/package-lock.json" <<'PY'
+          import json,sys
+          packages=json.load(open(sys.argv[1],encoding='utf-8'))['packages']
+          assert packages['node_modules/@solana/web3.js']['integrity']=='sha512-vv9lfnvjUsRiq//+j5pBdXig0IQdtzA0BRZ3bXEP4KaIyF1CcaydWqgyzQgfZMNIsWNWmG+AUHwPy4AHOD6gpw=='
+          assert packages['node_modules/@solana/spl-token']['integrity']=='sha512-u09zr96UBpX4U685MnvQsNzlvw9TiY005hk1vJmJr7gMJldoPG1eYU5/wNEyOA5lkMLiR/gOi9SFD4MefOYEsA=='
+          PY
       - name: Verify combined API and native startup on isolated fresh data
         if: inputs.combined_startup
         env:
@@ -370,6 +387,14 @@ jobs:
           test ! -L "$source" && test ! -L "$owned"
           rm -rf -- "$source" "$owned"
           test ! -e "$source" && test ! -e "$owned"
+      - name: Remove the private Wallet asset SDK and its cache
+        if: always() && inputs.startup_popup_group == 'wallet-native-assets'
+        run: |
+          set -euo pipefail
+          owned="$RUNNER_TEMP/oportal-wallet-asset-sdk"
+          test ! -L "$owned"
+          rm -rf -- "$owned"
+          test ! -e "$owned"
       - name: Retrieve the qualified Waku archive
         if: inputs.retained_waku
         uses: actions/download-artifact@v7
