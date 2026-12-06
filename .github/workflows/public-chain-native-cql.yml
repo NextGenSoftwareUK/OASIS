@@ -36,6 +36,8 @@ on:
       - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.MidenOASIS.UnitTests/**"
       - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.FlowOASIS.UnitTests/**"
       - "Examples/CosmicCqlDemo/NativeIdentityWalkthrough.cs"
+      - "Providers/Social/TestProjects/NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS.UnitTests/**"
+      - "Providers/Social/NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS/**"
       - "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.GitcoinPassportOASIS.UnitTests/**"
       - "Providers/Network/NextGenSoftware.OASIS.API.Providers.GitcoinPassportOASIS/**"
       - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.StargateOASIS.UnitTests/**"
@@ -61,7 +63,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        chain: [stellar, xrpl, bitcoin, cardano, arweave, tron, starknet, bittensor, algorand, elrond, hedera, cosmos, radix, eosio, ton, espresso, ritual, axelar, fhenix, eigenlayer, debridge, chainlink, eas, blockscout, wormhole, miden, flow, sign, stargate, gitcoin]
+        chain: [stellar, xrpl, bitcoin, cardano, arweave, tron, starknet, bittensor, algorand, elrond, hedera, cosmos, radix, eosio, ton, espresso, ritual, axelar, fhenix, eigenlayer, debridge, chainlink, eas, blockscout, wormhole, miden, flow, sign, stargate, gitcoin, lit]
     name: native-cql (${{ matrix.chain }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -282,6 +284,9 @@ jobs:
           elif chain == "gitcoin":
               # The official Human Passport Decoder, Resolver and Verifier on Base mainnet are the only accepted addresses.
               config = dict(schema=1, rpcUrl="https://mainnet.base.org", chainId="0x2105", addresses=["0xaa24a127d10c68c8f9ac06199aa606953cd82ee7", "0x90e2c4472df225e8d31f44725b75ffaa244d5d33", "0x45fa2e93d79fc44d44b697a94330031b8ccbf68e"], sourceOwner=owner)
+          elif chain == "lit":
+              # The reviewed Lit Chipotle release registry, account configuration and payment gateway on Base mainnet.
+              config = dict(schema=1, rpcUrl="https://mainnet.base.org", chainId="0x2105", addresses=["0x3f91deaf16ff7c823ee65081d6bafa1ceea05ffc", "0xaaaaa9120fe271f653cfdb6bf400db93d2dea7aa", "0xa2d54cd1d1df1735718a857ac49caf9ecab0093b"], sourceOwner=owner)
           elif chain == "cosmos":
               root = "https://cosmoshub.api.kjnodes.com/"
               validators = get(root + "cosmos/staking/v1beta1/validators?status=BOND_STATUS_BONDED&pagination.limit=3")["validators"]
@@ -321,6 +326,7 @@ jobs:
             sign) project=Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.SignProtocolOASIS.UnitTests; test=SignProtocolPublicNativeTests.RetainedNativeCatalogueRunsIdentityLookupThreeAndTwo ;;
             stargate) project=$b.StargateOASIS.UnitTests; test=StargatePublicMessageNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             gitcoin) project=Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.GitcoinPassportOASIS.UnitTests; test=GitcoinPassportPublicContractNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
+            lit) project=Providers/Social/TestProjects/NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS.UnitTests; test=LitProtocolPublicContractNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             eosio) project=$b.EOSIOOASIS.UnitTests; test=EosioPublicAccountNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             ton) project=$b.TONOASIS.UnitTests; test=TonPublicHeaderMetadataTests.ExplicitRealCatalogueReturnsThreeAndTwo ;;
           esac
