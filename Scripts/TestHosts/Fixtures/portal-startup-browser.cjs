@@ -392,8 +392,9 @@ async function main(){
        : {method:'address',value:explicit,address:explicit}]};
    if(popupGroup==='nft-mint-collection-native'){
     stage='Create an owned native Metaplex collection through WEB4';
+    const operationId=require('node:crypto').randomUUID();
     const created=await fetch(api.origin+'/api/nft/mint-on-chain-collection-nft',{
-     method:'POST',headers:{...headers,'Content-Type':'application/json'},signal:AbortSignal.timeout(90000),
+     method:'POST',headers:{...headers,'Content-Type':'application/json','Idempotency-Key':operationId,'X-COSMIC-Operation-Id':operationId},signal:AbortSignal.timeout(90000),
      body:JSON.stringify({
       title:'Owned Coll '+process.env.GITHUB_RUN_ID,symbol:'OWNED',numberToMint:1,
       description:'Private OPORTAL collection',imageUrl:origin+'/assets/img/dummy-logo.svg',
