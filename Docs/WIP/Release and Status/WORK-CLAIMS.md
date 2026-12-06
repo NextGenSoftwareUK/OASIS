@@ -1425,3 +1425,5 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | Resolve the retired Vercel KV roster scope for WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Resolve the exact historical provider identity or supported native endpoint. Sandy (GPT) |
 
 | Resolve the retired OpenZeppelin Defender roster scope for WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Resolve the exact historical provider identity or supported native endpoint. Sandy (GPT) |
+
+| Resolve the HostedOASISSync provider identity in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Resolve the exact historical provider identity or supported native endpoint. Sandy (GPT) |
