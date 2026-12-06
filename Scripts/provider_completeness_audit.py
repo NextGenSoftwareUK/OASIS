@@ -69,7 +69,7 @@ if os.path.exists(na_file):
         for entry in verdicts.get(key.split('/')[1].replace('NextGenSoftware.OASIS.API.Providers.',''),[]):
             rx=re.compile(entry['pattern'])
             for n,s in ms.items():
-                if s=='stub' and rx.match(n): ms[n]='na' if entry.get('source') else 'unverified'
+                if rx.match(n) and ((s=='stub') or (s=='unverified' and entry.get('source'))): ms[n]='na' if entry.get('source') else 'unverified'
 json.dump(res,open(sys.argv[1] if len(sys.argv)>1 else 'provider_matrix.json','w'))
 print('done',len(res))
 
