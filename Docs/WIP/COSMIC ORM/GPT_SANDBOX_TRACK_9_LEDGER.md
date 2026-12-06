@@ -1,5 +1,14 @@
 # WEB4 CQL sandbox track 9 ledger
 
+## Provider count reconciliation
+
+6 December 2026 UTC. The audited Track 9 total is **153/226 distinct provider identities**. The original 62 inventory identities and 91 additional provider identities with accepted shipping CI form the audited count. ActivityPub already counted in the original baseline. The following 31 passed fresh CI after they were already in that baseline and were added a second time to earlier totals. The underlying receipts and their original scopes still apply. The historical totals below are retained as dated records. Sandy (GPT)
+
+`ArangoDBOASIS`, `ArbitrumOASIS`, `AvalancheOASIS`, `BNBChainOASIS`, `BaseOASIS`, `CassandraOASIS`, `ChromaOASIS`, `ClickHouseOASIS`, `CosmosBlockChainOASIS`, `CouchDBOASIS`, `DuckDBOASIS`, `EthereumOASIS`, `FantomOASIS`, `IPFSOASIS`, `InfluxDBOASIS`, `LineaOASIS`, `MeilisearchOASIS`, `MonadOASIS`, `NEAROASIS`, `OptimismOASIS`, `PolkadotOASIS`, `PolygonOASIS`, `PostgreSQLOASIS`, `QdrantOASIS`, `RedisOASIS`, `SOLIDOASIS`, `SQLServerDBOASIS`, `ScrollOASIS`, `SolanaOASIS`, `ValKeyOASIS`, `WeaviateOASIS`. Sandy (GPT)
+
+MultiversX uses the canonical `ElrondOASIS` identity in Core. The roadmap keeps its existing 226-provider target. Every new receipt is checked against the baseline and accepted identities before the total changes. Sandy (GPT)
+
+
 ## 4 December 2026 (Cancun)
 
 - Track 9 remains **62/226**. Claimed Hedera on the claims branch in `b73895d674`. Sandy (GPT)
