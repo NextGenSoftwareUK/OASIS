@@ -580,3 +580,5 @@ MultiversX uses the canonical `ElrondOASIS` identity in Core. The roadmap keeps 
 - **172/226 named inventory providers.** The shipping API and browser verified native 3/2 and original-owner private pairing 5/4 for [TRONOASIS CI 47617377865](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47617377865). SQLite and Neo4j each held two exact copies, the visitor saw zero private rows, and cleanup passed. Sandy (GPT)
 
 - 2026-12-06 UTC — Cargo: its historical marketplace, documented API and docs all failed DNS resolution. No official replacement catalogue was verified. Logged the exact owner action. Verified 172/226. Sandy (GPT)
+
+- **173/226 named inventory providers.** The shipping API and browser verified native 3/2 and original-owner private pairing 5/4 for [LitProtocolOASIS CI 47618539346](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47618539346). SQLite and Neo4j each held two exact copies, the visitor saw zero private rows, and cleanup passed. Sandy (GPT)
