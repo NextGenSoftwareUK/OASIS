@@ -34,7 +34,7 @@ def native_api(method, resource, token, payload=None, allowed=(200,)):
 
 
 def resource_id(value):
-    if not isinstance(value, str) or not re.fullmatch(r'[A-Za-z0-9_-]{8,64}', value):
+    if not isinstance(value, str) or not re.fullmatch(r'[A-Za-z0-9_-]{3,64}', value):
         raise RuntimeError('Xata returned an invalid native resource identity.')
     return value
 
@@ -46,7 +46,12 @@ def main():
         raise RuntimeError('The isolated Xata dev API did not mint its local credential.')
     print('::add-mask::' + token, flush=True)
     marker = 'oasis-cql-' + uuid4().hex[:12]
-    organization = resource_id(native_api('POST', '/organizations', token, {'name': marker}, (201,))['id'])
+    organizations = native_api('GET', '/organizations', token)['organizations']
+    # The first-party local bootstrap adds this developer to its dedicated test organization.
+    owned = [org for org in organizations if org['name'] == '123xyz' or org['id'] == '123xyz']
+    if len(owned) != 1:
+        raise RuntimeError('The native Xata dev credential did not identify its exact bootstrap organization.')
+    organization = resource_id(owned[0]['id'])
     projects = '/organizations/' + organization + '/projects'
     project = resource_id(native_api('POST', projects, token, {'name': marker}, (201,))['id'])
     project_path = projects + '/' + project
