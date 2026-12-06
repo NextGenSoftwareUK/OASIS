@@ -2591,7 +2591,7 @@ def seed_owned_ravendb(docker, network, marker, created, directory):
     reader_der = ssl('x509', '-in', work / 'oasis_reader.pem', '-outform', 'DER')
     request('PUT', f'/admin/certificates?raft-request-id={uuid4()}',
             {'Name': 'owned-sandbox-reader', 'Certificate': b64encode(reader_der).decode(),
-             'SecurityClearance': 'User', 'Permissions': {'oasis': 'ReadOnly'}}, statuses=(200, 201, 204))
+             'SecurityClearance': 'ValidUser', 'Permissions': {'oasis': 'Read'}}, statuses=(200, 201, 204))
     avatar = str(uuid4())
     ids = [str(uuid4()) for _ in range(3)]
     for index, record_id in enumerate(ids, start=1):
@@ -3340,7 +3340,7 @@ def seed_owned_couchbase(docker, network, marker, created):
         headers = {'Content-Type': 'application/x-www-form-urlencoded' if form else 'application/json'}
         if user:
             headers['Authorization'] = 'Basic ' + b64encode((user + ':' + password).encode()).decode()
-        with closing(HTTPConnection(str(address), port, timeout=12)) as connection:
+        with closing(HTTPConnection(str(address), port, timeout=23)) as connection:
             payload = (urlencode(body) if form else json.dumps(body)) if body is not None else None
             connection.request(method, path, payload, headers)
             with connection.getresponse() as response:
@@ -3372,7 +3372,8 @@ def seed_owned_couchbase(docker, network, marker, created):
         'Administrator', writer, form=True)
 
     def sql(statement, args, user, password, expected=(200,)):
-        return request(8093, 'POST', '/query/service', dict(statement=statement, **args), user, password, expected=expected)
+        return request(8093, 'POST', '/query/service', dict(statement=statement, timeout='12s', **args),
+                       user, password, expected=expected)
 
     deadline = time.monotonic() + 30
     while True:
@@ -3395,14 +3396,21 @@ def seed_owned_couchbase(docker, network, marker, created):
         answer = sql(insert, {'$key': identity, '$value': {'id': identity, 'isDeleted': False, 'dataJson': json.dumps(source)}},
                      'Administrator', writer)
         assert answer['status'] == 'success' and answer['metrics']['mutationCount'] == 1
-    denied = sql(insert, {'$key': str(uuid4()), '$value': {'sentinel': True}}, 'oasis_reader', reader, (200, 401, 403))
-    assert denied['status'] != 'success' and denied['errors']
-    outside = sql('SELECT RAW META(h).id FROM `oasis`.`_default`.`other` h USE KEYS $keys;',
-                  {'$keys': ids}, 'oasis_reader', reader, (200, 401, 403))
-    assert outside['status'] != 'success' and outside['errors']
+    outside_id = str(uuid4())
+    outside_write = sql(insert.replace('`oasis`.`_default`.`holons`', '`oasis`.`_default`.`other`'),
+                        {'$key': outside_id, '$value': {'sentinel': True}}, 'Administrator', writer)
+    assert outside_write['status'] == 'success' and outside_write['metrics']['mutationCount'] == 1
     found = sql('SELECT RAW META(h).id FROM `oasis`.`_default`.`holons` h USE KEYS $keys;',
                 {'$keys': ids}, 'oasis_reader', reader)
     assert found['status'] == 'success' and sorted(found['results']) == sorted(ids)
+    denied = sql(insert, {'$key': str(uuid4()), '$value': {'sentinel': True}}, 'oasis_reader', reader, (200, 401, 403))
+    outside = sql('SELECT RAW META(h).id FROM `oasis`.`_default`.`other` h USE KEYS $keys;',
+                  {'$keys': [outside_id]}, 'oasis_reader', reader, (200, 401, 403))
+    for response in (denied, outside):
+        errors = response.get('errors') or []
+        if response.get('status') == 'success' or not any(
+                re.search(r'(?i)authoriz|privilege|permission', error.get('msg', '')) for error in errors):
+            raise RuntimeError('The native Couchbase engine did not confirm the scoped reader permission denial.')
     return {'ids': ids, 'password': reader}
 
 
