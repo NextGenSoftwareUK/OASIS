@@ -2037,10 +2037,13 @@ async function main(){
     assert.equal(await panel.locator('#admin-'+tab+' tbody tr').count(),100+second.items.length);
     await more.waitFor({state:'hidden'});
    }
-   await panel.locator('#subscription-admin-close').click();
+   stage='Press Escape to dismiss the signed-in native Subscription Admin popup';
+   const invoiceTab=panel.locator('[data-admin-tab=invoices]');
+   await invoiceTab.focus();
+   await invoiceTab.press('Escape');
    await panel.waitFor({state:'hidden'});
    assert.deepEqual(errors,[]);
-   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'AdminListPagination',passed:true,stage:'Native admin lists and invoices appended all four exact owned tail records',closePassed:true}]));
+   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'AdminListPagination',passed:true,stage,closePassed:true}]));
    console.log('PORTAL_STARTUP_BROWSER_PROOF: native Subscription Admin paging passed for all three owned persisted lists.');
    return;
   }
