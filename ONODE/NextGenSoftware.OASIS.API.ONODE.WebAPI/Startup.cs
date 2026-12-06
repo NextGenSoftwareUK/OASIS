@@ -725,6 +725,9 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
             if (Configuration["CQL_STORY_PUBLIC_SOURCE_JSON"] is string storyPublicSource)
                 services.AddSingleton<Services.Cql.CqlReadSourceProfile>(_ => new Services.Cql.CqlReadSourceProfile(
                     NextGenSoftware.OASIS.API.Providers.StoryProtocolOASIS.StoryPublicAccountMetadataSource.FromJson(storyPublicSource)));
+            if (Configuration["CQL_GITCOIN_PASSPORT_PUBLIC_SOURCE_JSON"] is string passportPublicSource)
+                services.AddSingleton<Services.Cql.CqlReadSourceProfile>(_ => new Services.Cql.CqlReadSourceProfile(
+                    NextGenSoftware.OASIS.API.Providers.GitcoinPassportOASIS.GitcoinPassportPublicContractMetadataSource.FromJson(passportPublicSource)));
             if (Configuration["CQL_LIT_CHIPOTLE_PUBLIC_SOURCE_JSON"] is string litPublicSource)
                 services.AddSingleton<Services.Cql.CqlReadSourceProfile>(_ => new Services.Cql.CqlReadSourceProfile(
                     NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS.LitChipotlePublicContractMetadataSource.FromJson(litPublicSource)));
