@@ -4946,7 +4946,7 @@ assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('
     const searchCases=[
      ['SearchQuests','Quests','/api/quests',{isActive:true}],
      ['SearchCelestialBodies','Celestial Bodies','/api/celestialbodies',{celestialBodyType:'Planet'}],
-     ['SearchZomes','Zomes','/api/zomes',{holonType:'STARZome'}],
+     ['SearchZomes','Zomes','/api/zomes',{holonType:'STARZome',zomeType:'GameModule'}],
      ['SearchAll','All','/api/holons',{}]
     ];
     const searchEndpoints=['/api/avatar/search-directory','/api/holons/search','/api/oapps/search','/api/quests/search','/api/celestialbodies/search','/api/zomes/search'];
@@ -4989,6 +4989,30 @@ assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('
        httpFacts.push({path:'/api/zomes/{id}/load',status:loaded.status(),isError:reply?.isError===true,
         resultHasIdentity:reply?.result?.starnetdna?.id===id,
         ...(typeof reply.errorCode==='string'&&/^[A-Z0-9_]{1,80}$/.test(reply.errorCode)?{errorCode:reply.errorCode}:{})});
+       assert.equal(loaded.status(),200);
+       assert.equal(reply.isError,false);
+       assert.equal(reply.result.starnetdna.id,id);
+       assert.equal(reply.result.zomeType,'GameModule');
+       stage='Read a native legacy saved Zome whose subtype was its HolonType';
+       const legacyId=crypto.randomUUID(),legacyName=name+'Legacy',operationId=crypto.randomUUID();
+       const legacyDna={...body.result.starnetdna,id:legacyId,name:legacyName,starnetCategory:'STARZome'};
+       const legacy=await context.request.post(proxyOrigin+'/api/data/save-holon',{
+        headers:{...headers,'Idempotency-Key':operationId,'X-COSMIC-Operation-Id':operationId},
+        data:{holon:{id:legacyId,name:legacyName,description:'Owned legacy persisted Zome metadata',holonType:'STARZome',metaData:{
+         STARNETHolonId:legacyId,ZomeName:legacyName,ZomeType:'STARZome',Version:'1.0.0',VersionSequence:1,
+         Active:'1',CreatedByAvatarId:account.avatar.id,STARZomeDNAJSON:JSON.stringify(legacyDna)
+        }},saveChildren:false,recursive:false,providerType:'MongoDBOASIS',operationId,expectedRevisions:{[legacyId]:null}}
+       });
+       assert.equal(legacy.status(),200);
+       const savedLegacy=await legacy.json();
+       assert.equal(savedLegacy.isError,false);
+       assert.equal(savedLegacy.result.id,legacyId);
+       const loadedLegacy=await context.request.get(proxy5Origin+'/api/zomes/'+legacyId+'/load',{headers});
+       assert.equal(loadedLegacy.status(),200);
+       const legacyReply=await loadedLegacy.json();
+       assert.equal(legacyReply.isError,false);
+       assert.equal(legacyReply.result.id,legacyId);
+       assert.equal(legacyReply.result.zomeType,'Custom');
       }
 
       stage='Use Global Search '+label+' and read the exact saved WEB5 identity';
@@ -5027,7 +5051,11 @@ assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('
          }
        }else httpFacts.push({path,status:response.status(),isError:result?.isError===true});
        assert.equal(response.status(),200);assert.equal(result.isError,false);
-       if(path===endpoint+'/search')assert.ok(result.result.some(row=>row.id===storedId));
+       if(path===endpoint+'/search'){
+        const record=result.result.find(row=>row.id===storedId);
+        assert.ok(record);
+        if(caseName==='SearchZomes')assert.equal(record.zomeType,'GameModule');
+       }
       }
       await modal.locator('#gs-results').getByText(name,{exact:true}).waitFor();
       if(caseName==='SearchQuests'){

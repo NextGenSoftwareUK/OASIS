@@ -1,11 +1,11 @@
 {
-  "source": "09f24e38043cd2244ecc5f467975a60736f3ac61",
+  "source": "260babd25c07035e2e175e2d0348d8789409fbd4",
   "imageSource": "fbea95eb33b67bfa1dc11d6a2b6c15bc9a7d7717",
-  "core": "1bd66385fd2994cd112864bc7f66124c0fc1663e",
+  "core": "2a823987160cb3e30a82ba63795bcfe846ef60a6",
   "onodeCore": "95dd1afd0f498df13033541ef8b48d44c8102b8b",
-  "star": "6c692e567441e25e777ad1f3a323fe2fbe43f23b",
+  "star": "b3816fd31959d3b32103394d90890c6e4de33b16",
   "image": "sha256:f5cca6cd4781834468545a5ec2e24e50e1d7a34e3f2511a5e7d8b1a8eda8cabb",
   "packageRun": 46122388004,
   "packageArtifact": 15254635013,
-  "scope": "CI-only classification of native typed STARZome hydration errors, with all other Development replay pins unchanged."
+  "scope": "Native WEB5 Zome typed creation, exact point and search readback, and native compatibility with legacy stored HolonType metadata."
 }
