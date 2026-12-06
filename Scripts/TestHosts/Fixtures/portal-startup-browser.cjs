@@ -294,7 +294,7 @@ async function main(){
    assert.equal(execFileSync('docker',['inspect','--format','{{ index .Config.Labels "oasis.startup.owner" }}',supervisor],{encoding:'utf8',timeout:15000}).trim(),owner);
    const update=spawnSync('docker',['exec','-i',supervisor,'sh','-ec','umask 077; IFS= read -r avatar; printf %s "$avatar" > /oportal-state/web4-avatar-id; cat > /oportal-state/web4-access-pending; mv /oportal-state/web4-access-pending /oportal-state/web4-access-token'],{input:account.avatar.id+'\n'+ownedToken,timeout:15000});
    assert.equal(update.status,0);
-   ownedLifecycle={node,commandIndex:0};
+   ownedLifecycle={node,supervisor,commandIndex:0};
   }
   let nftNative;
   if(popupGroup==='nft-transfer-native'){
@@ -2230,23 +2230,31 @@ async function main(){
   }
 
   if(popupGroup==='web4-onode-lifecycle'){
-   const {node}=ownedLifecycle;
+   const {node,supervisor}=ownedLifecycle;
    const base='/api/v1/onode';
    const headers={Authorization:'Bearer '+ownedToken,'Cache-Control':'no-cache'};
    const ownedState=async (expected,previous)=>{
     const deadline=Date.now()+45000;
+    let lastHttp,lastStatus,lastPid;
     do{
      const reply=await context.request.get(proxyOrigin+base+'/node-state/'+node,{headers,timeout:5000});
-     if(reply.status()===200){
+     lastHttp=reply.status();
+     if(lastHttp===200){
       const data=await reply.json();
       assert.equal(data.nodeId,node);
       assert.equal(data.avatarId,account.avatar.id);
       const web4=data.services.find(row=>row.id==='web4');
       const status=String(web4?.status).toLowerCase();
-      if(status===expected&&(expected==='stopped'?web4.pid==null:Number.isInteger(web4.pid)&&web4.pid>1&&web4.pid!==previous))return web4;
+      lastStatus=status;lastPid=web4?.pid;
+      if(status===expected&&(expected==='stopped'?web4.pid==null||web4.pid===0:Number.isInteger(web4.pid)&&web4.pid>1&&web4.pid!==previous))return web4;
      }else assert.equal(reply.status(),404);
      await new Promise(resolve=>setTimeout(resolve,1000));
     }while(Date.now()<deadline);
+    const log=spawnSync('docker',['logs','--tail','100',supervisor],{encoding:'utf8',timeout:9000});
+    const raw=(log.stdout||'')+'\n'+(log.stderr||'');
+    const reason=[[/authorization was rejected/i,'bridge denied'],[/invalid.*header|invalid.*URI/i,'bridge header invalid'],[/permission denied/i,'permission denied'],[/no remote polling was started/i,'missing bridge credential'],[/404.*Not Found/i,'native route not found'],[/HolonBridge state push failed/i,'state push failed'],[/Now listening/i,'supervisor listening']].find(([pattern])=>pattern.test(raw))?.[1]||'unknown';
+    const status=['running','stopped','notinstalled','starting','stopping','degraded','crashed'].includes(lastStatus)?lastStatus:'unknown';
+    stage='Owned supervisor HTTP '+lastHttp+' state '+status+' pid '+(Number.isInteger(lastPid)?lastPid:'none')+' '+reason;
     throw Error('The private supervisor did not report the expected native process state.');
    };
    stage='Discover the exact registered supervisor and its stopped real WEB4 child';
