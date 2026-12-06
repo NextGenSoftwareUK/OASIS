@@ -1,5 +1,41 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 2026-12-06 — native NFT collection and verification controls
+
+The browser minted into the exact owned Metaplex collection. Private Agave finalized the mint, collection verification and delivery. Native WEB4 reopened the same collection key. The provider request now carries the three visible verification settings for the default provider. NFT Wallet is 78/85 and inventory is 2181/2361 (949 isolated and 1232 hosted). [Native NFT collection evidence](Evidence/OPORTAL_NATIVE_NFT_COLLECTION_MINT_2026-12-06.md)
+
+## 2026-12-06 — conditional Admin controls inventoried
+
+The shipping Subscription Admin dynamically renders distinct paging buttons for subscriptions, usage and audit. The dead-letter action opens a native reason prompt with a cancel path. All six are tracked separately. Subscription Admin is 49/66 and inventory is 2177/2361. [Dynamic control audit](Evidence/OPORTAL_ADMIN_DYNAMIC_CONTROL_INVENTORY_2026-12-06.md)
+
+## 2026-12-06 — exact Map Search and NFT Mint and Send controls
+
+The shipping Map searched for its exact saved WEB4 location through the Search button and through Enter. The NFT browser submitted six selected Mint and Send settings, finalized delivery on the private validator and independently read the persisted NFT. Map is 55/61, NFT Wallet is 74/85 and inventory is 2177/2355 (945 isolated and 1232 hosted). [Native Map Search](Evidence/OPORTAL_NATIVE_MAP_SEARCH_FORM_2026-12-06.md) [Native NFT settings](Evidence/OPORTAL_NATIVE_NFT_MINT_SEND_SETTINGS_2026-12-06.md)
+
+## 2026-12-06 — inventory the Map Search keyboard shortcut
+
+The shipping Search field submits through Enter as well as the Search button. The inventory adds this separate keyboard action. Map is 51/61 and inventory is 2167/2355 pending its native browser result.
+
+## 2026-12-06 — Developer Portal OpenSea handoff
+
+Hosted Chromium clicked the exact OpenSea card and reached its new-tab URL. The public collection exists, but the browser did not visibly render its collection identity in CI. That action stays open. [Hosted handoff evidence](Evidence/OPORTAL_HOSTED_OPENSEA_BROWSER_HANDOFF_2026-12-06.md)
+
+## 2026-12-06 — native Map older Place Visits
+
+The shipping browser opened Place Visits, read the initial 50 native records and clicked Load older place visits. WEB4 returned the exact oldest saved observation, which the browser appended as the 51st row. Map is 51/60 and inventory is 2167/2354 (935 isolated and 1232 hosted). [Native Places paging evidence](Evidence/OPORTAL_NATIVE_MAP_OLDER_PLACE_VISITS_2026-12-06.md)
+
+## 2026-12-06 — native Subscription Plans tab
+
+The signed-in shipping browser used the exact Plans tab. It rendered the native price catalogue’s unavailable state. Subscription is 34/56 and inventory is 2166/2354 (934 isolated and 1232 hosted). Published plan prices remain open. [Plans tab evidence](Evidence/OPORTAL_NATIVE_SUBSCRIPTION_PLANS_TAB_2026-12-06.md)
+
+## 2026-12-06 — external NFT metadata and exact versioned Developer releases
+
+Native CI saved and reopened the submitted real external NFT metadata URI, and the signed-in NFT Wallet opened its separate public footer destination. Hosted Chromium opened the two exact versioned Developer release links. NFT Wallet is 68/85, Developer Portal is 1054/1160 and inventory is 2165/2354 (933 isolated and 1232 hosted). [Native NFT evidence](Evidence/OPORTAL_NATIVE_NFT_EXTERNAL_METADATA_AND_FOOTER_2026-12-06.md) [Hosted versioned releases](Evidence/OPORTAL_HOSTED_ODOOM_OQUAKE_VERSIONED_LINKS_2026-12-06.md)
+
+## 2026-12-06 — separately track published plan prices
+
+The older readiness receipt read the current Free subscription, already covered by the My Subscription action. The distinct price-catalogue read still needs the approved isolated Stripe test setup. Subscription is 33/56 and inventory is 2161/2354. [Native current-plan evidence](OPORTAL_PLAN_READINESS_2026-12-01.md)
+
 ## 2026-12-06 — WEB6 Image Generation controls and NFT admission check
 
 The signed-in browser verified the actual Image Generation tab, model selector and size selector, including the retained selection after revisiting the tab. Native NFT Mint rejected the on-chain metadata provider under the current preparation policy. The owner action records the required profile decision. AI is 32/39 and the inventory is 2162/2354 (932 isolated and 1230 hosted). [Image controls](Evidence/OPORTAL_NATIVE_AI_IMAGE_FORM_CONTROLS_2026-12-06.md)

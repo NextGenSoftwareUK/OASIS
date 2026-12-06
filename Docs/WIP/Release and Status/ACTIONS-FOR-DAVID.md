@@ -2237,6 +2237,10 @@ Open 2026-12-06, Mike (GPT). Provide an approved isolated WEB6 inference configu
 
 Open 2026-12-06, Mike (GPT). Confirm whether the 15 linked YouTube videos are intended to play embedded for signed-out viewers, and supply stable public embed URLs or an approved browser session where needed. The shipping Development portal opened all 15 exact frames. Player script and data requests returned HTTP 200, but signed-out Chromium on GitHub Actions showed no Play control in any frame. No playback checks were awarded. [Hosted runtime CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47608941096) [Player status CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47609329814)
 
+## OPORTAL hosted OpenSea collection handoff
+
+Open 2026-12-06, Mike (GPT). The signed-out shipping Developer Portal opened the exact public OpenSea collection URL in its new browser tab. GitHub Actions Chromium loaded the document but the collection name never became visible. OpenSea currently publishes the expected collection publicly. Supply an approved regular-browser session for the portal handoff if the hosted CI runner continues to reproduce this behaviour. [Browser result](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47614647662) [OpenSea collection](https://opensea.io/collection/theoasisandourworld)
+
 ## OPORTAL NFT explorer and desktop email handoffs
 
 Open 2026-12-06, Mike (GPT). Provide an approved signed-in desktop test session with a regular browser and a default mail client, or confirm an alternative public NFT explorer for the portal. The Last Sale link opened the exact official Solana Explorer destination, where the signed-out runner reached the provider’s external browser checkpoint. The Settings Contact Support action remains open until the correct unsent mail draft can be confirmed. [Explorer browser CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47610762677)
