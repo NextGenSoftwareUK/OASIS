@@ -50,11 +50,18 @@ jobs:
           curl --fail --silent --show-error --location --proto '=https' --output "$rabbit_plugin" 'https://github.com/rabbitmq/rabbitmq-delayed-message-exchange/releases/download/v3.13.0/rabbitmq_delayed_message_exchange-3.13.0.ez'
           echo "3479180df03fa830fd59ccf638a60eee8f0e8261524a8616685522d7b8d9a9ee  $rabbit_plugin" | sha256sum --check --status
           dc build indexer rabbit
-          if ! dc up -d postgres redis rabbit chain indexer; then
+          diagnose() {
             dc ps -a
+            dc logs --no-color --tail 45 postgres redis rabbit indexer | sed -E 's#(postgres(ql)?|redis|amqp)://[^[:space:]@]+@#[redacted database connection]@#g'
+          }
+          if ! dc up -d postgres redis rabbit chain indexer; then
+            diagnose
             exit 1
           fi
-          dc run --rm --no-deps proof | tee "$RUNNER_TEMP/reservoir-native.log"
+          if ! dc run --rm --no-deps proof | tee "$RUNNER_TEMP/reservoir-native.log"; then
+            diagnose
+            exit 1
+          fi
           sed -n 's/^SANDY_RESERVOIR_NATIVE_PROOF //p' "$RUNNER_TEMP/reservoir-native.log" > "$RUNNER_TEMP/reservoir-native-proof.json"
           test -s "$RUNNER_TEMP/reservoir-native-proof.json"
           rm -- "$RUNNER_TEMP/reservoir-native.log"
