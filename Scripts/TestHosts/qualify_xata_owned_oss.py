@@ -15,8 +15,8 @@ API = 'http://127.0.0.1:5081'
 OPENER = build_opener(ProxyHandler({}))
 
 
-def command(arguments, *, input_text=None, timeout=35):
-    return subprocess.run(arguments, text=True, capture_output=True, input=input_text, timeout=timeout)
+def command(arguments, *, env=None, timeout=35):
+    return subprocess.run(arguments, text=True, capture_output=True, env=env, timeout=timeout)
 
 
 def native_api(method, resource, token, payload=None, allowed=(200,)):
@@ -97,24 +97,7 @@ def accept_main_branch(token, branches, branch):
     if len(clusters) != 1 or clusters[0]['metadata']['name'] != branch:
         raise RuntimeError('The native CNPG target does not belong to the exact Xata branch.')
     namespace = clusters[0]['metadata']['namespace']
-    service = branch + '-rw'
-    pod = 'sandy-xata-reader-' + uuid4().hex[:10]
-    client_image = 'postgres@sha256:2c70671424b21cc706545c364bc96d12ea1526d6080e29abf7e25b50b28ba97b'
-    kubectl = ['kubectl', '-n', namespace]
-    client = command(kubectl + ['run', pod, '--image=' + client_image, '--restart=Never',
-                               '--labels=owner=sandy-gpt', '--command', '--', 'sleep', '600'])
-    if client.returncode:
-        raise RuntimeError('Could not start the owned native PostgreSQL client pod.')
-    try:
-        ready = command(kubectl + ['wait', '--for=condition=Ready', 'pod/' + pod, '--timeout=120s'],
-                        timeout=135)
-        if ready.returncode:
-            raise RuntimeError('The owned native PostgreSQL client pod did not become ready.')
-        accept_reader(credentials, kubectl, pod, service)
-    finally:
-        removed = command(kubectl + ['delete', 'pod/' + pod, '--wait=true', '--timeout=65s'], timeout=75)
-        if removed.returncode:
-            raise RuntimeError('Could not verify removal of the owned PostgreSQL client pod.')
+    accept_reader(credentials, branch)
 
 
 class NativeSqlReadinessError(RuntimeError):
@@ -137,24 +120,22 @@ def sql_readiness_category(stderr):
     return 'other'
 
 
-def accept_reader(credentials, kubectl, pod, service):
+def accept_reader(credentials, branch):
     password = secrets.token_hex(32)
     print('::add-mask::' + password, flush=True)
-    database = credentials['dbname']
-    owner = credentials['username']
-    run_psql = (
-        'IFS= read -r PGPASSWORD || exit 2; export PGPASSWORD; '
-        'export PGCONNECT_TIMEOUT=5 PGSSLMODE=require; '
-        'exec psql -h "$1" -d "$2" -U "$3" -XqAt '
-        '-v ON_ERROR_STOP=1 -v VERBOSITY=verbose -f -'
-    )
+    advertised = credentials.get('hostname', '')
+    if not re.fullmatch(r'[A-Za-z0-9-]+(?:[.][A-Za-z0-9-]+)+', advertised) or not advertised.startswith(branch + '.'):
+        raise NativeSqlReadinessError('The isolated Xata gateway did not advertise the exact native branch hostname.')
+    # The upstream local Tilt profile forwards its native PostgreSQL gateway on 7654.
+    # libpq uses the advertised branch name for SNI and only connects to runner loopback.
+    environment = dict(os.environ, PGHOST=advertised, PGHOSTADDR='127.0.0.1', PGPORT='7654',
+                       PGCONNECT_TIMEOUT='5', PGDATABASE=credentials['dbname'], PGSSLMODE='require')
 
     def sql(statement, *, reader=False):
-        login = 'oasis_reader' if reader else owner
-        secret = password if reader else credentials['password']
-        return command(kubectl + ['exec', '-i', pod, '--', 'sh', '-c', run_psql,
-                                  'sh', service, database, login],
-                       input_text=secret + '\n' + statement + '\n')
+        session = dict(environment, PGUSER='oasis_reader' if reader else credentials['username'],
+                       PGPASSWORD=password if reader else credentials['password'])
+        return command(['psql', '-XqAt', '-v', 'ON_ERROR_STOP=1', '-v', 'VERBOSITY=verbose', '-c', statement],
+                       env=session)
 
     deadline = time.monotonic() + 45
     while True:
