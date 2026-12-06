@@ -574,6 +574,21 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 new GoogleCloudPublicObjectQuerySource(owner, ids.Select(Guid.Parse).ToArray())));
         }
 
+        var reservoirOwner = configuration["CQL_RESERVOIR_OWNED_OWNER"];
+        var reservoirContract = configuration["CQL_RESERVOIR_OWNED_CONTRACT"];
+        var reservoirReader = configuration["CQL_RESERVOIR_OWNED_READER"];
+        var reservoirIds = configuration["CQL_RESERVOIR_OWNED_IDS"];
+        if (reservoirOwner != null || reservoirContract != null || reservoirReader != null || reservoirIds != null)
+        {
+            if (!sandboxEnabled || !Guid.TryParseExact(reservoirOwner, "D", out var owner) || reservoirIds == null)
+                throw new InvalidOperationException("The preserved Reservoir index requires an owned teaching catalogue.");
+            var ids = reservoirIds.Split(',');
+            if (ids.Length != 3 || ids.Any(id => !Guid.TryParseExact(id, "D", out var key) || key.ToString("D") != id))
+                throw new InvalidOperationException("The archived Reservoir reader requires three canonical teaching identities.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new ReservoirSandboxQuerySource(owner, reservoirContract, reservoirReader, ids.Select(Guid.Parse).ToArray())));
+        }
+
         var tigrisOwner = configuration["CQL_TIGRIS_PUBLIC_OBJECT_OWNER"];
         var tigrisKeys = configuration["CQL_TIGRIS_PUBLIC_OBJECT_IDS"];
         if (tigrisOwner != null || tigrisKeys != null)
