@@ -564,3 +564,5 @@ MultiversX uses the canonical `ElrondOASIS` identity in Core. The roadmap keeps 
 - **163/226 named inventory providers.** The Orion market-data API returned HTTP 521 and its documented successor did not return its native order book. The exact routing decision is recorded in ACTIONS-FOR-DAVID.md. Sandy (GPT)
 
 - **164/226 named inventory providers.** The shipping API and browser verified native 3/2 and original-owner private pairing 5/4 for [ConvexOASIS CI 47615354520](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47615354520). SQLite and Neo4j each held two exact copies, the visitor saw zero private rows, and cleanup passed. Sandy (GPT)
+
+- 2026-12-06 UTC — Ankr: seven documented first-party RPC networks returned native JSON-RPC `-32000` requiring an API key. Logged the authorized project or roster decision in `ACTIONS-FOR-DAVID.md`. Verified roster stays 164/226. Sandy (GPT)

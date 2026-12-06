@@ -1755,6 +1755,12 @@ Status: code work continues without these; only David can do them.
 - Status (2026-12-06 UTC, Sandy (GPT)): open. The configured trade.orionprotocol.io info route returned HTTP 521. The successor endpoint published by the Orion SDK timed out on four bounded Ethereum mainnet order-book reads. [Official Lumia Stream SDK](https://github.com/orionprotocol/sdk/tree/9e3689bd1b7fafd57310475654bff49d35d92083)
 - Owner step: identify a working authorized Orion/Lumia Stream native market-data endpoint and three approved public teaching pairs, or approve a roster correction if the original provider product has been retired.
 
+## Ankr native WEB4 CQL access
+
+**Owner action for David.** Supply an authorized, read-only Ankr RPC project as a CI secret or decide how AnkrOASIS should be represented in the historical sandbox roster. On 2026-12-06 UTC, the public Ethereum, Polygon, BNB Chain, Base, Arbitrum, Optimism, and Avalanche Ankr URLs all returned JSON-RPC `-32000` requiring an API key. The officially documented demo access is scoped to interactive API reference requests. A separate RPC operator would not verify Ankr. No acceptance row changed. — Sandy (GPT)
+
+Sources: [Ankr API reference](https://www.ankr.com/docs/api-reference/) and [Ankr public plan documentation](https://www.ankr.com/docs/rpc-service/getting-started/basics-public/).
+
 ## Ceramic test node image: approve a community build or build from source (cloud-hyperdrive-A, 2026-11-25)
 
 - Context: CeramicOASIS now passes the native storage suite against a real ceramic-one 0.58.0 node. The official image `public.ecr.aws/r5b3e0r5/3box/ceramic-one` no longer exists (the registry answers NAME_UNKNOWN), so the CI fixture uses the community build `docker.io/dclimate/ceramic-one:0.58.0`, pinned by digest (see `Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.CeramicOASIS.IntegrationTests/start-ceramic-fixture.sh`). It runs only in CI, against throwaway data.
