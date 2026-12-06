@@ -9,12 +9,24 @@ cluster="sandy-xata-$GITHUB_RUN_ID"
 export KUBECONFIG="$fixture_dir/kubeconfig"
 export PATH="$fixture_dir:$PATH"
 cleanup() {
+  local status=$? teardown=0
+  trap - EXIT
   if [[ -n "${tilt_pid:-}" ]]; then
     kill -- "-$tilt_pid" 2>/dev/null || true
     wait "$tilt_pid" 2>/dev/null || true
   fi
-  if command -v kind >/dev/null; then kind delete cluster --name "$cluster"; fi
-  rm -rf -- "$fixture_dir"
+  if [[ -x "$fixture_dir/kind" ]]; then
+    kind delete cluster --name "$cluster" || teardown=1
+    local remaining
+    remaining=$(docker ps -aq --filter "label=io.x-k8s.kind.cluster=$cluster") || teardown=1
+    [[ -z "$remaining" ]] || teardown=1
+  fi
+  rm -rf -- "$fixture_dir" || teardown=1
+  if (( teardown != 0 )); then
+    printf 'Owned Xata cluster teardown failed.\n' >&2
+    exit 1
+  fi
+  exit "$status"
 }
 trap cleanup EXIT
 curl --fail --silent --show-error --location --proto '=https' \
