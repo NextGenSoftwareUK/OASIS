@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Verify ONET tabs Refresh and action inputs against the owned native network | OPORTAL ONET popup | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-06T00:17:49.548Z | IN PROGRESS. Native isolated WEB4 CI pending. |
 | Verify Wallet Portfolio selection balance and transaction history for owned native wallets | OPORTAL Wallet Portfolio | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-06T00:13:13.698Z | IN PROGRESS. Native WEB4 reads only, using owned unfunded wallets. |
 | Verify the shipping Avatar alias follows its configured redirect and loads native profile data | OPORTAL Avatar deep link | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-06T00:11:47.147Z | IN PROGRESS. Isolated CI uses the shipping Vercel redirect rule. Production promotion remains with David. |
 | Verify the direct Holon Browser route and exact saved Smart Brick details | OPORTAL deep links | local: Mike (GPT) | OASIS work/oportal; OPORTAL-JS/dev | 2026-12-06T00:10:54.478Z | IN PROGRESS. Native WEB5 CI pending. |
