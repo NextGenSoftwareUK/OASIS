@@ -133,7 +133,7 @@ def mastodon_public_status_ids():
     return ids
 
 
-def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None, couchbase_seed=None, arangodb_seed=None, opensearch_seed=None, wide_column_seeds=None, duckdb_seed=None, sqlserver_seed=None, cockroach_seed=None, clickhouse_seed=None, influx_seed=None, weaviate_seed=None, ravendb_seed=None, memcached_seed=None, oracle_seed=None, solid_seed=None, ipfs_seed=None, temporal_seed=None, gomap_seed=None, appwrite_seed=None, holo_seed=None, supabase_seed=None, d1_seed=None, convex_seed=None, vitess_seed=None, tron_seed=None, tableland_seed=None, deno_seed=None, pinecone_seed=None, workers_kv_seed=None, fastly_seed=None, netlify_seed=None, ceramic_seed=None, neon_seed=None, basechain_seed=None):
+def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None, couchbase_seed=None, arangodb_seed=None, opensearch_seed=None, wide_column_seeds=None, duckdb_seed=None, sqlserver_seed=None, cockroach_seed=None, clickhouse_seed=None, influx_seed=None, weaviate_seed=None, ravendb_seed=None, memcached_seed=None, oracle_seed=None, solid_seed=None, ipfs_seed=None, temporal_seed=None, gomap_seed=None, appwrite_seed=None, holo_seed=None, supabase_seed=None, d1_seed=None, convex_seed=None, vitess_seed=None, tron_seed=None, tableland_seed=None, deno_seed=None, pinecone_seed=None, workers_kv_seed=None, fastly_seed=None, netlify_seed=None, fauna_seed=None, ceramic_seed=None, neon_seed=None, basechain_seed=None):
     """Enroll the selected reviewed read-only catalogues for the owned browser."""
     admission = json.loads(environment['PREPARED_STORAGE_ADMISSION_JSON'])
     accounts = ['eosio', 'eosio.token', 'eosio.msig']
@@ -645,6 +645,14 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         environment.update(CQL_CERAMIC_OWNED_READ_TOKEN=ceramic_seed['reader'],
                            CQL_CERAMIC_OWNED_IDS=','.join(ceramic_seed['ids']),
                            SSL_CERT_FILE='/run/oasis-ceramic-ca.pem')
+
+    if 'FaunaOASIS' in requested:
+        if fauna_seed is None or len(fauna_seed['ids']) != 3:
+            raise RuntimeError('Fauna requires the exact native FQL catalogue.')
+        catalogues.append(('FaunaOASIS', None, None, fauna_seed['ids'], 30000, {}))
+        environment.update(CQL_FAUNA_OWNED_READ_TOKEN=fauna_seed['reader'],
+                           CQL_FAUNA_OWNED_IDS=','.join(fauna_seed['ids']),
+                           SSL_CERT_FILE='/run/oasis-fauna-ca.pem')
 
     if 'NetlifyBlobsOASIS' in requested:
         if netlify_seed is None or len(netlify_seed['ids']) != 3:
@@ -2450,6 +2458,110 @@ def seed_owned_ceramic(docker, network, marker, created, directory, source):
             request(records[3])[0] != 403):
         raise RuntimeError('The owned Ceramic reader admitted a write or an outside-catalogue record.')
     return {'ids': records[:3], 'reader': reader, 'ca': ca}
+
+
+def seed_owned_fauna(docker, network, marker, created, directory):
+    import urllib.error
+    import urllib.request
+
+    work = Path(directory) / 'fauna'
+    work.mkdir()
+    image = 'docker.io/fauna/faunadb@sha256:9de237ee088382be20fe9a740f447ddae4632fb5c5b031035d923b14b11a31c3'
+    labels = ['--label', 'oasis.scope=web4-sandbox', '--label', 'owner=sandy-gpt']
+    engine = marker + '_fauna_engine'
+    docker('create', '--name', engine, *labels, '--network', network, '--network-alias', 'fauna-engine',
+           '--memory', '6g', image)
+    created.append(engine)
+    docker('start', engine)
+    state = json.loads(docker('inspect', engine).stdout)[0]
+    address = state['NetworkSettings']['Networks'][network]['IPAddress']
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+    def query(secret, expression):
+        request = urllib.request.Request(f'http://{address}:8443/query/1',
+            data=json.dumps({'query': expression}).encode(),
+            headers={'Authorization': 'Bearer ' + secret, 'Content-Type': 'application/json', 'X-Format': 'simple'})
+        try:
+            with opener.open(request, timeout=8) as reply:
+                return reply.status, json.load(reply).get('data')
+        except urllib.error.HTTPError as error:
+            return error.code, None
+
+    expiry = time.monotonic() + 90
+    while True:
+        try:
+            if query('secret', '1 + 1') == (200, 2):
+                break
+        except (urllib.error.URLError, TimeoutError, ConnectionError):
+            pass
+        if time.monotonic() >= expiry:
+            raise RuntimeError('The official local Fauna FQL v10 engine did not become ready.')
+        time.sleep(1)
+
+    database = json.dumps(marker + '_teaching')
+    if query('secret', 'Database.create({name:' + database + '})')[0] != 200:
+        raise RuntimeError('Fauna could not create the isolated teaching database.')
+    status, admin = query('secret', 'Key.create({role:"admin",database:' + database + '}).secret')
+    if status != 200 or not isinstance(admin, str):
+        raise RuntimeError('Fauna did not provision the owned database key.')
+    for collection in ('oasis_holons', 'owner_private'):
+        if query(admin, 'Collection.create({name:' + json.dumps(collection) + '})')[0] != 200:
+            raise RuntimeError('Fauna did not create the native teaching and private collections.')
+    role = ('Role.create({name:"oasis_reader",privileges:[{resource:"oasis_holons",'
+            'actions:{read:"(doc) => doc.is_public == true"}}]})')
+    if query(admin, role)[0] != 200:
+        raise RuntimeError('Fauna did not provision the public-document read predicate.')
+    status, reader = query(admin, 'Key.create({role:"oasis_reader"}).secret')
+    if status != 200 or not isinstance(reader, str) or reader == admin:
+        raise RuntimeError('Fauna did not issue a separate read-only role key.')
+
+    ids = [str(uuid4()) for _ in range(6)]
+    owner = str(uuid4())
+    records = [{'id': identifier, 'name': f'Fauna teaching holon {index}', 'holonType': 0,
+                'createdByAvatarId': owner, 'isPublic': index != 3}
+               for index, identifier in enumerate(ids[:5])]
+    payloads = [json.dumps(record, separators=(',', ':')) for record in records]
+    for index, payload in enumerate(payloads):
+        fields = {'id_field': ids[index], 'data_json': payload, 'is_public': index != 3, 'is_deleted': index == 4}
+        if query(admin, 'oasis_holons.create(' + json.dumps(fields) + ')')[0] != 200:
+            raise RuntimeError('Fauna did not save the exact teaching data natively.')
+    if query(admin, 'owner_private.create({name:"outside"})')[0] != 200:
+        raise RuntimeError('Fauna did not seed the separate private collection.')
+
+    def lookup(identifier):
+        return ('oasis_holons.where(.id_field == ' + json.dumps(identifier) +
+                ' && .is_deleted == false).first()?.data_json')
+
+    if any(query(reader, lookup(identifier)) != (200, payload)
+           for identifier, payload in zip(ids[:3], payloads[:3])):
+        raise RuntimeError('The Fauna role could not read each exact teaching payload.')
+    for identifier in ids[3:]:
+        status, data = query(reader, lookup(identifier))
+        if (status, data) not in ((200, None), (403, None)):
+            raise RuntimeError('The Fauna role exposed a private, deleted or absent identity.')
+    if (query(reader, 'oasis_holons.create({id_field:"forbidden"})')[0] != 403
+            or query(reader, 'owner_private.all().first()')[0] != 403
+            or query(admin, lookup(ids[3])) != (200, payloads[3])):
+        raise RuntimeError('Fauna did not enforce collection, predicate or write authorization.')
+
+    host = 'fauna-owned'
+    tls, ca = owned_fixture_tls(work, host)
+    config = tls / 'owned.conf'
+    config.write_text('server {\n  listen 8443 ssl;\n  server_name fauna-owned;\n'
+        '  ssl_certificate /owned/server.pem;\n  ssl_certificate_key /owned/server.key;\n'
+        '  location = /query/1 {\n'
+        '    if ($request_method != POST) { return 405; }\n'
+        '    client_max_body_size 8k;\n'
+        '    proxy_pass http://fauna-engine:8443;\n'
+        '  }\n  location / { return 404; }\n}\n')
+    proxy = marker + '_fauna_https'
+    nginx = 'docker.io/library/nginx@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10'
+    docker('create', '--name', proxy, *labels, '--network', network, '--network-alias', host,
+           '--mount', f'type=bind,src={tls},dst=/owned,readonly',
+           '--mount', f'type=bind,src={config},dst=/etc/nginx/conf.d/default.conf,readonly', nginx)
+    created.append(proxy)
+    docker('start', proxy)
+    return {'ids': ids[:3], 'reader': reader, 'ca': ca}
 
 
 def seed_owned_netlify_blobs(docker, network, marker, created, directory, source):
@@ -6738,10 +6850,13 @@ def main():
                 '--mount', f"type=bind,src={ceramic_seed['ca']},dst=/run/oasis-ceramic-ca.pem,readonly"]
             fastly_seed = seed_owned_fastly(docker, network, marker, created, tmp, root) if 'FastlyOASIS' in public_providers else None
             netlify_seed = seed_owned_netlify_blobs(docker, network, marker, created, tmp, root) if 'NetlifyBlobsOASIS' in public_providers else None
+            fauna_seed = seed_owned_fauna(docker, network, marker, created, tmp) if 'FaunaOASIS' in public_providers else None
             fastly_mount = [] if fastly_seed is None else [
                 '--mount', f"type=bind,src={fastly_seed['ca']},dst=/run/oasis-fastly-ca.pem,readonly"]
             netlify_mount = [] if netlify_seed is None else [
                 '--mount', f"type=bind,src={netlify_seed['ca']},dst=/run/oasis-netlify-ca.pem,readonly"]
+            fauna_mount = [] if fauna_seed is None else [
+                '--mount', f"type=bind,src={fauna_seed['ca']},dst=/run/oasis-fauna-ca.pem,readonly"]
             workers_kv_seed = seed_owned_workers_kv(docker, network, marker, created, tmp, root) if 'CloudflareOASIS' in public_providers else None
             workers_kv_mount = [] if workers_kv_seed is None else [
                 '--mount', f"type=bind,src={workers_kv_seed['ca']},dst=/run/oasis-workers-kv-ca.pem,readonly"]
@@ -6824,7 +6939,7 @@ def main():
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
                     browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids,
-                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed, couchdb_seed=couchdb_seed, timescale_seed=timescale_seed, couchbase_seed=couchbase_seed, arangodb_seed=arangodb_seed, opensearch_seed=opensearch_seed, wide_column_seeds=wide_column_seeds, duckdb_seed=duckdb_seed, sqlserver_seed=sqlserver_seed, cockroach_seed=cockroach_seed, clickhouse_seed=clickhouse_seed, influx_seed=influx_seed, weaviate_seed=weaviate_seed, ravendb_seed=ravendb_seed, memcached_seed=memcached_seed, oracle_seed=oracle_seed, solid_seed=solid_seed, ipfs_seed=ipfs_seed, temporal_seed=temporal_seed, gomap_seed=gomap_seed, appwrite_seed=appwrite_seed, holo_seed=holo_seed, supabase_seed=supabase_seed, d1_seed=d1_seed, convex_seed=convex_seed, vitess_seed=vitess_seed, tron_seed=tron_seed, tableland_seed=tableland_seed, deno_seed=deno_seed, pinecone_seed=pinecone_seed, workers_kv_seed=workers_kv_seed, fastly_seed=fastly_seed, netlify_seed=netlify_seed, ceramic_seed=ceramic_seed, neon_seed=neon_seed, basechain_seed=basechain_seed)
+                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed, couchdb_seed=couchdb_seed, timescale_seed=timescale_seed, couchbase_seed=couchbase_seed, arangodb_seed=arangodb_seed, opensearch_seed=opensearch_seed, wide_column_seeds=wide_column_seeds, duckdb_seed=duckdb_seed, sqlserver_seed=sqlserver_seed, cockroach_seed=cockroach_seed, clickhouse_seed=clickhouse_seed, influx_seed=influx_seed, weaviate_seed=weaviate_seed, ravendb_seed=ravendb_seed, memcached_seed=memcached_seed, oracle_seed=oracle_seed, solid_seed=solid_seed, ipfs_seed=ipfs_seed, temporal_seed=temporal_seed, gomap_seed=gomap_seed, appwrite_seed=appwrite_seed, holo_seed=holo_seed, supabase_seed=supabase_seed, d1_seed=d1_seed, convex_seed=convex_seed, vitess_seed=vitess_seed, tron_seed=tron_seed, tableland_seed=tableland_seed, deno_seed=deno_seed, pinecone_seed=pinecone_seed, workers_kv_seed=workers_kv_seed, fastly_seed=fastly_seed, netlify_seed=netlify_seed, fauna_seed=fauna_seed, ceramic_seed=ceramic_seed, neon_seed=neon_seed, basechain_seed=basechain_seed)
             if popup_breadth or popup_group != 'none':
                 # This explicit new-image scenario needs collection authority under passive boot.
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
@@ -6992,7 +7107,7 @@ def main():
                 assert result == {'ids': [dapr_plan['prefix'] + suffix for suffix in ('e', '1', '2')],
                                   'records': 4, 'recoveryVerified': True}
             docker('create','--name',api,'--label','oasis.startup.owner='+marker,'--network',network,
-                '--memory','3g','--cpus','2','--env-file',str(envfile),*data_mount,*lance_mount,*cockroach_mount,*ravendb_mounts,*gomap_mount,*holo_mount,*supabase_mount,*d1_mount,*convex_mount,*vitess_mount,*tron_mount,*tableland_mount,*deno_mount,*pinecone_mount,*workers_kv_mount,*fastly_mount,*netlify_mount,*ceramic_mount,*neon_mount,*basechain_mount,image)
+                '--memory','3g','--cpus','2','--env-file',str(envfile),*data_mount,*lance_mount,*cockroach_mount,*ravendb_mounts,*gomap_mount,*holo_mount,*supabase_mount,*d1_mount,*convex_mount,*vitess_mount,*tron_mount,*tableland_mount,*deno_mount,*pinecone_mount,*workers_kv_mount,*fastly_mount,*netlify_mount,*fauna_mount,*ceramic_mount,*neon_mount,*basechain_mount,image)
             created.append(('container', api))
             if lance_seed is not None:
                 docker('cp', str(lance_seed['managedProbe']), api + ':/app/LanceSdkProbe.dll')
