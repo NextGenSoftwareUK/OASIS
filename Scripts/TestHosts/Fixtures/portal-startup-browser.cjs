@@ -552,7 +552,8 @@ async function main(){
       assert.deepEqual(request.postDataJSON(),{enabled:true});ownedOperation=true;
      }
      if(url.pathname.toLowerCase()==='/api/avatar/version-purge'){
-      assert.deepEqual(request.postDataJSON(),{enabled:false,days:null});ownedOperation=true;
+      const policy=request.postDataJSON();
+      assert.equal(policy.enabled,false);assert.ok([null,31].includes(policy.days));ownedOperation=true;
      }
     }
     if(popupGroup==='checkout-unavailable'&&request.method()==='POST'&&
@@ -1483,6 +1484,11 @@ async function main(){
    assert.equal(sealed.status(),200);
    const [purged]=await Promise.all([responseFor(historyPaths[1],'POST'),purge.selectOption('false')]);
    assert.equal(purged.status(),200);
+   stage='Save the owned effective history retention days in native WEB4';
+   const days=settings.locator('#settings-purge-days-input');
+   await days.fill('31');
+   const [retention]=await Promise.all([responseFor(historyPaths[1],'POST'),days.press('Tab')]);
+   assert.equal(retention.status(),200);
    await page.waitForFunction(()=>document.getElementById('settings-seal-badge')?.textContent==='On'&&
     document.getElementById('settings-purge-badge')?.textContent==='Never');
    await settings.getByRole('button',{name:'Close',exact:true}).click();
@@ -1492,7 +1498,19 @@ async function main(){
    const [storedSeal,storedPurge]=await read();
    assert.equal(storedSeal.enabled,true);
    assert.equal(storedPurge.enabled,false);
-   assert.equal(storedPurge.days,null);
+   assert.equal(storedPurge.days,31);
+   assert.equal(await days.inputValue(),'31');
+   stage='Refresh sign-in records from native owned session storage';
+   const path='/api/avatar/'+account.avatar.id+'/sessions';
+   const refresh=settings.locator('#settings-sessions-refresh');
+   await refresh.waitFor({state:'visible'});
+   const [reloaded]=await Promise.all([responseFor(path,'GET'),refresh.click()]);
+   assert.equal(reloaded.status(),200);
+   const rawRecords=await reloaded.json(),envelope=typeof rawRecords.isError==='boolean'?rawRecords:rawRecords.result;
+   assert.equal(envelope.isError,false);
+   const records=envelope.result;
+   assert.ok(records.totalSessions>=1);
+   await page.waitForFunction(count=>document.querySelectorAll('#settings-sessions-list > p').length===count,records.totalSessions);
    await settings.getByRole('button',{name:'Close',exact:true}).click();
    await settings.waitFor({state:'hidden'});
    assert.deepEqual(errors,[]);
