@@ -7,6 +7,10 @@ on:
         description: 'Version to release (e.g. 1.0.0); planned by Global OASIS Release'
         required: true
         type: string
+      publish:
+        description: Publish Manager installers and standalone Service archives
+        type: boolean
+        default: false
   # Manual build-only run: builds and uploads all platform artifacts, never publishes a release.
   workflow_dispatch:
     inputs:
@@ -154,8 +158,15 @@ jobs:
         run: >
           dotnet publish OASIS/${{ env.SERVICE_PROJECT }}
           -c Release -r win-x64 --self-contained
-          -o publish/win-x64
+          -o publish/service-win-x64
           /p:PublishSingleFile=true /p:IncludeNativeLibrariesForSelfExtract=true
+
+      - name: Include Service in the Manager installer
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s publish/service-win-x64/NextGenSoftware.OASIS.ONODE.Service.exe
+          cp -a publish/service-win-x64/. publish/win-x64/
 
       # Signing runs only when WINDOWS_CERT_PFX_BASE64 + WINDOWS_CERT_PASSWORD secrets exist.
       - name: Pack with Velopack
@@ -178,6 +189,12 @@ jobs:
             echo "::warning::WINDOWS_CERT_PFX_BASE64 not set; Windows build is unsigned."
           fi
           vpk pack "${args[@]}"
+
+      - name: Archive standalone ONODE Service
+        shell: bash
+        env:
+          PACKAGE_VERSION: ${{ needs.prepare.outputs.package_version }}
+        run: python -m zipfile -c "release/win-x64/ONODE-Service-v$PACKAGE_VERSION-win-x64.zip" publish/service-win-x64
 
       - name: Upload Windows artifact
         uses: actions/upload-artifact@v7
@@ -243,8 +260,15 @@ jobs:
         run: >
           dotnet publish OASIS/${{ env.SERVICE_PROJECT }}
           -c Release -r osx-x64 --self-contained
-          -o publish/osx-x64
+          -o publish/service-osx-x64
           /p:PublishSingleFile=true
+
+      - name: Include Service in the Manager installer
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s publish/service-osx-x64/NextGenSoftware.OASIS.ONODE.Service
+          cp -a publish/service-osx-x64/. publish/osx-x64/
 
       # Signing + notarization run only when the MACOS_* and APPLE_* secrets exist.
       - name: Pack with Velopack (DMG)
@@ -288,6 +312,12 @@ jobs:
             echo "::warning::MACOS_CERT_P12_BASE64 not set; macOS build is unsigned."
           fi
           vpk pack "${args[@]}"
+
+      - name: Archive standalone ONODE Service
+        shell: bash
+        env:
+          PACKAGE_VERSION: ${{ needs.prepare.outputs.package_version }}
+        run: tar -C publish/service-osx-x64 -czf "release/osx-x64/ONODE-Service-v$PACKAGE_VERSION-osx-x64.tar.gz" .
 
       - name: Upload macOS artifact
         uses: actions/upload-artifact@v7
@@ -353,8 +383,15 @@ jobs:
         run: >
           dotnet publish OASIS/${{ env.SERVICE_PROJECT }}
           -c Release -r linux-x64 --self-contained
-          -o publish/linux-x64
+          -o publish/service-linux-x64
           /p:PublishSingleFile=true
+
+      - name: Include Service in the Manager installer
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s publish/service-linux-x64/NextGenSoftware.OASIS.ONODE.Service
+          cp -a publish/service-linux-x64/. publish/linux-x64/
 
       - name: Pack with Velopack (AppImage)
         run: >
@@ -365,6 +402,12 @@ jobs:
           --mainExe  NextGenSoftware.OASIS.ONODE.Manager
           --outputDir release/linux-x64
 
+      - name: Archive standalone ONODE Service
+        shell: bash
+        env:
+          PACKAGE_VERSION: ${{ needs.prepare.outputs.package_version }}
+        run: tar -C publish/service-linux-x64 -czf "release/linux-x64/ONODE-Service-v$PACKAGE_VERSION-linux-x64.tar.gz" .
+
       - name: Upload Linux artifact
         uses: actions/upload-artifact@v7
         with:
@@ -373,7 +416,7 @@ jobs:
 
   # ── Create GitHub Release ─────────────────────────────────────────────────
   release:
-    if: github.event_name != 'workflow_dispatch'
+    if: inputs.publish
     needs: [prepare, build-windows, build-macos, build-linux]
     runs-on: ubuntu-latest
     steps:
@@ -404,8 +447,10 @@ jobs:
             - **macOS**: open `ONODEManager.dmg` and drag to Applications
             - **Linux**: `chmod +x ONODEManager.AppImage && ./ONODEManager.AppImage`
 
-            ### Requirements
-            ONODEService must be running (`onode service install && onode service start`).
+            ### Standalone ONODE Service
+            Download the `ONODE-Service` archive for your platform if you only need the supervisor.
+            Extract it and run the included `NextGenSoftware.OASIS.ONODE.Service` host.
+            The Manager installers also include the Service.
           files: |
             artifacts/release-windows/**
             artifacts/release-macos/**

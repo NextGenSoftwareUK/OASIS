@@ -846,6 +846,7 @@ jobs:
     uses: ./.github/workflows/release-onode-manager.yml
     with:
       version: ${{ needs.plan.outputs.onode_manager_version }}
+      publish: true
     secrets: inherit
 
   optional-game-release-workflows:
