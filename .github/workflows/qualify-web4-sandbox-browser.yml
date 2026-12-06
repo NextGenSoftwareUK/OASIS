@@ -158,11 +158,13 @@ jobs:
           if [[ "$OASIS_SANDBOX_BROWSER_PUBLIC_PROVIDERS" == "IPFSOASIS" ]]; then
             cp -r "$source/Fixtures/IpfsSandboxSeed" "$target/Fixtures/"
           fi
-          if [[ "$OASIS_SANDBOX_BROWSER_PUBLIC_PROVIDERS" == "GOMapOASIS" ]]; then
-            cp -r "$source/Fixtures/GoMapSandboxSeed" "$target/Fixtures/"
-            cp -r "$source/Fixtures/HoloSandboxSeed" "$target/Fixtures/"
-            cp -r "$source/Fixtures/TemporalSandboxProbe" "$target/Fixtures/"
-          fi
+          case "$OASIS_SANDBOX_BROWSER_PUBLIC_PROVIDERS" in
+            GOMapOASIS) fixture=GoMapSandboxSeed ;;
+            HoloOASIS) fixture=HoloSandboxSeed ;;
+            TemporalOASIS) fixture=TemporalSandboxProbe ;;
+            *) fixture= ;;
+          esac
+          if [[ -n "$fixture" ]]; then cp -r "$source/Fixtures/$fixture" "$target/Fixtures/"; fi
           teaching=()
           if [[ "$TEACHING_IMAGE" == true ]]; then teaching+=(--teaching-image); fi
           python3 -B "$target/qualify_web4_full_package.py" --source "$API_SOURCE" --digest "$API_DIGEST" --profile "$STARTUP_PROFILE" "${teaching[@]}"
