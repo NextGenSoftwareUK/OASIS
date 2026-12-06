@@ -6151,10 +6151,26 @@ async function main(){
    assert.ok(answer.result.some(row=>row.id===mapRendererRecordId&&row.name==='Owned renderer point'));
    const owned=map.locator('#map-nearby-grid .map-visit-btn[data-id="'+mapRendererRecordId+'"]');
    await owned.waitFor({state:'visible'});
+   stage='Use the shipping Search tab and find the exact stored native map result';
+   await map.locator('[data-tab=search]').click();
+   const search=map.locator('#map-search-input');
+   await search.fill('Owned renderer point');
+   const [found]=await Promise.all([
+    page.waitForResponse(r=>{
+     const url=new URL(r.url());
+     return r.request().method()==='GET'&&url.pathname==='/api/map/search-locations'&&url.searchParams.get('query')==='Owned renderer point';
+    }),
+    map.locator('#map-search-btn').click()
+   ]);
+   assert.equal(found.status(),200);
+   const matches=await found.json();
+   assert.equal(matches.isError,false);
+   assert.ok(matches.result.some(row=>row.id===mapRendererRecordId&&row.name==='Owned renderer point'));
+   await map.locator('#map-search-results .map-visit-btn[data-id="'+mapRendererRecordId+'"]').waitFor({state:'visible'});
    await map.locator('#map-close-btn').click();
    await map.waitFor({state:'hidden'});
    assert.deepEqual(errors,[]);
-   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'MapRenderer',passed:true,stage:'Use my location loaded the exact native nearby record',closePassed:true}]));
+   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'MapRenderer',passed:true,stage,closePassed:true}]));
    console.log('PORTAL_STARTUP_BROWSER_PROOF: the real browser location action loaded a stored native WEB4 map record.');
    return;
   }
