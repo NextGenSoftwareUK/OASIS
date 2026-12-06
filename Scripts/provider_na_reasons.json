@@ -335,6 +335,11 @@
   ],
   "BlockscoutOASIS": [
     {
+      "reason": "Blockscout is a read-only block explorer (REST and GraphQL over indexed chain data); it exposes no endpoint that accepts signed transactions or writes records, so avatar and holon save, delete, import and export have no backend operation.",
+      "pattern": "^(DeleteAvatarAsync|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|DeleteHolonAsync|ExportAllDataForAvatarByEmailAsync|ExportAllDataForAvatarByIdAsync|ImportAsync|LoadAllAvatarDetailsAsync|LoadAvatarAsync|SaveAvatarAsync|SaveAvatarDetailAsync|SaveHolonAsync)$",
+      "source": "https://github.com/blockscout/swaggers/blob/master/blockscout/10.1.0/default/swagger.yaml (read 2026-12-06)"
+    },
+    {
       "reason": "The Blockscout API v2 OpenAPI document has 95 GET routes and only three non-GET routes (POST smart-contract audit reports, and two PATCH token-instance metadata refetches); none writes, deletes, imports or exports avatars or holons, none looks a user up by email or OASIS Guid, and chain data is immutable. Reads of addresses, transactions, blocks, token balances and search are implemented.",
       "pattern": "^(DeleteAvatarAsync|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|DeleteHolonAsync|ExportAllDataForAvatarByEmailAsync|ExportAllDataForAvatarByIdAsync|ImportAsync|LoadAllAvatarDetailsAsync|LoadAvatarAsync|LoadAvatarByEmailAsync|SaveAvatarAsync|SaveAvatarDetailAsync|SaveHolonAsync)$",
       "source": "https://github.com/blockscout/swaggers/blob/master/blockscout/10.1.0/default/swagger.yaml (read 2026-12-06)"
