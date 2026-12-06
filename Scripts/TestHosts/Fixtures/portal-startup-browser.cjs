@@ -3473,10 +3473,17 @@ async function main(){
    const row=panel.locator('.modal-item-row').filter({hasText:free.planName||'Free'});
    await row.getByText('Status: active',{exact:true}).waitFor({state:'visible'});
    await retry.waitFor({state:'hidden'});
+   stage='Open the exact Plans tab and confirm real catalogue availability status';
+   const [plans]=await Promise.all([
+    page.waitForResponse(r=>r.request().method()==='GET'&&new URL(r.url()).pathname==='/api/subscription/plans'),
+    settings.getByRole('tab',{name:'Plans',exact:true}).click()
+   ]);
+   assert.equal(plans.status(),503);
+   await settings.locator('#sub-tab-plans').getByText('Could not load subscription plans from WEB4.',{exact:true}).waitFor({state:'visible'});
    await settings.locator('#settings-modal-close-btn').click();
    await settings.waitFor({state:'hidden'});
    assert.deepEqual(errors,[]);
-   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'SubscriptionAppSwitch',passed:true,stage:'Retry subscriptions restored the exact native Free plan',closePassed:true}]));
+   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'SubscriptionAppSwitch',passed:true,stage:'Native Retry subscriptions and the exact Plans tab controls passed',closePassed:true}]));
    console.log('PORTAL_STARTUP_BROWSER_PROOF: the real subscriber list recovered through the visible Retry subscriptions button.');
    return;
   }
