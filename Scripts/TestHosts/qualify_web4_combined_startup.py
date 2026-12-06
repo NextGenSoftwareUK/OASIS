@@ -133,7 +133,7 @@ def mastodon_public_status_ids():
     return ids
 
 
-def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None, couchbase_seed=None, arangodb_seed=None, opensearch_seed=None, wide_column_seeds=None, duckdb_seed=None, sqlserver_seed=None, cockroach_seed=None, clickhouse_seed=None, influx_seed=None, weaviate_seed=None):
+def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None, couchbase_seed=None, arangodb_seed=None, opensearch_seed=None, wide_column_seeds=None, duckdb_seed=None, sqlserver_seed=None, cockroach_seed=None, clickhouse_seed=None, influx_seed=None, weaviate_seed=None, ravendb_seed=None):
     """Enroll the selected reviewed read-only catalogues for the owned browser."""
     admission = json.loads(environment['PREPARED_STORAGE_ADMISSION_JSON'])
     accounts = ['eosio', 'eosio.token', 'eosio.msig']
@@ -559,6 +559,12 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         if provider in requested:
             catalogues.append((provider, None, None, keys, 30000, {}))
             environment[configuration_key] = 'b05b1234-1000-4000-8000-000000000194'
+    if 'RavenDBOASIS' in requested:
+        if ravendb_seed is None or len(ravendb_seed['ids']) != 3:
+            raise RuntimeError('Owned RavenDB catalogue is required.')
+        catalogues.append(('RavenDBOASIS', None, None, ravendb_seed['ids'], 30000, {}))
+        environment['CQL_RAVENDB_LOCAL_PROBE_ID'] = ravendb_seed['ids'][0]
+        environment['SSL_CERT_FILE'] = '/run/oasis-ravendb-ca.pem'
     if 'WeaviateOASIS' in requested:
         if weaviate_seed is None or len(weaviate_seed['ids']) != 3:
             raise RuntimeError('Owned Weaviate catalogue is required.')
@@ -1465,6 +1471,118 @@ def build_owned_api_seed(docker, marker, created, work, api_image, project, refe
     if build.returncode:
         raise RuntimeError(f'The owned {work.name} seed harness did not compile: ' + build.stdout[-3500:])
     return built
+
+
+def seed_owned_ravendb(docker, network, marker, created, directory):
+    image = 'docker.io/ravendb/ravendb@sha256:92bd726e9d0031f48c8203c9be660c9f9b361ff11b6b352a17ca4a861e366471'
+    name = marker + '_ravendb'
+    work = Path(directory) / 'ravendb'
+    work.mkdir(mode=0o700)
+    data = work / 'data'
+    data.mkdir(mode=0o700)
+
+    def ssl(*args):
+        result = subprocess.run(['openssl', *map(str, args)], capture_output=True, timeout=35)
+        if result.returncode:
+            raise RuntimeError('Owned RavenDB certificate setup failed.')
+        return result.stdout
+
+    ca_pem = work / 'ca.pem'
+    ca_key = work / 'ca.key'
+    ssl('req', '-x509', '-newkey', 'rsa:3072', '-nodes', '-days', '1', '-subj', '/CN=Owned RavenDB CI CA',
+        '-addext', 'basicConstraints=critical,CA:TRUE', '-addext', 'keyUsage=critical,keyCertSign,cRLSign',
+        '-keyout', ca_key, '-out', ca_pem)
+    for role, usage in [('ravendb', 'serverAuth,clientAuth'), ('oasis_reader', 'clientAuth')]:
+        stem = work / role
+        config = stem.with_suffix('.conf')
+        config.write_text('basicConstraints=critical,CA:FALSE\nkeyUsage=digitalSignature,keyEncipherment\n'
+                          f'extendedKeyUsage={usage}\n' +
+                          ('subjectAltName=DNS:ravendb\n' if role == 'ravendb' else ''))
+        ssl('req', '-new', '-newkey', 'rsa:3072', '-nodes', '-subj', '/CN=' + role,
+            '-keyout', stem.with_suffix('.key'), '-out', stem.with_suffix('.csr'))
+        ssl('x509', '-req', '-in', stem.with_suffix('.csr'), '-CA', ca_pem, '-CAkey', ca_key, '-CAcreateserial',
+            '-days', '1', '-sha256', '-extfile', config, '-out', stem.with_suffix('.pem'))
+        ssl('pkcs12', '-export', '-out', stem.with_suffix('.pfx'), '-inkey', stem.with_suffix('.key'),
+            '-in', stem.with_suffix('.pem'), '-certfile', ca_pem, '-passout', 'pass:')
+    config = work / 'settings.json'
+    config.write_text(json.dumps({
+        'ServerUrl': 'https://0.0.0.0:8080', 'PublicServerUrl': 'https://ravendb:8080',
+        'ServerUrl.Tcp': 'tcp://0.0.0.0:38888', 'Setup.Mode': 'None',
+        'Security.Certificate.Path': '/run/server.pfx', 'DataDir': '/var/lib/ravendb/data',
+        'License.Eula.Accepted': True,
+    }))
+    docker('create', '--name', name, '--hostname', 'ravendb', '--label', 'oasis.startup.owner=' + marker,
+           '--label', 'owner=sandy-gpt', '--network', network, '--network-alias', 'ravendb',
+           '--memory', '1600m', '--cpus', '2', '--user', f'{os.getuid()}:{os.getgid()}',
+           '--mount', f'type=bind,src={work / "ravendb.pfx"},dst=/run/server.pfx,readonly',
+           '--mount', f'type=bind,src={config},dst=/etc/ravendb/settings.json,readonly',
+           '--mount', f'type=bind,src={data},dst=/var/lib/ravendb/data',
+           '--entrypoint', '/usr/lib/ravendb/server/Raven.Server', image,
+           '--config-path', '/etc/ravendb/settings.json', '--non-interactive', timeout=180)
+    created.append(('container', name))
+    docker('start', name)
+    state = json.loads(docker('inspect', name).stdout)[0]
+    assert state['Config']['Labels']['oasis.startup.owner'] == marker
+    assert set(state['NetworkSettings']['Networks']) == {network}
+    assert not state['HostConfig']['PortBindings']
+    address = ipaddress.IPv4Address(state['NetworkSettings']['Networks'][network]['IPAddress'])
+    assert address.is_private and not address.is_loopback
+
+    def request(method, route, body=None, *, reader=False, statuses=(200,)):
+        credential = work / ('oasis_reader' if reader else 'ravendb')
+        args = ['curl', '--silent', '--show-error', '--max-time', '10', '--noproxy', '*', '--proto', '=https',
+                '--resolve', f'ravendb:8080:{address}', '--cacert', str(ca_pem),
+                '--cert', str(credential.with_suffix('.pem')), '--key', str(credential.with_suffix('.key')),
+                '--request', method, '--write-out', '\n%{http_code}', 'https://ravendb:8080' + route]
+        if body is not None:
+            args.extend(['--header', 'Content-Type: application/json', '--data-binary', '@-'])
+        result = subprocess.run(args, input=json.dumps(body) if body is not None else None,
+                                text=True, capture_output=True, timeout=15)
+        if result.returncode:
+            raise OSError('Owned RavenDB verified TLS request could not connect.')
+        raw, _, status = result.stdout.rpartition('\n')
+        if len(raw) > 262144 or int(status) not in statuses:
+            raise RuntimeError(f'Owned RavenDB operation {method} failed with HTTP {status}.')
+        return json.loads(raw) if raw and int(status) // 100 == 2 else None
+
+    deadline = time.monotonic() + 90
+    while True:
+        try:
+            request('GET', '/build/version')
+            break
+        except (OSError, RuntimeError):
+            if time.monotonic() >= deadline:
+                raise
+            time.sleep(1)
+    for database in ('oasis', 'outside'):
+        request('PUT', f'/admin/databases?name={database}&replicationFactor=1&raft-request-id={uuid4()}',
+                {'DatabaseName': database, 'Settings': {}}, statuses=(200, 201))
+    reader_der = ssl('x509', '-in', work / 'oasis_reader.pem', '-outform', 'DER')
+    request('PUT', f'/admin/certificates?raft-request-id={uuid4()}',
+            {'Name': 'owned-sandbox-reader', 'Certificate': b64encode(reader_der).decode(),
+             'SecurityClearance': 'User', 'Permissions': {'oasis': 'ReadOnly'}}, statuses=(200, 201, 204))
+    avatar = str(uuid4())
+    ids = [str(uuid4()) for _ in range(3)]
+    for index, record_id in enumerate(ids, start=1):
+        key = 'OasisHolons/' + record_id
+        label = f'Owned RavenDB record {index}'
+        row = {'Id': record_id, 'CreatedByAvatarId': avatar, 'Name': label, 'IsPublic': True, 'IsDeleted': False,
+               'MetaData': {'DemoSource': 'Owned RavenDB'}}
+        doc = {'Id': key, 'ParentHolonId': str(UUID(int=0)), 'HolonType': 0, 'IsDeleted': False,
+               'CqlName': label, 'CqlDescription': '', 'CqlContentVersion': 1, 'DataJson': json.dumps(row),
+               '@metadata': {'@collection': 'HolonDocs'}}
+        route = '/databases/oasis/docs?id=' + key
+        request('PUT', route, doc, statuses=(200, 201))
+        observed = request('GET', route, reader=True)['Results']
+        if len(observed) != 1 or json.loads(observed[0]['DataJson']) != row:
+            raise RuntimeError('RavenDB read-only certificate did not recover the native record.')
+    request('DELETE', '/databases/oasis/docs?id=OasisHolons/' + ids[0], reader=True, statuses=(401, 403))
+    request('GET', '/databases/outside/stats', reader=True, statuses=(401, 403))
+    reader_pfx = work / 'oasis_reader.pfx'
+    # Only the restricted client credential enters the isolated WebAPI container.
+    reader_pfx.chmod(0o444)
+    ca_pem.chmod(0o444)
+    return {'ids': ids, 'reader': reader_pfx, 'ca': ca_pem}
 
 
 def seed_owned_weaviate(docker, network, marker, created):
@@ -3711,7 +3829,7 @@ def main():
         'GUNOASIS', 'OrbitDBOASIS', 'PouchDBOASIS', 'DynamoDBOASIS',
         'PgVectorOASIS', 'ArcadeDBOASIS', 'MilvusOASIS', 'MinIOOASIS',
         'LanceDBOASIS', 'MarqoOASIS', 'PostgreSQLOASIS', 'TursoOASIS',
-        'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'GarnetOASIS', 'PocketBaseOASIS', 'MeilisearchOASIS', 'TypesenseOASIS', 'QdrantOASIS', 'SolrOASIS', 'ChromaOASIS', 'SurrealDBOASIS', 'ElasticsearchOASIS', 'CouchDBOASIS', 'TimescaleDBOASIS', 'CouchbaseOASIS', 'ArangoDBOASIS', 'OpenSearchOASIS', 'CassandraOASIS', 'ScyllaDBOASIS', 'DuckDBOASIS', 'SQLServerDBOASIS', 'CockroachDBOASIS', 'ClickHouseOASIS', 'InfluxDBOASIS', 'WeaviateOASIS', 'RedisOASIS', 'ValKeyOASIS',
+        'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'GarnetOASIS', 'PocketBaseOASIS', 'MeilisearchOASIS', 'TypesenseOASIS', 'QdrantOASIS', 'SolrOASIS', 'ChromaOASIS', 'SurrealDBOASIS', 'ElasticsearchOASIS', 'CouchDBOASIS', 'TimescaleDBOASIS', 'CouchbaseOASIS', 'ArangoDBOASIS', 'OpenSearchOASIS', 'CassandraOASIS', 'ScyllaDBOASIS', 'DuckDBOASIS', 'SQLServerDBOASIS', 'CockroachDBOASIS', 'ClickHouseOASIS', 'InfluxDBOASIS', 'WeaviateOASIS', 'RavenDBOASIS', 'RedisOASIS', 'ValKeyOASIS',
     }
     external_providers = tuple(provider for provider in public_providers if provider not in local_providers)
     nats_seed = None
@@ -3908,6 +4026,12 @@ def main():
             milvus_seed = seed_owned_milvus(docker, network, marker, created, tmp) if 'MilvusOASIS' in public_providers else None
             minio_seed = seed_owned_minio(docker, network, marker, created, tmp, image, root) if 'MinIOOASIS' in public_providers else None
             lance_seed = seed_owned_lancedb(docker, marker, created, tmp, image) if 'LanceDBOASIS' in public_providers else None
+            ravendb_mounts = []
+            if ravendb_seed is not None:
+                ravendb_mounts = [
+                    '--mount', f"type=bind,src={ravendb_seed['reader']},dst=/run/oasis-ravendb-reader.pfx,readonly",
+                    '--mount', f"type=bind,src={ravendb_seed['ca']},dst=/run/oasis-ravendb-ca.pem,readonly",
+                ]
             cockroach_mount = []
             if cockroach_seed is not None:
                 cockroach_mount = ['--mount', f"type=bind,src={cockroach_seed['certificate']},dst=/run/oasis-cockroach-ca.crt,readonly"]
@@ -3918,6 +4042,7 @@ def main():
             druid_ids = seed_owned_analytical_provider(seed_owned_druid, 'druid', docker, network, marker, created, tmp, out) if 'DruidOASIS' in public_providers else None
             pinot_ids = seed_owned_analytical_provider(seed_owned_pinot, 'pinot', docker, network, marker, created, tmp, out) if 'PinotOASIS' in public_providers else None
             scuttlebutt_seed = seed_owned_scuttlebutt(docker, network, marker, created, tmp, image, root) if 'ScuttlebuttOASIS' in public_providers else None
+            ravendb_seed = seed_owned_ravendb(docker, network, marker, created, tmp) if 'RavenDBOASIS' in public_providers else None
             weaviate_seed = seed_owned_weaviate(docker, network, marker, created) if 'WeaviateOASIS' in public_providers else None
             influx_seed = seed_owned_influxdb(docker, network, marker, created) if 'InfluxDBOASIS' in public_providers else None
             clickhouse_seed = seed_owned_clickhouse(docker, network, marker, created) if 'ClickHouseOASIS' in public_providers else None
@@ -3951,7 +4076,7 @@ def main():
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
                     browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids,
-                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed, couchdb_seed=couchdb_seed, timescale_seed=timescale_seed, couchbase_seed=couchbase_seed, arangodb_seed=arangodb_seed, opensearch_seed=opensearch_seed, wide_column_seeds=wide_column_seeds, duckdb_seed=duckdb_seed, sqlserver_seed=sqlserver_seed, cockroach_seed=cockroach_seed, clickhouse_seed=clickhouse_seed, influx_seed=influx_seed, weaviate_seed=weaviate_seed)
+                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed, couchdb_seed=couchdb_seed, timescale_seed=timescale_seed, couchbase_seed=couchbase_seed, arangodb_seed=arangodb_seed, opensearch_seed=opensearch_seed, wide_column_seeds=wide_column_seeds, duckdb_seed=duckdb_seed, sqlserver_seed=sqlserver_seed, cockroach_seed=cockroach_seed, clickhouse_seed=clickhouse_seed, influx_seed=influx_seed, weaviate_seed=weaviate_seed, ravendb_seed=ravendb_seed)
             if popup_breadth or popup_group != 'none':
                 # This explicit new-image scenario needs collection authority under passive boot.
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
@@ -4119,7 +4244,7 @@ def main():
                 assert result == {'ids': [dapr_plan['prefix'] + suffix for suffix in ('e', '1', '2')],
                                   'records': 4, 'recoveryVerified': True}
             docker('create','--name',api,'--label','oasis.startup.owner='+marker,'--network',network,
-                '--memory','3g','--cpus','2','--env-file',str(envfile),*data_mount,*lance_mount,*cockroach_mount,image);created.append(('container',api));docker('start',api)
+                '--memory','3g','--cpus','2','--env-file',str(envfile),*data_mount,*lance_mount,*cockroach_mount,*ravendb_mounts,image);created.append(('container',api));docker('start',api)
             if catalogue_proxy:
                 selected_api=json.loads(docker('inspect',api).stdout)[0]
                 assert selected_api['Config']['Labels']['oasis.startup.owner']==marker
