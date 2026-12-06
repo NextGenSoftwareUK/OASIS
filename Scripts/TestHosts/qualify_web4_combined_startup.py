@@ -674,6 +674,12 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
             catalogues.append((provider, None, None, ids, 30000, {}))
             environment.update({prefix + '_OWNER': str(uuid4()), prefix + '_IDS': ','.join(ids)})
 
+    if 'LoomOASIS' in requested:
+        loom_video_ids = [str(uuid4()) for _ in range(3)]
+        catalogues.append(('LoomOASIS', None, None, loom_video_ids, 30000, {}))
+        environment.update(CQL_LOOM_PUBLIC_VIDEO_OWNER=str(uuid4()),
+                           CQL_LOOM_PUBLIC_VIDEO_IDS=','.join(loom_video_ids))
+
     if 'AlchemyOASIS' in requested:
         alchemy_token_ids = [str(uuid4()) for _ in range(3)]
         catalogues.append(('AlchemyOASIS', None, None, alchemy_token_ids, 30000, {}))
