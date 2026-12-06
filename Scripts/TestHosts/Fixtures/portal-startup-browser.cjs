@@ -702,7 +702,7 @@ async function main(){
      assert.equal(onetWrites[url.pathname]=(onetWrites[url.pathname]||0)+1,1,'One explicit lifecycle command');ownedOperation=true;
     }
     if(popupGroup==='web5-diff'&&request.method()==='GET'&&url.pathname.startsWith('/api/data/holon-seal/verify/')){
-     const id=url.pathname.split('/').pop();assert.ok(diffStoredIds.includes(id),'Seal read uses returned stored identity');assert.ok(!diffSealReads.includes(id),'One selected seal read per stored version');diffSealReads.push(id);
+     const id=url.pathname.split('/').pop();assert.ok(diffStoredIds.includes(id),'Seal read uses returned stored identity');assert.ok(diffSealReads.filter(previous=>previous===id).length<2,'At most one seal read per selected version and comparison');diffSealReads.push(id);
     }
     if(popupGroup==='provider-migration'&&request.method()==='POST'){
      const body=request.postDataJSON();
@@ -4942,13 +4942,16 @@ assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('
     await page.waitForFunction(()=>document.getElementById('holon-diff-status')?.textContent==='Comparing published versions 1.0.0 and 2.0.0.');
     assert.equal(await page.locator('#holon-diff-ver-a option').count(),2);
     assert.ok((await page.locator('#holon-diff-pre-a').textContent()).includes('1.0.0'));assert.ok((await page.locator('#holon-diff-pre-b').textContent()).includes('2.0.0'));
+    await page.waitForFunction(()=>{const seal=document.getElementById('holon-diff-seal');return seal?.children.length===2&&!seal.textContent.includes('checking sealed history')&&!seal.textContent.includes('verification failed');});
+    assert.deepEqual([...diffSealReads].sort(),[...diffStoredIds].sort());
     const left=page.locator('#holon-diff-ver-a'),right=page.locator('#holon-diff-ver-b');
     await left.selectOption({index:1});
     await right.selectOption({index:0});
     await page.locator('#holon-diff-compare-btn').click();
     await page.waitForFunction(()=>document.getElementById('holon-diff-status')?.textContent==='Comparing published versions 2.0.0 and 1.0.0.');
-    stage='Holon Diff actual stored seal identities';await page.waitForFunction(()=>{const s=document.getElementById('holon-diff-seal');return s?.children.length===2&&!s.textContent.includes('checking sealed history')&&!s.textContent.includes('verification failed');});
-    assert.deepEqual([...diffSealReads].sort(),[...diffStoredIds].sort());
+    stage='Holon Diff actual stored seal identities for the reversed comparison';
+    await page.waitForFunction(()=>{const seal=document.getElementById('holon-diff-seal');return seal?.children.length===2&&!seal.textContent.includes('checking sealed history')&&!seal.textContent.includes('verification failed');});
+    assert.deepEqual(diffSealReads.slice(2).sort(),[...diffStoredIds].sort());
     const seal=await page.locator('#holon-diff-seal').textContent();assert.ok(seal.includes('Version 1.0.0:'));assert.ok(seal.includes('Version 2.0.0:'));
    });
    await checkPopup('Migration','#provider-migration-modal-close-btn',async()=>{
