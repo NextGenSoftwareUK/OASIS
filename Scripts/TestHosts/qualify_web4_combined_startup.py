@@ -150,13 +150,13 @@ def main():
     places_mcp = popup_group == 'map-places-mcp'
     # CI-only WEB6 image from source 9b652398927b0b49447c4cd610606c64255e82b3 (run 46273132328).
     web6_digest = 'sha256:6d411aaef213d6cea6e21c26f1a2c145977c5d5852ba4c97b3bc89f5d80d382d' if places_mcp or popup_group in ('ai-braid', 'ai-memory') else None
-    if popup_group in ('ai-orchestrator', 'ai-grouped-orchestrator', 'ai-reasoning'):
+    if popup_group in ('ai-orchestrator', 'ai-grouped-orchestrator', 'ai-reasoning', 'ai-reasoning-dispatch'):
         # WEB6 Orchestrator API image from source 29d88273608a0f99491d43a4c19577c117f0ce58 (CI run 47489540642).
         web6_digest = 'sha256:8dbc6ec430cd1a344b67d9d541f24c848024b98a4d44f09f0fbda53ba4a5a431'
     isolated_catalogue = places_graphql or places_mcp or popup_group == 'map-places-isolated'
     if isolated_catalogue:
         popup_group = 'map-places'
-    if popup_group not in ('none', 'dashboard-web4', 'dashboard-web4-cards', 'nft-provider-controls', 'nft-place-controls', 'dashboard-network', 'dashboard-configuration', 'dashboard-map', 'dashboard-subscription', 'header-web4', 'sidebar-web4', 'sidebar-grouped-account', 'sidebar-network', 'sidebar-grouped-network', 'sidebar-legacy-platform', 'sidebar-grouped-platform', 'web4-direct-links', 'web4-avatar-alias', 'web4-direct-utilities', 'web4-search-onode-direct', 'web4-avatar-search-direct', 'web4-onode-direct', 'web4-onode-providers', 'holon-designer-direct', 'header-sign-out', 'header-grouped-sign-out', 'header-search', 'mfa-restart', 'remember-login', 'standalone-avatar', 'avatar-popup', 'avatar-portrait', 'settings-preferences', 'settings-account-actions', 'settings-mfa', 'activity-populated', 'provider-activity-pages', 'karma-ledger', 'gifts', 'web5-celestial', 'web5-grouped-celestial', 'web5-games-renewal', 'signup', 'eggs-quests', 'eggs-grouped-quests', 'web5-competition', 'web5-grouped-competition', 'web5-competition-pages', 'eggs-populated', 'eggs-navigation', 'eggs-grouped-navigation', 'eggs-popup-controls', 'provider-health', 'wallet-dashboard', 'web5-records', 'web5-grouped-records', 'web5-search', 'web5-search-directory', 'web5-game-links', 'web5-grouped-game-links', 'web5-games-controls', 'web5-missions', 'web5-grouped-missions', 'web5-inventory', 'web5-grouped-inventory', 'wallet-create', 'wallet-controls', 'wallet-native-portfolio', 'wallet-native-transfer', 'wallet-native-history', 'wallet-native-assets', 'clan-leave', 'clan-membership', 'map-purpose', 'map-visit', 'map-search', 'map-renderer', 'map-visibility', 'map-geo', 'map-places', 'onet', 'onet-peer-controls', 'web5-diff', 'web5-errors', 'provider-migration', 'web5-depth', 'nft', 'data', 'data-crud', 'data-controls', 'data-offchain', 'data-edit', 'data-search', 'data-search-fields', 'data-export', 'data-children', 'app-owner-startup', 'app-owner-policy', 'checkout-journal', 'checkout-unavailable', 'subscription-orders', 'subscription-order-labels', 'subscription-usage-opt-out', 'subscription-statement-links', 'subscription-mcp', 'ai-braid', 'ai-memory', 'ai-orchestrator', 'ai-grouped-orchestrator', 'ai-reasoning', 'startup-timing', 'admin-renewal', 'admin-read-tabs', 'admin-plan-grant', 'admin-app-account', 'security-history', 'files-write', 'map-route', 'map-route-controls', 'messaging', 'messaging-read', 'notifications-list', 'messaging-notifications', 'messaging-realtime', 'chat', 'chat-directory', 'chat-renewal', 'chat-controls', 'directory-message', 'clan', 'portal-breadth', 'chat-hyperdrive', 'hyperdrive-refresh', 'data-messaging', 'nft-messaging-data', 'social-activity', 'social-graph-direct', 'social-graph-pages', 'account-recovery', 'inline-reset'):
+    if popup_group not in ('none', 'dashboard-web4', 'dashboard-web4-cards', 'nft-provider-controls', 'nft-place-controls', 'dashboard-network', 'dashboard-configuration', 'dashboard-map', 'dashboard-subscription', 'header-web4', 'sidebar-web4', 'sidebar-grouped-account', 'sidebar-network', 'sidebar-grouped-network', 'sidebar-legacy-platform', 'sidebar-grouped-platform', 'web4-direct-links', 'web4-avatar-alias', 'web4-direct-utilities', 'web4-search-onode-direct', 'web4-avatar-search-direct', 'web4-onode-direct', 'web4-onode-providers', 'holon-designer-direct', 'header-sign-out', 'header-grouped-sign-out', 'header-search', 'mfa-restart', 'remember-login', 'standalone-avatar', 'avatar-popup', 'avatar-portrait', 'settings-preferences', 'settings-account-actions', 'settings-mfa', 'activity-populated', 'provider-activity-pages', 'karma-ledger', 'gifts', 'web5-celestial', 'web5-grouped-celestial', 'web5-games-renewal', 'signup', 'eggs-quests', 'eggs-grouped-quests', 'web5-competition', 'web5-grouped-competition', 'web5-competition-pages', 'eggs-populated', 'eggs-navigation', 'eggs-grouped-navigation', 'eggs-popup-controls', 'provider-health', 'wallet-dashboard', 'web5-records', 'web5-grouped-records', 'web5-search', 'web5-search-directory', 'web5-game-links', 'web5-grouped-game-links', 'web5-games-controls', 'web5-missions', 'web5-grouped-missions', 'web5-inventory', 'web5-grouped-inventory', 'wallet-create', 'wallet-controls', 'wallet-native-portfolio', 'wallet-native-transfer', 'wallet-native-history', 'wallet-native-assets', 'clan-leave', 'clan-membership', 'map-purpose', 'map-visit', 'map-search', 'map-renderer', 'map-visibility', 'map-geo', 'map-places', 'onet', 'onet-peer-controls', 'web5-diff', 'web5-errors', 'provider-migration', 'web5-depth', 'nft', 'data', 'data-crud', 'data-controls', 'data-offchain', 'data-edit', 'data-search', 'data-search-fields', 'data-export', 'data-children', 'app-owner-startup', 'app-owner-policy', 'checkout-journal', 'checkout-unavailable', 'subscription-orders', 'subscription-order-labels', 'subscription-usage-opt-out', 'subscription-statement-links', 'subscription-mcp', 'ai-braid', 'ai-memory', 'ai-orchestrator', 'ai-grouped-orchestrator', 'ai-reasoning', 'ai-reasoning-dispatch', 'startup-timing', 'admin-renewal', 'admin-read-tabs', 'admin-plan-grant', 'admin-app-account', 'security-history', 'files-write', 'map-route', 'map-route-controls', 'messaging', 'messaging-read', 'notifications-list', 'messaging-notifications', 'messaging-realtime', 'chat', 'chat-directory', 'chat-renewal', 'chat-controls', 'directory-message', 'clan', 'portal-breadth', 'chat-hyperdrive', 'hyperdrive-refresh', 'data-messaging', 'nft-messaging-data', 'social-activity', 'social-graph-direct', 'social-graph-pages', 'account-recovery', 'inline-reset'):
         raise ValueError('Unknown owned popup group.')
     popup_breadth=os.environ.get('OASIS_STARTUP_POPUP_BREADTH') == 'true'
     if popup_breadth and popup_group != 'none':
@@ -518,6 +518,25 @@ console.log(JSON.stringify(b));
                     OASIS_STARTUP_ONET_PEER_ADDRESS=peer_ip+':38470',OASIS_STARTUP_ONET_PRIMARY_ADDRESS=private_ip+':38470')
             if isolated_catalogue:
                 browser_env['OASIS_STARTUP_ISOLATED_CATALOGUE']='true'
+            if popup_group == 'ai-reasoning-dispatch':
+                runner=Path(os.environ['RUNNER_TEMP']).resolve(strict=True)
+                model_dir=(runner/'oportal-reasoning-model').resolve(strict=True)
+                assert model_dir==runner/'oportal-reasoning-model'
+                ollama_image='ollama/ollama@sha256:828f1ca255c720ac19b564e47b79a52419dba40557d258667c3d311c1c3e261b'
+                ollama=marker+'_ollama'
+                docker('image','inspect',ollama_image,timeout=10)
+                docker('create','--name',ollama,'--label','oasis.startup.owner='+marker,'--label','owner=mike-gpt',
+                    '--network','container:'+api,'--memory','2g','--cpus','2',
+                    '--mount',f'type=bind,source={model_dir},target=/root/.ollama',
+                    '--env','OLLAMA_HOST=0.0.0.0:11434','--env','OLLAMA_NUM_PARALLEL=1',
+                    '--env','OLLAMA_MAX_LOADED_MODELS=1','--env','CUDA_VISIBLE_DEVICES=-1',ollama_image)
+                created.append(('container',ollama));docker('start',ollama)
+                probe="fetch('http://127.0.0.1:11434/api/tags',{signal:AbortSignal.timeout(1200)}).then(r=>r.json()).then(b=>process.exit(b.models?.some(m=>m.name==='smollm2:135m'&&m.digest.replace(/^sha256:/,'')==='9077fe9d2ae1a4a41a868836b56b8163731a8fe16621397028c2c76f838c6907')?0:1)).catch(()=>process.exit(1))"
+                deadline=time.monotonic()+30
+                while docker('exec',api,'node','-e',probe,check=False,timeout=5).returncode!=0:
+                    if time.monotonic()>=deadline:
+                        raise RuntimeError('Owned Ollama or its pinned model did not become ready.')
+                    time.sleep(1)
             if web6_digest:
                 web6 = marker + '_web6'
                 assert absent('container', web6)
@@ -531,10 +550,12 @@ console.log(JSON.stringify(b));
                     'SUBSCRIPTION_OUTBOX_MONGO_CONNECTION_STRING': mongo_uri,
                     'SUBSCRIPTION_OUTBOX_DATABASE': marker+'_web6_outbox'
                 }
-                if popup_group == 'ai-reasoning':
+                if popup_group in ('ai-reasoning','ai-reasoning-dispatch'):
                     admin_key=secrets.token_urlsafe(32)
                     web6_env['WEB6_ADMIN_API_KEY']=admin_key
                     browser_env['OASIS_STARTUP_WEB6_FIXTURE_ADMIN_KEY']=admin_key
+                if popup_group == 'ai-reasoning-dispatch':
+                    web6_env['OLLAMA_BASE_URL']='http://127.0.0.1:11434'
                 web6_temp = processes.enter_context(tempfile.TemporaryDirectory(prefix='oasis-web6-',dir=os.environ['RUNNER_TEMP']))
                 web6_envfile = Path(web6_temp)/'web6-environment'
                 web6_envfile.write_text(''.join(k+'='+v+'\n' for k,v in web6_env.items()))
@@ -627,7 +648,7 @@ console.log(JSON.stringify(b));
                 assert re.fullmatch(r'[a-f0-9]{40}',portal_source)
                 (out/'portal-popup-outcomes.json').write_text(json.dumps({'source':package['source'],'image':image,'web5Source':subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip() if web5_process else None,'portal':portal_source,'group':popup_group,'outcomes':outcomes},indent=2))
                 print('PORTAL_STARTUP_POPUP_OUTCOMES:'+json.dumps(outcomes,separators=(',',':')),flush=True)
-            expected_ai = {'ai-braid': 'HolonicBraid', 'ai-memory': 'HolonicMemory', 'ai-orchestrator': 'Orchestrator', 'ai-grouped-orchestrator': 'Orchestrator', 'ai-reasoning': 'ReasoningNetwork'}
+            expected_ai = {'ai-braid': 'HolonicBraid', 'ai-memory': 'HolonicMemory', 'ai-orchestrator': 'Orchestrator', 'ai-grouped-orchestrator': 'Orchestrator', 'ai-reasoning': 'ReasoningNetwork', 'ai-reasoning-dispatch': 'ReasoningNetwork'}
             if popup_group in expected_ai and not browser.returncode:
                 expected = expected_ai[popup_group]
                 assert popup_proof and len(outcomes) == 1 and outcomes[0]['name'] == expected
