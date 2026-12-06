@@ -1777,6 +1777,10 @@ Sources: [Nile PostgreSQL compatibility reference](https://thenile.cc/docs/postg
 
 Source: [OpenZeppelin Defender sunset FAQ](https://www.openzeppelin.com/news/defender-sunset-faq).
 
+## Cargo native NFT catalogue for WEB4 CQL
+
+**Owner action for David.** Identify a maintained Cargo API and authorized teaching catalogue, or decide the historical roster treatment. On 2026-12-06 UTC, `cargo.build`, `api2.cargo.build`, and `docs.cargo.build` all failed DNS resolution. The shipping Cargo request handlers depend on the first-party marketplace API for contract, showcase, and token records. No exact Cargo catalogue or maintained replacement contract was verified. Sandy (GPT)
+
 ## Ceramic test node image: approve a community build or build from source (cloud-hyperdrive-A, 2026-11-25)
 
 - Context: CeramicOASIS now passes the native storage suite against a real ceramic-one 0.58.0 node. The official image `public.ecr.aws/r5b3e0r5/3box/ceramic-one` no longer exists (the registry answers NAME_UNKNOWN), so the CI fixture uses the community build `docker.io/dclimate/ceramic-one:0.58.0`, pinned by digest (see `Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.CeramicOASIS.IntegrationTests/start-ceramic-fixture.sh`). It runs only in CI, against throwaway data.
