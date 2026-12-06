@@ -172,6 +172,19 @@ async function main(){
    await new Promise(resolve=>setTimeout(resolve,1000));
   }
   assert.equal(ready,true,'Owned API restart ready; clears pre-grant process caches');
+  if(popupGroup==='ai-reasoning-dispatch'){
+   for(const suffix of ['_ollama','_web6']){
+    const service=owner+suffix;
+    assert.equal(execFileSync('docker',['inspect','--format','{{ index .Config.Labels "oasis.startup.owner" }}',service],{encoding:'utf8',timeout:15000}).trim(),owner);
+    execFileSync('docker',['restart','--time','10',service],{encoding:'utf8',timeout:30000});
+   }
+   const health="Promise.all([fetch('http://127.0.0.1:8081/v1/health',{headers:{'X-Forwarded-Proto':'https'}}),fetch('http://127.0.0.1:11434/api/tags')]).then(rs=>process.exit(rs.every(r=>r.ok)?0:1)).catch(()=>process.exit(1));";
+   const waitUntil=Date.now()+60000;
+   while(spawnSync('docker',['exec',apiName,'node','-e',health],{encoding:'utf8',timeout:3500}).status!==0){
+    if(Date.now()>=waitUntil)throw Error('Owned WEB6 and Ollama did not rejoin the API namespace.');
+    await new Promise(resolve=>setTimeout(resolve,1000));
+   }
+  }
   if(popupGroup==='web4-onode-providers'){
    const supervisor=owner+'_supervisor';
    assert.equal(execFileSync('docker',['inspect','--format','{{ index .Config.Labels "oasis.startup.owner" }}',supervisor],{encoding:'utf8',timeout:15000}).trim(),owner);
@@ -252,7 +265,22 @@ async function main(){
    assert.ok(Array.isArray(subs)&&subs.some(s=>s.planId==='free'&&s.status==='active'),'Persisted free subscription');
    return signed.jwtToken;
   }
-  if(api5||['map-search','map-visit','map-purpose','ai-reasoning-dispatch'].includes(popupGroup))ownedToken=await admitFree(account);
+  if(api5||['map-search','map-visit','map-purpose'].includes(popupGroup))ownedToken=await admitFree(account);
+  if(popupGroup==='ai-reasoning-dispatch'){
+   stage='Grant the isolated reasoning avatar a native Bronze plan without Stripe';
+   const wizard=await createOwnedAvatar(api.href,readOwnedVerificationToken);
+   await prepareOwnedWizard(wizard,'/api/subscription/admin/invoices');
+   const admin=await wizard.call('fixture Wizard sign-in','POST','/api/avatar/authenticate',{username:wizard.username,password:wizard.password},undefined,true);
+   const grant=await wizard.call('grant isolated inference plan','POST','/api/subscription/admin/plan-grant',{
+    userId:account.avatar.id,planId:'bronze',reason:'Owned isolated Ollama browser fixture',expiresAtUtc:new Date(Date.now()+86400000).toISOString()
+   },admin.jwtToken);
+   assert.equal(grant.userId,account.avatar.id);
+   assert.equal(grant.planId,'bronze');assert.equal(grant.status,'active');assert.ok(!grant.stripeSubscriptionId);
+   const signed=await account.call('reasoning fixture sign-in','POST','/api/avatar/authenticate',{username:account.username,password:account.password},undefined,true);
+   ownedToken=signed.jwtToken;
+   const subs=await account.call('native granted reasoning plan','GET','/api/subscription/subscriptions/me',undefined,ownedToken);
+   assert.ok(subs.some(row=>row.planId==='bronze'&&row.status==='active'));
+  }
   let orderLabelInvoices;
   if(popupGroup==='subscription-order-labels'){
    stage='Seed open and credited native invoices';
@@ -3533,9 +3561,10 @@ async function main(){
      await modal.locator('#ai-rn-task').fill(problem);
      await modal.locator('#ai-rn-task-type').fill(taskType);
      const [dispatch]=await Promise.all([responseFor('POST','/v1/reasoning-network/dispatch'),modal.locator('#ai-rn-dispatch-btn').click()]);
-     httpFacts.push({path:'/v1/reasoning-network/dispatch',status:dispatch.status()});
-     assert.equal(dispatch.status(),200);
      const body=await dispatch.json();
+     const serviceCode=[body.code,body.errorCode,body.result?.errorCode].find(value=>typeof value==='string'&&/^[A-Z0-9_]{1,80}$/.test(value));
+     httpFacts.push({path:'/v1/reasoning-network/dispatch',status:dispatch.status(),errorCode:serviceCode});
+     assert.equal(dispatch.status(),200);
      assert.equal(body.isError,false);
      const sent=dispatch.request().postDataJSON();
      assert.equal(sent.problem,problem);

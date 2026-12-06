@@ -421,7 +421,7 @@ jobs:
           set -euo pipefail
           model="$RUNNER_TEMP/oportal-reasoning-model"
           test ! -L "$model"
-          rm -rf -- "$model"
+          sudo rm -rf --one-file-system -- "$model"
           test ! -e "$model"
           image="ollama/ollama@sha256:828f1ca255c720ac19b564e47b79a52419dba40557d258667c3d311c1c3e261b"
           if docker image inspect "$image" >/dev/null 2>&1; then docker image rm "$image"; fi
