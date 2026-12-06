@@ -3618,7 +3618,7 @@ async function main(){
     await form.locator('#nft-mint-off-chain-meta-type').selectOption('OASIS');
     await form.locator('#nft-mint-send-to-method').selectOption(recipient.method);
     if(recipient.method==='address')await form.locator('#nft-mint-send-to-address').fill(recipient.address);
-    await form.locator('#nft-mint-advanced-toggle').click();
+    if(await form.locator('#nft-mint-advanced-panel').isHidden())await form.locator('#nft-mint-advanced-toggle').click();
     await form.locator('#nft-mint-wait-till-minted').check();
     await form.locator('#nft-mint-wait-mint-seconds').fill('45');
     await form.locator('#nft-mint-attempt-mint-every').fill('2');
@@ -3746,6 +3746,10 @@ async function main(){
       await panel.waitFor({state:'hidden'});
       assert.equal(nftNative.transfers,0);
       await nft.locator('#nft-detail-send-btn').click();
+      await panel.locator('#nft-detail-send-token').selectOption(option);
+      await panel.locator('#nft-detail-send-from').fill(nftNative.sender);
+      await panel.locator('#nft-detail-send-by-wallet-btn').click();
+      await panel.locator('#nft-detail-send-to').fill(nftNative.target);
      }else{
       await panel.locator('#nft-detail-send-by-avatar-btn').click();
       await panel.locator('#nft-detail-send-avatar-username').fill(nftNative.username);
