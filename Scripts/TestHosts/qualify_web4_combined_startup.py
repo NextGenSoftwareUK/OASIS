@@ -133,7 +133,7 @@ def mastodon_public_status_ids():
     return ids
 
 
-def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None, couchbase_seed=None, arangodb_seed=None, opensearch_seed=None, wide_column_seeds=None, duckdb_seed=None, sqlserver_seed=None, cockroach_seed=None, clickhouse_seed=None, influx_seed=None, weaviate_seed=None, ravendb_seed=None, memcached_seed=None, oracle_seed=None, solid_seed=None, ipfs_seed=None, temporal_seed=None, gomap_seed=None):
+def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None, couchbase_seed=None, arangodb_seed=None, opensearch_seed=None, wide_column_seeds=None, duckdb_seed=None, sqlserver_seed=None, cockroach_seed=None, clickhouse_seed=None, influx_seed=None, weaviate_seed=None, ravendb_seed=None, memcached_seed=None, oracle_seed=None, solid_seed=None, ipfs_seed=None, temporal_seed=None, gomap_seed=None, appwrite_seed=None):
     """Enroll the selected reviewed read-only catalogues for the owned browser."""
     admission = json.loads(environment['PREPARED_STORAGE_ADMISSION_JSON'])
     accounts = ['eosio', 'eosio.token', 'eosio.msig']
@@ -602,6 +602,12 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         if provider in requested:
             catalogues.append((provider, None, None, keys, 30000, {}))
             environment[configuration_key] = 'b05b1234-1000-4000-8000-000000000194'
+    if 'AppwriteOASIS' in requested:
+        if appwrite_seed is None or len(appwrite_seed['ids']) != 3:
+            raise RuntimeError('Owned Appwrite document catalogue is required.')
+        catalogues.append(('AppwriteOASIS', None, None, appwrite_seed['ids'], 30000, {}))
+        environment['CQL_APPWRITE_LOCAL_DOCUMENT_READER'] = appwrite_seed['key']
+        environment['CQL_APPWRITE_LOCAL_PROBE'] = appwrite_seed['ids'][0]
     if 'GOMapOASIS' in requested:
         if gomap_seed is None or len(gomap_seed['ids']) != 3:
             raise RuntimeError('Owned GOMap route catalogue is required.')
@@ -1587,6 +1593,139 @@ def build_owned_api_seed(docker, marker, created, work, api_image, project, refe
     if build.returncode:
         raise RuntimeError(f'The owned {work.name} seed harness did not compile: ' + build.stdout[-3500:])
     return built
+
+
+def seed_owned_appwrite(docker, network, marker, created):
+    from http.cookies import SimpleCookie
+
+    app = 'docker.io/appwrite/appwrite@sha256:c0ce0531cdfee7942088ac5ce8a46f7c9d8d5996623f61f8c9984ab9e56ffbcd'
+    mariadb = 'docker.io/library/mariadb@sha256:96be0d3dfbeb07bc420e5fb8a6dc05c492676f1f89980a497a55e6fbbba3f1c4'
+    redis = 'docker.io/library/redis@sha256:c8bb255c3559b3e458766db810aa7b3c7af1235b204cfdb304e79ff388fe1a5a'
+    labels = ['--label', 'oasis.startup.owner=' + marker, '--label', 'owner=sandy-gpt', '--network', network]
+    database_password = secrets.token_hex(24)
+    console_password = secrets.token_hex(24)
+
+    def service(suffix, alias, options, image, args=()):
+        name = marker + '_appwrite_' + suffix
+        docker('create', '--name', name, *labels, '--network-alias', alias, *options, image, *args, timeout=180)
+        created.append(('container', name))
+        docker('start', name)
+        state = json.loads(docker('inspect', name).stdout)[0]
+        assert state['Config']['Labels']['oasis.startup.owner'] == marker
+        assert set(state['NetworkSettings']['Networks']) == {network}
+        assert not state['HostConfig']['PortBindings']
+        return name, state['NetworkSettings']['Networks'][network]['IPAddress']
+
+    db, _ = service('mariadb', 'appwrite-mariadb', ['--memory', '800m',
+                    '-e', 'MYSQL_ROOT_PASSWORD=' + secrets.token_hex(24), '-e', 'MYSQL_DATABASE=appwrite',
+                    '-e', 'MYSQL_USER=appwrite', '-e', 'MYSQL_PASSWORD=' + database_password],
+                    mariadb, ('mysqld', '--innodb-flush-method=fsync'))
+    service('redis', 'appwrite-redis', ['--memory', '160m'], redis)
+    deadline = time.monotonic() + 70
+    while docker('exec', db, 'mariadb', '-uappwrite', '-p' + database_password, '-e', 'SELECT 1', 'appwrite',
+                 check=False, timeout=5).returncode:
+        if time.monotonic() >= deadline:
+            raise RuntimeError('Owned Appwrite MariaDB did not reach its authenticated startup.')
+        time.sleep(1)
+    settings = {
+        '_APP_ENV': 'production', '_APP_LOCALE': 'en', '_APP_OPENSSL_KEY_V1': secrets.token_hex(32),
+        '_APP_DOMAIN': 'localhost', '_APP_DOMAIN_TARGET': 'localhost', '_APP_DOMAIN_FUNCTIONS': 'functions.localhost',
+        '_APP_DOMAIN_SITES': 'sites.localhost', '_APP_OPTIONS_FORCE_HTTPS': 'disabled',
+        '_APP_OPTIONS_ROUTER_PROTECTION': 'disabled', '_APP_OPTIONS_ABUSE': 'disabled',
+        '_APP_CONSOLE_WHITELIST_ROOT': 'enabled', '_APP_USAGE_STATS': 'disabled',
+        '_APP_REDIS_HOST': 'appwrite-redis', '_APP_REDIS_PORT': '6379', '_APP_DB_HOST': 'appwrite-mariadb',
+        '_APP_DB_PORT': '3306', '_APP_DB_SCHEMA': 'appwrite', '_APP_DB_USER': 'appwrite',
+        '_APP_DB_PASS': database_password, '_APP_EXECUTOR_SECRET': secrets.token_hex(32),
+    }
+    options = [item for key, value in settings.items() for item in ('-e', f'{key}={value}')]
+    _, api_address = service('http', 'appwrite', ['--memory', '1150m', *options], app)
+    address = ipaddress.IPv4Address(api_address)
+    assert address.is_private and not address.is_loopback
+    service('worker', 'appwrite-worker', ['--memory', '700m', *options, '--entrypoint', 'worker-databases'], app)
+    cookies = SimpleCookie()
+
+    def request(method, route, body=None, *, project='console', key=None, permit=(200, 201, 202, 204)):
+        headers = {'Host': 'localhost', 'X-Appwrite-Project': project, 'Content-Type': 'application/json'}
+        if key is not None:
+            headers['X-Appwrite-Key'] = key
+        elif project == 'console' and cookies:
+            headers['Cookie'] = '; '.join(f'{item.key}={item.coded_value}' for item in cookies.values())
+        with closing(HTTPConnection(str(address), 80, timeout=12)) as connection:
+            connection.request(method, '/v1' + route, body=None if body is None else json.dumps(body), headers=headers)
+            with connection.getresponse() as response:
+                raw = response.read(131073)
+                if len(raw) > 131072 or response.status not in permit:
+                    raise RuntimeError(f'Owned Appwrite {method} returned HTTP {response.status}.')
+                if project == 'console':
+                    for header, value in response.getheaders():
+                        if header.casefold() == 'set-cookie':
+                            cookies.load(value)
+                return json.loads(raw) if raw and response.status // 100 == 2 else None
+
+    deadline = time.monotonic() + 145
+    while True:
+        try:
+            request('GET', '/health/version')
+            break
+        except (OSError, HTTPException, RuntimeError):
+            if time.monotonic() >= deadline:
+                raise
+            time.sleep(1)
+    console = {'email': 'fixture@oasis.invalid', 'password': console_password}
+    deadline = time.monotonic() + 100
+    while True:
+        try:
+            request('POST', '/account', {**console, 'userId': 'unique()', 'name': 'Owned fixture'})
+            break
+        except RuntimeError:
+            if time.monotonic() >= deadline:
+                raise
+            time.sleep(1)
+    request('POST', '/account/sessions/email', console)
+    if not cookies:
+        raise RuntimeError('Owned Appwrite console created no native session cookie.')
+    request('POST', '/teams', {'teamId': 'oasisfixture', 'name': 'Owned fixture'})
+    for project in ('oasisfixture', 'outsidefixture'):
+        request('POST', '/projects', {'projectId': project, 'name': project, 'teamId': 'oasisfixture', 'region': 'default'})
+    keys = '/projects/oasisfixture/keys'
+    writer = request('POST', keys, {'name': 'Owned source writer',
+                     'scopes': ['databases.write', 'collections.write', 'attributes.write', 'attributes.read',
+                                'documents.read', 'documents.write']})['secret']
+    reader = request('POST', keys, {'name': 'Owned browser read-only source', 'scopes': ['documents.read']})['secret']
+
+    def seed(method, route, body=None):
+        return request(method, route, body, project='oasisfixture', key=writer)
+
+    seed('POST', '/databases', {'databaseId': 'oasis', 'name': 'oasis'})
+    base = '/databases/oasis/collections'
+    seed('POST', base, {'collectionId': 'catalogue', 'name': 'catalogue', 'documentSecurity': False})
+    documents = base + '/catalogue'
+    for attr, size in [('key', 255), ('value', 65535)]:
+        seed('POST', documents + '/attributes/string', {'key': attr, 'size': size, 'required': True})
+    deadline = time.monotonic() + 100
+    while True:
+        attributes = seed('GET', documents + '/attributes')['attributes']
+        if {row['key'] for row in attributes if row['status'] == 'available'} == {'key', 'value'}:
+            break
+        if time.monotonic() >= deadline:
+            raise RuntimeError('Owned Appwrite database worker did not create the native catalogue attributes.')
+        time.sleep(1)
+    actor = str(uuid4())
+    ids = [uuid4() for _ in range(3)]
+    rows = documents + '/documents'
+    for index, record_id in enumerate(ids, start=1):
+        key = 'oasis/holon/' + record_id.hex
+        document_id = 'k' + sha256(key.encode()).hexdigest()[:35]
+        value = json.dumps({'Id': str(record_id), 'Name': f'Owned Appwrite record {index}', 'CreatedByAvatarId': actor,
+                            'IsPublic': True, 'IsDeleted': False}, separators=(',', ':'))
+        seed('POST', rows, {'documentId': document_id, 'data': {'key': key, 'value': value}, 'permissions': []})
+        route = rows + '/' + document_id
+        observed = request('GET', route, project='oasisfixture', key=reader)
+        if observed['$id'] != document_id or observed['key'] != key or observed['value'] != value:
+            raise RuntimeError('Appwrite native read-only credentials recovered different document bytes.')
+    request('PATCH', route, {'data': {'value': 'mutation denied'}}, project='oasisfixture', key=reader, permit=(401, 403))
+    request('GET', route, project='outsidefixture', key=reader, permit=(401, 403))
+    return {'ids': [str(record_id) for record_id in ids], 'key': reader}
 
 
 def seed_owned_gomap(docker, network, marker, created, directory, api_image, source):
@@ -4318,7 +4457,7 @@ def main():
         'GUNOASIS', 'OrbitDBOASIS', 'PouchDBOASIS', 'DynamoDBOASIS',
         'PgVectorOASIS', 'ArcadeDBOASIS', 'MilvusOASIS', 'MinIOOASIS',
         'LanceDBOASIS', 'MarqoOASIS', 'PostgreSQLOASIS', 'TursoOASIS',
-        'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'GarnetOASIS', 'PocketBaseOASIS', 'MeilisearchOASIS', 'TypesenseOASIS', 'QdrantOASIS', 'SolrOASIS', 'ChromaOASIS', 'SurrealDBOASIS', 'ElasticsearchOASIS', 'CouchDBOASIS', 'TimescaleDBOASIS', 'CouchbaseOASIS', 'ArangoDBOASIS', 'OpenSearchOASIS', 'CassandraOASIS', 'ScyllaDBOASIS', 'DuckDBOASIS', 'SQLServerDBOASIS', 'CockroachDBOASIS', 'ClickHouseOASIS', 'InfluxDBOASIS', 'WeaviateOASIS', 'RavenDBOASIS', 'MemcachedOASIS', 'OracleDBOASIS', 'SOLIDOASIS', 'IPFSOASIS', 'TemporalOASIS', 'GOMapOASIS', 'RedisOASIS', 'ValKeyOASIS',
+        'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'GarnetOASIS', 'PocketBaseOASIS', 'MeilisearchOASIS', 'TypesenseOASIS', 'QdrantOASIS', 'SolrOASIS', 'ChromaOASIS', 'SurrealDBOASIS', 'ElasticsearchOASIS', 'CouchDBOASIS', 'TimescaleDBOASIS', 'CouchbaseOASIS', 'ArangoDBOASIS', 'OpenSearchOASIS', 'CassandraOASIS', 'ScyllaDBOASIS', 'DuckDBOASIS', 'SQLServerDBOASIS', 'CockroachDBOASIS', 'ClickHouseOASIS', 'InfluxDBOASIS', 'WeaviateOASIS', 'RavenDBOASIS', 'MemcachedOASIS', 'OracleDBOASIS', 'SOLIDOASIS', 'IPFSOASIS', 'TemporalOASIS', 'GOMapOASIS', 'AppwriteOASIS', 'RedisOASIS', 'ValKeyOASIS',
     }
     external_providers = tuple(provider for provider in public_providers if provider not in local_providers)
     nats_seed = None
@@ -4521,6 +4660,7 @@ def main():
             druid_ids = seed_owned_analytical_provider(seed_owned_druid, 'druid', docker, network, marker, created, tmp, out) if 'DruidOASIS' in public_providers else None
             pinot_ids = seed_owned_analytical_provider(seed_owned_pinot, 'pinot', docker, network, marker, created, tmp, out) if 'PinotOASIS' in public_providers else None
             scuttlebutt_seed = seed_owned_scuttlebutt(docker, network, marker, created, tmp, image, root) if 'ScuttlebuttOASIS' in public_providers else None
+            appwrite_seed = seed_owned_appwrite(docker, network, marker, created) if 'AppwriteOASIS' in public_providers else None
             gomap_seed = seed_owned_gomap(docker, network, marker, created, tmp, image, root) if 'GOMapOASIS' in public_providers else None
             temporal_seed = seed_owned_temporal(docker, network, marker, created) if 'TemporalOASIS' in public_providers else None
             ipfs_seed = seed_owned_ipfs(docker, marker, created, tmp, image, root) if 'IPFSOASIS' in public_providers else None
@@ -4573,7 +4713,7 @@ def main():
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
                     browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids,
-                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed, couchdb_seed=couchdb_seed, timescale_seed=timescale_seed, couchbase_seed=couchbase_seed, arangodb_seed=arangodb_seed, opensearch_seed=opensearch_seed, wide_column_seeds=wide_column_seeds, duckdb_seed=duckdb_seed, sqlserver_seed=sqlserver_seed, cockroach_seed=cockroach_seed, clickhouse_seed=clickhouse_seed, influx_seed=influx_seed, weaviate_seed=weaviate_seed, ravendb_seed=ravendb_seed, memcached_seed=memcached_seed, oracle_seed=oracle_seed, solid_seed=solid_seed, ipfs_seed=ipfs_seed, temporal_seed=temporal_seed, gomap_seed=gomap_seed)
+                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed, couchdb_seed=couchdb_seed, timescale_seed=timescale_seed, couchbase_seed=couchbase_seed, arangodb_seed=arangodb_seed, opensearch_seed=opensearch_seed, wide_column_seeds=wide_column_seeds, duckdb_seed=duckdb_seed, sqlserver_seed=sqlserver_seed, cockroach_seed=cockroach_seed, clickhouse_seed=clickhouse_seed, influx_seed=influx_seed, weaviate_seed=weaviate_seed, ravendb_seed=ravendb_seed, memcached_seed=memcached_seed, oracle_seed=oracle_seed, solid_seed=solid_seed, ipfs_seed=ipfs_seed, temporal_seed=temporal_seed, gomap_seed=gomap_seed, appwrite_seed=appwrite_seed)
             if popup_breadth or popup_group != 'none':
                 # This explicit new-image scenario needs collection authority under passive boot.
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
