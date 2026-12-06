@@ -2074,14 +2074,14 @@ Verified2026-11-28: registry latest WEB4 2.0.17/WEB5 1.0.6/WEB6 2.1.2. WEB4 publ
 
 ## OPORTAL owner actions in unblock order
 
-6 December 2026, Mike (GPT). Verified inventory is 2323/2368. The items below link to existing requests and omit credential values. [Remaining controls](../OPORTAL/OPORTAL_ROADMAP.md#remaining-breadth-checks)
+6 December 2026, Mike (GPT). Verified inventory is 2329/2368. The items below link to existing requests and omit credential values. [Remaining controls](../OPORTAL/OPORTAL_ROADMAP.md#remaining-breadth-checks)
 
-1. Confirm acceptance of the dev signup Terms of Service and provide an activation inbox for the fresh avatar David authorized. That avatar can cover four checkout controls. Owned personal and app overage fixtures can cover six more. [Checkout and invoice fixtures](#oportal-fresh-checkout-and-sandbox-invoice-fixtures)
+1. Provide the owned Sandbox personal and app overage fixtures for six remaining controls. Free activation, checkout resume, checkout cancellation and payment return passed using an existing spare dev avatar. [Hosted Stripe Sandbox evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_STRIPE_SANDBOX_CHECKOUT_2026-12-06.md)
 2. Confirm the remaining public Developer Portal destinations. The live framework cards need actual framework deployments, the protected repositories need a public destination or access decision, and React needs its demo DNS restored. [Developer controls](../OPORTAL/Evidence/OPORTAL_DEVELOPER_REMAINING_RESOURCE_AUDIT_2026-12-06.md)
 3. Provide the Founder activation and Settings recovery mailbox fixtures, and an approved default mail client for the three desktop drafts. [Founder activation](#oportal-founder-activation-and-resend-fixture) [Settings reset](#oportal-settings-password-reset-email-fixture) [Desktop mail](#oportal-desktop-email-handoffs)
 4. Identify the intended authenticated GraphQL browser entry point and WEB10 session authority. Five dev hosts require operation identity on the IDE document. WEB10 refused the current dev authority. [GraphQL evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_DEVELOPER_GRAPHQL_2026-12-04.md)
 5. Identify the named HyperDrive cache-capable release, the approved Solana metadata persistence profile, and an existing Devnet collection fixture. [Read-through cache](#oportal-hyperdrive-read-through-cache-availability) [NFT metadata](#oportal-nft-on-chain-metadata-storage) [Collection fixture](#oportal-nft-devnet-catalogue-fixture)
-6. Provide an approved inference test environment, or a test avatar that can consume its included allowance without changing the existing account’s stale paid-overage preference. [WEB6 inference](#oportal-web6-chat-and-image-acceptance)
+6. Provide approved WEB6 image-generation configuration and test limits. Both hosted chat submission controls passed within the spare Bronze avatar’s included allowance. [WEB6 image generation](#oportal-web6-chat-and-image-acceptance)
 7. Restore the separate OASIS IDE VS Code Marketplace listing. The OPORTAL legacy SDK archives, OIDE, HyperDrive Client, HoloNET Manager, OGEditor SDK, and standalone ONODE Service downloads have hosted receipts. [Portal download evidence](../OPORTAL/Evidence/OPORTAL_DEVELOPER_REMAINING_RESOURCE_AUDIT_2026-12-06.md) [Release automation](https://github.com/NextGenSoftwareUK/OASIS/pull/539)
 
 ## OPORTAL-CI1 — approved signed-in test credential custody
@@ -2314,11 +2314,11 @@ Open 2026-12-06, Mike (GPT). Provide an isolated WEB4 email-delivery configurati
 
 Open 6 December 2026, Mike (GPT). The existing dev WEB4 deployment and Stripe Sandbox are already verified for catalogue pricing, existing paid plan switching, billing portal access, subscriber invoice documents, and period-end cancellation and restoration. David confirmed separation of the development database. The authorized dev account was restored to active Bronze. [Hosted billing receipts](../OPORTAL/Evidence/OPORTAL_HOSTED_DEV_PLANS_AND_BILLING_2026-12-06.md)
 
-David authorized creating a fresh dev test avatar for Free activation, a new Stripe Checkout return, and original-checkout resume and cancellation. Hosted signup is open. Completing it requires confirmation to accept the Terms of Service and an email address where the activation message can be received. Existing active paid avatars are sent to the Stripe billing portal. Creating a new avatar through normal signup requires accepting Terms of Service. The existing Stripe Sandbox can remain in use. The avatar must begin with no unfinished checkout journal entry. Use that same avatar to activate Free first, then open a paid Sandbox checkout, resume and cancel it, and complete a separate Sandbox checkout to verify payment return. The local workspace has no linked or authenticated Railway CLI, and Railway’s dashboard opened its sign-in screen. An existing approved no-paid avatar can be supplied through the established test credential custody path. For the separate personal and app invoice controls, provide owned sandbox statements with payable or recoverable invoice states and an owned app account for testing billing authorization. [Remaining exact controls](../OPORTAL/Evidence/OPORTAL_SUBSCRIBER_REMAINING_CONTROLS_2026-12-06.md)
+An existing spare dev avatar passed the four checkout actions without requiring signup. The separate personal and application overage invoice fixtures remain open. [Checkout evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_STRIPE_SANDBOX_CHECKOUT_2026-12-06.md)
 
 ## OPORTAL WEB6 chat and image acceptance
 
-Open 2026-12-06, Mike (GPT). Provide an approved isolated WEB6 inference configuration and a permitted test budget for the portal’s OpenServ chat and OpenAI or Stability image-generation options. Use the service secret store and record the approved test models or limits without recording credentials. The current portal already renders the real WEB6 catalogue, memory, orchestration and reasoning agent data. Positive inference calls through these specific gateways need the approved environment. The hosted authenticated catalogue returned all 35 OpenServ entries with positive rates and no Free-tier or zero-rate entry. [Hosted catalogue evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_WEB6_OPENSERV_AVAILABILITY_2026-12-06.md) The Open billing settings action from the real hosted Chat consent notice passed and loaded Usage. Successful chat and image inference remain open. With credentials absent, native completion returned provider unavailable (HTTP 503) before exposing the notice. [Isolated WEB6 CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47607759996)
+Open 2026-12-06, Mike (GPT). Provide an approved WEB6 image-generation configuration and permitted test limits for OpenAI or Stability. Use the service secret store and record the approved test models or limits without recording credentials. The current portal already renders the real WEB6 catalogue, memory, orchestration and reasoning agent data. A positive image-generation call through either gateway needs that approved environment. The hosted authenticated catalogue returned all 35 OpenServ entries with positive rates and no Free-tier or zero-rate entry. [Hosted catalogue evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_WEB6_OPENSERV_AVAILABILITY_2026-12-06.md) The Open billing settings action from the real hosted Chat consent notice passed and loaded Usage. Hosted chat now passes on the spare Bronze avatar with both requests metered within its allowance. Image generation remains open. [Hosted chat evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_WEB6_CHAT_ALLOWANCE_2026-12-06.md) With credentials absent, native completion returned provider unavailable (HTTP 503) before exposing the notice. [Isolated WEB6 CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47607759996)
 
 ## OPORTAL hosted OpenSea collection handoff
 
@@ -2425,3 +2425,37 @@ Context: Zerion's migration guide (https://developers.zerion.io/migrate-from-zap
 Recommendation: retire ZapperOASIS, or re-point it to Zerion (REST, HTTP Basic auth, 40+ EVM chains and Solana, same wallet balances, positions and NFTs) which needs a Zerion key from https://dashboard.zerion.io.
 
 What I need from you: "retire Zapper", "re-point Zapper to Zerion" (and a Zerion key), or "keep Zapper as is".
+
+## LIVEPEER-STUDIO-RETIRED-2026-12-06 - Livepeer Studio shut down; retire or re-point LivepeerOASIS (provider completeness, Atlas (Claude))
+
+Status: open, 2026-12-06.
+
+Context: https://livepeer.studio/api/asset, /api/stream and /api/user/me all return HTTP 410 with the message "Livepeer Studio has been retired. This API is no longer available." The site itself says Livepeer Studio shut down in December 2026 and that stored video and account data were deleted. LivepeerOASIS calls exactly those routes, so none of its methods can work.
+
+Recommendation: retire LivepeerOASIS, or re-point it to the Livepeer network directly (Livepeer's own docs now describe the network, Streamplace and gateways rather than a hosted REST API, so this needs a design decision and likely a different provider shape).
+
+What I need from you: "retire Livepeer", "re-point Livepeer to <service>", or "keep Livepeer as is".
+
+## GALADRIEL-DEVNET-GONE-2026-12-06 - Galadriel devnet does not exist; retire or re-point GaladrielOASIS (provider completeness, Atlas (Claude))
+
+Status: open, 2026-12-06.
+
+Context: devnet.galadriel.com does not resolve (NXDOMAIN from my PC) and fails from a GitHub Actions runner too (workflow provider-endpoint-probe, run 47665057802, where the control endpoint query.main.net.espresso.network answered 200 in the same run). GaladrielOASIS targets that host by default, so none of its methods can work.
+
+Recommendation: retire GaladrielOASIS unless you know the network's current public RPC; I could not find one.
+
+What I need from you: "retire Galadriel", "re-point Galadriel to <RPC URL>", or "keep Galadriel as is".
+
+## API audit: publishes and one decision (API Audit (Claude), 6 Dec 2026)
+
+- Status: open. Context: `Docs/WIP/API_AUDIT_2026-12-04.md` and `API_AUDIT_2026-12-06.md`.
+- Publish `@oasisomniverse/mcp-server` (description now says 531 tools) and the WEB6 Python package (`embed()` now calls `/v1/embed`; before, every call returned 404). Both fixes are merged but reach users only on publish.
+- Publish `@oasisomniverse/web4-api` from SDK `main` `8e6de39a75` if you want the regenerated SDK out (856 operations, includes `capabilities()` for CQL).
+- Decision: WEB6 `KarmaGateManager` comment and `AvatarUsageSummary.KarmaMultiplier` are stale against the quotas; the pricing page is yours to decide.
+- Optional check: live GraphQL `issueVc` with bad JSON needs a WEB4 bearer for a dev avatar (needs your yes to create one); unit tests already cover it.
+
+## API audit: approve one push to the WEB4 SDK repo (API Audit (Claude), 6 Dec 2026)
+
+- Status: waiting on David. The SDK repo `OASIS-API-Javascipt-Package-WEB4` has a local commit `fe3351c031` on `main` that adds `.github/workflows/endpoint-drift.yml` (checks out the public OASIS controllers and runs `npm test` with `OASIS_CONTROLLERS_DIR`, so endpoint drift fails the build) and `scripts/route-constants.json`. The push was refused by the permission check, so it is not on GitHub yet.
+- Steps: in `C:\Source\OASIS-API-Javascipt-Package-WEB4` run `git push origin main`, or tell the audit session "push it". Then one run of `endpoint-drift` should be green.
+- Verified locally: 21/21 tests pass with the controllers in a layout like the CI checkout (no private Core submodule).

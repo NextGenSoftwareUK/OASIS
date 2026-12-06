@@ -149,3 +149,15 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 ## 2026-12-06 - Endpoint probe of the largest remaining providers - Atlas (Claude)
 - Live: Decentraland (peer.decentraland.org profiles and scene routes work; zero-address profile 404 was just an unknown address), Livepeer studio, Espresso mainnet (ported). Dead or unreachable from here: Gelato (relay.gelato.network no DNS answer), Galadriel (devnet.galadriel.com no answer). 404 on their bare base URL (not proof of breakage): Subquery, Goldsky, Nansen. Key required (401): Covalent, Farcaster/Neynar. TheSandbox 403. Next: read Gelato and Galadriel status and repoint or add to ACTIONS.
 - Added workflow provider-endpoint-probe (manual) to print endpoint status from a runner; Gelato docs say relay moved to api.gelato.digital (sponsored-call, tasks/status/{id}); repoint after the probe confirms.
+
+## 2026-12-06 - Livepeer Studio is retired - Atlas (Claude)
+- livepeer.studio/api/* returns 410 with 'Livepeer Studio has been retired' (shut down December 2026). LivepeerOASIS cannot work; LIVEPEER-STUDIO-RETIRED-2026-12-06 added to ACTIONS-FOR-DAVID. Provider left unchanged pending the decision.
+
+## 2026-12-06 - Endpoint probe result - Atlas (Claude)
+- CI run 47665057802: relay.gelato.network, api.gelato.digital (3 routes) and devnet.galadriel.com all fail (curl 000) from a runner while Espresso mainnet answers 200 in the same run. Galadriel is NXDOMAIN from my PC too, so GALADRIEL-DEVNET-GONE-2026-12-06 is in ACTIONS. Gelato: both documented hosts are unreachable, and its docs now live under gelato.cloud, which also does not answer from here; GelatoNetworkOASIS is left unchanged until a Gelato page is read that names a live host.
+
+## 2026-12-06 - Espresso N/A verdict - Atlas (Claude)
+- Read the node's own OpenAPI (query.main.net.espresso.network/v1/docs/openapi.json): GET reads only (+3 POST range reads), no submit, no avatar or email entity. Save, delete, import, avatar and email methods marked N/A. Progress 11648/12121 (473 not done).
+
+## 2026-12-06 - Waku metadata search, export and near-me - Atlas (Claude)
+- WakuOASIS now reads the OASIS content topic from the Waku store and filters decoded holons: LoadHolonsByMetaData (single and multi, All/Any), ExportAll, ExportAllDataForAvatarById (creator id is now saved in the payload) and GetHolonsNearMe. Loaded holons restore id, creator and metadata. The CI nwaku node now starts with --store=true; new e2e test PublishedHolonIsFoundByMetaDataCreatorExportAndLocation (result pending CI). Avatar-based Waku methods stay unimplemented: Waku stores no avatars.
