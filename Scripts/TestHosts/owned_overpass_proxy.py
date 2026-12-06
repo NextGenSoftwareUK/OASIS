@@ -67,6 +67,8 @@ class OwnedOverpassProxy:
             'PushProtocolOASIS': ('backend.epns.io:443',),
             'DiscordOASIS': ('discord.com:443',),
             'TheGraphOASIS': ('api.studio.thegraph.com:443',),
+            'PolygonOASIS': ('polygon-bor-rpc.publicnode.com:443',),
+            'ArbitrumOASIS': ('arbitrum-one-rpc.publicnode.com:443',),
             'CivicOASIS': ('polygon-bor-rpc.publicnode.com:443',),
             'TheSandboxOASIS': ('polygon-bor-rpc.publicnode.com:443',),
             'DecentralandOASIS': ('peer.decentraland.org:443',),

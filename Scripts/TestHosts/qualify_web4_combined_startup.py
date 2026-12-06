@@ -549,6 +549,15 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         catalogues.append(('CloudinaryOASIS', None, None, ids, 30000, {}))
         environment['CQL_CLOUDINARY_QUERY_SOURCE_JSON'] = json.dumps(
             {'owner': owner, 'assets': assets, 'probe': assets[0]}, separators=(',', ':'))
+    for provider, configuration_key, keys in (
+        ('PolygonOASIS', 'CQL_POLYGON_HEADER_CATALOGUE_OWNER',
+         ('218da804-89fd-863e-9df4-cb8ff525994d', 'f0ef5de7-4e3e-8854-980d-0b14ee15c802', '742ff7d1-1248-8daf-b087-39f0fb187bd5')),
+        ('ArbitrumOASIS', 'CQL_ARBITRUM_HEADER_CATALOGUE_OWNER',
+         ('5b2c001e-bf19-8ef7-8988-2b12937ac5a5', '3ab8f4bd-54d7-8e99-a4b8-82e1047c06a1', '5054d28a-0749-84b5-9d92-61cfa0dcecb5')),
+    ):
+        if provider in requested:
+            catalogues.append((provider, None, None, keys, 30000, {}))
+            environment[configuration_key] = 'b05b1234-1000-4000-8000-000000000194'
     if 'ScuttlebuttOASIS' in requested:
         if scuttlebutt_seed is None or len(scuttlebutt_seed['ids']) != 3:
             raise ValueError('Scuttlebutt browser qualification requires three encrypted native feed records.')
