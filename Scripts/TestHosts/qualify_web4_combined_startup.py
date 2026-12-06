@@ -628,12 +628,12 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         environment['CQL_PINATA_PUBLIC_BLOCK_QUERY_SOURCE_OWNER'] = 'ab798e60-bc72-4428-ad80-e06303a53f2a'
         # PinataPublicBlockQuerySource.LogicalId for the reviewed root and its two blocks.
         pinata_ids = ['2b679dcb-9d4a-8343-a0db-fccd2bc75c6e', 'c36a0728-50ff-8483-881d-b99a34111a36', '33340bfc-4869-8705-846f-62297e8c2258']
-        catalogues.append(('PinataOASIS', None, None, pinata_ids, 60000, {}))
+        catalogues.append(('PinataOASIS', None, None, pinata_ids, 30000, {}))
     if 'SafeOASIS' in requested:
         environment['CQL_SAFE_SANDBOX_CATALOGUE_OWNER'] = '271c19b8-7c3d-4ee6-bf03-851171c2b126'
         # SafeIndexingQuerySource.LogicalId for base, arb1 and oeth, in that order.
         safe_ids = ['7eaceab9-4720-8db5-9606-89b61bdc8822', '637b39be-5f56-8889-8a34-3a8a5d2caa2a', 'f6f59b60-d424-8897-91b2-27c238479e29']
-        catalogues.append(('SafeOASIS', None, None, safe_ids, 60000, {}))
+        catalogues.append(('SafeOASIS', None, None, safe_ids, 30000, {}))
     if 'SupabaseOASIS' in requested:
         if supabase_seed is None or len(supabase_seed['ids']) != 3:
             raise RuntimeError('Owned Supabase catalogue is required.')
@@ -647,7 +647,7 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
     if 'HoloOASIS' in requested:
         if holo_seed is None or len(holo_seed['ids']) != 3:
             raise RuntimeError('Owned Holochain catalogue is required.')
-        catalogues.append(('HoloOASIS', None, None, holo_seed['ids'], 45000, {}))
+        catalogues.append(('HoloOASIS', None, None, holo_seed['ids'], 30000, {}))
         for name, value in holo_seed['configuration'].items():
             environment['CQL_HOLOOASIS_QUERY__' + name] = value
         environment['SSL_CERT_FILE'] = '/run/oasis-holo-ca.pem'
@@ -3744,7 +3744,7 @@ def seed_owned_solr(docker, network, marker, created, directory):
         </requestHandler>
         <searchComponent name="get" class="solr.RealTimeGetComponent"/>
     </config>''', encoding='utf-8')
-    schema = work / 'managed-schema.xml'
+    schema = work / 'schema.xml'
     schema.write_text('''<schema name="oasis-owned-cql" version="1.7">
         <uniqueKey>id</uniqueKey>
         <fieldType name="string" class="solr.StrField"/>
@@ -3780,7 +3780,7 @@ def seed_owned_solr(docker, network, marker, created, directory):
     deadline = time.monotonic() + 60
     while True:
         try:
-            assert request('GET', '/solr/admin/info/system?wt=json', 'oasiswriter', writer)['mode'] == 'std'
+            assert request('GET', '/solr/admin/info/system?wt=json', 'oasiswriter', writer)['mode'] == 'solrcloud'
             break
         except (OSError, HTTPException):
             if time.monotonic() >= deadline:
