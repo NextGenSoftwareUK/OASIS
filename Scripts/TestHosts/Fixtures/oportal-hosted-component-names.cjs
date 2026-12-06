@@ -357,11 +357,11 @@ async function run() {
       if([16,17,18].includes(batch)){
         const player=['www.youtube-nocookie.com','www.youtube.com'].includes(url.hostname);
         const embed=player&&url.pathname.startsWith('/embed/');
-        const media=url.hostname.endsWith('.googlevideo.com')||url.hostname.endsWith('.ytimg.com')||url.hostname.endsWith('.gstatic.com');
+        const trustedAsset=/(?:^|\.)(?:googlevideo\.com|ytimg\.com|gstatic\.com|ggpht\.com|googleapis\.com|google\.com)$/.test(url.hostname);
         const chosenEmbed=embed&&destinations.has(url.href);
-        const playerCode=player&&!embed&&(url.pathname.startsWith('/s/player/')||url.pathname.startsWith('/s/_/ytembeds/')||url.pathname.startsWith('/youtubei/'));
-        const playerData=playerCode&&url.pathname==='/youtubei/v1/player';
-        if(request.method()==='GET'&&(chosenEmbed||playerCode||media)||['OPTIONS','POST'].includes(request.method())&&playerData)return route.continue();
+        const playerDetails=player&&url.pathname.startsWith('/youtubei/v1/');
+        if(request.method()==='GET'&&(chosenEmbed||player&&!embed||trustedAsset)||
+          ['OPTIONS','POST'].includes(request.method())&&playerDetails)return route.continue();
       }
       return request.method()==='GET' && (portalAsset||githubPublic||githubStatic||publicDocs||publicX) ? route.continue() : route.abort();
     });
@@ -372,6 +372,13 @@ async function run() {
       const modal=page.locator('#dev-portal-modal-block');
       await modal.waitFor({state:'visible',timeout:20000});
       stage='play the exact signed-out embedded Developer Portal demos';
+      const runtimeStatus=new Set();
+      page.on('response',response=>{
+        const url=new URL(response.url());
+        if(!['www.youtube-nocookie.com','www.youtube.com'].includes(url.hostname))return;
+        if(url.pathname.startsWith('/s/'))runtimeStatus.add('runtime '+response.status());
+        if(url.pathname.startsWith('/youtubei/v1/'))runtimeStatus.add('data '+response.status());
+      });
       for(const [name,expected] of componentLinks){
         let phase='frame title',frame;
         try{
@@ -409,7 +416,7 @@ async function run() {
               return document.querySelector('#movie_player')?'player rendered without play button':'player did not render';
             });
           }catch(_){}
-          results.push({name,url:expected,phase,reason,passed:false,errorType:error.name});
+          results.push({name,url:expected,phase,reason,passed:false,errorType:error.name,runtimeStatus:[...runtimeStatus]});
         }
       }
       assert.ok(results.every(result=>result.passed),'Every selected real demo must play and pause');
