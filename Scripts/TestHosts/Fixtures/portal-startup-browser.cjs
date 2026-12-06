@@ -589,12 +589,12 @@ async function main(){
      ownedOperation=true;
     }
     if(popupGroup==='web4-onode-providers'&&request.method()==='PUT'){
-     const action=['enable','priority','disable'][onodeProviderWrites++];
+     const action=['enable','priority','priority','disable'][onodeProviderWrites++];
      assert.ok(action);
      assert.equal(url.pathname,'/api/v1/onode/providers/SQLLiteDBOASIS/'+action);
      assert.equal(url.searchParams.get('role'),'replication');
      assert.match(url.searchParams.get('expectedRevision')||'',/^[a-f0-9]{64}$/);
-     if(action==='priority')assert.deepEqual(request.postDataJSON(),{priority:1});
+     if(action==='priority')assert.deepEqual(request.postDataJSON(),{priority:onodeProviderWrites-1});
      else assert.equal(request.postData(),null);
      ownedOperation=true;
     }
@@ -2029,28 +2029,33 @@ async function main(){
    for(const [action,button,expected] of [
     ['enable','Include',[true,2]],
     ['priority','Move provider earlier',[true,1]],
+    ['priority','Move provider later',[true,2]],
     ['disable','Remove',[false,0]]
    ]){
     stage='Save supervisor provider '+action+' and verify exact persisted readback';
-    const [saved,current]=await Promise.all([
+    const [saved]=await Promise.all([
      page.waitForResponse(response=>new URL(response.url()).pathname===endpoint+'/SQLLiteDBOASIS/'+action&&response.request().method()==='PUT'),
-     read('replication'),
      target.getByRole('button',{name:button,exact:true}).click()
     ]);
     assert.equal(saved.status(),200);
     assert.equal((await saved.json()).reloadRequired,true);
-    const confirmed=getProvider(await rows(current),'SQLLiteDBOASIS');
+    const token=await page.evaluate(()=>window.oasisClient.http.tokenStore.getToken());
+    const current=await context.request.get(proxyOrigin+endpoint+'?role=replication',{headers:{Authorization:'Bearer '+token,'Cache-Control':'no-cache'}});
+    const nativeRows=await rows(current);
+    const confirmed=getProvider(nativeRows,'SQLLiteDBOASIS');
+    assert.equal(getProvider(nativeRows,'MongoDBOASIS').priority,expected[1]===1?2:1);
+    await target.getByText(expected[0]?String(expected[1]):'—',{exact:true}).waitFor({state:'visible'});
     assert.deepEqual([confirmed.isEnabled,confirmed.priority],expected);
     assert.notEqual(confirmed.revision,revision);
     revision=confirmed.revision;
     await target.getByText(expected[0]?'Included':'Excluded',{exact:true}).waitFor({state:'visible'});
    }
-   assert.equal(onodeProviderWrites,3);
+   assert.equal(onodeProviderWrites,4);
    await block.locator('#onode-close-btn').click();
    await block.waitFor({state:'hidden'});
    assert.deepEqual(errors,[]);
    console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'ONODEProviders',passed:true,stage:'Actual supervisor provider role enable priority disable and readback',closePassed:true}]));
-   console.log('PORTAL_STARTUP_BROWSER_PROOF: ONODE saved and re-read three mutations on the actual owned ONODE supervisor.');
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: ONODE saved and re-read four mutations on the actual owned ONODE supervisor.');
    return;
   }
   if(['web4-search-onode-direct','web4-avatar-search-direct','web4-onode-direct'].includes(popupGroup)){
