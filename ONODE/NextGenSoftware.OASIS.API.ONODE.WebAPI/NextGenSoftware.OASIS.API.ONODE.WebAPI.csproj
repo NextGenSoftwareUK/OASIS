@@ -301,6 +301,9 @@
     <ProjectReference Include="../../Providers/Network/NextGenSoftware.OASIS.API.Providers.TablelandOASIS/NextGenSoftware.OASIS.API.Providers.TablelandOASIS.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="../../Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.CeramicOASIS/NextGenSoftware.OASIS.API.Providers.CeramicOASIS.csproj" />
+  </ItemGroup>
+  <ItemGroup>
     <EmbeddedResource Include="Services\Cql\Text\cql-text.js" LogicalName="OASIS.Cql.Text.cql-text.js" />
     <EmbeddedResource Include="Services\Cql\Text\cql-ask.js" LogicalName="OASIS.Cql.Text.cql-ask.js" />
     <EmbeddedResource Include="Services\Cql\CqlCertifiedCapabilities.json" LogicalName="OASIS.Cql.CqlCertifiedCapabilities.json" />
