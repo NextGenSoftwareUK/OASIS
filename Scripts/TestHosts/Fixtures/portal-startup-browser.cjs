@@ -5055,7 +5055,11 @@ async function main(){
      return;
     }
     stage='Open the shipping Image Generation tab and switch the actual provider and size controls';
+    const chat=modal.locator('.ai-tab[data-tab="chat"]');
+    const chatDraft=modal.locator('#ai-chat-input');
+    await chatDraft.fill('Owned browser chat draft');
     const images=modal.locator('.ai-tab[data-tab="images"]');
+    const imageDraft=modal.locator('#ai-img-prompt');
     const imageModel=modal.locator('#ai-img-model'),imageSize=modal.locator('#ai-img-size');
     const formats=()=>imageSize.locator('option').evaluateAll(options=>options.map(option=>option.value));
     await images.click();
@@ -5065,14 +5069,17 @@ async function main(){
     await imageModel.selectOption('gpt-image-1.5');
     assert.deepEqual(await formats(),['1024x1024','1536x1024','1024x1536']);
     await imageSize.selectOption('1024x1536');
-    await modal.locator('.ai-tab[data-tab="chat"]').click();
+    await imageDraft.fill('An owned browser image draft');
+    await chat.click();
+    assert.equal(await chatDraft.inputValue(),'Owned browser chat draft');
     await images.click();
+    assert.equal(await imageDraft.inputValue(),'An owned browser image draft');
     assert.equal(await imageModel.inputValue(),'gpt-image-1.5');
     assert.equal(await imageSize.inputValue(),'1024x1536');
     await modal.locator('#ai-modal-close-btn').click();
     await modal.waitFor({state:'hidden'});
     assert.deepEqual(errors,[]);
-    console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'ChatModelCatalogue',passed:true,stage:'Native WEB6 catalogue and Image Generation controls passed',closePassed:true}]));
+    console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'ChatModelCatalogue',passed:true,stage:'Native WEB6 catalogue, image controls and exact retained Chat and Image drafts passed',closePassed:true}]));
     console.log('PORTAL_STARTUP_BROWSER_PROOF: the WEB6 Chat picker matched the real catalogue and current subscriber tier.');
     return;
    }
