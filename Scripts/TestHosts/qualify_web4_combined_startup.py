@@ -633,7 +633,9 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
             raise RuntimeError('Loom Basechain requires the exact owned native headers.')
         catalogues.append(('BasechainOASIS', None, None,
                            [row['id'] for row in basechain_seed['records']], 30000, {}))
-        environment.update(CQL_LOOM_BASECHAIN_OWNED_HEADERS=json.dumps(basechain_seed['records']),
+        environment.update(CQL_LOOM_BASECHAIN_OWNED_HEADERS=json.dumps([
+                               {'Id': row['id'], 'Height': row['height'], 'Hash': row['hash'], 'Parent': row['parent']}
+                               for row in basechain_seed['records']]),
                            CQL_LOOM_BASECHAIN_OWNED_OWNER=basechain_seed['owner'],
                            SSL_CERT_FILE='/run/oasis-loom-basechain-ca.pem')
 
@@ -796,7 +798,7 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         environment.update(CQL_CONVEX_OWNED_DATA_PLANE='true',
                            CQL_CONVEX_QUERY_SITE='https://convex-owned:8443/',
                            CQL_CONVEX_QUERY_READER_TOKEN=convex_seed['reader'],
-                           CQL_CONVEX_QUERY_PROBE=convex_seed['ids'][0],
+                           CQL_CONVEX_QUERY_PROBE_ID=convex_seed['ids'][0],
                            SSL_CERT_FILE='/run/oasis-convex-ca.pem')
 
     if 'CloudflareD1OASIS' in requested:
@@ -3182,6 +3184,8 @@ def seed_owned_fastly(docker, network, marker, created, directory, source):
     base = 'docker.io/library/ubuntu@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391'
     docker('create', '--name', runtime, *labels, '--network', network, '--network-alias', 'fastly-viceroy',
            '--memory', '768m', '--cpus', '2', '--mount', f'type=bind,src={native},dst=/owned,readonly',
+           '--mount', 'type=bind,src=/etc/ssl/certs/ca-certificates.crt,dst=/etc/ssl/certs/ca-certificates.crt,readonly',
+           '--env', 'SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt',
            '--entrypoint', '/owned/viceroy', base, 'serve', '-C', '/owned/fastly.toml', '--addr', '0.0.0.0:7681',
            '/owned/main.wasm', timeout=180)
     created.append(('container', runtime))
@@ -7090,6 +7094,7 @@ def main():
         'PgVectorOASIS', 'ArcadeDBOASIS', 'MilvusOASIS', 'MinIOOASIS',
         'LanceDBOASIS', 'MarqoOASIS', 'PostgreSQLOASIS', 'TursoOASIS',
         'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'GarnetOASIS', 'PocketBaseOASIS', 'MeilisearchOASIS', 'TypesenseOASIS', 'QdrantOASIS', 'SolrOASIS', 'ChromaOASIS', 'SurrealDBOASIS', 'ElasticsearchOASIS', 'CouchDBOASIS', 'TimescaleDBOASIS', 'CouchbaseOASIS', 'ArangoDBOASIS', 'OpenSearchOASIS', 'CassandraOASIS', 'ScyllaDBOASIS', 'DuckDBOASIS', 'SQLServerDBOASIS', 'CockroachDBOASIS', 'ClickHouseOASIS', 'InfluxDBOASIS', 'WeaviateOASIS', 'RavenDBOASIS', 'MemcachedOASIS', 'OracleDBOASIS', 'SOLIDOASIS', 'IPFSOASIS', 'TemporalOASIS', 'GOMapOASIS', 'AppwriteOASIS', 'RedisOASIS', 'ValKeyOASIS', 'HoloOASIS', 'SupabaseOASIS', 'CloudflareD1OASIS', 'ConvexOASIS', 'PlanetScaleOASIS', 'TRONOASIS', 'TablelandOASIS', 'DenoDeployOASIS', 'PineconeOASIS', 'CloudflareOASIS', 'FastlyOASIS', 'CeramicOASIS', 'NeonOASIS', 'BasechainOASIS',
+        'NetlifyBlobsOASIS', 'FaunaOASIS', 'NileOASIS', 'FlyIOOASIS', 'OnionOASIS', 'Web3CoreOASIS', 'PolybaseOASIS',
     }
     external_providers = tuple(provider for provider in public_providers if provider not in local_providers)
     nats_seed = None
