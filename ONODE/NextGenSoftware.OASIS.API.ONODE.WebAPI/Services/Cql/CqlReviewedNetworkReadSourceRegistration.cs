@@ -130,6 +130,14 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 NextGenSoftware.OASIS.API.Providers.SOLANAOASIS.SolanaPublicAccountMetadataSource.FromJson(solanaSandboxSource)));
         }
 
+        if (configuration["CQL_D1_SANDBOX_CATALOGUE_OWNER"] is string d1Owner)
+        {
+            if (!sandboxEnabled || !Guid.TryParseExact(d1Owner, "D", out var owner) || owner == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and a D1 Worker catalogue owner are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.CloudflareD1OASIS.D1WorkerSymbolQuerySource.ForOwnedSandbox(owner)));
+        }
+
         var tron = configuration["CQL_TRON_PUBLIC_HEADER_QUERY_SOURCE_JSON"];
         var tronKey = configuration["COSMIC_TRON_PUBLIC_READER_KEY"];
         if (tron != null || tronKey != null)
