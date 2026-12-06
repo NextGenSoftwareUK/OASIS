@@ -1,0 +1,123 @@
+name: NEAR native CQL on a local oasis-near-local chain
+
+on:
+  workflow_dispatch:
+  workflow_call:
+    secrets:
+      PRIVATE_SUBMODULE_PAT:
+        required: true
+  push:
+    branches: [Development, work/cosmic-cql-ton-public]
+    paths:
+      - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.NEAROASIS/**"
+      - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.NEAROASIS.IntegrationTests/NearCqlNativeTests.cs"
+      - "Scripts/TestHosts/near-local/**"
+      - ".github/workflows/near-native-cql.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  native-cql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the pinned companion revisions
+        id: dependencies
+        run: |
+          libraries="$(sed -n 's/^LIBRARIES_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          holochain="$(sed -n 's/^HOLOCHAIN_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          [[ "$libraries" =~ ^[a-f0-9]{40}$ && "$holochain" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$libraries" >> "$GITHUB_OUTPUT"
+          echo "holochain=$holochain" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.holochain }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.1'
+      - name: Local oasis-near-local chain, contract on test.near, seed through the provider, then CQL twice
+        working-directory: OASIS
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d "$RUNNER_TEMP/oasis-near-cql.XXXXXXXX")"
+          host=Scripts/TestHosts/near-local
+          pid=""
+          bridge=Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.NEAROASIS/SdkBridge
+          trap '[[ -n "$pid" ]] && kill "$pid" 2>/dev/null; rm -rf -- "$work" "$host/node_modules" "$host/build" "$bridge/node_modules"' EXIT
+          (cd "$host" && npm ci --no-audit --no-fund && npm run build:contract)
+          sandbox="$(find "$host/node_modules/near-sandbox" -type f -executable -name 'near-sandbox*' ! -name '*.js' | head -1)"
+          [[ -n "$sandbox" ]]
+          # The CQL test addresses the retained local chain by identity: chain id oasis-near-local, RPC 3030, contract test.near.
+          "$sandbox" --home "$work/home" init --chain-id oasis-near-local
+          "$sandbox" --home "$work/home" run --rpc-addr 127.0.0.1:3030 --network-addr 127.0.0.1:3031 >"$work/near.log" 2>&1 &
+          pid=$!
+          for attempt in $(seq 1 60); do
+            kill -0 "$pid" || { cat "$work/near.log"; exit 1; }
+            curl -fsS -H 'Content-Type: application/json' --data '{"jsonrpc":"2.0","id":1,"method":"status","params":[]}' \
+              http://127.0.0.1:3030 | jq -e '.result.chain_id == "oasis-near-local"' >/dev/null 2>&1 && break
+            [[ "$attempt" != 60 ]]; sleep 2
+          done
+          key="$(jq -er 'select(.account_id == "test.near") | .secret_key' "$work/home/validator_key.json")"
+          echo "::add-mask::$key"
+          (cd "$host" && NEAR_KEY="$key" node --input-type=module - <<'JS'
+          import { readFileSync } from "node:fs";
+          import { Account, JsonRpcProvider, KeyPairSigner } from "near-api-js";
+          const provider = new JsonRpcProvider({ url: "http://127.0.0.1:3030" });
+          const account = new Account("test.near", provider, KeyPairSigner.fromSecretKey(process.env.NEAR_KEY));
+          await account.deployContract(readFileSync("build/oasis_storage.wasm"));
+          await account.callFunction({ contractId: "test.near", methodName: "init", args: { owner_id: "test.near" } });
+          console.log("OASIS storage contract deployed and initialised on test.near");
+          JS
+          )
+          export NEAROASIS_RPCENDPOINT=http://127.0.0.1:3030 NEAROASIS_NETWORKID=oasis-near-local NEAROASIS_CHAINID=oasis-near-local \
+            NEAROASIS_CONTRACTADDRESS=test.near NEAROASIS_ACCOUNTID=test.near NEAROASIS_PRIVATEKEY="$key"
+          export OASIS_NEAR_STORAGE_ENCRYPTION_KEY="$(openssl rand -base64 32)" OASIS_NEAR_CQL_STATE="$work/state"
+          echo "::add-mask::$OASIS_NEAR_STORAGE_ENCRYPTION_KEY"
+          mkdir "$OASIS_NEAR_CQL_STATE"
+          project=Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.NEAROASIS.IntegrationTests
+          npm ci --prefix "$bridge" --no-audit --no-fund
+          export OASIS_NEAR_SDK_BRIDGE="$PWD/$bridge/bridge.mjs"
+          dotnet build "$project" -m:2 -nr:false -p:UseSharedCompilation=false
+          check() {
+            python3 - "$1" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          c = ET.parse(sys.argv[1]).find(".//{*}Counters").attrib
+          if c["total"] != "1" or c["passed"] != "1":
+              raise SystemExit(f"Expected one passing test: {c}")
+          print("passed", sys.argv[1])
+          PY
+          }
+          # The synthetic source: three signed TestHolon saves through the shipping provider.
+          for n in 1 2 3; do
+            dotnet test "$project" --no-build --filter 'FullyQualifiedName~NEAROASISIntegrationTests.SaveHolon_ShouldReturnSuccessResult' \
+              --results-directory "$work" --logger "trx;LogFileName=seed-$n.trx"
+            check "$work/seed-$n.trx"
+          done
+          # First run discovers and records the source read-only; the second process reuses that catalogue.
+          for phase in discover reuse; do
+            dotnet test "$project" --no-build --filter 'FullyQualifiedName~NearCqlNativeTests' \
+              --results-directory "$work" --logger "trx;LogFileName=$phase.trx"
+            check "$work/$phase.trx"
+          done
+          test -f "$OASIS_NEAR_CQL_STATE/native-source.json"

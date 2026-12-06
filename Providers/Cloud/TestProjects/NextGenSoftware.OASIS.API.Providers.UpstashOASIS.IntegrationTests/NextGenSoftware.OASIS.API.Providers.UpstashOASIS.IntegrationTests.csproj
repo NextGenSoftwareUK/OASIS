@@ -23,5 +23,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../../Storage/NextGenSoftware.OASIS.API.Providers.VercelKVOASIS/NextGenSoftware.OASIS.API.Providers.VercelKVOASIS.csproj" />
+    <ProjectReference Include="../../../Storage/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.csproj" />
+    <Compile Include="../../../Shared/TestSupport/HyperDriveFeatureConformance.cs" Link="TestSupport/HyperDriveFeatureConformance.cs" />
   </ItemGroup>
 </Project>

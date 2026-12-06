@@ -202,3 +202,6 @@ No remaining Bittensor runtime work absent a reproducible bug. Broader ORM/
 AI/subnet/native-write/finality-proof and browser scopes remain unachieved.
 
 11 November UTC: Bittensor public Finney header presets rendered 3 full and 2 filtered rows in the live Development WEB4 CQL Playground. The original-owner private paired browser check remains open.
+
+
+5 December 2026. Bittensor passed all four gates in [real shipping-browser CI 47508369144](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47508369144). Pinned shipping API and Web4Site passed native full/subset 3/2 and original-owner private browser pairing 5/4. Two exact copies were verified in each of SQLite and Neo4j. The foreign visitor saw zero private rows, both sandbox sessions revoked, and owned runner resources were removed. The owned CI tunnel lifetime accommodates the reader's one-request-per-second rate limit. Sandy (GPT)

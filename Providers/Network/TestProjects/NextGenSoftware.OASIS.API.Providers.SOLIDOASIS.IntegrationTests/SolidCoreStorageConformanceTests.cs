@@ -46,14 +46,22 @@ public class SolidCoreStorageConformanceTests
                 var podName=manifest.RootElement.GetProperty("demoPodName").GetString()!;
                 Assert.Matches("^[a-z][a-z0-9-]{0,39}$",podName);
                 var podRoot=new Uri(new Uri("http://localhost:13000/"),podName+"/");
-                var keyPath=Path.Combine(original,"storage-key.dpapi");
-                var clientPath=Path.Combine(original,"private-local-client.dpapi");
-                var podPath=Path.Combine(original,"private-local-pod.dpapi");
+                // The retained Windows environment keeps its secrets DPAPI-protected. A GitHub Actions run provisions a fresh pod
+                // and keeps the same three items in its own runner-temp folder, deleted with the runner; DPAPI does not exist there.
+                var runnerTemp=Environment.GetEnvironmentVariable("OASIS_SOLID_SECRET_PROTECTION")=="runner-temp";
+                if(runnerTemp&&(Environment.GetEnvironmentVariable("GITHUB_ACTIONS")!="true"||
+                    Path.GetDirectoryName(Path.GetFullPath(original))!=Path.GetFullPath(Environment.GetEnvironmentVariable("RUNNER_TEMP")!)))
+                    throw new InvalidOperationException("Unprotected SOLID secrets are allowed only in a GitHub Actions runner-temp fixture.");
+                var keyPath=Path.Combine(original,"storage-key"+(runnerTemp?".bin":".dpapi"));
+                var clientPath=Path.Combine(original,"private-local-client"+(runnerTemp?".json":".dpapi"));
+                var podPath=Path.Combine(original,"private-local-pod"+(runnerTemp?".json":".dpapi"));
                 if(!File.Exists(keyPath)||!File.Exists(clientPath)||!File.Exists(podPath))
                     throw new InvalidOperationException("Original protected SOLID key and identity are required; never replace them over retained records.");
-                key=ProtectedData.Unprotect(await File.ReadAllBytesAsync(keyPath),null,DataProtectionScope.CurrentUser);
-                credentials=ProtectedData.Unprotect(await File.ReadAllBytesAsync(clientPath),null,DataProtectionScope.CurrentUser);
-                pod=ProtectedData.Unprotect(await File.ReadAllBytesAsync(podPath),null,DataProtectionScope.CurrentUser);
+                async Task<byte[]> ReadSecret(string file)=>runnerTemp?await File.ReadAllBytesAsync(file)
+                    :ProtectedData.Unprotect(await File.ReadAllBytesAsync(file),null,DataProtectionScope.CurrentUser);
+                key=await ReadSecret(keyPath);
+                credentials=await ReadSecret(clientPath);
+                pod=await ReadSecret(podPath);
                 using var client=JsonDocument.Parse(credentials);
                 using var originalPod=JsonDocument.Parse(pod);
                 if(!podRoot.IsBaseOf(new Uri(originalPod.RootElement.GetProperty("webId").GetString()!)))
@@ -106,14 +114,22 @@ public class SolidCoreStorageConformanceTests
                 var podName=manifest.RootElement.GetProperty("demoPodName").GetString()!;
                 Assert.Matches("^[a-z][a-z0-9-]{0,39}$",podName);
                 var podRoot=new Uri(new Uri("http://localhost:13000/"),podName+"/");
-                var keyPath=Path.Combine(original,"storage-key.dpapi");
-                var clientPath=Path.Combine(original,"private-local-client.dpapi");
-                var podPath=Path.Combine(original,"private-local-pod.dpapi");
+                // The retained Windows environment keeps its secrets DPAPI-protected. A GitHub Actions run provisions a fresh pod
+                // and keeps the same three items in its own runner-temp folder, deleted with the runner; DPAPI does not exist there.
+                var runnerTemp=Environment.GetEnvironmentVariable("OASIS_SOLID_SECRET_PROTECTION")=="runner-temp";
+                if(runnerTemp&&(Environment.GetEnvironmentVariable("GITHUB_ACTIONS")!="true"||
+                    Path.GetDirectoryName(Path.GetFullPath(original))!=Path.GetFullPath(Environment.GetEnvironmentVariable("RUNNER_TEMP")!)))
+                    throw new InvalidOperationException("Unprotected SOLID secrets are allowed only in a GitHub Actions runner-temp fixture.");
+                var keyPath=Path.Combine(original,"storage-key"+(runnerTemp?".bin":".dpapi"));
+                var clientPath=Path.Combine(original,"private-local-client"+(runnerTemp?".json":".dpapi"));
+                var podPath=Path.Combine(original,"private-local-pod"+(runnerTemp?".json":".dpapi"));
                 if(!File.Exists(keyPath)||!File.Exists(clientPath)||!File.Exists(podPath))
                     throw new InvalidOperationException("Original protected SOLID key and identity are required; never replace them over retained records.");
-                key=ProtectedData.Unprotect(await File.ReadAllBytesAsync(keyPath),null,DataProtectionScope.CurrentUser);
-                credentials=ProtectedData.Unprotect(await File.ReadAllBytesAsync(clientPath),null,DataProtectionScope.CurrentUser);
-                pod=ProtectedData.Unprotect(await File.ReadAllBytesAsync(podPath),null,DataProtectionScope.CurrentUser);
+                async Task<byte[]> ReadSecret(string file)=>runnerTemp?await File.ReadAllBytesAsync(file)
+                    :ProtectedData.Unprotect(await File.ReadAllBytesAsync(file),null,DataProtectionScope.CurrentUser);
+                key=await ReadSecret(keyPath);
+                credentials=await ReadSecret(clientPath);
+                pod=await ReadSecret(podPath);
                 using var client=JsonDocument.Parse(credentials);
                 using var originalPod=JsonDocument.Parse(pod);
                 if(!podRoot.IsBaseOf(new Uri(originalPod.RootElement.GetProperty("webId").GetString()!)))

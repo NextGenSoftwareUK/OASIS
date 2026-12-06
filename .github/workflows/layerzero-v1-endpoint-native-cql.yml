@@ -1,0 +1,68 @@
+name: LayerZero v1 endpoint native CQL (live finalized reads)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [Development, work/cosmic-cql-ton-public]
+    paths:
+      - "Providers/Network/NextGenSoftware.OASIS.API.Providers.LayerZeroOASIS/**"
+      - "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.LayerZeroOASIS.UnitTests/LayerZeroV1EndpointCqlTests.cs"
+      - ".github/workflows/layerzero-v1-endpoint-native-cql.yml"
+
+permissions:
+  contents: read
+
+# Read-only: finalized public endpoint reads, then CQL returns three and a filtered two configuration rows.
+jobs:
+  native-cql:
+    name: layerzero-v1-native-cql
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the pinned companion revisions
+        id: dependencies
+        run: |
+          libraries="$(sed -n 's/^LIBRARIES_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          holochain="$(sed -n 's/^HOLOCHAIN_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          [[ "$libraries" =~ ^[a-f0-9]{40}$ && "$holochain" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$libraries" >> "$GITHUB_OUTPUT"
+          echo "holochain=$holochain" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.holochain }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Run the live endpoint CQL test
+        working-directory: OASIS
+        shell: bash
+        run: |
+          set -euo pipefail
+          export COSMIC_LAYERZERO_V1_ENDPOINT_VERIFY=1
+          project=Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.LayerZeroOASIS.UnitTests
+          dotnet test "$project" -m:2 -nr:false -p:UseSharedCompilation=false --filter "TestCategory=LayerZeroV1EndpointNative" --results-directory "$RUNNER_TEMP/results" --logger "trx;LogFileName=lz.trx"
+          python3 - "$RUNNER_TEMP/results/lz.trx" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          root = ET.parse(sys.argv[1])
+          c = root.find(".//{*}Counters").attrib
+          outcomes = [r.get("outcome") for r in root.iter("{http://microsoft.com/schemas/VisualStudio/TeamTest/2010}UnitTestResult")]
+          if c["total"] != "1" or c["passed"] != "1" or outcomes != ["Passed"]:
+              raise SystemExit(f"Expected the LayerZero endpoint test to pass, not skip: {c} {outcomes}")
+          print("LayerZero v1 endpoint native CQL passed")
+          PY

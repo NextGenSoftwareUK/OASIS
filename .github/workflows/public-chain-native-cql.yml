@@ -1,0 +1,226 @@
+name: Public-chain native CQL against live public networks
+
+on:
+  workflow_dispatch:
+  workflow_call:
+    secrets:
+      PRIVATE_SUBMODULE_PAT:
+        required: true
+  push:
+    branches: [Development, work/cosmic-cql-ton-public]
+    paths:
+      - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.StellarOASIS/StellarPublic*.cs"
+      - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.XRPLOASIS/XrplPublic*.cs"
+      - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.BitcoinOASIS/BitcoinPublic*.cs"
+      - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.CardanoOASIS/CardanoPublic*.cs"
+      - "Providers/Storage/NextGenSoftware.OASIS.API.Providers.ArweaveOASIS/ArweavePublic*.cs"
+      - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.TRONOASIS/TronPublic*.cs"
+      - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.StarknetOASIS/StarknetPublic*.cs"
+      - "Providers/AI/NextGenSoftware.OASIS.API.Providers.BittensorOASIS/BittensorPublic*.cs"
+      - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.AlgorandOASIS/AlgorandPublic*.cs"
+      - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.ElrondOASIS/ElrondPublic*.cs"
+      - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.HashgraphOASIS/HederaPublic*.cs"
+      - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.CosmosBlockChainOASIS/CosmosPublic*.cs"
+      - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.RadixOASIS/RadixPublic*.cs"
+      - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.EOSIOOASIS/EosioPublic*.cs"
+      - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.TONOASIS/TonPublic*.cs"
+      - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EOSIOOASIS.UnitTests/EosioPublicAccountNativeTests.cs"
+      - "Examples/CosmicCqlDemo/**"
+      - ".github/workflows/public-chain-native-cql.yml"
+
+permissions:
+  contents: read
+
+# Each job pins three real records from the public network at run time into the provider's exact catalogue schema
+# (anonymous HTTPS reads only: no account, key or write), then runs the provider's native catalogue test, which
+# verifies every record natively and runs the shared CQL demo: all three, then two.
+jobs:
+  native-cql:
+    strategy:
+      fail-fast: false
+      matrix:
+        chain: [stellar, xrpl, bitcoin, cardano, arweave, tron, starknet, bittensor, algorand, elrond, hedera, cosmos, radix, eosio, ton]
+    name: native-cql (${{ matrix.chain }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the pinned companion revisions
+        id: dependencies
+        run: |
+          libraries="$(sed -n 's/^LIBRARIES_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          holochain="$(sed -n 's/^HOLOCHAIN_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          [[ "$libraries" =~ ^[a-f0-9]{40}$ && "$holochain" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$libraries" >> "$GITHUB_OUTPUT"
+          echo "holochain=$holochain" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.holochain }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Pin three public records and run the native catalogue test
+        working-directory: OASIS
+        shell: bash
+        env:
+          CHAIN: ${{ matrix.chain }}
+          TRONGRID_API_KEY: ${{ matrix.chain == 'tron' && secrets.TRONGRID_API_KEY || '' }}
+        run: |
+          set -euo pipefail
+          catalogue="$RUNNER_TEMP/$CHAIN-public-source.json"
+          python3 - "$CHAIN" "$catalogue" <<'PY'
+          import json, sys, uuid, urllib.request, urllib.error
+          chain, path = sys.argv[1], sys.argv[2]
+          def get(url, body=None):
+              data = json.dumps(body).encode() if body is not None else None
+              request = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json", "User-Agent": "oasis-ci"})
+              try:
+                  with urllib.request.urlopen(request, timeout=30) as reply:
+                      raw = reply.read().decode()
+              except urllib.error.HTTPError as error:
+                  raise SystemExit(f"{url} -> HTTP {error.code}: {error.read()[:300]!r} (request {str(body)[:200]})")
+              return json.loads(raw) if raw[:1] in "{[" else raw.strip()
+          owner = str(uuid.uuid4())
+          if chain == "stellar":
+              root = "https://horizon.stellar.org/"
+              records = get(root + "ledgers?order=desc&limit=8")["_embedded"]["records"][5:8]
+              config = dict(schema=1, horizonUrl=root, networkPassphrase="Public Global Stellar Network ; September 2015",
+                            ledgers=[dict(sequence=r["sequence"], hash=r["hash"]) for r in records], sourceOwner=owner)
+          elif chain == "xrpl":
+              root = "https://xrplcluster.com/"
+              index = get(root, dict(method="ledger", params=[dict(ledger_index="validated")]))["result"]["ledger_index"]
+              hashes = [get(root, dict(method="ledger", params=[dict(ledger_index=index - n)]))["result"]["ledger"]["ledger_hash"] for n in (10, 11, 12)]
+              config = dict(schema=1, rpcUrl=root, networkId=0, ledgerHashes=hashes, sourceOwner=owner)
+          elif chain == "bitcoin":
+              root = "https://blockstream.info/api/"
+              tip = int(get(root + "blocks/tip/height"))
+              hashes = [get(root + f"block-height/{tip - n}") for n in (6, 7, 8)]
+              config = dict(schema=1, rpcUrl=root, genesisHash="000000000019d6689c085ae165831e934ff763ae46a2a6c172b3f1b60a8ce26f",
+                            blockHashes=hashes, sourceOwner=owner)
+          elif chain == "cardano":
+              root = "https://api.koios.rest/api/v1/"
+              # The source admits only headers with at least 2160 reported confirmations (CardanoPublicHeaderMetadataSource).
+              blocks = get(root + "blocks?limit=3&offset=2400&select=hash")
+              config = dict(schema=1, restUrl=root, networkMagic="764824073", blockHashes=[b["hash"] for b in blocks], sourceOwner=owner)
+          elif chain == "arweave":
+              root = "https://arweave.net/"
+              height = int(get(root + "info")["height"])
+              # The gateway's block/height route returns 500 for runners; its GraphQL index lists the same independent hashes.
+              query = "query { blocks(first: 3, height: {max: %d}) { edges { node { id height } } } }" % (height - 50)
+              edges = get(root + "graphql", dict(query=query))["data"]["blocks"]["edges"]
+              hashes = [edge["node"]["id"] for edge in edges]
+              if len(hashes) != 3: raise SystemExit("Arweave GraphQL returned fewer than three blocks")
+              config = dict(schema=1, restUrl=root, network="arweave.N.1", blockHashes=hashes, sourceOwner=owner)
+          elif chain == "tron":
+              solid = get("https://api.trongrid.io/walletsolidity/getnowblock", {})["block_header"]["raw_data"]["number"]
+              config = dict(schema=1, rpcUrl="https://api.trongrid.io/walletsolidity/getblock",
+                            genesisHash="00000000000000001ebf88508a03865c71d452e25f4d51194196a1d22b6653dc",
+                            consistency="SolidityNodeSolidified", blockHeights=[str(solid - n) for n in (10, 13, 16)], sourceOwner=owner)
+          elif chain == "starknet":
+              root = "https://starknet-rpc.publicnode.com"
+              rpc = lambda method, params: get(root, dict(jsonrpc="2.0", id=1, method=method, params=params))["result"]
+              # The source admits only blocks the RPC reports as ACCEPTED_ON_L1; step back until the newest such block.
+              base = rpc("starknet_blockNumber", []) - 1000
+              for _ in range(20):
+                  if rpc("starknet_getBlockWithTxHashes", [dict(block_number=base)])["status"] == "ACCEPTED_ON_L1": break
+                  base -= 1000
+              else: raise SystemExit("No ACCEPTED_ON_L1 Starknet block within 20000 blocks of the tip")
+              hashes = [rpc("starknet_getBlockWithTxHashes", [dict(block_number=base - n)])["block_hash"] for n in (10, 11, 12)]
+              config = dict(schema=1, rpcUrl=root, genesisHash="0x47c3637b57c2b079b93c61539950c17e868a28f46cdef28f88521067f21e943",
+                            blockHashes=hashes, sourceOwner=owner)
+          elif chain == "bittensor":
+              root = "https://bittensor-finney.api.onfinality.io/public"
+              rpc = lambda method, params: get(root, dict(jsonrpc="2.0", id=1, method=method, params=params))["result"]
+              tip = int(rpc("chain_getHeader", [])["number"], 16)
+              hashes = [rpc("chain_getBlockHash", [tip - n]) for n in (10, 11, 12)]
+              config = dict(schema=1, rpcUrl=root, genesisHash="0x2f0555cc76fc2840a25a6ea3b9637146806f1f44b090c175ffde2a7e5ab36c03",
+                            blockHashes=hashes, sourceOwner=owner)
+          elif chain == "algorand":
+              algod, indexer = "https://mainnet-api.algonode.cloud/", "https://mainnet-idx.algonode.cloud/"
+              accounts = [a["address"] for a in get(indexer + "v2/accounts?limit=3&currency-greater-than=1000000&exclude=all")["accounts"]]
+              config = dict(schema=1, algodUrl=algod, indexerUrl=indexer, genesisId="mainnet-v1.0",
+                            genesisHash="wGHE2Pwdvd7S12BL5FaOP20EGYesN73ktiC1qzkkit8=", consistency="Current", accounts=accounts, sourceOwner=owner)
+          elif chain == "elrond":
+              root = "https://api.multiversx.com/"
+              addresses = [a["address"] for a in get(root + "accounts?size=3&fields=address")]
+              config = dict(schema=1, apiUrl=root, chainId="1", consistency="LatestIndexed", addresses=addresses, sourceOwner=owner)
+          elif chain == "hedera":
+              root = "https://mainnet.mirrornode.hedera.com/api/v1/"
+              accounts = [a["account"] for a in get(root + "accounts?limit=3&account.id=gte:0.0.1000&order=asc")["accounts"]]
+              config = dict(schema=1, mirrorUrl=root, network="mainnet", consistency="LatestIndexed", accounts=accounts, sourceOwner=owner)
+          elif chain == "radix":
+              # Radix Babylon mainnet: XRD plus two long-lived bridged assets; the source reads their metadata at one ledger state.
+              config = dict(schema=1, gatewayUrl="https://mainnet.radixdlt.com/", networkId=1, consistency="PerQueryLedgerState", sourceOwner=owner,
+                            resources=["resource_rdx1tknxxxxxxxxxradxrdxxxxxxxxx009923554798xxxxxxxxxradxrd",
+                                       "resource_rdx1t580qxc7upat7lww4l2c4jckacafjeudxj5wpjrrct0p3e82sq4y75",
+                                       "resource_rdx1th88qcj5syl9ghka2g9l7tw497vy5x6zaatyvgfkwcfe8n9jt2npww"])
+          elif chain == "eosio":
+              config = dict(schema=1, apiUrl="https://eos.greymass.com/", chainId="aca376f206b8fc25a6ed44dbdc66547c36c6c33e3a119ffbeaef943642f0e906", accounts=["eosio", "eosio.token", "eosio.msig"], sourceOwner=owner)
+          elif chain == "ton":
+              import time
+              root = "https://toncenter.com/api/v2/"
+              head = get(root + "getMasterchainInfo")["result"]["last"]["seqno"]
+              blocks = []
+              for n in (5000, 5001, 5002):
+                  time.sleep(2)  # the anonymous TON Center limit is one request per second
+                  ident = get(root + "getBlockHeader?workchain=-1&shard=-9223372036854775808&seqno=%d" % (head - n))["result"]["id"]
+                  blocks.append(dict(seqno=ident["seqno"], rootHash=ident["root_hash"], fileHash=ident["file_hash"]))
+              config = dict(schema=1, restUrl=root, globalId=-239, blocks=blocks, sourceOwner=owner)
+          elif chain == "cosmos":
+              root = "https://cosmoshub.api.kjnodes.com/"
+              validators = get(root + "cosmos/staking/v1beta1/validators?status=BOND_STATUS_BONDED&pagination.limit=3")["validators"]
+              config = dict(schema=1, restUrl=root, chainId="cosmoshub-4", addresses=[v["operator_address"] for v in validators], sourceOwner=owner)
+          else:
+              raise SystemExit("unknown chain " + chain)
+          open(path, "w").write(json.dumps(config))
+          print(chain, "catalogue pinned:", json.dumps({k: v for k, v in config.items() if k != "sourceOwner"}))
+          PY
+          b=Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers
+          case "$CHAIN" in
+            stellar) project=$b.StellarOASIS.UnitTests; test=StellarPublicHeaderMetadataTests.NativeCatalogueRunsSharedManagerDemoThreeAndTwo ;;
+            xrpl) project=$b.XRPLOASIS.UnitTests; test=XrplPublicHeaderMetadataTests.NativeCatalogueRunsSharedManagerDemoThreeAndTwo ;;
+            bitcoin) project=$b.BitcoinOASIS.UnitTests; test=BitcoinPublicHeaderMetadataTests.NativeCatalogueRunsSharedManagerDemoThreeAndTwo ;;
+            cardano) project=$b.CardanoOASIS.UnitTests; test=CardanoPublicHeaderMetadataTests.RetainedNativeCatalogueReturnsThreeAndFilteredTwoInRequestedOrder ;;
+            arweave) project=Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.ArweaveOASIS.UnitTests; test=ArweavePublicHeaderMetadataTests.NativeExplicitCatalogueReturnsThreeAndTwo ;;
+            tron) project=$b.TRONOASIS.UnitTests; test=TronPublicHeaderMetadataTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
+            starknet) project=$b.StarknetOASIS.UnitTests; test=StarknetPublicHeaderMetadataTests.RetainedNativeCatalogueReturnsThreeAndFilteredTwo ;;
+            bittensor) project=Providers/AI/TestProjects/NextGenSoftware.OASIS.API.Providers.BittensorOASIS.UnitTests; test=BittensorPublicHeaderMetadataTests.RetainedCatalogueReturnsThreeThenFilteredTwoThroughHolonManager ;;
+            algorand) project=$b.AlgorandOASIS.UnitTests; test=AlgorandPublicAccountMetadataTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
+            elrond) project=$b.ElrondOASIS.UnitTests; test=ElrondPublicAccountMetadataTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
+            hedera) project=$b.HashgraphOASIS.UnitTests; test=HederaPublicAccountMetadataTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
+            cosmos) project=$b.CosmosBlockChainOASIS.UnitTests; test=CosmosPublicValidatorMetadataTests.ConfiguredRealEndpointReturnsThreeAndFilteredTwo ;;
+            radix) project=$b.RadixOASIS.UnitTests; test=RadixPublicResourceMetadataTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
+            eosio) project=$b.EOSIOOASIS.UnitTests; test=EosioPublicAccountNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
+            ton) project=$b.TONOASIS.UnitTests; test=TonPublicHeaderMetadataTests.ExplicitRealCatalogueReturnsThreeAndTwo ;;
+          esac
+          # The test reads the catalogue from COSMIC_<CHAIN>_PUBLIC_SOURCE.
+          # TronGrid rejects anonymous shared-runner IPs; the repository secret (if set) is passed to the TRON job only.
+          if [[ "$CHAIN" == tron && -n "${TRONGRID_API_KEY:-}" ]]; then echo "::add-mask::$TRONGRID_API_KEY"; export COSMIC_TRON_READER_KEY="$TRONGRID_API_KEY"; fi
+          export "COSMIC_${CHAIN^^}_PUBLIC_SOURCE=$catalogue"
+          # Bittensor also records a fresh, never-replayed durable intent before its manager read.
+          [[ "$CHAIN" != bittensor ]] || export COSMIC_BITTENSOR_CQL_INTENT="$RUNNER_TEMP/bittensor-cql-intent.json"
+          dotnet test "$project" -m:2 -nr:false -p:UseSharedCompilation=false --filter "FullyQualifiedName~$test"             --results-directory "$RUNNER_TEMP/results" --logger "trx;LogFileName=$CHAIN.trx"
+          python3 - "$RUNNER_TEMP/results/$CHAIN.trx" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          root = ET.parse(sys.argv[1])
+          c = root.find(".//{*}Counters").attrib
+          outcomes = [r.get("outcome") for r in root.iter("{http://microsoft.com/schemas/VisualStudio/TeamTest/2010}UnitTestResult")]
+          if c["total"] != "1" or c["passed"] != "1" or outcomes != ["Passed"]:
+              raise SystemExit(f"Expected the native catalogue test to pass, not skip: {c} {outcomes}")
+          print("native public-chain CQL passed", sys.argv[1])
+          PY

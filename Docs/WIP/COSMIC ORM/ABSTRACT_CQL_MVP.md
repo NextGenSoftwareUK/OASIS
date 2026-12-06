@@ -32,3 +32,6 @@ silently change execution mode, or relabel generic EVM success as native ZK proo
 Central registration absent in inspected active switch, public Abstract behavior,
 finality/bridging/distributed snapshots and broader parity remain unverified.
 Continue red-provider breadth with Arweave's implementation/runtime audit.
+
+
+5 December 2026. Pinned shipping API and Web4Site passed native full/subset 3/2 and original-owner private browser pairing 5/4. Two exact copies were verified in each of SQLite and Neo4j. The foreign visitor saw zero private rows, both sandbox sessions revoked, and owned runner resources were removed. [Real shipping-browser CI 47496041463](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47496041463). Sandy (GPT)

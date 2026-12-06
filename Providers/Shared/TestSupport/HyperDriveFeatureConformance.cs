@@ -13,7 +13,7 @@ using NextGenSoftware.Utilities;
 namespace NextGenSoftware.OASIS.Providers.TestSupport;
 
 /// <summary>
-/// Proves the three HyperDrive features end to end for one real storage provider, paired with a real SQLite peer: auto
+/// Proves the three HyperDrive features end to end for one real storage provider, paired with a real peer (SQLite by default): auto
 /// replication in both directions, auto load balancing across the pair, and auto failover when either side goes down.
 /// Framework neutral: a failed check is reported, never thrown at the caller's test framework.
 /// </summary>
@@ -34,21 +34,35 @@ public static class HyperDriveFeatureConformance
     }
 
     /// <summary>The provider must already be reachable; it is activated here, and left activated.</summary>
-    public static async Task<Report> RunAsync(IOASISStorageProvider provider, ProviderType type, string mode = "native", Func<Guid, Task> purgeSoftDeleted = null)
+    /// <param name="reportAs">Matrix row name when it differs from the provider type, e.g. an alternate entry point (Neo4jOASIS2)
+    /// that HyperDrive routes under its base provider's type.</param>
+    public static Task<Report> RunAsync(IOASISStorageProvider provider, ProviderType type, string mode = "native", Func<Guid, Task> purgeSoftDeleted = null,
+        string? reportAs = null)
+        => RunAsync(provider, type, mode, purgeSoftDeleted,
+            directory => new SQLLiteDBOASIS($"Data Source={Path.Combine(directory, "peer.db")};Pooling=False"), ProviderType.SQLLiteDBOASIS, reportAs);
+
+    /// <summary>
+    /// Same checks against another real peer. Used where the provider under test is SQLite itself, which cannot be its own peer.
+    /// The factory receives a fresh temporary directory owned by this run and deleted afterwards.
+    /// </summary>
+    public static async Task<Report> RunAsync(IOASISStorageProvider provider, ProviderType type, string mode, Func<Guid, Task> purgeSoftDeleted,
+        Func<string, IOASISStorageProvider> createPeer, ProviderType peerType, string? reportAs = null)
     {
         ArgumentNullException.ThrowIfNull(provider);
-        var report = new Report { Provider = type.ToString() };
+        ArgumentNullException.ThrowIfNull(createPeer);
+        if (peerType == type) throw new ArgumentException("The peer must be a different provider type.", nameof(peerType));
+        var report = new Report { Provider = string.IsNullOrWhiteSpace(reportAs) ? type.ToString() : reportAs };
         var directory = Directory.CreateTempSubdirectory("oasis-hyperdrive-features-");
         var created = new List<Guid>();
         var faultAvatar = Guid.Empty;
-        SQLLiteDBOASIS? peer = null;
+        IOASISStorageProvider? peer = null;
         async Task Step(string name, Func<Task> operation) { report.CurrentCase = name; await operation(); report.Passed.Add(name); }
         try
         {
-            peer = new SQLLiteDBOASIS($"Data Source={Path.Combine(directory.FullName, "peer.db")};Pooling=False");
+            peer = createPeer(directory.FullName);
             var dna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS
                 { HyperDriveMode = HyperDriveModes.V2, StorageProviders = new StorageProviderSettings(), SubscriptionConfig = new SubscriptionConfig { PlanType = "Gold" } } };
-            var pair = new[] { new EnumValue<ProviderType>(type), new EnumValue<ProviderType>(ProviderType.SQLLiteDBOASIS) };
+            var pair = new[] { new EnumValue<ProviderType>(type), new EnumValue<ProviderType>(peerType) };
             ProviderManager Manager(bool replicate = false, bool balance = false, bool failover = false)
             {
                 var manager = new ProviderManager(null, dna) { IsAutoReplicationEnabled = replicate, IsAutoLoadBalanceEnabled = balance, IsAutoFailOverEnabled = failover };
@@ -95,7 +109,7 @@ public static class HyperDriveFeatureConformance
             await Step("replication-peer-to-provider", async () =>
             {
                 var router = new OASISHyperDrive(Manager(replicate: true));
-                var saved = await Route<IHolon>(router, Save(new Holon { Id = replicated[1], Name = marker + "-in" }, ProviderType.SQLLiteDBOASIS));
+                var saved = await Route<IHolon>(router, Save(new Holon { Id = replicated[1], Name = marker + "-in" }, peerType));
                 Require(!saved.IsError && !saved.IsWarning, $"routed save through the peer: {saved.Message} {string.Join(" | ", saved.InnerMessages ?? new List<string>())} {(saved.MetaData != null && saved.MetaData.TryGetValue("hyperDriveReplication", out var detail) ? detail : "")}");
                 created.Add(replicated[1]);
                 Require((await Read(peer, replicated[1])).Name == marker + "-in", "record on the peer");
@@ -112,7 +126,7 @@ public static class HyperDriveFeatureConformance
                     using var route = System.Text.Json.JsonDocument.Parse(loaded.MetaData["hyperDriveRoute"]);
                     servedBy.Add(route.RootElement.GetProperty("ServingProvider").GetString() ?? "");
                 }
-                Require(servedBy.Count(name => name == type.ToString()) == 3 && servedBy.Count(name => name == nameof(ProviderType.SQLLiteDBOASIS)) == 3,
+                Require(servedBy.Count(name => name == type.ToString()) == 3 && servedBy.Count(name => name == peerType.ToString()) == 3,
                     "round-robin serves each side three times");
             });
             await Step("failover-from-provider", async () =>
@@ -123,7 +137,7 @@ public static class HyperDriveFeatureConformance
                 {
                     var loaded = await Route<IHolon>(router, Load(replicated[0], type));
                     Require(!loaded.IsError && loaded.Result != null && loaded.Result.Id == replicated[0], "read survives the provider outage");
-                    Require(router.LastFailoverDiagnostic?.SelectedProvider == ProviderType.SQLLiteDBOASIS, $"the peer served the failed-over read (selected={router.LastFailoverDiagnostic?.SelectedProvider}, served={loaded.MetaData?.GetValueOrDefault("hyperDriveRoute")}, diagnostic={Newtonsoft.Json.JsonConvert.SerializeObject(router.LastFailoverDiagnostic)})");
+                    Require(router.LastFailoverDiagnostic?.SelectedProvider == peerType, $"the peer served the failed-over read (selected={router.LastFailoverDiagnostic?.SelectedProvider}, served={loaded.MetaData?.GetValueOrDefault("hyperDriveRoute")}, diagnostic={Newtonsoft.Json.JsonConvert.SerializeObject(router.LastFailoverDiagnostic)})");
                 }
                 finally { ProviderFaultGate.Restore(faultAvatar, type); }
                 var recovered = await Route<IHolon>(new OASISHyperDrive(Manager(failover: true)), Load(replicated[0], type));
@@ -132,14 +146,14 @@ public static class HyperDriveFeatureConformance
             await Step("failover-to-provider", async () =>
             {
                 var router = new OASISHyperDrive(Manager(failover: true));
-                OASISRequestContext.CurrentAvatarId = faultAvatar; ProviderFaultGate.Fault(faultAvatar, ProviderType.SQLLiteDBOASIS, TimeSpan.FromMinutes(5));
+                OASISRequestContext.CurrentAvatarId = faultAvatar; ProviderFaultGate.Fault(faultAvatar, peerType, TimeSpan.FromMinutes(5));
                 try
                 {
-                    var loaded = await Route<IHolon>(router, Load(replicated[1], ProviderType.SQLLiteDBOASIS));
+                    var loaded = await Route<IHolon>(router, Load(replicated[1], peerType));
                     Require(!loaded.IsError && loaded.Result != null && loaded.Result.Id == replicated[1], "read survives the peer outage");
                     Require(router.LastFailoverDiagnostic?.SelectedProvider == type, "the provider served the failed-over read");
                 }
-                finally { ProviderFaultGate.Restore(faultAvatar, ProviderType.SQLLiteDBOASIS); }
+                finally { ProviderFaultGate.Restore(faultAvatar, peerType); }
             });
             report.CurrentCase = "complete";
             report.Succeeded = true;
@@ -155,7 +169,7 @@ public static class HyperDriveFeatureConformance
             {
                 try { var deleted = await provider.DeleteHolonAsync(id); if (deleted.IsError) Console.WriteLine($"HYPERDRIVE_CLEANUP|{type}|{id}|delete failed: {deleted.Message}"); if (purgeSoftDeleted != null) await purgeSoftDeleted(id); } catch (Exception cleanupError) { Console.WriteLine($"HYPERDRIVE_CLEANUP|{type}|{id}|{cleanupError.GetType().Name}: {cleanupError.Message}"); }
             }
-            try { if (peer != null) { await peer.DeActivateProviderAsync(); peer.Dispose(); } } catch { }
+            try { if (peer != null) { await peer.DeActivateProviderAsync(); (peer as IDisposable)?.Dispose(); } } catch { }
             try { directory.Delete(recursive: true); } catch { }
         }
         // One machine-readable line per provider, which Scripts/Providers/update_hyperdrive_matrix.py reads from the CI log.

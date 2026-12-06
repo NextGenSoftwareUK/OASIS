@@ -1,0 +1,93 @@
+name: Solr native CQL over TLS and Basic auth across a restart
+
+on:
+  workflow_dispatch:
+  workflow_call:
+    secrets:
+      PRIVATE_SUBMODULE_PAT:
+        required: true
+  push:
+    branches: [Development, work/cosmic-cql-ton-public]
+    paths:
+      - "Providers/Storage/NextGenSoftware.OASIS.API.Providers.SolrOASIS/**"
+      - "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.SolrOASIS.IntegrationTests/SolrCqlNativeTests.cs"
+      - "Scripts/TestHosts/Create-CosmicSolrEnvironment.py"
+      - ".github/workflows/solr-native-cql.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  native-cql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the pinned companion revisions
+        id: dependencies
+        run: |
+          libraries="$(sed -n 's/^LIBRARIES_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          holochain="$(sed -n 's/^HOLOCHAIN_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          [[ "$libraries" =~ ^[a-f0-9]{40}$ && "$holochain" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$libraries" >> "$GITHUB_OUTPUT"
+          echo "holochain=$holochain" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.holochain }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Create the Solr 10.1.0 source with the local environment script, seed, restart, then reuse
+        working-directory: OASIS
+        shell: bash
+        run: |
+          set -euo pipefail
+          state=/var/tmp/oasis-solr-cql name=oasis-solr-cql
+          trap 'sudo podman rm -f "$name" >/dev/null 2>&1; sudo rm -rf -- "$state"' EXIT
+          image='docker.io/library/solr@sha256:0586be344eeb1eb5682e0bd1260001e004219ed3bd788d6e0d3620502c057f1c'
+          sudo podman pull -q "$image" >/dev/null
+          # The same script the local runner uses: canonical cores, TLS with a private CA, Basic auth, a verified restart.
+          sudo OASIS_COSMIC_STATE_OWNER="$(id -un)" python3 Scripts/TestHosts/Create-CosmicSolrEnvironment.py
+          sudo chown "$(id -un)" "$state/ca.pem"
+          export OASIS_SOLR_CQL_STATE="$state" SSL_CERT_FILE="$state/ca.pem"
+          ready() {
+            password="$(jq -er .password "$state/credentials.json")"
+            for attempt in {1..90}; do
+              curl -fsS --cacert "$state/ca.pem" -u "cosmic:$password" 'https://localhost:18983/solr/admin/cores?action=STATUS&wt=json' 2>/dev/null \
+                | jq -e '.status | keys | length == 3' >/dev/null && return 0
+              sleep 2
+            done
+            sudo podman logs --tail 40 "$name"; return 1
+          }
+          echo "::add-mask::$(jq -er .password "$state/credentials.json")"
+          project=Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.SolrOASIS.IntegrationTests
+          dotnet build "$project" -m:2 -nr:false -p:UseSharedCompilation=false
+          sudo podman start "$name" >/dev/null; ready
+          for phase in seed reuse; do
+            if [[ "$phase" == reuse ]]; then sudo podman restart -t 60 "$name" >/dev/null; ready; fi
+            dotnet test "$project" --no-build --filter 'FullyQualifiedName~SolrCqlNativeTests' \
+              --results-directory "$RUNNER_TEMP/solr-results" --logger "trx;LogFileName=$phase.trx"
+            python3 - "$RUNNER_TEMP/solr-results/$phase.trx" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          c = ET.parse(sys.argv[1]).find(".//{*}Counters").attrib
+          if c["total"] != "1" or c["passed"] != "1":
+              raise SystemExit(f"Expected one passing native Solr CQL test: {c}")
+          print("native Solr CQL passed", sys.argv[1])
+          PY
+          done
+          test -f "$state/demo-seed.json" && test -f "$state/source-snapshot.json"

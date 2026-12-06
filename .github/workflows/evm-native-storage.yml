@@ -2,8 +2,9 @@ name: EVM native storage
 
 on:
   push:
-    branches: [Development]
+    branches: [Development, work/hd-matrix-wiring]
     paths:
+      - 'Providers/Shared/TestSupport/HyperDriveFeatureConformance.cs'
       - '.github/workflows/evm-native-storage.yml'
       - 'Scripts/TestHosts/run-local-evm-storage-conformance.cjs'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS/**'

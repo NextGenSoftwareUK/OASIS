@@ -19,6 +19,39 @@ namespace NextGenSoftware.OASIS.API.Providers.PgVectorOASIS;
 /// One parameterized SELECT applies selection, ordering and paging; rows are only materialized afterwards.</summary>
 public partial class PgVectorOASIS : ICosmicQueryStorageProvider
 {
+    public static PgVectorOASIS ForOwnedSandboxQueries(string password)
+        => new OwnedSandboxReadSource(password);
+
+    private sealed class OwnedSandboxReadSource(string password) : PgVectorOASIS(new NpgsqlConnectionStringBuilder
+    {
+        Host = "pgvector", Port = 5432, Database = "oasis_pgvector", Username = "oasis_reader", Password = password,
+        SslMode = SslMode.Disable, Pooling = false, Timeout = 5, CommandTimeout = 5
+    }.ConnectionString), ICosmicReadOnlyQueryActivation
+    {
+        public async Task<OASISResult<bool>> ActivateQuerySourceAsync(CancellationToken cancellationToken)
+        {
+            IsProviderActivated = false;
+            try
+            {
+                await using var connection = new NpgsqlConnection(((PgVectorOASIS)this)._connectionString);
+                await connection.OpenAsync(cancellationToken);
+                await using var query = new NpgsqlCommand(
+                    "SELECT to_regtype('vector') IS NOT NULL AND has_table_privilege(current_user, 'public.oasis_holons', 'SELECT')",
+                    connection);
+                if (await query.ExecuteScalarAsync(cancellationToken) is not true)
+                    throw new InvalidOperationException("Owned pgvector schema or reader grant is unavailable.");
+                IsProviderActivated = true;
+                return new(true);
+            }
+            catch (Exception error)
+            {
+                return new(false) { IsError = true, ErrorCount = 1, Exception = error,
+                    ErrorCode = error is OperationCanceledException ? "CQL_QUERY_CANCELLED" : "CQL_SOURCE_UNAVAILABLE",
+                    Message = "The owned pgvector query source could not be activated." };
+            }
+        }
+    }
+
     public ProviderType QueryProviderType => Core.Enums.ProviderType.PgVectorOASIS;
     public CosmicQueryCapabilities QueryCapabilities => PostgreSqlCqlCompiler.CapabilitiesFor(Core.Enums.ProviderType.PgVectorOASIS);
 

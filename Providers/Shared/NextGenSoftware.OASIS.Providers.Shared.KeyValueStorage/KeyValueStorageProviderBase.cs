@@ -55,7 +55,7 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
         private string AvatarDetailKey(Guid id) => RecordKey("avatardetail",id);
         private string UsernameKey(string username) => $"{KeyPrefix}avatar-username/{Encode(username)}";
         private string EmailKey(string email) => $"{KeyPrefix}avatar-email/{Encode(email)}";
-        private string HolonKey(Guid id) => RecordKey("holon",id);
+        protected string HolonKey(Guid id) => RecordKey("holon",id);
         private string ParentPrefix(Guid parentId) => $"{KeyPrefix}holon-parent/{parentId:N}/";
         private string ParentKey(Guid parentId, Guid id) => $"{ParentPrefix(parentId)}{id:N}";
         // Versions live outside the record prefixes so listing avatars or holons never returns old versions.
@@ -402,6 +402,36 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
             }
             catch (Exception ex) { return Fail<IEnumerable<IAvatar>>($"Error loading avatars: {ex.Message}", ex); }
         }
+
+        /// <summary>
+        /// IOASISNETProvider near-me over this store: avatars whose MetaData holds "Latitude"/"Longitude" (decimal degrees)
+        /// within <paramref name="radiusInMeters"/> of (geoLat, geoLong), given in micro-degrees as the interface defines.
+        /// Load failures are returned, never an empty success.
+        /// </summary>
+        public OASISResult<IEnumerable<IAvatar>> GetAvatarsNearMe(long geoLat, long geoLong, int radiusInMeters)
+        {
+            var result = new OASISResult<IEnumerable<IAvatar>>();
+            var all = LoadAllAvatars();
+            if (all.IsError || all.Result == null) { OASISErrorHandling.HandleError(ref result, $"Error loading avatars: {all.Message}", all.Exception); return result; }
+            result.Result = all.Result.Where(a => IsNear(a?.MetaData, geoLat, geoLong, radiusInMeters)).ToList();
+            return result;
+        }
+
+        /// <summary>Holons of <paramref name="Type"/> near (geoLat, geoLong); see <see cref="GetAvatarsNearMe"/>.</summary>
+        public OASISResult<IEnumerable<IHolon>> GetHolonsNearMe(long geoLat, long geoLong, int radiusInMeters, HolonType Type)
+        {
+            var result = new OASISResult<IEnumerable<IHolon>>();
+            var all = LoadAllHolons(Type);
+            if (all.IsError || all.Result == null) { OASISErrorHandling.HandleError(ref result, $"Error loading holons: {all.Message}", all.Exception); return result; }
+            result.Result = all.Result.Where(h => IsNear(h?.MetaData, geoLat, geoLong, radiusInMeters)).ToList();
+            return result;
+        }
+
+        private static bool IsNear(IDictionary<string, object> md, long geoLat, long geoLong, int radiusInMeters)
+            => md != null && md.TryGetValue("Latitude", out var x) && md.TryGetValue("Longitude", out var y)
+               && double.TryParse(x?.ToString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var lat)
+               && double.TryParse(y?.ToString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var lon)
+               && GeoHelper.CalculateDistance(geoLat / 1e6d, geoLong / 1e6d, lat, lon) <= radiusInMeters;
 
         public override OASISResult<IEnumerable<IAvatar>> LoadAllAvatars(int version = 0) => LoadAllAvatarsAsync(version).GetAwaiter().GetResult();
 

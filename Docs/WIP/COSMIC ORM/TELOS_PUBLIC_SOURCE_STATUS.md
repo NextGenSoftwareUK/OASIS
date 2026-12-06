@@ -78,3 +78,6 @@ Hosted immutable evidence:
 10 November: Telos public native and paired browser presets rendered 3/2 rows each. Original-owner private paired browser remains open. No local files were generated.
 
 11 November UTC: TelosOASIS RPC-reported finalized balance presets returned 3 full and 2 filtered rows in the live Development WEB4 CQL Playground. Original-owner paired browser verification remains open.
+
+
+5 December 2026 (UTC). Track 9 shipping-browser CI verified native full/subset 3/2, original-owner private paired full/subset 5/4, two exact SQLite and Neo4j copies, zero new saves on repeat preparation, and zero private rows for a separate visitor. Both sessions were revoked, and the owned API, databases, Docker network and proxy were removed. The receipt uses a fresh exact owner cohort. [Real shipping-browser CI 47491266547](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47491266547). Sandy (GPT)

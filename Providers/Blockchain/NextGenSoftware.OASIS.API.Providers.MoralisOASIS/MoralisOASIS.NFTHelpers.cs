@@ -43,16 +43,9 @@ namespace NextGenSoftware.OASIS.API.Providers.MoralisOASIS
             return BurnNFTAsync(request).Result;
         }
 
+        /// <summary>ERC721Burnable burn(tokenId) signed with OwnerPrivateKey on the chain behind <see cref="RpcUrl"/>.</summary>
         public Task<OASISResult<IWeb3NFTTransactionResponse>> BurnNFTAsync(IBurnWeb3NFTRequest request)
-        {
-            return Task.FromResult(new OASISResult<IWeb3NFTTransactionResponse>(null)
-            {
-                IsError = true,
-                ErrorCount = 1,
-                ErrorCode = "MORALIS_NFT_BURN_UNSUPPORTED",
-                Message = "Moralis Web3 Data API does not execute NFT burns."
-            });
-        }
+            => BurnErc721Async(request);
 
         public OASISResult<IWeb3NFT> LoadOnChainNFTData(string nftTokenAddress)
         {

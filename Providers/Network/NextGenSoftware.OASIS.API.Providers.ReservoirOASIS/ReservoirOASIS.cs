@@ -197,7 +197,15 @@ namespace NextGenSoftware.OASIS.API.Providers.ReservoirOASIS
         public override async Task<OASISResult<bool>> ImportAsync(IEnumerable<IHolon> holons)
         {
             var r = new OASISResult<bool>();
-            try { foreach (var h in holons) await SaveHolonAsync(h); r.Result = true; }
+            try
+            {
+                foreach (var h in holons)
+                {
+                    var saved = await SaveHolonAsync(h);
+                    if (saved.IsError) { OASISErrorHandling.HandleError(ref r, $"Reservoir ImportAsync failed for holon {h.Id}: {saved.Message}"); return r; }
+                }
+                r.Result = true;
+            }
             catch (Exception ex) { OASISErrorHandling.HandleError(ref r, $"Reservoir ImportAsync failed: {ex.Message}", ex); }
             return r;
         }

@@ -1,9 +1,11 @@
+# hyperdrive-matrix: this workflow prints HYPERDRIVE_MATRIX lines read by Scripts/Providers/update_hyperdrive_matrix.py
 name: PlanetScale adapter on native MySQL
 
 on:
   push:
-    branches: [work/hyperdrive-provider-completion]
+    branches: [Development, work/hd-matrix-wiring]
     paths:
+      - 'Providers/Shared/TestSupport/HyperDriveFeatureConformance.cs'
       - '.github/workflows/planetscale-mysql-storage.yml'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.PlanetScaleOASIS/**'
       - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.PlanetScaleOASIS.IntegrationTests/**'
@@ -84,7 +86,7 @@ jobs:
           export OASIS_PLANETSCALE_MYSQL_CI_FIXTURE="$fixture"
           pwsh -NoProfile -Command '
             ./Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner CI-PlanetScaleMySql -Operation {
-              dotnet test "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.PlanetScaleOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.PlanetScaleOASIS.IntegrationTests.csproj" --filter "FullyQualifiedName~CoreStorageSuiteAgainstMySql" /m:2 /nr:false /p:UseSharedCompilation=false --logger "console;verbosity=normal"
+              dotnet test "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.PlanetScaleOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.PlanetScaleOASIS.IntegrationTests.csproj" --filter "FullyQualifiedName~CoreStorageSuiteAgainstMySql" /m:2 /nr:false /p:UseSharedCompilation=false --logger "console;verbosity=detailed"
               if ($LASTEXITCODE -ne 0) { throw "Native MySQL storage verification failed." }
             }'
           for mode in async sync; do

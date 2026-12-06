@@ -1,0 +1,3 @@
+# Isolated Login restart and Settings authenticator
+
+The Login browser restarted the native MFA challenge and authenticated the same owned avatar. The Settings browser opened authenticator management, started setup, supplied the issued setup code, confirmed setup, replaced recovery codes, cleared the displayed details, and used an owned recovery code to disable MFA. Independent WEB4 status reads confirmed enrollment, the replacement count, and disablement. Both runs passed all five cleanup checks. [Login CI 47512704499](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47512704499) · [Settings CI 47513012886](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47513012886)

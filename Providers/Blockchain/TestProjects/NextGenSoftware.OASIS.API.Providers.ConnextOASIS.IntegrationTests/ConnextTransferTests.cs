@@ -53,6 +53,36 @@ namespace NextGenSoftware.OASIS.API.Providers.ConnextOASIS.IntegrationTests
         }
 
         [Fact]
+        public async Task CreateAndRestoreAccountsFollowBip44()
+        {
+            var provider = new ConnextOASIS(Rest());
+            var restored = await provider.RestoreAccountAsync("test test test test test test test test test test test junk");
+            Assert.False(restored.IsError, restored.Message);
+            Assert.Equal("0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266", restored.Result.PublicKey);
+            var created = await provider.CreateAccountAsync();
+            Assert.False(created.IsError, created.Message);
+            Assert.Equal(created.Result.PublicKey, (await provider.RestoreAccountAsync(created.Result.SeedPhrase)).Result.PublicKey);
+        }
+
+        [Fact]
+        public async Task SendTokenTransfersNativeCoinOnAnvil()
+        {
+            var rpc = Environment.GetEnvironmentVariable("OASIS_EVM_RPC");
+            var key = Environment.GetEnvironmentVariable("OASIS_EVM_FUNDED_KEY");
+            if (string.IsNullOrWhiteSpace(rpc) || string.IsNullOrWhiteSpace(key))
+            {
+                Assert.True(Environment.GetEnvironmentVariable("GITHUB_ACTIONS") != "true", "The CI job must start anvil.");
+                return;
+            }
+            var to = Nethereum.Signer.EthECKey.GenerateKey().GetPublicAddress();
+            var result = await new ConnextOASIS(Rest(), rpc).SendTokenAsync(new NextGenSoftware.OASIS.API.Core.Objects.Wallet.Requests.SendWeb3TokenRequest
+            { ToWalletAddress = to, Amount = 0.25m, OwnerPrivateKey = key });
+            Assert.False(result.IsError, result.Message);
+            var wei = await new Nethereum.Web3.Web3(rpc).Eth.GetBalance.SendRequestAsync(to);
+            Assert.Equal(Nethereum.Util.UnitConversion.Convert.ToWei(0.25m), wei.Value);
+        }
+
+        [Fact]
         public async Task GetBalanceReadsFundedAccountOverRpc()
         {
             var rpc = Environment.GetEnvironmentVariable("OASIS_EVM_RPC");

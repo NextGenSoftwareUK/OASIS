@@ -1,0 +1,57 @@
+name: provider-espresso-tests
+
+# EspressoSystemsOASIS unit tests and keyless reads against the public Espresso mainnet query service.
+on:
+  workflow_dispatch:
+  push:
+    branches: [Development]
+    paths:
+      - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.EspressoSystemsOASIS/**'
+      - 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EspressoSystemsOASIS.*/**'
+      - '.github/workflows/provider-espresso-tests.yml'
+  pull_request:
+    paths:
+      - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.EspressoSystemsOASIS/**'
+      - 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EspressoSystemsOASIS.*/**'
+      - '.github/workflows/provider-espresso-tests.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  espresso:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: OASIS
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the recorded Libraries revision
+        id: dependencies
+        run: |
+          revision="$(sed -n 's/^LIBRARIES_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$revision" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Unit tests
+        run: dotnet test Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EspressoSystemsOASIS.UnitTests
+      - name: Public Espresso mainnet read tests
+        run: |
+          dotnet test Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EspressoSystemsOASIS.IntegrationTests | tee "$RUNNER_TEMP/it.log"
+          grep -q "Passed:     3, Skipped:     0" "$RUNNER_TEMP/it.log"

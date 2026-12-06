@@ -218,7 +218,9 @@ public class TronPublicHeaderMetadataTests
     public async Task RetainedNativeCatalogueRunsSharedManagerThreeAndTwo()
     {
         string json = await File.ReadAllTextAsync(Environment.GetEnvironmentVariable("COSMIC_TRON_PUBLIC_SOURCE")!);
-        using var source = TronPublicHeaderMetadataSource.FromJson(json);
+        // Anonymous TronGrid answers 429 from shared CI runner IPs; a dedicated reader key selects the authenticated mode.
+        var readerKey = Environment.GetEnvironmentVariable("COSMIC_TRON_READER_KEY");
+        using var source = string.IsNullOrEmpty(readerKey) ? TronPublicHeaderMetadataSource.FromJson(json) : TronPublicHeaderMetadataSource.FromAuthenticatedJson(json, readerKey);
         using var config = JsonDocument.Parse(json);
         var keys = config.RootElement.GetProperty("blockHeights").EnumerateArray().Select(row => row.GetString()!).ToArray();
         var activated = await source.ActivateQuerySourceAsync(default);

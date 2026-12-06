@@ -32,4 +32,5 @@
   <ItemGroup>
     <None Update="README.md"><PackagePath>\</PackagePath><Pack>True</Pack></None>
   </ItemGroup>
+  <ItemGroup><InternalsVisibleTo Include="PrivyServerWallets.UnitTests" /></ItemGroup>
 </Project>

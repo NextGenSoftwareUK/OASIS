@@ -165,3 +165,6 @@ Website 129c995e706471953eac8a3324eb71acebfd8d9f publishes the Wormhole card wit
 11 November UTC: after Railway reported SQL Server revision 400b42ef36 successful (deployment 6d207df7), the live WEB4 Wormhole full public preset returned HTTP 503 CQL_PROVIDER_UNAVAILABLE. The browser still held its previous catalogue. The deployment log tail did not identify a Wormhole cause. Subset and private checks were not run. Keep historical HTTP and replica evidence. Confirm fresh readiness after warmup before another public query.
 
 11 November UTC: after refreshing the live Development WEB4 catalogue to 106 available hosted sources, Wormhole pinned-message public presets returned 3 full and 2 filtered rows. The earlier post-cutover HTTP 503 remains recorded. Original-owner paired browser verification remains open.
+
+
+5 December 2026. Hyperlane, QuestDB and Wormhole passed all four gates in [real shipping-browser CI 47505387174](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47505387174). Pinned shipping API and Web4Site passed native full/subset 3/2 and original-owner private browser pairing 5/4. Two exact copies were verified in each of SQLite and Neo4j. The foreign visitor saw zero private rows, both sandbox sessions revoked, and owned runner resources were removed. Sandy (GPT)

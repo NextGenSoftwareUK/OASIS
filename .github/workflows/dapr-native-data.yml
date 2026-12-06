@@ -1,0 +1,82 @@
+name: Dapr native state import and virtual mapping
+on:
+  workflow_dispatch:
+  push:
+    branches: [Development, work/mira-track4]
+    paths:
+      - '.github/workflows/dapr-native-data.yml'
+      - 'Providers/Other/NextGenSoftware.OASIS.API.Providers.DaprOASIS/**'
+      - 'Providers/Other/TestProjects/NextGenSoftware.OASIS.API.Providers.DaprOASIS.IntegrationTests/**'
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: OASIS
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the recorded Libraries revision
+        id: dependencies
+        run: |
+          revision="$(sed -n 's/^LIBRARIES_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$revision" >> "$GITHUB_OUTPUT"
+          holochain="$(sed -n 's/^HOLOCHAIN_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$holochain" =~ ^[a-f0-9]{40}$ ]]
+          echo "holochain=$holochain" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.holochain }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Verify application state on a disposable Dapr sidecar and Redis
+        run: |
+          set -euo pipefail
+          fixture="$(mktemp -d "$RUNNER_TEMP/oasis-dapr-native.XXXXXXXX")"
+          redis_container='' sidecar=''
+          cleanup() {
+            if [[ -n "$sidecar" ]]; then docker rm -fv "$sidecar" >/dev/null; fi
+            if [[ -n "$redis_container" ]]; then docker rm -fv "$redis_container" >/dev/null; fi
+            rm -rf -- "$fixture"
+          }
+          trap cleanup EXIT
+          redis_container="$(docker run -d --network host redis:7.4 redis-server --port 16379 --bind 127.0.0.1 --save '' --appendonly no)"
+          for attempt in {1..30}; do
+            if docker exec "$redis_container" redis-cli -p 16379 ping | grep -qx PONG; then break; fi
+            sleep 1
+          done
+          docker exec "$redis_container" redis-cli -p 16379 ping | grep -qx PONG
+          export OASIS_TRACK4_DAPR_TOKEN="$(openssl rand -hex 32)"
+          echo "::add-mask::$OASIS_TRACK4_DAPR_TOKEN"
+          components="$PWD/Providers/Other/TestProjects/NextGenSoftware.OASIS.API.Providers.DaprOASIS.IntegrationTests/components"
+          sidecar="$(docker run -d --network host -e DAPR_API_TOKEN="$OASIS_TRACK4_DAPR_TOKEN" \
+            -v "$components:/components:ro" daprio/daprd:1.16.2 \
+            ./daprd --app-id oasis-track4 --resources-path /components --dapr-grpc-port 15001 --dapr-http-port 13500 --metrics-port 19090)"
+          export OASIS_TRACK4_DAPR_ORIGIN=http://127.0.0.1:13500/
+          for attempt in {1..40}; do
+            if curl -fsS -H "dapr-api-token: $OASIS_TRACK4_DAPR_TOKEN" "${OASIS_TRACK4_DAPR_ORIGIN}v1.0/healthz"; then break; fi
+            sleep 1
+          done
+          curl -fsS -H "dapr-api-token: $OASIS_TRACK4_DAPR_TOKEN" "${OASIS_TRACK4_DAPR_ORIGIN}v1.0/healthz"
+          dotnet test 'Providers/Other/TestProjects/NextGenSoftware.OASIS.API.Providers.DaprOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.DaprOASIS.IntegrationTests.csproj' --filter FullyQualifiedName~DaprNativeDataTests \
+            --artifacts-path "$fixture/build" /m:2 /nr:false /p:UseSharedCompilation=false

@@ -67,11 +67,21 @@ namespace NextGenSoftware.OASIS.API.Providers.EASOASIS
             try
             {
                 if (_isActivated) { result.Result = true; result.Message = "EASOASIS already activated"; return result; }
-                var resp = await _http.GetAsync("");
+                // EASScan is a GraphQL endpoint: a bare GET answers 400, so the health check is a minimal GraphQL query.
+                var resp = await _http.PostAsync("", Json(new { query = "{ __typename }" }));
                 if (!resp.IsSuccessStatusCode)
                 {
-                    OASISErrorHandling.HandleError(ref result, $"EASOASIS RPC health check failed ({resp.StatusCode})");
+                    OASISErrorHandling.HandleError(ref result, $"EASOASIS GraphQL health check failed ({resp.StatusCode})");
                     return result;
+                }
+                using (var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync()))
+                {
+                    if (!doc.RootElement.TryGetProperty("data", out var data) || data.ValueKind != JsonValueKind.Object ||
+                        !data.TryGetProperty("__typename", out var typeName) || typeName.GetString() != "Query")
+                    {
+                        OASISErrorHandling.HandleError(ref result, "EASOASIS GraphQL health check did not return the Query root type.");
+                        return result;
+                    }
                 }
                 _isActivated = true;
                 result.Result = true;
@@ -139,16 +149,14 @@ namespace NextGenSoftware.OASIS.API.Providers.EASOASIS
 
         public OASISResult<IEnumerable<IAvatar>> GetAvatarsNearMe(long lat, long lon, int radius)
         {
-            var r = new OASISResult<IEnumerable<IAvatar>>();
-            r.Result = new List<IAvatar>();
-            return r;
+            // No OASIS record store: an empty success would claim nothing is nearby.
+            return NoRecordStore<IEnumerable<IAvatar>>();
         }
 
         public OASISResult<IEnumerable<IHolon>> GetHolonsNearMe(long lat, long lon, int radius, HolonType holonType = HolonType.All)
         {
-            var r = new OASISResult<IEnumerable<IHolon>>();
-            r.Result = new List<IHolon>();
-            return r;
+            // No OASIS record store: an empty success would claim nothing is nearby.
+            return NoRecordStore<IEnumerable<IHolon>>();
         }
 
         // ── Sync wrappers ─────────────────────────────────────────────────────
