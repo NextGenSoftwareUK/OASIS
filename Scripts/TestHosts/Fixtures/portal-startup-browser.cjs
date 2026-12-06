@@ -3714,12 +3714,13 @@ async function main(){
      const fileId=savedToken.jsonMetaDataURLHolonId||savedToken.jSONMetaDataURLHolonId||savedToken.JSONMetaDataURLHolonId;
      assert.match(fileId,/^[a-f0-9-]{36}$/);
      const [file]=await Promise.all([
-      page.waitForResponse(r=>r.request().method()==='GET'&&new URL(r.url()).pathname==='/api/data/load-file/'+fileId),
+      page.waitForResponse(r=>r.request().method()==='GET'&&new URL(r.url()).pathname==='/api/data/load-holon/'+fileId),
       nft.getByRole('button',{name:'View JSON',exact:true}).click()
      ]);
      assert.equal(file.status(),200);
-     const fileBytes=await checked(file);
-     const savedJson=JSON.parse(Buffer.from(fileBytes,typeof fileBytes==='string'?'base64':undefined).toString('utf8'));
+     const storedFile=await checked(file);
+     assert.equal(storedFile.id,fileId);
+     const savedJson=JSON.parse(storedFile.metaData.data);
      assert.equal(savedJson.name,title);
      assert.equal(savedJson.image,image);
      const displayed=nft.locator('#nft-detail-json-content');
