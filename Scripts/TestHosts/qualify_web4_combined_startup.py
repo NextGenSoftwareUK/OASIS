@@ -133,7 +133,7 @@ def mastodon_public_status_ids():
     return ids
 
 
-def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None):
+def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None):
     """Enroll the selected reviewed read-only catalogues for the owned browser."""
     admission = json.loads(environment['PREPARED_STORAGE_ADMISSION_JSON'])
     accounts = ['eosio', 'eosio.token', 'eosio.msig']
@@ -559,6 +559,12 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         if provider in requested:
             catalogues.append((provider, None, None, keys, 30000, {}))
             environment[configuration_key] = 'b05b1234-1000-4000-8000-000000000194'
+    if 'SurrealDBOASIS' in requested:
+        if surrealdb_seed is None or len(surrealdb_seed['ids']) != 3:
+            raise ValueError('An exact owned SurrealDB catalogue is required.')
+        catalogues.append(('SurrealDBOASIS', None, None, surrealdb_seed['ids'], 30000, {}))
+        environment['CQL_SURREALDB_LOCAL_READER_PASSWORD'] = surrealdb_seed['password']
+        environment['CQL_SURREALDB_LOCAL_PROBE_ID'] = surrealdb_seed['ids'][0]
     if 'ChromaOASIS' in requested:
         if chroma_seed is None or len(chroma_seed['ids']) != 3:
             raise ValueError('An exact owned Chroma catalogue is required.')
@@ -1241,6 +1247,90 @@ def build_owned_api_seed(docker, marker, created, work, api_image, project, refe
     if build.returncode:
         raise RuntimeError(f'The owned {work.name} seed harness did not compile: ' + build.stdout[-3500:])
     return built
+
+
+def seed_owned_surrealdb(docker, network, marker, created, directory, api_image, source):
+    image = 'docker.io/surrealdb/surrealdb@sha256:3db515b88e79737aa828c05fbf1515748004ba57495ff89a013851cc3f1ad4b9'
+    name = marker + '_surrealdb'
+    writer, reader = secrets.token_hex(32), secrets.token_hex(32)
+    labels = ['--label', 'oasis.startup.owner=' + marker, '--label', 'owner=sandy-gpt', '--network', network]
+    docker('create', '--name', name, *labels, '--network-alias', 'surrealdb', '--memory', '768m',
+           image, 'start', '--user', 'root', '--pass', writer, 'memory', timeout=180)
+    created.append(('container', name))
+    docker('start', name)
+    state = json.loads(docker('inspect', name).stdout)[0]
+    assert state['Config']['Labels']['oasis.startup.owner'] == marker
+    assert set(state['NetworkSettings']['Networks']) == {network}
+    address = ipaddress.IPv4Address(state['NetworkSettings']['Networks'][network]['IPAddress'])
+    assert address.is_private and not address.is_loopback
+
+    def request(route, body=None, token=None, *, json_body=False):
+        headers = {'Surreal-NS': 'oasis', 'Surreal-DB': 'sandbox', 'Accept': 'application/json'}
+        if body is not None:
+            headers['Content-Type'] = 'application/json' if json_body else 'text/plain'
+        if token:
+            headers['Authorization'] = token
+        with closing(HTTPConnection(str(address), 8000, timeout=10)) as connection:
+            connection.request('GET' if body is None else 'POST', route, body, headers)
+            with connection.getresponse() as response:
+                result = response.read(65537)
+                if response.status != 200 or len(result) > 65536:
+                    raise RuntimeError(f'Owned SurrealDB {route} returned HTTP {response.status}.')
+                return json.loads(result) if route != '/health' else None
+
+    deadline = time.monotonic() + 35
+    while True:
+        try:
+            request('/health')
+            break
+        except (OSError, HTTPException):
+            if time.monotonic() >= deadline:
+                raise
+            time.sleep(0.5)
+
+    admin = 'Basic ' + b64encode(('root:' + writer).encode()).decode()
+    setup = request('/sql', "DEFINE NAMESPACE oasis; USE NS oasis; DEFINE DATABASE sandbox; "
+                    "USE NS oasis DB sandbox; DEFINE USER oasis_reader ON DATABASE PASSWORD '" +
+                    reader + "' ROLES VIEWER;", admin)
+    assert setup and all(row['status'] == 'OK' for row in setup)
+
+    work = Path(directory) / 'surrealdb'
+    work.mkdir(mode=0o700)
+    project = source / 'Scripts/TestHosts/Fixtures/SurrealSandboxSeed/SurrealSandboxSeed.csproj'
+    built = build_owned_api_seed(docker, marker, created, work, api_image, project,
+                                 ('NextGenSoftware.OASIS.API.Core', 'NextGenSoftware.OASIS.Common',
+                                  'NextGenSoftware.OASIS.API.Providers.SurrealDBOASIS'), 'SurrealSeedReferences')
+    seed_env = work / 'seed.env'
+    with os.fdopen(os.open(seed_env, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600), 'w') as config:
+        config.write(f'OASIS_SURREAL_SEED_SCOPE=owned-runner\nOASIS_SURREAL_SEED_PASSWORD={writer}\n')
+    seeder = name + '_seed'
+    api_name = 'NextGenSoftware.OASIS.API.ONODE.WebAPI'
+    docker('create', '--name', seeder, *labels, '--env-file', str(seed_env), '--entrypoint', 'dotnet', api_image,
+           'exec', '--runtimeconfig', '/app/' + api_name + '.runtimeconfig.json',
+           '--depsfile', '/app/' + api_name + '.deps.json', '/app/SurrealSandboxSeed.dll')
+    created.append(('container', seeder))
+    seed_env.unlink()
+    docker('cp', str(built / 'SurrealSandboxSeed.dll'), seeder + ':/app/SurrealSandboxSeed.dll')
+    result = docker('start', '-a', seeder, timeout=45)
+    prefix = 'OASIS_SURREAL_SEED='
+    receipts = [line.removeprefix(prefix) for line in result.stdout.splitlines() if line.startswith(prefix)]
+    assert len(receipts) == 1
+    ids = json.loads(receipts[0])
+    assert len(ids) == len(set(ids)) == 3 and all(str(UUID(value)) == value for value in ids)
+
+    signin = request('/signin', json.dumps({'ns': 'oasis', 'db': 'sandbox', 'user': 'oasis_reader', 'pass': reader}),
+                     json_body=True)
+    token = 'Bearer ' + signin['token']
+    query = 'SELECT id FROM oasis_holons;'
+    before = request('/sql', query, token)[0]
+    assert before['status'] == 'OK' and len(before['result']) == 3
+    missing = str(uuid4())
+    denied = request('/sql', 'CREATE ONLY type::record("oasis_holons", "' + missing + '") SET sentinel=true;', token)
+    assert len(denied) == 1 and denied[0]['status'] == 'ERR'
+    after = request('/sql', query, token)[0]
+    assert after['status'] == 'OK' and sorted(row['id'] for row in after['result']) == sorted(
+        row['id'] for row in before['result'])
+    return {'ids': ids, 'password': reader}
 
 
 def seed_owned_chroma(docker, network, marker, created, directory, source):
@@ -2533,7 +2623,7 @@ def main():
         'GUNOASIS', 'OrbitDBOASIS', 'PouchDBOASIS', 'DynamoDBOASIS',
         'PgVectorOASIS', 'ArcadeDBOASIS', 'MilvusOASIS', 'MinIOOASIS',
         'LanceDBOASIS', 'MarqoOASIS', 'PostgreSQLOASIS', 'TursoOASIS',
-        'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'PocketBaseOASIS', 'MeilisearchOASIS', 'TypesenseOASIS', 'QdrantOASIS', 'SolrOASIS', 'ChromaOASIS',
+        'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'PocketBaseOASIS', 'MeilisearchOASIS', 'TypesenseOASIS', 'QdrantOASIS', 'SolrOASIS', 'ChromaOASIS', 'SurrealDBOASIS',
     }
     external_providers = tuple(provider for provider in public_providers if provider not in local_providers)
     nats_seed = None
@@ -2737,6 +2827,7 @@ def main():
             druid_ids = seed_owned_druid(docker, network, marker, created, tmp) if 'DruidOASIS' in public_providers else None
             pinot_ids = seed_owned_pinot(docker, network, marker, created, tmp) if 'PinotOASIS' in public_providers else None
             scuttlebutt_seed = seed_owned_scuttlebutt(docker, network, marker, created, tmp, image, root) if 'ScuttlebuttOASIS' in public_providers else None
+            surrealdb_seed = seed_owned_surrealdb(docker, network, marker, created, tmp, image, root) if 'SurrealDBOASIS' in public_providers else None
             chroma_seed = seed_owned_chroma(docker, network, marker, created, tmp, root) if 'ChromaOASIS' in public_providers else None
             solr_seed = seed_owned_solr(docker, network, marker, created, tmp) if 'SolrOASIS' in public_providers else None
             qdrant_seed = seed_owned_qdrant(docker, network, marker, created) if 'QdrantOASIS' in public_providers else None
@@ -2753,7 +2844,7 @@ def main():
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
                     browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids,
-                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed)
+                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed)
             if popup_breadth or popup_group != 'none':
                 # This explicit new-image scenario needs collection authority under passive boot.
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
