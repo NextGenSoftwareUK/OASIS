@@ -364,6 +364,8 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
          {'rpcUrl': 'https://tenderly.rpc.polygon.community/', 'chainId': '0x89', 'addresses': evm_balance_addresses}),
         ('LensOASIS', 'CQL_LENS_PUBLIC_SOURCE_JSON', 'LensAccountAddress', evm_balance_addresses, 30000,
          {'rpcUrl': 'https://rpc.lens.xyz/', 'chainId': '0xe8', 'addresses': evm_balance_addresses}),
+        ('ZkSyncSSOOASIS', 'CQL_ZKSYNC_SSO_PUBLIC_SOURCE_JSON', 'ZkSyncSsoContractAddress', ["0x7230ae6d4a2c367ff8493a76c15f8832c62f9fe9","0x006ecc2d79242f1986b7cb5f636d6e3f499f1026","0x64fa4b6fcf655024e6d540e0dfca4142107d4fbc"], 30000,
+         {'rpcUrl': 'https://sepolia.era.zksync.dev/', 'chainId': '0x12c', 'addresses': ["0x7230ae6d4a2c367ff8493a76c15f8832c62f9fe9","0x006ecc2d79242f1986b7cb5f636d6e3f499f1026","0x64fa4b6fcf655024e6d540e0dfca4142107d4fbc"]}),
         ('RoninOASIS', 'CQL_RONIN_PUBLIC_SOURCE_JSON', 'RoninAccountAddress', evm_balance_addresses, 30000,
          {'rpcUrl': 'https://api.roninchain.com/rpc/', 'chainId': '0x7e4', 'addresses': evm_balance_addresses}),
         ('ImmutableZkEVMOASIS', 'CQL_IMMUTABLE_ZKEVM_PUBLIC_SOURCE_JSON', 'ImmutableZkEVMAccountAddress', evm_balance_addresses, 30000,
