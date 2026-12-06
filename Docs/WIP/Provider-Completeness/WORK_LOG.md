@@ -129,3 +129,6 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 
 ## 2026-12-06 - TheGraph and Chainlink Functions N/A - Atlas (Claude)
 - Write, delete, import, export and email methods of TheGraphOASIS (read-only indexer) and ChainlinkFunctionsOASIS (compute request/response) marked N/A with citations; both already return explicit errors. Progress 11636/12121 (485 not done).
+
+## 2026-12-06 - Citations read; Sui zkLogin N/A - Atlas (Claude)
+- Read docs.world.org/world-id/concepts.md and tightened the WorldID reason to match it (ZK proof, nullifier only). Read docs.sui.io zkLogin: address derives from sub + salt, so 4 enumerate/email methods are N/A. ZkSync SSO and the delete/near-me methods were left open because no cited page was read for them. Progress 11640/12121 (481 not done). ChainLink GetTransactions code pushed to Development (8c857e05d7) for CI.
