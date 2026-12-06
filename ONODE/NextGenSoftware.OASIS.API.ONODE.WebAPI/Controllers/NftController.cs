@@ -374,12 +374,19 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 return RejectNftSend("Supply either a recipient wallet address or a recipient avatar username.");
 
             var walletManager = WalletManager.Instance;
-            var wallets = await walletManager.LoadProviderWalletsForAvatarByIdAsync(AvatarId,
-                showPrivateKeys: false, showSecretWords: false, providerTypeToShowWalletsFor: fromProvider);
+            var actorId = AvatarId;
+            var wallets = await walletManager.LoadProviderWalletsForAvatarByIdAsync(actorId,
+                showPrivateKeys: false, showSecretWords: false);
+            if (wallets?.IsError != false || wallets.Result == null)
+                return RejectNftSend("The authenticated avatar's wallet storage could not be read.");
+
             var fromAddress = request.FromWalletAddress.Trim();
-            var sender = wallets?.Result?.GetValueOrDefault(fromProvider)?.Find(wallet =>
-                wallet.AvatarId == AvatarId && string.Equals(wallet.WalletAddress, fromAddress, StringComparison.Ordinal));
-            if (wallets?.IsError != false || sender == null)
+            if (!wallets.Result.TryGetValue(fromProvider, out var providerWallets) || providerWallets == null)
+                return RejectNftSend("The authenticated avatar has no wallet on the selected NFT provider.");
+
+            var sender = providerWallets.Find(wallet =>
+                wallet.AvatarId == actorId && string.Equals(wallet.WalletAddress, fromAddress, StringComparison.Ordinal));
+            if (sender == null)
                 return RejectNftSend("Select a sender wallet owned by the authenticated avatar.");
 
             if (!string.IsNullOrEmpty(toUsername))
