@@ -1395,3 +1395,5 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | Qualify Sui zkLogin’s native authenticator registry end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Qualify the exact native catalogue, original-owner private browser pairing and exact replicas. Sandy (GPT) |
 
 | Qualify Telegram’s official public-post read surface end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Qualify the exact native catalogue, original-owner private browser pairing and exact replicas. Sandy (GPT) |
+
+| Qualify the Human Passport native deployment behind GitcoinPassportOASIS end to end | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Qualify the exact native catalogue, original-owner private browser pairing and exact replicas. Sandy (GPT) |
