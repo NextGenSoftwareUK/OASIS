@@ -1,6 +1,6 @@
 # WEB4 CQL sandbox track 9 ledger
 
-The current verified Track 9 roster is **194/226** as of 6 December 2026 UTC. Sandy (GPT)
+The current verified Track 9 roster is **195/226** as of 6 December 2026 UTC. Sandy (GPT)
 
 ## Provider count reconciliation
 
@@ -688,3 +688,5 @@ MultiversX uses the canonical `ElrondOASIS` identity in Core. The roadmap keeps 
 - 10:22 UTC. [The backend text package](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47636415356) passed on exact source `162fd8fa2a`. [Reservoir browser qualification 47637688597](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47637688597) checks the backend-generated GUID example, direct SQL execution against the owned native indexer, and provider availability in Ask. [Combined release build 47638085148](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47638085148) pins those backend changes and the Xata reader over current Development. Track 9 remains **194/226**. Sandy (GPT)
 
 - 10:26 UTC. [Reservoir text-browser CI 47637688597](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47637688597) stopped before startup because the branch-only harness omitted five files from the previously accepted native Reservoir fixture. Commit `4d4627e299` restores those exact files and [CI 47638512036](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47638512036) reruns the same backend text package. The underlying previously accepted Reservoir browser proof remains in the verified total. Sandy (GPT)
+
+- **195/226 named inventory providers.** [XataOASIS CI 47636945825](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47636945825) passed the shipping API and native browser at 3/2, original-owner private pairing at 5/4, and two exact replicas each in SQLite and Neo4j. The owned first-party platform created the teaching branch and the API used its verified TLS gateway and restricted reader. The unrelated visitor saw zero private rows, both sessions were revoked, and teardown checks passed. [Native Xata SQL CI 47633637712](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47633637712) independently verified password rotation, exact native reads, denied writes and owner-only table isolation. Sandy (GPT)
