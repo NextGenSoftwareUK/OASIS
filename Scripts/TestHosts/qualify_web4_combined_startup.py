@@ -133,7 +133,7 @@ def mastodon_public_status_ids():
     return ids
 
 
-def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None, couchbase_seed=None, arangodb_seed=None, opensearch_seed=None, wide_column_seeds=None, duckdb_seed=None, sqlserver_seed=None, cockroach_seed=None, clickhouse_seed=None, influx_seed=None, weaviate_seed=None, ravendb_seed=None, memcached_seed=None, oracle_seed=None, solid_seed=None, ipfs_seed=None, temporal_seed=None, gomap_seed=None, appwrite_seed=None, holo_seed=None, supabase_seed=None, d1_seed=None, convex_seed=None, vitess_seed=None, tron_seed=None, tableland_seed=None):
+def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None, couchbase_seed=None, arangodb_seed=None, opensearch_seed=None, wide_column_seeds=None, duckdb_seed=None, sqlserver_seed=None, cockroach_seed=None, clickhouse_seed=None, influx_seed=None, weaviate_seed=None, ravendb_seed=None, memcached_seed=None, oracle_seed=None, solid_seed=None, ipfs_seed=None, temporal_seed=None, gomap_seed=None, appwrite_seed=None, holo_seed=None, supabase_seed=None, d1_seed=None, convex_seed=None, vitess_seed=None, tron_seed=None, tableland_seed=None, deno_seed=None):
     """Enroll the selected reviewed read-only catalogues for the owned browser."""
     admission = json.loads(environment['PREPARED_STORAGE_ADMISSION_JSON'])
     accounts = ['eosio', 'eosio.token', 'eosio.msig']
@@ -610,6 +610,14 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         catalogues.append(('AppwriteOASIS', None, None, appwrite_seed['ids'], 30000, {}))
         environment['CQL_APPWRITE_LOCAL_DOCUMENT_READER'] = appwrite_seed['key']
         environment['CQL_APPWRITE_LOCAL_PROBE'] = appwrite_seed['ids'][0]
+    if 'DenoDeployOASIS' in requested:
+        if deno_seed is None or len(deno_seed['ids']) != 3:
+            raise RuntimeError('Deno KV requires the exact owned native catalogue.')
+        catalogues.append(('DenoDeployOASIS', None, None, deno_seed['ids'], 30000, {}))
+        environment.update(CQL_DENO_OWNED_READ_TOKEN=deno_seed['reader'],
+                           CQL_DENO_OWNED_IDS=','.join(deno_seed['ids']),
+                           SSL_CERT_FILE='/run/oasis-denokv-ca.pem')
+
     if 'TablelandOASIS' in requested:
         if tableland_seed is None or len(tableland_seed['ids']) != 3:
             raise RuntimeError('Tableland requires the exact native validator catalogue.')
@@ -1950,6 +1958,107 @@ def seed_owned_supabase(docker, network, marker, created, directory):
     if denied_write not in (401, 403) or denied_anon not in (401, 403) or denied_bad_signature != 401:
         raise RuntimeError('The real PostgREST endpoint did not deny mutation, anonymous or invalid credentials.')
     return {'ids': ids, 'gateway': anon, 'reader': reader, 'ca': ca}
+
+
+def seed_owned_denokv(docker, network, marker, created, directory, source):
+    import urllib.error
+    import urllib.request
+
+    work = Path(directory) / 'denokv'
+    work.mkdir(mode=0o700)
+    ids = [str(uuid4()) for _ in range(3)]
+    owner = str(uuid4())
+    records = [{'id': identifier, 'name': f'Deno KV teaching holon {index}', 'holonType': 0,
+                'createdByAvatarId': owner, 'isPublic': True} for index, identifier in enumerate(ids)]
+    data = work / 'records.json'
+    data.write_text(json.dumps(records))
+    labels = ['--label', 'oasis.startup.owner=' + marker, '--label', 'owner=sandy-gpt']
+    volume = marker + '_denokv_data'
+    docker('volume', 'create', *labels, volume)
+    created.append(('volume', volume))
+    engine = 'ghcr.io/denoland/denokv@sha256:894e40628364db441978f5c9d0b4c8d7516d02002676b9feaa2114ac41d0d26b'
+    runtime = 'docker.io/denoland/deno@sha256:438618d8c0678c3154fc77ad6edad61f38cbc42803a181e7908d3e2c9e645022'
+    script = source / 'Scripts/TestHosts/Fixtures/DenoKvSandbox/catalogue.mjs'
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    writer, reader = (secrets.token_hex(32) for _ in range(2))
+    for token in (writer, reader):
+        print('::add-mask::' + token, flush=True)
+
+    def start(mode, token, read_only=False):
+        name = marker + '_denokv_' + mode
+        env = work / (mode + '.env')
+        env.write_text('DENO_KV_ACCESS_TOKEN=' + token + '\nDENO_KV_SQLITE_PATH=/data/denokv.sqlite\n')
+        env.chmod(0o600)
+        options = ['--read-only'] if read_only else []
+        docker('create', '--name', name, *labels, '--network', network,
+               '--network-alias', 'denokv-' + mode, '--env-file', str(env), '--memory', '500m',
+               '--mount', f'type=volume,src={volume},dst=/data', engine, 'serve', *options, timeout=180)
+        created.append(('container', name))
+        docker('start', name)
+        state = json.loads(docker('inspect', name).stdout)[0]
+        if set(state['NetworkSettings']['Networks']) != {network} or state['HostConfig']['PortBindings']:
+            raise RuntimeError('Native Deno KV must stay on the isolated network.')
+        address = state['NetworkSettings']['Networks'][network]['IPAddress']
+        request = urllib.request.Request(f'http://{address}:4512/',
+                  data=b'{"supportedVersions":[3]}', headers={'Authorization': 'Bearer ' + token,
+                                                            'Content-Type': 'application/json'})
+        deadline = time.monotonic() + 35
+        while True:
+            try:
+                with opener.open(request, timeout=3) as response:
+                    metadata = json.load(response)
+                    if (metadata['version'] != 3 or metadata['token'] != token or
+                            not any(item['url'] == '/v2' and item['consistency'] == 'strong'
+                                    for item in metadata['endpoints'])):
+                        raise RuntimeError('Deno KV did not negotiate the native strong-snapshot route.')
+                break
+            except (OSError, TimeoutError):
+                if time.monotonic() >= deadline:
+                    raise RuntimeError('Owned Deno KV metadata service did not become ready.') from None
+                time.sleep(1)
+        return name, env
+
+    def exercise(engine_name, env, action):
+        name = marker + '_denokv_proof_' + action
+        docker('create', '--name', name, *labels, '--network', 'container:' + engine_name,
+               '--env-file', str(env), '--memory', '300m', '--mount', f'type=bind,src={script},dst=/fixture/catalogue.mjs,readonly',
+               '--mount', f'type=bind,src={data},dst=/fixture/records.json,readonly',
+               runtime, 'run', '--unstable-kv', '--allow-env=DENO_KV_ACCESS_TOKEN', '--allow-net=127.0.0.1:4512',
+               '--allow-read=/fixture/records.json', '/fixture/catalogue.mjs', action, timeout=180)
+        created.append(('container', name))
+        result = docker('start', '-a', name, timeout=80)
+        if 'Native Deno KV catalogue ' + action + ' passed.' not in result.stdout:
+            raise RuntimeError('Native Deno KV CLI did not verify the exact catalogue.')
+
+    writer_name, writer_env = start('writer', writer)
+    exercise(writer_name, writer_env, 'seed')
+    docker('stop', '--time', '25', writer_name, timeout=35)
+    writer_env.unlink()
+    reader_name, reader_env = start('reader', reader, read_only=True)
+    exercise(reader_name, reader_env, 'readonly')
+    reader_env.unlink()
+
+    host = 'denokv-owned'
+    tls, ca = owned_fixture_tls(work, host)
+    config = tls / 'owned.conf'
+    config.write_text(
+        'server {\n  listen 8443 ssl;\n  server_name denokv-owned;\n'
+        '  ssl_certificate /owned/server.pem;\n  ssl_certificate_key /owned/server.key;\n'
+        '  client_max_body_size 16k;\n'
+        '  location = / { limit_except POST { deny all; } proxy_pass http://denokv-reader:4512; }\n'
+        '  location = /v2/snapshot_read { limit_except POST { deny all; } proxy_pass http://denokv-reader:4512; }\n'
+        '  location / { return 404; }\n}\n')
+    gateway = marker + '_denokv_https'
+    nginx = 'docker.io/library/nginx@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10'
+    docker('create', '--name', gateway, *labels, '--network', network, '--network-alias', host,
+           '--memory', '128m', '--mount', f'type=bind,src={tls},dst=/owned,readonly',
+           '--mount', f'type=bind,src={config},dst=/etc/nginx/conf.d/default.conf,readonly', nginx, timeout=180)
+    created.append(('container', gateway))
+    docker('start', gateway)
+    state = json.loads(docker('inspect', gateway).stdout)[0]
+    if set(state['NetworkSettings']['Networks']) != {network} or state['HostConfig']['PortBindings']:
+        raise RuntimeError('Deno KV HTTPS gateway must remain isolated.')
+    return {'ids': ids, 'reader': reader, 'ca': ca}
 
 
 def seed_owned_tableland(docker, network, marker, created, directory, source):
@@ -5409,7 +5518,7 @@ def main():
         'GUNOASIS', 'OrbitDBOASIS', 'PouchDBOASIS', 'DynamoDBOASIS',
         'PgVectorOASIS', 'ArcadeDBOASIS', 'MilvusOASIS', 'MinIOOASIS',
         'LanceDBOASIS', 'MarqoOASIS', 'PostgreSQLOASIS', 'TursoOASIS',
-        'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'GarnetOASIS', 'PocketBaseOASIS', 'MeilisearchOASIS', 'TypesenseOASIS', 'QdrantOASIS', 'SolrOASIS', 'ChromaOASIS', 'SurrealDBOASIS', 'ElasticsearchOASIS', 'CouchDBOASIS', 'TimescaleDBOASIS', 'CouchbaseOASIS', 'ArangoDBOASIS', 'OpenSearchOASIS', 'CassandraOASIS', 'ScyllaDBOASIS', 'DuckDBOASIS', 'SQLServerDBOASIS', 'CockroachDBOASIS', 'ClickHouseOASIS', 'InfluxDBOASIS', 'WeaviateOASIS', 'RavenDBOASIS', 'MemcachedOASIS', 'OracleDBOASIS', 'SOLIDOASIS', 'IPFSOASIS', 'TemporalOASIS', 'GOMapOASIS', 'AppwriteOASIS', 'RedisOASIS', 'ValKeyOASIS', 'HoloOASIS', 'SupabaseOASIS', 'CloudflareD1OASIS', 'ConvexOASIS', 'PlanetScaleOASIS', 'TRONOASIS', 'TablelandOASIS',
+        'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'GarnetOASIS', 'PocketBaseOASIS', 'MeilisearchOASIS', 'TypesenseOASIS', 'QdrantOASIS', 'SolrOASIS', 'ChromaOASIS', 'SurrealDBOASIS', 'ElasticsearchOASIS', 'CouchDBOASIS', 'TimescaleDBOASIS', 'CouchbaseOASIS', 'ArangoDBOASIS', 'OpenSearchOASIS', 'CassandraOASIS', 'ScyllaDBOASIS', 'DuckDBOASIS', 'SQLServerDBOASIS', 'CockroachDBOASIS', 'ClickHouseOASIS', 'InfluxDBOASIS', 'WeaviateOASIS', 'RavenDBOASIS', 'MemcachedOASIS', 'OracleDBOASIS', 'SOLIDOASIS', 'IPFSOASIS', 'TemporalOASIS', 'GOMapOASIS', 'AppwriteOASIS', 'RedisOASIS', 'ValKeyOASIS', 'HoloOASIS', 'SupabaseOASIS', 'CloudflareD1OASIS', 'ConvexOASIS', 'PlanetScaleOASIS', 'TRONOASIS', 'TablelandOASIS', 'DenoDeployOASIS',
     }
     external_providers = tuple(provider for provider in public_providers if provider not in local_providers)
     nats_seed = None
@@ -5616,6 +5725,9 @@ def main():
             pinot_ids = seed_owned_analytical_provider(seed_owned_pinot, 'pinot', docker, network, marker, created, tmp, out) if 'PinotOASIS' in public_providers else None
             scuttlebutt_seed = seed_owned_scuttlebutt(docker, network, marker, created, tmp, image, root) if 'ScuttlebuttOASIS' in public_providers else None
             appwrite_seed = seed_owned_appwrite(docker, network, marker, created) if 'AppwriteOASIS' in public_providers else None
+            deno_seed = seed_owned_denokv(docker, network, marker, created, tmp, root) if 'DenoDeployOASIS' in public_providers else None
+            deno_mount = [] if deno_seed is None else [
+                '--mount', f"type=bind,src={deno_seed['ca']},dst=/run/oasis-denokv-ca.pem,readonly"]
             tableland_seed = seed_owned_tableland(docker, network, marker, created, tmp, root) if 'TablelandOASIS' in public_providers else None
             tableland_mount = [] if tableland_seed is None else [
                 '--mount', f"type=bind,src={tableland_seed['ca']},dst=/run/oasis-tableland-ca.pem,readonly"]
@@ -5689,7 +5801,7 @@ def main():
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
                     browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids,
-                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed, couchdb_seed=couchdb_seed, timescale_seed=timescale_seed, couchbase_seed=couchbase_seed, arangodb_seed=arangodb_seed, opensearch_seed=opensearch_seed, wide_column_seeds=wide_column_seeds, duckdb_seed=duckdb_seed, sqlserver_seed=sqlserver_seed, cockroach_seed=cockroach_seed, clickhouse_seed=clickhouse_seed, influx_seed=influx_seed, weaviate_seed=weaviate_seed, ravendb_seed=ravendb_seed, memcached_seed=memcached_seed, oracle_seed=oracle_seed, solid_seed=solid_seed, ipfs_seed=ipfs_seed, temporal_seed=temporal_seed, gomap_seed=gomap_seed, appwrite_seed=appwrite_seed, holo_seed=holo_seed, supabase_seed=supabase_seed, d1_seed=d1_seed, convex_seed=convex_seed, vitess_seed=vitess_seed, tron_seed=tron_seed, tableland_seed=tableland_seed)
+                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed, couchdb_seed=couchdb_seed, timescale_seed=timescale_seed, couchbase_seed=couchbase_seed, arangodb_seed=arangodb_seed, opensearch_seed=opensearch_seed, wide_column_seeds=wide_column_seeds, duckdb_seed=duckdb_seed, sqlserver_seed=sqlserver_seed, cockroach_seed=cockroach_seed, clickhouse_seed=clickhouse_seed, influx_seed=influx_seed, weaviate_seed=weaviate_seed, ravendb_seed=ravendb_seed, memcached_seed=memcached_seed, oracle_seed=oracle_seed, solid_seed=solid_seed, ipfs_seed=ipfs_seed, temporal_seed=temporal_seed, gomap_seed=gomap_seed, appwrite_seed=appwrite_seed, holo_seed=holo_seed, supabase_seed=supabase_seed, d1_seed=d1_seed, convex_seed=convex_seed, vitess_seed=vitess_seed, tron_seed=tron_seed, tableland_seed=tableland_seed, deno_seed=deno_seed)
             if popup_breadth or popup_group != 'none':
                 # This explicit new-image scenario needs collection authority under passive boot.
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
@@ -5857,7 +5969,7 @@ def main():
                 assert result == {'ids': [dapr_plan['prefix'] + suffix for suffix in ('e', '1', '2')],
                                   'records': 4, 'recoveryVerified': True}
             docker('create','--name',api,'--label','oasis.startup.owner='+marker,'--network',network,
-                '--memory','3g','--cpus','2','--env-file',str(envfile),*data_mount,*lance_mount,*cockroach_mount,*ravendb_mounts,*gomap_mount,*holo_mount,*supabase_mount,*d1_mount,*convex_mount,*vitess_mount,*tron_mount,*tableland_mount,image)
+                '--memory','3g','--cpus','2','--env-file',str(envfile),*data_mount,*lance_mount,*cockroach_mount,*ravendb_mounts,*gomap_mount,*holo_mount,*supabase_mount,*d1_mount,*convex_mount,*vitess_mount,*tron_mount,*tableland_mount,*deno_mount,image)
             created.append(('container', api))
             if lance_seed is not None:
                 docker('cp', str(lance_seed['managedProbe']), api + ':/app/LanceSdkProbe.dll')
