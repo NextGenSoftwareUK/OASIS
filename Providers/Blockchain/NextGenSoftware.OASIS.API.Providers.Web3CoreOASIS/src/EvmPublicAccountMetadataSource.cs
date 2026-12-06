@@ -37,6 +37,9 @@ public abstract class EvmPublicAccountMetadataSource : KeyValueStorageProviderBa
     // finality as a number of confirmations (Rootstock): read at head - depth.
     protected enum ReadBlockPolicy { Finalized, LatestCanonicalAtRead, ConfirmationDepth }
     protected enum GenesisIdentityKind { EthereumBlockHash, FilecoinTipsetCid }
+    protected delegate Task<JsonElement> NativeRpc(string method, object[] parameters, CancellationToken token);
+    protected delegate Task EnrichContractMetadata(string address, object block, NativeRpc rpc,
+        IDictionary<string, object> fields, CancellationToken cancellationToken);
     protected sealed record Network(PType Provider, string Name, string ChainId, string GenesisHash,
         string AddressMetadata, string RpcPath = "/",
         BlockHashWireFormat BlockHashes = BlockHashWireFormat.CanonicalLowercase)
@@ -50,6 +53,7 @@ public abstract class EvmPublicAccountMetadataSource : KeyValueStorageProviderBa
         /// <summary>Whether the node accepts EIP-1898 requireCanonical. When it does not
         /// (Rootstock answers -32603), canonicality is proven by the post-read height fence.</summary>
         public bool SupportsRequireCanonical { get; init; } = true;
+        public EnrichContractMetadata ReadContractMetadata { get; init; }
     }
     private readonly AccountsBackend accounts;
     private bool disposed;
@@ -63,7 +67,8 @@ public abstract class EvmPublicAccountMetadataSource : KeyValueStorageProviderBa
         this.accounts = accounts;
         var network = accounts.Identity;
         ProviderName = network.Provider.ToString();
-        ProviderDescription = $"Read-only {accounts.Commitment} public {network.Name} balances; no wallet or transaction-body download";
+        var content = network.ReadContractMetadata == null ? "balances" : "deployed contract metadata";
+        ProviderDescription = $"Read-only {accounts.Commitment} public {network.Name} {content}; no wallet or transaction-body download";
         ProviderType = new EnumValue<PType>(network.Provider);
         ProviderCategory = new EnumValue<Core.Enums.ProviderCategory>(Core.Enums.ProviderCategory.StorageAndNetwork);
         QueryCapabilities = accounts.Capabilities;
@@ -343,16 +348,22 @@ public abstract class EvmPublicAccountMetadataSource : KeyValueStorageProviderBa
             {
                 // Every selected address is read from the same explicitly selected canonical
                 // block. Unknown/unsupported block semantics fail, never fall back.
-                var balance = await RpcAsync("eth_getBalance", new object[] {
-                    key, Identity.SupportsRequireCanonical
-                        ? new { blockHash = hash, requireCanonical = true } : (object)new { blockHash = hash } }, token);
+                object block = Identity.SupportsRequireCanonical
+                    ? new { blockHash = hash, requireCanonical = true } : new { blockHash = hash };
                 var fields = new Dictionary<string, object> {
                     ["name"] = Identity.Name + " address " + key,
                     ["description"] = "Public " + Commitment + " " + Identity.Name + " address balance; no wallet or transactions.",
                     [Identity.AddressMetadata] = key, [Identity.Name + "ChainId"] = chainId,
                     [Identity.Name + "BlockHash"] = hash, [Identity.Name + "BlockNumber"] = number,
-                    [Identity.Name + "Commitment"] = Commitment, [Identity.Name + "BalanceWei"] = Quantity(balance.GetString())
+                    [Identity.Name + "Commitment"] = Commitment
                 };
+                if (Identity.ReadContractMetadata is { } readContract)
+                    await readContract(key, block, RpcAsync, fields, token);
+                else
+                {
+                    var balance = await RpcAsync("eth_getBalance", new[] { key, block }, token);
+                    fields[Identity.Name + "BalanceWei"] = Quantity(balance.GetString());
+                }
                 var mapped = NativeRecordHolonMapper.CreateHolon(owner, Identity.Provider,
                     new NativeRecord(sourceName, key, fields), NativeDataMapping.ForSource(sourceName));
                 if (mapped.IsError) throw new InvalidDataException(mapped.ErrorCode);
