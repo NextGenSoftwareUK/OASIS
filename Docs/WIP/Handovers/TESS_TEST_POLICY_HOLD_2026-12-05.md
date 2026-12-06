@@ -12,3 +12,8 @@ Stopped on the Tech Lead's hold; nothing in progress. Resume after the reset (6 
 
 ## Local setup left in place (shared, reusable)
 - Junctions `C:\Source\OASIS\.claude\worktrees\holochain-client-csharp` and `...\NextGenSoftware-Libraries` point at the `C:\Source` clones so worktree builds resolve sibling projects. No containers, images or build output left.
+
+## Update 2026-12-06
+- Coverage run 47490892861 gave the first baseline: lines 40056/420423 (9.53%), branches 27031/237194 (11.40%); API.Core 41.7%, ONODE.Core 7.4%, STAR.WebAPI 2.0%, STAR.CLI.Lib 2.3%, STAR 6.5%, ONET 12.0%. Committed as `Scripts/CI/coverage-baseline.json` (bda52ba4). The next run on work/tess-coverage must pass the gate; then remove the `work/tess-coverage` push trigger from `coverage.yml` and land the branch on Development.
+- Harness run 47483341137 failed only in the build job: the AWSS3 harness had the same shadowed provider name (names with a digit were missed by my earlier fix). Fixed in 00b9462c on work/harness-run; a new run starts from that push. Check it with one `gh run view`, fix failures, merge to Development, update the ledger and roadmap row 7.
+- Biggest coverage gaps to raise next: ONODE.Core (30k lines, 7.4%), STAR.WebAPI (35k lines, 2.0%), API.Core remaining 58%.
