@@ -51,26 +51,38 @@ def main():
     if len(organizations) != 1 or organizations[0]['id'] != 'default-org':
         raise RuntimeError('The isolated Xata OSS gateway did not return its configured default organization.')
     organization = resource_id(organizations[0]['id'])
-    projects = '/organizations/' + organization + '/projects'
+    organization_path = '/organizations/' + organization
+    regions = native_api('GET', organization_path + '/regions', token)['regions']
+    if len(regions) != 1:
+        raise RuntimeError('The isolated Xata cluster did not report its one native region.')
+    region = resource_id(regions[0]['id'])
+    projects = organization_path + '/projects'
     project = resource_id(native_api('POST', projects, token, {'name': marker}, (201,))['id'])
     project_path = projects + '/' + project
+    branches = project_path + '/branches'
     try:
-        accept_main_branch(token, project_path)
+        created = native_api('POST', branches, token, {
+            'name': 'main', 'mode': 'custom',
+            'configuration': {'region': region, 'image': 'postgresql:17', 'instanceType': 'xata.small',
+                              'storage': 5, 'replicas': 0},
+        }, (201,))
+        branch = resource_id(created['id'])
+        try:
+            if created['name'] != 'main' or created['region'] != region:
+                raise RuntimeError('Xata created an unexpected teaching branch.')
+            accept_main_branch(token, branches, branch)
+        finally:
+            native_api('DELETE', branches + '/' + branch, token, allowed=(200, 202, 204))
     finally:
         native_api('DELETE', project_path, token, allowed=(200, 202, 204))
 
 
-def accept_main_branch(token, project_path):
+def accept_main_branch(token, branches, branch):
     deadline = time.monotonic() + 300
-    branches = project_path + '/branches'
-    branch = None
     while time.monotonic() < deadline:
-        mains = [item for item in native_api('GET', branches, token)['branches'] if item['name'] == 'main']
-        if len(mains) == 1:
-            branch = resource_id(mains[0]['id'])
-            state = native_api('GET', branches + '/' + branch, token)
-            if state['status']['statusType'] == 'STATUS_TYPE_HEALTHY' and state['status']['instanceReadyCount'] >= 1:
-                break
+        state = native_api('GET', branches + '/' + branch, token)
+        if state['status']['statusType'] == 'STATUS_TYPE_HEALTHY' and state['status']['instanceReadyCount'] >= 1:
+            break
         time.sleep(4)
     else:
         raise RuntimeError('The first-party Xata control plane did not create a ready main data branch.')
