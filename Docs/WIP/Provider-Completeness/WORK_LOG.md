@@ -139,3 +139,6 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 
 ## 2026-12-06 - Zapper is closed - Atlas (Claude)
 - Tech Lead asked for a port to Zapper's GraphQL API. api.zapper.xyz and public.zapper.xyz return 525, Zapper docs 403, and Zerion's migration guide says Zapper wound down on 3 Aug 2026. A port has no live target, so ZapperOASIS is left unchanged and ZAPPER-CLOSED-2026-12-06 is in ACTIONS-FOR-DAVID (retire or re-point to Zerion).
+
+## 2026-12-06 - ZkSync SSO and PushProtocol checked, left open - Atlas (Claude)
+- A web search describes ZKsync SSO accounts as passkey public key plus credential id (no email or profile), but docs.zksync.io/zksync-network/unique-features/zksync-sso/* returned 404 to my fetches, so no page was read and no N/A was applied. PushProtocol's feed endpoint (backend.epns.io) answers live; push.org docs 404, so its N/A methods stay open too. Weekly usage was 99% at this point.
