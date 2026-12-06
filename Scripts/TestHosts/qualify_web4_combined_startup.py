@@ -3677,7 +3677,8 @@ def seed_owned_tableland(docker, network, marker, created, directory, source):
         status, body = request(exact(identifier))
         rows = json.loads(body) if status == 200 else []
         if (len(rows) != 1 or rows[0]['id'] != identifier or
-                json.loads(rows[0]['data_json']) != documents[index]['holon']):
+                (json.loads(rows[0]['data_json']) if isinstance(rows[0]['data_json'], str) else rows[0]['data_json'])
+                != documents[index]['holon']):
             raise RuntimeError('Native Tableland returned a wrong or missing exact teaching row.')
     for identifier in ids[3:]:
         status, body = request(exact(identifier))
