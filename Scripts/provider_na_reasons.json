@@ -12,9 +12,9 @@
   ],
   "WorldIDOASIS": [
     {
-      "reason": "World ID is anonymous by design: a verified proof exposes only a per-app nullifier_hash and no identity data, email, profile or user list, and the Developer Portal API keeps no avatar, holon or geolocation store that OASIS could save to, delete from or enumerate. Only the nullifier lookup (LoadAvatarByProviderKey / LoadHolon by nullifier) and proof verification have a data source; the remaining methods return an explicit error.",
+      "reason": "World ID is anonymous by design: it uses zero-knowledge proofs to show a user is verified without revealing their identity, and the only identifier an integrator receives is the nullifier (unique per user, app and action). There is no email, profile, user list or avatar record to load, save, delete, export or enumerate, and no geolocation. Only the nullifier lookup and proof verification have a data source; the remaining methods return an explicit error.",
       "pattern": "^(DeleteAvatarAsync|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|DeleteHolonAsync|ExportAllAsync|ExportAllDataForAvatarByEmailAsync|ExportAllDataForAvatarByIdAsync|ExportAllDataForAvatarByUsernameAsync|GetAvatarsNearMe|GetHolonsNearMe|ImportAsync|LoadAllAvatarDetailsAsync|LoadAllAvatarsAsync|LoadAllHolonsAsync|LoadAvatarByEmailAsync|LoadAvatarDetailAsync|LoadAvatarDetailByEmailAsync|LoadAvatarDetailByUsernameAsync|LoadHolonsByMetaDataAsync|SaveAvatarAsync|SaveAvatarDetailAsync|SaveHolonAsync|SaveHolonsAsync|SearchAsync)$",
-      "source": "https://docs.world.org/world-id/concepts"
+      "source": "https://docs.world.org/world-id/concepts.md (Zero-Knowledge Proof and Nullifier definitions, read 2026-12-06)"
     }
   ],
   "LayerZeroOASIS": [
