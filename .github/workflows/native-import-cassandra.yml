@@ -2,7 +2,7 @@ name: CQL native data import
 
 on:
   push:
-    branches: [work/native-import-cassandra, Development]
+    branches: [Development]
     paths:
       - '.github/workflows/native-import-cassandra.yml'
       - 'Providers/Shared/NativeImport/CqlNativeReader.cs'

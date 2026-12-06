@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
+using System.Security.Cryptography;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Threading;
@@ -37,6 +38,9 @@ public abstract class EvmPublicAccountMetadataSource : KeyValueStorageProviderBa
     // finality as a number of confirmations (Rootstock): read at head - depth.
     protected enum ReadBlockPolicy { Finalized, LatestCanonicalAtRead, ConfirmationDepth }
     protected enum GenesisIdentityKind { EthereumBlockHash, FilecoinTipsetCid }
+    protected delegate Task<JsonElement> NativeRpc(string method, object[] parameters, CancellationToken token);
+    protected delegate Task EnrichContractMetadata(string address, object block, NativeRpc rpc,
+        IDictionary<string, object> fields, CancellationToken cancellationToken);
     protected sealed record Network(PType Provider, string Name, string ChainId, string GenesisHash,
         string AddressMetadata, string RpcPath = "/",
         BlockHashWireFormat BlockHashes = BlockHashWireFormat.CanonicalLowercase)
@@ -50,7 +54,28 @@ public abstract class EvmPublicAccountMetadataSource : KeyValueStorageProviderBa
         /// <summary>Whether the node accepts EIP-1898 requireCanonical. When it does not
         /// (Rootstock answers -32603), canonicality is proven by the post-read height fence.</summary>
         public bool SupportsRequireCanonical { get; init; } = true;
+        public EnrichContractMetadata ReadContractMetadata { get; init; }
     }
+    protected static async Task VerifyDeployedContractAsync(string address, string expectedHash,
+        string implementation, string implementationHash, object block, NativeRpc rpc, CancellationToken token)
+    {
+        await VerifyCode(address, expectedHash);
+        if (implementation == null) return;
+        const string implementationSlot = "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc";
+        var slot = (await rpc("eth_getStorageAt", new[] { address, implementationSlot, block }, token)).GetString();
+        if (slot != "0x" + new string('0', 24) + implementation[2..])
+            throw new InvalidDataException("The finalized proxy implementation differs from the reviewed deployment.");
+        await VerifyCode(implementation, implementationHash);
+
+        async Task VerifyCode(string target, string sha256)
+        {
+            var hex = (await rpc("eth_getCode", new[] { target, block }, token)).GetString();
+            if (hex is not { Length: > 2 and <= 160002 } || !hex.StartsWith("0x", StringComparison.Ordinal) ||
+                !Convert.ToHexStringLower(SHA256.HashData(Convert.FromHexString(hex.AsSpan(2)))).Equals(sha256, StringComparison.Ordinal))
+                throw new InvalidDataException("The finalized contract bytecode differs from the reviewed deployment.");
+        }
+    }
+
     private readonly AccountsBackend accounts;
     private bool disposed;
 
@@ -63,7 +88,8 @@ public abstract class EvmPublicAccountMetadataSource : KeyValueStorageProviderBa
         this.accounts = accounts;
         var network = accounts.Identity;
         ProviderName = network.Provider.ToString();
-        ProviderDescription = $"Read-only {accounts.Commitment} public {network.Name} balances; no wallet or transaction-body download";
+        var content = network.ReadContractMetadata == null ? "balances" : "deployed contract metadata";
+        ProviderDescription = $"Read-only {accounts.Commitment} public {network.Name} {content}; no wallet or transaction-body download";
         ProviderType = new EnumValue<PType>(network.Provider);
         ProviderCategory = new EnumValue<Core.Enums.ProviderCategory>(Core.Enums.ProviderCategory.StorageAndNetwork);
         QueryCapabilities = accounts.Capabilities;
@@ -343,16 +369,22 @@ public abstract class EvmPublicAccountMetadataSource : KeyValueStorageProviderBa
             {
                 // Every selected address is read from the same explicitly selected canonical
                 // block. Unknown/unsupported block semantics fail, never fall back.
-                var balance = await RpcAsync("eth_getBalance", new object[] {
-                    key, Identity.SupportsRequireCanonical
-                        ? new { blockHash = hash, requireCanonical = true } : (object)new { blockHash = hash } }, token);
+                object block = Identity.SupportsRequireCanonical
+                    ? new { blockHash = hash, requireCanonical = true } : new { blockHash = hash };
                 var fields = new Dictionary<string, object> {
                     ["name"] = Identity.Name + " address " + key,
                     ["description"] = "Public " + Commitment + " " + Identity.Name + " address balance; no wallet or transactions.",
                     [Identity.AddressMetadata] = key, [Identity.Name + "ChainId"] = chainId,
                     [Identity.Name + "BlockHash"] = hash, [Identity.Name + "BlockNumber"] = number,
-                    [Identity.Name + "Commitment"] = Commitment, [Identity.Name + "BalanceWei"] = Quantity(balance.GetString())
+                    [Identity.Name + "Commitment"] = Commitment
                 };
+                if (Identity.ReadContractMetadata is { } readContract)
+                    await readContract(key, block, RpcAsync, fields, token);
+                else
+                {
+                    var balance = await RpcAsync("eth_getBalance", new[] { key, block }, token);
+                    fields[Identity.Name + "BalanceWei"] = Quantity(balance.GetString());
+                }
                 var mapped = NativeRecordHolonMapper.CreateHolon(owner, Identity.Provider,
                     new NativeRecord(sourceName, key, fields), NativeDataMapping.ForSource(sourceName));
                 if (mapped.IsError) throw new InvalidDataException(mapped.ErrorCode);

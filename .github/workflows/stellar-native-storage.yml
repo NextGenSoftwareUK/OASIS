@@ -66,7 +66,7 @@ jobs:
           export OASIS_NATIVE_STORAGE_FIXTURE="$fixture" OASIS_STELLAR_HORIZON="http://127.0.0.1:18000" OASIS_STELLAR_KUBO="http://127.0.0.1:15001"
           dotnet test "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.StellarOASIS.IntegrationTests" \
             -p:NativeStorageConformance=true --filter "FullyQualifiedName~StellarNativeStorageConformanceTests" \
-            -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=normal"
+            -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=detailed"
           for mode in async sync; do
             jq -e '.Succeeded and .FixtureCleanupComplete and (.Passed | length == 26)' "$fixture/$mode.json" >/dev/null
           done

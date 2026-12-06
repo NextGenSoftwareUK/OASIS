@@ -19,4 +19,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\NextGenSoftware.OASIS.API.Providers.UpstashOASIS\NextGenSoftware.OASIS.API.Providers.UpstashOASIS.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../../Shared/TestSupport/HyperDriveFeatureConformance.cs" Link="TestSupport/HyperDriveFeatureConformance.cs" />
+    <ProjectReference Include="../../../Storage/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.csproj" />
+  </ItemGroup>
 </Project>

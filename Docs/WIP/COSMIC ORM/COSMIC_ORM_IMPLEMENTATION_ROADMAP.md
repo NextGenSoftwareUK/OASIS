@@ -67,7 +67,7 @@ virtual mapping end to end. Follow with mixed-source federation, explicit
 owned snapshot saves, and opt-in hybrid caching. Validate each provider's
 capabilities before extending the feature to it.
 7 November checkpoint: coverage is119scoped local/92liveHTTP/28functional browser.
-[Dapr's bounded live read/federation flow](DAPR_CQL_MVP.md) passes source durability,
+[Dapr's bounded live read/federation flow](https://github.com/NextGenSoftwareUK/OASIS/blob/cf68831a1f33/Docs/WIP/COSMIC%20ORM/DAPR_CQL_MVP.md) passes source durability,
 snapshot reuse/privacy and exact SQLite/Neo4j replicas. Its browser gate remains
 open. The dated counts below are retained historical checkpoints; CURRENT_STATUS
 owns current release state. Full provider implementation and EF/NHibernate parity remain incomplete.

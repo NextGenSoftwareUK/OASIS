@@ -12,7 +12,7 @@ def owned():
     assert fixture.parent.resolve()==parent and fixture.name.startswith('oasis-native.') and not fixture.is_symlink()
     assert (fixture/'.owner').read_text()==os.environ['GITHUB_RUN_ID']==data['run']
     return data,fixture
-def run(protocol=False,derived=False):
+def run(protocol=False,derived=False,native_data=False):
     assert os.environ.get('GITHUB_ACTIONS')=='true'
     assert not MANIFEST.exists() and not RECEIPTS.exists()
     RECEIPTS.mkdir()
@@ -34,10 +34,15 @@ def run(protocol=False,derived=False):
         command(['dotnet','publish',TESTS,'--configuration','Release','-o',publish,'-m:2','-nr:false','-p:UseSharedCompilation=false'],env)
         bridge=publish/'LanceDbSdkBridge'
         command(['sh',bridge/'install-sdk.sh',bridge],env)
-        selection='DerivedHolonFieldsPersistThroughRealSdkAndFreshInstance' if derived else 'ShippingConstructorUsesRealLanceSdk'
-        command(['dotnet','vstest',publish/'NextGenSoftware.OASIS.API.Providers.LanceDBOASIS.IntegrationTests.dll','--TestCaseFilter:FullyQualifiedName~'+selection,'--logger:console;verbosity=normal','--logger:trx;LogFileName=lance.trx','--ResultsDirectory:'+str(fixture/'results')],env)
+        selection = ('ApplicationTablesImportAndVirtuallyMapWithoutCreatingProviderTables|FullyQualifiedName~ShippingConstructorUsesRealLanceSdk' if native_data else
+                     'DerivedHolonFieldsPersistThroughRealSdkAndFreshInstance' if derived else 'ShippingConstructorUsesRealLanceSdk')
+        command(['dotnet','vstest',publish/'NextGenSoftware.OASIS.API.Providers.LanceDBOASIS.IntegrationTests.dll','--TestCaseFilter:FullyQualifiedName~'+selection,'--logger:console;verbosity=detailed','--logger:trx;LogFileName=lance.trx','--ResultsDirectory:'+str(fixture/'results')],env)
         outcomes=ET.parse(fixture/'results/lance.trx').findall('.//{*}UnitTestResult')
-        assert len(outcomes)==(1 if derived else 2) and all(x.get('outcome')=='Passed' for x in outcomes),'Require selected native cases with zero skips.'
+        assert len(outcomes)==(3 if native_data else 1 if derived else 2) and all(x.get('outcome')=='Passed' for x in outcomes),'Require selected native cases with zero skips.'
+        if native_data:
+            extra=json.loads((fixture/'native-data.json').read_text())
+            assert extra=={'passed':1,'workerStopped':True,'sourceRecords':3}
+            (RECEIPTS/'native-data.json').write_text(json.dumps(dict(extra,source=source,sdk='@lancedb/lancedb0.41.0')))
         if derived:
             extra=json.loads((fixture/'derived-extra.json').read_text())
             assert all(extra[k] for k in ['runtimeTypePreserved','customFieldPreserved','decimalPreserved','freshInstanceRead','workerStopped']) and extra['nativeRecords']==0
@@ -88,5 +93,5 @@ def cleanup():
     RECEIPTS.mkdir(exist_ok=True)
     (RECEIPTS/'cleanup.json').write_text(json.dumps({'source':source,'fixtureAbsent':fixture is None or not fixture.exists(),'ownedSdkProcessesAbsent':True,'ownedPackageCacheAbsent':True,'ownedIgnoredBuildOutputsCleaned':True,'sharedAtlasCalls':0,'nativeDataRetainedOutsideOwnedFixture':False}))
 if __name__=='__main__':
-    parser=argparse.ArgumentParser();parser.add_argument('--cleanup',action='store_true');parser.add_argument('--protocol',action='store_true');parser.add_argument('--derived',action='store_true');args=parser.parse_args()
-    cleanup() if args.cleanup else run(args.protocol,args.derived)
+    parser=argparse.ArgumentParser();parser.add_argument('--cleanup',action='store_true');parser.add_argument('--protocol',action='store_true');parser.add_argument('--derived',action='store_true');parser.add_argument('--native-data',action='store_true');args=parser.parse_args()
+    cleanup() if args.cleanup else run(args.protocol,args.derived,args.native_data)

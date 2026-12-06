@@ -5,6 +5,7 @@ on:
   push:
     branches: [Development]
     paths:
+      - 'Providers/Shared/NativeImport/NativeScanQuery.cs'
       - '.github/workflows/weaviate-native-import.yml'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.WeaviateOASIS/WeaviateOASIS.NativeDataImport.cs'
       - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.WeaviateOASIS.IntegrationTests/WeaviateNativeImportAcceptanceTests.cs'

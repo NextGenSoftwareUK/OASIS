@@ -52,9 +52,9 @@ def run():
         DOTNET_CLI_HOME=str(owned/'dotnet-home'),NUGET_PACKAGES=str(owned/'nuget'),NUGET_HTTP_CACHE_PATH=str(owned/'nuget-http'),DOTNET_CLI_TELEMETRY_OPTOUT='1',DOTNET_SKIP_FIRST_TIME_EXPERIENCE='1',DOTNET_GENERATE_ASPNET_CERTIFICATE='false')
     project=ROOT/'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.DenoDeployOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.DenoDeployOASIS.IntegrationTests.csproj'
     PHASE='native-tests'
-    result=cmd(['dotnet','test',str(project),'-c','Release','--filter','FullyQualifiedName~DenoNativeCoreStorageConformanceTests','-m:2','-nr:false','-p:UseSharedCompilation=false','--results-directory',str(owned/'test-results'),'--logger','console;verbosity=normal'],env=env,timeout=600)
+    result=cmd(['dotnet','test',str(project),'--logger','console;verbosity=detailed','-c','Release','--filter','FullyQualifiedName~DenoNativeCoreStorageConformanceTests','-m:2','-nr:false','-p:UseSharedCompilation=false','--results-directory',str(owned/'test-results')],env=env,timeout=600)
     for line in (result.stdout+'\n'+result.stderr).splitlines():
-        if re.search(r'DENO_NATIVE_OUTCOME:|error [A-Z]+[0-9]+|Test Run |Total tests:|Passed:|Failed:|Skipped:',line) and not re.search(r'password|credential|authorization|refresh.?token',line,re.I):
+        if re.search(r'DENO_NATIVE_OUTCOME:|HYPERDRIVE_|error [A-Z]+[0-9]+|Test Run |Total tests:|Passed:|Failed:|Skipped:',line) and not re.search(r'password|credential|authorization|refresh.?token',line,re.I):
             print(line.replace(token,'[REDACTED]')[:1200],flush=True)
     if result.returncode:return result.returncode
     PHASE='native-receipts'
@@ -63,6 +63,8 @@ def run():
         identity=json.loads((owned/('identity-'+mode+'.json')).read_text())
         if report['Mode']!='native' or not report['Succeeded'] or not report['FixtureCleanupComplete'] or len(report['Passed'])!=26:raise RuntimeError('Native suite receipt incomplete.')
         if not identity['providerKeyRoundTrip']:raise RuntimeError('Native provider-key receipt incomplete.')
+    native_data=json.loads((owned/'native-data.json').read_text())
+    if native_data!={'passed':1,'applicationKeysRemoved':True}:raise RuntimeError('Native data acceptance receipt incomplete.')
     PHASE='native-sqlite-count'
     check(['docker','stop','--time','10',owner],timeout=20)
     snapshot=owned/'native-snapshot';snapshot.mkdir()
@@ -83,7 +85,7 @@ def cleanup():
     state=json.loads((owned/'owner.json').read_text())
     if state.get('owner')!=owner:raise ValueError('Wrong fixture owner.')
     output.mkdir(parents=True,exist_ok=True)
-    for name in ('async.json','sync.json','identity-async.json','identity-sync.json','independent.json'):
+    for name in ('async.json','sync.json','identity-async.json','identity-sync.json','independent.json','native-data.json'):
         p=owned/name
         if p.exists():
             if p.is_symlink() or p.stat().st_size>65536:raise ValueError('Unexpected report.')

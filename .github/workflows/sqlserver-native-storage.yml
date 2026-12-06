@@ -85,7 +85,7 @@ jobs:
           export OASIS_SQLSERVER_CONFORMANCE_CONNECTION_STRING="Server=127.0.0.1,11433;Database=oasis_hyperdrive_provider_test;User ID=sa;Password=$password;Encrypt=True;TrustServerCertificate=True"
           pwsh -NoProfile -Command '
             ./Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner CI-SqlServerStorage -Operation {
-              dotnet test "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.SQLServerDBOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.SQLServerDBOASIS.IntegrationTests.csproj" --filter "FullyQualifiedName~CoreStorageSuiteAgainstSqlServer" /p:SqlServerDirectStorageOnly=true /m:2 /nr:false /p:UseSharedCompilation=false --logger "console;verbosity=normal"
+              dotnet test "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.SQLServerDBOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.SQLServerDBOASIS.IntegrationTests.csproj" --filter "FullyQualifiedName~CoreStorageSuiteAgainstSqlServer" /p:SqlServerDirectStorageOnly=true /m:2 /nr:false /p:UseSharedCompilation=false --logger "console;verbosity=detailed"
               if ($LASTEXITCODE -ne 0) { throw "Native SQL Server storage verification failed." }
             }'
           {

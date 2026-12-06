@@ -101,8 +101,6 @@ public sealed class XRPLOASIS : KeyValueStorageProviderBase, IOASISStorageProvid
     }
     private static Task<OASISResult<T>> NotSupportedAsync<T>(string method) => Task.FromResult(NotSupported<T>(method));
 
-    public OASISResult<IEnumerable<IAvatar>> GetAvatarsNearMe(long geoLat, long geoLong, int radiusInMeters) => NotSupported<IEnumerable<IAvatar>>(nameof(GetAvatarsNearMe));
-    public OASISResult<IEnumerable<IHolon>> GetHolonsNearMe(long geoLat, long geoLong, int radiusInMeters, HolonType Type) => NotSupported<IEnumerable<IHolon>>(nameof(GetHolonsNearMe));
     public OASISResult<ITransactionResponse> SendToken(ISendWeb3TokenRequest request) => NotSupported<ITransactionResponse>(nameof(SendToken));
     public Task<OASISResult<ITransactionResponse>> SendTokenAsync(ISendWeb3TokenRequest request) => NotSupportedAsync<ITransactionResponse>(nameof(SendTokenAsync));
     public OASISResult<ITransactionResponse> MintToken(IMintWeb3TokenRequest request) => NotSupported<ITransactionResponse>(nameof(MintToken));

@@ -46,18 +46,5 @@ namespace NextGenSoftware.OASIS.API.Providers.CeramicOASIS
                 new StorageServiceKeyValueBackend(serviceUrl, serviceToken, "Ceramic storage service", "k"), encryptionKey, compress: true);
         }
 
-        OASISResult<IEnumerable<IAvatar>> IOASISNETProvider.GetAvatarsNearMe(long geoLat, long geoLong, int radiusInMeters)
-        {
-            var result = new OASISResult<IEnumerable<IAvatar>>();
-            OASISErrorHandling.HandleError(ref result, "CeramicOASIS: Geolocation is not supported.");
-            return result;
-        }
-
-        OASISResult<IEnumerable<IHolon>> IOASISNETProvider.GetHolonsNearMe(long geoLat, long geoLong, int radiusInMeters, HolonType type)
-        {
-            var result = new OASISResult<IEnumerable<IHolon>>();
-            OASISErrorHandling.HandleError(ref result, "CeramicOASIS: Geolocation is not supported.");
-            return result;
-        }
     }
 }

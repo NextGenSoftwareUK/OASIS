@@ -44,7 +44,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Remove="ThreeFoldOASIS*.cs" />
     <ProjectReference Include="..\..\..\OASIS Architecture\NextGenSoftware.OASIS.API.Core\NextGenSoftware.OASIS.API.Core.csproj" Condition="Exists('..\..\..\OASIS Architecture\NextGenSoftware.OASIS.API.Core\NextGenSoftware.OASIS.API.Core.csproj')" />
     <PackageReference Include="NextGenSoftware.OASIS.API.Core" Version="2.0.0" Condition="!Exists('..\..\..\OASIS Architecture\NextGenSoftware.OASIS.API.Core\NextGenSoftware.OASIS.API.Core.csproj')" />
     <ProjectReference Include="..\..\..\OASIS Architecture\NextGenSoftware.OASIS.Common\NextGenSoftware.OASIS.Common.csproj" />
@@ -58,5 +57,6 @@
     </None>
   </ItemGroup>
 
+  <ItemGroup><PackageReference Include="System.IO.Hashing" Version="9.0.0" /></ItemGroup>
   <ItemGroup><ProjectReference Include="../../Shared/NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage/NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.csproj" /></ItemGroup>
 </Project>

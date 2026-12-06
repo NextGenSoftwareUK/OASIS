@@ -75,3 +75,6 @@ Exact74bdf044 SUCCESS/c6e7f14ba/Coree032d0a. Original owner token expired at09:5
 [Evidence/hashes](HOSTED_PUBLIC_SOURCE_ACCEPTANCE_2026-11-01.md#additional-xrpl-acceptance). Earlier pending sections record historical progression and are superseded. Counts28hosted HTTP/5browser/23browseropen;30deployed tariff types.
 
 Website mainb71d25f published; public HTML matches committed bytes, SHA2563edd644ff6ac436dccf224e0428af84a2ed7e6e62dda977c2c3386316e654725. Free-endpoint CLI path present, guide123340f6c/C#c6e7f14ba pinned. CUA reconnect still Transport closed; file/HTTP proof does not certify browser interaction.
+
+
+5 December 2026. Pinned shipping API and Web4Site passed native full/subset 3/2 and original-owner private browser pairing 5/4. Two exact copies were verified in each of SQLite and Neo4j. The foreign visitor saw zero private rows, both sandbox sessions revoked, and owned runner resources were removed. [Real shipping-browser CI 47494383281](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47494383281). Sandy (GPT)

@@ -93,4 +93,7 @@
       <BuildOutputInPackage Include="@(ReferenceCopyLocalPaths->WithMetadataValue('ReferenceSourceTarget', 'ProjectReference')->WithMetadataValue('Filename', 'Ipfs.Core'))" />
     </ItemGroup>
   </Target>
+  <ItemGroup>
+    <Compile Include="../../Shared/NativeImport/NativeScanQuery.cs" Link="Shared/NativeScanQuery.cs" />
+  </ItemGroup>
 </Project>

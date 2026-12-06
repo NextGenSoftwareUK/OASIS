@@ -1,0 +1,92 @@
+name: Chroma native CQL restart
+
+on:
+  workflow_dispatch:
+  workflow_call:
+    secrets:
+      PRIVATE_SUBMODULE_PAT:
+        required: true
+  push:
+    branches: [Development]
+    paths:
+      - "Providers/Storage/NextGenSoftware.OASIS.API.Providers.ChromaOASIS/**"
+      - "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.ChromaOASIS.IntegrationTests/ChromaCql*.cs"
+      - ".github/workflows/chroma-native-cql.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  native-cql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the pinned companion revisions
+        id: dependencies
+        run: |
+          libraries="$(sed -n 's/^LIBRARIES_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          holochain="$(sed -n 's/^HOLOCHAIN_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          [[ "$libraries" =~ ^[a-f0-9]{40}$ && "$holochain" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$libraries" >> "$GITHUB_OUTPUT"
+          echo "holochain=$holochain" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.holochain }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Provision Chroma 1.5.9 with persistent storage, seed, restart, reuse
+        working-directory: OASIS
+        shell: bash
+        run: |
+          set -euo pipefail
+          state="$(mktemp -d "$RUNNER_TEMP/oasis-chroma-cql.XXXXXXXX")"
+          container=""
+          trap '[[ -n "$container" ]] && docker rm -f -v "$container" >/dev/null; sudo rm -rf -- "$state"' EXIT
+          export OASIS_CHROMA_CQL_STATE="$state/source"
+          mkdir -m 700 "$OASIS_CHROMA_CQL_STATE"; mkdir -m 777 "$state/data"
+          echo '{"persist_path":"/data","max_payload_size_bytes":4194304,"frontend":{"allow_reset":false}}' > "$state/config.yaml"
+          echo '{"product":"chroma","release":"1.5.9","port":18002,"owner":"chroma-native-cql workflow"}' > "$OASIS_CHROMA_CQL_STATE/environment.json"
+          container="$(docker create -p 127.0.0.1:18002:8000 -e ANONYMIZED_TELEMETRY=false -e CHROMA_ANONYMIZED_TELEMETRY=false \
+            -v "$state/data:/data" -v "$state/config.yaml:/config.yaml:ro" \
+            docker.io/chromadb/chroma@sha256:abcce7c335e2dab9f11ef629296f7309b09cb19ae4b34da32ac7e34ff5773140)"
+          collections=http://127.0.0.1:18002/api/v2/tenants/default_tenant/databases/default_database/collections
+          ready() { curl --fail --silent --show-error --retry 35 --retry-delay 2 --retry-all-errors --max-time 5 http://127.0.0.1:18002/api/v2/heartbeat >/dev/null; }
+          docker start "$container" >/dev/null; ready
+          test "$(curl -fsS "$collections")" = "[]"
+          for name in oasis_avatars oasis_avatar_details oasis_holons; do
+            curl -fsS -X POST -H 'Content-Type: application/json' "$collections" \
+              -d "{\"name\":\"$name\",\"get_or_create\":false,\"metadata\":{\"cosmic_storage_schema\":\"chroma-doc-v1\",\"cosmic_embedding_dimension\":1}}" \
+              > "$OASIS_CHROMA_CQL_STATE/$name.ack.json"
+          done
+          project=Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.ChromaOASIS.IntegrationTests
+          for phase in seed restart; do
+            if [[ "$phase" == restart ]]; then docker start "$container" >/dev/null; ready; fi
+            dotnet test "$project" --filter 'FullyQualifiedName~ChromaCqlNativeTests' \
+              --results-directory "$state/results" --logger "trx;LogFileName=$phase.trx"
+            python3 - "$state/results/$phase.trx" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          c = ET.parse(sys.argv[1]).find(".//{*}Counters").attrib
+          if c["total"] != "1" or c["passed"] != "1":
+              raise SystemExit(f"Expected one passing native Chroma CQL test: {c}")
+          print("native Chroma CQL passed")
+          PY
+            docker stop "$container" >/dev/null
+          done
+          test -f "$OASIS_CHROMA_CQL_STATE/demo-seed.json"

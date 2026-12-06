@@ -2,7 +2,9 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Objects.NativeData;
+using NextGenSoftware.OASIS.API.Core.Queries;
 
 namespace NextGenSoftware.OASIS.API.Providers.MeilisearchOASIS.IntegrationTests;
 
@@ -63,5 +65,18 @@ public class MeilisearchNativeImportAcceptanceTests
             Assert.IsTrue(++pages < 5, "Paging did not finish.");
         } while (continuation != null);
         CollectionAssert.AreEquivalent(new[] { "a", "b", "c" }, keys);
+        // Virtual mappings: the same source is read in import order and filtered exactly.
+        async Task<string[]> Found(string name, CosmicQueryComparisonOperator comparison, object value, int limit = 10)
+        {
+            var found = await ((INativeDataQueryProvider)reader).QueryNativePredicateRecordsAsync(index,
+                new[] { new NativeRecordFilter(name, comparison, value) }, new[] { "count" }, limit, connection);
+            Assert.IsFalse(found.IsError, found.Message);
+            return found.Result.Select(record => record.NativeKey).ToArray();
+        }
+        CollectionAssert.AreEqual(keys.ToArray(), await Found("count", CosmicQueryComparisonOperator.Equal, 7));
+        CollectionAssert.AreEqual(keys.Take(2).ToArray(), await Found("count", CosmicQueryComparisonOperator.GreaterThan, 6, 2));
+        Assert.AreEqual(0, (await Found("count", CosmicQueryComparisonOperator.Equal, 8)).Length);
+        CollectionAssert.AreEqual(keys.ToArray(), await Found("count", CosmicQueryComparisonOperator.NotEqual, 8));
+        CollectionAssert.AreEqual(keys.ToArray(), await Found("absent", CosmicQueryComparisonOperator.NotEqual, "x"));
     }
 }

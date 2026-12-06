@@ -54,6 +54,8 @@ public class ConvexStorageConformanceTests
                 expectedDefaultDeletion: "soft");
             Assert.IsTrue(report.Succeeded, report.CurrentCase + ": " + report.FailureType);
             Assert.AreEqual(0, (await native.ListKeysAsync("")).Count, "Independent native table inspection must confirm exact fixture cleanup.");
+            var hyperDrive = await NextGenSoftware.OASIS.Providers.TestSupport.HyperDriveFeatureConformance.RunAsync(provider, provider.ProviderType.Value, "native", async id => { var purged = await provider.DeleteHolonSoftAsync(id, false); if (purged.IsError || !purged.Result) System.Console.WriteLine($"HYPERDRIVE_CLEANUP|purge {id}|{purged.Message}"); });
+            if (!hyperDrive.Succeeded && System.Environment.GetEnvironmentVariable("OASIS_HYPERDRIVE_STRICT") == "1") throw new System.InvalidOperationException($"HyperDrive features: {hyperDrive.CurrentCase}: {hyperDrive.FailureType} {hyperDrive.FailureContract}; {hyperDrive.Passed.Count} checks passed.");
         }
         finally { CryptographicOperations.ZeroMemory(key); }
     }

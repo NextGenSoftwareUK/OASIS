@@ -5,9 +5,9 @@
 The OASIS (Open Advanced Sensory Immersion System) is the universal interoperability and intelligence infrastructure for the internet — WEB4 through WEB10. It unifies every blockchain, database, cloud, AI provider and protocol behind one API, with a single avatar identity and karma reputation system that travels across every app, game and world built on top of it.
 
 **Where we are today (August 2026):**
-- **WEB4** — The foundation: universal data aggregation, COSMIC ORM (**102 providers**), HyperDrive 100% uptime, SSO Avatar, cross-chain NFTs, ONET P2P networking. Live in production.
+- **WEB4** — The foundation: universal data aggregation, COSMIC ORM (**238 provider projects**), HyperDrive 100% uptime, SSO Avatar, cross-chain NFTs, ONET P2P networking. Live in production.
 - **WEB5** — The application layer: STAR ODK low-code metaverse generator, Smart Brick graph, OAPPs (OASIS applications), quests, missions, cross-world asset sharing. Live in production.
-- **WEB6** — The intelligence layer: one API, every AI. FAHRN multi-agent orchestration, Holonic BRAID shared reasoning graph, SkillOpt self-evolving agent skills, **508 MCP tools**, **56 REST endpoints**, **98 AI providers, 27 billable today** (OpenAI, Anthropic, Gemini, Groq, Mistral, Cohere, xAI/Grok, DeepSeek, Ollama, EXO, SambaNova, Cerebras, OpenRouter, Together AI, Fireworks AI, Perplexity, HuggingFace, Azure OpenAI, AWS Bedrock, Google Vertex AI, IBM WatsonX, Snowflake Cortex, Databricks, Cloudflare Workers AI, Alibaba Qwen, Doubao, MiniMax, Zhipu AI, Baidu ERNIE, 01.AI, Tencent Hunyuan, Naver HyperCLOVA X, LG EXAONE, JAIS, ElevenLabs, Runway ML, Black Forest Labs, and 60+ more), **22 orchestrator protocols** (MCP, A2A, ACP, ANP, LangGraph, OpenAI Agents SDK, Nostr NIP-90, LangChain, AutoGen, CrewAI, SemanticKernel, gRPC, GraphQL, Kafka, AMQP, MQTT, Webhook), DID/Verifiable Credentials, karma-gated model tiers. **Fully shipped as of August 2026. This is the primary revenue growth driver.**
+- **WEB6** — The intelligence layer: one API, every AI. FAHRN multi-agent orchestration, Holonic BRAID shared reasoning graph, SkillOpt self-evolving agent skills, **531 MCP tools**, **123 REST endpoints**, **98 AI providers, 27 billable today** (OpenAI, Anthropic, Gemini, Groq, Mistral, Cohere, xAI/Grok, DeepSeek, Ollama, EXO, SambaNova, Cerebras, OpenRouter, Together AI, Fireworks AI, Perplexity, HuggingFace, Azure OpenAI, AWS Bedrock, Google Vertex AI, IBM WatsonX, Snowflake Cortex, Databricks, Cloudflare Workers AI, Alibaba Qwen, Doubao, MiniMax, Zhipu AI, Baidu ERNIE, 01.AI, Tencent Hunyuan, Naver HyperCLOVA X, LG EXAONE, JAIS, ElevenLabs, Runway ML, Black Forest Labs, and 60+ more), **22 orchestrator protocols** (MCP, A2A, ACP, ANP, LangGraph, OpenAI Agents SDK, Nostr NIP-90, LangChain, AutoGen, CrewAI, SemanticKernel, gRPC, GraphQL, Kafka, AMQP, MQTT, Webhook), DID/Verifiable Credentials, karma-gated model tiers. **Fully shipped as of August 2026. This is the primary revenue growth driver.**
 - **WEB7** — The symbiosis layer: bio-signal and neural interface integration bridging human consciousness to the OASIS AI layer. Architecture complete, implementation in progress.
 - **WEB8–WEB10** — The galactic mesh, singularity, and source layers — long-horizon vision stages.
 
@@ -308,12 +308,12 @@ WEB6 is the AI abstraction and aggregation layer built on top of WEB4 and WEB5. 
 
 **Investment Value**: Karma-gated tiers create a proven revenue escalation model with natural upgrade pressure. It also aligns economic incentives with network quality — the best contributors get the best tools.
 
-### WEB6.5 — 508 MCP tools + REST API (56 Endpoints)
+### WEB6.5 — 531 MCP tools + REST API (123 Endpoints)
 **Innovation**: The largest single MCP server surface area available on any platform:
 
-- **508 typed named tools** spanning WEB4 (361), WEB5 (95), WEB6 (39), WEB7 (7), WEB8 (8), WEB9 (1), WEB10 (1)
+- **531 typed named tools** across WEB4–WEB10
 - Works natively with Claude.ai, Cursor, VS Code, and any MCP-compatible IDE
-- **56 REST endpoints** for traditional API integration
+- **123 REST endpoints** for traditional API integration
 - **JavaScript/TypeScript npm package** (`@oasisomniverse/web6-api`) — 14 modules, 40 operations, zero dependencies, isomorphic (Node + browser)
 - **Multi-Protocol**: ACP (BeeAI/IBM), ANP (DID-based discovery), gRPC bidirectional streaming, GraphQL subscriptions, AsyncAPI/Kafka — all behind a single endpoint
 
@@ -325,7 +325,7 @@ WEB6 is the AI abstraction and aggregation layer built on top of WEB4 and WEB5. 
 |---|---|---|
 | AI API Infrastructure | $45B+ | Provider-agnostic + real identity grounding |
 | Enterprise AI Orchestration | $12B+ | FAHRN multi-mode dispatch + BRAID memory |
-| AI Developer Tools | $8B+ | 508 MCP tools + npm package + IDE integration |
+| AI Developer Tools | $8B+ | 531 MCP tools + npm package + IDE integration |
 | Data-Grounded AI | Emerging | Only AI router with WEB4/WEB5 ecosystem context |
 
 **Key differentiator from competitors**: OpenAI, Anthropic, and Google all sell model access. WEB6 sells *intelligence infrastructure* — routing, orchestration, memory, identity, and skill evolution — that works with all of them simultaneously.

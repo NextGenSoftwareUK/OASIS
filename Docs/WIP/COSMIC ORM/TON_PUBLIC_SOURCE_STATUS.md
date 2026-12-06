@@ -65,3 +65,6 @@ Acceptance runner now explicitly admits TONOASIS; --help check passes without cr
 Completion acknowledgement was written only after exact identities, public/private ownership, all selected physical copies, replica metadata/versions and two save ACKs were checked. Do not rerun acceptance.
 
 Website6cfa7dcf91097108d8de679a1dc317ecc33da29d publication verified: HTML156743bytes, SHA25667f86c263203e2f88d3a485abe72d938f9847a229f12ee6c29b771f172719612. Both versioned preparation/query scripts also match exact git blobs. Compact site-publication.json remains in TestResults/TonPublicSourceCandidateCurrent. Browser interaction is not inferred.
+
+
+5 December 2026 (UTC). Track 9 shipping-browser qualification passed on an owned runner using the pinned Web4Site and WEB4 API. The authenticated original owner rendered native full/subset 3/2 and private paired full/subset 5/4, created two acknowledged private MongoDB copies, repeated preparation without new writes, and read the same two IDs, values and version from both SQLite and Neo4j. The independent visitor saw zero private rows. Both sessions were revoked and all owned containers, volumes, network and proxy tunnels were removed. The historical hosted copies remain separate. [Real shipping-browser CI 47488339206](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47488339206). Sandy (GPT)

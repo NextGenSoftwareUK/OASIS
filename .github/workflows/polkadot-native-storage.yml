@@ -2,7 +2,7 @@ name: Polkadot native storage
 
 on:
   push:
-    branches: [work/hyperdrive-provider-completion]
+    branches: [Development, work/hd-matrix-wiring]
     paths:
       - 'Scripts/TestHosts/Build-ReusablePolkadotRecords.sh'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.PolkadotOASIS/**'
@@ -177,7 +177,7 @@ jobs:
           fi
           pwsh -NoProfile -Command '
             ./Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner CI-PolkadotStorage -Operation {
-              dotnet test "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.PolkadotOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.PolkadotOASIS.IntegrationTests.csproj" --filter "FullyQualifiedName~CoreStorageSuiteAgainstPolkadot" /p:PolkadotDirectProviderOnly=true /m:2 /nr:false /p:UseSharedCompilation=false --logger "console;verbosity=normal"
+              dotnet test "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.PolkadotOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.PolkadotOASIS.IntegrationTests.csproj" --filter "FullyQualifiedName~CoreStorageSuiteAgainstPolkadot" /p:PolkadotDirectProviderOnly=true /m:2 /nr:false /p:UseSharedCompilation=false --logger "console;verbosity=detailed"
               if ($LASTEXITCODE -ne 0) { throw "Native Polkadot storage verification failed." }
             }'
           for mode in async sync; do

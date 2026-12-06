@@ -65,7 +65,7 @@ namespace NextGenSoftware.OASIS.API.Providers.WakuOASIS
                 var payloadBase64 = Convert.ToBase64String(Encoding.UTF8.GetBytes(json));
                 var topic = holon.MetaData.ContainsKey("waku_topic") ? holon.MetaData["waku_topic"]?.ToString() : _contentTopic;
                 var message = new { contentTopic = topic, payload = payloadBase64, version = 1 };
-                var response = await _httpClient.PostAsJsonAsync("/relay/v1/messages", message);
+                var response = await _httpClient.PostAsJsonAsync("/relay/v1/auto/messages", message);
                 if (response.IsSuccessStatusCode)
                 {
                     holon.MetaData["waku_content_topic"] = topic;
@@ -80,7 +80,23 @@ namespace NextGenSoftware.OASIS.API.Providers.WakuOASIS
         public override OASISResult<IHolon> SaveHolon(IHolon holon, bool saveChildren = true, bool recursive = true, int maxChildDepth = 0, bool continueOnError = true, bool saveChildrenOnProvider = false)
             => SaveHolonAsync(holon, saveChildren, recursive, maxChildDepth, continueOnError, saveChildrenOnProvider).Result;
         public override async Task<OASISResult<IEnumerable<IHolon>>> SaveHolonsAsync(IEnumerable<IHolon> holons, bool saveChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool saveChildrenOnProvider = false)
-        { var r = new OASISResult<IEnumerable<IHolon>>(); OASISErrorHandling.HandleError(ref r, "WakuOASIS: Batch publish not supported; use SaveHolonAsync per message."); return await Task.FromResult(r); }
+        {
+            var result = new OASISResult<IEnumerable<IHolon>>();
+            var saved = new List<IHolon>();
+            foreach (var holon in holons ?? new List<IHolon>())
+            {
+                var one = await SaveHolonAsync(holon, saveChildren, recursive, maxChildDepth, continueOnError, saveChildrenOnProvider);
+                if (one.IsError)
+                {
+                    OASISErrorHandling.HandleError(ref result, $"Error saving holon {holon?.Name}: {one.Message}", one.Exception);
+                    if (!continueOnError) return result;
+                    continue;
+                }
+                saved.Add(one.Result);
+            }
+            result.Result = saved;
+            return result;
+        }
         public override OASISResult<IEnumerable<IHolon>> SaveHolons(IEnumerable<IHolon> holons, bool saveChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool saveChildrenOnProvider = false)
             => SaveHolonsAsync(holons, saveChildren, recursive, maxChildDepth, curentChildDepth, continueOnError, saveChildrenOnProvider).Result;
 
@@ -226,8 +242,34 @@ namespace NextGenSoftware.OASIS.API.Providers.WakuOASIS
         { var r = new OASISResult<IEnumerable<IHolon>>(); OASISErrorHandling.HandleError(ref r, "WakuOASIS: Export not supported."); return await Task.FromResult(r); }
         public override OASISResult<IEnumerable<IHolon>> ExportAll(int version = 0) => ExportAllAsync(version).Result;
         public OASISResult<IEnumerable<IAvatar>> GetAvatarsNearMe(long geoLat, long geoLong, int radiusInMeters)
-        { var r = new OASISResult<IEnumerable<IAvatar>>(); OASISErrorHandling.HandleError(ref r, "WakuOASIS: Geolocation not supported."); return r; }
+        {
+            var result = new OASISResult<IEnumerable<IAvatar>>();
+        static bool Near(System.Collections.Generic.IDictionary<string, object> md, long la, long lo, int rad)
+            => md != null && md.TryGetValue("Latitude", out var x) && md.TryGetValue("Longitude", out var y)
+               && double.TryParse(x?.ToString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var a)
+               && double.TryParse(y?.ToString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var b)
+               && NextGenSoftware.OASIS.API.Core.Helpers.GeoHelper.CalculateDistance(la / 1e6d, lo / 1e6d, a, b) <= rad;
+            var all = LoadAllAvatars();
+            if (all.IsError || all.Result == null) { OASISErrorHandling.HandleError(ref result, $"Error loading avatars: {all.Message}", all.Exception); return result; }
+            var nearby = new List<IAvatar>();
+            foreach (var avatar in all.Result) if (Near(avatar?.MetaData, geoLat, geoLong, radiusInMeters)) nearby.Add(avatar);
+            result.Result = nearby;
+            return result;
+        }
         public OASISResult<IEnumerable<IHolon>> GetHolonsNearMe(long geoLat, long geoLong, int radiusInMeters, HolonType Type)
-        { var r = new OASISResult<IEnumerable<IHolon>>(); OASISErrorHandling.HandleError(ref r, "WakuOASIS: Geolocation not supported."); return r; }
+        {
+            var result = new OASISResult<IEnumerable<IHolon>>();
+        static bool Near(System.Collections.Generic.IDictionary<string, object> md, long la, long lo, int rad)
+            => md != null && md.TryGetValue("Latitude", out var x) && md.TryGetValue("Longitude", out var y)
+               && double.TryParse(x?.ToString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var a)
+               && double.TryParse(y?.ToString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var b)
+               && NextGenSoftware.OASIS.API.Core.Helpers.GeoHelper.CalculateDistance(la / 1e6d, lo / 1e6d, a, b) <= rad;
+            var all = LoadAllHolons(Type);
+            if (all.IsError || all.Result == null) { OASISErrorHandling.HandleError(ref result, $"Error loading holons: {all.Message}", all.Exception); return result; }
+            var nearby = new List<IHolon>();
+            foreach (var holon in all.Result) if (Near(holon?.MetaData, geoLat, geoLong, radiusInMeters)) nearby.Add(holon);
+            result.Result = nearby;
+            return result;
+        }
     }
 }

@@ -229,12 +229,22 @@ namespace NextGenSoftware.OASIS.API.Providers.FarcasterOASIS
 
         // ─── AvatarDetail loading ────────────────────────────────────────────────
 
+        private static IAvatarDetail ToAvatarDetailFromAvatar(IAvatar avatar)
+        {
+            var detail = new NextGenSoftware.OASIS.API.Core.Holons.AvatarDetail { Id = avatar.Id, Username = avatar.Username, Email = avatar.Email, Description = avatar.Description };
+            if (avatar.MetaData != null) foreach (var pair in avatar.MetaData) detail.MetaData[pair.Key] = pair.Value;
+            foreach (var key in avatar.ProviderUniqueStorageKey) detail.ProviderUniqueStorageKey[key.Key] = key.Value;
+            return detail;
+        }
+
         public override async Task<OASISResult<IAvatarDetail>> LoadAvatarDetailAsync(Guid id, int version = 0)
         {
             var result = new OASISResult<IAvatarDetail>();
-            OASISErrorHandling.HandleError(ref result,
-                "FarcasterOASIS: LoadAvatarDetail is not supported. Use LoadAvatarByProviderKeyAsync (FID) instead.");
-            return await Task.FromResult(result);
+            var avatar = await LoadAvatarAsync(id, version);
+            if (avatar.IsError || avatar.Result == null) { OASISErrorHandling.HandleError(ref result, avatar.Message); return result; }
+            result.Result = ToAvatarDetailFromAvatar(avatar.Result);
+            result.Message = "Avatar detail mapped from the provider's avatar record.";
+            return result;
         }
 
         public override OASISResult<IAvatarDetail> LoadAvatarDetail(Guid id, int version = 0)
@@ -253,8 +263,11 @@ namespace NextGenSoftware.OASIS.API.Providers.FarcasterOASIS
         public override async Task<OASISResult<IAvatarDetail>> LoadAvatarDetailByUsernameAsync(string avatarUsername, int version = 0)
         {
             var result = new OASISResult<IAvatarDetail>();
-            OASISErrorHandling.HandleError(ref result, "FarcasterOASIS: LoadAvatarDetailByUsername is not supported. Use LoadAvatarByUsernameAsync instead.");
-            return await Task.FromResult(result);
+            var avatar = await LoadAvatarByUsernameAsync(avatarUsername, version);
+            if (avatar.IsError || avatar.Result == null) { OASISErrorHandling.HandleError(ref result, avatar.Message); return result; }
+            result.Result = ToAvatarDetailFromAvatar(avatar.Result);
+            result.Message = "Avatar detail mapped from the provider's avatar record.";
+            return result;
         }
 
         public override OASISResult<IAvatarDetail> LoadAvatarDetailByUsername(string avatarUsername, int version = 0)

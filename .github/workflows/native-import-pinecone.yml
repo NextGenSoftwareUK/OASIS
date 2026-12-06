@@ -4,6 +4,7 @@ on:
   push:
     branches: [work/native-import-pinecone, Development]
     paths:
+      - 'Providers/Shared/NativeImport/NativeScanQuery.cs'
       - '.github/workflows/native-import-pinecone.yml'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.PineconeOASIS/**'
       - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.PineconeOASIS.IntegrationTests/PineconeNativeDataImportTests.cs'

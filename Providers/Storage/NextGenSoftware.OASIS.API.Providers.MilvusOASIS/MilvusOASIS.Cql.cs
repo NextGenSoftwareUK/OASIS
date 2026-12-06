@@ -17,6 +17,59 @@ namespace NextGenSoftware.OASIS.API.Providers.MilvusOASIS;
 
 public partial class MilvusOASIS : ICosmicQueryStorageProvider
 {
+    public static MilvusOASIS ForOwnedSandboxQueries(string password)
+        => new OwnedSandboxReadSource(password);
+
+    private sealed class OwnedSandboxReadSource(string password) :
+        MilvusOASIS(new HttpClient(new HttpClientHandler { UseProxy = false }),
+            "http://milvus:19530", $"oasis_reader:{password}"), ICosmicReadOnlyQueryActivation, IDisposable
+    {
+        public async Task<OASISResult<bool>> ActivateQuerySourceAsync(CancellationToken cancellationToken)
+        {
+            IsProviderActivated = false;
+            try
+            {
+                using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                deadline.CancelAfter(TimeSpan.FromSeconds(15));
+                var source = (MilvusOASIS)this;
+                using var request = new HttpRequestMessage(HttpMethod.Post, $"{source._baseUrl}/v2/vectordb/entities/query")
+                {
+                    Content = Json(new
+                    {
+                        collectionName = CollHolons,
+                        filter = "id == " + JsonSerializer.Serialize(Guid.Empty.ToString("D")),
+                        outputFields = new[] { "id" },
+                        limit = 1,
+                        consistencyLevel = "Strong"
+                    })
+                };
+                request.Headers.Add("Request-Timeout", "15");
+                using var response = await source._http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, deadline.Token);
+                response.EnsureSuccessStatusCode();
+                using var document = await ReadQueryResponseAsync(response, deadline.Token);
+                if (document.RootElement.GetProperty("code").GetInt32() != 0 ||
+                    document.RootElement.GetProperty("data").ValueKind != JsonValueKind.Array)
+                    throw new InvalidDataException("Native Milvus query probe failed.");
+
+                IsProviderActivated = true;
+                return new(true);
+            }
+            catch (Exception error)
+            {
+                return new(false)
+                {
+                    IsError = true,
+                    ErrorCount = 1,
+                    Exception = error,
+                    ErrorCode = cancellationToken.IsCancellationRequested ? "CQL_QUERY_CANCELLED" : "CQL_SOURCE_UNAVAILABLE",
+                    Message = "The owned Milvus query source could not be activated."
+                };
+            }
+        }
+
+        public void Dispose() => ((MilvusOASIS)this)._http.Dispose();
+    }
+
     public ProviderType QueryProviderType => Core.Enums.ProviderType.MilvusOASIS;
     public CosmicQueryCapabilities QueryCapabilities => MilvusCqlCompiler.Capabilities;
 

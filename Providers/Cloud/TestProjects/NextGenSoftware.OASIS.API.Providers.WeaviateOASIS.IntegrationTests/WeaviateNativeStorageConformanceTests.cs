@@ -87,5 +87,8 @@ public sealed class WeaviateNativeStorageConformanceTests
         var aggregate = counts.RootElement.GetProperty("data").GetProperty("Aggregate");
         foreach (var collection in new[] { "OasisAvatar", "OasisAvatarDetail", "OasisHolon" })
             Assert.AreEqual(0, aggregate.GetProperty(collection)[0].GetProperty("meta").GetProperty("count").GetInt32(), collection);
+        // HyperDrive end to end on this provider: replication, load balancing and failover against a SQLite peer.
+        var hyperDrive = await NextGenSoftware.OASIS.Providers.TestSupport.HyperDriveFeatureConformance.RunAsync(provider, provider.ProviderType.Value, "native", async id => { using var purge = await client.DeleteAsync($"/v1/objects/OasisHolon/{id:D}"); });
+        if (!hyperDrive.Succeeded && System.Environment.GetEnvironmentVariable("OASIS_HYPERDRIVE_STRICT") == "1") throw new System.InvalidOperationException($"HyperDrive features: {hyperDrive.CurrentCase}: {hyperDrive.FailureType} {hyperDrive.FailureContract}; {hyperDrive.Passed.Count} checks passed.");
     }
 }

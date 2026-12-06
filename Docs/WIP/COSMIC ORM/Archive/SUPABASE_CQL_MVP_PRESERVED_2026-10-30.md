@@ -30,7 +30,7 @@ holon type and deletion projection. No new SDK or alternate store was introduced
   selects `restApiPath: ""`. There is no URL probing or alternate-route retry.
 - Decimal precision remains in the canonical JSON. The manager owns save baselines.
 
-[Controls](../../../Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.SupabaseOASIS.UnitTests/SupabaseCqlTests.cs):
+[Controls](../../../../Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.SupabaseOASIS.UnitTests/SupabaseCqlTests.cs):
 **36 unit tests passed**, zero failed/skipped, including existing provider tests.
 Provider/unit builds pass with bounded workers and cached-only restores.
 Raw evidence: `C:/Source/OASIS-cosmic/TestResults/SupabaseCqlCurrent/supabase-controls.trx`.
@@ -59,7 +59,7 @@ REST endpoint is loopback18091 with explicit `restApiPath: ""`.
 This is the Supabase provider's native PostgREST data plane, **not** certification
 of hosted Supabase, Kong/API-key gateway, Auth, storage or realtime services.
 
-[Native test](../../../Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.SupabaseOASIS.IntegrationTests/SupabaseNativeCqlTests.cs)
+[Native test](../../../../Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.SupabaseOASIS.IntegrationTests/SupabaseNativeCqlTests.cs)
 passed1+1 across actual REST and PostgreSQL restart, then passed1+1 again without
 re-seeding. Four acknowledged saves/one acknowledged delete yield3live/1deleted;
 query with missing/deleted IDs yields3live, filtered2live, paged1; unsupported name
@@ -82,7 +82,7 @@ active container adoption, incomplete setup or unresolved writes; no reset path.
 
 ## Mongo-paired demo
 
-[Executable C#/HTTP example/test](../../../Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.SupabaseOASIS.IntegrationTests/SupabaseMongoCqlNativeTests.cs)
+[Executable C#/HTTP example/test](../../../../Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.SupabaseOASIS.IntegrationTests/SupabaseMongoCqlNativeTests.cs)
 uses the shared commented membership walkthrough and teaching host. HolonManager
 executes native REST and Mongo reads. All: Supabase3 + Mongo2 = **5physical rows**;
 subset2+2 = **4**, preserving provenance and excluding an unrelated Mongo record.

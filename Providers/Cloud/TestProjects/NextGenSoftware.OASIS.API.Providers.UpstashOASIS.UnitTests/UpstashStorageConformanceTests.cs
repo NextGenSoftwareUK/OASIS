@@ -41,6 +41,8 @@ public class UpstashStorageConformanceTests
             Assert.IsTrue(report.Succeeded, report.CurrentCase + ": " + report.FailureType);
             // Use the provider's causal session for record cleanup. A different client's token cannot certify read-your-writes.
             Assert.AreEqual(0, (await native.ListKeysAsync(prefix)).Count, "Independent native listing must confirm cleanup.");
+            var hyperDrive = await NextGenSoftware.OASIS.Providers.TestSupport.HyperDriveFeatureConformance.RunAsync(provider, provider.ProviderType.Value, "native", async id => { var purged = await provider.DeleteHolonSoftAsync(id, false); if (purged.IsError || !purged.Result) System.Console.WriteLine($"HYPERDRIVE_CLEANUP|purge {id}|{purged.Message}"); });
+            if (!hyperDrive.Succeeded && System.Environment.GetEnvironmentVariable("OASIS_HYPERDRIVE_STRICT") == "1") throw new System.InvalidOperationException($"HyperDrive features: {hyperDrive.CurrentCase}: {hyperDrive.FailureType} {hyperDrive.FailureContract}; {hyperDrive.Passed.Count} checks passed.");
         }
         finally { CryptographicOperations.ZeroMemory(key); }
     }

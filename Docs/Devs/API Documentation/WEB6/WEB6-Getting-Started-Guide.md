@@ -490,7 +490,7 @@ ws.on('message', (data) => {
 
 WEB6 self-registers as an MCP orchestrator on startup. Every FAHRN agent, memory provider and protocol adapter is exposed as an MCP tool — auto-discovered by Claude Code, Cursor, Continue and any MCP-compatible host.
 
-**Hosted MCP endpoint (all 512 tools, for cloud agents and claude.ai connectors):**
+**Hosted MCP endpoint (all 531 tools, for cloud agents and claude.ai connectors):**
 
 ```
 POST https://api.web6.oasisomniverse.one/mcp                    — MCP JSON-RPC (Streamable HTTP, stateless)
@@ -1016,7 +1016,7 @@ See [Section 12](#12-spinning-up-your-own-onode) for the full ONODE configuratio
 | Resource | Description |
 |----------|-------------|
 | [WEB6 REST API Reference](WEB6_REST_API_Reference.md) | Full endpoint docs — request/response shapes, auth, gRPC and GraphQL |
-| [WEB6 MCP Tool Reference](WEB6_MCP_Tool_Reference.md) | All 508 MCP tools — parameters and return values |
+| [WEB6 MCP Tool Reference](WEB6_MCP_Tool_Reference.md) | All 531 MCP tools — parameters and return values |
 | [WEB6 User Guide](WEB6_User_Guide.md) | Common workflows, environment setup, recipes |
 | [WEB6 for Leela AI](WEB6-Leela-AI-Integration-Guide.md) | Cost reduction playbook — Bedrock swap, BRAID/caching, holonic document storage |
 | [Holonic Braid Whitepaper](https://web6.oasisomniverse.one/holonic-braid-whitepaper.html) | Deep technical detail on BRAID, FAHRN, holonic memory |

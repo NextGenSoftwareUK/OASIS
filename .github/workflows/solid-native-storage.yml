@@ -1,0 +1,115 @@
+name: SOLID native storage
+
+# Core storage conformance plus HyperDrive replication, load balancing and failover (HYPERDRIVE_MATRIX line)
+# for SOLIDOASIS against a private pod on a local Community Solid Server (DPoP client credentials).
+
+on:
+  push:
+    branches: [Development, work/hd-matrix-wiring]
+    paths:
+      - '.github/workflows/solid-native-storage.yml'
+      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.SOLIDOASIS/**'
+      - 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.SOLIDOASIS.IntegrationTests/**'
+      - 'Providers/Shared/TestSupport/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  storage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: OASIS
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the recorded Libraries revision
+        id: dependencies
+        run: |
+          revision="$(sed -n 's/^LIBRARIES_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$revision" >> "$GITHUB_OUTPUT"
+          # HoloNET-ORM (pulled in through the shared test support) builds against the pinned HoloNET client source.
+          revision="$(sed -n 's/^HOLOCHAIN_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
+          echo "holochain=$revision" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.holochain }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run native storage and HyperDrive conformance against a private Solid pod
+        shell: bash
+        env:
+          OASIS_HYPERDRIVE_STRICT: '1'
+          OASIS_SOLID_SECRET_PROTECTION: runner-temp
+        run: |
+          set -euo pipefail
+          css="$RUNNER_TEMP/css"
+          fixture="$RUNNER_TEMP/solid-env"
+          cleanup() {
+            status=$?
+            if (( status != 0 )) && [[ -f "$css/css.log" ]]; then tail -40 "$css/css.log"; fi
+            pkill -f community-server || true
+            rm -rf -- "$css" "$fixture" TestResults/ProviderConformanceCurrent/SOLIDOASIS
+            exit "$status"
+          }
+          trap cleanup EXIT
+          mkdir -p "$css/data" "$fixture"
+          (cd "$css" && npm init -y >/dev/null && npm install --no-audit --no-fund @solid/community-server@7.1.8 >/dev/null)
+          (cd "$css" && nohup node node_modules/@solid/community-server/bin/server.js -c @css:config/file.json -f data -p 13000 -l warn >"$css/css.log" 2>&1 &)
+          curl -sS --retry 60 --retry-all-errors --retry-delay 2 --max-time 3 -f -o /dev/null http://localhost:13000/.account/
+          python3 - "$fixture" <<'PY'
+          import json, os, sys, urllib.error, urllib.request
+          fixture = sys.argv[1]
+          def call(url, body=None, token=None):
+              # Content-Type only on POSTs: CSS tries to parse a JSON body on a GET that declares one and answers 500.
+              headers = {"Accept": "application/json"}
+              if token: headers["Authorization"] = "CSS-Account-Token " + token
+              data = None if body is None else json.dumps(body).encode()
+              if data is not None: headers["Content-Type"] = "application/json"
+              try:
+                  with urllib.request.urlopen(urllib.request.Request(url, data=data, headers=headers, method="GET" if body is None else "POST")) as r:
+                      return json.load(r)
+              except urllib.error.HTTPError as e:
+                  sys.exit(f"{e.code} from {url}: {e.read().decode(errors='replace')[:800]}")
+          index = call("http://localhost:13000/.account/")
+          token = call(index["controls"]["account"]["create"], {})["authorization"]
+          controls = call("http://localhost:13000/.account/", token=token)["controls"]
+          # CSS 7 refuses a pod for an account without a login method, so register a throwaway password login first.
+          password = os.urandom(18).hex()
+          print("::add-mask::" + password)
+          call(controls["password"]["create"], {"email": "oasis-ci@example.test", "password": password, "confirmPassword": password}, token)
+          pod = call(controls["account"]["pod"], {"name": "oasis-ci"}, token)
+          client = call(controls["account"]["clientCredentials"], {"name": "oasis-ci-conformance", "webId": pod["webId"]}, token)
+          print("::add-mask::" + client["secret"])
+          json.dump({"demoPodName": "oasis-ci"}, open(os.path.join(fixture, "environment.json"), "w"))
+          json.dump({"id": client["id"], "secret": client["secret"]}, open(os.path.join(fixture, "private-local-client.json"), "w"))
+          json.dump({"webId": pod["webId"]}, open(os.path.join(fixture, "private-local-pod.json"), "w"))
+          open(os.path.join(fixture, "storage-key.bin"), "wb").write(os.urandom(32))
+          print("Provisioned pod", pod["pod"], "for", pod["webId"])
+          PY
+          export OASIS_SOLID_COLD_READONLY_WORK="$fixture"
+          dotnet test "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.SOLIDOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.SOLIDOASIS.IntegrationTests.csproj" --filter "FullyQualifiedName~SharedStorageInterfaceAgainstRetainedPrivatePod" -p:IncludeCoreStorageConformance=true -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=detailed" | tee "$RUNNER_TEMP/test.log"
+          grep -q 'HYPERDRIVE_MATRIX|SOLIDOASIS|' "$RUNNER_TEMP/test.log"

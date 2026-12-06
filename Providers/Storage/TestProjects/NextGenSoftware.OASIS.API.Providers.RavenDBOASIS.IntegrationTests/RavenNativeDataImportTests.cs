@@ -1,6 +1,8 @@
 using System.Text;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Objects.NativeData;
+using NextGenSoftware.OASIS.API.Core.Queries;
 
 namespace NextGenSoftware.OASIS.API.Providers.RavenDBOASIS.IntegrationTests;
 
@@ -59,6 +61,17 @@ public class RavenNativeDataImportTests
             Assert.AreEqual(true, records[1].Fields["active"]);
             Assert.AreEqual("[1]", ((string)records[1].Fields["tags"]).Replace(" ", ""));
             Assert.IsFalse(records[0].Fields.ContainsKey("@metadata"));
+            // Virtual mappings: the same source is read in import order and filtered exactly.
+            async Task<string[]> Found(string name, CosmicQueryComparisonOperator comparison, object value, int limit = 10)
+            {
+                var found = await ((INativeDataQueryProvider)reader).QueryNativePredicateRecordsAsync("People",
+                    new[] { new NativeRecordFilter(name, comparison, value) }, new[] { "age" }, limit, Connection());
+                Assert.IsFalse(found.IsError, found.Message);
+                return found.Result.Select(record => record.NativeKey).ToArray();
+            }
+            CollectionAssert.AreEqual(new[] { "people/1" }, await Found("age", CosmicQueryComparisonOperator.Equal, 36));
+            CollectionAssert.AreEqual(new[] { "people/2" }, await Found("active", CosmicQueryComparisonOperator.Equal, true));
+            CollectionAssert.AreEqual(new[] { "people/2", "people/3" }, await Found("age", CosmicQueryComparisonOperator.NotEqual, 36));
 
             var own = Connection();
             own["database"] = "oasis";

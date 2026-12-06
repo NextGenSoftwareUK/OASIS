@@ -135,7 +135,7 @@ jobs:
               if ($LASTEXITCODE -ne 0) { throw "Native Cosmos integration build failed." }
               npm ci --prefix "$directory/bin/Debug/net10.0/CosmosSdkBridge" --no-audit --no-fund
               if ($LASTEXITCODE -ne 0) { throw "Locked CosmJS installation failed." }
-              dotnet test $project --no-build --filter "TestCategory=CosmosCoreStorageConformance" /p:CosmosDirectProviderOnly=true /m:2 /nr:false /p:UseSharedCompilation=false --logger "console;verbosity=normal"
+              dotnet test $project --no-build --filter "TestCategory=CosmosCoreStorageConformance" /p:CosmosDirectProviderOnly=true /m:2 /nr:false /p:UseSharedCompilation=false --logger "console;verbosity=detailed"
               if ($LASTEXITCODE -ne 0) { throw "Native Cosmos storage verification failed." }
             }'
           for mode in async sync; do

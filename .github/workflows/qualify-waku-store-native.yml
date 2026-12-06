@@ -6,7 +6,7 @@ on:
     paths:
       - '.github/workflows/qualify-waku-store-native.yml'
       - 'Scripts/TestHosts/Verify-WakuStoreFixture.py'
-      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/CqlReviewedPublicMongoHttpTests.cs'
+      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/CqlWakuStoreHttpTests.cs'
       - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.WakuOASIS/**'
       - 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.WakuOASIS.UnitTests/**'
   workflow_dispatch:

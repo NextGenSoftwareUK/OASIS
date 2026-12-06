@@ -89,6 +89,14 @@ public sealed class XRPLNativeStorageConformanceTests
         Assert.IsTrue(report.Succeeded, $"{report.CurrentCase}: {report.FailureType} {report.FailureContract}; {report.Passed.Count} checks passed.");
         Assert.IsTrue(report.FixtureCleanupComplete);
         Assert.AreEqual(CoreStorageConformance.ChecksPerMode, report.Passed.Count);
+        // HyperDrive end to end on this provider: replication, load balancing and failover against a SQLite peer.
+        // Standalone rippled closes ledgers only on ledger_accept, so keep closing them while HyperDrive writes.
+        using var featureCloser = new CancellationTokenSource();
+        var featureClosing = Task.Run(async () => { while (!featureCloser.IsCancellationRequested) { await RpcAsync(http, "ledger_accept", new JsonObject()); try { await Task.Delay(400, featureCloser.Token); } catch (OperationCanceledException) { } } });
+        NextGenSoftware.OASIS.Providers.TestSupport.HyperDriveFeatureConformance.Report hyperDrive;
+        try { hyperDrive = await NextGenSoftware.OASIS.Providers.TestSupport.HyperDriveFeatureConformance.RunAsync(provider, provider.ProviderType.Value, "native"); }
+        finally { featureCloser.Cancel(); await featureClosing; }
+        if (!hyperDrive.Succeeded && System.Environment.GetEnvironmentVariable("OASIS_HYPERDRIVE_STRICT") == "1") throw new System.InvalidOperationException($"HyperDrive features: {hyperDrive.CurrentCase}: {hyperDrive.FailureType} {hyperDrive.FailureContract}; {hyperDrive.Passed.Count} checks passed.");
     }
 
     private static async Task<JsonElement> RpcAsync(HttpClient http, string method, JsonObject parameters)

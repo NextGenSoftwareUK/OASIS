@@ -13,11 +13,11 @@ public class TheGraphStudioStatusQueryTests
 {
     private const ProviderType Provider = ProviderType.TheGraphOASIS;
     private static readonly Guid Owner = Guid.Parse("a5808c3e-7031-47e7-92de-48a659568f1b");
-    private static readonly string[] Keys = ["adexto-arbitrum", "adexto-base", "klerosboard-gnosis"];
+    private static readonly string[] Keys = ["adexto-arbitrum", "klerosboard-mainnet", "klerosboard-gnosis"];
     private static readonly Guid[] Ids = Keys.Select(key => TheGraphStudioStatusQuerySource.LogicalId(Owner, key)).ToArray();
     private static readonly string[] Cids = [
         "QmYpYjRUayUUBmiJpciHa4zgE91fonUVhdEg2gaTehvMo9",
-        "QmT1W8wYCgRoTSBaPrw8wtZJhv1avLxiQkNRXmvtqGCj9m",
+        "QmU6ofMabbKbZpktVCipj7EY5AiFa9UU14wAowTVvrS2CB",
         "QmYaqJVD9qHhjiqrsywQqcQ2TimGRzfqQA8nBew1ZRvL2z"];
 
     [TestMethod]
@@ -25,7 +25,7 @@ public class TheGraphStudioStatusQueryTests
     {
         // These IDs are also asserted by the Python preset-generation tests.
         Guid[] published = [Guid.Parse("d34efac2-6513-855c-ac40-35bb83ea952e"),
-            Guid.Parse("d76a1024-c71f-8527-96e5-4def4df3633b"),
+            Guid.Parse("d3756360-f159-83ea-9936-dcfcf73a999a"),
             Guid.Parse("f3d72db4-5b1f-8daf-a8bb-e9658a8b6b8b")];
         CollectionAssert.AreEqual(published, Ids);
     }
@@ -145,7 +145,7 @@ public class TheGraphStudioStatusQueryTests
             var index = request.RequestUri.AbsolutePath switch
             {
                 "/query/1757874/adexto-arbitrum/v1.0.1" => 0,
-                "/query/1757874/adexto-base/v1.0.1" => 1,
+                "/query/66145/klerosboard-mainnet/version/latest" => 1,
                 "/query/66145/klerosboard-gnosis/version/latest" => 2,
                 _ => throw new AssertFailedException("Unreviewed Studio route")
             };

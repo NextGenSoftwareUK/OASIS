@@ -4,6 +4,7 @@ on:
   push:
     branches: [work/native-import-milvus, Development]
     paths:
+      - 'Providers/Shared/NativeImport/NativeScanQuery.cs'
       - '.github/workflows/native-import-milvus.yml'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.MilvusOASIS/Milvus*NativeImportReader.cs'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.MilvusOASIS/*.NativeDataImport.cs'

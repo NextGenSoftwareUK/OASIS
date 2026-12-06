@@ -130,7 +130,7 @@ jobs:
             OASIS_AZTEC_STORAGE_SIGNING_KEY="$signing" OASIS_AZTEC_KUBO="http://127.0.0.1:15001" \
             OASIS_AZTEC_STORAGE_KEY="$(openssl rand -base64 32)"
           dotnet test "$TESTS" --no-build -p:NativeStorageConformance=true \
-            --filter "FullyQualifiedName~AztecNativeStorageConformanceTests" --logger "console;verbosity=normal"
+            --filter "FullyQualifiedName~AztecNativeStorageConformanceTests" --logger "console;verbosity=detailed"
           for mode in async sync; do
             jq -e '.Succeeded and .FixtureCleanupComplete and (.Passed | length == 26)' "$fixture/$mode.json" >/dev/null
           done

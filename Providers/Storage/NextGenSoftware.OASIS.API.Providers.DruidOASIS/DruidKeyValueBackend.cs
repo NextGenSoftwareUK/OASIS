@@ -24,14 +24,17 @@ internal sealed class DruidKeyValueBackend : IKeyValueBackend, IDisposable
     private static readonly TimeSpan WriteDeadline = TimeSpan.FromMinutes(5);
     private readonly HttpClient _http;
     private readonly string _datasource;
+    private readonly bool _readOnly;
     private readonly SemaphoreSlim _writes = new(1, 1);
     private DateTime _lastTime = DateTime.MinValue;
 
-    public DruidKeyValueBackend(string routerUrl, string datasource)
+    public DruidKeyValueBackend(string routerUrl, string datasource, bool readOnly = false)
     {
-        _http = new HttpClient { BaseAddress = new Uri((routerUrl ?? throw new ArgumentNullException(nameof(routerUrl))).TrimEnd('/') + "/"), Timeout = TimeSpan.FromSeconds(60) };
+        _readOnly = readOnly;
+        _http = new HttpClient(new HttpClientHandler { UseProxy = !readOnly }) { BaseAddress = new Uri((routerUrl ?? throw new ArgumentNullException(nameof(routerUrl))).TrimEnd('/') + "/"), Timeout = TimeSpan.FromSeconds(60) };
         _datasource = string.IsNullOrWhiteSpace(datasource) || !datasource.All(c => char.IsAsciiLetterOrDigit(c) || c == '_')
             ? throw new ArgumentException("A Druid datasource name of letters, digits and underscores is required.", nameof(datasource)) : datasource;
+        if (readOnly) _http.MaxResponseContentBufferSize = MaximumValueBytes;
     }
 
     public async Task VerifyAsync(CancellationToken cancellationToken = default)
@@ -49,6 +52,7 @@ internal sealed class DruidKeyValueBackend : IKeyValueBackend, IDisposable
 
     public async Task PutAsync(string key, string value, CancellationToken cancellationToken = default)
     {
+        if (_readOnly) throw new NotSupportedException("The owned Druid source admits only exact row reads.");
         ArgumentNullException.ThrowIfNull(key);
         ArgumentNullException.ThrowIfNull(value);
         if (Encoding.UTF8.GetByteCount(value) > MaximumValueBytes) throw new InvalidDataException("The Druid record exceeds the value size limit.");
@@ -57,6 +61,7 @@ internal sealed class DruidKeyValueBackend : IKeyValueBackend, IDisposable
 
     public async Task DeleteAsync(string key, CancellationToken cancellationToken = default)
     {
+        if (_readOnly) throw new NotSupportedException("The owned Druid source admits only exact row reads.");
         ArgumentNullException.ThrowIfNull(key);
         var latest = await LatestAsync(key, cancellationToken);
         if (latest is null or { Deleted: true }) return; // deleting a missing key succeeds
@@ -65,6 +70,7 @@ internal sealed class DruidKeyValueBackend : IKeyValueBackend, IDisposable
 
     public async Task<IReadOnlyList<string>> ListKeysAsync(string prefix, CancellationToken cancellationToken = default)
     {
+        if (_readOnly) throw new NotSupportedException("The owned Druid source admits only exact row reads.");
         using var rows = await SqlAsync(
             $"SELECT k FROM (SELECT k, LATEST_BY(d, __time, 8) AS d FROM \"{_datasource}\" WHERE k LIKE ? ESCAPE '\\' GROUP BY k) WHERE d = '0'",
             new[] { LikePrefix(prefix ?? string.Empty) }, cancellationToken);
@@ -148,17 +154,20 @@ internal sealed class DruidKeyValueBackend : IKeyValueBackend, IDisposable
     /// <summary>Runs parameterised SQL; returns null only when the datasource does not exist yet (nothing written).</summary>
     private async Task<JsonDocument> SqlAsync(string sql, IReadOnlyList<string> parameters, CancellationToken cancellationToken)
     {
-        var request = new JsonObject
-        {
-            ["query"] = sql, ["resultFormat"] = "object",
-            ["parameters"] = new JsonArray(parameters.Select(p => (JsonNode)new JsonObject { ["type"] = "VARCHAR", ["value"] = p }).ToArray())
-        };
-        using var response = await _http.PostAsync("druid/v2/sql", Json(request), cancellationToken);
+        using var request = CreateSqlRequest(sql, parameters);
+        using var response = await _http.PostAsync("druid/v2/sql", request, cancellationToken);
         var text = await response.Content.ReadAsStringAsync(cancellationToken);
         if (response.IsSuccessStatusCode) return JsonDocument.Parse(text);
         if (text.Contains($"Object '{_datasource}' not found", StringComparison.Ordinal)) return null;
         throw new HttpRequestException($"Druid SQL returned {(int)response.StatusCode}: {text}");
     }
+
+    internal static StringContent CreateSqlRequest(string sql, IReadOnlyList<string> parameters) => Json(
+        new JsonObject
+        {
+            ["query"] = sql, ["resultFormat"] = "object",
+            ["parameters"] = new JsonArray(parameters.Select(p => (JsonNode)new JsonObject { ["type"] = "VARCHAR", ["value"] = p }).ToArray())
+        });
 
     private static string LikePrefix(string prefix)
         => prefix.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%";

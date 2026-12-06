@@ -8,11 +8,14 @@
     <IsTestProject>true</IsTestProject>
   </PropertyGroup>
 
-  <ItemGroup>
+  <ItemGroup Condition="'$(AptosDirectProviderOnly)' != 'true'">
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <Compile Include="../../../../Examples/CosmicCqlDemo/IdentityFederationWalkthrough.cs" Link="Demo/IdentityFederationWalkthrough.cs" />
     <Compile Include="../../../../Examples/CosmicCqlDemo/IdentityFederationApiHost.cs" Link="Demo/IdentityFederationApiHost.cs" />
     <ProjectReference Include="../../../Storage/NextGenSoftware.OASIS.API.Providers.MongoOASIS/NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.8.0" />
     <PackageReference Include="MSTest.TestAdapter" Version="3.1.1" />
     <PackageReference Include="MSTest.TestFramework" Version="3.1.1" />
@@ -23,6 +26,10 @@
     <ProjectReference Include="..\..\NextGenSoftware.OASIS.API.Providers.AptosOASIS\NextGenSoftware.OASIS.API.Providers.AptosOASIS.csproj" />
   </ItemGroup>
 
+  <ItemGroup Condition="'$(AptosDirectProviderOnly)' == 'true'">
+    <Compile Remove="**/*.cs" />
+    <Compile Include="AptosNativeDataTests.cs" />
+  </ItemGroup>
   <ItemGroup Condition="'$(NativeStorageConformance)' == 'true'">
     <Compile Remove="**/*.cs" />
     <Compile Include="AptosNativeStorageConformanceTests.cs" />
@@ -30,5 +37,9 @@
   </ItemGroup>
   <ItemGroup Condition="'$(NativeStorageConformance)' != 'true'">
     <Compile Remove="AptosNativeStorageConformanceTests.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(AptosDirectProviderOnly)' != 'true'">
+    <Compile Include="../../../Shared/TestSupport/HyperDriveFeatureConformance.cs" Link="TestSupport/HyperDriveFeatureConformance.cs" />
+    <ProjectReference Include="../../../Storage/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.csproj" />
   </ItemGroup>
 </Project>

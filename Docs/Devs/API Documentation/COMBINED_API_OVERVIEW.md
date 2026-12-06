@@ -18,7 +18,7 @@ The OASIS platform provides a revolutionary three-tier API architecture (as of J
 │  │ • Karma-Gated AI (Bronze/Silver/Gold/Diamond tiers)        │ │
 │  │ • 98 AI Providers Unified (OpenAI, Anthropic, Gemini…)   │ │
 │  │ • DID/Verifiable Credentials (W3C standard)               │ │
-│  │ • 508 MCP tools · 56 REST Endpoints · v2.0                │ │
+│  │ • 531 MCP tools · 123 REST Endpoints · v2.0                │ │
 │  └─────────────────────────────────────────────────────────────┘ │
 ├─────────────────────────────────────────────────────────────────┤
 │  WEB5 STAR API (Gamification & Business Layer)                 │
@@ -351,7 +351,7 @@ await star.starODK.deploy(build.id, ['Web', 'Mobile', 'VR']);
 - **STAR API Complete Endpoints**: [Complete Endpoints Reference](./STAR_API_Complete_Endpoints_Reference.md)
 - **STAR Metadata System**: [Metadata System Documentation](./STAR_Metadata_System_Documentation.md)
 - **Architecture Overview**: [OASIS Architecture](../OASIS_ARCHITECTURE_OVERVIEW.md)
-- **Getting Started**: [Quick Start Guide](../README.md)
+- **Getting Started**: Quick Start Guide
 
 ## 🆘 **Support & Community**
 

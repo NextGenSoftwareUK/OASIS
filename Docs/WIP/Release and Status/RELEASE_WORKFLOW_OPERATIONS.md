@@ -4,7 +4,7 @@
 
 Normal coordinated releases use **Global OASIS Release** (`global-release.yml`). Component entry workflows dispatch it with the corresponding options. **Release — OASIS Edge Runtime** (`release-edge-runtime.yml`) additionally has an artifact-only publication option for reusing already validated builds; that recovery job does not run Global OASIS Release again.
 
-Normal sequence: checked Development-to-master promotion, review/merge the exact green PR, verify staging/production deployments and affected endpoints, then dispatch the release workflow from **master**. Follow [promotion instructions](../DEVELOPMENT_TO_MASTER_PROMOTION.md). Do not assume a successful workflow dispatch means publication completed.
+Normal sequence: checked Development-to-master promotion, review/merge the exact green PR, verify staging/production deployments and affected endpoints, then dispatch the release workflow from **master**. Follow [promotion instructions](../../Devs/DEVELOPMENT_TO_MASTER_PROMOTION.md). Do not assume a successful workflow dispatch means publication completed.
 
 ## Global OASIS Release options
 

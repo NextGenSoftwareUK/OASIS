@@ -1,0 +1,93 @@
+name: Qualify X07 shared federation key ring across containers
+
+on:
+  push:
+    branches: [Development]
+    paths:
+      - "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Cql/CqlFederation*.cs"
+      - "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/CqlFederationKeyRing*.cs"
+      - ".github/workflows/qualify-cosmic-x07-key-ring-containers.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  key-ring-containers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          path: OASIS
+          submodules: true
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - name: Read reviewed dependency pins
+        id: dependency
+        working-directory: OASIS
+        run: |
+          python3 -B Scripts/validate_railway_dependency_manifest.py --require-gitlinks
+          grep -E '^(LIBRARIES_COMMIT|HOLOCHAIN_COMMIT)=[0-9a-f]{40}$' Docker/oasis-dependency-versions.env >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependency.outputs.LIBRARIES_COMMIT }}
+          path: NextGenSoftware-Libraries
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependency.outputs.HOLOCHAIN_COMMIT }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Build WEB4 unit tests once
+        working-directory: OASIS
+        run: |
+          dotnet build ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests -c Release
+          cp -r ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/bin/Release/net10.0 "$RUNNER_TEMP/x07-bin"
+      - name: Key-ring unit tests on the runner
+        working-directory: OASIS
+        run: dotnet test "$RUNNER_TEMP/x07-bin/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.dll" --filter "FullyQualifiedName~CqlFederationKeyRing" --logger "trx;LogFileName=x07-unit.trx" --results-directory "$RUNNER_TEMP/x07-results"
+      - name: Issue in one container, read in two fresh containers, refuse in a foreign-ring container
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/x07"
+          mkdir -p "$root/keys" "$root/foreign-keys" "$root/exchange" "$root/cert"
+          password="$(openssl rand -hex 16)"
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=x07-ring" -keyout "$root/cert/k.pem" -out "$root/cert/c.pem" 2>/dev/null
+          openssl pkcs12 -export -inkey "$root/cert/k.pem" -in "$root/cert/c.pem" -out "$root/cert/ring.pfx" -passout "pass:$password"
+          rm "$root/cert/k.pem"
+          chmod -R a+rwX "$root"
+          run_role() {
+            local role="$1" keys="$2" name="x07-$1-$3"
+            docker run --rm --name "$name" --hostname "$name"               -v "$RUNNER_TEMP/x07-bin:/app:ro" -v "$keys:/keys" -v "$root/exchange:/exchange" -v "$root/cert:/cert:ro"               -e OASIS_X07_ROLE="$role" -e OASIS_X07_EXCHANGE=/exchange               -e OASIS_CQL_FEDERATION_KEY_DIR=/keys -e OASIS_CQL_FEDERATION_CERT_PATH=/cert/ring.pfx               -e OASIS_CQL_FEDERATION_CERT_PASSWORD="$password"               -e OASIS_CQL_FEDERATION_DEPLOYMENT_SHA256="$(printf 'x07-deployment' | sha256sum | cut -c1-64)"               mcr.microsoft.com/dotnet/sdk:10.0               dotnet test /app/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.dll --filter "Category=X07Container"                 --logger "trx;LogFileName=$name.trx" --results-directory /exchange/trx
+          }
+          run_role issue "$root/keys" 1
+          run_role read "$root/keys" 2
+          run_role read "$root/keys" 3
+          run_role foreign "$root/foreign-keys" 4
+          ls "$root/exchange"
+          test "$(cat "$root/exchange/verdict-issue-x07-issue-1.txt")" = issued
+          test "$(cat "$root/exchange/verdict-read-x07-read-2.txt")" = read
+          test "$(cat "$root/exchange/verdict-read-x07-read-3.txt")" = read
+          test "$(cat "$root/exchange/verdict-foreign-x07-foreign-4.txt")" = refused
+          ls "$root/keys"/key-*.xml
+          sudo chmod -R a+r "$root/keys"
+          grep -l EncryptedXml "$root/keys"/key-*.xml
+          if grep -L EncryptedXml "$root/keys"/key-*.xml | grep -q .; then echo "unencrypted key at rest"; exit 1; fi
+          python3 - "$root/exchange/trx" <<'PY'
+          import glob, sys, xml.etree.ElementTree as ET
+          ns = {"t": "http://microsoft.com/schemas/VisualStudio/TeamTest/2010"}
+          files = sorted(glob.glob(sys.argv[1] + "/*.trx"))
+          assert len(files) == 4, files
+          for f in files:
+              c = ET.parse(f).getroot().find("t:ResultSummary/t:Counters", ns).attrib
+              assert c["executed"] == "1" and c["passed"] == "1" and c["failed"] == "0", (f, c)
+              print(f, c["passed"], "passed")
+          PY

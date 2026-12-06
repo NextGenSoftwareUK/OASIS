@@ -42,9 +42,9 @@ These are captured local-engine/emulator or public-read results, not full provid
 - Published `f446b70a2`: repo-relative DynamoDB paths, verified rerun, empty-store checks and 200 MB compaction/admission guard.
 - Moved DynamoDB JAR hash: `67ED9662164DC9765FF3ABCA1C2F6F4EDB5F6A92269812450215A679BDC71620`.
 - DynamoDB rerun: AWS/Dynamo 52/52 each + 27 factory controls; all five tables empty. SQLite database 43,008 bytes; evidence folder about 50.9 MB; container stopped.
-- LocalFile current-suite52/52 and20controls passed; counts/delete acknowledgement fixed; old failures preserved, current fixture payloads0. Details: [LocalFile baseline](LOCALFILE_STORAGE_BASELINE.md).
-- Azure Blob automatic runner52/52 +111controls passed; six containers empty, stopped metadata0blobs/blocks after official graceful IPC shutdown. Original failed payloads/checkpoints preserved. [PR495](https://github.com/NextGenSoftwareUK/OASIS/pull/495) was observed merged27October by other work; its final run still has five failed checks. See [CI acceptance](CI_ACCEPTANCE.md); do not infer CI green from merge state.
-- SQLite52/52 native +101maintained cases passed; initial/metadata failures preserved, current live tables independently0. Exact proof/cleanup: [SQLite baseline](SQLITE_STORAGE_BASELINE.md).
+- LocalFile current-suite52/52 and20controls passed; counts/delete acknowledgement fixed; old failures preserved, current fixture payloads0. Details: [LocalFile baseline](../LOCALFILE_STORAGE_BASELINE.md).
+- Azure Blob automatic runner52/52 +111controls passed; six containers empty, stopped metadata0blobs/blocks after official graceful IPC shutdown. Original failed payloads/checkpoints preserved. [PR495](https://github.com/NextGenSoftwareUK/OASIS/pull/495) was observed merged27October by other work; its final run still has five failed checks. See [CI acceptance](../CI_ACCEPTANCE.md); do not infer CI green from merge state.
+- SQLite52/52 native +101maintained cases passed; initial/metadata failures preserved, current live tables independently0. Exact proof/cleanup: [SQLite baseline](../SQLITE_STORAGE_BASELINE.md).
 - SOLID/IPFS incoming52/52 summaries now recovered into TestResults, exact registry hashes and canonical contracts verified. Original blocked reports remain preserved; no environments copied.
 - ActivityPub scoped source/tests and evidence summary published as `00235929a`; six red acknowledgement controls and final291/native5 evidence preserved. Latest Dynamo report updates remain separate. No unrelated changes or Core gitlink included.
 - Other dirty work includes Core/ONODE replication changes and unrelated WIP moves/reports; inspect `git status` before staging.
@@ -64,9 +64,9 @@ Native runners: `Scripts/Providers/Run-SolidStorageConformance.ps1` (only after 
 
 ## Recovery map
 
-- [Matrix](PROVIDER_MATRIX.md): per-provider details; query relevant rows instead of loading it all.
+- [Matrix](../PROVIDER_MATRIX.md): per-provider details; query relevant rows instead of loading it all.
 - [Open gates](HYPERDRIVE_V2_CURRENT_RELEASE_GATES.md), [inventory](ENVIRONMENT_INVENTORY.md), [cleanup](WORKSPACE_CLEANUP_LEDGER.md), [I/O scope](HYPERDRIVE_V2_PROVIDER_IO_COVERAGE.md).
-- [Evidence locations](EVIDENCE_LOCATIONS.md): paths/hashes and migration limitations, not raw payloads.
-- [Archive index](Archive/ARCHIVE_INDEX.md): historical hashes; not a default reading list.
+- [Evidence locations](../EVIDENCE_LOCATIONS.md): paths/hashes and migration limitations, not raw payloads.
+- [Archive index](ARCHIVE_INDEX.md): historical hashes; not a default reading list.
 
 Update this file at each milestone. Keep at most ten recent entries in current summaries; roll older entries verbatim into their matching archive rather than growing append-only logs again.

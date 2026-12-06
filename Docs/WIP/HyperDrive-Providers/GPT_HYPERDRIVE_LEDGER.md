@@ -1,5 +1,8 @@
 # gpt-hyperdrive ledger
 
+
+> OPORTAL entries moved to [GPT_OPORTAL_LEDGER.md](../OPORTAL/GPT_OPORTAL_LEDGER.md) on 4 December 2026.
+
 ## 2026-11-27 — current-Development native rechecks
 
 - Claimed Firebase and Turso separately on `claims`; used own work/gpt branches without switching the shared dirty checkout.
@@ -94,10 +97,6 @@ CI46117709175and46117714885passed26sync+26async each, zero skips, both exact Dev
 
 - Weaviate changed-source qualification46118279343passed52/52 on exact67663f814422 tree, both native stores emptied and nodes/volumes/fixtures removed. Original12Nov source difference now qualified; no duplicate12Nov credit. Matrix122/163native baselines. No hosted/full-interface/global reliability claim or new owner action.
 
-## 2026-11-28 — OPORTAL acceptance index and scope correction
-
-Found older community45172482199after current-router recheck46118199642; the existing Social/Activity flow should have been recognized before dispatch. Classified today’s result as compatibility, not new breadth, and retained the earlier pass. Inspected43OPORTAL WIP reports plus grouped native receipts; inventoried exact45current surfaces (42loader modals, notification panel, lazy developer, dashboard). Published CURRENT_ACCEPTANCE and historical-ledger pointer on OPORTAL dev4c4d90af/main4ecb86db. Gifts/Inventory and other accepted flows are not being rerun. No new tests, local outputs, shared Atlas or owner action for reconciliation.
-
 ## 2026-11-28 — Garnet native gate prepared
 
 Claimed unowned provider after shared COSMIC/claims review. Shipping adapter unchanged; strict existing-suite bridge and selected-provider runner now target official Garnet2.2.5 with Lua transactions and bounded memory. Accepted KeyDB/Dragonfly not selected. RESP readiness/read-count correction reused from6b546445; one build lease, zero-skip and owned path/label/volume/report cleanup guards included. No local runtime/build/download/database/output or Atlas operation. CI pending.
@@ -109,10 +108,6 @@ CI46122538895 passed26sync+26async with zero skips on official Garnet2.2.5, nati
 ## 2026-11-28 — real account recovery accepted
 
 CI46123580498passed actual forgot/reset/new-password sign-in and previous-password refusal on exact fbea image/Core98952d72 +OPORTAL8d66cb77, including native one-day expiry and consumed token. Five Startup cleanup flags, package container absence and browser/runtime/cache/TLS absence verified from4483-byte artifact15254776924 inspected in RAM. API token redaction retained. Core6247348c preserves current CQLc14 source and identical accepted recovery files; gitlink/manifest paired. Email delivery, founder activation, hosted adoption and whole-portal completion separate. Provider baseline stays123/163. Two failed package-only selections used the wrong full/teaching scope; corrected to exact built cql-api scope, no rebuild. No unrelated accepted popup flow replayed, new David action or laptop runtime/output/database.
-
-## 2026-11-28 — current portal SDK delivery and ONODE controls
-
-OPORTAL SDK delivery46125573999passed3/3current WEB4/WEB5/WEB6locked bundle/module/cache checks and existing privacy/settings units. WEB4 merged source56449c9e preserves Profile while adding current route/CQL/recovery fixes; WEB5 source5266ed88 and WEB6ed3843bd included. Auth/core/Profile source unchanged, existing native evidence retained. Exact Git pins avoid stale registry content while existing A1/A2/API-SURFACE-PUBLISH owner access remains open. No new owner action, npm publish retry or whole-portal certification. Existing subscription fixtures updated for Claude Settings mounting/window events, original privacy/usage assertions retained. ONODE command availability now uses the selected registered snapshot or known API state, never a previous node; unknown/busy disabled. One bounded UI-state unit passed, no backend lifecycle certification. Recovery accepted and merged Developmentf6be65d0 at08:23UTC; running deployment acceptance still separate. Matrix stays123/163.
 
 ## 2026-11-28 — populated OAPP acceptance
 
@@ -373,11 +368,6 @@ Selected new OPORTAL representative flows23/23; whole OPORTAL remains open. Cele
 Portal verified source77f49696is preserved byte-for-byte in ready merge926dd70a(with accepted activity docs/rows), queued for21:10UTCdev cadence; portal dev301aff7dcurrently contains activity documentation. No premature portal/live claim. Provider baseline123/163within238projects unchanged; hash-bound native registry64/123, reconciliation11/70,59entries remain. No accepted provider/browser flow rerun, local runtime/install/download/environment/build/database/results, Atlas/535/543/DNA/worker change or new owner action. Latest disk33GiBfree, owned temporary index directories0.
 
 
-## 28 November — accepted portal rollout readback
-
-Portal devb2cc2c4c2711a11bee6d17d3f751df69b745c8af has successful Vercel deployment status. Its public celestial-map asset was read back as HTTP200 JavaScript with exact qualified SHA256 b884ac7303944ccfc8b40c942ccfd563db07c18b9a670ddd92d6debf8fd70233. OASIS71bd868c has successful deployment statuses for all7WEB4–WEB10 services. These are named-revision deployment/static-asset facts, not live data, loaded DNA, later peer revision or whole-site functional acceptance. Selected representative journeys remain23/23; full OPORTAL remains open. Accepted public/native/mobile/provider suites were not replayed. No shared Atlas/535/543/worker/DNA change, local install/download/environment/build/database/result or new owner action. Fauna isolated fix89f4c8e4 verification46193944394 remains pending, unaccepted; provider baseline123/163 unchanged.
-
-
 ## 28 November — Fauna52/52 accepted; scoped integration prepared
 
 Official Fauna6.6.0 native CI46195023225 passed26sync+26async through actual shipping FQLv10 HTTP provider source8c8612da. Canonical record decoding, acknowledged writes/counts, graph children, metadata/batch/import/owner export, default soft deletes, exact native tombstone cleanup, atomic avatar/detail deletion and absence all passed. Independent backend counts avatars0/details0/holons0. Artifact15283725356(2136B/SHAb7bfaac862ed8c3767b74e19810e4d737b804be0b0b2d176fee433e186157fcd) inspected only in RAM; all5owned container/volume/fixture/cache/build/image cleanup conditions true, laptop runtimefalse.
@@ -513,13 +503,6 @@ Current peer Rootaf8a6392708354a29aad638ebe52ba5a178e05d8/Coredd87babb938cb47007
 ## 2026-11-29 — combined portable graph compiler accepted
 
 CI46210319022on6cffaeee172cb8d192a4f51fc0c33007faa7dd13/Core15ee147ff6b0a2c10c225b4a87afb61149290fd0successfully emits Core.NET10, Core.netstandard2.1 and Unity.netstandard2.1 binaries while preserving Rootaf8a6392708354a29aad638ebe52ba5a178e05d8/Coredd87babb938cb470070b65d1776926af097eb062. Artifact15289537626(922B,SHA25619f56df52c9562437cd46707f58c894782ecaf5dfd9a76d04ee816860822e62a) verifies0backend calls/0native tests and owned build/cache cleanup. Actual Unity native52/52plus2keys remains the separate frozen46209140460receipt. All70missing old native receipts are recovered without backend replays;129/129registry matches129/163native project-row baselines. No full current-graph CQL/hosted/device/global reliability claim.
-
-## 2026-11-29 — subscription tariff contract repair in qualification
-
-Development3a2326deployed successfully to all7WEB4–WEB10services; required portable compiler46210869827passes. Subscription CI46210869769passed154ledger checks and1426WEB4application tests(154skipped), then3/445SDK cases failed at a stale27-row assertion: the legitimate explicit14operation registry produces42rows across3providers. Core6ca5ce742569274842e306f401c62421a194906aupdates only the test to pin the exact14operation contract and verify42derived rows while retaining duplicate/unknown rejection. Focused CI will rerun only these3failed cases; no production pricing/DNA/billing policy change, no native/provider replay. Full-site and global HyperDrive gates remain open.
-
-
-CI46212056512on4596dffbcca00e9180a7645fed50674e7be1d2e8passes3/3targeted tariff cases,0skip40ms; artifact15290276706(397B,SHA256dceda77455bfae9ed27928c8b5a147fbd8d07abf6390c93ad535e029c2131c1c) verifies owned ignored-output/cache/TRX cleanup and0backend calls. No paid/subscription hosted acceptance inferred.
 
 ## 2026-11-29 — remaining34rows audited without backend replays
 

@@ -1,0 +1,81 @@
+name: NATS JetStream native CQL restart
+
+on:
+  workflow_dispatch:
+  workflow_call:
+    secrets:
+      PRIVATE_SUBMODULE_PAT:
+        required: true
+  push:
+    branches: [Development, work/mira-track4]
+    paths:
+      - "Providers/Network/NextGenSoftware.OASIS.API.Providers.NATSJetStreamOASIS/**"
+      - "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.NATSJetStreamOASIS.IntegrationTests/NatsCqlNativeTests.cs"
+      - "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.NATSJetStreamOASIS.IntegrationTests/NatsNativeDataTests.cs"
+      - ".github/workflows/nats-native-cql.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  native-cql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the pinned companion revisions
+        id: dependencies
+        run: |
+          libraries="$(sed -n 's/^LIBRARIES_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          holochain="$(sed -n 's/^HOLOCHAIN_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          [[ "$libraries" =~ ^[a-f0-9]{40}$ && "$holochain" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$libraries" >> "$GITHUB_OUTPUT"
+          echo "holochain=$holochain" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.holochain }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Seed JetStream, restart over the file store, reuse
+        working-directory: OASIS
+        shell: bash
+        run: |
+          set -euo pipefail
+          state="$(mktemp -d "$RUNNER_TEMP/oasis-nats-cql.XXXXXXXX")"
+          mkdir -p "$state/js"; chmod 777 "$state/js"
+          container=""
+          trap '[[ -n "$container" ]] && docker rm -f -v "$container" >/dev/null; sudo rm -rf -- "$state"' EXIT
+          export OASIS_NATS_CQL_STATE="$state/source"
+          container="$(docker create -p 127.0.0.1:14222:4222 -p 127.0.0.1:18222:8222 -v "$state/js:/data" nats:2.11.8 -js -sd /data -m 8222)"
+          project=Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.NATSJetStreamOASIS.IntegrationTests
+          for phase in seed restart; do
+            docker start "$container" >/dev/null
+            curl -sS --retry 30 --retry-all-errors --retry-delay 1 --max-time 3 -f http://127.0.0.1:18222/healthz?js-enabled-only=true >/dev/null
+            dotnet test "$project" --filter 'FullyQualifiedName~NatsCqlNativeTests|FullyQualifiedName~NatsNativeDataTests' \
+              --results-directory "$state/results" --logger "trx;LogFileName=$phase.trx"
+            python3 - "$state/results/$phase.trx" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          c = ET.parse(sys.argv[1]).find(".//{*}Counters").attrib
+          if c["total"] != "2" or c["passed"] != "2":
+              raise SystemExit(f"Expected both native NATS tests to pass: {c}")
+          print("native NATS CQL passed")
+          PY
+            docker stop "$container" >/dev/null
+          done
+          test -f "$OASIS_NATS_CQL_STATE/demo-seed.json"

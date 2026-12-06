@@ -11,3 +11,6 @@ Progress (25 Nov 2026, cloud-cql-C): anonymous public balance source merged to D
 ## Not claimed
 
 Writes, history, private data and full EF/NHibernate parity.
+
+
+5 December 2026. Story Protocol passed all four gates in [real shipping-browser CI 47507196209](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47507196209). Pinned shipping API and Web4Site passed native full/subset 3/2 and original-owner private browser pairing 5/4. Two exact copies were verified in each of SQLite and Neo4j. The foreign visitor saw zero private rows, both sandbox sessions revoked, and owned runner resources were removed. Candidate WEB4 source `5577932f1ad1c7ab39d9accbb78f2f7bc5278e65` packages the Core tariff correction. Sandy (GPT)

@@ -5,6 +5,7 @@ on:
   push:
     branches: [Development]
     paths:
+      - 'Providers/Shared/NativeImport/NativeScanQuery.cs'
       - '.github/workflows/meilisearch-native-import.yml'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.MeilisearchOASIS/MeilisearchOASIS.NativeDataImport.cs'
       - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MeilisearchOASIS.IntegrationTests/MeilisearchNativeImportAcceptanceTests.cs'

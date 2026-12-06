@@ -48,6 +48,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Sandbox
                         if (report.AvatarsRemoved + report.AvatarsKept > 0)
                             _logger.LogInformation("Sandbox cleanup: removed {Avatars} demo avatars and {Holons} holons; {Kept} kept for retry.",
                                 report.AvatarsRemoved, report.HolonsRemoved, report.AvatarsKept);
+                        if (report.ProvidersSkipped.Count > 0)
+                            _logger.LogInformation("Sandbox cleanup: skipped providers that are not available on this node: {Providers}.", string.Join(", ", report.ProvidersSkipped));
                         foreach (var failure in report.Failures)
                             _logger.LogWarning("Sandbox cleanup: {Failure}", failure);
                         var billing = await _subscriptions.SweepAsync(
@@ -96,7 +98,14 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Sandbox
                     return !deleted.IsError && deleted.Result;
                 },
                 SandboxOptions.Providers(), settings.DemoAvatarUsernamePrefix, settings.DemoAvatarEmailDomain, SandboxOptions.Retention,
-                SandboxOptions.AtLeastOne(settings.MaximumAvatarsRemovedPerSweep, nameof(settings.MaximumAvatarsRemovedPerSweep)));
+                SandboxOptions.AtLeastOne(settings.MaximumAvatarsRemovedPerSweep, nameof(settings.MaximumAvatarsRemovedPerSweep)),
+                isAvailable: provider =>
+                {
+                    // An activated store is reachable, and a CQL sandbox sidecar starts on its first real query. A store that failed to
+                    // activate (Neo4j on a node without it) is not retried for every avatar.
+                    var storage = ProviderManager.Instance.GetStorageProvider(provider);
+                    return storage != null && (storage.IsProviderActivated || Cql.CqlSandboxSidecar.IsDeferred(provider));
+                });
         }
     }
 }

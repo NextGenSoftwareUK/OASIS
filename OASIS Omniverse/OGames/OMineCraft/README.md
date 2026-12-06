@@ -107,7 +107,7 @@ Minetest's HTTP API sends POST/GET requests to the STAR API on the main thread v
 
 | Document | Description |
 |----------|-------------|
-| [../ARCHITECTURE.md](../ARCHITECTURE.md) | Full OASIS Omniverse architecture |
+| [../ARCHITECTURE.md](../../ARCHITECTURE.md) | Full OASIS Omniverse architecture |
 | [../OMorrowind/README.md](../OMorrowind/README.md) | OMorrowind — the other Gen-2 OGame |
 
 ---

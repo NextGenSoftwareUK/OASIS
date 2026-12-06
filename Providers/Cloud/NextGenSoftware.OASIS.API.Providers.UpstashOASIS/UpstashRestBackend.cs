@@ -37,9 +37,9 @@ internal sealed class UpstashRestBackend : IConditionalKeyValueBackend
     internal static void Validate(string origin, string token)
     {
         if (!Uri.TryCreate(origin, UriKind.Absolute, out var uri) ||
-            uri.Scheme != Uri.UriSchemeHttps || uri.AbsolutePath != "/" ||
+            (uri.Scheme != Uri.UriSchemeHttps && !(uri.Scheme == Uri.UriSchemeHttp && uri.IsLoopback)) || uri.AbsolutePath != "/" ||
             uri.UserInfo.Length != 0 || uri.Query.Length != 0 || uri.Fragment.Length != 0)
-            throw new ArgumentException("Upstash requires a root HTTPS REST origin.", nameof(origin));
+            throw new ArgumentException("Upstash requires a root HTTPS REST origin (plain HTTP is accepted only for a loopback test server).", nameof(origin));
         ArgumentException.ThrowIfNullOrWhiteSpace(token);
         _ = new AuthenticationHeaderValue("Bearer", token);
     }

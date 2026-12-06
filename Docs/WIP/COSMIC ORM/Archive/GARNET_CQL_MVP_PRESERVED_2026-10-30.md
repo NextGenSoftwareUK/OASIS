@@ -26,7 +26,7 @@ Stop, and only the verified temporary Mongo fixture is removed.
 ## C# usage
 
 The preset compiles the shared, spaced and commented
-[IdentityFederationWalkthrough](../../../Examples/CosmicCqlDemo/IdentityFederationWalkthrough.cs).
+[IdentityFederationWalkthrough](../../../../Examples/CosmicCqlDemo/IdentityFederationWalkthrough.cs).
 With activated providers and trusted catalogues:
 
 ```csharp
@@ -86,7 +86,7 @@ The first synthetic fixture lost its uncheckpointed in-memory payloads when the
 old harness stopped it after a native storage failure. Its acknowledgements/IDs/
 keys/hash baseline/intents remain at `/var/tmp/oasis-garnet-cql`; its pending gates
 remain intact. Default original-fixture execution is verified to refuse unchanged.
-This loss is not recovery. [Original failure record](Archive/GARNET_CQL_PRE_GENERATION2_2026-10-29.md).
+This loss is not recovery. [Original failure record](GARNET_CQL_PRE_GENERATION2_2026-10-29.md).
 
 Root corrections selected existing .NET10.0.12, removed invalid non-tiered LogDir,
 installed the two native IO dependencies, placed the single original storage library
@@ -125,4 +125,4 @@ this MVP claim; original loss evidence stays separate and unchanged.
 
 Runtime preparation, explicit generation admission and native/paired runners live
 under Scripts/TestHosts. Normal hub runs reuse admitted generation2; they cannot
-silently initialize or replace it. [Resource/cleanup ledger](ENVIRONMENT_AND_CLEANUP_LEDGER.md).
+silently initialize or replace it. [Resource/cleanup ledger](../ENVIRONMENT_AND_CLEANUP_LEDGER.md).

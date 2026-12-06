@@ -10,7 +10,7 @@ Updated 27 October 2026. Read this first after compaction; update each milestone
 - Full roadmap remains active/incomplete. Demo breadth takes priority over remaining EF/NHibernate parity.
 - Work only on red checklist cells. Freeze green features/cursors unless a bug is reproduced.
 - HyperDrive V2 implementation only; document legacy gaps. Large POCO/migrations tooling remains deferred.
-- [Checklist](CQL_PARITY_CHECKLIST.md), [demo expansion](CQL_DEMO_EXPANSION_ROADMAP.md), [completion roadmap](CQL_COMPLETION_ROADMAP.md).
+- [Checklist](../CQL_PARITY_CHECKLIST.md), [demo expansion](../CQL_DEMO_EXPANSION_ROADMAP.md), [completion roadmap](../CQL_COMPLETION_ROADMAP.md).
 
 ## Latest verified checkpoint
 
@@ -19,7 +19,7 @@ Updated 27 October 2026. Read this first after compaction; update each milestone
 - Full Core suite: 4,243 passed / 0 failed / 0 skipped. Solana unit suite: 799 passed. Actual SQLite indexed/store checks:112 passed; full SQLite provider unit suite219 passed. Includes 12 controlled loopback HTTP requests, single-use/policy cases, receipt precision and reservation failures.
 - Shipping WEB4 and five shared-controller consumers build. Missing outputs/assets regenerated cache-only for 61 in-worktree projects; 8 external sibling projects read-only. Full Core's prior missing-host prerequisite failures are resolved.
 - Daily Development integration verified: contributor RecordNotFound fix/regressions preserved; Core4eb3dab46b7658f1c574f432f5169035bb19acea published/remote-verified on Development and work/cosmic-cql. Parent manifest/gitlink aligned for the same verified batch.
-- [HTTP milestone/limits](CQL_INDEXED_HTTP.md), [billing contract](CQL_INDEXED_BILLING.md), [indexed SQL contract](CQL_INDEXED_SQL_ROWS.md).
+- [HTTP milestone/limits](../CQL_INDEXED_HTTP.md), [billing contract](../CQL_INDEXED_BILLING.md), [indexed SQL contract](../CQL_INDEXED_SQL_ROWS.md).
 - Stock pipeline adds 12 tests: rows/empty/replay, malformed or unsupported intent, route ceiling, uncertain receipt, registration composition, shared aggregate budgets and preparation failure. Production JWT/durable authority remains open.
 
 ## Exact next work
@@ -37,15 +37,15 @@ Updated 27 October 2026. Read this first after compaction; update each milestone
 - IPFS/SOLID:52 native storage checks each;191/384 CQL controls. Native manager/LINQ/sample and controlled-identity WEB4 point profiles passed. Persistent identities under LocalState/COSMIC retained; services stopped.
 - ActivityPub:311 provider controls,1,964 affected CQL regressions; native public-status manager/LINQ/sample/HTTP point gates passed. Broader queries/production admission remain open.
 - Solana original recovery stays red/deferred: no known backup; retained root/chunk unavailable. Native diagnostic rejects declared start 0 at first available block 1402, without writes/checkpoint/index. Never reset/replace the original retained ledger or claim a fresh demo repairs it.
-- [Solana admission](CQL_SOLANA_DEMO_ADMISSION.md), [interactive demo guide](CQL_INTERACTIVE_POINT_DEMO.md), [manual](CQL_MANUAL.md).
+- [Solana admission](../CQL_SOLANA_DEMO_ADMISSION.md), [interactive demo guide](../CQL_INTERACTIVE_POINT_DEMO.md), [manual](../CQL_MANUAL.md).
 
 ## Resources and recovery
 
-- [Single cleanup ledger](ENVIRONMENT_AND_CLEANUP_LEDGER.md) records exact build/runtime/evidence identities. Latest inventory:TestResults/ProtocolCqlCurrent/index-http-build-resource-inventory.json; 1,770,881,866 observed build bytes, mixed inherited/regenerated ownership.
+- [Single cleanup ledger](../ENVIRONMENT_AND_CLEANUP_LEDGER.md) records exact build/runtime/evidence identities. Latest inventory:TestResults/ProtocolCqlCurrent/index-http-build-resource-inventory.json; 1,770,881,866 observed build bytes, mixed inherited/regenerated ownership.
 - Retained Solana validator reused and stopped; no new runtime/node. New persistent demo seed/index under LocalState/COSMIC/SolanaCqlCurrent retained; declared range3073 is separate from unrecovered original history.
 - TestResults/bin/obj are regenerable. Preserve LocalState/COSMIC identities/keys/journals and original failure evidence. Logs/TRX stay in TestResults, never Docs.
 - Shipping rebuild graph/target plans are in TestResults/ProtocolCqlCurrent/index-http-web4-*.json. 69 projects, 61 inside. Do not recursively build 8 outside sibling projects; reuse their binaries. Highest compatible runtime target precedes .NET Standard (ONET requires net8.0).
-- Earlier detailed status/hashes: [archived checkpoint](Archive/CURRENT_STATUS_before_indexed_http_2026-10-27.md).
+- Earlier detailed status/hashes: [archived checkpoint](CURRENT_STATUS_before_indexed_http_2026-10-27.md).
 
 ## Key commands (worktree above)
 

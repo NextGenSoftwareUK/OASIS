@@ -55,6 +55,7 @@ namespace NextGenSoftware.OASIS.API.Providers.GelatoNetworkOASIS
             {
                 // GET /oracles/{chainId}/conversionRate for a basic health check
                 await GetAsync("oracles/1/conversionRate");
+                IsProviderActivated = true;
                 r.Result = true;
                 r.Message = "GelatoNetworkOASIS activated.";
             }
@@ -166,8 +167,10 @@ namespace NextGenSoftware.OASIS.API.Providers.GelatoNetworkOASIS
         {
             var results = new List<IHolon>();
             var r = new OASISResult<IEnumerable<IHolon>>();
-            foreach (var h in holons) { var sr = await SaveHolonAsync(h); if (sr.Result != null) results.Add(sr.Result); else if (!coe) { OASISErrorHandling.HandleError(ref r, sr.Message); return r; } }
+            var errors = new List<string>();
+            foreach (var h in holons) { var sr = await SaveHolonAsync(h); if (!sr.IsError) results.Add(sr.Result); else { errors.Add(sr.Message); if (!coe) break; } }
             r.Result = results;
+            if (errors.Count > 0) OASISErrorHandling.HandleError(ref r, $"{errors.Count} Gelato relay submission(s) failed: {string.Join(" ", errors)}");
             return r;
         }
 
@@ -189,7 +192,13 @@ namespace NextGenSoftware.OASIS.API.Providers.GelatoNetworkOASIS
         }
 
         public override async Task<OASISResult<IEnumerable<IHolon>>> LoadHolonsByMetaDataAsync(Dictionary<string, string> m, MetaKeyValuePairMatchMode mm, HolonType t = HolonType.All, bool lc = true, bool rec = true, int md = 0, int cd = 0, bool coe = true, bool lcfp = false, int v = 0)
-        { foreach (var kv in m) { var p = await LoadHolonsByMetaDataAsync(kv.Key, kv.Value, t); if (!p.IsError) return p; } return new OASISResult<IEnumerable<IHolon>> { Result = new List<IHolon>() }; }
+        {
+            var r = new OASISResult<IEnumerable<IHolon>>();
+            var errors = new List<string>();
+            foreach (var kv in m ?? new Dictionary<string, string>()) { var p = await LoadHolonsByMetaDataAsync(kv.Key, kv.Value, t); if (!p.IsError) return p; errors.Add(p.Message); }
+            OASISErrorHandling.HandleError(ref r, errors.Count == 0 ? "At least one metadata key/value pair is required." : string.Join(" ", errors));
+            return r;
+        }
 
         public override async Task<OASISResult<ISearchResults>> SearchAsync(ISearchParams sp, bool lc = true, bool rec = true, int md = 0, bool coe = true, int v = 0)
         {
@@ -199,7 +208,11 @@ namespace NextGenSoftware.OASIS.API.Providers.GelatoNetworkOASIS
                 var results = new SearchResults();
                 string query = sp?.FilterByMetaData?.ContainsKey("query") == true ? sp.FilterByMetaData["query"] : "";
                 if (!string.IsNullOrEmpty(query))
-                    try { var task = await LoadHolonAsync(query); if (!task.IsError) results.SearchResultHolons = new List<IHolon> { task.Result }; } catch { }
+                {
+                    var task = await LoadHolonAsync(query);
+                    if (task.IsError) { OASISErrorHandling.HandleError(ref r, task.Message); return r; }
+                    results.SearchResultHolons = new List<IHolon> { task.Result };
+                }
                 r.Result = results;
             }
             catch (Exception ex) { OASISErrorHandling.HandleError(ref r, $"Gelato Search failed: {ex.Message}", ex); }

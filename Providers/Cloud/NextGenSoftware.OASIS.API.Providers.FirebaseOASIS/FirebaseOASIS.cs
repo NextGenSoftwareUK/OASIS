@@ -577,7 +577,7 @@ namespace NextGenSoftware.OASIS.API.Providers.FirebaseOASIS
                 try
                 {
                     using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead);
-                    response.EnsureSuccessStatusCode();
+                    if (!response.IsSuccessStatusCode) throw new HttpRequestException($"Firebase rejected the holon write with {(int)response.StatusCode} {response.StatusCode}: {await response.Content.ReadAsStringAsync()}", null, response.StatusCode);
                     var acknowledged = JsonNode.Parse(await ReadFirebaseAcknowledgement(response));
                     if (!JsonNode.DeepEquals(payload, acknowledged))
                         throw new System.IO.InvalidDataException("Firebase acknowledgement differs from the proposed holon write.");
@@ -610,7 +610,7 @@ namespace NextGenSoftware.OASIS.API.Providers.FirebaseOASIS
             {
                 result.Exception = ex;
                 if (ex is FirebaseRepresentationException) result.ErrorCode = "FIREBASE_REPRESENTATION_UNSUPPORTED";
-                OASISErrorHandling.HandleError(ref result, $"FirebaseOASIS: Error saving holon '{holon?.Name}': {ex.Message}");
+                OASISErrorHandling.HandleError(ref result, $"FirebaseOASIS: Error saving holon '{holon?.Name}': {ex.Message}{(ex.InnerException == null ? "" : " Cause: " + ex.InnerException.Message)}");
             }
             return result;
         }

@@ -2,7 +2,7 @@ Superseded by [current guide](../../../Devs/COSMOS_PUBLIC_METADATA_CQL_GUIDE.md)
 
 # Cosmos Hub public validator CQL
 
-This explicit read representation queries configured public Cosmos Hub validators. It is separate from the canonical wallet/signed-storage provider. Native CQL and console3/2 are verified locally; local HTTP/Mongo5/4 and tenant isolation also pass. Remaining hosted/browser acceptance is tracked in [current status](../WIP/COSMIC%20ORM/CURRENT_STATUS.md).
+This explicit read representation queries configured public Cosmos Hub validators. It is separate from the canonical wallet/signed-storage provider. Native CQL and console3/2 are verified locally; local HTTP/Mongo5/4 and tenant isolation also pass. Remaining hosted/browser acceptance is tracked in [current status](../CURRENT_STATUS.md).
 
 ## Run the existing C# demo
 
@@ -12,7 +12,7 @@ Use the retained source catalogue; its owner determines stable source holon IDs.
 dotnet run --project Examples/CosmicCqlDemo/CosmicCqlDemo.csproj --no-build --no-restore -- --cosmos-public LocalState/COSMIC/HostedCosmosPublicSourceCurrent/source.json
 ```
 
-[CosmosPublicWalkthrough.cs](../../Examples/CosmicCqlDemo/CosmosPublicWalkthrough.cs) reads three validators, then filters to two using the shared [NativeKeySetWalkthrough.cs](../../Examples/CosmicCqlDemo/NativeKeySetWalkthrough.cs). `CosmicLinq` calls HolonManager's planner and executor; there is no separate demo query engine. The command performs no source writes, snapshots or local database setup.
+[CosmosPublicWalkthrough.cs](../../../../Examples/CosmicCqlDemo/CosmosPublicWalkthrough.cs) reads three validators, then filters to two using the shared [NativeKeySetWalkthrough.cs](../../../../Examples/CosmicCqlDemo/NativeKeySetWalkthrough.cs). `CosmicLinq` calls HolonManager's planner and executor; there is no separate demo query engine. The command performs no source writes, snapshots or local database setup.
 
 ## Configuration and semantics
 
@@ -30,7 +30,7 @@ The optional `CQL_COSMOS_PUBLIC_SOURCE_JSON` configuration registers a lazy quer
 
 When metadata encryption is enabled, grant the specific query key through the configured query policy; do not add it to the global reserved unencrypted list. Local HTTP tests use two SDK-owned private Mongo snapshots. Hosted configuration, examples and visitor Mongo preparation remain pending their hosted acceptance gates; this guide does not claim Cosmos is live in the public playground.
 
-[Readiness, failures and proving tests](../WIP/COSMIC%20ORM/COSMOS_PUBLIC_SOURCE_READINESS.md). [Cosmos SDK query contract](https://github.com/cosmos/cosmos-sdk/blob/main/proto/cosmos/staking/v1beta1/query.proto); [endpoint registry](https://github.com/cosmos/chain-registry/blob/master/cosmoshub/chain.json).
+[Readiness, failures and proving tests](../COSMOS_PUBLIC_SOURCE_READINESS.md). [Cosmos SDK query contract](https://github.com/cosmos/cosmos-sdk/blob/main/proto/cosmos/staking/v1beta1/query.proto); [endpoint registry](https://github.com/cosmos/chain-registry/blob/master/cosmoshub/chain.json).
 
 ## Staged publisher and presets
 

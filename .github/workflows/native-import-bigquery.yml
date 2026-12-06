@@ -4,6 +4,7 @@ on:
   push:
     branches: [work/native-import-bigquery, Development]
     paths:
+      - 'Providers/Shared/NativeImport/NativeScanQuery.cs'
       - '.github/workflows/native-import-bigquery.yml'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.BigQueryOASIS/BigQueryOASIS.NativeDataImport.cs'
       - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.BigQueryOASIS.IntegrationTests/BigQueryNativeDataImportTests.cs'
@@ -54,7 +55,7 @@ jobs:
           dotnet-version: '10.0.x'
       - name: Import from a disposable BigQuery emulator
         run: |
-          container="$(docker run -d -p 127.0.0.1:19050:9050 ghcr.io/goccy/bigquery-emulator:0.6.6 --project=demo --dataset=app)"
+          container="$(docker run -d -p 127.0.0.1:19050:9050 ghcr.io/goccy/bigquery-emulator:0.8.1 --project=demo --dataset=app)"
           trap 'status=$?; (( status != 0 )) && docker logs --tail 30 "$container"; docker rm -fv "$container" >/dev/null; exit $status' EXIT
           curl -sS --retry 30 --retry-all-errors --retry-delay 1 --max-time 3 -f http://127.0.0.1:19050/bigquery/v2/projects/demo/datasets/app >/dev/null
           OASIS_BIGQUERY_NATIVE_IMPORT=1 dotnet test \

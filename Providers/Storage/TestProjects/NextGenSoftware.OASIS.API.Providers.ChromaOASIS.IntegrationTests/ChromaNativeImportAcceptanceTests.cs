@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NextGenSoftware.OASIS.API.Core.Objects.NativeData;
+using NextGenSoftware.OASIS.API.Core.Queries;
 
 namespace NextGenSoftware.OASIS.API.Providers.ChromaOASIS.IntegrationTests;
 
@@ -55,5 +56,32 @@ public class ChromaNativeImportAcceptanceTests
             Assert.IsTrue(++pages < 5, "Paging did not finish.");
         } while (continuation != null);
         CollectionAssert.AreEquivalent(new[] { "a", "b", "c" }, keys);
+
+        // Virtual mappings: Chroma filters the same collection in place.
+        using var virtualMade = JsonDocument.Parse(await (await http.PostAsync(scope, new StringContent(
+            "{\"name\":\"" + index + "_v\"}", Encoding.UTF8, "application/json"))).Content.ReadAsStringAsync());
+        (await http.PostAsync($"{scope}/{virtualMade.RootElement.GetProperty("id").GetString()}/add", new StringContent(
+            "{\"ids\":[\"a\",\"b\",\"c\"],\"embeddings\":[[1],[2],[3]],\"documents\":[\"one\",\"two\",\"three\"]," +
+            "\"metadatas\":[{\"name\":\"Ada\",\"qty\":1,\"paid\":true},{\"name\":\"Bo\",\"qty\":2,\"paid\":false},{\"name\":\"Cy\",\"qty\":3}]}",
+            Encoding.UTF8, "application/json"))).EnsureSuccessStatusCode();
+        async Task<string> Keys(string field, CosmicQueryComparisonOperator comparison, object value, int limit = 10)
+        {
+            var found = await reader.QueryNativePredicateRecordsAsync(index + "_v", new[] { new NativeRecordFilter(field, comparison, value) },
+                new[] { "name", "document" }, limit, connection);
+            Assert.IsFalse(found.IsError, found.Message);
+            return string.Join(",", found.Result.Select(record => record.NativeKey));
+        }
+        Assert.AreEqual("a", await Keys("name", CosmicQueryComparisonOperator.Equal, "Ada"));
+        Assert.AreEqual("", await Keys("name", CosmicQueryComparisonOperator.Equal, "ada"));
+        Assert.AreEqual("b,c", await Keys("qty", CosmicQueryComparisonOperator.GreaterThan, 1));
+        Assert.AreEqual("b", await Keys("paid", CosmicQueryComparisonOperator.Equal, false));
+        Assert.AreEqual("b", await Keys("qty", CosmicQueryComparisonOperator.Equal, 2));
+        Assert.AreEqual("a", await Keys("qty", CosmicQueryComparisonOperator.LessThan, 9, 1));
+        var one = await reader.QueryNativePredicateRecordsAsync(index + "_v", new[] { new NativeRecordFilter("name", CosmicQueryComparisonOperator.Equal, "Bo") },
+            new[] { "document" }, 5, connection);
+        Assert.AreEqual("two", one.Result.Single().Fields["document"]);
+        var notEqual = await reader.QueryNativePredicateRecordsAsync(index + "_v", new[] { new NativeRecordFilter("name", CosmicQueryComparisonOperator.NotEqual, "Bo") },
+            new[] { "name" }, 5, connection);
+        Assert.AreEqual("NATIVE_QUERY_INVALID", notEqual.ErrorCode, notEqual.Message);
     }
 }

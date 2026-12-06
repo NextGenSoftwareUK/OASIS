@@ -1,6 +1,8 @@
 using System.Text;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Objects.NativeData;
+using NextGenSoftware.OASIS.API.Core.Queries;
 
 namespace NextGenSoftware.OASIS.API.Providers.PineconeOASIS.IntegrationTests;
 
@@ -59,6 +61,19 @@ public class PineconeNativeDataImportTests
             Assert.AreEqual(true, byId["b"].Fields["active"]);
             Assert.AreEqual("[\"x\"]", ((string)byId["b"].Fields["tags"]).Replace(" ", ""));
             Assert.AreEqual(0, byId["c"].Fields.Count);
+            // Virtual mappings: the same source is read in import order and filtered exactly.
+            async Task<string[]> Found(string name, CosmicQueryComparisonOperator comparison, object value, int limit = 10)
+            {
+                var found = await ((INativeDataQueryProvider)reader).QueryNativePredicateRecordsAsync(_namespace,
+                    new[] { new NativeRecordFilter(name, comparison, value) }, new[] { "title" }, limit, Connection());
+                Assert.IsFalse(found.IsError, found.Message);
+                return found.Result.Select(record => record.NativeKey).ToArray();
+            }
+            CollectionAssert.AreEqual(new[] { "a" }, await Found("title", CosmicQueryComparisonOperator.Equal, "Ada"));
+            CollectionAssert.AreEqual(records.Where(record => record.NativeKey != "a").Select(record => record.NativeKey).ToArray(),
+                await Found("title", CosmicQueryComparisonOperator.NotEqual, "Ada"));
+            CollectionAssert.AreEqual(new[] { "a" }, await Found("age", CosmicQueryComparisonOperator.GreaterThan, 30));
+            CollectionAssert.AreEqual(new[] { "b" }, await Found("active", CosmicQueryComparisonOperator.Equal, true));
 
             Assert.AreEqual("NATIVE_IMPORT_READ_FAILED", (await reader.ReadNativeRecordsAsync("oasis", null!, 5, Connection())).ErrorCode);
             Assert.AreEqual("NATIVE_IMPORT_CONNECTION_REFUSED", (await reader.ListNativeDataSourcesAsync()).ErrorCode);

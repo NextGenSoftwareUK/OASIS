@@ -47,29 +47,24 @@ public partial class UpstashOASIS : ICosmicQueryStorageProvider
             var payloadBytes = 0;
             if (selection.Result.Count == 0 || plan.Query.Limit == 0)
                 return new(Array.AsReadOnly(Array.Empty<IHolon>())) { IsLoaded = true, LoadedCount = 0 };
-            // One bounded native MGET uses exactly the same holon:{GUID-D}
-            // keys as Save/Load. No keyspace scan or managed predicate execution.
-            var command = new object[] { "MGET" }.Concat(selection.Result.Select(id => (object)("holon:" + id.ToString("D")))).ToArray();
-            var response = await ExecAsync(cancellationToken, command).ConfigureAwait(false);
-            if (!response.TryGetProperty("result", out var values) || values.ValueKind != System.Text.Json.JsonValueKind.Array
-                || values.GetArrayLength() != selection.Result.Count)
-                throw new InvalidDataException("Upstash MGET must return one positional value per requested identity.");
-            for (var index = 0; index < selection.Result.Count; index++)
+            // Each authorized identity is read through the base provider's decrypted holon API (the same path as
+            // Save/Load, so it follows the encrypted record layout). No keyspace scan or managed predicate execution.
+            foreach (var id in selection.Result)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                var id = selection.Result[index];
-                var value = values[index];
-                if (value.ValueKind == System.Text.Json.JsonValueKind.Null) continue;
-                if (value.ValueKind != System.Text.Json.JsonValueKind.String)
-                    throw new InvalidDataException("Upstash MGET record must be a string or null.");
-                var json = value.GetString();
-                payloadBytes = checked(payloadBytes + Encoding.UTF8.GetByteCount(json));
-                if (payloadBytes > 4 * 1024 * 1024)
-                    return Error("CQL_QUERY_LIMIT", "The complete canonical response exceeds 4 MiB.");
-                var row = Des<Holon>(json);
+                var loaded = await LoadHolonAsync(id, loadChildren: false, recursive: false).ConfigureAwait(false);
+                if (loaded.IsError)
+                {
+                    if (loaded.ErrorCode == OASISResultErrorCodes.RecordNotFound) continue;
+                    throw loaded.Exception ?? new InvalidDataException(loaded.Message);
+                }
+                var row = loaded.Result;
                 if (row == null || row.Id != id || !plan.Query.ReadAccess.CanRead(row))
                     throw new InvalidDataException("Native Upstash record differs from the authorized identity.");
                 if (row.IsDeleted) continue;
+                payloadBytes = checked(payloadBytes + Encoding.UTF8.GetByteCount(System.Text.Json.JsonSerializer.Serialize(row, row.GetType())));
+                if (payloadBytes > 4 * 1024 * 1024)
+                    return Error("CQL_QUERY_LIMIT", "The complete canonical response exceeds 4 MiB.");
                 row.Children = Array.Empty<IHolon>();
                 row.ProviderUniqueStorageKey[QueryProviderType] = id.ToString("D");
                 rows.Add(row);

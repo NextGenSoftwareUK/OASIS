@@ -1,0 +1,117 @@
+name: Supabase native CQL restart
+
+on:
+  workflow_dispatch:
+  workflow_call:
+    secrets:
+      PRIVATE_SUBMODULE_PAT:
+        required: true
+  push:
+    branches: [Development]
+    paths:
+      - "Providers/Cloud/NextGenSoftware.OASIS.API.Providers.SupabaseOASIS/**"
+      - "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.SupabaseOASIS.IntegrationTests/SupabaseNativeCqlTests.cs"
+      - ".github/workflows/supabase-native-cql.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  native-cql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the pinned companion revisions
+        id: dependencies
+        run: |
+          libraries="$(sed -n 's/^LIBRARIES_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          holochain="$(sed -n 's/^HOLOCHAIN_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          [[ "$libraries" =~ ^[a-f0-9]{40}$ && "$holochain" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$libraries" >> "$GITHUB_OUTPUT"
+          echo "holochain=$holochain" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.holochain }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Seed, query, restart and query native Supabase (PostgREST) records
+        working-directory: OASIS
+        shell: bash
+        run: |
+          set -euo pipefail
+          fixture="$(mktemp -d "$RUNNER_TEMP/oasis-supabase-cql.XXXXXXXX")"
+          server=""
+          stop() { if [[ -n "$server" ]] && kill -0 "$server" 2>/dev/null; then kill "$server"; wait "$server" || true; fi; server=""; }
+          trap 'stop; docker rm -f -v supabase-cql-pg >/dev/null 2>&1 || true; rm -rf -- "$fixture"' EXIT
+          archive="$fixture/postgrest.tar.xz"
+          curl --fail --silent --show-error --location --max-time 90 --output "$archive"             https://github.com/PostgREST/postgrest/releases/download/v16.5/postgrest-v16.5-linux-static-x86-64.tar.xz
+          printf '%s  %s\n' 5099e7ada38f9f6846cd87c14c5f158b7c165f1e9959665ad412e61f4dceba95 "$archive" | sha256sum --check
+          tar -xJf "$archive" -C "$fixture" postgrest
+          password="$(openssl rand -hex 24)"; echo "::add-mask::$password"
+          login="$(openssl rand -hex 24)"; echo "::add-mask::$login"
+          docker run -d --name supabase-cql-pg -p 127.0.0.1:15432:5432 -e POSTGRES_PASSWORD="$password" -e POSTGRES_DB=cosmic_supabase_demo postgres:16
+          for attempt in $(seq 1 60); do
+            if docker exec supabase-cql-pg pg_isready -h 127.0.0.1 -U postgres -d cosmic_supabase_demo >/dev/null 2>&1; then break; fi
+            [[ "$attempt" != 60 ]]; sleep 2
+          done
+          sleep 2
+          sql() { docker exec -i supabase-cql-pg psql -X -v ON_ERROR_STOP=1 -U postgres -d cosmic_supabase_demo; }
+          printf "CREATE ROLE cosmic_supabase_api NOLOGIN; CREATE ROLE cosmic_supabase_login LOGIN NOINHERIT PASSWORD '%s'; GRANT cosmic_supabase_api TO cosmic_supabase_login;\n" "$login" | sql
+          sql <<'SQL'
+          REVOKE ALL ON SCHEMA public FROM PUBLIC;
+          GRANT USAGE ON SCHEMA public TO cosmic_supabase_api;
+          CREATE TABLE public.oasis_holons(id uuid PRIMARY KEY, parent_holon_id uuid, holon_type integer NOT NULL,
+              is_deleted boolean NOT NULL DEFAULT false, data_json text NOT NULL);
+          GRANT SELECT,INSERT,UPDATE ON public.oasis_holons TO cosmic_supabase_api;
+          SQL
+          export COSMIC_SUPABASE_ROOT="$fixture/root"
+          mkdir -m 700 "$COSMIC_SUPABASE_ROOT"
+          secret="$(openssl rand -hex 32)"; echo "::add-mask::$secret"
+          SECRET="$secret" python3 - "$COSMIC_SUPABASE_ROOT/api-token" <<'PY'
+          import base64, hashlib, hmac, json, os, sys
+          b64 = lambda raw: base64.urlsafe_b64encode(raw).rstrip(b"=").decode()
+          body = b64(b'{"alg":"HS256","typ":"JWT"}') + "." + b64(json.dumps({"role": "cosmic_supabase_api", "exp": 2208988800}).encode())
+          sig = hmac.new(os.environ["SECRET"].encode(), body.encode(), hashlib.sha256).digest()
+          open(sys.argv[1], "w").write(body + "." + b64(sig))
+          PY
+          python3 -c 'import json,uuid,sys; json.dump({"ids":[str(uuid.uuid4()) for _ in range(4)],"actor":str(uuid.uuid4()),"missing":str(uuid.uuid4())},open(sys.argv[1],"w"))' "$COSMIC_SUPABASE_ROOT/identity.json"
+          start() {
+            PGRST_DB_URI="postgresql://cosmic_supabase_login:$login@127.0.0.1:15432/cosmic_supabase_demo" PGRST_DB_SCHEMAS=public               PGRST_DB_ANON_ROLE= PGRST_SERVER_HOST=127.0.0.1 PGRST_SERVER_PORT=18091 PGRST_JWT_SECRET="$secret"               "$fixture/postgrest" >>"$fixture/postgrest.log" 2>&1 &
+            server=$!
+            for attempt in {1..30}; do
+              code="$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $(cat "$COSMIC_SUPABASE_ROOT/api-token")" http://127.0.0.1:18091/oasis_holons?limit=1 || true)"
+              if [[ "$code" == 200 ]]; then return 0; fi
+              sleep 1
+            done
+            cat "$fixture/postgrest.log"; return 1
+          }
+          for phase in seed restart; do
+            start
+            if [[ "$phase" == seed ]]; then export COSMIC_SUPABASE_SEED=1; else unset COSMIC_SUPABASE_SEED; fi
+            dotnet test Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.SupabaseOASIS.IntegrationTests               --filter 'FullyQualifiedName~SupabaseNativeCqlTests' --results-directory "$fixture/results"               --logger "trx;LogFileName=$phase.trx"
+            python3 - "$fixture/results/$phase.trx" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          c = ET.parse(sys.argv[1]).find(".//{*}Counters").attrib
+          if c["total"] != "1" or c["passed"] != "1":
+              raise SystemExit(f"Expected one passing native Supabase CQL test: {c}")
+          print("native Supabase CQL passed")
+          PY
+            stop
+          done

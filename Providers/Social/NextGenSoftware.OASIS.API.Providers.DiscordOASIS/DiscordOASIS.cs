@@ -206,11 +206,22 @@ namespace NextGenSoftware.OASIS.API.Providers.DiscordOASIS
 
         public override OASISResult<IEnumerable<IAvatar>> LoadAllAvatars(int version = 0) => LoadAllAvatarsAsync(version).Result;
 
+        private static IAvatarDetail ToAvatarDetail(IAvatar avatar)
+        {
+            var detail = new AvatarDetail { Id = avatar.Id, Username = avatar.Username, Email = avatar.Email, Description = avatar.Description };
+            if (avatar.MetaData != null) foreach (var pair in avatar.MetaData) detail.MetaData[pair.Key] = pair.Value;
+            foreach (var key in avatar.ProviderUniqueStorageKey) detail.ProviderUniqueStorageKey[key.Key] = key.Value;
+            return detail;
+        }
+
         public override async Task<OASISResult<IAvatarDetail>> LoadAvatarDetailAsync(Guid id, int version = 0)
         {
             var result = new OASISResult<IAvatarDetail>();
-            OASISErrorHandling.HandleError(ref result, "DiscordOASIS: Avatar detail not supported.");
-            return await Task.FromResult(result);
+            var avatar = await LoadAvatarAsync(id, version);
+            if (avatar.IsError || avatar.Result == null) { OASISErrorHandling.HandleError(ref result, avatar.Message); return result; }
+            result.Result = ToAvatarDetail(avatar.Result);
+            result.Message = "DiscordOASIS: Avatar detail mapped from the Discord user object.";
+            return result;
         }
 
         public override OASISResult<IAvatarDetail> LoadAvatarDetail(Guid id, int version = 0) => LoadAvatarDetailAsync(id, version).Result;
@@ -227,8 +238,11 @@ namespace NextGenSoftware.OASIS.API.Providers.DiscordOASIS
         public override async Task<OASISResult<IAvatarDetail>> LoadAvatarDetailByUsernameAsync(string avatarUsername, int version = 0)
         {
             var result = new OASISResult<IAvatarDetail>();
-            OASISErrorHandling.HandleError(ref result, "DiscordOASIS: Avatar detail not supported.");
-            return await Task.FromResult(result);
+            var avatar = await LoadAvatarByUsernameAsync(avatarUsername, version);
+            if (avatar.IsError || avatar.Result == null) { OASISErrorHandling.HandleError(ref result, avatar.Message); return result; }
+            result.Result = ToAvatarDetail(avatar.Result);
+            result.Message = "DiscordOASIS: Avatar detail mapped from the Discord user object.";
+            return result;
         }
 
         public override OASISResult<IAvatarDetail> LoadAvatarDetailByUsername(string avatarUsername, int version = 0) => LoadAvatarDetailByUsernameAsync(avatarUsername, version).Result;

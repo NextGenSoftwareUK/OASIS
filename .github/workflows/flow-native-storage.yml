@@ -88,11 +88,11 @@ jobs:
             OASIS_FLOW_SERVICE_ADDRESS="$address" OASIS_FLOW_SERVICE_KEY="$key" OASIS_FLOW_SDK_BRIDGE="$PWD/$bridge"
           dotnet test "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.FlowOASIS.IntegrationTests" \
             -m:2 -nr:false -p:UseSharedCompilation=false \
-            --logger "trx;LogFileName=flow.trx" --results-directory "$fixture/results" --logger "console;verbosity=normal"
+            --logger "trx;LogFileName=flow.trx" --results-directory "$fixture/results" --logger "console;verbosity=detailed"
           python3 - "$fixture/results/flow.trx" <<'PY'
           import sys
           import xml.etree.ElementTree as ET
           results = ET.parse(sys.argv[1]).findall(".//{*}UnitTestResult")
-          assert len(results) == 2 and all(r.get("outcome") == "Passed" for r in results), [(r.get("testName"), r.get("outcome")) for r in results]
-          print("Both Flow emulator storage modes passed with zero skips.")
+          assert len(results) == 6 and all(r.get("outcome") == "Passed" for r in results), [(r.get("testName"), r.get("outcome")) for r in results]
+          print("Both Flow emulator storage modes and the three wallet tests passed with zero skips.")
           PY

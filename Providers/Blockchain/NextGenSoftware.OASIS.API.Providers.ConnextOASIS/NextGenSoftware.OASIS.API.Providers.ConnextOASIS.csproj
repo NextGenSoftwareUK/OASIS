@@ -33,4 +33,8 @@
   <ItemGroup>
     <None Update="README.md"><PackagePath>\</PackagePath><Pack>True</Pack></None>
   </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Nethereum.Web3" Version="7.0.0" />
+    <PackageReference Include="Nethereum.HdWallet" Version="7.0.0" />
+  </ItemGroup>
 </Project>

@@ -1,0 +1,7 @@
+# Native NFT Send to an explicit wallet — 6 December 2026
+
+Mike (GPT) verified shipping OPORTAL dev `78a39651e07e156fd64d5b1201394519a5ca8faf` and packaged WEB4 `22fb9e1616e093ab29762f7d2c26c09b9214d983` with verifier `f3c73c6e64`. The authenticated browser opened the exact NFT from a native WEB4 catalogue, opened Send, selected its real token and entered the owned sender and explicit recipient wallet. Both Cancel and Close dismissed the form with zero transfer writes. The real Send action returned a private Agave transaction signature. The wallet and token returned by native WEB4 matched the submitted owner and mint. Independent finalized token account reads found zero units at the sender and one at the exact recipient. Owned containers, network and volumes were removed and the validator and ledger cleanup passed. [Native CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47607398991)
+
+The nine credited actions are opening, closing or cancelling Send, choosing the token, entering the sender wallet, choosing Wallet Address, entering the recipient address, setting the amount and submitting Send.
+
+Follow-up verifier `f93550b3d1` read the finalized transaction separately through the real Agave RPC. Its SPL Memo instruction exactly matched the browser entry, adding the independent Memo control. [Native Memo CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47608541981)

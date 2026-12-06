@@ -82,7 +82,7 @@ jobs:
           export OASIS_NATIVE_STORAGE_FIXTURE="$fixture" OASIS_APTOS_CONTRACT="0x${address#0x}" OASIS_APTOS_PRIVATE_KEY="${key#ed25519-priv-}"
           dotnet test "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.AptosOASIS.IntegrationTests" \
             -p:NativeStorageConformance=true --filter "FullyQualifiedName~AptosNativeStorageConformanceTests" \
-            -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=normal"
+            -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=detailed"
           for mode in async sync; do
             jq -e '.Succeeded and .FixtureCleanupComplete and (.Passed | length == 26)' "$fixture/$mode.json" >/dev/null
           done

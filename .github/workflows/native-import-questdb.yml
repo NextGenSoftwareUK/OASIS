@@ -2,10 +2,11 @@ name: QuestDB native data import
 
 on:
   push:
-    branches: [work/native-import-questdb, Development]
+    branches: [Development]
     paths:
       - '.github/workflows/native-import-questdb.yml'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.QuestDBOASIS/QuestDBOASIS.NativeDataImport.cs'
+      - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.QuestDBOASIS/QuestDBOASIS.NativeDataQuery.cs'
       - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.QuestDBOASIS.IntegrationTests/QuestDbNativeDataImportTests.cs'
   workflow_dispatch:
 

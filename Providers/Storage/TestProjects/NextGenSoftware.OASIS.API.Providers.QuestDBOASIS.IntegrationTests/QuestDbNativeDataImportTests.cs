@@ -1,5 +1,6 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NextGenSoftware.OASIS.API.Core.Objects.NativeData;
+using NextGenSoftware.OASIS.API.Core.Queries;
 
 namespace NextGenSoftware.OASIS.API.Providers.QuestDBOASIS.IntegrationTests;
 
@@ -67,6 +68,22 @@ public class QuestDbNativeDataImportTests
             Assert.IsFalse(plain.IsError, plain.Message);
             Assert.AreEqual(64, plain.Result.Records[0].NativeKey.Length);
             Assert.IsNull(plain.Result.ContinuationToken);
+
+            // Virtual mappings: QuestDB filters in place and rows keep their import identity.
+            async Task<string[]> Keys(string table, string column, CosmicQueryComparisonOperator comparison, object value, int limit = 10)
+            {
+                var found = await reader.QueryNativePredicateRecordsAsync(table, new[] { new NativeRecordFilter(column, comparison, value) },
+                    new[] { column }, limit, Connection());
+                Assert.IsFalse(found.IsError, found.Message);
+                return found.Result.Select(record => record.NativeKey).ToArray();
+            }
+            CollectionAssert.AreEqual(new[] { records[1].NativeKey }, await Keys(_keyed, "id", CosmicQueryComparisonOperator.Equal, "b"));
+            CollectionAssert.AreEqual(new[] { records[0].NativeKey, records[2].NativeKey }, await Keys(_keyed, "id", CosmicQueryComparisonOperator.NotEqual, "b"));
+            CollectionAssert.AreEqual(new[] { records[1].NativeKey }, await Keys(_keyed, "qty", CosmicQueryComparisonOperator.GreaterThan, 1));
+            CollectionAssert.AreEqual(new[] { records[0].NativeKey, records[2].NativeKey }, await Keys(_keyed, "qty", CosmicQueryComparisonOperator.NotEqual, 2));
+            CollectionAssert.AreEqual(new[] { records[0].NativeKey }, await Keys(_keyed, "ok", CosmicQueryComparisonOperator.Equal, true, 1));
+            Assert.AreEqual(0, (await Keys(_keyed, "id", CosmicQueryComparisonOperator.Equal, "b' OR '1'='1")).Length);
+            CollectionAssert.AreEqual(new[] { plain.Result.Records[1].NativeKey }, await Keys(_plain, "note", CosmicQueryComparisonOperator.Equal, "y"));
 
             Assert.AreEqual("NATIVE_IMPORT_READ_FAILED", (await reader.ReadNativeRecordsAsync("oasis_holons", null!, 5, Connection())).ErrorCode);
             Assert.AreEqual("NATIVE_IMPORT_CONNECTION_REFUSED", (await reader.ListNativeDataSourcesAsync()).ErrorCode);

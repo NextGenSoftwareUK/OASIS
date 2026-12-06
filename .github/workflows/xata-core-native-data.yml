@@ -1,0 +1,80 @@
+name: Xata Core native import and virtual mapping
+
+on:
+  push:
+    branches: [work/mira-track4, Development]
+    paths:
+      - '.github/workflows/xata-core-native-data.yml'
+      - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.XataOASIS/**'
+      - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS/**'
+      - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.XataOASIS.IntegrationTests/**'
+permissions:
+  contents: read
+
+jobs:
+  storage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: OASIS
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the recorded Libraries revision
+        id: dependencies
+        run: |
+          revision="$(sed -n 's/^LIBRARIES_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$revision" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Verify native reads on the official Xata PostgreSQL engine
+        run: |
+          fixture="$(mktemp -d "$RUNNER_TEMP/xata-track4.XXXXXXXX")"
+          container=""
+          cleanup() {
+            status=$?
+            if [[ -n "$container" ]]; then
+              if (( status != 0 )); then docker logs --tail 50 "$container" || true; fi
+              docker rm -fv "$container" >/dev/null
+            fi
+            [[ "$fixture" == "$RUNNER_TEMP"/xata-track4.* ]] && rm -rf -- "$fixture"
+            exit "$status"
+          }
+          trap cleanup EXIT
+          OASIS_TRACK4_XATA_PASSWORD="$(openssl rand -hex 24)"
+          export OASIS_TRACK4_XATA_PASSWORD
+          echo "::add-mask::$OASIS_TRACK4_XATA_PASSWORD"
+          container="$(docker run -d --label owner=mira-gpt -p 127.0.0.1:15438:5432 \
+            --env OASIS_TRACK4_XATA_PASSWORD ghcr.io/xataio/postgres-images/cnpg-postgres-plus@sha256:c4954c3a27355d5efa9611207d151e55326204014f843d573fede74bd92b8744 \
+            bash -euc '
+              data="$(mktemp -d)"
+              pw="$(mktemp)"
+              printf "%s\n" "$OASIS_TRACK4_XATA_PASSWORD" > "$pw"
+              initdb -D "$data" --auth-local=trust --auth-host=scram-sha-256 --pwfile="$pw"
+              rm -f "$pw"
+              echo "host all all all scram-sha-256" >> "$data/pg_hba.conf"
+              exec postgres -D "$data" -c "listen_addresses=*"
+            ')"
+          for attempt in $(seq 1 60); do
+            if docker exec "$container" pg_isready -h 127.0.0.1 -U postgres -d postgres >/dev/null; then break; fi
+            [[ "$attempt" != 60 ]]; sleep 2
+          done
+          dotnet test Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.XataOASIS.IntegrationTests \
+            --artifacts-path "$fixture/build" --filter "FullyQualifiedName~XataCoreNativeDataTests" --results-directory "$fixture/results" \
+            -m:2 -nr:false -p:UseSharedCompilation=false --logger "trx;LogFileName=xata.trx"
+          grep -q 'total="1"[^>]*passed="1"' "$fixture/results/xata.trx"

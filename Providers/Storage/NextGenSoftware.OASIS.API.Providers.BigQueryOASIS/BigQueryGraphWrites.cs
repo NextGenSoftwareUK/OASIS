@@ -70,7 +70,7 @@ public partial class BigQueryOASIS
             result.Result=published;
             if(acknowledged.Count>0&&!(cause is BigQueryRecordReconciliationException native&&acknowledged.Count==1&&native.WriteAcknowledged&&native.RecordId.ToString()==acknowledged[0]))
                 cause=new KeyValuePartialMutationException(Core.Enums.ProviderType.BigQueryOASIS,acknowledged,cause);
-            OASISErrorHandling.HandleError(ref result,"BigQuery graph write failed; reconcile original jobs and acknowledged records before replay.",cause);
+            OASISErrorHandling.HandleError(ref result,$"BigQuery graph write failed; reconcile original jobs and acknowledged records before replay. Cause: {cause.GetType().Name}: {cause.Message} Root: {cause.GetBaseException().GetType().Name}: {cause.GetBaseException().Message}",cause);
         }
         result.SavedCount=acknowledged.Count;
         return result;

@@ -6,8 +6,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const state = path.join(root, 'LocalState/COSMIC/SuiCql');
-const originalPath = '\\\\wsl.localhost\\Ubuntu\\var\\tmp\\oasis-sui\\deployment.json';
+// Defaults are the retained local runner's paths; CI passes its own disposable state and deployment.
+const state = process.env.OASIS_SUI_CQL_STATE ?? path.join(root, 'LocalState/COSMIC/SuiCql');
+const originalPath = process.env.OASIS_SUI_CQL_DEPLOYMENT ??'\\\\wsl.localhost\\Ubuntu\\var\\tmp\\oasis-sui\\deployment.json';
 const originalBytes = fs.readFileSync(originalPath);
 const original = JSON.parse(originalBytes);
 const packageBytes = fs.readFileSync(path.join(root, 'TestResults/SuiRuntime/storage-package.json'));

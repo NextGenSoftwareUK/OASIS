@@ -1,11 +1,16 @@
 name: Search core native storage
 
 on:
+  push:
+    branches: [Development, work/hd-matrix-wiring]
+    paths:
+      - '.github/workflows/search-core-native-storage.yml'
+      - 'Providers/Shared/TestSupport/HyperDriveFeatureConformance.cs'
   workflow_call:
     inputs:
       provider:
         type: string
-        default: Both
+        default: All
     secrets:
       PRIVATE_SUBMODULE_PAT:
         required: true
@@ -14,8 +19,8 @@ on:
       provider:
         description: Run only the native storage provider awaiting acceptance
         type: choice
-        options: [Both, Elasticsearch, Qdrant, Typesense]
-        default: Both
+        options: [All, Elasticsearch, Qdrant, Typesense]
+        default: All
 
 permissions:
   contents: read
@@ -27,7 +32,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        provider: ${{ fromJSON(inputs.provider == 'Both' && '["Elasticsearch","Qdrant"]' || format('["{0}"]', inputs.provider)) }}
+        provider: ${{ fromJSON((inputs.provider == '' || inputs.provider == 'All') && '["Elasticsearch","Qdrant","Typesense"]' || format('["{0}"]', inputs.provider)) }}
     defaults:
       run:
         working-directory: OASIS
@@ -56,7 +61,7 @@ jobs:
         with:
           dotnet-version: '10.0.x'
       - name: Build the existing native test consumer once under the provider lease
-        if: ${{ inputs.provider == 'Both' || inputs.provider == matrix.provider }}
+        if: ${{ inputs.provider == '' || inputs.provider == 'All' || inputs.provider == matrix.provider }}
         shell: pwsh
         env:
           PROVIDER: ${{ matrix.provider }}
@@ -68,7 +73,7 @@ jobs:
             if ($LASTEXITCODE) { throw 'Native search test consumer build failed.' }
           }
       - name: Run both26-check modes against the pinned official backend
-        if: ${{ inputs.provider == 'Both' || inputs.provider == matrix.provider }}
+        if: ${{ inputs.provider == '' || inputs.provider == 'All' || inputs.provider == matrix.provider }}
         shell: bash
         env:
           PROVIDER: ${{ matrix.provider }}
@@ -131,7 +136,7 @@ jobs:
               sleep 2
             done
             [[ "$ready" == true ]] || { echo "$PROVIDER did not become ready."; exit 1; }
-            dotnet test "$project" --configuration Release --no-build \
+            dotnet test "$project" --logger "console;verbosity=detailed" --configuration Release --no-build \
               --filter "FullyQualifiedName~$PROVIDER"NativeStorageConformanceTests \
               --logger "trx;LogFileName=native-$mode.trx" --results-directory "$fixture"
             jq -e '.Succeeded and .FixtureCleanupComplete and (.Passed | length == 26)' "$fixture/storage-$mode.json" >/dev/null

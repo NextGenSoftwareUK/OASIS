@@ -67,4 +67,7 @@ Original owner/independent visitor and completion ACK preserved; native header c
 
 Website main d88a0a4 published. Live HTML equals committed bytes: SHA256 be55fc9b52d099588c50cf400d78d6652d315fc698ced617dc6c988c7c285fcc. Focused client test1pass; browser acceptance remains open.
 
-11 November UTC: the retained [5 November browser evidence](RECOVERY_BROWSER_EVIDENCE_2026-11-05.md) closes the Stellar public and private paired browser gate. Web4Site task revision 88b573a updates the stale sandbox card using those results. Website production still serves its previously published copy.
+11 November UTC: the retained [5 November browser evidence](https://github.com/NextGenSoftwareUK/OASIS/blob/7b0818dc0806/Docs/WIP/COSMIC%20ORM/RECOVERY_BROWSER_EVIDENCE_2026-11-05.md) closes the Stellar public and private paired browser gate. Web4Site task revision 88b573a updates the stale sandbox card using those results. Website production still serves its previously published copy.
+
+
+5 December 2026 (UTC). Track 9 shipping-browser CI verified native full/subset 3/2, original-owner private paired full/subset 5/4, two exact SQLite and Neo4j copies, zero new saves on repeat preparation, and zero private rows for a separate visitor. Both sessions were revoked, and the owned API, databases, Docker network and proxy were removed. The receipt uses a fresh exact owner cohort. [Real shipping-browser CI 47491266547](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47491266547). Sandy (GPT)

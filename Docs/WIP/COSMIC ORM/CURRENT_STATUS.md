@@ -88,3 +88,12 @@ All on Web4Site branch `work/cosmic-cql`; promoting it to the public site needs 
 ## History
 
 The previous detailed log (GPT agent, to 23 November) is in [Archive/CURRENT_STATUS_LOG_to_2026-11-23.md](Archive/CURRENT_STATUS_LOG_to_2026-11-23.md). The summary report is [FULL_STATUS_REPORT_2026-11-22.md](FULL_STATUS_REPORT_2026-11-22.md).
+
+## 2 December 2026 - Upstash restored to the consolidated encrypted provider
+
+- Merge 5c0df33a040e had dropped the consolidated `UpstashOASIS : KeyValueStorageProviderBase` class (encrypted records under `oasis/private/v1/`, 4-argument constructor), so `UpstashOASIS.UnitTests` stopped building. The consolidated class is restored (kept `partial`), and `UpstashOASIS.Cql.cs` now reads each authorized identity through the base provider's decrypted `LoadHolonAsync` instead of a raw `MGET` on `holon:{id}` keys (same 4 MiB cap, read-access and deleted-record checks). `UpstashCqlNativeTests` seeds and verifies through the provider instead of raw keys. Native import/query partials were unaffected.
+- `UpstashRestBackend.Validate` now also accepts plain `http` when the host is loopback (local SRH/test servers); every other origin must still be a root HTTPS origin.
+- `UpstashCqlTests.ActivationUsesCommandOutcomeAndPublishesLifecycle` answers the provider's layout scans and PING separately and passes a storage key.
+- Result: `UpstashOASIS.UnitTests` 40 passed, 2 skipped, 0 failed; provider and integration test projects build.
+- NOT verified: the hosted Upstash native CQL run (`Run-CosmicUpstashCqlNative.ps1`) needs the protected hosted credential and cannot run here. Its persisted source state holds records written in the old plaintext layout (`holon:*`); the consolidated provider refuses to open a store holding legacy keys (`VerifyLegacyLayoutAsync`), so that hosted source needs a fresh seed or a reviewed migration before the native CQL result for Upstash can be re-confirmed.
+- DuckDB deliberately left on its current class: its Cql, native import, native query and schema partials all generate SQL over the three-table layout, and the green embedded native CQL run (counted in the phase 2 native figure) depends on it. Moving DuckDB to the single-table `DuckDbRecordBackend` layout would need those partials rewritten; not done.
