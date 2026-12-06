@@ -60,7 +60,7 @@ async function main(){
  const groupedRecords=popupGroup==='web5-grouped-records';
  const selectedPopups=popupGroup==='hyperdrive-refresh'?['HyperDriveRefresh']:popupGroup==='provider-activity-pages'?['ProviderActivityPopulated']:popupGroup==='activity-populated'?['ActivityPopulated','ProviderActivityPopulated']:['web5-celestial','web5-grouped-celestial'].includes(popupGroup)?['CelestialPopulated']:popupGroup==='signup'?['Signup']:['eggs-quests','eggs-grouped-quests'].includes(popupGroup)?['EggQuests']:['web5-competition','web5-grouped-competition'].includes(popupGroup)?['CompetitionPopulated']:popupGroup==='eggs-populated'?['EggsPopulated']:popupGroup==='provider-health'?['ProviderHealth']:popupGroup==='wallet-dashboard'?['WalletDashboard']:['web5-records','web5-grouped-records'].includes(popupGroup)?['HolonBrowserPopulated','RecordSearch','SearchQuests']:popupGroup==='web5-search-directory'?['SearchCelestialBodies','SearchAll']:popupGroup==='web5-search'?['SearchCelestialBodies','SearchZomes','SearchAll']:['wallet-create','wallet-controls','wallet-native-portfolio'].includes(popupGroup)?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:['onet','onet-peer-controls'].includes(popupGroup)?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:['social-graph-direct','social-graph-pages'].includes(popupGroup)?['SocialGraph']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
   popupGroup==='data-messaging'?['Data','Messaging']:
-  ['none','holon-designer-direct','dashboard-web4','dashboard-web4-cards','nft-provider-controls','dashboard-network','dashboard-configuration','dashboard-map','dashboard-subscription','header-web4','sidebar-web4','sidebar-grouped-account','web4-direct-links','web4-avatar-alias','web4-direct-utilities','web4-search-onode-direct','web4-avatar-search-direct','web4-onode-direct','header-sign-out','header-grouped-sign-out','header-search','mfa-restart','remember-login','standalone-avatar','avatar-popup','avatar-portrait','settings-preferences','settings-mfa','inline-reset','web5-missions','web5-grouped-missions','web5-inventory','web5-grouped-inventory','notifications-list','messaging-notifications','karma-ledger','gifts','web5-games-renewal','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','ai-grouped-orchestrator','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-controls':'DataWrite','data-offchain':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-search-fields':'DataSearch','data-export':'DataExport','data-children':'DataChildren','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead','messaging-realtime':'MessagingRealtime',chat:'Chat','chat-renewal':'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
+  ['none','holon-designer-direct','dashboard-web4','dashboard-web4-cards','nft-provider-controls','dashboard-network','dashboard-configuration','dashboard-map','dashboard-subscription','header-web4','sidebar-web4','sidebar-grouped-account','web4-direct-links','web4-avatar-alias','web4-direct-utilities','web4-search-onode-direct','web4-avatar-search-direct','web4-onode-direct','header-sign-out','header-grouped-sign-out','header-search','mfa-restart','remember-login','standalone-avatar','avatar-popup','avatar-portrait','settings-preferences','settings-mfa','inline-reset','web5-missions','web5-grouped-missions','web5-inventory','web5-grouped-inventory','notifications-list','messaging-notifications','karma-ledger','gifts','web5-games-renewal','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','ai-braid','ai-memory','ai-orchestrator','ai-grouped-orchestrator','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-controls':'DataWrite','data-offchain':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-search-fields':'DataSearch','data-export':'DataExport','data-children':'DataChildren','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead','messaging-realtime':'MessagingRealtime',chat:'Chat','chat-renewal':'Chat','chat-controls':'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
  let expectedMapSearchQuery=null,mapSearchRequestCount=0;
  let mapRendererRecordId;
  let mapGeoVisibleId,mapGeoHiddenId,mapGeoQuestId;
@@ -397,7 +397,7 @@ async function main(){
   let heldAdminInvoices, adminInvoiceReads=0;
   let ownedAdminApp, appAccountWrites=0;
   let adminGrantTarget, adminGrantPosts=0;
-  if(popupGroup==='chat-renewal')await context.routeWebSocket(/.*/,socket=>socket.close());
+  if(['chat-renewal','chat-controls'].includes(popupGroup))await context.routeWebSocket(/.*/,socket=>socket.close());
   let realtimeSocketReady, realtimeTicketRequests=0, realtimeMessageId, preventRealtimeCatchup=false, releaseRealtimeCatchup;
   const realtimeCatchup=new Promise(resolve=>{releaseRealtimeCatchup=resolve;});
   const realtimeHandshake=new Promise(resolve=>{realtimeSocketReady=resolve;});
@@ -786,7 +786,7 @@ async function main(){
       ownedOperation=true;
      }
     }
-    if(popupGroup==='chat-renewal'&&request.method()==='POST'&&url.pathname==='/api/messaging/realtime-ticket'){
+    if(['chat-renewal','chat-controls'].includes(popupGroup)&&request.method()==='POST'&&url.pathname==='/api/messaging/realtime-ticket'){
      assert.ok(++chatRenewalTickets<=4,'Bounded local realtime ticket requests');
      ownedOperation=true;
     }
@@ -5800,11 +5800,57 @@ assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('
     const startRaw=await(await start).json(),started=typeof startRaw.isError==='boolean'?startRaw:startRaw.result;
     assert.equal(started.isError,false);chatId=started.result;assert.ok(typeof chatId==='string'&&chatId.length>0);
     await page.locator('#msg-chat-session-wrap').waitFor({state:'visible'});
+    const pageMessages=[];
+    if(popupGroup==='chat-controls'){
+     stage='Persist 50 earlier messages through the real participant chat API';
+     for(let i=0;i<50;i++){
+      const text='Owned history row '+String(i).padStart(2,'0')+' '+process.env.GITHUB_RUN_ID;
+      const id=await recipient.call('owned chat history seed','POST','/api/chat/send-message/'+chatId,text,recipientToken);
+      assert.ok(id);
+      pageMessages.push(text);
+     }
+    }
     stage='Chat send';await page.locator('#msg-chat-input').fill(messageText);await page.locator('#msg-chat-send-btn').click();
     await page.waitForFunction(value=>document.getElementById('msg-chat-messages').textContent.includes(value),messageText);
     stage='Chat participant readback';const history=await recipient.call('participant history','GET','/api/chat/history/'+encodeURIComponent(chatId)+'?limit=50&offset=0',undefined,recipientToken);
     assert.ok(Array.isArray(history));assert.equal(history.filter(row=>row.message===messageText||row.content===messageText).length,1);
-    stage='Chat resume';await page.locator('#msg-chat-choose-btn').click();await page.locator('[data-chat-resume="'+chatId+'"]').click();
+    stage='Chat resume';
+    await page.locator('#msg-chat-choose-btn').click();
+    const resume=page.locator('[data-chat-resume="'+chatId+'"]');
+    if(popupGroup==='chat-controls'){
+     stage='Refresh active chats and verify the exact saved session';
+     const [refreshed]=await Promise.all([
+      page.waitForResponse(response=>new URL(response.url()).pathname==='/api/chat/active-sessions'&&response.request().method()==='GET'),
+      page.locator('#msg-chat-refresh-sessions').click()
+     ]);
+     assert.equal(refreshed.status(),200);
+     const raw=await refreshed.json(),body=typeof raw.isError==='boolean'?raw:raw.result;
+     assert.equal(body.isError,false);
+     assert.ok(body.result.some(row=>row.id===chatId));
+    }
+    await resume.click();
+    if(popupGroup==='chat-controls'){
+     stage='Load native chat history at offset 50 and append its exact earlier message';
+     const more=page.locator('#msg-chat-older-btn');
+     const list=page.locator('#msg-chat-messages');
+     const first=list.getByText(pageMessages[0],{exact:true});
+     await more.waitFor({state:'visible'});
+     assert.equal(await first.count(),0);
+     const [older]=await Promise.all([
+      page.waitForResponse(response=>{
+       const url=new URL(response.url());
+       return url.pathname==='/api/chat/history/'+chatId&&url.searchParams.get('limit')==='50'&&url.searchParams.get('offset')==='50';
+      }),
+      more.click()
+     ]);
+     assert.equal(older.status(),200);
+     const raw=await older.json(),body=typeof raw.isError==='boolean'?raw:raw.result;
+     assert.equal(body.isError,false);
+     assert.deepEqual(body.result.map(row=>row.message||row.content),[pageMessages[0]]);
+     await first.waitFor({state:'visible'});
+     await more.waitFor({state:'hidden'});
+     assert.equal(await list.locator('.msg-chat-bubble-text').count(),51);
+    }
     await page.waitForFunction(value=>document.getElementById('msg-chat-messages').textContent.includes(value),messageText);
     stage='Chat end';
     let ready,release,acknowledged;
