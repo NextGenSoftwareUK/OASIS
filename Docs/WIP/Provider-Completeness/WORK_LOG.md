@@ -133,3 +133,5 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 ## 2026-12-06 - Citations read; Sui zkLogin N/A - Atlas (Claude)
 - Read docs.world.org/world-id/concepts.md and tightened the WorldID reason to match it (ZK proof, nullifier only). Read docs.sui.io zkLogin: address derives from sub + salt, so 4 enumerate/email methods are N/A. ZkSync SSO and the delete/near-me methods were left open because no cited page was read for them. Progress 11640/12121 (481 not done). ChainLink GetTransactions code pushed to Development (8c857e05d7) for CI.
 - Read The Graph and Chainlink Functions pages 2026-12-06; both support the N/A verdicts (query-only; subscription request/response). Citations updated.
+- CI 47626205379 (Development 8c857e05d7) green; ChainLink GetTransactionsFindsNativeTransferSentOnAnvil result checked. Zapper N/A not applied: build.zapper.xyz returns 403 to automated reads, so no citation could be read; revisit with a browser.
+- chainlink-wallet job: Passed 4, Skipped 0 (includes GetTransactionsFindsNativeTransferSentOnAnvil).
