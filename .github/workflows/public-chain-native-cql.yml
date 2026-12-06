@@ -25,6 +25,8 @@ on:
       - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.EOSIOOASIS/EosioPublic*.cs"
       - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.TONOASIS/TonPublic*.cs"
       - "Providers/AI/NextGenSoftware.OASIS.API.Providers.RitualOASIS/RitualPublic*.cs"
+      - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.AxelarOASIS.UnitTests/**"
+      - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.FhenixOASIS.UnitTests/**"
       - "Providers/AI/TestProjects/NextGenSoftware.OASIS.API.Providers.RitualOASIS.UnitTests/**"
       - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.EspressoSystemsOASIS/EspressoPublic*.cs"
       - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EspressoSystemsOASIS.UnitTests/*.csproj"
@@ -44,7 +46,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        chain: [stellar, xrpl, bitcoin, cardano, arweave, tron, starknet, bittensor, algorand, elrond, hedera, cosmos, radix, eosio, ton, espresso, ritual]
+        chain: [stellar, xrpl, bitcoin, cardano, arweave, tron, starknet, bittensor, algorand, elrond, hedera, cosmos, radix, eosio, ton, espresso, ritual, axelar, fhenix]
     name: native-cql (${{ matrix.chain }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -192,6 +194,11 @@ jobs:
           elif chain == "ritual":
               tip = int(get("https://rpc.ritualfoundation.org", dict(jsonrpc="2.0", id=1, method="eth_blockNumber", params=[]))["result"], 16)
               config = dict(schema=1, heights=[tip - 1000, tip - 1001, tip - 1002], sourceOwner=owner)
+          elif chain == "axelar":
+              tip = int(get("https://rest.axelar.posthuman.digital/cosmos/base/tendermint/v1beta1/blocks/latest")["block"]["header"]["height"])
+              config = dict(schema=1, heights=[tip - 1000, tip - 1001, tip - 1002], sourceOwner=owner)
+          elif chain == "fhenix":
+              config = dict(schema=1, chainIds=["1", "11155111", "84532"], sourceOwner=owner)
           elif chain == "cosmos":
               root = "https://cosmoshub.api.kjnodes.com/"
               validators = get(root + "cosmos/staking/v1beta1/validators?status=BOND_STATUS_BONDED&pagination.limit=3")["validators"]
@@ -218,6 +225,8 @@ jobs:
             radix) project=$b.RadixOASIS.UnitTests; test=RadixPublicResourceMetadataTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             espresso) project=$b.EspressoSystemsOASIS.UnitTests; test=EspressoPublicHeaderNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             ritual) project=Providers/AI/TestProjects/NextGenSoftware.OASIS.API.Providers.RitualOASIS.UnitTests; test=RitualPublicBlockNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
+            axelar) project=$b.AxelarOASIS.UnitTests; test=AxelarPublicBlockNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
+            fhenix) project=$b.FhenixOASIS.UnitTests; test=FhenixPublicTaskManagerNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             eosio) project=$b.EOSIOOASIS.UnitTests; test=EosioPublicAccountNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             ton) project=$b.TONOASIS.UnitTests; test=TonPublicHeaderMetadataTests.ExplicitRealCatalogueReturnsThreeAndTwo ;;
           esac
