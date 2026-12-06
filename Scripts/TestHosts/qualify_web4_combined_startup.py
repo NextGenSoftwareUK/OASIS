@@ -2463,7 +2463,7 @@ def seed_owned_wide_column(docker, network, marker, created, provider):
         docker('create', '--name', name, *common, image,
                '--smp', '1', '--memory', '1G', '--developer-mode', '1', '--overprovisioned', '1',
                '--io-setup', '0', '--disable-version-check', '--authenticator', 'PasswordAuthenticator',
-               '--authorizer', 'CassandraAuthorizer', timeout=180)
+               '--authorizer', 'CassandraAuthorizer', '--maintenance-socket=workdir', timeout=180)
     else:
         image = 'docker.io/library/cassandra@sha256:bd831e795776ac75bf993529c4edd83424c29fb7ba578e44c4ffd65c57d0e2e0'
         setup = ("sed -i -e 's/^authenticator:.*/authenticator: PasswordAuthenticator/' "
@@ -2485,14 +2485,26 @@ def seed_owned_wide_column(docker, network, marker, created, provider):
     def cql(statement, credentials=None, maintenance=False):
         target = ['/var/lib/scylla/cql.m'] if maintenance else [str(address), '9042']
         auth = ['-u', credentials[0], '-p', credentials[1]] if credentials is not None else []
-        return docker('exec', name, 'cqlsh', *target, *auth, '-e', statement, check=False, timeout=20)
+        user = ['--user', 'scylla'] if maintenance else []
+        return docker('exec', *user, name, 'cqlsh', *target, *auth, '-e', statement, check=False, timeout=20)
 
     deadline = time.monotonic() + 130
     initial = None if is_scylla else ('cassandra', 'cassandra')
-    while cql('SELECT host_id FROM system.local;', initial, maintenance=is_scylla).returncode:
+    while True:
+        ready = cql('SELECT host_id FROM system.local;', initial, maintenance=is_scylla)
+        if not ready.returncode:
+            break
         if docker('inspect', '--format', '{{.State.Running}}', name).stdout.strip() != 'true':
             raise RuntimeError('The owned CQL engine exited before readiness.')
         if time.monotonic() >= deadline:
+            if is_scylla:
+                socket_ready = docker('exec', name, 'test', '-S', '/var/lib/scylla/cql.m', check=False).returncode == 0
+                native_log = docker('logs', '--tail', '40', name, check=False)
+                lines = (native_log.stdout + '\n' + native_log.stderr + '\n' + ready.stderr).splitlines()
+                safe = [line[:350] for line in lines
+                        if re.search(r'(?i)error|failed|denied|unknown|unable|socket|exception', line)
+                        and not re.search(r'(?i)password\s*=|secret|token=', line)]
+                raise RuntimeError(f'Owned ScyllaDB readiness failed. Socket present: {socket_ready}. {safe[-12:]}')
             raise RuntimeError('The owned CQL engine did not reach authenticated readiness.')
         time.sleep(1)
     if is_scylla:
