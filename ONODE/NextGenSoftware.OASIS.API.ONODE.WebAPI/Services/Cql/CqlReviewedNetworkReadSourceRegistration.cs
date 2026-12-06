@@ -364,6 +364,14 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 NextGenSoftware.OASIS.API.Providers.LanceDBOASIS.LanceDBOASIS.ForOwnedSandboxQueries()));
         }
 
+        if (configuration["CQL_AZTEC_FINALIZED_CATALOGUE_OWNER"] is string aztecOwner)
+        {
+            if (!sandboxEnabled || !Guid.TryParseExact(aztecOwner, "D", out var owner) || owner == Guid.Empty)
+                throw new InvalidOperationException("Aztec finalized metadata requires sandbox mode and a projection owner.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new AztecFinalizedBlockQuerySource(owner)));
+        }
+
         var pineToken = configuration["CQL_PINECONE_OWNED_READ_TOKEN"];
         var pineIds = configuration["CQL_PINECONE_OWNED_IDS"];
         if (pineToken != null || pineIds != null)

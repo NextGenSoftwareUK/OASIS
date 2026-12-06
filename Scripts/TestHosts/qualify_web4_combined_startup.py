@@ -610,6 +610,11 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         catalogues.append(('AppwriteOASIS', None, None, appwrite_seed['ids'], 30000, {}))
         environment['CQL_APPWRITE_LOCAL_DOCUMENT_READER'] = appwrite_seed['key']
         environment['CQL_APPWRITE_LOCAL_PROBE'] = appwrite_seed['ids'][0]
+    if 'AztecOASIS' in requested:
+        environment['CQL_AZTEC_FINALIZED_CATALOGUE_OWNER'] = str(uuid4())
+        aztec_ids = ['2292b1f1-0069-b433-619b-128600dd787a', '0ab9ffd9-0816-a399-0323-24f690486a59', '187eb252-7ed9-f8af-3c59-5724adc9bafc']
+        catalogues.append(('AztecOASIS', None, None, aztec_ids, 30000, {}))
+
     if 'PineconeOASIS' in requested:
         if pinecone_seed is None or len(pinecone_seed['ids']) != 3:
             raise RuntimeError('Pinecone requires the exact native index catalogue.')

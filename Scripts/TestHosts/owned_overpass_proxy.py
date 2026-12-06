@@ -1,7 +1,7 @@
-"""Owned CONNECT bridge for one bounded real Overpass catalogue check.
+"""Owned CONNECT bridge for a bounded real public catalogue check.
 
 Mongo/API containers remain on the existing internal network. This bridge never
-forwards plaintext HTTP or a non-Overpass destination and never inspects TLS data.
+forwards plaintext HTTP or a destination outside the selected catalogue.
 """
 import http.server
 import ipaddress
@@ -12,9 +12,125 @@ import time
 
 
 class OwnedOverpassProxy:
-    def __init__(self, gateway):
+    def __init__(self, gateway, *, public_providers=()):
         if not ipaddress.ip_address(gateway).is_private:
             raise ValueError('Owned Docker gateway must be private.')
+        public_hosts = {
+            'EOSIOOASIS': ('vaulta.greymass.com:443',),
+            'TONOASIS': ('toncenter.com:443',),
+            'HashgraphOASIS': ('mainnet.mirrornode.hedera.com:443',),
+            'TelosOASIS': ('rpc.telos.net:443',),
+            'StellarOASIS': ('horizon.stellar.org:443',),
+            'AlgorandOASIS': ('mainnet-api.algonode.cloud:443', 'mainnet-idx.algonode.cloud:443'),
+            'BitcoinOASIS': ('blockstream.info:443',),
+            'ArweaveOASIS': ('arweave.net:443',),
+            'ZcashOASIS': ('api.zecblock.com:443',),
+            'RadixOASIS': ('mainnet.radixdlt.com:443',),
+            'ActivityPubOASIS': ('mastodon.social:443',),
+            'XRPLOASIS': ('s2.ripple.com:51234',),
+            'AptosOASIS': ('api.mainnet.aptoslabs.com:443',),
+            'CardanoOASIS': ('api.koios.rest:443',),
+            'StarknetOASIS': ('starknet-rpc.publicnode.com:443',),
+            'ElrondOASIS': ('api.multiversx.com:443',),
+            'BlockStackOASIS': ('api.hiro.so:443',),
+            'CelestiaOASIS': ('public-endpoint.celestia-mainnet.quiknode.pro:443',),
+            'AkashOASIS': ('console-api.akash.network:443',),
+            'FilecoinOASIS': ('api.node.glif.io:443',),
+            'BittensorOASIS': ('bittensor-finney.api.onfinality.io:443',),
+            'EclipseOASIS': ('mainnetbeta-rpc.eclipse.xyz:443',),
+            'AbstractOASIS': ('api.mainnet.abs.xyz:443',),
+            'ZkSyncOASIS': ('mainnet.era.zksync.io:443',),
+            'SeiOASIS': ('evm-rpc.sei-apis.com:443',),
+            'BerachainOASIS': ('rpc.berachain.com:443',),
+            'StoryProtocolOASIS': ('mainnet.storyrpc.io:443',),
+            'BlueSkyOASIS': ('public.api.bsky.app:443',),
+            'MatrixOASIS': ('matrix.org:443',),
+            'ENSOASIS': ('ethereum-rpc.publicnode.com:443',),
+            'ChainLinkOASIS': ('eth.drpc.org:443',),
+            'BlockscoutOASIS': ('eth.blockscout.com:443',),
+            'ThreeFoldOASIS': ('gridproxy.grid.tf:443',),
+            'NostrOASIS': ('relay.damus.io:443',),
+            'ChainflipOASIS': ('chainflip-swap.chainflip.io:443',),
+            'RitualOASIS': ('rpc.ritualfoundation.org:443',),
+            'HyperlaneOASIS': ('explorer4.hasura.app:443',),
+            'QuestDBOASIS': ('demo.questdb.io:443',),
+            'WormholeOASIS': ('api.wormholescan.io:443',),
+            'CloudinaryOASIS': ('res.cloudinary.com:443',),
+            'OracleObjectStorageOASIS': ('objectstorage.us-phoenix-1.oraclecloud.com:443',),
+            'MapLibreOASIS': ('demotiles.maplibre.org:443',),
+            'SEEDSOASIS': ('mainnet.telos.net:443',),
+            'PolygonIDOASIS': ('raw.githubusercontent.com:443',),
+            'LayerZeroOASIS': ('eth.drpc.org:443', 'tenderly.rpc.polygon.community:443', 'arb1.arbitrum.io:443'),
+            'WorldIDOASIS': ('worldchain-mainnet.g.alchemy.com:443',),
+            'ReclaimProtocolOASIS': ('mainnet.base.org:443', 'arb1.arbitrum.io:443', 'rpc-mainnet.matic.quiknode.pro:443'),
+            'LivepeerOASIS': ('arb1.arbitrum.io:443',),
+            'PushProtocolOASIS': ('backend.epns.io:443',),
+            'DiscordOASIS': ('discord.com:443',),
+            'TheGraphOASIS': ('api.studio.thegraph.com:443',),
+            'FlowOASIS': ('rest-mainnet.onflow.org:443',),
+            'EASOASIS': ('easscan.org:443',),
+            'SignProtocolOASIS': ('mainnet-rpc.sign.global:443',),
+            'RoninOASIS': ('api.roninchain.com:443',),
+            'AztecOASIS': ('aztec-mainnet.drpc.org:443',),
+            'TenderlyOASIS': ('tenderly.rpc.polygon.community:443',),
+            'SafeOASIS': ('api.safe.global:443',),
+            'PinataOASIS': ('gateway.pinata.cloud:443',),
+            'AWSS3OASIS': ('s3.us-east-1.amazonaws.com:443',),
+            'ImmutableZkEVMOASIS': ('rpc.immutable.com:443',),
+            'CosmosBlockChainOASIS': ('cosmoshub.api.kjnodes.com:443',),
+            'PolkadotOASIS': ('rpc.polkadot.io:443',),
+            'NEAROASIS': ('rpc.mainnet.fastnear.com:443',),
+            'SolanaOASIS': ('api.mainnet-beta.solana.com:443',),
+            'ScrollOASIS': ('scroll-rpc.publicnode.com:443',),
+            'FantomOASIS': ('rpcapi.fantom.network:443',),
+            'MonadOASIS': ('rpc3.monad.xyz:443',),
+            'RootstockOASIS': ('public-node.rsk.co:443',),
+            'BNBChainOASIS': ('bsc-dataseed.bnbchain.org:443',),
+            'OptimismOASIS': ('optimism-rpc.publicnode.com:443',),
+            'LineaOASIS': ('linea-rpc.publicnode.com:443',),
+            'EthereumOASIS': ('eth.drpc.org:443',),
+            'BaseOASIS': ('mainnet.base.org:443',),
+            'AvalancheOASIS': ('api.avax.network:443',),
+            'PolygonOASIS': ('polygon-bor-rpc.publicnode.com:443',),
+            'ArbitrumOASIS': ('arbitrum-one-rpc.publicnode.com:443',),
+            'CivicOASIS': ('polygon-bor-rpc.publicnode.com:443',),
+            'TheSandboxOASIS': ('polygon-bor-rpc.publicnode.com:443',),
+            'DecentralandOASIS': ('peer.decentraland.org:443',),
+            'SubqueryOASIS': ('dict-tyk.subquery.network:443',),
+            'SelfProtocolOASIS': ('forno.celo.org:443',),
+            'HolonymOASIS': ('mainnet-rpc.sign.global:443',),
+            'ProofOfHumanityOASIS': ('rpc.gnosischain.com:443', 'ethereum-rpc.publicnode.com:443'),
+            'LayerZeroV2OASIS': ('scan.layerzero-api.com:443',),
+            'StargateOASIS': ('scan.layerzero-api.com:443',),
+            'deBridgeOASIS': ('stats-api.dln.trade:443',),
+            'ConnextOASIS': ('eth.blockscout.com:443',),
+            'SynapseOASIS': ('api.synapseprotocol.com:443',),
+            'ENSOffchainOASIS': ('api.web3.bio:443',),
+            'MidenOASIS': ('rpc.testnet.miden.io:443',),
+            'EspressoSystemsOASIS': ('query.main.net.espresso.network:443',),
+            'AxelarOASIS': ('rest.axelar.posthuman.digital:443',),
+            'EigenLayerOASIS': ('ethereum-rpc.publicnode.com:443',),
+            'FhenixOASIS': ('eth.drpc.org:443', 'ethereum-sepolia-rpc.publicnode.com:443',
+                             'base-sepolia-rpc.publicnode.com:443'),
+        }
+        if len(set(public_providers)) != len(public_providers) or any(p not in public_hosts for p in public_providers):
+            raise ValueError('Choose distinct reviewed public catalogues.')
+        count = len(public_providers)
+        self.destinations = tuple(host for p in public_providers for host in public_hosts[p]) if count else ('overpass-api.de:443',)
+        # Ronin closes TLS between RPCs. The full journey includes idempotent
+        # preparation and repeated owner/visitor reads, each with a chain proof.
+        # Aztec connects for three activation RPCs and repeated exact-key block reads.
+        connections_per_destination = 12
+        if 'RoninOASIS' in public_providers:
+            connections_per_destination = 96
+        elif 'AztecOASIS' in public_providers:
+            connections_per_destination = 36
+        self.maximum_connections = connections_per_destination * len(self.destinations) if count else 2
+        self.maximum_window = 120 * count if count else 90
+        # These anonymous catalogue checks deliberately space requests and reuse TLS connections.
+        paced_uses = {'BittensorOASIS', 'ENSOffchainOASIS', 'SafeOASIS'}
+        self.maximum_tunnel_seconds = 180 if paced_uses.intersection(public_providers) else 45
+        self.maximum_bytes = 5 * 1024 * 1024
         self.client = None
         self.lock = threading.Lock()
         self.connections = 0
@@ -32,10 +148,12 @@ class OwnedOverpassProxy:
             def log_message(self, *args):
                 pass  # TLS/catalogue payloads and request headers are never evidence logs.
             def do_CONNECT(self):
+                destination = self.path.lower()
                 with owner.lock:
                     permitted = (owner.client is not None and self.client_address[0] == owner.client
-                        and self.path.lower() == 'overpass-api.de:443' and owner.connections < 2
-                        and (owner.first_connection is None or time.monotonic()-owner.first_connection < 90))
+                        and destination in owner.destinations
+                        and owner.connections < owner.maximum_connections
+                        and (owner.first_connection is None or time.monotonic()-owner.first_connection < owner.maximum_window))
                     if permitted:
                         owner.connections += 1
                         if owner.first_connection is None: owner.first_connection = time.monotonic()
@@ -46,10 +164,12 @@ class OwnedOverpassProxy:
                 upstream = None
                 established = False
                 try:
-                    addresses = socket.getaddrinfo('overpass-api.de', 443, socket.AF_INET, socket.SOCK_STREAM)
+                    hostname, port_text = destination.rsplit(':', 1)
+                    port = int(port_text)
+                    addresses = socket.getaddrinfo(hostname, port, socket.AF_INET, socket.SOCK_STREAM)
                     if not addresses or any(not ipaddress.ip_address(row[4][0]).is_global for row in addresses):
-                        raise ValueError('Overpass must resolve to public IPv4 addresses.')
-                    upstream = socket.create_connection((addresses[0][4][0], 443), timeout=10)
+                        raise ValueError('The reviewed catalogue must resolve to public IPv4 addresses.')
+                    upstream = socket.create_connection((addresses[0][4][0], port), timeout=10)
                     upstream.settimeout(5)
                     self.connection.settimeout(5)
                     with owner.lock: owner.sockets.update((self.connection, upstream))
@@ -57,7 +177,7 @@ class OwnedOverpassProxy:
                     self.end_headers()
                     established = True
                     self.close_connection = True
-                    deadline = time.monotonic() + 45
+                    deadline = time.monotonic() + owner.maximum_tunnel_seconds
                     while time.monotonic() < deadline:
                         ready, _, _ = select.select([self.connection, upstream], [], [], 1)
                         for source in ready:
@@ -65,7 +185,7 @@ class OwnedOverpassProxy:
                             if not payload: return
                             with owner.lock:
                                 owner.bytes += len(payload)
-                                if owner.bytes > 5 * 1024 * 1024:
+                                if owner.bytes > owner.maximum_bytes:
                                     raise ValueError('Owned catalogue transfer limit exceeded.')
                             target = upstream if source is self.connection else self.connection
                             target.sendall(payload)
@@ -103,8 +223,11 @@ class OwnedOverpassProxy:
 
     def proof(self):
         with self.lock:
-            return {'allowedHost':'overpass-api.de:443','connections':self.connections,'deniedConnections':self.denied,
-                'ciphertextBytes':self.bytes,'maximumConnections':2,'maximumCiphertextBytes':5*1024*1024,
+            hosts = list(self.destinations)
+            destinations = {'allowedHost': hosts[0]} if len(hosts) == 1 else {'allowedHosts': hosts}
+            return {**destinations,'connections':self.connections,'deniedConnections':self.denied,
+                'ciphertextBytes':self.bytes,'maximumConnections':self.maximum_connections,'maximumCiphertextBytes':self.maximum_bytes,
+                'maximumTunnelSeconds':self.maximum_tunnel_seconds,
                 'failures':len(self.failures),'boundedDeadlineCloses':self.deadline_closes,'proxyStopped':self.closed and not self.thread.is_alive(),
                 'activeTunnels':len(self.sockets)}
 
