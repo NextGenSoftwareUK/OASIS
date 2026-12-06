@@ -32,7 +32,7 @@ public partial class SolrOASIS : ICosmicQueryStorageProvider
                 using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
                 deadline.CancelAfter(TimeSpan.FromSeconds(8));
                 using var request = new HttpRequestMessage(HttpMethod.Get,
-                    $"{_host}/solr/oasis_holons/get?id={probeId:D}&wt=json&omitHeader=false");
+                    $"{_baseUrl}/solr/oasis_holons/get?id={probeId:D}&wt=json&omitHeader=false");
                 using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, deadline.Token);
                 response.EnsureSuccessStatusCode();
                 using var document = await ReadNativeResponseAsync(response, 65536, deadline.Token);
