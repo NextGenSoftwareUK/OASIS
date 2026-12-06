@@ -1774,6 +1774,16 @@ Status: code work continues without these; only David can do them.
 - Status (2026-12-06 UTC, Sandy (GPT)): open. The shipping `devnet.galadriel.com` name did not resolve. The [public thirdweb relay](https://thirdweb.com/galadriel-devnet) returned chain ID 696969, then returned native JSON-RPC errors for genesis, finalized block, and current height. Galadriel marks its [L1 contracts repository](https://github.com/galadriel-ai/contracts) deprecated.
 - Owner decision: provide an approved Galadriel devnet RPC or a verifiable archival node and checkpoint for the original chain, or approve correcting the historical provider roster if the L1 is retired.
 
+## Infura native WEB4 CQL access after the IPFS sunset
+
+- Status (2026-12-06 UTC, Sandy (GPT)): open. The shipping unauthenticated Ethereum RPC returned HTTP 401 invalid project ID. The previous Infura IPFS hostnames did not resolve. MetaMask ended all Infura IPFS access on 15 August 2026. [Official sunset notice](https://support.metamask.com/develop/ipfs)
+- Owner step: supply a dedicated read-only Infura Ethereum RPC project key through the protected CI and WEB4 development settings. This enables exact public Ethereum records over Infura’s own service; the retired IPFS surface needs a separate product decision if it remains in scope.
+
+## Orion Protocol market-data endpoint for WEB4 CQL
+
+- Status (2026-12-06 UTC, Sandy (GPT)): open. The configured trade.orionprotocol.io info route returned HTTP 521. The successor endpoint published by the Orion SDK timed out on four bounded Ethereum mainnet order-book reads. [Official Lumia Stream SDK](https://github.com/orionprotocol/sdk/tree/9e3689bd1b7fafd57310475654bff49d35d92083)
+- Owner step: identify a working authorized Orion/Lumia Stream native market-data endpoint and three approved public teaching pairs, or approve a roster correction if the original provider product has been retired.
+
 ## Ceramic test node image: approve a community build or build from source (cloud-hyperdrive-A, 2026-11-25)
 
 - Context: CeramicOASIS now passes the native storage suite against a real ceramic-one 0.58.0 node. The official image `public.ecr.aws/r5b3e0r5/3box/ceramic-one` no longer exists (the registry answers NAME_UNKNOWN), so the CI fixture uses the community build `docker.io/dclimate/ceramic-one:0.58.0`, pinned by digest (see `Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.CeramicOASIS.IntegrationTests/start-ceramic-fixture.sh`). It runs only in CI, against throwaway data.
