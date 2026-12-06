@@ -2061,7 +2061,17 @@ async function main(){
    };
    const authorization={Authorization:'Bearer '+await page.evaluate(()=>window.oasisClient.http.tokenStore.getToken())};
    stage='Read the native WEB6 catalogue independently as the owned Wizard';
-   const direct=await read(await context.request.get(proxy6Origin+cataloguePath,{headers:authorization}));
+   let nativeCatalogue;
+   try{
+    nativeCatalogue=await fetch(new URL(cataloguePath,api6),{headers:{...authorization,'X-Forwarded-Proto':'https'},signal:AbortSignal.timeout(12000)});
+   }catch(error){
+    const code=String(error.cause?.code||error.name);
+    if(/^[A-Za-z0-9_]{1,40}$/.test(code))stage='Native WEB6 catalogue transport '+code.replaceAll('_',' ');
+    throw error;
+   }
+   if(nativeCatalogue.status!==200)stage+=' HTTP '+nativeCatalogue.status;
+   assert.equal(nativeCatalogue.status,200);
+   const direct=await nativeCatalogue.json();
    assert.ok(typeof direct.version==='string'&&direct.version);
    stage='Load the catalogue through the shipping WEB6 Pricing tab';
    let sawBrowserRequest=false,sawRequestFailure=false;
