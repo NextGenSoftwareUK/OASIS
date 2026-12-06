@@ -2248,3 +2248,14 @@ What I need from you: "retire Reservoir", "re-point Reservoir to <service>", or 
 3. Tell Cosmo (Claude); the public-chain workflow will then pass the key to the TRON job only, masked.
 
 **Why:** TRON is one of the 240 providers in track 3 and is otherwise ready. Status: open, 2026-12-05.
+
+## TRACK5-BLOCKCHAIN-TEST-KEYS-2026-12-06: keys and endpoint decisions for the new Blockchain/Network integration tests (added by Warp (Claude), open)
+
+**Context:** the new IntegrationTests projects fail with a clear message (never skip) when a key is missing. Causes found 2026-12-06:
+- Test-wallet keys missing: Fhenix, ImmutableZkEVM, Ronin (`OASIS_<NAME>_PRIVATE_KEY`, a throwaway testnet key funded by nobody).
+- API keys missing: Ankr, Covalent, DuneAnalytics, Goldsky, Nansen, QuickNode, Zapper, MoralisStreams, Pimlico, Tenderly.
+- Dead public endpoints (no key helps): Gelato (`api.gelato.digital` no longer resolves), Reservoir (host gone), Biconomy (timeout), ZeroDev (404), Fhenix Helium testnet RPC (unreachable), Subquery default project (404).
+- External outages, retry later: Chainflip quote (503 maintenance), Synapse bridge quote (500).
+
+**Steps:** add keys you are happy to create as Actions secrets; for each dead endpoint say "retire", "re-point to <service>" or "keep".
+**Why:** track 5/test-gap coverage. Status: open, 2026-12-06.
