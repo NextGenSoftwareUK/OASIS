@@ -1968,17 +1968,18 @@ async function main(){
    assert.match(owner,/^oasis_startup_[0-9]+_[0-9]+$/);
    const mongo=owner+'_mongo';
    assert.equal(execFileSync('docker',['inspect','--format','{{ index .Config.Labels "oasis.startup.owner" }}',mongo],{encoding:'utf8',timeout:15000}).trim(),owner);
-   stage='Seed the three native admin lists in the owned disposable accounting store';
+   stage='Seed native admin lists and void invoices in the owned accounting store';
    const dbName=JSON.stringify(owner+'_accounting');
    const actor=JSON.stringify(account.avatar.id);
-   const seed='const dbx=db.getSiblingDB('+dbName+');const actor='+actor+';const subscription=[],event=[],audit=[];'+
+   const seed='const dbx=db.getSiblingDB('+dbName+');const actor='+actor+';const subscription=[],event=[],audit=[],invoices=[];'+
     'for(let i=0;i<101;i++){const step=String(i).padStart(12,"0");const day=new Date(Date.UTC(2025,0,1)+i*1000);const id="ffffffff-ffff-4fff-8fff-"+step;'+
     'subscription.push({_id:id,PlanId:"free",Status:"free",CreatedAt:day,UpdatedAt:day});'+
     'event.push({UserId:actor,OperationId:id,ConsumingService:"WEB6",Status:"settled",AuthorizedAtUtc:day,Units:Long(0),SettledCostUsd:Decimal128("0")});'+
-    'audit.push({_id:id,UserId:actor,OperationId:id,Kind:"oportal-owned-pagination",Actor:actor,Reason:"Owned audit row "+step,OccurredAtUtc:day});}'+
-    'const results=[dbx.subscription_records.insertMany(subscription),dbx.subscription_usage_events.insertMany(event),dbx.subscription_usage_audit.insertMany(audit)];'+
+    'audit.push({_id:id,UserId:actor,OperationId:id,Kind:"oportal-owned-pagination",Actor:actor,Reason:"Owned audit row "+step,OccurredAtUtc:day});'+
+    'invoices.push({_id:id,UserId:actor,PlanId:"free",StripeInvoiceId:"in_test_oportal_"+step,Amount:Decimal128("0"),Currency:"USD",Status:"void",CreatedAt:day});}'+
+    'const results=[dbx.subscription_records.insertMany(subscription),dbx.subscription_usage_events.insertMany(event),dbx.subscription_usage_audit.insertMany(audit),dbx.subscription_orders.insertMany(invoices)];'+
     'print(JSON.stringify(results.map(r=>Object.keys(r.insertedIds).length)));';
-   assert.deepEqual(JSON.parse(execFileSync('docker',['exec',mongo,'mongosh','--quiet','--eval',seed],{encoding:'utf8',timeout:15000})),[101,101,101]);
+   assert.deepEqual(JSON.parse(execFileSync('docker',['exec',mongo,'mongosh','--quiet','--eval',seed],{encoding:'utf8',timeout:15000})),[101,101,101,101]);
    await visitSignedInRoute('/admin');
    const panel=page.locator('#subscription-admin-modal-block');
    await panel.waitFor({state:'visible'});
@@ -1998,7 +1999,8 @@ async function main(){
    for(const [tab,route,key,tail,text] of [
     ['subscriptions','subscriptions','userId','ffffffff-ffff-4fff-8fff-000000000100','ffffffff-ffff-4fff-8fff-000000000100'],
     ['usage','usage/events','operationId',id,id],
-    ['audit','usage/audit','id',id,'Owned audit row 000000000000']
+    ['audit','usage/audit','id',id,'Owned audit row 000000000000'],
+    ['invoices','invoices','id',id,'in_test_oportal_000000000000']
    ]){
     stage='Verify native Load more for Subscription Admin '+tab;
     const [first]=await Promise.all([reply(route,q=>!q.has('cursor')&&!q.has('before')),panel.locator('[data-admin-tab="'+tab+'"]').click()]);
@@ -2020,7 +2022,7 @@ async function main(){
    await panel.locator('#subscription-admin-close').click();
    await panel.waitFor({state:'hidden'});
    assert.deepEqual(errors,[]);
-   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'AdminListPagination',passed:true,stage:'Native admin lists appended all three exact owned tail records',closePassed:true}]));
+   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'AdminListPagination',passed:true,stage:'Native admin lists and invoices appended all four exact owned tail records',closePassed:true}]));
    console.log('PORTAL_STARTUP_BROWSER_PROOF: native Subscription Admin paging passed for all three owned persisted lists.');
    return;
   }
