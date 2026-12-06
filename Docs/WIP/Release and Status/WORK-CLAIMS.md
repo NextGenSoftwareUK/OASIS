@@ -1454,3 +1454,5 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 | Qualify the distinct LoomOASIS native storage protocol in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Verify a native Loom storage read beyond the separately accepted Basechain header catalogue. Sandy (GPT) |
 
 | Qualify first-party Zapper Studio native portfolio reads in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Check a native first-party Studio read over real chain state. Sandy (GPT) |
+
+| Resolve the native Moralis Data API teaching credential for WEB4 CQL | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Confirm the native teaching-account requirement. Sandy (GPT) |
