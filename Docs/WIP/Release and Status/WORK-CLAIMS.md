@@ -1211,7 +1211,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Qualify ArangoDB end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | DONE. End-to-end qualification passed in [CI 47600522766](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47600522766). Sandy (GPT) |
 
-| Qualify OpenSearch end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Qualify the exact native catalogue, original-owner private browser pairing and exact replicas. Sandy (GPT) |
+| Qualify OpenSearch end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | DONE. End-to-end qualification passed in [CI 47603904470](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47603904470). Sandy (GPT) |
 
 | Qualify Garnet end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Qualify the exact native catalogue, original-owner private browser pairing and exact replicas. Sandy (GPT) |
 
