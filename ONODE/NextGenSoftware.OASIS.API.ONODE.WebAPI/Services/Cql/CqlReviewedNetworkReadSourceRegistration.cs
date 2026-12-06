@@ -116,6 +116,20 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 NextGenSoftware.OASIS.API.Providers.PinotOASIS.PinotOASIS.ForOwnedSandboxQueries(pinotCatalogue)));
         }
 
+        if (configuration["CQL_ETHEREUM_SANDBOX_PUBLIC_SOURCE_JSON"] is string ethereumSandboxSource)
+        {
+            if (!sandboxEnabled) throw new InvalidOperationException("Explicit sandbox mode is required for the Ethereum public source.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.EthereumOASIS.EthereumPublicAccountMetadataSource.FromJson(ethereumSandboxSource)));
+        }
+
+        if (configuration["CQL_SOLANA_SANDBOX_PUBLIC_SOURCE_JSON"] is string solanaSandboxSource)
+        {
+            if (!sandboxEnabled) throw new InvalidOperationException("Explicit sandbox mode is required for the Solana public source.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.SOLANAOASIS.SolanaPublicAccountMetadataSource.FromJson(solanaSandboxSource)));
+        }
+
         var tron = configuration["CQL_TRON_PUBLIC_HEADER_QUERY_SOURCE_JSON"];
         var tronKey = configuration["COSMIC_TRON_PUBLIC_READER_KEY"];
         if (tron != null || tronKey != null)
