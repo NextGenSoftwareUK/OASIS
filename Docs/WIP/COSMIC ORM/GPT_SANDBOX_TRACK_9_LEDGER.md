@@ -502,3 +502,5 @@ MultiversX uses the canonical `ElrondOASIS` identity in Core. The roadmap keeps 
 - **184/226 providers verified.** The shipping API and browser returned native 3/2 and original-owner private pairing 5/4 for [EthereumOASIS CI 47600787870](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47600787870). SQLite and Neo4j each held two exact copies for each provider. Foreign private rows were zero, both sessions revoked, and runner cleanup passed. Sandy (GPT)
 
 - **154/226 distinct provider identities.** The shipping API and browser verified native 3/2 and original-owner private pairing 5/4 for [RoninOASIS CI 47600999119](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47600999119). SQLite and Neo4j each held two exact copies, the visitor saw zero private rows, and cleanup passed. Sandy (GPT)
+
+- **155/226 distinct provider identities.** The shipping API and browser verified native 3/2 and original-owner private pairing 5/4 for [LanceDBOASIS CI 47601209302](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47601209302). SQLite and Neo4j each held two exact copies, the visitor saw zero private rows, and cleanup passed. Sandy (GPT)
