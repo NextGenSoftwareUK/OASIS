@@ -1974,7 +1974,7 @@ async function main(){
    const seed='const dbx=db.getSiblingDB('+dbName+');const actor='+actor+';const subscription=[],event=[],audit=[];'+
     'for(let i=0;i<101;i++){const step=String(i).padStart(12,"0");const day=new Date(Date.UTC(2025,0,1)+i*1000);const id="ffffffff-ffff-4fff-8fff-"+step;'+
     'subscription.push({_id:id,PlanId:"free",Status:"free",CreatedAt:day,UpdatedAt:day});'+
-    'event.push({UserId:actor,OperationId:id,ConsumingService:"WEB6",Status:"settled",AuthorizedAtUtc:day,Units:NumberLong(0),SettledCostUsd:NumberDecimal("0")});'+
+    'event.push({UserId:actor,OperationId:id,ConsumingService:"WEB6",Status:"settled",AuthorizedAtUtc:day,Units:Long(0),SettledCostUsd:Decimal128("0")});'+
     'audit.push({_id:id,UserId:actor,OperationId:id,Kind:"oportal-owned-pagination",Actor:actor,Reason:"Owned audit row "+step,OccurredAtUtc:day});}'+
     'const results=[dbx.subscription_records.insertMany(subscription),dbx.subscription_usage_events.insertMany(event),dbx.subscription_usage_audit.insertMany(audit)];'+
     'print(JSON.stringify(results.map(r=>Object.keys(r.insertedIds).length)));';
@@ -2136,7 +2136,7 @@ async function main(){
    const settlement={OperationId:ownedDeadletter,UserId:account.avatar.id,ConsumingService:'WEB6',Outcome:'cancelled',ProviderReceipts:[],CostSource:'no-provider-execution'};
    stage='Seed one terminal WEB6 settlement in the owned native outbox';
    const seed='const now=new Date();const c=db.getSiblingDB('+JSON.stringify(ownership+'_outbox')+').getCollection("subscription_usage_outbox_v1");'+
-    'const inserted=c.insertOne({_id:'+JSON.stringify(ownedDeadletter)+',UserId:'+JSON.stringify(account.avatar.id)+',Service:"WEB6",State:"deadletter",CreatedAtUtc:now,UpdatedAtUtc:now,NextAttemptAtUtc:now,LeaseUntilUtc:now,EvidenceRevision:NumberLong(1),Attempts:3,AdministrativeActions:[],Settlement:'+JSON.stringify(settlement)+'});print(JSON.stringify({acknowledged:inserted.acknowledged}));';
+    'const inserted=c.insertOne({_id:'+JSON.stringify(ownedDeadletter)+',UserId:'+JSON.stringify(account.avatar.id)+',Service:"WEB6",State:"deadletter",CreatedAtUtc:now,UpdatedAtUtc:now,NextAttemptAtUtc:now,LeaseUntilUtc:now,EvidenceRevision:Long(1),Attempts:3,AdministrativeActions:[],Settlement:'+JSON.stringify(settlement)+'});print(JSON.stringify({acknowledged:inserted.acknowledged}));';
    assert.equal(JSON.parse(execFileSync('docker',['exec',mongo,'mongosh','--quiet','--eval',seed],{encoding:'utf8',timeout:15000})).acknowledged,true);
    stage='Show the owned native dead-letter record through the Outboxes filter';
    await panel.locator('#admin-outbox-state').selectOption('deadletter');
