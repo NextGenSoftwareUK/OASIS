@@ -71,6 +71,7 @@ class OwnedOverpassProxy:
             'EASOASIS': ('easscan.org:443',),
             'SignProtocolOASIS': ('mainnet-rpc.sign.global:443',),
             'RoninOASIS': ('api.roninchain.com:443',),
+            'TenderlyOASIS': ('tenderly.rpc.polygon.community:443',),
             'SafeOASIS': ('api.safe.global:443',),
             'PinataOASIS': ('gateway.pinata.cloud:443',),
             'ImmutableZkEVMOASIS': ('rpc.immutable.com:443',),
