@@ -1,5 +1,33 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 2026-12-06 — isolated Competition paging
+
+Competition showed the first 50 saved ranks. Load more requested native WEB5 offset 50 and appended the exact final rank. The portal kept the original rows and hid Load more after the last page. Competition is 12/12 and inventory is 1658/2255 (708 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_COMPETITION_PAGING_2026-12-06.md)
+
+## 2026-12-06 — isolated Smart Bricks direct route
+
+The native WEB5 catalogue and the shipping direct /holon-browser route returned the exact saved Smart Brick. The visible detail showed both its stored ID and its STARNET ID. Deep links are 47/48 and inventory is 1657/2255 (707 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_HOLON_BROWSER_DIRECT_2026-12-06.md)
+
+## 2026-12-06 — isolated ONET controls
+
+The shipping ONET popup displayed native network status, statistics and topology. The browser selected all four tabs, reread the status with Refresh, entered peer ID and address and broadcast text, and closed with Escape. Owned WEB4 start and stop persisted in the independent status reads. ONET is 15/18 and inventory is 1656/2255 (706 isolated and 950 hosted). The remaining Connect, Disconnect and Broadcast actions need an owned native peer. [Evidence](Evidence/OPORTAL_ISOLATED_ONET_CONTROLS_2026-12-06.md)
+
+## 2026-12-06 — isolated Avatar route alias
+
+The signed-in browser followed the shipping /avatar redirect rule to /avatar-popup and loaded the exact owned profile from native WEB4. Deep links are 46/48 and the inventory is 1648/2260 (698 isolated and 950 hosted). Production promotion remains listed under David’s owner actions. [Evidence](Evidence/OPORTAL_ISOLATED_AVATAR_ALIAS_2026-12-06.md)
+
+## 2026-12-06 — isolated Games entry points and Activity Feed controls
+
+Grouped World opened Games and the Game submenu with exact ODOOM, OQUAKE and StarCraft 2 filters. Direct Games exercised all three native WEB5 tabs, title filtering, and Refresh. Activity Feed reread its owned native entries, switched on live updates, paused them, and closed with Escape. Grouped sidebar is 59/60, Games is 8/11, Activity Feed is 8/8 and deep links are 45/48. Inventory is 1647/2260 (697 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_GAMES_ROUTES_AND_ACTIVITY_FEED_2026-12-06.md)
+
+## 2026-12-06 — isolated NFT collections, Search, ONODE and MCP shortcut
+
+Expanded NFT collections opened the correct saved token details and returned to the collection list. The direct Search route rendered the persisted avatar. The direct ONODE route used the required Wizard session and matched the native discovery options. Developer Portal opened MCP configuration for the signed-in session and the clipboard matched the current key before cleanup. NFT Wallet is 13/65, Developer Portal is 779/1066 and deep links are 44/48. The inventory is 1634/2263 (684 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_NFT_COLLECTION_SEARCH_ONODE_MCP_2026-12-06.md)
+
+## 2026-12-06 — isolated Migration, Social Graph and Global Search
+
+Provider Migration copied an owned root and its child from MongoDB to SQLite. The portal showed the source and destination, independent loads matched both graphs, and Escape closed the result. Social Graph appended the exact second contact from the second native message page. Refresh reread the first page and Escape closed the graph. Direct Global Search returned the exact saved WEB5 celestial body and holon. Provider Migration is 10/10, Social Graph is 6/6 and deep links are 42/48. The inventory is 1628/2262 (678 isolated and 950 hosted). [Evidence](Evidence/OPORTAL_ISOLATED_MIGRATION_SOCIAL_GRAPH_GLOBAL_SEARCH_2026-12-06.md)
+
 ## 2026-12-06 — isolated Holon Diff and standalone password recovery
 
 Both native Holon Diff comparisons loaded the exact saved versions and verified seals using their stored IDs. The standalone forgot form now shows the native acknowledgement. The browser consumed the saved reset token, signed in with the new password, and confirmed WEB4 refused the old password. Holon Diff is 8/8, standalone forgot is 4/4, and deep links are 40/48. The inventory is 1619/2271 (669 isolated and 950 hosted). The Holon Diff table removes duplicate descriptions of the same input, selectors, Compare and Close. [Evidence](Evidence/OPORTAL_ISOLATED_HOLON_DIFF_AND_STANDALONE_RECOVERY_2026-12-06.md)
