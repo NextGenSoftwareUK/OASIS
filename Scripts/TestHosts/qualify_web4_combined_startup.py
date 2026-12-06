@@ -1141,7 +1141,8 @@ FROM docker.io/library/python@sha256:d1f53c761efb83cc3c238a8ee02e85384c7482f2b28
 COPY --from=jdk /opt/java/openjdk /opt/java/openjdk
 ENV JAVA_HOME=/opt/java/openjdk
 ENV PATH=/opt/java/openjdk/bin:$PATH
-RUN java -version && python3 --version && perl -e 'use strict; use warnings'
+RUN useradd --create-home --uid 10001 --user-group oasis-druid && java -version && python3 --version && perl -e 'use strict; use warnings'
+ENV HOME=/home/oasis-druid
 """, encoding='utf-8')
     docker('build', '--no-cache', '--force-rm', '--label', 'oasis.startup.owner=' + marker,
            '--label', 'owner=sandy-gpt', '-t', image, str(tools), timeout=240)
@@ -1158,7 +1159,7 @@ exec bin/start-nano-quickstart
 """
     docker('create', '--name', name, '--label', 'oasis.startup.owner=' + marker,
            '--label', 'owner=sandy-gpt', '--network', network, '--network-alias', 'druid',
-           '--memory', '5g', '--cpus', '2', '--user', f'{os.getuid()}:{os.getgid()}',
+           '--memory', '5g', '--cpus', '2', '--user', 'oasis-druid:oasis-druid',
            '--mount', f'type=bind,src={archive},dst=/opt/owned-druid.tar.gz,readonly',
            '--entrypoint', '/bin/bash', image, '-c', launch, timeout=180)
     created.append(('container', name))
