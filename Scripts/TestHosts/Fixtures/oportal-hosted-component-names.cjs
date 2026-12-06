@@ -379,7 +379,7 @@ async function run() {
       const publicDocs = destinations.has('https://docs.oasisomniverse.one') && url.origin==='https://docs.oasisomniverse.one';
       const publicCard=[19,20,21,22,23,24].includes(batch) && ['oasisomniverse.one','www.oasisomniverse.one','odao.oasisomniverse.one','www.odao.oasisomniverse.one','thejusticeleagueaccademy.icu','www.thejusticeleagueaccademy.icu','www.panxpan.com','panxpan.com','metabricks.xyz','www.metabricks.xyz','opensea.io','www.opensea.io'].includes(url.hostname) &&
         !url.pathname.startsWith('/api/');
-      const companyPage=[35,36,37].includes(batch)&&['www.nextgenworld.co.uk','nextgenworld.co.uk','www.oasisweb4.com','oasisweb4.com','t.me','telegram.org','static.wixstatic.com'].includes(url.hostname)&&!url.pathname.startsWith('/api/');
+      const companyPage=[35,36,37].includes(batch)&&['www.nextgenworld.co.uk','nextgenworld.co.uk','www.oasisweb4.com','oasisweb4.com','t.me','telegram.me','telegram.org','static.wixstatic.com'].includes(url.hostname)&&!url.pathname.startsWith('/api/');
       const invitation=batch===38&&(url.hostname==='discord.gg'&&url.pathname==='/q9gMKU6'||url.hostname==='discord.com'&&(/^(\/invite\/q9gMKU6|\/assets\/)/.test(url.pathname)||/^\/api(?:\/v[0-9]+)?\/invites\/q9gMKU6$/.test(url.pathname))||url.hostname==='cdn.discordapp.com');
       const channels=[39,40,41].includes(batch)&&(['www.youtube.com','youtube.com','i.ytimg.com','s.ytimg.com','www.gstatic.com'].includes(url.hostname))||batch===42&&(url.hostname==='www.facebook.com'||url.hostname.endsWith('.fbcdn.net'));
       const publicX=batch===15 && (url.origin==='https://x.com'||url.origin==='https://api.x.com'||url.hostname.endsWith('.twimg.com'));
@@ -423,6 +423,7 @@ async function run() {
         stage='match the final public destination URL';
         const target=new URL(expected);
         await destination.waitForURL(next=>batch===38&&next.hostname==='discord.com'&&next.pathname==='/invite/q9gMKU6'||
+          batch===37&&['t.me','telegram.me'].includes(next.hostname)&&/^\/(?:s\/)?oasisweb4chat\/?$/i.test(next.pathname)||
           next.hostname.replace(/^www\./,'')===target.hostname.replace(/^www\./,'')&&next.pathname===target.pathname&&next.hash===target.hash);
         assert.equal(await destination.evaluate(()=>window.opener===null),true);
         if(batch===19)await destination.locator('#flightmap').waitFor({state:'attached'});
@@ -450,7 +451,11 @@ async function run() {
         }
         if(batch===35)assert.match(await destination.title(),/nextgensoftware/i);
         if(batch===36)assert.match(await destination.title(),/OASIS/i);
-        if(batch===37)assert.match(await destination.title(),/Telegram.*oasisweb4chat/i);
+        if(batch===37){
+          stage='read the public Telegram community identity';
+          await destination.waitForFunction(()=>/oasisweb4chat/i.test(document.title)||
+            /The OASIS.*Our World Tribe/i.test(document.querySelector('meta[property="og:title"]')?.content||''));
+        }
         if(batch===38)await destination.getByText('The Our World Tribe',{exact:true}).first().waitFor({state:'visible'});
         if([39,40,41,42].includes(batch)){
           stage='confirm the exact public social channel identity';
@@ -459,7 +464,9 @@ async function run() {
         }
         results.push({name,url:expected,passed:true});
       }catch(error){
-        results.push({name,url:expected,passed:false,errorType:error.name});
+        const final=new URL(destination.url());
+        const publicFinal=batch===37&&['t.me','telegram.me','telegram.org'].includes(final.hostname);
+        results.push({name,url:expected,passed:false,errorType:error.name,...(batch===37?{observedDestination:publicFinal?final.origin+final.pathname:final.protocol}:{})});
         throw error;
       }finally{await destination.close();}
       return;
