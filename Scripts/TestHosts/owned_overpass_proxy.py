@@ -78,6 +78,7 @@ class OwnedOverpassProxy:
             'zkPassOASIS': ('eth-sepolia.blockscout.com:443',),
             'GoldskyOASIS': ('api.goldsky.com:443',),
             'AlgoliaOASIS': ('latency-dsn.algolia.net:443',),
+            'AzureStorageOASIS': ('azureopendatastorage.blob.core.windows.net:443',),
             'GoogleCloudOASIS': ('storage.googleapis.com:443',),
             'TigrisOASIS': ('small-sky-6309.fly.storage.tigris.dev:443',),
             'LoomOASIS': ('www.loom.com:443',),

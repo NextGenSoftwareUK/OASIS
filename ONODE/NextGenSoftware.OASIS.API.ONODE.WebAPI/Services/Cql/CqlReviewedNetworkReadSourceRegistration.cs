@@ -463,6 +463,19 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 new PublicIndexSandboxQuerySource(provider, owner, keys.Select(Guid.Parse).ToArray())));
         }
 
+        var azureBlobOwner = configuration["CQL_AZURE_BLOB_PUBLIC_OBJECT_OWNER"];
+        var azureBlobKeys = configuration["CQL_AZURE_BLOB_PUBLIC_OBJECT_IDS"];
+        if (azureBlobOwner != null || azureBlobKeys != null)
+        {
+            if (!sandboxEnabled || !Guid.TryParseExact(azureBlobOwner, "D", out var owner) || azureBlobKeys == null)
+                throw new InvalidOperationException("The native Azure Blob object reader requires an owned teaching catalogue.");
+            var ids = azureBlobKeys.Split(',');
+            if (ids.Length != 3 || ids.Any(id => !Guid.TryParseExact(id, "D", out var key) || key.ToString("D") != id))
+                throw new InvalidOperationException("The public Azure Blob reader requires three canonical teaching identities.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new AzureBlobPublicMetadataQuerySource(owner, ids.Select(Guid.Parse).ToArray())));
+        }
+
         var gcsOwner = configuration["CQL_GCS_PUBLIC_OBJECT_OWNER"];
         var gcsKeys = configuration["CQL_GCS_PUBLIC_OBJECT_IDS"];
         if (gcsOwner != null || gcsKeys != null)
