@@ -2362,16 +2362,24 @@ def seed_owned_neon(docker, network, marker, created, directory):
         f"INSERT INTO public.outside_holons VALUES ('{ids[0]}');",
     ]
     for index, identifier in enumerate(ids):
-        record = json.dumps({'id': identifier, 'createdByAvatarId': owner,
-                             'name': f'Neon teaching holon {index}', 'isPublic': True, 'isDeleted': False})
+        record = json.dumps({'Id': identifier, 'CreatedByAvatarId': owner,
+                             'Name': f'Neon teaching holon {index}', 'IsPublic': True,
+                             'IsDeleted': False, 'MetaData': {'DemoSource': 'Owned Neon'}})
         statements.append(f"INSERT INTO public.oasis_holons (id,data_json) VALUES ('{identifier}','{record}');")
     seeded = sql(' '.join(statements))
     if seeded.returncode:
         raise RuntimeError('Native Neon catalogue provisioning failed: ' + seeded.stderr.replace(reader, '[redacted]')[:500])
-    select = "SELECT id FROM public.oasis_holons WHERE data_json::jsonb->>'isPublic'='true' ORDER BY id;"
+    select = "SELECT id FROM public.oasis_holons WHERE data_json::jsonb->>'IsPublic'='true' ORDER BY id;"
     observed = sql(select, read=True, password=reader)
     if observed.returncode or observed.stdout.splitlines() != sorted(ids):
         raise RuntimeError('Neon verify-full reader did not get the exact native table.')
+    activation = sql(
+        f"SELECT current_setting('neon.timeline_id', true) = '{timeline}' "
+        "AND has_table_privilege(current_user, 'public.oasis_holons', 'SELECT') "
+        "AND NOT has_table_privilege(current_user, 'public.oasis_holons', 'INSERT,UPDATE,DELETE,TRUNCATE');",
+        read=True, password=reader)
+    if activation.returncode or activation.stdout.strip() != 't':
+        raise RuntimeError('The Neon reader cannot independently attest the expected timeline and read-only grant.')
     for text in ('SELECT id FROM public.outside_holons;', f"DELETE FROM public.oasis_holons WHERE id='{ids[0]}';"):
         denied = sql(text, read=True, password=reader)
         if denied.returncode == 0 or '42501' not in denied.stderr:
