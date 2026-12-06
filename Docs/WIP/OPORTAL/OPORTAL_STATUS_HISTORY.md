@@ -1,8 +1,44 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 2026-12-06 — native WEB6 Chat model picker and Subscriber MCP help links
+
+Chat selected and refreshed the model picker against native WEB6 and the owned Bronze entitlement in WEB4. The signed-in Subscriber MCP tab opened both exact public help destinations. OASIS AI is 29/39, Subscription is 25/43 and the inventory is 2093/2339 (867 isolated and 1226 hosted). [WEB6 Chat browser evidence](Evidence/OPORTAL_ISOLATED_WEB6_CHAT_MODEL_PICKER_2026-12-06.md) [Subscriber MCP link evidence](Evidence/OPORTAL_SUBSCRIBER_MCP_PUBLIC_HELP_LINKS_2026-12-06.md)
+
+## 2026-12-06 — NextGen Software link from signed-in Settings
+
+The authenticated Settings page opened the exact public company homepage in a new tab. Settings is 31/37 and inventory is 2088/2339 (862 isolated and 1226 hosted). [Settings company link evidence](Evidence/OPORTAL_SETTINGS_PUBLIC_COMPANY_LINK_2026-12-06.md)
+
+## 2026-12-06 — Settings visible Security and Preferences controls
+
+Removed seven generic aliases for authenticator controls, account closure review and automatically saved preferences. The account closure review had already earned a duplicate credit. Settings is 30/36 and the inventory is 2087/2338 (861 isolated and 1226 hosted). [Settings control audit](Evidence/OPORTAL_SETTINGS_VISIBLE_SECURITY_CONTROLS_AUDIT_2026-12-06.md)
+
+## 2026-12-06 — native subscriber warning preference controls
+
+The subscriber used the warning mode, thresholds and email preference fields and saw the same values after a fresh native read and browser reload. The inventory lists those three inputs and the separate email command that appears when enabled. Subscription is 23/43 and the inventory is 2088/2345 (862 isolated and 1226 hosted). [Subscriber warning preference evidence](Evidence/OPORTAL_ISOLATED_SUBSCRIBER_WARNING_PREFERENCES_2026-12-06.md)
+
+## 2026-12-06 — Developer Portal embedded demo inventory
+
+Added the 15 shipping Demo Videos players, each identified by its frame title and exact video source. Developer Portal is 1047/1160 and inventory is 2085/2341. The first hosted CI run could not activate any of the players. Playback remains unverified. [Hosted browser receipts](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47605638501)
+
+## 2026-12-06 — explicit Subscription Admin key clear
+
+The owned Wizard used Clear key from this view. The panel hid and cleared both the key field and app label. Subscription Admin is 49/60 and the inventory is 2085/2326 (859 isolated and 1226 hosted). [Native Admin evidence](Evidence/OPORTAL_ISOLATED_ADMIN_APP_EDIT_AND_COPY_2026-12-06.md)
+
+## 2026-12-06 — Map GPX controls reconciled
+
+The Map has one GPX file input that imports the selected track and no GPX export control. The audit keeps the verified import once. Map is 47/61 and the inventory is 2084/2326 (858 isolated and 1226 hosted). [Map GPX control audit](Evidence/OPORTAL_MAP_GPX_CONTROL_AUDIT_2026-12-06.md)
+
+## 2026-12-06 — Subscription Admin app editing and one-time key copy
+
+The owned Wizard copied the key issued on creation and changed app plan, pooled quota and the per-user plan. The explicit account list Refresh confirmed the exact saved values. Five controls bring Subscription Admin to 48/60 and inventory to 2085/2328 (859 isolated and 1226 hosted). [Native Admin app edit evidence](Evidence/OPORTAL_ISOLATED_ADMIN_APP_EDIT_AND_COPY_2026-12-06.md)
+
+## 2026-12-06 — native HyperDrive Overview and Usage warning dismissal
+
+HyperDrive rendered the exact native provider cards and reread status and metrics through Overview Refresh. The signed-in Usage warning matched the native WEB4 response, dismissed and stayed dismissed after reload. HyperDrive is 27/31, shared controls are 7/7 and the inventory is 2080/2328 (854 isolated and 1226 hosted). [HyperDrive Overview evidence](Evidence/OPORTAL_ISOLATED_HYPERDRIVE_OVERVIEW_2026-12-06.md) [Usage warning evidence](Evidence/OPORTAL_ISOLATED_USAGE_WARNING_DISMISSAL_2026-12-06.md)
+
 ## 2026-12-06 — NFT mint delivery defaults
 
-OPORTAL dev `a4e50c12acb66feb74a92d4c7bdc0ae49c23060b` now sends the signed-in avatar ID for My default wallet and includes only the selected recipient. The dev alias serves the updated form and script. A private native Mint run exposed a separate Solana delivery request that passed the mint address in the legacy source field. The corrected packaged candidate is building in CI. NFT Wallet remains 22/79 pending native mint and delivery readback.
+OPORTAL dev `a4e50c12acb66feb74a92d4c7bdc0ae49c23060b` now sends the signed-in avatar ID for My default wallet and includes only the selected recipient. Portal `78a3965` also validates the native 32-byte Solana title limit before submission. [Metaplex metadata program](https://github.com/metaplex-foundation/mpl-token-metadata/blob/main/programs/token-metadata/program/src/state/metadata.rs) The dev alias serves the updated form and script. A private native Mint run exposed a separate Solana delivery request that passed the mint address in the legacy source field. The corrected packaged candidate is building in CI. NFT Wallet remains 22/79 pending native mint and delivery readback.
 
 ## 2026-12-06 — native Map Stats tab
 
