@@ -1830,8 +1830,8 @@ def seed_owned_supabase(docker, network, marker, created, directory):
         'GRANT SELECT ON public.oasis_holons TO authenticated;',
     ]
     for index, key in enumerate([*ids, unrelated], start=1):
-        doc = json.dumps({'Id': key, 'CreatedByAvatarId': owner, 'Name': f'Owned Supabase record {index}',
-                          'IsPublic': True, 'IsDeleted': False}, separators=(',', ':'))
+        doc = json.dumps({'id': key, 'createdByAvatarId': owner, 'name': f'Owned Supabase record {index}',
+                          'isPublic': True, 'isDeleted': False}, separators=(',', ':'))
         reader_subject = subject if key != unrelated else owner
         ddl.append(f"INSERT INTO public.oasis_holons VALUES ('{key}', NULL, 0, false, '{doc}', '{reader_subject}');")
     seeded = subprocess.run(['docker', 'exec', '-i', database, 'psql', '-X', '-v', 'ON_ERROR_STOP=1',
@@ -3617,7 +3617,12 @@ def seed_owned_surrealdb(docker, network, marker, created, directory, api_image,
     assert before['status'] == 'OK' and len(before['result']) == 3
     missing = str(uuid4())
     denied = request('/sql', 'CREATE ONLY type::record("oasis_holons", "' + missing + '") SET sentinel=true;', token)
-    assert len(denied) == 1 and denied[0]['status'] == 'ERR'
+    assert len(denied) == 1 and (denied[0]['status'] == 'ERR' or
+                                 denied[0]['status'] == 'OK' and denied[0]['result'] in (None, []))
+    owner_auth = 'Basic ' + b64encode(('root:' + writer).encode()).decode()
+    owner_check = request('/sql', query, owner_auth)[0]
+    assert owner_check['status'] == 'OK' and sorted(row['id'] for row in owner_check['result']) == sorted(
+        row['id'] for row in before['result'])
     after = request('/sql', query, token)[0]
     assert after['status'] == 'OK' and sorted(row['id'] for row in after['result']) == sorted(
         row['id'] for row in before['result'])
