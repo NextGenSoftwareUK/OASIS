@@ -4,7 +4,6 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
-using System.Net.Http.Json;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -68,7 +67,10 @@ public sealed class SuiZkLoginPublicIssuerQuerySource : OASISProvider, ICosmicQu
 
     private async Task<string> ReadAsync(Guid key, CancellationToken cancellationToken)
     {
-        using var response = await client.PostAsJsonAsync(Endpoint, new { query = RegistryQuery }, cancellationToken);
+        // The Sui GraphQL gateway requires a Content-Length on HTTP/1.1 requests.
+        using var body = new StringContent(JsonSerializer.Serialize(new { query = RegistryQuery }),
+            System.Text.Encoding.UTF8, "application/json");
+        using var response = await client.PostAsync(Endpoint, body, cancellationToken);
         response.EnsureSuccessStatusCode();
         using var document = JsonDocument.Parse(await response.Content.ReadAsStreamAsync(cancellationToken));
         var envelope = document.RootElement;
