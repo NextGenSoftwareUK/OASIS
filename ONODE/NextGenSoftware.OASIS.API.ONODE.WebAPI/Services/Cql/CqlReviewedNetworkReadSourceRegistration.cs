@@ -196,9 +196,9 @@ public static class CqlReviewedNetworkReadSourceRegistration
         if (sandboxEnabled)
         {
             Register(services, configuration["CQL_POLYGON_HEADER_CATALOGUE_OWNER"], "Polygon public block headers",
-                owner => ReviewedEvmHeaderQuerySource.ForReviewedTeachingCatalogue(Core.Enums.ProviderType.PolygonOASIS, owner));
+                owner => NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.ReviewedEvmHeaderQuerySource.ForReviewedTeachingCatalogue(NextGenSoftware.OASIS.API.Core.Enums.ProviderType.PolygonOASIS, owner));
             Register(services, configuration["CQL_ARBITRUM_HEADER_CATALOGUE_OWNER"], "Arbitrum public block headers",
-                owner => ReviewedEvmHeaderQuerySource.ForReviewedTeachingCatalogue(Core.Enums.ProviderType.ArbitrumOASIS, owner));
+                owner => NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.ReviewedEvmHeaderQuerySource.ForReviewedTeachingCatalogue(NextGenSoftware.OASIS.API.Core.Enums.ProviderType.ArbitrumOASIS, owner));
         }
 
 
