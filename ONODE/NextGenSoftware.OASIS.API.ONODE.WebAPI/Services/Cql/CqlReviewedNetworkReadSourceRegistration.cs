@@ -365,6 +365,14 @@ public static class CqlReviewedNetworkReadSourceRegistration
 
         var tron = configuration["CQL_TRON_PUBLIC_HEADER_QUERY_SOURCE_JSON"];
         var tronKey = configuration["COSMIC_TRON_PUBLIC_READER_KEY"];
+        var ownedTron = configuration["CQL_TRON_OWNED_HEADER_SOURCE_JSON"];
+        if (ownedTron != null)
+        {
+            if (!sandboxEnabled || tron != null || tronKey != null || string.IsNullOrWhiteSpace(ownedTron))
+                throw new InvalidOperationException("The owned Java-Tron catalogue requires sandbox mode and an exclusive profile.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                TronPublicHeaderMetadataSource.FromOwnedSandboxJson(ownedTron)));
+        }
         if (tron != null || tronKey != null)
         {
             if (!sandboxEnabled || string.IsNullOrWhiteSpace(tron) || string.IsNullOrWhiteSpace(tronKey))
