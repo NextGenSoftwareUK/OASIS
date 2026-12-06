@@ -113,6 +113,7 @@ async function main(){
  let chatId,chatStarts=0,chatSends=0,chatEnds=0;
  let earlierContact;
   let recipient,recipientToken,ownedToken,incomingMessageId,incomingNotificationIds,expectedPanelMessageIds,markedMessages=0,markedNotifications=0,sentMessage=0,dataReads=0;
+  let directBrowserOffline=false;
  const fileBytes=Buffer.from('Owned portal file roundtrip.\n','utf8');
  const fileDisplayName='owned-portal-display.txt';
  let fileId,fileUploads=0,fileDeletes=0;
@@ -1151,7 +1152,7 @@ async function main(){
     }
     if(popupGroup==='messaging'&&request.method()==='POST'&&url.pathname==='/api/messaging/send'){
      const body=request.postDataJSON();
-     assert.equal(++sentMessage,1,'One explicit owned direct message');
+     if(!directBrowserOffline)assert.equal(++sentMessage,1,'One explicit owned direct message after reconnection');
      assert.match(body.id,/^[a-f0-9-]{36}$/i);
      assert.equal(body.toAvatarId,recipient.avatar.id);
      assert.equal(body.content,messageText);
@@ -7934,10 +7935,24 @@ assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('
     await form.getByRole('button',{name:'Chat',exact:true}).click();
     const composer=view.locator('.oasis-chat__composer');
     await composer.getByRole('textbox',{name:'Message',exact:true}).fill(messageText);
-    stage='Send one message through the shipping composer and independently read the recipient inbox';
+    stage='Disconnect the browser for one message and wait for the shipping Retry action';
+    const retry=view.locator('.oasis-chat__msg[data-state="failed"]').filter({hasText:messageText})
+     .getByRole('button',{name:'Retry',exact:true});
+    directBrowserOffline=true;
+    await context.setOffline(true);
+    try{
+     await composer.getByRole('button',{name:'Send',exact:true}).click();
+     await retry.waitFor({state:'visible',timeout:12000});
+     const before=await recipient.call('recipient inbox before retry','GET','/api/messaging/messages?limit=50&offset=0',undefined,recipientToken);
+     assert.equal(before.filter(m=>m.content===messageText).length,0);
+    }finally{
+     await context.setOffline(false);
+     directBrowserOffline=false;
+    }
+    stage='Retry the failed direct message against native WEB4 and read the recipient inbox';
     const [response]=await Promise.all([
      page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname==='/api/messaging/send'),
-     composer.getByRole('button',{name:'Send',exact:true}).click()
+     retry.click()
     ]);
     assert.equal(response.status(),200);
     const raw=await response.json(),body=typeof raw.isError==='boolean'?raw:raw.result;
@@ -7947,6 +7962,7 @@ assert.ok((await page.locator('#chain-explorer-tbody').textContent()).includes('
     const inbox=await recipient.call('recipient inbox','GET','/api/messaging/messages?limit=50&offset=0',undefined,recipientToken);
     const delivered=inbox.filter(m=>m.id===sent.id&&m.content===messageText&&m.fromAvatarId===account.avatar.id&&m.toAvatarId===recipient.avatar.id);
     assert.equal(delivered.length,1);
+    await retry.waitFor({state:'hidden'});
     stage='Use the responsive Back control and reopen the same persisted direct thread';
     await page.setViewportSize({width:390,height:844});
     await view.getByRole('button',{name:'Back to conversations',exact:true}).click();
