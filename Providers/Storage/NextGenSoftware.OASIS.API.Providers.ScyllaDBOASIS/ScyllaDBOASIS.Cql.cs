@@ -16,6 +16,51 @@ namespace NextGenSoftware.OASIS.API.Providers.ScyllaDBOASIS;
 
 public partial class ScyllaDBOASIS : ICosmicQueryStorageProvider
 {
+    public static ScyllaDBOASIS ForOwnedSandboxQueries(string password, Guid probeId)
+        => new OwnedSandboxReadSource(password, probeId);
+
+    private sealed class OwnedSandboxReadSource(string password, Guid probeId) :
+        ScyllaDBOASIS("scylladb", username: "oasis_reader", password: password), ICosmicReadOnlyQueryActivation, IDisposable
+    {
+        public async Task<OASISResult<bool>> ActivateQuerySourceAsync(CancellationToken cancellationToken)
+        {
+            IsProviderActivated = false;
+            try
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                _cluster = Cluster.Builder().AddContactPoints(_contactPoints).WithPort(_port)
+                    .WithCredentials(_username, _password).Build();
+                _session = await _cluster.ConnectAsync().ConfigureAwait(false);
+                cancellationToken.ThrowIfCancellationRequested();
+                var records = await _session.ExecuteAsync(new SimpleStatement(
+                    $"SELECT id, is_deleted, data_json FROM {_keyspace}.oasis_holons WHERE id = ?", probeId));
+                var stored = records.SingleOrDefault();
+                var row = stored == null ? null : Des<Holon>(stored.GetValue<string>("data_json"));
+                if (stored == null || stored.GetValue<Guid>("id") != probeId || stored.GetValue<bool>("is_deleted") ||
+                    row == null || row.Id != probeId || !row.IsPublic || row.IsDeleted)
+                    throw new InvalidDataException("The native ScyllaDB teaching record did not match its public identity.");
+                IsProviderActivated = true;
+                return new(true);
+            }
+            catch (Exception error)
+            {
+                Exception activationFailure = error;
+                try { await DeActivateProviderAsync(); }
+                catch (Exception cleanupError) { activationFailure = new AggregateException(error, cleanupError); }
+                return new(false)
+                {
+                    IsError = true,
+                    ErrorCount = 1,
+                    Exception = activationFailure,
+                    ErrorCode = cancellationToken.IsCancellationRequested ? "CQL_QUERY_CANCELLED" : "CQL_SOURCE_UNAVAILABLE",
+                    Message = "The owned ScyllaDB query source could not be activated."
+                };
+            }
+        }
+
+        public void Dispose() => DeActivateProviderAsync().GetAwaiter().GetResult();
+    }
+
     public ProviderType QueryProviderType => Core.Enums.ProviderType.ScyllaDBOASIS;
     public CosmicQueryCapabilities QueryCapabilities => ScyllaDbCqlCompiler.Capabilities;
 
