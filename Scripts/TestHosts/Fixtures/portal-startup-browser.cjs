@@ -1311,8 +1311,8 @@ async function main(){
    }
    if(api6&&url.origin==='https://api.web6.oasisomniverse.one'){
     const method=request.method();
-    if(popupGroup==='admin-catalogue-editor'&&['/v1/admin/config/catalogue','/v1/admin/config/catalogue/validate'].includes(url.pathname)){
-     const expected=url.pathname.endsWith('/validate')?'POST':'GET';
+    if(popupGroup==='admin-catalogue-editor'&&['/v1/admin/config/catalogue','/v1/admin/config/catalogue/validate','/v1/admin/config/catalogue/publish'].includes(url.pathname)){
+     const expected=url.pathname.endsWith('/catalogue')?'GET':'POST';
      assert.ok([expected,'OPTIONS'].includes(method));
      if(method===expected)assert.match(request.headers().authorization||'',/^Bearer /);
      return route.continue({url:proxy6Origin+url.pathname});
@@ -2106,6 +2106,28 @@ async function main(){
    assert.equal(confirmed.valid,true);
    assert.equal(confirmed.version,saved.version);
    await panel.getByText('Catalogue version '+saved.version+' is valid.',{exact:true}).waitFor({state:'visible'});
+   stage='Publish and activate an isolated copy with the exact reason';
+   const candidate={...saved,version:'oportal-ci-'+require('node:crypto').randomUUID()};
+   const reason='OPORTAL isolated publication and activation receipt';
+   await editor.fill(JSON.stringify(candidate));
+   await panel.locator('#admin-catalogue-reason').fill(reason);
+   const [publication]=await Promise.all([responseFor('POST',cataloguePath+'/publish'),panel.locator('#admin-catalogue-publish').click()]);
+   assert.deepEqual(publication.request().postDataJSON(),{reason,catalogue:candidate});
+   const acknowledgement=await read(publication);
+   assert.equal(acknowledgement.published,true);
+   assert.equal(acknowledgement.activeVersion,candidate.version);
+   await panel.getByText('Catalogue version '+candidate.version+' published and activated. Refresh to load the saved catalogue.',{exact:true}).waitFor({state:'visible'});
+   stage='Read the activated catalogue through WEB6 and the shipping refresh control';
+   const again=await fetch(new URL(cataloguePath,api6),{headers:{...authorization,'X-Forwarded-Proto':'https'},signal:AbortSignal.timeout(12000)});
+   assert.equal(again.status,200);
+   const persisted=await again.json();
+   assert.equal(persisted.version,candidate.version);
+   assert.deepEqual(persisted.models,candidate.models);
+   const [refreshed]=await Promise.all([responseFor('GET',cataloguePath),panel.locator('#admin-catalogue-refresh').click()]);
+   assert.deepEqual(await read(refreshed),persisted);
+   await page.waitForFunction(value=>document.getElementById('admin-catalogue-json')?.value===value,JSON.stringify(persisted,null,2));
+   console.log('OPORTAL_CATALOGUE_PUBLISH_AND_ACTIVATE: exact reason submitted and active version independently read back.');
+
    await panel.locator('#subscription-admin-close').click();
    await panel.waitFor({state:'hidden'});
    assert.deepEqual(errors,[]);
