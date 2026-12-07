@@ -11,6 +11,8 @@ on:
       - "Providers/Social/TestProjects/NextGenSoftware.OASIS.API.Providers.MatrixOASIS.UnitTests/**"
       - "Providers/Network/NextGenSoftware.OASIS.API.Providers.ActivityPubOASIS/**"
       - "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.ActivityPubOASIS.IntegrationTests/**"
+      - "Providers/Social/NextGenSoftware.OASIS.API.Providers.NostrOASIS/**"
+      - "Providers/Social/TestProjects/NextGenSoftware.OASIS.API.Providers.NostrOASIS.IntegrationTests/**"
       - ".github/workflows/social-public-native-cql.yml"
 
 permissions:
@@ -23,7 +25,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        provider: [BlueSky, Matrix, ActivityPub]
+        provider: [BlueSky, Matrix, ActivityPub, Nostr]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -76,6 +78,8 @@ jobs:
           elif [[ "$PROVIDER" == "Matrix" ]]; then
             jq -n --arg owner "$owner" '{schema:1, apiUrl:"https://matrix-client.matrix.org/", aliases:["#matrix:matrix.org","#element-web:matrix.org","#synapse:matrix.org"], sourceOwner:$owner}' > "$catalogue"
             export COSMIC_MATRIX_PUBLIC_SOURCE="$catalogue"
+          elif [[ "$PROVIDER" == "Nostr" ]]; then
+            : # Nostr reads three signed public notes; the test discovers them itself.
           else
             # ActivityPub reads one existing public Mastodon status; the test discovers it itself.
             export OASIS_ACTIVITYPUB_PUBLIC_LIVE=1
@@ -85,6 +89,9 @@ jobs:
           if [[ "$PROVIDER" == "ActivityPub" ]]; then
             project="Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.ActivityPubOASIS.IntegrationTests"
             filter="FullyQualifiedName~NativeStatusPointThroughSharedLinqMatchesIndependentPublicSource"
+          elif [[ "$PROVIDER" == "Nostr" ]]; then
+            project="Providers/Social/TestProjects/NextGenSoftware.OASIS.API.Providers.NostrOASIS.IntegrationTests"
+            filter="FullyQualifiedName~NostrNativeCqlTests"
           else
             [[ -s "$catalogue" ]] || { echo "catalogue pin failed" >&2; exit 1; }
             cat "$catalogue"
