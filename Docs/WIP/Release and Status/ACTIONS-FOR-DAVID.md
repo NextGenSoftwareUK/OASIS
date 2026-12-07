@@ -46,6 +46,12 @@ Step: approve merging the branch into `main`.
 ## Website audit: decisions needed (2026-12-04)
 
 - Status: open. Raised by the website audit session.
+- DONE 7 December 2026 (Tech Lead, on David's answers), on the live website repositories:
+  - Chain counts corrected from the code: the bridge pages now say 18 blockchains and NFT minting says 30+. These count chains with code behind them, not chains tested with real funds.
+  - The unpublished VS Code Marketplace link is removed from 12 site footers. OPORTAL dev already opens the public OIDE release.
+  - Links to private repositories are removed or replaced with public downloads on the Omniverse, WEB6 and Learn sites. OPORTAL dev already hides its own, and production follows its next release. OGEditor SDK, HyperDrive Client and OIDE now open their OASIS GitHub releases.
+  - GitBook links on 15 sites now open docs.oasisomniverse.one, or were removed where the page already linked there. OPORTAL still has three.
+  - Still open below: the GraphQL buttons, the framework demo addresses, the React portal and the NextGen Crosswords domain.
 - oasisweb4.com products/bridges.html and nfts.html say "20+ blockchains" for the Universal Asset Bridge and NFT Mint Studio, while the platform figure is 60+. These are product-specific claims; decide whether the bridge/mint really covers 60+ chains before we change them.
 - RESOLVED 4 December 2026: the WEB6 pricing, home and white paper pages now match the WEB4 code (Free 1,000 / Bronze 10,000 / Silver 100,000 / Gold 1,000,000 calls a day, karma 1x-10x), which David set on purpose on 9 November. Superseded 6 December 2026, see PLAN-LIMITS-2026-12-06.
 - The website audit still needs public destinations for the legacy SDK links on oasisomniverse.one and the missing VS Code Marketplace item NextGenSoftware.oasis-ide. Public website references to the private HyperDrive, IDE, and OASIS-IDE source repositories also need a destination or access label. OPORTAL’s landing IDE link now opens the verified public desktop release. The separate main website Marketplace item remains open. OPORTAL dev now serves its legacy SDK ZIPs locally and opens the verified OIDE, HyperDrive Client, HoloNET Manager, OGEditor SDK, and ONODE Service public releases.
