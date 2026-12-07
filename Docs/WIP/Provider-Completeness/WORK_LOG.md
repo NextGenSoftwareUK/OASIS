@@ -280,3 +280,4 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 - New EvmDelegationUnitTests: every storage member of the ten ConfigureEvm providers must answer as the shared EVM storage does (10/10 pass, runs in evm-native-storage).
 - It found, and this fixes: Connext, PolygonID, XMTP and ZeroDev answered "near me" with an empty success without looking at anything (now an error); Story and Lit treated a username as a storage key once configured.
 - Count: 11438 implemented + 444 cited of 12141; 259 open. The rise in open is the four fake "near me" pairs coming out of done.
+- Correction to the count: the audit treated a method that only returns a refusal helper (NoRecordStore, Unsupported, Reject...) as implemented. Fixed in the audit. 11098 implemented + 444 cited of 12141; 599 open. Earlier figures on this track overstated "implemented" by this amount.
