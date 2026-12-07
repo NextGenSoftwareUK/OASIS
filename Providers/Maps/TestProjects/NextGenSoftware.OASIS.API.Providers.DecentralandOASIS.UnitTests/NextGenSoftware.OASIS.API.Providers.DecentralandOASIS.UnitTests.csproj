@@ -15,4 +15,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\NextGenSoftware.OASIS.API.Providers.DecentralandOASIS\NextGenSoftware.OASIS.API.Providers.DecentralandOASIS.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../../../Examples/CosmicCqlDemo/NativeIdentityWalkthrough.cs" Link="Demo/NativeIdentityWalkthrough.cs" />
+    <ProjectReference Include="../../../../OASIS Architecture/NextGenSoftware.OASIS.API.Core/NextGenSoftware.OASIS.API.Core.csproj" />
+  </ItemGroup>
 </Project>
