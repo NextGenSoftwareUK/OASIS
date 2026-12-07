@@ -265,3 +265,10 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 - SubQuery: save and delete cited from the query service plugin list (no mutation plugins). Count now 11438 implemented + 442 cited of 12141; 261 open.
 - Goldsky and Nansen holon saves cited from official API docs (Covalent left open: its pages state no method). Count now 11438 implemented + 444 cited of 12141; 259 open.
 - Regrouped: TheSandbox (api.sandbox.game answers anonymous calls with a 403 block page) and SubQuery (the provider's default project URL returns 404) have no public endpoint to test against, so they move out of the account-free group. Account-free and not done is now LensV2, Bittensor, SuiZkLogin, Decentraland and Push; ENS listing needs a subgraph key. Count now 11438 implemented + 444 cited of 12141; 259 open.
+
+## 2026-12-06 - What is left needs access or a decision (Atlas (Claude))
+
+- LensV2OASIS calls api-v2.lens.dev, which no longer resolves: moved to the dead group (17) and added to DEAD-SERVICES-2026-12-06.
+- The other 22 once called account-free need something to prove them: Bittensor 9 (chain writes need a registered, funded hotkey), SuiZkLogin 5 (signing needs a zkLogin sign-in), Decentraland 5 (publishing needs a wallet writing to the live network), Push 3 (sending needs a channel key).
+- So no account-free, cost-free implementation is left on this list. What remains: CI proof for the held methods, sourced verdicts, and David's decision on the dead services.
+- CI runs 47743352367 and 47744930123 still queued at 04:26 UTC 7 December.

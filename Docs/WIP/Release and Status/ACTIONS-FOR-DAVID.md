@@ -2580,6 +2580,7 @@ Context and evidence (hosts checked from your PC on 2026-12-06):
 - LoomOASIS and BasechainOASIS: LoomOASIS calls api.loom.com, which does not resolve; the Basechain hosts (dappchains.com) do not resolve either. Recommendation: retire both.
 - PolybaseOASIS: testnet.polybase.xyz does not answer; I found no shutdown announcement. Recommendation: retire unless you know of a live endpoint.
 - ReadyPlayerMeOASIS (added later the same day): Ready Player Me shut its services down on 31 January 2026 after Netflix bought it (https://techcrunch.com/2025/12/19/netflix-acquires-gaming-avatar-maker-ready-player-me/); api.readyplayer.me does not answer. Recommendation: retire.
+- LensV2OASIS (added 6 December): the provider calls api-v2.lens.dev, which no longer resolves (lens.dev itself does). Its separate Polygon contract reader still works and would stay. Recommendation: retire the API-backed provider, or ask me to rebuild it on the current Lens API.
 
 What I need from you: "retire all", or name the ones to keep.
 
