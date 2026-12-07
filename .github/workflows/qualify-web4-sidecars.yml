@@ -87,12 +87,6 @@ jobs:
       - name: Read the sandbox pin
         id: pin
         run: grep -E '^HOLONET_SANDBOX_COMMIT=[0-9a-f]{40}$' Docker/oasis-dependency-versions.env >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          repository: holochain-open-dev/holochain-client-csharp
-          ref: ${{ steps.pin.outputs.HOLONET_SANDBOX_COMMIT }}
-          path: holonet
-          persist-credentials: false
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
@@ -112,6 +106,12 @@ jobs:
           cache-from: |
             type=gha,scope=buildkit
             type=gha,scope=pouch-native
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.pin.outputs.HOLONET_SANDBOX_COMMIT }}
+          path: holonet
+          persist-credentials: false
       - name: Use it, break it and turn it off
         run: |
           docker builder prune -af > /dev/null; df -h /
