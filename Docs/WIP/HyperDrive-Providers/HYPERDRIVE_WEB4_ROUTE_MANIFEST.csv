@@ -766,6 +766,7 @@
 "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Controllers/SubscriptionController.cs","100","SubscriptionController","AuthorizeDelegatedUsage","POST","usage/authorize-delegated","InjectedServiceRepositoryOrClient"
 "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Controllers/SubscriptionController.cs","119","SubscriptionController","CreateUsageGrant","POST","usage/grants","InjectedServiceRepositoryOrClient"
 "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Controllers/SubscriptionController.cs","130","SubscriptionController","ListUsageGrants","GET","usage/grants","InjectedServiceRepositoryOrClient"
+"ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Controllers/SubscriptionController.cs","135","SubscriptionController","GetDelegatedAllowance","POST","usage/allowance-delegated","InjectedServiceRepositoryOrClient"
 "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Controllers/SubscriptionController.cs","140","SubscriptionController","RevokeUsageGrant","POST","usage/grants/{grantId}/revoke","InjectedServiceRepositoryOrClient"
 "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Controllers/SubscriptionController.cs","150","SubscriptionController","StartUsage","POST","usage/start","InjectedServiceRepositoryOrClient"
 "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Controllers/SubscriptionController.cs","166","SubscriptionController","SettleUsage","POST","usage/settle","LocalOrNonStorageEndpoint"
