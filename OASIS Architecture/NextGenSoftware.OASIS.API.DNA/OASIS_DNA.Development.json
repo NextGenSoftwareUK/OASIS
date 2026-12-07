@@ -84,6 +84,7 @@
         "EventRetentionDays": 730
       },
       "HideVerificationToken": true,
+      "StrictAvatarAvailabilityCheck": false,
       "HideRefreshTokens": true,
       "SecretKey": "",
       "RemoveOldRefreshTokensAfterXDays": 0,

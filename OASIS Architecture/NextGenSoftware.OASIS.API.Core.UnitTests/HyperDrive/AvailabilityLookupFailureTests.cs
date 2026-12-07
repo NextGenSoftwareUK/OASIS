@@ -26,12 +26,53 @@ public sealed partial class HyperDriveProviderExecutionTests
         providers.SetAndReplaceAutoFailOverListForProvidersForCheckIfUsernameAlreadyInUse(list);
     }
 
+    private static OASISDNA StrictDna(string mode)
+    {
+        var dna = CreateDna(mode);
+        dna.OASIS.Security ??= new SecuritySettings();
+        dna.OASIS.Security.StrictAvatarAvailabilityCheck = true;
+        return dna;
+    }
+
+    [Fact]
+    public void TheStrictCheckIsOffByDefault() => Assert.False(new SecuritySettings().StrictAvatarAvailabilityCheck);
+
+    // Off: only the current provider is asked and a failed lookup counts as free.
+    [Theory]
+    [InlineData(false, Lookup.Error)]
+    [InlineData(false, Lookup.Timeout)]
+    [InlineData(true, Lookup.Error)]
+    [InlineData(true, Lookup.Timeout)]
+    [InlineData(false, Lookup.Missing)]
+    public void WithTheStrictCheckOffAFailedLookupCountsAsFree(bool username, Lookup lookup)
+    {
+        var first = CreateActiveProvider(ProviderType.LocalFileOASIS, "first");
+        var second = CreateActiveProvider(ProviderType.SQLLiteDBOASIS, "second");
+        first.Setup(p => p.LoadAvatarByEmail("someone@example.invalid", 0)).Returns(() => LookupAnswer(lookup));
+        first.Setup(p => p.LoadAvatarByUsername("someone", 0)).Returns(() => LookupAnswer(lookup));
+        var dna = CreateDna(HyperDriveModes.Legacy);
+        var providers = new ProviderManager(null, dna) { IsAutoFailOverEnabled = true, IsAutoLoadBalanceEnabled = false, IsAutoReplicationEnabled = false };
+        providers.RegisterProvider(first.Object);
+        providers.RegisterProvider(second.Object);
+        ListForTheseChecks(providers, ProviderType.SQLLiteDBOASIS);
+        providers.SetAndActivateCurrentStorageProvider(first.Object);
+        var manager = new AvatarManager(first.Object, dna, providers);
+
+        var check = username ? manager.CheckIfUsernameIsAlreadyInUse("someone")
+            : manager.CheckIfEmailIsAlreadyInUse("someone@example.invalid", sendMail: false);
+
+        Assert.False(check.IsError, check.Message);
+        Assert.False(check.Result);
+        Assert.DoesNotContain(second.Invocations, call => call.Method.Name.StartsWith("LoadAvatar", StringComparison.Ordinal));
+        Assert.True(providers.IsAutoFailOverEnabled);
+    }
+
     [Fact]
     public void AProviderThatIsOnlyOnTheGeneralFailoverListDoesNotBlockSignUp()
     {
         var first = CreateActiveProvider(ProviderType.LocalFileOASIS, "first");
         first.Setup(p => p.LoadAvatarByEmail("someone@example.invalid", 0)).Returns(() => LookupAnswer(Lookup.Missing));
-        var dna = CreateDna(HyperDriveModes.Legacy);
+        var dna = StrictDna(HyperDriveModes.Legacy);
         var providers = new ProviderManager(null, dna) { IsAutoFailOverEnabled = true, IsAutoLoadBalanceEnabled = false, IsAutoReplicationEnabled = false };
         providers.RegisterProvider(first.Object);
         providers.SetAndReplaceAutoFailOverListForProviders(new[] { new NextGenSoftware.Utilities.EnumValue<ProviderType>(ProviderType.ArbitrumOASIS) });
@@ -54,7 +95,7 @@ public sealed partial class HyperDriveProviderExecutionTests
         var first = CreateActiveProvider(ProviderType.LocalFileOASIS, "first");
         first.Setup(p => p.LoadAvatarByEmail("someone@example.com", 0)).Returns(() => LookupAnswer(byEmail));
         first.Setup(p => p.LoadAvatarByUsername("someone", 0)).Returns(() => LookupAnswer(byUsername));
-        var dna = CreateDna(HyperDriveModes.Legacy);
+        var dna = StrictDna(HyperDriveModes.Legacy);
         var providers = new ProviderManager(null, dna) { IsAutoFailOverEnabled = false, IsAutoLoadBalanceEnabled = false, IsAutoReplicationEnabled = false };
         providers.RegisterProvider(first.Object);
         providers.SetAndActivateCurrentStorageProvider(first.Object);
@@ -85,7 +126,7 @@ public sealed partial class HyperDriveProviderExecutionTests
     {
         var first = CreateActiveProvider(ProviderType.LocalFileOASIS, "first");
         var second = CreateActiveProvider(ProviderType.SQLLiteDBOASIS, "second");
-        var dna = CreateDna(HyperDriveModes.Legacy);
+        var dna = StrictDna(HyperDriveModes.Legacy);
         var providers = new ProviderManager(null, dna) { IsAutoFailOverEnabled = true, IsAutoLoadBalanceEnabled = false, IsAutoReplicationEnabled = false };
         providers.RegisterProvider(first.Object);
         void Answer(Mock<IOASISStorageProvider> provider, Lookup lookup)
@@ -128,7 +169,7 @@ public sealed partial class HyperDriveProviderExecutionTests
     {
         var first = CreateActiveProvider(ProviderType.LocalFileOASIS, "first");
         var second = CreateActiveProvider(ProviderType.SQLLiteDBOASIS, "second");
-        var dna = CreateDna(HyperDriveModes.V2);
+        var dna = StrictDna(HyperDriveModes.V2);
         var providers = new ProviderManager(null, dna) { IsAutoFailOverEnabled = true, IsAutoLoadBalanceEnabled = false, IsAutoReplicationEnabled = false };
         providers.RegisterProvider(first.Object);
         void Answer(Mock<IOASISStorageProvider> provider, Lookup lookup)

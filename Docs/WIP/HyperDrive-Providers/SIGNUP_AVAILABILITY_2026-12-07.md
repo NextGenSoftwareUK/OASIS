@@ -41,3 +41,12 @@ an outage is not seen by the check. Add such providers to both lists.
 saved. It found that a username refusal (taken or unknown, including before this change) returned the half-built avatar,
 whose password was not yet hashed. `Result` is now null. Whether any API response serialised that password has not been
 checked.
+
+## The switch (7 December 2026)
+
+The strict rule above is behind `OASIS.Security.StrictAvatarAvailabilityCheck`, **false by default** in the C# class and
+in every DNA copy. Off, the checks behave as before: current provider only, and a failed lookup counts as free. Nothing
+changes in Railway until the key is added to `OASIS_DNA_JSON`; absent means false.
+
+Turn on with `OASIS.Security.StrictAvatarAvailabilityCheck: true`, only after every provider named in
+`AutoFailOverProvidersForCheckIf...AlreadyInUse` passes the missing-avatar contract on a real engine.
