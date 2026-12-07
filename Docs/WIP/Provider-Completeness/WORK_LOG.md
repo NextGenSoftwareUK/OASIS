@@ -220,3 +220,10 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 
 ## 2026-12-07 (after restart) - Atlas (Claude)
 - Algorand storage_avatar run 47729613300 green: avatar near-me proven, removed from the demote list. Flow run 47728515169: all 8 emulator tests passed (bridge, burn included); only the workflow's expected count was wrong. Connext was missing sync activate/deactivate. Progress 11807/12129.
+
+## 2026-12-06 - Retired dead providers (Atlas (Claude))
+
+- Removed ZapperOASIS and GaladrielOASIS (provider, unit/integration/harness projects, solutions, catalogue, public lists), one commit each. ProviderType members kept in place and marked [Obsolete]; selecting them returns an OASISResult error (RetiredProviderTests, 5/5). No OASISDNA copy or Railway key referred to them.
+- Totals: 11814/12136 before, 11729/12020 after. The 116 methods (85 of them done) left the total; this is not progress.
+- NOT retired: PLANOASIS (David's decision of 2026-12-05, "PLAN is fine", stands; his 2026-12-06 remark named other services). LensV2OASIS (api-v2.lens.dev is gone, but its native CQL reader reads the live Polygon contracts).
+- Open: Livepeer Studio-only N/A verdicts (agree with Cosmo); re-point Gelato, Story, Lit.
