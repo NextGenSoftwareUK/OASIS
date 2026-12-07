@@ -35,6 +35,14 @@ Before production:
 - The Stripe customer check is no longer a blocker. If David says there are paying customers, give them notice first, because this lowers what they get.
 - Then release the WEB4 code, WEB6, Web6Site and the master docs together. Until then master and the live site keep the old numbers on purpose.
 
+## SITE-NUGET-COUNT-2026-12-07 - Put the corrected NuGet package count live
+
+Status: open, 7 December 2026. The stats strip on oasisomniverse.one says "107+ NuGet Packages"; the real figure is 323, and the same page says 320+ further down. The fix is one line on the branch [work/nuget-package-count](https://github.com/NextGenSoftwareUK/OASISOmniverseSite/tree/work/nuget-package-count).
+
+Why: the weekly stats task is not allowed to deploy sites, and this repo has only a `main` branch.
+
+Step: approve merging the branch into `main`.
+
 ## Website audit: decisions needed (2026-12-04)
 
 - Status: open. Raised by the website audit session.
