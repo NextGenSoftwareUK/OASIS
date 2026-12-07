@@ -38,7 +38,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PimlicoOASIS
         private readonly string _rpcUrl;
         private readonly string _apiKey;
         private readonly long _chainId;
-        private bool _isActivated;
+        private bool _isActivated { get => IsProviderActivated; set => IsProviderActivated = value; }
 
         private static readonly JsonSerializerOptions _jsonOpts = new JsonSerializerOptions
         {

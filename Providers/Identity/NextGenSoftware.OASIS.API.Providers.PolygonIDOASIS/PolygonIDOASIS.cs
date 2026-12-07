@@ -35,7 +35,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PolygonIDOASIS
 
         private readonly HttpClient _http;
         private readonly string _apiUrl;
-        private bool _isActivated;
+        private bool _isActivated { get => IsProviderActivated; set => IsProviderActivated = value; }
 
         private static readonly JsonSerializerOptions _jsonOpts = new JsonSerializerOptions
         {

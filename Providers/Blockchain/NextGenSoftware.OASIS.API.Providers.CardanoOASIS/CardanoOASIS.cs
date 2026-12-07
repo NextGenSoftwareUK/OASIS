@@ -43,7 +43,7 @@ namespace NextGenSoftware.OASIS.API.Providers.CardanoOASIS
         private readonly string _networkId;
         private readonly string _privateKey;
         private readonly string _contractAddress;
-        private bool _isActivated;
+        private bool _isActivated { get => IsProviderActivated; set => IsProviderActivated = value; }
         private WalletManager _walletManager;
 
         public WalletManager WalletManager

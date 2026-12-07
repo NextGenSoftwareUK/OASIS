@@ -67,7 +67,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS
         private WalletManager _walletManager;
         private Web3 _web3Client;
         private Account _account;
-        private bool _isActivated;
+        private bool _isActivated { get => IsProviderActivated; set => IsProviderActivated = value; }
         private string _contractAddress;
 
         public WalletManager WalletManager

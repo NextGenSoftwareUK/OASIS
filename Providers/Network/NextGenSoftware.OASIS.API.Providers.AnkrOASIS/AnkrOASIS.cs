@@ -22,7 +22,7 @@ namespace NextGenSoftware.OASIS.API.Providers.AnkrOASIS
     {
         private readonly HttpClient _http;
         private readonly string[] _blockchains;
-        private bool _isActivated;
+        private bool _isActivated { get => IsProviderActivated; set => IsProviderActivated = value; }
 
         public AnkrOASIS(string apiKey = "", string[] blockchains = null)
         {

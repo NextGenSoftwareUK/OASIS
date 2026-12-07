@@ -30,7 +30,7 @@ namespace NextGenSoftware.OASIS.API.Providers.FarcasterOASIS
     {
         private readonly HttpClient _httpClient;
         private const string ApiBase = "https://api.neynar.com/v2/farcaster";
-        private bool _isActivated;
+        private bool _isActivated { get => IsProviderActivated; set => IsProviderActivated = value; }
 
         public FarcasterOASIS(string neynarApiKey = null)
         {

@@ -33,7 +33,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PrivyOASIS
 
         private readonly HttpClient _http;
         private readonly string _appId;
-        private bool _isActivated;
+        private bool _isActivated { get => IsProviderActivated; set => IsProviderActivated = value; }
 
         public PrivyOASIS(string appId, string appSecret)
         {

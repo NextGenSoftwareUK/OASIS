@@ -45,7 +45,7 @@ namespace NextGenSoftware.OASIS.API.Providers.LensOASIS
 
         private readonly HttpClient _httpClient;
         private const string GraphQlEndpoint = "https://api.lens.xyz/graphql";
-        private bool _isActivated;
+        private bool _isActivated { get => IsProviderActivated; set => IsProviderActivated = value; }
 
         /// <param name="accessToken">
         /// Optional Lens Protocol JWT access token for write operations.

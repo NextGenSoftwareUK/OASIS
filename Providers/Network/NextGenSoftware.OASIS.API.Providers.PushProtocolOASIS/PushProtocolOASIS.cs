@@ -25,7 +25,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PushProtocolOASIS
     public class PushProtocolOASIS : OASISStorageProviderBase, IOASISStorageProvider, IOASISNETProvider
     {
         private readonly HttpClient _httpClient;
-        private bool _isActivated;
+        private bool _isActivated { get => IsProviderActivated; set => IsProviderActivated = value; }
 
         public PushProtocolOASIS(string apiBase = "https://backend.epns.io") : this(apiBase, null) { }
 

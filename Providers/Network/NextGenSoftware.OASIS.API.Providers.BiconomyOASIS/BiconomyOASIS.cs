@@ -36,7 +36,7 @@ namespace NextGenSoftware.OASIS.API.Providers.BiconomyOASIS
 
         private readonly HttpClient _http;
         private readonly string _rpcUrl;
-        private bool _isActivated;
+        private bool _isActivated { get => IsProviderActivated; set => IsProviderActivated = value; }
 
         private static readonly JsonSerializerOptions _jsonOpts = new JsonSerializerOptions
         {

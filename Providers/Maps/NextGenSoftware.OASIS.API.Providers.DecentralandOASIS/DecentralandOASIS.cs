@@ -22,7 +22,7 @@ namespace NextGenSoftware.OASIS.API.Providers.DecentralandOASIS
     {
         private readonly HttpClient _catalyst;
         private readonly HttpClient _content;
-        private bool _isActivated;
+        private bool _isActivated { get => IsProviderActivated; set => IsProviderActivated = value; }
 
         public DecentralandOASIS(string catalystUrl = "https://peer.decentraland.org") : this(catalystUrl, null) { }
 

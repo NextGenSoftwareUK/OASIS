@@ -27,7 +27,7 @@ namespace NextGenSoftware.OASIS.API.Providers.SuiZkLoginOASIS
     {
         private readonly HttpClient _http;
         private readonly string _rpcUrl;
-        private bool _isActivated;
+        private bool _isActivated { get => IsProviderActivated; set => IsProviderActivated = value; }
 
         public SuiZkLoginOASIS(string rpcUrl = "https://fullnode.mainnet.sui.io/")
         {

@@ -28,7 +28,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ZkSyncSSOOASIS
         private readonly HttpClient _rpcHttp;
         private readonly HttpClient _explorerHttp;
         private readonly string _rpcUrl;
-        private bool _isActivated;
+        private bool _isActivated { get => IsProviderActivated; set => IsProviderActivated = value; }
 
         public ZkSyncSSOOASIS(string rpcUrl = "https://mainnet.era.zksync.io/")
         {

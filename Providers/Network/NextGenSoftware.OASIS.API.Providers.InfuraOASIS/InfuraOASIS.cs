@@ -28,7 +28,7 @@ namespace NextGenSoftware.OASIS.API.Providers.InfuraOASIS
     {
         private readonly HttpClient _rpcClient;
         private readonly HttpClient _ipfsClient;
-        private bool _isActivated;
+        private bool _isActivated { get => IsProviderActivated; set => IsProviderActivated = value; }
 
         public InfuraOASIS(string projectId = "", string projectSecret = "")
         {

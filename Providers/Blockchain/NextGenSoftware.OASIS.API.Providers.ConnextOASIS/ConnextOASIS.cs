@@ -30,7 +30,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ConnextOASIS
     {
         private readonly HttpClient _http;
         private readonly string _postgrestUrl;
-        private bool _isActivated;
+        private bool _isActivated { get => IsProviderActivated; set => IsProviderActivated = value; }
         private readonly string _rpcUrl;
 
         public ConnextOASIS(string postgrestUrl = "https://postgrest.mainnet.connext.ninja", string rpcUrl = null)
