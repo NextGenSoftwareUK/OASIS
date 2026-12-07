@@ -298,3 +298,4 @@ Resume here (start nothing until the Tech Lead messages):
   Desktop and Unity CQL tests never enrolled the reviewed catalogue the provider requires; Nostr's CQL test now has its
   own job instead of running only after the storage suite. Upstash needs the hosted service (writes require a sync token
   no emulator returns), so it left the storage CQL matrix and moves to the account list.
+- ACTIONS-FOR-DAVID: the 24 account-only providers are listed with the concrete step, merged into the existing account entries.
