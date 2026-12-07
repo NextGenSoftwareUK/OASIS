@@ -2391,3 +2391,10 @@ Context: devnet.galadriel.com does not resolve (NXDOMAIN from my PC) and fails f
 Recommendation: retire GaladrielOASIS unless you know the network's current public RPC; I could not find one.
 
 What I need from you: "retire Galadriel", "re-point Galadriel to <RPC URL>", or "keep Galadriel as is".
+
+## ANKR-QUICKNODE-KEYS-2026-12-07 - API access for two live tests (Atlas (Claude))
+
+- Status: open, 2026-12-07.
+- Context: the live unit tests fail without credentials. Ankr's multichain API now answers 403 without an API key; the QuickNode test requires `QUICKNODE_ENDPOINT_URL`.
+- Steps: create a free Ankr API key and a free QuickNode Ethereum endpoint; add them as repository secrets `ANKR_API_KEY` and `QUICKNODE_ENDPOINT_URL`. Do not paste them in chat.
+- Why: they are your accounts; Atlas then wires the secrets into CI.

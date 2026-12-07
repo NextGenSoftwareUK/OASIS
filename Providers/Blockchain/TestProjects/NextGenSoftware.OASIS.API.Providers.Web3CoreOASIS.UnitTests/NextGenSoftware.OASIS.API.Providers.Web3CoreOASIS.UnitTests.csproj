@@ -49,6 +49,8 @@
     <ProjectReference Include="../../NextGenSoftware.OASIS.API.Providers.SeiOASIS/NextGenSoftware.OASIS.API.Providers.SeiOASIS.csproj" Condition="'$(IncludeCoreStorageConformance)' == 'true'" />
     <ProjectReference Include="../../NextGenSoftware.OASIS.API.Providers.FhenixOASIS/NextGenSoftware.OASIS.API.Providers.FhenixOASIS.csproj" Condition="'$(IncludeCoreStorageConformance)' == 'true'" />
     <ProjectReference Include="../../NextGenSoftware.OASIS.API.Providers.RoninOASIS/NextGenSoftware.OASIS.API.Providers.RoninOASIS.csproj" Condition="'$(IncludeCoreStorageConformance)' == 'true'" />
+    <ProjectReference Include="../../../Network/NextGenSoftware.OASIS.API.Providers.QuickNodeOASIS/NextGenSoftware.OASIS.API.Providers.QuickNodeOASIS.csproj" Condition="'$(IncludeCoreStorageConformance)' == 'true'" />
+    <ProjectReference Include="../../../Network/NextGenSoftware.OASIS.API.Providers.AnkrOASIS/NextGenSoftware.OASIS.API.Providers.AnkrOASIS.csproj" Condition="'$(IncludeCoreStorageConformance)' == 'true'" />
     <ProjectReference Include="../../NextGenSoftware.OASIS.API.Providers.ImmutableZkEVMOASIS/NextGenSoftware.OASIS.API.Providers.ImmutableZkEVMOASIS.csproj" Condition="'$(IncludeCoreStorageConformance)' == 'true'" />
     <ProjectReference Include="../../NextGenSoftware.OASIS.API.Providers.BasechainOASIS/NextGenSoftware.OASIS.API.Providers.BasechainOASIS.csproj" Condition="'$(IncludeCoreStorageConformance)' == 'true'" />
   </ItemGroup>
