@@ -271,7 +271,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PouchDBOASIS
             {
                 var hits = await MangoQueryAsync<Avatar>(DbAvatars, "username", username);
                 var a = hits.Count > 0 ? hits[0] : null;
-                if (a == null || a.IsDeleted) { OASISErrorHandling.HandleError(ref result, $"PouchDBOASIS: No avatar for username '{username}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
+                if (a == null || a.IsDeleted) { OASISErrorHandling.HandleError(ref result, $"PouchDBOASIS: No avatar for username '{username}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
                 result.Result = a; result.IsError = false; result.IsLoaded = true; result.LoadedCount = 1; result.Message = "PouchDBOASIS: loaded.";
             }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"PouchDBOASIS: {ex.Message}"); }
@@ -287,7 +287,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PouchDBOASIS
             {
                 var hits = await MangoQueryAsync<Avatar>(DbAvatars, "email", avatarEmail);
                 var a = hits.Count > 0 ? hits[0] : null;
-                if (a == null || a.IsDeleted) { OASISErrorHandling.HandleError(ref result, $"PouchDBOASIS: No avatar for email '{avatarEmail}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
+                if (a == null || a.IsDeleted) { OASISErrorHandling.HandleError(ref result, $"PouchDBOASIS: No avatar for email '{avatarEmail}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
                 result.Result = a; result.IsError = false; result.IsLoaded = true; result.LoadedCount = 1; result.Message = "PouchDBOASIS: loaded.";
             }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"PouchDBOASIS: {ex.Message}"); }

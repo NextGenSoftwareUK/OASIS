@@ -203,7 +203,7 @@ namespace NextGenSoftware.OASIS.API.Providers.SurrealDBOASIS
             try
             {
                 var a = await ScanAvatarsAsync(r => r.Username == username);
-                if (a == null) { OASISErrorHandling.HandleError(ref result, $"SurrealDBOASIS: No avatar for username '{username}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
+                if (a == null) { OASISErrorHandling.HandleError(ref result, $"SurrealDBOASIS: No avatar for username '{username}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
                 result.Result = a; result.IsError = false; result.IsLoaded = true; result.LoadedCount = 1; result.Message = "SurrealDBOASIS: loaded.";
             }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"SurrealDBOASIS: {ex.Message}"); }
@@ -218,7 +218,7 @@ namespace NextGenSoftware.OASIS.API.Providers.SurrealDBOASIS
             try
             {
                 var a = await ScanAvatarsAsync(r => r.Email == avatarEmail);
-                if (a == null) { OASISErrorHandling.HandleError(ref result, $"SurrealDBOASIS: No avatar for email '{avatarEmail}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
+                if (a == null) { OASISErrorHandling.HandleError(ref result, $"SurrealDBOASIS: No avatar for email '{avatarEmail}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
                 result.Result = a; result.IsError = false; result.IsLoaded = true; result.LoadedCount = 1; result.Message = "SurrealDBOASIS: loaded.";
             }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"SurrealDBOASIS: {ex.Message}"); }

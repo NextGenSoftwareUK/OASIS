@@ -189,7 +189,7 @@ from(bucket: ""{EscapeFlux(bucket)}"")
         public override async Task<OASISResult<IAvatar>> LoadAvatarByUsernameAsync(string username, int version = 0)
         {
             var result = new OASISResult<IAvatar>();
-            try { var a = await LoadAvatarByTagAsync("username", username); if (a == null) { OASISErrorHandling.HandleError(ref result, $"InfluxDBOASIS: No avatar for username '{username}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; } result.Result = a; result.IsError = false; result.IsLoaded = true; result.LoadedCount = 1; result.Message = "InfluxDBOASIS: loaded."; }
+            try { var a = await LoadAvatarByTagAsync("username", username); if (a == null) { OASISErrorHandling.HandleError(ref result, $"InfluxDBOASIS: No avatar for username '{username}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; } result.Result = a; result.IsError = false; result.IsLoaded = true; result.LoadedCount = 1; result.Message = "InfluxDBOASIS: loaded."; }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"InfluxDBOASIS: {ex.Message}"); }
             return result;
         }
@@ -199,7 +199,7 @@ from(bucket: ""{EscapeFlux(bucket)}"")
         public override async Task<OASISResult<IAvatar>> LoadAvatarByEmailAsync(string email, int version = 0)
         {
             var result = new OASISResult<IAvatar>();
-            try { var a = await LoadAvatarByTagAsync("email", email); if (a == null) { OASISErrorHandling.HandleError(ref result, $"InfluxDBOASIS: No avatar for email '{email}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; } result.Result = a; result.IsError = false; result.IsLoaded = true; result.LoadedCount = 1; result.Message = "InfluxDBOASIS: loaded."; }
+            try { var a = await LoadAvatarByTagAsync("email", email); if (a == null) { OASISErrorHandling.HandleError(ref result, $"InfluxDBOASIS: No avatar for email '{email}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; } result.Result = a; result.IsError = false; result.IsLoaded = true; result.LoadedCount = 1; result.Message = "InfluxDBOASIS: loaded."; }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"InfluxDBOASIS: {ex.Message}"); }
             return result;
         }

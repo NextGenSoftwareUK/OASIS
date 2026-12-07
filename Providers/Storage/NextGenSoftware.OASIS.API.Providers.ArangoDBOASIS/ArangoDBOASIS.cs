@@ -229,7 +229,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ArangoDBOASIS
             {
                 var hits = await AqlQueryAsync<Avatar>($"FOR d IN {ColAvatars} FILTER d.username == @val LIMIT 1 RETURN d", new Dictionary<string, object> { { "val", username } });
                 var a = hits.Count > 0 ? hits[0] : null;
-                if (a == null || a.IsDeleted) { OASISErrorHandling.HandleError(ref result, $"ArangoDBOASIS: No avatar for username '{username}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
+                if (a == null || a.IsDeleted) { OASISErrorHandling.HandleError(ref result, $"ArangoDBOASIS: No avatar for username '{username}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
                 result.Result = a; result.IsError = false; result.IsLoaded = true; result.LoadedCount = 1; result.Message = "ArangoDBOASIS: loaded.";
             }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"ArangoDBOASIS: {ex.Message}"); }
@@ -245,7 +245,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ArangoDBOASIS
             {
                 var hits = await AqlQueryAsync<Avatar>($"FOR d IN {ColAvatars} FILTER d.email == @val LIMIT 1 RETURN d", new Dictionary<string, object> { { "val", avatarEmail } });
                 var a = hits.Count > 0 ? hits[0] : null;
-                if (a == null || a.IsDeleted) { OASISErrorHandling.HandleError(ref result, $"ArangoDBOASIS: No avatar for email '{avatarEmail}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
+                if (a == null || a.IsDeleted) { OASISErrorHandling.HandleError(ref result, $"ArangoDBOASIS: No avatar for email '{avatarEmail}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
                 result.Result = a; result.IsError = false; result.IsLoaded = true; result.LoadedCount = 1; result.Message = "ArangoDBOASIS: loaded.";
             }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"ArangoDBOASIS: {ex.Message}"); }

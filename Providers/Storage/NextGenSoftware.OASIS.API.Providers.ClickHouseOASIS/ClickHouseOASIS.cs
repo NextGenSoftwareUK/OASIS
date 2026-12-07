@@ -172,9 +172,9 @@ namespace NextGenSoftware.OASIS.API.Providers.ClickHouseOASIS
                 using var cmd = conn.CreateCommand();
                 cmd.CommandText = $"SELECT data_json FROM oasis.avatars FINAL WHERE username = '{Esc(username)}' AND is_deleted = 0 LIMIT 1";
                 using var reader = await cmd.ExecuteReaderAsync();
-                if (!await reader.ReadAsync()) { OASISErrorHandling.HandleError(ref result, $"ClickHouseOASIS: No avatar for username '{username}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
+                if (!await reader.ReadAsync()) { OASISErrorHandling.HandleError(ref result, $"ClickHouseOASIS: No avatar for username '{username}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
                 var a = Des<Avatar>(reader.GetString(0));
-                if (a == null) { OASISErrorHandling.HandleError(ref result, $"ClickHouseOASIS: No avatar for username '{username}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
+                if (a == null) { OASISErrorHandling.HandleError(ref result, $"ClickHouseOASIS: No avatar for username '{username}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
                 result.Result = a; result.IsError = false; result.IsLoaded = true; result.LoadedCount = 1; result.Message = "ClickHouseOASIS: loaded.";
             }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"ClickHouseOASIS: {ex.Message}"); }
@@ -192,9 +192,9 @@ namespace NextGenSoftware.OASIS.API.Providers.ClickHouseOASIS
                 using var cmd = conn.CreateCommand();
                 cmd.CommandText = $"SELECT data_json FROM oasis.avatars FINAL WHERE email = '{Esc(avatarEmail)}' AND is_deleted = 0 LIMIT 1";
                 using var reader = await cmd.ExecuteReaderAsync();
-                if (!await reader.ReadAsync()) { OASISErrorHandling.HandleError(ref result, $"ClickHouseOASIS: No avatar for email '{avatarEmail}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
+                if (!await reader.ReadAsync()) { OASISErrorHandling.HandleError(ref result, $"ClickHouseOASIS: No avatar for email '{avatarEmail}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
                 var a = Des<Avatar>(reader.GetString(0));
-                if (a == null) { OASISErrorHandling.HandleError(ref result, $"ClickHouseOASIS: No avatar for email '{avatarEmail}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
+                if (a == null) { OASISErrorHandling.HandleError(ref result, $"ClickHouseOASIS: No avatar for email '{avatarEmail}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
                 result.Result = a; result.IsError = false; result.IsLoaded = true; result.LoadedCount = 1; result.Message = "ClickHouseOASIS: loaded.";
             }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"ClickHouseOASIS: {ex.Message}"); }
