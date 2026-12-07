@@ -2,6 +2,10 @@ name: Storage native CQL against real engines (LanceDB, Milvus, Pinecone, MinIO,
 
 on:
   workflow_dispatch:
+    inputs:
+      providers:
+        description: 'JSON list of providers to run, for example ["Pinecone","Tigris"]; empty runs all'
+        required: false
   push:
     branches: [Development, work/cosmic-cql-ton-public]
     paths:
@@ -57,7 +61,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        provider: [LanceDB, Milvus, Pinecone, MinIO, AWSS3, Dapr, Scuttlebutt, Marqo, Pinot, Turso, Neo4j2, Neo4jAura, VercelKV, Upstash, Tigris, GUN, OrbitDB, Neon, Druid]
+        provider: ${{ fromJSON(inputs.providers || '["LanceDB","Milvus","Pinecone","MinIO","AWSS3","Dapr","Scuttlebutt","Marqo","Pinot","Turso","Neo4j2","Neo4jAura","VercelKV","Upstash","Tigris","GUN","OrbitDB","Neon","Druid"]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
