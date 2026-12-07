@@ -261,3 +261,9 @@ Correction, same day, from the build output before it was stopped:
   PostgreSQL, Qdrant, Redis, SOLANA, SQLServerDB, ScyllaDB, Shared.KeyValueStorage, Shared.S3, Tigris, TimescaleDB,
   Turso, Typesense, Urbit, ValKey, VercelKV, Weaviate.
 - Next: unit tests for the query, mapping and error code that needs no engine, then roll the action out in batches.
+
+### 2026-12-07 - Urbit native data reader tests and a fix - Tess (Claude)
+
+- First of the engine-free tests for the red coverage gate: the reader against the Eyre exchange on a loopback socket.
+  They found the login cookie being sent twice; fixed. Urbit unit tests 41/41 locally, on `work/tess-engine-coverage`
+  (37aa91dcae). Whether Urbit is back over its floor is **not yet measured** by the gate.
