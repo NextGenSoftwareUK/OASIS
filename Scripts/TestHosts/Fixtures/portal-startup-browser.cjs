@@ -3773,7 +3773,7 @@ async function main(){
    stage='Create one owned game through native WEB5';
    const token=await page.evaluate(()=>window.starClient.http.tokenStore.getToken());
    const uuid=require('node:crypto').randomUUID;
-   const name='Owned Games launch '+uuid();
+   const name='Our World owned Games launch '+uuid();
    const sourcePath=path.join(owned,'owned-games-launch');
    await fs.mkdir(sourcePath);
    const operationHeaders=()=>{
@@ -3797,6 +3797,24 @@ async function main(){
    const completion=await published.json();
    assert.equal(completion.isError,false);
    assert.equal(completion.result.starnetdna.launchTarget,launchTarget);
+   for(const grouped of [false,true]){
+    if(grouped){
+     await page.evaluate(()=>localStorage.setItem('nav_old_menu','false'));
+     await visitSignedInRoute('/');
+    }
+    stage='Read the published Our World game from the '+(grouped?'grouped':'default')+' menu';
+    const games=await read('/api/games',()=>openSidebarLink(grouped?['World','Game']:['World'],'Our World',grouped));
+    const matches=games.filter(game=>game.starnetdna?.id===gameId);
+    assert.equal(matches.length,1);
+    assert.equal(matches[0].starnetdna.launchTarget,launchTarget);
+    await modal.waitFor({state:'visible'});
+    assert.equal(await filter.inputValue(),'Our World');
+    await modal.locator('#games-tab-all article').getByText(name,{exact:true}).waitFor({state:'visible'});
+    await modal.locator('#games-close-btn').click();
+    await modal.waitFor({state:'hidden'});
+   }
+   console.log('OPORTAL_OUR_WORLD_MENUS: both shipping menu links rendered the persisted WEB5 game.');
+   await page.evaluate(()=>localStorage.removeItem('nav_old_menu'));
    stage='Read direct Games route and its native catalogue';
    const catalogue=await read('/api/games',()=>visitSignedInRoute('/games'));
    await modal.waitFor({state:'visible'});
