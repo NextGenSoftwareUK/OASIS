@@ -283,7 +283,7 @@ namespace NextGenSoftware.OASIS.API.Providers.StoryProtocolOASIS
                 while (true)
                 {
                     var resp = await _http.GetAsync($"{ApiBase}/ipassets?pagination%5Bpage%5D={page}&pagination%5BlimitCount%5D=100");
-                    if (!resp.IsSuccessStatusCode) break;
+                    resp.EnsureSuccessStatusCode();
                     using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync());
                     var root = doc.RootElement;
                     var data = root.TryGetProperty("data", out var d) ? d : root;
@@ -330,7 +330,7 @@ namespace NextGenSoftware.OASIS.API.Providers.StoryProtocolOASIS
                 while (true)
                 {
                     var resp = await _http.GetAsync($"{ApiBase}/ipassets?ownerAddress={providerKey}&pagination%5Bpage%5D={page}&pagination%5BlimitCount%5D=100");
-                    if (!resp.IsSuccessStatusCode) break;
+                    resp.EnsureSuccessStatusCode();
                     using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync());
                     var root = doc.RootElement;
                     var data = root.TryGetProperty("data", out var d) ? d : root;
