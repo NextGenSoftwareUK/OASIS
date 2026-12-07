@@ -275,6 +275,11 @@
   ],
   "FlowOASIS": [
     {
+      "reason": "Native FLOW can only be minted through a Minter created by the FlowToken Administrator resource, which init() saves to the protocol's own account storage (/storage/flowTokenAdmin); an application signer cannot obtain it.",
+      "pattern": "^(MintToken|MintTokenAsync)$",
+      "source": "https://github.com/onflow/flow-core-contracts/blob/master/contracts/FlowToken.cdc"
+    },
+    {
       "reason": "The Flow access node REST API has no per-account transaction listing (needs an indexer such as Flowscan); it is the only Flow wallet method with no backend call.",
       "pattern": "^GetTransactions(Async)?$"
     }
@@ -329,6 +334,11 @@
     }
   ],
   "BlockscoutOASIS": [
+    {
+      "reason": "Blockscout is a read-only block explorer (REST and GraphQL over indexed chain data); it exposes no endpoint that accepts signed transactions or writes records, so avatar and holon save, delete, import and export have no backend operation.",
+      "pattern": "^(DeleteAvatarAsync|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|DeleteHolonAsync|ExportAllDataForAvatarByEmailAsync|ExportAllDataForAvatarByIdAsync|ImportAsync|LoadAllAvatarDetailsAsync|LoadAvatarAsync|SaveAvatarAsync|SaveAvatarDetailAsync|SaveHolonAsync)$",
+      "source": "https://github.com/blockscout/swaggers/blob/master/blockscout/10.1.0/default/swagger.yaml (read 2026-12-06)"
+    },
     {
       "reason": "The Blockscout API v2 OpenAPI document has 95 GET routes and only three non-GET routes (POST smart-contract audit reports, and two PATCH token-instance metadata refetches); none writes, deletes, imports or exports avatars or holons, none looks a user up by email or OASIS Guid, and chain data is immutable. Reads of addresses, transactions, blocks, token balances and search are implemented.",
       "pattern": "^(DeleteAvatarAsync|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|DeleteHolonAsync|ExportAllDataForAvatarByEmailAsync|ExportAllDataForAvatarByIdAsync|ImportAsync|LoadAllAvatarDetailsAsync|LoadAvatarAsync|LoadAvatarByEmailAsync|SaveAvatarAsync|SaveAvatarDetailAsync|SaveHolonAsync)$",
@@ -423,6 +433,11 @@
     }
   ],
   "QuickNodeOASIS": [
+    {
+      "reason": "QuickNode endpoints serve the chain's JSON-RPC methods plus its own qn_ helper methods (qn_fetchNFTCollectionDetails, qn_getBlockFromTimestamp, qn_getBlockWithReceipts, qn_getTokenMetadataByContractAddress, qn_resolveENS, qn_sendRawTransactionWithWebhook). None of them stores or looks up a user, avatar or email, and an address has no OASIS Guid, so avatar load, save, delete and export by Guid or email have no endpoint to call. Holon save and delete are left open because a holon can be written as a signed transaction.",
+      "pattern": "^(DeleteAvatarAsync|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|ExportAllDataForAvatarByEmailAsync|ExportAllDataForAvatarByIdAsync|LoadAllAvatarDetailsAsync|LoadAvatarAsync|LoadAvatarByEmailAsync|SaveAvatarAsync|SaveAvatarDetailAsync)$",
+      "source": "https://www.quicknode.com/docs/ethereum (method catalog read 2026-12-06)"
+    },
     {
       "reason": "The provider's own code records this limitation: \"QuickNodeOASIS is a read-only blockchain RPC endpoint; it cannot delete avatars.\". The backend API has no avatar enumeration/detail/delete, record write, key-value, geolocation or export operation for these methods.",
       "pattern": "^(LoadAllAvatars.*|LoadAllHolons.*|DeleteAsync|GetAsync|PutAsync|VerifyAsync|GetAvatarsNearMe|GetHolonsNearMe|LoadAvatarDetail.*|DeleteAvatar.*|LoadAvatarAsync|SaveAvatar.*|LoadHolonsForParent.*|SearchAsync|DeleteHolonAsync|Export.*|Import.*)$",
