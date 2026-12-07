@@ -2507,3 +2507,22 @@ Then in GitHub create the environment `pypi` for `NextGenSoftwareUK/OASIS` (Sett
 - Steps: create a free Ankr API key and a free QuickNode Ethereum endpoint; add them as repository secrets `ANKR_API_KEY` and `QUICKNODE_ENDPOINT_URL`. Do not paste them in chat.
 - Why: they are your accounts; Atlas then wires the secrets into CI.
 - See also "Ankr native WEB4 CQL access" above (Sandy (GPT)) and the keyed indexer API list: one Ankr key and one QuickNode key serve both.
+
+## COSMIC-NATIVE-CQL-ACCOUNTS-2026-12-06: providers whose native CQL can't be verified without an account (added by Cosmo (Claude), open)
+
+**Context:** native CQL is counted only when CI verifies it against a real backend. Most remaining query sources are keyless or can run in CI. These cannot, as their source needs credentials or a hosted resource of ours:
+
+| Provider | What is needed |
+|---|---|
+| Databricks | workspace URL and access token |
+| MotherDuck | account token (connection string) |
+| Redshift | AWS cluster or serverless endpoint (paid) |
+| Snowflake | account, user and password (trial or paid) |
+| Oracle Object Storage | a public bucket in an Oracle Cloud tenancy |
+| TRON | free TronGrid key (see TRONGRID-READER-KEY-2026-12-05) |
+
+**Steps:** decide which of these to open; for each, create the account yourself and add the credential as a repository Actions secret. Never paste it into chat or a file. Anything declined stays uncounted.
+
+**Ceiling:** this lists only providers that already have a CQL query source. Of 240 listed providers, 132 had CQL in source at the last matrix count; providers without a source need engineering first and are not account questions, so the full account-free ceiling is not yet known.
+
+**Not account-blocked:** Zcash (indexer host not recorded), Synapse (public explorer API down), Proof of Humanity, OpenVINO and Cloudflare D1 (owned sandbox runnable in CI), Arweave (gateway rejects CI runners). These stay agent work.
