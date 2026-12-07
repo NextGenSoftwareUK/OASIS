@@ -19,9 +19,9 @@ Contract tests: `ManagerManifestContractSqliteTests` (conditional settings, both
 SQLite; device keys are covered by `MessagingSqliteTests`; replication status and the second-level cache have native tests
 per provider.
 
-## Findings (not fixed by this change)
+## Findings
 
 1. `PublishDeviceKeyAsync` treats any failed lookup of the device id as "not used" and then saves under that id. During a
-   provider outage this can overwrite another avatar's device key. Only a record-not-found answer should allow the save.
+   provider outage this can overwrite another avatar's device key. Only a record-not-found answer should allow the save. Fixed the same day (`DeviceKeys_AreNotSaved_WhenTheDeviceIdCannotBeRead`).
 2. `ReadAllSettingsFromWriteAuthorityAsync` outside V2 calls `LoadHolonAsync`, which fails over on an outage, so it can
    return a replica although the name promises the write authority.
