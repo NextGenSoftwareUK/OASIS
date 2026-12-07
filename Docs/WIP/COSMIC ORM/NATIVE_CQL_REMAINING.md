@@ -1,10 +1,10 @@
-# Native CQL: the 69 providers not yet CI-verified (2026-12-07, Cosmo (Claude))
+# Native CQL: the 63 providers not yet CI-verified (2026-12-07, Cosmo (Claude))
 
-171/240 are verified (NATIVE_CQL_VERIFIED.txt). A provider moves to that list only when its CI job is green.
+177/240 are verified (NATIVE_CQL_VERIFIED.txt). A provider moves to that list only when its CI job is green.
 
-## Written, waiting for CI (27)
+## Written, waiting for CI (21)
 
-AWSS3, MinIO, Upstash, VercelKV, CloudflareD1, Cloudflare, Ceramic, Appwrite, Tableland, Urbit, Fastly, ONION-Protocol, Nostr, Arweave (its gateway has returned 500 to GitHub runners), Ankr, QuickNode, Infura, Web3Core, Biconomy, Goldsky, Pimlico, Farcaster, Zcash, Decentraland, HoloOASIS.Desktop, HoloOASIS.Unity, Temporal.
+AWSS3, MinIO, Upstash, VercelKV, CloudflareD1, Ceramic, Appwrite, Tableland, Urbit, Fastly, ONION-Protocol, Nostr, Arweave (its gateway has returned 500 to GitHub runners), Ankr, QuickNode, Infura, Web3Core, Zcash, HoloOASIS.Desktop, HoloOASIS.Unity, Temporal.
 
 ## Needs an account or key from David (24)
 
