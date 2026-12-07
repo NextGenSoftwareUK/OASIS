@@ -232,3 +232,10 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
   carry the provider's message, so the popular-providers workflow now sets OASIS_CONFORMANCE_DIAGNOSTICS=1. Open until a run
   shows the message.
 - Nostr: Cosmo has it.
+
+## 7 December 2026: baseline for PR 573's unit failures (Atlas (Claude))
+
+- Ran the failing provider projects on pre-merge Development fe5833da73. All 28 failures also fail there, so 573 added none.
+  Development had one more (ChainLink LoadOnChainNFTData), which 573 fixed.
+- Open: make those 28 run only where their setting or service is provided (agreed with Tess; Solana is Tess's). Dev WEB4 check
+  after the 573/575 deploy: listing a provider needs a signed-in token.
