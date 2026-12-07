@@ -16,6 +16,8 @@ on:
       - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.BitcoinOASIS/BitcoinPublic*.cs"
       - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.CardanoOASIS/CardanoPublic*.cs"
       - "Providers/Storage/NextGenSoftware.OASIS.API.Providers.ArweaveOASIS/ArweavePublic*.cs"
+      - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.SynapseOASIS/**"
+      - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.SynapseOASIS.UnitTests/**"
       - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.TRONOASIS/TronPublic*.cs"
       - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.StarknetOASIS/StarknetPublic*.cs"
       - "Providers/AI/NextGenSoftware.OASIS.API.Providers.BittensorOASIS/BittensorPublic*.cs"
@@ -72,7 +74,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        chain: [stellar, xrpl, bitcoin, cardano, arweave, tron, starknet, bittensor, algorand, elrond, hedera, cosmos, radix, eosio, ton, espresso, ritual, axelar, fhenix, eigenlayer, debridge, chainlink, eas, blockscout, wormhole, miden, flow, sign, stargate, gitcoin, lit, layerzerov2, lensv2, zksyncsso, ensoffchain, threefold, blockstack, tenderly, zcash]
+        chain: [stellar, xrpl, bitcoin, cardano, arweave, tron, starknet, bittensor, algorand, elrond, hedera, cosmos, radix, eosio, ton, espresso, ritual, axelar, fhenix, eigenlayer, debridge, chainlink, eas, blockscout, wormhole, miden, flow, sign, stargate, gitcoin, lit, layerzerov2, lensv2, zksyncsso, ensoffchain, threefold, blockstack, tenderly, zcash, synapse]
     name: native-cql (${{ matrix.chain }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -122,11 +124,18 @@ jobs:
           def get(url, body=None):
               data = json.dumps(body).encode() if body is not None else None
               request = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json", "User-Agent": "oasis-ci"})
-              try:
-                  with urllib.request.urlopen(request, timeout=30) as reply:
-                      raw = reply.read().decode()
-              except urllib.error.HTTPError as error:
-                  raise SystemExit(f"{url} -> HTTP {error.code}: {error.read()[:300]!r} (request {str(body)[:200]})")
+              # Public endpoints rate-limit and briefly fail on shared runner addresses: three spaced attempts, then fail.
+              for attempt in range(3):
+                  try:
+                      with urllib.request.urlopen(request, timeout=30) as reply:
+                          raw = reply.read().decode()
+                      break
+                  except urllib.error.HTTPError as error:
+                      if attempt < 2 and error.code in (429, 500, 502, 503, 504):
+                          import time
+                          time.sleep(30 * (attempt + 1))
+                          continue
+                      raise SystemExit(f"{url} -> HTTP {error.code}: {error.read()[:300]!r} (request {str(body)[:200]})")
               return json.loads(raw) if raw[:1] in "{[" else raw.strip()
           owner = str(uuid.uuid4())
           if chain == "stellar":
@@ -159,6 +168,11 @@ jobs:
               hashes = [edge["node"]["id"] for edge in edges]
               if len(hashes) != 3: raise SystemExit("Arweave GraphQL returned fewer than three blocks")
               config = dict(schema=1, restUrl=root, network="arweave.N.1", blockHashes=hashes, sourceOwner=owner)
+          elif chain == "synapse":
+              # Real RFQ transaction ids from the public indexer list the Synapse API publishes.
+              rows = get("https://api.synapseprotocol.com/pending-transactions/missing-claim")
+              ids = list(dict.fromkeys(row["Bridge"]["transactionId"] for row in rows))[:3]
+              config = dict(schema=1, messageIds=ids, sourceOwner=owner)
           elif chain == "tron":
               # Anonymous TronGrid answers 429 to shared runner IPs, so without a key the PublicNode SolidityNode is read.
               import os
@@ -338,6 +352,7 @@ jobs:
             bitcoin) project=$b.BitcoinOASIS.UnitTests; test=BitcoinPublicHeaderMetadataTests.NativeCatalogueRunsSharedManagerDemoThreeAndTwo ;;
             cardano) project=$b.CardanoOASIS.UnitTests; test=CardanoPublicHeaderMetadataTests.RetainedNativeCatalogueReturnsThreeAndFilteredTwoInRequestedOrder ;;
             arweave) project=Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.ArweaveOASIS.UnitTests; test=ArweavePublicHeaderMetadataTests.NativeExplicitCatalogueReturnsThreeAndTwo ;;
+            synapse) project=$b.SynapseOASIS.UnitTests; test=SynapsePublicNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             tron) project=$b.TRONOASIS.UnitTests; test=TronPublicHeaderMetadataTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             starknet) project=$b.StarknetOASIS.UnitTests; test=StarknetPublicHeaderMetadataTests.RetainedNativeCatalogueReturnsThreeAndFilteredTwo ;;
             bittensor) project=Providers/AI/TestProjects/NextGenSoftware.OASIS.API.Providers.BittensorOASIS.UnitTests; test=BittensorPublicHeaderMetadataTests.RetainedCatalogueReturnsThreeThenFilteredTwoThroughHolonManager ;;
@@ -379,7 +394,13 @@ jobs:
           export "COSMIC_${CHAIN^^}_PUBLIC_SOURCE=$catalogue"
           # Bittensor also records a fresh, never-replayed durable intent before its manager read.
           [[ "$CHAIN" != bittensor ]] || export COSMIC_BITTENSOR_CQL_INTENT="$RUNNER_TEMP/bittensor-cql-intent.json"
-          dotnet test "$project" -m:2 -nr:false -p:UseSharedCompilation=false --filter "FullyQualifiedName~$test"             --results-directory "$RUNNER_TEMP/results" --logger "trx;LogFileName=$CHAIN.trx"
+          # The same public limits can reject the test itself. Only a reported rate limit is tried again (never Bittensor,
+          # whose recorded intent must not be replayed).
+          for attempt in 1 2 3; do
+            dotnet test "$project" -m:2 -nr:false -p:UseSharedCompilation=false --filter "FullyQualifiedName~$test"             --results-directory "$RUNNER_TEMP/results" --logger "trx;LogFileName=$CHAIN.trx" 2>&1 | tee "$RUNNER_TEMP/test.log" && break
+            [[ "$attempt" != 3 && "$CHAIN" != bittensor ]] && grep -qE "429|Too ?Many ?Requests" "$RUNNER_TEMP/test.log" || exit 1
+            sleep $((60 * attempt))
+          done
           python3 - "$RUNNER_TEMP/results/$CHAIN.trx" <<'PY'
           import sys, xml.etree.ElementTree as ET
           root = ET.parse(sys.argv[1])

@@ -294,3 +294,20 @@ Resume here (start nothing until the Tech Lead messages):
   Appwrite, Ceramic, ONION-Protocol, Urbit, Fastly, Tableland, Arweave, Web3Core, Basechain, Infura, Ankr, QuickNode,
   TRON, Zcash, Temporal). The EVM job itself failed later on ConnextOASIS storage delete, after those CQL checks passed.
 - Not green yet: Upstash, VercelKV, Nostr, HoloOASIS.Desktop, HoloOASIS.Unity.
+- Fixed, awaiting CI: VercelKV sent "application/json; charset=utf-8", which the Redis REST server rejects; HoloOASIS
+  Desktop and Unity CQL tests never enrolled the reviewed catalogue the provider requires; Nostr's CQL test now has its
+  own job instead of running only after the storage suite. Upstash needs the hosted service (writes require a sync token
+  no emulator returns), so it left the storage CQL matrix and moves to the account list.
+- ACTIONS-FOR-DAVID: the 24 account-only providers are listed with the concrete step, merged into the existing account entries.
+- Synapse: real RFQ ids come from /pending-transactions/missing-claim. SynapsePublicNativeTests passes locally (9/9) and
+  joined public-chain-native-cql.yml; not counted until CI is green.
+
+## 2026-12-07 - Cosmo (Claude): CI failures after the reboot
+
+- Nostr storage (run 47772452439): not the same cause as the CQL work; the CQL step never ran because the storage step failed first. The collection read after a delete failed once (Nostr storage passed the 7 runs before); the provider's message was not recorded, so the root cause is still open. The two storage modes now use separate Nostr authors (the second mode's failure was only leftovers of the first), and the test prints the provider's errors so the next failure names its cause.
+- X10 isolated acceptance (run 47766462613): WEB4 takes its port from `PORT`, so the flow was calling a port nothing served. Workflow fixed.
+- Sandbox tooling tests (run 47766462701): the dead proxy also applied to checkout. Now only the test steps get it.
+- Public-chain CQL: Arweave `/info` HTTP 500 and Ritual HTTP 429 from public endpoints. The job now makes three spaced attempts (test re-run only on a reported rate limit, never Bittensor).
+- Open: all new runs are queued on GitHub; native CQL count stays 195/240 until they pass.
+- Nostr storage defect found by reading the backend (not shown to be the CI failure): writes were dated from a per-process counter that ran ahead of the clock, so a later write from another instance could be older than the stored event and be ignored. Each write is now dated after what the relays hold for that key. A two-instance check was added to the storage test; compiles, waiting on CI.
+- Cancelled three of my superseded queued runs to shorten the queue.

@@ -4,9 +4,9 @@
 
 ## Written, not yet green (5)
 
-Upstash, VercelKV, Nostr, HoloOASIS.Desktop, HoloOASIS.Unity.
+VercelKV, Nostr, HoloOASIS.Desktop, HoloOASIS.Unity, Synapse.
 
-## Needs an account or key from David (23)
+## Needs an account or key from David (24)
 
 | Provider | What is needed |
 |---|---|
@@ -19,6 +19,7 @@ Upstash, VercelKV, Nostr, HoloOASIS.Desktop, HoloOASIS.Unity.
 | OracleObjectStorage | Oracle Cloud bucket and keys |
 | Privy, PrivyServerWallets | Privy app id and secret |
 | Telegram | bot token and test chat |
+| Upstash | REST URL and token of an empty database |
 | Xata | database URL and key |
 | ZeroDev | project id |
 | Zilliz | Zilliz Cloud cluster (its query source only accepts that host) |
@@ -31,11 +32,10 @@ None of these has an official shutdown source recorded here yet, so none is prov
 
 Galadriel, Zapper, Fauna, Polybase, Reservoir, OpenZeppelinDefender, Loom, Cargo, ProviderName (a template, not a provider), ReadyPlayerMe, GelatoNetwork, OrionProtocol, PLAN. Observed on 2026-12-07: the API hosts of ReadyPlayerMe, GelatoNetwork and PLAN did not answer.
 
-## No query surface as built, or no data (4: Synapse and XMTP are workable; the other two are not storage providers)
+## No query surface as built, or no data (3: XMTP is workable; the other two are not storage providers)
 
 | Provider | Why |
 |---|---|
-| XMTP | holon save and load are not implemented in the provider; it needs a storage design first |
+| XMTP | Atlas has built holon storage (work/provider-methods-batch, not on Development yet); Cosmo adds CQL and its CI check when it lands |
 | EdgeSQLite | a HyperDrive sync state store, not a storage provider |
 | HoloOASIS.Edge | a replication target, not a storage provider |
-| Synapse | CQL is written; its test needs three real RFQ transaction ids |
