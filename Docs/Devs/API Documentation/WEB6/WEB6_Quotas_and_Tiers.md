@@ -1,6 +1,6 @@
 # WEB6 — Plans, Quotas & Metering
 
-*Last verified against source: 2026-09-28.*
+*Plan limits and karma multipliers verified against source: 2026-12-06. Other sections: 2026-09-28.*
 
 Every WEB6 plan, limit and billing rule described here is enforced by **WEB4**, which is the single subscription and usage authority for WEB5–WEB10. WEB6 does not keep its own counters. It reserves each billable operation with WEB4, runs the provider call, measures what was used, and settles that usage back to WEB4's transactional ledger.
 
@@ -12,10 +12,10 @@ For the full protocol see [WEB4 Subscription Usage Ledger](../../../WIP/Subscrip
 
 | Plan | Price | Monthly requests | Storage | Support | Intended for |
 |---|---|---:|---|---|---|
-| Free | $0 | 1,000 | — | Community | Evaluation |
-| Bronze | $9/mo | 10,000 | 1 GB | Community | Developer entry tier |
-| Silver | $29/mo | 100,000 | 10 GB | Email | Individual developers, small projects |
-| Gold | $99/mo | 1,000,000 | 100 GB | Priority + SLA | Teams and production applications |
+| Free | $0 | 30,000 | — | Community | Evaluation |
+| Bronze | $9/mo | 300,000 | 1 GB | Community | Developer entry tier |
+| Silver | $29/mo | 3,000,000 | 10 GB | Email | Individual developers, small projects |
+| Gold | $99/mo | 30,000,000 | 100 GB | Priority + SLA | Teams and production applications |
 | Enterprise | Custom (contact sales) | Unlimited | Unlimited | Dedicated + SLA/SSO | Unlimited usage, custom contracts |
 
 Plans are listed by `GET /api/subscription/plans` on WEB4 and purchased through Stripe checkout. Your plan is resolved by WEB4 from your authenticated avatar. Plan or karma values in a JWT are never trusted, and the request body cannot choose the billing identity.
@@ -29,9 +29,9 @@ WEB4 checks these before any provider work starts. If a limit is hit, the call i
 | Plan | Monthly requests | Daily calls (before karma) | Daily tokens | Monthly AI budget (USD) |
 |---|---:|---:|---:|---:|
 | Free | 30,000 | 1,000 | 50,000 | $1 |
-| Bronze | 300,000 | 10,000 | 250,000 | $10 |
-| Silver | 3,000,000 | 100,000 | 1,000,000 | $50 |
-| Gold | 30,000,000 | 1,000,000 | 5,000,000 | $250 |
+| Bronze | 300,000 | 10,000 | 250,000 | $4 |
+| Silver | 3,000,000 | 100,000 | 1,000,000 | $14 |
+| Gold | 30,000,000 | 1,000,000 | 5,000,000 | $50 |
 | Enterprise | Unlimited | Unlimited | Unlimited | Unlimited |
 
 - Daily counters reset at 00:00 UTC. Monthly counters follow the UTC calendar month.
@@ -43,19 +43,19 @@ Karma raises the **daily call** limit within your plan. It does not change month
 
 | Karma | Multiplier |
 |---|---|
-| 0 – 499 | 1.0× |
-| 500 – 999 | 1.5× |
-| 1,000 – 4,999 | 2.0× |
-| 5,000 – 19,999 | 3.0× |
-| 20,000 – 99,999 | 5.0× |
-| 100,000+ | 10.0× |
+| 0 – 499 | 1× |
+| 500 – 999 | 1.1× |
+| 1,000 – 4,999 | 1.25× |
+| 5,000 – 19,999 | 1.5× |
+| 20,000 – 99,999 | 2× |
+| 100,000+ | 3× |
 
 | Plan | 0 karma | 1k karma | 20k karma | 100k karma |
 |---|---:|---:|---:|---:|
-| Free | 1,000 | 2,000 | 5,000 | 10,000 |
-| Bronze | 10,000 | 20,000 | 50,000 | 100,000 |
-| Silver | 100,000 | 200,000 | 500,000 | 1,000,000 |
-| Gold | 1,000,000 | 2,000,000 | 5,000,000 | 10,000,000 |
+| Free | 1,000 | 1,250 | 2,000 | 3,000 |
+| Bronze | 10,000 | 12,500 | 20,000 | 30,000 |
+| Silver | 100,000 | 125,000 | 200,000 | 300,000 |
+| Gold | 1,000,000 | 1,250,000 | 2,000,000 | 3,000,000 |
 | Enterprise | ∞ | ∞ | ∞ | ∞ |
 
 ### Limit errors
