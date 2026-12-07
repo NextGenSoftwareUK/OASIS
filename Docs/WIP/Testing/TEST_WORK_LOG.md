@@ -321,3 +321,10 @@ Resume here when the Tech Lead says so:
 - Open before the coverage pull request: those 3; leave the two native categories to their own jobs; the ten providers
   below floor.
 - Build output cleaned.
+
+### 2026-12-07 - Coverage pull request opened - Tess (Claude)
+
+- Draft PR 576 (`work/tess-green-gate`, fa08454251): provider unit tests in the coverage run, no floor lowered. Its CI
+  run is the measure of what is still below floor.
+- The two public-network SOLANA tests are left out of that offline run. **No workflow runs them**; Cosmo has been asked.
+- Open: the two SOLANA mismatches (Atlas, own pull request); any provider still below floor in 576's run.
