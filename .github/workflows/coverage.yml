@@ -23,7 +23,7 @@ concurrency:
 jobs:
   coverage:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v7
         with:
@@ -52,8 +52,24 @@ jobs:
       - name: Prepare the WEB4 controller artifact the ONODE tests load
         working-directory: OASIS
         run: dotnet build "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/NextGenSoftware.OASIS.API.ONODE.WebAPI.csproj" --configuration Release -m:2 -nr:false -p:UseSharedCompilation=false -v:minimal
+      - name: Start the owned replica-set Mongo the provider unit tests require
+        run: |
+          set -euo pipefail
+          docker run --detach --name coverage-mongo -p 127.0.0.1:27029:27029 mongo:8.0.15 --port 27029 --replSet oasisRecoveryRs --bind_ip_all
+          for attempt in $(seq 1 60); do
+            if docker exec coverage-mongo mongosh --port 27029 --quiet --eval 'db.adminCommand({ping:1})' >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          docker exec coverage-mongo mongosh --port 27029 --quiet --eval 'rs.initiate({_id:"oasisRecoveryRs",members:[{_id:0,host:"127.0.0.1:27029"}]})'
+          for attempt in $(seq 1 60); do
+            if docker exec coverage-mongo mongosh --port 27029 --quiet --eval 'if(!db.hello().isWritablePrimary) quit(1)' >/dev/null 2>&1; then exit 0; fi
+            sleep 1
+          done
+          exit 1
       - name: Run the unit tests with coverage
         working-directory: OASIS
+        env:
+          SUBSCRIPTION_TEST_MONGODB_URI: mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000
         run: |
           set -euo pipefail
           test_projects=(
@@ -87,8 +103,56 @@ jobs:
             "WEB8/NextGenSoftware.OASIS.Web8.WebAPI.UnitTests/NextGenSoftware.OASIS.Web8.WebAPI.UnitTests.csproj"
             "WEB9/NextGenSoftware.OASIS.Web9.WebAPI.UnitTests/NextGenSoftware.OASIS.Web9.WebAPI.UnitTests.csproj"
             "WEB10/NextGenSoftware.OASIS.Web10.WebAPI.UnitTests/NextGenSoftware.OASIS.Web10.WebAPI.UnitTests.csproj"
+            "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.CosmosBlockChainOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.CosmosBlockChainOASIS.UnitTests.csproj"
+            "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.SOLANAOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.SOLANAOASIS.UnitTests.csproj"
+            "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.AWSS3OASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.AWSS3OASIS.UnitTests.csproj"
+            "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.CloudflareD1OASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.CloudflareD1OASIS.UnitTests.csproj"
+            "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.DynamoDBOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.DynamoDBOASIS.UnitTests.csproj"
+            "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.NeonOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.NeonOASIS.UnitTests.csproj"
+            "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.PocketBaseOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.PocketBaseOASIS.UnitTests.csproj"
+            "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.QdrantOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.QdrantOASIS.UnitTests.csproj"
+            "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.WeaviateOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.WeaviateOASIS.UnitTests.csproj"
+            "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS.UnitTests.csproj"
+            "Providers/Other/TestProjects/NextGenSoftware.OASIS.API.Providers.UrbitOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.UrbitOASIS.UnitTests.csproj"
+            "Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.UnitTests/NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.UnitTests.csproj"
+            "Providers/Social/TestProjects/NextGenSoftware.OASIS.API.Providers.NostrOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.NostrOASIS.UnitTests.csproj"
+            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.ArangoDBOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.ArangoDBOASIS.UnitTests.csproj"
+            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.ArcadeDBOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.ArcadeDBOASIS.UnitTests.csproj"
+            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.CassandraOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.CassandraOASIS.UnitTests.csproj"
+            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.ChromaOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.ChromaOASIS.UnitTests.csproj"
+            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.ClickHouseOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.ClickHouseOASIS.UnitTests.csproj"
+            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.CockroachDBOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.CockroachDBOASIS.UnitTests.csproj"
+            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.CouchbaseOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.CouchbaseOASIS.UnitTests.csproj"
+            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.DenoDeployOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.DenoDeployOASIS.UnitTests.csproj"
+            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.DragonflyOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.DragonflyOASIS.UnitTests.csproj"
+            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.ElasticsearchOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.ElasticsearchOASIS.UnitTests.csproj"
+            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.FlyIOOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.FlyIOOASIS.UnitTests.csproj"
+            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.GarnetOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.GarnetOASIS.UnitTests.csproj"
+            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.KeyDBOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.KeyDBOASIS.UnitTests.csproj"
+            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MeilisearchOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.MeilisearchOASIS.UnitTests.csproj"
+            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MilvusOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.MilvusOASIS.UnitTests.csproj"
+            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MinIOOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.MinIOOASIS.UnitTests.csproj"
+            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.OpenSearchOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.OpenSearchOASIS.UnitTests.csproj"
+            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.OracleDBOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.OracleDBOASIS.UnitTests.csproj"
+            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.PgVectorOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.PgVectorOASIS.UnitTests.csproj"
+            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.PineconeOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.PineconeOASIS.UnitTests.csproj"
+            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.PlanetScaleOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.PlanetScaleOASIS.UnitTests.csproj"
+            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS.UnitTests.csproj"
+            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.QdrantOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.QdrantOASIS.UnitTests.csproj"
+            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.RedisOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.RedisOASIS.UnitTests.csproj"
+            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.SQLServerDBOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.SQLServerDBOASIS.UnitTests.csproj"
+            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.ScyllaDBOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.ScyllaDBOASIS.UnitTests.csproj"
+            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.TimescaleDBOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.TimescaleDBOASIS.UnitTests.csproj"
+            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.TypesenseOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.TypesenseOASIS.UnitTests.csproj"
+            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.ValKeyOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.ValKeyOASIS.UnitTests.csproj"
+            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.WeaviateOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.WeaviateOASIS.UnitTests.csproj"
           )
           for project in "${test_projects[@]}"; do
+            # The Cosmos tests run the real signing SDK from the build output, so its packages are installed there first.
+            if [[ "$project" == *CosmosBlockChainOASIS.UnitTests* ]]; then
+              dotnet build "$project" --configuration Release -m:2 -nr:false -p:UseSharedCompilation=false
+              npm ci --prefix "$(dirname "$project")/bin/Release/net10.0/CosmosSdkBridge" --no-audit --no-fund
+            fi
             dotnet test "$project" --configuration Release -m:2 -nr:false -p:UseSharedCompilation=false \
               --collect:"XPlat Code Coverage" --results-directory "$RUNNER_TEMP/coverage"
           done
