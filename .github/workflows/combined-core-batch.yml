@@ -1,0 +1,41 @@
+name: Combined Core batch
+
+# Test branch only: the full Core unit tests and the WEB4 integration tests for a combined Core batch.
+# Core is private and these logs are public, so nothing is uploaded and no source is printed.
+
+on:
+  push:
+    branches: [test/warp-core-batch]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Checkout exact sibling dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          . Docker/oasis-dependency-versions.env
+          git clone -q --no-checkout "$LIBRARIES_REPO" ../NextGenSoftware-Libraries
+          git -C ../NextGenSoftware-Libraries checkout -q --detach "$LIBRARIES_COMMIT"
+          git clone -q --no-checkout "$HOLOCHAIN_REPO" ../holochain-client-csharp
+          git -C ../holochain-client-csharp checkout -q --detach "$HOLOCHAIN_COMMIT"
+      - name: Build WEB4
+        run: dotnet build ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI -c Release -v q -clp:ErrorsOnly -m:2 -nr:false -p:UseSharedCompilation=false
+      - name: Core unit tests
+        run: dotnet test "OASIS Architecture/NextGenSoftware.OASIS.API.Core.UnitTests" -c Release -v q -clp:ErrorsOnly -m:2 -nr:false -p:UseSharedCompilation=false
+      - name: WEB4 integration tests
+        if: always()
+        run: dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests -c Release -v q -clp:ErrorsOnly -m:2 -nr:false -p:UseSharedCompilation=false
