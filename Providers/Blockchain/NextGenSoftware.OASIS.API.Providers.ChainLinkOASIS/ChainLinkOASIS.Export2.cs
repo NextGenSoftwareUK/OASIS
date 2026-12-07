@@ -44,15 +44,15 @@ namespace NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS
 {
     public partial class ChainLinkOASIS
     {
-        public override OASISResult<IEnumerable<IHolon>> ExportAllDataForAvatarByUsername(string avatarUsername, int version = 0) => NoRecordStore<IEnumerable<IHolon>>();
+        public override OASISResult<IEnumerable<IHolon>> ExportAllDataForAvatarByUsername(string avatarUsername, int version = 0) => _store != null ? _store.ExportAllDataForAvatarByUsername(avatarUsername, version) : NoRecordStore<IEnumerable<IHolon>>();
 
-        public override async Task<OASISResult<IEnumerable<IHolon>>> ExportAllDataForAvatarByEmailAsync(string avatarEmailAddress, int version = 0) { await Task.CompletedTask; return NoRecordStore<IEnumerable<IHolon>>(); }
+        public override async Task<OASISResult<IEnumerable<IHolon>>> ExportAllDataForAvatarByEmailAsync(string avatarEmailAddress, int version = 0) { if (_store != null) return await _store.ExportAllDataForAvatarByEmailAsync(avatarEmailAddress, version); await Task.CompletedTask; return NoRecordStore<IEnumerable<IHolon>>(); }
 
-        public override OASISResult<IEnumerable<IHolon>> ExportAllDataForAvatarByEmail(string avatarEmailAddress, int version = 0) => NoRecordStore<IEnumerable<IHolon>>();
+        public override OASISResult<IEnumerable<IHolon>> ExportAllDataForAvatarByEmail(string avatarEmailAddress, int version = 0) => _store != null ? _store.ExportAllDataForAvatarByEmail(avatarEmailAddress, version) : NoRecordStore<IEnumerable<IHolon>>();
 
-        public override async Task<OASISResult<IEnumerable<IHolon>>> ExportAllAsync(int version = 0) { await Task.CompletedTask; return NoRecordStore<IEnumerable<IHolon>>(); }
+        public override async Task<OASISResult<IEnumerable<IHolon>>> ExportAllAsync(int version = 0) { if (_store != null) return await _store.ExportAllAsync(version); await Task.CompletedTask; return NoRecordStore<IEnumerable<IHolon>>(); }
 
-        public override OASISResult<IEnumerable<IHolon>> ExportAll(int version = 0) => NoRecordStore<IEnumerable<IHolon>>();
+        public override OASISResult<IEnumerable<IHolon>> ExportAll(int version = 0) => _store != null ? _store.ExportAll(version) : NoRecordStore<IEnumerable<IHolon>>();
 
 
 
