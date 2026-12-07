@@ -162,6 +162,8 @@ Update, 7 December 2026: GitHub refuses to start jobs on private repos (seen on 
 - Engineering, done: OPORTAL-JS `dev` no longer rebuilds the mobile apps on web-only changes (`88d9753`).
 - David, optional: to run private checks before the allowance resets, set a small Actions budget in the NextGenSoftwareUK organisation, Settings, Billing (Linux costs about $0.006 a minute, so $10 is roughly 1,600 minutes). Otherwise they wait for the monthly reset.
 
+Also blocked by this, 7 December 2026, Tess (Claude): the required gitleaks check on STAR-ODK PR 27 and OGEngineClient PR 12 never started for the same billing reason (not a leak). Both PRs must merge before the new tests that depend on them can land.
+
 What only you can do (GitHub organisation settings, may cost money):
 - Check Settings > Billing and plans for NextGenSoftwareUK: Actions minutes used vs included, and the Actions spending limit. Exhausted minutes or a zero spending limit throttle private-repo jobs.
 - Choose one: raise the spending limit or plan concurrency, add larger or self-hosted runners, or tell agents to run heavy suites only on workflow_dispatch.
