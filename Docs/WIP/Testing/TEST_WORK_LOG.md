@@ -274,3 +274,11 @@ Correction, same day, from the build output before it was stopped:
   logger names and results directories (some jobs parse their trx) and only add `--collect`; `minio-native-storage` has a
   second `dotnet test` whose log is checked; `run_d1_native.py` and `run_workers_kv_native.mjs` run the tests from scripts;
   batch the edits into one push because a matrix edit queues the whole matrix; cancel only own runs.
+
+### 2026-12-07 - Correction: why the coverage gate is red - Tess (Claude)
+
+- The 47 drops were measured on 560, which uses Development's `coverage.yml` (17 test projects). 556 runs 72, including
+  the providers' own unit tests: locally ValKey covers 13/14 lines and TimescaleDB 10/11, against 42% and 9% in the red
+  run. 556's coverage run passed on 6 December. The earlier explanation (engine-only code) was incomplete.
+- So merging 556 should clear most drops. Engine-report rollout is held until 556's coverage run
+  (47772457334, queued) shows which assemblies are still below. Progress stays 0/47 until measured.
