@@ -28,11 +28,11 @@ def stored(database, field, value):
     return int(mongo(database, f'print(d.Avatar.countDocuments({{{field}:{json.dumps(value)}}}))'))
 
 
-def register(username, email):
+def register(username, email, base=BASE):
     password = 'Owned!' + secrets.token_hex(16)
     body = {'title': '', 'firstName': 'Owned', 'lastName': 'Signup', 'avatarType': 'User', 'email': email, 'username': username,
             'password': password, 'confirmPassword': password, 'acceptTerms': True, 'suppressVerificationEmail': True}
-    request = urllib.request.Request(BASE + '/api/avatar/register', json.dumps(body).encode(), {'Content-Type': 'application/json'})
+    request = urllib.request.Request(base + '/api/avatar/register', json.dumps(body).encode(), {'Content-Type': 'application/json'})
     try:
         with urllib.request.urlopen(request, timeout=90) as response:
             text, status = response.read().decode(), response.status
@@ -106,35 +106,70 @@ def scenarios(phase, database, strict):
         check(phase, 'a name already held twice is refused as taken', not answer['ok'] and 'already in use' in answer['message'], answer['message'])
 
 
-def run(phase, strict, published, work):
+def claim_scenarios(phase, database, bases):
+    """UniqueAvatarNames on, two WEB4 processes: exactly one winner every time, whatever the letter case."""
+    tag = 'cl' + secrets.token_hex(5)
+    for shared in ['username', 'email']:
+        for index in range(15):
+            race = f'{tag}{shared[0]}{index}'
+            def attempt(writer):
+                variant = race if writer % 3 else race.upper()
+                username = variant if shared == 'username' else f'{race}n{writer}'
+                email = (variant if shared == 'email' else f'{race}m{writer}') + '@startup.invalid'
+                return register(username, email, bases[writer % len(bases)])
+            with ThreadPoolExecutor(8) as pool:
+                answers = list(pool.map(attempt, range(8)))
+            value = race if shared == 'username' else race + '@startup.invalid'
+            field = shared.title()
+            count = int(mongo(database, f'print(d.Avatar.countDocuments({{{field}:{{$regex:"^{value}$",$options:"i"}}}}))'))
+            losers = [a for a in answers if not a['ok']]
+            check(phase, f'same {shared} round {index}: one winner', len(losers) == 7 and count == 1,
+                  f'accepted={8 - len(losers)} stored={count} {sorted({a["message"] for a in losers})[:3]}')
+            check(phase, f'same {shared} round {index}: losers told it is taken, without a password',
+                  all('already in use' in a['message'] and not a['leaked'] for a in losers))
+
+
+def run(phase, strict, published, work, unique=False):
     marker = f'oasis_signup_{phase}_{secrets.token_hex(4)}'
     env = configuration(ROOT, MONGO, marker, 'cql-api')
     dna = json.loads(env['OASIS_DNA_JSON'])
     dna['OASIS']['Security']['StrictAvatarAvailabilityCheck'] = strict
+    dna['OASIS']['Security']['UniqueAvatarNames'] = unique
     dna['OASIS']['Security']['RateLimiting'] = {'Enabled': False}
     env.update(PORT='8080', ASPNETCORE_URLS=BASE)
     env['OASIS_DNA_JSON'] = json.dumps(dna)
     (published / 'OASIS_DNA.json').write_text(env['OASIS_DNA_JSON'], encoding='utf-8')
-    log = work / f'{phase}.log'
-    with log.open('w') as output:
-        api = subprocess.Popen(['dotnet', 'NextGenSoftware.OASIS.API.ONODE.WebAPI.dll'], cwd=published,
-                               env={**os.environ, **env}, stdout=output, stderr=subprocess.STDOUT)
-        try:
+    ports = [8080, 8081] if unique else [8080]
+    processes, bases, outputs = [], [f'http://127.0.0.1:{port}' for port in ports], []
+    try:
+        for port, base in zip(ports, bases):
+            log = work / f'{phase}-{port}.log'
+            outputs.append(log.open('w'))
+            api = subprocess.Popen(['dotnet', 'NextGenSoftware.OASIS.API.ONODE.WebAPI.dll'], cwd=published,
+                                   env={**os.environ, **env, 'PORT': str(port), 'ASPNETCORE_URLS': base},
+                                   stdout=outputs[-1], stderr=subprocess.STDOUT)
+            processes.append(api)
             deadline = time.monotonic() + 180
             while True:
                 if api.poll() is not None or time.monotonic() > deadline:
                     raise RuntimeError('WEB4 did not start:\n' + log.read_text()[-4000:])
                 try:
-                    urllib.request.urlopen(BASE + '/api/settings/version', timeout=5)
+                    urllib.request.urlopen(base + '/api/settings/version', timeout=5)
                     break
                 except urllib.error.HTTPError:
                     break
                 except OSError:
                     time.sleep(2)
+        if unique:
+            claim_scenarios(phase, marker + '_avatars', bases)
+        else:
             scenarios(phase, marker + '_avatars', strict)
-        finally:
+    finally:
+        for api in processes:
             api.terminate()
             api.wait(timeout=60)
+        for output in outputs:
+            output.close()
 
 
 if __name__ == '__main__':
@@ -142,5 +177,6 @@ if __name__ == '__main__':
     published, work = Path(sys.argv[1]).resolve(), Path(os.environ['RUNNER_TEMP'])
     run('strict-off', False, published, work)
     run('strict-on', True, published, work)
+    run('claim-on', True, published, work, unique=True)
     if failures:
         raise SystemExit('Sign-up checks failed:\n' + '\n'.join(failures))

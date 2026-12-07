@@ -50,3 +50,24 @@ changes in Railway until the key is added to `OASIS_DNA_JSON`; absent means fals
 
 Turn on with `OASIS.Security.StrictAvatarAvailabilityCheck: true`, only after every provider named in
 `AutoFailOverProvidersForCheckIf...AlreadyInUse` passes the missing-avatar contract on a real engine.
+
+## Simultaneous sign-ups: the name claim (7 December 2026, Warp (Claude))
+
+`OASIS.Security.UniqueAvatarNames` (false by default). On, MongoDB and SQLite claim the trimmed, lower-cased username and
+email in the same transaction as the avatar write (`AvatarNameClaim`, keyed by the name, so no index has to be built).
+Every create and rename path ends in the provider's `SaveAvatar`. The loser gets "already in use" with
+`AVATAR_NAME_TAKEN`, no avatar and no failover to another provider.
+
+- Soft delete keeps the claim; permanent delete frees it. A write that fails rolls its claim back.
+- No guarantee on other providers, after failover to one, or across replication. MongoDB must be a replica set.
+- SQLite already had case-sensitive unique indexes; the claim adds the letter-case rule.
+- Accounts created before the switch was on have no claim: they keep only the exact-match availability check.
+
+### Rollout on the shared Atlas cluster (needs David's approval; nothing has been run there)
+
+1. Read-only, bounded report of names that collide once lower-cased: one aggregation on `Avatar` projecting
+   `toLower(Username)`, grouped, `count > 1`, `maxTimeMS` 5000, limit 100; the same for `Email`. Run once, off peak.
+2. David decides what happens to any collisions.
+3. Turn the switch on in development, then staging, then production (`OASIS_DNA_JSON`). New sign-ups are claimed at once.
+4. Optional backfill so older accounts are covered too: insert one claim per existing account in small paced batches,
+   skipping names that collide. Creates no index and changes no avatar.

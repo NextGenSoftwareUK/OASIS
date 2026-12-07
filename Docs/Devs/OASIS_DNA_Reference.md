@@ -66,6 +66,7 @@ Complete documentation for every setting in `OASIS_DNA.json`. Status column indi
 |---|---|---|---|
 | `HideVerificationToken` | `true` | ✅ | Strips email verification token from API responses. Token is sent by email only. |
 | `StrictAvatarAvailabilityCheck` | `false` | ⚠️ | Off: sign-up and username/email changes ask the current provider only, and a failed lookup counts as free. On: the current provider and every provider in `AutoFailOverProvidersForCheckIfEmailAlreadyInUse` / `...UsernameAlreadyInUse` must answer; if one cannot, the request is refused with "please try again" and nothing is created. Turn on only when each of those providers reports a missing avatar as not found. |
+| `UniqueAvatarNames` | `false` | ⚠️ | On: MongoDB (replica set) and SQLite claim the trimmed, lower-cased username and email in the same transaction as the avatar write, so simultaneous sign-ups or renames cannot both succeed. Permanent delete frees the name; soft delete keeps it. Other providers, failover to them and replication give no guarantee. Accounts created before it was on are protected only by the exact-match availability check until backfilled. |
 | `HideRefreshTokens` | `true` | ✅ | Strips refresh token from most responses. Prevents token leakage in logs/responses. |
 | `SecretKey` | `7B6A835F-...` | ✅ | JWT signing secret. **Never share or commit the live value.** Rotate if compromised. |
 | `RemoveOldRefreshTokensAfterXDays` | `0` | ⚠️ | Purge expired refresh tokens from storage after N days. `0` = never purge automatically. Should be set (e.g. `7`). |

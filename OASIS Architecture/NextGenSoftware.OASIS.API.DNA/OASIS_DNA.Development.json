@@ -85,6 +85,7 @@
       },
       "HideVerificationToken": true,
       "StrictAvatarAvailabilityCheck": false,
+      "UniqueAvatarNames": false,
       "HideRefreshTokens": true,
       "SecretKey": "",
       "RemoveOldRefreshTokensAfterXDays": 0,
