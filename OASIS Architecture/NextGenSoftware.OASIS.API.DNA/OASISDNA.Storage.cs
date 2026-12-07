@@ -371,6 +371,26 @@ namespace NextGenSoftware.OASIS.API.DNA
         public List<QuotaNotificationConfig> QuotaNotifications { get; set; } = new List<QuotaNotificationConfig>();
         // Payment provider config for this subscription tier
         public StripeSettings Stripe { get; set; } = new StripeSettings();
+        /// <summary>What happens to a usage reservation whose provider outcome is still unknown.</summary>
+        public PlatformExposureConfig PlatformExposure { get; set; } = new PlatformExposureConfig();
+    }
+
+    /// <summary>
+    /// A reservation whose provider outcome stays unknown leaves the user's budget and grant and becomes a
+    /// platform-exposure record. It is never recorded as zero cost, and later evidence still settles it.
+    /// </summary>
+    public class PlatformExposureConfig
+    {
+        /// <summary>Hours after the execution lease expired before the hold moves to the platform.</summary>
+        public int UnknownOutcomeHoldHours { get; set; } = 24;
+        /// <summary>Most that can move per user per month, as a percentage of the plan's monthly AI budget. Above it the hold stays and is flagged for an administrator.</summary>
+        public decimal MonthlyUserCapPercentOfAiBudget { get; set; } = 25m;
+        /// <summary>The cap for plans with no monthly AI budget (Enterprise: a budget of 0 means unlimited, so a percentage cannot size it).</summary>
+        public decimal UnlimitedPlanMonthlyUserCapUsd { get; set; } = 50m;
+        /// <summary>A warning is logged when one month's total platform exposure passes this.</summary>
+        public decimal MonthlyAlertThresholdUsd { get; set; } = 100m;
+        /// <summary>False: holds authorized before this policy first ran are only reported (dry run), never changed.</summary>
+        public bool ApplyToExistingHolds { get; set; } = false;
     }
 
     // StripeSettings defined in OASISDNA.Payments.cs
