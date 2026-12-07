@@ -1,0 +1,165 @@
+name: Storage native CQL against real engines (LanceDB, Milvus, Pinecone)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [Development, work/cosmic-cql-ton-public]
+    paths:
+      - "Providers/Storage/NextGenSoftware.OASIS.API.Providers.LanceDBOASIS/**"
+      - "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.LanceDBOASIS.IntegrationTests/**"
+      - "Providers/Storage/NextGenSoftware.OASIS.API.Providers.MilvusOASIS/**"
+      - "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MilvusOASIS.IntegrationTests/**"
+      - "Providers/Storage/NextGenSoftware.OASIS.API.Providers.PineconeOASIS/**"
+      - "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.PineconeOASIS.IntegrationTests/**"
+      - "Providers/Shared/TestSupport/NativeStorageCqlConformance.cs"
+      - ".github/workflows/storage-native-cql.yml"
+
+permissions:
+  contents: read
+
+# Three holons are saved through each provider into a throwaway engine; native CQL must return all three, then two.
+jobs:
+  native-cql:
+    name: ${{ matrix.provider }}-native-cql
+    strategy:
+      fail-fast: false
+      matrix:
+        provider: [LanceDB, Milvus, Pinecone]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the pinned companion revisions
+        id: dependencies
+        run: |
+          libraries="$(sed -n 's/^LIBRARIES_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          holochain="$(sed -n 's/^HOLOCHAIN_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          [[ "$libraries" =~ ^[a-f0-9]{40}$ && "$holochain" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$libraries" >> "$GITHUB_OUTPUT"
+          echo "holochain=$holochain" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.holochain }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v4
+        if: matrix.provider == 'LanceDB'
+        with:
+          node-version: '22'
+      - name: Start the engine and run the native CQL test
+        working-directory: OASIS
+        shell: bash
+        env:
+          PROVIDER: ${{ matrix.provider }}
+        run: |
+          set -euo pipefail
+          fixture="$(mktemp -d "$RUNNER_TEMP/oasis-cql.XXXXXXXX")"
+          container=""
+          cleanup() {
+            status=$?
+            if [[ -n "$container" ]]; then
+              if (( status != 0 )); then docker logs --tail 40 "$container" || true; fi
+              docker rm -fv "$container" >/dev/null || status=1
+            fi
+            exit "$status"
+          }
+          trap cleanup EXIT
+          project="Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.${PROVIDER}OASIS.IntegrationTests"
+          dotnet publish "$project" -c Release -o "$fixture/publish" -m:2 -nr:false -p:UseSharedCompilation=false
+          case "$PROVIDER" in
+            LanceDB)
+              sh "$fixture/publish/LanceDbSdkBridge/install-sdk.sh" "$fixture/publish/LanceDbSdkBridge"
+              export COSMIC_LANCEDB_NATIVE_STORE="$fixture/lance" ;;
+            Pinecone)
+              container="$(docker run -d --network host -e PORT=15081 -e INDEX_TYPE=serverless -e VECTOR_TYPE=dense -e DIMENSION=1 -e METRIC=cosine ghcr.io/pinecone-io/pinecone-index@sha256:d60708292452e1e1d0740da86f653706a73b3682f302e1f0c18908f59e7ec7e0)"
+              for attempt in $(seq 1 90); do
+                if curl -fsS -X POST -H 'Api-Key: pclocal' -H 'X-Pinecone-API-Version: 2026-07' -H 'Content-Type: application/json' -d '{}' http://127.0.0.1:15081/describe_index_stats >/dev/null 2>&1; then break; fi
+                sleep 2
+              done
+              export COSMIC_PINECONE_NATIVE_URL=http://127.0.0.1:15081 ;;
+            Milvus)
+              image=docker.io/milvusdb/milvus@sha256:e6066d0afc4eeab69b7c9269e49be2b9ae54c740a21c05f230c4e5743c646ee3
+          cat >"$fixture/user.yaml" <<'YAML'
+          etcd:
+            use: { embed: true }
+            data: { dir: /var/lib/milvus/etcd }
+            endpoints: 127.0.0.1:2379
+          common:
+            storageType: local
+          mq:
+            type: rocksmq
+          rocksmq:
+            path: /var/lib/milvus/rdb_data
+          localStorage:
+            path: /var/lib/milvus/data
+          proxy:
+            port: 19532
+            http: { port: 19530, enabled: true }
+          rootCoord:
+            dmlChannelNum: 4
+          YAML
+          cat >"$fixture/embedEtcd.yaml" <<'YAML'
+          listen-client-urls: http://127.0.0.1:2379
+          advertise-client-urls: http://127.0.0.1:2379
+          quota-backend-bytes: 134217728
+          YAML
+          container="$(docker run -d --cpus 2 --memory 4g -p 127.0.0.1:19531:19530 \
+            -e ETCD_USE_EMBED=true -e ETCD_DATA_DIR=/var/lib/milvus/etcd \
+            -e ETCD_CONFIG_PATH=/etc/oasis-etcd.yaml -e COMMON_STORAGETYPE=local \
+            -e DEPLOY_MODE=STANDALONE -e GOMAXPROCS=2 -e OMP_NUM_THREADS=2 \
+            -v "$fixture/user.yaml:/milvus/configs/user.yaml:ro" \
+            -v "$fixture/embedEtcd.yaml:/etc/oasis-etcd.yaml:ro" "$image" milvus run standalone)"
+          post() {
+            curl --fail-with-body --silent --show-error --max-time 10 -H 'Content-Type: application/json' \
+              -d "$2" "http://127.0.0.1:19531/v2/vectordb/collections/$1"
+          }
+          for attempt in {1..60}; do
+            if post list '{}' >"$fixture/readiness.json" 2>"$fixture/readiness.log" && jq -e '.code == 0 and .data == []' "$fixture/readiness.json" >/dev/null; then break; fi
+            if [[ "$attempt" == 60 ]]; then cat "$fixture/readiness.log" "$fixture/readiness.json"; exit 1; fi
+            sleep 2
+          done
+          for collection in oasis_avatars oasis_avatar_details oasis_holons; do
+            schema="$(jq -nc --arg collection "$collection" '
+              {collectionName:$collection,params:{consistencyLevel:"Strong"},
+               schema:{autoId:false,enableDynamicField:false,fields:[
+                {fieldName:"id",dataType:"VarChar",isPrimary:true,elementTypeParams:{max_length:"64"}},
+                {fieldName:"doc",dataType:"VarChar",elementTypeParams:{max_length:"65535"}},
+                {fieldName:"username",dataType:"VarChar",elementTypeParams:{max_length:"512"}},
+                {fieldName:"email",dataType:"VarChar",elementTypeParams:{max_length:"512"}},
+                {fieldName:"parent_holon_id",dataType:"VarChar",elementTypeParams:{max_length:"64"}},
+                {fieldName:"vector",dataType:"FloatVector",elementTypeParams:{dim:"2"}}]},
+               indexParams:[{fieldName:"vector",indexName:"vector_idx",metricType:"L2",params:{index_type:"FLAT"}}]}')"
+            post create "$schema" | tee "$fixture/$collection-create.json" | jq -e '.code == 0' >/dev/null
+            identity="$(jq -nc --arg collection "$collection" '{collectionName:$collection}')"
+            for attempt in {1..30}; do
+              if post describe "$identity" >"$fixture/$collection.json" && jq -e '.code == 0 and .data.load == "LoadStateLoaded"' "$fixture/$collection.json" >/dev/null; then break; fi
+              if [[ "$attempt" == 30 ]]; then cat "$fixture/$collection.json"; exit 1; fi
+              sleep 2
+            done
+          done
+              export COSMIC_MILVUS_NATIVE_URL=http://127.0.0.1:19531 ;;
+          esac
+          dotnet vstest "$fixture/publish/NextGenSoftware.OASIS.API.Providers.${PROVIDER}OASIS.IntegrationTests.dll"             --TestCaseFilter:"TestCategory=CosmicNativeCql" --logger:"console;verbosity=detailed" --logger:"trx;LogFileName=cql.trx" --ResultsDirectory:"$fixture/results"
+          python3 - "$fixture/results/cql.trx" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          outcomes = [r.get("outcome") for r in ET.parse(sys.argv[1]).findall(".//{*}UnitTestResult")]
+          if outcomes != ["Passed"]:
+              raise SystemExit(f"Expected exactly one passed native CQL test, got {outcomes}")
+          print("native CQL passed")
+          PY
