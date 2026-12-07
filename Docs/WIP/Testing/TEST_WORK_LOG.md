@@ -111,3 +111,7 @@ Correction, same day, from the build output before it was stopped:
   Cosmos, Shared.KeyValueStorage and part of SOLANA need the owned Mongo that CI provides; some SOLANA tests also need retained public
   source settings, still to be settled from the CI result.
 - `coverage.yml` is not on `master`, so it cannot be dispatched; the run comes from a draft PR into Development. Merge only when green.
+- The first coverage run on PR 556 failed because of a syntax error in `coverage.yml` (fixed in 501b111ef9).
+- Urbit: contacts-v1 client and private book source tests (22/22). Blockscout: explorer read tests (11 passed, the live catalogue test is
+  inconclusive without its retained source); fixed two Blockscout bugs they found (`SaveHolonsAsync(null)` threw, an unsupported metadata
+  key returned an empty success).
