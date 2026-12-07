@@ -14,9 +14,10 @@ fail() { echo "FAILED: $*"; failed=1; }
 passed() { echo "PASSED: $*"; }
 
 trap 'docker logs web4 > web4.log 2>&1 || true; docker rm -f web4 web4-mongo > /dev/null 2>&1 || true; docker volume rm web4-data > /dev/null 2>&1 || true; kill $(jobs -p) 2>/dev/null || true' EXIT
-docker run -d --name web4-mongo --network host mongo:8.0.15 --bind_ip 127.0.0.1 --port 27017 > /dev/null
+docker run -d --name web4-mongo --network host mongo:8.0.15 --replSet holonet --bind_ip 127.0.0.1 --port 27017 > /dev/null
+until docker exec web4-mongo mongosh --quiet --eval 'rs.initiate({_id:"holonet",members:[{_id:0,host:"127.0.0.1:27017"}]})' 2> /dev/null; do sleep 1; [ $SECONDS -lt 120 ] || { echo 'MongoDB did not start'; exit 1; }; done
 docker volume create web4-data > /dev/null
-python3 "$root/Scripts/Sandbox/build_holonet_ci_dna.py" mongodb://127.0.0.1:27017 > dna.json
+python3 "$root/Scripts/Sandbox/build_holonet_ci_dna.py" 'mongodb://127.0.0.1:27017/?replicaSet=holonet' > dna.json
 
 start() { # whether the sandbox is on, the conductor's memory limit in MB (WEB4's default if not given)
   docker run -d --name web4 --network host --memory 3g --memory-swap 3g -v web4-data:/data -e PORT=8080 \
@@ -30,7 +31,7 @@ start() { # whether the sandbox is on, the conductor's memory limit in MB (WEB4'
 }
 # Both read to the end: leaving a pipe early can fail the command before it, and that would end this script.
 pid() { docker top web4 -eo pid,args | awk -v p="$1" 'index($0, p) && !/sh -c/ && !found {print $1; found = 1}'; }
-memory() { echo "$(date +%T) $(docker top web4 -eo rss,args | awk 'NR > 1 {n = /ONODE.WebAPI.dll/ && !/sh -c/ ? "WEB4" : /HoloNET.Sandbox.dll/ ? "sandbox" : /holochain/ ? "conductor" : "other"; m[n] += $1} END {for (n in m) printf "%s %d MiB  ", n, m[n] / 1024}')"; }
+memory() { echo "$(date +%T) $(docker top web4 -eo pid,rss,args | awk 'NR > 1 {n = /ONODE.WebAPI.dll/ && !/sh -c/ ? "WEB4" : /HoloNET.Sandbox.dll/ ? "sandbox" : /holochain/ ? "conductor" : "other"; m[n] += $2} END {for (n in m) printf "%s %d MiB  ", n, m[n] / 1024}')"; }
 group() { sudo find /sys/fs/cgroup -type d -name "*$(docker inspect -f '{{.Id}}' web4)*" -print -quit; }
 conductor_mb() { awk '/^RssAnon/ {print int($2 / 1024)}' /proc/$(pid holochain)/status; }
 # WEB4's own answers, once a second, the whole time.
@@ -39,6 +40,7 @@ health() { # what, file
   local n bad; n=$(wc -l < "$2"); bad=$(grep -vc '^200 ' "$2" || true)
   at() { awk '{print int($2 * 1000)}' "$2" | sort -n | sed -n "$(( n * $1 / 100 + 1 > n ? n : n * $1 / 100 + 1 ))p"; }
   echo "WEB4 health $1: $n checks, $bad not 200, median $(at 50 "$2") ms, p95 $(at 95 "$2") ms, worst $(at 100 "$2") ms"
+  [ "$bad" = 0 ] || grep -v '^200 ' "$2" | sort | uniq -c | head -5
   [ "$n" -gt 0 ] && [ "$bad" = 0 ]
 }
 
@@ -55,7 +57,7 @@ asleep && passed "nothing from Holochain runs before the first visitor, and aski
 docker exec -d web4 node -e 'const held = Buffer.alloc(670 * 1024 * 1024, 1); setInterval(() => held[0]++, 1e6)'
 sleep 5; memory; stat=$(group)/memory.stat
 (while true; do awk '/^anon / {print int($2 / 1048576)}' "$stat"; sleep 1; done > total.txt) & totals=$!
-dotnet run -c Release --project "$harness" -- $base 2 && passed "two visitors used everything" || fail "two visitors at once"
+dotnet run -c Release --project "$harness" -- $base 2 && passed "two visitors used everything" || { fail "two visitors at once, so nothing after this would show anything"; exit 1; }
 memory
 (while true; do memory; sleep 20; done) & sampler=$!
 first=$(pid holochain); last=0; flat=0; runs=0

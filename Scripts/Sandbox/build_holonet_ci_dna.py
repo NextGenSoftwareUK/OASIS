@@ -2,7 +2,7 @@
 
 Everything in it is disposable: a local MongoDB, a local SQLite file and a secret made up here.
 
-Usage: python Scripts/Sandbox/build_holonet_ci_dna.py mongodb://127.0.0.1:27017
+Usage: python Scripts/Sandbox/build_holonet_ci_dna.py mongodb://127.0.0.1:27017/?replicaSet=holonet
 """
 import json
 import sys
@@ -19,6 +19,14 @@ def build_ci(default_dna: dict, mongo: str) -> dict:
             "UseLocalNode": True, "UseHoloNetwork": False, "HoloNETORMUseReflection": True}
     dna = build(default_dna)
     oasis = dna["OASIS"]
+    # Session-bound tokens (every signed-in call) need HyperDrive V2.
+    oasis["HyperDriveMode"] = "OASISHyperDrive2"
+    hyperdrive = oasis["OASISHyperDriveConfig"]
+    hyperdrive["AutoReplicationEnabled"] = hyperdrive["AutoLoadBalancingEnabled"] = False
+    for key in ("EnabledProviders", "AutoFailoverProviders", "AutoReplicationProviders", "LoadBalancingProviders"):
+        hyperdrive[key] = PROVIDERS.split(", ")
+    # Every visitor, the test and the health checks come from one address here.
+    oasis["Security"]["RateLimiting"]["Enabled"] = False
     oasis["OASISAPIURL"] = "http://127.0.0.1:8080"
     storage = oasis["StorageProviders"]
     storage["MongoDBOASIS"]["ConnectionString"] = mongo
