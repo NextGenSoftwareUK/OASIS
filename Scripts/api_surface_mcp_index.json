@@ -631,6 +631,7 @@
    "DELETE /api/native-data/{}/sources/{}/mapping",
    "DELETE /api/oland/quotes/{}",
    "DELETE /api/sandbox/holonet/data/{}",
+   "DELETE /api/sandbox/session",
    "DELETE /api/settings/holon-storage-policy",
    "GET /.well-known/openid-configuration",
    "GET /api/admin/cql/sidecars",

@@ -593,6 +593,26 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("PUT", "/api/sandbox/holonet/data/{key}") }, request, context);
     }
 
+    public sealed class RestSandboxGrpcService : RestSandboxService.RestSandboxServiceBase
+    {
+        private readonly RestOperationDispatcher _dispatcher;
+        public RestSandboxGrpcService(RestOperationDispatcher dispatcher) => _dispatcher = dispatcher;
+        public override Task<RestResponse> DeleteSession(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("DELETE", "/api/sandbox/session") }, request, context);
+        public override Task<RestResponse> GetFaults(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/sandbox/faults") }, request, context);
+        public override Task<RestResponse> GetRefusals(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/sandbox/refusals") }, request, context);
+        public override Task<RestResponse> SeedNativeDemo(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/sandbox/native-demo") }, request, context);
+        public override Task<RestResponse> TakeOffline(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/sandbox/providers/{providerType}/offline") }, request, context);
+        public override Task<RestResponse> BringOnline(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/sandbox/providers/{providerType}/online") }, request, context);
+        public override Task<RestResponse> StartSession(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/sandbox/session") }, request, context);
+    }
+
     public sealed class RestSettingsGrpcService : RestSettingsService.RestSettingsServiceBase
     {
         private readonly RestOperationDispatcher _dispatcher;
@@ -1125,24 +1145,6 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/provider/unregister-providers/{providers}") }, request, context);
     }
 
-    public sealed class RestSandboxGrpcService : RestSandboxService.RestSandboxServiceBase
-    {
-        private readonly RestOperationDispatcher _dispatcher;
-        public RestSandboxGrpcService(RestOperationDispatcher dispatcher) => _dispatcher = dispatcher;
-        public override Task<RestResponse> GetFaults(RestRequest request, ServerCallContext context)
-            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/sandbox/faults") }, request, context);
-        public override Task<RestResponse> GetRefusals(RestRequest request, ServerCallContext context)
-            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/sandbox/refusals") }, request, context);
-        public override Task<RestResponse> SeedNativeDemo(RestRequest request, ServerCallContext context)
-            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/sandbox/native-demo") }, request, context);
-        public override Task<RestResponse> TakeOffline(RestRequest request, ServerCallContext context)
-            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/sandbox/providers/{providerType}/offline") }, request, context);
-        public override Task<RestResponse> BringOnline(RestRequest request, ServerCallContext context)
-            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/sandbox/providers/{providerType}/online") }, request, context);
-        public override Task<RestResponse> StartSession(RestRequest request, ServerCallContext context)
-            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/sandbox/session") }, request, context);
-    }
-
     public sealed class RestSearchGrpcService : RestSearchService.RestSearchServiceBase
     {
         private readonly RestOperationDispatcher _dispatcher;
@@ -1586,6 +1588,7 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
             endpoints.MapGrpcService<RestNativeDataGrpcService>();
             endpoints.MapGrpcService<RestOLandGrpcService>();
             endpoints.MapGrpcService<RestHoloNETSandboxGrpcService>();
+            endpoints.MapGrpcService<RestSandboxGrpcService>();
             endpoints.MapGrpcService<RestSettingsGrpcService>();
             endpoints.MapGrpcService<RestCqlSidecarsGrpcService>();
             endpoints.MapGrpcService<RestAvatarAccountClosureGrpcService>();
@@ -1613,7 +1616,6 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
             endpoints.MapGrpcService<RestMessagingGrpcService>();
             endpoints.MapGrpcService<RestNftGrpcService>();
             endpoints.MapGrpcService<RestProviderGrpcService>();
-            endpoints.MapGrpcService<RestSandboxGrpcService>();
             endpoints.MapGrpcService<RestSearchGrpcService>();
             endpoints.MapGrpcService<RestSeedsGrpcService>();
             endpoints.MapGrpcService<RestShareGrpcService>();

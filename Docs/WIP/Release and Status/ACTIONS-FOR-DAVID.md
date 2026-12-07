@@ -702,6 +702,10 @@ The page will also compare the two, and say that the hosts differ.
 
 **Action:** none yet. The standalone mode needs a small Railway service, which is **not approved and not created**. Its measured memory and CPU and a monthly price come first, then your yes or no. The aim is to use Railway's own address, so no DNS change. **Status:** in progress on branch `work/holonet-sandbox`; nothing deployed yet, 7 December 2026.
 
+**Railway step: nothing for you to do.** You signed in to Railway on this PC on 7 December 2026, so the Tech Lead will set `OASIS_SANDBOX_HOLONET=true` on dev WEB4 (never production) once the branch is tested and merged. It is not a secret, and removing it turns the sandbox off again. The Tech Lead has read the dev settings it depends on: the HoloOASIS demo and on-demand sidecars are on, and the idle time is the default of 10 minutes.
+
+**Your rule for memory (passed on by the Tech Lead):** nothing Holochain runs until it is needed, and it stops after 10 minutes without use. Both modes are being built that way. **Status:** in testing on the branch, 7 December 2026.
+
 ### E4. Create a new NuGet API key for HoloNET 4.6.0 (the old one has expired)
 
 **Context:** HoloNET 4.6.0, GitHub Actions workflow `publish-holonet.yml` in NextGenSoftwareUK/OASIS (secret `NUGET_API_KEY`).
@@ -2596,3 +2600,13 @@ Then in GitHub create the environment `pypi` for `NextGenSoftwareUK/OASIS` (Sett
 - Status: pending. Adds to the existing Algolia access entry; no new account was created.
 - Steps: set OASIS_ALGOLIA_APP_ID and OASIS_ALGOLIA_API_KEY (addObject, deleteObject, search) for a test application. Do not paste the key into chat.
 - Why: AlgoliaNativeCqlTests cannot run, and Algolia cannot be counted, without it.
+
+## COSMIC X10 hosted run: corrected scope - 2026-12-07 - Cosmo (Claude)
+
+- X10a and X10b are not built, so there is nothing to approve for them.
+- X10 would use a new cohort (routing-v3) on hosted dev. The runners delete nothing themselves: the existing sandbox expiry sweep removes demo avatars and their holons. This corrects the earlier wording about deleting 200 documents at the end.
+- Limits now in code (Scripts/Sandbox/HostedRunLimits.py): 2 s between calls, 60 calls in total, stop at the first 429, no retries.
+- Writes (static code trace; deployed DNA and env not checked): 2 test avatars (Avatar, AvatarDetail), their free subscription and billing audit rows, 1 holon replicated from MongoDB to SQLite and Neo4j with its Cosmic* receipt and outbox rows, and usage or access-log rows if those are switched on.
+- Left behind after the expiry sweep (default 24 hours): subscription usage and audit rows, any access-log rows, and possibly Cosmic* replication rows. If avatar deletion fails part way, SQLite or Neo4j copies may be orphaned.
+- Faults apply only to the calling test avatar. One inferred exception: if a provider is already in predictive failover, a faulted request could delay its recovery for everyone.
+- Status: ON HOLD by the Tech Lead (2026-12-07). Nothing needed from David. Rows left on purpose: subscription, usage, billing, audit, access-log and replication history.

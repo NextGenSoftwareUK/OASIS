@@ -8,7 +8,7 @@ the conductor it already runs) and **Standalone** (its own service and conductor
 
 | Part | State |
 |---|---|
-| Sandbox service (HoloNET repo, branch `work/sandbox-web4`) | Written, with on-demand start and stop. 33/33 unit tests pass. `01dbeec2` passed the integration tests and the two-visitor run, and failed two longer runs; `a13ee73a` fixes both, no CI result yet |
+| Sandbox service (HoloNET repo, branch `work/sandbox-web4`) | Written, with on-demand start and stop. 33/33 unit tests pass. `a13ee73a` passed the integration tests, the two-visitor run, the repeated runs and the conductor kill on a shared conductor, and failed the memory job; `53c23543` has the fix, no CI result yet |
 | Standalone container | Builds and starts in CI, ready in 9.8 to 11.2 s. Asleep 60 to 64 MiB, awake and idle about 420 to 450 MiB, highest 1,753 MiB with 12 agents and the file cache |
 | WEB4 mode (branch `work/holonet-sandbox`) | Written. Supervisor tests 6/6. Image not built yet |
 | Page with both modes and Compare | Written. Not deployed, browser check not passed yet |
@@ -54,3 +54,6 @@ the conductor it already runs) and **Standalone** (its own service and conductor
 - **Two faults in the longer runs on `01dbeec2`, fixed:** the retry for "database is locked" never ran, because HoloNET throws that error instead of returning it; and with one demo place a waiting visitor could be refused every time, so visitors now queue for up to 20 s in order.
 - **Save with HoloNET, read with WEB4:** the sandbox saves a holon with a new id, and WEB4 reads that id with its own HoloOASIS provider on the sandbox's app. REST, gRPC, GraphQL, Postman, SDK (`c278ad8`), WEB6 MCP routes (`30e9551`), docs and the page. The image test runs it.
 - **Prototype:** its session got the memory figures. Running it beside WEB4 depends on the image test, because its 6 agents and the sandbox's 6 would go over the conductor's limit together.
+- **Second memory series (`a13ee73a`, another machine):** 379 MiB with no players, about 582 after 20 runs of 2 players, 923 to 926 over 20 runs of 6 players, about 930 over 20 more runs of 2 players. Same result as the first. Both series then stopped in the part with two 6-player runs at once, on a locked database, so that part has no figures yet.
+- **"Database is locked" again:** the retry matched SQLite code 517 only and the conductor also answers code 5. It now matches the message, returned or thrown (`53c23543`).
+- **Development merged into the branch,** so the image test covers what would ship. The generated gRPC, GraphQL, proto and Postman files were regenerated on top of Development's. The harness now deletes its own demo avatar with the new `DELETE /api/sandbox/session`.

@@ -69,14 +69,17 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Sandbox
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { }
         }
 
-        private static SandboxAvatarCleanup CreateCleanup()
+        internal static SandboxAvatarCleanup CreateCleanup()
         {
             var settings = SandboxOptions.Current;
             return new SandboxAvatarCleanup(
-                async () =>
+                async provider =>
                 {
-                    var loaded = await Program.AvatarManager.LoadAllAvatarsAsync(loadPrivateKeys: false, hideAuthDetails: true);
-                    if (loaded.IsError) throw new InvalidOperationException($"Listing avatars failed: {loaded.Message}");
+                    // Ask each store itself: a routed load answers from the primary and would miss a copy left in another.
+                    var storage = ProviderManager.Instance.GetStorageProvider(provider)
+                        ?? throw new InvalidOperationException($"{provider} is not registered.");
+                    var loaded = await storage.LoadAllAvatarsAsync();
+                    if (loaded.IsError) throw new InvalidOperationException($"Listing {provider} avatars failed: {loaded.Message}");
                     return (IReadOnlyList<IAvatar>)(loaded.Result ?? Enumerable.Empty<IAvatar>()).ToList();
                 },
                 async (avatarId, provider) =>

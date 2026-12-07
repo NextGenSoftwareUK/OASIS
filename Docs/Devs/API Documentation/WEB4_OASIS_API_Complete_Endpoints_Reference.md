@@ -170,6 +170,7 @@ DELETE /api/native-data/{provider}/connections/{name}                       # De
 ### **Sandbox Controller** (404 unless DNA `OASIS.Sandbox.Enabled`; see [Sandbox API](WEB4%20OASIS%20API/Sandbox-API.md))
 ```http
 POST /api/sandbox/session                          # Create a throwaway demo avatar and sign it in
+DELETE /api/sandbox/session                        # Delete your own demo avatar and its holons
 GET  /api/sandbox/faults                           # Providers taken offline for this avatar
 GET  /api/sandbox/refusals                         # Requests offline providers refused
 POST /api/sandbox/providers/{provider}/offline     # Take a provider offline (seconds)

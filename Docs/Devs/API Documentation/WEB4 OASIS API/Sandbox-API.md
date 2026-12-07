@@ -10,6 +10,7 @@ Design, cleanup rules and every setting: [SANDBOX_DEMO_AVATARS.md](../../SANDBOX
 | Method | Route | Auth | Does |
 |---|---|---|---|
 | POST | `/api/sandbox/session` | none | Creates a verified throwaway demo avatar (`<prefix><8 hex>`), routes it across the sandbox databases, signs it in, returns it with its JWT |
+| DELETE | `/api/sandbox/session` | Bearer | Deletes the calling demo avatar and its holons from every sandbox database now. Returns `avatarRemoved`, `holonsRemoved`, `failures`, `providersSkipped` and `retained` (rows kept on purpose: subscription, usage, audit, access log, replication history). 503 means partly deleted: call again |
 | GET | `/api/sandbox/faults` | Bearer | Providers this avatar has taken offline and when each returns |
 | GET | `/api/sandbox/refusals` | Bearer | Requests each offline provider has refused for this avatar |
 | POST | `/api/sandbox/providers/{provider}/offline?seconds=30` | Bearer | Takes a provider offline for this avatar only, so HyperDrive must fail over. Seconds are clamped to the DNA limits |
@@ -42,6 +43,10 @@ Route: `api/sandbox/holonet`. These answer 404 on a node that does not run it. S
 - All the players in a HyperNET run are on the same host, so its latency does not include the internet between real players.
 - To run it on a node: an image built with `OASIS_SANDBOX_RUNTIMES=true`, `OASIS_SANDBOX_HOLONET=true`, the HoloOASIS conductor on (`CQL_HOLOOASIS_LOCAL_DEMO`), and `OASIS.Sandbox.Enabled` and `OASIS.Sandbox.Sidecars.OnDemand` on in the DNA.
   The service's source is `sandbox/` in the HoloNET repository, at `HOLONET_SANDBOX_COMMIT` in `Docker/oasis-dependency-versions.env`.
+
+## Availability
+
+`DELETE /api/sandbox/session` is available once this WEB4 revision is deployed. The MCP `web4_api_call` route list gains it only with the next WEB6 deploy.
 
 ## Limits and cleanup
 

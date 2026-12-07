@@ -219,3 +219,44 @@ Pinecone, MinIO, AWSS3, Dapr, Scuttlebutt, Marqo and Pinot. All nine build local
 - Green: 15 jobs of storage-native-cql run 47741417671 (Neo4j2, Neo4jAura, Milvus, Scuttlebutt, OrbitDB, Pinecone, Pinot, Tigris, LanceDB, Neon, Druid, Marqo, Dapr, GUN, Turso), DenoDeploy, NetlifyBlobs, Convex and Aztec.
 - Red in that run: MinIO and AWSS3 (fixed earlier, rerun queued); Upstash and VercelKV waited on a /ping route serverless-redis-http does not have (fixed now).
 - check_cosmic_verified.py now keeps the full project name, so Neo4jOASIS.Aura counts separately from Neo4jOASIS.
+
+### 2026-12-07: the 69 remaining, and Holo, Temporal and Web3Core tests (Cosmo (Claude))
+
+- Split in NATIVE_CQL_REMAINING.md: 27 written and waiting for CI, 24 need an account or key, 14 retired or unreachable, 4 other.
+- Written this turn: Temporal workflow-history CQL source, CQL runs on the Holo Desktop and Unity conductor tests and for Web3Core on the EVM chain. All build locally; counted only when green.
+- Synapse: no FastBridge events found in recent blocks on Arbitrum or Base at the two addresses tried, so it still needs real transaction ids.
+
+### 2026-12-07: open defects in on-demand HoloOASIS (Cosmo (Claude), from code reading for the HoloNET sandbox session)
+
+- OPEN: the CQL Playground (Web4Site cql-playground.js) aborts a query after 15 to 35 s and never reads sidecar status, so a HoloOASIS first start (about 115 s on dev) shows as a timeout. Fix once the sandbox session lands the new status fields.
+- OPEN: replication delivery and sandbox cleanup use an activated HoloOASIS without a lease, and ActivateReadSourceAsync can cancel a half-done start. Sent to the HoloNET sandbox session, which is changing that code.
+
+### 2026-12-07: X10 runner limits and tooling repairs (Cosmo (Claude))
+
+- Added routing-v3 cohort and enforced call limits to the three X10 runners, with tests. Nothing hosted was run.
+- Fixed in Scripts/Sandbox: undefined unique_catalogue_properties, unbound `error` in reviewed_exact_key_source, stale session-credential test token (Dapr 3/3, credentials 9/9 now pass).
+- OPEN: test_hosted_exact_key_configuration still fails: Probe-ChromaHostedReadiness.py was lost in merge 7b3c52e29a and several candidate validations no longer raise.
+- X10a and X10b recorded as not built.
+
+## 2026-12-07 - X10 write trace - Cosmo (Claude)
+
+- Done: static trace of every server-side write the X10 runners cause; exact scope added to ACTIONS-FOR-DAVID. Nothing hosted was run.
+- OPEN (inferred, not reproduced): SandboxAvatarCleanup deletes the avatar from MongoDB first, so a later SQLite or Neo4j failure probably orphans those copies; it also never purges Cosmic* replication rows.
+- OPEN: test_hosted_exact_key_configuration still fails (Probe-ChromaHostedReadiness.py lost in merge 7b3c52e29a, plus validation cases).
+
+## 2026-12-07 - X10 hold work - Cosmo (Claude)
+
+- Fixed (failing test first): a demo avatar copy left in SQLite or Neo4j after a part-way failure is now found and removed; the primary copy is deleted last. Core Development a8d06af006.
+- Added DELETE api/sandbox/session and Scripts/Sandbox/Cleanup-HostedHyperdriveRouting.py (exact recorded ids only). SDK, MCP catalogue, Postman, gRPC/GraphQL and both sites updated.
+- Added .github/workflows/x10-isolated-acceptance.yml (isolated acceptance, not hosted). OPEN until its run is green.
+- OPEN: WEB6 Development holds the new MCP catalogue entry but the parent pin is not advanced, because it also holds unpinned API Audit reservation-sizing work.
+
+## 2026-12-07 - CI backlog and hosted tooling tests - Cosmo (Claude)
+
+- Every Development CI run queued since 03:49 UTC; 171/240 unchanged. Docker Desktop not running, so no local fallback.
+- OPEN: 8 of 42 test_hosted_exact_key_configuration tests fail. The Chroma probe was dropped by merges of 2026-11-19 and the test also needs reviewed_record_presets, which that script no longer has; six validation cases no longer raise. Needs reconstructing from the merged branches.
+
+## 2026-12-07 - Hosted tooling tests repaired - Cosmo (Claude)
+
+- Fixed: restored the Chroma probe and the tooling code the 19 November merges discarded (from 7b3c52e29a^1); restored the Sign Protocol descriptor review and the probe-record check for Weaviate, Upstash, InfluxDB, Couchbase and ArangoDB. 635/635 Python tooling tests pass locally. No test was deleted.
+- Added .github/workflows/sandbox-tooling-tests.yml (Python on Windows, Node on Ubuntu, no hosted calls). OPEN until its first run is green.

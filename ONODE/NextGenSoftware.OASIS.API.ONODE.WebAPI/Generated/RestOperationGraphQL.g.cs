@@ -2456,6 +2456,36 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
     }
 
     [ExtendObjectType(OperationTypeNames.Mutation)]
+    public sealed class RestSandboxMutation
+    {
+        [GraphQLName("sandboxDeleteSession")]
+        public Task<RestOperationResult> SandboxDeleteSession([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("DELETE", "/api/sandbox/session") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("sandboxSeedNativeDemo")]
+        public Task<RestOperationResult> SandboxSeedNativeDemo([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/sandbox/native-demo") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("sandboxTakeOffline")]
+        public Task<RestOperationResult> SandboxTakeOffline([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/sandbox/providers/{providerType}/offline") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("sandboxBringOnline")]
+        public Task<RestOperationResult> SandboxBringOnline([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/sandbox/providers/{providerType}/online") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("sandboxStartSession")]
+        public Task<RestOperationResult> SandboxStartSession([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/sandbox/session") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+    }
+
+    [ExtendObjectType(OperationTypeNames.Mutation)]
     public sealed class RestSettingsMutation
     {
         [GraphQLName("settingsResetHolonStoragePolicy")]
@@ -3196,31 +3226,6 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
     }
 
     [ExtendObjectType(OperationTypeNames.Mutation)]
-    public sealed class RestSandboxMutation
-    {
-        [GraphQLName("sandboxSeedNativeDemo")]
-        public Task<RestOperationResult> SandboxSeedNativeDemo([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
-            string? path = null, string? query = null, string? body = null)
-            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/sandbox/native-demo") },
-                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
-        [GraphQLName("sandboxTakeOffline")]
-        public Task<RestOperationResult> SandboxTakeOffline([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
-            string? path = null, string? query = null, string? body = null)
-            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/sandbox/providers/{providerType}/offline") },
-                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
-        [GraphQLName("sandboxBringOnline")]
-        public Task<RestOperationResult> SandboxBringOnline([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
-            string? path = null, string? query = null, string? body = null)
-            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/sandbox/providers/{providerType}/online") },
-                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
-        [GraphQLName("sandboxStartSession")]
-        public Task<RestOperationResult> SandboxStartSession([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
-            string? path = null, string? query = null, string? body = null)
-            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/sandbox/session") },
-                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
-    }
-
-    [ExtendObjectType(OperationTypeNames.Mutation)]
     public sealed class RestShareMutation
     {
         [GraphQLName("shareBackfillShareIndex")]
@@ -3707,6 +3712,7 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
                 .AddTypeExtension<RestNativeDataMutation>()
                 .AddTypeExtension<RestOLandMutation>()
                 .AddTypeExtension<RestHoloNETSandboxMutation>()
+                .AddTypeExtension<RestSandboxMutation>()
                 .AddTypeExtension<RestSettingsMutation>()
                 .AddTypeExtension<RestSelfAvatarProfileMutation>()
                 .AddTypeExtension<RestONODEMutation>()
@@ -3730,7 +3736,6 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
                 .AddTypeExtension<RestNftMutation>()
                 .AddTypeExtension<RestPlacesMutation>()
                 .AddTypeExtension<RestProviderMutation>()
-                .AddTypeExtension<RestSandboxMutation>()
                 .AddTypeExtension<RestShareMutation>()
                 .AddTypeExtension<RestSolanaMutation>()
                 .AddTypeExtension<RestSubscriptionAdminMutation>()
