@@ -29,4 +29,4 @@ Six providers (18 cells). The list and each source are in `HYPERDRIVE_FEATURE_MA
 | Provider | What is missing |
 |---|---|
 | EASOASIS | docs.attest.org did not return readable text, so the no-record-store reason has no checked official source |
-| PolybaseOASIS | No official shutdown page reached (polybase.xyz redirects to polybaselabs.com; the polybase-js repository returns 404) |
+| PolybaseOASIS | No official shutdown page reached (polybase.xyz redirects to polybaselabs.com; the polybase-js repository returns 404). Searched again 7 Dec 2026: no official announcement found |
