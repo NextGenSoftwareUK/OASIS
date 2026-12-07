@@ -2456,6 +2456,50 @@ Recommendation: retire GaladrielOASIS unless you know the network's current publ
 
 What I need from you: "retire Galadriel", "re-point Galadriel to <RPC URL>", or "keep Galadriel as is".
 
+## API audit: set up trusted publishing for npm and PyPI (API Audit (Claude), 6 Dec 2026)
+
+- Status: waiting on David (you have said yes to both publishes). Neither publish can run until each registry trusts the GitHub workflow; there is no token to create. Context: `Docs/WIP/API_AUDIT_2026-12-06.md`.
+- Nothing is published to npm, PyPI or NuGet by the audit.
+
+**1. npm: `@oasisomniverse/mcp-server` (E404 on 13 November for 3.1.2; npm latest is 3.1.0)**
+
+The 404 on publish is what npm returns when the package has no matching trusted publisher. On npmjs.com sign in as the package owner, open the package, then Settings, Trusted publishing, GitHub Actions, and enter:
+
+| Field | Value |
+| --- | --- |
+| Package | `@oasisomniverse/mcp-server` |
+| Organization or user | `NextGenSoftwareUK` |
+| Repository | `OASIS` |
+| Workflow filename | `publish-mcp.yml` |
+| Environment name | leave blank (the job uses none) |
+
+Why `publish-mcp.yml`: the npm publish step is the `publish-npm` job in `.github/workflows/publish-mcp.yml` (it has `id-token: write` and runs `npm publish --access public`). No workflow in the repo calls it with `uses:`; `global-release.yml` does not, so it is not the one to name. If the failed run was started through another workflow that calls `publish-mcp.yml`, npm validates the top-level (calling) workflow instead, and that filename would be the one to enter. Check the failed run's "Run" header: whichever workflow file is shown at the top is the name. A package can have only one trusted publisher.
+
+Then re-run `publish-mcp.yml` (workflow dispatch, version 3.1.2, publish on).
+
+**2. PyPI: `oasis-web6` (never published; 404)**
+
+On pypi.org, sign in, open Your projects, Publishing (https://pypi.org/manage/account/publishing/), and under "Add a new pending publisher" choose GitHub and enter:
+
+| Field | Value |
+| --- | --- |
+| PyPI Project Name | `oasis-web6` |
+| Owner | `NextGenSoftwareUK` |
+| Repository name | `OASIS` |
+| Workflow name | `publish-web6-python.yml` |
+| Environment name | `pypi` |
+
+Then in GitHub create the environment `pypi` for `NextGenSoftwareUK/OASIS` (Settings, Environments, New environment; add yourself as a required reviewer if you want an approval click). Run Actions, "Publish WEB6 Python SDK (oasis-web6)", with **publish** ticked. The build, tests and `twine check` pass without publishing (run once with publish off). Details: `WEB6/sdk-python/PUBLISHING.md`.
+
+- Optional: publish `@oasisomniverse/web4-api` from SDK `main` if you want the regenerated 856-operation SDK out.
+- Optional check: live GraphQL `issueVc` with bad JSON needs a WEB4 bearer for a dev avatar (needs your yes to create one); unit tests already cover it.
+
+## API audit: approve one push to the WEB4 SDK repo (API Audit (Claude), 6 Dec 2026)
+
+- Status: waiting on David. The SDK repo `OASIS-API-Javascipt-Package-WEB4` has a local commit `fe3351c031` on `main` that adds `.github/workflows/endpoint-drift.yml` (checks out the public OASIS controllers and runs `npm test` with `OASIS_CONTROLLERS_DIR`, so endpoint drift fails the build) and `scripts/route-constants.json`. The push was refused by the permission check, so it is not on GitHub yet.
+- Steps: in `C:\Source\OASIS-API-Javascipt-Package-WEB4` run `git push origin main`, or tell the audit session "push it". Then one run of `endpoint-drift` should be green.
+- Verified locally: 21/21 tests pass with the controllers in a layout like the CI checkout (no private Core submodule).
+
 ## ANKR-QUICKNODE-KEYS-2026-12-07 - API access for two live tests (Atlas (Claude))
 
 - Status: open, 2026-12-07.
