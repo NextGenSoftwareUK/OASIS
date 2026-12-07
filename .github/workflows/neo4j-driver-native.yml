@@ -1,0 +1,40 @@
+name: Pinned Neo4j driver against Neo4j
+
+on:
+  pull_request:
+    branches: [ Development, master ]
+    paths: [ 'Providers/Storage/Neo4j.Driver.OASIS/**', 'Providers/Storage/TestProjects/Neo4j.Driver.OASIS*/**', '.github/workflows/neo4j-driver-native.yml' ]
+  push:
+    branches: [ Development, master ]
+    paths: [ 'Providers/Storage/Neo4j.Driver.OASIS/**', 'Providers/Storage/TestProjects/Neo4j.Driver.OASIS*/**', '.github/workflows/neo4j-driver-native.yml' ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  driver:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      neo4j:
+        image: neo4j:5.26.0-community@sha256:5a015e53de1895e7eee1574ae0325cf8c4b89587222778108c594bdd45a474b5
+        env:
+          NEO4J_AUTH: neo4j/oasis-local-test-only
+        ports: [ '17687:7687' ]
+        options: >-
+          --health-cmd "cypher-shell -u neo4j -p oasis-local-test-only 'RETURN 1'"
+          --health-interval 5s --health-timeout 10s --health-retries 30
+    env:
+      OASIS_NEO4J_TEST_URI: bolt://127.0.0.1:17687
+      OASIS_NEO4J_TEST_USER: neo4j
+      OASIS_NEO4J_TEST_PASSWORD: oasis-local-test-only
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet test Providers/Storage/TestProjects/Neo4j.Driver.OASIS.IntegrationTests -m:2 -nr:false -p:UseSharedCompilation=false
+      - run: dotnet run --project Providers/Storage/TestProjects/Neo4j.Driver.OASIS.TestHarness -p:UseSharedCompilation=false
