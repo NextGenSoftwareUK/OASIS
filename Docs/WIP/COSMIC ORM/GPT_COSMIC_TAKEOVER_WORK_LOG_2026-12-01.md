@@ -302,3 +302,4 @@ Pinecone, MinIO, AWSS3, Dapr, Scuttlebutt, Marqo and Pinot. All nine build local
 - Cancelled three of my superseded queued runs to shorten the queue.
 - HoloOASIS.Desktop native CQL passed on a real conductor (run 47916040850, 4/4 tests on ded220223): 196/240.
 - VercelKV (run 47916040937, all storage-native-cql jobs green) and HoloOASIS.Unity (run 47916040869) native CQL passed: 198/240.
+- Tess found that no workflow ran the two live Solana public tests (SolanaPublicAccountsNative, SolanaPublicCSharpDemoNative): added a solana job to public-chain-native-cql; waiting on CI.
