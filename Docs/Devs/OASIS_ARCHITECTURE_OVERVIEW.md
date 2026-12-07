@@ -221,13 +221,13 @@ The WEB6 OASIS AI API is the unified AI orchestration and intelligence layer. It
 - **TTL Support**: Auto-expiry for time-sensitive memories
 - **External Providers**: Mem0, Zep, Letta, LangMem, Graphiti, Qdrant, Weaviate
 
-#### 4. Karma-Gated AI
-**Innovation**: Model access and token budgets tied to the OASIS karma system.
+#### 4. Plan-Based AI with Karma Rewards
+**Innovation**: The subscription plan sets model access and budgets; karma raises the daily call limit within the plan.
 
 **Features**:
-- **Tiers**: Bronze, Silver, Gold, Diamond — each tier unlocks more powerful models and higher budgets
-- **Revenue Model**: Karma tier upgrades become a recurring SaaS revenue stream
-- **Aligned Incentives**: Users earn karma through positive actions, unlocking better AI capabilities
+- **Plans**: Free, Bronze, Silver, Gold, Enterprise — each plan unlocks more powerful models and a higher AI budget
+- **Revenue Model**: Plan subscriptions are a recurring SaaS revenue stream
+- **Aligned Incentives**: Users earn karma through positive actions, which multiplies their daily calls by up to 3×
 
 #### 5. AI Provider Unification (107 Providers)
 OpenAI, Anthropic, Google Gemini, Groq, Mistral, Cohere, xAI, DeepSeek, Ollama, EXO, SambaNova, Cerebras, OpenRouter, Together AI, Fireworks AI, Perplexity, HuggingFace, AWS Bedrock, Azure OpenAI, Google Vertex AI, IBM WatsonX, Snowflake Cortex, Databricks, Cloudflare Workers AI, OpenServ, Replicate, StabilityAI, Black Forest Labs, Runway ML, ElevenLabs, Alibaba Qwen, Doubao, MiniMax, Zhipu AI, Baidu ERNIE, 01.AI, Tencent Hunyuan, Naver HyperCLOVA X, LG EXAONE, JAIS, and 57 more — all behind a single unified API with automatic failover and cost/latency/quality routing.
