@@ -37,6 +37,7 @@ public sealed class HoloUnityNativeStorageConformanceTests
         Console.WriteLine("HOLO_UNITY_NATIVE_OUTCOME:"+JsonSerializer.Serialize(new{sync,passed=report.Passed.Count,total=26,phase=report.CurrentCase,contract=report.FailureContract,cleanup=report.FixtureCleanupComplete,providerKeyRoundTrip=identityVerified}));
         Assert.True(report.Succeeded,report.CurrentCase+": "+report.FailureType+" "+report.FailureContract);Assert.Equal(26,report.Passed.Count);Assert.True(report.FixtureCleanupComplete);Assert.True(identityVerified);
         await File.WriteAllTextAsync(Path.Combine(fixture,sync?"identity-sync.json":"identity-async.json"),JsonSerializer.Serialize(new{provider="HoloOASIS.Unity",canonicalIdentity="HoloOASIS",providerKeyRoundTrip=identityVerified,newProviderIdentity=false,androidDeviceAccepted=false}));
+        if (!sync) await NativeStorageCqlConformance.RunAsync(provider, Console.Out, CancellationToken.None);
         var hyperDrive=await NextGenSoftware.OASIS.Providers.TestSupport.HyperDriveFeatureConformance.RunAsync(provider,provider.ProviderType.Value,"native");
         if(!hyperDrive.Succeeded&&System.Environment.GetEnvironmentVariable("OASIS_HYPERDRIVE_STRICT")=="1")throw new System.InvalidOperationException($"HyperDrive features: {hyperDrive.CurrentCase}: {hyperDrive.FailureType} {hyperDrive.FailureContract}; {hyperDrive.Passed.Count} checks passed.");
     }

@@ -13,14 +13,16 @@ namespace NextGenSoftware.OASIS.Providers.TestSupport;
 /// </summary>
 public static class NativeStorageCqlConformance
 {
-    public static Task RunAsync<TProvider>(TProvider provider, TextWriter output, CancellationToken cancellationToken = default)
+    public static Task RunAsync<TProvider>(TProvider provider, TextWriter output, CancellationToken cancellationToken = default,
+        Func<Guid, Task<NextGenSoftware.OASIS.Common.OASISResult<IHolon>>> remove = null)
         where TProvider : IOASISStorageProvider, ICosmicQueryStorageProvider
-        => RunAsync(provider, _ => provider, output, cancellationToken);
+        => RunAsync(provider, _ => provider, output, cancellationToken, remove);
 
     /// <summary>For providers that ship a separate read-only query source: <paramref name="provider"/> writes the three
     /// holons and the source built for their identities, against the same backend, answers the queries.</summary>
     public static async Task RunAsync(IOASISStorageProvider provider, Func<IReadOnlyList<Guid>, ICosmicQueryStorageProvider> sourceFor,
-        TextWriter output, CancellationToken cancellationToken = default)
+        TextWriter output, CancellationToken cancellationToken = default,
+        Func<Guid, Task<NextGenSoftware.OASIS.Common.OASISResult<IHolon>>> remove = null)
     {
         var activation = await provider.ActivateProviderAsync();
         if (activation.IsError) throw new InvalidOperationException(activation.Message, activation.Exception);
@@ -67,7 +69,7 @@ public static class NativeStorageCqlConformance
         {
             foreach (var id in ids)
             {
-                var deleted = await provider.DeleteHolonAsync(id);
+                var deleted = await (remove?.Invoke(id) ?? provider.DeleteHolonAsync(id));
                 if (deleted.IsError) await output.WriteLineAsync("Fixture cleanup failed: " + deleted.Message);
             }
             await provider.DeActivateProviderAsync();
