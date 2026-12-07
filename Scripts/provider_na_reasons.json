@@ -126,6 +126,11 @@
   ],
   "SuiZkLoginOASIS": [
     {
+      "reason": "A zkLogin address does not expire and Sui documents no operation that deletes it; only the login session expires.",
+      "pattern": "^(DeleteAvatarAsync|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync)$",
+      "source": "https://docs.sui.io/sui-stack/zklogin-integration/integration-guide (read 2026-12-07)"
+    },
+    {
       "reason": "Sui's GraphQL RPC filters objects only by owner, owner kind and type, so with no address there is no way to list every holon, search by a field or location, or export everything.",
       "pattern": "^(GetAvatarsNearMe|GetHolonsNearMe|LoadAllHolonsAsync|ExportAllAsync|LoadHolonsByMetaDataAsync)$",
       "source": "https://graphql.mainnet.sui.io/graphql (schema introspection of ObjectFilter: ownerKind, owner, type; read 2026-12-06)"
@@ -213,6 +218,11 @@
     }
   ],
   "FarcasterOASIS": [
+    {
+      "reason": "Farcaster hubs look casts up by id, author, parent or mention; they offer no text search.",
+      "pattern": "^SearchAsync$",
+      "source": "https://snapchain.farcaster.xyz/reference/httpapi/casts ; https://snapchain.farcaster.xyz/llms.txt (read 2026-12-07)"
+    },
     {
       "reason": "Farcaster hubs serve casts, users and reactions; it has no avatar-detail, email lookup, geolocation, bulk export/import, metadata-query or key-value store.",
       "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
@@ -410,6 +420,11 @@
   ],
   "CovalentOASIS": [
     {
+      "reason": "The Foundational API endpoints cover chains, wallets, tokens, blocks and events; none takes an email or lists app users.",
+      "pattern": "^(LoadAvatarByEmailAsync|LoadAllAvatarDetailsAsync)$",
+      "source": "https://goldrush.dev/docs/llms.txt (read 2026-12-07)"
+    },
+    {
       "reason": "The provider's own code records this limitation: \"CovalentOASIS is a read-only multi-chain data API; it cannot delete avatars.\". The backend API has no avatar enumeration/detail/delete, record write, key-value, geolocation or export operation for these methods.",
       "pattern": "^(LoadAllAvatars.*|LoadAllHolons.*|DeleteAsync|GetAsync|PutAsync|VerifyAsync|GetAvatarsNearMe|GetHolonsNearMe|LoadAvatarDetail.*|DeleteAvatar.*|LoadAvatarAsync|SaveAvatar.*|LoadHolonsForParent.*|SearchAsync|DeleteHolonAsync|Export.*|Import.*)$",
       "source": "https://goldrush.dev/products/foundational-api/"
@@ -441,6 +456,11 @@
   ],
   "GoldskyOASIS": [
     {
+      "reason": "No path in Goldsky's REST API looks a person up by email or lists an app's end users (the CLI lists only Goldsky project members).",
+      "pattern": "^(LoadAvatarByEmailAsync|LoadAllAvatarDetailsAsync)$",
+      "source": "https://api.goldsky.com/api/v1/docs/openapi.json ; https://docs.goldsky.com/reference/cli (read 2026-12-07)"
+    },
+    {
       "reason": "A subgraph's GraphQL API is read-only, and Goldsky's management API deploys and manages subgraphs but has no operation that writes entity records.",
       "pattern": "^SaveHolonAsync$",
       "source": "https://thegraph.com/docs/en/subgraphs/querying/graphql-api/ (no mutations) and https://docs.goldsky.com/api-reference/overview.md (read 2026-12-06)"
@@ -463,6 +483,11 @@
     }
   ],
   "NansenOASIS": [
+    {
+      "reason": "No documented Nansen endpoint takes an email address or lists the calling app's users.",
+      "pattern": "^(LoadAvatarByEmailAsync|LoadAllAvatarDetailsAsync)$",
+      "source": "https://docs.nansen.ai/api/overview ; https://docs.nansen.ai/llms.txt (read 2026-12-07)"
+    },
     {
       "reason": "Every endpoint in Nansen's API overview is an analytics query or trade execution; none stores client data.",
       "pattern": "^SaveHolonAsync$",
@@ -1403,6 +1428,13 @@
       "reason": "ENSOffchainOASIS reads through the Web3.bio Profile API, whose reference lists only GET endpoint groups (universal profiles, platform profiles, batch, credential, domain, wallet and avatar queries), each keyed by an ENS, Lens, Farcaster, Basenames or Solana identity or an address. It has no write, delete or import endpoint, no enumeration of all profiles or holons, no email lookup and no OASIS Guid keys, so these methods have no endpoint to call. Profile and name-service lookups by identity (LoadAvatarByProviderKey, LoadHolon, search) are implemented.",
       "pattern": "^(DeleteAvatarAsync|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|DeleteHolonAsync|ExportAllAsync|ExportAllDataForAvatarByEmailAsync|ExportAllDataForAvatarByIdAsync|ImportAsync|LoadAllAvatarDetailsAsync|LoadAllAvatarsAsync|LoadAllHolonsAsync|LoadAvatarAsync|LoadAvatarByEmailAsync|LoadAvatarDetailAsync|LoadAvatarDetailByEmailAsync|SaveAvatarAsync|SaveAvatarDetailAsync|SaveHolonAsync|SaveHolonsAsync)$",
       "source": "https://api.web3.bio/ (Web3.bio Profile API reference, endpoint groups and authentication sections, read 2026-12-06)"
+    }
+  ],
+  "ChainflipOASIS": [
+    {
+      "reason": "The documented swap status API takes only a deposit channel id, transaction hash or swap id (the Chainflip Scan web page searches by wallet but documents no API).",
+      "pattern": "^GetTransfersByAddressAsync$",
+      "source": "https://docs.chainflip.io/brokers/javascript-sdk/functions (read 2026-12-07)"
     }
   ]
 }
