@@ -9,12 +9,12 @@ the submodule commits it pins (`.csproj` files; archived, sample and template pr
 | Kind | Done/total |
 |---|---|
 | Unit test project | 284/308 |
-| Integration test project | 207/308 |
-| Test harness project | 202/308 |
-| All three | 189/308 |
-| Line coverage | CI gate live (`Scripts/CI/coverage-baseline.json`; first baseline lines 9.53%, branches 11.40% over 17 unit projects) |
+| Integration test project | 208/308 |
+| Test harness project | 203/308 |
+| All three | 190/308 |
+| Line coverage | CI gate live; run 47674119759: lines 9.29%, branches 10.91% |
 
-Regenerate with `Scripts/Testing/test_inventory_scan.py <worktree> <main repo .git/modules dir> rows.json` then `test_inventory_render.py <out.md> rows.json`. Use the main repository modules directory (`C:/Source/OASIS/.git/modules`), not a worktree one: a worktree store holds only some submodules and silently drops their components. Tests that live in a differently named project are mapped explicitly in `Scripts/Testing/test-project-map.json` (each entry says why).
+Regenerate with `Scripts/Testing/test_inventory_scan.py <worktree> <main repo .git/modules dir> rows.json` then `test_inventory_render.py <out.md> rows.json`. Use `C:/Source/OASIS/.git/modules`, not a worktree store (it drops components). Tests in a differently named project are mapped in `Scripts/Testing/test-project-map.json`.
 
 A test project counts when its name is the component's name plus `.UnitTests`/`.Tests`, `.IntegrationTests` or `.TestHarness`.
 The test counts are `[Fact]`, `[Theory]`, `[Test]`, `[TestCase]` and `[TestMethod]` attributes in that project. They show how much
@@ -25,7 +25,7 @@ JavaScript sites and the Python tools, which will be added as their own rows.
 
 | Area | Components | Unit | Integration | Harness |
 |---|---|---|---|---|
-| Providers/Storage | 67 | 67/67 | 63/67 | 64/67 |
+| Providers/Storage | 67 | 67/67 | 64/67 | 65/67 |
 | Providers/Blockchain | 64 | 63/64 | 50/64 | 49/64 |
 | Providers/Network | 49 | 49/49 | 35/49 | 29/49 |
 | Providers/Cloud | 18 | 18/18 | 17/18 | 18/18 |
@@ -289,7 +289,7 @@ Unit and integration columns give the number of test methods; harness projects a
 | NextGenSoftware.OASIS.API.Providers.DragonflyOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.DragonflyOASIS` | 9 | 7 | yes |
 | NextGenSoftware.OASIS.API.Providers.DruidOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.DruidOASIS` | 5 | 6 | yes |
 | NextGenSoftware.OASIS.API.Providers.DuckDBOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.DuckDBOASIS` | 18 | 13 | yes |
-| NextGenSoftware.OASIS.API.Providers.EdgeSQLiteOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.EdgeSQLiteOASIS` | 28 | - | - |
+| NextGenSoftware.OASIS.API.Providers.EdgeSQLiteOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.EdgeSQLiteOASIS` | 28 | 1 | yes |
 | NextGenSoftware.OASIS.API.Providers.ElasticsearchOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.ElasticsearchOASIS` | 20 | 9 | yes |
 | NextGenSoftware.OASIS.API.Providers.FastlyOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.FastlyOASIS` | 2 | 1 | yes |
 | NextGenSoftware.OASIS.API.Providers.FlyIOOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.FlyIOOASIS` | 3 | 2 | yes |
