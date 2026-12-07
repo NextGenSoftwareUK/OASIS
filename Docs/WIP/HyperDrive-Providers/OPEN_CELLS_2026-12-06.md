@@ -1,10 +1,10 @@
 # HyperDrive open cells, 6 December 2026 (Warp (Claude))
 
-Matrix: 408/489. Open: 81 cells = 27 storage providers x 3 (replication, load balancing, failover).
+Matrix: 414/489. Open: 75 cells = 25 storage providers x 3 (replication, load balancing, failover).
 
 | Group | Providers | Cells |
 |---|---|---|
-| Can run in CI without an account | 4 | 12 |
+| Can run in CI without an account | 2 | 6 |
 | Needs an account or hosted service | 15 | 45 |
 | Not applicable (cited) | 6 | 18 |
 | Citation pending | 2 | 6 |
@@ -13,9 +13,9 @@ Matrix: 408/489. Open: 81 cells = 27 storage providers x 3 (replication, load ba
 | Provider | Engine in CI |
 |---|---|
 | PolkadotOASIS | Parity contracts node (storage suite 52/52, run 43041109458) |
-| Neo4jOASIS.Aura | Local Neo4j through the Aura entry (CI46202018213) |
-| HoloOASIS.Unity | Official Holochain conductor (CI46209140460) |
 | UpstashOASIS | Needs a local Upstash-compatible REST server; reported as compatible mode, not hosted evidence |
+
+HoloOASIS.Unity (run 47737541420) and Neo4jOASIS.Aura (run 47737535209) are now proven.
 
 ## Needs an account or hosted service
 Algolia, BigQuery (the emulator reports no DML row counts), Cloudinary, Databricks, MotherDuck, Redshift, Snowflake, Xata,
