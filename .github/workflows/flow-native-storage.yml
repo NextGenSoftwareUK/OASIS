@@ -93,6 +93,6 @@ jobs:
           import sys
           import xml.etree.ElementTree as ET
           results = ET.parse(sys.argv[1]).findall(".//{*}UnitTestResult")
-          assert len(results) == 6 and all(r.get("outcome") == "Passed" for r in results), [(r.get("testName"), r.get("outcome")) for r in results]
-          print("Both Flow emulator storage modes and the three wallet tests passed with zero skips.")
+          assert len(results) == 7 and all(r.get("outcome") == "Passed" for r in results), [(r.get("testName"), r.get("outcome")) for r in results]
+          print("Both Flow emulator storage modes , the three wallet tests and the bridge test passed with zero skips.")
           PY
