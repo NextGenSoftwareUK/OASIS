@@ -144,6 +144,9 @@ Not blocking: CI verifies the same things, later.
 
 Status: open, 25 November 2026. GitHub Actions in NextGenSoftwareUK/OASIS runs only 2-3 jobs at a time while 40-130 runs queue, so CI-verified items (native-storage suites, the provider TestHarness gate, CQL/COSMIC checks) wait hours. Agents now batch pushes and avoid new runs while more than about 20 are queued, which slows verification further.
 
+Update, 7 December 2026: GitHub now refuses to start jobs on private repos (seen on OASIS-WEB6 and Core). Its message says recent account payments have failed or the spending limit needs to be increased. The public OASIS repo still runs jobs.
+- David: on GitHub, open the NextGenSoftwareUK organisation, then Settings, then Billing. Fix the failed payment if there is one; otherwise raise the Actions spending limit. Then tell the Tech Lead, so the refused checks can be rerun.
+
 What only you can do (GitHub organisation settings, may cost money):
 - Check Settings > Billing and plans for NextGenSoftwareUK: Actions minutes used vs included, and the Actions spending limit. Exhausted minutes or a zero spending limit throttle private-repo jobs.
 - Choose one: raise the spending limit or plan concurrency, add larger or self-hosted runners, or tell agents to run heavy suites only on workflow_dispatch.
