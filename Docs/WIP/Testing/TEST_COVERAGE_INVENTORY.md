@@ -9,9 +9,9 @@ the submodule commits it pins (`.csproj` files; archived, sample and template pr
 | Kind | Done/total |
 |---|---|
 | Unit test project | 284/308 |
-| Integration test project | 253/308 |
-| Test harness project | 256/308 |
-| All three | 249/308 |
+| Integration test project | 256/308 |
+| Test harness project | 258/308 |
+| All three | 252/308 |
 | Line coverage | CI gate live; run 47674119759: lines 9.29%, branches 10.91% |
 
 Regenerate with `Scripts/Testing/test_inventory_scan.py <worktree> <main repo .git/modules dir> rows.json` then `test_inventory_render.py <out.md> rows.json`. Use `C:/Source/OASIS/.git/modules`, not a worktree store (it drops components). Tests in a differently named project are mapped in `Scripts/Testing/test-project-map.json`.
@@ -25,11 +25,11 @@ JavaScript sites and the Python tools, which will be added as their own rows.
 
 | Area | Components | Unit | Integration | Harness |
 |---|---|---|---|---|
-| Providers/Storage | 67 | 67/67 | 66/67 | 66/67 |
+| Providers/Storage | 67 | 67/67 | 67/67 | 67/67 |
 | Providers/Blockchain | 64 | 63/64 | 63/64 | 63/64 |
 | Providers/Network | 49 | 49/49 | 49/49 | 48/49 |
 | Providers/Cloud | 18 | 18/18 | 18/18 | 18/18 |
-| OASIS Architecture | 14 | 13/14 | 5/14 | 6/14 |
+| OASIS Architecture | 14 | 13/14 | 6/14 | 6/14 |
 | Providers/Other | 13 | 13/13 | 10/13 | 13/13 |
 | Providers/Social | 12 | 12/12 | 12/12 | 12/12 |
 | Providers/Maps | 10 | 10/10 | 10/10 | 10/10 |
@@ -38,7 +38,7 @@ JavaScript sites and the Python tools, which will be added as their own rows.
 | Providers/Identity | 7 | 7/7 | 7/7 | 7/7 |
 | OASIS Omniverse | 5 | 1/5 | 0/5 | 0/5 |
 | ONODE | 5 | 3/5 | 2/5 | 2/5 |
-| Providers/Shared | 4 | 4/4 | 1/4 | 1/4 |
+| Providers/Shared | 4 | 4/4 | 2/4 | 2/4 |
 | WEB6 | 4 | 2/4 | 1/4 | 0/4 |
 | Providers/AI | 3 | 3/3 | 3/3 | 3/3 |
 | Scripts | 3 | 2/3 | 0/3 | 0/3 |
@@ -68,7 +68,7 @@ Unit and integration columns give the number of test methods; harness projects a
 | NextGenSoftware.OASIS.API.Native.Integrated.EndPoint.Edge | `Native EndPoint/NextGenSoftware.OASIS.API.Native.Integrated.EndPoint.Edge` | 66 | - | - |
 | NextGenSoftware.OASIS.API.Native.Integrated.EndPoint | `Native EndPoint/NextGenSoftware.OASIS.API.Native.Integrated.EndPoint` | - | - | yes |
 | NextGenSoftware.OASIS.API.Contracts | `OASIS Architecture/NextGenSoftware.OASIS.API.Contracts` | 11 | 7 | yes |
-| NextGenSoftware.OASIS.API.Core | `OASIS Architecture/NextGenSoftware.OASIS.API.Core` | 2742 | - | yes |
+| NextGenSoftware.OASIS.API.Core | `OASIS Architecture/NextGenSoftware.OASIS.API.Core` | 2742 | 190 | yes |
 | NextGenSoftware.OASIS.API.DNA | `OASIS Architecture/NextGenSoftware.OASIS.API.DNA` | 17 | 23 | yes |
 | NextGenSoftware.OASIS.API.Managers | `OASIS Architecture/NextGenSoftware.OASIS.API.Managers` | 14 | 14 | yes |
 | NextGenSoftware.OASIS.Common | `OASIS Architecture/NextGenSoftware.OASIS.Common` | 6 | 10 | yes |
@@ -254,11 +254,11 @@ Unit and integration columns give the number of test methods; harness projects a
 | NextGenSoftware.OASIS.API.Providers.PLANOASIS | `Providers/Other/NextGenSoftware.OASIS.API.Providers.PLANOASIS` | 1 | 4 | yes |
 | NextGenSoftware.OASIS.API.Providers.SEEDSOASIS | `Providers/Other/NextGenSoftware.OASIS.API.Providers.SEEDSOASIS` | 1 | 4 | yes |
 | NextGenSoftware.OASIS.API.Providers.TemporalOASIS | `Providers/Other/NextGenSoftware.OASIS.API.Providers.TemporalOASIS` | 2 | 3 | yes |
-| NextGenSoftware.OASIS.API.Providers.UrbitOASIS | `Providers/Other/NextGenSoftware.OASIS.API.Providers.UrbitOASIS` | 15 | 7 | yes |
+| NextGenSoftware.OASIS.API.Providers.UrbitOASIS | `Providers/Other/NextGenSoftware.OASIS.API.Providers.UrbitOASIS` | 18 | 7 | yes |
 | NextGenSoftware.OASIS.Providers.Shared.CrossChain | `Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.CrossChain` | 4 | - | - |
 | NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage | `Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage` | 593 | - | - |
 | NextGenSoftware.OASIS.Providers.Shared.Maps | `Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.Maps` | 12 | 2 | yes |
-| NextGenSoftware.OASIS.Providers.Shared.S3 | `Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.S3` | 7 | - | - |
+| NextGenSoftware.OASIS.Providers.Shared.S3 | `Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.S3` | 7 | 1 | yes |
 | NextGenSoftware.OASIS.API.Providers.BlueSkyOASIS | `Providers/Social/NextGenSoftware.OASIS.API.Providers.BlueSkyOASIS` | 15 | 2 | yes |
 | NextGenSoftware.OASIS.API.Providers.DiscordOASIS | `Providers/Social/NextGenSoftware.OASIS.API.Providers.DiscordOASIS` | 6 | 5 | yes |
 | NextGenSoftware.OASIS.API.Providers.FarcasterOASIS | `Providers/Social/NextGenSoftware.OASIS.API.Providers.FarcasterOASIS` | 5 | 6 | yes |
@@ -271,7 +271,7 @@ Unit and integration columns give the number of test methods; harness projects a
 | NextGenSoftware.OASIS.API.Providers.StoryProtocolOASIS | `Providers/Social/NextGenSoftware.OASIS.API.Providers.StoryProtocolOASIS` | 5 | 5 | yes |
 | NextGenSoftware.OASIS.API.Providers.TheGraphOASIS | `Providers/Social/NextGenSoftware.OASIS.API.Providers.TheGraphOASIS` | 11 | 5 | yes |
 | NextGenSoftware.OASIS.API.Providers.WorldIDOASIS | `Providers/Social/NextGenSoftware.OASIS.API.Providers.WorldIDOASIS` | 6 | 5 | yes |
-| Neo4j.Driver.OASIS | `Providers/Storage/Neo4j.Driver.OASIS` | 6 | - | - |
+| Neo4j.Driver.OASIS | `Providers/Storage/Neo4j.Driver.OASIS` | 6 | 1 | yes |
 | NextGenSoftware.OASIS.API.Providers.AlgoliaOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.AlgoliaOASIS` | 5 | 4 | yes |
 | NextGenSoftware.OASIS.API.Providers.ArangoDBOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.ArangoDBOASIS` | 23 | 10 | yes |
 | NextGenSoftware.OASIS.API.Providers.ArcadeDBOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.ArcadeDBOASIS` | 7 | 7 | yes |
