@@ -693,14 +693,9 @@ The page will also compare the two, and say that the hosts differ.
 
 **Action:** none yet. The standalone mode needs a small Railway service, which is **not approved and not created**. Its measured memory and CPU and a monthly price come first, then your yes or no. The aim is to use Railway's own address, so no DNS change. **Status:** in progress on branch `work/holonet-sandbox`; nothing deployed yet, 7 December 2026.
 
-**Step for you: not yet, wait for the sandbox session.** It will say when the branch is tested and ready. There is no Railway login on this PC, so only you can do this for now (the Tech Lead is asking whether you would rather sign in to Railway here). In Railway, on the **dev** WEB4 service only, never production:
-1. Add the variable `OASIS_SANDBOX_HOLONET` with the value `true`. It is not a secret. Removing it turns the sandbox off again.
-2. Read these and pass on their values, without changing them:
-   - the variable `CQL_HOLOOASIS_LOCAL_DEMO__Enabled`
-   - the variable `OASIS_SANDBOX_RUNTIMES` (a build setting)
-   - inside `OASIS_DNA_JSON`, only `OASIS.Sandbox.Sidecars.OnDemand` and `IdleMinutes` (that variable also holds secrets, so don't paste the rest)
+**Railway step: nothing for you to do.** You signed in to Railway on this PC on 7 December 2026, so the Tech Lead will set `OASIS_SANDBOX_HOLONET=true` on dev WEB4 (never production) once the branch is tested and merged. It is not a secret, and removing it turns the sandbox off again. The Tech Lead has read the dev settings it depends on: the HoloOASIS demo and on-demand sidecars are on, and the idle time is the default of 10 minutes.
 
-**Why:** the sandbox's WEB4 mode is off by default, and needs those three to be on. **Status:** waiting for the sandbox session, 7 December 2026.
+**Your rule for memory (passed on by the Tech Lead):** nothing Holochain runs until it is needed, and it stops after 10 minutes without use. Both modes are being built that way. **Status:** in testing on the branch, 7 December 2026.
 
 ### E4. Create a new NuGet API key for HoloNET 4.6.0 (the old one has expired)
 
