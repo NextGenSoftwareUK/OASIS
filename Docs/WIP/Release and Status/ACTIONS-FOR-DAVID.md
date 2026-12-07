@@ -2,6 +2,22 @@
 
 2026-11-18 — CLOUD ACTIONS SUPERSEDED / DEFERRED BY DAVID: cloud migration is abandoned and work resumes locally with isolated remote CI. This supersedes CLOUD-CQL-ACCESS-PREFLIGHT-2026-11-18 and CLOUD-CQL-HANDOFF-START-2026-11-18 for the current task; no cloud setup or repeated sign-in is requested. The latest named cloud chat reports Core read restored, startup still failed without a task ID. Historical access failures below are retained. Full roadmap and shared-cluster/deployment stand-down remain intact.
 
+## SIGNUP-UNIQUE-NAMES-2026-12-07 - Approve the sign-up name checks on Atlas (Warp (Claude))
+
+Status: waiting on David, 7 December 2026. Nothing has been run on Atlas.
+
+Why: two sign-ups at the same moment can create two accounts with one name. The fix is built (OASIS 574) behind
+`OASIS.Security.UniqueAvatarNames`, off by default. Turning it on makes the shared cluster write a new
+`AvatarNameClaim` collection.
+
+Steps, after OASIS 566 and 574 are merged:
+1. Say yes, in the doing agent's session, to one read-only bounded report of usernames and emails that differ only in
+   letter case.
+2. Decide what to do with any it finds.
+3. Add `"UniqueAvatarNames": true` under `OASIS.Security` in `OASIS_DNA_JSON`: development first, then staging and production.
+
+Details: `Docs/WIP/HyperDrive-Providers/SIGNUP_AVAILABILITY_2026-12-07.md`.
+
 ## LAPTOP-CRASHES-2026-12-06 - Test the PC's memory
 
 Status: open, 6 December 2026. Windows logged four blue screens in two days: 4 December 20:58 (0xEF), 5 December 02:59 (0x0A) and 06:11 (0x4E), and 6 December 10:46 (0x1A). 0x4E and 0x1A are memory management errors. Faulty RAM is the first thing to rule out; a bad driver can cause the same codes.
