@@ -522,6 +522,7 @@ namespace NextGenSoftware.OASIS.API.Providers.LocalFileOASIS
                 }
 
                 // Search for avatar by email in avatar folder
+                Exception unreadable = null;
                 if (Directory.Exists(_avatarFolderPath))
                 {
                     var jsonFiles = Directory.GetFiles(_avatarFolderPath, "*.json");
@@ -548,11 +549,18 @@ namespace NextGenSoftware.OASIS.API.Providers.LocalFileOASIS
                         catch (Exception ex)
                         {
                             // Continue searching other files
+                            unreadable = ex;
                             LoggingManager.Log($"Error reading avatar file {file}: {ex.Message}", NextGenSoftware.Logging.LogType.Warning);
                         }
                     }
                 }
 
+                if (unreadable != null)
+                {
+                    // The unreadable file might be this avatar, so this is not "no such avatar".
+                    OASISErrorHandling.HandleError(ref result, $"An avatar file could not be read, so the lookup is incomplete: {unreadable.Message}", unreadable);
+                    return result;
+                }
                 result.IsError = false;
                 result.IsLoaded = false;
                 result.Message = "Avatar not found by email";
@@ -585,6 +593,7 @@ namespace NextGenSoftware.OASIS.API.Providers.LocalFileOASIS
                 }
 
                 // Search for avatar by username in avatar folder
+                Exception unreadable = null;
                 if (Directory.Exists(_avatarFolderPath))
                 {
                     var jsonFiles = Directory.GetFiles(_avatarFolderPath, "*.json");
@@ -611,11 +620,18 @@ namespace NextGenSoftware.OASIS.API.Providers.LocalFileOASIS
                         catch (Exception ex)
                         {
                             // Continue searching other files
+                            unreadable = ex;
                             LoggingManager.Log($"Error reading avatar file {file}: {ex.Message}", NextGenSoftware.Logging.LogType.Warning);
                         }
                     }
                 }
 
+                if (unreadable != null)
+                {
+                    // The unreadable file might be this avatar, so this is not "no such avatar".
+                    OASISErrorHandling.HandleError(ref result, $"An avatar file could not be read, so the lookup is incomplete: {unreadable.Message}", unreadable);
+                    return result;
+                }
                 result.IsError = false;
                 result.IsLoaded = false;
                 result.Message = "Avatar not found by username";

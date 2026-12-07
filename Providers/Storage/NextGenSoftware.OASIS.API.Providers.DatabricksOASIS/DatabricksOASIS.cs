@@ -125,7 +125,10 @@ namespace NextGenSoftware.OASIS.API.Providers.DatabricksOASIS
             {
                 var doc = await FindOneAsync<Avatar>(CollAvatars, "Username", username);
                 if (doc == null || doc.IsDeleted)
+                {
                     OASISErrorHandling.HandleError(ref result, $"DatabricksOASIS: Avatar with username '{username}' not found.");
+                    result.ErrorCode = OASISResultErrorCodes.RecordNotFound;
+                }
                 else
                     result.Result = doc;
             }
@@ -146,7 +149,10 @@ namespace NextGenSoftware.OASIS.API.Providers.DatabricksOASIS
             {
                 var doc = await FindOneAsync<Avatar>(CollAvatars, "Email", email);
                 if (doc == null || doc.IsDeleted)
+                {
                     OASISErrorHandling.HandleError(ref result, $"DatabricksOASIS: Avatar with email '{email}' not found.");
+                    result.ErrorCode = OASISResultErrorCodes.RecordNotFound;
+                }
                 else
                     result.Result = doc;
             }
@@ -994,6 +1000,7 @@ namespace NextGenSoftware.OASIS.API.Providers.DatabricksOASIS
 
             var json = await resp.Content.ReadAsStringAsync();
             using var doc = JsonDocument.Parse(json);
+            EnsureStatementSucceeded(doc.RootElement);
             var list = new List<T>();
 
             if (!doc.RootElement.TryGetProperty("result", out var res)) return list;
@@ -1010,11 +1017,22 @@ namespace NextGenSoftware.OASIS.API.Providers.DatabricksOASIS
             return list;
         }
 
+        // The Statement Execution API answers HTTP 200 for a statement that failed or has not finished.
+        internal static void EnsureStatementSucceeded(JsonElement root)
+        {
+            var status = root.GetProperty("status");
+            var state = status.GetProperty("state").GetString();
+            if (state != "SUCCEEDED")
+                throw new InvalidOperationException($"Databricks statement did not succeed (state {state}): {(status.TryGetProperty("error", out var error) ? error.GetRawText() : "no error detail")}");
+        }
+
         private async Task ExecAsync(string sql)
         {
             var resp = await _http.PostAsync($"{_baseUrl}/api/2.0/sql/statements",
                 Json(new { warehouse_id = _warehouseId, statement = sql, wait_timeout = "30s" }));
             resp.EnsureSuccessStatusCode();
+            using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync());
+            EnsureStatementSucceeded(doc.RootElement);
         }
 
         private async Task IngestAsync(string table, string id, string doc, string u, string e, string p)

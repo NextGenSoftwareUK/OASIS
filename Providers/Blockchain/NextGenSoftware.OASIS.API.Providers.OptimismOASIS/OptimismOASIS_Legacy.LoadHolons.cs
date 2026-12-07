@@ -71,6 +71,7 @@ namespace NextGenSoftware.OASIS.API.Providers.OptimismOASIS
                 var getUserAvatarsFunction = _contract.GetFunction("getUserAvatars");
                 var userAvatars = await getUserAvatarsFunction.CallAsync<List<string>>(_account.Address);
 
+                Exception unreadable = null;
                 foreach (var avatarId in userAvatars)
                 {
                     try
@@ -107,10 +108,16 @@ namespace NextGenSoftware.OASIS.API.Providers.OptimismOASIS
                             return response;
                         }
                     }
-                    catch { continue; }
+                    catch (Exception ex) { unreadable = ex; }
                 }
 
-                OASISErrorHandling.HandleError(ref response, $"Avatar with email {email} not found on Optimism");
+                if (unreadable != null)
+                    OASISErrorHandling.HandleError(ref response, $"A stored avatar could not be read, so the lookup is incomplete: {unreadable.Message}", unreadable);
+                else
+                {
+                    OASISErrorHandling.HandleError(ref response, $"Avatar with email {email} not found on Optimism");
+                    response.ErrorCode = OASISResultErrorCodes.RecordNotFound;
+                }
             }
             catch (Exception ex)
             {
@@ -386,6 +393,7 @@ namespace NextGenSoftware.OASIS.API.Providers.OptimismOASIS
                 var getUserAvatarsFunction = _contract.GetFunction("getUserAvatars");
                 var userAvatars = await getUserAvatarsFunction.CallAsync<List<string>>(_account.Address);
 
+                Exception unreadable = null;
                 foreach (var avatarId in userAvatars)
                 {
                     try
@@ -417,10 +425,16 @@ namespace NextGenSoftware.OASIS.API.Providers.OptimismOASIS
                             return response;
                         }
                     }
-                    catch { continue; }
+                    catch (Exception ex) { unreadable = ex; }
                 }
 
-                OASISErrorHandling.HandleError(ref response, $"Avatar with username '{avatarUsername}' not found on Optimism");
+                if (unreadable != null)
+                    OASISErrorHandling.HandleError(ref response, $"A stored avatar could not be read, so the lookup is incomplete: {unreadable.Message}", unreadable);
+                else
+                {
+                    OASISErrorHandling.HandleError(ref response, $"Avatar with username '{avatarUsername}' not found on Optimism");
+                    response.ErrorCode = OASISResultErrorCodes.RecordNotFound;
+                }
             }
             catch (Exception ex)
             {

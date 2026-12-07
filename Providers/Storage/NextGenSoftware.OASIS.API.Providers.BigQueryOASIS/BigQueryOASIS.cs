@@ -140,7 +140,10 @@ namespace NextGenSoftware.OASIS.API.Providers.BigQueryOASIS
             {
                 var doc = await FindOneAsync<Avatar>(CollAvatars, "Username", username,version);
                 if (doc == null || doc.IsDeleted)
+                {
                     OASISErrorHandling.HandleError(ref result, $"BigQueryOASIS: Avatar with username '{username}' not found.");
+                    result.ErrorCode = OASISResultErrorCodes.RecordNotFound;
+                }
                 else
                     CompleteRead(result,doc);
             }
@@ -161,7 +164,10 @@ namespace NextGenSoftware.OASIS.API.Providers.BigQueryOASIS
             {
                 var doc = await FindOneAsync<Avatar>(CollAvatars, "Email", email,version);
                 if (doc == null || doc.IsDeleted)
+                {
                     OASISErrorHandling.HandleError(ref result, $"BigQueryOASIS: Avatar with email '{email}' not found.");
+                    result.ErrorCode = OASISResultErrorCodes.RecordNotFound;
+                }
                 else
                     CompleteRead(result,doc);
             }
