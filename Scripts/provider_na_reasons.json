@@ -75,6 +75,11 @@
   ],
   "DiscordOASIS": [
     {
+      "reason": "The Discord user resource only reads the current user or a user by ID; it cannot delete an account, look a user up by email, or list users.",
+      "pattern": "^(DeleteAvatar.*|LoadAvatarByEmail.*|LoadAvatarDetailByEmail.*|ExportAllDataForAvatarByEmail.*|LoadAllAvatars.*|LoadAllAvatarDetails.*)$",
+      "source": "https://docs.discord.com/developers/resources/user (read 2026-12-06)"
+    },
+    {
       "reason": "The Discord API exposes users, guilds, channels and messages; it has no avatar-detail, email lookup, geolocation, bulk export/import, metadata-query or key-value store.",
       "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
     }
