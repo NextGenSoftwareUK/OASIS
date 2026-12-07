@@ -55,6 +55,7 @@ on:
       - 'Scripts/TestHosts/urbit_conn.py'
       - 'Providers/Other/TestProjects/NextGenSoftware.OASIS.API.Providers.DaprOASIS.IntegrationTests/**'
       - 'Providers/Social/NextGenSoftware.OASIS.API.Providers.NostrOASIS/**'
+      - 'Providers/Social/TestProjects/NextGenSoftware.OASIS.API.Providers.NostrOASIS.IntegrationTests/**'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.RadixOASIS/**'
       - 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.RadixOASIS.IntegrationTests/**'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.FastlyOASIS/**'

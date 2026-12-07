@@ -16315,6 +16315,27 @@
               }
             }
           }
+        },
+        {
+          "name": "Delete Session  [DELETE /api/sandbox/session]",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearerToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": "{{web4BaseUrl}}/api/sandbox/session"
+          }
         }
       ]
     },
