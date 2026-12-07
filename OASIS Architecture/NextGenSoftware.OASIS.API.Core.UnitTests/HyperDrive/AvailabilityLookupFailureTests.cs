@@ -43,6 +43,32 @@ public sealed partial class HyperDriveProviderExecutionTests
         Assert.False(check.Result);
     }
 
+    // Whole sign-up: when either lookup cannot answer, nothing is saved and no half-built avatar is handed back.
+    [Theory]
+    [InlineData(Lookup.Error, Lookup.Missing)]
+    [InlineData(Lookup.Timeout, Lookup.Missing)]
+    [InlineData(Lookup.Missing, Lookup.Error)]
+    [InlineData(Lookup.Missing, Lookup.Timeout)]
+    public async Task SignUpCreatesNothingWhenALookupCannotAnswer(Lookup byEmail, Lookup byUsername)
+    {
+        var first = CreateActiveProvider(ProviderType.LocalFileOASIS, "first");
+        first.Setup(p => p.LoadAvatarByEmail("someone@example.com", 0)).Returns(() => LookupAnswer(byEmail));
+        first.Setup(p => p.LoadAvatarByUsername("someone", 0)).Returns(() => LookupAnswer(byUsername));
+        var dna = CreateDna(HyperDriveModes.Legacy);
+        var providers = new ProviderManager(null, dna) { IsAutoFailOverEnabled = false, IsAutoLoadBalanceEnabled = false, IsAutoReplicationEnabled = false };
+        providers.RegisterProvider(first.Object);
+        providers.SetAndActivateCurrentStorageProvider(first.Object);
+        var manager = new AvatarManager(first.Object, dna, providers);
+
+        var registered = await manager.RegisterAsync("Mx", "Some", "One", "someone@example.com", "correct horse battery",
+            "someone", AvatarType.User, OASISType.OASISAPIREST);
+
+        Assert.True(registered.IsError);
+        Assert.Contains("try again", registered.Message);
+        Assert.Null(registered.Result);
+        Assert.DoesNotContain(first.Invocations, call => call.Method.Name.StartsWith("Save", StringComparison.Ordinal));
+    }
+
     [Theory]
     [InlineData(false, Lookup.Missing, null, true)]
     [InlineData(false, Lookup.MissingCode, null, true)]

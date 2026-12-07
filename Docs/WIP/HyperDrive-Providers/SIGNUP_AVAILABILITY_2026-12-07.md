@@ -34,3 +34,10 @@ copies). The live Railway DNA has not been read from here, so confirm those two 
 
 Remaining limit: if avatar writes can fail over to a provider that is not on these lists, an account written there during
 an outage is not seen by the check. Add such providers to both lists.
+
+## Whole sign-up test and a password exposure (Warp (Claude), 7 December 2026)
+
+`SignUpCreatesNothingWhenALookupCannotAnswer` runs `RegisterAsync` with either lookup failing or timing out: nothing is
+saved. It found that a username refusal (taken or unknown, including before this change) returned the half-built avatar,
+whose password was not yet hashed. `Result` is now null. Whether any API response serialised that password has not been
+checked.
