@@ -2548,3 +2548,9 @@ Then in GitHub create the environment `pypi` for `NextGenSoftwareUK/OASIS` (Sett
 - Need an account or hosted service (David): Algolia, BigQuery (real project; the emulator reports no DML row counts), Cloudinary, Databricks, MotherDuck, Redshift, Snowflake, Xata, OracleObjectStorage (OCI), Pinata, Discord, PLAN. Existing entries above hold the concrete steps for each; this line only records that track 5 is waiting on them.
 - Not storage providers (no HyperDrive cells apply): Web3Core, HoloOASIS.Desktop, HoloOASIS.Edge, EdgeSQLite, EAS, CloudflareOASIS and ThreeFold (controlled-only), Farcaster, Lens, LensV2, Loom, StoryProtocol, Polybase (no record store).
 - Status 2026-12-06: open; engineering side done.
+
+## Algolia native CQL test key - 2026-12-06 - Cosmo (Claude)
+
+- Status: pending. Adds to the existing Algolia access entry; no new account was created.
+- Steps: set OASIS_ALGOLIA_APP_ID and OASIS_ALGOLIA_API_KEY (addObject, deleteObject, search) for a test application. Do not paste the key into chat.
+- Why: AlgoliaNativeCqlTests cannot run, and Algolia cannot be counted, without it.
