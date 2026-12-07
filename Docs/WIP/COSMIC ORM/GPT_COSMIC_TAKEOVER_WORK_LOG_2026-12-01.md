@@ -230,3 +230,10 @@ Pinecone, MinIO, AWSS3, Dapr, Scuttlebutt, Marqo and Pinot. All nine build local
 
 - OPEN: the CQL Playground (Web4Site cql-playground.js) aborts a query after 15 to 35 s and never reads sidecar status, so a HoloOASIS first start (about 115 s on dev) shows as a timeout. Fix once the sandbox session lands the new status fields.
 - OPEN: replication delivery and sandbox cleanup use an activated HoloOASIS without a lease, and ActivateReadSourceAsync can cancel a half-done start. Sent to the HoloNET sandbox session, which is changing that code.
+
+### 2026-12-07: X10 runner limits and tooling repairs (Cosmo (Claude))
+
+- Added routing-v3 cohort and enforced call limits to the three X10 runners, with tests. Nothing hosted was run.
+- Fixed in Scripts/Sandbox: undefined unique_catalogue_properties, unbound `error` in reviewed_exact_key_source, stale session-credential test token (Dapr 3/3, credentials 9/9 now pass).
+- OPEN: test_hosted_exact_key_configuration still fails: Probe-ChromaHostedReadiness.py was lost in merge 7b3c52e29a and several candidate validations no longer raise.
+- X10a and X10b recorded as not built.

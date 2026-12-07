@@ -126,6 +126,18 @@ verification = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(verification)
 
 
+# Set by a bounded runner (HostedRunLimits.RunLimits); None leaves other callers unchanged.
+LIMITS = None
+
+
+def unique_catalogue_properties(pairs):
+    """JSON object hook: a repeated property in a reviewed catalogue or configuration is an error, not last-one-wins."""
+    value = dict(pairs)
+    if len(value) != len(pairs):
+        raise ValueError("Duplicate JSON property.")
+    return value
+
+
 def write_new(path, data):
     with path.open("xb") as stream:
         stream.write(data)
@@ -167,11 +179,15 @@ def call(route, token=None, body=None, method="POST", operation=None, *, cookie_
         headers["Content-Type"] = "application/json"
     request = urllib.request.Request(BASE + route, method=method, headers=headers,
                                     data=json.dumps(body).encode() if body is not None else None)
+    if LIMITS is not None:
+        LIMITS.before(route)
     try:
         response = urllib.request.build_opener(NoRedirect()).open(request, timeout=45)
     except urllib.error.HTTPError as error:
         response = error
     with response:
+        if LIMITS is not None:
+            LIMITS.after(response.status)
         raw = response.read(2 * 1024 * 1024 + 1)
         if capture_auth is not None:
             capture_auth(response.status, raw, response.headers.get_all("Set-Cookie") or [])
@@ -821,7 +837,7 @@ def reviewed_exact_key_source(provider, path):
                            for row in originals)
                     or {row["Id"] for row in originals} != set(record_ids[:-1])):
                 raise ValueError("Object-store descriptor requires exact original object receipts.")
-    except (AttributeError, KeyError, TypeError, ValueError):
+    except (AttributeError, KeyError, TypeError, ValueError) as error:
         raise RuntimeError("The reviewed teaching catalogue requires canonical, distinct record identities"
                            " and any provider-specific original receipts.") from error
     presets = []
