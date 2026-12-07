@@ -100,3 +100,6 @@ the conductor it already runs) and **Standalone** (its own service and conductor
 - **Still to note:** API packages for both versions, or with no conductor, hold the 0.7.1 hApp. The release notes say what to do on 0.7.0.
 - **Publish workflow on its own:** branch `fix/publish-holonet-workflow` (`acb3df1d7d`), one file on top of Development, for the Tech Lead to merge. It needs the new `holonet_packages.py`, so publishing HoloNET from its current `main` would stop at the compatibility step until `fix/parallel-calls` is merged.
 - **Final runs:** package rehearsal 47933979757 on `4d14133d` and Libraries `82b14042` (replaces 47931053952, cancelled while queued), and the client tests on `4d14133d`.
+- **Final client tests pass:** run 47933926076 on `4d14133d`: Windows suite, and the live tests on Holochain 0.7.0 and 0.7.1.
+- **Conductor download on `4d14133d` (run 47933926207):** 8/11 jobs pass. The 3 Apple Silicon jobs were cancelled after 15 minutes without getting a runner, so they tested nothing. Rerun started. This workflow builds with Libraries `main`, so it covers the disconnect fix only once that is merged.
+- **Still queued at 22:46 UTC** behind 222 runs in the OASIS repo: package rehearsal 47933979757 and WEB4 image test 47919642656.
