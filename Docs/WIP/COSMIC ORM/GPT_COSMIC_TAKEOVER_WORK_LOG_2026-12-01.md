@@ -172,3 +172,8 @@ Pinecone, MinIO, AWSS3, Dapr, Scuttlebutt, Marqo and Pinot. All nine build local
 - Neon (against PostgreSQL) and Druid added to `storage-native-cql.yml` (22 providers); not counted until green.
 
 - Decentraland native CQL passes locally against the live public catalyst and joins `identity-public-native-cql.yml`; not counted until CI is green. Local Docker was not running, so the 22 storage jobs rest on CI, whose queue is backed up.
+## 2026-12-06 (later): correction and next group A batch - Cosmo (Claude)
+
+- Correction: the storage native CQL matrix has **19** providers, not the 22 reported above (and the second batch made it 17, not 20). No count was affected: nothing from that matrix is counted until it is green.
+- Added native CQL for 8 more group A providers inside their existing real-engine jobs: Appwrite, Tableland, Ceramic, Urbit, ONION and Fastly (popular-providers-native-storage), Aztec (aztec-native-storage) and Convex (convex-native-storage). All 8 test projects compile locally; none is counted until CI is green (still 151/240).
+- Open in group A: Cloudflare, CloudflareD1, DenoDeploy, NetlifyBlobs and the rest of the list above; then group B.
