@@ -276,3 +276,10 @@ Pinecone, MinIO, AWSS3, Dapr, Scuttlebutt, Marqo and Pinot. All nine build local
   unreachable without a recorded official source, 2 not storage providers. Basechain was wrongly listed as unreachable:
   it uses the Web3Core store, so the EVM job now runs its CQL (builds, not yet run). TRON's public source also admits the
   PublicNode SolidityNode (never sent a TronGrid key); 35/35 unit tests including the live one pass locally.
+
+## 7 December 2026 (evening) - queued runs counted - Cosmo (Claude)
+
+- 195/240: 18 of the 23 written providers passed their CQL on the real engine or service (AWSS3, CloudflareD1, MinIO,
+  Appwrite, Ceramic, ONION-Protocol, Urbit, Fastly, Tableland, Arweave, Web3Core, Basechain, Infura, Ankr, QuickNode,
+  TRON, Zcash, Temporal). The EVM job itself failed later on ConnextOASIS storage delete, after those CQL checks passed.
+- Not green yet: Upstash, VercelKV, Nostr, HoloOASIS.Desktop, HoloOASIS.Unity.
