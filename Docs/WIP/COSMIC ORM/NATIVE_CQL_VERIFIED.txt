@@ -64,6 +64,7 @@ GoogleCloudOASIS
 HashgraphOASIS
 HolonymOASIS
 HoloOASIS
+HoloOASIS.Desktop
 HyperlaneOASIS
 ImmutableZkEVMOASIS
 InfluxDBOASIS
