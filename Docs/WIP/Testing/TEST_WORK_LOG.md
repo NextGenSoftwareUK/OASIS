@@ -294,3 +294,18 @@ Resume here when the Tech Lead says so:
    Development's and 556's floors) and write engine-free tests only for those still below.
 3. 556: merge only when its checks, the MinIO job included, are green (coverage run 47772457334). Then watch 560.
 4. `work/tess-next` still waits for STAR-ODK PR 27 and OGEngineClient PR 12.
+
+### 2026-12-07 - Checks failing on every pull request - Tess (Claude)
+
+- Causes: the Moralis test harness was in no solution (fixed, PR 572); Qdrant and Weaviate jobs pointed at a folder that
+  does not exist (fixed in Atlas's PR 569); Development's coverage run leaves out the providers' own unit tests.
+- Coverage fix on `work/tess-green-gate` (df1484ab94, not yet a pull request). Measured with each provider's own unit
+  tests only: **36/46 at or over floor**. Below: AWSS3, ArcadeDB, Blockscout, CockroachDB, DenoDeploy, MinIO (branch
+  rate), PlanetScale, Tigris, Turso, VercelKV. Cosmos, SOLANA and KeyValueStorage unit tests fail in that run; Cosmos
+  needs the npm step the coverage job has.
+- 556's own failures: a bad Weaviate project path in its `coverage.yml` (open, Tess); MinIO unit tests (fixed in 569 by
+  Atlas); SOLANA and KeyValueStorage (open, Tess).
+- Engine-report proof run 47775503614: Pinecone and Tigris published reports; VercelKV failed (Cosmo has fixed it).
+- Next: fix the SOLANA and KeyValueStorage failures, cover the ten still below, then open the coverage pull request;
+  merge Development into 556 after 569 lands.
+- Cleaned build output; the worktree is 738 MB.
