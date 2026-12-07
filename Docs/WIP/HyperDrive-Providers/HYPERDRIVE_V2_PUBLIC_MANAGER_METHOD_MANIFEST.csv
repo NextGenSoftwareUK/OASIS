@@ -787,6 +787,7 @@
 "OASIS Architecture/NextGenSoftware.OASIS.API.Core/Managers/OASIS HyperDrive/Synchronization/SyncContracts.cs","391","public static bool TryParseTriggerType(string value, out int triggerType)","True","HostedTransactionalBoundary"
 "OASIS Architecture/NextGenSoftware.OASIS.API.Core/Managers/SandboxAvatarCleanup.cs","67","public bool IsDemoAvatar(IAvatar avatar)","False","LocalOrchestration"
 "OASIS Architecture/NextGenSoftware.OASIS.API.Core/Managers/SandboxAvatarCleanup.cs","74","public async Task<Report> SweepAsync(CancellationToken cancellationToken = default)","False","LocalOrchestration"
+"OASIS Architecture/NextGenSoftware.OASIS.API.Core/Managers/SandboxAvatarCleanup.cs","101","public async Task<Report> RemoveNowAsync(Guid avatarId, CancellationToken cancellationToken = default)","False","LocalOrchestration"
 "OASIS Architecture/NextGenSoftware.OASIS.API.Core/Managers/SandboxAvatarCleanup.cs","143","public bool TryAcquire(string address, out string refusal)","False","LocalOrchestration"
 "OASIS Architecture/NextGenSoftware.OASIS.API.Core/Managers/SandboxOptions.cs","22","public static IReadOnlyList<ProviderType> Providers()","False","LocalOrchestration"
 "OASIS Architecture/NextGenSoftware.OASIS.API.Core/Managers/SandboxOptions.cs","34","public static int AtLeastOne(int value, string setting)","False","LocalOrchestration"
