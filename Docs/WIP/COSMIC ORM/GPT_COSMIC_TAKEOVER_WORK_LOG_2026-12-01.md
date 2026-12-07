@@ -186,3 +186,5 @@ Pinecone, MinIO, AWSS3, Dapr, Scuttlebutt, Marqo and Pinot. All nine build local
 - Group B that cannot be done keylessly (checked 2026-12-06): api.gelato.digital, readyplayer.me and api.readyplayer.me do not resolve; trade.orionprotocol.io returns 521. Goldsky's community block subgraphs are retired and throttled, so it needs a deployment of our own.
 - ENSOffchain went red on HTTP 429 from the shared runner; it passes locally and the job was re-run.
 - Open: Pimlico's older `Live_configured_pimlico_rpc_activates` unit test needs PIMLICO_API_KEY.
+- Zcash: live three-then-two public block test through api.zecblock.com passes locally; added to `public-chain-native-cql.yml`. Synapse's API answers again but no recent RFQ transaction ids were found to pin.
+- Removed the keyed live test from the Pimlico unit project (the integration test covers it): 11/11 unit tests pass. Handover refreshed; Fhenix `endpoints` key documented.
