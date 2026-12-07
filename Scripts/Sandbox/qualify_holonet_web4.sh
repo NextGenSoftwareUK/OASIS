@@ -26,9 +26,10 @@ start() { # whether the sandbox is on, the conductor's memory limit in MB (WEB4'
   for i in $(seq 1 180); do curl -sf -m 3 $base/api/health > /dev/null && { echo "WEB4 is healthy after about $i s"; return; }; sleep 1; done
   docker logs web4 2>&1 | tail -n 80; echo "WEB4 did not start"; exit 1
 }
-pid() { docker top web4 -eo pid,args | awk -v p="$1" 'index($0, p) {print $1; exit}'; }
+# Both read to the end: leaving a pipe early can fail the command before it, and that would end this script.
+pid() { docker top web4 -eo pid,args | awk -v p="$1" 'index($0, p) && !/sh -c/ && !found {print $1; found = 1}'; }
 memory() { echo "$(date +%T) $(docker top web4 -eo rss,args | awk 'NR > 1 {n = /ONODE.WebAPI.dll/ && !/sh -c/ ? "WEB4" : /HoloNET.Sandbox.dll/ ? "sandbox" : /holochain/ ? "conductor" : "other"; m[n] += $1} END {for (n in m) printf "%s %d MiB  ", n, m[n] / 1024}')"; }
-group() { sudo find /sys/fs/cgroup -type d -name "*$(docker inspect -f '{{.Id}}' web4)*" | head -1; }
+group() { sudo find /sys/fs/cgroup -type d -name "*$(docker inspect -f '{{.Id}}' web4)*" -print -quit; }
 conductor_mb() { awk '/^RssAnon/ {print int($2 / 1024)}' /proc/$(pid holochain)/status; }
 # WEB4's own answers, once a second, the whole time.
 watch() { while true; do curl -s -o /dev/null -m 10 -w '%{http_code} %{time_total}\n' $base/api/health || true; sleep 1; done; }
@@ -120,7 +121,7 @@ docker rm web4 > /dev/null; start false
 curl -s -m 10 -w ' HTTP %{http_code}\n' $base/api/sandbox/holonet/status | tee off.txt
 grep -q 'not enabled.* HTTP 404' off.txt && passed "it says it is not enabled" || fail "the answer when it is off"
 [ -z "$(pid HoloNET.Sandbox.dll)" ] && passed "no sandbox process" || fail "the sandbox is still running"
-grep 'SIDECAR' web4-on.log | tail -n 40
+grep 'SIDECAR' web4-on.log | tail -n 40 || true
 
 echo "--- the conductor goes over its own limit (set to 500 MB here)"
 docker rm -f web4 > /dev/null; start true 500
