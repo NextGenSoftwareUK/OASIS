@@ -18,7 +18,7 @@ namespace NextGenSoftware.OASIS.API.Providers.QdrantOASIS.UnitTests
         [TestMethod]
         public void ProviderType_ShouldBeQdrantOASIS()
         {
-            Assert.AreEqual(ProviderType.QdrantOASIS, _provider.ProviderType);
+            Assert.AreEqual(ProviderType.QdrantOASIS, _provider.ProviderType.Value);
         }
 
         [TestMethod]
