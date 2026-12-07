@@ -218,3 +218,8 @@ Correction, same day, from the build output before it was stopped:
 - Shared S3 unit tests pass locally (7). The run against real MinIO is CI only and **not yet seen**.
 - Also merged Atlas's a471e19a76 into 556 (the public S3 metadata view showed deleted records). Locally: shared S3 unit tests
   7/7; AwsS3 public metadata tests 12/13, the other needs a native source catalogue path that is not set here.
+
+### 2026-12-07 - 556 conflict cleared - Tess (Claude)
+
+- Merged Development into `work/tess-coverage` (5fbcb54338); the only conflict was this log. Gitlinks and pins equal
+  Development's. 556 is mergeable again and its checks have started; **not merged**, the real MinIO run is not yet seen green.
