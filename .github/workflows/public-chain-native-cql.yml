@@ -276,15 +276,19 @@ jobs:
               # The source accepts exactly these three Base attestations.
               config = dict(schema=1, origin="https://mainnet-rpc.sign.global/api/", uids=["onchain_evm_8453_0x1", "onchain_evm_8453_0x2", "onchain_evm_8453_0x3"], sourceOwner=owner)
           elif chain == "stargate":
-              # Three recent LayerZero Scan messages delivered to the Stargate Ethereum TokenMessaging receiver.
-              import time
-              ids = []
-              for _ in range(10):
-                  for row in get("https://scan.layerzero-api.com/v1/messages/latest?limit=50")["data"]:
+              # Page back through LayerZero Scan until three messages to the Stargate Ethereum TokenMessaging receiver appear.
+              import time, urllib.parse
+              ids, token = [], None
+              for _ in range(40):
+                  url = "https://scan.layerzero-api.com/v1/messages/latest?limit=50"
+                  if token: url += "&nextToken=" + urllib.parse.quote(token, safe="")
+                  page = get(url)
+                  for row in page["data"]:
                       if row["pathway"]["dstEid"] == 30101 and row["pathway"]["receiver"]["address"].lower() == "0x6d6620efa72948c5f68a3c8646d58c00d3f4a980" and row["guid"] not in ids:
                           ids.append(row["guid"])
+                  token = page.get("nextToken")
                   if len(ids) >= 3: break
-                  time.sleep(3)
+                  time.sleep(2)
               if len(ids) < 3: raise SystemExit("Fewer than three Stargate messages found")
               config = dict(schema=1, messageIds=ids[:3], sourceOwner=owner)
           elif chain == "gitcoin":

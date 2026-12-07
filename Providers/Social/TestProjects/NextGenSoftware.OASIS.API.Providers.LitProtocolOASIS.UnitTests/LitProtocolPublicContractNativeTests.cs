@@ -13,7 +13,7 @@ public sealed class LitProtocolPublicContractNativeTests
     [TestCategory("NativeLitProtocolPublic")]
     public async Task RetainedNativeCatalogueRunsSharedManagerThreeAndTwo()
     {
-        string? path = Environment.GetEnvironmentVariable("COSMIC_LITPROTOCOL_PUBLIC_SOURCE");
+        string? path = Environment.GetEnvironmentVariable("COSMIC_LIT_PUBLIC_SOURCE");
         if (string.IsNullOrEmpty(path)) throw new InvalidOperationException("Explicit retained catalogue required.");
         string json = await File.ReadAllTextAsync(path!);
         using var source = LitChipotlePublicContractMetadataSource.FromJson(json);

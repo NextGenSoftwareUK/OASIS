@@ -13,7 +13,7 @@ public sealed class SignProtocolPublicNativeTests
     [TestCategory("NativeSignProtocolPublic")]
     public async Task RetainedNativeCatalogueRunsIdentityLookupThreeAndTwo()
     {
-        string path = Environment.GetEnvironmentVariable("COSMIC_SIGNPROTOCOL_PUBLIC_SOURCE")
+        string path = Environment.GetEnvironmentVariable("COSMIC_SIGN_PUBLIC_SOURCE")
             ?? throw new InvalidOperationException("Explicit retained catalogue required.");
         string json = await File.ReadAllTextAsync(path);
         using var document = JsonDocument.Parse(json);

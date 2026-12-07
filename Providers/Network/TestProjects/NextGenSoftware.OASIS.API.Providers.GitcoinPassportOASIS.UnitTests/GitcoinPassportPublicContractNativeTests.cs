@@ -13,7 +13,7 @@ public sealed class GitcoinPassportPublicContractNativeTests
     [TestCategory("NativeGitcoinPassportPublic")]
     public async Task RetainedNativeCatalogueRunsSharedManagerThreeAndTwo()
     {
-        string? path = Environment.GetEnvironmentVariable("COSMIC_GITCOINPASSPORT_PUBLIC_SOURCE");
+        string? path = Environment.GetEnvironmentVariable("COSMIC_GITCOIN_PUBLIC_SOURCE");
         if (string.IsNullOrEmpty(path)) throw new InvalidOperationException("Explicit retained catalogue required.");
         string json = await File.ReadAllTextAsync(path!);
         using var source = GitcoinPassportPublicContractMetadataSource.FromJson(json);
