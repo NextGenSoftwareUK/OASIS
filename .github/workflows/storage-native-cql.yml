@@ -247,7 +247,8 @@ jobs:
               wait_for "docker exec $container redis-cli -p 16379 ping"
               rest="$(docker run -d --network host -e SRH_MODE=env -e SRH_TOKEN="$password" -e SRH_PORT=18079 -e SRH_CONNECTION_STRING=redis://127.0.0.1:16379 hiett/serverless-redis-http:latest)"
               container="$container $rest"
-              wait_for "curl -fsS -H 'Authorization: Bearer $password' http://127.0.0.1:18079/ping"
+              # serverless-redis-http serves commands only as POSTed JSON arrays; it has no /ping route.
+              wait_for "curl -fsS -H 'Authorization: Bearer $password' -H 'Content-Type: application/json' -d '[\"PING\"]' http://127.0.0.1:18079/"
               export COSMIC_REDIS_REST_URL=http://127.0.0.1:18079 COSMIC_REDIS_REST_TOKEN="$password"
               export OASIS_UPSTASH_STORAGE_KEY="$(openssl rand -base64 32)" ;;
             GUN)
