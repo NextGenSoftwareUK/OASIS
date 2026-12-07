@@ -262,3 +262,4 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 - Druid and Pinot PutAsync/DeleteAsync counted: real, and proven against real engines in CI runs 46919878331 and 47729895830.
 - Push: avatar detail by wallet and by avatar id from the public v2 user API; live read passes locally and is in the sui-public-reads CI job. Held until CI passes.
 - Count: 11438 implemented + 437 cited not possible of 12141; 266 open.
+- SubQuery: save and delete cited from the query service plugin list (no mutation plugins). Count now 11438 implemented + 442 cited of 12141; 261 open.
