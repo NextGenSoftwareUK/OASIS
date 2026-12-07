@@ -1,12 +1,12 @@
-name: STAR integration tests and harnesses
+name: STAR, OGEngine client and core harnesses
 
 on:
   pull_request:
     branches: [ Development, master ]
-    paths: [ 'STAR ODK', '.github/workflows/star-tests.yml' ]
+    paths: [ 'STAR ODK', 'OASIS Omniverse/OGEngineClient', 'OASIS Architecture/NextGenSoftware.OASIS.*.TestHarness/**', '.github/workflows/star-tests.yml' ]
   push:
     branches: [ Development, master ]
-    paths: [ 'STAR ODK', '.github/workflows/star-tests.yml' ]
+    paths: [ 'STAR ODK', 'OASIS Omniverse/OGEngineClient', 'OASIS Architecture/NextGenSoftware.OASIS.*.TestHarness/**', '.github/workflows/star-tests.yml' ]
   workflow_dispatch:
 
 permissions:
@@ -65,6 +65,10 @@ jobs:
         if: ${{ !cancelled() }}
         working-directory: OASIS
         run: dotnet run --project "STAR ODK/NextGenSoftware.OASIS.STAR.WebAPI.TestHarness" -p:UseSharedCompilation=false
+      - name: STAR.WebUI.UnitTests
+        if: ${{ !cancelled() }}
+        working-directory: OASIS
+        run: dotnet test "STAR ODK/NextGenSoftware.OASIS.STAR.WebUI.UnitTests" -p:UseSharedCompilation=false
       - name: STAR.WebUI.IntegrationTests
         if: ${{ !cancelled() }}
         working-directory: OASIS
@@ -73,3 +77,51 @@ jobs:
         if: ${{ !cancelled() }}
         working-directory: OASIS
         run: dotnet run --project "STAR ODK/NextGenSoftware.OASIS.STAR.WebUI.TestHarness" -p:UseSharedCompilation=false
+      - name: STAR.IntegrationTests
+        if: ${{ !cancelled() }}
+        working-directory: OASIS
+        run: dotnet test "STAR ODK/NextGenSoftware.OASIS.STAR.IntegrationTests" -p:UseSharedCompilation=false
+      - name: STAR.TestHarness
+        if: ${{ !cancelled() }}
+        working-directory: OASIS
+        run: dotnet run --project "STAR ODK/NextGenSoftware.OASIS.STAR.TestHarness" -p:UseSharedCompilation=false
+      - name: STAR.CLI.Lib.TestHarness
+        if: ${{ !cancelled() }}
+        working-directory: OASIS
+        run: dotnet run --project "STAR ODK/NextGenSoftware.OASIS.STAR.CLI.Lib.TestHarness" -p:UseSharedCompilation=false
+      - name: API.DNA.TestHarness
+        if: ${{ !cancelled() }}
+        working-directory: OASIS
+        run: dotnet run --project "OASIS Architecture/NextGenSoftware.OASIS.API.DNA.TestHarness" -p:UseSharedCompilation=false
+      - name: Common.TestHarness
+        if: ${{ !cancelled() }}
+        working-directory: OASIS
+        run: dotnet run --project "OASIS Architecture/NextGenSoftware.OASIS.Common.TestHarness" -p:UseSharedCompilation=false
+      - name: API.Managers.TestHarness
+        if: ${{ !cancelled() }}
+        working-directory: OASIS
+        run: dotnet run --project "OASIS Architecture/NextGenSoftware.OASIS.API.Managers.TestHarness" -p:UseSharedCompilation=false
+      - name: OGEngine.Shared.IntegrationTests
+        if: ${{ !cancelled() }}
+        working-directory: OASIS
+        run: dotnet test "OASIS Omniverse/OGEngineClient/TestProjects/OGEngine.Shared.IntegrationTests" -p:UseSharedCompilation=false
+      - name: OGEngine.Shared.TestHarness
+        if: ${{ !cancelled() }}
+        working-directory: OASIS
+        run: dotnet run --project "OASIS Omniverse/OGEngineClient/TestProjects/OGEngine.Shared.TestHarness" -p:UseSharedCompilation=false
+      - name: OGEngineClient.IntegrationTests
+        if: ${{ !cancelled() }}
+        working-directory: OASIS
+        run: dotnet test "OASIS Omniverse/OGEngineClient/TestProjects/OGEngineClient.IntegrationTests" -p:UseSharedCompilation=false
+      - name: OGEngineClient.TestHarness
+        if: ${{ !cancelled() }}
+        working-directory: OASIS
+        run: dotnet run --project "OASIS Omniverse/OGEngineClient/TestProjects/OGEngineClient.TestHarness" -p:UseSharedCompilation=false
+      - name: NextGenSoftware.OGEngine.Client.Edge.IntegrationTests
+        if: ${{ !cancelled() }}
+        working-directory: OASIS
+        run: dotnet test "OASIS Omniverse/OGEngineClient/TestProjects/NextGenSoftware.OGEngine.Client.Edge.IntegrationTests" -p:UseSharedCompilation=false
+      - name: NextGenSoftware.OGEngine.Client.Edge.TestHarness
+        if: ${{ !cancelled() }}
+        working-directory: OASIS
+        run: dotnet run --project "OASIS Omniverse/OGEngineClient/TestProjects/NextGenSoftware.OGEngine.Client.Edge.TestHarness" -p:UseSharedCompilation=false

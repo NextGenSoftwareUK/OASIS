@@ -2,7 +2,7 @@ import os
 import tempfile
 import unittest
 
-from check_zero_test_projects import empty_test_projects
+from check_zero_test_projects import empty_test_projects, placeholder_harnesses
 
 SDK = '<Project><PackageReference Include="Microsoft.NET.Test.Sdk" />{}</Project>'
 
@@ -33,6 +33,15 @@ class ZeroTestProjectsTests(unittest.TestCase):
                 'Empty.IntegrationTests/Empty.IntegrationTests.csproj',
                 'NoSdk.Tests/NoSdk.Tests.csproj',
             ])
+
+    def test_reports_harnesses_that_are_still_the_console_template(self):
+        with tempfile.TemporaryDirectory() as root:
+            self.write(root, 'A.TestHarness/A.TestHarness.csproj', '<Project />')
+            self.write(root, 'A.TestHarness/Program.cs', 'Console.WriteLine("Hello, World!");')
+            self.write(root, 'B.TestHarness/B.TestHarness.csproj', '<Project />')
+            self.write(root, 'B.TestHarness/Program.cs', '// was Hello, World' + chr(10) + 'return Run();')
+
+            self.assertEqual(placeholder_harnesses(root), ['A.TestHarness/A.TestHarness.csproj'])
 
 
 if __name__ == '__main__':

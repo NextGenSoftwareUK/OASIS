@@ -63,9 +63,25 @@ def empty_test_projects(root):
     return sorted(empty)
 
 
+def placeholder_harnesses(root):
+    """A *.TestHarness that is still the new-console template runs nothing of the thing it is named after."""
+    found = []
+    for project in projects(root):
+        if not project.lower().endswith('harness.csproj'):
+            continue
+        program = os.path.join(os.path.dirname(project), 'Program.cs')
+        if os.path.exists(program) and 'Hello, World' in COMMENT.sub('', read(program)):
+            found.append(os.path.relpath(project, root).replace(os.sep, '/'))
+    return sorted(found)
+
+
 if __name__ == '__main__':
-    found = empty_test_projects(sys.argv[1] if len(sys.argv) > 1 else '.')
+    top = sys.argv[1] if len(sys.argv) > 1 else '.'
+    found = empty_test_projects(top)
+    hello = placeholder_harnesses(top)
     for path in found:
         print('NO TESTS  ' + path)
-    print(f'{len(found)} test project(s) with no tests')
-    sys.exit(1 if found else 0)
+    for path in hello:
+        print('PLACEHOLDER HARNESS  ' + path)
+    print(f'{len(found)} test project(s) with no tests, {len(hello)} placeholder harness(es)')
+    sys.exit(1 if found or hello else 0)

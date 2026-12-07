@@ -7,4 +7,12 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="../NextGenSoftware.OASIS.API.DNA/NextGenSoftware.OASIS.API.DNA.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="../NextGenSoftware.OASIS.API.DNA/Default/OASIS_DNA.json" Link="Default_OASIS_DNA.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>
