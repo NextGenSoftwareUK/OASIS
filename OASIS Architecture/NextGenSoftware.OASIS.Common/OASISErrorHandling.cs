@@ -54,7 +54,7 @@ namespace NextGenSoftware.OASIS.Common
             if (innerResult != null)
             {
                 result.InnerMessages.AddRange(innerResult.InnerMessages);
-                result.IsWarning = innerResult.IsWarning;
+                result.IsWarning |= innerResult.IsWarning;
                 result.WarningCount += innerResult.WarningCount;
             }
 
@@ -286,7 +286,7 @@ namespace NextGenSoftware.OASIS.Common
 
                 case WarningHandlingBehaviour.OnlyThrowExceptionIfNoWarningHandlerSubscribedToOnWarningEvent:
                     {
-                        if (OnError == null)
+                        if (OnWarning == null)
                         {
                             if (throwException || ThrowExceptionsOnWarnings)
                                 throw new Exception(message, ex);
@@ -301,7 +301,7 @@ namespace NextGenSoftware.OASIS.Common
             if (innerResult != null)
             {
                 result.InnerMessages.AddRange(innerResult.InnerMessages);
-                result.IsWarning = innerResult.IsWarning;
+                result.IsWarning |= innerResult.IsWarning;
                 result.WarningCount += innerResult.WarningCount;
             }
 
