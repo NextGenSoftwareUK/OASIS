@@ -5,8 +5,8 @@ on:
     branches: [Development]
     paths:
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.WeaviateOASIS/**'
-      - 'Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.WeaviateOASIS.IntegrationTests/WeaviateNativeStorageConformanceTests.cs'
-      - 'Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.WeaviateOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.WeaviateOASIS.IntegrationTests.csproj'
+      - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.WeaviateOASIS.IntegrationTests/WeaviateNativeStorageConformanceTests.cs'
+      - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.WeaviateOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.WeaviateOASIS.IntegrationTests.csproj'
   workflow_dispatch:
   workflow_call:
     inputs:
@@ -111,7 +111,7 @@ jobs:
           export OASIS_WEAVIATE_REPORT_DIRECTORY="$fixture"
           pwsh -NoProfile -Command '
             ./Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner CI-WeaviateNativeStorage -Operation {
-              $project = "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.WeaviateOASIS.IntegrationTests"
+              $project = "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.WeaviateOASIS.IntegrationTests"
               $filter = "FullyQualifiedName~$env:OASIS_WEAVIATE_TEST_CLASS"
               dotnet test $project --filter $filter --logger "trx;LogFileName=weaviate.trx" --results-directory $env:OASIS_WEAVIATE_REPORT_DIRECTORY /m:2 /nr:false /p:UseSharedCompilation=false
               if ($LASTEXITCODE -ne 0) { throw "Weaviate native lifecycle checks failed." }

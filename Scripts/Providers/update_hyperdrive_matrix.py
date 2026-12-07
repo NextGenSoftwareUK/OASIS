@@ -14,6 +14,20 @@ import argparse, json, re, subprocess, sys
 FEATURES = ("replication", "load-balancing", "failover")
 LINE = re.compile(r"HYPERDRIVE_MATRIX\|([^|]+)\|mode=([^|]+)\|replication=(\w+)\|load-balancing=(\w+)\|failover=(\w+)")
 
+# Providers whose cells do not apply, each with its source (an official vendor page, or the interface in this repository).
+NOT_APPLICABLE = (
+    ("HoloOASIS.Edge", "Replication target, not a storage provider: `HoloEdgeMutationRepository.cs` implements `IHyperDriveIdempotentReplicationTarget`."),
+    ("EdgeSQLiteOASIS", "Sync journal, not a storage provider: `EdgeSQLiteSyncStateStore.cs` implements `IHyperDriveSyncStateStore`."),
+    ("VercelKVOASIS", "Vercel KV is no longer available: https://vercel.com/docs/redis"),
+    ("LensV2OASIS", "Lens v2 data moved to Lens v3: https://lens.xyz/docs/protocol/migration/overview"),
+    ("LoomOASIS", "Loom offers no open API: https://support.atlassian.com/loom/docs/does-loom-have-an-open-api/"),
+    ("FarcasterOASIS", "Messages are pruned at per-account limits, so it cannot keep arbitrary records: https://docs.farcaster.xyz/learn/what-is-farcaster/messages"),
+    ("EASOASIS", "Attestations can only be made and revoked: the contract has no update, delete or listing, so it is not a record store: https://github.com/ethereum-attestation-service/eas-contracts/blob/master/contracts/EAS.sol"),
+)
+
+def not_applicable_section():
+    return ["", "## Not applicable", "", "| Provider | Reason and source |", "|---|---|"] + [f"| {name} | {reason} |" for name, reason in NOT_APPLICABLE]
+
 def gh(*args):
     return subprocess.run(["gh", *args], capture_output=True, timeout=600, check=True).stdout.decode("utf-8", "replace")
 
@@ -43,7 +57,7 @@ def main():
     if a.merge:
         try:
             for row in open(a.out, encoding="utf-8"):
-                m = re.match(r"\| (\w+) \| (\w+) \| (\w+) \| (\w+) \| (\w+) \|", row)
+                m = re.match(r"\| ([\w.]+) \| (\w+) \| (\w+) \| (\w+) \| (\w+) \|", row)
                 if m and m.group(1) not in ("Provider",): results[m.group(1)] = (m.group(2), m.group(3), m.group(4), m.group(5))
         except FileNotFoundError: pass
     for run in runs:
@@ -67,6 +81,7 @@ def main():
         f"**{done} of {total} cells proven** ({len(results)} providers reporting, three features each).", "",
         "| Provider | Mode | Replication | Load balancing | Failover |", "|---|---|---|---|---|"]
     for name in sorted(results): lines.append(f"| {name} | {results[name][0]} | {results[name][1]} | {results[name][2]} | {results[name][3]} |")
+    lines += not_applicable_section()
     open(a.out, "w", encoding="utf-8", newline="\n").write("\n".join(lines) + "\n")
     print(f"{done}/{total}")
 

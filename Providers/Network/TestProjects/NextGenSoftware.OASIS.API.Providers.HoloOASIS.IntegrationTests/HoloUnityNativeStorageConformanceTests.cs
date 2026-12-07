@@ -45,7 +45,7 @@ public sealed class HoloUnityNativeStorageConformanceTests
             if (opened.IsError) throw new System.InvalidOperationException(opened.Message, opened.Exception);
             return provider;
         }, Console.Out);
-        var hyperDrive=await NextGenSoftware.OASIS.Providers.TestSupport.HyperDriveFeatureConformance.RunAsync(provider,provider.ProviderType.Value,"native");
+        var hyperDrive=await NextGenSoftware.OASIS.Providers.TestSupport.HyperDriveFeatureConformance.RunAsync(provider,provider.ProviderType.Value,"native",reportAs:"HoloOASIS.Unity");
         if(!hyperDrive.Succeeded&&System.Environment.GetEnvironmentVariable("OASIS_HYPERDRIVE_STRICT")=="1")throw new System.InvalidOperationException($"HyperDrive features: {hyperDrive.CurrentCase}: {hyperDrive.FailureType} {hyperDrive.FailureContract}; {hyperDrive.Passed.Count} checks passed.");
     }
 }
