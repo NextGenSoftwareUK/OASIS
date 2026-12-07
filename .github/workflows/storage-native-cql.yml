@@ -282,7 +282,8 @@ jobs:
               wait_for "curl -fsS -X POST -H 'Content-Type: application/json' -d '{\"query\":\"SELECT 1\"}' http://127.0.0.1:8888/druid/v2/sql && curl -fsS http://127.0.0.1:8888/druid/indexer/v1/workers | jq -e 'length > 0'" 300
               export COSMIC_DRUID_NATIVE_URL=http://127.0.0.1:8888 ;;
           esac
-          dotnet vstest "$fixture/publish/NextGenSoftware.OASIS.API.Providers.$name.IntegrationTests.dll"             --TestCaseFilter:"FullyQualifiedName~NativeCqlTests" --logger:"console;verbosity=detailed" --logger:"trx;LogFileName=cql.trx" --ResultsDirectory:"$fixture/results"
+          dotnet vstest "$fixture/publish/NextGenSoftware.OASIS.API.Providers.$name.IntegrationTests.dll"             --TestCaseFilter:"FullyQualifiedName~NativeCqlTests" --logger:"console;verbosity=detailed" --logger:"trx;LogFileName=cql.trx" --ResultsDirectory:"$fixture/results" \
+            --collect:"XPlat Code Coverage" --testAdapterPath:"$fixture/publish"
           python3 - "$fixture/results/cql.trx" <<'PY'
           import sys, xml.etree.ElementTree as ET
           outcomes = [r.get("outcome") for r in ET.parse(sys.argv[1]).findall(".//{*}UnitTestResult")]
@@ -290,3 +291,12 @@ jobs:
               raise SystemExit(f"Expected exactly one passed native CQL test, got {outcomes}")
           print("native CQL passed")
           PY
+          mkdir -p "$RUNNER_TEMP/engine-results" && cp -r "$fixture/results/." "$RUNNER_TEMP/engine-results/"
+          echo "ENGINE_TESTS=OASIS/$project" >> "$GITHUB_ENV"
+          echo "ENGINE_ASSEMBLY=NextGenSoftware.OASIS.API.Providers.$name" >> "$GITHUB_ENV"
+      - uses: ./OASIS/.github/actions/engine-coverage
+        if: success() && contains(fromJSON('["Pinecone","Tigris","VercelKV"]'), matrix.provider)
+        with:
+          assembly: ${{ env.ENGINE_ASSEMBLY }}
+          tests: ${{ env.ENGINE_TESTS }}
+          results: ${{ runner.temp }}/engine-results

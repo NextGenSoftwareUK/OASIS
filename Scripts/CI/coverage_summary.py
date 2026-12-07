@@ -1,6 +1,10 @@
 """Merge coverlet Cobertura reports into a per-project coverage table and fail when coverage drops.
 
-Usage: coverage_summary.py <reports glob root> <baseline json> <output dir> [--update-baseline]
+Usage: coverage_summary.py <reports glob root> <baseline json> <output dir> [--update-baseline] [--engine-reports]
+
+With --engine-reports (needs GITHUB_REPOSITORY and GH_TOKEN) an assembly below its floor on unit tests alone is merged line
+by line with the reports its real-engine jobs published for the same source (see engine_coverage.py). With no such report
+it is listed as not measured by an engine and still fails.
 
 Several test projects can cover the same assembly, so lines and branches are merged per assembly (a line counts as covered
 when any report hit it). Writes coverage-summary.md and coverage-summary.json to the output directory. Exits 1 when any
@@ -76,6 +80,31 @@ def drops(summary, baseline):
     return found
 
 
+def add_engine_reports(root, assemblies, baseline, repository, download=None):
+    """Merges real-engine lines into the assemblies below their floor. Returns {assembly: why it was not measured}."""
+    import engine_coverage as engine
+    found = drops(summarise(assemblies), baseline)
+    below = sorted({line.split(':', 1)[0] for line in found})
+    missing = {}
+    if not below:
+        return missing
+    files = engine.tracked(root)
+    download = download or engine.download_reports
+    for name in below:
+        if name not in assemblies or not any(path.rsplit('/', 1)[-1] == name + '.csproj' for path in files):
+            continue
+        usable = [lines for lines in (engine.valid_lines(root, name, report, files)
+                                      for report in download(root, name, repository, files)) if lines]
+        if not usable:
+            missing[name] = 'not measured by an engine: no passing engine report matches this source'
+            continue
+        merged = engine.relative_lines(root, assemblies[name])
+        for lines in usable:
+            engine.add_lines(merged, lines)
+        assemblies[name] = merged
+    return missing
+
+
 def table(summary):
     lines = sum(s['lines'] for s in summary.values())
     covered = sum(s['lines_covered'] for s in summary.values())
@@ -100,7 +129,12 @@ def main(argv):
     if not reports:
         print(f'No coverage.cobertura.xml under {root}: coverage was not collected.')
         return 1
-    summary = summarise(merge(reports))
+    assemblies = merge(reports)
+    missing = {}
+    if '--engine-reports' in argv and os.path.exists(baseline_path):
+        with open(baseline_path, encoding='utf-8') as f:
+            missing = add_engine_reports(os.getcwd(), assemblies, json.load(f), os.environ['GITHUB_REPOSITORY'])
+    summary = summarise(assemblies)
     os.makedirs(out_dir, exist_ok=True)
     with open(os.path.join(out_dir, 'coverage-summary.json'), 'w', encoding='utf-8') as f:
         json.dump(summary, f, indent=1, sort_keys=True)
@@ -127,6 +161,8 @@ def main(argv):
     found = drops(summary, baseline)
     for line in found:
         print('COVERAGE DROP: ' + line)
+    for name, why in sorted(missing.items()):
+        print(f'COVERAGE {name}: {why}')
     return 1 if found else 0
 
 

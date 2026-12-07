@@ -20,6 +20,10 @@ concurrency:
   group: coverage-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'push' }}
 
+permissions:
+  contents: read
+  actions: read # real-engine coverage artifacts
+
 jobs:
   coverage:
     runs-on: ubuntu-latest
@@ -163,11 +167,13 @@ jobs:
         working-directory: OASIS
         env:
           UPDATE_BASELINE: ${{ inputs.update_baseline && '--update-baseline' || '' }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           python3 Scripts/CI/test_coverage_summary.py
+          python3 Scripts/CI/test_engine_coverage.py
           status=0
-          python3 Scripts/CI/coverage_summary.py "$RUNNER_TEMP/coverage" Scripts/CI/coverage-baseline.json "$RUNNER_TEMP/coverage-summary" $UPDATE_BASELINE || status=$?
+          python3 Scripts/CI/coverage_summary.py "$RUNNER_TEMP/coverage" Scripts/CI/coverage-baseline.json "$RUNNER_TEMP/coverage-summary" --engine-reports $UPDATE_BASELINE || status=$?
           cat "$RUNNER_TEMP/coverage-summary/coverage-summary.md" >> "$GITHUB_STEP_SUMMARY"
           [[ -z "$UPDATE_BASELINE" ]] || cp Scripts/CI/coverage-baseline.json "$RUNNER_TEMP/coverage-summary/"
           exit "$status"

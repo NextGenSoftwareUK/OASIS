@@ -1,0 +1,39 @@
+name: Publish real-engine coverage
+description: >-
+  Turns the Cobertura report of a passed real-engine test run into a small report the coverage gate can merge
+  (Scripts/CI/engine_coverage.py). Call it only after the tests passed.
+inputs:
+  assembly:
+    description: Assembly the tests exercised
+    required: true
+  tests:
+    description: Path of the test project folder or csproj, from the workspace root
+    required: true
+  results:
+    description: Folder holding coverage.cobertura.xml
+    required: true
+runs:
+  using: composite
+  steps:
+    - id: stamp
+      shell: bash
+      env:
+        ASSEMBLY: ${{ inputs.assembly }}
+        TESTS: ${{ inputs.tests }}
+        RESULTS: ${{ inputs.results }}
+      run: |
+        set -euo pipefail
+        tests="$GITHUB_WORKSPACE/$TESTS"
+        [[ -d "$tests" ]] && tests="$(ls "$tests"/*.csproj)"
+        out="$RUNNER_TEMP/engine-coverage-report"
+        cd "$GITHUB_ACTION_PATH/../../.."
+        python3 Scripts/CI/engine_coverage.py stamp --assembly "$ASSEMBLY" --tests "$tests" --results "$RESULTS" --out "$out" | tee "$out.log"
+        echo "name=$(cut -d: -f1 "$out.log")" >> "$GITHUB_OUTPUT"
+        echo "path=$out" >> "$GITHUB_OUTPUT"
+    - uses: actions/upload-artifact@v7
+      with:
+        name: ${{ steps.stamp.outputs.name }}
+        path: ${{ steps.stamp.outputs.path }}
+        retention-days: 90
+        overwrite: true
+        if-no-files-found: error
