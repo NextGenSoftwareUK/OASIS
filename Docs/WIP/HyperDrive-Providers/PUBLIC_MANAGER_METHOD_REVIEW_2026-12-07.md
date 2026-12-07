@@ -38,3 +38,7 @@ per provider.
    The two saves are still not atomic.
 
 These tests use a Moq provider, like the rest of the Core unit tests; no real engine run covers them yet.
+5. A request refused before reaching a provider (one avatar's sandbox fault, an unsupported capability) counted as a
+   failed recovery probe and delayed that provider's recovery for everyone (found by Cosmo (Claude)). Such a request now
+   releases the probe (`OneAvatarsSandboxFaultDoesNotDelayTheProvidersRecoveryForOthers`; Core unit tests 5750 passed,
+   4 skipped).
