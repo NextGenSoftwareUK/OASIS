@@ -149,3 +149,11 @@ Correction, same day, from the build output before it was stopped:
   comma-decimal machines), and names containing quotes or braces were truncated or dropped on load.
 - Open: `External Libs` and `EOSNewYork.EOSCore` (vendored, listed in `solution-coverage-ignore.txt`) are still counted as
   missing in the inventory; whether they leave the total is the Tech Lead's call.
+
+### 2026-12-07 - STAR DNA, CLI, CLI.Lib and WEB5 API test projects - Tess (Claude)
+
+- STAR ODK branch `work/tess-tests`: STAR DNA integration and harness (on disk), CLI integration and harness (real process),
+  CLI.Lib CQL over real HTTP, WEB5 API harness (real Kestrel). All pass locally. CI job `star-tests.yml`.
+- Fixed: an empty STAR_DNA.json loaded "successfully" with no DNA; it is now an error.
+- Open: STAR ODK `work/tess-tests` must be merged to STAR ODK `Development` before the parent gitlink lands.
+- STAR ODK merged nothing yet. Tech Lead message handled: duplicate PR 556 runs cancelled after the Development restore.

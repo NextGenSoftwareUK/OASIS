@@ -1,0 +1,67 @@
+name: STAR integration tests and harnesses
+
+on:
+  pull_request:
+    branches: [ Development, master ]
+    paths: [ 'STAR ODK', '.github/workflows/star-tests.yml' ]
+  push:
+    branches: [ Development, master ]
+    paths: [ 'STAR ODK', '.github/workflows/star-tests.yml' ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  star:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: OASIS
+          submodules: recursive
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - name: Read pinned holochain-client-csharp commit
+        id: holochain-pin
+        run: echo "commit=$(sed -n 's/^HOLOCHAIN_COMMIT=//p' "$GITHUB_WORKSPACE/OASIS/Docker/oasis-dependency-versions.env")" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          path: holochain-client-csharp
+          ref: ${{ steps.holochain-pin.outputs.commit }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      - name: STAR.DNA.IntegrationTests
+        if: ${{ !cancelled() }}
+        working-directory: OASIS
+        run: dotnet test "STAR ODK/NextGenSoftware.OASIS.STAR.DNA.IntegrationTests" -p:UseSharedCompilation=false
+      - name: STAR.DNA.TestHarness
+        if: ${{ !cancelled() }}
+        working-directory: OASIS
+        run: dotnet run --project "STAR ODK/NextGenSoftware.OASIS.STAR.DNA.TestHarness" -p:UseSharedCompilation=false
+      - name: STAR.CLI.Lib.IntegrationTests
+        if: ${{ !cancelled() }}
+        working-directory: OASIS
+        run: dotnet test "STAR ODK/NextGenSoftware.OASIS.STAR.CLI.Lib.IntegrationTests" -p:UseSharedCompilation=false
+      - name: STAR.CLI.IntegrationTests
+        if: ${{ !cancelled() }}
+        working-directory: OASIS
+        run: dotnet test "STAR ODK/NextGenSoftware.OASIS.STAR.CLI.IntegrationTests" -p:UseSharedCompilation=false
+      - name: STAR.CLI.TestHarness
+        if: ${{ !cancelled() }}
+        working-directory: OASIS
+        run: dotnet run --project "STAR ODK/NextGenSoftware.OASIS.STAR.CLI.TestHarness" -p:UseSharedCompilation=false
+      - name: STAR.WebAPI.TestHarness
+        if: ${{ !cancelled() }}
+        working-directory: OASIS
+        run: dotnet run --project "STAR ODK/NextGenSoftware.OASIS.STAR.WebAPI.TestHarness" -p:UseSharedCompilation=false
