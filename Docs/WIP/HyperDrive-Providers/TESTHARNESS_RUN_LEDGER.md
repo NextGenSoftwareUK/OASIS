@@ -362,8 +362,6 @@ The per-component totals are in `Docs/WIP/Testing/TEST_COVERAGE_INVENTORY.md`. T
 | Component | Missing | Reason |
 |---|---|---|
 | Spectre.Console.ImageSharp, Spectre.Console.Testing | all | Vendored; excluded from the solution because they need C# 7.3 (`Scripts/solution-coverage-ignore.txt`). |
-| Spectre.Console | integration, harness | Vendored third-party console library; not yet written. |
-| IpfsCore | all | Vendored third-party library; not yet written. |
 | IpfsHttpClient | all | Its 22 vendored tests (`IpfsHttpClientTests`) need a running IPFS daemon and no workflow starts one, so they are not counted. |
 | Documentation (net-ipfs-http-client doc) | all | Documentation build project with no code. |
 | EOSNewYork.EOSCore | all | Vendored, compiled into EOSIOOASIS; its own csproj does not build. |

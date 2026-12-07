@@ -3,10 +3,10 @@ name: STAR, OGEngine client and core harnesses
 on:
   pull_request:
     branches: [ Development, master ]
-    paths: [ 'STAR ODK', 'OASIS Omniverse/OGEngineClient', 'OASIS Architecture/NextGenSoftware.OASIS.*.TestHarness/**', '.github/workflows/star-tests.yml' ]
+    paths: [ 'STAR ODK', 'OASIS Omniverse/OGEngineClient', 'OASIS Architecture/NextGenSoftware.OASIS.*.TestHarness/**', 'External Libs/net-ipfs-core-0.55.0/**', 'External Libs/Spectre.Console/**', '.github/workflows/star-tests.yml' ]
   push:
     branches: [ Development, master ]
-    paths: [ 'STAR ODK', 'OASIS Omniverse/OGEngineClient', 'OASIS Architecture/NextGenSoftware.OASIS.*.TestHarness/**', '.github/workflows/star-tests.yml' ]
+    paths: [ 'STAR ODK', 'OASIS Omniverse/OGEngineClient', 'OASIS Architecture/NextGenSoftware.OASIS.*.TestHarness/**', 'External Libs/net-ipfs-core-0.55.0/**', 'External Libs/Spectre.Console/**', '.github/workflows/star-tests.yml' ]
   workflow_dispatch:
 
 permissions:
@@ -125,3 +125,23 @@ jobs:
         if: ${{ !cancelled() }}
         working-directory: OASIS
         run: dotnet run --project "OASIS Omniverse/OGEngineClient/TestProjects/NextGenSoftware.OGEngine.Client.Edge.TestHarness" -p:UseSharedCompilation=false
+      - name: IpfsCore.UnitTests
+        if: ${{ !cancelled() }}
+        working-directory: OASIS
+        run: dotnet test "External Libs/net-ipfs-core-0.55.0/test/IpfsCore.UnitTests" -p:UseSharedCompilation=false
+      - name: IpfsCore.IntegrationTests
+        if: ${{ !cancelled() }}
+        working-directory: OASIS
+        run: dotnet test "External Libs/net-ipfs-core-0.55.0/test/IpfsCore.IntegrationTests" -p:UseSharedCompilation=false
+      - name: IpfsCore.TestHarness
+        if: ${{ !cancelled() }}
+        working-directory: OASIS
+        run: dotnet run --project "External Libs/net-ipfs-core-0.55.0/test/IpfsCore.TestHarness" -p:UseSharedCompilation=false
+      - name: Spectre.Console.IntegrationTests
+        if: ${{ !cancelled() }}
+        working-directory: OASIS
+        run: dotnet test "External Libs/Spectre.Console/Spectre.Console.IntegrationTests" -p:UseSharedCompilation=false
+      - name: Spectre.Console.TestHarness
+        if: ${{ !cancelled() }}
+        working-directory: OASIS
+        run: dotnet run --project "External Libs/Spectre.Console/Spectre.Console.TestHarness" -p:UseSharedCompilation=false

@@ -190,3 +190,5 @@ Correction, same day, from the build output before it was stopped:
   IpfsHttpClientTests is counted as a test project, not a component (total 308 to 307).
 - Why the remaining gaps are open: `TESTHARNESS_RUN_LEDGER.md`, "Component test projects not written, and why".
 - Merge STAR-ODK PR 27 and OGEngineClient PR 12 before the parent pins land.
+- Also added: IpfsCore unit (4, published CID vectors), integration test and harness; Spectre.Console integration test
+  and harness. All pass locally; added to `star-tests.yml`.
