@@ -1227,6 +1227,14 @@
         "SearchAsync"
       ],
       "XRPLOASIS": [
+        "MintToken",
+        "MintTokenAsync",
+        "BurnToken",
+        "BurnTokenAsync",
+        "LockToken",
+        "LockTokenAsync",
+        "UnlockToken",
+        "UnlockTokenAsync",
         "CreateAccountAsync",
         "DepositAsync",
         "GenerateKeyPair",
