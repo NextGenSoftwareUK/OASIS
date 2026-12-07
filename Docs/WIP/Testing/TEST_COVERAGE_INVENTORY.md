@@ -8,10 +8,10 @@ the submodule commits it pins (`.csproj` files; archived, sample and template pr
 
 | Kind | Done/total |
 |---|---|
-| Unit test project | 285/308 |
-| Integration test project | 263/308 |
-| Test harness project | 263/308 |
-| All three | 259/308 |
+| Unit test project | 286/308 |
+| Integration test project | 266/308 |
+| Test harness project | 266/308 |
+| All three | 263/308 |
 | Line coverage | CI gate live; run 47674119759: lines 9.29%, branches 10.91% |
 
 Regenerate with `Scripts/Testing/test_inventory_scan.py <worktree> <main repo .git/modules dir> rows.json` then `test_inventory_render.py <out.md> rows.json`. Use `C:/Source/OASIS/.git/modules`, not a worktree store (it drops components). Tests in a differently named project are mapped in `Scripts/Testing/test-project-map.json`.
@@ -33,7 +33,7 @@ JavaScript sites and the Python tools, which will be added as their own rows.
 | Providers/Other | 13 | 13/13 | 12/13 | 13/13 |
 | Providers/Social | 12 | 12/12 | 12/12 | 12/12 |
 | Providers/Maps | 10 | 10/10 | 10/10 | 10/10 |
-| STAR ODK | 8 | 4/8 | 2/8 | 2/8 |
+| STAR ODK | 8 | 5/8 | 5/8 | 5/8 |
 | External Libs | 7 | 1/7 | 0/7 | 0/7 |
 | Providers/Identity | 7 | 7/7 | 7/7 | 7/7 |
 | OASIS Omniverse | 5 | 2/5 | 1/5 | 1/5 |
@@ -87,7 +87,7 @@ Unit and integration columns give the number of test methods; harness projects a
 | OGEngineClient | `OASIS Omniverse/OGEngineClient` | - | - | - |
 | OGEngine.Shared | `OASIS Omniverse/OGEngineClient/Shared` | 6 | - | - |
 | NextGenSoftware.OASIS.API.ONODE.Core | `ONODE/NextGenSoftware.OASIS.API.ONODE.Core` | 273 | 50 | yes |
-| NextGenSoftware.OASIS.API.ONODE.WebAPI | `ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI` | 996 | 67 | yes |
+| NextGenSoftware.OASIS.API.ONODE.WebAPI | `ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI` | 998 | 67 | yes |
 | NextGenSoftware.OASIS.ONODE.Client | `ONODE/ONODEManager/NextGenSoftware.OASIS.ONODE.Client` | - | - | - |
 | NextGenSoftware.OASIS.ONODE.Manager | `ONODE/ONODEManager/NextGenSoftware.OASIS.ONODE.Manager` | 18 | - | - |
 | NextGenSoftware.OASIS.ONODE.Service | `ONODE/ONODEManager/NextGenSoftware.OASIS.ONODE.Service` | - | - | - |
@@ -100,7 +100,7 @@ Unit and integration columns give the number of test methods; harness projects a
 | NextGenSoftware.OASIS.API.Providers.ArbitrumOASIS | `Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.ArbitrumOASIS` | 16 | 3 | yes |
 | NextGenSoftware.OASIS.API.Providers.AvalancheOASIS | `Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.AvalancheOASIS` | 2 | 3 | yes |
 | NextGenSoftware.OASIS.API.Providers.AxelarOASIS | `Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.AxelarOASIS` | 11 | 3 | yes |
-| NextGenSoftware.OASIS.API.Providers.AztecOASIS | `Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.AztecOASIS` | 10 | 6 | yes |
+| NextGenSoftware.OASIS.API.Providers.AztecOASIS | `Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.AztecOASIS` | 10 | 7 | yes |
 | NextGenSoftware.OASIS.API.Providers.BasechainOASIS | `Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.BasechainOASIS` | 5 | 5 | yes |
 | NextGenSoftware.OASIS.API.Providers.BaseOASIS | `Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.BaseOASIS` | 2 | 3 | yes |
 | NextGenSoftware.OASIS.API.Providers.BerachainOASIS | `Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.BerachainOASIS` | 5 | 5 | yes |
@@ -108,7 +108,7 @@ Unit and integration columns give the number of test methods; harness projects a
 | NextGenSoftware.OASIS.API.Providers.BlockStackOASIS | `Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.BlockStackOASIS` | 14 | 2 | yes |
 | NextGenSoftware.OASIS.API.Providers.BNBChainOASIS | `Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.BNBChainOASIS` | 7 | 9 | yes |
 | NextGenSoftware.OASIS.API.Providers.CardanoOASIS | `Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.CardanoOASIS` | 10 | 8 | yes |
-| NextGenSoftware.OASIS.API.Providers.CeramicOASIS | `Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.CeramicOASIS` | 5 | 1 | yes |
+| NextGenSoftware.OASIS.API.Providers.CeramicOASIS | `Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.CeramicOASIS` | 5 | 2 | yes |
 | NextGenSoftware.OASIS.API.Providers.ChainflipOASIS | `Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.ChainflipOASIS` | 9 | 3 | yes |
 | NextGenSoftware.OASIS.API.Providers.ChainlinkFunctionsOASIS | `Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.ChainlinkFunctionsOASIS` | 10 | 4 | yes |
 | NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS | `Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS` | 12 | 10 | yes |
@@ -156,26 +156,26 @@ Unit and integration columns give the number of test methods; harness projects a
 | NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS | `Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS` | 97 | 6 | yes |
 | NextGenSoftware.OASIS.API.Providers.WormholeOASIS | `Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.WormholeOASIS` | 8 | 4 | yes |
 | NextGenSoftware.OASIS.API.Providers.XRPLOASIS | `Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.XRPLOASIS` | 10 | 7 | yes |
-| NextGenSoftware.OASIS.API.Providers.ZcashOASIS | `Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.ZcashOASIS` | 24 | 7 | yes |
+| NextGenSoftware.OASIS.API.Providers.ZcashOASIS | `Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.ZcashOASIS` | 25 | 7 | yes |
 | NextGenSoftware.OASIS.API.Providers.ZkSyncOASIS | `Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.ZkSyncOASIS` | 2 | 6 | yes |
-| NextGenSoftware.OASIS.API.Providers.AppwriteOASIS | `Providers/Cloud/NextGenSoftware.OASIS.API.Providers.AppwriteOASIS` | 13 | 7 | yes |
+| NextGenSoftware.OASIS.API.Providers.AppwriteOASIS | `Providers/Cloud/NextGenSoftware.OASIS.API.Providers.AppwriteOASIS` | 13 | 8 | yes |
 | NextGenSoftware.OASIS.API.Providers.AWSOASIS | `Providers/Cloud/NextGenSoftware.OASIS.API.Providers.AWSOASIS` | 35 | 61 | yes |
 | NextGenSoftware.OASIS.API.Providers.AWSS3OASIS | `Providers/Cloud/NextGenSoftware.OASIS.API.Providers.AWSS3OASIS` | 3 | 2 | yes |
 | NextGenSoftware.OASIS.API.Providers.AzureCosmosDBOASIS | `Providers/Cloud/NextGenSoftware.OASIS.API.Providers.AzureCosmosDBOASIS` | 113 | 83 | yes |
 | NextGenSoftware.OASIS.API.Providers.AzureStorageOASIS | `Providers/Cloud/NextGenSoftware.OASIS.API.Providers.AzureStorageOASIS` | 47 | 56 | yes |
-| NextGenSoftware.OASIS.API.Providers.CloudflareD1OASIS | `Providers/Cloud/NextGenSoftware.OASIS.API.Providers.CloudflareD1OASIS` | 7 | 9 | yes |
-| NextGenSoftware.OASIS.API.Providers.CloudflareOASIS | `Providers/Cloud/NextGenSoftware.OASIS.API.Providers.CloudflareOASIS` | 22 | 6 | yes |
-| NextGenSoftware.OASIS.API.Providers.ConvexOASIS | `Providers/Cloud/NextGenSoftware.OASIS.API.Providers.ConvexOASIS` | 17 | 3 | yes |
+| NextGenSoftware.OASIS.API.Providers.CloudflareD1OASIS | `Providers/Cloud/NextGenSoftware.OASIS.API.Providers.CloudflareD1OASIS` | 7 | 10 | yes |
+| NextGenSoftware.OASIS.API.Providers.CloudflareOASIS | `Providers/Cloud/NextGenSoftware.OASIS.API.Providers.CloudflareOASIS` | 22 | 7 | yes |
+| NextGenSoftware.OASIS.API.Providers.ConvexOASIS | `Providers/Cloud/NextGenSoftware.OASIS.API.Providers.ConvexOASIS` | 17 | 4 | yes |
 | NextGenSoftware.OASIS.API.Providers.DynamoDBOASIS | `Providers/Cloud/NextGenSoftware.OASIS.API.Providers.DynamoDBOASIS` | 126 | 49 | yes |
 | NextGenSoftware.OASIS.API.Providers.FaunaOASIS | `Providers/Cloud/NextGenSoftware.OASIS.API.Providers.FaunaOASIS` | 5 | 7 | yes |
 | NextGenSoftware.OASIS.API.Providers.FirebaseOASIS | `Providers/Cloud/NextGenSoftware.OASIS.API.Providers.FirebaseOASIS` | 24 | 12 | yes |
 | NextGenSoftware.OASIS.API.Providers.GoogleCloudOASIS | `Providers/Cloud/NextGenSoftware.OASIS.API.Providers.GoogleCloudOASIS` | 126 | 53 | yes |
-| NextGenSoftware.OASIS.API.Providers.NeonOASIS | `Providers/Cloud/NextGenSoftware.OASIS.API.Providers.NeonOASIS` | 10 | 2 | yes |
+| NextGenSoftware.OASIS.API.Providers.NeonOASIS | `Providers/Cloud/NextGenSoftware.OASIS.API.Providers.NeonOASIS` | 10 | 3 | yes |
 | NextGenSoftware.OASIS.API.Providers.OracleObjectStorageOASIS | `Providers/Cloud/NextGenSoftware.OASIS.API.Providers.OracleObjectStorageOASIS` | 35 | 1 | yes |
 | NextGenSoftware.OASIS.API.Providers.PocketBaseOASIS | `Providers/Cloud/NextGenSoftware.OASIS.API.Providers.PocketBaseOASIS` | 24 | 14 | yes |
 | NextGenSoftware.OASIS.API.Providers.SupabaseOASIS | `Providers/Cloud/NextGenSoftware.OASIS.API.Providers.SupabaseOASIS` | 19 | 10 | yes |
-| NextGenSoftware.OASIS.API.Providers.TursoOASIS | `Providers/Cloud/NextGenSoftware.OASIS.API.Providers.TursoOASIS` | 5 | 24 | yes |
-| NextGenSoftware.OASIS.API.Providers.UpstashOASIS | `Providers/Cloud/NextGenSoftware.OASIS.API.Providers.UpstashOASIS` | 29 | 8 | yes |
+| NextGenSoftware.OASIS.API.Providers.TursoOASIS | `Providers/Cloud/NextGenSoftware.OASIS.API.Providers.TursoOASIS` | 5 | 25 | yes |
+| NextGenSoftware.OASIS.API.Providers.UpstashOASIS | `Providers/Cloud/NextGenSoftware.OASIS.API.Providers.UpstashOASIS` | 29 | 9 | yes |
 | NextGenSoftware.OASIS.API.Providers.ENSOffchainOASIS | `Providers/Identity/NextGenSoftware.OASIS.API.Providers.ENSOffchainOASIS` | 9 | 4 | yes |
 | NextGenSoftware.OASIS.API.Providers.HolonymOASIS | `Providers/Identity/NextGenSoftware.OASIS.API.Providers.HolonymOASIS` | 10 | 2 | yes |
 | NextGenSoftware.OASIS.API.Providers.PolygonIDOASIS | `Providers/Identity/NextGenSoftware.OASIS.API.Providers.PolygonIDOASIS` | 9 | 1 | yes |
@@ -183,7 +183,7 @@ Unit and integration columns give the number of test methods; harness projects a
 | NextGenSoftware.OASIS.API.Providers.ProofOfHumanityOASIS | `Providers/Identity/NextGenSoftware.OASIS.API.Providers.ProofOfHumanityOASIS` | 4 | 2 | yes |
 | NextGenSoftware.OASIS.API.Providers.SelfProtocolOASIS | `Providers/Identity/NextGenSoftware.OASIS.API.Providers.SelfProtocolOASIS` | 13 | 1 | yes |
 | NextGenSoftware.OASIS.API.Providers.zkPassOASIS | `Providers/Identity/NextGenSoftware.OASIS.API.Providers.zkPassOASIS` | 10 | 4 | yes |
-| NextGenSoftware.OASIS.API.Providers.DecentralandOASIS | `Providers/Maps/NextGenSoftware.OASIS.API.Providers.DecentralandOASIS` | 2 | 1 | yes |
+| NextGenSoftware.OASIS.API.Providers.DecentralandOASIS | `Providers/Maps/NextGenSoftware.OASIS.API.Providers.DecentralandOASIS` | 3 | 1 | yes |
 | NextGenSoftware.OASIS.API.Providers.GOMapOASIS | `Providers/Maps/NextGenSoftware.OASIS.API.Providers.GOMapOASIS` | 79 | 10 | yes |
 | NextGenSoftware.OASIS.API.Providers.GoogleMapsOASIS | `Providers/Maps/NextGenSoftware.OASIS.API.Providers.GoogleMapsOASIS` | 2 | 1 | yes |
 | NextGenSoftware.OASIS.API.Providers.HEREMapsOASIS | `Providers/Maps/NextGenSoftware.OASIS.API.Providers.HEREMapsOASIS` | 2 | 1 | yes |
@@ -197,7 +197,7 @@ Unit and integration columns give the number of test methods; harness projects a
 | NextGenSoftware.OASIS.API.Providers.AkashOASIS | `Providers/Network/NextGenSoftware.OASIS.API.Providers.AkashOASIS` | 5 | 5 | yes |
 | NextGenSoftware.OASIS.API.Providers.AlchemyOASIS | `Providers/Network/NextGenSoftware.OASIS.API.Providers.AlchemyOASIS` | 6 | 5 | yes |
 | NextGenSoftware.OASIS.API.Providers.AnkrOASIS | `Providers/Network/NextGenSoftware.OASIS.API.Providers.AnkrOASIS` | 8 | 4 | yes |
-| NextGenSoftware.OASIS.API.Providers.BiconomyOASIS | `Providers/Network/NextGenSoftware.OASIS.API.Providers.BiconomyOASIS` | 8 | 2 | yes |
+| NextGenSoftware.OASIS.API.Providers.BiconomyOASIS | `Providers/Network/NextGenSoftware.OASIS.API.Providers.BiconomyOASIS` | 12 | 2 | yes |
 | NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS | `Providers/Network/NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS` | 12 | 6 | yes |
 | NextGenSoftware.OASIS.API.Providers.CelestiaOASIS | `Providers/Network/NextGenSoftware.OASIS.API.Providers.CelestiaOASIS` | 14 | 2 | yes |
 | NextGenSoftware.OASIS.API.Providers.CivicOASIS | `Providers/Network/NextGenSoftware.OASIS.API.Providers.CivicOASIS` | 9 | 5 | yes |
@@ -207,7 +207,7 @@ Unit and integration columns give the number of test methods; harness projects a
 | NextGenSoftware.OASIS.API.Providers.EclipseOASIS | `Providers/Network/NextGenSoftware.OASIS.API.Providers.EclipseOASIS` | 7 | 7 | yes |
 | NextGenSoftware.OASIS.API.Providers.ENSOASIS | `Providers/Network/NextGenSoftware.OASIS.API.Providers.ENSOASIS` | 5 | 5 | yes |
 | NextGenSoftware.OASIS.API.Providers.GitcoinPassportOASIS | `Providers/Network/NextGenSoftware.OASIS.API.Providers.GitcoinPassportOASIS` | 8 | 5 | yes |
-| NextGenSoftware.OASIS.API.Providers.GoldskyOASIS | `Providers/Network/NextGenSoftware.OASIS.API.Providers.GoldskyOASIS` | 7 | 4 | yes |
+| NextGenSoftware.OASIS.API.Providers.GoldskyOASIS | `Providers/Network/NextGenSoftware.OASIS.API.Providers.GoldskyOASIS` | 11 | 4 | yes |
 | NextGenSoftware.OASIS.API.Providers.HoloOASIS.Desktop | `Providers/Network/NextGenSoftware.OASIS.API.Providers.HoloOASIS.Desktop` | 6 | 0 | yes |
 | NextGenSoftware.OASIS.API.Providers.HoloOASIS.Edge | `Providers/Network/NextGenSoftware.OASIS.API.Providers.HoloOASIS.Edge` | 11 | 0 | - |
 | NextGenSoftware.OASIS.API.Providers.HoloOASIS.Unity | `Providers/Network/NextGenSoftware.OASIS.API.Providers.HoloOASIS.Unity` | 8 | 0 | yes |
@@ -219,7 +219,7 @@ Unit and integration columns give the number of test methods; harness projects a
 | NextGenSoftware.OASIS.API.Providers.MoralisStreamsOASIS | `Providers/Network/NextGenSoftware.OASIS.API.Providers.MoralisStreamsOASIS` | 7 | 3 | yes |
 | NextGenSoftware.OASIS.API.Providers.NansenOASIS | `Providers/Network/NextGenSoftware.OASIS.API.Providers.NansenOASIS` | 7 | 4 | yes |
 | NextGenSoftware.OASIS.API.Providers.NATSJetStreamOASIS | `Providers/Network/NextGenSoftware.OASIS.API.Providers.NATSJetStreamOASIS` | 9 | 3 | yes |
-| NextGenSoftware.OASIS.API.Providers.PimlicoOASIS | `Providers/Network/NextGenSoftware.OASIS.API.Providers.PimlicoOASIS` | 9 | 2 | yes |
+| NextGenSoftware.OASIS.API.Providers.PimlicoOASIS | `Providers/Network/NextGenSoftware.OASIS.API.Providers.PimlicoOASIS` | 12 | 2 | yes |
 | NextGenSoftware.OASIS.API.Providers.PinataOASIS | `Providers/Network/NextGenSoftware.OASIS.API.Providers.PinataOASIS` | 2 | 2 | yes |
 | NextGenSoftware.OASIS.API.Providers.PolybaseOASIS | `Providers/Network/NextGenSoftware.OASIS.API.Providers.PolybaseOASIS` | 5 | 6 | yes |
 | NextGenSoftware.OASIS.API.Providers.PrivyOASIS | `Providers/Network/NextGenSoftware.OASIS.API.Providers.PrivyOASIS` | 5 | 5 | yes |
@@ -233,7 +233,7 @@ Unit and integration columns give the number of test methods; harness projects a
 | NextGenSoftware.OASIS.API.Providers.SOLIDOASIS | `Providers/Network/NextGenSoftware.OASIS.API.Providers.SOLIDOASIS` | 129 | 21 | yes |
 | NextGenSoftware.OASIS.API.Providers.SubqueryOASIS | `Providers/Network/NextGenSoftware.OASIS.API.Providers.SubqueryOASIS` | 7 | 3 | yes |
 | NextGenSoftware.OASIS.API.Providers.SuiZkLoginOASIS | `Providers/Network/NextGenSoftware.OASIS.API.Providers.SuiZkLoginOASIS` | 6 | 5 | yes |
-| NextGenSoftware.OASIS.API.Providers.TablelandOASIS | `Providers/Network/NextGenSoftware.OASIS.API.Providers.TablelandOASIS` | 7 | 2 | yes |
+| NextGenSoftware.OASIS.API.Providers.TablelandOASIS | `Providers/Network/NextGenSoftware.OASIS.API.Providers.TablelandOASIS` | 7 | 3 | yes |
 | NextGenSoftware.OASIS.API.Providers.TelegramOASIS | `Providers/Network/NextGenSoftware.OASIS.API.Providers.TelegramOASIS` | 5 | 6 | yes |
 | NextGenSoftware.OASIS.API.Providers.TenderlyOASIS | `Providers/Network/NextGenSoftware.OASIS.API.Providers.TenderlyOASIS` | 8 | 3 | yes |
 | NextGenSoftware.OASIS.API.Providers.ThreeFoldOASIS | `Providers/Network/NextGenSoftware.OASIS.API.Providers.ThreeFoldOASIS` | 14 | 4 | yes |
@@ -246,22 +246,22 @@ Unit and integration columns give the number of test methods; harness projects a
 | NextGenSoftware.OASIS.API.Core.ARC.Membrane | `Providers/Other/NextGenSoftware.OASIS.API.Core.ARC.Membrane` | 1 | - | yes |
 | NextGenSoftware.OASIS.API.Providers.CargoOASIS | `Providers/Other/NextGenSoftware.OASIS.API.Providers.CargoOASIS` | 7 | 6 | yes |
 | NextGenSoftware.OASIS.API.Providers.DaprOASIS | `Providers/Other/NextGenSoftware.OASIS.API.Providers.DaprOASIS` | 2 | 3 | yes |
-| NextGenSoftware.OASIS.API.Providers.GUNOASIS | `Providers/Other/NextGenSoftware.OASIS.API.Providers.GUNOASIS` | 7 | 2 | yes |
+| NextGenSoftware.OASIS.API.Providers.GUNOASIS | `Providers/Other/NextGenSoftware.OASIS.API.Providers.GUNOASIS` | 7 | 3 | yes |
 | NextGenSoftware.OASIS.API.Providers.IntelOpenVINOOASIS | `Providers/Other/NextGenSoftware.OASIS.API.Providers.IntelOpenVINOOASIS` | 17 | 1 | yes |
-| NextGenSoftware.OASIS.API.Providers.ONION-Protocol | `Providers/Other/NextGenSoftware.OASIS.API.Providers.ONION-Protocol` | 10 | 1 | yes |
-| NextGenSoftware.OASIS.API.Providers.OrbitDBOASIS | `Providers/Other/NextGenSoftware.OASIS.API.Providers.OrbitDBOASIS` | 7 | 1 | yes |
+| NextGenSoftware.OASIS.API.Providers.ONION-Protocol | `Providers/Other/NextGenSoftware.OASIS.API.Providers.ONION-Protocol` | 10 | 2 | yes |
+| NextGenSoftware.OASIS.API.Providers.OrbitDBOASIS | `Providers/Other/NextGenSoftware.OASIS.API.Providers.OrbitDBOASIS` | 7 | 2 | yes |
 | NextGenSoftware.OASIS.API.Providers.OrionProtocolOASIS | `Providers/Other/NextGenSoftware.OASIS.API.Providers.OrionProtocolOASIS` | 1 | 6 | yes |
 | NextGenSoftware.OASIS.API.Providers.PLANOASIS | `Providers/Other/NextGenSoftware.OASIS.API.Providers.PLANOASIS` | 1 | 4 | yes |
 | NextGenSoftware.OASIS.API.Providers.SEEDSOASIS | `Providers/Other/NextGenSoftware.OASIS.API.Providers.SEEDSOASIS` | 1 | 4 | yes |
 | NextGenSoftware.OASIS.API.Providers.TemporalOASIS | `Providers/Other/NextGenSoftware.OASIS.API.Providers.TemporalOASIS` | 2 | 3 | yes |
-| NextGenSoftware.OASIS.API.Providers.UrbitOASIS | `Providers/Other/NextGenSoftware.OASIS.API.Providers.UrbitOASIS` | 18 | 7 | yes |
+| NextGenSoftware.OASIS.API.Providers.UrbitOASIS | `Providers/Other/NextGenSoftware.OASIS.API.Providers.UrbitOASIS` | 18 | 8 | yes |
 | NextGenSoftware.OASIS.Providers.Shared.CrossChain | `Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.CrossChain` | 4 | 1 | yes |
-| NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage | `Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage` | 593 | 1 | yes |
+| NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage | `Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage` | 596 | 1 | yes |
 | NextGenSoftware.OASIS.Providers.Shared.Maps | `Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.Maps` | 12 | 2 | yes |
 | NextGenSoftware.OASIS.Providers.Shared.S3 | `Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.S3` | 7 | 1 | yes |
 | NextGenSoftware.OASIS.API.Providers.BlueSkyOASIS | `Providers/Social/NextGenSoftware.OASIS.API.Providers.BlueSkyOASIS` | 15 | 2 | yes |
 | NextGenSoftware.OASIS.API.Providers.DiscordOASIS | `Providers/Social/NextGenSoftware.OASIS.API.Providers.DiscordOASIS` | 6 | 5 | yes |
-| NextGenSoftware.OASIS.API.Providers.FarcasterOASIS | `Providers/Social/NextGenSoftware.OASIS.API.Providers.FarcasterOASIS` | 5 | 6 | yes |
+| NextGenSoftware.OASIS.API.Providers.FarcasterOASIS | `Providers/Social/NextGenSoftware.OASIS.API.Providers.FarcasterOASIS` | 9 | 6 | yes |
 | NextGenSoftware.OASIS.API.Providers.LensOASIS | `Providers/Social/NextGenSoftware.OASIS.API.Providers.LensOASIS` | 9 | 8 | yes |
 | NextGenSoftware.OASIS.API.Providers.LensV2OASIS | `Providers/Social/NextGenSoftware.OASIS.API.Providers.LensV2OASIS` | 6 | 5 | yes |
 | NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS | `Providers/Social/NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS` | 6 | 5 | yes |
@@ -272,7 +272,7 @@ Unit and integration columns give the number of test methods; harness projects a
 | NextGenSoftware.OASIS.API.Providers.TheGraphOASIS | `Providers/Social/NextGenSoftware.OASIS.API.Providers.TheGraphOASIS` | 11 | 5 | yes |
 | NextGenSoftware.OASIS.API.Providers.WorldIDOASIS | `Providers/Social/NextGenSoftware.OASIS.API.Providers.WorldIDOASIS` | 6 | 5 | yes |
 | Neo4j.Driver.OASIS | `Providers/Storage/Neo4j.Driver.OASIS` | 6 | 1 | yes |
-| NextGenSoftware.OASIS.API.Providers.AlgoliaOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.AlgoliaOASIS` | 5 | 4 | yes |
+| NextGenSoftware.OASIS.API.Providers.AlgoliaOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.AlgoliaOASIS` | 7 | 5 | yes |
 | NextGenSoftware.OASIS.API.Providers.ArangoDBOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.ArangoDBOASIS` | 23 | 10 | yes |
 | NextGenSoftware.OASIS.API.Providers.ArcadeDBOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.ArcadeDBOASIS` | 7 | 7 | yes |
 | NextGenSoftware.OASIS.API.Providers.ArweaveOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.ArweaveOASIS` | 32 | 8 | yes |
@@ -285,13 +285,13 @@ Unit and integration columns give the number of test methods; harness projects a
 | NextGenSoftware.OASIS.API.Providers.CouchbaseOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.CouchbaseOASIS` | 20 | 10 | yes |
 | NextGenSoftware.OASIS.API.Providers.CouchDBOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.CouchDBOASIS` | 28 | 10 | yes |
 | NextGenSoftware.OASIS.API.Providers.DatabricksOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.DatabricksOASIS` | 6 | 4 | yes |
-| NextGenSoftware.OASIS.API.Providers.DenoDeployOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.DenoDeployOASIS` | 3 | 2 | yes |
+| NextGenSoftware.OASIS.API.Providers.DenoDeployOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.DenoDeployOASIS` | 3 | 3 | yes |
 | NextGenSoftware.OASIS.API.Providers.DragonflyOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.DragonflyOASIS` | 11 | 7 | yes |
-| NextGenSoftware.OASIS.API.Providers.DruidOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.DruidOASIS` | 5 | 6 | yes |
+| NextGenSoftware.OASIS.API.Providers.DruidOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.DruidOASIS` | 5 | 7 | yes |
 | NextGenSoftware.OASIS.API.Providers.DuckDBOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.DuckDBOASIS` | 18 | 13 | yes |
 | NextGenSoftware.OASIS.API.Providers.EdgeSQLiteOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.EdgeSQLiteOASIS` | 28 | 2 | yes |
 | NextGenSoftware.OASIS.API.Providers.ElasticsearchOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.ElasticsearchOASIS` | 22 | 9 | yes |
-| NextGenSoftware.OASIS.API.Providers.FastlyOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.FastlyOASIS` | 3 | 1 | yes |
+| NextGenSoftware.OASIS.API.Providers.FastlyOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.FastlyOASIS` | 3 | 2 | yes |
 | NextGenSoftware.OASIS.API.Providers.FlyIOOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.FlyIOOASIS` | 6 | 2 | yes |
 | NextGenSoftware.OASIS.API.Providers.GarnetOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.GarnetOASIS` | 11 | 7 | yes |
 | NextGenSoftware.OASIS.API.Providers.InfluxDBOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.InfluxDBOASIS` | 21 | 9 | yes |
@@ -306,10 +306,10 @@ Unit and integration columns give the number of test methods; harness projects a
 | NextGenSoftware.OASIS.API.Providers.MinIOOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.MinIOOASIS` | 20 | 6 | yes |
 | NextGenSoftware.OASIS.API.Providers.MongoDBOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.MongoOASIS` | 257 | 11 | yes |
 | NextGenSoftware.OASIS.API.Providers.MotherDuckOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.MotherDuckOASIS` | 8 | 4 | yes |
-| NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.Aura | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.Aura` | 5 | 6 | yes |
+| NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.Aura | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.Aura` | 5 | 7 | yes |
 | NextGenSoftware.OASIS.API.Providers.Neo4jOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS` | 216 | 638 | yes |
-| NextGenSoftware.OASIS.API.Providers.Neo4jOASIS2 | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS2` | 1 | 3 | yes |
-| NextGenSoftware.OASIS.API.Providers.NetlifyBlobsOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.NetlifyBlobsOASIS` | 3 | 2 | yes |
+| NextGenSoftware.OASIS.API.Providers.Neo4jOASIS2 | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS2` | 1 | 4 | yes |
+| NextGenSoftware.OASIS.API.Providers.NetlifyBlobsOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.NetlifyBlobsOASIS` | 3 | 3 | yes |
 | NextGenSoftware.OASIS.API.Providers.NileOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.NileOASIS` | 4 | 4 | yes |
 | NextGenSoftware.OASIS.API.Providers.OpenSearchOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.OpenSearchOASIS` | 23 | 10 | yes |
 | NextGenSoftware.OASIS.API.Providers.OracleDBOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.OracleDBOASIS` | 76 | 112 | yes |
@@ -330,21 +330,21 @@ Unit and integration columns give the number of test methods; harness projects a
 | NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS` | 114 | 651 | yes |
 | NextGenSoftware.OASIS.API.Providers.SQLServerDBOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.SQLServerDBOASIS` | 21 | 39 | yes |
 | NextGenSoftware.OASIS.API.Providers.SurrealDBOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.SurrealDBOASIS` | 17 | 13 | yes |
-| NextGenSoftware.OASIS.API.Providers.TigrisOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.TigrisOASIS` | 3 | 1 | yes |
+| NextGenSoftware.OASIS.API.Providers.TigrisOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.TigrisOASIS` | 3 | 2 | yes |
 | NextGenSoftware.OASIS.API.Providers.TimescaleDBOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.TimescaleDBOASIS` | 10 | 8 | yes |
 | NextGenSoftware.OASIS.API.Providers.TypesenseOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.TypesenseOASIS` | 21 | 7 | yes |
 | NextGenSoftware.OASIS.API.Providers.ValKeyOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.ValKeyOASIS` | 11 | 6 | yes |
-| NextGenSoftware.OASIS.API.Providers.VercelKVOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.VercelKVOASIS` | 3 | 1 | yes |
+| NextGenSoftware.OASIS.API.Providers.VercelKVOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.VercelKVOASIS` | 3 | 2 | yes |
 | NextGenSoftware.OASIS.API.Providers.WeaviateOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.WeaviateOASIS` | 24 | 4 | yes |
 | NextGenSoftware.OASIS.API.Providers.XataOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.XataOASIS` | 1 | 5 | yes |
 | NextGenSoftware.OASIS.API.Providers.ZillizOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.ZillizOASIS` | 1 | 5 | yes |
 | EdgeReleaseInspector | `Scripts/EdgeReleaseInspector` | 5 | - | - |
 | SubscriptionLedger.Migration | `Scripts/SubscriptionLedger.Migration` | - | - | - |
 | SubscriptionLedger.OutboxAdmin | `Scripts/SubscriptionLedger.OutboxAdmin` | 9 | - | - |
-| NextGenSoftware.OASIS.STAR.CLI.Lib | `STAR ODK/NextGenSoftware.OASIS.STAR.CLI.Lib` | 16 | - | yes |
-| NextGenSoftware.OASIS.STAR.CLI | `STAR ODK/NextGenSoftware.OASIS.STAR.CLI` | 2 | - | - |
-| NextGenSoftware.OASIS.STAR.DNA | `STAR ODK/NextGenSoftware.OASIS.STAR.STARDNA` | - | - | - |
-| NextGenSoftware.OASIS.STAR.WebAPI | `STAR ODK/NextGenSoftware.OASIS.STAR.WebAPI` | 105 | 17 | - |
+| NextGenSoftware.OASIS.STAR.CLI.Lib | `STAR ODK/NextGenSoftware.OASIS.STAR.CLI.Lib` | 16 | 1 | yes |
+| NextGenSoftware.OASIS.STAR.CLI | `STAR ODK/NextGenSoftware.OASIS.STAR.CLI` | 2 | 1 | yes |
+| NextGenSoftware.OASIS.STAR.DNA | `STAR ODK/NextGenSoftware.OASIS.STAR.STARDNA` | 1 | 1 | yes |
+| NextGenSoftware.OASIS.STAR.WebAPI | `STAR ODK/NextGenSoftware.OASIS.STAR.WebAPI` | 105 | 17 | yes |
 | NextGenSoftware.OASIS.STAR.WebUI | `STAR ODK/NextGenSoftware.OASIS.STAR.WebUI` | - | 0 | - |
 | NextGenSoftware.OASIS.STAR | `STAR ODK/NextGenSoftware.OASIS.STAR` | 10 | - | yes |
 | NextGenSoftware.OASIS.STAR.DNATemplates.OAPP.Console.DLL | `STAR ODK/STAR OAPP DNA Templates/NextGenSoftware.OASIS.STAR.DNATemplates.OAPP.Console.DLL` | - | - | - |
