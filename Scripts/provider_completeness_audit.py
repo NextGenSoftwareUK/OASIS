@@ -1,7 +1,7 @@
 import os,re,sys,json,collections
 root=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','Providers')
 skipdirs={'bin','obj','node_modules','.git','packages','TestProjects','Tests','Template','Shared'}
-sig=re.compile(r'^\s*public\s+(?:override\s+|virtual\s+|async\s+|new\s+)*(?:[\w<>\[\],\.\?\s]+?)\s+(\w+)\s*\(',re.M)
+sig=re.compile(r'^\s*public\s+(?:override\s+|virtual\s+|async\s+|new\s+)*(?:[\w<>\[\],\.\?\s]|<\([^()]*\)>)+?\s+(\w+)\s*\(',re.M)
 stubrx=re.compile(r'(?i)not\s+(yet\s+)?(supported|implemented|available)|NotImplementedException|NotSupportedException|placeholder|\bstub\b|simulat|mock|dummy|fake|TODO|unsupported')
 def strip_comments(t):
     t=re.sub(r'/\*.*?\*/','',t,flags=re.S)
@@ -54,6 +54,9 @@ for cat in os.listdir(root):
         # A method that only returns another method's error (NoRecordStore<T>() and the like) is a refusal, not an implementation.
         refusals={m.group(1) for t in sources for m in re.finditer(r'(?:private|protected|internal)[^\n=({]*?OASISResult<\w+>\s+(\w+)<\w+>\([^)]*\)\s*(?==>|\{)',t)
                   if re.search(r'HandleError|IsError\s*=\s*true',t[m.end():m.end()+400])}
+        # Async helpers that only wrap a refusal helper refuse too.
+        refusals|={m.group(1) for t in sources for m in re.finditer(r'(?:private|protected|internal)[^\n=({]*?Task<OASISResult<\w+>>\s+(\w+)<\w+>\([^)]*\)\s*=>\s*(?:System\.Threading\.Tasks\.)?Task\.FromResult\(\s*(\w+)<',t)
+                   if m.group(2) in refusals}
         onlyrefuses=re.compile(r'^(?:=>|\{(?: await Task\.CompletedTask;)? return)\s*(?:await )?(?:Task\.FromResult\()?(?:'+'|'.join(refusals or ['(?!)'])+r')<[^;]*;?\s*\}?$')
         for t in sources:
                 for n,b in methods(t):

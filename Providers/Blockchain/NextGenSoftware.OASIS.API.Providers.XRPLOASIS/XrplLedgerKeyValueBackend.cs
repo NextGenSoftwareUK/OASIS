@@ -43,7 +43,7 @@ internal sealed class XrplLedgerKeyValueBackend : IKeyValueBackend, IDisposable
         var info = await RpcAsync("server_info", new JsonObject(), cancellationToken);
         if (!info.TryGetProperty("info", out _))
             throw new InvalidDataException("XRPL server_info returned no server state.");
-        await AccountSequenceAsync(cancellationToken);
+        await AccountSequenceAsync(_signer.Address, cancellationToken);
         using var kubo = await _kubo.PostAsync("api/v0/version", null, cancellationToken);
         kubo.EnsureSuccessStatusCode();
     }
@@ -143,22 +143,69 @@ internal sealed class XrplLedgerKeyValueBackend : IKeyValueBackend, IDisposable
         return index;
     }
 
-    private async Task SubmitMemoAsync(JsonObject memo, CancellationToken cancellationToken)
+    private Task SubmitMemoAsync(JsonObject memo, CancellationToken cancellationToken) =>
+        SubmitAsync(_signer, (sequence, lastLedger, fee) =>
+            _signer.SignAccountSetWithMemo(sequence, lastLedger, fee, MemoType, Encoding.UTF8.GetBytes(memo.ToJsonString())), cancellationToken);
+
+    /// <summary>Sends native XRP from the signer's account; returns the hash once validated with tesSUCCESS.</summary>
+    internal Task<string> PayAsync(XrplEd25519Signer sender, string destination, ulong drops, string memo, CancellationToken cancellationToken) =>
+        SubmitAsync(sender, (sequence, lastLedger, fee) => sender.SignPayment(sequence, lastLedger, fee, destination, drops,
+            string.IsNullOrEmpty(memo) ? null : Encoding.UTF8.GetBytes(memo)), cancellationToken);
+
+    internal async Task<ulong> BalanceDropsAsync(string address, CancellationToken cancellationToken)
+    {
+        var info = await RpcAsync("account_info", new JsonObject { ["account"] = address, ["ledger_index"] = "validated" }, cancellationToken);
+        return ulong.Parse(info.GetProperty("account_data").GetProperty("Balance").GetString()!);
+    }
+
+    /// <summary>The account's newest validated native XRP payments, newest first.</summary>
+    internal async Task<IReadOnlyList<(string Hash, string From, string To, ulong Drops, DateTime Date)>> PaymentsAsync(string address, CancellationToken cancellationToken)
+    {
+        var page = await RpcAsync("account_tx", new JsonObject { ["account"] = address, ["ledger_index_min"] = -1, ["ledger_index_max"] = -1, ["limit"] = 200, ["api_version"] = 1 }, cancellationToken);
+        var payments = new List<(string, string, string, ulong, DateTime)>();
+        foreach (var item in page.GetProperty("transactions").EnumerateArray())
+        {
+            if (!item.TryGetProperty("validated", out var validated) || validated.ValueKind != JsonValueKind.True) continue;
+            var tx = item.GetProperty("tx");
+            var meta = item.GetProperty("meta");
+            if (tx.GetProperty("TransactionType").GetString() != "Payment" || meta.GetProperty("TransactionResult").GetString() != "tesSUCCESS") continue;
+            // delivered_amount is what arrived; issued-currency amounts are objects and are not native XRP.
+            var amount = meta.TryGetProperty("delivered_amount", out var delivered) ? delivered : tx.GetProperty("Amount");
+            if (amount.ValueKind != JsonValueKind.String || !ulong.TryParse(amount.GetString(), out var drops)) continue;
+            var date = tx.TryGetProperty("date", out var seconds) ? new DateTime(2000, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddSeconds(seconds.GetInt64()) : default;
+            payments.Add((tx.GetProperty("hash").GetString(), tx.GetProperty("Account").GetString(), tx.GetProperty("Destination").GetString(), drops, date));
+        }
+        return payments;
+    }
+
+    /// <summary>Null when the ledger does not know the hash, "" while unvalidated, otherwise the engine result.</summary>
+    internal async Task<string> TransactionResultAsync(string hash, CancellationToken cancellationToken)
+    {
+        var result = (await RpcRawAsync("tx", new JsonObject { ["transaction"] = hash, ["api_version"] = 1 }, cancellationToken)).GetProperty("result");
+        if (result.TryGetProperty("error", out var error))
+            return error.GetString() == "txnNotFound" ? null : throw new InvalidOperationException($"XRPL tx failed: {error.GetString()}.");
+        return result.TryGetProperty("validated", out var validated) && validated.ValueKind == JsonValueKind.True
+            ? result.GetProperty("meta").GetProperty("TransactionResult").GetString()
+            : string.Empty;
+    }
+
+    private async Task<string> SubmitAsync(XrplEd25519Signer sender, Func<uint, uint, ulong, (string Blob, string Hash)> sign, CancellationToken cancellationToken)
     {
         await _submission.WaitAsync(cancellationToken);
         try
         {
-            var sequence = await AccountSequenceAsync(cancellationToken);
+            var sequence = await AccountSequenceAsync(sender.Address, cancellationToken);
             var current = (await RpcAsync("ledger_current", new JsonObject(), cancellationToken)).GetProperty("ledger_current_index").GetUInt32();
             var fees = await RpcAsync("fee", new JsonObject(), cancellationToken);
             var fee = Math.Max(12UL, ulong.Parse(fees.GetProperty("drops").GetProperty("open_ledger_fee").GetString()!));
             var lastLedger = current + 20;
-            var (blob, hash) = _signer.SignAccountSetWithMemo(sequence, lastLedger, fee, MemoType, Encoding.UTF8.GetBytes(memo.ToJsonString()));
+            var (blob, hash) = sign(sequence, lastLedger, fee);
             var submitted = await RpcAsync("submit", new JsonObject { ["tx_blob"] = blob }, cancellationToken);
             var engine = submitted.GetProperty("engine_result").GetString();
             if (engine != "tesSUCCESS" && engine != "terQUEUED")
-                throw new InvalidOperationException($"XRPL rejected the storage transaction ({engine}).");
+                throw new InvalidOperationException($"XRPL rejected the transaction ({engine}).");
             await WaitForValidationAsync(hash, lastLedger, cancellationToken);
+            return hash;
         }
         finally { _submission.Release(); }
     }
@@ -188,9 +235,11 @@ internal sealed class XrplLedgerKeyValueBackend : IKeyValueBackend, IDisposable
         }
     }
 
-    private async Task<uint> AccountSequenceAsync(CancellationToken cancellationToken)
+    internal XrplEd25519Signer StorageSigner => _signer;
+
+    private async Task<uint> AccountSequenceAsync(string address, CancellationToken cancellationToken)
     {
-        var info = await RpcAsync("account_info", new JsonObject { ["account"] = _signer.Address, ["ledger_index"] = "current" }, cancellationToken);
+        var info = await RpcAsync("account_info", new JsonObject { ["account"] = address, ["ledger_index"] = "current" }, cancellationToken);
         return info.GetProperty("account_data").GetProperty("Sequence").GetUInt32();
     }
 

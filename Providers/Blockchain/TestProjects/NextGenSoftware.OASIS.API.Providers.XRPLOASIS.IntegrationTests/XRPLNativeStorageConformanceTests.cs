@@ -1,3 +1,5 @@
+using NextGenSoftware.OASIS.API.Core.Managers.Bridge.Enums;
+using NextGenSoftware.OASIS.API.Core.Objects.Wallet.Requests;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -97,6 +99,70 @@ public sealed class XRPLNativeStorageConformanceTests
         try { hyperDrive = await NextGenSoftware.OASIS.Providers.TestSupport.HyperDriveFeatureConformance.RunAsync(provider, provider.ProviderType.Value, "native"); }
         finally { featureCloser.Cancel(); await featureClosing; }
         if (!hyperDrive.Succeeded && System.Environment.GetEnvironmentVariable("OASIS_HYPERDRIVE_STRICT") == "1") throw new System.InvalidOperationException($"HyperDrive features: {hyperDrive.CurrentCase}: {hyperDrive.FailureType} {hyperDrive.FailureContract}; {hyperDrive.Passed.Count} checks passed.");
+    }
+
+    [TestMethod]
+    public async Task WalletOperationsAgainstXrplStandalone()
+    {
+        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("OASIS_NATIVE_STORAGE_FIXTURE")))
+            Assert.Inconclusive("Requires the disposable XRPL standalone CI fixture.");
+        var rpc = Env("OASIS_XRPL_RPC");
+        Assert.IsTrue(new Uri(rpc).IsLoopback);
+        using var http = new HttpClient { BaseAddress = new Uri(rpc) };
+        var storageKey = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+        var provider = new XRPLOASIS(rpc, storageKey, Env("OASIS_XRPL_KUBO"), RandomNumberGenerator.GetBytes(32));
+
+        var account = await provider.CreateAccountAsync();
+        Assert.IsFalse(account.IsError, account.Message);
+        // rippled derives the same address from the family seed, and so does restoring it.
+        var proposed = await RpcAsync(http, "wallet_propose", new JsonObject { ["seed"] = account.Result.SeedPhrase, ["key_type"] = "ed25519" });
+        Assert.AreEqual(account.Result.PublicKey, proposed.GetProperty("account_id").GetString(), proposed.GetRawText());
+        var restored = await provider.RestoreAccountAsync(account.Result.SeedPhrase);
+        Assert.AreEqual(account.Result.PublicKey, restored.Result.PublicKey);
+        var pair = provider.GenerateKeyPair();
+        Assert.IsFalse(pair.IsError, pair.Message);
+        Assert.AreEqual(pair.Result.WalletAddressLegacy, XRPLOASIS.AddressForPrivateKey(pair.Result.PrivateKey));
+
+        var funded = await RpcAsync(http, "submit", new JsonObject
+        {
+            ["secret"] = GenesisSecret,
+            ["tx_json"] = new JsonObject { ["TransactionType"] = "Payment", ["Account"] = "rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh", ["Destination"] = provider.StorageAddress, ["Amount"] = "1000000000" }
+        });
+        Assert.AreEqual("tesSUCCESS", funded.GetProperty("engine_result").GetString(), funded.GetRawText());
+
+        using var closer = new CancellationTokenSource();
+        var closing = Task.Run(async () => { while (!closer.IsCancellationRequested) { await RpcAsync(http, "ledger_accept", new JsonObject()); try { await Task.Delay(400, closer.Token); } catch (OperationCanceledException) { } } });
+        try
+        {
+            await Task.Delay(1000);
+            var deposit = await provider.DepositAsync(100m, account.Result.PublicKey);
+            Assert.IsFalse(deposit.IsError, deposit.Message);
+            var balance = await provider.GetBalanceAsync(new GetWeb3WalletBalanceRequest { WalletAddress = account.Result.PublicKey });
+            Assert.AreEqual(100d, balance.Result, balance.Message);
+
+            var sent = await provider.SendTokenAsync(new SendWeb3TokenRequest
+            {
+                FromWalletAddress = account.Result.PublicKey, ToWalletAddress = pair.Result.WalletAddressLegacy,
+                Amount = 20m, MemoText = "oasis", OwnerSeedPhrase = account.Result.SeedPhrase
+            });
+            Assert.IsFalse(sent.IsError, sent.Message);
+            Assert.AreEqual(20d, provider.GetBalance(new GetWeb3WalletBalanceRequest { WalletAddress = pair.Result.WalletAddressLegacy }).Result);
+
+            var withdrawn = await provider.WithdrawAsync(5m, account.Result.PublicKey, account.Result.PrivateKey);
+            Assert.IsFalse(withdrawn.IsError, withdrawn.Message);
+            Assert.AreEqual(BridgeTransactionStatus.Completed, (await provider.GetTransactionStatusAsync(withdrawn.Result.TransactionId)).Result);
+            Assert.AreEqual(BridgeTransactionStatus.NotFound, (await provider.GetTransactionStatusAsync(new string('0', 64))).Result);
+
+            var history = await provider.GetTransactionsAsync(new GetWeb3TransactionsRequest { WalletAddress = account.Result.PublicKey });
+            Assert.IsFalse(history.IsError, history.Message);
+            CollectionAssert.AreEquivalent(new[] { 100d, 20d, 5d }, history.Result.Select(x => x.Amount).ToArray());
+            Assert.IsTrue((await provider.SendTokenAsync(new SendWeb3TokenRequest { ToWalletAddress = pair.Result.WalletAddressLegacy, Amount = 1m, OwnerPrivateKey = pair.Result.PrivateKey, FromWalletAddress = account.Result.PublicKey })).IsError);
+        }
+        finally
+        {
+            closer.Cancel();
+            await closing;
+        }
     }
 
     private static async Task<JsonElement> RpcAsync(HttpClient http, string method, JsonObject parameters)

@@ -22,6 +22,12 @@ public class SampleOASIS
         return result;
     }
 
+    private static Task<OASISResult<T>> NoRecordStoreAsync<T>() => Task.FromResult(NoRecordStore<T>());
+
+    public Task<OASISResult<bool>> AsyncHelper() => NoRecordStoreAsync<bool>();
+
+    public Task<OASISResult<(string A, string B)>> TupleResult() => NoRecordStoreAsync<(string, string)>();
+
     public OASISResult<bool> ExpressionBodied() => NoRecordStore<bool>();
 
     public Task<OASISResult<bool>> WrappedInTask() => Task.FromResult(NoRecordStore<bool>());
@@ -54,7 +60,7 @@ class RefusalOnlyBodies(unittest.TestCase):
             with open(matrix) as f:
                 (methods,) = json.load(f).values()
 
-        for name in ("ExpressionBodied", "WrappedInTask", "AsyncBlock", "ReturnBlock"):
+        for name in ("ExpressionBodied", "WrappedInTask", "AsyncBlock", "ReturnBlock", "AsyncHelper", "TupleResult"):
             self.assertEqual("stub", methods[name], name)
         for name in ("DelegatesWhenConfigured", "CallsBackendFirst"):
             self.assertEqual("real", methods[name], name)

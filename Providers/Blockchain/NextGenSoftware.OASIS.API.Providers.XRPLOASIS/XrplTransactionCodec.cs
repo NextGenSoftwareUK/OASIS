@@ -56,22 +56,48 @@ internal sealed class XrplEd25519Signer
         return (Convert.ToHexString(signed), Convert.ToHexString(hash));
     }
 
-    private byte[] Serialize(uint sequence, uint lastLedgerSequence, ulong feeDrops, byte[] memoType, byte[] memoData, byte[] signature)
+    /// <summary>Signs a native XRP Payment, with an optional memo.</summary>
+    public (string Blob, string Hash) SignPayment(uint sequence, uint lastLedgerSequence, ulong feeDrops,
+        string destination, ulong amountDrops, byte[] memoData)
+    {
+        var destinationId = DecodeAddress(destination);
+        byte[] Build(byte[] signature) => Serialize(sequence, lastLedgerSequence, feeDrops,
+            memoData == null ? null : Encoding.UTF8.GetBytes("text/plain"), memoData, signature, destinationId, amountDrops);
+        return Sign(Build);
+    }
+
+    private (string Blob, string Hash) Sign(Func<byte[], byte[]> serialize)
+    {
+        var signer = new Ed25519Signer();
+        signer.Init(true, _privateKey);
+        var message = SigningPrefix.Concat(serialize(null)).ToArray();
+        signer.BlockUpdate(message, 0, message.Length);
+        var signed = serialize(signer.GenerateSignature());
+        var hash = SHA512.HashData(TransactionIdPrefix.Concat(signed).ToArray()).AsSpan(0, 32).ToArray();
+        return (Convert.ToHexString(signed), Convert.ToHexString(hash));
+    }
+
+    private byte[] Serialize(uint sequence, uint lastLedgerSequence, ulong feeDrops, byte[] memoType, byte[] memoData, byte[] signature,
+        byte[] destinationId = null, ulong amountDrops = 0)
     {
         using var stream = new MemoryStream();
-        // UInt16 (1): TransactionType = AccountSet (3)
-        stream.WriteByte(0x12); WriteUInt16(stream, 3);
+        // UInt16 (1): TransactionType = Payment (0) or AccountSet (3)
+        stream.WriteByte(0x12); WriteUInt16(stream, (ushort)(destinationId == null ? 3 : 0));
         // UInt32 (2): Flags (2), Sequence (4), LastLedgerSequence (27)
         stream.WriteByte(0x22); WriteUInt32(stream, 0);
         stream.WriteByte(0x24); WriteUInt32(stream, sequence);
         stream.WriteByte(0x20); stream.WriteByte(27); WriteUInt32(stream, lastLedgerSequence);
-        // Amount (6): Fee (8), native XRP drops with the positive bit set
+        // Amount (6): Amount (1) precedes Fee (8); native XRP drops with the positive bit set
+        if (destinationId != null) { stream.WriteByte(0x61); WriteUInt64(stream, 0x4000000000000000UL | amountDrops); }
         stream.WriteByte(0x68); WriteUInt64(stream, 0x4000000000000000UL | feeDrops);
         // Blob (7): SigningPubKey (3), TxnSignature (4, excluded while signing)
         stream.WriteByte(0x73); WriteVariableLength(stream, SigningPublicKey);
         if (signature != null) { stream.WriteByte(0x74); WriteVariableLength(stream, signature); }
         // AccountID (8): Account (1)
         stream.WriteByte(0x81); WriteVariableLength(stream, AccountId);
+        // AccountID (8): Destination (3)
+        if (destinationId != null) { stream.WriteByte(0x83); WriteVariableLength(stream, destinationId); }
+        if (memoData == null) return stream.ToArray();
         // STArray (15): Memos (9) -> STObject Memo (10) -> Blob MemoType (12), MemoData (13)
         stream.WriteByte(0xF9);
         stream.WriteByte(0xEA);
@@ -110,9 +136,49 @@ internal sealed class XrplEd25519Signer
         return id;
     }
 
-    internal static string EncodeAddress(byte[] accountId)
+    // Ed25519 family seeds ("sEd...") are 16 random bytes behind this version prefix; the private key is their SHA-512Half.
+    private static readonly byte[] Ed25519SeedPrefix = { 0x01, 0xE1, 0x4B };
+
+    internal static string NewSeed() => EncodeChecked(Ed25519SeedPrefix.Concat(RandomNumberGenerator.GetBytes(16)).ToArray());
+
+    internal static string PrivateKeyFromSeed(string seed)
     {
-        var payload = new byte[] { 0x00 }.Concat(accountId).ToArray();
+        var payload = DecodeChecked(seed);
+        if (payload.Length != 19 || !payload.AsSpan(0, 3).SequenceEqual(Ed25519SeedPrefix))
+            throw new ArgumentException("Expected an XRPL Ed25519 family seed (sEd...).", nameof(seed));
+        return Convert.ToHexString(SHA512.HashData(payload.AsSpan(3).ToArray()).AsSpan(0, 32));
+    }
+
+    internal static string EncodeAddress(byte[] accountId) => EncodeChecked(new byte[] { 0x00 }.Concat(accountId).ToArray());
+
+    internal static byte[] DecodeAddress(string address)
+    {
+        var payload = DecodeChecked(address);
+        if (payload.Length != 21 || payload[0] != 0x00) throw new ArgumentException("Not an XRPL classic address.", nameof(address));
+        return payload.AsSpan(1).ToArray();
+    }
+
+    private static byte[] DecodeChecked(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) throw new ArgumentException("An XRPL base58 value is required.", nameof(text));
+        var value = BigInteger.Zero;
+        foreach (var c in text)
+        {
+            var digit = RippleAlphabet.IndexOf(c);
+            if (digit < 0) throw new ArgumentException("Invalid XRPL base58 character.", nameof(text));
+            value = value * 58 + digit;
+        }
+        var zeros = text.TakeWhile(c => c == RippleAlphabet[0]).Count();
+        var data = new byte[zeros].Concat(value.IsZero ? Array.Empty<byte>() : value.ToByteArray(isUnsigned: true, isBigEndian: true)).ToArray();
+        if (data.Length < 5) throw new ArgumentException("XRPL base58 value is too short.", nameof(text));
+        var payload = data.AsSpan(0, data.Length - 4).ToArray();
+        if (!SHA256.HashData(SHA256.HashData(payload)).AsSpan(0, 4).SequenceEqual(data.AsSpan(data.Length - 4)))
+            throw new ArgumentException("XRPL base58 checksum mismatch.", nameof(text));
+        return payload;
+    }
+
+    private static string EncodeChecked(byte[] payload)
+    {
         var checksum = SHA256.HashData(SHA256.HashData(payload)).AsSpan(0, 4).ToArray();
         var data = payload.Concat(checksum).ToArray();
         var value = new BigInteger(data, isUnsigned: true, isBigEndian: true);
