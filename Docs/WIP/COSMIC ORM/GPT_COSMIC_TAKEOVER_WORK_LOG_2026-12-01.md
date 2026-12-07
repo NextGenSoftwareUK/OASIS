@@ -267,3 +267,6 @@ Pinecone, MinIO, AWSS3, Dapr, Scuttlebutt, Marqo and Pinot. All nine build local
 - Nostr had CQL code but no test any workflow ran. Added NostrNativeCqlTests (three signed public notes, then two); passes
   locally against wss://nos.lol/, not counted until the popular-providers job is green. Checked that the other providers
   listed as waiting have a workflow that runs their CQL. Cancelled my superseded queued X10 run 47763136671.
+- Run 47744963427 failures: Arweave's public gateway returns HTTP 500 to runners; TRON and ENS off-chain got HTTP 429
+  (ENS was already verified). Arweave now has ArweaveNativeCqlTests against the disposable arlocal gateway; builds,
+  not yet run in CI.
