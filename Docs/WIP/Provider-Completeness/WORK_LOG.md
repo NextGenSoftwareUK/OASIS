@@ -264,3 +264,4 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 - Count: 11438 implemented + 437 cited not possible of 12141; 266 open.
 - SubQuery: save and delete cited from the query service plugin list (no mutation plugins). Count now 11438 implemented + 442 cited of 12141; 261 open.
 - Goldsky and Nansen holon saves cited from official API docs (Covalent left open: its pages state no method). Count now 11438 implemented + 444 cited of 12141; 259 open.
+- Regrouped: TheSandbox (api.sandbox.game answers anonymous calls with a 403 block page) and SubQuery (the provider's default project URL returns 404) have no public endpoint to test against, so they move out of the account-free group. Account-free and not done is now LensV2, Bittensor, SuiZkLogin, Decentraland and Push; ENS listing needs a subgraph key. Count now 11438 implemented + 444 cited of 12141; 259 open.
