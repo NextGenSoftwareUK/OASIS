@@ -8,10 +8,10 @@ the conductor it already runs) and **Standalone** (its own service and conductor
 
 | Part | State |
 |---|---|
-| Sandbox service (HoloNET repo, branch `work/sandbox-web4`) | Written, with on-demand start and stop. 33/33 unit tests pass. `a13ee73a` passed the integration tests, the two-visitor run, the repeated runs and the conductor kill on a shared conductor, and failed the memory job; `53c23543` has the fix, no CI result yet |
-| Standalone container | Builds and starts in CI, ready in 9.8 to 11.2 s. Asleep 60 to 64 MiB, awake and idle about 420 to 450 MiB, highest 1,753 MiB with 12 agents and the file cache |
+| Sandbox service (HoloNET repo, branch `work/sandbox-web4`) | Written, with on-demand start and stop. 33/33 unit tests pass. On `53c23543` CI passes the integration tests, the standalone container and the shared conductor; its memory job is still running |
+| Standalone container | Builds and starts in CI, ready in 9.8 to 11.2 s. Asleep 60 to 64 MiB, awake and idle about 420 to 450 MiB, highest 1,793 MiB with 12 agents and the file cache |
 | WEB4 mode (branch `work/holonet-sandbox`) | Written. Supervisor tests 6/6. Image not built yet |
-| Page with both modes and Compare | Written. Not deployed, browser check not passed yet |
+| Page with both modes and Compare | Browser check 2/2 (desktop and phone) on the standalone container, `53c23543`. Two page faults found in its screenshots are fixed in `316e9f2e`, no CI result yet. Not deployed |
 | Other surfaces | gRPC, GraphQL, proto, Postman, MCP index and docs on the branch. WEB4 SDK and WEB6 MCP list are on their own branches |
 | Live on dev WEB4 | Not started |
 | Save through HoloNET, read the same record through WEB4 | Written on every surface (`POST /api/sandbox/holonet/records`). Not yet shown on a real WEB4 conductor |
@@ -60,3 +60,6 @@ the conductor it already runs) and **Standalone** (its own service and conductor
 - **Merged code checked:** branch at `b3a536da89`; WEB4 sandbox tests 116 passed, 0 failed, 15 skipped (they need a real engine or account). Image test started on it: run 47767708296, no result yet.
 - **Ready to land after the endpoints are on Development:** WEB4 SDK `b57e4f1` (merged with `main`, 22/22 tests), WEB6 MCP routes `50a0255` (merged with WEB6 Development) and the public page (`ed7aef0`, local only). The sandbox README now has the record feature (`0ee46003`).
 - **Prototype:** its session now keeps the same 6 players between runs. If the image test leaves too little room, it runs live in standalone mode only, with a replay beside WEB4.
+- **First full pass in CI (`53c23543`):** two visitors finished everything standalone and on a shared conductor. Shared conductor with 6 agents: 24/24 runs of 6 players, 30/30 messages each, and 1,034 to 1,040 MiB (resident size) over the runs. Standalone with 12 agents: the conductor stayed at 1,420 to 1,424 MiB, highest for the container 1,793 MiB with the file cache, no memory kill. Four sleep cycles: 57 to 61 MiB asleep with no conductor process, 420 to 449 MiB awake, first answer after 6.1 to 6.4 s.
+- **Two page faults seen in the screenshots, fixed in `316e9f2e`:** Compare's "Read your data" row never reached Holochain for a visitor with no keys (2.3 ms, the web request only), so it now saves 100 characters and is called "Save, from this browser and back"; and table headings broke inside words on a phone.
+- **Keeping the conductor's files between starts:** not done standalone. It starts in about 6 to 10 s, and visitors are told everything is deleted when it stops. WEB4's conductor already keeps its app; the image test times its later starts.
