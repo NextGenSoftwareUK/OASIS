@@ -33,7 +33,7 @@ await Step("LoadAllHolonsAsync (latest 10 blocks)", async () =>
     return (blocks.Count != 10, $"{blocks.Count} blocks, newest {latest} hash {blocks.Last().MetaData["hash"]}");
 });
 await Step("LoadHolonAsync (newest block)", async () => { var r = await provider.LoadHolonAsync(latest); return (r.IsError, r.IsError ? r.Message : $"block {r.Result.MetaData["height"]} at {r.Result.MetaData["timestamp"]} with {r.Result.MetaData["transaction_count"]} transactions"); });
-await Step("LoadHolonsForParentAsync (newest block transactions)", async () => { var r = await provider.LoadHolonsForParentAsync(latest); return (r.IsError, r.IsError ? r.Message : $"{r.Result.Count()} transactions"); });
+await Step("LoadHolonsForParentAsync (newest block, namespace 33139)", async () => { var r = await provider.LoadHolonsForParentAsync($"{latest}:33139"); return (r.IsError, r.IsError ? r.Message : $"{r.Result.Count()} transactions"); });
 await Step("DeActivateProviderAsync", async () => { var r = await provider.DeActivateProviderAsync(); return (r.IsError || provider.IsProviderActivated, r.Message ?? "deactivated"); });
 
 Console.WriteLine(ok ? "All steps succeeded." : "One or more steps failed.");
