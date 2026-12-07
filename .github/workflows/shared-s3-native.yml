@@ -1,12 +1,12 @@
-name: Shared S3 object backend against MinIO
+name: Shared S3 and key-value libraries against MinIO
 
 on:
   pull_request:
     branches: [ Development, master ]
-    paths: [ 'Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.S3*/**', '.github/workflows/shared-s3-native.yml' ]
+    paths: [ 'Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.S3*/**', 'Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage*/**', '.github/workflows/shared-s3-native.yml' ]
   push:
     branches: [ Development, master ]
-    paths: [ 'Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.S3*/**', '.github/workflows/shared-s3-native.yml' ]
+    paths: [ 'Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.S3*/**', 'Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage*/**', '.github/workflows/shared-s3-native.yml' ]
   workflow_dispatch:
 
 permissions:
@@ -63,3 +63,5 @@ jobs:
           export OASIS_S3_TEST_ENDPOINT=http://127.0.0.1:19000/
           dotnet test Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.S3.IntegrationTests -m:2 -nr:false -p:UseSharedCompilation=false
           dotnet run --project Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.S3.TestHarness -p:UseSharedCompilation=false
+          dotnet test Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.IntegrationTests -m:2 -nr:false -p:UseSharedCompilation=false
+          dotnet run --project Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.TestHarness -p:UseSharedCompilation=false
