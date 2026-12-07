@@ -309,3 +309,15 @@ Resume here when the Tech Lead says so:
 - Next: fix the SOLANA and KeyValueStorage failures, cover the ten still below, then open the coverage pull request;
   merge Development into 556 after 569 lands.
 - Cleaned build output; the worktree is 738 MB.
+
+### 2026-12-07 - KeyValueStorage and SOLANA failures - Tess (Claude)
+
+- KeyValueStorage: 16 failures came from Warp's 7b5290fc2d putting the exception message into the conformance report's
+  failure type; restored to the type name (519c9112f7 on `work/tess-green-gate`). The 17th needs Mongo on 27017, which the
+  coverage job now publishes. Locally 1671/1672 (no Mongo here).
+- SOLANA, 13 of 831: two native tests need public source settings (`SolanaPublicAccountsNative`,
+  `SolanaPublicCSharpDemoNative`), 8 billing tests need the job's Mongo, and 3 are real mismatches
+  (historical-version exception type, avatar tombstone send count), handed to Atlas.
+- Open before the coverage pull request: those 3; leave the two native categories to their own jobs; the ten providers
+  below floor.
+- Build output cleaned.
