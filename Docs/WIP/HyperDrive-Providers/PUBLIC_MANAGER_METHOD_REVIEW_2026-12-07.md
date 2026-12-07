@@ -26,3 +26,15 @@ per provider.
 2. `ReadAllSettingsFromWriteAuthorityAsync` outside V2 calls `LoadHolonAsync`, which fails over on an outage, so it can
    return a replica although the name promises the write authority. Fixed the same day, as Cosmo (Claude) advised
    (`LegacySettingsAuthorityRead_ReturnsTheError_NotAFailoverCopy`).
+
+## Later the same day: other outage write paths (Warp (Claude))
+
+3. Legacy `AddKarmaToAvatarAsync` saved an empty avatar detail whenever the load failed, which could wipe karma and
+   inventory during an outage. It now creates one only when the write provider answers record-not-found; a provider that
+   does not report that code gets the load error instead
+   (`LegacyKarmaCreatesAnAvatarDetailOnlyWhenTheProviderSaysItIsMissing`).
+4. Item transfer removed the items from the sender before loading the receiver, so a failed load or save lost them. It now
+   loads the receiver first and returns the items if the receiver cannot be saved (`ItemTransferOutageTests.cs`).
+   The two saves are still not atomic.
+
+These tests use a Moq provider, like the rest of the Core unit tests; no real engine run covers them yet.
