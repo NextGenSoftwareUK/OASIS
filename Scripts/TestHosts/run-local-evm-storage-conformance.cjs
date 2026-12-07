@@ -42,7 +42,7 @@ async function main() {
     const deployer = new ethers.NonceManager(owner);
     const factory = new ethers.ContractFactory(artifact.abi, artifact.evm.bytecode.object, deployer);
     const contractsByCase = {};
-    for (const name of ['Web3CoreOASIS', 'AnkrOASIS', 'QuickNodeOASIS', 'ConnextOASIS', 'ZkSyncSSOOASIS', 'EigenLayerOASIS', 'RitualOASIS', 'GelatoNetworkOASIS', 'EthereumOASIS', 'ArbitrumOASIS', 'PolygonOASIS', 'OptimismOASIS', 'BaseOASIS', 'LineaOASIS', 'ScrollOASIS', 'zkSyncOASIS', 'AbstractOASIS', 'BerachainOASIS', 'FantomOASIS', 'MonadOASIS', 'RootstockOASIS', 'SeiOASIS', 'FhenixOASIS', 'BasechainOASIS', 'RoninOASIS', 'ImmutableZkEVMOASIS']) {
+    for (const name of ['Web3CoreOASIS', 'AnkrOASIS', 'QuickNodeOASIS', 'ConnextOASIS', 'ZkSyncSSOOASIS', 'EigenLayerOASIS', 'ChainlinkFunctionsOASIS', 'RitualOASIS', 'GelatoNetworkOASIS', 'EthereumOASIS', 'ArbitrumOASIS', 'PolygonOASIS', 'OptimismOASIS', 'BaseOASIS', 'LineaOASIS', 'ScrollOASIS', 'zkSyncOASIS', 'AbstractOASIS', 'BerachainOASIS', 'FantomOASIS', 'MonadOASIS', 'RootstockOASIS', 'SeiOASIS', 'FhenixOASIS', 'BasechainOASIS', 'RoninOASIS', 'ImmutableZkEVMOASIS']) {
       for (const mode of ['SYNC', 'ASYNC']) {
         const contract = await factory.deploy();
         await contract.waitForDeployment();
