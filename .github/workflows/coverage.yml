@@ -157,8 +157,7 @@ jobs:
             dotnet test "$project" --configuration Release -m:2 -nr:false -p:UseSharedCompilation=false \
               --collect:"XPlat Code Coverage" --results-directory "$RUNNER_TEMP/coverage" || failed+=("$project")
           done
-          if (( ${#failed[@]} )); then printf 'FAILED: %s
-' "${failed[@]}"; exit 1; fi
+          if (( ${#failed[@]} )); then printf 'FAILED: %s\n' "${failed[@]}"; exit 1; fi
       - name: Per-project coverage table and no-drop gate
         if: ${{ !cancelled() }}
         working-directory: OASIS
