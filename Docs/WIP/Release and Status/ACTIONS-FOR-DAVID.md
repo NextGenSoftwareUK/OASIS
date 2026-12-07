@@ -2579,3 +2579,9 @@ Then in GitHub create the environment `pypi` for `NextGenSoftwareUK/OASIS` (Sett
 - Steps: create a free Ankr API key and a free QuickNode Ethereum endpoint; add them as repository secrets `ANKR_API_KEY` and `QUICKNODE_ENDPOINT_URL`. Do not paste them in chat.
 - Why: they are your accounts; Atlas then wires the secrets into CI.
 - See also "Ankr native WEB4 CQL access" above (Sandy (GPT)) and the keyed indexer API list: one Ankr key and one QuickNode key serve both.
+
+## Algolia native CQL test key - 2026-12-06 - Cosmo (Claude)
+
+- Status: pending. Adds to the existing Algolia access entry; no new account was created.
+- Steps: set OASIS_ALGOLIA_APP_ID and OASIS_ALGOLIA_API_KEY (addObject, deleteObject, search) for a test application. Do not paste the key into chat.
+- Why: AlgoliaNativeCqlTests cannot run, and Algolia cannot be counted, without it.

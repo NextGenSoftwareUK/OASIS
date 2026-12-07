@@ -204,3 +204,8 @@ Pinecone, MinIO, AWSS3, Dapr, Scuttlebutt, Marqo and Pinot. All nine build local
 - MinIO and AWSS3 tests failed locally with "S3 storage requires MaxErrorRetry=0"; fixed. Not rerun: Docker Desktop stopped responding, so CI is the evidence. The Neo4j2 and Neo4jAura local runs did not finish for the same reason.
 - Of the unverified providers, the rest need an account, are dead, or are blocked by name (above); no further keyless one is open.
 - Added Scripts/push_checked.py (and tests), which refuses a push that changes unnamed files or deletes files.
+
+### 2026-12-06: Algolia, Ankr and QuickNode native CQL (Cosmo (Claude))
+
+- AlgoliaOASIS: native CQL over its holon index. Fixed a real defect found there: writes ignored HTTP failures and indexing tasks, and reads treated errors as "not found". Unit tests 7/7 locally. The live test needs an Algolia application and key (see ACTIONS-FOR-DAVID); not counted.
+- AnkrOASIS and QuickNodeOASIS: native CQL over the records ConfigureEvm stores on chain; evm-native-storage now runs the CQL suite for both against its local chain (no account needed). Builds locally; counted only when that run is green.

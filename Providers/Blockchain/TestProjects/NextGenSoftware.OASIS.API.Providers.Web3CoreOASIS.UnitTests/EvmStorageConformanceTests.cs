@@ -100,6 +100,11 @@ public class EvmStorageConformanceTests
         }
         var result=await CoreStorageConformance.RunAsync(provider,name,"native",sync,Checkpoint);
         Assert.IsTrue(result.Succeeded,result.CurrentCase+": "+result.FailureType);
+        // These providers reach CQL only through ConfigureEvm, so the same local chain verifies it.
+        if (!sync && provider is NextGenSoftware.OASIS.API.Providers.AnkrOASIS.AnkrOASIS ankr)
+            await NativeStorageCqlConformance.RunAsync(ankr, Console.Out, CancellationToken.None);
+        if (!sync && provider is NextGenSoftware.OASIS.API.Providers.QuickNodeOASIS.QuickNodeOASIS quickNode)
+            await NativeStorageCqlConformance.RunAsync(quickNode, Console.Out, CancellationToken.None);
         var hyperDrive = await NextGenSoftware.OASIS.Providers.TestSupport.HyperDriveFeatureConformance.RunAsync(provider, provider.ProviderType.Value, "native");
         if (!hyperDrive.Succeeded && System.Environment.GetEnvironmentVariable("OASIS_HYPERDRIVE_STRICT") == "1") throw new System.InvalidOperationException($"HyperDrive features: {hyperDrive.CurrentCase}: {hyperDrive.FailureType} {hyperDrive.FailureContract}; {hyperDrive.Passed.Count} checks passed.");
     }
