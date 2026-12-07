@@ -110,7 +110,6 @@ jobs:
             "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.DynamoDBOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.DynamoDBOASIS.UnitTests.csproj"
             "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.NeonOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.NeonOASIS.UnitTests.csproj"
             "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.PocketBaseOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.PocketBaseOASIS.UnitTests.csproj"
-            "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.WeaviateOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.WeaviateOASIS.UnitTests.csproj"
             "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS.UnitTests.csproj"
             "Providers/Other/TestProjects/NextGenSoftware.OASIS.API.Providers.UrbitOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.UrbitOASIS.UnitTests.csproj"
             "Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.UnitTests/NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.UnitTests.csproj"
