@@ -69,7 +69,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ConnextOASIS
         public override OASISResult<bool> DeActivateProvider() => DeActivateProviderAsync().GetAwaiter().GetResult();
 
         public override async Task<OASISResult<bool>> ActivateProviderAsync()
-        { if (_evm != null) return await _evm.ActivateProviderAsync();
+        { if (_evm != null) return await EvmLifecycleAsync(_evm.ActivateProviderAsync());
             ObjectDisposedException.ThrowIf(disposed, this);
             if (publicMessages != null)
                 return await ActivateQuerySourceAsync(CancellationToken.None);
@@ -90,7 +90,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ConnextOASIS
         }
 
         public override async Task<OASISResult<bool>> DeActivateProviderAsync()
-        { if (_evm != null) return await _evm.DeActivateProviderAsync();
+        { if (_evm != null) return await EvmLifecycleAsync(_evm.DeActivateProviderAsync());
             if (publicMessages != null)
                 IsProviderActivated = false;
 

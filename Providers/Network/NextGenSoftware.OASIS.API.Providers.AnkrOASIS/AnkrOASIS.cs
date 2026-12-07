@@ -47,13 +47,13 @@ namespace NextGenSoftware.OASIS.API.Providers.AnkrOASIS
         }
 
         public override async Task<OASISResult<bool>> ActivateProviderAsync()
-        { if (_evm != null) return await _evm.ActivateProviderAsync();
+        { if (_evm != null) return await EvmLifecycleAsync(_evm.ActivateProviderAsync());
             var r = new OASISResult<bool>();
             try { var res = await RpcAsync("ankr_getBlockchainStats", new { blockchain = "eth" }); if (res["result"] == null || res["result"].Type == JTokenType.Null) { OASISErrorHandling.HandleError(ref r, "AnkrOASIS: ankr_getBlockchainStats returned no result."); return r; } _isActivated = true; IsProviderActivated = true; r.Result = true; r.Message = "AnkrOASIS activated"; }
             catch (Exception ex) { OASISErrorHandling.HandleError(ref r, $"Ankr activation failed: {ex.Message}", ex); }
             return r;
         }
-        public override async Task<OASISResult<bool>> DeActivateProviderAsync() { if (_evm != null) return await _evm.DeActivateProviderAsync(); _isActivated = false; IsProviderActivated = false; return new OASISResult<bool> { Result = true }; }
+        public override async Task<OASISResult<bool>> DeActivateProviderAsync() { if (_evm != null) return await EvmLifecycleAsync(_evm.DeActivateProviderAsync()); _isActivated = false; IsProviderActivated = false; return new OASISResult<bool> { Result = true }; }
         public override OASISResult<bool> ActivateProvider() => ActivateProviderAsync().Result;
         public override OASISResult<bool> DeActivateProvider() => DeActivateProviderAsync().Result;
 

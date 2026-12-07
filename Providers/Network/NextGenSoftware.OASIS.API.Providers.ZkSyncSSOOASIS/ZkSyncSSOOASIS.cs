@@ -56,7 +56,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ZkSyncSSOOASIS
         }
 
         public override async Task<OASISResult<bool>> ActivateProviderAsync()
-        { if (_evm != null) return await _evm.ActivateProviderAsync();
+        { if (_evm != null) return await EvmLifecycleAsync(_evm.ActivateProviderAsync());
             var result = new OASISResult<bool>();
             try
             {
@@ -67,7 +67,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ZkSyncSSOOASIS
             return result;
         }
         public override OASISResult<bool> ActivateProvider() => ActivateProviderAsync().Result;
-        public override async Task<OASISResult<bool>> DeActivateProviderAsync() { if (_evm != null) return await _evm.DeActivateProviderAsync(); _isActivated = false; return await Task.FromResult(new OASISResult<bool>(true)); }
+        public override async Task<OASISResult<bool>> DeActivateProviderAsync() { if (_evm != null) return await EvmLifecycleAsync(_evm.DeActivateProviderAsync()); _isActivated = false; return await Task.FromResult(new OASISResult<bool>(true)); }
         public override OASISResult<bool> DeActivateProvider() => DeActivateProviderAsync().Result;
 
         // ─── Avatars ──────────────────────────────────────────────────────────────

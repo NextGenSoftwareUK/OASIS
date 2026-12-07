@@ -98,6 +98,12 @@ public class EvmStorageConformanceTests
             await Checkpoint(new CoreStorageConformance.Report{Provider=name,Mode="native",Synchronous=sync,CurrentCase="configuration",FailureType=failure.GetType().FullName!});
             Assert.Fail("Local EVM configuration blocked this binding; no native storage operation was dispatched. See the matrix report.");return;
         }
+        // A provider that delegates to the shared EVM client must still report its own activation state.
+        var activation=await provider.ActivateProviderAsync();
+        Assert.IsFalse(activation.IsError,activation.Message);
+        Assert.IsTrue(provider.IsProviderActivated,name+" did not report itself activated.");
+        Assert.IsFalse((await provider.DeActivateProviderAsync()).IsError);
+        Assert.IsFalse(provider.IsProviderActivated,name+" did not report itself deactivated.");
         var result=await CoreStorageConformance.RunAsync(provider,name,"native",sync,Checkpoint);
         Assert.IsTrue(result.Succeeded,result.CurrentCase+": "+result.FailureType);
         var hyperDrive = await NextGenSoftware.OASIS.Providers.TestSupport.HyperDriveFeatureConformance.RunAsync(provider, provider.ProviderType.Value, "native");
