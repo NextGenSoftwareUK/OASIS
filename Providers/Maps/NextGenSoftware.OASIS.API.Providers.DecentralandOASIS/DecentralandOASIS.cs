@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Net.Http;
 using System.Linq;
@@ -18,7 +18,7 @@ using NextGenSoftware.Utilities;
 
 namespace NextGenSoftware.OASIS.API.Providers.DecentralandOASIS
 {
-    public class DecentralandOASIS : OASISStorageProviderBase, IOASISStorageProvider
+    public partial class DecentralandOASIS : OASISStorageProviderBase, IOASISStorageProvider
     {
         private readonly HttpClient _catalyst;
         private readonly HttpClient _content;
@@ -105,12 +105,6 @@ namespace NextGenSoftware.OASIS.API.Providers.DecentralandOASIS
         public override async Task<OASISResult<IAvatar>> LoadAvatarByUsernameAsync(string u, int v = 0)
             => await LoadAvatarByProviderKeyAsync(u, v);
 
-        public override async Task<OASISResult<IAvatar>> LoadAvatarAsync(Guid id, int v = 0)
-        {
-            var r = new OASISResult<IAvatar>();
-            OASISErrorHandling.HandleError(ref r, "DecentralandOASIS does not support loading avatars by Guid; use LoadAvatarByProviderKey with the Ethereum address.");
-            return r;
-        }
 
         public override async Task<OASISResult<IEnumerable<IAvatar>>> LoadAllAvatarsAsync(int v = 0)
         {
@@ -151,12 +145,6 @@ namespace NextGenSoftware.OASIS.API.Providers.DecentralandOASIS
             return r;
         }
 
-        public override async Task<OASISResult<IAvatarDetail>> LoadAvatarDetailAsync(Guid id, int v = 0)
-        {
-            var r = new OASISResult<IAvatarDetail>();
-            OASISErrorHandling.HandleError(ref r, "Decentraland does not support loading avatar details by Guid.");
-            return r;
-        }
 
         public override async Task<OASISResult<IAvatarDetail>> LoadAvatarDetailByEmailAsync(string e, int v = 0)
         {
@@ -421,13 +409,6 @@ namespace NextGenSoftware.OASIS.API.Providers.DecentralandOASIS
             return r;
         }
 
-        public override async Task<OASISResult<IEnumerable<IHolon>>> ExportAllDataForAvatarByIdAsync(Guid id, int v = 0)
-        {
-            var r = new OASISResult<IEnumerable<IHolon>>();
-            OASISErrorHandling.HandleError(ref r, "Decentraland does not support export by Guid; use ExportAllDataForAvatarByUsername with the Ethereum address.");
-            r.Result = new List<IHolon>();
-            return r;
-        }
 
         public override async Task<OASISResult<IEnumerable<IHolon>>> ExportAllDataForAvatarByEmailAsync(string e, int v = 0)
         {

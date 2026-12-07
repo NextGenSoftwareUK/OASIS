@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net.Http;
@@ -23,13 +23,13 @@ namespace NextGenSoftware.OASIS.API.Providers.SuiZkLoginOASIS
     /// Uses the Sui JSON-RPC (https://fullnode.mainnet.sui.io/).
     /// Write operations require a zkLogin-signed transaction built with the Sui SDK.
     /// </summary>
-    public class SuiZkLoginOASIS : OASISStorageProviderBase, IOASISStorageProvider, IOASISNETProvider
+    public partial class SuiZkLoginOASIS : OASISStorageProviderBase, IOASISStorageProvider, IOASISNETProvider
     {
         private readonly HttpClient _http;
         private readonly string _rpcUrl;
         private bool _isActivated { get => IsProviderActivated; set => IsProviderActivated = value; }
 
-        public SuiZkLoginOASIS(string rpcUrl = "https://fullnode.mainnet.sui.io/")
+        public SuiZkLoginOASIS(string rpcUrl = "https://graphql.mainnet.sui.io/graphql")
         {
             _rpcUrl = rpcUrl;
             _http = new HttpClient();
@@ -42,56 +42,14 @@ namespace NextGenSoftware.OASIS.API.Providers.SuiZkLoginOASIS
             ProviderCapabilities.Add(new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.Network));
         }
 
-        private async Task<JsonElement> RpcAsync(string method, object[] rpcParams)
-        {
-            var payload = new { jsonrpc = "2.0", id = 1, method, @params = rpcParams };
-            var response = await _http.PostAsJsonAsync(_rpcUrl, payload);
-            response.EnsureSuccessStatusCode();
-            var body = await response.Content.ReadFromJsonAsync<JsonElement>();
-            if (body.TryGetProperty("error", out var err)) throw new Exception(err.GetRawText());
-            return body.TryGetProperty("result", out var r) ? r : body;
-        }
-
-        public override async Task<OASISResult<bool>> ActivateProviderAsync()
-        {
-            var result = new OASISResult<bool>();
-            try
-            {
-                await RpcAsync("sui_getChainIdentifier", Array.Empty<object>());
-                _isActivated = true; result.Result = true; result.Message = "SuiZkLoginOASIS activated.";
-            }
-            catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, ex.Message); }
-            return result;
-        }
         public override OASISResult<bool> ActivateProvider() => ActivateProviderAsync().Result;
         public override async Task<OASISResult<bool>> DeActivateProviderAsync() { _isActivated = false; return await Task.FromResult(new OASISResult<bool>(true)); }
         public override OASISResult<bool> DeActivateProvider() => DeActivateProviderAsync().Result;
 
         // ─── Avatars ──────────────────────────────────────────────────────────────
 
-        public override async Task<OASISResult<IAvatar>> LoadAvatarByProviderKeyAsync(string providerKey, int version = 0)
-        {
-            // providerKey = Sui address
-            var result = new OASISResult<IAvatar>();
-            try
-            {
-                var ownedResult = await RpcAsync("suix_getOwnedObjects", new object[] { providerKey, new { filter = new { StructType = "0x2::coin::Coin" } }, null!, null! });
-                var avatar = new Avatar();
-                avatar.ProviderUniqueStorageKey[Core.Enums.ProviderType.SuiZkLoginOASIS] = providerKey;
-                avatar.Username = providerKey;
-                int objectCount = 0;
-                if (ownedResult.TryGetProperty("data", out var data)) objectCount = data.GetArrayLength();
-                avatar.MetaData["sui_owned_object_count"] = objectCount.ToString();
-                avatar.MetaData["sui_address"] = providerKey;
-                result.Result = avatar;
-            }
-            catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, ex.Message); }
-            return result;
-        }
         public override OASISResult<IAvatar> LoadAvatarByProviderKey(string providerKey, int version = 0) => LoadAvatarByProviderKeyAsync(providerKey, version).Result;
 
-        public override async Task<OASISResult<IAvatar>> LoadAvatarByUsernameAsync(string avatarUsername, int version = 0)
-            => await LoadAvatarByProviderKeyAsync(avatarUsername, version);
         public override OASISResult<IAvatar> LoadAvatarByUsername(string avatarUsername, int version = 0) => LoadAvatarByUsernameAsync(avatarUsername, version).Result;
 
         public override async Task<OASISResult<IAvatar>> LoadAvatarAsync(Guid id, int version = 0)
@@ -103,14 +61,10 @@ namespace NextGenSoftware.OASIS.API.Providers.SuiZkLoginOASIS
         public override async Task<OASISResult<IEnumerable<IAvatar>>> LoadAllAvatarsAsync(int version = 0)
         { var r = new OASISResult<IEnumerable<IAvatar>>(); OASISErrorHandling.HandleError(ref r, "SuiZkLoginOASIS: LoadAllAvatars not supported."); return await Task.FromResult(r); }
         public override OASISResult<IEnumerable<IAvatar>> LoadAllAvatars(int version = 0) => LoadAllAvatarsAsync(version).Result;
-        public override async Task<OASISResult<IAvatarDetail>> LoadAvatarDetailAsync(Guid id, int version = 0)
-        { var r = new OASISResult<IAvatarDetail>(); OASISErrorHandling.HandleError(ref r, "SuiZkLoginOASIS: Not supported."); return await Task.FromResult(r); }
         public override OASISResult<IAvatarDetail> LoadAvatarDetail(Guid id, int version = 0) => LoadAvatarDetailAsync(id, version).Result;
         public override async Task<OASISResult<IAvatarDetail>> LoadAvatarDetailByEmailAsync(string avatarEmail, int version = 0)
         { var r = new OASISResult<IAvatarDetail>(); OASISErrorHandling.HandleError(ref r, "SuiZkLoginOASIS: Not supported."); return await Task.FromResult(r); }
         public override OASISResult<IAvatarDetail> LoadAvatarDetailByEmail(string avatarEmail, int version = 0) => LoadAvatarDetailByEmailAsync(avatarEmail, version).Result;
-        public override async Task<OASISResult<IAvatarDetail>> LoadAvatarDetailByUsernameAsync(string avatarUsername, int version = 0)
-        { var r = new OASISResult<IAvatarDetail>(); OASISErrorHandling.HandleError(ref r, "SuiZkLoginOASIS: Not supported."); return await Task.FromResult(r); }
         public override OASISResult<IAvatarDetail> LoadAvatarDetailByUsername(string avatarUsername, int version = 0) => LoadAvatarDetailByUsernameAsync(avatarUsername, version).Result;
         public override async Task<OASISResult<IEnumerable<IAvatarDetail>>> LoadAllAvatarDetailsAsync(int version = 0)
         { var r = new OASISResult<IEnumerable<IAvatarDetail>>(); OASISErrorHandling.HandleError(ref r, "SuiZkLoginOASIS: Not supported."); return await Task.FromResult(r); }
@@ -136,28 +90,7 @@ namespace NextGenSoftware.OASIS.API.Providers.SuiZkLoginOASIS
 
         // ─── Holons (Sui objects) ─────────────────────────────────────────────────
 
-        private static IHolon SuiObjectToHolon(JsonElement obj)
-        {
-            var holon = new Holon();
-            if (obj.TryGetProperty("objectId", out var oid)) { holon.ProviderUniqueStorageKey[Core.Enums.ProviderType.SuiZkLoginOASIS] = oid.GetString() ?? ""; holon.Name = oid.GetString(); }
-            if (obj.TryGetProperty("type", out var t)) holon.MetaData["sui_type"] = t.GetString() ?? "";
-            if (obj.TryGetProperty("display", out var disp) && disp.TryGetProperty("data", out var dd))
-                if (dd.TryGetProperty("name", out var n)) holon.Name = n.GetString();
-            return holon;
-        }
 
-        public override async Task<OASISResult<IHolon>> LoadHolonAsync(string providerKey, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
-        {
-            var result = new OASISResult<IHolon>();
-            try
-            {
-                var rpcResult = await RpcAsync("suix_getObject", new object[] { providerKey, new { showDisplay = true, showType = true } });
-                var obj = rpcResult.TryGetProperty("data", out var d) ? d : rpcResult;
-                result.Result = SuiObjectToHolon(obj);
-            }
-            catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, ex.Message); }
-            return result;
-        }
         public override OASISResult<IHolon> LoadHolon(string providerKey, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
             => LoadHolonAsync(providerKey, loadChildren, recursive, maxChildDepth, continueOnError, loadChildrenFromProvider, version).Result;
 
@@ -166,24 +99,6 @@ namespace NextGenSoftware.OASIS.API.Providers.SuiZkLoginOASIS
         public override OASISResult<IHolon> LoadHolon(Guid id, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
             => LoadHolonAsync(id, loadChildren, recursive, maxChildDepth, continueOnError, loadChildrenFromProvider, version).Result;
 
-        public override async Task<OASISResult<IEnumerable<IHolon>>> LoadHolonsForParentAsync(string providerKey, HolonType type = HolonType.All, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
-        {
-            var result = new OASISResult<IEnumerable<IHolon>>();
-            try
-            {
-                var rpcResult = await RpcAsync("suix_getOwnedObjects", new object[] { providerKey, new { showDisplay = true, showType = true }, null!, null! });
-                var holons = new List<IHolon>();
-                if (rpcResult.TryGetProperty("data", out var data))
-                    foreach (var item in data.EnumerateArray())
-                    {
-                        var obj = item.TryGetProperty("data", out var d) ? d : item;
-                        holons.Add(SuiObjectToHolon(obj));
-                    }
-                result.Result = holons;
-            }
-            catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, ex.Message); }
-            return result;
-        }
         public override OASISResult<IEnumerable<IHolon>> LoadHolonsForParent(string providerKey, HolonType type = HolonType.All, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
             => LoadHolonsForParentAsync(providerKey, type, loadChildren, recursive, maxChildDepth, curentChildDepth, continueOnError, loadChildrenFromProvider, version).Result;
         public override async Task<OASISResult<IEnumerable<IHolon>>> LoadHolonsForParentAsync(Guid id, HolonType type = HolonType.All, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
@@ -212,25 +127,6 @@ namespace NextGenSoftware.OASIS.API.Providers.SuiZkLoginOASIS
         { var r = new OASISResult<IHolon>(); OASISErrorHandling.HandleError(ref r, "SuiZkLoginOASIS: Read-only provider."); return await Task.FromResult(r); }
         public override OASISResult<IHolon> DeleteHolon(string providerKey) => DeleteHolonAsync(providerKey).Result;
 
-        public override async Task<OASISResult<ISearchResults>> SearchAsync(ISearchParams searchParams, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, bool continueOnError = true, int version = 0)
-        {
-            var result = new OASISResult<ISearchResults>();
-            try
-            {
-                var query = searchParams.SearchGroups?.OfType<SearchTextGroup>().FirstOrDefault()?.SearchQuery ?? "";
-                var rpcResult = await RpcAsync("suix_queryObjects", new object[] { new { MatchAll = new[] { new { StructType = query } } }, null!, null!, false });
-                var holons = new List<IHolon>();
-                if (rpcResult.TryGetProperty("data", out var data))
-                    foreach (var item in data.EnumerateArray())
-                    {
-                        var obj = item.TryGetProperty("data", out var d) ? d : item;
-                        holons.Add(SuiObjectToHolon(obj));
-                    }
-                var sr = new SearchResults(); sr.SearchResultHolons = holons; result.Result = sr;
-            }
-            catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, ex.Message); }
-            return result;
-        }
         public override OASISResult<ISearchResults> Search(ISearchParams searchParams, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, bool continueOnError = true, int version = 0)
             => SearchAsync(searchParams, loadChildren, recursive, maxChildDepth, continueOnError, version).Result;
 
@@ -247,11 +143,7 @@ namespace NextGenSoftware.OASIS.API.Providers.SuiZkLoginOASIS
         public override async Task<OASISResult<bool>> ImportAsync(IEnumerable<IHolon> holons)
         { var r = new OASISResult<bool>(); OASISErrorHandling.HandleError(ref r, "SuiZkLoginOASIS: Import not supported."); return await Task.FromResult(r); }
         public override OASISResult<bool> Import(IEnumerable<IHolon> holons) => ImportAsync(holons).Result;
-        public override async Task<OASISResult<IEnumerable<IHolon>>> ExportAllDataForAvatarByIdAsync(Guid avatarId, int version = 0)
-        { var r = new OASISResult<IEnumerable<IHolon>>(); OASISErrorHandling.HandleError(ref r, "SuiZkLoginOASIS: Export not supported."); return await Task.FromResult(r); }
         public override OASISResult<IEnumerable<IHolon>> ExportAllDataForAvatarById(Guid avatarId, int version = 0) => ExportAllDataForAvatarByIdAsync(avatarId, version).Result;
-        public override async Task<OASISResult<IEnumerable<IHolon>>> ExportAllDataForAvatarByUsernameAsync(string avatarUsername, int version = 0)
-        { var r = new OASISResult<IEnumerable<IHolon>>(); OASISErrorHandling.HandleError(ref r, "SuiZkLoginOASIS: Export not supported."); return await Task.FromResult(r); }
         public override OASISResult<IEnumerable<IHolon>> ExportAllDataForAvatarByUsername(string avatarUsername, int version = 0) => ExportAllDataForAvatarByUsernameAsync(avatarUsername, version).Result;
         public override async Task<OASISResult<IEnumerable<IHolon>>> ExportAllDataForAvatarByEmailAsync(string avatarEmailAddress, int version = 0)
         { var r = new OASISResult<IEnumerable<IHolon>>(); OASISErrorHandling.HandleError(ref r, "SuiZkLoginOASIS: Export not supported."); return await Task.FromResult(r); }

@@ -624,6 +624,18 @@
         "LoadAllAvatarsAsync",
         "SaveAvatarAsync",
         "SearchAsync"
+      ],
+      "DecentralandOASIS": [
+        "ExportAllDataForAvatarByIdAsync",
+        "LoadAvatarAsync",
+        "LoadAvatarDetailAsync"
+      ],
+      "SuiZkLoginOASIS": [
+        "ExportAllDataForAvatarByIdAsync",
+        "ExportAllDataForAvatarByUsernameAsync",
+        "LoadAvatarDetailAsync",
+        "LoadAvatarDetailByUsernameAsync",
+        "SearchAsync"
       ]
     }
   },

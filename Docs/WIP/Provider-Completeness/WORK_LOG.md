@@ -247,3 +247,11 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 - Fixed: many providers set a private activation flag but never IsProviderActivated. The flag is now that property.
 - Waku: avatar details, import and export by username/email implemented (unit 12 passed, 1 needs a Store fixture); real-node test added to the waku-publish job. Held out of done until it passes.
 - Story and Lit: ConfigureEvm shared EVM storage, delegation tests pass, conformance cases added. Held out of done until the EVM run passes.
+
+## 2026-12-06 - SuiZkLogin moved to GraphQL; Decentraland by avatar id; the 277 grouped (Atlas (Claude))
+
+- Found and fixed: Sui has switched off JSON-RPC on its public full nodes, so every SuiZkLogin read failed. Reads and search now use the GraphQL RPC, follow cursors, and pass a live mainnet read test (new CI job sui-public-reads).
+- Decentraland: avatar, avatar detail and export by avatar id resolve the linked address; unit tests pass (3/3).
+- Count: 11434 implemented + 430 cited not possible of 12141; 277 open (one more than before: SuiZkLogin search was counted although it could not work, and is held until CI passes).
+- The 277: 83 written and waiting for CI proof; 63 on dead or retiring services (Zapper 17, Livepeer 15, Galadriel 14, ReadyPlayerMe 7, Loom 7, Polybase 2, Reservoir 1); 50 need an account or API key (Farcaster 14, Discord 10, MoralisStreams 10, TheGraph 5, Covalent, Goldsky, Nansen 3 each, Privy 2); 81 account-free and not done (LensV2 17, TheSandbox 15, SubQuery 13, Bittensor 9, SuiZkLogin 10, Decentraland 5, Push 5, Waku 2, Druid 2, Pinot 2, ENS 1).
+- CI runs 47743352367 and 47743355752 were still queued when checked.
