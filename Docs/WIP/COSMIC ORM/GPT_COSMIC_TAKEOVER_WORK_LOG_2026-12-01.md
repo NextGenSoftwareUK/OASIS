@@ -208,3 +208,9 @@ Pinecone, MinIO, AWSS3, Dapr, Scuttlebutt, Marqo and Pinot. All nine build local
 - Green: 15 jobs of storage-native-cql run 47741417671 (Neo4j2, Neo4jAura, Milvus, Scuttlebutt, OrbitDB, Pinecone, Pinot, Tigris, LanceDB, Neon, Druid, Marqo, Dapr, GUN, Turso), DenoDeploy, NetlifyBlobs, Convex and Aztec.
 - Red in that run: MinIO and AWSS3 (fixed earlier, rerun queued); Upstash and VercelKV waited on a /ping route serverless-redis-http does not have (fixed now).
 - check_cosmic_verified.py now keeps the full project name, so Neo4jOASIS.Aura counts separately from Neo4jOASIS.
+
+### 2026-12-07: the 69 remaining, and Holo, Temporal and Web3Core tests (Cosmo (Claude))
+
+- Split in NATIVE_CQL_REMAINING.md: 27 written and waiting for CI, 24 need an account or key, 14 retired or unreachable, 4 other.
+- Written this turn: Temporal workflow-history CQL source, CQL runs on the Holo Desktop and Unity conductor tests and for Web3Core on the EVM chain. All build locally; counted only when green.
+- Synapse: no FastBridge events found in recent blocks on Arbitrum or Base at the two addresses tried, so it still needs real transaction ids.
