@@ -794,14 +794,14 @@ The `StorageProviders` section (separate from `Web6`) controls which of the 40+ 
 
 | Plan | Price | Requests/month | Daily calls | Daily tokens | Monthly AI budget |
 |------|-------|----------------|-------------|--------------|-------------------|
-| Free | $0 | 1,000 | 20 | 50,000 | $1 |
-| Bronze | $9/mo | 10,000 | 100 | 250,000 | $10 |
-| Silver | $29/mo | 100,000 | 500 | 1,000,000 | $50 |
-| Gold | $99/mo | 1,000,000 | 2,000 | 5,000,000 | $250 |
+| Free | $0 | 30,000 | 1,000 | 50,000 | $1 |
+| Bronze | $9/mo | 300,000 | 10,000 | 250,000 | $4 |
+| Silver | $29/mo | 3,000,000 | 100,000 | 1,000,000 | $14 |
+| Gold | $99/mo | 30,000,000 | 1,000,000 | 5,000,000 | $50 |
 | Enterprise | Custom | Unlimited | Unlimited | Unlimited | Unlimited |
 | ONODE (self-hosted) | — | Unlimited | — | — | See below |
 
-Plans are tied to your OASIS avatar and enforced by WEB4. Karma multiplies your daily call limit within your plan (up to 10×); it does not unlock other plans' features. See [Quotas & Tiers](WEB6_Quotas_and_Tiers.md).
+Plans are tied to your OASIS avatar and enforced by WEB4. Karma multiplies your daily call limit within your plan (up to 3×); it does not unlock other plans' features. See [Quotas & Tiers](WEB6_Quotas_and_Tiers.md).
 
 ---
 

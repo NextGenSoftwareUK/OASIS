@@ -157,3 +157,65 @@ The net change of -2 is six over-counts offset by four additions: 152 - 6 + 4 = 
 Group A batch: the shared check `NativeStorageCqlConformance` (save three holons, query by identity, then two) now also
 takes a provider's separate read-only source. `storage-native-cql.yml` runs it on real engines for LanceDB, Milvus,
 Pinecone, MinIO, AWSS3, Dapr, Scuttlebutt, Marqo and Pinot. All nine build locally; none is counted until CI is green.
+
+## 2026-12-06/07: 151/240 and the second group A batch - Cosmo (Claude)
+
+- Gitcoin Passport green in public-chain run 47729925078: **151/240**. That run's only failures are the known TRON (key),
+  Arweave (gateway 500 to runners) and Ritual (429 from its one public RPC).
+- `storage-native-cql.yml` now covers 20 providers: the first nine plus Turso, Neo4jOASIS2, Neo4jOASIS.Aura, VercelKV,
+  Upstash, Tigris (against an S3 server), GUN and OrbitDB. None is counted until its job is green.
+- VercelKV, Tigris, GUN and OrbitDB had no query source. The key-value provider base now has
+  `ExecutePublicIdentityQueryAsync` (unit tests `PublicIdentityQueryTests`, 3/3) and each implements the CQL interface.
+- Regrouped: Zilliz is C (its query source only accepts a managed Zilliz Cloud host). BigQuery stays in A but blocked: the
+  emulator rejects the provider's MERGE save. Remaining 89: A 41, B 12, C 26, D 10.
+
+- Neon (against PostgreSQL) and Druid added to `storage-native-cql.yml` (22 providers); not counted until green.
+
+- Decentraland native CQL passes locally against the live public catalyst and joins `identity-public-native-cql.yml`; not counted until CI is green. Local Docker was not running, so the 22 storage jobs rest on CI, whose queue is backed up.
+## 2026-12-06 (later): correction and next group A batch - Cosmo (Claude)
+
+- Correction: the storage native CQL matrix has **19** providers, not the 22 reported above (and the second batch made it 17, not 20). No count was affected: nothing from that matrix is counted until it is green.
+- Added native CQL for 8 more group A providers inside their existing real-engine jobs: Appwrite, Tableland, Ceramic, Urbit, ONION and Fastly (popular-providers-native-storage), Aztec (aztec-native-storage) and Convex (convex-native-storage). All 8 test projects compile locally; none is counted until CI is green (still 151/240).
+- Open in group A: Cloudflare, CloudflareD1, DenoDeploy, NetlifyBlobs and the rest of the list above; then group B.
+- DenoDeploy and NetlifyBlobs added to their real-runtime runners (10 providers added this session, all awaiting CI; still 151/240). Open group A: Cloudflare, CloudflareD1, Temporal, XMTP, PLAN, EdgeSQLite, Web3Core, BigQuery (emulator rejects MERGE), HoloOASIS Desktop/Edge/Unity, Nostr (needs published events); then group B.
+
+## 2026-12-06: duplicate check and group B sources - Cosmo (Claude)
+
+- `NATIVE_CQL_VERIFIED.txt` (151 names) is now the list behind the count; `Scripts/check_cosmic_verified.py` fails CI if a name repeats, has no provider project, or the headline count differs (4 unit tests).
+- Shared `PublicRecordQuerySource` (read-only identity lookup over a keyless HTTPS API) with Pimlico (entry points by chain), Biconomy (MEE node chains) and Farcaster (profiles by FID). Offline tests and a live three-then-two test pass locally for all three; added to `identity-public-native-cql.yml`. Not counted until CI is green.
+- Group B that cannot be done keylessly (checked 2026-12-06): api.gelato.digital, readyplayer.me and api.readyplayer.me do not resolve; trade.orionprotocol.io returns 521. Goldsky's community block subgraphs are retired and throttled, so it needs a deployment of our own.
+- ENSOffchain went red on HTTP 429 from the shared runner; it passes locally and the job was re-run.
+- Open: Pimlico's older `Live_configured_pimlico_rpc_activates` unit test needs PIMLICO_API_KEY.
+- Zcash: live three-then-two public block test through api.zecblock.com passes locally; added to `public-chain-native-cql.yml`. Synapse's API answers again but no recent RFQ transaction ids were found to pin.
+- Removed the keyed live test from the Pimlico unit project (the integration test covers it): 11/11 unit tests pass. Handover refreshed; Fhenix `endpoints` key documented.
+- Social run 47738772846 is green, so ActivityPub is verified: **152/240**.
+
+## 2026-12-06: group B result, duplicate runs, local engine runs and the master deletion - Cosmo (Claude)
+
+- Group B sources with unit and live tests: Pimlico, Biconomy, Farcaster, Zcash, Goldsky (public Delphi subgraph), Decentraland; ActivityPub is verified.
+- Group B blocked, by name: **GelatoNetwork** needs a reachable host (api.gelato.digital and relay.gelato.cloud do not resolve); **ReadyPlayerMe** needs a host (readyplayer.me does not resolve); **OrionProtocol** needs a host (trade.orionprotocol.io returns 521); **Synapse** needs three real RFQ transaction ids; **Arweave** needs a gateway that answers GitHub runners.
+- Cancelled 11 of my duplicate or superseded CI runs; while CI is backed up I push to Development only. Re-dispatching or merging my matrices would not reduce the job count and would lose their place in the queue.
+- My master commit 4d2178fba4 deleted 2,739 Docs files (`git add Docs` in a worktree holding only the edited files); the Tech Lead restored them in 52756e7083. Docs pushes now go through `Scripts/push_checked.py`, which refuses unnamed files and deletions (3 tests).
+- Local engine runs (throwaway labelled containers): Tigris passes; MinIO and AWSS3 failed because their tests left the SDK retry on (`MaxErrorRetry=0` required), fixed.
+
+### 2026-12-06: Cloudflare D1 and Workers KV native CQL, S3 test fix (Cosmo (Claude))
+
+- Added native CQL and live tests for CloudflareD1OASIS (d1-native-storage workflow) and CloudflareOASIS Workers KV (cloudflare-workers-kv-native-data workflow). Both build locally; not counted until CI is green.
+- MinIO and AWSS3 tests failed locally with "S3 storage requires MaxErrorRetry=0"; fixed. Not rerun: Docker Desktop stopped responding, so CI is the evidence. The Neo4j2 and Neo4jAura local runs did not finish for the same reason.
+- Of the unverified providers, the rest need an account, are dead, or are blocked by name (above); no further keyless one is open.
+- Added Scripts/push_checked.py (and tests), which refuses a push that changes unnamed files or deletes files.
+
+### 2026-12-06: Algolia, Ankr and QuickNode native CQL (Cosmo (Claude))
+
+- AlgoliaOASIS: native CQL over its holon index. Fixed a real defect found there: writes ignored HTTP failures and indexing tasks, and reads treated errors as "not found". Unit tests 7/7 locally. The live test needs an Algolia application and key (see ACTIONS-FOR-DAVID); not counted.
+- AnkrOASIS and QuickNodeOASIS: native CQL over the records ConfigureEvm stores on chain; evm-native-storage now runs the CQL suite for both against its local chain (no account needed). Builds locally; counted only when that run is green.
+
+### 2026-12-07: Infura on the shared EVM storage with native CQL (Cosmo (Claude))
+
+- InfuraOASIS gained ConfigureEvm (as Ankr and QuickNode have): storage and native CQL run on the OASIS storage contract through Infura's JSON-RPC. Added to evm-native-storage, which needs no account. Builds locally; counted only when that run is green. Without ConfigureEvm behaviour is unchanged.
+
+### 2026-12-07: 171/240 native CQL CI-verified (Cosmo (Claude))
+
+- Green: 15 jobs of storage-native-cql run 47741417671 (Neo4j2, Neo4jAura, Milvus, Scuttlebutt, OrbitDB, Pinecone, Pinot, Tigris, LanceDB, Neon, Druid, Marqo, Dapr, GUN, Turso), DenoDeploy, NetlifyBlobs, Convex and Aztec.
+- Red in that run: MinIO and AWSS3 (fixed earlier, rerun queued); Upstash and VercelKV waited on a /ping route serverless-redis-http does not have (fixed now).
+- check_cosmic_verified.py now keeps the full project name, so Neo4jOASIS.Aura counts separately from Neo4jOASIS.

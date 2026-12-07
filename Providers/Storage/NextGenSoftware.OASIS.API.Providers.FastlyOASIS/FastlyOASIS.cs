@@ -19,7 +19,7 @@ namespace NextGenSoftware.OASIS.API.Providers.FastlyOASIS
     /// Stores OASIS avatars and holons in a Fastly KV Store through the Fastly API
     /// (https://api.fastly.com/resources/stores/kv/{store_id}/keys/{key}), so Compute@Edge services can read them at the edge.
     /// </summary>
-    public class FastlyOASIS : KeyValueStorageProviderBase, IOASISDBStorageProvider
+    public partial class FastlyOASIS : KeyValueStorageProviderBase, IOASISDBStorageProvider
     {
         public FastlyOASIS(string apiToken, string storeId) : this(new FastlyKvBackend(apiToken, storeId, null))
         {
