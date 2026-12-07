@@ -587,6 +587,8 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/sandbox/holonet/demos/{name}") }, request, context);
         public override Task<RestResponse> StartHyperNET(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/sandbox/holonet/hypernet") }, request, context);
+        public override Task<RestResponse> SaveAndReadRecord(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/sandbox/holonet/records") }, request, context);
         public override Task<RestResponse> SaveData(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("PUT", "/api/sandbox/holonet/data/{key}") }, request, context);
     }

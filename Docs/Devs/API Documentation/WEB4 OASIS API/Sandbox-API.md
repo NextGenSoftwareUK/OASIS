@@ -29,6 +29,7 @@ Route: `api/sandbox/holonet`. These answer 404 on a node that does not run it. S
 | DELETE | `/api/sandbox/holonet/data/{key}` | Bearer | Deletes one |
 | GET | `/api/sandbox/holonet/board` | Bearer | The latest messages on the board all visitors share |
 | POST | `/api/sandbox/holonet/board` | Bearer | Posts one: `{ "name": "...", "text": "..." }` |
+| POST | `/api/sandbox/holonet/records` | Bearer | Saves a record with HoloNET, then reads the same record back with WEB4's HoloOASIS provider: `{ "text": "..." }`. Returns both, and `same` |
 | POST | `/api/sandbox/holonet/demos/{name}` | Bearer | Runs the `api`, `client` or `orm` demo and returns its output |
 | POST | `/api/sandbox/holonet/compare` | Bearer | Times the same save, load and delete: `{ "runs": 20 }` (5 to 30). Returns p50, p95 and errors, and the host's size, region and conductor version |
 | POST | `/api/sandbox/holonet/hypernet` | Bearer | Starts a HyperNET run: `{ "players": 4 }` (2 to 6). Returns its `id` |

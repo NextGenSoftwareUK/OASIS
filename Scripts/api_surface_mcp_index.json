@@ -1330,6 +1330,7 @@
    "POST /api/sandbox/holonet/compare",
    "POST /api/sandbox/holonet/demos/{}",
    "POST /api/sandbox/holonet/hypernet",
+   "POST /api/sandbox/holonet/records",
    "POST /api/sandbox/native-demo",
    "POST /api/sandbox/providers/{}/offline",
    "POST /api/sandbox/providers/{}/online",

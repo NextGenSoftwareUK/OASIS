@@ -2443,6 +2443,11 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
             string? path = null, string? query = null, string? body = null)
             => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/sandbox/holonet/hypernet") },
                 RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("holoNETSandboxSaveAndReadRecord")]
+        public Task<RestOperationResult> HoloNETSandboxSaveAndReadRecord([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/sandbox/holonet/records") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
         [GraphQLName("holoNETSandboxSaveData")]
         public Task<RestOperationResult> HoloNETSandboxSaveData([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
             string? path = null, string? query = null, string? body = null)

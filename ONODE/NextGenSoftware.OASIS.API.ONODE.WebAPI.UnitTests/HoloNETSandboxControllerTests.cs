@@ -90,6 +90,18 @@ public class HoloNETSandboxControllerTests : IDisposable
         Assert.Equal(0, starts);
     }
 
+    [Theory]
+    [InlineData("hello", true)]
+    [InlineData("something else", false)]
+    public void ARecordIsOnlyTheSameWhenWeb4ReadTheSameText(string read, bool same)
+    {
+        var id = Guid.NewGuid();
+        var saved = System.Text.Json.JsonSerializer.SerializeToElement(new { id = id.ToString(), text = "hello", actionHash = "uhCkk" });
+        var result = System.Text.Json.JsonDocument.Parse(HoloNETSandboxController.RecordAnswer(saved, id, "name", read, 1.26)).RootElement.GetProperty("result");
+        Assert.Equal(same, result.GetProperty("same").GetBoolean());
+        Assert.Equal(read, result.GetProperty("readWithWEB4").GetProperty("text").GetString());
+    }
+
     [Fact]
     public async Task AStoppedSandboxIsAPlainErrorNotAnException()
     {

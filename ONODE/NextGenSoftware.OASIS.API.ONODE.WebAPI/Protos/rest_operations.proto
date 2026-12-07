@@ -317,6 +317,7 @@ service RestHoloNETSandboxService {
   rpc Compare (RestRequest) returns (RestResponse);
   rpc RunDemo (RestRequest) returns (RestResponse);
   rpc StartHyperNET (RestRequest) returns (RestResponse);
+  rpc SaveAndReadRecord (RestRequest) returns (RestResponse);
   rpc SaveData (RestRequest) returns (RestResponse);
 }
 

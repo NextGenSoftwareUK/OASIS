@@ -8,13 +8,13 @@ the conductor it already runs) and **Standalone** (its own service and conductor
 
 | Part | State |
 |---|---|
-| Sandbox service (HoloNET repo, branch `work/sandbox-web4`) | Written, with on-demand start and stop. 32/32 unit tests pass. The on-demand version `e3133846` failed 1 integration test and the two-visitor run; `01dbeec2` fixes both, no CI result yet |
-| Standalone container | Builds and starts in CI, ready in 9.8 to 11.2 s. Idle: 341 to 417 MiB and 0.012 of a processor. In use it grew until it hit a 3 GiB limit; the cause is fixed and not re-measured yet |
+| Sandbox service (HoloNET repo, branch `work/sandbox-web4`) | Written, with on-demand start and stop. 33/33 unit tests pass. `01dbeec2` passed the integration tests and the two-visitor run, and failed two longer runs; `a13ee73a` fixes both, no CI result yet |
+| Standalone container | Builds and starts in CI, ready in 9.8 to 11.2 s. Asleep 60 to 64 MiB, awake and idle about 420 to 450 MiB, highest 1,753 MiB with 12 agents and the file cache |
 | WEB4 mode (branch `work/holonet-sandbox`) | Written. Supervisor tests 6/6. Image not built yet |
 | Page with both modes and Compare | Written. Not deployed, browser check not passed yet |
 | Other surfaces | gRPC, GraphQL, proto, Postman, MCP index and docs on the branch. WEB4 SDK and WEB6 MCP list are on their own branches |
 | Live on dev WEB4 | Not started |
-| Save through HoloNET, read the same record through WEB4 | Not started |
+| Save through HoloNET, read the same record through WEB4 | Written on every surface (`POST /api/sandbox/holonet/records`). Not yet shown on a real WEB4 conductor |
 | Side-by-side prototype | Waiting for the session that owns it |
 
 ## Open
@@ -49,3 +49,8 @@ the conductor it already runs) and **Standalone** (its own service and conductor
 - **Hard limit on the conductor:** WEB4 stops it above 1,200 MB (`CQL_HOLOOASIS_LOCAL_DEMO__MemoryLimitMb`), standalone above 2,000 MB (`SANDBOX_CONDUCTOR_MEMORY_MB`), and the next use starts a fresh one. Both figures are first guesses until the measurements are in. WEB4 unit tests: 45 passed, 0 failed, 2 skipped (they need a real conductor).
 - **While WEB4 itself sleeps** (Railway's app sleeping is on for dev), the page now waits up to 2 minutes for it.
 - **Image test** (`Scripts/Sandbox/qualify_holonet_web4.sh`, not run yet): the real WEB4 image with 3 GB, 670 MB held as a stand-in for the other sidecars, runs repeated until memory is flat, total peak, conductor killed, container out of memory, conductor over its limit, sandbox turned off.
+- **What makes the conductor grow (`memory` job on `01dbeec2`, one conductor):** 356 MiB with no players; 20 runs of 2 players, flat at 589 to 590 MiB; then 20 runs of 6 players, 938 to 1,000 MiB; then 20 more runs of 2 players, 939 to 943 MiB. So about 100 MiB for each agent, and nothing for more runs or messages. Beside WEB4 (6 agents) the conductor stayed at 941 to 947 MiB over the repeated runs.
+- **Start and stop on demand, standalone (`e3133846`, idle time 1 minute in the test):** 10 MiB before first use and no conductor process; four cycles of asleep (60 to 64 MiB, no conductor process) and awake (422 to 447 MiB); the first answer took 9.4 to 9.8 s each time. No memory kill.
+- **Two faults in the longer runs on `01dbeec2`, fixed:** the retry for "database is locked" never ran, because HoloNET throws that error instead of returning it; and with one demo place a waiting visitor could be refused every time, so visitors now queue for up to 20 s in order.
+- **Save with HoloNET, read with WEB4:** the sandbox saves a holon with a new id, and WEB4 reads that id with its own HoloOASIS provider on the sandbox's app. REST, gRPC, GraphQL, Postman, SDK (`c278ad8`), WEB6 MCP routes (`30e9551`), docs and the page. The image test runs it.
+- **Prototype:** its session got the memory figures. Running it beside WEB4 depends on the image test, because its 6 agents and the sandbox's 6 would go over the conductor's limit together.

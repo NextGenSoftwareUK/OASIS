@@ -11,6 +11,7 @@ using NextGenSoftware.Holochain.HoloNET.Client;
 using NextGenSoftware.Holochain.HoloNET.Client.Data.Admin.Requests.Objects;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Holons;
+using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.DNA;
 using NextGenSoftware.OASIS.Common;
 using CanonicalHoloOasis = NextGenSoftware.OASIS.API.Providers.HoloOASIS.HoloOASIS;
@@ -87,6 +88,48 @@ internal sealed class HoloOasisDevelopmentConductor
 
     public bool UsesBootLoader => _useBootLoader;
 
+    /// <summary>The conductor of this process, once it has been started.</summary>
+    public static HoloOasisDevelopmentConductor Current { get; private set; }
+
+    private readonly SemaphoreSlim _sandboxReading = new(1, 1);
+    private (string Instance, CanonicalHoloOasis Provider, HoloNETClientAppAgent App) _sandboxReader;
+
+    /// <summary>Reads a holon the HoloNET sandbox saved, with the same HoloOASIS provider WEB4 uses for its own data, on the sandbox's app.
+    /// One connection is kept for each time the sandbox installs its app, because each new one leaves the conductor listening on one more port.</summary>
+    public async Task<OASISResult<IHolon>> ReadSandboxHolonAsync(string appId, string instance, Guid id)
+    {
+        if (!appId.StartsWith("sbx-", StringComparison.Ordinal))
+            throw new ArgumentException("Only the HoloNET sandbox's own apps can be read here.", nameof(appId));
+        await _sandboxReading.WaitAsync();
+        try
+        {
+            if (_sandboxReader.Instance != instance || _sandboxReader.App?.State != System.Net.WebSockets.WebSocketState.Open)
+            {
+                await CloseSandboxReaderAsync();
+                var connected = await _admin.InstallEnableSignAttachAndConnectToHappAsync(appId,
+                    Path.Combine(AppContext.BaseDirectory, "OASIS_hAPP", "oasis.happ"), "oasis", CapGrantAccessType.Assigned,
+                    uninstallhAppIfAlreadyInstalled: false, log: false);
+                if (connected is not { IsError: false, IsAppConnected: true } || connected.HoloNETClientAppAgent is not HoloNETClientAppAgent app)
+                    throw new InvalidOperationException("WEB4 could not connect to the sandbox's app: " + connected?.Message);
+                var provider = new CanonicalHoloOasis(null, app, useHoloNetwork: false);
+                _sandboxReader = (instance, provider, app);
+                var activated = await provider.ActivateProviderAsync();
+                if (activated.IsError || !activated.Result)
+                    throw new InvalidOperationException("WEB4's HoloOASIS provider did not start on the sandbox's app: " + activated.Message);
+            }
+            return await _sandboxReader.Provider.LoadHolonAsync(id, loadChildren: false, recursive: false);
+        }
+        finally { _sandboxReading.Release(); }
+    }
+
+    private async Task CloseSandboxReaderAsync()
+    {
+        var app = _sandboxReader.App;
+        _sandboxReader = default;
+        if (app != null)
+            await app.DisconnectAsync();
+    }
+
     /// <summary>The admin connection closes when the conductor's process ends.</summary>
     public bool IsAlive => _admin?.State == System.Net.WebSockets.WebSocketState.Open;
 
@@ -142,6 +185,7 @@ internal sealed class HoloOasisDevelopmentConductor
             StopConductorBeforeWeb4WhenMemoryRunsOut();
             _ = LimitMemoryAsync(_admin);
             await RemoveSandboxAppsAsync();
+            Current = this;
         }
         catch
         {
@@ -317,6 +361,7 @@ internal sealed class HoloOasisDevelopmentConductor
         var admin = Interlocked.Exchange(ref _admin, null);
         try
         {
+            await CloseSandboxReaderAsync();
             if (admin != null)
                 await admin.DisconnectAsync();
         }

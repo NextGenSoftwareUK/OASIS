@@ -15,6 +15,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
     public sealed record HoloNETSandboxPost(string Name, string Text);
     public sealed record HoloNETSandboxRun(int? Players);
     public sealed record HoloNETSandboxComparison(int? Runs);
+    public sealed record HoloNETSandboxRecord(string Text);
 
     /// <summary>
     /// The "With WEB4" mode of the HoloNET sandbox (sandbox.holonet.oasisomniverse.one): fixed HoloNET operations on the Holochain conductor
@@ -81,6 +82,33 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [HttpPost("board")]
         public Task<IActionResult> PostToBoard([FromBody] HoloNETSandboxPost body) => ForwardAsync(HttpMethod.Post, "board", body);
 
+        /// <summary>Saves a record to Holochain with HoloNET, then reads the same record back with WEB4's own HoloOASIS provider.</summary>
+        [Authorize]
+        [HttpPost("records")]
+        public Task<IActionResult> SaveAndReadRecord([FromBody] HoloNETSandboxRecord body) => ForwardAsync(HttpMethod.Post, "records", body, ReadWithWeb4Async);
+
+        private static async Task<string> ReadWithWeb4Async(string answer)
+        {
+            var saved = JsonDocument.Parse(answer).RootElement.GetProperty("result");
+            var id = saved.GetProperty("id").GetGuid();
+            var timer = System.Diagnostics.Stopwatch.StartNew();
+            var conductor = HoloOasisDevelopmentConductor.Current ?? throw new InvalidOperationException("WEB4's conductor is not running.");
+            var read = await conductor.ReadSandboxHolonAsync(saved.GetProperty("appId").GetString(), saved.GetProperty("instance").GetString(), id);
+            if (read.IsError || read.Result == null) throw new InvalidOperationException("WEB4 could not read the record: " + read.Message);
+            return RecordAnswer(saved, read.Result.Id, read.Result.Name, read.Result.Description, timer.Elapsed.TotalMilliseconds);
+        }
+
+        internal static string RecordAnswer(JsonElement saved, Guid id, string name, string text, double milliseconds) => JsonSerializer.Serialize(new
+        {
+            isError = false,
+            result = new
+            {
+                savedWithHoloNET = new { id = saved.GetProperty("id").GetString(), text = saved.GetProperty("text").GetString(), actionHash = saved.GetProperty("actionHash").GetString() },
+                readWithWEB4 = new { provider = "HoloOASIS", id, name, text, ms = Math.Round(milliseconds, 1) },
+                same = saved.GetProperty("id").GetGuid() == id && saved.GetProperty("text").GetString() == text
+            }
+        });
+
         /// <summary>Runs one of the fixed demos (api, client or orm) and returns its output.</summary>
         [Authorize]
         [HttpPost("demos/{name}")]
@@ -101,7 +129,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [HttpGet("hypernet/{id}")]
         public Task<IActionResult> GetHyperNET(string id, [FromQuery] int after = 0) => ForwardAsync(HttpMethod.Get, "hypernet/" + Uri.EscapeDataString(id) + "?after=" + after);
 
-        private async Task<IActionResult> ForwardAsync(HttpMethod method, string path, object body = null)
+        private async Task<IActionResult> ForwardAsync(HttpMethod method, string path, object body = null, Func<string, Task<string>> then = null)
         {
             if (!IsOn) return Failed(404, "The HoloNET sandbox is not enabled on this server.");
             var conductor = HoloOasisOnDemand.Current;
@@ -116,11 +144,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 await using var lease = await CqlSandboxSidecar.AcquireAsync(Sidecar, HttpContext.RequestAborted);
                 using var request = CreateRequest(method, path, body, AvatarId, HttpContext.Connection.RemoteIpAddress?.ToString());
                 using var response = await Client.SendAsync(request, HttpContext.RequestAborted);
-                return new ContentResult
-                {
-                    StatusCode = (int)response.StatusCode, ContentType = "application/json",
-                    Content = await response.Content.ReadAsStringAsync(HttpContext.RequestAborted)
-                };
+                var content = await response.Content.ReadAsStringAsync(HttpContext.RequestAborted);
+                if (then != null && response.IsSuccessStatusCode) content = await then(content);     // the conductor is still held for this
+                return new ContentResult { StatusCode = (int)response.StatusCode, ContentType = "application/json", Content = content };
             }
             catch (TaskCanceledException) when (!HttpContext.RequestAborted.IsCancellationRequested)
             { return Failed(504, "The HoloNET sandbox did not answer in time. Try again in a moment."); }

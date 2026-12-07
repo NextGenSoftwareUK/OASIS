@@ -183,6 +183,7 @@ GET  /api/sandbox/holonet/board                    # The shared board
 POST /api/sandbox/holonet/board                    # Post to the shared board
 POST /api/sandbox/holonet/demos/{name}             # Run the api, client or orm demo
 POST /api/sandbox/holonet/compare                  # Time the same operations as other sandbox hosts
+POST /api/sandbox/holonet/records                  # Save a record with HoloNET and read it back with WEB4
 POST /api/sandbox/holonet/hypernet                 # Start a HyperNET run (2 to 6 players)
 GET  /api/sandbox/holonet/hypernet/{id}            # Events and measured latency of the run
 ```
