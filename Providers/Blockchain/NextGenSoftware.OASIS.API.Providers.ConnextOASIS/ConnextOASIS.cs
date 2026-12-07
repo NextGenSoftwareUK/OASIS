@@ -65,6 +65,9 @@ namespace NextGenSoftware.OASIS.API.Providers.ConnextOASIS
             return JsonConvert.DeserializeObject<T>(json);
         }
 
+        public override OASISResult<bool> ActivateProvider() => ActivateProviderAsync().GetAwaiter().GetResult();
+        public override OASISResult<bool> DeActivateProvider() => DeActivateProviderAsync().GetAwaiter().GetResult();
+
         public override async Task<OASISResult<bool>> ActivateProviderAsync()
         { if (_evm != null) return await _evm.ActivateProviderAsync();
             ObjectDisposedException.ThrowIf(disposed, this);
