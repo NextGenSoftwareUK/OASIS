@@ -239,6 +239,11 @@
   ],
   "DecentralandOASIS": [
     {
+      "reason": "The Catalyst API can deploy and read entities; it has no delete operation and no lookup or export by email.",
+      "pattern": "^(DeleteAvatar.*|DeleteHolon.*|LoadAvatarByEmail.*|LoadAvatarDetailByEmail.*|ExportAllDataForAvatarByEmail.*)$",
+      "source": "https://decentraland.github.io/catalyst-api-specs/ (read 2026-12-06: content and lambdas endpoints are GET, HEAD or POST only; profiles are reached by address; no delete or email operation)"
+    },
+    {
       "reason": "Decentraland's API serves parcels, estates and scenes; it has no avatar-detail, email lookup, geolocation, bulk export/import, metadata-query or key-value store.",
       "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
     }
