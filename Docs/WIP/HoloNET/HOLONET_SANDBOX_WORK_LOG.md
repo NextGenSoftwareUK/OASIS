@@ -8,8 +8,8 @@ the conductor it already runs) and **Standalone** (its own service and conductor
 
 | Part | State |
 |---|---|
-| Sandbox service (HoloNET repo, branch `work/sandbox-web4`) | Written. 20/20 unit tests pass. 7/9 integration tests pass against a real conductor in CI; fixes for the other 2 in progress |
-| Standalone container | Builds and starts in CI, ready in 9.8 s. Idle: 341 to 405 MiB and 0.012 of a processor. Use under load not measured yet |
+| Sandbox service (HoloNET repo, branch `work/sandbox-web4`) | Written. 20/20 unit tests pass. 8/9 integration tests pass against a real conductor in CI. The fix for the last one (HyperNET) is pushed, with a tenth test; no result yet |
+| Standalone container | Builds and starts in CI, ready in 9.8 to 11.2 s. Idle: 341 to 417 MiB and 0.012 of a processor. It reached 1,021 MiB of its 1 GiB limit during the demos; what that is made of is being measured |
 | WEB4 mode (branch `work/holonet-sandbox`) | Written. Supervisor tests 5/5; controller and on-demand tests 9/9 before the generated gRPC and GraphQL code was added. Image not built yet |
 | Page with both modes and Compare | Written. Not deployed, browser check not passed yet |
 | Other surfaces | gRPC, GraphQL, proto, Postman, MCP index and docs on the branch. WEB4 SDK and WEB6 MCP list are on their own branches |
@@ -31,5 +31,7 @@ the conductor it already runs) and **Standalone** (its own service and conductor
 - **First design, replaced the same day:** a second, temporary conductor beside WEB4. The two-mode decision uses WEB4's existing conductor instead and adds the standalone mode.
 - **Faults found in the old service and fixed:** a demo that timed out freed its place while still running; a failed clean-up forgot the visitor's keys; one hung conductor call blocked everyone; demo failures were shown as normal output.
 - **First run on a real conductor (0/7):** Holochain 0.7.1 stops when its relay address is plain `http`. Fixed with `https` addresses.
-- **Next run (7/9):** reading a visitor's saved data answered 200 with an empty body, because the route's lambda was taken as a plain request handler and its result thrown away: fixed. HyperNET players joined, but no player was seen moving by another: cause not known yet. The test now reports what each player received.
+- **Next run (7/9):** reading a visitor's saved data answered 200 with an empty body, because the route's lambda was taken as a plain request handler and its result thrown away: fixed. HyperNET players joined, but no player was seen moving by another.
+- **HyperNET cause:** agents' signals go through a relay even on one conductor, and the standalone conductor had none. The same build delivered 18/18 messages on a conductor with WEB4's network settings (one-way median 16.4 ms, round trip median 45.1 ms, CI runner) and 0/18 without a relay. The standalone service now runs Holochain's own relay on loopback.
+- **Also found in that run and fixed:** two visitors running the API demo at once collided on the agent's source chain (it now takes its turn); loads came from HoloNET's memory, 0.01 ms, so the comparison and "your data" did not read Holochain (they do now); the browser check could not install a browser on the newest runner image.
 - **Docs:** the entry that asked David to deploy a service and add DNS is corrected, with E3 and E5 (Development `7c6962fffc` and `3c7273c4ec`, master `92a9bceee2` and `16f9c7802d`).
