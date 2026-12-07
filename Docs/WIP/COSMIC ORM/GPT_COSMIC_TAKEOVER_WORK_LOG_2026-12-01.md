@@ -266,3 +266,6 @@ Pinecone, MinIO, AWSS3, Dapr, Scuttlebutt, Marqo and Pinot. All nine build local
 - 177/240. Added Farcaster, Pimlico, Biconomy, Goldsky and Decentraland (run 47751001451) and Cloudflare Workers KV (run 47752244127).
 - Fixed, awaiting CI: AWSS3 on MinIO never set COSMIC_AWSS3_NATIVE_URL or made its bucket; D1 soft-deleted its fixtures so the
   independent observation found records; the MinIO storage workflow passed without running MinIONativeCqlTests.
+- Nostr had CQL code but no test any workflow ran. Added NostrNativeCqlTests (three signed public notes, then two); passes
+  locally against wss://nos.lol/, not counted until the popular-providers job is green. Checked that the other providers
+  listed as waiting have a workflow that runs their CQL. Cancelled my superseded queued X10 run 47763136671.
