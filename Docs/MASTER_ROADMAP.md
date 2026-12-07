@@ -47,7 +47,7 @@ Each track covers a different part of this list, which is why their totals diffe
 
 | Track | Unit counted | Providers covered (of 240) | Gap |
 |---|---|---|---|
-| 3. COSMIC native CQL (152/240) | providers | 240 listed in `PHASE2_PROVIDER_MATRIX.md` | none (denominator corrected to 240 on 2026-12-05) |
+| 3. COSMIC native CQL (171/240) | providers | 240 listed in `PHASE2_PROVIDER_MATRIX.md` | none (denominator corrected to 240 on 2026-12-05) |
 | 5. HyperDrive (408/489) | providers × 3 features | 122 named in `CURRENT_STATUS.md` (the matrix counts 163) | 77–118 providers not yet in the matrix |
 | 6. Provider completeness (11791/12122) | interface methods | 238 | 2 |
 | 7. TestHarness (121/145) | harness projects | 240: 168 with a harness before 2026-12-04, 15 harnesses added that day, 55 left out with a written reason, 2 waiting on accounts (ledger: Providers with no harness project) | none; the applicable total grows when the new harnesses land |
