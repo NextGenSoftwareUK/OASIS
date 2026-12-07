@@ -138,18 +138,10 @@ namespace NextGenSoftware.OASIS.API.Providers.XMTPOASIS
         // ── IOASISNETProvider ─────────────────────────────────────────────────
 
         public OASISResult<IEnumerable<IAvatar>> GetAvatarsNearMe(long lat, long lon, int radius)
-        {
-            var r = new OASISResult<IEnumerable<IAvatar>>();
-            r.Result = new List<IAvatar>();
-            return r;
-        }
+            => NoRecordStore<IEnumerable<IAvatar>>();
 
         public OASISResult<IEnumerable<IHolon>> GetHolonsNearMe(long lat, long lon, int radius, HolonType holonType = HolonType.All)
-        {
-            var r = new OASISResult<IEnumerable<IHolon>>();
-            r.Result = new List<IHolon>();
-            return r;
-        }
+            => NoRecordStore<IEnumerable<IHolon>>();
 
         // ── Sync wrappers ─────────────────────────────────────────────────────
 

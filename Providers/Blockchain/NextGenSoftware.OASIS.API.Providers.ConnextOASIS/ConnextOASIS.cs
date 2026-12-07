@@ -195,8 +195,10 @@ namespace NextGenSoftware.OASIS.API.Providers.ConnextOASIS
         public override OASISResult<IEnumerable<IHolon>> ExportAllDataForAvatarByEmail(string e, int v = 0) => ExportAllDataForAvatarByEmailAsync(e, v).Result;
         public override OASISResult<IEnumerable<IHolon>> ExportAll(int v = 0) => ExportAllAsync(v).Result;
 
-        public OASISResult<IEnumerable<IAvatar>> GetAvatarsNearMe(long lat, long lon, int radius) { var r = new OASISResult<IEnumerable<IAvatar>>(); r.Result = new List<IAvatar>(); return r; }
-        public OASISResult<IEnumerable<IHolon>> GetHolonsNearMe(long lat, long lon, int radius, HolonType t) { var r = new OASISResult<IEnumerable<IHolon>>(); r.Result = new List<IHolon>(); return r; }
+        public OASISResult<IEnumerable<IAvatar>> GetAvatarsNearMe(long lat, long lon, int radius)
+            => _evm != null ? _evm.GetAvatarsNearMe(lat, lon, radius) : NoRecordStore<IEnumerable<IAvatar>>();
+        public OASISResult<IEnumerable<IHolon>> GetHolonsNearMe(long lat, long lon, int radius, HolonType t)
+            => _evm != null ? _evm.GetHolonsNearMe(lat, lon, radius, t) : NoRecordStore<IEnumerable<IHolon>>();
 
         public OASISResult<ITransactionResponse> SendToken(ISendWeb3TokenRequest req) => SendTokenAsync(req).GetAwaiter().GetResult();
         /// <summary>Signs and sends a transfer on the origin EVM chain behind the RPC endpoint: native coin when FromTokenAddress

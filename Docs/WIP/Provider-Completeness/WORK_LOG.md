@@ -272,3 +272,11 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 - The other 22 once called account-free need something to prove them: Bittensor 9 (chain writes need a registered, funded hotkey), SuiZkLogin 5 (signing needs a zkLogin sign-in), Decentraland 5 (publishing needs a wallet writing to the live network), Push 3 (sending needs a channel key).
 - So no account-free, cost-free implementation is left on this list. What remains: CI proof for the held methods, sourced verdicts, and David's decision on the dead services.
 - CI runs 47743352367 and 47744930123 still queued at 04:26 UTC 7 December.
+
+## 2026-12-06 - Gitleaks on PR 554, Lens V2 retirement, unit tests that found two bugs (Atlas (Claude))
+
+- PR 554's six gitleaks findings: anvil's published test key (5) and a Core commit pin (1). Nothing to revoke; allowlisted on that branch.
+- Lens V2 storage provider retired on work/retire-lensv2 (OASIS PR 561, Core PR 32, stacked on 554, unmerged).
+- New EvmDelegationUnitTests: every storage member of the ten ConfigureEvm providers must answer as the shared EVM storage does (10/10 pass, runs in evm-native-storage).
+- It found, and this fixes: Connext, PolygonID, XMTP and ZeroDev answered "near me" with an empty success without looking at anything (now an error); Story and Lit treated a username as a storage key once configured.
+- Count: 11438 implemented + 444 cited of 12141; 259 open. The rise in open is the four fake "near me" pairs coming out of done.

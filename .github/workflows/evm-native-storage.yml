@@ -70,4 +70,5 @@ jobs:
         run: |
           project=Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS.UnitTests
           dotnet build "$project" -p:IncludeCoreStorageConformance=true -m:2 -nr:false -p:UseSharedCompilation=false
+          dotnet test "$project" --no-build -p:IncludeCoreStorageConformance=true --filter FullyQualifiedName~EvmDelegationUnitTests
           node Scripts/TestHosts/run-local-evm-storage-conformance.cjs "$project"

@@ -125,7 +125,7 @@ namespace NextGenSoftware.OASIS.API.Providers.StoryProtocolOASIS
         public override OASISResult<IAvatar> LoadAvatarByProviderKey(string providerKey, int version = 0) => LoadAvatarByProviderKeyAsync(providerKey, version).Result;
 
         public override async Task<OASISResult<IAvatar>> LoadAvatarByUsernameAsync(string avatarUsername, int version = 0)
-            => await LoadAvatarByProviderKeyAsync(avatarUsername, version);
+            => _evm != null ? await _evm.LoadAvatarByUsernameAsync(avatarUsername, version) : await LoadAvatarByProviderKeyAsync(avatarUsername, version);
 
         public override OASISResult<IAvatar> LoadAvatarByUsername(string avatarUsername, int version = 0) => LoadAvatarByUsernameAsync(avatarUsername, version).Result;
 
