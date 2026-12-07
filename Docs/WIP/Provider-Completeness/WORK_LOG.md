@@ -226,3 +226,10 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 - 39 methods (18, 12, 9) delegate to the shared EVM storage after ConfigureEvm but were still counted as stubs because the unconfigured refusal text remains. Recorded in `_verified_real`, with a unit test per provider that the members leave the unconfigured path (3/3 pass). On-chain evidence: EVM conformance run 47734981147, 47/48 (the one failure, Connext synchronous holon delete, is fixed in PR 554 and not yet re-run).
 - This is a counting correction for code written earlier, not new implementation. 11814/12136 to 11853/12136 on branch work/provider-methods-batch (off Development, so it excludes the unmerged retirement and Livepeer changes).
 - Open: the same stale N/A verdicts on Ankr and QuickNode claim limitations that ConfigureEvm now removes; PushProtocol, Decentraland and The Sandbox refusals still need official-source citations.
+
+## 2026-12-06 - Gelato, Ritual, Chainlink Functions on shared EVM storage; activation bug fixed (Atlas (Claude))
+
+- Found and fixed: Ankr, QuickNode, EigenLayer, Connext and ZkSyncSSO never set their own IsProviderActivated after ConfigureEvm, so the provider manager would reject them. EVM conformance now asserts activation and deactivation for every provider.
+- Gelato (14 methods), Ritual (9) and Chainlink Functions (8) now run the shared EVM storage after ConfigureEvm, with a delegation unit test each (3/3 pass) and conformance cases.
+- Not counted yet: the total stays 11853/12136 until the dispatched evm-native-storage run on work/provider-methods-batch passes.
+- Dead services (Fauna, Reservoir, Defender, Loom, Polybase) are one open ACTIONS entry, DEAD-SERVICES-2026-12-06; their methods are skipped.
