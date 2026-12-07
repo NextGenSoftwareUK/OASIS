@@ -270,3 +270,5 @@ Pinecone, MinIO, AWSS3, Dapr, Scuttlebutt, Marqo and Pinot. All nine build local
 - Run 47744963427 failures: Arweave's public gateway returns HTTP 500 to runners; TRON and ENS off-chain got HTTP 429
   (ENS was already verified). Arweave now has ArweaveNativeCqlTests against the disposable arlocal gateway; builds,
   not yet run in CI.
+- 07:50 UTC: my MinIO workflow edit had written a literal backspace into the YAML, so GitHub rejected the file
+  (run 47772455450). Fixed; all 494 workflow files now parse.
