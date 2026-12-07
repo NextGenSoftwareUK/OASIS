@@ -19,8 +19,6 @@ def build_ci(default_dna: dict, mongo: str) -> dict:
             "UseLocalNode": True, "UseHoloNetwork": False, "HoloNETORMUseReflection": True}
     dna = build(default_dna)
     oasis = dna["OASIS"]
-    # Session-bound tokens (every signed-in call) need HyperDrive V2.
-    oasis["HyperDriveMode"] = "OASISHyperDrive2"
     hyperdrive = oasis["OASISHyperDriveConfig"]
     hyperdrive["AutoReplicationEnabled"] = hyperdrive["AutoLoadBalancingEnabled"] = False
     for key in ("EnabledProviders", "AutoFailoverProviders", "AutoReplicationProviders", "LoadBalancingProviders"):
