@@ -17,6 +17,10 @@ Design, cleanup rules and every setting: [SANDBOX_DEMO_AVATARS.md](../../SANDBOX
 | POST | `/api/sandbox/providers/{provider}/online` | Bearer | Brings it back immediately |
 | POST | `/api/sandbox/native-demo` | Bearer | Idempotently writes the demo shop (customers, products, orders) so Native Data can import it |
 
+## Availability
+
+`DELETE /api/sandbox/session` is available once this WEB4 revision is deployed. The MCP `web4_api_call` route list gains it only with the next WEB6 deploy.
+
 ## Limits and cleanup
 
 - Session creation is limited per address per hour and per day across the sandbox (HTTP 429 with the reason).
