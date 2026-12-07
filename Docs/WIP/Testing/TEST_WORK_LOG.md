@@ -93,3 +93,9 @@ Progress is done/total from `TEST_COVERAGE_INVENTORY.md`. Newest entry first. Br
 - Resume: run those 22 unit projects and fix failures; add tests for the dropped projects with no sandbox factory (UrbitOASIS, BlockscoutOASIS,
   Shared.S3, Pinecone, AWSS3, CosmosBlockChain, PlanetScale, Nostr, DenoDeploy, SOLANA, Shared.KeyValueStorage); dispatch `coverage.yml` on
   `work/tess-coverage`; merge into Development only when it is green; then copy the testing docs to master.
+
+Correction, same day, from the build output before it was stopped:
+- Run and passing: Neon, PocketBase, DynamoDB, ArangoDB, ArcadeDB, Cassandra, Chroma, ClickHouse, Couchbase, Elasticsearch (these are no longer "not yet run").
+- CloudflareD1 and Weaviate did not compile (the factory is not on the provider class); their files are removed, to be rewritten.
+- Qdrant's unit project fails to compile in `QdrantOASISUnitTests.cs` line 21 (CS0411), not in the new file; fix it.
+- Still not run: Meilisearch, Milvus, OpenSearch, OracleDB, PgVector, PostgreSQL, ScyllaDB, SQLServerDB, Typesense, Qdrant.
