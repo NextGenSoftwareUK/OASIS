@@ -206,6 +206,8 @@ jobs:
             image: memcached:1.6-alpine
             ports: 11211:11211
             wait: 11211
+            test_env: |
+              OASIS_TRACK4_MEMCACHED_PORT=11211
 
           # Document and graph stores.
           - name: MongoDB
@@ -370,6 +372,9 @@ jobs:
             test_env: |
               MINIO_ACCESS_KEY=minioadmin
               MINIO_SECRET_KEY=minioadmin
+              OASIS_MINIO_NATIVE_IMPORT_ACCESS_KEY=minioadmin
+              OASIS_MINIO_NATIVE_IMPORT_PASSWORD=minioadmin
+              OASIS_MINIO_NATIVE_IMPORT_PORT=9000
 
     steps:
       - uses: actions/checkout@v7
@@ -473,7 +478,9 @@ jobs:
         run: |
           # Reuse this job's MinIO service, not another container or hosted AWS.
           command -v aws
-          aws --endpoint-url http://127.0.0.1:9000 s3api create-bucket --bucket oasis-s3-conformance
+          for bucket in oasis-s3-conformance oasis-hd-awss3 oasis-hd-tigris oasis-hd-threefold; do
+            aws --endpoint-url http://127.0.0.1:9000 s3api create-bucket --bucket "$bucket"
+          done
           python3 - <<'PY'
           import base64, os, secrets
           key = base64.b64encode(secrets.token_bytes(32)).decode('ascii')

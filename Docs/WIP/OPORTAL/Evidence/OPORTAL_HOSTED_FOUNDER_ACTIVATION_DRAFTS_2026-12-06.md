@@ -1,0 +1,5 @@
+# Hosted Founder activation draft fields
+
+The shipping dev activation page was opened without an email or activation key. Activate & Set Password remained disabled. The new-password draft accepted synthetic local input and its strength indicator updated. Entering the confirmation populated the second field while the first retained its draft. Both fields were then cleared and their empty states confirmed. Browser accessibility showed the value transitions without exposing the input text. No request was submitted, no password was set and no email was sent. The two backend actions remain open until an isolated issued key and controlled mailbox are available.
+
+The connected dev mailbox was verified independently with the native WEB4 Settings reset email. A scoped search found no existing Founder activation message in that inbox. The configured Development Founders service and its email handler are reachable, but the page reveals Resend only after the service identifies an expired activation. An issued isolated fixture is still required for the exact browser flows. No Founders email or activation was submitted.

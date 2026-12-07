@@ -175,3 +175,39 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 - New Scripts/add_na_verdict.py: 'add' prepends a cited entry and refuses to write if any existing entry would be dropped (needs a source URL and a real reason); 'check' fails if an entry from a git revision is missing or an uncited entry sits before a cited one. Use it instead of editing provider_na_reasons.json by hand.
 - History scan of every commit since 2026-12-05: only my own earlier drafts for TheGraph, Chainlink Functions and WorldID differ from today (rewritten on purpose with better citations); no other agent's entry was lost. check found one ordering hazard, ActivityPubOASIS (cited entry after an uncited one); fixed, no count change.
 - Incident: the shared C:/Source/OASIS/.git/config and this worktree's index were zero-filled at 10:46 (disk write cut off); the config had already been rewritten by someone else when I looked, so I left it alone. I rebuilt this worktree's index with git reset and restored WORK_LOG.md from HEAD (its tail was null bytes). Nothing committed was lost. Progress 11663/12121 (458 not done).
+- CI run 47667504361 (Development 670c763782): waku-publish Passed 2, Skipped 0, so Waku metadata search, export and near-me are confirmed on a real nwaku node with --store=true.
+
+## 2026-12-06 - QuickNode avatar N/A - Atlas (Claude)
+- QuickNodeOASIS: avatar load/save/delete/export methods marked N/A via add_na_verdict.py (QuickNode method catalog read: JSON-RPC plus qn_ helpers, no user or avatar entity). Holon save and delete stay open (a holon could be a signed transaction). Progress 11664/12121 (457 not done).
+
+## 2026-12-06 - Remaining 457 methods grouped; Flow token operations analysed - Atlas (Claude)
+- 45 providers still have open methods (457 in all). Largest: PushProtocol 19, ZkSyncSSO 18, Connext 18, LensV2 17, Zapper 17, ChainlinkFunctions 17, Livepeer 15, TheSandbox 15, Decentraland 15, Farcaster 14, Discord 14, Sui 14, Gelato 14, Galadriel 14; then 13s (TheGraph, Subquery, Nansen, Goldsky, Covalent, EigenLayer, Ritual, Bittensor) and Waku, Blockscout, Ankr 12, QuickNode 11, MoralisStreams 10, ChainLink 10.
+- Dead services (Zapper, Livepeer Studio, Galadriel devnet, Gelato hosts, Story/Lit/LensV2 endpoints) wait for David's decisions in ACTIONS-FOR-DAVID; that is about 100 of the 457.
+- Near-me "unverified" on Algorand, Base, Eclipse, Polybase, Privy and Lens (11 methods): implemented as load-and-filter, demoted until a CI test proves each; Algorand already asserts GetHolonsNearMe on LocalNet (no GetAvatarsNearMe assertion yet); Polybase and Privy need accounts.
+- Flow MintToken/BurnToken/LockToken/UnlockToken/Withdraw/Deposit (6): the Flow bridge (SdkBridge/bridge.mjs, operation transferFlow) can sign real transactions, but (1) IBurnWeb3TokenRequest carries a public key, not the Flow account address a signer needs, (2) FLOW cannot be minted outside the protocol Administrator resource (the emulator service account only), and (3) Withdraw/Deposit in the other providers move funds to and from a configured OASIS bridge pool account, which Flow has no configuration for. Needs a decision on request fields and a bridge-pool setting (which would also mean updating every OASISDNA copy) before code; not done.
+- Next in order: Algorand avatar near-me assertion on LocalNet; EVM providers with an anvil CI job (ChainLink 10, Connext 18, EigenLayer 13, QuickNode 11, Ankr 12, Blockscout 12) once the holon-on-chain design is chosen; Moralis Streams and Zapper docs when readable.
+
+## 2026-12-06 - Atlas (Claude): Algorand avatar near-me, ChainLink EVM delegation
+
+- Algorand LocalNet test now asserts GetAvatarsNearMe near (found) and far (not found); the avatar carries Latitude/Longitude metadata. Near-me methods stay in `_demote` until the Algorand CI run proves it.
+- ChainLink: MintToken, BurnToken, LockToken, UnlockToken, WithdrawAsync, DepositAsync, MintNFT, BurnNFT, LoadOnChainNFTData and DepositNFTAsync (sync and async) now delegate to the shared Web3CoreOASISBaseProvider over the provider's own RPC (`ChainLinkOASIS.Evm.cs`, `ConfigureEvm(key, storageContract)`). Without both, each call returns an OASISResult error and sends nothing. CI test `BridgeDepositAndWithdrawMoveNativeCoinThroughSharedEvmCore` (anvil only) deploys the storage contract, deposits 0.5 and checks the receiver balance. Pending CI result; audit counts not changed until it is green.
+
+## 2026-12-06 (later) - Atlas (Claude): audit credits cited N/A on demoted methods; Blockscout verdict
+- Audit rule fixed: a cited N/A verdict now also applies to methods the `_demote` list had marked unverified (before, only stubs). Read-only providers with cited entries (Blockscout, Ankr, QuickNode, Covalent, Goldsky, Nansen, TheGraph, Bittensor, Ritual, EigenLayer, ChainlinkFunctions and others) were being held at unverified although the citation already covered them. Added a Blockscout cited entry (95 GET routes, 3 non-GET, none writes records).
+- Progress 11785/12122 (337 not done). ChainLink bridge, token and NFT operations count once the anvil CI test is green.
+
+## 2026-12-06 - Atlas (Claude): Flow lock, unlock, withdraw, deposit
+- Implemented in FlowOASIS.Bridge.cs. The bridge pool is the configured OASIS signer account, as on the EVM providers. No separate DNA setting was added: FlowOASIS has no DNA section and is not constructed from DNA by the BootLoader, so a new key would be read by nothing (so nothing to change on Railway). Without a signer, each call returns an OASISResult error.
+- Locks are recorded in the provider's encrypted storage; unlock pays the locking account once, and an unknown payout outcome blocks a second payment.
+- Emulator test FlowBridgeTests added (flow-native-storage.yml now expects 7 results). Pending CI. Progress 11789/12122. Flow mint (N/A, needs a cited read) and burn still open.
+- Flow burn (Burner.burn through the bridge; signer address from the avatar's single stored Flow wallet, otherwise an error) added with an emulator burnFlow step; MintToken is cited N/A (FlowToken Administrator). ChainLink anvil run 47674557176 passed 5/5. Progress 11791/12122.
+
+## 2026-12-07 - Atlas (Claude): Ankr and QuickNode store records over their EVM RPC
+- `ConfigureEvm(rpcUrl, key, storageContract, chainId)` makes both providers delegate the storage interface to the shared Web3Core base; unconfigured they behave as before (read-only data API). Added to the EVM storage conformance suite (evm-native-storage.yml). Counts change only after that run is green.
+- Live unit tests for both fail without credentials (Ankr 403, QuickNode endpoint unset): logged in ACTIONS-FOR-DAVID (ANKR-QUICKNODE-KEYS).
+- Dispatched Algorand LocalNet avatar case (run 47728626105) for the avatar near-me assertion.
+
+## 2026-12-07 - Atlas (Claude): EigenLayer and Connext over their EVM RPC; red runs fixed
+- EigenLayer and Connext (storage, plus Connext token and bridge operations) delegate to the shared Web3Core base after `ConfigureEvm`; unconfigured behaviour is unchanged. Both added to the EVM storage conformance suite. Unit tests 8/8 and 10/10.
+- Fixed red CI: the Algorand avatar case expected one stored holon but the test now stores two; the EVM conformance runner had no deployed contract for Ankr and QuickNode.
+- Counts change only after the conformance run is green. No Flow bridge pool DNA setting was added (the pool is the configured signer), so no DNA copy or Railway key applies.
