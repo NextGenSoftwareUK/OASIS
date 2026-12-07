@@ -5,12 +5,13 @@ name: MinIO native storage
 
 on:
   push:
-    branches: [Development, work/hd-matrix-wiring]
+    branches: [Development, work/hd-matrix-wiring, work/s3-conditional-delete]
     paths:
       - '.github/workflows/minio-native-storage.yml'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.MinIOOASIS/**'
       - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MinIOOASIS.IntegrationTests/**'
       - 'Providers/Shared/TestSupport/**'
+      - 'Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.S3/**'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.TigrisOASIS/**'
       - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.ThreeFoldOASIS/**'
       - 'Providers/Cloud/NextGenSoftware.OASIS.API.Providers.AWSS3OASIS/**'
@@ -76,5 +77,5 @@ jobs:
           done
           export OASIS_MINIO_CONFORMANCE_ENDPOINT=http://127.0.0.1:19000/ OASIS_MINIO_CONFORMANCE_BUCKET=oasis-conformance
           export OASIS_MINIO_CONFORMANCE_STORAGE_KEY="$(openssl rand -base64 32)"
-          dotnet test "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MinIOOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.MinIOOASIS.IntegrationTests.csproj"             --filter "FullyQualifiedName~SharedMinioStorageInterface|FullyQualifiedName~S3CompatibleHyperDriveFeatureTests"             -p:IncludeCoreStorageConformance=true -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=detailed" | tee "$RUNNER_TEMP/test.log"
+          dotnet test "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MinIOOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.MinIOOASIS.IntegrationTests.csproj"             --filter "FullyQualifiedName~SharedMinioStorageInterface|FullyQualifiedName~S3CompatibleHyperDriveFeatureTests|FullyQualifiedName~MinIOConditionalDeleteTests"             -p:IncludeCoreStorageConformance=true -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=detailed" | tee "$RUNNER_TEMP/test.log"
           for name in MinIOOASIS AWSS3OASIS TigrisOASIS ThreeFoldOASIS; do grep -q "HYPERDRIVE_MATRIX|$name|" "$RUNNER_TEMP/test.log"; done
