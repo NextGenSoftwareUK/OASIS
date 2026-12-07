@@ -63,8 +63,10 @@ transaction as the avatar write. Two names are the same when trimmed, put in Uni
   as before. The test for "keeps its names" reads the avatar (from a replica if need be), so a stale replica can let
   one name-restoring save through during an outage. Cost: one read by id per avatar save.
 - **Older accounts** have no claim. A new claim also checks existing avatars, case-insensitively, in the same
-  transaction, through an index. MongoDB's two indexes are not created by OASIS; without them (or without a replica
-  set) every avatar save fails with `AVATAR_NAME_STORE_MISCONFIGURED`. SQLite creates its own; it folds ASCII only.
+  transaction, through an index. MongoDB's two indexes are not created by OASIS. Without them (or without a replica
+  set) new accounts and username or email changes fail with `AVATAR_NAME_STORE_MISCONFIGURED`, the problem is logged
+  as an error at startup, and saves that keep their names (sign-in, karma, inventory) work as before. SQLite creates
+  its own indexes; it folds ASCII only.
   Stored values with surrounding spaces or another Unicode form are not matched until backfilled.
 - **Ordinary saves** by accounts that already share a name work. A rename takes the new claim and frees its own old one.
 - **Replication** writes are applied even when the name is claimed by another avatar; the clash is recorded in
@@ -75,6 +77,19 @@ transaction as the avatar write. Two names are the same when trimmed, put in Uni
   not the account record; claims hold nothing beyond the account's own username and email.
 - **Part-way failure:** if the avatar detail cannot be saved, sign-up removes the avatar again, freeing the name.
 - No guarantee on other providers.
+
+### Finding and resolving a replication clash
+
+A record in `AvatarNameConflict` holds `AvatarId` (the replicated avatar), `Kind` (`username` or `email`),
+`HeldByAvatarId` (who holds the claim on that replica) and `DetectedUtc`. It holds no name, password or token. The same
+event is logged as a warning.
+
+1. List them: `db.AvatarNameConflict.find()` (MongoDB) or `SELECT * FROM AvatarNameConflict;` (SQLite).
+2. Load both avatars by id on the primary (the write authority) and see which should keep the name.
+3. Rename the other one through the normal avatar update, which takes its new claim and replicates.
+4. If the claim on the replica belongs to the wrong avatar (the primary shows no clash), delete that one
+   `AvatarNameClaim` entry there and save the right avatar again.
+5. Delete the conflict record.
 
 ### Rollout on the shared Atlas cluster (each step needs David's approval; nothing has been run there)
 

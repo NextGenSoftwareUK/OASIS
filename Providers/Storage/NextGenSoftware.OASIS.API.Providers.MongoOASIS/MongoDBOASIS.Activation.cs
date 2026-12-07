@@ -37,6 +37,7 @@ public partial class MongoDBOASIS
                 await avatars.EnsurePublicIdentityIndexesAsync().ConfigureAwait(false);
             }
             await holons.UpgradeCqlMembershipAsync().ConfigureAwait(false);
+            await avatars.LogClaimStoreProblemAsync().ConfigureAwait(false);
             Database=database;
             _avatarRepository=avatars;
             _holonRepository=holons;

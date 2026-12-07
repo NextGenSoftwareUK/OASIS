@@ -43,6 +43,15 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
             return null;
         }
 
+        public async Task LogClaimStoreProblemAsync()
+        {
+            if (!_uniqueAvatarNames()) return;
+
+            var problem = await ClaimStoreProblemAsync();
+            if (problem != null)
+                LoggingManager.Log($"{problem} New accounts and username or email changes will be refused until this is fixed.", LogType.Error);
+        }
+
         private static OASISResult<T> Misconfigured<T>(string message) => new OASISResult<T>
             { IsError = true, ErrorCode = OASISResultErrorCodes.AvatarNameStoreMisconfigured, Message = message, ErrorCount = 1 };
 
@@ -76,7 +85,20 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
             try
             {
                 var problem = await ClaimStoreProblemAsync();
-                if (problem != null) return Misconfigured<Avatar>(problem);
+                if (problem != null)
+                {
+                    // One wrong setting must not stop sign-in or karma: only a new or changed name needs the claim store.
+                    var current = await _dbContext.Avatar.Find(x => x.HolonId == avatar.HolonId).FirstOrDefaultAsync();
+                    var keepsNames = current != null && AvatarNameClaim.SameNames(avatar.Username, avatar.Email, current.Username, current.Email);
+
+                    if (!keepsNames && !replica) return Misconfigured<Avatar>(problem);
+
+                    if (!keepsNames)
+                        LoggingManager.Log($"Replica write for avatar {avatar.HolonId} applied without a name claim. {problem}", LogType.Warning);
+
+                    return await MongoNativeRecordWriter.SaveAsync(_dbContext.Avatar, avatar, updating, false,
+                        retainAccountHistory: _retainAccountHistory());
+                }
             }
             catch (Exception ex)
             {
