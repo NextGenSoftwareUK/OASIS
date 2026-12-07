@@ -123,3 +123,6 @@ Correction, same day, from the build output before it was stopped:
 - Urbit table reader tests added (28/28); Urbit locally 72.15% against a floor of 48.73%.
 - Neo4j.Driver.OASIS: integration test and harness against a real Neo4j (`neo4j-driver-native.yml`); build, not yet run in CI.
 - Still likely under after the CI run: CockroachDB and MinIO branch rates (new sandbox source branches need their compose engine).
+- Shared.KeyValueStorage: provider base integration test and harness on a real S3 engine (build; run in the MinIO workflow).
+- Shared.CrossChain: contract integration test and harness against Wormholescan and LayerZero Scan; both pass locally.
+- Not done: HoloOASIS.Edge harness needs the native conductor and hApp set-up that its integration test uses.
