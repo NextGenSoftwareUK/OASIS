@@ -73,7 +73,9 @@ public static class S3RoundTrip
         }
         finally
         {
-            foreach (var key in await backend.ListKeysAsync("")) await backend.DeleteAsync(key);
+            // A conditional delete leaves a tombstone object that the backend does not list, so empty the bucket itself.
+            var left = await client.ListObjectsV2Async(new ListObjectsV2Request { BucketName = bucket });
+            foreach (var item in left.S3Objects ?? new()) await client.DeleteObjectAsync(bucket, item.Key);
             await client.DeleteBucketAsync(new DeleteBucketRequest { BucketName = bucket });
         }
     }
