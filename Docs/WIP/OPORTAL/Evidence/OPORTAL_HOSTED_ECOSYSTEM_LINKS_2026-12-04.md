@@ -61,3 +61,7 @@ Of 54 link elements, 53 opened the intended destination with HTTP 200. Duplicate
 | NextGen Software Ltd. | [Open page](https://www.nextgenworld.co.uk/) | 200 |
 
 6 December follow-up. The exact Visual Studio Marketplace listing and matching Open VSX package both returned HTTP 404. Git could read NextGenSoftwareUK/IDE at `3c434aec675f`. Its only package manifest names the desktop package, has no VS Code engine or publisher, and points to `dist/main/index.js`. The tree contains no VSIX or VS Code extension packaging files. The separate NextGenSoftwareUK/OASIS-IDE repository was inaccessible to workspace Git. Restoring the Marketplace action requires the actual extension source and publisher access, or a confirmed replacement listing for that extension.
+
+The Microsoft Marketplace gallery query for the exact `NextGenSoftware.oasis-ide` extension ID returned HTTP 200 with zero records. The published listing or its corrected identity remains open.
+
+The Microsoft Gallery product-name search for OASIS IDE returned 20 results on its first page. None matched the OASIS Omniverse product or NextGenSoftware publisher. No replacement listing was identified.

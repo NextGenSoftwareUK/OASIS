@@ -1,5 +1,77 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 2026-12-06 — Private repository links hidden
+
+Hosted dev serves 31 private links as commented markup. The three open private repository cards are out of the active inventory, now **2343/2369**. [Hosted verification](Evidence/OPORTAL_HOSTED_PRIVATE_REPOSITORY_LINKS_HIDDEN_2026-12-06.md)
+
+## 2026-12-06 — OASIS Development CI repair passed
+
+[PR 551](https://github.com/NextGenSoftwareUK/OASIS/pull/551) passed all 52 applicable jobs in the [CI pipeline](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47690907279). Solution Integrity, the native and shipping MinIO tests, Memcached integration, and the STAR integration restore, build, and test all passed. The [subscription protocol run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47690907166) passed separately. OPORTAL breadth remains 2343/2372.
+
+## 2026-12-06 — real MinIO and Memcached CI passed
+
+The [final PR run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47690907279) passed Solution Integrity, MinIO integration and conformance, and Memcached integration. The STAR integration restore passed with the aligned gRPC reference. Its build and tests were still running at 19:53 UTC. The hosted breadth count remains 2343/2372.
+
+## 2026-12-06 — hosted WEB10 GraphQL query passed
+
+The authorized WEB10 API returned HTTP 200. The shipping Developer Portal then ran the exact signed-in query and displayed the real Query response. Developer Portal is 1154/1163 and overall breadth is 2343/2372, with 1330 hosted checks. The roadmap checklist is 19/24. [Hosted receipt](Evidence/OPORTAL_HOSTED_DEVELOPER_GRAPHQL_2026-12-04.md)
+
+## 2026-12-06 — Solution Integrity passed and the final CI fixtures were updated
+
+The [parent CI run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47689393330) passed Solution Integrity, including solution coverage, all eight upstream pins, and generated WEB6 catalogue checks. Development now pins the regenerated WEB6 source. [PR 551](https://github.com/NextGenSoftwareUK/OASIS/pull/551) carries the remaining solution, MinIO and Memcached fixture, and STAR integration-test restore corrections. Its manifest conflict with the landed WEB6 pin was resolved. Hosted breadth remains 2342/2372.
+
+## 2026-12-06 — generated WEB6 MCP catalogue synchronized
+
+The [revised parent CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47687967771) passed solution coverage and the eight submodule branch checks, then found one stale generated npm MCP description. The [one-line WEB6 correction](https://github.com/NextGenSoftwareUK/OASIS-WEB6/pull/50) passed its secret scan and landed on Development at `0d663d5f40`. Both generators are clean for 531 tools. [Parent PR 551](https://github.com/NextGenSoftwareUK/OASIS/pull/551) pins the exact revision. Breadth remains 2342/2372.
+
+## 2026-12-06 — upstream pins aligned and MinIO fixture wired
+
+The existing STAR ODK, OASIS Core and ONODE Core pins were fast-forwarded onto their upstream Development branches at the exact revisions already qualified in the parent. The current [PR 551](https://github.com/NextGenSoftwareUK/OASIS/pull/551) candidate passes all eight submodule branch checks locally. It also binds the MinIO native-import test to the existing real integration fixture. New CI is in progress. Hosted breadth stays at 2342/2372.
+
+## 2026-12-06 — revised solution and WEB6 pin CI result
+
+The [revised CI run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47686182821) covered all 1035 projects and passed the WEB6 submodule branch check. STAR ODK, OASIS Core, and ONODE Core remain off branch, and the separate MinIO integration job failed. The [protocol run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47686182793) was publishing the source graph at 18:46 UTC. A fresh hosted WEB10 read still returned HTTP 401 at 18:41 UTC. Breadth remains 2342/2372.
+
+## 2026-12-06 — solution coverage passed and upstream pins remain open
+
+[PR 551](https://github.com/NextGenSoftwareUK/OASIS/pull/551) passed the CI coverage step with 1035/1035 projects. The next gate flagged WEB6 as behind Development and STAR ODK, OASIS Core, and ONODE Core as off branch. The PR now aligns WEB6 to its Development merge commit with the exact same tested source tree. Railway manifest and dependency ancestry checks passed locally. The other three pins have different trees and need their owners to reconcile them. Hosted breadth remains 2342/2372. [CI run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47683888957)
+
+## 2026-12-06 — merged WEB10 and WEB6 protocol CI passed
+
+The [Development run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47679208800) passed its complete protocol ledger and published the exact WEB4–WEB10 source graph. The 27 pre-existing missing solution registrations are addressed in [draft PR 551](https://github.com/NextGenSoftwareUK/OASIS/pull/551), pending repository CI with submodules. The hosted WEB10 query and the WEB6 image action remain open. Breadth stays at 2342/2372.
+
+## 2026-12-06 — WEB10 live authority comparison and WEB6 pricing gate
+
+The CI-tested WEB10 and WEB6 changes landed in Development at `39c4be4c1e10`. The hosted browser WEB10 query still returned HTTP 401 while the Railway environment deployment was in progress. A fresh shared WEB4 session returned Query on WEB9 and the same rejection on WEB10. Dev WEB6 still uses the legacy catalogue with zero unit rates, so image generation remains open. Breadth stays at 2342/2372. [GraphQL evidence](Evidence/OPORTAL_HOSTED_DEVELOPER_GRAPHQL_2026-12-04.md) [Image evidence](Evidence/OPORTAL_HOSTED_WEB6_IMAGE_RECONCILIATION_2026-12-06.md)
+
+## 2026-12-06 — WEB6 image preflight protocol CI passed
+
+The [targeted protocol run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47672500952) passed the native recovery and provider measurement tests and published the WEB4–WEB10 source graph. [WEB6 PR 49](https://github.com/NextGenSoftwareUK/OASIS-WEB6/pull/49) merged with the exact tested source commit reachable from WEB6 Development. [OASIS PR 549](https://github.com/NextGenSoftwareUK/OASIS/pull/549) pins that source and keeps the Railway manifest aligned. The hosted Stability image action still needs provider readiness and a successful image receipt. Breadth stays at 2342/2372.
+
+## 2026-12-06 — WEB10 protocol CI passed
+
+The [targeted protocol run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47670941858) passed the compiled WEB4 controller tests, WEB6 recovery and provider measurement tests, and source publish through WEB10. [PR 548](https://github.com/NextGenSoftwareUK/OASIS/pull/548) is ready. The signed-in hosted WEB10 Developer Portal query remains unverified. Breadth stays at 2342/2372.
+
+## 2026-12-06 — WEB10 repository-wide CI diagnosis
+
+The broader [OASIS CI run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47670941944) reported 27 provider or test-host projects outside its solution coverage. All 27 paths existed before the WEB10 startup patch. The patch changes only WEB10 Program.cs. The separate [protocol run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47670941858) and hosted Developer Portal Run query action remain the verification steps for this item. Breadth stays at 2342/2372.
+
+## 2026-12-06 — actual Settings reset email delivered
+
+The shipping Settings action requested one dev reset email. The owned mailbox received it and its exact dev link loaded the reset form without a redirect. Settings is 35/36 and breadth is 2342/2372. [Hosted receipt](Evidence/OPORTAL_HOSTED_SETTINGS_RESET_DELIVERY_2026-12-06.md)
+
+## 2026-12-06 — hosted Founder activation draft fields verified
+
+Both password fields accept and retain independent typed drafts and can be cleared. Activate and Resend still need the isolated activation fixture. Founder activation is 7/9, and breadth is 2341/2372. [Hosted receipt](Evidence/OPORTAL_HOSTED_FOUNDER_ACTIVATION_DRAFTS_2026-12-06.md)
+
+## 2026-12-06 — protected source sign-in handoffs verified
+
+All three restricted Developer Portal links opened the GitHub sign-in form with the correct return repository. Full authenticated browser repository rendering remains open. Breadth is 2339/2372. [Developer evidence](Evidence/OPORTAL_DEVELOPER_REMAINING_RESOURCE_AUDIT_2026-12-06.md)
+
+## 2026-12-06 — image and WEB10 fixes in CI
+
+One hosted Stability image request failed before a provider attempt was recorded. WEB6 PR 49 and OASIS PR 549 record known preflight failures explicitly. OASIS PR 548 initializes WEB10 login authority on ordinary hosts. A third dev avatar had no eligible personal overage statements or owned apps. The latest twelve public HoloNET descriptions are substantive. Breadth remains 2339/2372. [Image evidence](Evidence/OPORTAL_HOSTED_WEB6_IMAGE_RECONCILIATION_2026-12-06.md) [WEB10 PR](https://github.com/NextGenSoftwareUK/OASIS/pull/548)
+
 ## 2026-12-06 — five hosted GraphQL browser flows verified
 
 The Developer Portal now opens the authenticated query form on each of the six cards. WEB5–WEB9 returned the queried root. WEB10 rejects the current dev session. The signed-out Beam In handoff passed after requiring the explicit active portal session. Breadth is 2339/2372. [GraphQL evidence](Evidence/OPORTAL_HOSTED_DEVELOPER_GRAPHQL_2026-12-04.md)

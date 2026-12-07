@@ -24,6 +24,36 @@ on:
       - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.RadixOASIS/RadixPublic*.cs"
       - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.EOSIOOASIS/EosioPublic*.cs"
       - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.TONOASIS/TonPublic*.cs"
+      - "Providers/AI/NextGenSoftware.OASIS.API.Providers.RitualOASIS/RitualPublic*.cs"
+      - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.AxelarOASIS.UnitTests/**"
+      - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.FhenixOASIS.UnitTests/**"
+      - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EigenLayerOASIS.UnitTests/**"
+      - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.deBridgeOASIS.UnitTests/**"
+      - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS.UnitTests/**"
+      - "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.EASOASIS.UnitTests/**"
+      - "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS.UnitTests/**"
+      - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.WormholeOASIS.UnitTests/**"
+      - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.MidenOASIS.UnitTests/**"
+      - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.FlowOASIS.UnitTests/**"
+      - "Examples/CosmicCqlDemo/NativeIdentityWalkthrough.cs"
+      - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.BlockStackOASIS.UnitTests/**"
+      - "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.ThreeFoldOASIS.UnitTests/**"
+      - "Providers/Identity/TestProjects/NextGenSoftware.OASIS.API.Providers.ENSOffchainOASIS.UnitTests/**"
+      - "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.ZkSyncSSOOASIS.UnitTests/**"
+      - "Providers/Social/TestProjects/NextGenSoftware.OASIS.API.Providers.LensV2OASIS.UnitTests/**"
+      - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.LayerZeroV2OASIS.UnitTests/**"
+      - "Providers/Social/TestProjects/NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS.UnitTests/**"
+      - "Providers/Social/NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS/**"
+      - "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.GitcoinPassportOASIS.UnitTests/**"
+      - "Providers/Network/NextGenSoftware.OASIS.API.Providers.GitcoinPassportOASIS/**"
+      - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.StargateOASIS.UnitTests/**"
+      - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.StargateOASIS/**"
+      - "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.SignProtocolOASIS.UnitTests/**"
+      - "Providers/Network/NextGenSoftware.OASIS.API.Providers.SignProtocolOASIS/**"
+      - "Providers/AI/TestProjects/NextGenSoftware.OASIS.API.Providers.RitualOASIS.UnitTests/**"
+      - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.EspressoSystemsOASIS/EspressoPublic*.cs"
+      - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EspressoSystemsOASIS.UnitTests/*.csproj"
+      - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EspressoSystemsOASIS.UnitTests/EspressoPublicHeaderNativeTests.cs"
       - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EOSIOOASIS.UnitTests/EosioPublicAccountNativeTests.cs"
       - "Examples/CosmicCqlDemo/**"
       - ".github/workflows/public-chain-native-cql.yml"
@@ -39,7 +69,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        chain: [stellar, xrpl, bitcoin, cardano, arweave, tron, starknet, bittensor, algorand, elrond, hedera, cosmos, radix, eosio, ton]
+        chain: [stellar, xrpl, bitcoin, cardano, arweave, tron, starknet, bittensor, algorand, elrond, hedera, cosmos, radix, eosio, ton, espresso, ritual, axelar, fhenix, eigenlayer, debridge, chainlink, eas, blockscout, wormhole, miden, flow, sign, stargate, gitcoin, lit, layerzerov2, lensv2, zksyncsso, ensoffchain, threefold, blockstack]
     name: native-cql (${{ matrix.chain }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -181,6 +211,106 @@ jobs:
                   ident = get(root + "getBlockHeader?workchain=-1&shard=-9223372036854775808&seqno=%d" % (head - n))["result"]["id"]
                   blocks.append(dict(seqno=ident["seqno"], rootHash=ident["root_hash"], fileHash=ident["file_hash"]))
               config = dict(schema=1, restUrl=root, globalId=-239, blocks=blocks, sourceOwner=owner)
+          elif chain == "espresso":
+              tip = int(get("https://query.main.net.espresso.network/v1/status/block-height"))
+              config = dict(schema=1, heights=[tip - 100000, tip - 100001, tip - 100002], sourceOwner=owner)
+          elif chain == "ritual":
+              tip = int(get("https://rpc.ritualfoundation.org", dict(jsonrpc="2.0", id=1, method="eth_blockNumber", params=[]))["result"], 16)
+              config = dict(schema=1, heights=[tip - 1000, tip - 1001, tip - 1002], sourceOwner=owner)
+          elif chain == "axelar":
+              tip = int(get("https://rest.axelar.posthuman.digital/cosmos/base/tendermint/v1beta1/blocks/latest")["block"]["header"]["height"])
+              config = dict(schema=1, heights=[tip - 1000, tip - 1001, tip - 1002], sourceOwner=owner)
+          elif chain == "fhenix":
+              config = dict(schema=1, chainIds=["1", "11155111", "84532"], endpoints={"1": "https://ethereum-rpc.publicnode.com"}, sourceOwner=owner)
+          elif chain == "eigenlayer":
+              # Three operators registered with the EigenLayer DelegationManager, listed from its OperatorRegistered events.
+              logs = get("https://eth.blockscout.com/api?module=logs&action=getLogs&fromBlock=19000000&toBlock=latest&address=0x39053D51B77DC0d36036Fc1fCc8Cb819df8Ef37A&topic0=0x8e8485583a2310d41f7c82b9427d0bd49bad74bb9cff9d3402a29d8f9b28a0e2")["result"]
+              operators = ["0x" + row["topics"][1][-40:] for row in logs[:3]]
+              if len(operators) != 3: raise SystemExit("Fewer than three EigenLayer operator registrations")
+              config = dict(schema=1, addresses=operators, sourceOwner=owner)
+          elif chain == "debridge":
+              orders = get("https://stats-api.dln.trade/api/Orders/filteredList", dict(giveChainIds=[], takeChainIds=[], orderStates=["Fulfilled"], skip=0, take=3))["orders"]
+              ids = [row["orderId"]["stringValue"] for row in orders]
+              if len(ids) != 3: raise SystemExit("deBridge returned fewer than three fulfilled orders")
+              config = dict(schema=1, messageIds=ids, sourceOwner=owner)
+          elif chain == "chainlink":
+              # Three long-lived Chainlink USD price feeds on Ethereum mainnet; the source checks name and decimals on chain.
+              feeds = [dict(address="0x5f4ec3df9cbd43714fe2740f5e3616155c5b8419", name="ETH / USD", decimals=8),
+                       dict(address="0xf4030086522a5beea4988f8ca5b36dbc97bee88c", name="BTC / USD", decimals=8),
+                       dict(address="0x2c1d072e956affc0d435cb7ac38ef18d24d9127c", name="LINK / USD", decimals=8)]
+              config = dict(schema=1, rpcUrl="https://eth-mainnet.public.blastapi.io/", chainId="0x1", feeds=feeds, sourceOwner=owner)
+          elif chain == "eas":
+              rows = get("https://easscan.org/graphql", dict(query="{ attestations(take:3, orderBy:{time:desc}, where:{revoked:{equals:false}}){ id } }"))["data"]["attestations"]
+              if len(rows) != 3: raise SystemExit("EAS returned fewer than three live attestations")
+              config = dict(schema=1, origin="https://easscan.org/graphql", sourceOwner=owner, uids=[row["id"] for row in rows])
+          elif chain == "blockscout":
+              # Three long-lived Ethereum mainnet contracts: the Connext diamond, the EigenLayer DelegationManager and USDC.
+              config = dict(schema=1, apiUrl="https://eth.blockscout.com/api/v2/", sourceOwner=owner,
+                            addresses=["0x8898b472c54c31894e3b9bb83cea802a5d0e63c6", "0x39053d51b77dc0d36036fc1fcc8cb819df8ef37a", "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"])
+          elif chain == "wormhole":
+              import base64, hashlib
+              root = "https://api.wormholescan.io/"
+              messages = {}
+              for op in get(root + "api/v1/operations?pageSize=20&sortOrder=DESC")["operations"]:
+                  vaa = get(root + "api/v1/operations/" + op["id"]).get("vaa") or {}
+                  raw = vaa.get("raw")
+                  if not raw or vaa.get("isDuplicated") is not False: continue
+                  data = base64.b64decode(raw)
+                  if data[0] != 1 or data[5] == 0: continue
+                  offset = 6 + 66 * data[5]
+                  indices = [data[6 + 66 * i] for i in range(data[5])]
+                  if len(data) < offset + 51 or any(indices[i] <= indices[i - 1] for i in range(1, len(indices))): continue
+                  # The source binds each operation to the SHA-256 of its VAA body (the bytes after the signatures).
+                  messages[op["id"]] = hashlib.sha256(data[offset:]).hexdigest()
+                  if len(messages) == 3: break
+              if len(messages) != 3: raise SystemExit("Fewer than three complete Wormhole operations")
+              config = dict(schema=1, apiUrl=root, messages=messages, sourceOwner=owner)
+          elif chain == "miden":
+              # Early testnet blocks always exist, so fixed heights give a stable catalogue.
+              config = dict(schema=1, heights=[10, 11, 12], sourceOwner=owner)
+          elif chain == "flow":
+              tip = int(get("https://rest-mainnet.onflow.org/v1/blocks?height=sealed")[0]["header"]["height"])
+              blocks = get("https://rest-mainnet.onflow.org/v1/blocks?height=%d,%d,%d" % (tip - 100000, tip - 100001, tip - 100002))
+              config = dict(schema=1, origin="https://rest-mainnet.onflow.org/", blocks=[dict(height=b["header"]["height"], id=b["header"]["id"]) for b in blocks], sourceOwner=owner)
+          elif chain == "sign":
+              # The source accepts exactly these three Base attestations.
+              config = dict(schema=1, origin="https://mainnet-rpc.sign.global/api/", uids=["onchain_evm_8453_0x1", "onchain_evm_8453_0x2", "onchain_evm_8453_0x3"], sourceOwner=owner)
+          elif chain == "stargate":
+              # Page back through LayerZero Scan until three messages to the Stargate Ethereum TokenMessaging receiver appear.
+              import time, urllib.parse
+              ids, token = [], None
+              for _ in range(40):
+                  url = "https://scan.layerzero-api.com/v1/messages/latest?limit=50"
+                  if token: url += "&nextToken=" + urllib.parse.quote(token, safe="")
+                  page = get(url)
+                  for row in page["data"]:
+                      if row["pathway"]["dstEid"] == 30101 and row["pathway"]["receiver"]["address"].lower() == "0x6d6620efa72948c5f68a3c8646d58c00d3f4a980" and row["guid"] not in ids:
+                          ids.append(row["guid"])
+                  token = page.get("nextToken")
+                  if len(ids) >= 3: break
+                  time.sleep(2)
+              if len(ids) < 3: raise SystemExit("Fewer than three Stargate messages found")
+              config = dict(schema=1, messageIds=ids[:3], sourceOwner=owner)
+          elif chain == "gitcoin":
+              # The official Human Passport Decoder, Resolver and Verifier on Base mainnet are the only accepted addresses.
+              config = dict(schema=1, rpcUrl="https://mainnet.base.org", chainId="0x2105", addresses=["0xaa24a127d10c68c8f9ac06199aa606953cd82ee7", "0x90e2c4472df225e8d31f44725b75ffaa244d5d33", "0x45fa2e93d79fc44d44b697a94330031b8ccbf68e"], sourceOwner=owner)
+          elif chain == "lit":
+              # The reviewed Lit Chipotle release registry, account configuration and payment gateway on Base mainnet.
+              config = dict(schema=1, rpcUrl="https://mainnet.base.org", chainId="0x2105", addresses=["0x3f91deaf16ff7c823ee65081d6bafa1ceea05ffc", "0xaaaaa9120fe271f653cfdb6bf400db93d2dea7aa", "0xa2d54cd1d1df1735718a857ac49caf9ecab0093b"], sourceOwner=owner)
+          elif chain == "layerzerov2":
+              rows = get("https://scan.layerzero-api.com/v1/messages/latest?limit=10")["data"]
+              if len(rows) < 3: raise SystemExit("Fewer than three LayerZero messages")
+              config = dict(schema=1, messageIds=[row["guid"] for row in rows[:3]], sourceOwner=owner)
+          elif chain == "lensv2":
+              config = dict(schema=1, rpcUrl="https://tenderly.rpc.polygon.community", chainId="0x89", addresses=["0xdb46d1dc155634fbc732f92e853b10b288ad5a1d", "0xe7e7ead361f3aacd73a61a9bd6c10ca17f38e945", "0xd4f2f33680fccb36748fa9831851643781608844"], sourceOwner=owner)
+          elif chain == "zksyncsso":
+              config = dict(schema=1, rpcUrl="https://sepolia.era.zksync.dev", chainId="0x12c", addresses=["0x7230ae6d4a2c367ff8493a76c15f8832c62f9fe9", "0x006ecc2d79242f1986b7cb5f636d6e3f499f1026", "0x64fa4b6fcf655024e6d540e0dfca4142107d4fbc"], sourceOwner=owner)
+          elif chain == "ensoffchain":
+              config = dict(schema=1, origin="https://api.web3.bio/", names=["vitalik.eth", "nick.eth", "brantly.eth"], sourceOwner=owner)
+          elif chain == "threefold":
+              config = dict(schema=1, apiUrl="https://gridproxy.grid.tf/", nodeIds=["1", "8", "11"], sourceOwner=owner)
+          elif chain == "blockstack":
+              config = dict(schema=1, apiUrl="https://api.hiro.so/", principals=["SP000000000000000000002Q6VF78", "SP000000000000000000002Q6VF78.pox-4", "SP000000000000000000002Q6VF78.bns"], sourceOwner=owner)
           elif chain == "cosmos":
               root = "https://cosmoshub.api.kjnodes.com/"
               validators = get(root + "cosmos/staking/v1beta1/validators?status=BOND_STATUS_BONDED&pagination.limit=3")["validators"]
@@ -205,6 +335,28 @@ jobs:
             hedera) project=$b.HashgraphOASIS.UnitTests; test=HederaPublicAccountMetadataTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             cosmos) project=$b.CosmosBlockChainOASIS.UnitTests; test=CosmosPublicValidatorMetadataTests.ConfiguredRealEndpointReturnsThreeAndFilteredTwo ;;
             radix) project=$b.RadixOASIS.UnitTests; test=RadixPublicResourceMetadataTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
+            espresso) project=$b.EspressoSystemsOASIS.UnitTests; test=EspressoPublicHeaderNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
+            ritual) project=Providers/AI/TestProjects/NextGenSoftware.OASIS.API.Providers.RitualOASIS.UnitTests; test=RitualPublicBlockNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
+            axelar) project=$b.AxelarOASIS.UnitTests; test=AxelarPublicBlockNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
+            fhenix) project=$b.FhenixOASIS.UnitTests; test=FhenixPublicTaskManagerNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
+            eigenlayer) project=$b.EigenLayerOASIS.UnitTests; test=EigenLayerPublicOperatorNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
+            debridge) project=$b.deBridgeOASIS.UnitTests; test=DeBridgePublicOrderNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
+            chainlink) project=$b.ChainLinkOASIS.UnitTests; test=ChainLinkPublicFeedNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
+            eas) project=Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.EASOASIS.UnitTests; test=EasAttestationNativeCqlTests.RetainedNativeCatalogueReturnsThreeAndFilteredTwo ;;
+            blockscout) project=Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS.UnitTests; test=BlockscoutPublicAddressNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
+            wormhole) project=$b.WormholeOASIS.UnitTests; test=WormholePublicOperationNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
+            miden) project=$b.MidenOASIS.UnitTests; test=MidenPublicHeaderNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
+            flow) project=$b.FlowOASIS.UnitTests; test=FlowPublicHeaderNativeTests.RetainedNativeCatalogueRunsIdentityLookupThreeAndTwo ;;
+            sign) project=Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.SignProtocolOASIS.UnitTests; test=SignProtocolPublicNativeTests.RetainedNativeCatalogueRunsIdentityLookupThreeAndTwo ;;
+            stargate) project=$b.StargateOASIS.UnitTests; test=StargatePublicMessageNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
+            gitcoin) project=Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.GitcoinPassportOASIS.UnitTests; test=GitcoinPassportPublicContractNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
+            lit) project=Providers/Social/TestProjects/NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS.UnitTests; test=LitProtocolPublicContractNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
+            layerzerov2) project=$b.LayerZeroV2OASIS.UnitTests; test=LayerZeroV2PublicMessageNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
+            lensv2) project=Providers/Social/TestProjects/NextGenSoftware.OASIS.API.Providers.LensV2OASIS.UnitTests; test=LensV2PublicNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
+            zksyncsso) project=Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.ZkSyncSSOOASIS.UnitTests; test=ZkSyncSSOPublicNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
+            ensoffchain) project=Providers/Identity/TestProjects/NextGenSoftware.OASIS.API.Providers.ENSOffchainOASIS.UnitTests; test=ENSOffchainPublicNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
+            threefold) project=Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.ThreeFoldOASIS.UnitTests; test=ThreeFoldPublicNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
+            blockstack) project=Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.BlockStackOASIS.UnitTests; test=BlockStackPublicNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             eosio) project=$b.EOSIOOASIS.UnitTests; test=EosioPublicAccountNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             ton) project=$b.TONOASIS.UnitTests; test=TonPublicHeaderMetadataTests.ExplicitRealCatalogueReturnsThreeAndTwo ;;
           esac
