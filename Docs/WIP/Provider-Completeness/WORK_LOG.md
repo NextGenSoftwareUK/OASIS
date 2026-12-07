@@ -228,3 +228,4 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 - NOT retired: PLANOASIS (David's decision of 2026-12-05, "PLAN is fine", stands; his 2026-12-06 remark named other services). LensV2OASIS (api-v2.lens.dev is gone, but its native CQL reader reads the live Polygon contracts).
 - Open: Livepeer Studio-only N/A verdicts (agree with Cosmo); re-point Gelato, Story, Lit.
 - 2026-12-06, Atlas (Claude): LensV2 retirement (PR 561) removed the provider but keeps its public Polygon contract reader, so the reader now has its own IntegrationTests (2/2) and TestHarness (exit 0) against the live RPC, run by the lensv2 job of public-chain-native-cql.yml. Asked for by Cosmo.
+- 2026-12-07, Atlas (Claude): retired OpenZeppelinDefenderOASIS (OpenZeppelin retired the hosted service on 1 July 2026: https://www.openzeppelin.com/news/defender-sunset-faq). Its methods leave the total; that is not progress. RetiredProviderTests 9/9. Core PR 32.

@@ -13,6 +13,7 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests
         [InlineData("ZapperOASIS")]
         [InlineData("GaladrielOASIS")]
         [InlineData("LensV2OASIS")]
+        [InlineData("OpenZeppelinDefenderOASIS")]
         public async Task SelectingARetiredProviderReturnsAClearError(string name)
         {
             var type = Enum.Parse<ProviderType>(name);
@@ -40,6 +41,7 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests
         [InlineData("ZapperOASIS", "BlockscoutOASIS", "OpenZeppelinDefenderOASIS")]
         [InlineData("GaladrielOASIS", "BittensorOASIS", "RitualOASIS")]
         [InlineData("LensV2OASIS", "PolybaseOASIS", "SuiZkLoginOASIS")]
+        [InlineData("OpenZeppelinDefenderOASIS", "ZapperOASIS", "GelatoNetworkOASIS")]
         public void RetiredMembersKeepTheirPosition(string retired, string before, string after)
         {
             var value = (int)Enum.Parse<ProviderType>(retired);
