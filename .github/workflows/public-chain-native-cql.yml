@@ -36,6 +36,11 @@ on:
       - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.MidenOASIS.UnitTests/**"
       - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.FlowOASIS.UnitTests/**"
       - "Examples/CosmicCqlDemo/NativeIdentityWalkthrough.cs"
+      - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.BlockStackOASIS.UnitTests/**"
+      - "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.ThreeFoldOASIS.UnitTests/**"
+      - "Providers/Identity/TestProjects/NextGenSoftware.OASIS.API.Providers.ENSOffchainOASIS.UnitTests/**"
+      - "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.ZkSyncSSOOASIS.UnitTests/**"
+      - "Providers/Social/TestProjects/NextGenSoftware.OASIS.API.Providers.LensV2OASIS.UnitTests/**"
       - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.LayerZeroV2OASIS.UnitTests/**"
       - "Providers/Social/TestProjects/NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS.UnitTests/**"
       - "Providers/Social/NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS/**"
@@ -64,7 +69,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        chain: [stellar, xrpl, bitcoin, cardano, arweave, tron, starknet, bittensor, algorand, elrond, hedera, cosmos, radix, eosio, ton, espresso, ritual, axelar, fhenix, eigenlayer, debridge, chainlink, eas, blockscout, wormhole, miden, flow, sign, stargate, gitcoin, lit, layerzerov2]
+        chain: [stellar, xrpl, bitcoin, cardano, arweave, tron, starknet, bittensor, algorand, elrond, hedera, cosmos, radix, eosio, ton, espresso, ritual, axelar, fhenix, eigenlayer, debridge, chainlink, eas, blockscout, wormhole, miden, flow, sign, stargate, gitcoin, lit, layerzerov2, lensv2, zksyncsso, ensoffchain, threefold, blockstack]
     name: native-cql (${{ matrix.chain }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -292,6 +297,16 @@ jobs:
               rows = get("https://scan.layerzero-api.com/v1/messages/latest?limit=10")["data"]
               if len(rows) < 3: raise SystemExit("Fewer than three LayerZero messages")
               config = dict(schema=1, messageIds=[row["guid"] for row in rows[:3]], sourceOwner=owner)
+          elif chain == "lensv2":
+              config = dict(schema=1, rpcUrl="https://tenderly.rpc.polygon.community", chainId="0x89", addresses=["0xdb46d1dc155634fbc732f92e853b10b288ad5a1d", "0xe7e7ead361f3aacd73a61a9bd6c10ca17f38e945", "0xd4f2f33680fccb36748fa9831851643781608844"], sourceOwner=owner)
+          elif chain == "zksyncsso":
+              config = dict(schema=1, rpcUrl="https://sepolia.era.zksync.dev", chainId="0x12c", addresses=["0x7230ae6d4a2c367ff8493a76c15f8832c62f9fe9", "0x006ecc2d79242f1986b7cb5f636d6e3f499f1026", "0x64fa4b6fcf655024e6d540e0dfca4142107d4fbc"], sourceOwner=owner)
+          elif chain == "ensoffchain":
+              config = dict(schema=1, origin="https://api.web3.bio/", names=["vitalik.eth", "nick.eth", "brantly.eth"], sourceOwner=owner)
+          elif chain == "threefold":
+              config = dict(schema=1, apiUrl="https://gridproxy.grid.tf/", nodeIds=["1", "8", "11"], sourceOwner=owner)
+          elif chain == "blockstack":
+              config = dict(schema=1, apiUrl="https://api.hiro.so/", principals=["SP000000000000000000002Q6VF78", "SP000000000000000000002Q6VF78.pox-4", "SP000000000000000000002Q6VF78.bns"], sourceOwner=owner)
           elif chain == "cosmos":
               root = "https://cosmoshub.api.kjnodes.com/"
               validators = get(root + "cosmos/staking/v1beta1/validators?status=BOND_STATUS_BONDED&pagination.limit=3")["validators"]
@@ -333,6 +348,11 @@ jobs:
             gitcoin) project=Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.GitcoinPassportOASIS.UnitTests; test=GitcoinPassportPublicContractNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             lit) project=Providers/Social/TestProjects/NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS.UnitTests; test=LitProtocolPublicContractNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             layerzerov2) project=$b.LayerZeroV2OASIS.UnitTests; test=LayerZeroV2PublicMessageNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
+            lensv2) project=Providers/Social/TestProjects/NextGenSoftware.OASIS.API.Providers.LensV2OASIS.UnitTests; test=LensV2PublicNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
+            zksyncsso) project=Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.ZkSyncSSOOASIS.UnitTests; test=ZkSyncSSOPublicNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
+            ensoffchain) project=Providers/Identity/TestProjects/NextGenSoftware.OASIS.API.Providers.ENSOffchainOASIS.UnitTests; test=ENSOffchainPublicNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
+            threefold) project=Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.ThreeFoldOASIS.UnitTests; test=ThreeFoldPublicNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
+            blockstack) project=Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.BlockStackOASIS.UnitTests; test=BlockStackPublicNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             eosio) project=$b.EOSIOOASIS.UnitTests; test=EosioPublicAccountNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             ton) project=$b.TONOASIS.UnitTests; test=TonPublicHeaderMetadataTests.ExplicitRealCatalogueReturnsThreeAndTwo ;;
           esac
