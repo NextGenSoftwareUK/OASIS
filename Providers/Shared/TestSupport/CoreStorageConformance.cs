@@ -133,7 +133,7 @@ public static class CoreStorageConformance
         catch(Exception error)
         {
             // No fabricated success, retries, raw-prefix sweeps or error-message/credential dumping.
-            r.FailureType=(error.GetType().FullName??error.GetType().Name)+(error is InvalidOperationException&&error.Message.Length>0?": "+error.Message[..Math.Min(300,error.Message.Length)]:"");
+            r.FailureType=error.GetType().FullName??error.GetType().Name; // The suite's own reason is in FailureContract.
             if(error.GetType()==typeof(InvalidOperationException))
                 r.FailureContract=error.Data[ContractDiagnosticKey] as string ?? "";
             await checkpoint(r);
