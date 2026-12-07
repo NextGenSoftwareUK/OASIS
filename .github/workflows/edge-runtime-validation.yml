@@ -80,9 +80,10 @@ on:
       - '.github/workflows/edge-runtime-validation.yml'
 
 concurrency:
-  # Cancel only superseded pull-request runs. Push, tag, dispatch and reusable calls each get their own group.
-  group: edge-runtime-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
-  cancel-in-progress: true
+  # Pull requests cancel superseded runs. Development pushes never cancel a running job; GitHub keeps only the newest
+  # waiting one, which tests a tree that contains the older commits. Tags, dispatches and other branches stay separate.
+  group: edge-runtime-${{ (github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/Development')) && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   validate-desktop-protected-sessions:

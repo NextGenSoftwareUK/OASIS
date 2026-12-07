@@ -6,10 +6,10 @@ name: Code coverage
 on:
   push:
     branches: [ Development, master ]
-    paths-ignore: [ 'Docs/**', '**/*.md' ]
+    paths: [ '**', '!Docs/**', '!**/*.md', 'Docs/**/*.json' ]  # tests read JSON registries under Docs
   pull_request:
     branches: [ Development, master ]
-    paths-ignore: [ 'Docs/**', '**/*.md' ]
+    paths: [ '**', '!Docs/**', '!**/*.md', 'Docs/**/*.json' ]  # tests read JSON registries under Docs
   workflow_dispatch:
     inputs:
       update_baseline:
