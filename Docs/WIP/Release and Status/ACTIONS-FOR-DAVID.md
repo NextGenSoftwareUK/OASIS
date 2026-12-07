@@ -26,11 +26,28 @@ Next steps:
 3. Update the BIOS from 3801 to the newest for the exact board model (Pro H610M-CT2 D4) on the ASUS support site.
 4. If it still crashes, ask Intel or the PC seller about a warranty replacement for the CPU.
 
+## PLAN-LIMITS-2026-12-06 - New plan limits, before production
+
+Status: approved by David and merged to Development in [pull request 547](https://github.com/NextGenSoftwareUK/OASIS/pull/547). Nothing is needed from David at the moment. Karma multiplies daily calls by up to 3x (was 10x). Monthly AI budgets are Bronze $4, Silver $14 and Gold $50 (were $10, $50 and $250).
+
+Before production:
+- Engineering: merge the WEB6 cost reservation fixes (OASIS-WEB6 pull requests 52 and 53 and the related ones listed on 48). 48 was merged to Development on 7 December 2026.
+- The Stripe customer check is no longer a blocker. If David says there are paying customers, give them notice first, because this lowers what they get.
+- Then release the WEB4 code, WEB6, Web6Site and the master docs together. Until then master and the live site keep the old numbers on purpose.
+
+## SITE-NUGET-COUNT-2026-12-07 - Put the corrected NuGet package count live
+
+Status: open, 7 December 2026. The stats strip on oasisomniverse.one says "107+ NuGet Packages"; the real figure is 323, and the same page says 320+ further down. The fix is one line on the branch [work/nuget-package-count](https://github.com/NextGenSoftwareUK/OASISOmniverseSite/tree/work/nuget-package-count).
+
+Why: the weekly stats task is not allowed to deploy sites, and this repo has only a `main` branch.
+
+Step: approve merging the branch into `main`.
+
 ## Website audit: decisions needed (2026-12-04)
 
 - Status: open. Raised by the website audit session.
 - oasisweb4.com products/bridges.html and nfts.html say "20+ blockchains" for the Universal Asset Bridge and NFT Mint Studio, while the platform figure is 60+. These are product-specific claims; decide whether the bridge/mint really covers 60+ chains before we change them.
-- RESOLVED 4 December 2026: the WEB6 pricing, home and white paper pages now match the WEB4 code (Free 1,000 / Bronze 10,000 / Silver 100,000 / Gold 1,000,000 calls a day, karma 1x-10x), which David set on purpose on 9 November.
+- RESOLVED 4 December 2026: the WEB6 pricing, home and white paper pages now match the WEB4 code (Free 1,000 / Bronze 10,000 / Silver 100,000 / Gold 1,000,000 calls a day, karma 1x-10x), which David set on purpose on 9 November. Superseded 6 December 2026, see PLAN-LIMITS-2026-12-06.
 - The website audit still needs public destinations for the legacy SDK links on oasisomniverse.one and the missing VS Code Marketplace item NextGenSoftware.oasis-ide. Public website references to the private HyperDrive, IDE, and OASIS-IDE source repositories also need a destination or access label. OPORTAL’s landing IDE link now opens the verified public desktop release. The separate main website Marketplace item remains open. OPORTAL dev now serves its legacy SDK ZIPs locally and opens the verified OIDE, HyperDrive Client, HoloNET Manager, OGEditor SDK, and ONODE Service public releases.
   - 6 December follow-up from Mike (GPT). The fourteen Developer Portal SDK controls now download the republished legacy archives on hosted dev. [Hosted archive proof](../OPORTAL/Evidence/OPORTAL_HOSTED_LEGACY_SDK_DOWNLOADS_2026-12-06.md) The official WEB4 and WEB5 JavaScript npm links were corrected and verified on dev. [Browser evidence](../OPORTAL/Evidence/OPORTAL_DEVICE_PUBLIC_JAVASCRIPT_SDK_LINKS_2026-12-06.md) [Visible resource inventory](../OPORTAL/Evidence/OPORTAL_VISIBLE_DEVELOPER_RESOURCES_AUDIT_2026-12-06.md).
   - 5 December follow-up from Mike (GPT). The OPORTAL-JS repository card returned HTTP 404 to a signed-out browser. Confirm whether this repository should remain access-controlled and provide a public source or documentation URL for guests, or authorize changing the card to identify its access requirement. [Browser evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_COMPANION_CARDS_2026-12-05.md).
@@ -46,7 +63,7 @@ Next steps:
   - 6 December follow-up from Mike (GPT). The Framework Companion LIVE cards for Angular GHN, Vue Noah’s Ark and Svelte Justice League Academy currently open their source repositories. Supply the three intended app deployment URLs or confirm changes to the LIVE labels. The existing Vercel connector was denied read access to the OASIS team scope. A team project lookup with read access would also resolve the intended aliases. The separately linked Noah’s Ark site serves its public landing page. Its Vue repository declares no deployment website. [Vue repository](https://github.com/NextGenSoftwareUK/NoahsArkAnimalRescueNetwork-Vue)
 - The GraphQL buttons on the WEB6-WEB10 and STARNET sites open api.webN.oasisomniverse.one/graphql, which returns 401 to a browser. Decide whether to allow an unauthenticated GraphiQL page or point the buttons at the docs.
 - About 30 pages still link "Documentation" to the old GitBook (oasis-web4.gitbook.io). I moved its dead deep links to docs.oasisomniverse.one. Decide whether all GitBook links should move there.
-- HoloNET sandbox: the page calls api.sandbox.holonet.oasisomniverse.one, which does not resolve, so the live sandbox shows no status or demos. Deploy the sandbox service and add its DNS record, or tell me to hide the live panel until it exists. (Website audit, 2026-12-04.)
+- HoloNET sandbox: the page calls api.sandbox.holonet.oasisomniverse.one, which does not resolve, so the live sandbox shows no status or demos. **Nothing for you to do:** this request is superseded by decision E3, which holds the current design and any approval it needs. (Website audit, 2026-12-04; corrected 2026-12-07.)
 - api.oasisweb4.com does not resolve. oasisweb4.com now calls api.web4.oasisomniverse.one (commit 2c6a14b), so sign-in, register and pricing work again. Add the DNS record only if you want the old host back.
 - I pushed the docs fixes straight to holochain-client-csharp main as the docs rule says, but its branch protection reported "Bypassed rule violations" (PR required). Tell me if you want docs to go through PRs there instead.
 
@@ -143,6 +160,10 @@ Not blocking: CI verifies the same things, later.
 ## GITHUB-ACTIONS-RUNNER-CAPACITY-2026-11-25
 
 Status: open, 25 November 2026. GitHub Actions in NextGenSoftwareUK/OASIS runs only 2-3 jobs at a time while 40-130 runs queue, so CI-verified items (native-storage suites, the provider TestHarness gate, CQL/COSMIC checks) wait hours. Agents now batch pushes and avoid new runs while more than about 20 are queued, which slows verification further.
+
+Update, 7 December 2026: GitHub refuses to start jobs on private repos (seen on OASIS-WEB6 and Core). The organisation is on the Free plan, which includes 2,000 Actions minutes a month for private repos, and GitHub's usage figures suggest December's are used up. Nothing has been charged. OPORTAL-JS used nearly all of them: 1,235 Linux minutes and 71 macOS minutes, which count about ten times. Public repos such as OASIS aren't affected.
+- Engineering, done: OPORTAL-JS `dev` no longer rebuilds the mobile apps on web-only changes (`88d9753`).
+- David, optional: to run private checks before the allowance resets, set a small Actions budget in the NextGenSoftwareUK organisation, Settings, Billing (Linux costs about $0.006 a minute, so $10 is roughly 1,600 minutes). Otherwise they wait for the monthly reset.
 
 What only you can do (GitHub organisation settings, may cost money):
 - Check Settings > Billing and plans for NextGenSoftwareUK: Actions minutes used vs included, and the Actions spending limit. Exhausted minutes or a zero spending limit throttle private-repo jobs.
@@ -674,12 +695,24 @@ block-explorer API key were committed. I removed them from every file on 16 Octo
 revoke/regenerate the block-explorer API key at the provider. Optionally purge history. Never paste the new values into chat.
 **Status:** open, 31 October 2026.
 
-### E3. HoloNET sandbox runs on the dev WEB4 API (decided 1 November 2026) - needs HoloOASIS working in dev
+### E3. HoloNET sandbox: with WEB4 and standalone, side by side (decided 1 November 2026, extended 7 December 2026)
 **Context:** sandbox.holonet.oasisomniverse.one should work like the web4 and web6 sandboxes: a Vercel page in front of https://dev.api.web4.oasisomniverse.one (throwaway avatar per visitor, `OASIS.Sandbox.Enabled`). The separate HoloNET sandbox service is no longer needed in production.
 **Why:** the WEB4 API image (`Docker/Dockerfile.web4`) has no Holochain conductor, so the HoloOASIS provider (`ws://localhost:8888`) has nothing to connect to in dev or live. See E5.
-**Action:** none for this entry beyond E5. **Status:** decided 1 November 2026; the DNS record for the sandbox host is still in E1.
+**Action:** none here. The current design, status and the one open decision (the standalone service) are in the 7 December parts below.
 
 30 November: the published page still calls the separate service at `https://api.sandbox.holonet.oasisomniverse.one`, which has no DNS record and no recorded target, so the page cannot run (demo step 7). No record is needed from you: under this decision the page moves to dev WEB4. That is engineering work (the page and a WEB4 equivalent of its session calls) and depends on E5.
+
+**7 December, David's decision (passed on by the Tech Lead):** "I think be good to have both so in the sandbox you can see HoloNET/HyperNET with web4 integration and also standalone and that includes the protoype too, be interesting to compare reuslts". This replaces "The separate HoloNET sandbox service is no longer needed in production" above. The two modes share one page:
+1. **With WEB4:** through dev WEB4 and the Holochain conductor it already runs (see E5). The "Why" above is out of date.
+2. **Standalone:** HoloNET and HyperNET on their own conductor, with no WEB4.
+
+The page will also compare the two, and say that the hosts differ.
+
+**Action: yes or no to a small Railway service for the standalone mode.** It is **not approved and not created**. Estimated Railway usage, on top of any plan fee and without traffic: about $2 a month at 1 hour of use a day, about $6 at 6 hours, about $21 if two visitors used it non-stop, and about $60 if it ran at its peak all month. It peaks at about 1.9 GB of memory (measured in CI), and uses about 60 MB when nobody uses it, because its conductor stops after 10 idle minutes. Railway's own address should be enough, so no DNS change. If no, the page works with WEB4 only, and people can run the standalone mode on their own computer. **Status:** the Tech Lead gave you the price on 7 December 2026; waiting for your answer. The With WEB4 mode does not depend on it. Nothing is deployed yet (branch `work/holonet-sandbox`).
+
+**Railway step: nothing for you to do.** You signed in to Railway on this PC on 7 December 2026, so the Tech Lead will set `OASIS_SANDBOX_HOLONET=true` on dev WEB4 (never production) once the branch is tested and merged. It is not a secret, and removing it turns the sandbox off again. The Tech Lead has read the dev settings it depends on: the HoloOASIS demo and on-demand sidecars are on, and the idle time is the default of 10 minutes.
+
+**Your rule for memory (passed on by the Tech Lead):** nothing Holochain runs until it is needed, and it stops after 10 minutes without use. Both modes are being built that way. **Status:** in testing on the branch, 7 December 2026.
 
 ### E4. Create a new NuGet API key for HoloNET 4.6.0 (the old one has expired)
 
@@ -743,10 +776,12 @@ OLAND clarification,1 November2026: David reported Vercel approval completed; pr
 ### E5. HoloOASIS in the WEB4 API: use HoloNET's auto-downloaded conductor (dev first, then live)
 **Context:** WEB4 API on Railway (`Docker/Dockerfile.web4`, `Docker/entrypoint.onode.sh`, `Docker/oasis-dependency-versions.env`); HoloNET `main` (commit 4daa7437 or later).
 **Why:** HoloNET now downloads and starts the official Holochain conductor itself on Linux (`HoloNETDNA.AutoDownloadConductor`, proven on Ubuntu, macOS and Windows runners), so the image needs no Holochain binary. The WEB4 image builds HoloNET from a pinned commit, which predates this.
-**Action:** (1) approve moving the HoloNET pin in `oasis-dependency-versions.env` to that commit (GPT owns the global release, so this goes through GPT); (2) in the Railway dev service make sure the HoloOASIS section of `OASIS_DNA_JSON` uses the local node with auto-start on; optionally mount a persistent volume for the conductor cache; (3) after dev is verified, approve live. Never paste secrets into chat.
-**Status:** open, 2 November 2026. **Details:** `docs/conductor.md` in the HoloNET repo.
+**Action:** only the decision about live (production) WEB4 is left, and it is not needed yet. Moving the HoloNET pin and setting up dev are done: the conductor runs on dev (see 7 December below). Never paste secrets into chat.
+**Status:** dev done; live open, corrected 7 December 2026. **Details:** `docs/conductor.md` in the HoloNET repo.
 
 12 November Cancun time: Development now pins HoloNET 9f897b7ace60, which includes 4daa7437 and AutoDownloadConductor. WEB4 Development already has UseLocalNode enabled. The CQL demo still requires engineering verification of the co-located conductor, provisioning the dedicated read grant and synthetic fixtures, and loading the protected read-only settings. This update records Development progress. The later live rollout decision remains open.
+
+7 December: the conductor is verified on Development, so "still requires engineering verification" above is out of date. WEB4 starts it itself (`Services/Cql/HoloOasisDevelopmentConductor.cs`), and the CQL Playground returns its three records in a real browser (`Docs/WIP/COSMIC ORM/CURRENT_STATUS.md`). Visitor writes and HyperNET through it are not verified yet. Today, one HoloOASIS query from a throwaway sandbox visitor returned 3 real rows. The first call took 195.7 seconds (cold start); the next two took 1.6 and 1.8 seconds. Production was not touched, and the live rollout decision remains open.
 
 ### E6. Decide the offline (Embedded) package matrix for Linux and macOS
 **Context:** HoloNET packages (`packages.json`). Embedded packages carry the conductor inside them for offline use; today they are Windows-only (Holochain 0.7.1 and 0.7.0).
@@ -2257,6 +2292,25 @@ Status: open.
 
 Rows not listed here need no account: they are local servers or chains still to be added by an agent (for example Bitcoin, Polkadot, NEAR, TRON, Miden, Aztec, Matrix, GUN, SOLID, PocketBase, Druid, Marqo), or harness faults.
 
+### Native CQL: the same accounts also unblock 24 providers - added 7 December 2026, Cosmo (Claude)
+
+Native CQL is verified on 195/240. These 24 can only be proven against the hosted service. One account and its secrets
+serve the harness and the CQL check. Create only the ones you want; use an empty, throwaway project or database.
+
+| Provider | Concrete step | GitHub secret names |
+|---|---|---|
+| Algolia, BigQuery, Databricks, MotherDuck, Xata, Telegram, Moralis, Moralis Streams | The rows in the tables above (Moralis Streams uses the Moralis key) | as above |
+| Snowflake | The trial row above | `SNOWFLAKE_CONN` |
+| Covalent, Dune, Nansen, Privy, Privy Server Wallets, Google Maps, HERE Maps | Entry `PROVIDER-API-KEYS-2026-11-30`: create the key. Privy also needs the app id | `COVALENT_API_KEY`, `DUNE_API_KEY`, `NANSEN_API_KEY`, `PRIVY_APP_ID`, `PRIVY_API_KEY`, `GOOGLEMAPS_API_KEY`, `HEREMAPS_API_KEY` |
+| Upstash | Create one free Redis database (the local emulator cannot return the sync token writes require) | `UPSTASH_CI_REST_URL`, `UPSTASH_CI_REST_TOKEN` |
+| Oracle Object Storage | Section "Pending Oracle Cloud test access": sign in, then give a test bucket and API key | `ORACLE_CI_OCI_CONFIG`, `ORACLE_CI_BUCKET` |
+| Mapbox, Niantic Lightship, WRLD 3D, ZeroDev | Create a developer account and key (ZeroDev: a project id) | `MAPBOX_API_KEY`, `NIANTIC_API_KEY`, `WRLD3D_API_KEY`, `ZERODEV_PROJECT_ID` |
+| Amazon Redshift | A small serverless workgroup (billed by AWS, so only if you want it) | `REDSHIFT_CONN` |
+| Zilliz | A free Zilliz Cloud cluster (its query source accepts only that host) | `ZILLIZ_CI_URL`, `ZILLIZ_CI_TOKEN` |
+
+Then agent work: the CI step that passes each secret to that one provider's CQL test, and the CQL itself where it is not
+written yet. Status: OPEN 2026-12-07.
+
 ## COSMIC X10, X10a, X10b and sandbox track 9: hosted acceptance needs your direct OK - 2026-12-02 (COSMIC session)
 
 - Context: the native parts of the replica recovery and late-enrollment work are proven. What is left is acceptance on hosted dev: production-like uncommitted transport writes, tenant isolation, automatic cutover. Sandbox track 9 also needs the original-owner private paired-browser and replica checks for each provider. Dev shares the Atlas cluster with production, so these writes need your approval given directly in the COSMIC session; an approval relayed by another session does not count.
@@ -2567,6 +2621,22 @@ Then in GitHub create the environment `pypi` for `NextGenSoftwareUK/OASIS` (Sett
 - Steps: create a free Ankr API key and a free QuickNode Ethereum endpoint; add them as repository secrets `ANKR_API_KEY` and `QUICKNODE_ENDPOINT_URL`. Do not paste them in chat.
 - Why: they are your accounts; Atlas then wires the secrets into CI.
 - See also "Ankr native WEB4 CQL access" above (Sandy (GPT)) and the keyed indexer API list: one Ankr key and one QuickNode key serve both.
+
+## Algolia native CQL test key - 2026-12-06 - Cosmo (Claude)
+
+- Status: pending. Adds to the existing Algolia access entry; no new account was created.
+- Steps: set OASIS_ALGOLIA_APP_ID and OASIS_ALGOLIA_API_KEY (addObject, deleteObject, search) for a test application. Do not paste the key into chat.
+- Why: AlgoliaNativeCqlTests cannot run, and Algolia cannot be counted, without it.
+
+## COSMIC X10 hosted run: corrected scope - 2026-12-07 - Cosmo (Claude)
+
+- X10a and X10b are not built, so there is nothing to approve for them.
+- X10 would use a new cohort (routing-v3) on hosted dev. The runners delete nothing themselves: the existing sandbox expiry sweep removes demo avatars and their holons. This corrects the earlier wording about deleting 200 documents at the end.
+- Limits now in code (Scripts/Sandbox/HostedRunLimits.py): 2 s between calls, 60 calls in total, stop at the first 429, no retries.
+- Writes (static code trace; deployed DNA and env not checked): 2 test avatars (Avatar, AvatarDetail), their free subscription and billing audit rows, 1 holon replicated from MongoDB to SQLite and Neo4j with its Cosmic* receipt and outbox rows, and usage or access-log rows if those are switched on.
+- Left behind after the expiry sweep (default 24 hours): subscription usage and audit rows, any access-log rows, and possibly Cosmic* replication rows. If avatar deletion fails part way, SQLite or Neo4j copies may be orphaned.
+- Faults apply only to the calling test avatar. One inferred exception: if a provider is already in predictive failover, a faulted request could delay its recovery for everyone.
+- Status: ON HOLD by the Tech Lead (2026-12-07). Nothing needed from David. Rows left on purpose: subscription, usage, billing, audit, access-log and replication history.
 
 ## DEAD-SERVICES-2026-12-06 - Retire Fauna, Reservoir, Defender, Loom and Polybase? (provider completeness, Atlas (Claude))
 

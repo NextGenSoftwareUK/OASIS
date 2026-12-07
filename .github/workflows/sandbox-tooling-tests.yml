@@ -1,0 +1,53 @@
+name: Sandbox hosted tooling tests
+
+# Offline tests of Scripts/Sandbox. They never call a hosted service: outbound web requests go to a dead proxy.
+
+on:
+  push:
+    branches: [Development, work/cosmic-cql-ton-public]
+    paths:
+      - '.github/workflows/sandbox-tooling-tests.yml'
+      - 'Scripts/Sandbox/**'
+      - 'Docker/host-sandbox-*'
+  pull_request:
+    paths:
+      - 'Scripts/Sandbox/**'
+      - 'Docker/host-sandbox-*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Python tooling tests
+        # Only the tests get the dead proxy; checkout and tool setup need the network.
+        env:
+          HTTP_PROXY: http://127.0.0.1:9
+          HTTPS_PROXY: http://127.0.0.1:9
+          NO_PROXY: 127.0.0.1,localhost
+        working-directory: Scripts/Sandbox
+        run: python -m unittest discover -p "test_*.py"
+  node:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Node tooling tests
+        # Only the tests get the dead proxy; checkout and tool setup need the network.
+        env:
+          HTTP_PROXY: http://127.0.0.1:9
+          HTTPS_PROXY: http://127.0.0.1:9
+          NO_PROXY: 127.0.0.1,localhost
+        working-directory: Scripts/Sandbox
+        run: node --test test_*.cjs

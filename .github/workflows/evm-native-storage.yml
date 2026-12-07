@@ -31,6 +31,7 @@ on:
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.GelatoNetworkOASIS/**'
       - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.QuickNodeOASIS/**'
       - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.AnkrOASIS/**'
+      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.InfuraOASIS/**'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.ImmutableZkEVMOASIS/**'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.SeiOASIS/**'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.BerachainOASIS/**'

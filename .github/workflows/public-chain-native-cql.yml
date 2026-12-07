@@ -9,11 +9,15 @@ on:
   push:
     branches: [Development, work/cosmic-cql-ton-public]
     paths:
+      - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.ZcashOASIS/**"
+      - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.ZcashOASIS.UnitTests/**"
       - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.StellarOASIS/StellarPublic*.cs"
       - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.XRPLOASIS/XrplPublic*.cs"
       - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.BitcoinOASIS/BitcoinPublic*.cs"
       - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.CardanoOASIS/CardanoPublic*.cs"
       - "Providers/Storage/NextGenSoftware.OASIS.API.Providers.ArweaveOASIS/ArweavePublic*.cs"
+      - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.SynapseOASIS/**"
+      - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.SynapseOASIS.UnitTests/**"
       - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.TRONOASIS/TronPublic*.cs"
       - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.StarknetOASIS/StarknetPublic*.cs"
       - "Providers/AI/NextGenSoftware.OASIS.API.Providers.BittensorOASIS/BittensorPublic*.cs"
@@ -70,7 +74,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        chain: [stellar, xrpl, bitcoin, cardano, arweave, tron, starknet, bittensor, algorand, elrond, hedera, cosmos, radix, eosio, ton, espresso, ritual, axelar, fhenix, eigenlayer, debridge, chainlink, eas, blockscout, wormhole, miden, flow, sign, stargate, gitcoin, lit, layerzerov2, lensv2, zksyncsso, ensoffchain, threefold, blockstack, tenderly]
+        chain: [stellar, xrpl, bitcoin, cardano, arweave, tron, starknet, bittensor, algorand, elrond, hedera, cosmos, radix, eosio, ton, espresso, ritual, axelar, fhenix, eigenlayer, debridge, chainlink, eas, blockscout, wormhole, miden, flow, sign, stargate, gitcoin, lit, layerzerov2, lensv2, zksyncsso, ensoffchain, threefold, blockstack, tenderly, zcash, synapse]
     name: native-cql (${{ matrix.chain }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -120,11 +124,18 @@ jobs:
           def get(url, body=None):
               data = json.dumps(body).encode() if body is not None else None
               request = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json", "User-Agent": "oasis-ci"})
-              try:
-                  with urllib.request.urlopen(request, timeout=30) as reply:
-                      raw = reply.read().decode()
-              except urllib.error.HTTPError as error:
-                  raise SystemExit(f"{url} -> HTTP {error.code}: {error.read()[:300]!r} (request {str(body)[:200]})")
+              # Public endpoints rate-limit and briefly fail on shared runner addresses: three spaced attempts, then fail.
+              for attempt in range(3):
+                  try:
+                      with urllib.request.urlopen(request, timeout=30) as reply:
+                          raw = reply.read().decode()
+                      break
+                  except urllib.error.HTTPError as error:
+                      if attempt < 2 and error.code in (429, 500, 502, 503, 504):
+                          import time
+                          time.sleep(30 * (attempt + 1))
+                          continue
+                      raise SystemExit(f"{url} -> HTTP {error.code}: {error.read()[:300]!r} (request {str(body)[:200]})")
               return json.loads(raw) if raw[:1] in "{[" else raw.strip()
           owner = str(uuid.uuid4())
           if chain == "stellar":
@@ -157,9 +168,17 @@ jobs:
               hashes = [edge["node"]["id"] for edge in edges]
               if len(hashes) != 3: raise SystemExit("Arweave GraphQL returned fewer than three blocks")
               config = dict(schema=1, restUrl=root, network="arweave.N.1", blockHashes=hashes, sourceOwner=owner)
+          elif chain == "synapse":
+              # Real RFQ transaction ids from the public indexer list the Synapse API publishes.
+              rows = get("https://api.synapseprotocol.com/pending-transactions/missing-claim")
+              ids = list(dict.fromkeys(row["Bridge"]["transactionId"] for row in rows))[:3]
+              config = dict(schema=1, messageIds=ids, sourceOwner=owner)
           elif chain == "tron":
-              solid = get("https://api.trongrid.io/walletsolidity/getnowblock", {})["block_header"]["raw_data"]["number"]
-              config = dict(schema=1, rpcUrl="https://api.trongrid.io/walletsolidity/getblock",
+              # Anonymous TronGrid answers 429 to shared runner IPs, so without a key the PublicNode SolidityNode is read.
+              import os
+              node = "https://api.trongrid.io/walletsolidity/" if os.environ.get("TRONGRID_API_KEY") else "https://tron-rpc.publicnode.com/walletsolidity/"
+              solid = get(node + "getnowblock", {})["block_header"]["raw_data"]["number"]
+              config = dict(schema=1, rpcUrl=node + "getblock",
                             genesisHash="00000000000000001ebf88508a03865c71d452e25f4d51194196a1d22b6653dc",
                             consistency="SolidityNodeSolidified", blockHeights=[str(solid - n) for n in (10, 13, 16)], sourceOwner=owner)
           elif chain == "starknet":
@@ -306,6 +325,9 @@ jobs:
               config = dict(schema=1, rpcUrl="https://tenderly.rpc.polygon.community", chainId="0x89", addresses=["0xdb46d1dc155634fbc732f92e853b10b288ad5a1d", "0xe7e7ead361f3aacd73a61a9bd6c10ca17f38e945", "0xd4f2f33680fccb36748fa9831851643781608844"], sourceOwner=owner)
           elif chain == "zksyncsso":
               config = dict(schema=1, rpcUrl="https://sepolia.era.zksync.dev", chainId="0x12c", addresses=["0x7230ae6d4a2c367ff8493a76c15f8832c62f9fe9", "0x006ecc2d79242f1986b7cb5f636d6e3f499f1026", "0x64fa4b6fcf655024e6d540e0dfca4142107d4fbc"], sourceOwner=owner)
+          elif chain == "zcash":
+              blocks = [(1, "0007bc227e1c57a4a70e237cad00e7b7ce565155ab49166bc57397a26d339283"), (2, "0002a26c902619fc964443264feb16f1e3e2d71322fc53dcb81cc5d797e273ed"), (3, "0006f6c4e5bb8e97d65ac9f3fc4bcd8770a6350f9eed0943d84ce9ca65eac67f")]
+              config = dict(schema=1, apiUrl="https://api.zecblock.com/", genesisHash="00040fe8ec8471911baa1db1266ea15dd06b4a8a5c453883c000b031973dce08", blocks=[dict(height=h, hash=x) for h, x in blocks], sourceOwner=owner)
           elif chain == "ensoffchain":
               config = dict(schema=1, origin="https://api.web3.bio/", names=["vitalik.eth", "nick.eth", "brantly.eth"], sourceOwner=owner)
           elif chain == "threefold":
@@ -330,6 +352,7 @@ jobs:
             bitcoin) project=$b.BitcoinOASIS.UnitTests; test=BitcoinPublicHeaderMetadataTests.NativeCatalogueRunsSharedManagerDemoThreeAndTwo ;;
             cardano) project=$b.CardanoOASIS.UnitTests; test=CardanoPublicHeaderMetadataTests.RetainedNativeCatalogueReturnsThreeAndFilteredTwoInRequestedOrder ;;
             arweave) project=Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.ArweaveOASIS.UnitTests; test=ArweavePublicHeaderMetadataTests.NativeExplicitCatalogueReturnsThreeAndTwo ;;
+            synapse) project=$b.SynapseOASIS.UnitTests; test=SynapsePublicNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             tron) project=$b.TRONOASIS.UnitTests; test=TronPublicHeaderMetadataTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             starknet) project=$b.StarknetOASIS.UnitTests; test=StarknetPublicHeaderMetadataTests.RetainedNativeCatalogueReturnsThreeAndFilteredTwo ;;
             bittensor) project=Providers/AI/TestProjects/NextGenSoftware.OASIS.API.Providers.BittensorOASIS.UnitTests; test=BittensorPublicHeaderMetadataTests.RetainedCatalogueReturnsThreeThenFilteredTwoThroughHolonManager ;;
@@ -361,6 +384,7 @@ jobs:
             threefold) project=Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.ThreeFoldOASIS.UnitTests; test=ThreeFoldPublicNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             blockstack) project=Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.BlockStackOASIS.UnitTests; test=BlockStackPublicNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             tenderly) project=Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.TenderlyOASIS.UnitTests; test=TenderlyPublicNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
+            zcash) project=$b.ZcashOASIS.UnitTests; test=ZcashPublicNativeTests.LivePublicBlockSummariesReturnThreeAndTwo ;;
             eosio) project=$b.EOSIOOASIS.UnitTests; test=EosioPublicAccountNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             ton) project=$b.TONOASIS.UnitTests; test=TonPublicHeaderMetadataTests.ExplicitRealCatalogueReturnsThreeAndTwo ;;
           esac
@@ -370,7 +394,13 @@ jobs:
           export "COSMIC_${CHAIN^^}_PUBLIC_SOURCE=$catalogue"
           # Bittensor also records a fresh, never-replayed durable intent before its manager read.
           [[ "$CHAIN" != bittensor ]] || export COSMIC_BITTENSOR_CQL_INTENT="$RUNNER_TEMP/bittensor-cql-intent.json"
-          dotnet test "$project" -m:2 -nr:false -p:UseSharedCompilation=false --filter "FullyQualifiedName~$test"             --results-directory "$RUNNER_TEMP/results" --logger "trx;LogFileName=$CHAIN.trx"
+          # The same public limits can reject the test itself. Only a reported rate limit is tried again (never Bittensor,
+          # whose recorded intent must not be replayed).
+          for attempt in 1 2 3; do
+            dotnet test "$project" -m:2 -nr:false -p:UseSharedCompilation=false --filter "FullyQualifiedName~$test"             --results-directory "$RUNNER_TEMP/results" --logger "trx;LogFileName=$CHAIN.trx" 2>&1 | tee "$RUNNER_TEMP/test.log" && break
+            [[ "$attempt" != 3 && "$CHAIN" != bittensor ]] && grep -qE "429|Too ?Many ?Requests" "$RUNNER_TEMP/test.log" || exit 1
+            sleep $((60 * attempt))
+          done
           python3 - "$RUNNER_TEMP/results/$CHAIN.trx" <<'PY'
           import sys, xml.etree.ElementTree as ET
           root = ET.parse(sys.argv[1])

@@ -1,4 +1,4 @@
-name: Social public-API native CQL (BlueSky, Matrix)
+name: Social public-API native CQL (BlueSky, Matrix, ActivityPub)
 
 on:
   workflow_dispatch:
@@ -9,6 +9,10 @@ on:
       - "Providers/Social/NextGenSoftware.OASIS.API.Providers.MatrixOASIS/**"
       - "Providers/Social/TestProjects/NextGenSoftware.OASIS.API.Providers.BlueSkyOASIS.UnitTests/**"
       - "Providers/Social/TestProjects/NextGenSoftware.OASIS.API.Providers.MatrixOASIS.UnitTests/**"
+      - "Providers/Network/NextGenSoftware.OASIS.API.Providers.ActivityPubOASIS/**"
+      - "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.ActivityPubOASIS.IntegrationTests/**"
+      - "Providers/Social/NextGenSoftware.OASIS.API.Providers.NostrOASIS/**"
+      - "Providers/Social/TestProjects/NextGenSoftware.OASIS.API.Providers.NostrOASIS.IntegrationTests/**"
       - ".github/workflows/social-public-native-cql.yml"
 
 permissions:
@@ -21,7 +25,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        provider: [BlueSky, Matrix]
+        provider: [BlueSky, Matrix, ActivityPub, Nostr]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -71,14 +75,28 @@ jobs:
             done
             printf '%s\n' "${actors[@]}" | jq -R . | jq -s --arg owner "$owner" '{schema:1, apiUrl:"https://public.api.bsky.app/", actors:., sourceOwner:$owner} | select((.actors|length)==3)' > "$catalogue"
             export COSMIC_BLUESKY_PUBLIC_SOURCE="$catalogue"
-          else
+          elif [[ "$PROVIDER" == "Matrix" ]]; then
             jq -n --arg owner "$owner" '{schema:1, apiUrl:"https://matrix-client.matrix.org/", aliases:["#matrix:matrix.org","#element-web:matrix.org","#synapse:matrix.org"], sourceOwner:$owner}' > "$catalogue"
             export COSMIC_MATRIX_PUBLIC_SOURCE="$catalogue"
+          elif [[ "$PROVIDER" == "Nostr" ]]; then
+            : # Nostr reads three signed public notes; the test discovers them itself.
+          else
+            # ActivityPub reads one existing public Mastodon status; the test discovers it itself.
+            export OASIS_ACTIVITYPUB_PUBLIC_LIVE=1
           fi
-          [[ -s "$catalogue" ]] || { echo "catalogue pin failed" >&2; exit 1; }
-          cat "$catalogue"
           project="Providers/Social/TestProjects/NextGenSoftware.OASIS.API.Providers.${PROVIDER}OASIS.UnitTests"
-          dotnet test "$project" -m:2 -nr:false -p:UseSharedCompilation=false --filter "FullyQualifiedName~PublicNativeTests" --results-directory "$RUNNER_TEMP/results" --logger "trx;LogFileName=social.trx"
+          filter="FullyQualifiedName~PublicNativeTests"
+          if [[ "$PROVIDER" == "ActivityPub" ]]; then
+            project="Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.ActivityPubOASIS.IntegrationTests"
+            filter="FullyQualifiedName~NativeStatusPointThroughSharedLinqMatchesIndependentPublicSource"
+          elif [[ "$PROVIDER" == "Nostr" ]]; then
+            project="Providers/Social/TestProjects/NextGenSoftware.OASIS.API.Providers.NostrOASIS.IntegrationTests"
+            filter="FullyQualifiedName~NostrNativeCqlTests"
+          else
+            [[ -s "$catalogue" ]] || { echo "catalogue pin failed" >&2; exit 1; }
+            cat "$catalogue"
+          fi
+          dotnet test "$project" -m:2 -nr:false -p:UseSharedCompilation=false --filter "$filter" --results-directory "$RUNNER_TEMP/results" --logger "trx;LogFileName=social.trx"
           python3 - "$RUNNER_TEMP/results/social.trx" <<'PY'
           import sys, xml.etree.ElementTree as ET
           root = ET.parse(sys.argv[1])

@@ -16,6 +16,7 @@ public sealed class MessagingStoreFixture : IAsyncLifetime
     private DirectoryInfo _directory = null!;
     private SQLLiteDBOASIS _provider = null!;
     public MessagingManager Messaging { get; private set; } = null!;
+    public HolonManager Holons { get; private set; } = null!;
 
     public async Task InitializeAsync()
     {
@@ -29,6 +30,7 @@ public sealed class MessagingStoreFixture : IAsyncLifetime
             { IsAutoFailOverEnabled = false, IsAutoLoadBalanceEnabled = false, IsAutoReplicationEnabled = false };
         providers.RegisterProvider(_provider);
         Messaging = new MessagingManager(_provider, dna, providers);
+        Holons = new HolonManager(_provider, dna, providers);
     }
 
     public Task DisposeAsync()
@@ -39,14 +41,15 @@ public sealed class MessagingStoreFixture : IAsyncLifetime
     }
 }
 
-public sealed class MessagingSqliteTests : IClassFixture<MessagingStoreFixture>
+public sealed partial class MessagingSqliteTests : IClassFixture<MessagingStoreFixture>
 {
     private readonly MessagingManager _messaging;
+    private readonly HolonManager _holons;
     private readonly Guid _alice = Guid.NewGuid();
     private readonly Guid _bob = Guid.NewGuid();
     private readonly Guid _carol = Guid.NewGuid();
 
-    public MessagingSqliteTests(MessagingStoreFixture fixture) => _messaging = fixture.Messaging;
+    public MessagingSqliteTests(MessagingStoreFixture fixture) => (_messaging, _holons) = (fixture.Messaging, fixture.Holons);
 
     private static string NewPublicKey()
     {
