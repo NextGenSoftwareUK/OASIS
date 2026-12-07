@@ -22,17 +22,18 @@ on:
         options: [x64, arm64]
         default: x64
       holonet_image:
-        description: Only build the WEB4 image (without publishing it) and test the HoloNET sandbox in it, about 4 hours
+        description: Only build the WEB4 image (without publishing it) and test the HoloNET sandbox in it; short has every check, soak repeats them for longer
         required: false
-        type: boolean
-        default: false
+        type: choice
+        options: ['no', short, soak]
+        default: 'no'
 
 permissions:
   contents: read
 
 jobs:
   web4:
-    if: ${{ !inputs.holonet_image }}
+    if: ${{ !inputs.holonet_image || inputs.holonet_image == 'no' }}
     runs-on: ${{ inputs.architecture == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
     timeout-minutes: 30
     steps:
@@ -79,9 +80,9 @@ jobs:
 
   # The real image, built here and not published, with its conductor and the HoloNET sandbox on: used, broken on purpose, and turned off.
   holonet-image:
-    if: ${{ inputs.holonet_image }}
+    if: ${{ inputs.holonet_image == 'short' || inputs.holonet_image == 'soak' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 300
+    timeout-minutes: ${{ inputs.holonet_image == 'soak' && 240 || 90 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Read the sandbox pin
@@ -115,6 +116,6 @@ jobs:
       - name: Use it, break it and turn it off
         run: |
           docker builder prune -af > /dev/null; df -h /
-          bash Scripts/Sandbox/qualify_holonet_web4.sh oasis-web4:holonet holonet
+          bash Scripts/Sandbox/qualify_holonet_web4.sh oasis-web4:holonet holonet ${{ inputs.holonet_image }}
       - if: always()
         run: tail -n 150 web4.log

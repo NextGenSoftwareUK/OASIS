@@ -2,9 +2,11 @@
 # The real WEB4 image with its Holochain conductor and the HoloNET sandbox beside it, on a disposable MongoDB. It shows that visitors can use
 # everything, what the sandbox adds to WEB4's memory, and that WEB4 keeps answering when the conductor is killed, when the container runs out of
 # memory, and when the sandbox is turned off. For a throwaway CI machine only.
-#   qualify_holonet_web4.sh <WEB4 image> <folder with the HoloNET repository's sandbox/>
+#   qualify_holonet_web4.sh <WEB4 image> <folder with the HoloNET repository's sandbox/> [short|soak]
+# short has every check, with fewer runs of 6 players and one sleep; soak has at least 96 runs and three sleeps.
 set -euo pipefail
 image=$1 harness=$2/sandbox/HoloNET.Sandbox.TestHarness
+case ${3:-short} in short) least=16 most=48 steady=2 sleeps=1 ;; soak) least=96 most=160 steady=3 sleeps=3 ;; *) echo 'short or soak'; exit 2 ;; esac
 root=$(cd "$(dirname "$0")/../.." && pwd)
 base=http://127.0.0.1:8080
 failed=0
@@ -17,7 +19,7 @@ docker volume create web4-data > /dev/null
 python3 "$root/Scripts/Sandbox/build_holonet_ci_dna.py" mongodb://127.0.0.1:27017 > dna.json
 
 start() { # whether the sandbox is on, the conductor's memory limit in MB (WEB4's default if not given)
-  docker run -d --name web4 --network host --memory 3g --memory-swap 3g -v web4-data:/data \
+  docker run -d --name web4 --network host --memory 3g --memory-swap 3g -v web4-data:/data -e PORT=8080 \
     -e OASIS_DNA_JSON="$(cat dna.json)" -e OASIS_SANDBOX_HOLONET="$1" ${2:+-e CQL_HOLOOASIS_LOCAL_DEMO__MemoryLimitMb=$2} \
     -e CQL_HOLOOASIS_LOCAL_DEMO__Enabled=true -e CQL_HOLOOASIS_LOCAL_DEMO__UseBootLoader=true \
     -e CQL_PUBLIC_READ_CATALOGUES_JSON='{"HoloOASIS":["6f1c7a52-0c1e-4a3b-9d55-0a1f5f1d0001","6f1c7a52-0c1e-4a3b-9d55-0a1f5f1d0002","6f1c7a52-0c1e-4a3b-9d55-0a1f5f1d0003"]}' \
@@ -57,13 +59,13 @@ dotnet run -c Release --project "$harness" -- $base 2 && passed "two visitors us
 memory
 (while true; do memory; sleep 20; done) & sampler=$!
 first=$(pid holochain); last=0; flat=0; runs=0
-while [ $flat -lt 3 ] && [ $runs -lt 96 ]; do      # until three blocks in a row add less than 2%
+while { [ $flat -lt $steady ] || [ $runs -lt $least ]; } && [ $runs -lt $most ]; do      # until enough blocks in a row add less than 2% each
   dotnet run --no-build -c Release --project "$harness" -- $base 2 4 || fail "repeated runs"
   runs=$(( runs + 8 )); now=$(conductor_mb || true); now=${now:-0}; echo "conductor after $runs runs of 6 players: $now MiB"
   [ "$now" -gt 0 ] && [ $(( now * 100 )) -le $(( last * 102 )) ] && flat=$(( flat + 1 )) || flat=0
   last=$now
 done
-[ $flat = 3 ] && passed "the conductor's memory is flat after $runs runs, at $last MiB" || fail "the conductor's memory still grows after $runs runs"
+[ $flat -ge $steady ] && passed "the conductor's memory is flat after $runs runs, at $last MiB" || fail "the conductor's memory still grows after $runs runs"
 [ "$(pid holochain)" = "$first" ] && passed "one conductor did all of it, under its limit" || fail "the conductor was replaced, so its limit is too low"
 sleep 60; kill $sampler $watcher $totals; memory
 peak=$(sort -n total.txt | tail -1)
@@ -73,7 +75,7 @@ grep -q '^oom_kill 0' "$(group)/memory.events" && passed "nothing was stopped fo
 health "with visitors" busy.txt && passed "WEB4 answered all the time" || fail "WEB4 health with visitors"
 
 echo "--- it goes to sleep and wakes up (the shortest idle time, 2 minutes, instead of 10)"
-for cycle in 1 2 3; do
+for cycle in $(seq 1 $sleeps); do
   began=$(date +%s)
   until asleep || [ $(( $(date +%s) - began )) -gt 420 ]; do curl -s -o /dev/null -m 10 $base/api/sandbox/holonet/status || true; sleep 5; done
   asleep && passed "asleep after $(( $(date +%s) - began )) s, although the status was asked for the whole time" || fail "it did not go to sleep"
