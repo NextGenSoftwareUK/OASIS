@@ -5,6 +5,13 @@ on:
   push:
     branches: [Development, work/cosmic-cql-ton-public]
     paths:
+      - "Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage/PublicRecordQuerySource.cs"
+      - "Providers/Network/NextGenSoftware.OASIS.API.Providers.PimlicoOASIS/**"
+      - "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.PimlicoOASIS.UnitTests/**"
+      - "Providers/Network/NextGenSoftware.OASIS.API.Providers.BiconomyOASIS/**"
+      - "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.BiconomyOASIS.UnitTests/**"
+      - "Providers/Social/NextGenSoftware.OASIS.API.Providers.FarcasterOASIS/**"
+      - "Providers/Social/TestProjects/NextGenSoftware.OASIS.API.Providers.FarcasterOASIS.UnitTests/**"
       - "Providers/Maps/NextGenSoftware.OASIS.API.Providers.DecentralandOASIS/**"
       - "Providers/Maps/TestProjects/NextGenSoftware.OASIS.API.Providers.DecentralandOASIS.UnitTests/**"
       - "Providers/Identity/NextGenSoftware.OASIS.API.Providers.ProofOfHumanityOASIS/**"
@@ -50,6 +57,9 @@ jobs:
       matrix:
         include:
           - { provider: decentraland, category: Maps, project: Decentraland }
+          - { provider: pimlico, category: Network, project: Pimlico }
+          - { provider: biconomy, category: Network, project: Biconomy }
+          - { provider: farcaster, category: Social, project: Farcaster }
           - { provider: proofofhumanity, category: Identity, project: ProofOfHumanity }
           - { provider: alchemy, category: Network, project: Alchemy }
           - { provider: cloudinary, category: Storage, project: Cloudinary }
