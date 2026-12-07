@@ -2464,7 +2464,7 @@ Then I re-point the provider, port the reads to POST /assets, and add a CI test 
 
 ## ZAPPER-CLOSED-2026-12-06 - Zapper API wound down; retire or re-point ZapperOASIS (provider completeness, Atlas (Claude))
 
-Status: open, 2026-12-06.
+Status: answered 2026-12-06 - David (via Tech Lead): retire dead services. ZapperOASIS removed in PR 554; no Railway key refers to it.
 
 Context: Zerion's migration guide (https://developers.zerion.io/migrate-from-zapper.md) says Zapper wound down all of its services on 3 August 2026, including the GraphQL API at build.zapper.xyz. This agrees with what I see: api.zapper.xyz and public.zapper.xyz both return HTTP 525 today, and Zapper's docs return 403 to automated reads. The Tech Lead's suggestion to port ZapperOASIS to the GraphQL API therefore cannot work. Zerion is a competitor, so this rests on one third-party statement plus the dead endpoints.
 
@@ -2489,7 +2489,7 @@ What I need from you: "retire Livepeer", "re-point Livepeer to <service>", or "k
 - Status 2026-12-06: open; engineering side done.
 ## GALADRIEL-DEVNET-GONE-2026-12-06 - Galadriel devnet does not exist; retire or re-point GaladrielOASIS (provider completeness, Atlas (Claude))
 
-Status: open, 2026-12-06.
+Status: answered 2026-12-06 - David (via Tech Lead): retire dead services. GaladrielOASIS removed in PR 554; no Railway key refers to it.
 
 Context: devnet.galadriel.com does not resolve (NXDOMAIN from my PC) and fails from a GitHub Actions runner too (workflow provider-endpoint-probe, run 47665057802, where the control endpoint query.main.net.espresso.network answered 200 in the same run). GaladrielOASIS targets that host by default, so none of its methods can work.
 
@@ -2567,3 +2567,13 @@ Then in GitHub create the environment `pypi` for `NextGenSoftwareUK/OASIS` (Sett
 - Steps: create a free Ankr API key and a free QuickNode Ethereum endpoint; add them as repository secrets `ANKR_API_KEY` and `QUICKNODE_ENDPOINT_URL`. Do not paste them in chat.
 - Why: they are your accounts; Atlas then wires the secrets into CI.
 - See also "Ankr native WEB4 CQL access" above (Sandy (GPT)) and the keyed indexer API list: one Ankr key and one QuickNode key serve both.
+
+## RETIRE-MERGE-2026-12-06 - Merge the retired-provider pull requests (provider completeness, Atlas (Claude))
+
+Status: open, 2026-12-06.
+
+Context: Zapper and Galadriel are retired on a branch. The WEB4 API builds with 0 errors. The permission check denied my direct push to Development, so it needs your merge.
+
+Steps: 1) merge https://github.com/NextGenSoftwareUK/OASIS-API-Core/pull/29 into Development with a merge commit (not squash, the OASIS PR pins that commit); 2) merge https://github.com/NextGenSoftwareUK/OASIS/pull/554.
+
+NuGet packages left listed (nothing unlisted or deprecated): NextGenSoftware.OASIS.API.Providers.ZapperOASIS, NextGenSoftware.OASIS.API.Providers.GaladrielOASIS. Tell me if you want them deprecated.
