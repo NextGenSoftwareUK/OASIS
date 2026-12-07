@@ -314,3 +314,5 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 - 2026-12-07 (Atlas (Claude)): CI backlog, so the XRPL wallet and token tests were run against rippled 3.3.0 and Kubo in Docker: the first run found the lock was refused (temBAD_EXPIRATION, an escrow needs CancelAfter or FinishAfter); fixed, 2/2 pass. The 21 XRPL methods stay held until the CI run is green.
 
 - 2026-12-07 (Atlas (Claude)): CI backlog: ChainLink wallet tests (anvil in Docker) 5/5, Sui zkLogin public reads 1/1, Push live profile 1/1. Holds stay until CI is green. Connext, Moralis, Waku, ThreeFold and the EVM storage suite were not run locally.
+
+- 2026-12-07 (Atlas (Claude)): every job of the EVM wallet test workflow now passes locally in Docker: Connext 6/6, Moralis NFT write 1/1, Waku 3/3, ThreeFold zdb 1/1, TFChain 3/3 and 1/1 (with the earlier ChainLink, Sui and Push). Containers and images removed. The EVM storage suite runs a Hardhat chain inside its script, so it is left to CI. Holds stay until CI is green.
