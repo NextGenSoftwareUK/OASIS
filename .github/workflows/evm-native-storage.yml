@@ -12,6 +12,8 @@ on:
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.FhenixOASIS/**'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.BasechainOASIS/**'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.RoninOASIS/**'
+      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.QuickNodeOASIS/**'
+      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.AnkrOASIS/**'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.ImmutableZkEVMOASIS/**'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.SeiOASIS/**'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.BerachainOASIS/**'

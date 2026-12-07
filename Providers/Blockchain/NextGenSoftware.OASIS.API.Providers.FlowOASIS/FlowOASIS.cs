@@ -30,7 +30,7 @@ namespace NextGenSoftware.OASIS.API.Providers.FlowOASIS
     /// reads are scripts, writes are transactions signed by the account that holds the contract's Admin resource and are
     /// acknowledged only once sealed. The previous implementation echoed writes back and returned blank records.
     /// </summary>
-    public class FlowOASIS : NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.KeyValueStorageProviderBase, IOASISNETProvider, IOASISBlockchainStorageProvider
+    public partial class FlowOASIS : NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.KeyValueStorageProviderBase, IOASISNETProvider, IOASISBlockchainStorageProvider
     {
         /// <summary>Unconfigured provider: every storage call fails explicitly until an access node, OasisKv contract,
         /// signer and record encryption key are supplied.</summary>
@@ -47,7 +47,11 @@ namespace NextGenSoftware.OASIS.API.Providers.FlowOASIS
             : this(new NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.PrivateKeyValueBackend(
                 new FlowLedgerKeyValueBackend(new FlowSdkBridge(), accessNodeRestUrl, contractAddress, signerAddress, signerPrivateKeyHex,
                     signerKeyIndex, signatureAlgorithm),
-                encryptionKey ?? throw new ArgumentNullException(nameof(encryptionKey)), compress: true), accessNodeRestUrl) { }
+                encryptionKey ?? throw new ArgumentNullException(nameof(encryptionKey)), compress: true), accessNodeRestUrl)
+        {
+            _poolAddress = signerAddress;
+            _poolPrivateKey = signerPrivateKeyHex;
+        }
 
         private static readonly HttpClient RestClient = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
         private readonly string _accessNodeRestUrl;
@@ -146,30 +150,12 @@ namespace NextGenSoftware.OASIS.API.Providers.FlowOASIS
 
         public OASISResult<ITransactionResponse> MintToken(IMintWeb3TokenRequest request) => MintTokenAsync(request).Result;
 
-        public async Task<OASISResult<ITransactionResponse>> BurnTokenAsync(IBurnWeb3TokenRequest request)
-        {
-            var r = new OASISResult<ITransactionResponse>();
-            OASISErrorHandling.HandleError(ref r, "FlowOASIS BurnTokenAsync not yet implemented");
-            return r;
-        }
 
         public OASISResult<ITransactionResponse> BurnToken(IBurnWeb3TokenRequest request) => BurnTokenAsync(request).Result;
 
-        public async Task<OASISResult<ITransactionResponse>> LockTokenAsync(ILockWeb3TokenRequest request)
-        {
-            var r = new OASISResult<ITransactionResponse>();
-            OASISErrorHandling.HandleError(ref r, "FlowOASIS LockTokenAsync not yet implemented");
-            return r;
-        }
 
         public OASISResult<ITransactionResponse> LockToken(ILockWeb3TokenRequest request) => LockTokenAsync(request).Result;
 
-        public async Task<OASISResult<ITransactionResponse>> UnlockTokenAsync(IUnlockWeb3TokenRequest request)
-        {
-            var r = new OASISResult<ITransactionResponse>();
-            OASISErrorHandling.HandleError(ref r, "FlowOASIS UnlockTokenAsync not yet implemented");
-            return r;
-        }
 
         public OASISResult<ITransactionResponse> UnlockToken(IUnlockWeb3TokenRequest request) => UnlockTokenAsync(request).Result;
 
@@ -367,19 +353,7 @@ namespace NextGenSoftware.OASIS.API.Providers.FlowOASIS
             return r;
         }
 
-        public async Task<OASISResult<BridgeTransactionResponse>> WithdrawAsync(decimal amount, string senderAccountAddress, string senderPrivateKey)
-        {
-            var r = new OASISResult<BridgeTransactionResponse>();
-            OASISErrorHandling.HandleError(ref r, "FlowOASIS WithdrawAsync not yet implemented");
-            return r;
-        }
 
-        public async Task<OASISResult<BridgeTransactionResponse>> DepositAsync(decimal amount, string receiverAccountAddress)
-        {
-            var r = new OASISResult<BridgeTransactionResponse>();
-            OASISErrorHandling.HandleError(ref r, "FlowOASIS DepositAsync not yet implemented");
-            return r;
-        }
 
         public async Task<OASISResult<BridgeTransactionStatus>> GetTransactionStatusAsync(string transactionHash, CancellationToken token = default)
         {

@@ -15,3 +15,9 @@ The owner-authorized dev account was checked through the actual WEB4 read routes
 Fixture order follows the native WEB4 checkout controller. An active paid Stripe subscription routes to billing management before plan activation or session creation. A pending checkout journal entry also blocks both actions. Free activation writes an active subscription directly without Stripe. A single approved avatar can therefore cover all four controls by activating Free, opening and cancelling its first Sandbox checkout, then completing a separate Sandbox checkout and rereading the paid plan after return.
 
 The four hosted checkout controls are verified on a spare dev avatar. [Stripe Sandbox checkout receipt](OPORTAL_HOSTED_STRIPE_SANDBOX_CHECKOUT_2026-12-06.md)
+
+The spare Sandbox Bronze avatar also showed US$0.00 incurred and US$0.00 reserved overage in the hosted Usage panel. Orders showed a separate Stripe subscription invoice. Usage offered no eligible personal invoice and displayed no Your apps section. That section needs an owned app. This browser check did not change consent, caps or statements.
+
+A third owner-authorized dev avatar also authenticated successfully. The actual WEB4 personal statements and owned-app read routes both returned HTTP 200 with zero rows. Its identity and credentials are omitted. Existing accounts still do not supply any eligible invoice.
+
+The current subscription protocol CI exercises Stripe receipt parsing from supplied JSON and reconciliation against its local test ledger. The Railway helper validates test-mode webhook configuration. Neither path supplies owned personal or app overage invoices for the six shipping browser actions. The ordinary subscription checkout and invoice download receipts cover their own actions.
