@@ -202,3 +202,11 @@ Correction, same day, from the build output before it was stopped:
 - Open, real bug: MinIO ignores If-Match on DELETE, so `S3ObjectBackend.DeleteUnchangedAsync` removes a record changed since it
   was read. The shared S3 job stays failing until this is fixed. Sent to the Tech Lead for the provider owner.
 - New CI results for 556 are not in yet.
+
+### 2026-12-07 - IPFS HTTP client tests and a bug - Tess (Claude)
+
+- Bug fixed: `FileSystemApi.AddAsync` sent `hash=$sha2-512` and `cid-base=$base32` (a literal `$`), so a non-default hash or
+  encoding was never honoured. A unit test reproduced it and passes with the fix.
+- Added unit tests (2, pass locally), an integration test and a harness against a real Kubo daemon
+  (`ipfs-http-client.yml`). The daemon runs are **CI only and not yet seen**.
+- Checked 556: its six submodule gitlinks and the pin manifest equal Development's. The MinIO delete fix is with Atlas.
