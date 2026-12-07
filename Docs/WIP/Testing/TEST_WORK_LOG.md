@@ -80,3 +80,16 @@ Progress is done/total from `TEST_COVERAGE_INVENTORY.md`. Newest entry first. Br
   - NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage: 4.05 -> 3.97
 - HoloOASIS Unity integration now counts as built and run (conductor run passed). Desktop runs through the shared project; Edge replay is tag-triggered and not yet run.
 - EdgeSQLite integration and harness added and run on a real SQLite file (restart persistence).
+
+## 2026-12-06 - coverage gate red on Development (run 47695438308): cause found, tests in progress (paused for a PC restart)
+
+- Cause confirmed: 43 projects sit below their floors; in every one the covered line count is unchanged and the total line count grew.
+  Other agents added code (mostly the `ForOwnedSandboxQueries` read-only CQL sources) without tests. The measurement did not change. Floors stay.
+- Fix: one refusal test pair per provider (`OwnedSandboxQuerySourceTests.cs`). Run and passing for CockroachDB, Dragonfly, Garnet, KeyDB,
+  ValKey, MinIO, Redis, FlyIO and TimescaleDB (pushed in 39081fb2eb).
+- NOT YET RUN: the same file for Neon, CloudflareD1, PocketBase, Cassandra, Couchbase, ScyllaDB, Elasticsearch, OpenSearch, PostgreSQL, Milvus,
+  Qdrant, Chroma, ArcadeDB, Typesense, DynamoDB, ArangoDB, PgVector, Meilisearch, OracleDB, Weaviate, SQLServerDB, ClickHouse
+  (committed unverified; Neon previously needed a 64-character password and 32-character timeline, which the new file supplies).
+- Resume: run those 22 unit projects and fix failures; add tests for the dropped projects with no sandbox factory (UrbitOASIS, BlockscoutOASIS,
+  Shared.S3, Pinecone, AWSS3, CosmosBlockChain, PlanetScale, Nostr, DenoDeploy, SOLANA, Shared.KeyValueStorage); dispatch `coverage.yml` on
+  `work/tess-coverage`; merge into Development only when it is green; then copy the testing docs to master.
