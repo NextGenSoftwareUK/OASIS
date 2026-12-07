@@ -69,4 +69,13 @@
     <Compile Include="../../../Shared/TestSupport/HyperDriveFeatureConformance.cs" Link="TestSupport/HyperDriveFeatureConformance.cs" />
     <ProjectReference Include="../../../Storage/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../Network/NextGenSoftware.OASIS.API.Providers.ZeroDevOASIS/NextGenSoftware.OASIS.API.Providers.ZeroDevOASIS.csproj" Condition="'$(IncludeCoreStorageConformance)' == 'true'" />
+    <ProjectReference Include="../../../Network/NextGenSoftware.OASIS.API.Providers.PimlicoOASIS/NextGenSoftware.OASIS.API.Providers.PimlicoOASIS.csproj" Condition="'$(IncludeCoreStorageConformance)' == 'true'" />
+    <ProjectReference Include="../../../Network/NextGenSoftware.OASIS.API.Providers.BiconomyOASIS/NextGenSoftware.OASIS.API.Providers.BiconomyOASIS.csproj" Condition="'$(IncludeCoreStorageConformance)' == 'true'" />
+    <ProjectReference Include="../../../Identity/NextGenSoftware.OASIS.API.Providers.PolygonIDOASIS/NextGenSoftware.OASIS.API.Providers.PolygonIDOASIS.csproj" Condition="'$(IncludeCoreStorageConformance)' == 'true'" />
+    <ProjectReference Include="../../../Network/NextGenSoftware.OASIS.API.Providers.XMTPOASIS/NextGenSoftware.OASIS.API.Providers.XMTPOASIS.csproj" Condition="'$(IncludeCoreStorageConformance)' == 'true'" />
+    <ProjectReference Include="../../../Other/NextGenSoftware.OASIS.API.Providers.OrionProtocolOASIS/NextGenSoftware.OASIS.API.Providers.OrionProtocolOASIS.csproj" Condition="'$(IncludeCoreStorageConformance)' == 'true'" />
+  </ItemGroup>
+  <ItemGroup><ProjectReference Include="../../NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS/NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS.csproj" Condition="'$(IncludeCoreStorageConformance)' == 'true'" /></ItemGroup>
 </Project>

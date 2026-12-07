@@ -281,3 +281,10 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 - It found, and this fixes: Connext, PolygonID, XMTP and ZeroDev answered "near me" with an empty success without looking at anything (now an error); Story and Lit treated a username as a storage key once configured.
 - Count: 11438 implemented + 444 cited of 12141; 259 open. The rise in open is the four fake "near me" pairs coming out of done.
 - Correction to the count: the audit treated a method that only returns a refusal helper (NoRecordStore, Unsupported, Reject...) as implemented. Fixed in the audit. 11098 implemented + 444 cited of 12141; 599 open. Earlier figures on this track overstated "implemented" by this amount.
+
+## 2026-12-07 - EVM record storage for seven more providers (Atlas (Claude))
+
+- ZeroDev, Pimlico, Biconomy, PolygonID, XMTP, Orion Protocol and ChainLink hold no records of their own. Each now stores them in the OASIS storage contract through the shared Web3Core client when `ConfigureEvm` is called, and keeps its error without it.
+- Proven locally: delegation test 17/17 (every storage member answers as the shared EVM storage does). Not yet proven: the on-chain conformance rows added for them run in `evm-native-storage.yml`.
+- Static audit: 11745/12147 implemented or cited, 402 open (was 599). The total still includes Zapper and Galadriel, which leave when PR 554 merges.
+- Fixed a stale ChainLink unit test (LoadOnChainNFTData has asked for ConfigureEvm since it was delegated). Pimlico's Live test and the retained-catalogue tests still need their CI key or catalogue and fail locally by design.

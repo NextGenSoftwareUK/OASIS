@@ -61,9 +61,9 @@ namespace NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS
         }
 
         private readonly HttpClient _httpClient;
-        private readonly string _rpcEndpoint;
+        private string _rpcEndpoint;
         private readonly string _networkId;
-        private readonly string _chainId;
+        private string _chainId;
         private WalletManager _walletManager;
         private Web3 _web3Client;
         private Account _account;

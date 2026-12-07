@@ -39,11 +39,18 @@ public class EvmDelegationUnitTests
     [DataRow(typeof(NextGenSoftware.OASIS.API.Providers.ChainlinkFunctionsOASIS.ChainlinkFunctionsOASIS))]
     [DataRow(typeof(NextGenSoftware.OASIS.API.Providers.StoryProtocolOASIS.StoryProtocolOASIS))]
     [DataRow(typeof(NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS.LitProtocolOASIS))]
+    [DataRow(typeof(NextGenSoftware.OASIS.API.Providers.ZeroDevOASIS.ZeroDevOASIS))]
+    [DataRow(typeof(NextGenSoftware.OASIS.API.Providers.PimlicoOASIS.PimlicoOASIS))]
+    [DataRow(typeof(NextGenSoftware.OASIS.API.Providers.BiconomyOASIS.BiconomyOASIS))]
+    [DataRow(typeof(NextGenSoftware.OASIS.API.Providers.PolygonIDOASIS.PolygonIDOASIS))]
+    [DataRow(typeof(NextGenSoftware.OASIS.API.Providers.XMTPOASIS.XMTPOASIS))]
+    [DataRow(typeof(NextGenSoftware.OASIS.API.Providers.OrionProtocolOASIS.OrionProtocolOASIS))]
+    [DataRow(typeof(NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS.ChainLinkOASIS))]
     public async Task EveryStorageMemberRunsTheSharedEvmStorage(Type providerType)
     {
         var constructor = providerType.GetConstructors().OrderBy(c => c.GetParameters().Length).First();
         var provider = constructor.Invoke(constructor.GetParameters().Select(p => p.DefaultValue).ToArray());
-        providerType.GetMethod("ConfigureEvm")!.Invoke(provider, new object[] { Rpc, Signer, Contract, new System.Numerics.BigInteger(31337) });
+        providerType.GetMethod("ConfigureEvm", new[] { typeof(string), typeof(string), typeof(string), typeof(System.Numerics.BigInteger) })!.Invoke(provider, new object[] { Rpc, Signer, Contract, new System.Numerics.BigInteger(31337) });
         var identity = (NextGenSoftware.OASIS.API.Core.OASISStorageProviderBase)provider;
         var shared = new Web3CoreOASISBaseProvider(Rpc, Signer, Contract, 31337) { ProviderName = identity.ProviderName, ProviderType = identity.ProviderType };
 
