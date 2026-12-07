@@ -66,4 +66,7 @@
     <Compile Include="../../../Shared/TestSupport/NativeStorageCqlConformance.cs" Link="TestSupport/NativeStorageCqlConformance.cs" Condition="'$(IncludeCoreStorageConformance)' == 'true'" />
     <Compile Include="../../../../Examples/CosmicCqlDemo/NativeIdentityWalkthrough.cs" Link="Demo/NativeIdentityWalkthrough.cs" Condition="'$(IncludeCoreStorageConformance)' == 'true'" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../Network/NextGenSoftware.OASIS.API.Providers.InfuraOASIS/NextGenSoftware.OASIS.API.Providers.InfuraOASIS.csproj" Condition="'$(IncludeCoreStorageConformance)' == 'true'" />
+  </ItemGroup>
 </Project>
