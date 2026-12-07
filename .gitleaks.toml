@@ -7,4 +7,4 @@ useDefault = true
 [allowlist]
 description = "Dependency commit pins"
 regexTarget = "line"
-regexes = ['''OASIS_[A-Z0-9_]+_COMMIT=[0-9a-f]{40}\b''']
+regexes = ['''^\s*OASIS_[A-Z0-9_]+_COMMIT=[0-9a-f]{40}\s*$''']
