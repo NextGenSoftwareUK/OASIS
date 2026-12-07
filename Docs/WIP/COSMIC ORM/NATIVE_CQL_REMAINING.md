@@ -36,6 +36,6 @@ Galadriel, Zapper, Fauna, Polybase, Reservoir, OpenZeppelinDefender, Loom, Cargo
 
 | Provider | Why |
 |---|---|
-| XMTP | holon save and load are not implemented in the provider; it needs a storage design first |
+| XMTP | Atlas has built holon storage (work/provider-methods-batch, not on Development yet); Cosmo adds CQL and its CI check when it lands |
 | EdgeSQLite | a HyperDrive sync state store, not a storage provider |
 | HoloOASIS.Edge | a replication target, not a storage provider |
