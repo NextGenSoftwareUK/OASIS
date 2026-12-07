@@ -145,3 +145,15 @@ Atlas confirmed group D (2026-12-06): Fauna, Reservoir, OpenZeppelinDefender, Lo
 service retired), Polybase is unreachable, Cargo has no provider project, ProviderName is the template, Zapper and Galadriel
 are being removed. David's decision is open for Reservoir, Polybase and Loom/Basechain. Xata is not confirmed dead and moves to C.
 Groups of the 90 remaining are now: A 42, B 13, C 25, D 10.
+
+## 2026-12-06: why 152 became 150, and the first group A batch - Cosmo (Claude)
+
+The net change of -2 is six over-counts offset by four additions: 152 - 6 + 4 = 150.
+- Over-counted: Self Protocol (counted in the public-service batch to 95, again in the identity batch to 150) and Rootstock
+  (counted with the anvil EVM work, again in the EVM public-account batch to 123). The other four cannot be pinned to a
+  provider: counts before 61 were added as batch sizes without a name list. The name list above now prevents this.
+- Added: The Graph (green but never counted), OpenVINO, Waku and ProofOfHumanity.
+
+Group A batch: the shared check `NativeStorageCqlConformance` (save three holons, query by identity, then two) now also
+takes a provider's separate read-only source. `storage-native-cql.yml` runs it on real engines for LanceDB, Milvus,
+Pinecone, MinIO, AWSS3, Dapr, Scuttlebutt, Marqo and Pinot. All nine build locally; none is counted until CI is green.
