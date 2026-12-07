@@ -2567,3 +2567,19 @@ Then in GitHub create the environment `pypi` for `NextGenSoftwareUK/OASIS` (Sett
 - Steps: create a free Ankr API key and a free QuickNode Ethereum endpoint; add them as repository secrets `ANKR_API_KEY` and `QUICKNODE_ENDPOINT_URL`. Do not paste them in chat.
 - Why: they are your accounts; Atlas then wires the secrets into CI.
 - See also "Ankr native WEB4 CQL access" above (Sandy (GPT)) and the keyed indexer API list: one Ankr key and one QuickNode key serve both.
+
+## DEAD-SERVICES-2026-12-06 - Retire Fauna, Reservoir, Defender, Loom and Polybase? (provider completeness, Atlas (Claude))
+
+Status: open, 2026-12-06. This one entry replaces asking per provider. Nothing is removed until you answer, and their methods are skipped meanwhile.
+
+Context and evidence (hosts checked from your PC on 2026-12-06):
+
+- FaunaOASIS: the hosted Fauna service shut down in 2025; db.fauna.com does not resolve. Recommendation: retire.
+- ReservoirOASIS: the NFT API was shut down on 15 October 2025 (https://crypto.news/reservoir-infra-provider-for-coinbase-and-metamask-shuts-down-nft-services/); api.reservoir.tools does not resolve. Recommendation: retire.
+- OpenZeppelinDefenderOASIS: hosted Defender was retired on 1 July 2026 (https://www.openzeppelin.com/news/defender-sunset-faq). The open-source successors are self-hosted. Recommendation: retire.
+- LoomOASIS and BasechainOASIS: LoomOASIS calls api.loom.com, which does not resolve; the Basechain hosts (dappchains.com) do not resolve either. Recommendation: retire both.
+- PolybaseOASIS: testnet.polybase.xyz does not answer; I found no shutdown announcement. Recommendation: retire unless you know of a live endpoint.
+
+What I need from you: "retire all", or name the ones to keep.
+
+Same handling as Zapper and Galadriel: the ProviderType value stays, selecting it returns a clear error, and no NuGet package is unlisted.
