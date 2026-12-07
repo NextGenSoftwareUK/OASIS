@@ -45,7 +45,7 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests
             public readonly List<ProviderType> Listed = new List<ProviderType>();
 
             public SandboxAvatarCleanup Cleanup(TimeSpan? retention = null, int cap = 50) => new SandboxAvatarCleanup(
-                () => Task.FromResult<IReadOnlyList<IAvatar>>(Avatars.ToList()),
+                _ => Task.FromResult<IReadOnlyList<IAvatar>>(Avatars.ToList()),
                 (avatarId, provider) => { Listed.Add(provider); return Task.FromResult<IReadOnlyList<IHolon>>(Holons.Where(h => h.CreatedByAvatarId == avatarId && _provider[h.Id] == provider).Cast<IHolon>().ToList()); },
                 (holonId, avatarId, provider) =>
                 {
@@ -168,7 +168,7 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests
             var second = Demo("b", TimeSpan.FromHours(30));
             world.Avatars.AddRange(new IAvatar[] { first, second });
             var cleanup = new SandboxAvatarCleanup(
-                () => Task.FromResult<IReadOnlyList<IAvatar>>(world.Avatars.ToList()),
+                _ => Task.FromResult<IReadOnlyList<IAvatar>>(world.Avatars.ToList()),
                 (avatarId, provider) => avatarId == first.Id ? throw new InvalidOperationException("store down") : Task.FromResult<IReadOnlyList<IHolon>>(new List<IHolon>()),
                 (h, a, p) => Task.FromResult(true),
                 (avatarId, provider) => { world.Avatars.RemoveAll(x => x.Id == avatarId); return Task.FromResult(true); },
@@ -180,6 +180,30 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests
             Assert.Equal(1, report.AvatarsKept);
             Assert.Contains("store down", report.Failures.Single());
             Assert.Equal(first.Id, world.Avatars.Single().Id);
+        }
+
+        [Fact]
+        public async Task ACopyThatFailedToDeleteIsFoundAgainAfterThePrimaryCopyIsGone()
+        {
+            var old = Demo("old", TimeSpan.FromHours(30));
+            var stores = Providers.ToDictionary(provider => provider, _ => new List<IAvatar> { old });
+            var secondaryDown = true;
+            SandboxAvatarCleanup Cleanup() => new SandboxAvatarCleanup(
+                provider => Task.FromResult<IReadOnlyList<IAvatar>>(stores[provider].ToList()),
+                (a, p) => Task.FromResult<IReadOnlyList<IHolon>>(new List<IHolon>()),
+                (h, a, p) => Task.FromResult(true),
+                (avatarId, provider) =>
+                {
+                    if (secondaryDown && provider == ProviderType.SQLLiteDBOASIS) return Task.FromResult(false);
+                    return Task.FromResult(stores[provider].RemoveAll(x => x.Id == avatarId) > 0);
+                },
+                Providers, "sandbox-", "sandbox.oasisomniverse.one", TimeSpan.FromHours(24), 50, () => Now);
+
+            await Cleanup().SweepAsync();
+            secondaryDown = false;
+            await Cleanup().SweepAsync();
+
+            Assert.Empty(stores[ProviderType.SQLLiteDBOASIS]);
         }
 
         [Fact]
@@ -204,13 +228,13 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests
         [InlineData("sandbox-", "nodot")]
         [InlineData("sandbox-", "@sandbox.oasisomniverse.one")]
         public void AMarkerThatCouldMatchRealUsersIsRefused(string prefix, string domain) =>
-            Assert.ThrowsAny<ArgumentException>(() => new SandboxAvatarCleanup(() => null, (a, p) => null, (h, a, p) => null, (a, p) => null,
+            Assert.ThrowsAny<ArgumentException>(() => new SandboxAvatarCleanup(_ => null, (a, p) => null, (h, a, p) => null, (a, p) => null,
                 Providers, prefix, domain, TimeSpan.FromHours(1), 50));
 
         [Fact]
         public void CustomMarkersFromConfigurationAreHonoured()
         {
-            var cleanup = new SandboxAvatarCleanup(() => null, (a, p) => null, (h, a, p) => null, (a, p) => null,
+            var cleanup = new SandboxAvatarCleanup(_ => null, (a, p) => null, (h, a, p) => null, (a, p) => null,
                 Providers, "demo_", "demo.example.org", TimeSpan.FromHours(1), 50);
             var custom = new Avatar { Id = Guid.NewGuid(), Username = "demo_ab12", Email = "demo_ab12@demo.example.org", AvatarType = new EnumValue<AvatarType>(AvatarType.User), CreatedDate = Now };
             Assert.True(cleanup.IsDemoAvatar(custom));
@@ -220,7 +244,7 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests
         public void RetentionAndProvidersAreValidated()
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => new World().Cleanup(TimeSpan.FromSeconds(5)));
-            Assert.Throws<ArgumentException>(() => new SandboxAvatarCleanup(() => null, (a, p) => null, (h, a, p) => null, (a, p) => null, new ProviderType[0], "sandbox-", "sandbox.oasisomniverse.one", TimeSpan.FromHours(1), 50));
+            Assert.Throws<ArgumentException>(() => new SandboxAvatarCleanup(_ => null, (a, p) => null, (h, a, p) => null, (a, p) => null, new ProviderType[0], "sandbox-", "sandbox.oasisomniverse.one", TimeSpan.FromHours(1), 50));
         }
 
         [Fact]
