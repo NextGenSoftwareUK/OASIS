@@ -1,4 +1,4 @@
-name: Storage native CQL against real engines (LanceDB, Milvus, Pinecone, MinIO, AWSS3, Dapr, Scuttlebutt, Marqo, Pinot, Turso, Neo4j2, Neo4jAura)
+name: Storage native CQL against real engines (LanceDB, Milvus, Pinecone, MinIO, AWSS3, Dapr, Scuttlebutt, Marqo, Pinot, Turso, Neo4j2, Neo4jAura, VercelKV, Upstash, Tigris, GUN, OrbitDB)
 
 on:
   workflow_dispatch:
@@ -29,6 +29,17 @@ on:
       - "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS2.IntegrationTests/**"
       - "Providers/Storage/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.Aura/**"
       - "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.Aura.IntegrationTests/**"
+      - "Providers/Storage/NextGenSoftware.OASIS.API.Providers.VercelKVOASIS/**"
+      - "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.VercelKVOASIS.IntegrationTests/**"
+      - "Providers/Cloud/NextGenSoftware.OASIS.API.Providers.UpstashOASIS/**"
+      - "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.UpstashOASIS.IntegrationTests/**"
+      - "Providers/Storage/NextGenSoftware.OASIS.API.Providers.TigrisOASIS/**"
+      - "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.TigrisOASIS.IntegrationTests/**"
+      - "Providers/Other/NextGenSoftware.OASIS.API.Providers.GUNOASIS/**"
+      - "Providers/Other/TestProjects/NextGenSoftware.OASIS.API.Providers.GUNOASIS.IntegrationTests/**"
+      - "Providers/Other/NextGenSoftware.OASIS.API.Providers.OrbitDBOASIS/**"
+      - "Providers/Other/TestProjects/NextGenSoftware.OASIS.API.Providers.OrbitDBOASIS.IntegrationTests/**"
+      - "Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage/KeyValueStorageProviderBase.Cql.cs"
       - "Providers/Shared/TestSupport/NativeStorageCqlConformance.cs"
       - ".github/workflows/storage-native-cql.yml"
 
@@ -42,7 +53,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        provider: [LanceDB, Milvus, Pinecone, MinIO, AWSS3, Dapr, Scuttlebutt, Marqo, Pinot, Turso, Neo4j2, Neo4jAura]
+        provider: [LanceDB, Milvus, Pinecone, MinIO, AWSS3, Dapr, Scuttlebutt, Marqo, Pinot, Turso, Neo4j2, Neo4jAura, VercelKV, Upstash, Tigris, GUN, OrbitDB]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -77,7 +88,7 @@ jobs:
         with:
           dotnet-version: '10.0.x'
       - uses: actions/setup-node@v4
-        if: matrix.provider == 'LanceDB' || matrix.provider == 'Scuttlebutt'
+        if: matrix.provider == 'LanceDB' || matrix.provider == 'Scuttlebutt' || matrix.provider == 'GUN' || matrix.provider == 'OrbitDB'
         with:
           node-version: '22'
       - name: Start the engine and run the native CQL test
@@ -181,12 +192,12 @@ jobs:
             done
           done
               export COSMIC_MILVUS_NATIVE_URL=http://127.0.0.1:19531 ;;
-            MinIO|AWSS3)
+            MinIO|AWSS3|Tigris)
               export AWS_ACCESS_KEY_ID=cosmicfixture AWS_SECRET_ACCESS_KEY="$password" AWS_REGION=us-east-1 AWS_EC2_METADATA_DISABLED=true
               container="$(docker run -d -p 127.0.0.1:19011:9000 -e MINIO_ROOT_USER="$AWS_ACCESS_KEY_ID" -e MINIO_ROOT_PASSWORD="$password" ghcr.io/coollabsio/minio:RELEASE.2025-04-22T22-12-26Z server /data)"
               wait_for "curl -fsS http://127.0.0.1:19011/minio/health/live"
               aws --endpoint-url http://127.0.0.1:19011 s3 mb s3://cosmic-cql
-              export COSMIC_MINIO_NATIVE_URL=http://127.0.0.1:19011 COSMIC_AWSS3_NATIVE_URL=http://127.0.0.1:19011 ;;
+              export COSMIC_MINIO_NATIVE_URL=http://127.0.0.1:19011 COSMIC_AWSS3_NATIVE_URL=http://127.0.0.1:19011 COSMIC_TIGRIS_NATIVE_URL=http://127.0.0.1:19011 ;;
             Dapr)
               container="$(docker run -d --network host redis:7.4 redis-server --port 16379 --bind 127.0.0.1)"
               wait_for "docker exec $container redis-cli -p 16379 ping"
@@ -222,6 +233,27 @@ jobs:
               container="$(docker run -d -p 127.0.0.1:17687:7687 -e NEO4J_AUTH="neo4j/$password" neo4j:5)"
               wait_for "docker exec $container cypher-shell -u neo4j -p $password 'RETURN 1'"
               export COSMIC_NEO4J_NATIVE_URL=bolt://127.0.0.1:17687 COSMIC_NEO4J_NATIVE_PASSWORD="$password" ;;
+            VercelKV|Upstash)
+              container="$(docker run -d --network host redis:7.4 redis-server --port 16379 --bind 127.0.0.1)"
+              wait_for "docker exec $container redis-cli -p 16379 ping"
+              rest="$(docker run -d --network host -e SRH_MODE=env -e SRH_TOKEN="$password" -e SRH_PORT=18079 -e SRH_CONNECTION_STRING=redis://127.0.0.1:16379 hiett/serverless-redis-http:latest)"
+              container="$container $rest"
+              wait_for "curl -fsS -H 'Authorization: Bearer $password' http://127.0.0.1:18079/ping"
+              export COSMIC_REDIS_REST_URL=http://127.0.0.1:18079 COSMIC_REDIS_REST_TOKEN="$password"
+              export OASIS_UPSTASH_STORAGE_KEY="$(openssl rand -base64 32)" ;;
+            GUN)
+              relay_dir="$PWD/Providers/Other/TestProjects/NextGenSoftware.OASIS.API.Providers.GUNOASIS.IntegrationTests/relay"
+              npm ci --prefix "$relay_dir" --no-audit --no-fund
+              node "$relay_dir/relay.cjs" 18766 "$fixture/radisk" >"$fixture/relay.log" 2>&1 & service=$!
+              wait_for "curl -fsS -o /dev/null http://127.0.0.1:18766/gun.js"
+              export COSMIC_GUN_NATIVE_URL=http://127.0.0.1:18766 ;;
+            OrbitDB)
+              service_dir="$PWD/Providers/Other/NextGenSoftware.OASIS.API.Providers.OrbitDBOASIS/StorageService"
+              npm ci --prefix "$service_dir" --no-audit --no-fund
+              export OASIS_ORBITDB_STORAGE_TOKEN="$password"
+              node "$service_dir/storage-service.mjs" "$fixture/orbitdb" 18901 >"$fixture/orbitdb.log" 2>&1 & service=$!
+              wait_for "grep -q ready '$fixture/orbitdb.log'"
+              export COSMIC_ORBITDB_NATIVE_URL=http://127.0.0.1:18901 ;;
           esac
           dotnet vstest "$fixture/publish/NextGenSoftware.OASIS.API.Providers.$name.IntegrationTests.dll"             --TestCaseFilter:"FullyQualifiedName~NativeCqlTests" --logger:"console;verbosity=detailed" --logger:"trx;LogFileName=cql.trx" --ResultsDirectory:"$fixture/results"
           python3 - "$fixture/results/cql.trx" <<'PY'
