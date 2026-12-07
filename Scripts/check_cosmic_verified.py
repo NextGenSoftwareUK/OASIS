@@ -37,7 +37,7 @@ def problems(names, known, headlines):
 
 def main():
     names = read_names((ROOT / VERIFIED).read_text(encoding="utf-8"))
-    known = {path.name.split(".Providers.")[1].split(".")[0].lower()
+    known = {path.name.split(".Providers.")[1].lower()
              for path in ROOT.glob("Providers/*/NextGenSoftware.OASIS.API.Providers.*") if path.is_dir()}
     headlines = {}
     for document, pattern in HEADLINES:
