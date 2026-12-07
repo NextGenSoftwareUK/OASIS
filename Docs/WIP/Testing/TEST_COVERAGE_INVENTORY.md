@@ -8,10 +8,10 @@ the submodule commits it pins (`.csproj` files; archived, sample and template pr
 
 | Kind | Done/total |
 |---|---|
-| Unit test project | 284/308 |
-| Integration test project | 262/308 |
-| Test harness project | 262/308 |
-| All three | 258/308 |
+| Unit test project | 285/308 |
+| Integration test project | 263/308 |
+| Test harness project | 263/308 |
+| All three | 259/308 |
 | Line coverage | CI gate live; run 47674119759: lines 9.29%, branches 10.91% |
 
 Regenerate with `Scripts/Testing/test_inventory_scan.py <worktree> <main repo .git/modules dir> rows.json` then `test_inventory_render.py <out.md> rows.json`. Use `C:/Source/OASIS/.git/modules`, not a worktree store (it drops components). Tests in a differently named project are mapped in `Scripts/Testing/test-project-map.json`.
@@ -36,7 +36,7 @@ JavaScript sites and the Python tools, which will be added as their own rows.
 | STAR ODK | 8 | 4/8 | 2/8 | 2/8 |
 | External Libs | 7 | 1/7 | 0/7 | 0/7 |
 | Providers/Identity | 7 | 7/7 | 7/7 | 7/7 |
-| OASIS Omniverse | 5 | 1/5 | 0/5 | 0/5 |
+| OASIS Omniverse | 5 | 2/5 | 1/5 | 1/5 |
 | ONODE | 5 | 3/5 | 2/5 | 2/5 |
 | Providers/Shared | 4 | 4/4 | 4/4 | 4/4 |
 | WEB6 | 4 | 2/4 | 1/4 | 0/4 |
@@ -82,7 +82,7 @@ Unit and integration columns give the number of test methods; harness projects a
 | NextGenSoftware.OASIS.OASISBootLoader | `OASIS Architecture/NextGenSoftware.OASIS.OASISBootLoader` | 14 | 10 | yes |
 | NextGenSoftware.OASIS.ONET | `OASIS Architecture/NextGenSoftware.OASIS.ONET` | 6 | 1 | yes |
 | OGEditorSDK.Native | `OASIS Omniverse/OGEditorSDK/Native` | - | - | - |
-| OGEditorSDK | `OASIS Omniverse/OGEditorSDK` | - | - | - |
+| OGEditorSDK | `OASIS Omniverse/OGEditorSDK` | 4 | 1 | yes |
 | NextGenSoftware.OGEngine.Client.Edge | `OASIS Omniverse/OGEngineClient/Edge` | - | - | - |
 | OGEngineClient | `OASIS Omniverse/OGEngineClient` | - | - | - |
 | OGEngine.Shared | `OASIS Omniverse/OGEngineClient/Shared` | 6 | - | - |
