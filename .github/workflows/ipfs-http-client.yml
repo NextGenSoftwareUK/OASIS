@@ -1,0 +1,40 @@
+name: IPFS HTTP client against a real daemon
+
+on:
+  pull_request:
+    branches: [ Development, master ]
+    paths: [ 'External Libs/net-ipfs-http-client-master/**', 'External Libs/net-ipfs-core-0.55.0/**', '.github/workflows/ipfs-http-client.yml' ]
+  push:
+    branches: [ Development, master, work/tess-next ]
+    paths: [ 'External Libs/net-ipfs-http-client-master/**', 'External Libs/net-ipfs-core-0.55.0/**', '.github/workflows/ipfs-http-client.yml' ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ipfs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      OASIS_IPFS_TEST_API: http://127.0.0.1:15001
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Start Kubo
+        run: |
+          set -euo pipefail
+          docker run -d -p 127.0.0.1:15001:5001 ipfs/kubo@sha256:97ece99cfccea95613ab3634f761d0200e9e8b1f49294b5428e19b5b9056759d daemon --offline
+          curl -sS --retry 30 --retry-all-errors --retry-delay 1 --max-time 3 -f -X POST http://127.0.0.1:15001/api/v0/version
+      - name: Unit tests
+        run: dotnet test "External Libs/net-ipfs-http-client-master/test/IpfsHttpClient.UnitTests"
+      - name: Integration test
+        if: ${{ !cancelled() }}
+        run: dotnet test "External Libs/net-ipfs-http-client-master/test/IpfsHttpClient.IntegrationTests"
+      - name: Test harness
+        if: ${{ !cancelled() }}
+        run: dotnet run --project "External Libs/net-ipfs-http-client-master/test/IpfsHttpClient.TestHarness"

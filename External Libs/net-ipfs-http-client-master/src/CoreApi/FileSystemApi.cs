@@ -58,9 +58,9 @@ namespace Ipfs.Http
             if (options.Progress != null)
                 opts.Add("progress=true");
             if (options.Hash != MultiHash.DefaultAlgorithmName)
-                opts.Add($"hash=${options.Hash}");
+                opts.Add($"hash={options.Hash}");
             if (options.Encoding != MultiBase.DefaultAlgorithmName)
-                opts.Add($"cid-base=${options.Encoding}");
+                opts.Add($"cid-base={options.Encoding}");
             if (!string.IsNullOrWhiteSpace(options.ProtectionKey))
                 opts.Add($"protect={options.ProtectionKey}");
             opts.Add($"chunker=size-{options.ChunkSize}");

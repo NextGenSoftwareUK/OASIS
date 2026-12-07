@@ -19,4 +19,9 @@
   </ItemGroup>
 
 
+  <ItemGroup>
+    <!-- The sibling test projects in subfolders build their own sources. -->
+    <Compile Remove="IpfsHttpClient.*/**/*.cs" />
+  </ItemGroup>
+
 </Project>
