@@ -165,6 +165,75 @@ public sealed class XRPLNativeStorageConformanceTests
         }
     }
 
+    [TestMethod]
+    public async Task TokenMintBurnLockAndUnlockAgainstXrplStandalone()
+    {
+        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("OASIS_NATIVE_STORAGE_FIXTURE")))
+            Assert.Inconclusive("Requires the disposable XRPL standalone CI fixture.");
+        var rpc = Env("OASIS_XRPL_RPC");
+        Assert.IsTrue(new Uri(rpc).IsLoopback);
+        using var http = new HttpClient { BaseAddress = new Uri(rpc) };
+        var provider = new XRPLOASIS(rpc, Convert.ToHexString(RandomNumberGenerator.GetBytes(32)), Env("OASIS_XRPL_KUBO"), RandomNumberGenerator.GetBytes(32));
+        var holder = (await provider.CreateAccountAsync()).Result;
+        foreach (var destination in new[] { provider.StorageAddress, holder.PublicKey })
+        {
+            var funded = await RpcAsync(http, "submit", new JsonObject
+            {
+                ["secret"] = GenesisSecret,
+                ["tx_json"] = new JsonObject { ["TransactionType"] = "Payment", ["Account"] = "rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh", ["Destination"] = destination, ["Amount"] = "1000000000" }
+            });
+            Assert.AreEqual("tesSUCCESS", funded.GetProperty("engine_result").GetString(), funded.GetRawText());
+            await RpcAsync(http, "ledger_accept", new JsonObject());
+        }
+        var trusted = await RpcAsync(http, "submit", new JsonObject
+        {
+            ["seed"] = holder.SeedPhrase, ["key_type"] = "ed25519",
+            ["tx_json"] = new JsonObject
+            {
+                ["TransactionType"] = "TrustSet", ["Account"] = holder.PublicKey,
+                ["LimitAmount"] = new JsonObject { ["currency"] = "OAS", ["issuer"] = provider.StorageAddress, ["value"] = "1000000" }
+            }
+        });
+        Assert.AreEqual("tesSUCCESS", trusted.GetProperty("engine_result").GetString(), trusted.GetRawText());
+
+        using var closer = new CancellationTokenSource();
+        var closing = Task.Run(async () => { while (!closer.IsCancellationRequested) { await RpcAsync(http, "ledger_accept", new JsonObject()); try { await Task.Delay(400, closer.Token); } catch (OperationCanceledException) { } } });
+        try
+        {
+            await Task.Delay(1000);
+            async Task<string> TokenBalanceAsync() => (await RpcAsync(http, "account_lines", new JsonObject { ["account"] = holder.PublicKey, ["ledger_index"] = "validated" }))
+                .GetProperty("lines")[0].GetProperty("balance").GetString()!;
+
+            var minted = await provider.MintTokenAsync(new MintWeb3TokenRequest { Symbol = "OAS", Amount = 250.5m, ToWalletAddress = holder.PublicKey });
+            Assert.IsFalse(minted.IsError, minted.Message);
+            Assert.AreEqual("250.5", await TokenBalanceAsync());
+            var burned = await provider.BurnTokenAsync(new BurnWeb3TokenRequest { TokenAddress = "OAS." + provider.StorageAddress, Amount = 50.25m, OwnerPrivateKey = holder.PrivateKey, OwnerPublicKey = null!, OwnerSeedPhrase = null! });
+            Assert.IsFalse(burned.IsError, burned.Message);
+            Assert.AreEqual("200.25", await TokenBalanceAsync());
+            Assert.IsTrue((await provider.BurnTokenAsync(new BurnWeb3TokenRequest { TokenAddress = "OAS." + provider.StorageAddress, Amount = 1000m, OwnerPrivateKey = holder.PrivateKey, OwnerPublicKey = null!, OwnerSeedPhrase = null! })).IsError);
+
+            async Task<double> XrpAsync() => (await provider.GetBalanceAsync(new GetWeb3WalletBalanceRequest { WalletAddress = holder.PublicKey })).Result;
+            var before = await XrpAsync();
+            var lockId = Guid.NewGuid();
+            var locked = await provider.LockTokenAsync(new LockWeb3TokenRequest { LockId = lockId, Amount = 100m, FromWalletPrivateKey = holder.PrivateKey, FromWalletAddress = holder.PublicKey });
+            Assert.IsFalse(locked.IsError, locked.Message);
+            var held = await XrpAsync();
+            Assert.IsTrue(held <= before - 100d && held > before - 101d, $"{before} -> {held}");
+            Assert.IsTrue((await provider.LockTokenAsync(new LockWeb3TokenRequest { LockId = lockId, Amount = 1m, FromWalletPrivateKey = holder.PrivateKey })).IsError);
+
+            var unlocked = await provider.UnlockTokenAsync(new UnlockWeb3TokenRequest { LockId = lockId });
+            Assert.IsFalse(unlocked.IsError, unlocked.Message);
+            Assert.AreEqual(held + 100d, await XrpAsync(), 0.000001d);
+            Assert.IsTrue((await provider.UnlockTokenAsync(new UnlockWeb3TokenRequest { LockId = lockId })).IsError);
+            Assert.IsTrue((await provider.UnlockTokenAsync(new UnlockWeb3TokenRequest { LockId = Guid.NewGuid() })).IsError);
+        }
+        finally
+        {
+            closer.Cancel();
+            await closing;
+        }
+    }
+
     private static async Task<JsonElement> RpcAsync(HttpClient http, string method, JsonObject parameters)
     {
         var body = new JsonObject { ["method"] = method, ["params"] = new JsonArray(parameters) }.ToJsonString();

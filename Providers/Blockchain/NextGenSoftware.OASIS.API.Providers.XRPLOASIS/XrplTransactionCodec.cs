@@ -13,8 +13,8 @@ using BouncyCastleCryptography::Org.BouncyCastle.Crypto.Signers;
 namespace NextGenSoftware.OASIS.API.Providers.XRPLOASIS;
 
 /// <summary>
-/// Canonical XRPL binary encoding and Ed25519 signing for the one transaction shape OASIS storage submits:
-/// an <c>AccountSet</c> carrying a single memo. Field order follows the XRPL canonical (type code, field code) rule.
+/// Canonical XRPL binary encoding and Ed25519 signing for the transactions OASIS submits: the storage
+/// <c>AccountSet</c> memo, payments, and the escrows behind token locks. Field order follows the XRPL canonical (type code, field code) rule.
 /// </summary>
 internal sealed class XrplEd25519Signer
 {
@@ -64,6 +64,98 @@ internal sealed class XrplEd25519Signer
         byte[] Build(byte[] signature) => Serialize(sequence, lastLedgerSequence, feeDrops,
             memoData == null ? null : Encoding.UTF8.GetBytes("text/plain"), memoData, signature, destinationId, amountDrops);
         return Sign(Build);
+    }
+
+    /// <summary>A Payment of an issued token: issuing it when sent by the issuer, redeeming it when sent to the issuer.</summary>
+    public (string Blob, string Hash) SignTokenPayment(uint sequence, uint lastLedgerSequence, ulong feeDrops,
+        string destination, decimal value, string currency, string issuer) =>
+        SignFields(0, sequence, lastLedgerSequence, feeDrops,
+            (6, 1, IssuedAmount(value, currency, issuer)),
+            (8, 3, Prefixed(DecodeAddress(destination))));
+
+    /// <summary>Escrows XRP from the signer back to itself, releasable only with the preimage of the condition.</summary>
+    public (string Blob, string Hash) SignEscrowCreate(uint sequence, uint lastLedgerSequence, ulong feeDrops, ulong drops, byte[] condition) =>
+        SignFields(1, sequence, lastLedgerSequence, feeDrops,
+            (6, 1, UInt64Bytes(0x4000000000000000UL | drops)),
+            (7, 17, Prefixed(condition)),
+            (8, 3, Prefixed(AccountId)));
+
+    public (string Blob, string Hash) SignEscrowFinish(uint sequence, uint lastLedgerSequence, ulong feeDrops,
+        string owner, uint offerSequence, byte[] condition, byte[] fulfillment) =>
+        SignFields(2, sequence, lastLedgerSequence, feeDrops,
+            (2, 25, UInt32Bytes(offerSequence)),
+            (7, 16, Prefixed(fulfillment)),
+            (7, 17, Prefixed(condition)),
+            (8, 2, Prefixed(DecodeAddress(owner))));
+
+    /// <summary>
+    /// The PREIMAGE-SHA-256 crypto-condition and its fulfillment for one lock. The preimage is derived from this key, so
+    /// only the holder of the storage key can release a lock and nothing secret has to be stored.
+    /// </summary>
+    public (byte[] Condition, byte[] Fulfillment) LockCondition(Guid lockId)
+    {
+        var preimage = HMACSHA256.HashData(_privateKey.GetEncoded(),
+            Encoding.UTF8.GetBytes("oasis-xrpl-lock/v1:" + lockId.ToString("N")));
+        var fulfillment = new byte[] { 0xA0, 0x22, 0x80, 0x20 }.Concat(preimage).ToArray();
+        var condition = new byte[] { 0xA0, 0x25, 0x80, 0x20 }.Concat(SHA256.HashData(preimage))
+            .Concat(new byte[] { 0x81, 0x01, 0x20 }).ToArray();
+        return (condition, fulfillment);
+    }
+
+    /// <summary>Serialises the common fields plus the given ones in canonical (type code, field code) order and signs them.</summary>
+    private (string Blob, string Hash) SignFields(ushort transactionType, uint sequence, uint lastLedgerSequence, ulong feeDrops,
+        params (int Type, int Field, byte[] Value)[] specific)
+    {
+        byte[] Build(byte[] signature)
+        {
+            var fields = new List<(int Type, int Field, byte[] Value)>(specific)
+            {
+                (1, 2, new[] { (byte)(transactionType >> 8), (byte)transactionType }),
+                (2, 2, UInt32Bytes(0)),
+                (2, 4, UInt32Bytes(sequence)),
+                (2, 27, UInt32Bytes(lastLedgerSequence)),
+                (6, 8, UInt64Bytes(0x4000000000000000UL | feeDrops)),
+                (7, 3, Prefixed(SigningPublicKey)),
+                (8, 1, Prefixed(AccountId))
+            };
+            if (signature != null) fields.Add((7, 4, Prefixed(signature)));
+            using var stream = new MemoryStream();
+            foreach (var (type, field, value) in fields.OrderBy(f => f.Type).ThenBy(f => f.Field))
+            {
+                if (field < 16) stream.WriteByte((byte)((type << 4) | field));
+                else { stream.WriteByte((byte)(type << 4)); stream.WriteByte((byte)field); }
+                stream.Write(value);
+            }
+            return stream.ToArray();
+        }
+        return Sign(Build);
+    }
+
+    private static byte[] Prefixed(byte[] value)
+    {
+        using var stream = new MemoryStream();
+        WriteVariableLength(stream, value);
+        return stream.ToArray();
+    }
+
+    private static byte[] UInt32Bytes(uint value) { using var s = new MemoryStream(); WriteUInt32(s, value); return s.ToArray(); }
+    private static byte[] UInt64Bytes(ulong value) { using var s = new MemoryStream(); WriteUInt64(s, value); return s.ToArray(); }
+
+    /// <summary>The 48-byte issued amount: normalised mantissa and exponent, 160-bit currency, issuer account.</summary>
+    internal static byte[] IssuedAmount(decimal value, string currency, string issuer)
+    {
+        if (value <= 0) throw new ArgumentException("The token amount must be positive.", nameof(value));
+        if (currency == null || currency.Length != 3 || currency == "XRP" || currency.Any(c => c < '!' || c > '~'))
+            throw new ArgumentException("An XRPL token symbol is a three-character code other than XRP.", nameof(currency));
+        var exponent = 0;
+        while (value < 1_000_000_000_000_000m) { value *= 10; exponent--; }
+        while (value >= 10_000_000_000_000_000m) { value /= 10; exponent++; }
+        if (value != decimal.Truncate(value) || exponent < -96 || exponent > 80)
+            throw new ArgumentException("XRPL token amounts hold at most 16 significant digits.", nameof(value));
+        var code = new byte[20];
+        Encoding.ASCII.GetBytes(currency, 0, 3, code, 12);
+        var amount = 0xC000000000000000UL | ((ulong)(exponent + 97) << 54) | (ulong)value;
+        return UInt64Bytes(amount).Concat(code).Concat(DecodeAddress(issuer)).ToArray();
     }
 
     private (string Blob, string Hash) Sign(Func<byte[], byte[]> serialize)

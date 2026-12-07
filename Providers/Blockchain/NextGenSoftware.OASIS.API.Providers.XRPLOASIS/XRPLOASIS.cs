@@ -91,24 +91,4 @@ public sealed partial class XRPLOASIS : KeyValueStorageProviderBase, IOASISStora
         public Task<IReadOnlyList<string>> ListKeysAsync(string prefix, CancellationToken cancellationToken = default) => Task.FromException<IReadOnlyList<string>>(Missing());
         public Task VerifyAsync(CancellationToken cancellationToken = default) => Task.FromException(Missing());
     }
-
-    #region Wallet, token and geo members (not part of XRPL storage)
-
-    private static OASISResult<T> NotSupported<T>(string method)
-    {
-        var r = new OASISResult<T>();
-        OASISErrorHandling.HandleError(ref r, $"{method} is not implemented by XRPLOASIS.");
-        return r;
-    }
-    private static Task<OASISResult<T>> NotSupportedAsync<T>(string method) => Task.FromResult(NotSupported<T>(method));
-
-    public OASISResult<ITransactionResponse> MintToken(IMintWeb3TokenRequest request) => NotSupported<ITransactionResponse>(nameof(MintToken));
-    public Task<OASISResult<ITransactionResponse>> MintTokenAsync(IMintWeb3TokenRequest request) => NotSupportedAsync<ITransactionResponse>(nameof(MintTokenAsync));
-    public OASISResult<ITransactionResponse> BurnToken(IBurnWeb3TokenRequest request) => NotSupported<ITransactionResponse>(nameof(BurnToken));
-    public Task<OASISResult<ITransactionResponse>> BurnTokenAsync(IBurnWeb3TokenRequest request) => NotSupportedAsync<ITransactionResponse>(nameof(BurnTokenAsync));
-    public OASISResult<ITransactionResponse> LockToken(ILockWeb3TokenRequest request) => NotSupported<ITransactionResponse>(nameof(LockToken));
-    public Task<OASISResult<ITransactionResponse>> LockTokenAsync(ILockWeb3TokenRequest request) => NotSupportedAsync<ITransactionResponse>(nameof(LockTokenAsync));
-    public OASISResult<ITransactionResponse> UnlockToken(IUnlockWeb3TokenRequest request) => NotSupported<ITransactionResponse>(nameof(UnlockToken));
-    public Task<OASISResult<ITransactionResponse>> UnlockTokenAsync(IUnlockWeb3TokenRequest request) => NotSupportedAsync<ITransactionResponse>(nameof(UnlockTokenAsync));
-    #endregion
 }

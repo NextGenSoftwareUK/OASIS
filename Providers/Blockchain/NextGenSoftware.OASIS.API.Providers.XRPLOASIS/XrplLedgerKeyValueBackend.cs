@@ -152,6 +152,39 @@ internal sealed class XrplLedgerKeyValueBackend : IKeyValueBackend, IDisposable
         SubmitAsync(sender, (sequence, lastLedger, fee) => sender.SignPayment(sequence, lastLedger, fee, destination, drops,
             string.IsNullOrEmpty(memo) ? null : Encoding.UTF8.GetBytes(memo)), cancellationToken);
 
+    internal Task<string> TokenPayAsync(XrplEd25519Signer sender, string destination, decimal value, string currency, string issuer, CancellationToken cancellationToken) =>
+        SubmitAsync(sender, (sequence, lastLedger, fee) => sender.SignTokenPayment(sequence, lastLedger, fee, destination, value, currency, issuer), cancellationToken);
+
+    internal Task<string> EscrowCreateAsync(XrplEd25519Signer owner, ulong drops, byte[] condition, CancellationToken cancellationToken) =>
+        SubmitAsync(owner, (sequence, lastLedger, fee) => owner.SignEscrowCreate(sequence, lastLedger, fee, drops, condition), cancellationToken);
+
+    /// <summary>Releases an escrow with its fulfillment. The ledger removes the escrow, so it can only be released once.</summary>
+    internal Task<string> EscrowFinishAsync(string owner, uint offerSequence, byte[] condition, byte[] fulfillment, CancellationToken cancellationToken) =>
+        // An EscrowFinish with a fulfillment costs 33 reference fees plus one per 16 bytes of fulfillment.
+        SubmitAsync(_signer, (sequence, lastLedger, fee) => _signer.SignEscrowFinish(sequence, lastLedger,
+            fee * (ulong)(33 + (fulfillment.Length + 15) / 16), owner, offerSequence, condition, fulfillment), cancellationToken);
+
+    /// <summary>The sequence of the transaction that created the owner's live escrow with this condition, or null if none is held.</summary>
+    internal async Task<uint?> EscrowSequenceAsync(string owner, byte[] condition, CancellationToken cancellationToken)
+    {
+        var expected = Convert.ToHexString(condition);
+        JsonNode marker = null;
+        do
+        {
+            var parameters = new JsonObject { ["account"] = owner, ["type"] = "escrow", ["ledger_index"] = "validated", ["limit"] = 400 };
+            if (marker != null) parameters["marker"] = marker.DeepClone();
+            var page = await RpcAsync("account_objects", parameters, cancellationToken);
+            foreach (var escrow in page.GetProperty("account_objects").EnumerateArray())
+            {
+                if (!escrow.TryGetProperty("Condition", out var held) || !string.Equals(held.GetString(), expected, StringComparison.OrdinalIgnoreCase)) continue;
+                var created = await RpcAsync("tx", new JsonObject { ["transaction"] = escrow.GetProperty("PreviousTxnID").GetString(), ["api_version"] = 1 }, cancellationToken);
+                return created.GetProperty("Sequence").GetUInt32();
+            }
+            marker = page.TryGetProperty("marker", out var next) ? JsonNode.Parse(next.GetRawText()) : null;
+        } while (marker != null);
+        return null;
+    }
+
     internal async Task<ulong> BalanceDropsAsync(string address, CancellationToken cancellationToken)
     {
         var info = await RpcAsync("account_info", new JsonObject { ["account"] = address, ["ledger_index"] = "validated" }, cancellationToken);
