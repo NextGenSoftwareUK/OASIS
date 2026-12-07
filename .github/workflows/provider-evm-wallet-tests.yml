@@ -19,6 +19,8 @@ on:
       - 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.ThreeFoldOASIS.UnitTests/**'
       - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.SuiZkLoginOASIS/**'
       - 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.SuiZkLoginOASIS.IntegrationTests/**'
+      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.PushProtocolOASIS/**'
+      - 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.PushProtocolOASIS.IntegrationTests/**'
       - 'Scripts/TestHosts/tfchain/**'
       - '.github/workflows/provider-evm-wallet-tests.yml'
 
@@ -37,6 +39,8 @@ on:
       - 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.ThreeFoldOASIS.UnitTests/**'
       - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.SuiZkLoginOASIS/**'
       - 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.SuiZkLoginOASIS.IntegrationTests/**'
+      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.PushProtocolOASIS/**'
+      - 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.PushProtocolOASIS.IntegrationTests/**'
       - 'Scripts/TestHosts/tfchain/**'
       - '.github/workflows/provider-evm-wallet-tests.yml'
 
@@ -238,6 +242,8 @@ jobs:
           dotnet-version: '10.0.x'
       - name: Read Sui mainnet through GraphQL RPC (public, no key)
         run: dotnet test Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.SuiZkLoginOASIS.IntegrationTests --filter FullyQualifiedName~SuiZkLoginMainnetReadTests
+      - name: Read a Push profile (public, no key)
+        run: dotnet test Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.PushProtocolOASIS.IntegrationTests --filter FullyQualifiedName~PushLiveProfileTests
 
   waku-publish:
     runs-on: ubuntu-latest
