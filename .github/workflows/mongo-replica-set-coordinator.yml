@@ -1,0 +1,41 @@
+name: Mongo replica set coordinator
+
+# Integration test and harness for Tools/MongoReplicaSetCoordinator against a throwaway mongod.
+on:
+  push:
+    branches: [Development, work/warp-hd2]
+    paths:
+      - 'Tools/MongoReplicaSetCoordinator*/**'
+      - '.github/workflows/mongo-replica-set-coordinator.yml'
+  pull_request:
+    paths:
+      - 'Tools/MongoReplicaSetCoordinator*/**'
+      - '.github/workflows/mongo-replica-set-coordinator.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  coordinator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      OASIS_REPLSET_TEST_HOST: 127.0.0.1:27017
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Start a mongod for the replica set
+        run: |
+          docker run -d --name replset --network host mongo:7 --replSet oasisrs --bind_ip 127.0.0.1
+          for attempt in $(seq 1 60); do
+            docker exec replset mongosh --quiet --eval 'db.runCommand({ping:1})' && exit 0
+            sleep 1
+          done
+          exit 1
+      - run: dotnet test Tools/MongoReplicaSetCoordinator.IntegrationTests
+      - run: dotnet run --project Tools/MongoReplicaSetCoordinator.TestHarness
