@@ -10,7 +10,7 @@ the submodule commits it pins (`.csproj` files; archived, sample and template pr
 |---|---|
 | Unit test project | 286/308 |
 | Integration test project | 267/308 |
-| Test harness project | 267/308 |
+| Test harness project | 268/308 |
 | All three | 264/308 |
 | Line coverage | CI gate live; run 47674119759: lines 9.29%, branches 10.91% |
 
@@ -33,7 +33,7 @@ JavaScript sites and the Python tools, which will be added as their own rows.
 | Providers/Other | 13 | 13/13 | 12/13 | 13/13 |
 | Providers/Social | 12 | 12/12 | 12/12 | 12/12 |
 | Providers/Maps | 10 | 10/10 | 10/10 | 10/10 |
-| STAR ODK | 8 | 5/8 | 5/8 | 5/8 |
+| STAR ODK | 8 | 5/8 | 5/8 | 6/8 |
 | External Libs | 7 | 1/7 | 0/7 | 0/7 |
 | Providers/Identity | 7 | 7/7 | 7/7 | 7/7 |
 | OASIS Omniverse | 5 | 2/5 | 1/5 | 1/5 |
@@ -345,7 +345,7 @@ Unit and integration columns give the number of test methods; harness projects a
 | NextGenSoftware.OASIS.STAR.CLI | `STAR ODK/NextGenSoftware.OASIS.STAR.CLI` | 2 | 1 | yes |
 | NextGenSoftware.OASIS.STAR.DNA | `STAR ODK/NextGenSoftware.OASIS.STAR.STARDNA` | 1 | 1 | yes |
 | NextGenSoftware.OASIS.STAR.WebAPI | `STAR ODK/NextGenSoftware.OASIS.STAR.WebAPI` | 105 | 17 | yes |
-| NextGenSoftware.OASIS.STAR.WebUI | `STAR ODK/NextGenSoftware.OASIS.STAR.WebUI` | - | 0 | - |
+| NextGenSoftware.OASIS.STAR.WebUI | `STAR ODK/NextGenSoftware.OASIS.STAR.WebUI` | - | 1 | yes |
 | NextGenSoftware.OASIS.STAR | `STAR ODK/NextGenSoftware.OASIS.STAR` | 10 | - | yes |
 | NextGenSoftware.OASIS.STAR.DNATemplates.OAPP.Console.DLL | `STAR ODK/STAR OAPP DNA Templates/NextGenSoftware.OASIS.STAR.DNATemplates.OAPP.Console.DLL` | - | - | - |
 | NextGenSoftware.OASIS.STAR.DNATemplates.OApp.Console.NuGet | `STAR ODK/STAR OAPP DNA Templates/NextGenSoftware.OASIS.STAR.DNATemplates.OAPP.Console.NuGet` | - | - | - |
