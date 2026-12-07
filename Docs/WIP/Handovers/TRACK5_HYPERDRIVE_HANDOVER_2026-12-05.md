@@ -42,3 +42,11 @@ Tech Lead confirmed both availability-check keys are `MongoDBOASIS` on dev, stag
 
 Full test run for 566: build `ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI` in Release first (11 tests load it), then
 `dotnet test "OASIS Architecture/NextGenSoftware.OASIS.API.Core.UnitTests" --configuration Release`.
+
+### After the reboot (Warp (Claude), 7 December 2026)
+
+- 566: full Core unit tests 5780 passed, 4 skipped; sent to the Tech Lead. This commit lets CI run on the branch again.
+- 559: Espresso fixed (`db371f8d0a`, 7/7 integration tests and harness). Its gitleaks failure is the commit-pin false positive that OASIS 568 allows.
+- 558: Development merged; Polkadot proven, matrix 417/489.
+- 552: Development merged; it carries the same Espresso test files as 559.
+- 564: only the five shared failures and gitleaks; Tess, Atlas and 568 have them.
