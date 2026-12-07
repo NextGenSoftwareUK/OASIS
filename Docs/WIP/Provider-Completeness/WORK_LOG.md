@@ -324,3 +324,5 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 - 2026-12-07 (Atlas (Claude)), after the reboot: CI green for MinIO native storage (15079ec297), XRPL native storage (aac1a0b933) and the EVM wallet workflow (673ccfedcc). EVM native storage failed because its runner deployed no contract for 9 providers (Bittensor, EAS, ChainLink, ZeroDev, Pimlico, Biconomy, PolygonID, XMTP, Orion); added them and redispatched.
 
 - 2026-12-07 (Atlas (Claude)): released 33 holds proven by green CI (XRPL 21, Waku 9, Sui 2, Push 1): 11416/12210, 794 open. Core pull request 29 is red only because the private Actions job was not started (billing), already on David's actions list; 554 waits on that and on the shared failures Tess (Claude) has.
+
+- 2026-12-07 (Atlas (Claude)): EVM native storage rerun: all pass except synchronous activation on Biconomy, EAS, Pimlico, PolygonID, XMTP and ZeroDev, which never overrode ActivateProvider/DeActivateProvider. Added; build clean; redispatched.

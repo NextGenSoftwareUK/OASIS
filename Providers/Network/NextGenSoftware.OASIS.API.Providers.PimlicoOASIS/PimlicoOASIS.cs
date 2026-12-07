@@ -69,6 +69,8 @@ namespace NextGenSoftware.OASIS.API.Providers.PimlicoOASIS
 
         // ── Lifecycle ─────────────────────────────────────────────────────────
 
+        public override OASISResult<bool> ActivateProvider() => ActivateProviderAsync().GetAwaiter().GetResult();
+        public override OASISResult<bool> DeActivateProvider() => DeActivateProviderAsync().GetAwaiter().GetResult();
         public override async Task<OASISResult<bool>> ActivateProviderAsync()
         { if (_evm != null) return await EvmLifecycleAsync(_evm.ActivateProviderAsync());
             var result = new OASISResult<bool>();
