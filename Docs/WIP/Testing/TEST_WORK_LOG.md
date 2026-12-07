@@ -223,3 +223,9 @@ Correction, same day, from the build output before it was stopped:
 
 - Merged Development into `work/tess-coverage` (5fbcb54338); the only conflict was this log. Gitlinks and pins equal
   Development's. 556 is mergeable again and its checks have started; **not merged**, the real MinIO run is not yet seen green.
+
+### 2026-12-07 - OASIS Common error handling: two bugs - Tess (Claude)
+
+- `HandleWarning` checked the error event, not the warning event, before throwing, so a subscribed warning handler was
+  ignored. `HandleError`/`HandleWarning` with an inner result overwrote `IsWarning`, so an earlier warning was lost.
+- Both reproduced by tests, then fixed on `work/tess-next` (not yet on Development). Common unit tests 15/15 locally.
