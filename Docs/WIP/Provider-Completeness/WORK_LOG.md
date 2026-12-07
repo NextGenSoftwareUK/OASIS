@@ -227,3 +227,9 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 - Totals: 11814/12136 before, 11729/12020 after. The 116 methods (85 of them done) left the total; this is not progress.
 - NOT retired: PLANOASIS (David's decision of 2026-12-05, "PLAN is fine", stands; his 2026-12-06 remark named other services). LensV2OASIS (api-v2.lens.dev is gone, but its native CQL reader reads the live Polygon contracts).
 - Open: Livepeer Studio-only N/A verdicts (agree with Cosmo); re-point Gelato, Story, Lit.
+
+## 2026-12-06 - Livepeer Studio calls retired (Atlas (Claude), agreed with Cosmo (Claude))
+
+- Livepeer Studio answers HTTP 410. LivepeerOASIS now activates against Arbitrum One and its store methods return a clear retired error with cited N/A verdicts; Cosmo's native CQL source and test are unchanged. 48 methods that called the dead API were counted as real before; all 63 are now N/A or activation.
+- Unit 7/7 local (the native CQL test needs its CI catalogue), integration 1/1, harness passes. Totals 11744/12020 on this branch.
+- Branch work/livepeer-studio-retired, stacked on PR 554. Direct pushes to Development were denied by the permission check; David to merge (ACTIONS RETIRE-MERGE-2026-12-06).

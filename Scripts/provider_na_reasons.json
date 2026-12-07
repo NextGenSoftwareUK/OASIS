@@ -58,8 +58,9 @@
   ],
   "LivepeerOASIS": [
     {
-      "reason": "Livepeer's API manages video assets and streams; it has no avatar-detail, email, geolocation, bulk export/import, metadata-query or key-value store.",
-      "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
+      "reason": "Livepeer Studio, the only asset and stream store, has been retired; the Livepeer protocol on Arbitrum coordinates transcoding and has no holon or avatar store.",
+      "pattern": "^(?!(Activate|DeActivate)Provider).*$",
+      "source": "https://livepeer.studio/api/asset answers HTTP 410 'Livepeer Studio has been retired. This API is no longer available.' (checked 2026-12-06)"
     }
   ],
   "WakuOASIS": [

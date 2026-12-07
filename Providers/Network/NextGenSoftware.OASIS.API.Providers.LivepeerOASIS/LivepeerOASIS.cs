@@ -1,7 +1,6 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Net.Http;
-using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Threading.Tasks;
@@ -19,20 +18,19 @@ using NextGenSoftware.Utilities;
 namespace NextGenSoftware.OASIS.API.Providers.LivepeerOASIS
 {
     /// <summary>
-    /// OASIS provider for Livepeer — decentralised video transcoding infrastructure.
-    /// Video assets and streams → Holons. API: https://livepeer.studio/api
+    /// OASIS provider for the Livepeer network. Livepeer Studio (the hosted asset and stream API) has been retired and
+    /// answers HTTP 410, so this provider has no holon store. Network data is read by <see cref="LivepeerOrchestratorQuerySource"/>.
     /// </summary>
     public class LivepeerOASIS : OASISStorageProviderBase, IOASISStorageProvider, IOASISNETProvider
     {
-        private readonly HttpClient _httpClient;
-        private bool _isActivated;
+        private const string ArbitrumOneChainId = "0xa4b1";
+        public const string StudioRetired = "LivepeerOASIS: Livepeer Studio has been retired (https://livepeer.studio/api answers HTTP 410), so Livepeer has no asset or stream store.";
+        private readonly HttpClient _httpClient = new HttpClient();
+        private readonly string _rpcUrl;
 
-        public LivepeerOASIS(string apiKey = "")
+        public LivepeerOASIS(string rpcUrl = "https://arb1.arbitrum.io/rpc")
         {
-            _httpClient = new HttpClient { BaseAddress = new Uri("https://livepeer.studio") };
-            _httpClient.DefaultRequestHeaders.Add("Accept", "application/json");
-            if (!string.IsNullOrEmpty(apiKey))
-                _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
+            _rpcUrl = rpcUrl;
             ProviderName = "LivepeerOASIS";
             ProviderDescription = "Livepeer Decentralised Video Transcoding Provider";
             ProviderType = new EnumValue<ProviderType>(Core.Enums.ProviderType.LivepeerOASIS);
@@ -46,55 +44,33 @@ namespace NextGenSoftware.OASIS.API.Providers.LivepeerOASIS
             var result = new OASISResult<bool>();
             try
             {
-                var response = await _httpClient.GetAsync("/api/user/me");
-                if (response.IsSuccessStatusCode) { _isActivated = true; result.Result = true; result.Message = "LivepeerOASIS activated."; }
-                else OASISErrorHandling.HandleError(ref result, $"LivepeerOASIS: Auth check failed ({response.StatusCode}). Provide a valid API key.");
+                var response = await _httpClient.PostAsJsonAsync(_rpcUrl, new { jsonrpc = "2.0", id = 1, method = "eth_chainId", @params = Array.Empty<object>() });
+                response.EnsureSuccessStatusCode();
+                var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+                if (body.TryGetProperty("result", out var chain) && chain.GetString() == ArbitrumOneChainId)
+                {
+                    IsProviderActivated = true;
+                    result.Result = true;
+                }
+                else OASISErrorHandling.HandleError(ref result, $"LivepeerOASIS: {_rpcUrl} is not an Arbitrum One RPC endpoint.");
             }
-            catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, ex.Message); }
+            catch (Exception ex) { OASISErrorHandling.HandleError(ref result, $"LivepeerOASIS: activation failed: {ex.Message}", ex); }
             return result;
         }
+
+        private static Task<OASISResult<T>> Retired<T>()
+        {
+            var result = new OASISResult<T>();
+            OASISErrorHandling.HandleError(ref result, StudioRetired);
+            return Task.FromResult(result);
+        }
+
         public override OASISResult<bool> ActivateProvider() => ActivateProviderAsync().Result;
-        public override async Task<OASISResult<bool>> DeActivateProviderAsync() { _isActivated = false; return new OASISResult<bool>(true); }
+        public override async Task<OASISResult<bool>> DeActivateProviderAsync() { IsProviderActivated = false; return new OASISResult<bool>(true); }
         public override OASISResult<bool> DeActivateProvider() => DeActivateProviderAsync().Result;
 
-        public override async Task<OASISResult<IHolon>> SaveHolonAsync(IHolon holon, bool saveChildren = true, bool recursive = true, int maxChildDepth = 0, bool continueOnError = true, bool saveChildrenOnProvider = false)
-        {
-            var result = new OASISResult<IHolon>();
-            try
-            {
-                bool isStream = holon.MetaData.ContainsKey("livepeer_is_stream") && holon.MetaData["livepeer_is_stream"]?.ToString() == "true";
-                if (isStream)
-                {
-                    var streamReq = new { name = holon.Name ?? "OASIS Stream", profiles = new[] { new { name = "720p", bitrate = 2000000, fps = 30, width = 1280, height = 720 }, new { name = "480p", bitrate = 1000000, fps = 30, width = 854, height = 480 } } };
-                    var resp = await _httpClient.PostAsJsonAsync("/api/stream", streamReq);
-                    if (resp.IsSuccessStatusCode)
-                    {
-                        var body = await resp.Content.ReadFromJsonAsync<JsonElement>();
-                        holon.MetaData["livepeer_stream_id"] = body.TryGetProperty("id", out var sid) ? sid.GetString() : "";
-                        holon.MetaData["livepeer_stream_key"] = body.TryGetProperty("streamKey", out var sk) ? sk.GetString() : "";
-                        holon.MetaData["livepeer_playback_id"] = body.TryGetProperty("playbackId", out var pid) ? pid.GetString() : "";
-                        result.Result = holon;
-                    }
-                    else OASISErrorHandling.HandleError(ref result, $"LivepeerOASIS: Create stream failed ({resp.StatusCode}).");
-                }
-                else
-                {
-                    var uploadReq = new { name = holon.Name ?? "OASIS Asset" };
-                    var resp = await _httpClient.PostAsJsonAsync("/api/asset/request-upload", uploadReq);
-                    if (resp.IsSuccessStatusCode)
-                    {
-                        var body = await resp.Content.ReadFromJsonAsync<JsonElement>();
-                        holon.MetaData["livepeer_asset_id"] = body.TryGetProperty("asset", out var a) && a.TryGetProperty("id", out var aid) ? aid.GetString() : "";
-                        holon.MetaData["livepeer_upload_url"] = body.TryGetProperty("url", out var u) ? u.GetString() : "";
-                        result.Result = holon;
-                        result.Message = "LivepeerOASIS: PUT your video file to livepeer_upload_url.";
-                    }
-                    else OASISErrorHandling.HandleError(ref result, $"LivepeerOASIS: Request upload failed ({resp.StatusCode}).");
-                }
-            }
-            catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, ex.Message); }
-            return result;
-        }
+        public override Task<OASISResult<IHolon>> SaveHolonAsync(IHolon holon, bool saveChildren = true, bool recursive = true, int maxChildDepth = 0, bool continueOnError = true, bool saveChildrenOnProvider = false)
+            => Retired<IHolon>();
         public override OASISResult<IHolon> SaveHolon(IHolon holon, bool saveChildren = true, bool recursive = true, int maxChildDepth = 0, bool continueOnError = true, bool saveChildrenOnProvider = false)
             => SaveHolonAsync(holon, saveChildren, recursive, maxChildDepth, continueOnError, saveChildrenOnProvider).Result;
         public override async Task<OASISResult<IEnumerable<IHolon>>> SaveHolonsAsync(IEnumerable<IHolon> holons, bool saveChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool saveChildrenOnProvider = false)
@@ -118,56 +94,13 @@ namespace NextGenSoftware.OASIS.API.Providers.LivepeerOASIS
         public override OASISResult<IEnumerable<IHolon>> SaveHolons(IEnumerable<IHolon> holons, bool saveChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool saveChildrenOnProvider = false)
             => SaveHolonsAsync(holons, saveChildren, recursive, maxChildDepth, curentChildDepth, continueOnError, saveChildrenOnProvider).Result;
 
-        public override async Task<OASISResult<IHolon>> LoadHolonAsync(string providerKey, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
-        {
-            var result = new OASISResult<IHolon>();
-            try
-            {
-                var response = await _httpClient.GetAsync($"/api/asset/{providerKey}");
-                if (response.IsSuccessStatusCode)
-                {
-                    var body = await response.Content.ReadFromJsonAsync<JsonElement>();
-                    var holon = new Holon();
-                    holon.Name = body.TryGetProperty("name", out var n) ? n.GetString() : providerKey;
-                    holon.MetaData["livepeer_asset_id"] = providerKey;
-                    holon.MetaData["livepeer_status"] = body.TryGetProperty("status", out var s) && s.TryGetProperty("phase", out var p) ? p.GetString() : "";
-                    holon.MetaData["livepeer_playback_id"] = body.TryGetProperty("playbackId", out var pid) ? pid.GetString() : "";
-                    holon.MetaData["livepeer_created_at"] = body.TryGetProperty("createdAt", out var ca) ? ca.ToString() : "";
-                    result.Result = holon;
-                }
-                else OASISErrorHandling.HandleError(ref result, $"LivepeerOASIS: Asset '{providerKey}' not found ({response.StatusCode}).");
-            }
-            catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, ex.Message); }
-            return result;
-        }
+        public override Task<OASISResult<IHolon>> LoadHolonAsync(string providerKey, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
+            => Retired<IHolon>();
         public override OASISResult<IHolon> LoadHolon(string providerKey, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
             => LoadHolonAsync(providerKey, loadChildren, recursive, maxChildDepth, continueOnError, loadChildrenFromProvider, version).Result;
 
-        public override async Task<OASISResult<IEnumerable<IHolon>>> LoadHolonsForParentAsync(string providerKey, HolonType type = HolonType.All, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
-        {
-            var result = new OASISResult<IEnumerable<IHolon>>(); var holons = new List<IHolon>();
-            try
-            {
-                var response = await _httpClient.GetAsync("/api/asset");
-                if (response.IsSuccessStatusCode)
-                {
-                    var assets = await response.Content.ReadFromJsonAsync<JsonElement>();
-                    foreach (var asset in assets.EnumerateArray())
-                    {
-                        var holon = new Holon();
-                        holon.Name = asset.TryGetProperty("name", out var n) ? n.GetString() : "";
-                        holon.MetaData["livepeer_asset_id"] = asset.TryGetProperty("id", out var id) ? id.GetString() : "";
-                        holon.MetaData["livepeer_status"] = asset.TryGetProperty("status", out var s) && s.TryGetProperty("phase", out var p) ? p.GetString() : "";
-                        holon.MetaData["livepeer_playback_id"] = asset.TryGetProperty("playbackId", out var pid) ? pid.GetString() : "";
-                        holons.Add(holon);
-                    }
-                    result.Result = holons;
-                }
-                else OASISErrorHandling.HandleError(ref result, $"LivepeerOASIS: List assets failed ({response.StatusCode}).");
-            }
-            catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, ex.Message); }
-            return result;
-        }
+        public override Task<OASISResult<IEnumerable<IHolon>>> LoadHolonsForParentAsync(string providerKey, HolonType type = HolonType.All, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
+            => Retired<IEnumerable<IHolon>>();
         public override OASISResult<IEnumerable<IHolon>> LoadHolonsForParent(string providerKey, HolonType type = HolonType.All, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
             => LoadHolonsForParentAsync(providerKey, type, loadChildren, recursive, maxChildDepth, curentChildDepth, continueOnError, loadChildrenFromProvider, version).Result;
 
@@ -194,18 +127,8 @@ namespace NextGenSoftware.OASIS.API.Providers.LivepeerOASIS
         public override async Task<OASISResult<IHolon>> DeleteHolonAsync(Guid id)
         { var r = new OASISResult<IHolon>(); OASISErrorHandling.HandleError(ref r, "LivepeerOASIS: Use DeleteHolonAsync(assetId)."); return await Task.FromResult(r); }
         public override OASISResult<IHolon> DeleteHolon(Guid id) => DeleteHolonAsync(id).Result;
-        public override async Task<OASISResult<IHolon>> DeleteHolonAsync(string providerKey)
-        {
-            var result = new OASISResult<IHolon>();
-            try
-            {
-                var response = await _httpClient.DeleteAsync($"/api/asset/{providerKey}");
-                if (response.IsSuccessStatusCode) { result.Result = new Holon(); result.Message = $"LivepeerOASIS: Asset {providerKey} deleted."; }
-                else OASISErrorHandling.HandleError(ref result, $"LivepeerOASIS: Delete failed ({response.StatusCode}).");
-            }
-            catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, ex.Message); }
-            return result;
-        }
+        public override Task<OASISResult<IHolon>> DeleteHolonAsync(string providerKey)
+            => Retired<IHolon>();
         public override OASISResult<IHolon> DeleteHolon(string providerKey) => DeleteHolonAsync(providerKey).Result;
         public override async Task<OASISResult<ISearchResults>> SearchAsync(ISearchParams searchParams, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, bool continueOnError = true, int version = 0)
         { var r = new OASISResult<ISearchResults>(); OASISErrorHandling.HandleError(ref r, "LivepeerOASIS: Use LoadHolonsForParentAsync to list all assets."); return await Task.FromResult(r); }
