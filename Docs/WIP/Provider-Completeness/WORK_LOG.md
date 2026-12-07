@@ -346,3 +346,12 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
   in-process Hardhat chain): 78/78, every EVM provider in both modes. InfuraOASIS first failed because it did not report itself
   activated when configured for EVM; fixed.
 - Released the holds on the 20 operations the suite calls, for the providers it covers. Operations it does not call stay held.
+
+## 7 December 2026: PR 573 merge verification, run locally (Atlas (Claude))
+
+- Merged 9cea4ef925 with Development 5faab2c52e (c1aa1e4a3d): WEB4 host clean build, 0 errors. gitleaks: no leaks.
+- Unit tests of the 59 touched providers found a real break: NEAR and Polkadot tests set `_isActivated` as a field after it
+  became a property. Fixed in 5ac351ed41. Result after the fix: 2551/2600 passed, 28 failed, 21 skipped. The 28 need settings
+  or services that are not set locally (20 retained catalogues, 6 Web3Core local chain/database, Ankr 403, QuickNode endpoint).
+- XRPL native data 1/1, native storage and tokens 4/4 (26 checks in each mode), Farcaster Snapchain 4/4.
+- Open: wait for the Tech Lead to merge.
