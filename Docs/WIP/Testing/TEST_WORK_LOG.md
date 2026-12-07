@@ -234,3 +234,11 @@ Correction, same day, from the build output before it was stopped:
 
 - Merged Atlas's 15079ec297 (conformance and delete tests expect tombstones). Atlas reports the MinIO storage set 8/8 in
   Docker on the pinned release. 556 stays unmerged until the CI job is green.
+
+### 2026-12-07 - PR 560 CI failures - Tess (Claude)
+
+- Fixed on 560 (c11050dfc5) and 556 (9609747680): Qdrant and Weaviate jobs pointed at a folder that does not exist; the
+  MinIO job ran native CQL and delete tests without their settings; six test projects (560) were in no solution.
+  Solution check passes locally; the jobs are **not yet seen green**.
+- Open: the coverage gate fails for about 25 providers. Native CQL code added since the baseline of 6 December is only run
+  by real-engine jobs, which the gate does not measure. No floor lowered; the Tech Lead has been asked how to proceed.
