@@ -282,3 +282,15 @@ Correction, same day, from the build output before it was stopped:
   run. 556's coverage run passed on 6 December. The earlier explanation (engine-only code) was incomplete.
 - So merging 556 should clear most drops. Engine-report rollout is held until 556's coverage run
   (47772457334, queued) shows which assemblies are still below. Progress stays 0/47 until measured.
+
+### 2026-12-07 - Paused for a PC reboot - Tess (Claude)
+
+Resume here when the Tech Lead says so:
+
+1. Engine-report proof: `storage-native-cql` run 47775503614 (Pinecone, Tigris, VercelKV) on `work/tess-engine-coverage`.
+   If green, check the three `engine-coverage-*` artifacts exist.
+2. The measurement of the 47 assemblies with their own unit tests was stopped after 4; rerun it for all (each
+   `<assembly>.UnitTests` with `--collect:"XPlat Code Coverage"` on `work/tess-engine-coverage`, then compare with
+   Development's and 556's floors) and write engine-free tests only for those still below.
+3. 556: merge only when its checks, the MinIO job included, are green (coverage run 47772457334). Then watch 560.
+4. `work/tess-next` still waits for STAR-ODK PR 27 and OGEngineClient PR 12.
