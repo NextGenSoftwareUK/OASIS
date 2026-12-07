@@ -680,16 +680,7 @@
         "GetHolonsNearMe"
       ],
       "WakuOASIS": [
-        "ExportAllDataForAvatarByEmailAsync",
-        "ExportAllDataForAvatarByUsernameAsync",
-        "GetAvatarsNearMe",
-        "GetHolonsNearMe",
-        "ImportAsync",
-        "LoadAllAvatarDetailsAsync",
-        "LoadAvatarDetailAsync",
-        "LoadAvatarDetailByEmailAsync",
-        "LoadAvatarDetailByUsernameAsync",
-        "SaveAvatarDetailAsync"
+        "GetAvatarsNearMe"
       ],
       "EclipseOASIS": [
         "GetAvatarsNearMe",
@@ -762,14 +753,11 @@
       ],
       "SuiZkLoginOASIS": [
         "ExportAllDataForAvatarByIdAsync",
-        "ExportAllDataForAvatarByUsernameAsync",
         "LoadAvatarDetailAsync",
-        "LoadAvatarDetailByUsernameAsync",
         "SearchAsync"
       ],
       "PushProtocolOASIS": [
-        "LoadAvatarDetailAsync",
-        "LoadAvatarDetailByUsernameAsync"
+        "LoadAvatarDetailAsync"
       ],
       "ZeroDevOASIS": [
         "DeleteAvatar",
@@ -1231,29 +1219,7 @@
         "Search",
         "SearchAsync"
       ],
-      "XRPLOASIS": [
-        "MintToken",
-        "MintTokenAsync",
-        "BurnToken",
-        "BurnTokenAsync",
-        "LockToken",
-        "LockTokenAsync",
-        "UnlockToken",
-        "UnlockTokenAsync",
-        "CreateAccountAsync",
-        "DepositAsync",
-        "GenerateKeyPair",
-        "GenerateKeyPairAsync",
-        "GetBalance",
-        "GetBalanceAsync",
-        "GetTransactionStatusAsync",
-        "GetTransactions",
-        "GetTransactionsAsync",
-        "RestoreAccountAsync",
-        "SendToken",
-        "SendTokenAsync",
-        "WithdrawAsync"
-      ],
+      "XRPLOASIS": [],
       "BittensorOASIS": [
         "DeleteAvatarAsync",
         "DeleteAvatarByEmailAsync",
