@@ -274,3 +274,7 @@ Pinecone, MinIO, AWSS3, Dapr, Scuttlebutt, Marqo and Pinot. All nine build local
   not yet run in CI.
 - 07:50 UTC: my MinIO workflow edit had written a literal backspace into the YAML, so GitHub rejected the file
   (run 47772455450). Fixed; all 494 workflow files now parse.
+- Remaining 63 re-split: 23 written and waiting for CI, 2 workable (Synapse, XMTP), 23 need David, 13 retired or
+  unreachable without a recorded official source, 2 not storage providers. Basechain was wrongly listed as unreachable:
+  it uses the Web3Core store, so the EVM job now runs its CQL (builds, not yet run). TRON's public source also admits the
+  PublicNode SolidityNode (never sent a TronGrid key); 35/35 unit tests including the live one pass locally.
