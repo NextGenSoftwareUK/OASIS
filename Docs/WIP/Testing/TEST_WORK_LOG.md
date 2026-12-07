@@ -126,3 +126,6 @@ Correction, same day, from the build output before it was stopped:
 - Shared.KeyValueStorage: provider base integration test and harness on a real S3 engine (build; run in the MinIO workflow).
 - Shared.CrossChain: contract integration test and harness against Wormholescan and LayerZero Scan; both pass locally.
 - Not done: HoloOASIS.Edge harness needs the native conductor and hApp set-up that its integration test uses.
+- Apollo server: integration test and harness (the harness no longer waits for a key press); both pass locally against the real server.
+  They found two real bugs, both fixed: the csproj `Exclude` held a line break, so the Node server was never copied into builds, and
+  `StartServer` could not start npm by name on Windows (it now runs `node src/index.js`).

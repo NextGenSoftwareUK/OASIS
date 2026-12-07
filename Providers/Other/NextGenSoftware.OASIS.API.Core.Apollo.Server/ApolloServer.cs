@@ -22,8 +22,9 @@ namespace NextGenSoftware.OASIS.API.Core.Apollo.Server
             apolloProcess = Process.Start(new ProcessStartInfo
             {
                 WorkingDirectory = serverDirectory,
-                FileName = OperatingSystem.IsWindows() ? "npm.cmd" : "npm",
-                Arguments = "start",
+                // Node runs the server directly: started by bare name, npm.cmd looks for npm inside the working folder on Windows.
+                FileName = "node",
+                Arguments = "src/index.js",
                 UseShellExecute = false
             });
         }
@@ -33,7 +34,7 @@ namespace NextGenSoftware.OASIS.API.Core.Apollo.Server
             if (apolloProcess == null)
                 return;
 
-            // Only the server this class started (npm and its node children), never other npm processes on the machine.
+            // Only the server this class started (and its children), never other node processes on the machine.
             if (!apolloProcess.HasExited)
                 apolloProcess.Kill(entireProcessTree: true);
 

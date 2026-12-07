@@ -1,0 +1,38 @@
+name: Apollo server start, query and stop
+
+on:
+  pull_request:
+    branches: [ Development, master ]
+    paths: [ 'Providers/Other/NextGenSoftware.OASIS.API.Core.Apollo.Server/**', 'Providers/Other/TestProjects/NextGenSoftware.OASIS.API.Core.Apollo.Server*/**', '.github/workflows/apollo-server-native.yml' ]
+  push:
+    branches: [ Development, master ]
+    paths: [ 'Providers/Other/NextGenSoftware.OASIS.API.Core.Apollo.Server/**', 'Providers/Other/TestProjects/NextGenSoftware.OASIS.API.Core.Apollo.Server*/**', '.github/workflows/apollo-server-native.yml' ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apollo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Integration test and harness against the real server
+        run: |
+          set -euo pipefail
+          for kind in IntegrationTests TestHarness; do
+            project=Providers/Other/TestProjects/NextGenSoftware.OASIS.API.Core.Apollo.Server.$kind
+            dotnet build "$project" --configuration Release -m:2 -nr:false -p:UseSharedCompilation=false
+            npm ci --prefix "$project/bin/Release/net10.0/server" --no-audit --no-fund
+          done
+          dotnet test Providers/Other/TestProjects/NextGenSoftware.OASIS.API.Core.Apollo.Server.IntegrationTests --configuration Release --no-build
+          dotnet run --project Providers/Other/TestProjects/NextGenSoftware.OASIS.API.Core.Apollo.Server.TestHarness --configuration Release --no-build

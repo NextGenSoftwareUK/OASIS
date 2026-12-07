@@ -6,6 +6,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="../NextGenSoftware.OASIS.API.Core.Apollo.Server.IntegrationTests/ApolloRoundTrip.cs" Link="ApolloRoundTrip.cs" />
     <ProjectReference Include="..\..\NextGenSoftware.OASIS.API.Core.Apollo.Server\NextGenSoftware.OASIS.API.Core.Apollo.Server.csproj" />
   </ItemGroup>
 
