@@ -5,6 +5,8 @@ on:
     branches: [ Development, master ]
     paths:
       - 'OASIS Architecture/NextGenSoftware.OASIS.HyperDrive.Synchronization*/**'
+      - 'OASIS Architecture/NextGenSoftware.OASIS.ONET*/**'
+      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.Core'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.EdgeSQLiteOASIS/**'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.MongoOASIS/**'
       - '.github/workflows/hyperdrive-sync-native.yml'
@@ -12,6 +14,8 @@ on:
     branches: [ Development, master ]
     paths:
       - 'OASIS Architecture/NextGenSoftware.OASIS.HyperDrive.Synchronization*/**'
+      - 'OASIS Architecture/NextGenSoftware.OASIS.ONET*/**'
+      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.Core'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.EdgeSQLiteOASIS/**'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.MongoOASIS/**'
       - '.github/workflows/hyperdrive-sync-native.yml'
@@ -71,3 +75,9 @@ jobs:
       - name: Test harness
         working-directory: OASIS
         run: dotnet run --project "OASIS Architecture/NextGenSoftware.OASIS.HyperDrive.Synchronization.TestHarness" -p:UseSharedCompilation=false
+      - name: ONET integration test
+        working-directory: OASIS
+        run: dotnet test "OASIS Architecture/NextGenSoftware.OASIS.ONET.IntegrationTests" -m:2 -nr:false -p:UseSharedCompilation=false
+      - name: ONET test harness
+        working-directory: OASIS
+        run: dotnet run --project "OASIS Architecture/NextGenSoftware.OASIS.ONET.TestHarness" -p:UseSharedCompilation=false

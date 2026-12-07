@@ -135,3 +135,9 @@ Correction, same day, from the build output before it was stopped:
 - Two real Edge SQLite devices, real HTTP transport, the real hosted processor on MongoDB: an offline edit stays in the outbox,
   is accepted when the node is up and reaches the second device. CI job `hyperdrive-sync-native.yml`.
 - Result: builds locally; **not yet run** (needs MongoDB; Docker is not running here, so CI is the first run).
+
+### 2026-12-07 - ONET integration test and harness - Tess (Claude)
+
+- An Edge SQLite device syncs with the hosted processor on MongoDB through two real ONET nodes (signed, encrypted TCP) and
+  `ONETHyperDriveSyncTransport`. Runs in `hyperdrive-sync-native.yml`.
+- Result: builds locally; **not yet run** (CI is the first run).
