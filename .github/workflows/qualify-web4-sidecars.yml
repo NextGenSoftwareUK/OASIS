@@ -21,19 +21,18 @@ on:
         type: choice
         options: [x64, arm64]
         default: x64
-      holonet_image_commit:
-        description: Only test the HoloNET sandbox in this already published WEB4 image (full commit SHA)
+      holonet_image:
+        description: Only build the WEB4 image (without publishing it) and test the HoloNET sandbox in it, about 4 hours
         required: false
-        type: string
-        default: ''
+        type: boolean
+        default: false
 
 permissions:
   contents: read
-  packages: read
 
 jobs:
   web4:
-    if: ${{ !inputs.holonet_image_commit }}
+    if: ${{ !inputs.holonet_image }}
     runs-on: ${{ inputs.architecture == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
     timeout-minutes: 30
     steps:
@@ -78,11 +77,11 @@ jobs:
         working-directory: OASIS
         run: dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests -m:2 -nr:false -p:UseSharedCompilation=false --filter "FullyQualifiedName~HoloOasisOnDemandTests|FullyQualifiedName~HoloNETSandboxControllerTests|FullyQualifiedName~ProviderHostingTests" --logger "console;verbosity=normal"
 
-  # The published image with its conductor and the HoloNET sandbox on: used, broken on purpose, and turned off.
+  # The real image, built here and not published, with its conductor and the HoloNET sandbox on: used, broken on purpose, and turned off.
   holonet-image:
-    if: ${{ inputs.holonet_image_commit }}
+    if: ${{ inputs.holonet_image }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 170
+    timeout-minutes: 300
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Read the sandbox pin
@@ -97,19 +96,25 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
-      - uses: docker/login-action@v3
+      - run: sudo rm -rf /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL && df -h /
+      - uses: docker/setup-buildx-action@v3
+      - name: Build the image
+        uses: docker/build-push-action@v6
         with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+          context: .
+          file: Docker/Dockerfile.web4
+          push: false
+          load: true
+          provenance: false
+          tags: oasis-web4:holonet
+          build-args: |
+            GITHUB_PAT=${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          cache-from: |
+            type=gha,scope=buildkit
+            type=gha,scope=pouch-native
       - name: Use it, break it and turn it off
-        env:
-          IMAGE_COMMIT: ${{ inputs.holonet_image_commit }}
         run: |
-          [[ "$IMAGE_COMMIT" =~ ^[0-9a-f]{40}$ ]]
-          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/oasis-web4:$IMAGE_COMMIT"
-          sudo rm -rf /usr/local/lib/android /opt/ghc
-          docker pull -q "$image"
-          bash Scripts/Sandbox/qualify_holonet_web4.sh "$image" holonet
+          docker builder prune -af > /dev/null; df -h /
+          bash Scripts/Sandbox/qualify_holonet_web4.sh oasis-web4:holonet holonet
       - if: always()
         run: tail -n 150 web4.log
