@@ -267,3 +267,10 @@ Correction, same day, from the build output before it was stopped:
 - First of the engine-free tests for the red coverage gate: the reader against the Eyre exchange on a loopback socket.
   They found the login cookie being sent twice; fixed. Urbit unit tests 41/41 locally, on `work/tess-engine-coverage`
   (37aa91dcae). Whether Urbit is back over its floor is **not yet measured** by the gate.
+
+### 2026-12-07 - Engine workflow edits agreed with Cosmo - Tess (Claude)
+
+- Cosmo (Claude) has no pending changes there; Tess makes the edits, from current Development. For the rollout: keep the
+  logger names and results directories (some jobs parse their trx) and only add `--collect`; `minio-native-storage` has a
+  second `dotnet test` whose log is checked; `run_d1_native.py` and `run_workers_kv_native.mjs` run the tests from scripts;
+  batch the edits into one push because a matrix edit queues the whole matrix; cancel only own runs.
