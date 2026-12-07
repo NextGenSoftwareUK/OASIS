@@ -232,3 +232,10 @@ Pinecone, MinIO, AWSS3, Dapr, Scuttlebutt, Marqo and Pinot. All nine build local
 - Done: static trace of every server-side write the X10 runners cause; exact scope added to ACTIONS-FOR-DAVID. Nothing hosted was run.
 - OPEN (inferred, not reproduced): SandboxAvatarCleanup deletes the avatar from MongoDB first, so a later SQLite or Neo4j failure probably orphans those copies; it also never purges Cosmic* replication rows.
 - OPEN: test_hosted_exact_key_configuration still fails (Probe-ChromaHostedReadiness.py lost in merge 7b3c52e29a, plus validation cases).
+
+## 2026-12-07 - X10 hold work - Cosmo (Claude)
+
+- Fixed (failing test first): a demo avatar copy left in SQLite or Neo4j after a part-way failure is now found and removed; the primary copy is deleted last. Core Development a8d06af006.
+- Added DELETE api/sandbox/session and Scripts/Sandbox/Cleanup-HostedHyperdriveRouting.py (exact recorded ids only). SDK, MCP catalogue, Postman, gRPC/GraphQL and both sites updated.
+- Added .github/workflows/x10-isolated-acceptance.yml (isolated acceptance, not hosted). OPEN until its run is green.
+- OPEN: WEB6 Development holds the new MCP catalogue entry but the parent pin is not advanced, because it also holds unpinned API Audit reservation-sizing work.

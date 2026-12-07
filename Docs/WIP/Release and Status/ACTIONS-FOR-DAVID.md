@@ -2578,4 +2578,4 @@ Then in GitHub create the environment `pypi` for `NextGenSoftwareUK/OASIS` (Sett
 - Writes (static code trace; deployed DNA and env not checked): 2 test avatars (Avatar, AvatarDetail), their free subscription and billing audit rows, 1 holon replicated from MongoDB to SQLite and Neo4j with its Cosmic* receipt and outbox rows, and usage or access-log rows if those are switched on.
 - Left behind after the expiry sweep (default 24 hours): subscription usage and audit rows, any access-log rows, and possibly Cosmic* replication rows. If avatar deletion fails part way, SQLite or Neo4j copies may be orphaned.
 - Faults apply only to the calling test avatar. One inferred exception: if a provider is already in predictive failover, a faulted request could delay its recovery for everyone.
-- Status: pending David's direct yes in the COSMIC session.
+- Status: ON HOLD by the Tech Lead (2026-12-07). Nothing needed from David. Rows left on purpose: subscription, usage, billing, audit, access-log and replication history.
