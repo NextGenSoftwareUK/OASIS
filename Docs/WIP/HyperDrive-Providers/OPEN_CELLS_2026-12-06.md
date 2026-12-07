@@ -30,3 +30,5 @@ Six providers (18 cells). The list and each source are in `HYPERDRIVE_FEATURE_MA
 |---|---|
 | EASOASIS | docs.attest.org did not return readable text, so the no-record-store reason has no checked official source |
 | PolybaseOASIS | No official shutdown page reached (polybase.xyz redirects to polybaselabs.com; the polybase-js repository returns 404). Searched again 7 Dec 2026: no official announcement found |
+
+**7 December 2026 (Warp (Claude)):** Polkadot run 47744800489 passed the core storage suite but failed at the first HyperDrive step because the suite leaves the provider deactivated. The test now reactivates it; a new run is queued. The 3 Polkadot cells stay open until it passes.

@@ -143,6 +143,8 @@ public class PolkadotPublicStorageNativeTests
             // HyperDrive replication, load balancing and failover against a SQLite peer. Runs once, after the second
             // mode, because it writes records and each core storage mode requires an empty contract at its start.
             if (!conformanceSync.Value) return;
+            // The core storage suite ends by deactivating the provider.
+            Assert.IsFalse((await provider.ActivateProviderAsync()).IsError);
             using var featureDeadline = new CancellationTokenSource(TimeSpan.FromMinutes(18));
             var hyperDrive = await provider.WithRecordStoragePreparationAsync(
                 () => HyperDriveFeatureConformance.RunAsync(provider, provider.ProviderType.Value, "native"),
