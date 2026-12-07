@@ -144,3 +144,14 @@ auto replication in both directions, auto load balancing across the pair, and au
 | ZcashOASIS | native | pass | pass | pass |
 | ZillizOASIS | native | pass | pass | pass |
 | ZkSyncOASIS | native | pass | pass | pass |
+
+## Not applicable
+
+| Provider | Reason and source |
+|---|---|
+| HoloOASIS.Edge | Replication target, not a storage provider: `HoloEdgeMutationRepository.cs` implements `IHyperDriveIdempotentReplicationTarget`. |
+| EdgeSQLiteOASIS | Sync journal, not a storage provider: `EdgeSQLiteSyncStateStore.cs` implements `IHyperDriveSyncStateStore`. |
+| VercelKVOASIS | Vercel KV is no longer available: https://vercel.com/docs/redis |
+| LensV2OASIS | Lens v2 data moved to Lens v3: https://lens.xyz/docs/protocol/migration/overview |
+| LoomOASIS | Loom offers no open API: https://support.atlassian.com/loom/docs/does-loom-have-an-open-api/ |
+| FarcasterOASIS | Messages are pruned at per-account limits, so it cannot keep arbitrary records: https://docs.farcaster.xyz/learn/what-is-farcaster/messages |

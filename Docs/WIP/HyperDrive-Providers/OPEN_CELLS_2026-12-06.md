@@ -6,7 +6,8 @@ Matrix: 408/489. Open: 81 cells = 27 storage providers x 3 (replication, load ba
 |---|---|---|
 | Can run in CI without an account | 4 | 12 |
 | Needs an account or hosted service | 15 | 45 |
-| Not applicable (cited) | 8 | 24 |
+| Not applicable (cited) | 6 | 18 |
+| Citation pending | 2 | 6 |
 
 ## Can run in CI without an account
 | Provider | Engine in CI |
@@ -22,15 +23,11 @@ OracleObjectStorage, Pinata, Discord, PLAN (backend identity unverified), Lens, 
 verified record contract yet (`REMAINING_PROVIDER_ELIGIBILITY_2026-11-29.json`), so they are not marked not applicable.
 
 ## Not applicable
-| Provider | Reason and source |
-|---|---|
-| HoloOASIS.Edge | Replication target, not a storage provider (`PROVIDER_MATRIX.md`, reclassified 2026-11-25) |
-| EdgeSQLiteOASIS | Sync journal, not a storage provider (`PROVIDER_MATRIX.md`, reclassified 2026-11-25) |
-| EASOASIS | Attestation service with no record store (`PROVIDER_MATRIX.md`) |
-| FarcasterOASIS | Not a record store (`FARCASTER_STORAGE_CLASSIFICATION_2026-11-25.md`) |
-| LensV2OASIS | Social publishing, not a record store (`PROVIDER_MATRIX.md`) |
-| LoomOASIS | Retired 2026-11-29: Basechain RPC unreachable (`PROVIDER_MATRIX.md`) |
-| PolybaseOASIS | Retired 2026-11-29: service gone (`PROVIDER_MATRIX.md`) |
-| VercelKVOASIS | Retired 2026-11-29: product retired, use UpstashOASIS (`PROVIDER_MATRIX.md`) |
+Six providers (18 cells). The list and each source are in `HYPERDRIVE_FEATURE_MATRIX.md`, generated from
+`NOT_APPLICABLE` in `Scripts/Providers/update_hyperdrive_matrix.py`.
 
-These rows rest on this repository's classification records, not on a fresh check of each vendor's documentation.
+## Citation pending (not counted as not applicable)
+| Provider | What is missing |
+|---|---|
+| EASOASIS | docs.attest.org did not return readable text, so the no-record-store reason has no checked official source |
+| PolybaseOASIS | No official shutdown page reached (polybase.xyz redirects to polybaselabs.com; the polybase-js repository returns 404) |
