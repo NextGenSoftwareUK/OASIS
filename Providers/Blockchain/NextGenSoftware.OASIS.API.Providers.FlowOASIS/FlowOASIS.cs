@@ -150,12 +150,6 @@ namespace NextGenSoftware.OASIS.API.Providers.FlowOASIS
 
         public OASISResult<ITransactionResponse> MintToken(IMintWeb3TokenRequest request) => MintTokenAsync(request).Result;
 
-        public async Task<OASISResult<ITransactionResponse>> BurnTokenAsync(IBurnWeb3TokenRequest request)
-        {
-            var r = new OASISResult<ITransactionResponse>();
-            OASISErrorHandling.HandleError(ref r, "FlowOASIS BurnTokenAsync not yet implemented");
-            return r;
-        }
 
         public OASISResult<ITransactionResponse> BurnToken(IBurnWeb3TokenRequest request) => BurnTokenAsync(request).Result;
 
