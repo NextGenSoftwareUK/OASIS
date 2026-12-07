@@ -220,3 +220,15 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 
 ## 2026-12-07 (after restart) - Atlas (Claude)
 - Algorand storage_avatar run 47729613300 green: avatar near-me proven, removed from the demote list. Flow run 47728515169: all 8 emulator tests passed (bridge, burn included); only the workflow's expected count was wrong. Connext was missing sync activate/deactivate. Progress 11807/12129.
+
+## 7 December 2026: EVM and popular-providers CI failures (Atlas (Claude))
+
+- EVM run 47776035597: ConnextOASIS synchronous DeleteHolon dropped the delete acknowledgement and count. Fixed (the commit
+  was only on PR 554's branch).
+- Popular providers run 47772452439: one shared cause for Pinecone, GUN, Scuttlebutt, OrbitDB, Dapr, Marqo and Pinot. Storage
+  passed; the generic native CQL step then ran tests that belong to storage-native-cql.yml (engine settings missing, or the
+  test not compiled into the conformance build). That step now leaves providers listed in storage-native-cql.yml to it.
+- Celestia: separate and intermittent (first avatar save in synchronous mode; passed in the two earlier runs). The log did not
+  carry the provider's message, so the popular-providers workflow now sets OASIS_CONFORMANCE_DIAGNOSTICS=1. Open until a run
+  shows the message.
+- Nostr: Cosmo has it.
