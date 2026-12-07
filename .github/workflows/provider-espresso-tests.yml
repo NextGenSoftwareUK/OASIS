@@ -18,6 +18,11 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  # Cancel only superseded pull-request runs. Push, tag, dispatch and reusable calls each get their own group.
+  group: espresso-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   espresso:
     runs-on: ubuntu-latest

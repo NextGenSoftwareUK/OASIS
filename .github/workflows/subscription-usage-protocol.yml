@@ -2,8 +2,10 @@ name: Subscription usage protocol
 on:
   pull_request:
     branches: [Development, master]
+    paths-ignore: ['Docs/**', '**/*.md']
   push:
     branches: [Development]
+    paths-ignore: ['Docs/**', '**/*.md']
   workflow_dispatch:
     inputs:
       source_ref:
@@ -16,6 +18,11 @@ on:
         default: false
 permissions:
   contents: read
+concurrency:
+  # Cancel only superseded pull-request runs. Push, tag, dispatch and reusable calls each get their own group.
+  group: subscription-usage-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   ledger:
     runs-on: ubuntu-latest

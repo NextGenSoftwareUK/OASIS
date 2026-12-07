@@ -79,6 +79,11 @@ on:
       - 'Scripts/EdgeReleaseInspector/**'
       - '.github/workflows/edge-runtime-validation.yml'
 
+concurrency:
+  # Cancel only superseded pull-request runs. Push, tag, dispatch and reusable calls each get their own group.
+  group: edge-runtime-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   validate-desktop-protected-sessions:
     strategy:
