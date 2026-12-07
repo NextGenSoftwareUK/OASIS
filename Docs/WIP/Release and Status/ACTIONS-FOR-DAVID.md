@@ -2554,3 +2554,8 @@ Then in GitHub create the environment `pypi` for `NextGenSoftwareUK/OASIS` (Sett
 - Steps: create a free Ankr API key and a free QuickNode Ethereum endpoint; add them as repository secrets `ANKR_API_KEY` and `QUICKNODE_ENDPOINT_URL`. Do not paste them in chat.
 - Why: they are your accounts; Atlas then wires the secrets into CI.
 - See also "Ankr native WEB4 CQL access" above (Sandy (GPT)) and the keyed indexer API list: one Ankr key and one QuickNode key serve both.
+
+## WARP-NEXT-PUSH-2026-12-06 - allow Warp (Claude) to push work/warp-next to Development
+- Context: the Claude Code auto-mode check refused this push. The branch holds the fix for two CI failures on Development (Weaviate tests and the Espresso test build) and the HyperDrive.Synchronization tests.
+- Steps: say "yes, push it" in the Warp session, or merge work/warp-next into Development yourself.
+- Status 2026-12-06: open.
