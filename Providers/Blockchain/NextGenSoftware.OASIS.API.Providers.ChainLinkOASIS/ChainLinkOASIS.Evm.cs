@@ -85,7 +85,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS
             {
                 if (_evm == null)
                 {
-                    var core = new Web3CoreOASISBaseProvider(_rpcEndpoint, _evmPrivateKey, _evmStorageContract, ParseChainId(_chainId));
+                    var core = new Web3CoreOASISBaseProvider(_rpcEndpoint, _evmPrivateKey, _evmStorageContract, ParseChainId(_chainId)) { ProviderName = ProviderName, ProviderType = ProviderType };
                     var activation = await core.ActivateProviderAsync();
                     if (activation.IsError)
                     {

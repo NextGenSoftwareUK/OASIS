@@ -206,3 +206,17 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 - `ConfigureEvm(rpcUrl, key, storageContract, chainId)` makes both providers delegate the storage interface to the shared Web3Core base; unconfigured they behave as before (read-only data API). Added to the EVM storage conformance suite (evm-native-storage.yml). Counts change only after that run is green.
 - Live unit tests for both fail without credentials (Ankr 403, QuickNode endpoint unset): logged in ACTIONS-FOR-DAVID (ANKR-QUICKNODE-KEYS).
 - Dispatched Algorand LocalNet avatar case (run 47728626105) for the avatar near-me assertion.
+
+## 2026-12-07 - Atlas (Claude): EigenLayer and Connext over their EVM RPC; red runs fixed
+- EigenLayer and Connext (storage, plus Connext token and bridge operations) delegate to the shared Web3Core base after `ConfigureEvm`; unconfigured behaviour is unchanged. Both added to the EVM storage conformance suite. Unit tests 8/8 and 10/10.
+- Fixed red CI: the Algorand avatar case expected one stored holon but the test now stores two; the EVM conformance runner had no deployed contract for Ankr and QuickNode.
+- Counts change only after the conformance run is green. No Flow bridge pool DNA setting was added (the pool is the configured signer), so no DNA copy or Railway key applies.
+- ZkSyncSSO: same ConfigureEvm delegation over the zkSync Era RPC (36 members including near-me), added to the EVM conformance suite; unit tests 5/5. Awaiting that run before counting.
+
+## 2026-12-07 - Atlas (Claude): stopped for a PC restart (David's memory test)
+- All code is pushed (branch and Development, last code commit f0dbfa010b). Count 11791/12122.
+- Waiting on CI: EVM conformance (Ankr, QuickNode, EigenLayer, Connext, ZkSyncSSO), Algorand storage_avatar run 47729613300, Flow emulator run 47728515169. Count what is green.
+- Next task (Tech Lead, David's dead-service decision): retire ZapperOASIS and GaladrielOASIS, and LensV2OASIS and PLANOASIS after re-checking each is gone; Livepeer Studio calls only (agree with Cosmo first); re-point Gelato, Story, Lit. Reference listing done, nothing removed yet. References: ONODE WebAPI Startup.cs, solutions, update_provider_matrix.py, provider_na_reasons.json; LensV2 also the WebAPI csproj, CqlV1Compiler.cs and public-chain-native-cql.yml; PLAN also HyperDriveController.Costs.cs, ProviderType.sol, README. Keep each ProviderType member as [Obsolete].
+
+## 2026-12-07 (after restart) - Atlas (Claude)
+- Algorand storage_avatar run 47729613300 green: avatar near-me proven, removed from the demote list. Flow run 47728515169: all 8 emulator tests passed (bridge, burn included); only the workflow's expected count was wrong. Connext was missing sync activate/deactivate. Progress 11807/12129.

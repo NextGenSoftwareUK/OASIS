@@ -525,10 +525,6 @@
         "GetAvatarsNearMe",
         "GetHolonsNearMe"
       ],
-      "AlgorandOASIS": [
-        "GetAvatarsNearMe",
-        "GetHolonsNearMe"
-      ],
       "EclipseOASIS": [
         "GetAvatarsNearMe",
         "GetHolonsNearMe"

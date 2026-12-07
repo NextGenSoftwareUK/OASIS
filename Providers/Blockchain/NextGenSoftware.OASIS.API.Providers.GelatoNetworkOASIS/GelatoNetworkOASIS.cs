@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Net.Http;
 using System.Text;
 using System.Threading.Tasks;
@@ -23,7 +24,7 @@ namespace NextGenSoftware.OASIS.API.Providers.GelatoNetworkOASIS
         private readonly HttpClient _http;
         private readonly string _sponsorApiKey;
 
-        public GelatoNetworkOASIS(string sponsorApiKey = "", string relayBaseUrl = "https://relay.gelato.network")
+        public GelatoNetworkOASIS(string sponsorApiKey = "", string relayBaseUrl = "https://api.gelato.digital")
         {
             _sponsorApiKey = sponsorApiKey;
             _http = new HttpClient { BaseAddress = new Uri(relayBaseUrl.TrimEnd('/') + "/") };
@@ -40,6 +41,15 @@ namespace NextGenSoftware.OASIS.API.Providers.GelatoNetworkOASIS
             return JToken.Parse(await resp.Content.ReadAsStringAsync());
         }
 
+        /// <summary>GET oracles/{chainId}/conversionRate returns { conversionRate }; a response without it is an error, not rate 0.</summary>
+        private async Task<string> GetConversionRateAsync()
+        {
+            var rate = (await GetAsync("oracles/1/conversionRate"))["conversionRate"];
+            if (rate == null || rate.Type == JTokenType.Null || string.IsNullOrEmpty(rate.ToString()))
+                throw new InvalidDataException("Gelato oracles/1/conversionRate returned no conversionRate.");
+            return rate.ToString();
+        }
+
         private async Task<JToken> PostAsync(string path, object body)
         {
             var resp = await _http.PostAsync(path,
@@ -54,7 +64,7 @@ namespace NextGenSoftware.OASIS.API.Providers.GelatoNetworkOASIS
             try
             {
                 // GET /oracles/{chainId}/conversionRate for a basic health check
-                await GetAsync("oracles/1/conversionRate");
+                await GetConversionRateAsync();
                 IsProviderActivated = true;
                 r.Result = true;
                 r.Message = "GelatoNetworkOASIS activated.";
@@ -73,11 +83,11 @@ namespace NextGenSoftware.OASIS.API.Providers.GelatoNetworkOASIS
             var r = new OASISResult<IAvatar>();
             try
             {
-                var rate = await GetAsync("oracles/1/conversionRate");
+                var rate = await GetConversionRateAsync();
                 var avatar = new Avatar { Username = address };
                 avatar.ProviderUniqueStorageKey[Core.Enums.ProviderType.GelatoNetworkOASIS] = address;
                 avatar.MetaData["address"] = address;
-                avatar.MetaData["conversion_rate"] = rate["conversionRate"]?.ToString() ?? "0";
+                avatar.MetaData["conversion_rate"] = rate;
                 r.Result = avatar;
             }
             catch (Exception ex) { OASISErrorHandling.HandleError(ref r, $"Gelato LoadAvatarByProviderKey failed: {ex.Message}", ex); }
@@ -100,10 +110,10 @@ namespace NextGenSoftware.OASIS.API.Providers.GelatoNetworkOASIS
             var r = new OASISResult<IAvatarDetail>();
             try
             {
-                var rate = await GetAsync("oracles/1/conversionRate");
+                var rate = await GetConversionRateAsync();
                 var detail = new AvatarDetail { Username = address };
                 detail.MetaData["address"] = address;
-                detail.MetaData["conversion_rate"] = rate["conversionRate"]?.ToString() ?? "0";
+                detail.MetaData["conversion_rate"] = rate;
                 r.Result = detail;
             }
             catch (Exception ex) { OASISErrorHandling.HandleError(ref r, $"Gelato LoadAvatarDetailByUsername failed: {ex.Message}", ex); }
@@ -118,15 +128,19 @@ namespace NextGenSoftware.OASIS.API.Providers.GelatoNetworkOASIS
             var r = new OASISResult<IHolon>();
             try
             {
-                var json = await GetAsync($"tasks/v1/{taskId}/status");
+                if (string.IsNullOrWhiteSpace(taskId)) throw new ArgumentException("A Gelato task ID is required.");
+                // GET tasks/status/{taskId} returns { task: { taskState, chainId, transactionHash?, blockNumber?, ... } }.
+                var json = (await GetAsync($"tasks/status/{Uri.EscapeDataString(taskId)}"))["task"]
+                    ?? throw new InvalidDataException($"Gelato task status for {taskId} has no task object.");
+                var state = json["taskState"]?.ToString();
+                if (string.IsNullOrEmpty(state)) throw new InvalidDataException($"Gelato task status for {taskId} has no taskState.");
                 var holon = new Holon { Name = $"Gelato Task {taskId[..Math.Min(8, taskId.Length)]}..." };
                 holon.ProviderUniqueStorageKey[Core.Enums.ProviderType.GelatoNetworkOASIS] = taskId;
                 holon.MetaData["task_id"] = taskId;
-                holon.MetaData["task_state"] = json["taskState"]?.ToString() ?? "";
-                holon.MetaData["chain_id"] = json["chainId"]?.ToString() ?? "";
-                holon.MetaData["target"] = json["target"]?.ToString() ?? "";
-                holon.MetaData["transaction_hash"] = json["transactionHash"]?.ToString() ?? "";
-                holon.MetaData["block_number"] = json["blockNumber"]?.ToString() ?? "";
+                holon.MetaData["task_state"] = state;
+                // Execution fields exist only once the relay has executed the task; absent fields are not written as blanks.
+                foreach (var (field, meta) in new[] { ("chainId", "chain_id"), ("target", "target"), ("transactionHash", "transaction_hash"), ("blockNumber", "block_number") })
+                    if (json[field] is JToken value && value.Type != JTokenType.Null) holon.MetaData[meta] = value.ToString();
                 r.Result = holon;
             }
             catch (Exception ex) { OASISErrorHandling.HandleError(ref r, $"Gelato LoadHolon (task {taskId}) failed: {ex.Message}", ex); }
@@ -146,18 +160,17 @@ namespace NextGenSoftware.OASIS.API.Providers.GelatoNetworkOASIS
                     OASISErrorHandling.HandleError(ref r, "Gelato sponsored relay requires a sponsorApiKey. Construct GelatoNetworkOASIS with your API key.");
                     return r;
                 }
-                var body = new
-                {
-                    chainId = h.MetaData.ContainsKey("chain_id") ? h.MetaData["chain_id"]?.ToString() : "1",
-                    target = h.MetaData.ContainsKey("target") ? h.MetaData["target"]?.ToString() : "",
-                    data = h.MetaData.ContainsKey("data") ? h.MetaData["data"]?.ToString() : "0x",
-                    sponsorApiKey = _sponsorApiKey
-                };
+                string Meta(string key) => h.MetaData.TryGetValue(key, out var value) && !string.IsNullOrWhiteSpace(value?.ToString())
+                    ? value.ToString()
+                    : throw new ArgumentException($"Gelato sponsored call requires holon metadata '{key}'.");
+                var body = new { chainId = Meta("chain_id"), target = Meta("target"), data = Meta("data"), sponsorApiKey = _sponsorApiKey };
                 var json = await PostAsync("relays/v2/sponsored-call", body);
-                h.ProviderUniqueStorageKey[Core.Enums.ProviderType.GelatoNetworkOASIS] = json["taskId"]?.ToString() ?? h.Id.ToString();
-                h.MetaData["task_id"] = json["taskId"]?.ToString() ?? "";
+                var taskId = json["taskId"]?.ToString();
+                if (string.IsNullOrEmpty(taskId)) throw new InvalidDataException("Gelato sponsored-call response has no taskId.");
+                h.ProviderUniqueStorageKey[Core.Enums.ProviderType.GelatoNetworkOASIS] = taskId;
+                h.MetaData["task_id"] = taskId;
                 r.Result = h;
-                r.Message = $"Gelato relay task submitted: {json["taskId"]}";
+                r.Message = $"Gelato relay task submitted: {taskId}";
             }
             catch (Exception ex) { OASISErrorHandling.HandleError(ref r, $"Gelato SaveHolon (relay submit) failed: {ex.Message}", ex); }
             return r;

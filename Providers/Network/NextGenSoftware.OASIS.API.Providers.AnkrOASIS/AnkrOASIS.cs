@@ -40,13 +40,16 @@ namespace NextGenSoftware.OASIS.API.Providers.AnkrOASIS
             var body = new { id = 1, jsonrpc = "2.0", method, @params };
             var resp = await _http.PostAsync("", new StringContent(JsonConvert.SerializeObject(body), Encoding.UTF8, "application/json"));
             resp.EnsureSuccessStatusCode();
-            return JObject.Parse(await resp.Content.ReadAsStringAsync());
+            var json = JObject.Parse(await resp.Content.ReadAsStringAsync());
+            if (json["error"] != null && json["error"].Type != JTokenType.Null)
+                throw new InvalidOperationException($"Ankr {method} returned an error: {json["error"].ToString(Formatting.None)}");
+            return json;
         }
 
         public override async Task<OASISResult<bool>> ActivateProviderAsync()
         { if (_evm != null) return await _evm.ActivateProviderAsync();
             var r = new OASISResult<bool>();
-            try { var res = await RpcAsync("ankr_getBlockchainStats", new { blockchain = "eth" }); _isActivated = res["result"] != null; r.Result = _isActivated; r.Message = "AnkrOASIS activated"; }
+            try { var res = await RpcAsync("ankr_getBlockchainStats", new { blockchain = "eth" }); if (res["result"] == null || res["result"].Type == JTokenType.Null) { OASISErrorHandling.HandleError(ref r, "AnkrOASIS: ankr_getBlockchainStats returned no result."); return r; } _isActivated = true; IsProviderActivated = true; r.Result = true; r.Message = "AnkrOASIS activated"; }
             catch (Exception ex) { OASISErrorHandling.HandleError(ref r, $"Ankr activation failed: {ex.Message}", ex); }
             return r;
         }
