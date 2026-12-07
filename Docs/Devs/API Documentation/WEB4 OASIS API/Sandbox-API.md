@@ -10,6 +10,7 @@ Design, cleanup rules and every setting: [SANDBOX_DEMO_AVATARS.md](../../SANDBOX
 | Method | Route | Auth | Does |
 |---|---|---|---|
 | POST | `/api/sandbox/session` | none | Creates a verified throwaway demo avatar (`<prefix><8 hex>`), routes it across the sandbox databases, signs it in, returns it with its JWT |
+| DELETE | `/api/sandbox/session` | Bearer | Deletes the calling demo avatar and its holons from every sandbox database now. Returns `avatarRemoved`, `holonsRemoved`, `failures`, `providersSkipped` and `retained` (rows kept on purpose: subscription, usage, audit, access log, replication history). 503 means partly deleted: call again |
 | GET | `/api/sandbox/faults` | Bearer | Providers this avatar has taken offline and when each returns |
 | GET | `/api/sandbox/refusals` | Bearer | Requests each offline provider has refused for this avatar |
 | POST | `/api/sandbox/providers/{provider}/offline?seconds=30` | Bearer | Takes a provider offline for this avatar only, so HyperDrive must fail over. Seconds are clamped to the DNA limits |
