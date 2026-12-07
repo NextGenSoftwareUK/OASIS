@@ -111,3 +111,64 @@ Checklist parity is 168/168 (was 158/168 at the start of the takeover).
 - 2026-12-06 (Cosmo (Claude)): batch merged to Development 1d8fec7e50 and docs to master 2f61696176. qualify-cql-public-catalogues.yml had been failing only on a stale expected count (13, now 15): fixed and dispatched with solana_native to verify Solana (not counted until green). Public-chain run for 3bf425c17a pending.
 - 2026-12-06 (Cosmo (Claude)): eight more identity-lookup native CQL tests written and passing locally against live public endpoints, in the new identity-public-native-cql.yml: Chainlink Functions, Sui zkLogin, zkPass, Livepeer, Reclaim, Safe, World ID, Push Protocol (not counted until CI is green). Still open: OpenVINO and Oracle Object Storage identity sources need a configured server or bucket; Zcash, Self Protocol, Cloudflare D1, Tenderly, Synapse, Proof of Humanity.
 - 2026-12-06 (Cosmo (Claude)): Alchemy, Cloudinary, Discord, Pinata, Self Protocol (identity workflow, now 13 jobs) and Tenderly (public-chain) written and passing locally; all keyless. Account-blocked providers grouped in ACTIONS-FOR-DAVID (COSMIC-NATIVE-CQL-ACCOUNTS-2026-12-06). Runs 47728665750, identity and Solana still queued/in progress at last check; count stays 128/240.
+- 2026-12-06 (Cosmo (Claude)): STOPPED for the PC restart (memory test). Everything is committed and pushed; no local build or temp worktree is running. State: native CQL CI-verified 128/240; 25 written and awaiting CI (identity-public-native-cql.yml 13 jobs, public-chain-native-cql.yml, qualify-cql-public-catalogues.yml run 47728810062 for Solana; public-chain run 47728665750 plus the newer one for e2880d50f9). Resume: check those runs once, fix reds, count greens in MASTER_ROADMAP row 3 and summary, PHASE2_PROVIDER_MATRIX header and this log; then Zcash, Synapse, Proof of Humanity, OpenVINO, Cloudflare D1, Arweave. No local builds until the Tech Lead says.
+- 2026-12-06 (Cosmo (Claude)): resumed after the PC restart. Identity run 47729714990 green on all 13 (Chainlink Functions, Sui zkLogin, zkPass, Livepeer, Reclaim, Safe, World ID, Push, Alchemy, Cloudinary, Discord, Pinata, Self Protocol); public-chain run 47728665750 green for LayerZero V2, Lens V2, zkSync SSO, ENS Offchain, ThreeFold, Stacks, Stargate, SignProtocol and Lit: native CQL CI-verified 150/240. Gitcoin hit a 429 from mainnet.base.org (failed jobs rerun). Solana workflow was blocked by two stale Moralis burn tests (burn became real on 5 December): updated, dispatched again.
+- 2026-12-06 (Cosmo (Claude)): Proof of Humanity native CQL written and passing locally (identity workflow, 14th job; not counted until CI). Pending CI: Proof of Humanity, Solana (run 47734875737), Gitcoin rerun (47728665750), Tenderly (public-chain). Remaining with a query source: Zcash (no indexer host recorded), Synapse (explorer down), OpenVINO and Cloudflare D1 (need an owned sandbox job in CI), Arweave and TRON, and the account-only group. The other uncounted providers need a query source written first; new provider code ships with unit tests.
+- 2026-12-06 (Cosmo (Claude)): OpenVINO already has qualify-openvino-query.yml (real owned model server + CQL case) whose last runs were cancelled: dispatched. Not counted until green.
+- 2026-12-06 (Cosmo (Claude)): Solana (run 47734875737) and Tenderly (47729845222) green: native CQL CI-verified 152/240. Gitcoin failed again on the official Base RPC's rate limit; its source now also accepts base.gateway.tenderly.co (chain and bytecode are still verified), with host unit tests; CI pins that host.
+
+
+## 2026-12-06: count corrected to 149/240, and the remaining 91 sorted - Cosmo (Claude)
+
+The 152/240 reported earlier was wrong: a few providers were counted twice. A name-by-name reconciliation against green
+workflows gives **149/240** (it includes OpenVINO, and Waku, whose `qualify-waku-store-native.yml` was green but uncounted).
+
+| Group | Count | Providers |
+|---|---|---|
+| A: container, emulator or local node in CI | 42 | Aztec, Ceramic, Web3Core, AWSS3, Appwrite, CloudflareD1, Cloudflare, Convex, Neon, Turso, Upstash, HoloOASIS.Desktop, HoloOASIS.Edge, HoloOASIS.Unity, Scuttlebutt, Tableland, XMTP, Dapr, GUN, ONION-Protocol, OrbitDB, PLAN, Temporal, Urbit, Nostr, BigQuery, DenoDeploy, Druid, EdgeSQLite, Fastly, LanceDB, Marqo, Milvus, MinIO, Neo4jOASIS.Aura, Neo4jOASIS2, NetlifyBlobs, Pinecone, Pinot, Tigris, VercelKV, Zilliz |
+| B: keyless public endpoint | 15 | Basechain, GelatoNetwork, Synapse, Decentraland, ReadyPlayerMe, ProofOfHumanity, GitcoinPassport, Goldsky, Pimlico, Biconomy, Farcaster, Arweave, ActivityPub, Zcash, OrionProtocol |
+| C: needs an account | 24 | Moralis, MoralisStreams, TRON, OracleObjectStorage, PrivyServerWallets, Privy, GoogleMaps, HEREMaps, Mapbox, NianticLightship, WRLD3D, Ankr, Covalent, DuneAnalytics, Infura, Nansen, QuickNode, Telegram, ZeroDev, Algolia, Databricks, MotherDuck, Redshift, Snowflake |
+| D: dead or retired (Atlas confirming; Zapper and Galadriel already retiring) | 10 | Galadriel, Zapper, ProviderName, Fauna, Reservoir, Polybase, Cargo, OpenZeppelinDefender, Loom, Xata |
+
+Most A providers already have an `ICosmicQueryStorageProvider`; what they lack is a CI job against a real engine, not a
+query source. No source was found yet for EdgeSQLite, GUN, Neon, OrbitDB, PLAN, Tigris, VercelKV, XMTP or Aztec.
+
+Started, counted only when green: LanceDB, Milvus and Pinecone (`storage-native-cql.yml`, shared save-then-query check),
+ActivityPub (`social-public-native-cql.yml`). ProofOfHumanity and GitcoinPassport are waiting on queued runs.
+Also fixed: the Self Protocol qualification (red) and BlockStack storage workflows ran the live test in their offline step.
+
+Verified names (so the count can be rebuilt): BittensorOASIS, RitualOASIS, AbstractOASIS, AlgorandOASIS, AptosOASIS, ArbitrumOASIS, AvalancheOASIS, AxelarOASIS, BNBChainOASIS, BaseOASIS, BerachainOASIS, BitcoinOASIS, BlockStackOASIS, CardanoOASIS, ChainLinkOASIS, ChainflipOASIS, ChainlinkFunctionsOASIS, ConnextOASIS, CosmosBlockChainOASIS, EOSIOOASIS, EigenLayerOASIS, ElrondOASIS, EspressoSystemsOASIS, EthereumOASIS, FantomOASIS, FhenixOASIS, FilecoinOASIS, FlowOASIS, HashgraphOASIS, HyperlaneOASIS, ImmutableZkEVMOASIS, LayerZeroV2OASIS, LineaOASIS, MidenOASIS, MonadOASIS, NEAROASIS, OptimismOASIS, PolkadotOASIS, PolygonOASIS, RadixOASIS, RoninOASIS, RootstockOASIS, SOLANAOASIS, ScrollOASIS, SeiOASIS, StargateOASIS, StarknetOASIS, StellarOASIS, SuiOASIS, TONOASIS, TelosOASIS, WormholeOASIS, XRPLOASIS, ZkSyncOASIS, deBridgeOASIS, AWSOASIS, AzureCosmosDBOASIS, AzureStorageOASIS, DynamoDBOASIS, FirebaseOASIS, GoogleCloudOASIS, PocketBaseOASIS, SupabaseOASIS, ENSOffchainOASIS, HolonymOASIS, PolygonIDOASIS, SelfProtocolOASIS, zkPassOASIS, GOMapOASIS, MapLibreOASIS, TheSandboxOASIS, AkashOASIS, AlchemyOASIS, BlockscoutOASIS, CelestiaOASIS, CivicOASIS, EASOASIS, ENSOASIS, EclipseOASIS, HoloOASIS, IPFSOASIS, LayerZeroOASIS, LivepeerOASIS, NATSJetStreamOASIS, PinataOASIS, PushProtocolOASIS, ReclaimProtocolOASIS, SOLIDOASIS, SafeOASIS, SignProtocolOASIS, SubqueryOASIS, SuiZkLoginOASIS, TenderlyOASIS, ThreeFoldOASIS, WakuOASIS, ZkSyncSSOOASIS, IntelOpenVINOOASIS, SEEDSOASIS, BlueSkyOASIS, DiscordOASIS, LensOASIS, LensV2OASIS, LitProtocolOASIS, MatrixOASIS, StoryProtocolOASIS, TheGraphOASIS, WorldIDOASIS, ArangoDBOASIS, ArcadeDBOASIS, CassandraOASIS, ChromaOASIS, ClickHouseOASIS, CloudinaryOASIS, CockroachDBOASIS, CouchDBOASIS, CouchbaseOASIS, DragonflyOASIS, DuckDBOASIS, ElasticsearchOASIS, FlyIOOASIS, GarnetOASIS, InfluxDBOASIS, KeyDBOASIS, LitestreamOASIS, LocalFileOASIS, MeilisearchOASIS, MemcachedOASIS, MongoOASIS, Neo4jOASIS, NileOASIS, OpenSearchOASIS, OracleDBOASIS, PgVectorOASIS, PlanetScaleOASIS, PostgreSQLOASIS, PouchDBOASIS, QdrantOASIS, QuestDBOASIS, RavenDBOASIS, RedisOASIS, SQLLiteDBOASIS, SQLServerDBOASIS, ScyllaDBOASIS, SolrOASIS, SurrealDBOASIS, TimescaleDBOASIS, TypesenseOASIS, ValKeyOASIS, WeaviateOASIS.
+
+Update: identity run 47735125642 is green, so ProofOfHumanity is verified: **150/240** (B is now 14, 90 remain).
+
+Atlas confirmed group D (2026-12-06): Fauna, Reservoir, OpenZeppelinDefender, Loom and Basechain are dead (hosts gone or
+service retired), Polybase is unreachable, Cargo has no provider project, ProviderName is the template, Zapper and Galadriel
+are being removed. David's decision is open for Reservoir, Polybase and Loom/Basechain. Xata is not confirmed dead and moves to C.
+Groups of the 90 remaining are now: A 42, B 13, C 25, D 10.
+
+## 2026-12-06: why 152 became 150, and the first group A batch - Cosmo (Claude)
+
+The net change of -2 is six over-counts offset by four additions: 152 - 6 + 4 = 150.
+- Over-counted: Self Protocol (counted in the public-service batch to 95, again in the identity batch to 150) and Rootstock
+  (counted with the anvil EVM work, again in the EVM public-account batch to 123). The other four cannot be pinned to a
+  provider: counts before 61 were added as batch sizes without a name list. The name list above now prevents this.
+- Added: The Graph (green but never counted), OpenVINO, Waku and ProofOfHumanity.
+
+Group A batch: the shared check `NativeStorageCqlConformance` (save three holons, query by identity, then two) now also
+takes a provider's separate read-only source. `storage-native-cql.yml` runs it on real engines for LanceDB, Milvus,
+Pinecone, MinIO, AWSS3, Dapr, Scuttlebutt, Marqo and Pinot. All nine build locally; none is counted until CI is green.
+
+## 2026-12-06/07: 151/240 and the second group A batch - Cosmo (Claude)
+
+- Gitcoin Passport green in public-chain run 47729925078: **151/240**. That run's only failures are the known TRON (key),
+  Arweave (gateway 500 to runners) and Ritual (429 from its one public RPC).
+- `storage-native-cql.yml` now covers 20 providers: the first nine plus Turso, Neo4jOASIS2, Neo4jOASIS.Aura, VercelKV,
+  Upstash, Tigris (against an S3 server), GUN and OrbitDB. None is counted until its job is green.
+- VercelKV, Tigris, GUN and OrbitDB had no query source. The key-value provider base now has
+  `ExecutePublicIdentityQueryAsync` (unit tests `PublicIdentityQueryTests`, 3/3) and each implements the CQL interface.
+- Regrouped: Zilliz is C (its query source only accepts a managed Zilliz Cloud host). BigQuery stays in A but blocked: the
+  emulator rejects the provider's MERGE save. Remaining 89: A 41, B 12, C 26, D 10.
+
+- Neon (against PostgreSQL) and Druid added to `storage-native-cql.yml` (22 providers); not counted until green.
+
+- Decentraland native CQL passes locally against the live public catalyst and joins `identity-public-native-cql.yml`; not counted until CI is green. Local Docker was not running, so the 22 storage jobs rest on CI, whose queue is backed up.
