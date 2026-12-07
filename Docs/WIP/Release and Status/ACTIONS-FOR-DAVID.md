@@ -46,7 +46,7 @@ Next steps:
   - 6 December follow-up from Mike (GPT). The Framework Companion LIVE cards for Angular GHN, Vue Noah’s Ark and Svelte Justice League Academy currently open their source repositories. Supply the three intended app deployment URLs or confirm changes to the LIVE labels. The existing Vercel connector was denied read access to the OASIS team scope. A team project lookup with read access would also resolve the intended aliases. The separately linked Noah’s Ark site serves its public landing page. Its Vue repository declares no deployment website. [Vue repository](https://github.com/NextGenSoftwareUK/NoahsArkAnimalRescueNetwork-Vue)
 - The GraphQL buttons on the WEB6-WEB10 and STARNET sites open api.webN.oasisomniverse.one/graphql, which returns 401 to a browser. Decide whether to allow an unauthenticated GraphiQL page or point the buttons at the docs.
 - About 30 pages still link "Documentation" to the old GitBook (oasis-web4.gitbook.io). I moved its dead deep links to docs.oasisomniverse.one. Decide whether all GitBook links should move there.
-- HoloNET sandbox: the page calls api.sandbox.holonet.oasisomniverse.one, which does not resolve, so the live sandbox shows no status or demos. Deploy the sandbox service and add its DNS record, or tell me to hide the live panel until it exists. (Website audit, 2026-12-04.)
+- HoloNET sandbox: the page calls api.sandbox.holonet.oasisomniverse.one, which does not resolve, so the live sandbox shows no status or demos. **Nothing for you to do:** this request is superseded by decision E3. The page moves to dev WEB4, with no separate service and no DNS record. (Website audit, 2026-12-04; corrected 2026-12-07.)
 - api.oasisweb4.com does not resolve. oasisweb4.com now calls api.web4.oasisomniverse.one (commit 2c6a14b), so sign-in, register and pricing work again. Add the DNS record only if you want the old host back.
 - I pushed the docs fixes straight to holochain-client-csharp main as the docs rule says, but its branch protection reported "Bypassed rule violations" (PR required). Tell me if you want docs to go through PRs there instead.
 
@@ -685,6 +685,8 @@ revoke/regenerate the block-explorer API key at the provider. Optionally purge h
 
 30 November: the published page still calls the separate service at `https://api.sandbox.holonet.oasisomniverse.one`, which has no DNS record and no recorded target, so the page cannot run (demo step 7). No record is needed from you: under this decision the page moves to dev WEB4. That is engineering work (the page and a WEB4 equivalent of its session calls) and depends on E5.
 
+7 December: the engineering work is in progress on branch `work/holonet-sandbox` (not deployed yet). The sandbox runs as its own supervised process inside the dev WEB4 container, with its own Holochain conductor, so a conductor failure stays out of the WEB4 process. WEB4 serves it to signed-in throwaway visitors. The "Why" above is out of date: a conductor does start on dev WEB4 now (see E5). No DNS record or new service is needed.
+
 ### E4. Create a new NuGet API key for HoloNET 4.6.0 (the old one has expired)
 
 **Context:** HoloNET 4.6.0, GitHub Actions workflow `publish-holonet.yml` in NextGenSoftwareUK/OASIS (secret `NUGET_API_KEY`).
@@ -751,6 +753,8 @@ OLAND clarification,1 November2026: David reported Vercel approval completed; pr
 **Status:** open, 2 November 2026. **Details:** `docs/conductor.md` in the HoloNET repo.
 
 12 November Cancun time: Development now pins HoloNET 9f897b7ace60, which includes 4daa7437 and AutoDownloadConductor. WEB4 Development already has UseLocalNode enabled. The CQL demo still requires engineering verification of the co-located conductor, provisioning the dedicated read grant and synthetic fixtures, and loading the protected read-only settings. This update records Development progress. The later live rollout decision remains open.
+
+7 December: a real conductor starts on dev WEB4. One HoloOASIS query from a throwaway sandbox visitor returned 3 real rows. The first call took 195.7 seconds (cold start); the next two took 1.6 and 1.8 seconds. Production was not touched, and the live rollout decision remains open.
 
 ### E6. Decide the offline (Embedded) package matrix for Linux and macOS
 **Context:** HoloNET packages (`packages.json`). Embedded packages carry the conductor inside them for offline use; today they are Windows-only (Holochain 0.7.1 and 0.7.0).
