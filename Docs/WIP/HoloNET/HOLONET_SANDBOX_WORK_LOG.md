@@ -103,3 +103,5 @@ the conductor it already runs) and **Standalone** (its own service and conductor
 - **Final client tests pass:** run 47933926076 on `4d14133d`: Windows suite, and the live tests on Holochain 0.7.0 and 0.7.1.
 - **Conductor download on `4d14133d` (run 47933926207):** 8/11 jobs pass. The 3 Apple Silicon jobs were cancelled after 15 minutes without getting a runner, so they tested nothing. Rerun started. This workflow builds with Libraries `main`, so it covers the disconnect fix only once that is merged.
 - **Still queued at 22:46 UTC** behind 222 runs in the OASIS repo: package rehearsal 47933979757 and WEB4 image test 47919642656.
+- **Sandbox branch updated:** `work/sandbox-web4` (`ee3bd192`) now includes the release candidate `4d14133d`, merged without conflicts. Not built or tested since the merge; the OASIS pin stays at `53c23543`.
+- **David's list:** E3 now has the HoloNET 4.6.3 decision (on hold until the final results), and E4 (the old NuGet key request) is marked superseded. Development `a0190836ee`, master `600823ebd3`.
