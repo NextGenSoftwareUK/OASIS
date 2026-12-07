@@ -36,6 +36,7 @@ on:
       - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.MidenOASIS.UnitTests/**"
       - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.FlowOASIS.UnitTests/**"
       - "Examples/CosmicCqlDemo/NativeIdentityWalkthrough.cs"
+      - "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.TenderlyOASIS.UnitTests/**"
       - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.BlockStackOASIS.UnitTests/**"
       - "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.ThreeFoldOASIS.UnitTests/**"
       - "Providers/Identity/TestProjects/NextGenSoftware.OASIS.API.Providers.ENSOffchainOASIS.UnitTests/**"
@@ -69,7 +70,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        chain: [stellar, xrpl, bitcoin, cardano, arweave, tron, starknet, bittensor, algorand, elrond, hedera, cosmos, radix, eosio, ton, espresso, ritual, axelar, fhenix, eigenlayer, debridge, chainlink, eas, blockscout, wormhole, miden, flow, sign, stargate, gitcoin, lit, layerzerov2, lensv2, zksyncsso, ensoffchain, threefold, blockstack]
+        chain: [stellar, xrpl, bitcoin, cardano, arweave, tron, starknet, bittensor, algorand, elrond, hedera, cosmos, radix, eosio, ton, espresso, ritual, axelar, fhenix, eigenlayer, debridge, chainlink, eas, blockscout, wormhole, miden, flow, sign, stargate, gitcoin, lit, layerzerov2, lensv2, zksyncsso, ensoffchain, threefold, blockstack, tenderly]
     name: native-cql (${{ matrix.chain }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -311,6 +312,8 @@ jobs:
               config = dict(schema=1, apiUrl="https://gridproxy.grid.tf/", nodeIds=["1", "8", "11"], sourceOwner=owner)
           elif chain == "blockstack":
               config = dict(schema=1, apiUrl="https://api.hiro.so/", principals=["SP000000000000000000002Q6VF78", "SP000000000000000000002Q6VF78.pox-4", "SP000000000000000000002Q6VF78.bns"], sourceOwner=owner)
+          elif chain == "tenderly":
+              config = dict(schema=1, rpcUrl="https://tenderly.rpc.polygon.community", chainId="0x89", addresses=["0x0000000000000000000000000000000000001010", "0x7ceb23fd6bc0add59e62ac25578270cff1b9f619", "0x2791bca1f2de4661ed88a30c99a7a9449aa84174"], sourceOwner=owner)
           elif chain == "cosmos":
               root = "https://cosmoshub.api.kjnodes.com/"
               validators = get(root + "cosmos/staking/v1beta1/validators?status=BOND_STATUS_BONDED&pagination.limit=3")["validators"]
@@ -357,6 +360,7 @@ jobs:
             ensoffchain) project=Providers/Identity/TestProjects/NextGenSoftware.OASIS.API.Providers.ENSOffchainOASIS.UnitTests; test=ENSOffchainPublicNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             threefold) project=Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.ThreeFoldOASIS.UnitTests; test=ThreeFoldPublicNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             blockstack) project=Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.BlockStackOASIS.UnitTests; test=BlockStackPublicNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
+            tenderly) project=Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.TenderlyOASIS.UnitTests; test=TenderlyPublicNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             eosio) project=$b.EOSIOOASIS.UnitTests; test=EosioPublicAccountNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             ton) project=$b.TONOASIS.UnitTests; test=TonPublicHeaderMetadataTests.ExplicitRealCatalogueReturnsThreeAndTwo ;;
           esac
