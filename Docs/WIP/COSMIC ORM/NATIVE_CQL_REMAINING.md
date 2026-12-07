@@ -2,9 +2,9 @@
 
 198/240 are verified (NATIVE_CQL_VERIFIED.txt). A provider moves to that list only when its CI job is green.
 
-## Written, not yet green (2)
+## Written, not yet green (3)
 
-Nostr, Synapse.
+Nostr, Synapse, XMTP.
 
 ## Needs an account or key from David (24)
 
@@ -32,10 +32,9 @@ None of these has an official shutdown source recorded here yet, so none is prov
 
 Galadriel, Zapper, Fauna, Polybase, Reservoir, OpenZeppelinDefender, Loom, Cargo, ProviderName (a template, not a provider), ReadyPlayerMe, GelatoNetwork, OrionProtocol, PLAN. Observed on 2026-12-07: the API hosts of ReadyPlayerMe, GelatoNetwork and PLAN did not answer.
 
-## No query surface as built, or no data (3: XMTP is workable; the other two are not storage providers)
+## No query surface as built, or no data (2, not storage providers)
 
 | Provider | Why |
 |---|---|
-| XMTP | Atlas has built holon storage (work/provider-methods-batch, not on Development yet); Cosmo adds CQL and its CI check when it lands |
 | EdgeSQLite | a HyperDrive sync state store, not a storage provider |
 | HoloOASIS.Edge | a replication target, not a storage provider |

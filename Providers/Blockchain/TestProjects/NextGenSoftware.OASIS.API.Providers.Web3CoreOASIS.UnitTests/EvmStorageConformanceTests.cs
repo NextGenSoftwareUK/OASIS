@@ -129,6 +129,8 @@ public class EvmStorageConformanceTests
             await NativeStorageCqlConformance.RunAsync(quickNode, Console.Out, CancellationToken.None);
         if (!sync && provider is NextGenSoftware.OASIS.API.Providers.InfuraOASIS.InfuraOASIS infura)
             await NativeStorageCqlConformance.RunAsync(infura, Console.Out, CancellationToken.None);
+        if (!sync && provider is NextGenSoftware.OASIS.API.Providers.XMTPOASIS.XMTPOASIS xmtp)
+            await NativeStorageCqlConformance.RunAsync(xmtp, Console.Out, CancellationToken.None);
         if (!sync && name == "Web3CoreOASIS" && provider is NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS.Web3CoreOASISBaseProvider web3)
             await NativeStorageCqlConformance.RunAsync(web3, Console.Out, CancellationToken.None);
         if (!sync && name == "BasechainOASIS" && provider is NextGenSoftware.OASIS.API.Providers.BasechainOASIS.BasechainOASIS basechain)
