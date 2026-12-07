@@ -147,6 +147,8 @@ jobs:
             "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.ValKeyOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.ValKeyOASIS.UnitTests.csproj"
             "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.WeaviateOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.WeaviateOASIS.UnitTests.csproj"
           )
+          # Every project runs even when one fails, so a single run reports every failure; the step then fails.
+          failed=()
           for project in "${test_projects[@]}"; do
             # The Cosmos tests run the real signing SDK from the build output, so its packages are installed there first.
             if [[ "$project" == *CosmosBlockChainOASIS.UnitTests* ]]; then
@@ -154,9 +156,12 @@ jobs:
               npm ci --prefix "$(dirname "$project")/bin/Release/net10.0/CosmosSdkBridge" --no-audit --no-fund
             fi
             dotnet test "$project" --configuration Release -m:2 -nr:false -p:UseSharedCompilation=false \
-              --collect:"XPlat Code Coverage" --results-directory "$RUNNER_TEMP/coverage"
+              --collect:"XPlat Code Coverage" --results-directory "$RUNNER_TEMP/coverage" || failed+=("$project")
           done
+          if (( ${#failed[@]} )); then printf 'FAILED: %s
+' "${failed[@]}"; exit 1; fi
       - name: Per-project coverage table and no-drop gate
+        if: ${{ !cancelled() }}
         working-directory: OASIS
         env:
           UPDATE_BASELINE: ${{ inputs.update_baseline && '--update-baseline' || '' }}
