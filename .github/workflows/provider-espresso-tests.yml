@@ -60,4 +60,4 @@ jobs:
       - name: Public Espresso mainnet read tests
         run: |
           dotnet test Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EspressoSystemsOASIS.IntegrationTests | tee "$RUNNER_TEMP/it.log"
-          grep -q "Passed:     3, Skipped:     0" "$RUNNER_TEMP/it.log"
+          grep -q "Passed:     7, Skipped:     0" "$RUNNER_TEMP/it.log"
