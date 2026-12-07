@@ -26,13 +26,13 @@ Next steps:
 3. Update the BIOS from 3801 to the newest for the exact board model (Pro H610M-CT2 D4) on the ASUS support site.
 4. If it still crashes, ask Intel or the PC seller about a warranty replacement for the CPU.
 
-## PLAN-LIMITS-2026-12-06 - Approve the new plan limits for production
+## PLAN-LIMITS-2026-12-06 - New plan limits, before production
 
-Status: approved by David for Development, 6 December 2026; merging in [pull request 547](https://github.com/NextGenSoftwareUK/OASIS/pull/547). Karma multiplies daily calls by up to 3x (was 10x). Monthly AI budgets are Bronze $4, Silver $14 and Gold $50 (were $10, $50 and $250).
+Status: approved by David and merged to Development in [pull request 547](https://github.com/NextGenSoftwareUK/OASIS/pull/547). Nothing is needed from David at the moment. Karma multiplies daily calls by up to 3x (was 10x). Monthly AI budgets are Bronze $4, Silver $14 and Gold $50 (were $10, $50 and $250).
 
 Before production:
-- Engineering: merge the WEB6 cost reservation fixes (OASIS-WEB6 pull requests 48, 52 and 53 and the related ones listed on 48).
-- David: check Stripe for customers already on Bronze, Silver or Gold, because this lowers what they get. Decide whether to give them notice.
+- Engineering: merge the WEB6 cost reservation fixes (OASIS-WEB6 pull requests 52 and 53 and the related ones listed on 48). 48 was merged to Development on 7 December 2026.
+- The Stripe customer check is no longer a blocker. If David says there are paying customers, give them notice first, because this lowers what they get.
 - Then release the WEB4 code, WEB6, Web6Site and the master docs together. Until then master and the live site keep the old numbers on purpose.
 
 ## Website audit: decisions needed (2026-12-04)
@@ -152,6 +152,9 @@ Not blocking: CI verifies the same things, later.
 ## GITHUB-ACTIONS-RUNNER-CAPACITY-2026-11-25
 
 Status: open, 25 November 2026. GitHub Actions in NextGenSoftwareUK/OASIS runs only 2-3 jobs at a time while 40-130 runs queue, so CI-verified items (native-storage suites, the provider TestHarness gate, CQL/COSMIC checks) wait hours. Agents now batch pushes and avoid new runs while more than about 20 are queued, which slows verification further.
+
+Update, 7 December 2026: GitHub now refuses to start jobs on private repos (seen on OASIS-WEB6 and Core). Its message says recent account payments have failed or the spending limit needs to be increased. The public OASIS repo still runs jobs.
+- David: on GitHub, open the NextGenSoftwareUK organisation, then Settings, then Billing. Fix the failed payment if there is one; otherwise raise the Actions spending limit. Then tell the Tech Lead, so the refused checks can be rerun.
 
 What only you can do (GitHub organisation settings, may cost money):
 - Check Settings > Billing and plans for NextGenSoftwareUK: Actions minutes used vs included, and the Actions spending limit. Exhausted minutes or a zero spending limit throttle private-repo jobs.
