@@ -216,3 +216,5 @@ Correction, same day, from the build output before it was stopped:
 - Merged Atlas's `work/s3-conditional-delete` (0955f88c7d, e6e38cfa7d) into `work/tess-coverage`. Conditional deletes now
   leave a tombstone, so the shared S3 test empties its bucket with the SDK before deleting it.
 - Shared S3 unit tests pass locally (7). The run against real MinIO is CI only and **not yet seen**.
+- Also merged Atlas's a471e19a76 into 556 (the public S3 metadata view showed deleted records). Locally: shared S3 unit tests
+  7/7; AwsS3 public metadata tests 12/13, the other needs a native source catalogue path that is not set here.
