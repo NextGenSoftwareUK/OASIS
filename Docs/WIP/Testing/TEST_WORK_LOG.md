@@ -99,3 +99,11 @@ Correction, same day, from the build output before it was stopped:
 - CloudflareD1 and Weaviate did not compile (the factory is not on the provider class); their files are removed, to be rewritten.
 - Qdrant's unit project fails to compile in `QdrantOASISUnitTests.cs` line 21 (CS0411), not in the new file; fix it.
 - Still not run: Meilisearch, Milvus, OpenSearch, OracleDB, PgVector, PostgreSQL, ScyllaDB, SQLServerDB, Typesense, Qdrant.
+
+### 2026-12-06, coverage gate (Tess (Claude))
+- **Preflight before any local build or test:** `bash Scripts/Testing/check_holochain_pin.sh`. It checks that the sibling
+  `C:\Source\holochain-client-csharp` clone is on `HOLOCHAIN_COMMIT` from `Docker/oasis-dependency-versions.env`. Leave that clone on the pin.
+  A stale clone made the SOLANA unit project fail to compile (`CaptureTimedConductorSpans`); it is back on the pin and SOLANA is to be re-run.
+- The gate did not count the provider unit projects: `coverage.yml` never ran them. All 43 are now in its list, with an owned replica-set Mongo
+  and the Cosmos SDK bridge packages the Cosmos tests need. `coverage_summary.py` now merges reports by full file path.
+- CloudflareD1 and Weaviate sandbox tests rewritten; the Qdrant unit project's compile error fixed. A local run of the 43 is in progress.
