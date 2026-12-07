@@ -189,3 +189,18 @@ Pinecone, MinIO, AWSS3, Dapr, Scuttlebutt, Marqo and Pinot. All nine build local
 - Zcash: live three-then-two public block test through api.zecblock.com passes locally; added to `public-chain-native-cql.yml`. Synapse's API answers again but no recent RFQ transaction ids were found to pin.
 - Removed the keyed live test from the Pimlico unit project (the integration test covers it): 11/11 unit tests pass. Handover refreshed; Fhenix `endpoints` key documented.
 - Social run 47738772846 is green, so ActivityPub is verified: **152/240**.
+
+## 2026-12-06: group B result, duplicate runs, local engine runs and the master deletion - Cosmo (Claude)
+
+- Group B sources with unit and live tests: Pimlico, Biconomy, Farcaster, Zcash, Goldsky (public Delphi subgraph), Decentraland; ActivityPub is verified.
+- Group B blocked, by name: **GelatoNetwork** needs a reachable host (api.gelato.digital and relay.gelato.cloud do not resolve); **ReadyPlayerMe** needs a host (readyplayer.me does not resolve); **OrionProtocol** needs a host (trade.orionprotocol.io returns 521); **Synapse** needs three real RFQ transaction ids; **Arweave** needs a gateway that answers GitHub runners.
+- Cancelled 11 of my duplicate or superseded CI runs; while CI is backed up I push to Development only. Re-dispatching or merging my matrices would not reduce the job count and would lose their place in the queue.
+- My master commit 4d2178fba4 deleted 2,739 Docs files (`git add Docs` in a worktree holding only the edited files); the Tech Lead restored them in 52756e7083. Docs pushes now go through `Scripts/push_checked.py`, which refuses unnamed files and deletions (3 tests).
+- Local engine runs (throwaway labelled containers): Tigris passes; MinIO and AWSS3 failed because their tests left the SDK retry on (`MaxErrorRetry=0` required), fixed.
+
+### 2026-12-06: Cloudflare D1 and Workers KV native CQL, S3 test fix (Cosmo (Claude))
+
+- Added native CQL and live tests for CloudflareD1OASIS (d1-native-storage workflow) and CloudflareOASIS Workers KV (cloudflare-workers-kv-native-data workflow). Both build locally; not counted until CI is green.
+- MinIO and AWSS3 tests failed locally with "S3 storage requires MaxErrorRetry=0"; fixed. Not rerun: Docker Desktop stopped responding, so CI is the evidence. The Neo4j2 and Neo4jAura local runs did not finish for the same reason.
+- Of the unverified providers, the rest need an account, are dead, or are blocked by name (above); no further keyless one is open.
+- Added Scripts/push_checked.py (and tests), which refuses a push that changes unnamed files or deletes files.
