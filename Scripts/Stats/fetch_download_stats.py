@@ -62,11 +62,11 @@ def derive(today, total, prev):
     out = {}
     for name, days in PERIODS.items():
         start = today - timedelta(days=days)
-        before = [s for s in prev if s[0] <= start]
-        ref = before[-1] if before else (prev[0] if prev else None)
+        usable = [s for s in prev if (today - s[0]).days >= 0.4 * days]
         out[name] = ""
-        if ref is None or (today - ref[0]).days < 0.4 * days:
+        if not usable:
             continue
+        ref = min(usable, key=lambda s: abs((s[0] - start).days))  # the snapshot nearest the period start
         value = round((total - ref[1]) / (today - ref[0]).days * days)
         if value <= total:  # more than the lifetime total means the extrapolation is not valid
             out[name] = value
