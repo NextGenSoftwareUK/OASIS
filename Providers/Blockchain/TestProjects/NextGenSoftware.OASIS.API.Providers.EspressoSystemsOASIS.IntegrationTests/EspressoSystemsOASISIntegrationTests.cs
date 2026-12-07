@@ -49,12 +49,11 @@ public sealed class EspressoSystemsOASISIntegrationTests
         Assert.IsFalse(block.IsError, block.Message);
         Assert.AreEqual("1000000", block.Result.MetaData["height"].ToString());
         StringAssert.StartsWith(block.Result.MetaData["hash"].ToString(), "BLOCK~");
-        var count = int.Parse(block.Result.MetaData["transaction_count"].ToString());
-        // Transactions are read per namespace; block 1000000 is empty, so any namespace holds none.
-        Assert.AreEqual(0, count);
-        var transactions = await provider.LoadHolonsForParentAsync("1000000:1");
+        // Transactions are read per rollup namespace; mainnet block 25000000 has two in namespace 33139.
+        var transactions = await provider.LoadHolonsForParentAsync("25000000:33139");
         Assert.IsFalse(transactions.IsError, transactions.Message);
-        Assert.AreEqual(count, transactions.Result.Count());
+        Assert.AreEqual(2, transactions.Result.Count());
+        Assert.IsTrue((await provider.LoadHolonsForParentAsync("25000000")).IsError);
     }
 
     [TestMethod]

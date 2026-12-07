@@ -13,7 +13,9 @@ namespace NextGenSoftware.OASIS.API.Providers.GitcoinPassportOASIS;
 public sealed class GitcoinPassportPublicContractMetadataSource : EvmPublicAccountMetadataSource
 {
     public const string AddressMetadata = "GitcoinPassportContractAddress";
-    private const string RpcHost = "mainnet.base.org";
+    // Reviewed Base mainnet RPC hosts. Chain identity and contract bytecode are verified on every read; the second
+    // host exists because the official endpoint rate-limits shared clients.
+    private static readonly string[] RpcHosts = { "mainnet.base.org", "base.gateway.tenderly.co" };
     private sealed record Module(string Role, string Sha256, string Implementation = null, string ImplementationSha256 = null);
 
     // Human Passport smart-contract reference, Base mainnet deployment.
@@ -39,8 +41,8 @@ public sealed class GitcoinPassportPublicContractMetadataSource : EvmPublicAccou
         (client, rpc, chain, addresses, owner, ownsClient) => new GitcoinPassportPublicContractMetadataSource(
             client, rpc, chain, addresses, owner, ownsClient));
 
-    private static Uri RequireOrigin(Uri rpc) => rpc.Host == RpcHost && rpc.IsDefaultPort ? rpc :
-        throw new ArgumentException("The official Base mainnet RPC endpoint is required.", nameof(rpc));
+    private static Uri RequireOrigin(Uri rpc) => Array.IndexOf(RpcHosts, rpc.Host) >= 0 && rpc.IsDefaultPort ? rpc :
+        throw new ArgumentException("A reviewed Base mainnet RPC endpoint is required.", nameof(rpc));
 
     private static string[] RequireModules(IEnumerable<string> addresses)
     {

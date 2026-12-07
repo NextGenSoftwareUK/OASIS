@@ -19,7 +19,8 @@ public sealed class GitcoinPassportPublicContractNativeTests
         using var source = GitcoinPassportPublicContractMetadataSource.FromJson(json);
         using var configuration = JsonDocument.Parse(json);
         var keys = configuration.RootElement.GetProperty("addresses").EnumerateArray().Select(row => row.GetString()!).ToArray();
-        Assert.IsFalse((await source.ActivateQuerySourceAsync(default)).IsError);
+        var activation = await source.ActivateQuerySourceAsync(default);
+        Assert.IsFalse(activation.IsError, activation.Message + " " + activation.Exception);
         var dna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS { HyperDriveMode = HyperDriveModes.V2 } };
         var manager = new HolonManager(null, dna, new ProviderManager(null, dna));
         using var output = new StringWriter();

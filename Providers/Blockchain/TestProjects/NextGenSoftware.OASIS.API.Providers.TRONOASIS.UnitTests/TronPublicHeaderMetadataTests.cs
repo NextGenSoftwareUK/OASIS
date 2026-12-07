@@ -212,6 +212,11 @@ public class TronPublicHeaderMetadataTests
         Assert.Throws<ArgumentException>(() => new TronPublicHeaderMetadataSource(client, new Uri("https://api.shasta.trongrid.io/walletsolidity/getblock"), Keys, Guid.NewGuid()));
         Assert.Throws<ArgumentException>(() => new TronPublicHeaderMetadataSource(client, new Uri(TronPublicHeaderMetadataSource.PublicEndpoint), new[] { "1", "1" }, Guid.NewGuid()));
         Assert.Throws<ArgumentException>(() => TronPublicHeaderMetadataSource.FromJson("{\"signer\":123}"));
+        using var publicNode = new TronPublicHeaderMetadataSource(client, new Uri(TronPublicHeaderMetadataSource.PublicNodeEndpoint), Keys, Guid.NewGuid());
+        var keyed = JsonSerializer.Serialize(new { schema = 1, rpcUrl = TronPublicHeaderMetadataSource.PublicNodeEndpoint,
+            genesisHash = "00000000000000001ebf88508a03865c71d452e25f4d51194196a1d22b6653dc", consistency = "SolidityNodeSolidified",
+            blockHeights = new[] { "1" }, sourceOwner = Guid.NewGuid() });
+        Assert.Throws<ArgumentException>(() => TronPublicHeaderMetadataSource.FromAuthenticatedJson(keyed, "reader-key"));
     }
 
     [TronPublicFact]

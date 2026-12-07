@@ -9,11 +9,15 @@ on:
   push:
     branches: [Development, work/cosmic-cql-ton-public]
     paths:
+      - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.ZcashOASIS/**"
+      - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.ZcashOASIS.UnitTests/**"
       - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.StellarOASIS/StellarPublic*.cs"
       - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.XRPLOASIS/XrplPublic*.cs"
       - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.BitcoinOASIS/BitcoinPublic*.cs"
       - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.CardanoOASIS/CardanoPublic*.cs"
       - "Providers/Storage/NextGenSoftware.OASIS.API.Providers.ArweaveOASIS/ArweavePublic*.cs"
+      - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.SynapseOASIS/**"
+      - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.SynapseOASIS.UnitTests/**"
       - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.TRONOASIS/TronPublic*.cs"
       - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.StarknetOASIS/StarknetPublic*.cs"
       - "Providers/AI/NextGenSoftware.OASIS.API.Providers.BittensorOASIS/BittensorPublic*.cs"
@@ -70,7 +74,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        chain: [stellar, xrpl, bitcoin, cardano, arweave, tron, starknet, bittensor, algorand, elrond, hedera, cosmos, radix, eosio, ton, espresso, ritual, axelar, fhenix, eigenlayer, debridge, chainlink, eas, blockscout, wormhole, miden, flow, sign, stargate, gitcoin, lit, layerzerov2, lensv2, zksyncsso, ensoffchain, threefold, blockstack, tenderly]
+        chain: [stellar, xrpl, bitcoin, cardano, arweave, tron, starknet, bittensor, algorand, elrond, hedera, cosmos, radix, eosio, ton, espresso, ritual, axelar, fhenix, eigenlayer, debridge, chainlink, eas, blockscout, wormhole, miden, flow, sign, stargate, gitcoin, lit, layerzerov2, lensv2, zksyncsso, ensoffchain, threefold, blockstack, tenderly, zcash, synapse]
     name: native-cql (${{ matrix.chain }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -157,9 +161,17 @@ jobs:
               hashes = [edge["node"]["id"] for edge in edges]
               if len(hashes) != 3: raise SystemExit("Arweave GraphQL returned fewer than three blocks")
               config = dict(schema=1, restUrl=root, network="arweave.N.1", blockHashes=hashes, sourceOwner=owner)
+          elif chain == "synapse":
+              # Real RFQ transaction ids from the public indexer list the Synapse API publishes.
+              rows = get("https://api.synapseprotocol.com/pending-transactions/missing-claim")
+              ids = list(dict.fromkeys(row["Bridge"]["transactionId"] for row in rows))[:3]
+              config = dict(schema=1, messageIds=ids, sourceOwner=owner)
           elif chain == "tron":
-              solid = get("https://api.trongrid.io/walletsolidity/getnowblock", {})["block_header"]["raw_data"]["number"]
-              config = dict(schema=1, rpcUrl="https://api.trongrid.io/walletsolidity/getblock",
+              # Anonymous TronGrid answers 429 to shared runner IPs, so without a key the PublicNode SolidityNode is read.
+              import os
+              node = "https://api.trongrid.io/walletsolidity/" if os.environ.get("TRONGRID_API_KEY") else "https://tron-rpc.publicnode.com/walletsolidity/"
+              solid = get(node + "getnowblock", {})["block_header"]["raw_data"]["number"]
+              config = dict(schema=1, rpcUrl=node + "getblock",
                             genesisHash="00000000000000001ebf88508a03865c71d452e25f4d51194196a1d22b6653dc",
                             consistency="SolidityNodeSolidified", blockHeights=[str(solid - n) for n in (10, 13, 16)], sourceOwner=owner)
           elif chain == "starknet":
@@ -294,7 +306,7 @@ jobs:
               config = dict(schema=1, messageIds=ids[:3], sourceOwner=owner)
           elif chain == "gitcoin":
               # The official Human Passport Decoder, Resolver and Verifier on Base mainnet are the only accepted addresses.
-              config = dict(schema=1, rpcUrl="https://mainnet.base.org", chainId="0x2105", addresses=["0xaa24a127d10c68c8f9ac06199aa606953cd82ee7", "0x90e2c4472df225e8d31f44725b75ffaa244d5d33", "0x45fa2e93d79fc44d44b697a94330031b8ccbf68e"], sourceOwner=owner)
+              config = dict(schema=1, rpcUrl="https://base.gateway.tenderly.co", chainId="0x2105", addresses=["0xaa24a127d10c68c8f9ac06199aa606953cd82ee7", "0x90e2c4472df225e8d31f44725b75ffaa244d5d33", "0x45fa2e93d79fc44d44b697a94330031b8ccbf68e"], sourceOwner=owner)
           elif chain == "lit":
               # The reviewed Lit Chipotle release registry, account configuration and payment gateway on Base mainnet.
               config = dict(schema=1, rpcUrl="https://mainnet.base.org", chainId="0x2105", addresses=["0x3f91deaf16ff7c823ee65081d6bafa1ceea05ffc", "0xaaaaa9120fe271f653cfdb6bf400db93d2dea7aa", "0xa2d54cd1d1df1735718a857ac49caf9ecab0093b"], sourceOwner=owner)
@@ -306,6 +318,9 @@ jobs:
               config = dict(schema=1, rpcUrl="https://tenderly.rpc.polygon.community", chainId="0x89", addresses=["0xdb46d1dc155634fbc732f92e853b10b288ad5a1d", "0xe7e7ead361f3aacd73a61a9bd6c10ca17f38e945", "0xd4f2f33680fccb36748fa9831851643781608844"], sourceOwner=owner)
           elif chain == "zksyncsso":
               config = dict(schema=1, rpcUrl="https://sepolia.era.zksync.dev", chainId="0x12c", addresses=["0x7230ae6d4a2c367ff8493a76c15f8832c62f9fe9", "0x006ecc2d79242f1986b7cb5f636d6e3f499f1026", "0x64fa4b6fcf655024e6d540e0dfca4142107d4fbc"], sourceOwner=owner)
+          elif chain == "zcash":
+              blocks = [(1, "0007bc227e1c57a4a70e237cad00e7b7ce565155ab49166bc57397a26d339283"), (2, "0002a26c902619fc964443264feb16f1e3e2d71322fc53dcb81cc5d797e273ed"), (3, "0006f6c4e5bb8e97d65ac9f3fc4bcd8770a6350f9eed0943d84ce9ca65eac67f")]
+              config = dict(schema=1, apiUrl="https://api.zecblock.com/", genesisHash="00040fe8ec8471911baa1db1266ea15dd06b4a8a5c453883c000b031973dce08", blocks=[dict(height=h, hash=x) for h, x in blocks], sourceOwner=owner)
           elif chain == "ensoffchain":
               config = dict(schema=1, origin="https://api.web3.bio/", names=["vitalik.eth", "nick.eth", "brantly.eth"], sourceOwner=owner)
           elif chain == "threefold":
@@ -330,6 +345,7 @@ jobs:
             bitcoin) project=$b.BitcoinOASIS.UnitTests; test=BitcoinPublicHeaderMetadataTests.NativeCatalogueRunsSharedManagerDemoThreeAndTwo ;;
             cardano) project=$b.CardanoOASIS.UnitTests; test=CardanoPublicHeaderMetadataTests.RetainedNativeCatalogueReturnsThreeAndFilteredTwoInRequestedOrder ;;
             arweave) project=Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.ArweaveOASIS.UnitTests; test=ArweavePublicHeaderMetadataTests.NativeExplicitCatalogueReturnsThreeAndTwo ;;
+            synapse) project=$b.SynapseOASIS.UnitTests; test=SynapsePublicNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             tron) project=$b.TRONOASIS.UnitTests; test=TronPublicHeaderMetadataTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             starknet) project=$b.StarknetOASIS.UnitTests; test=StarknetPublicHeaderMetadataTests.RetainedNativeCatalogueReturnsThreeAndFilteredTwo ;;
             bittensor) project=Providers/AI/TestProjects/NextGenSoftware.OASIS.API.Providers.BittensorOASIS.UnitTests; test=BittensorPublicHeaderMetadataTests.RetainedCatalogueReturnsThreeThenFilteredTwoThroughHolonManager ;;
@@ -361,6 +377,7 @@ jobs:
             threefold) project=Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.ThreeFoldOASIS.UnitTests; test=ThreeFoldPublicNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             blockstack) project=Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.BlockStackOASIS.UnitTests; test=BlockStackPublicNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             tenderly) project=Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.TenderlyOASIS.UnitTests; test=TenderlyPublicNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
+            zcash) project=$b.ZcashOASIS.UnitTests; test=ZcashPublicNativeTests.LivePublicBlockSummariesReturnThreeAndTwo ;;
             eosio) project=$b.EOSIOOASIS.UnitTests; test=EosioPublicAccountNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             ton) project=$b.TONOASIS.UnitTests; test=TonPublicHeaderMetadataTests.ExplicitRealCatalogueReturnsThreeAndTwo ;;
           esac

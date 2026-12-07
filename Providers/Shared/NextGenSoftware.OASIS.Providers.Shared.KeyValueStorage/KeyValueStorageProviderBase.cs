@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -23,7 +23,7 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
     ///   holon/{id}, holon-parent/{parentId}/{id}
     /// The provider unique storage key for an avatar or holon is its id.
     /// </summary>
-    public abstract class KeyValueStorageProviderBase : OASISStorageProviderBase, IOASISStorageProvider, IOASISDBStorageProvider
+    public abstract partial class KeyValueStorageProviderBase : OASISStorageProviderBase, IOASISStorageProvider, IOASISDBStorageProvider
     {
         /// <summary>When true, every save keeps the record it replaces as a numbered version that loads can request by version.</summary>
         public bool IsVersionControlEnabled { get; set; }
