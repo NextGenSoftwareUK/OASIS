@@ -13,9 +13,14 @@ Branch `work/hd-matrix-wiring`, worktree `.claude/worktrees/hyperdrive-f221b6`. 
 - Cosmos escrow deployment test now reads `OASIS_COSMOS_STORAGE_WASM` (925274d0be).
 - DuckDB save-ack regression: proposed as its own session (task_0f23b226), not started.
 
-## Next
+## Done (later on 5 December)
 
-1. Read the results of runs 47484291245 (SOLID), 47484291235 (BigQuery), 47485687264 (Holo Unity), 47485700063 (Holo Desktop); fix failures. One `gh` call per run, at most every 10 minutes.
-2. `python Scripts/Providers/update_hyperdrive_matrix.py --latest` (many `gh` calls; run once, after the reruns).
-3. Update MASTER_ROADMAP row 5 (done/total), CURRENT_STATUS and the matrix doc.
-4. Land one verified batch on Development (guarded push); cherry-pick docs onto master.
+- SOLID, Holo Unity, Holo Desktop and Convex pass in CI. Holo conductors now run offline (memory transport, loopback bootstrap).
+- BigQuery: the emulator (0.8.1) refuses the provider's MERGE save; moved to the hosted-only list in ACTIONS-FOR-DAVID.
+- Matrix regenerated: 402/489 cells, 130 providers. MASTER_ROADMAP row 5 updated.
+- Batch landed on Development (adadca9673); docs on master (a3cb51cd16).
+
+## Remaining
+
+- Hosted-only providers (16): need David's test accounts (ACTIONS-FOR-DAVID, track 5 entry).
+- DuckDB regression fixed (cbf13903ad); CI passes; matrix now 402/489.

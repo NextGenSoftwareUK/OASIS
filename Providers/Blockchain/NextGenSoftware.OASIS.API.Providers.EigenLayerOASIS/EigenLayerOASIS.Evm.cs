@@ -1,0 +1,24 @@
+using System;
+using System.Numerics;
+using NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS;
+
+namespace NextGenSoftware.OASIS.API.Providers.EigenLayerOASIS
+{
+    public partial class EigenLayerOASIS
+    {
+        private Web3CoreOASISBaseProvider _evm;
+
+        /// <summary>
+        /// Stores OASIS records on an EVM chain reached through this service's JSON-RPC endpoint, using the shared Web3Core
+        /// implementation and the OASIS storage contract (signed transactions), as Base, Ronin and the other EVM providers do.
+        /// Call before ActivateProviderAsync. Without it the provider keeps its read-only behaviour.
+        /// </summary>
+        public EigenLayerOASIS ConfigureEvm(string rpcUrl, string chainPrivateKey, string storageContractAddress, BigInteger chainId)
+        {
+            if (string.IsNullOrWhiteSpace(rpcUrl) || string.IsNullOrWhiteSpace(chainPrivateKey) || string.IsNullOrWhiteSpace(storageContractAddress) || chainId <= 0)
+                throw new ArgumentException("An RPC URL, signing key, storage contract address and chain id are required.");
+            _evm = new Web3CoreOASISBaseProvider(rpcUrl, chainPrivateKey, storageContractAddress, chainId) { ProviderName = ProviderName, ProviderType = ProviderType };
+            return this;
+        }
+    }
+}

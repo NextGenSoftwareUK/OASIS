@@ -61,7 +61,7 @@ public static class CoreStorageConformance
         }
         try
         {
-            await Step("activate",async()=> { var x=sync?p.ActivateProvider():await p.ActivateProviderAsync();Require(!x.IsError&&x.Result,"activation"); });
+            await Step("activate",async()=> { var x=sync?p.ActivateProvider():await p.ActivateProviderAsync();Require(!x.IsError&&x.Result,"activation: "+x.Message); });
             await Step("avatar-save",async()=>Saved(sync?p.SaveAvatar(avatar):await p.SaveAvatarAsync(avatar),1));
             await Step("avatar-id",async()=>Require(Loaded(sync?p.LoadAvatar(r.OwnerId):await p.LoadAvatarAsync(r.OwnerId)).Id==r.OwnerId,"avatar ID"));
             await Step("avatar-username",async()=>Require(Loaded(sync?p.LoadAvatarByUsername(marker):await p.LoadAvatarByUsernameAsync(marker)).Id==r.OwnerId,"avatar username"));
@@ -133,7 +133,7 @@ public static class CoreStorageConformance
         catch(Exception error)
         {
             // No fabricated success, retries, raw-prefix sweeps or error-message/credential dumping.
-            r.FailureType=error.GetType().FullName??error.GetType().Name;
+            r.FailureType=(error.GetType().FullName??error.GetType().Name)+(error is InvalidOperationException&&error.Message.Length>0?": "+error.Message[..Math.Min(300,error.Message.Length)]:"");
             if(error.GetType()==typeof(InvalidOperationException))
                 r.FailureContract=error.Data[ContractDiagnosticKey] as string ?? "";
             await checkpoint(r);

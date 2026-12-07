@@ -107,3 +107,7 @@ Correction, same day, from the build output before it was stopped:
 - The gate did not count the provider unit projects: `coverage.yml` never ran them. All 43 are now in its list, with an owned replica-set Mongo
   and the Cosmos SDK bridge packages the Cosmos tests need. `coverage_summary.py` now merges reports by full file path.
 - CloudflareD1 and Weaviate sandbox tests rewritten; the Qdrant unit project's compile error fixed. A local run of the 43 is in progress.
+- Local run of the 43: fixed stale Oracle tests (ordering and prefix matching are native now), the Weaviate test and the Cloud Qdrant project.
+  Cosmos, Shared.KeyValueStorage and part of SOLANA need the owned Mongo that CI provides; some SOLANA tests also need retained public
+  source settings, still to be settled from the CI result.
+- `coverage.yml` is not on `master`, so it cannot be dispatched; the run comes from a draft PR into Development. Merge only when green.

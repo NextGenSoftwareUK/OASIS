@@ -21,3 +21,5 @@ The bundled v14 catalogue has 494 token-model rows and 10 unit rows, while the a
 The hosted portal runtime limits Stability to 1024×1024 and exposes 1024×1024, 1536×1024, and 1024×1536 for GPT Image 1.5. The OpenAI adapter validates a separate image unit key for each selected size at medium quality. Any approved OpenAI dev price needs to cover the exact sizes made available.
 
 After the hosted WEB10 query passed, the authorized WEB6 dev catalogue read at 19:25 UTC still returned launch-v3 with zero unit prices. Stability image generation was not retried.
+
+The pinned v14 source contains the Stability unit at USD 0.03 for one image per call. The additive candidate keeps all 123 token-model rows from source launch-v3 and adds only that unit. Reproduce it using version `web6-model-catalogue-2026-12-06-dev-stability-v1`. The compact JSON SHA-256 is `d8feda5d6529f6fa4b0e3441752680242fe352024cd9da8eeaf879b329bc12d1`. Compare with a fresh active catalogue before native validation and publication. No hosted write or provider request was made.
