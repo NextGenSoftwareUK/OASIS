@@ -13,8 +13,14 @@ namespace NextGenSoftware.OASIS.Providers.TestSupport;
 /// </summary>
 public static class NativeStorageCqlConformance
 {
-    public static async Task RunAsync<TProvider>(TProvider provider, TextWriter output, CancellationToken cancellationToken = default)
+    public static Task RunAsync<TProvider>(TProvider provider, TextWriter output, CancellationToken cancellationToken = default)
         where TProvider : IOASISStorageProvider, ICosmicQueryStorageProvider
+        => RunAsync(provider, _ => provider, output, cancellationToken);
+
+    /// <summary>For providers that ship a separate read-only query source: <paramref name="provider"/> writes the three
+    /// holons and the source built for their identities, against the same backend, answers the queries.</summary>
+    public static async Task RunAsync(IOASISStorageProvider provider, Func<IReadOnlyList<Guid>, ICosmicQueryStorageProvider> sourceFor,
+        TextWriter output, CancellationToken cancellationToken = default)
     {
         var activation = await provider.ActivateProviderAsync();
         if (activation.IsError) throw new InvalidOperationException(activation.Message, activation.Exception);
@@ -37,9 +43,25 @@ public static class NativeStorageCqlConformance
                 names[id] = holon.Name;
             }
 
-            var (full, subset) = await NativeIdentityWalkthrough.RunAsync(provider, provider.QueryProviderType, owner, ids, output, cancellationToken);
-            if (full.Count != 3 || subset.Count != 2 || full.Concat(subset).Any(row => row.Name != names[row.Id]))
-                throw new InvalidOperationException($"{provider.QueryProviderType} returned records that differ from the saved holons.");
+            var source = sourceFor(ids);
+            try
+            {
+                if (!ReferenceEquals(source, provider))
+                {
+                    var opened = source is ICosmicReadOnlyQueryActivation readOnly
+                        ? await readOnly.ActivateQuerySourceAsync(cancellationToken)
+                        : await ((IOASISStorageProvider)source).ActivateProviderAsync();
+                    if (opened.IsError) throw new InvalidOperationException(opened.Message, opened.Exception);
+                }
+
+                var (full, subset) = await NativeIdentityWalkthrough.RunAsync(source, source.QueryProviderType, owner, ids, output, cancellationToken);
+                if (full.Count != 3 || subset.Count != 2 || full.Concat(subset).Any(row => row.Name != names[row.Id]))
+                    throw new InvalidOperationException($"{source.QueryProviderType} returned records that differ from the saved holons.");
+            }
+            finally
+            {
+                if (!ReferenceEquals(source, provider)) (source as IDisposable)?.Dispose();
+            }
         }
         finally
         {
