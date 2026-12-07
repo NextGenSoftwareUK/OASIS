@@ -59,7 +59,7 @@ namespace NextGenSoftware.OASIS.API.Providers.InfuraOASIS
         }
 
         public override async Task<OASISResult<bool>> ActivateProviderAsync()
-        { if (_evm != null) return await _evm.ActivateProviderAsync();
+        { if (_evm != null) return await EvmLifecycleAsync(_evm.ActivateProviderAsync());
             var result = new OASISResult<bool>();
             try
             {
@@ -71,7 +71,7 @@ namespace NextGenSoftware.OASIS.API.Providers.InfuraOASIS
             return result;
         }
         public override OASISResult<bool> ActivateProvider() => ActivateProviderAsync().Result;
-        public override async Task<OASISResult<bool>> DeActivateProviderAsync() { if (_evm != null) return await _evm.DeActivateProviderAsync(); _isActivated = false; return new OASISResult<bool>(true); }
+        public override async Task<OASISResult<bool>> DeActivateProviderAsync() { if (_evm != null) return await EvmLifecycleAsync(_evm.DeActivateProviderAsync()); _isActivated = false; return new OASISResult<bool>(true); }
         public override OASISResult<bool> DeActivateProvider() => DeActivateProviderAsync().Result;
 
         public override async Task<OASISResult<IAvatar>> LoadAvatarByProviderKeyAsync(string providerKey, int version = 0)

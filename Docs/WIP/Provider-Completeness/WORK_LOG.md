@@ -339,3 +339,10 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
   store against a self-hosted Polybase node.
 - Covalent: SaveHolon recorded N/A (GoldRush API index lists no write endpoint). Reservoir sunset and SubQuery mutations could
   not be confirmed from official pages, so no verdict recorded for them.
+
+## 7 December 2026: EVM storage suite green in Docker (Atlas (Claude))
+
+- CI was queued for over 50 minutes, so the EVM conformance suite ran in a throwaway container (dotnet/sdk:10.0, Node 22,
+  in-process Hardhat chain): 78/78, every EVM provider in both modes. InfuraOASIS first failed because it did not report itself
+  activated when configured for EVM; fixed.
+- Released the holds on the 20 operations the suite calls, for the providers it covers. Operations it does not call stay held.
