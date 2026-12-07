@@ -185,8 +185,25 @@ namespace NextGenSoftware.OASIS.API.Providers.PolygonIDOASIS
             return r;
         }
         public Task<OASISResult<IKeyPairAndWallet>> GenerateKeyPairAsync() => Task.FromResult(GenerateKeyPair());
-        public async Task<OASISResult<(string PublicKey, string PrivateKey, string SeedPhrase)>> CreateAccountAsync(System.Threading.CancellationToken token = default) { var r = new OASISResult<(string, string, string)>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
-        public async Task<OASISResult<(string PublicKey, string PrivateKey)>> RestoreAccountAsync(string seedPhrase, System.Threading.CancellationToken token = default) { var r = new OASISResult<(string, string)>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
+        /// <summary>A new Polygon account with a BIP-39 seed phrase; PublicKey is the address.</summary>
+        public Task<OASISResult<(string PublicKey, string PrivateKey, string SeedPhrase)>> CreateAccountAsync(System.Threading.CancellationToken token = default)
+        {
+            var words = new NBitcoin.Mnemonic(NBitcoin.Wordlist.English, NBitcoin.WordCount.Twelve).ToString();
+            var account = new Nethereum.HdWallet.Wallet(words, null).GetAccount(0);
+            return Task.FromResult(new OASISResult<(string, string, string)> { Result = (account.Address, account.PrivateKey, words) });
+        }
+        /// <summary>Restores the account at m/44'/60'/0'/0/0 from a BIP-39 seed phrase; PublicKey is the address.</summary>
+        public Task<OASISResult<(string PublicKey, string PrivateKey)>> RestoreAccountAsync(string seedPhrase, System.Threading.CancellationToken token = default)
+        {
+            var result = new OASISResult<(string, string)>();
+            try
+            {
+                var account = new Nethereum.HdWallet.Wallet(seedPhrase.Trim(), null).GetAccount(0);
+                result.Result = (account.Address, account.PrivateKey);
+            }
+            catch (System.Exception ex) { OASISErrorHandling.HandleError(ref result, $"PolygonIDOASIS could not restore the account: {ex.Message}", ex); }
+            return Task.FromResult(result);
+        }
         public async Task<OASISResult<BridgeTransactionResponse>> WithdrawAsync(decimal amount, string senderAccountAddress, string senderPrivateKey) { var r = new OASISResult<BridgeTransactionResponse>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
         public async Task<OASISResult<BridgeTransactionResponse>> DepositAsync(decimal amount, string receiverAccountAddress) { var r = new OASISResult<BridgeTransactionResponse>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
         public async Task<OASISResult<BridgeTransactionStatus>> GetTransactionStatusAsync(string transactionHash, System.Threading.CancellationToken token = default) { var r = new OASISResult<BridgeTransactionStatus>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }

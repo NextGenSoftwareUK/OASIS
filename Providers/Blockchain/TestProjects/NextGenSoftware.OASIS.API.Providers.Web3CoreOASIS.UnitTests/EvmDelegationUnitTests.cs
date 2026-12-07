@@ -40,6 +40,7 @@ public class EvmDelegationUnitTests
     [DataRow(typeof(NextGenSoftware.OASIS.API.Providers.StoryProtocolOASIS.StoryProtocolOASIS))]
     [DataRow(typeof(NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS.LitProtocolOASIS))]
     [DataRow(typeof(NextGenSoftware.OASIS.API.Providers.EASOASIS.EASOASIS))]
+    [DataRow(typeof(NextGenSoftware.OASIS.API.Providers.BittensorOASIS.BittensorOASIS))]
     [DataRow(typeof(NextGenSoftware.OASIS.API.Providers.ZeroDevOASIS.ZeroDevOASIS))]
     [DataRow(typeof(NextGenSoftware.OASIS.API.Providers.PimlicoOASIS.PimlicoOASIS))]
     [DataRow(typeof(NextGenSoftware.OASIS.API.Providers.BiconomyOASIS.BiconomyOASIS))]

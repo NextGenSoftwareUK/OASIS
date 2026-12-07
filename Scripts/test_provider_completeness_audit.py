@@ -39,6 +39,8 @@ public class SampleOASIS
         return NoRecordStore<bool>();
     }
 
+    public OASISResult<bool> DelegatesElseReadOnly() => _evm != null ? _evm.Delete() : Unsupported<bool>("This service is read-only.");
+
     public OASISResult<bool> DelegatesWhenConfigured() => _store != null ? _store.Delete() : NoRecordStore<bool>();
 
     public async Task<OASISResult<bool>> CallsBackendFirst() { if (_store != null) return await _store.DeleteAsync(); return NoRecordStore<bool>(); }
@@ -62,7 +64,7 @@ class RefusalOnlyBodies(unittest.TestCase):
 
         for name in ("ExpressionBodied", "WrappedInTask", "AsyncBlock", "ReturnBlock", "AsyncHelper", "TupleResult"):
             self.assertEqual("stub", methods[name], name)
-        for name in ("DelegatesWhenConfigured", "CallsBackendFirst"):
+        for name in ("DelegatesWhenConfigured", "DelegatesElseReadOnly", "CallsBackendFirst"):
             self.assertEqual("real", methods[name], name)
 
 

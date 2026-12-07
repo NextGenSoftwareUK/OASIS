@@ -63,6 +63,9 @@ for cat in os.listdir(root):
                     body=re.sub(r'\s+',' ',b)
                     st = (bool(stubrx.search(body)) and len(body)<420) or (len(body)<1500 and bool(re.search(r'IsError\s*=\s*true|HandleError\(|ErrorCode\s*=',body)) and not re.search(r'await |Http|\.Send|\.Post|\.Get\w*\(|Execute|Query|Command|new Web3|Client\.',body) and bool(re.search(r'(?i)not (yet )?(supported|implemented|available)|unsupported|read-only|no (on-chain )?identity|does not (support|execute)|cannot',body)))
                     st = st or bool(onlyrefuses.match(body.strip()))
+                    # A body that hands the call to the shared EVM storage when configured is an implementation; its
+                    # refusal text only describes the unconfigured case.
+                    st = st and not re.match(r'(=> _(evm|store) != null \?|\{ if \(_(evm|store) != null\) return )',body.strip())
                     na = st and bool(re.search(r'(?i)read-only|readonly',body))
                     cur=ms.get(n)
                     # a method counts real if any overload real

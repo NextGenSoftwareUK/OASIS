@@ -81,4 +81,5 @@
   <ItemGroup>
     <ProjectReference Include="../../../Network/NextGenSoftware.OASIS.API.Providers.EASOASIS/NextGenSoftware.OASIS.API.Providers.EASOASIS.csproj" Condition="'$(IncludeCoreStorageConformance)' == 'true'" />
   </ItemGroup>
+  <ItemGroup><ProjectReference Include="../../../AI/NextGenSoftware.OASIS.API.Providers.BittensorOASIS/NextGenSoftware.OASIS.API.Providers.BittensorOASIS.csproj" Condition="'$(IncludeCoreStorageConformance)' == 'true'" /></ItemGroup>
 </Project>
