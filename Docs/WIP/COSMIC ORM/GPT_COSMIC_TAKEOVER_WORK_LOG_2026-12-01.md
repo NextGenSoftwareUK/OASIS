@@ -260,3 +260,21 @@ Pinecone, MinIO, AWSS3, Dapr, Scuttlebutt, Marqo and Pinot. All nine build local
 
 - Fixed: restored the Chroma probe and the tooling code the 19 November merges discarded (from 7b3c52e29a^1); restored the Sign Protocol descriptor review and the probe-record check for Weaviate, Upstash, InfluxDB, Couchbase and ArangoDB. 635/635 Python tooling tests pass locally. No test was deleted.
 - Added .github/workflows/sandbox-tooling-tests.yml (Python on Windows, Node on Ubuntu, no hosted calls). OPEN until its first run is green.
+
+## 7 December 2026 - native CQL runs counted and repaired - Cosmo (Claude)
+
+- 177/240. Added Farcaster, Pimlico, Biconomy, Goldsky and Decentraland (run 47751001451) and Cloudflare Workers KV (run 47752244127).
+- Fixed, awaiting CI: AWSS3 on MinIO never set COSMIC_AWSS3_NATIVE_URL or made its bucket; D1 soft-deleted its fixtures so the
+  independent observation found records; the MinIO storage workflow passed without running MinIONativeCqlTests.
+- Nostr had CQL code but no test any workflow ran. Added NostrNativeCqlTests (three signed public notes, then two); passes
+  locally against wss://nos.lol/, not counted until the popular-providers job is green. Checked that the other providers
+  listed as waiting have a workflow that runs their CQL. Cancelled my superseded queued X10 run 47763136671.
+- Run 47744963427 failures: Arweave's public gateway returns HTTP 500 to runners; TRON and ENS off-chain got HTTP 429
+  (ENS was already verified). Arweave now has ArweaveNativeCqlTests against the disposable arlocal gateway; builds,
+  not yet run in CI.
+- 07:50 UTC: my MinIO workflow edit had written a literal backspace into the YAML, so GitHub rejected the file
+  (run 47772455450). Fixed; all 494 workflow files now parse.
+- Remaining 63 re-split: 23 written and waiting for CI, 2 workable (Synapse, XMTP), 23 need David, 13 retired or
+  unreachable without a recorded official source, 2 not storage providers. Basechain was wrongly listed as unreachable:
+  it uses the Web3Core store, so the EVM job now runs its CQL (builds, not yet run). TRON's public source also admits the
+  PublicNode SolidityNode (never sent a TronGrid key); 35/35 unit tests including the live one pass locally.

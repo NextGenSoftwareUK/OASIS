@@ -1,12 +1,12 @@
-# Native CQL: the 69 providers not yet CI-verified (2026-12-07, Cosmo (Claude))
+# Native CQL: the 63 providers not yet CI-verified (2026-12-07, Cosmo (Claude))
 
-171/240 are verified (NATIVE_CQL_VERIFIED.txt). A provider moves to that list only when its CI job is green.
+177/240 are verified (NATIVE_CQL_VERIFIED.txt). A provider moves to that list only when its CI job is green.
 
-## Written, waiting for CI (27)
+## Written, waiting for CI (23)
 
-AWSS3, MinIO, Upstash, VercelKV, CloudflareD1, Cloudflare, Ceramic, Appwrite, Tableland, Urbit, Fastly, ONION-Protocol, Nostr, Arweave (its gateway has returned 500 to GitHub runners), Ankr, QuickNode, Infura, Web3Core, Biconomy, Goldsky, Pimlico, Farcaster, Zcash, Decentraland, HoloOASIS.Desktop, HoloOASIS.Unity, Temporal.
+AWSS3, MinIO, Upstash, VercelKV, CloudflareD1, Ceramic, Appwrite, Tableland, Urbit, Fastly, ONION-Protocol, Nostr, Arweave (its gateway has returned 500 to GitHub runners), Ankr, QuickNode, Infura, Web3Core, Zcash, HoloOASIS.Desktop, HoloOASIS.Unity, Temporal, Basechain, TRON (now read through the keyless PublicNode SolidityNode; passes locally).
 
-## Needs an account or key from David (24)
+## Needs an account or key from David (23)
 
 | Provider | What is needed |
 |---|---|
@@ -19,20 +19,19 @@ AWSS3, MinIO, Upstash, VercelKV, CloudflareD1, Cloudflare, Ceramic, Appwrite, Ta
 | OracleObjectStorage | Oracle Cloud bucket and keys |
 | Privy, PrivyServerWallets | Privy app id and secret |
 | Telegram | bot token and test chat |
-| TRON | TronGrid API key |
 | Xata | database URL and key |
 | ZeroDev | project id |
 | Zilliz | Zilliz Cloud cluster (its query source only accepts that host) |
 
-Most of these still need CQL written (Algolia, BigQuery, Databricks, MotherDuck, Redshift, Snowflake, Telegram, TRON, OracleObjectStorage and Zilliz already have it).
+Most of these still need CQL written (Algolia, BigQuery, Databricks, MotherDuck, Redshift, Snowflake, Telegram, OracleObjectStorage and Zilliz already have it).
 
-## Retired or unreachable (14)
+## Retired or unreachable (13)
 
 None of these has an official shutdown source recorded here yet, so none is proved impossible. Atlas owns retirement; Galadriel and Zapper are already being retired.
 
-Galadriel, Zapper, Fauna, Polybase, Reservoir, OpenZeppelinDefender, Loom, Basechain, Cargo, ProviderName (a template, not a provider), ReadyPlayerMe, GelatoNetwork, OrionProtocol, PLAN. Observed on 2026-12-07: the API hosts of ReadyPlayerMe, GelatoNetwork and PLAN did not answer.
+Galadriel, Zapper, Fauna, Polybase, Reservoir, OpenZeppelinDefender, Loom, Cargo, ProviderName (a template, not a provider), ReadyPlayerMe, GelatoNetwork, OrionProtocol, PLAN. Observed on 2026-12-07: the API hosts of ReadyPlayerMe, GelatoNetwork and PLAN did not answer.
 
-## No query surface as built, or no data (4)
+## No query surface as built, or no data (4: Synapse and XMTP are workable; the other two are not storage providers)
 
 | Provider | Why |
 |---|---|

@@ -170,3 +170,9 @@ DenoDeployOASIS
 NetlifyBlobsOASIS
 ConvexOASIS
 AztecOASIS
+FarcasterOASIS
+PimlicoOASIS
+BiconomyOASIS
+GoldskyOASIS
+DecentralandOASIS
+CloudflareOASIS

@@ -160,8 +160,11 @@ jobs:
               if len(hashes) != 3: raise SystemExit("Arweave GraphQL returned fewer than three blocks")
               config = dict(schema=1, restUrl=root, network="arweave.N.1", blockHashes=hashes, sourceOwner=owner)
           elif chain == "tron":
-              solid = get("https://api.trongrid.io/walletsolidity/getnowblock", {})["block_header"]["raw_data"]["number"]
-              config = dict(schema=1, rpcUrl="https://api.trongrid.io/walletsolidity/getblock",
+              # Anonymous TronGrid answers 429 to shared runner IPs, so without a key the PublicNode SolidityNode is read.
+              import os
+              node = "https://api.trongrid.io/walletsolidity/" if os.environ.get("TRONGRID_API_KEY") else "https://tron-rpc.publicnode.com/walletsolidity/"
+              solid = get(node + "getnowblock", {})["block_header"]["raw_data"]["number"]
+              config = dict(schema=1, rpcUrl=node + "getblock",
                             genesisHash="00000000000000001ebf88508a03865c71d452e25f4d51194196a1d22b6653dc",
                             consistency="SolidityNodeSolidified", blockHeights=[str(solid - n) for n in (10, 13, 16)], sourceOwner=owner)
           elif chain == "starknet":
