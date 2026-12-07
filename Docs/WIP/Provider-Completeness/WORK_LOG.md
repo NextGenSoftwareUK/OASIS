@@ -233,3 +233,9 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 - Gelato (14 methods), Ritual (9) and Chainlink Functions (8) now run the shared EVM storage after ConfigureEvm, with a delegation unit test each (3/3 pass) and conformance cases.
 - Not counted yet: the total stays 11853/12136 until the dispatched evm-native-storage run on work/provider-methods-batch passes.
 - Dead services (Fauna, Reservoir, Defender, Loom, Polybase) are one open ACTIONS entry, DEAD-SERVICES-2026-12-06; their methods are skipped.
+
+## 2026-12-06 - Cited verdicts: Push, Decentraland, Discord; Ankr/QuickNode corrected (Atlas (Claude))
+
+- 11853/12136 to 11895/12139 on work/provider-methods-batch. N/A only where the official source read lacks the operation (Push SDK user module, Decentraland Catalyst spec, Discord user resource). SubQuery left open: its docs are silent on mutations, which is not proof.
+- Ankr/QuickNode: 7 methods ConfigureEvm implements were recorded as N/A; now real.
+- Correction: Gelato's 14 methods (and 3 new ConfigureEvm methods) are already counted by the audit heuristic, ahead of CI proof. EVM conformance run 47739836191 was still queued; recheck it, and remove the count if Gelato fails.
