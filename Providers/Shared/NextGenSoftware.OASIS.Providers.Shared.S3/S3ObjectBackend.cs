@@ -26,7 +26,7 @@ public sealed class S3ObjectBackend : IConditionalKeyValueBackend
     // delete is therefore a conditional replace, which AWS S3 and MinIO both enforce, with a tombstone that every
     // read and listing treats as absence. Tombstones are never purged: purging has the same unenforced race.
     private const string TombstoneMarker = "oasis-tombstone/v1:";
-    internal static readonly int TombstoneLength = TombstoneMarker.Length + 32;
+    public static readonly int TombstoneLength = TombstoneMarker.Length + 32;
 
     /// <summary>True for the object a conditional delete leaves behind.</summary>
     public static bool IsTombstone(string value) => value != null && value.Length == TombstoneLength
