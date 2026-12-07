@@ -157,3 +157,8 @@ Correction, same day, from the build output before it was stopped:
 - Fixed: an empty STAR_DNA.json loaded "successfully" with no DNA; it is now an error.
 - Open: STAR ODK `work/tess-tests` must be merged to STAR ODK `Development` before the parent gitlink lands.
 - STAR ODK merged nothing yet. Tech Lead message handled: duplicate PR 556 runs cancelled after the Development restore.
+
+### 2026-12-07 - Edge ONET runtime integration test and harness - Tess (Claude)
+
+- The runtime starts on a real ONET node, binds over HTTP, advertises and synchronizes with the hosted processor on MongoDB.
+  Runs in `hyperdrive-sync-native.yml`. Builds locally; **not yet run** (needs MongoDB).

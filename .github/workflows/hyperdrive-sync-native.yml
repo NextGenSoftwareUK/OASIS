@@ -6,6 +6,7 @@ on:
     paths:
       - 'OASIS Architecture/NextGenSoftware.OASIS.HyperDrive.Synchronization*/**'
       - 'OASIS Architecture/NextGenSoftware.OASIS.ONET*/**'
+      - 'OASIS Architecture/NextGenSoftware.OASIS.Edge.ONET.Runtime*/**'
       - 'ONODE/NextGenSoftware.OASIS.API.ONODE.Core'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.EdgeSQLiteOASIS/**'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.MongoOASIS/**'
@@ -15,6 +16,7 @@ on:
     paths:
       - 'OASIS Architecture/NextGenSoftware.OASIS.HyperDrive.Synchronization*/**'
       - 'OASIS Architecture/NextGenSoftware.OASIS.ONET*/**'
+      - 'OASIS Architecture/NextGenSoftware.OASIS.Edge.ONET.Runtime*/**'
       - 'ONODE/NextGenSoftware.OASIS.API.ONODE.Core'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.EdgeSQLiteOASIS/**'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.MongoOASIS/**'
@@ -81,3 +83,9 @@ jobs:
       - name: ONET test harness
         working-directory: OASIS
         run: dotnet run --project "OASIS Architecture/NextGenSoftware.OASIS.ONET.TestHarness" -p:UseSharedCompilation=false
+      - name: Edge ONET runtime integration test
+        working-directory: OASIS
+        run: dotnet test "OASIS Architecture/NextGenSoftware.OASIS.Edge.ONET.Runtime.IntegrationTests" -m:2 -nr:false -p:UseSharedCompilation=false
+      - name: Edge ONET runtime test harness
+        working-directory: OASIS
+        run: dotnet run --project "OASIS Architecture/NextGenSoftware.OASIS.Edge.ONET.Runtime.TestHarness" -p:UseSharedCompilation=false
