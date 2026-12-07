@@ -296,12 +296,12 @@ jobs:
 
           # Vector stores.
           - name: Qdrant
-            project: Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.QdrantOASIS.IntegrationTests
+            project: Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.QdrantOASIS.IntegrationTests
             image: qdrant/qdrant:latest
             ports: 6333:6333
             wait: 6333
           - name: Weaviate
-            project: Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.WeaviateOASIS.IntegrationTests
+            project: Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.WeaviateOASIS.IntegrationTests
             image: cr.weaviate.io/semitechnologies/weaviate:1.24.1
             ports: 8080:8080
             wait: 8080
