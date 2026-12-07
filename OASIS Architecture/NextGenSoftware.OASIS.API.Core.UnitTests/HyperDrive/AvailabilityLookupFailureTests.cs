@@ -1,0 +1,107 @@
+using Moq;
+using NextGenSoftware.OASIS.API.Core.Enums;
+using NextGenSoftware.OASIS.API.Core.Interfaces;
+using NextGenSoftware.OASIS.API.Core.Managers;
+using NextGenSoftware.OASIS.API.DNA;
+using NextGenSoftware.OASIS.Common;
+
+namespace NextGenSoftware.OASIS.API.Core.UnitTests.HyperDrive;
+
+public sealed partial class HyperDriveProviderExecutionTests
+{
+    public enum Lookup { Missing, MissingCode, Error, Timeout }
+
+    private static OASISResult<IAvatar> LookupAnswer(Lookup lookup) => lookup switch
+    {
+        Lookup.Missing => new OASISResult<IAvatar>(),
+        Lookup.MissingCode => new OASISResult<IAvatar> { IsError = true, ErrorCode = OASISResultErrorCodes.RecordNotFound, Message = "no such avatar" },
+        Lookup.Error => new OASISResult<IAvatar> { IsError = true, Message = "provider unavailable" },
+        _ => throw new TimeoutException("lookup timed out")
+    };
+
+    [Theory]
+    [InlineData(false, Lookup.Missing, null, true)]
+    [InlineData(false, Lookup.MissingCode, null, true)]
+    [InlineData(false, Lookup.Error, null, false)]
+    [InlineData(false, Lookup.Timeout, null, false)]
+    [InlineData(true, Lookup.Missing, null, true)]
+    [InlineData(true, Lookup.Error, null, false)]
+    [InlineData(true, Lookup.Timeout, null, false)]
+    // A failover provider that cannot answer might hold the account.
+    [InlineData(false, Lookup.Missing, Lookup.Error, false)]
+    [InlineData(true, Lookup.Missing, Lookup.Error, false)]
+    [InlineData(false, Lookup.Missing, Lookup.Missing, true)]
+    public void ANameIsAvailableOnlyWhenEveryLookupSucceedsAndFindsNothing(bool username, Lookup primary, Lookup? secondary, bool available)
+    {
+        var first = CreateActiveProvider(ProviderType.LocalFileOASIS, "first");
+        var second = CreateActiveProvider(ProviderType.SQLLiteDBOASIS, "second");
+        var dna = CreateDna(HyperDriveModes.Legacy);
+        var providers = new ProviderManager(null, dna) { IsAutoFailOverEnabled = true, IsAutoLoadBalanceEnabled = false, IsAutoReplicationEnabled = false };
+        providers.RegisterProvider(first.Object);
+        void Answer(Mock<IOASISStorageProvider> provider, Lookup lookup)
+        {
+            provider.Setup(p => p.LoadAvatarByEmail("someone@example.invalid", 0)).Returns(() => LookupAnswer(lookup));
+            provider.Setup(p => p.LoadAvatarByUsername("someone", 0)).Returns(() => LookupAnswer(lookup));
+        }
+        Answer(first, primary);
+        if (secondary is { } answer)
+        {
+            providers.RegisterProvider(second.Object);
+            Answer(second, answer);
+            providers.SetAndReplaceAutoFailOverListForProviders(new[] { new NextGenSoftware.Utilities.EnumValue<ProviderType>(ProviderType.SQLLiteDBOASIS) });
+        }
+        providers.SetAndActivateCurrentStorageProvider(first.Object);
+        var manager = new AvatarManager(first.Object, dna, providers);
+
+        var check = username ? manager.CheckIfUsernameIsAlreadyInUse("someone")
+            : manager.CheckIfEmailIsAlreadyInUse("someone@example.invalid", sendMail: false);
+
+        Assert.False(check.Result);
+        Assert.Equal(!available, check.IsError);
+        if (!available) Assert.Contains("try again", check.Message);
+        Assert.Equal(ProviderType.LocalFileOASIS, providers.CurrentStorageProviderType.Value);
+    }
+
+    [Theory]
+    [InlineData(false, Lookup.Missing, null, true)]
+    [InlineData(false, Lookup.MissingCode, null, true)]
+    [InlineData(false, Lookup.Error, null, false)]
+    [InlineData(false, Lookup.Timeout, null, false)]
+    [InlineData(true, Lookup.Missing, null, true)]
+    [InlineData(true, Lookup.Error, null, false)]
+    [InlineData(true, Lookup.Timeout, null, false)]
+    // A failover provider that cannot answer might hold the account.
+    [InlineData(false, Lookup.Missing, Lookup.Error, false)]
+    [InlineData(true, Lookup.Missing, Lookup.Error, false)]
+    [InlineData(false, Lookup.Missing, Lookup.Missing, true)]
+    public void TheSameRuleHoldsThroughHyperDriveV2(bool username, Lookup primary, Lookup? secondary, bool available)
+    {
+        var first = CreateActiveProvider(ProviderType.LocalFileOASIS, "first");
+        var second = CreateActiveProvider(ProviderType.SQLLiteDBOASIS, "second");
+        var dna = CreateDna(HyperDriveModes.V2);
+        var providers = new ProviderManager(null, dna) { IsAutoFailOverEnabled = true, IsAutoLoadBalanceEnabled = false, IsAutoReplicationEnabled = false };
+        providers.RegisterProvider(first.Object);
+        void Answer(Mock<IOASISStorageProvider> provider, Lookup lookup)
+        {
+            provider.Setup(p => p.LoadAvatarByEmail("someone@example.invalid", 0)).Returns(() => LookupAnswer(lookup));
+            provider.Setup(p => p.LoadAvatarByUsername("someone", 0)).Returns(() => LookupAnswer(lookup));
+        }
+        Answer(first, primary);
+        if (secondary is { } answer)
+        {
+            providers.RegisterProvider(second.Object);
+            Answer(second, answer);
+            providers.SetAndReplaceAutoFailOverListForProviders(new[] { new NextGenSoftware.Utilities.EnumValue<ProviderType>(ProviderType.SQLLiteDBOASIS) });
+        }
+        providers.SetAndActivateCurrentStorageProvider(first.Object);
+        var manager = new AvatarManager(first.Object, dna, providers);
+
+        var check = username ? manager.CheckIfUsernameIsAlreadyInUse("someone")
+            : manager.CheckIfEmailIsAlreadyInUse("someone@example.invalid", sendMail: false);
+
+        Assert.False(check.Result);
+        Assert.Equal(!available, check.IsError);
+        if (!available) Assert.Contains("try again", check.Message);
+        Assert.Equal(ProviderType.LocalFileOASIS, providers.CurrentStorageProviderType.Value);
+    }
+}
