@@ -242,3 +242,22 @@ Correction, same day, from the build output before it was stopped:
   Solution check passes locally; the jobs are **not yet seen green**.
 - Open: the coverage gate fails for about 25 providers. Native CQL code added since the baseline of 6 December is only run
   by real-engine jobs, which the gate does not measure. No floor lowered; the Tech Lead has been asked how to proceed.
+
+### 2026-12-07 - Counting real-engine runs in the coverage gate - Tess (Claude)
+
+- Tech Lead's decision: count real-engine runs, lower no floor.
+- Built on `work/tess-engine-coverage` (1fc3587787, based on 556): `Scripts/CI/engine_coverage.py`, a shared action
+  `.github/actions/engine-coverage`, and the gate merging reports by line. A report is found only by the hash of the
+  provider, everything it references (shared Core included) and the pinned companions; test changes also invalidate it.
+  Wired to Pinecone, Tigris and VercelKV in `storage-native-cql.yml`.
+- Verified: 5 new tests pass; collect and stamp work on a locally published Pinecone test build. **Not yet run against an
+  engine in CI**; no engine job was added or rerun for this.
+- Limit: a Core change makes every engine report stale, and the engine workflows are not triggered by Core changes, so
+  those providers then read "not measured" until their job runs again.
+- **The gate stays red. Progress 0/47** (the earlier "about 25" was a miscount from a truncated log; 47 assemblies are
+  below their floor on 560's run): AWSS3, ArangoDB, ArcadeDB, Blockscout, Cassandra, Chroma, ClickHouse, CloudflareD1,
+  CockroachDB, CosmosBlockChain, Couchbase, DenoDeploy, Dragonfly, DuckDB, DynamoDB, Elasticsearch, FlyIO, Garnet, KeyDB,
+  Meilisearch, Milvus, MinIO, Neon, Nostr, OASIS Core, OpenSearch, OracleDB, PgVector, Pinecone, PlanetScale, PocketBase,
+  PostgreSQL, Qdrant, Redis, SOLANA, SQLServerDB, ScyllaDB, Shared.KeyValueStorage, Shared.S3, Tigris, TimescaleDB,
+  Turso, Typesense, Urbit, ValKey, VercelKV, Weaviate.
+- Next: unit tests for the query, mapping and error code that needs no engine, then roll the action out in batches.
