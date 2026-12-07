@@ -115,3 +115,106 @@ Correction, same day, from the build output before it was stopped:
 - Urbit: contacts-v1 client and private book source tests (22/22). Blockscout: explorer read tests (11 passed, the live catalogue test is
   inconclusive without its retained source); fixed two Blockscout bugs they found (`SaveHolonsAsync(null)` threw, an unsupported metadata
   key returned an empty success).
+- Inventory regenerated: unit 284/308, integration 253/308, harness 256/308 (mostly Warp's projects now in Development).
+- Shared.S3: integration test and harness against a real MinIO (`shared-s3-native.yml`); both build, not yet run against MinIO (CI queue).
+- Next for Tess: Shared.CrossChain and Shared.KeyValueStorage integration/harness, Neo4j.Driver.OASIS, Apollo.Server, ARC.Membrane, ONION,
+  HoloOASIS.Edge harness, Core integration; then read PR 556's coverage result and add tests where floors are still missed.
+- Core unit tests pass locally (5744, 4 skipped); Core is above its floor (43.72% against 42.74%).
+- Urbit table reader tests added (28/28); Urbit locally 72.15% against a floor of 48.73%.
+- Neo4j.Driver.OASIS: integration test and harness against a real Neo4j (`neo4j-driver-native.yml`); build, not yet run in CI.
+- Still likely under after the CI run: CockroachDB and MinIO branch rates (new sandbox source branches need their compose engine).
+- Shared.KeyValueStorage: provider base integration test and harness on a real S3 engine (build; run in the MinIO workflow).
+- Shared.CrossChain: contract integration test and harness against Wormholescan and LayerZero Scan; both pass locally.
+- Not done: HoloOASIS.Edge harness needs the native conductor and hApp set-up that its integration test uses.
+- Apollo server: integration test and harness (the harness no longer waits for a key press); both pass locally against the real server.
+  They found two real bugs, both fixed: the csproj `Exclude` held a line break, so the Node server was never copied into builds, and
+  `StartServer` could not start npm by name on Windows (it now runs `node src/index.js`).
+
+### 2026-12-07 - HyperDrive.Synchronization integration test and harness - Tess (Claude)
+
+- Two real Edge SQLite devices, real HTTP transport, the real hosted processor on MongoDB: an offline edit stays in the outbox,
+  is accepted when the node is up and reaches the second device. CI job `hyperdrive-sync-native.yml`.
+- Result: builds locally; **not yet run** (needs MongoDB; Docker is not running here, so CI is the first run).
+
+### 2026-12-07 - ONET integration test and harness - Tess (Claude)
+
+- An Edge SQLite device syncs with the hosted processor on MongoDB through two real ONET nodes (signed, encrypted TCP) and
+  `ONETHyperDriveSyncTransport`. Runs in `hyperdrive-sync-native.yml`.
+- Result: builds locally; **not yet run** (CI is the first run).
+
+### 2026-12-07 - OGEditorSDK unit, integration and harness - Tess (Claude)
+
+- New projects; 4 unit and 1 integration test and the harness pass locally. CI job `ogeditorsdk-tests.yml`.
+- Fixed two map sidecar bugs found by them: coordinates were written with the machine's decimal separator (invalid JSON on
+  comma-decimal machines), and names containing quotes or braces were truncated or dropped on load.
+- Open: `External Libs` and `EOSNewYork.EOSCore` (vendored, listed in `solution-coverage-ignore.txt`) are still counted as
+  missing in the inventory; whether they leave the total is the Tech Lead's call.
+
+### 2026-12-07 - STAR DNA, CLI, CLI.Lib and WEB5 API test projects - Tess (Claude)
+
+- STAR ODK branch `work/tess-tests`: STAR DNA integration and harness (on disk), CLI integration and harness (real process),
+  CLI.Lib CQL over real HTTP, WEB5 API harness (real Kestrel). All pass locally. CI job `star-tests.yml`.
+- Fixed: an empty STAR_DNA.json loaded "successfully" with no DNA; it is now an error.
+- Open: STAR ODK `work/tess-tests` must be merged to STAR ODK `Development` before the parent gitlink lands.
+- STAR ODK merged nothing yet. Tech Lead message handled: duplicate PR 556 runs cancelled after the Development restore.
+
+### 2026-12-07 - Edge ONET runtime integration test and harness - Tess (Claude)
+
+- The runtime starts on a real ONET node, binds over HTTP, advertises and synchronizes with the hosted processor on MongoDB.
+  Runs in `hyperdrive-sync-native.yml`. Builds locally; **not yet run** (needs MongoDB).
+
+### 2026-12-07 - STAR Web UI integration test and harness - Tess (Claude)
+
+- The integration project held no tests (it passed with nothing to run). It now relays a message between two SignalR clients
+  through the shipping host; a harness does the same. Both pass locally. STAR-ODK PR 27, `star-tests.yml`.
+
+### 2026-12-07 - Gate: no test project without tests - Tess (Claude)
+
+- `Scripts/Testing/check_zero_test_projects.py` (with its test) and `zero-test-projects.yml`. Scan of every submodule: 0 empty
+  projects after the STAR Web UI fix. The two WEB6 console test programs count because a workflow runs them.
+- STAR-ODK PR 27: **CI not run.** Its own checks cannot start (private repo, Actions minutes used up) and `star-tests.yml` is
+  not on Development yet, so no public workflow can run that commit. The tests passed locally.
+
+### 2026-12-07 - OGEngine.Shared integration test and harness - Tess (Claude)
+
+- Beam-in over real HTTP (success, 401, unreachable). Both pass locally. OGEngineClient branch `work/tess-tests`; merge it
+  there before the parent gitlink lands. No CI job yet.
+
+### 2026-12-07 - Placeholder harnesses replaced; OGEngine client and STAR gaps - Tess (Claude)
+
+- Five harnesses were only the "Hello, World" console template and counted as done: API.DNA, API.Managers, Common, STAR and
+  STAR.CLI.Lib. All five now run their component and pass locally. `check_zero_test_projects.py` fails on such a harness.
+- New and passing locally: STAR integration test, STAR WebUI hub unit tests (7), OGEngineClient and OGEngine Client.Edge
+  integration tests and harnesses. `star-tests.yml` runs them; **not yet run in CI**.
+- OGEngine.Client.Tests (77 pass, 2 opt-in skips) now maps as the unit project for the client and its Edge profile.
+  IpfsHttpClientTests is counted as a test project, not a component (total 308 to 307).
+- Why the remaining gaps are open: `TESTHARNESS_RUN_LEDGER.md`, "Component test projects not written, and why".
+- Merge STAR-ODK PR 27 and OGEngineClient PR 12 before the parent pins land.
+- Also added: IpfsCore unit (4, published CID vectors), integration test and harness; Spectre.Console integration test
+  and harness. All pass locally; added to `star-tests.yml`.
+
+### 2026-12-07 - PR 556 failures and conflict - Tess (Claude)
+
+- An old docs commit of mine had moved the ONODE Core and HoloNET-ORM pins back; restored to Development's on both branches.
+- Merged Development into 556 (3e670bf8ea) and into work/tess-next.
+- Map provider tests: the job did not check out holochain-client-csharp (HashgraphOASIS needs it). Fixed in the workflow.
+- gitleaks: one finding was the Core commit id in the pin manifest; added its fingerprint to `.gitleaksignore`.
+- Open, real bug: MinIO ignores If-Match on DELETE, so `S3ObjectBackend.DeleteUnchangedAsync` removes a record changed since it
+  was read. The shared S3 job stays failing until this is fixed. Sent to the Tech Lead for the provider owner.
+- New CI results for 556 are not in yet.
+
+### 2026-12-07 - IPFS HTTP client tests and a bug - Tess (Claude)
+
+- Bug fixed: `FileSystemApi.AddAsync` sent `hash=$sha2-512` and `cid-base=$base32` (a literal `$`), so a non-default hash or
+  encoding was never honoured. A unit test reproduced it and passes with the fix.
+- Added unit tests (2, pass locally), an integration test and a harness against a real Kubo daemon
+  (`ipfs-http-client.yml`). The daemon runs are **CI only and not yet seen**.
+- Checked 556: its six submodule gitlinks and the pin manifest equal Development's. The MinIO delete fix is with Atlas.
+
+### 2026-12-07 - MinIO delete fix merged into 556 - Tess (Claude)
+
+- Merged Atlas's `work/s3-conditional-delete` (0955f88c7d, e6e38cfa7d) into `work/tess-coverage`. Conditional deletes now
+  leave a tombstone, so the shared S3 test empties its bucket with the SDK before deleting it.
+- Shared S3 unit tests pass locally (7). The run against real MinIO is CI only and **not yet seen**.
+- Also merged Atlas's a471e19a76 into 556 (the public S3 metadata view showed deleted records). Locally: shared S3 unit tests
+  7/7; AwsS3 public metadata tests 12/13, the other needs a native source catalogue path that is not set here.

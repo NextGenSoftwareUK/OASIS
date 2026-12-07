@@ -255,3 +255,8 @@ Pinecone, MinIO, AWSS3, Dapr, Scuttlebutt, Marqo and Pinot. All nine build local
 
 - Every Development CI run queued since 03:49 UTC; 171/240 unchanged. Docker Desktop not running, so no local fallback.
 - OPEN: 8 of 42 test_hosted_exact_key_configuration tests fail. The Chroma probe was dropped by merges of 2026-11-19 and the test also needs reviewed_record_presets, which that script no longer has; six validation cases no longer raise. Needs reconstructing from the merged branches.
+
+## 2026-12-07 - Hosted tooling tests repaired - Cosmo (Claude)
+
+- Fixed: restored the Chroma probe and the tooling code the 19 November merges discarded (from 7b3c52e29a^1); restored the Sign Protocol descriptor review and the probe-record check for Weaviate, Upstash, InfluxDB, Couchbase and ArangoDB. 635/635 Python tooling tests pass locally. No test was deleted.
+- Added .github/workflows/sandbox-tooling-tests.yml (Python on Windows, Node on Ubuntu, no hosted calls). OPEN until its first run is green.
