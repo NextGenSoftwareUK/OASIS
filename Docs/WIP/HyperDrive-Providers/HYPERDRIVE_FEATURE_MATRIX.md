@@ -158,3 +158,4 @@ auto replication in both directions, auto load balancing across the pair, and au
 | LensV2OASIS | Lens v2 data moved to Lens v3: https://lens.xyz/docs/protocol/migration/overview |
 | LoomOASIS | Loom offers no open API: https://support.atlassian.com/loom/docs/does-loom-have-an-open-api/ |
 | FarcasterOASIS | Messages are pruned at per-account limits, so it cannot keep arbitrary records: https://docs.farcaster.xyz/learn/what-is-farcaster/messages |
+| EASOASIS | Attestations can only be made and revoked: the contract has no update, delete or listing, so it is not a record store: https://github.com/ethereum-attestation-service/eas-contracts/blob/master/contracts/EAS.sol |

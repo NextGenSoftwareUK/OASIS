@@ -6,8 +6,8 @@ Matrix: 414/489. Open: 75 cells = 25 storage providers x 3 (replication, load ba
 |---|---|---|
 | Can run in CI without an account | 1 | 3 |
 | Needs an account or hosted service | 16 | 48 |
-| Not applicable (cited) | 6 | 18 |
-| Citation pending | 2 | 6 |
+| Not applicable (cited) | 7 | 21 |
+| Citation pending | 1 | 3 |
 
 ## Can run in CI without an account
 | Provider | Engine in CI |
@@ -22,13 +22,12 @@ OracleObjectStorage, Pinata, Upstash (the open-source REST proxy sends no `upsta
 verified record contract yet (`REMAINING_PROVIDER_ELIGIBILITY_2026-11-29.json`), so they are not marked not applicable.
 
 ## Not applicable
-Six providers (18 cells). The list and each source are in `HYPERDRIVE_FEATURE_MATRIX.md`, generated from
+Seven providers (21 cells). The list and each source are in `HYPERDRIVE_FEATURE_MATRIX.md`, generated from
 `NOT_APPLICABLE` in `Scripts/Providers/update_hyperdrive_matrix.py`.
 
 ## Citation pending (not counted as not applicable)
 | Provider | What is missing |
 |---|---|
-| EASOASIS | docs.attest.org did not return readable text, so the no-record-store reason has no checked official source |
 | PolybaseOASIS | No official shutdown page reached (polybase.xyz redirects to polybaselabs.com; the polybase-js repository returns 404). Searched again 7 Dec 2026: no official announcement found |
 
 **7 December 2026 (Warp (Claude)):** Polkadot run 47744800489 passed the core storage suite but failed at the first HyperDrive step because the suite leaves the provider deactivated. The test now reactivates it; a new run is queued. The 3 Polkadot cells stay open until it passes.
