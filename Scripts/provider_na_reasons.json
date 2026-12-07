@@ -296,6 +296,11 @@
   ],
   "SubqueryOASIS": [
     {
+      "reason": "A SubQuery query service serves only the entities its own project defines; it has no generic account or OASIS avatar list.",
+      "pattern": "^LoadAllAvatarsAsync$",
+      "source": "https://subquery.network/doc/indexer/run_publish/query/graphql.html (read 2026-12-07)"
+    },
+    {
       "reason": "SubQuery's query service builds its GraphQL schema without any PostGraphile create, update or delete mutation plugin, so data cannot be written or deleted through it; the indexer alone writes it from chain data.",
       "pattern": "^(SaveAvatarAsync|SaveAvatarDetailAsync|DeleteAvatarAsync|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync)$",
       "source": "https://github.com/subquery/subql/blob/main/packages/query/src/graphql/plugins/index.ts (plugin list, no PgMutation* plugin; read 2026-12-06)"
@@ -1425,6 +1430,11 @@
     }
   },
   "LensOASIS": [
+    {
+      "reason": "The Lens API has no mutation that deletes or burns an account (it can hide a managed account and delete posts), and an account has no email.",
+      "pattern": "^(DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync)$",
+      "source": "https://api.lens.xyz/graphql (live schema mutation list, introspected 2026-12-07)"
+    },
     {
       "reason": "Lens profiles carry no email: the Lens Profile Metadata standard defines name, bio, picture, coverPicture and attributes only, and the Lens API has no lookup by email. Load and export by email therefore have no data source; LoadAvatarByProviderKey (wallet or profile id) is the supported path.",
       "pattern": "^(LoadAvatarByEmailAsync|ExportAllDataForAvatarByEmailAsync)$",
