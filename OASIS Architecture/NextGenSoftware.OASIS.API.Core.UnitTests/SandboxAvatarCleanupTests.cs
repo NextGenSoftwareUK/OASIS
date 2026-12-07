@@ -133,7 +133,7 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests
 
             await world.Cleanup().SweepAsync();
 
-            Assert.Equal(new[] { "holon", "holon", "avatar:MongoDBOASIS", "avatar:SQLLiteDBOASIS" }, world.Order);
+            Assert.Equal(new[] { "holon", "holon", "avatar:SQLLiteDBOASIS", "avatar:MongoDBOASIS" }, world.Order);
         }
 
         [Fact]
@@ -204,6 +204,44 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests
             await Cleanup().SweepAsync();
 
             Assert.Empty(stores[ProviderType.SQLLiteDBOASIS]);
+        }
+
+        [Fact]
+        public async Task ThePrimaryCopyIsKeptWhileAnotherCopyCannotBeDeletedSoTheOwnerCanRetry()
+        {
+            var old = Demo("old", TimeSpan.FromHours(30));
+            var deleted = new List<ProviderType>();
+            var cleanup = new SandboxAvatarCleanup(
+                _ => Task.FromResult<IReadOnlyList<IAvatar>>(new List<IAvatar> { old }),
+                (a, p) => Task.FromResult<IReadOnlyList<IHolon>>(new List<IHolon>()),
+                (h, a, p) => Task.FromResult(true),
+                (a, provider) => { deleted.Add(provider); return Task.FromResult(false); },
+                Providers, "sandbox-", "sandbox.oasisomniverse.one", TimeSpan.FromHours(24), 50, () => Now);
+
+            var report = await cleanup.RemoveNowAsync(old.Id);
+
+            Assert.Equal(1, report.AvatarsKept);
+            Assert.Equal(new[] { ProviderType.SQLLiteDBOASIS }, deleted);
+        }
+
+        [Fact]
+        public async Task RemoveNowTakesOnlyTheNamedDemoAvatarWhateverItsAge()
+        {
+            var world = new World();
+            var mine = Demo("mine", TimeSpan.FromMinutes(1));
+            var other = Demo("other", TimeSpan.FromHours(30));
+            var real = new Avatar { Id = Guid.NewGuid(), Username = "alice", Email = "a@example.com", AvatarType = new EnumValue<AvatarType>(AvatarType.User), CreatedDate = Now };
+            world.Avatars.AddRange(new IAvatar[] { mine, other, real });
+            world.Own(mine, ProviderType.MongoDBOASIS);
+            var otherHolon = world.Own(other, ProviderType.MongoDBOASIS);
+
+            var report = await world.Cleanup().RemoveNowAsync(mine.Id);
+            var refused = await world.Cleanup().RemoveNowAsync(real.Id);
+
+            Assert.Equal(1, report.AvatarsRemoved);
+            Assert.Equal(otherHolon.Id, world.Holons.Single().Id);
+            Assert.Equal(new[] { other.Id, real.Id }, world.Avatars.Select(a => a.Id));
+            Assert.Equal(0, refused.AvatarsRemoved + refused.AvatarsKept);
         }
 
         [Fact]

@@ -68,7 +68,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Sandbox
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { }
         }
 
-        private static SandboxAvatarCleanup CreateCleanup()
+        internal static SandboxAvatarCleanup CreateCleanup()
         {
             var settings = SandboxOptions.Current;
             return new SandboxAvatarCleanup(
