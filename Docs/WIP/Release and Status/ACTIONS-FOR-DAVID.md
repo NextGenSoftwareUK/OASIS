@@ -14,7 +14,9 @@ Steps, after OASIS 566 and 574 are merged:
 1. Say yes, in the doing agent's session, to one read-only bounded report of usernames and emails that differ only in
    letter case.
 2. Decide what to do with any it finds.
-3. Add `"UniqueAvatarNames": true` under `OASIS.Security` in `OASIS_DNA_JSON`: development first, then staging and production.
+3. Say yes to creating two non-unique, case-insensitive indexes on `Avatar` (`Username`, `Email`).
+4. Add `"UniqueAvatarNames": true` under `OASIS.Security` in `OASIS_DNA_JSON`: development first, then staging and production.
+5. Say yes to the paced backfill of claims for older accounts.
 
 Details: `Docs/WIP/HyperDrive-Providers/SIGNUP_AVAILABILITY_2026-12-07.md`.
 

@@ -3,6 +3,8 @@ using System.Linq;
 using System.Threading.Tasks;
 using MongoDB.Bson;
 using MongoDB.Driver;
+using NextGenSoftware.Logging;
+using NextGenSoftware.OASIS.API.Core;
 using NextGenSoftware.OASIS.API.Core.Helpers;
 using NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Entities;
 using NextGenSoftware.OASIS.Common;
@@ -15,6 +17,51 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
         // duplicates already in Avatar cannot stop this working.
         private IMongoCollection<BsonDocument> NameClaims => _dbContext.MongoDB.GetCollection<BsonDocument>(AvatarNameClaim.Store);
 
+        private IMongoCollection<BsonDocument> NameConflicts => _dbContext.MongoDB.GetCollection<BsonDocument>(AvatarNameClaim.ConflictStore);
+
+        // Case-insensitive, to find accounts made before the switch. OASIS never creates these indexes itself.
+        private static readonly Collation NameCollation = new Collation("en", strength: CollationStrength.Secondary);
+        private bool _claimStoreChecked;
+
+        private static string FieldFor(string claim) => claim.StartsWith("u:") ? "Username" : "Email";
+
+        private async Task<string> ClaimStoreProblemAsync()
+        {
+            if (_claimStoreChecked) return null;
+
+            var hello = await _dbContext.MongoDB.RunCommandAsync<BsonDocument>(new BsonDocument("hello", 1));
+            if (!hello.Contains("setName") && hello.GetValue("msg", "").ToString() != "isdbgrid")
+                return "OASIS.Security.UniqueAvatarNames is on, but this MongoDB is not a replica set or sharded cluster, which claiming names needs.";
+
+            var indexes = await (await _dbContext.Avatar.Indexes.ListAsync()).ToListAsync();
+            foreach (var field in new[] { "Username", "Email" })
+                if (!indexes.Any(index => index["key"].AsBsonDocument.GetElement(0).Name == field
+                    && index.Contains("collation") && index["collation"]["locale"] == "en" && index["collation"]["strength"].ToInt32() == 2))
+                    return $"OASIS.Security.UniqueAvatarNames is on, but Avatar has no case-insensitive index on {field} (key {{{field}: 1}}, collation {{locale: 'en', strength: 2}}).";
+
+            _claimStoreChecked = true;
+            return null;
+        }
+
+        private static OASISResult<T> Misconfigured<T>(string message) => new OASISResult<T>
+            { IsError = true, ErrorCode = OASISResultErrorCodes.AvatarNameStoreMisconfigured, Message = message, ErrorCount = 1 };
+
+        public OASISResult<bool> IsAvatarNameTaken(string claim)
+        {
+            try
+            {
+                var problem = ClaimStoreProblemAsync().GetAwaiter().GetResult();
+                if (problem != null) return Misconfigured<bool>(problem);
+                return new OASISResult<bool>(NameClaims.Find(Builders<BsonDocument>.Filter.Eq("_id", claim)).Limit(1).Any()
+                    || _dbContext.Avatar.Find(Builders<Avatar>.Filter.Eq(FieldFor(claim), claim.Substring(2)),
+                        new FindOptions { Collation = NameCollation }).Limit(1).Any());
+            }
+            catch (Exception ex)
+            {
+                return new OASISResult<bool> { IsError = true, Exception = ex, Message = "The name check failed." };
+            }
+        }
+
         private static FilterDefinition<BsonDocument> ClaimsOwnedBy(Guid avatarId) =>
             Builders<BsonDocument>.Filter.Eq("AvatarId", avatarId.ToString("D"));
 
@@ -24,13 +71,24 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
             if (avatar.HolonId == Guid.Empty) avatar.HolonId = Guid.NewGuid();
             var owner = avatar.HolonId.ToString("D");
             var deadline = DateTime.UtcNow + _accountReadTimeout();
+            var replica = OASISRequestContext.IsReplicaWrite;
+
+            try
+            {
+                var problem = await ClaimStoreProblemAsync();
+                if (problem != null) return Misconfigured<Avatar>(problem);
+            }
+            catch (Exception ex)
+            {
+                return new OASISResult<Avatar> { IsError = true, Exception = ex, Message = "Mongo avatar save failed.", ErrorCount = 1 };
+            }
 
             for (var attempt = 1; ; attempt++)
             {
                 using var session = await _dbContext.MongoClient.StartSessionAsync();
                 session.StartTransaction(new TransactionOptions(readConcern: ReadConcern.Snapshot, writeConcern: WriteConcern.WMajority.With(journal: true)));
                 var committing = false;
-                var claiming = (Key: "", Value: "");
+                var claiming = "";
                 try
                 {
                     var stored = updating ? await _dbContext.Avatar.Find(session, x => x.HolonId == avatar.HolonId).FirstOrDefaultAsync() : null;
@@ -39,7 +97,27 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
 
                     foreach (var claim in wanted.Where(item => !previous.ContainsKey(item.Key)))
                     {
-                        claiming = (claim.Key, claim.Value);
+                        claiming = claim.Key;
+
+                        if (replica)
+                        {
+                            // Already accepted elsewhere: apply it, and record a clash instead of refusing it.
+                            var holder = await NameClaims.Find(session, Builders<BsonDocument>.Filter.Eq("_id", claim.Key)).FirstOrDefaultAsync();
+                            if (holder != null && holder["AvatarId"] != owner)
+                            {
+                                await NameConflicts.InsertOneAsync(session, new BsonDocument { { "AvatarId", owner },
+                                    { "Kind", AvatarNameClaim.Kind(claim.Key) }, { "HeldByAvatarId", holder["AvatarId"] }, { "DetectedUtc", DateTime.UtcNow } });
+                                LoggingManager.Log($"Replica write for avatar {owner}: its {AvatarNameClaim.Kind(claim.Key)} is held by another avatar. Applied; see {AvatarNameClaim.ConflictStore}.", LogType.Warning);
+                                continue;
+                            }
+                        }
+                        else if (await _dbContext.Avatar.Find(session, Builders<Avatar>.Filter.Eq(FieldFor(claim.Key), claim.Value)
+                            & Builders<Avatar>.Filter.Ne(x => x.HolonId, avatar.HolonId), new FindOptions { Collation = NameCollation }).Limit(1).AnyAsync())
+                        {
+                            await session.AbortTransactionAsync();
+                            return AvatarNameClaim.Taken<Avatar>(AvatarNameClaim.TakenMessage(claim.Key));
+                        }
+
                         // Matches our own claim, or inserts; another owner's claim makes the insert a duplicate _id.
                         await NameClaims.UpdateOneAsync(session,
                             Builders<BsonDocument>.Filter.Eq("_id", claim.Key) & Builders<BsonDocument>.Filter.Eq("AvatarId", owner),
@@ -65,7 +143,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
                 catch (MongoException ex) when (!committing && IsDuplicateKey(ex))
                 {
                     if (session.IsInTransaction) await session.AbortTransactionAsync();
-                    return AvatarNameClaim.Taken<Avatar>(AvatarNameClaim.TakenMessage(claiming.Key, claiming.Value));
+                    return AvatarNameClaim.Taken<Avatar>(AvatarNameClaim.TakenMessage(claiming));
                 }
                 catch (MongoException ex) when (!committing && ex.HasErrorLabel("TransientTransactionError") && DateTime.UtcNow < deadline)
                 {

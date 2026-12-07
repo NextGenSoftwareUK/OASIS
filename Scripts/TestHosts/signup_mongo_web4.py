@@ -109,6 +109,19 @@ def scenarios(phase, database, strict):
 def claim_scenarios(phase, database, bases):
     """UniqueAvatarNames on, two WEB4 processes: exactly one winner every time, whatever the letter case."""
     tag = 'cl' + secrets.token_hex(5)
+
+    # Without the two case-insensitive indexes the switch is a configuration error, not a weaker check.
+    answer = register(f'{tag}early', f'{tag}early@startup.invalid', bases[0])
+    check(phase, 'missing indexes are reported', not answer['ok'] and 'case-insensitive index' in answer['message'], answer['message'])
+    mongo(database, 'for (const f of ["Username","Email"]) d.Avatar.createIndex({[f]:1},{collation:{locale:"en",strength:2}})')
+
+    # An account from before the switch has no claim; its name is still taken.
+    answer = register(f'{tag}Old', f'{tag}old@startup.invalid', bases[0])
+    check(phase, 'an account is created once the indexes exist', answer['ok'], answer['message'])
+    mongo(database, 'd.AvatarNameClaim.deleteMany({})')
+    answer = register(f'{tag}OLD', f'{tag}other@startup.invalid', bases[1])
+    check(phase, 'a name held by an unclaimed account is refused', not answer['ok'] and 'already in use' in answer['message'], answer['message'])
+
     for shared in ['username', 'email']:
         for index in range(15):
             race = f'{tag}{shared[0]}{index}'

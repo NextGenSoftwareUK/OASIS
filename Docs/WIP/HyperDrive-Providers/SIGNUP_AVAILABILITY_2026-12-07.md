@@ -53,21 +53,35 @@ Turn on with `OASIS.Security.StrictAvatarAvailabilityCheck: true`, only after ev
 
 ## Simultaneous sign-ups: the name claim (7 December 2026, Warp (Claude))
 
-`OASIS.Security.UniqueAvatarNames` (false by default). On, MongoDB and SQLite claim the trimmed, lower-cased username and
-email in the same transaction as the avatar write (`AvatarNameClaim`, keyed by the name, so no index has to be built).
-Every create and rename path ends in the provider's `SaveAvatar`. The loser gets "already in use" with
-`AVATAR_NAME_TAKEN`, no avatar and no failover to another provider.
+`OASIS.Security.UniqueAvatarNames` (false by default). On, MongoDB and SQLite claim the username and email in the same
+transaction as the avatar write. Two names are the same when trimmed, put in Unicode form C and lower-cased
+(invariant): one function, `AvatarNameClaim.Normalize`, used by the save and the availability check. The loser gets
+"already in use" (`AVATAR_NAME_TAKEN`) and no avatar. Messages and logs never contain the name.
 
-- Soft delete keeps the claim; permanent delete frees it. A write that fails rolls its claim back.
-- No guarantee on other providers, after failover to one, or across replication. MongoDB must be a replica set.
-- SQLite already had case-sensitive unique indexes; the claim adds the letter-case rule.
-- Accounts created before the switch was on have no claim: they keep only the exact-match availability check.
+- **Failover:** a save that creates an account or changes a username or email is written only to the current provider.
+  If that fails the caller gets "try again shortly" (`AVATAR_SAVE_UNAVAILABLE`). Saves that keep their names fail over
+  as before. The test for "keeps its names" reads the avatar (from a replica if need be), so a stale replica can let
+  one name-restoring save through during an outage. Cost: one read by id per avatar save.
+- **Older accounts** have no claim. A new claim also checks existing avatars, case-insensitively, in the same
+  transaction, through an index. MongoDB's two indexes are not created by OASIS; without them (or without a replica
+  set) every avatar save fails with `AVATAR_NAME_STORE_MISCONFIGURED`. SQLite creates its own; it folds ASCII only.
+  Stored values with surrounding spaces or another Unicode form are not matched until backfilled.
+- **Ordinary saves** by accounts that already share a name work. A rename takes the new claim and frees its own old one.
+- **Replication** writes are applied even when the name is claimed by another avatar; the clash is recorded in
+  `AvatarNameConflict` (avatar ids and kind only) and logged as a warning. Avatar replication to these two providers is
+  a single attempt, not a queue, so nothing is retried or blocked. SQLite's older exact-match unique indexes still
+  refuse an identical spelling, which shows as a replication warning, as before.
+- **Deletion:** permanent delete removes the claim; soft delete keeps it. **Export:** the data export contains holons,
+  not the account record; claims hold nothing beyond the account's own username and email.
+- **Part-way failure:** if the avatar detail cannot be saved, sign-up removes the avatar again, freeing the name.
+- No guarantee on other providers.
 
-### Rollout on the shared Atlas cluster (needs David's approval; nothing has been run there)
+### Rollout on the shared Atlas cluster (each step needs David's approval; nothing has been run there)
 
 1. Read-only, bounded report of names that collide once lower-cased: one aggregation on `Avatar` projecting
    `toLower(Username)`, grouped, `count > 1`, `maxTimeMS` 5000, limit 100; the same for `Email`. Run once, off peak.
 2. David decides what happens to any collisions.
-3. Turn the switch on in development, then staging, then production (`OASIS_DNA_JSON`). New sign-ups are claimed at once.
-4. Optional backfill so older accounts are covered too: insert one claim per existing account in small paced batches,
-   skipping names that collide. Creates no index and changes no avatar.
+3. Create two non-unique indexes on `Avatar`: `{Username: 1}` and `{Email: 1}`, collation `{locale: "en", strength: 2}`.
+   Without them the check would scan the whole collection on every sign-up. The build reads each avatar once.
+4. Turn the switch on in development, then staging, then production (`OASIS_DNA_JSON`).
+5. Backfill older accounts: one claim per account in small paced batches, skipping names that collide.

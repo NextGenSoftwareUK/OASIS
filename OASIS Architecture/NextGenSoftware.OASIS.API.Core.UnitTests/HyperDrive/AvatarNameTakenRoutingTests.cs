@@ -40,4 +40,47 @@ public sealed partial class HyperDriveProviderExecutionTests
         Assert.DoesNotContain(second.Invocations, call => call.Method.Name.StartsWith("Save", StringComparison.Ordinal));
         Assert.DoesNotContain(first.Invocations, call => call.Method.Name.StartsWith("SaveAvatarDetail", StringComparison.Ordinal));
     }
+
+    // With the claim on, only a save that keeps its names may fail over: another provider does not hold the claims.
+    [Theory]
+    [InlineData(HyperDriveModes.Legacy, true)]
+    [InlineData(HyperDriveModes.Legacy, false)]
+    [InlineData(HyperDriveModes.V2, true)]
+    [InlineData(HyperDriveModes.V2, false)]
+    public async Task DuringAnOutageOnlySavesThatKeepTheirNamesFailOver(string mode, bool renames)
+    {
+        var first = CreateActiveProvider(ProviderType.LocalFileOASIS, "first");
+        var second = CreateActiveProvider(ProviderType.SQLLiteDBOASIS, "second");
+        var id = Guid.NewGuid();
+        Avatar Stored() => new Avatar { Id = id, Username = "someone", Email = "someone@example.com", Password = "x" };
+        OASISResult<IAvatar> Down() => new OASISResult<IAvatar> { IsError = true, Message = "provider unavailable" };
+        first.Setup(p => p.LoadAvatarAsync(id, 0)).ReturnsAsync(() => Down());
+        first.Setup(p => p.SaveAvatarAsync(It.IsAny<IAvatar>())).ReturnsAsync(() => Down());
+        second.Setup(p => p.LoadAvatarAsync(id, 0)).ReturnsAsync(() => new OASISResult<IAvatar>(Stored()));
+        second.Setup(p => p.SaveAvatarAsync(It.IsAny<IAvatar>())).ReturnsAsync((IAvatar saved) => new OASISResult<IAvatar>(saved) { IsSaved = true });
+        var dna = CreateDna(mode);
+        dna.OASIS.Security ??= new SecuritySettings();
+        dna.OASIS.Security.UniqueAvatarNames = true;
+        var providers = new ProviderManager(null, dna) { IsAutoFailOverEnabled = true, IsAutoLoadBalanceEnabled = false, IsAutoReplicationEnabled = false };
+        providers.RegisterProvider(first.Object);
+        providers.RegisterProvider(second.Object);
+        providers.SetAndReplaceAutoFailOverListForProviders(new[] { new NextGenSoftware.Utilities.EnumValue<ProviderType>(ProviderType.LocalFileOASIS), new NextGenSoftware.Utilities.EnumValue<ProviderType>(ProviderType.SQLLiteDBOASIS) });
+        providers.SetAndActivateCurrentStorageProvider(first.Object);
+
+        var avatar = Stored();
+        if (renames) avatar.Username = "renamed";
+        var saved = await new AvatarManager(first.Object, dna, providers).SaveAvatarAsync(avatar);
+
+        if (renames)
+        {
+            Assert.Equal(OASISResultErrorCodes.AvatarSaveUnavailable, saved.ErrorCode);
+            Assert.Contains("try again shortly", saved.Message);
+            Assert.DoesNotContain(second.Invocations, call => call.Method.Name.StartsWith("SaveAvatar", StringComparison.Ordinal));
+        }
+        else
+        {
+            Assert.False(saved.IsError, saved.Message);
+            Assert.Contains(second.Invocations, call => call.Method.Name == "SaveAvatarAsync");
+        }
+    }
 }

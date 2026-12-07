@@ -117,4 +117,69 @@ public partial class SQLLiteDBOASISIntegrationTests
         again.ErrorCode.Should().Be(OASISResultErrorCodes.AvatarNameTaken);
         again.Result.Should().BeNull();
     }
+
+    private static async Task<OASISResult<NextGenSoftware.OASIS.API.Core.Interfaces.IAvatar>> SaveAgain(SQLLiteDBOASIS provider, Guid id)
+    {
+        var avatar = (await provider.LoadAvatarAsync(id)).Result;
+        avatar.PreviousVersionId = avatar.VersionId;
+        avatar.VersionId = Guid.NewGuid();
+        avatar.Version++;
+        avatar.FirstName = "Changed";
+        return await provider.SaveAvatarAsync(avatar);
+    }
+
+    [Fact]
+    public async Task AccountsFromBeforeTheSwitchKeepSavingAndTheirNamesCannotBeTaken()
+    {
+        var older = Named("david", "david@example.invalid");
+        var twin = Named("David", "David@example.invalid");
+        using (var before = await NameClaimProvider(false))
+        {
+            (await before.SaveAvatarAsync(older)).IsError.Should().BeFalse();
+            (await before.SaveAvatarAsync(twin)).IsError.Should().BeFalse();
+        }
+
+        using var provider = await NameClaimProvider(true);
+
+        foreach (var id in new[] { older.Id, twin.Id })
+        {
+            var saved = await SaveAgain(provider, id);
+            saved.IsError.Should().BeFalse(saved.Message);
+        }
+
+        var refused = await provider.SaveAvatarAsync(Named("DAVID", "new@example.invalid"));
+        refused.ErrorCode.Should().Be(OASISResultErrorCodes.AvatarNameTaken);
+        refused.Message.Should().NotContain("DAVID");
+        provider.IsAvatarNameTaken("e:david@example.invalid").Result.Should().BeTrue();
+        provider.IsAvatarNameTaken("u:nobody").Result.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task AReplicaWriteThatClashesIsAppliedAndRecorded()
+    {
+        using var provider = await NameClaimProvider(true);
+        (await provider.SaveAvatarAsync(Named("replica", "one@example.invalid"))).IsError.Should().BeFalse();
+        var copy = Named("Replica", "two@example.invalid");
+
+        using (NextGenSoftware.OASIS.API.Core.OASISRequestContext.ReplicaWrite())
+        {
+            var applied = await provider.SaveAvatarAsync(copy);
+            applied.IsError.Should().BeFalse(applied.Message);
+        }
+
+        (await provider.LoadAvatarAsync(copy.Id)).Result.Should().NotBeNull();
+        using var connection = new Microsoft.Data.Sqlite.SqliteConnection(TestConnectionString);
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT count(*) FROM AvatarNameConflict WHERE Kind='username'";
+        Convert.ToInt32(command.ExecuteScalar()).Should().Be(1);
+    }
+
+    [Fact]
+    public void NamesCompareByOneUnicodeFormAndInvariantCaseOnly()
+    {
+        var normalize = (Func<string, string>)NextGenSoftware.OASIS.API.Core.Helpers.AvatarNameClaim.Normalize;
+        normalize(" Zoë ").Should().Be(normalize("zoë"));
+        normalize("a.b@example.invalid").Should().NotBe(normalize("ab@example.invalid"));
+    }
 }
