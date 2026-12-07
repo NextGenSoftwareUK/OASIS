@@ -999,6 +999,7 @@
    "GET /api/subscription/subscriptions/me",
    "GET /api/subscription/usage",
    "GET /api/subscription/usage/admin/migration/inventory",
+   "GET /api/subscription/usage/admin/platform-exposure",
    "GET /api/subscription/usage/admin/reconciliation/reports",
    "GET /api/subscription/usage/alerts",
    "GET /api/subscription/usage/audit",
