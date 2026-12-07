@@ -4,8 +4,8 @@ Matrix: 414/489. Open: 75 cells = 25 storage providers x 3 (replication, load ba
 
 | Group | Providers | Cells |
 |---|---|---|
-| Can run in CI without an account | 2 | 6 |
-| Needs an account or hosted service | 15 | 45 |
+| Can run in CI without an account | 1 | 3 |
+| Needs an account or hosted service | 16 | 48 |
 | Not applicable (cited) | 6 | 18 |
 | Citation pending | 2 | 6 |
 
@@ -13,13 +13,12 @@ Matrix: 414/489. Open: 75 cells = 25 storage providers x 3 (replication, load ba
 | Provider | Engine in CI |
 |---|---|
 | PolkadotOASIS | Parity contracts node (storage suite 52/52, run 43041109458) |
-| UpstashOASIS | Needs a local Upstash-compatible REST server; reported as compatible mode, not hosted evidence |
 
 HoloOASIS.Unity (run 47737541420) and Neo4jOASIS.Aura (run 47737535209) are now proven.
 
 ## Needs an account or hosted service
 Algolia, BigQuery (the emulator reports no DML row counts), Cloudinary, Databricks, MotherDuck, Redshift, Snowflake, Xata,
-OracleObjectStorage, Pinata, Discord, PLAN (backend identity unverified), Lens, StoryProtocol, Cloudflare Workers KV (no free engine; the in-process controlled suite is not counted). Lens and StoryProtocol have no
+OracleObjectStorage, Pinata, Upstash (the open-source REST proxy sends no `upstash-sync-token`; secrets `UPSTASH_CI_REST_URL`, `UPSTASH_CI_REST_TOKEN`), Discord, PLAN (backend identity unverified), Lens, StoryProtocol, Cloudflare Workers KV (no free engine; the in-process controlled suite is not counted). Lens and StoryProtocol have no
 verified record contract yet (`REMAINING_PROVIDER_ELIGIBILITY_2026-11-29.json`), so they are not marked not applicable.
 
 ## Not applicable
