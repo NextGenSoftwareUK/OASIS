@@ -302,3 +302,5 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 - Of the 281 workable methods, about 140 belong to dead or already-retired services (OpenZeppelin Defender, Polybase, Zapper, Lens V2, Galadriel, ReadyPlayerMe, Reservoir, Loom).
 
 - 2026-12-07 (Atlas (Claude)): PrivyOASIS avatar load/list/delete now use Privy's documented user API (https://docs.privy.io/api-reference/users/get-all); 8/8 unit tests. Held as not done until a Privy test app proves them live (ACTIONS-FOR-DAVID, Privy test app). Counts unchanged: 11368/12210. LoomOASIS is loom.com video, not Loom Network, so it is not part of the dead-service list.
+
+- 2026-12-07 (Atlas (Claude)): Defender retired on PR 561. Counts on this branch stay 11368/12210; with the four retirements merged they are 11236/11976 (58+58+58+60 methods leave the total, 132 of them done, so this is not progress). Of the 842 open here: 573 held for CI or a live account, 269 workable, of which 102 belong to the four retired providers, 40 to services whose shutdown is not confirmed (Polybase 27, ReadyPlayerMe 7, Loom 5, Reservoir 1) and about 127 to live services.

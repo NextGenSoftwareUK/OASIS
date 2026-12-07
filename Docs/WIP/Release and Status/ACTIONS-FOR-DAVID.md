@@ -2582,6 +2582,8 @@ Context and evidence (hosts checked from your PC on 2026-12-06):
 - ReadyPlayerMeOASIS (added later the same day): Ready Player Me shut its services down on 31 January 2026 after Netflix bought it (https://techcrunch.com/2025/12/19/netflix-acquires-gaming-avatar-maker-ready-player-me/); api.readyplayer.me does not answer. Recommendation: retire.
 - LensV2OASIS (added 6 December): the provider calls api-v2.lens.dev, which no longer resolves (lens.dev itself does). Its separate Polygon contract reader still works and would stay. Recommendation: retire the API-backed provider, or ask me to rebuild it on the current Lens API.
 
-What I need from you: "retire all", or name the ones to keep.
+Update 2026-12-07 (Atlas (Claude)): your instruction to retire dead services was relayed by the Tech Lead. Retired where I could read the vendor's own notice: Zapper, Galadriel, LensV2, OpenZeppelin Defender (PRs 554 and 561, not merged). Still in place: Ready Player Me and Reservoir (hosts do not resolve, but the vendor announcements could only be seen in search results), Fauna (same), Polybase (no notice found). LoomOASIS is loom.com video, not the Loom Network chain, so the "retire both" advice above is withdrawn pending a check.
+
+What I need from you: "retire all" to remove Ready Player Me, Reservoir and Fauna on unreachable hosts alone, or name the ones to keep.
 
 Same handling as Zapper and Galadriel: the ProviderType value stays, selecting it returns a clear error, and no NuGet package is unlisted.
