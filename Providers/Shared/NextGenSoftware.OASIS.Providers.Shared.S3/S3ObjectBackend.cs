@@ -22,6 +22,16 @@ public sealed class S3ObjectBackend : IConditionalKeyValueBackend
     private readonly object _layoutLock = new();
     private Task? _layoutCheck;
 
+    // MinIO ignores If-Match on DELETE, so a conditional DELETE can destroy a newer value there. A conditional
+    // delete is therefore a conditional replace, which AWS S3 and MinIO both enforce, with a tombstone that every
+    // read and listing treats as absence. Tombstones are never purged: purging has the same unenforced race.
+    private const string TombstoneMarker = "oasis-tombstone/v1:";
+    internal static readonly int TombstoneLength = TombstoneMarker.Length + 32;
+
+    /// <summary>True for the object a conditional delete leaves behind.</summary>
+    public static bool IsTombstone(string value) => value != null && value.Length == TombstoneLength
+        && value.StartsWith(TombstoneMarker, StringComparison.Ordinal) && value.AsSpan(TombstoneMarker.Length).ToString().All(Uri.IsHexDigit);
+
     // AWSSDK.S3 3.7.502 keeps service presence separately from its public bool.
     // Core's IsPropertySet explicitly excludes S3. Bind to the SDK's own exact
     // presence method, not an inferred default or a second XML parser. This
@@ -112,6 +122,12 @@ public sealed class S3ObjectBackend : IConditionalKeyValueBackend
 
     public async Task<KeyValueObservation?> ReadObservedAsync(string key, CancellationToken cancellationToken = default)
     {
+        var observed = await ReadObjectAsync(key, cancellationToken);
+        return observed == null || IsTombstone(observed.Value) ? null : observed;
+    }
+
+    private async Task<KeyValueObservation?> ReadObjectAsync(string key, CancellationToken cancellationToken)
+    {
         var physical = Key(key); cancellationToken.ThrowIfCancellationRequested();
         await CheckLayoutAsync(cancellationToken);
         try
@@ -135,13 +151,32 @@ public sealed class S3ObjectBackend : IConditionalKeyValueBackend
         catch (AmazonS3Exception e) when (Missing(e)) { return null; }
     }
 
+    private static void RejectTombstoneValue(string value)
+    {
+        if (IsTombstone(value)) throw new ArgumentException("This value is reserved for deleted objects.", nameof(value));
+    }
     public Task PutAsync(string key, string value, CancellationToken cancellationToken = default)
-        => WriteAsync(key, value, null, false, cancellationToken);
-    public Task CreateOnlyAsync(string key, string value, CancellationToken cancellationToken = default)
-        => WriteAsync(key, value, null, true, cancellationToken);
+    {
+        RejectTombstoneValue(value);
+        return WriteAsync(key, value, null, false, cancellationToken);
+    }
+    public async Task CreateOnlyAsync(string key, string value, CancellationToken cancellationToken = default)
+    {
+        RejectTombstoneValue(value);
+        try { await WriteAsync(key, value, null, true, cancellationToken); }
+        catch (StorageLifecycleConflictException)
+        {
+            // The key is occupied. A tombstone means it is logically absent: replace exactly that tombstone,
+            // so a concurrent create wins once and the other caller gets the conflict.
+            var existing = await ReadObjectAsync(key, cancellationToken);
+            if (existing == null || !IsTombstone(existing.Value)) throw;
+            await WriteAsync(key, value, existing.Revision, false, cancellationToken);
+        }
+    }
     public Task ReplaceUnchangedAsync(string key, string value, string revision, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(revision);
+        RejectTombstoneValue(value);
         return WriteAsync(key, value, revision, false, cancellationToken);
     }
     private async Task WriteAsync(string key, string value, string? revision, bool create, CancellationToken token)
@@ -165,26 +200,25 @@ public sealed class S3ObjectBackend : IConditionalKeyValueBackend
         catch (Exception e) { throw new S3MutationReconciliationException(_bucket, physical, e); }
     }
 
-    public Task DeleteAsync(string key, CancellationToken cancellationToken = default)
-        => DeleteAsync(key, null, cancellationToken);
+    public async Task DeleteAsync(string key, CancellationToken cancellationToken = default)
+    {
+        var physical = Key(key); cancellationToken.ThrowIfCancellationRequested();
+        await CheckLayoutAsync(cancellationToken);
+        try
+        {
+            var response = await _client.DeleteObjectAsync(new DeleteObjectRequest { BucketName = _bucket, Key = physical }, cancellationToken);
+            Complete(response.HttpStatusCode, HttpStatusCode.NoContent, "DELETE");
+        }
+        catch (AmazonS3Exception e) when (Missing(e)) { }
+        catch (AmazonS3Exception e) when (Rejected(e)) { throw; }
+        catch (Exception e) { throw new S3MutationReconciliationException(_bucket, physical, e); }
+    }
+
     public Task DeleteUnchangedAsync(string key, string revision, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(revision);
-        return DeleteAsync(key, revision, cancellationToken);
-    }
-    private async Task DeleteAsync(string key, string? revision, CancellationToken token)
-    {
-        var physical = Key(key); token.ThrowIfCancellationRequested();
-        await CheckLayoutAsync(token);
-        try
-        {
-            var response = await _client.DeleteObjectAsync(new DeleteObjectRequest { BucketName = _bucket, Key = physical, IfMatch = revision }, token);
-            Complete(response.HttpStatusCode, HttpStatusCode.NoContent, "DELETE");
-        }
-        catch (AmazonS3Exception e) when (Conflict(e, revision != null)) { throw ConflictError(e); }
-        catch (AmazonS3Exception e) when (revision == null && Missing(e)) { }
-        catch (AmazonS3Exception e) when (Rejected(e)) { throw; }
-        catch (Exception e) { throw new S3MutationReconciliationException(_bucket, physical, e); }
+        // Unique per delete, so a revision observed before one delete can never match a later tombstone.
+        return WriteAsync(key, TombstoneMarker + Guid.NewGuid().ToString("N"), revision, false, cancellationToken);
     }
 
     public async Task<IReadOnlyList<string>> ListKeysAsync(string prefix, CancellationToken cancellationToken = default)
@@ -225,6 +259,9 @@ public sealed class S3ObjectBackend : IConditionalKeyValueBackend
                 var key=DecodeListingValue(item?.Key,response.Encoding);
                 if (string.IsNullOrWhiteSpace(key) || !key.StartsWith(physical, StringComparison.Ordinal) || !seen.Add(key))
                     throw new InvalidDataException("S3 listing contains an invalid, duplicate or out-of-prefix key.");
+                // Only an object of exactly a tombstone's size needs reading to tell whether it still exists.
+                if (item!.Size == TombstoneLength && await ReadObservedAsync(key[_prefix.Length..], cancellationToken) == null)
+                    continue;
                 keys.Add(key[_prefix.Length..]);
             }
             if (!response.IsTruncated) return keys;
