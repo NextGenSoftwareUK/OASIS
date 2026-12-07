@@ -13,11 +13,26 @@ public class MinIOConditionalDeleteTests
     private static string Required(string name) => Environment.GetEnvironmentVariable(name) is { Length: > 0 } value
         ? value : throw new InvalidOperationException(name + " is required.");
 
-    private static (AmazonS3Client Client, S3ObjectBackend Backend) Open()
+    private string _prefix = "";
+
+    private (AmazonS3Client Client, S3ObjectBackend Backend) Open()
     {
         var client = new AmazonS3Client(new BasicAWSCredentials(Required("MINIO_ACCESS_KEY"), Required("MINIO_SECRET_KEY")),
             new AmazonS3Config { ServiceURL = Required("OASIS_MINIO_CONFORMANCE_ENDPOINT"), ForcePathStyle = true, AuthenticationRegion = "us-east-1", MaxErrorRetry = 0 });
-        return (client, new S3ObjectBackend(client, Required("OASIS_MINIO_CONFORMANCE_BUCKET"), "conditional-delete/" + Guid.NewGuid().ToString("N") + "/"));
+        _prefix = "conditional-delete/" + Guid.NewGuid().ToString("N") + "/";
+        return (client, new S3ObjectBackend(client, Required("OASIS_MINIO_CONFORMANCE_BUCKET"), _prefix));
+    }
+
+    /// <summary>The conformance tests share this bucket and need it empty, tombstones included.</summary>
+    [TestCleanup]
+    public async Task RemoveOwnObjects()
+    {
+        if (_prefix.Length == 0) return;
+        using var client = new AmazonS3Client(new BasicAWSCredentials(Required("MINIO_ACCESS_KEY"), Required("MINIO_SECRET_KEY")),
+            new AmazonS3Config { ServiceURL = Required("OASIS_MINIO_CONFORMANCE_ENDPOINT"), ForcePathStyle = true, AuthenticationRegion = "us-east-1" });
+        var bucket = Required("OASIS_MINIO_CONFORMANCE_BUCKET");
+        var left = await client.ListObjectsV2Async(new Amazon.S3.Model.ListObjectsV2Request { BucketName = bucket, Prefix = _prefix });
+        foreach (var item in left.S3Objects ?? new()) await client.DeleteObjectAsync(bucket, item.Key);
     }
 
     private static async Task<bool> Won(Func<Task> operation)
