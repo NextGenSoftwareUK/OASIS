@@ -119,3 +119,7 @@ Correction, same day, from the build output before it was stopped:
 - Shared.S3: integration test and harness against a real MinIO (`shared-s3-native.yml`); both build, not yet run against MinIO (CI queue).
 - Next for Tess: Shared.CrossChain and Shared.KeyValueStorage integration/harness, Neo4j.Driver.OASIS, Apollo.Server, ARC.Membrane, ONION,
   HoloOASIS.Edge harness, Core integration; then read PR 556's coverage result and add tests where floors are still missed.
+- Core unit tests pass locally (5744, 4 skipped); Core is above its floor (43.72% against 42.74%).
+- Urbit table reader tests added (28/28); Urbit locally 72.15% against a floor of 48.73%.
+- Neo4j.Driver.OASIS: integration test and harness against a real Neo4j (`neo4j-driver-native.yml`); build, not yet run in CI.
+- Still likely under after the CI run: CockroachDB and MinIO branch rates (new sandbox source branches need their compose engine).
