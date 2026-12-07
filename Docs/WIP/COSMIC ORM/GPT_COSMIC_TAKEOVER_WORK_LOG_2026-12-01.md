@@ -204,3 +204,18 @@ Pinecone, MinIO, AWSS3, Dapr, Scuttlebutt, Marqo and Pinot. All nine build local
 - MinIO and AWSS3 tests failed locally with "S3 storage requires MaxErrorRetry=0"; fixed. Not rerun: Docker Desktop stopped responding, so CI is the evidence. The Neo4j2 and Neo4jAura local runs did not finish for the same reason.
 - Of the unverified providers, the rest need an account, are dead, or are blocked by name (above); no further keyless one is open.
 - Added Scripts/push_checked.py (and tests), which refuses a push that changes unnamed files or deletes files.
+
+### 2026-12-06: Algolia, Ankr and QuickNode native CQL (Cosmo (Claude))
+
+- AlgoliaOASIS: native CQL over its holon index. Fixed a real defect found there: writes ignored HTTP failures and indexing tasks, and reads treated errors as "not found". Unit tests 7/7 locally. The live test needs an Algolia application and key (see ACTIONS-FOR-DAVID); not counted.
+- AnkrOASIS and QuickNodeOASIS: native CQL over the records ConfigureEvm stores on chain; evm-native-storage now runs the CQL suite for both against its local chain (no account needed). Builds locally; counted only when that run is green.
+
+### 2026-12-07: Infura on the shared EVM storage with native CQL (Cosmo (Claude))
+
+- InfuraOASIS gained ConfigureEvm (as Ankr and QuickNode have): storage and native CQL run on the OASIS storage contract through Infura's JSON-RPC. Added to evm-native-storage, which needs no account. Builds locally; counted only when that run is green. Without ConfigureEvm behaviour is unchanged.
+
+### 2026-12-07: 171/240 native CQL CI-verified (Cosmo (Claude))
+
+- Green: 15 jobs of storage-native-cql run 47741417671 (Neo4j2, Neo4jAura, Milvus, Scuttlebutt, OrbitDB, Pinecone, Pinot, Tigris, LanceDB, Neon, Druid, Marqo, Dapr, GUN, Turso), DenoDeploy, NetlifyBlobs, Convex and Aztec.
+- Red in that run: MinIO and AWSS3 (fixed earlier, rerun queued); Upstash and VercelKV waited on a /ping route serverless-redis-http does not have (fixed now).
+- check_cosmic_verified.py now keeps the full project name, so Neo4jOASIS.Aura counts separately from Neo4jOASIS.
