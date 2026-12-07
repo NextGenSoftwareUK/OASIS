@@ -772,6 +772,7 @@
 "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Controllers/SubscriptionController.cs","170","SubscriptionController","SettleNativeUsage","POST","usage/settle-native-v1","InjectedServiceRepositoryOrClient"
 "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Controllers/SubscriptionController.cs","189","SubscriptionController","CorrectUsage","POST","usage/admin/corrections","InjectedServiceRepositoryOrClient"
 "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Controllers/SubscriptionController.cs","204","SubscriptionController","GetUsageMigrationInventory","GET","usage/admin/migration/inventory","InjectedServiceRepositoryOrClient"
+"ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Controllers/SubscriptionController.cs","205","SubscriptionController","GetPlatformExposure","GET","usage/admin/platform-exposure","InjectedServiceRepositoryOrClient"
 "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Controllers/SubscriptionController.cs","216","SubscriptionController","ImportUsageOpeningBalance","POST","usage/admin/migration/opening-balance","InjectedServiceRepositoryOrClient"
 "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Controllers/SubscriptionController.cs","230","SubscriptionController","GetUsageAudit","GET","usage/audit","InjectedServiceRepositoryOrClient"
 "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Controllers/SubscriptionController.cs","240","SubscriptionController","GetAuthoritativeUsage","GET","usage/current","InjectedServiceRepositoryOrClient"
