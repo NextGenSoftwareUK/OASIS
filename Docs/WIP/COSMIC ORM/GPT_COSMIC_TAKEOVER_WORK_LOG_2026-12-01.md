@@ -188,3 +188,4 @@ Pinecone, MinIO, AWSS3, Dapr, Scuttlebutt, Marqo and Pinot. All nine build local
 - Open: Pimlico's older `Live_configured_pimlico_rpc_activates` unit test needs PIMLICO_API_KEY.
 - Zcash: live three-then-two public block test through api.zecblock.com passes locally; added to `public-chain-native-cql.yml`. Synapse's API answers again but no recent RFQ transaction ids were found to pin.
 - Removed the keyed live test from the Pimlico unit project (the integration test covers it): 11/11 unit tests pass. Handover refreshed; Fhenix `endpoints` key documented.
+- Social run 47738772846 is green, so ActivityPub is verified: **152/240**.
