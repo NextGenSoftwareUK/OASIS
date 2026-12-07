@@ -174,3 +174,8 @@ Correction, same day, from the build output before it was stopped:
   projects after the STAR Web UI fix. The two WEB6 console test programs count because a workflow runs them.
 - STAR-ODK PR 27: **CI not run.** Its own checks cannot start (private repo, Actions minutes used up) and `star-tests.yml` is
   not on Development yet, so no public workflow can run that commit. The tests passed locally.
+
+### 2026-12-07 - OGEngine.Shared integration test and harness - Tess (Claude)
+
+- Beam-in over real HTTP (success, 401, unreachable). Both pass locally. OGEngineClient branch `work/tess-tests`; merge it
+  there before the parent gitlink lands. No CI job yet.
