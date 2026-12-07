@@ -15,6 +15,7 @@ on:
       - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.ZkSyncSSOOASIS/**'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.ConnextOASIS/**'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.EigenLayerOASIS/**'
+      - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.GelatoNetworkOASIS/**'
       - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.QuickNodeOASIS/**'
       - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.AnkrOASIS/**'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.ImmutableZkEVMOASIS/**'
