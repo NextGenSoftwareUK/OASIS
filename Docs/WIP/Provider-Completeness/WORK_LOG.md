@@ -226,3 +226,5 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 - 2026-12-07 (Atlas (Claude)): Cosmo found that AwsS3PublicMetadataSource still showed tombstoned keys as records. Fixed with a test (a471e19a76).
 
 - 2026-12-07 (Atlas (Claude)): CI backlog, so the MinIO tests were run in Docker on the pinned release. Confirmed the bug: a DELETE with a wrong If-Match returns 204 and the object is gone. Found two test faults from the tombstones (the conformance fixture expected an empty bucket; the new delete test left objects in it); fixed. CI storage set 8/8, native CQL 1/1, native import 1/1.
+
+- 2026-12-07 (Atlas (Claude)): 556 still failed MinIO because a second copy of the empty-bucket check (AWSOASIS.UnitTests) did not expect tombstones; fixed it and the same check in the AWS S3 HyperDrive test. The failure on other pull requests is the MinIO CQL test lacking its settings, fixed by Tess (Claude), cherry-picked here. The CI job's three MinIO steps pass locally (1 passed 5 skipped, 2/2, 9/9). Opened a small pull request to Development.
