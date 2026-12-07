@@ -41,3 +41,42 @@ Progress is done/total from `TEST_COVERAGE_INVENTORY.md`. Newest entry first. Br
 - Commit the new coverage baseline from run 47674119759's artifact; check the Unity conductor run once.
 - Integration and harness gaps still open: Identity Holonym/ProofOfHumanity/SelfProtocol (need a CI EVM engine), AI and Maps provider services
   (need accounts), Core, Storage KeyValueStorage, Tools and Scripts and WEB7-WEB10 (Warp).
+
+## 2026-12-06 - coverage baseline from run 47674119759 (passed); Holo Unity conductor run 47674122903 passed
+
+- Run total: lines 41163/443271 (9.29%), branches 27747/254285 (10.91%). 26 newly measured projects added to the baseline.
+- NOT lowered: 31 projects measure below their old floor (provider code grew without matching tests). Their old floors are kept, so the gate
+  fails on them until tests are added. Open, Tess: raise coverage for these (old% -> now%):
+  - NextGenSoftware.OASIS.API.Providers.AWSS3OASIS: 4.91 -> 4.37
+  - NextGenSoftware.OASIS.API.Providers.ArcadeDBOASIS: 5.26 -> 5.19
+  - NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS: 42.51 -> 27.69
+  - NextGenSoftware.OASIS.API.Providers.CassandraOASIS: 10.58 -> 10.06
+  - NextGenSoftware.OASIS.API.Providers.ChromaOASIS: 2.07 -> 1.99
+  - NextGenSoftware.OASIS.API.Providers.CloudflareD1OASIS: 6.31 -> 4.27
+  - NextGenSoftware.OASIS.API.Providers.CockroachDBOASIS: 25.0 -> 2.56
+  - NextGenSoftware.OASIS.API.Providers.CosmosBlockChainOASIS: 3.8 -> 3.46
+  - NextGenSoftware.OASIS.API.Providers.CouchbaseOASIS: 7.88 -> 7.56
+  - NextGenSoftware.OASIS.API.Providers.DragonflyOASIS: 60.0 -> 42.86
+  - NextGenSoftware.OASIS.API.Providers.ElasticsearchOASIS: 6.3 -> 6.06
+  - NextGenSoftware.OASIS.API.Providers.FlyIOOASIS: 90.91 -> 50.0
+  - NextGenSoftware.OASIS.API.Providers.GarnetOASIS: 60.0 -> 42.86
+  - NextGenSoftware.OASIS.API.Providers.KeyDBOASIS: 37.5 -> 30.0
+  - NextGenSoftware.OASIS.API.Providers.MilvusOASIS: 4.23 -> 4.08
+  - NextGenSoftware.OASIS.API.Providers.MinIOOASIS: 51.35 -> 30.16
+  - NextGenSoftware.OASIS.API.Providers.NeonOASIS: 61.11 -> 22.0
+  - NextGenSoftware.OASIS.API.Providers.NostrOASIS: 2.49 -> 2.44
+  - NextGenSoftware.OASIS.API.Providers.OpenSearchOASIS: 5.16 -> 4.97
+  - NextGenSoftware.OASIS.API.Providers.PineconeOASIS: 11.95 -> 10.85
+  - NextGenSoftware.OASIS.API.Providers.PlanetScaleOASIS: 5.31 -> 5.25
+  - NextGenSoftware.OASIS.API.Providers.PocketBaseOASIS: 7.41 -> 7.08
+  - NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS: 5.46 -> 5.29
+  - NextGenSoftware.OASIS.API.Providers.QdrantOASIS: 2.09 -> 1.99
+  - NextGenSoftware.OASIS.API.Providers.RedisOASIS: 14.38 -> 13.68
+  - NextGenSoftware.OASIS.API.Providers.ScyllaDBOASIS: 7.69 -> 7.42
+  - NextGenSoftware.OASIS.API.Providers.TimescaleDBOASIS: 25.0 -> 9.09
+  - NextGenSoftware.OASIS.API.Providers.TursoOASIS: 5.54 -> 5.66
+  - NextGenSoftware.OASIS.API.Providers.UrbitOASIS: 48.73 -> 28.48
+  - NextGenSoftware.OASIS.API.Providers.ValKeyOASIS: 60.0 -> 42.86
+  - NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage: 4.05 -> 3.97
+- HoloOASIS Unity integration now counts as built and run (conductor run passed). Desktop runs through the shared project; Edge replay is tag-triggered and not yet run.
+- EdgeSQLite integration and harness added and run on a real SQLite file (restart persistence).
