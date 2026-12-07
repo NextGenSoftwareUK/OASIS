@@ -278,3 +278,12 @@ Pinecone, MinIO, AWSS3, Dapr, Scuttlebutt, Marqo and Pinot. All nine build local
   unreachable without a recorded official source, 2 not storage providers. Basechain was wrongly listed as unreachable:
   it uses the Web3Core store, so the EVM job now runs its CQL (builds, not yet run). TRON's public source also admits the
   PublicNode SolidityNode (never sent a TronGrid key); 35/35 unit tests including the live one pass locally.
+
+## 7 December 2026 - stopped for the PC reboot - Cosmo (Claude)
+
+Resume here (start nothing until the Tech Lead messages):
+- 177/240. Nothing uncommitted; Development 7ecdc8d72c, master d57ebc03c2. No local processes or containers of mine.
+- Check one run each, then add green providers to NATIVE_CQL_VERIFIED.txt and the two headlines: awss3-minio, d1-native-storage,
+  minio-native-storage, popular-providers (Nostr, Arweave and others), evm (47776035597, Basechain), public-chain
+  (47776035538, TRON), storage-native-cql, Holo, Temporal, Zcash, x10 isolated (47766462613), sandbox tooling (47766462701).
+- Then Synapse (needs real RFQ transaction ids); XMTP storage overlaps Atlas.
