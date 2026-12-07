@@ -278,6 +278,13 @@
         "PriceSilver": "",
         "PriceGold": "",
         "PriceEnterprise": ""
+      },
+      "PlatformExposure": {
+        "UnknownOutcomeHoldHours": 24,
+        "MonthlyUserCapPercentOfAiBudget": 25,
+        "UnlimitedPlanMonthlyUserCapUsd": 62.50,
+        "MonthlyAlertThresholdUsd": 100,
+        "ApplyToExistingHolds": false
       }
     },
     "DataPermissions": {

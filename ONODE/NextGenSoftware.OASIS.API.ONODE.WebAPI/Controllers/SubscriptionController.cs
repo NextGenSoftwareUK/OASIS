@@ -201,6 +201,18 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         }
 
         [Microsoft.AspNetCore.Authorization.Authorize]
+        /// <summary>Platform exposure by month, holds awaiting an administrator, and the dry run for older holds.</summary>
+        [HttpGet("usage/admin/platform-exposure")]
+        public async Task<ActionResult> GetPlatformExposure([FromServices] OASISSub.IPlatformExposureStore exposure, [FromQuery] int months = 12)
+        {
+            try
+            {
+                OASISSub.SubscriptionServiceIdentity.RequireAdministrator(HttpContext, _configuration);
+                return Ok(await exposure.GetPlatformExposureAsync(OASISSub.PlatformExposureRules.Current(), months, HttpContext.RequestAborted));
+            }
+            catch (UnauthorizedAccessException ex) { return StatusCode(403, new { IsError = true, Code = "ADMINISTRATOR_REQUIRED", ex.Message }); }
+        }
+
         [HttpGet("usage/admin/migration/inventory")]
         public async Task<ActionResult> GetUsageMigrationInventory()
         {

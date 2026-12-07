@@ -1265,6 +1265,8 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/Subscription/overages/statements") }, request, context);
         public override Task<RestResponse> GetUsageMigrationInventory(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/Subscription/usage/admin/migration/inventory") }, request, context);
+        public override Task<RestResponse> GetPlatformExposure(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/Subscription/usage/admin/platform-exposure") }, request, context);
         public override Task<RestResponse> GetUsageAudit(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/Subscription/usage/audit") }, request, context);
         public override Task<RestResponse> GetAuthoritativeUsage(RestRequest request, ServerCallContext context)
