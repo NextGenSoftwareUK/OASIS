@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using System.Collections.Generic;
 using System.Net.Http;
@@ -23,11 +23,11 @@ namespace NextGenSoftware.OASIS.API.Providers.WakuOASIS
     /// OASIS provider for Waku v2 — decentralised P2P messaging protocol.
     /// Waku content topics → Holon groups. Published messages → Holons.
     /// </summary>
-    public class WakuOASIS : OASISStorageProviderBase, IOASISStorageProvider, IOASISNETProvider
+    public partial class WakuOASIS : OASISStorageProviderBase, IOASISStorageProvider, IOASISNETProvider
     {
         private readonly HttpClient _httpClient;
         private readonly string _contentTopic;
-        private bool _isActivated;
+        private bool _isActivated { get => IsProviderActivated; set => IsProviderActivated = value; }
 
         public WakuOASIS(string nodeUrl = "http://localhost:8645", string contentTopic = "/oasis/1/holons/json")
         {
@@ -203,23 +203,13 @@ namespace NextGenSoftware.OASIS.API.Providers.WakuOASIS
         public override async Task<OASISResult<IEnumerable<IAvatar>>> LoadAllAvatarsAsync(int version = 0)
         { var r = new OASISResult<IEnumerable<IAvatar>>(); OASISErrorHandling.HandleError(ref r, "WakuOASIS: No identity system."); return await Task.FromResult(r); }
         public override OASISResult<IEnumerable<IAvatar>> LoadAllAvatars(int version = 0) => LoadAllAvatarsAsync(version).Result;
-        public override async Task<OASISResult<IAvatarDetail>> LoadAvatarDetailAsync(Guid id, int version = 0)
-        { var r = new OASISResult<IAvatarDetail>(); OASISErrorHandling.HandleError(ref r, "WakuOASIS: Not supported."); return await Task.FromResult(r); }
         public override OASISResult<IAvatarDetail> LoadAvatarDetail(Guid id, int version = 0) => LoadAvatarDetailAsync(id, version).Result;
-        public override async Task<OASISResult<IAvatarDetail>> LoadAvatarDetailByEmailAsync(string avatarEmail, int version = 0)
-        { var r = new OASISResult<IAvatarDetail>(); OASISErrorHandling.HandleError(ref r, "WakuOASIS: Not supported."); return await Task.FromResult(r); }
         public override OASISResult<IAvatarDetail> LoadAvatarDetailByEmail(string avatarEmail, int version = 0) => LoadAvatarDetailByEmailAsync(avatarEmail, version).Result;
-        public override async Task<OASISResult<IAvatarDetail>> LoadAvatarDetailByUsernameAsync(string avatarUsername, int version = 0)
-        { var r = new OASISResult<IAvatarDetail>(); OASISErrorHandling.HandleError(ref r, "WakuOASIS: Not supported."); return await Task.FromResult(r); }
         public override OASISResult<IAvatarDetail> LoadAvatarDetailByUsername(string avatarUsername, int version = 0) => LoadAvatarDetailByUsernameAsync(avatarUsername, version).Result;
-        public override async Task<OASISResult<IEnumerable<IAvatarDetail>>> LoadAllAvatarDetailsAsync(int version = 0)
-        { var r = new OASISResult<IEnumerable<IAvatarDetail>>(); OASISErrorHandling.HandleError(ref r, "WakuOASIS: Not supported."); return await Task.FromResult(r); }
         public override OASISResult<IEnumerable<IAvatarDetail>> LoadAllAvatarDetails(int version = 0) => LoadAllAvatarDetailsAsync(version).Result;
         public override async Task<OASISResult<IAvatar>> SaveAvatarAsync(IAvatar avatar)
         { var r = new OASISResult<IAvatar>(); OASISErrorHandling.HandleError(ref r, "WakuOASIS: No identity system."); return await Task.FromResult(r); }
         public override OASISResult<IAvatar> SaveAvatar(IAvatar avatar) => SaveAvatarAsync(avatar).Result;
-        public override async Task<OASISResult<IAvatarDetail>> SaveAvatarDetailAsync(IAvatarDetail avatar)
-        { var r = new OASISResult<IAvatarDetail>(); OASISErrorHandling.HandleError(ref r, "WakuOASIS: Not supported."); return await Task.FromResult(r); }
         public override OASISResult<IAvatarDetail> SaveAvatarDetail(IAvatarDetail avatar) => SaveAvatarDetailAsync(avatar).Result;
         public override async Task<OASISResult<bool>> DeleteAvatarAsync(Guid id, bool softDelete = true)
         { var r = new OASISResult<bool>(); OASISErrorHandling.HandleError(ref r, "WakuOASIS: No identity system."); return await Task.FromResult(r); }
@@ -233,17 +223,11 @@ namespace NextGenSoftware.OASIS.API.Providers.WakuOASIS
         public override async Task<OASISResult<bool>> DeleteAvatarByUsernameAsync(string avatarUsername, bool softDelete = true)
         { var r = new OASISResult<bool>(); OASISErrorHandling.HandleError(ref r, "WakuOASIS: Not supported."); return await Task.FromResult(r); }
         public override OASISResult<bool> DeleteAvatarByUsername(string avatarUsername, bool softDelete = true) => DeleteAvatarByUsernameAsync(avatarUsername, softDelete).Result;
-        public override async Task<OASISResult<bool>> ImportAsync(IEnumerable<IHolon> holons)
-        { var r = new OASISResult<bool>(); OASISErrorHandling.HandleError(ref r, "WakuOASIS: Import not supported."); return await Task.FromResult(r); }
         public override OASISResult<bool> Import(IEnumerable<IHolon> holons) => ImportAsync(holons).Result;
         public override async Task<OASISResult<IEnumerable<IHolon>>> ExportAllDataForAvatarByIdAsync(Guid avatarId, int version = 0)
         => await FilterTopicAsync(h => h.CreatedByAvatarId == avatarId);
         public override OASISResult<IEnumerable<IHolon>> ExportAllDataForAvatarById(Guid avatarId, int version = 0) => ExportAllDataForAvatarByIdAsync(avatarId, version).Result;
-        public override async Task<OASISResult<IEnumerable<IHolon>>> ExportAllDataForAvatarByUsernameAsync(string avatarUsername, int version = 0)
-        { var r = new OASISResult<IEnumerable<IHolon>>(); OASISErrorHandling.HandleError(ref r, "WakuOASIS: Export not supported."); return await Task.FromResult(r); }
         public override OASISResult<IEnumerable<IHolon>> ExportAllDataForAvatarByUsername(string avatarUsername, int version = 0) => ExportAllDataForAvatarByUsernameAsync(avatarUsername, version).Result;
-        public override async Task<OASISResult<IEnumerable<IHolon>>> ExportAllDataForAvatarByEmailAsync(string avatarEmailAddress, int version = 0)
-        { var r = new OASISResult<IEnumerable<IHolon>>(); OASISErrorHandling.HandleError(ref r, "WakuOASIS: Export not supported."); return await Task.FromResult(r); }
         public override OASISResult<IEnumerable<IHolon>> ExportAllDataForAvatarByEmail(string avatarEmailAddress, int version = 0) => ExportAllDataForAvatarByEmailAsync(avatarEmailAddress, version).Result;
         public override async Task<OASISResult<IEnumerable<IHolon>>> ExportAllAsync(int version = 0)
         => await FilterTopicAsync(_ => true);

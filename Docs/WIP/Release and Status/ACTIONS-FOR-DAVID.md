@@ -2645,3 +2645,49 @@ Then in GitHub create the environment `pypi` for `NextGenSoftwareUK/OASIS` (Sett
 - Left behind after the expiry sweep (default 24 hours): subscription usage and audit rows, any access-log rows, and possibly Cosmic* replication rows. If avatar deletion fails part way, SQLite or Neo4j copies may be orphaned.
 - Faults apply only to the calling test avatar. One inferred exception: if a provider is already in predictive failover, a faulted request could delay its recovery for everyone.
 - Status: ON HOLD by the Tech Lead (2026-12-07). Nothing needed from David. Rows left on purpose: subscription, usage, billing, audit, access-log and replication history.
+
+## DEAD-SERVICES-2026-12-06 - Retire Fauna, Reservoir, Defender, Loom and Polybase? (provider completeness, Atlas (Claude))
+
+Status: open, 2026-12-06. This one entry replaces asking per provider. Nothing is removed until you answer, and their methods are skipped meanwhile.
+
+Context and evidence (hosts checked from your PC on 2026-12-06):
+
+- FaunaOASIS: the hosted Fauna service shut down in 2025; db.fauna.com does not resolve. Recommendation: retire.
+- ReservoirOASIS: the NFT API was shut down on 15 October 2025 (https://crypto.news/reservoir-infra-provider-for-coinbase-and-metamask-shuts-down-nft-services/); api.reservoir.tools does not resolve. Recommendation: retire.
+- OpenZeppelinDefenderOASIS: hosted Defender was retired on 1 July 2026 (https://www.openzeppelin.com/news/defender-sunset-faq). The open-source successors are self-hosted. Recommendation: retire.
+- LoomOASIS and BasechainOASIS: LoomOASIS calls api.loom.com, which does not resolve; the Basechain hosts (dappchains.com) do not resolve either. Recommendation: retire both.
+- PolybaseOASIS: testnet.polybase.xyz does not answer; I found no shutdown announcement. Recommendation: retire unless you know of a live endpoint.
+- ReadyPlayerMeOASIS (added later the same day): Ready Player Me shut its services down on 31 January 2026 after Netflix bought it (https://techcrunch.com/2025/12/19/netflix-acquires-gaming-avatar-maker-ready-player-me/); api.readyplayer.me does not answer. Recommendation: retire.
+- LensV2OASIS (added 6 December): the provider calls api-v2.lens.dev, which no longer resolves (lens.dev itself does). Its separate Polygon contract reader still works and would stay. Recommendation: retire the API-backed provider, or ask me to rebuild it on the current Lens API.
+
+Update 2026-12-07 (Atlas (Claude)): your instruction to retire dead services was relayed by the Tech Lead. Retired where I could read the vendor's own notice: Zapper, Galadriel, LensV2, OpenZeppelin Defender (PRs 554 and 561, not merged). Still in place: Ready Player Me and Reservoir (hosts do not resolve, but the vendor announcements could only be seen in search results), Fauna (same), Polybase (no notice found). LoomOASIS is loom.com video, not the Loom Network chain, so the "retire both" advice above is withdrawn pending a check.
+
+What I need from you: "retire all" to remove Ready Player Me, Reservoir and Fauna on unreachable hosts alone, or name the ones to keep.
+
+Same handling as Zapper and Galadriel: the ProviderType value stays, selecting it returns a clear error, and no NuGet package is unlisted.
+
+## PRIVY-TEST-APP-2026-12-07 - Create a Privy test app (provider completeness, Atlas (Claude))
+
+Status: open, 2026-12-07. Replaces step 5 of the earlier accounts list for Privy.
+
+Why: PrivyOASIS avatar load, list and delete are written against Privy's user API (https://docs.privy.io/api-reference/users/get-all) but cannot count as done until they run against a real app. The same secrets unblock PrivyServerWalletsOASIS. Use a new, empty app: the tests create and delete users.
+
+Steps:
+1. Sign in at https://dashboard.privy.io and create an app called "OASIS CI test".
+2. Open the app's settings (API keys) and copy the App ID and App Secret.
+3. At https://github.com/NextGenSoftwareUK/OASIS/settings/secrets/actions add two repository secrets: PRIVY_TEST_APP_ID and PRIVY_TEST_APP_SECRET.
+4. Say "done" here. Do not paste the values into chat.
+
+## DISCORD-TEST-BOT-2026-12-07 - Create a Discord test server and bot (provider completeness, Atlas (Claude))
+
+Status: open, 2026-12-07.
+
+Why: DiscordOASIS reads, search, export and import across a server are written against Discord's REST API but cannot count as done until they run against a real server. Use a new, empty server: the tests post messages.
+
+Steps:
+1. In Discord, create a server called "OASIS CI test" with one text channel.
+2. At https://discord.com/developers/applications create an application, open Bot, and switch on the Server Members and Message Content intents.
+3. Under OAuth2, URL Generator, choose scope "bot" with View Channels, Send Messages and Read Message History, open the URL and add the bot to the test server.
+4. Copy the bot token (Bot page) and the server id (Developer Mode on, right-click the server, Copy Server ID).
+5. At https://github.com/NextGenSoftwareUK/OASIS/settings/secrets/actions add DISCORD_TEST_BOT_TOKEN and DISCORD_TEST_GUILD_ID.
+6. Say "done". Do not paste the values into chat.
