@@ -5,6 +5,19 @@ on:
   push:
     branches: [Development, work/cosmic-cql-ton-public]
     paths:
+      - "Providers/Network/NextGenSoftware.OASIS.API.Providers.GoldskyOASIS/**"
+      - "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.GoldskyOASIS.UnitTests/**"
+      - "Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage/PublicRecordQuerySource.cs"
+      - "Providers/Network/NextGenSoftware.OASIS.API.Providers.PimlicoOASIS/**"
+      - "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.PimlicoOASIS.UnitTests/**"
+      - "Providers/Network/NextGenSoftware.OASIS.API.Providers.BiconomyOASIS/**"
+      - "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.BiconomyOASIS.UnitTests/**"
+      - "Providers/Social/NextGenSoftware.OASIS.API.Providers.FarcasterOASIS/**"
+      - "Providers/Social/TestProjects/NextGenSoftware.OASIS.API.Providers.FarcasterOASIS.UnitTests/**"
+      - "Providers/Maps/NextGenSoftware.OASIS.API.Providers.DecentralandOASIS/**"
+      - "Providers/Maps/TestProjects/NextGenSoftware.OASIS.API.Providers.DecentralandOASIS.UnitTests/**"
+      - "Providers/Identity/NextGenSoftware.OASIS.API.Providers.ProofOfHumanityOASIS/**"
+      - "Providers/Identity/TestProjects/NextGenSoftware.OASIS.API.Providers.ProofOfHumanityOASIS.UnitTests/**"
       - "Providers/Network/NextGenSoftware.OASIS.API.Providers.AlchemyOASIS/**"
       - "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.AlchemyOASIS.UnitTests/**"
       - "Providers/Storage/NextGenSoftware.OASIS.API.Providers.CloudinaryOASIS/**"
@@ -45,6 +58,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - { provider: decentraland, category: Maps, project: Decentraland }
+          - { provider: goldsky, category: Network, project: Goldsky }
+          - { provider: pimlico, category: Network, project: Pimlico }
+          - { provider: biconomy, category: Network, project: Biconomy }
+          - { provider: farcaster, category: Social, project: Farcaster }
+          - { provider: proofofhumanity, category: Identity, project: ProofOfHumanity }
           - { provider: alchemy, category: Network, project: Alchemy }
           - { provider: cloudinary, category: Storage, project: Cloudinary }
           - { provider: discord, category: Social, project: Discord }

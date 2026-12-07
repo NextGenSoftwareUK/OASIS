@@ -26,11 +26,20 @@ Next steps:
 3. Update the BIOS from 3801 to the newest for the exact board model (Pro H610M-CT2 D4) on the ASUS support site.
 4. If it still crashes, ask Intel or the PC seller about a warranty replacement for the CPU.
 
+## PLAN-LIMITS-2026-12-06 - New plan limits, before production
+
+Status: approved by David and merged to Development in [pull request 547](https://github.com/NextGenSoftwareUK/OASIS/pull/547). Nothing is needed from David at the moment. Karma multiplies daily calls by up to 3x (was 10x). Monthly AI budgets are Bronze $4, Silver $14 and Gold $50 (were $10, $50 and $250).
+
+Before production:
+- Engineering: merge the WEB6 cost reservation fixes (OASIS-WEB6 pull requests 52 and 53 and the related ones listed on 48). 48 was merged to Development on 7 December 2026.
+- The Stripe customer check is no longer a blocker. If David says there are paying customers, give them notice first, because this lowers what they get.
+- Then release the WEB4 code, WEB6, Web6Site and the master docs together. Until then master and the live site keep the old numbers on purpose.
+
 ## Website audit: decisions needed (2026-12-04)
 
 - Status: open. Raised by the website audit session.
 - oasisweb4.com products/bridges.html and nfts.html say "20+ blockchains" for the Universal Asset Bridge and NFT Mint Studio, while the platform figure is 60+. These are product-specific claims; decide whether the bridge/mint really covers 60+ chains before we change them.
-- RESOLVED 4 December 2026: the WEB6 pricing, home and white paper pages now match the WEB4 code (Free 1,000 / Bronze 10,000 / Silver 100,000 / Gold 1,000,000 calls a day, karma 1x-10x), which David set on purpose on 9 November.
+- RESOLVED 4 December 2026: the WEB6 pricing, home and white paper pages now match the WEB4 code (Free 1,000 / Bronze 10,000 / Silver 100,000 / Gold 1,000,000 calls a day, karma 1x-10x), which David set on purpose on 9 November. Superseded 6 December 2026, see PLAN-LIMITS-2026-12-06.
 - The website audit still needs public destinations for the legacy SDK links on oasisomniverse.one and the missing VS Code Marketplace item NextGenSoftware.oasis-ide. Public website references to the private HyperDrive, IDE, and OASIS-IDE source repositories also need a destination or access label. OPORTAL’s landing IDE link now opens the verified public desktop release. The separate main website Marketplace item remains open. OPORTAL dev now serves its legacy SDK ZIPs locally and opens the verified OIDE, HyperDrive Client, HoloNET Manager, OGEditor SDK, and ONODE Service public releases.
   - 6 December follow-up from Mike (GPT). The fourteen Developer Portal SDK controls now download the republished legacy archives on hosted dev. [Hosted archive proof](../OPORTAL/Evidence/OPORTAL_HOSTED_LEGACY_SDK_DOWNLOADS_2026-12-06.md) The official WEB4 and WEB5 JavaScript npm links were corrected and verified on dev. [Browser evidence](../OPORTAL/Evidence/OPORTAL_DEVICE_PUBLIC_JAVASCRIPT_SDK_LINKS_2026-12-06.md) [Visible resource inventory](../OPORTAL/Evidence/OPORTAL_VISIBLE_DEVELOPER_RESOURCES_AUDIT_2026-12-06.md).
   - 5 December follow-up from Mike (GPT). The OPORTAL-JS repository card returned HTTP 404 to a signed-out browser. Confirm whether this repository should remain access-controlled and provide a public source or documentation URL for guests, or authorize changing the card to identify its access requirement. [Browser evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_COMPANION_CARDS_2026-12-05.md).
@@ -143,6 +152,9 @@ Not blocking: CI verifies the same things, later.
 ## GITHUB-ACTIONS-RUNNER-CAPACITY-2026-11-25
 
 Status: open, 25 November 2026. GitHub Actions in NextGenSoftwareUK/OASIS runs only 2-3 jobs at a time while 40-130 runs queue, so CI-verified items (native-storage suites, the provider TestHarness gate, CQL/COSMIC checks) wait hours. Agents now batch pushes and avoid new runs while more than about 20 are queued, which slows verification further.
+
+Update, 7 December 2026: GitHub now refuses to start jobs on private repos (seen on OASIS-WEB6 and Core). Its message says recent account payments have failed or the spending limit needs to be increased. The public OASIS repo still runs jobs.
+- David: on GitHub, open the NextGenSoftwareUK organisation, then Settings, then Billing. Fix the failed payment if there is one; otherwise raise the Actions spending limit. Then tell the Tech Lead, so the refused checks can be rerun.
 
 What only you can do (GitHub organisation settings, may cost money):
 - Check Settings > Billing and plans for NextGenSoftwareUK: Actions minutes used vs included, and the Actions spending limit. Exhausted minutes or a zero spending limit throttle private-repo jobs.
@@ -2100,8 +2112,8 @@ Verified2026-11-28: registry latest WEB4 2.0.17/WEB5 1.0.6/WEB6 2.1.2. WEB4 publ
 
 6 December 2026, Mike (GPT). Verified inventory is 2343/2372. The items below link to existing requests and omit credential values. [Remaining controls](../OPORTAL/OPORTAL_ROADMAP.md#remaining-breadth-checks)
 
-1. Provide the owned Sandbox personal and app overage fixtures for six remaining controls. Free activation, checkout resume, checkout cancellation and payment return passed using an existing spare dev avatar. [Hosted Stripe Sandbox evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_STRIPE_SANDBOX_CHECKOUT_2026-12-06.md)
-2. Provide or approve the companion deployment targets and a configuration change that points each dev preview to dev WEB4. Angular, Vue and Svelte currently hard-code production WEB4 in their auth and avatar flows. Angular builds from current source. Vue and Svelte build with the corrections linked below. React still requires a compatible SDK package and its canonical alias. The three private repository cards are temporarily hidden at David’s request. No signed-in handoff is needed while they are hidden. [Developer controls and build evidence](../OPORTAL/Evidence/OPORTAL_DEVELOPER_REMAINING_RESOURCE_AUDIT_2026-12-06.md)
+1. Provide the owned Sandbox personal and app invoice fixtures and app billing authorization for five remaining controls. Personal overage authorization passed and was restored to disabled. [Hosted personal consent](../OPORTAL/Evidence/OPORTAL_HOSTED_PERSONAL_OVERAGE_CONSENT_2026-12-06.md)
+2. Authorize the OASIS team connection in Vercel or provide the companion deployment targets. All four corrected branch builds authenticate and read Karma on dev WEB4. The Vercel connector returned HTTP 403 for the OASIS team. [Companion evidence and source branches](../OPORTAL/Evidence/OPORTAL_REACT_AND_ANGULAR_DEV_SIGN_IN_2026-12-06.md) [React evidence](../OPORTAL/Evidence/OPORTAL_ISOLATED_REACT_COMPANION_BUILD_2026-12-06.md)
 3. Provide an issued isolated Founder activation fixture and an approved default mail client for the three desktop drafts. The connected dev mailbox already works for WEB4 recovery. [Founder activation](#oportal-founder-activation-and-resend-fixture) [Desktop mail](#oportal-desktop-email-handoffs)
 4. Identify the HyperDrive cache-capable release and provide the approved Solana metadata persistence profile, including the native quote route. [Read-through cache](#oportal-hyperdrive-read-through-cache-availability) [NFT metadata](#oportal-nft-on-chain-metadata-storage)
 5. Coordinate publication of an approved dev WEB6 image unit rate through the existing pricing claim. The active launch-v3 catalogue has no unit prices. The bundled v14 catalogue includes the Stability unit. The GPT Image 1.5 option needs its own approved unit. Confirm that WEB6 Development resolves `STABILITY_API_KEY` or the `OASIS.Web6.ApiKeys.StabilityAI` DNA fallback without exposing the credential, and reconcile the single image request. The authorized outbox shows a failed operation with no provider attempt, receipt or preflight rejection marker. [Hosted image evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_WEB6_IMAGE_RECONCILIATION_2026-12-06.md)

@@ -1,5 +1,9 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 2026-12-06 — Hosted personal overage consent and companion readiness
+
+The shipping Usage page saved bound personal consent and the USD 0.50 cap, then restored disabled future overages with no charges or statements. The four companion builds passed sign-in through real dev WEB4 and are on review branches. Companion live deployment is open. Breadth is **2347/2369** and roadmap is **19/24**. [Billing receipt](Evidence/OPORTAL_HOSTED_PERSONAL_OVERAGE_CONSENT_2026-12-06.md)
+
 ## 2026-12-06 — Both Our World menu catalogue checks passed
 
 The grouped and default Our World menu links each showed the exact published game from real isolated WEB5. Breadth is **2346/2369**. [Browser evidence](Evidence/OPORTAL_ISOLATED_OUR_WORLD_BOTH_MENUS_2026-12-06.md)
