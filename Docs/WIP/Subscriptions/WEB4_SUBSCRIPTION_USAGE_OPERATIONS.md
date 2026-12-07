@@ -167,14 +167,6 @@ Sign using `dotnet run --project Scripts/SubscriptionLedger.Migration -- sign re
 
 An opening balance establishes reviewed aggregate totals; it does not manufacture missing provider measurements. Migrated settled operations with no per-provider receipts produce HISTORICAL_PROVIDER_EVIDENCE_REQUIRED and retain the original source hash in the report reference. They remain unverified until an explicit independent historical evidence contract establishes those measurements. A signed opening balance alone cannot produce a Balanced provider report.
 
-## Retention, privileges and capacity
-
-Give WEB4 transaction access to operation/bucket/subscription projections and insert/read access to audit, invoice, provider-dedup and evidence collections. Deny application update/delete on immutable collections. Current hosts call CreateIndexes on startup, so the runtime role also needs createIndex on the named collections, even when deployment already provisioned them. Verify the exact restricted role in staging; do not assume an unrestricted local Mongo test proves production permissions.
-
-Use point-in-time backups and periodically restore them into an isolated environment, then replay/reconcile a closed period. Retention is an explicit operator policy. Do not enable TTL on unresolved reservations, audit history, provider dedup IDs or external evidence. Archive closed periods with account/month counts, exact decimal totals and SHA-256 manifests; verify the restored archive before deleting any eligible hot projection. Retain deduplication tombstones throughout the declared retry/support horizon.
-
-Watch transaction latency/contention, oldest unresolved execution, outbox attempts/deadletters, quota denials, reservation overruns, duplicate spikes, reconciliation drift and telemetry delivery itself. Test alert routing using staging fixtures. Reconciliation errors must remain visible; increasing retry counts or suppressing alerts is not a root-cause fix.
-
 ## Unknown-outcome holds and platform exposure
 
 The expiry worker marks a stuck execution `recovery-required` and keeps its hold. After `SubscriptionConfig.PlatformExposure.UnknownOutcomeHoldHours` (24) the hold moves to platform exposure: the operation becomes `platform-exposure`, the user's budget, tokens, paid-overage reservation and grant are released (the request count stays), and a record is added to `subscription_platform_exposure`. Late evidence turns it into `platform-settled`; the user is not charged afterwards.
@@ -184,3 +176,10 @@ The expiry worker marks a stuck execution `recovery-required` and keeps its hold
 - Existing holds: the first scan records the activation time. Holds authorized before it are not changed while `ApplyToExistingHolds` is false. Read the dry run before turning it on.
 - Alerts: warnings are logged for moves, flags and months above `MonthlyAlertThresholdUsd`.
 
+## Retention, privileges and capacity
+
+Give WEB4 transaction access to operation/bucket/subscription projections and insert/read access to audit, invoice, provider-dedup and evidence collections. Deny application update/delete on immutable collections. Current hosts call CreateIndexes on startup, so the runtime role also needs createIndex on the named collections, even when deployment already provisioned them. Verify the exact restricted role in staging; do not assume an unrestricted local Mongo test proves production permissions.
+
+Use point-in-time backups and periodically restore them into an isolated environment, then replay/reconcile a closed period. Retention is an explicit operator policy. Do not enable TTL on unresolved reservations, audit history, provider dedup IDs or external evidence. Archive closed periods with account/month counts, exact decimal totals and SHA-256 manifests; verify the restored archive before deleting any eligible hot projection. Retain deduplication tombstones throughout the declared retry/support horizon.
+
+Watch transaction latency/contention, oldest unresolved execution, outbox attempts/deadletters, quota denials, reservation overruns, duplicate spikes, reconciliation drift and telemetry delivery itself. Test alert routing using staging fixtures. Reconciliation errors must remain visible; increasing retry counts or suppressing alerts is not a root-cause fix.
