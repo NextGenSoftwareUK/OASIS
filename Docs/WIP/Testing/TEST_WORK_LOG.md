@@ -115,3 +115,7 @@ Correction, same day, from the build output before it was stopped:
 - Urbit: contacts-v1 client and private book source tests (22/22). Blockscout: explorer read tests (11 passed, the live catalogue test is
   inconclusive without its retained source); fixed two Blockscout bugs they found (`SaveHolonsAsync(null)` threw, an unsupported metadata
   key returned an empty success).
+- Inventory regenerated: unit 284/308, integration 253/308, harness 256/308 (mostly Warp's projects now in Development).
+- Shared.S3: integration test and harness against a real MinIO (`shared-s3-native.yml`); both build, not yet run against MinIO (CI queue).
+- Next for Tess: Shared.CrossChain and Shared.KeyValueStorage integration/harness, Neo4j.Driver.OASIS, Apollo.Server, ARC.Membrane, ONION,
+  HoloOASIS.Edge harness, Core integration; then read PR 556's coverage result and add tests where floors are still missed.
