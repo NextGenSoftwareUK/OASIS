@@ -310,3 +310,5 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 - 2026-12-07 (Atlas (Claude)): DiscordOASIS server-wide message load, search, import and export written on the documented REST API; fixed loops that returned a partial or empty success when Discord refused a request. 8 unit tests pass (the retained-catalogue test needs its live catalogue, as before). Held as not done until a test bot proves them (ACTIONS-FOR-DAVID DISCORD-TEST-BOT).
 
 - 2026-12-07 (Atlas (Claude)): XRPLOASIS mint, burn, lock and unlock written (8 methods): issued-currency payments, and conditional XRP escrow back to the owner (released once, only with the storage key). Real-ledger test added to the XRPL native storage workflow; held as not done until it is green. 11380/12210, 830 open.
+
+- 2026-12-07 (Atlas (Claude)): CI backlog, so the XRPL wallet and token tests were run against rippled 3.3.0 and Kubo in Docker: the first run found the lock was refused (temBAD_EXPIRATION, an escrow needs CancelAfter or FinishAfter); fixed, 2/2 pass. The 21 XRPL methods stay held until the CI run is green.

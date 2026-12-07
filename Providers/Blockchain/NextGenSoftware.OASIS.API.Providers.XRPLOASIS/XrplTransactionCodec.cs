@@ -76,6 +76,9 @@ internal sealed class XrplEd25519Signer
     /// <summary>Escrows XRP from the signer back to itself, releasable only with the preimage of the condition.</summary>
     public (string Blob, string Hash) SignEscrowCreate(uint sequence, uint lastLedgerSequence, ulong feeDrops, ulong drops, byte[] condition) =>
         SignFields(1, sequence, lastLedgerSequence, feeDrops,
+            // The ledger requires an expiry or a start time. The last second of the ledger clock (year 2136) means
+            // the lock never lapses and can still be released at once.
+            (2, 36, UInt32Bytes(uint.MaxValue)),
             (6, 1, UInt64Bytes(0x4000000000000000UL | drops)),
             (7, 17, Prefixed(condition)),
             (8, 3, Prefixed(AccountId)));
