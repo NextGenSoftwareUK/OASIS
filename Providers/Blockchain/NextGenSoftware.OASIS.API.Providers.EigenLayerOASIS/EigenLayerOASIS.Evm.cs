@@ -17,7 +17,7 @@ namespace NextGenSoftware.OASIS.API.Providers.EigenLayerOASIS
         {
             if (string.IsNullOrWhiteSpace(rpcUrl) || string.IsNullOrWhiteSpace(chainPrivateKey) || string.IsNullOrWhiteSpace(storageContractAddress) || chainId <= 0)
                 throw new ArgumentException("An RPC URL, signing key, storage contract address and chain id are required.");
-            _evm = new Web3CoreOASISBaseProvider(rpcUrl, chainPrivateKey, storageContractAddress, chainId);
+            _evm = new Web3CoreOASISBaseProvider(rpcUrl, chainPrivateKey, storageContractAddress, chainId) { ProviderName = ProviderName, ProviderType = ProviderType };
             return this;
         }
     }
