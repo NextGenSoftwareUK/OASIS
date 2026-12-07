@@ -1060,6 +1060,14 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
             app.UseMiddleware<RequestTimingMiddleware>();
             app.UseRateLimiter();
 
+            // Any request may read or write HoloOASIS, by name or through failover. If its on-demand conductor is running it must not stop part-way through one.
+            // This neither starts it nor counts as use.
+            app.Use(async (context, next) =>
+            {
+                using var holo = context.WebSockets.IsWebSocketRequest ? null : Services.Cql.HoloOasisOnDemand.Current?.TryHold();
+                await next();
+            });
+
             app.UseMiddleware<OASISRequestContextMiddleware>();
             // The calling app (verified elsewhere; here it can only ADD sealing) flows to the storage write so an app's sealed-history switch applies.
             app.Use(async (context, next) =>

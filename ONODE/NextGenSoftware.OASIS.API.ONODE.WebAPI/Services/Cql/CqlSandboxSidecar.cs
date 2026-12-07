@@ -95,6 +95,15 @@ internal static class CqlSandboxSidecar
         return status == null ? null : await Client.GetStringAsync(status, cancellationToken);
     }
 
+    /// <summary>Whether the supervisor is running this sidecar now. Asking does not start it.</summary>
+    public static async Task<bool> IsRunningAsync(string name)
+    {
+        using var sidecars = System.Text.Json.JsonDocument.Parse(await StatusAsync(CancellationToken.None) ?? "[]");
+        foreach (var item in sidecars.RootElement.EnumerateArray())
+            if (item.GetProperty("name").GetString() == name) return item.GetProperty("state").GetString() != "stopped";
+        return false;
+    }
+
     private static bool IsHolo(ProviderType provider)
         => HoloOasisOnDemand.Current != null && provider.ToString() == HoloOasisOnDemand.Name;
 

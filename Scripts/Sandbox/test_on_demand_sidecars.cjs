@@ -38,6 +38,30 @@ test('starts a sidecar only when asked, stops it when idle and restarts it', asy
   assert.strictEqual(await done, 0);
 });
 
+test('a group can have a shorter idle period than the others', async () => {
+  const signals = new EventEmitter(), stopped = [];
+  let environment, clock = 0;
+  const launch = (command, args, options) => {
+    const child = new EventEmitter();
+    child.kill = () => { stopped.push(command); setImmediate(() => child.emit('exit', 0)); };
+    if (command === 'web4') environment = options.env;
+    return child;
+  };
+  const source = command => [{ command, args: [], check: async () => {} }];
+  const done = superviseOnDemand({ groups: { GUNOASIS: source('gun'), HoloNETSandbox: source('holonet') }, idleMilliseconds: 30000,
+    idleOverrides: { HoloNETSandbox: 10000 }, sweepMilliseconds: 5, now: () => clock, launch, signals,
+    api: { command: 'web4', args: [] }, environment: {}, log() {} });
+  while (!environment) await delay(5);
+  const call = path => fetch(environment.OASIS_SIDECAR_CONTROL + path, { method: 'POST' });
+  assert.deepStrictEqual((await (await call('status')).json()).map(item => item.startupSeconds), [null, null]);
+  for (const name of ['GUNOASIS', 'HoloNETSandbox']) { await call('ensure/' + name); await call('release/' + name); }
+  clock = 11000; await delay(40);
+  assert.deepStrictEqual(stopped, ['holonet']);
+  assert.deepStrictEqual((await (await call('status')).json()).map(item => item.startupSeconds), [0, 0]);
+  signals.emit('SIGTERM');
+  assert.strictEqual(await done, 0);
+});
+
 test('restarts after a crash and keeps an always-on sidecar running', async () => {
   const children = [], signals = new EventEmitter(), lines = [];
   let environment, clock = 0;

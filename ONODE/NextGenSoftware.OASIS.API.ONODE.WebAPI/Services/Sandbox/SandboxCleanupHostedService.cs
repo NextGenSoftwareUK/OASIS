@@ -44,6 +44,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Sandbox
                     try
                     {
                         await NextGenSoftware.OASIS.API.Core.Services.Hosting.IdleSleep.WaitUntilAwakeAsync(stoppingToken);
+                        using var holo = Cql.HoloOasisOnDemand.Current?.TryHold();      // if its conductor is running, it must not stop during the sweep
                         var report = await CreateCleanup().SweepAsync(stoppingToken);
                         if (report.AvatarsRemoved + report.AvatarsKept > 0)
                             _logger.LogInformation("Sandbox cleanup: removed {Avatars} demo avatars and {Holons} holons; {Kept} kept for retry.",

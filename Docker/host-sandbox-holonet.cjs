@@ -12,12 +12,13 @@ function serviceConfiguration(environment, { folder = '/opt/holonet-sandbox', pr
   const token = crypto.randomBytes(32).toString('hex');
   environment.OASIS_HOLONET_SANDBOX_URL = ENDPOINT;
   environment.OASIS_HOLONET_SANDBOX_TOKEN = token;
-  const env = { ASPNETCORE_URLS: ENDPOINT, SANDBOX_GATEWAY_TOKEN: token, SANDBOX_MODE: 'web4',
+  // One demo at a time, so at most 6 Holochain agents: each takes about 90 MB of the conductor, which shares this container's memory with WEB4.
+  const env = { ASPNETCORE_URLS: ENDPOINT, SANDBOX_GATEWAY_TOKEN: token, SANDBOX_MODE: 'web4', SANDBOX_DEMOS_AT_ONCE: '1',
     HOLONET_ADMIN_URI: CONDUCTOR, SANDBOX_CONDUCTOR_VERSION: '0.7.1', DOTNET_GCHeapHardLimit: '0x10000000', Logging__LogLevel__Default: 'Warning' };
   for (const key of ['PATH', 'HOME', 'RAILWAY_REPLICA_REGION']) if (environment[key]) env[key] = environment[key];
   return {
-    // Lower priority than WEB4, so the demos never take its processor time.
-    command: 'nice', args: ['-n', '10', 'dotnet', `${folder}/HoloNET.Sandbox.dll`], cwd: folder, env,
+    // Lower processor priority than WEB4, and the first to be stopped if the container runs out of memory.
+    command: 'sh', args: ['-c', 'echo 1000 > /proc/self/oom_score_adj; exec nice -n 10 dotnet "$0"', `${folder}/HoloNET.Sandbox.dll`], cwd: folder, env,
     async check(signal) {
       const deadline = Date.now() + readyMilliseconds;
       while (Date.now() < deadline) {

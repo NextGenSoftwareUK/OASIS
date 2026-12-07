@@ -54,10 +54,16 @@ public class HoloNETSandboxControllerTests : IDisposable
     [Fact]
     public async Task AnswersNotFoundOnANodeThatDoesNotRunIt()
     {
-        Assert.IsType<NotFoundResult>(await Controller().GetStatus());
-        Assert.IsType<NotFoundResult>(await Controller().GetData());
+        static void IsNotEnabled(IActionResult answer)
+        {
+            var result = Assert.IsType<ObjectResult>(answer);
+            Assert.Equal(404, result.StatusCode);
+            Assert.Contains("not enabled", Assert.IsType<NextGenSoftware.OASIS.Common.OASISResult<object>>(result.Value).Message);
+        }
+        IsNotEnabled(await Controller().GetStatus());
+        IsNotEnabled(await Controller().GetData());
         Environment.SetEnvironmentVariable("OASIS_HOLONET_SANDBOX_URL", "http://127.0.0.1:1");
-        Assert.IsType<NotFoundResult>(await Controller().GetData());
+        IsNotEnabled(await Controller().GetData());
     }
 
     [Fact]
@@ -71,6 +77,17 @@ public class HoloNETSandboxControllerTests : IDisposable
         Assert.Contains("\"activeRequests\":0", System.Text.Json.JsonSerializer.Serialize(conductor.Status()));
         HoloOasisOnDemand.Current = new HoloOasisOnDemand(_ => throw new TimeoutException("no cell"), () => Task.CompletedTask, TimeSpan.FromMinutes(10), log: _ => { });
         Assert.Equal(503, Assert.IsType<ObjectResult>(await Controller().GetBoard()).StatusCode);
+    }
+
+    [Fact]
+    public async Task AskingForTheStatusStartsNothing()
+    {
+        TurnOn(FreePort());
+        var starts = 0;
+        using var conductor = HoloOasisOnDemand.Current = new HoloOasisOnDemand(_ => { starts++; return Task.CompletedTask; }, () => Task.CompletedTask, TimeSpan.FromMinutes(10), log: _ => { });
+        var answer = Assert.IsType<OkObjectResult>(await Controller().GetStatus());
+        Assert.Contains("\"ready\":false,\"state\":\"stopped\",\"expectedSeconds\":null", System.Text.Json.JsonSerializer.Serialize(answer.Value));
+        Assert.Equal(0, starts);
     }
 
     [Fact]

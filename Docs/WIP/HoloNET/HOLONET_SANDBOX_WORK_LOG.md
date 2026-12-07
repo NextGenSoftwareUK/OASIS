@@ -8,9 +8,9 @@ the conductor it already runs) and **Standalone** (its own service and conductor
 
 | Part | State |
 |---|---|
-| Sandbox service (HoloNET repo, branch `work/sandbox-web4`) | Written. 20/20 unit tests pass. 8/9 integration tests pass against a real conductor in CI. The fix for the last one (HyperNET) is pushed, with a tenth test; no result yet |
-| Standalone container | Builds and starts in CI, ready in 9.8 to 11.2 s. Idle: 341 to 417 MiB and 0.012 of a processor. It reached 1,021 MiB of its 1 GiB limit during the demos; what that is made of is being measured |
-| WEB4 mode (branch `work/holonet-sandbox`) | Written. Supervisor tests 5/5; controller and on-demand tests 9/9 before the generated gRPC and GraphQL code was added. Image not built yet |
+| Sandbox service (HoloNET repo, branch `work/sandbox-web4`) | Written, with on-demand start and stop. 32/32 unit tests pass. The on-demand version `e3133846` failed 1 integration test and the two-visitor run; `01dbeec2` fixes both, no CI result yet |
+| Standalone container | Builds and starts in CI, ready in 9.8 to 11.2 s. Idle: 341 to 417 MiB and 0.012 of a processor. In use it grew until it hit a 3 GiB limit; the cause is fixed and not re-measured yet |
+| WEB4 mode (branch `work/holonet-sandbox`) | Written. Supervisor tests 6/6. Image not built yet |
 | Page with both modes and Compare | Written. Not deployed, browser check not passed yet |
 | Other surfaces | gRPC, GraphQL, proto, Postman, MCP index and docs on the branch. WEB4 SDK and WEB6 MCP list are on their own branches |
 | Live on dev WEB4 | Not started |
@@ -19,7 +19,7 @@ the conductor it already runs) and **Standalone** (its own service and conductor
 
 ## Open
 
-- Dev WEB4 needs `OASIS_SANDBOX_HOLONET=true` (not a secret). `OASIS.Sandbox.Sidecars.OnDemand` and `CQL_HOLOOASIS_LOCAL_DEMO` must be on there (not confirmed).
+- Dev WEB4 needs `OASIS_SANDBOX_HOLONET=true` (not a secret). The Tech Lead sets it once the evidence is in. They read the rest on dev: `Sidecars.OnDemand`, `CQL_HOLOOASIS_LOCAL_DEMO__Enabled` and `__UseBootLoader` are all true.
 - Not shown yet on WEB4's live conductor: visitor writes, HyperNET, and the effect on WEB4's memory and processor time.
 - The standalone service needs David's approval of the monthly price first.
 - Several visitors in one HyperNET zone, and the prototype, stay off the public site until their owner clears them.
@@ -35,3 +35,17 @@ the conductor it already runs) and **Standalone** (its own service and conductor
 - **HyperNET cause:** agents' signals go through a relay even on one conductor, and the standalone conductor had none. The same build delivered 18/18 messages on a conductor with WEB4's network settings (one-way median 16.4 ms, round trip median 45.1 ms, CI runner) and 0/18 without a relay. The standalone service now runs Holochain's own relay on loopback.
 - **Also found in that run and fixed:** two visitors running the API demo at once collided on the agent's source chain (it now takes its turn); loads came from HoloNET's memory, 0.01 ms, so the comparison and "your data" did not read Holochain (they do now); the browser check could not install a browser on the newest runner image.
 - **Docs:** the entry that asked David to deploy a service and add DNS is corrected, with E3 and E5 (Development `7c6962fffc` and `3c7273c4ec`, master `92a9bceee2` and `16f9c7802d`).
+- **Run on `07b2666e` (9/10 integration tests):** HyperNET passed standalone, 18/18 messages. The tenth failed because two test classes used HoloNET's one static API client one after the other; fixed, no result yet.
+- **Memory problem found by repeating runs:** two visitors each running 6 players over and over. All messages arrived in the first 3 rounds (30/30 each), the conductor grew from 1.2 to about 3 GiB, and in round 4 it refused new agents. Every run installed and removed an app per player, and the conductor does not give that memory back. Demos and players now borrow from a fixed set of at most 12 agents that stay installed and connected, and installs take turns (two at once had failed with "database is locked"). Not re-measured yet.
+- **Conductor killed in that run:** the sandbox service stopped itself after 14 s, as designed for WEB4 mode.
+- **David's decision: nothing Holochain runs until it is needed, and it stops after 10 minutes without use.** Standalone: `OnDemand.cs` starts the relay, conductor and agents on the first action and stops them after 10 idle minutes; opening the page, reloading it while asleep, status requests and the service's own checks do not start it or keep it awake. Unit tests 27/27; the real start, stop, crash and memory cycles are in CI, no result yet.
+- **WEB4 mode uses WEB4's own on-demand sidecars.** The sandbox stops after 10 minutes, or sooner if `IdleMinutes` is lower. The conductor keeps the shared `IdleMinutes` and now also waits until the sandbox has stopped. The status gives how long the last start took.
+- **Fixed in WEB4's on-demand conductor:** a crashed one counted as running while anyone kept using it; a caller who left could cancel a start others were waiting for; replication and sandbox clean-up could be cut off by an idle stop (they now hold it open without waking it or keeping it awake). The last two were found with Cosmo (Claude).
+- **Open, Cosmo (Claude):** the CQL Playground gives up after 15 to 35 s, so a first HoloOASIS query on a sleeping conductor (about 115 s on dev) looks like a timeout. It can read the new status fields.
+- **Page:** it was 88 px wider than a phone screen because of one long command; fixed and checked at 375 px on every tab.
+- **Run on `e3133846` (on demand, agents reused):** with the same agents the conductor stayed at 1,512 to 1,518 MiB over 12 runs of 6 players, all 30/30 messages each, one-way medians 22 to 36 ms. It had grown from 893 MiB while the last agents were installed. So it grows with each agent, about 90 MiB, and not with runs or messages. That is one series on one machine; the new `memory` job in CI changes players, runs and simultaneous runs one at a time.
+- **Failed in that run:** 1/2 visitors finished, because the conductor answered "database is locked" (SQLite code 517) to one install, and the same again to a connection in the repeated runs. Installs already take turns, so the other write is the conductor's own. The sandbox now makes that change again, up to 6 times, for that code only. The crash test also failed, because it saved before the killed conductor had exited; the test now waits for that.
+- **One demo at a time beside WEB4:** at most 6 agents instead of 12. Standalone keeps 2 at a time.
+- **Hard limit on the conductor:** WEB4 stops it above 1,200 MB (`CQL_HOLOOASIS_LOCAL_DEMO__MemoryLimitMb`), standalone above 2,000 MB (`SANDBOX_CONDUCTOR_MEMORY_MB`), and the next use starts a fresh one. Both figures are first guesses until the measurements are in. WEB4 unit tests: 45 passed, 0 failed, 2 skipped (they need a real conductor).
+- **While WEB4 itself sleeps** (Railway's app sleeping is on for dev), the page now waits up to 2 minutes for it.
+- **Image test** (`Scripts/Sandbox/qualify_holonet_web4.sh`, not run yet): the real WEB4 image with 3 GB, 670 MB held as a stand-in for the other sidecars, runs repeated until memory is flat, total peak, conductor killed, container out of memory, conductor over its limit, sandbox turned off.

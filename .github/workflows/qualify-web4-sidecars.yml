@@ -21,12 +21,19 @@ on:
         type: choice
         options: [x64, arm64]
         default: x64
+      holonet_image_commit:
+        description: Only test the HoloNET sandbox in this already published WEB4 image (full commit SHA)
+        required: false
+        type: string
+        default: ''
 
 permissions:
   contents: read
+  packages: read
 
 jobs:
   web4:
+    if: ${{ !inputs.holonet_image_commit }}
     runs-on: ${{ inputs.architecture == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
     timeout-minutes: 30
     steps:
@@ -70,3 +77,39 @@ jobs:
       - name: WEB4 build and on-demand tests
         working-directory: OASIS
         run: dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests -m:2 -nr:false -p:UseSharedCompilation=false --filter "FullyQualifiedName~HoloOasisOnDemandTests|FullyQualifiedName~HoloNETSandboxControllerTests|FullyQualifiedName~ProviderHostingTests" --logger "console;verbosity=normal"
+
+  # The published image with its conductor and the HoloNET sandbox on: used, broken on purpose, and turned off.
+  holonet-image:
+    if: ${{ inputs.holonet_image_commit }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 170
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Read the sandbox pin
+        id: pin
+        run: grep -E '^HOLONET_SANDBOX_COMMIT=[0-9a-f]{40}$' Docker/oasis-dependency-versions.env >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.pin.outputs.HOLONET_SANDBOX_COMMIT }}
+          path: holonet
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Use it, break it and turn it off
+        env:
+          IMAGE_COMMIT: ${{ inputs.holonet_image_commit }}
+        run: |
+          [[ "$IMAGE_COMMIT" =~ ^[0-9a-f]{40}$ ]]
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/oasis-web4:$IMAGE_COMMIT"
+          sudo rm -rf /usr/local/lib/android /opt/ghc
+          docker pull -q "$image"
+          bash Scripts/Sandbox/qualify_holonet_web4.sh "$image" holonet
+      - if: always()
+        run: tail -n 150 web4.log

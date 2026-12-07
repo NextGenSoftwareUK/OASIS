@@ -35,14 +35,25 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [HttpGet("status")]
         public async Task<IActionResult> GetStatus()
         {
-            if (!IsOn) return NotFound();
-            var state = "stopped";
-            var conductor = HoloOasisOnDemand.Current == null ? "running" : JsonSerializer.SerializeToElement(HoloOasisOnDemand.Current.Status()).GetProperty("state").GetString();
+            if (!IsOn) return Failed(404, "The HoloNET sandbox is not enabled on this server.");
+            string state = "stopped", conductor = "running";
+            long? expectedSeconds = null;       // what the last start of each part that is not running took; null until one has been measured
+            void Expect(JsonElement part) { if (part.GetProperty("startupSeconds") is { ValueKind: JsonValueKind.Number } took) expectedSeconds = (expectedSeconds ?? 0) + took.GetInt64(); }
+            if (HoloOasisOnDemand.Current != null)
+            {
+                var part = JsonSerializer.SerializeToElement(HoloOasisOnDemand.Current.Status());
+                conductor = part.GetProperty("state").GetString();
+                if (conductor != "running") Expect(part);
+            }
             using var sidecars = JsonDocument.Parse(await CqlSandboxSidecar.StatusAsync(HttpContext.RequestAborted) ?? "[]");
             foreach (var item in sidecars.RootElement.EnumerateArray())
-                if (item.GetProperty("name").GetString() == Sidecar) state = item.GetProperty("state").GetString();
+                if (item.GetProperty("name").GetString() == Sidecar)
+                {
+                    state = item.GetProperty("state").GetString();
+                    if (state != "running") Expect(item);
+                }
             if (conductor != "running") state = conductor;       // the sandbox cannot work before the conductor does
-            return Ok(new OASISResult<object> { Result = new { ready = state == "running", state } });
+            return Ok(new OASISResult<object> { Result = new { ready = state == "running", state, expectedSeconds } });
         }
 
         /// <summary>The visitor's own keys and values, read back from Holochain.</summary>
@@ -92,7 +103,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
 
         private async Task<IActionResult> ForwardAsync(HttpMethod method, string path, object body = null)
         {
-            if (!IsOn) return NotFound();
+            if (!IsOn) return Failed(404, "The HoloNET sandbox is not enabled on this server.");
             var conductor = HoloOasisOnDemand.Current;
             var leased = false;
             try

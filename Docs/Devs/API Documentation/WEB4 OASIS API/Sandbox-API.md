@@ -23,7 +23,7 @@ Route: `api/sandbox/holonet`. These answer 404 on a node that does not run it. S
 
 | Method | Route | Auth | Does |
 |---|---|---|---|
-| GET | `/api/sandbox/holonet/status` | none | Whether the conductor is stopped, starting or running. Asking does not start it |
+| GET | `/api/sandbox/holonet/status` | none | Whether the conductor is stopped, starting or running. Asking does not start it. `expectedSeconds` is how long the last start took, or null if none has been measured |
 | GET | `/api/sandbox/holonet/data` | Bearer | This visitor's own keys and values |
 | PUT | `/api/sandbox/holonet/data/{key}` | Bearer | Saves one: `{ "value": "..." }` |
 | DELETE | `/api/sandbox/holonet/data/{key}` | Bearer | Deletes one |

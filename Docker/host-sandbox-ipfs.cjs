@@ -223,7 +223,8 @@ async function main() {
     else console.error('OASIS_SANDBOX_HOLONET needs OASIS.Sandbox.Sidecars.OnDemand; the HoloNET sandbox is off.');
   }
   if (!sidecars.onDemand) return supervise({ services });
-  return onDemand.superviseOnDemand({ groups, idleMilliseconds: sidecars.idleMilliseconds, alwaysOn: sidecars.alwaysOn });
+  return onDemand.superviseOnDemand({ groups, idleMilliseconds: sidecars.idleMilliseconds,
+    idleOverrides: { HoloNETSandbox: Math.min(sidecars.idleMilliseconds, 10 * 60000) }, alwaysOn: sidecars.alwaysOn });
 }
 
 module.exports = { captureBundle, bootstrap, supervise, waitForNative, assertSandbox };
