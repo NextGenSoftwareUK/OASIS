@@ -1,6 +1,6 @@
 # HyperDrive open cells, 6 December 2026 (Warp (Claude))
 
-Matrix: 414/489. Open: 75 cells = 25 storage providers x 3 (replication, load balancing, failover).
+Matrix: 417/489. Open: 72 cells = 24 storage providers x 3 (replication, load balancing, failover).
 
 | Group | Providers | Cells |
 |---|---|---|
@@ -12,7 +12,6 @@ Matrix: 414/489. Open: 75 cells = 25 storage providers x 3 (replication, load ba
 ## Can run in CI without an account
 | Provider | Engine in CI |
 |---|---|
-| PolkadotOASIS | Parity contracts node (storage suite 52/52, run 43041109458) |
 
 HoloOASIS.Unity (run 47737541420) and Neo4jOASIS.Aura (run 47737535209) are now proven.
 
@@ -31,3 +30,5 @@ Seven providers (21 cells). The list and each source are in `HYPERDRIVE_FEATURE_
 | PolybaseOASIS | No official shutdown page reached (polybase.xyz redirects to polybaselabs.com; the polybase-js repository returns 404). Searched again 7 Dec 2026: no official announcement found |
 
 **7 December 2026 (Warp (Claude)):** Polkadot run 47744800489 passed the core storage suite but failed at the first HyperDrive step because the suite leaves the provider deactivated. The test now reactivates it; a new run is queued. The 3 Polkadot cells stay open until it passes.
+
+**7 December 2026 (Warp (Claude)):** Polkadot run 47762457443 passed all three HyperDrive features; its row is removed above.
