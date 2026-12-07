@@ -372,7 +372,7 @@ The per-component totals are in `Docs/WIP/Testing/TEST_COVERAGE_INVENTORY.md`. T
 | Edge.NearbySync.Ble | all | Needs the Android and iOS workloads (owner: Warp). |
 | Edge.Unity (NuGet) | all | Packaging project with no source of its own (owner: Warp). |
 | Native endpoints, Contracts, Edge Messaging/NearbySync/Runtime, ONODE Client/Manager/Service, Scripts, Tools, WEB6 to WEB10, MCP | as listed in the inventory | Owner: Warp. WEB6 items are on PR 558 and count once it lands. |
-| HoloNET-ORM | all | Submodule with no test projects; not yet written. |
+| HoloNET-ORM | all (here) | Its tests live with HoloNET in `holochain-client-csharp` (`HoloNET.Client.Tests`: fake-conductor and live ORM tests; plus its TestHarness), which builds that repo's own copy of the ORM, so they do not test this submodule's files. Writing a second set here would duplicate them. |
 
 Weak or gated coverage that the counts do not show:
 
