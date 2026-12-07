@@ -129,3 +129,9 @@ Correction, same day, from the build output before it was stopped:
 - Apollo server: integration test and harness (the harness no longer waits for a key press); both pass locally against the real server.
   They found two real bugs, both fixed: the csproj `Exclude` held a line break, so the Node server was never copied into builds, and
   `StartServer` could not start npm by name on Windows (it now runs `node src/index.js`).
+
+### 2026-12-07 - HyperDrive.Synchronization integration test and harness - Tess (Claude)
+
+- Two real Edge SQLite devices, real HTTP transport, the real hosted processor on MongoDB: an offline edit stays in the outbox,
+  is accepted when the node is up and reaches the second device. CI job `hyperdrive-sync-native.yml`.
+- Result: builds locally; **not yet run** (needs MongoDB; Docker is not running here, so CI is the first run).
