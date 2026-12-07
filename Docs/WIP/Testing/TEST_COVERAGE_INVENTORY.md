@@ -8,10 +8,10 @@ the submodule commits it pins (`.csproj` files; archived, sample and template pr
 
 | Kind | Done/total |
 |---|---|
-| Unit test project | 289/307 |
-| Integration test project | 271/307 |
-| Test harness project | 271/307 |
-| All three | 269/307 |
+| Unit test project | 290/307 |
+| Integration test project | 273/307 |
+| Test harness project | 273/307 |
+| All three | 271/307 |
 | Line coverage | CI gate live; run 47674119759: lines 9.29%, branches 10.91% |
 
 Regenerate with `Scripts/Testing/test_inventory_scan.py <worktree> <main repo .git/modules dir> rows.json` then `test_inventory_render.py <out.md> rows.json`. Use `C:/Source/OASIS/.git/modules`, not a worktree store (it drops components). Tests in a differently named project are mapped in `Scripts/Testing/test-project-map.json`.
@@ -35,7 +35,7 @@ JavaScript sites and the Python tools, which will be added as their own rows.
 | Providers/Maps | 10 | 10/10 | 10/10 | 10/10 |
 | STAR ODK | 8 | 6/8 | 6/8 | 6/8 |
 | Providers/Identity | 7 | 7/7 | 7/7 | 7/7 |
-| External Libs | 6 | 1/6 | 0/6 | 0/6 |
+| External Libs | 6 | 2/6 | 2/6 | 2/6 |
 | OASIS Omniverse | 5 | 4/5 | 4/5 | 4/5 |
 | ONODE | 5 | 3/5 | 2/5 | 2/5 |
 | Providers/Shared | 4 | 4/4 | 4/4 | 4/4 |
@@ -57,12 +57,12 @@ Unit and integration columns give the number of test methods; harness projects a
 
 | Component | Path | Unit | Integration | Harness |
 |---|---|---|---|---|
-| IpfsCore | `External Libs/net-ipfs-core-0.55.0/src` | - | - | - |
+| IpfsCore | `External Libs/net-ipfs-core-0.55.0/src` | 4 | 1 | yes |
 | Documentation | `External Libs/net-ipfs-http-client-master/doc` | - | - | - |
 | IpfsHttpClient | `External Libs/net-ipfs-http-client-master/src` | - | - | - |
 | Spectre.Console.ImageSharp | `External Libs/Spectre.Console/Spectre.Console.ImageSharp` | - | - | - |
 | Spectre.Console.Testing | `External Libs/Spectre.Console/Spectre.Console.Testing` | - | - | - |
-| Spectre.Console | `External Libs/Spectre.Console/Spectre.Console` | 450 | - | - |
+| Spectre.Console | `External Libs/Spectre.Console/Spectre.Console` | 450 | 1 | yes |
 | NextGenSoftware.Holochain.HoloNET.ORM | `HoloNET-ORM` | - | - | - |
 | NextGenSoftware.OASIS.API.Native.Integrated.EndPoint.Edge | `Native EndPoint/NextGenSoftware.OASIS.API.Native.Integrated.EndPoint.Edge` | 66 | - | - |
 | NextGenSoftware.OASIS.API.Native.Integrated.EndPoint | `Native EndPoint/NextGenSoftware.OASIS.API.Native.Integrated.EndPoint` | - | - | yes |
