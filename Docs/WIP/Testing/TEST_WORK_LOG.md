@@ -192,3 +192,13 @@ Correction, same day, from the build output before it was stopped:
 - Merge STAR-ODK PR 27 and OGEngineClient PR 12 before the parent pins land.
 - Also added: IpfsCore unit (4, published CID vectors), integration test and harness; Spectre.Console integration test
   and harness. All pass locally; added to `star-tests.yml`.
+
+### 2026-12-07 - PR 556 failures and conflict - Tess (Claude)
+
+- An old docs commit of mine had moved the ONODE Core and HoloNET-ORM pins back; restored to Development's on both branches.
+- Merged Development into 556 (3e670bf8ea) and into work/tess-next.
+- Map provider tests: the job did not check out holochain-client-csharp (HashgraphOASIS needs it). Fixed in the workflow.
+- gitleaks: one finding was the Core commit id in the pin manifest; added its fingerprint to `.gitleaksignore`.
+- Open, real bug: MinIO ignores If-Match on DELETE, so `S3ObjectBackend.DeleteUnchangedAsync` removes a record changed since it
+  was read. The shared S3 job stays failing until this is fixed. Sent to the Tech Lead for the provider owner.
+- New CI results for 556 are not in yet.
