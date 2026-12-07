@@ -125,6 +125,11 @@ spec = importlib.util.spec_from_file_location("verification", ROOT / "Scripts/Sa
 verification = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(verification)
 
+# A throwaway CI stack on loopback: plain HTTP, and its disposable tokens are stored as they are (no Windows DPAPI).
+if session_credentials.isolated_base():
+    BASE = session_credentials.isolated_base()
+    verification.protected_token = lambda value, *, decrypt=False: value
+
 
 # Set by a bounded runner (HostedRunLimits.RunLimits); None leaves other callers unchanged.
 LIMITS = None

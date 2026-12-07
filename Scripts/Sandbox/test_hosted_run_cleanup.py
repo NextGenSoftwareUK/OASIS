@@ -1,7 +1,9 @@
 import importlib.util
 import json
+import os
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 SPEC = importlib.util.spec_from_file_location("cleanup", Path(__file__).with_name("Cleanup-HostedHyperdriveRouting.py"))
@@ -62,6 +64,16 @@ class CleanupTests(unittest.TestCase):
         report = self.run_cleanup()
         self.assertEqual("owner", report["unconfirmed"][0]["label"])
         self.assertEqual([], self.calls)
+
+
+class IsolatedBaseTests(unittest.TestCase):
+    def test_only_loopback_is_accepted(self):
+        credentials = module.flow.session_credentials
+        with mock.patch.dict(os.environ, {"OASIS_ISOLATED_BASE": "http://127.0.0.1:5080/api/"}):
+            self.assertEqual("http://127.0.0.1:5080/api/", credentials.isolated_base())
+        with mock.patch.dict(os.environ, {"OASIS_ISOLATED_BASE": "http://dev.api.web4.oasisomniverse.one/api/"}):
+            with self.assertRaises(RuntimeError):
+                credentials.isolated_base()
 
 
 if __name__ == "__main__":
