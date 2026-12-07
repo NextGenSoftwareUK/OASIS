@@ -81,7 +81,7 @@ namespace NextGenSoftware.OASIS.API.Providers.OrionProtocolOASIS
         }
 
         public override OASISResult<bool> DeActivateProvider()
-        {
+        { if (_evm != null) return EvmLifecycleAsync(_evm.DeActivateProviderAsync()).GetAwaiter().GetResult();
             _httpClient?.Dispose();
             _httpClient = null;
             IsProviderActivated = false;

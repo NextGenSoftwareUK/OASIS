@@ -94,7 +94,7 @@ namespace NextGenSoftware.OASIS.API.Providers.StoryProtocolOASIS
         public override OASISResult<bool> ActivateProvider() => ActivateProviderAsync().Result;
 
         public override async Task<OASISResult<bool>> DeActivateProviderAsync()
-            => await Task.FromResult(new OASISResult<bool> { Result = true, Message = "StoryProtocolOASIS provider deactivated." });
+            => _evm != null ? await EvmLifecycleAsync(_evm.DeActivateProviderAsync()) : new OASISResult<bool> { Result = true, Message = "StoryProtocolOASIS provider deactivated." };
 
         public override OASISResult<bool> DeActivateProvider() => DeActivateProviderAsync().Result;
 

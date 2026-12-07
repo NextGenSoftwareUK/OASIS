@@ -26,7 +26,7 @@ public class EvmDelegationUnitTests
 
     // The storage and location members; wallet, token and query-source members are each provider's own.
     private static readonly System.Text.RegularExpressions.Regex StorageMember =
-        new(@"^((Load|Save|Delete)(All)?(Avatar|Holon)\w*Async|SearchAsync|ImportAsync|ExportAll\w*Async|Get(Avatars|Holons)NearMe)$");
+        new(@"^((Load|Save|Delete)(All)?(Avatar|Holon)\w*Async|SearchAsync|ImportAsync|ExportAll\w*Async|Get(Avatars|Holons)NearMe|DeActivateProvider(Async)?)$");
 
     [DataTestMethod]
     [DataRow(typeof(NextGenSoftware.OASIS.API.Providers.AnkrOASIS.AnkrOASIS))]
