@@ -426,6 +426,11 @@
   ],
   "GoldskyOASIS": [
     {
+      "reason": "A subgraph's GraphQL API is read-only, and Goldsky's management API deploys and manages subgraphs but has no operation that writes entity records.",
+      "pattern": "^SaveHolonAsync$",
+      "source": "https://thegraph.com/docs/en/subgraphs/querying/graphql-api/ (no mutations) and https://docs.goldsky.com/api-reference/overview.md (read 2026-12-06)"
+    },
+    {
       "reason": "The provider's own code records this limitation: \"GoldskyOASIS is a read-only subgraph indexing API; it cannot delete avatars.\". The backend API has no avatar enumeration/detail/delete, record write, key-value, geolocation or export operation for these methods.",
       "pattern": "^(LoadAllAvatars.*|LoadAllHolons.*|DeleteAsync|GetAsync|PutAsync|VerifyAsync|GetAvatarsNearMe|GetHolonsNearMe|LoadAvatarDetail.*|DeleteAvatar.*|LoadAvatarAsync|SaveAvatar.*|LoadHolonsForParent.*|SearchAsync|DeleteHolonAsync|Export.*|Import.*)$",
       "source": "https://docs.goldsky.com/subgraphs/graphql-endpoints"
@@ -438,6 +443,11 @@
     }
   ],
   "NansenOASIS": [
+    {
+      "reason": "Every endpoint in Nansen's API overview is an analytics query or trade execution; none stores client data.",
+      "pattern": "^SaveHolonAsync$",
+      "source": "https://docs.nansen.ai/api/overview (endpoint table, read 2026-12-06)"
+    },
     {
       "reason": "The provider's own code records this limitation: \"NansenOASIS is a read-only wallet analytics API; it cannot delete avatars.\". The backend API has no avatar enumeration/detail/delete, record write, key-value, geolocation or export operation for these methods.",
       "pattern": "^(LoadAllAvatars.*|LoadAllHolons.*|DeleteAsync|GetAsync|PutAsync|VerifyAsync|GetAvatarsNearMe|GetHolonsNearMe|LoadAvatarDetail.*|DeleteAvatar.*|LoadAvatarAsync|SaveAvatar.*|LoadHolonsForParent.*|SearchAsync|DeleteHolonAsync|Export.*|Import.*)$",
