@@ -81,3 +81,7 @@ the conductor it already runs) and **Standalone** (its own service and conductor
 - **The two fixes belong together:** the new WebSocket library must not be released without the matching client change, or clients that were connected to an address given in the call can't reconnect.
 - **WEB6 MCP routes (`50a0255d`):** built for the first time; `MCP.Tools.Tests` 566/566 passed locally.
 - **WEB4 image test 47919642656** was still queued at 21:25 UTC, with 136 runs waiting in the OASIS repo. No memory, crash or flag-off evidence yet.
+- **Comparison on the unfixed client (run 47919675408):** live job 43/45. `Live_ZomeCallsFromManyThreadsOnOneClient` fails there ("answered request 78 with an unexpected 'zome_called' response") and passes on the fixed client. The parallel admin test passes on both, so it doesn't reproduce the fault. The suite job had not finished after 17 minutes and was cancelled. The temporary branch is deleted.
+- **Reconnect fix pushed (`efe518ad`, run 47922550762):** the Windows suite passes with the fixed library, both address tests included. The live job had not finished.
+- **One branch for the client fixes:** `fix/parallel-calls` also has the `DumpNetworkStatsAsync` fix from the other session's `c042d308` (`cbb2c8d3`). Local suite 1,756 passed, 3 skipped, 2 failed; those 2 need the fixed library.
+- **Release prepared, not published:** Libraries 2.0.5 (6 packages, branch `fix/connect-to-new-address`, `49ec770f`) and HoloNET 4.6.3 (77 packages; the version is not set yet). Publishing waits for David's yes.
