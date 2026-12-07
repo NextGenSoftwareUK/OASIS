@@ -9,9 +9,9 @@ the submodule commits it pins (`.csproj` files; archived, sample and template pr
 | Kind | Done/total |
 |---|---|
 | Unit test project | 286/308 |
-| Integration test project | 266/308 |
-| Test harness project | 266/308 |
-| All three | 263/308 |
+| Integration test project | 267/308 |
+| Test harness project | 267/308 |
+| All three | 264/308 |
 | Line coverage | CI gate live; run 47674119759: lines 9.29%, branches 10.91% |
 
 Regenerate with `Scripts/Testing/test_inventory_scan.py <worktree> <main repo .git/modules dir> rows.json` then `test_inventory_render.py <out.md> rows.json`. Use `C:/Source/OASIS/.git/modules`, not a worktree store (it drops components). Tests in a differently named project are mapped in `Scripts/Testing/test-project-map.json`.
@@ -29,7 +29,7 @@ JavaScript sites and the Python tools, which will be added as their own rows.
 | Providers/Blockchain | 64 | 63/64 | 63/64 | 63/64 |
 | Providers/Network | 49 | 49/49 | 49/49 | 48/49 |
 | Providers/Cloud | 18 | 18/18 | 18/18 | 18/18 |
-| OASIS Architecture | 14 | 13/14 | 8/14 | 8/14 |
+| OASIS Architecture | 14 | 13/14 | 9/14 | 9/14 |
 | Providers/Other | 13 | 13/13 | 12/13 | 13/13 |
 | Providers/Social | 12 | 12/12 | 12/12 | 12/12 |
 | Providers/Maps | 10 | 10/10 | 10/10 | 10/10 |
@@ -76,7 +76,7 @@ Unit and integration columns give the number of test methods; harness projects a
 | NextGenSoftware.OASIS.Edge.Messaging | `OASIS Architecture/NextGenSoftware.OASIS.Edge.Messaging` | 14 | - | - |
 | NextGenSoftware.OASIS.Edge.NearbySync.Ble | `OASIS Architecture/NextGenSoftware.OASIS.Edge.NearbySync.Ble` | - | - | - |
 | NextGenSoftware.OASIS.Edge.NearbySync | `OASIS Architecture/NextGenSoftware.OASIS.Edge.NearbySync` | 17 | - | - |
-| NextGenSoftware.OASIS.Edge.ONET.Runtime | `OASIS Architecture/NextGenSoftware.OASIS.Edge.ONET.Runtime` | 66 | - | - |
+| NextGenSoftware.OASIS.Edge.ONET.Runtime | `OASIS Architecture/NextGenSoftware.OASIS.Edge.ONET.Runtime` | 66 | 1 | yes |
 | NextGenSoftware.OASIS.Edge.Runtime | `OASIS Architecture/NextGenSoftware.OASIS.Edge.Runtime` | 66 | - | - |
 | NextGenSoftware.OASIS.HyperDrive.Synchronization | `OASIS Architecture/NextGenSoftware.OASIS.HyperDrive.Synchronization` | 9 | 1 | yes |
 | NextGenSoftware.OASIS.OASISBootLoader | `OASIS Architecture/NextGenSoftware.OASIS.OASISBootLoader` | 14 | 10 | yes |
