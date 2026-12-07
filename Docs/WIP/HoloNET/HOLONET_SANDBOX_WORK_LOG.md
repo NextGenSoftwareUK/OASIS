@@ -109,3 +109,4 @@ the conductor it already runs) and **Standalone** (its own service and conductor
 - **Conductor download on `4d14133d`:** 11/11 jobs pass after the rerun, the 3 Apple Silicon ones included (run 47933926207).
 - **Merge check, 23:06 UTC:** `work/holonet-sandbox` merges into Development without conflicts (a trial merge only; not built). Development was 123 commits ahead.
 - **Still queued at 23:07 UTC:** package rehearsal 47933979757 and WEB4 image test 47919642656.
+- **Merged sandbox branch (`ee3bd192`), local:** unit tests 33/33; the integration tests and harness build without warnings but were not run (they need a conductor, so they run in CI). Build output removed.
