@@ -140,10 +140,20 @@ public class PolkadotPublicStorageNativeTests
             result.FixtureCleanupComplete = true;
             result.Succeeded = true;
             await Checkpoint(result);
+            // HyperDrive replication, load balancing and failover against a SQLite peer. Runs once, after the second
+            // mode, because it writes records and each core storage mode requires an empty contract at its start.
+            if (!conformanceSync.Value) return;
+            using var featureDeadline = new CancellationTokenSource(TimeSpan.FromMinutes(18));
+            var hyperDrive = await provider.WithRecordStoragePreparationAsync(
+                () => HyperDriveFeatureConformance.RunAsync(provider, provider.ProviderType.Value, "native"),
+                (action, key) => new PreparedSubmissionServer((original, token) =>
+                {
+                    token.ThrowIfCancellationRequested();
+                    return Task.CompletedTask;
+                }), featureDeadline.Token);
+            Assert.IsTrue(hyperDrive.Succeeded,
+                $"HyperDrive features: {hyperDrive.CurrentCase}: {hyperDrive.FailureType} {hyperDrive.FailureContract}.");
             return;
-            // HyperDrive end to end on this provider: replication, load balancing and failover against a SQLite peer.
-            var hyperDrive = await NextGenSoftware.OASIS.Providers.TestSupport.HyperDriveFeatureConformance.RunAsync(provider, provider.ProviderType.Value, "native");
-            if (!hyperDrive.Succeeded && System.Environment.GetEnvironmentVariable("OASIS_HYPERDRIVE_STRICT") == "1") throw new System.InvalidOperationException($"HyperDrive features: {hyperDrive.CurrentCase}: {hyperDrive.FailureType} {hyperDrive.FailureContract}; {hyperDrive.Passed.Count} checks passed.");
         }
 
         var avatarId=Guid.Parse("8d64c2fa-e612-4338-b95a-ae150111cca1");
