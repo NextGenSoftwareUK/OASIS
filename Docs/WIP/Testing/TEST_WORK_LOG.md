@@ -210,3 +210,9 @@ Correction, same day, from the build output before it was stopped:
 - Added unit tests (2, pass locally), an integration test and a harness against a real Kubo daemon
   (`ipfs-http-client.yml`). The daemon runs are **CI only and not yet seen**.
 - Checked 556: its six submodule gitlinks and the pin manifest equal Development's. The MinIO delete fix is with Atlas.
+
+### 2026-12-07 - MinIO delete fix merged into 556 - Tess (Claude)
+
+- Merged Atlas's `work/s3-conditional-delete` (0955f88c7d, e6e38cfa7d) into `work/tess-coverage`. Conditional deletes now
+  leave a tombstone, so the shared S3 test empties its bucket with the SDK before deleting it.
+- Shared S3 unit tests pass locally (7). The run against real MinIO is CI only and **not yet seen**.
