@@ -29,7 +29,7 @@ public class EvmStorageConformanceTests
     [DataRow("RootstockOASIS",false)] [DataRow("RootstockOASIS",true)]
     [DataRow("SeiOASIS",false)] [DataRow("SeiOASIS",true)] [DataRow("FhenixOASIS",false)] [DataRow("FhenixOASIS",true)] [DataRow("BasechainOASIS",false)] [DataRow("BasechainOASIS",true)]
     [DataRow("RoninOASIS",false)] [DataRow("RoninOASIS",true)] [DataRow("ImmutableZkEVMOASIS",false)] [DataRow("ImmutableZkEVMOASIS",true)]
-    [DataRow("GelatoNetworkOASIS",false)] [DataRow("GelatoNetworkOASIS",true)] [DataRow("AnkrOASIS",false)] [DataRow("AnkrOASIS",true)] [DataRow("QuickNodeOASIS",false)] [DataRow("QuickNodeOASIS",true)] [DataRow("EigenLayerOASIS",false)] [DataRow("EigenLayerOASIS",true)] [DataRow("ConnextOASIS",false)] [DataRow("ConnextOASIS",true)] [DataRow("ZkSyncSSOOASIS",false)] [DataRow("ZkSyncSSOOASIS",true)]
+    [DataRow("GelatoNetworkOASIS",false)] [DataRow("GelatoNetworkOASIS",true)] [DataRow("RitualOASIS",false)] [DataRow("RitualOASIS",true)] [DataRow("AnkrOASIS",false)] [DataRow("AnkrOASIS",true)] [DataRow("QuickNodeOASIS",false)] [DataRow("QuickNodeOASIS",true)] [DataRow("EigenLayerOASIS",false)] [DataRow("EigenLayerOASIS",true)] [DataRow("ConnextOASIS",false)] [DataRow("ConnextOASIS",true)] [DataRow("ZkSyncSSOOASIS",false)] [DataRow("ZkSyncSSOOASIS",true)]
     public async Task SharedStorageInterfaceAgainstConfiguredLocalEvm(string name,bool sync)
     {
         var root=new DirectoryInfo(AppContext.BaseDirectory);
@@ -86,6 +86,7 @@ public class EvmStorageConformanceTests
                 "ConnextOASIS"=>new NextGenSoftware.OASIS.API.Providers.ConnextOASIS.ConnextOASIS().ConfigureEvm(endpoint.AbsoluteUri,key,contract,chain),
                 "ZkSyncSSOOASIS"=>new NextGenSoftware.OASIS.API.Providers.ZkSyncSSOOASIS.ZkSyncSSOOASIS().ConfigureEvm(endpoint.AbsoluteUri,key,contract,chain),
                 "GelatoNetworkOASIS"=>new NextGenSoftware.OASIS.API.Providers.GelatoNetworkOASIS.GelatoNetworkOASIS().ConfigureEvm(endpoint.AbsoluteUri,key,contract,chain),
+                "RitualOASIS"=>new NextGenSoftware.OASIS.API.Providers.RitualOASIS.RitualOASIS().ConfigureEvm(endpoint.AbsoluteUri,key,contract,chain),
                 "EigenLayerOASIS"=>new NextGenSoftware.OASIS.API.Providers.EigenLayerOASIS.EigenLayerOASIS().ConfigureEvm(endpoint.AbsoluteUri,key,contract,chain),
                 _=>(IOASISStorageProvider?)null
             } ?? (name=="EthereumOASIS"
