@@ -218,3 +218,122 @@ Correction, same day, from the build output before it was stopped:
 - Shared S3 unit tests pass locally (7). The run against real MinIO is CI only and **not yet seen**.
 - Also merged Atlas's a471e19a76 into 556 (the public S3 metadata view showed deleted records). Locally: shared S3 unit tests
   7/7; AwsS3 public metadata tests 12/13, the other needs a native source catalogue path that is not set here.
+
+### 2026-12-07 - 556 conflict cleared - Tess (Claude)
+
+- Merged Development into `work/tess-coverage` (5fbcb54338); the only conflict was this log. Gitlinks and pins equal
+  Development's. 556 is mergeable again and its checks have started; **not merged**, the real MinIO run is not yet seen green.
+
+### 2026-12-07 - OASIS Common error handling: two bugs - Tess (Claude)
+
+- `HandleWarning` checked the error event, not the warning event, before throwing, so a subscribed warning handler was
+  ignored. `HandleError`/`HandleWarning` with an inner result overwrote `IsWarning`, so an earlier warning was lost.
+- Both reproduced by tests, then fixed on `work/tess-next` (not yet on Development). Common unit tests 15/15 locally.
+
+### 2026-12-07 - MinIO test fixes merged into 556 - Tess (Claude)
+
+- Merged Atlas's 15079ec297 (conformance and delete tests expect tombstones). Atlas reports the MinIO storage set 8/8 in
+  Docker on the pinned release. 556 stays unmerged until the CI job is green.
+
+### 2026-12-07 - PR 560 CI failures - Tess (Claude)
+
+- Fixed on 560 (c11050dfc5) and 556 (9609747680): Qdrant and Weaviate jobs pointed at a folder that does not exist; the
+  MinIO job ran native CQL and delete tests without their settings; six test projects (560) were in no solution.
+  Solution check passes locally; the jobs are **not yet seen green**.
+- Open: the coverage gate fails for about 25 providers. Native CQL code added since the baseline of 6 December is only run
+  by real-engine jobs, which the gate does not measure. No floor lowered; the Tech Lead has been asked how to proceed.
+
+### 2026-12-07 - Counting real-engine runs in the coverage gate - Tess (Claude)
+
+- Tech Lead's decision: count real-engine runs, lower no floor.
+- Built on `work/tess-engine-coverage` (1fc3587787, based on 556): `Scripts/CI/engine_coverage.py`, a shared action
+  `.github/actions/engine-coverage`, and the gate merging reports by line. A report is found only by the hash of the
+  provider, everything it references (shared Core included) and the pinned companions; test changes also invalidate it.
+  Wired to Pinecone, Tigris and VercelKV in `storage-native-cql.yml`.
+- Verified: 5 new tests pass; collect and stamp work on a locally published Pinecone test build. **Not yet run against an
+  engine in CI**; no engine job was added or rerun for this.
+- Limit: a Core change makes every engine report stale, and the engine workflows are not triggered by Core changes, so
+  those providers then read "not measured" until their job runs again.
+- **The gate stays red. Progress 0/47** (the earlier "about 25" was a miscount from a truncated log; 47 assemblies are
+  below their floor on 560's run): AWSS3, ArangoDB, ArcadeDB, Blockscout, Cassandra, Chroma, ClickHouse, CloudflareD1,
+  CockroachDB, CosmosBlockChain, Couchbase, DenoDeploy, Dragonfly, DuckDB, DynamoDB, Elasticsearch, FlyIO, Garnet, KeyDB,
+  Meilisearch, Milvus, MinIO, Neon, Nostr, OASIS Core, OpenSearch, OracleDB, PgVector, Pinecone, PlanetScale, PocketBase,
+  PostgreSQL, Qdrant, Redis, SOLANA, SQLServerDB, ScyllaDB, Shared.KeyValueStorage, Shared.S3, Tigris, TimescaleDB,
+  Turso, Typesense, Urbit, ValKey, VercelKV, Weaviate.
+- Next: unit tests for the query, mapping and error code that needs no engine, then roll the action out in batches.
+
+### 2026-12-07 - Urbit native data reader tests and a fix - Tess (Claude)
+
+- First of the engine-free tests for the red coverage gate: the reader against the Eyre exchange on a loopback socket.
+  They found the login cookie being sent twice; fixed. Urbit unit tests 41/41 locally, on `work/tess-engine-coverage`
+  (37aa91dcae). Whether Urbit is back over its floor is **not yet measured** by the gate.
+
+### 2026-12-07 - Engine workflow edits agreed with Cosmo - Tess (Claude)
+
+- Cosmo (Claude) has no pending changes there; Tess makes the edits, from current Development. For the rollout: keep the
+  logger names and results directories (some jobs parse their trx) and only add `--collect`; `minio-native-storage` has a
+  second `dotnet test` whose log is checked; `run_d1_native.py` and `run_workers_kv_native.mjs` run the tests from scripts;
+  batch the edits into one push because a matrix edit queues the whole matrix; cancel only own runs.
+
+### 2026-12-07 - Correction: why the coverage gate is red - Tess (Claude)
+
+- The 47 drops were measured on 560, which uses Development's `coverage.yml` (17 test projects). 556 runs 72, including
+  the providers' own unit tests: locally ValKey covers 13/14 lines and TimescaleDB 10/11, against 42% and 9% in the red
+  run. 556's coverage run passed on 6 December. The earlier explanation (engine-only code) was incomplete.
+- So merging 556 should clear most drops. Engine-report rollout is held until 556's coverage run
+  (47772457334, queued) shows which assemblies are still below. Progress stays 0/47 until measured.
+
+### 2026-12-07 - Paused for a PC reboot - Tess (Claude)
+
+Resume here when the Tech Lead says so:
+
+1. Engine-report proof: `storage-native-cql` run 47775503614 (Pinecone, Tigris, VercelKV) on `work/tess-engine-coverage`.
+   If green, check the three `engine-coverage-*` artifacts exist.
+2. The measurement of the 47 assemblies with their own unit tests was stopped after 4; rerun it for all (each
+   `<assembly>.UnitTests` with `--collect:"XPlat Code Coverage"` on `work/tess-engine-coverage`, then compare with
+   Development's and 556's floors) and write engine-free tests only for those still below.
+3. 556: merge only when its checks, the MinIO job included, are green (coverage run 47772457334). Then watch 560.
+4. `work/tess-next` still waits for STAR-ODK PR 27 and OGEngineClient PR 12.
+
+### 2026-12-07 - Checks failing on every pull request - Tess (Claude)
+
+- Causes: the Moralis test harness was in no solution (fixed, PR 572); Qdrant and Weaviate jobs pointed at a folder that
+  does not exist (fixed in Atlas's PR 569); Development's coverage run leaves out the providers' own unit tests.
+- Coverage fix on `work/tess-green-gate` (df1484ab94, not yet a pull request). Measured with each provider's own unit
+  tests only: **36/46 at or over floor**. Below: AWSS3, ArcadeDB, Blockscout, CockroachDB, DenoDeploy, MinIO (branch
+  rate), PlanetScale, Tigris, Turso, VercelKV. Cosmos, SOLANA and KeyValueStorage unit tests fail in that run; Cosmos
+  needs the npm step the coverage job has.
+- 556's own failures: a bad Weaviate project path in its `coverage.yml` (open, Tess); MinIO unit tests (fixed in 569 by
+  Atlas); SOLANA and KeyValueStorage (open, Tess).
+- Engine-report proof run 47775503614: Pinecone and Tigris published reports; VercelKV failed (Cosmo has fixed it).
+- Next: fix the SOLANA and KeyValueStorage failures, cover the ten still below, then open the coverage pull request;
+  merge Development into 556 after 569 lands.
+- Cleaned build output; the worktree is 738 MB.
+
+### 2026-12-07 - KeyValueStorage and SOLANA failures - Tess (Claude)
+
+- KeyValueStorage: 16 failures came from Warp's 7b5290fc2d putting the exception message into the conformance report's
+  failure type; restored to the type name (519c9112f7 on `work/tess-green-gate`). The 17th needs Mongo on 27017, which the
+  coverage job now publishes. Locally 1671/1672 (no Mongo here).
+- SOLANA, 13 of 831: two native tests need public source settings (`SolanaPublicAccountsNative`,
+  `SolanaPublicCSharpDemoNative`), 8 billing tests need the job's Mongo, and 3 are real mismatches
+  (historical-version exception type, avatar tombstone send count), handed to Atlas.
+- Open before the coverage pull request: those 3; leave the two native categories to their own jobs; the ten providers
+  below floor.
+- Build output cleaned.
+
+### 2026-12-07 - Coverage pull request opened - Tess (Claude)
+
+- Draft PR 576 (`work/tess-green-gate`, fa08454251): provider unit tests in the coverage run, no floor lowered. Its CI
+  run is the measure of what is still below floor.
+- The two public-network SOLANA tests are left out of that offline run. **No workflow runs them**; Cosmo has been asked.
+- Open: the two SOLANA mismatches (Atlas, own pull request); any provider still below floor in 576's run.
+
+### 2026-12-07 - SOLANA failures, where they stand - Tess (Claude)
+
+- Atlas fixed the two mismatches in PR 575 (stale test expectations). Cosmo added a real-network `solana` job for the two
+  public tests (queued, not yet proven).
+- **Open, Tess:** the 8 `SolanaChainIndexedBillingTests.RealSqlAndCanonicalSolanaReads...` (http-* modes) get
+  `USAGE_PROTOCOL_UNAVAILABLE`; they use an in-memory outbox (`EvidenceProxy`), so look for a ledger operation the HTTP
+  usage path now calls that the test does not answer, or a real break in that path. They keep PR 576 red.
+- Next after that: read 576's coverage run for providers still below floor; merge Development into 556 once 569 lands.

@@ -18,11 +18,6 @@ on:
 permissions:
   contents: read
 
-env:
-  HTTP_PROXY: http://127.0.0.1:9
-  HTTPS_PROXY: http://127.0.0.1:9
-  NO_PROXY: 127.0.0.1,localhost
-
 jobs:
   python:
     runs-on: windows-latest
@@ -33,6 +28,11 @@ jobs:
         with:
           python-version: '3.12'
       - name: Python tooling tests
+        # Only the tests get the dead proxy; checkout and tool setup need the network.
+        env:
+          HTTP_PROXY: http://127.0.0.1:9
+          HTTPS_PROXY: http://127.0.0.1:9
+          NO_PROXY: 127.0.0.1,localhost
         working-directory: Scripts/Sandbox
         run: python -m unittest discover -p "test_*.py"
   node:
@@ -44,5 +44,10 @@ jobs:
         with:
           node-version: '22'
       - name: Node tooling tests
+        # Only the tests get the dead proxy; checkout and tool setup need the network.
+        env:
+          HTTP_PROXY: http://127.0.0.1:9
+          HTTPS_PROXY: http://127.0.0.1:9
+          NO_PROXY: 127.0.0.1,localhost
         working-directory: Scripts/Sandbox
         run: node --test test_*.cjs

@@ -79,3 +79,8 @@ jobs:
           export OASIS_MINIO_CONFORMANCE_STORAGE_KEY="$(openssl rand -base64 32)"
           dotnet test "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MinIOOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.MinIOOASIS.IntegrationTests.csproj"             --filter "FullyQualifiedName~SharedMinioStorageInterface|FullyQualifiedName~S3CompatibleHyperDriveFeatureTests|FullyQualifiedName~MinIOConditionalDeleteTests"             -p:IncludeCoreStorageConformance=true -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=detailed" | tee "$RUNNER_TEMP/test.log"
           for name in MinIOOASIS AWSS3OASIS TigrisOASIS ThreeFoldOASIS; do grep -q "HYPERDRIVE_MATRIX|$name|" "$RUNNER_TEMP/test.log"; done
+          curl -sS -f -X PUT --aws-sigv4 "aws:amz:us-east-1:s3" --user "$MINIO_ACCESS_KEY:$MINIO_SECRET_KEY" "http://127.0.0.1:19000/cosmic-cql" >/dev/null
+          COSMIC_MINIO_NATIVE_URL=http://127.0.0.1:19000 AWS_ACCESS_KEY_ID="$MINIO_ACCESS_KEY" AWS_SECRET_ACCESS_KEY="$MINIO_SECRET_KEY" \
+            dotnet test "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MinIOOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.MinIOOASIS.IntegrationTests.csproj" \
+            --filter "FullyQualifiedName~MinIONativeCqlTests" -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=normal" | tee "$RUNNER_TEMP/cql.log"
+          grep -qE "Passed: +1\b" "$RUNNER_TEMP/cql.log"

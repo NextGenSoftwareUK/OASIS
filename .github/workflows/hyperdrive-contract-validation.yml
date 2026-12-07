@@ -5,6 +5,9 @@ on:
     paths:
       - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Controllers/**'
       - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core/Managers/**'
+      # Core is a submodule: a parent pull request only ever changes its gitlink, never a path below it.
+      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core'
+      - 'Docs/WIP/HyperDrive-Providers/HYPERDRIVE_*'
       - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core.UnitTests/HyperDrive/**'
       - 'Docs/Devs/HYPERDRIVE_*'
       - 'Scripts/verify_hyperdrive_provider_io_manifest.ps1'

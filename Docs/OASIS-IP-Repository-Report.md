@@ -13,9 +13,9 @@ The OASIS Omniverse platform is structured across two tiers of GitHub repositori
 | Public GitHub repositories | 43 |
 | Private GitHub repositories | 12 |
 | Public NuGet packages | 323 |
-| NuGet total downloads | 693,423 (4 December 2026) |
+| NuGet total downloads | 699,821 (7 December 2026) |
 | Public NPM packages | 14 |
-| NPM total downloads | 19,965 (4 December 2026) |
+| NPM total downloads | 20,862 (7 December 2026) |
 | Private as % of GitHub total | 22% |
 
 ---
