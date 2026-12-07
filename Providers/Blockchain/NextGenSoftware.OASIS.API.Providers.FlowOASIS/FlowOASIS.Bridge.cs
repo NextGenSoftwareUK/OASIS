@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Net.Http;
 using System.Text;
 using System.Text.Json;
@@ -103,6 +104,44 @@ namespace NextGenSoftware.OASIS.API.Providers.FlowOASIS
                 result.Result = new BridgeTransactionResponse { TransactionId = transaction, IsSuccessful = true, Status = BridgeTransactionStatus.Completed };
             }
             catch (Exception ex) { OASISErrorHandling.HandleError(ref result, $"FLOW bridge transfer failed: {ex.Message}", ex); }
+            return result;
+        }
+
+        /// <summary>The Flow address that signs a burn is the avatar's stored Flow wallet; it is never guessed.</summary>
+        private static async Task<string> ResolveAvatarFlowAddressAsync(Guid avatarId, string publicKey)
+        {
+            var wallets = await NextGenSoftware.OASIS.API.Core.Managers.WalletManager.Instance.LoadProviderWalletsForAvatarByIdAsync(avatarId);
+            if (wallets.IsError || wallets.Result == null || !wallets.Result.TryGetValue(Core.Enums.ProviderType.FlowOASIS, out var flowWallets))
+                return null;
+            var addresses = flowWallets.Where(w => string.IsNullOrWhiteSpace(publicKey) || string.Equals(w.PublicKey, publicKey, StringComparison.OrdinalIgnoreCase))
+                .Select(w => w.WalletAddress).Where(a => !string.IsNullOrWhiteSpace(a)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            return addresses.Count == 1 ? addresses[0] : null;
+        }
+
+        public async Task<OASISResult<ITransactionResponse>> BurnTokenAsync(IBurnWeb3TokenRequest request)
+        {
+            var result = new OASISResult<ITransactionResponse>();
+            try
+            {
+                if (request == null || request.Amount <= 0 || request.BurntByAvatarId == Guid.Empty || string.IsNullOrWhiteSpace(request.OwnerPrivateKey))
+                { OASISErrorHandling.HandleError(ref result, "BurntByAvatarId, OwnerPrivateKey and a positive Amount are required."); return result; }
+                var address = await ResolveAvatarFlowAddressAsync(request.BurntByAvatarId, request.OwnerPublicKey);
+                if (address == null)
+                { OASISErrorHandling.HandleError(ref result, "The avatar has no single stored Flow wallet matching this request, so the signing address is unknown."); return result; }
+                var host = new Uri(_accessNodeRestUrl).Host;
+                var network = Uri.CheckHostName(host) != UriHostNameType.Dns || host == "localhost" ? "emulator"
+                    : _accessNodeRestUrl.Contains("testnet", StringComparison.OrdinalIgnoreCase) ? "testnet" : "mainnet";
+                var burnt = await new FlowSdkBridge().InvokeAsync(new
+                {
+                    operation = "burnFlow",
+                    endpoint = _accessNodeRestUrl,
+                    network,
+                    signer = new { address, privateKey = request.OwnerPrivateKey, keyId = 0, algorithm = "ECDSA_P256" },
+                    amount = request.Amount.ToString("0.########", CultureInfo.InvariantCulture)
+                });
+                return Done(burnt.GetProperty("transactionId").GetString());
+            }
+            catch (Exception ex) { OASISErrorHandling.HandleError(ref result, $"Error burning FLOW: {ex.Message}", ex); }
             return result;
         }
 

@@ -275,6 +275,11 @@
   ],
   "FlowOASIS": [
     {
+      "reason": "Native FLOW can only be minted through a Minter created by the FlowToken Administrator resource, which init() saves to the protocol's own account storage (/storage/flowTokenAdmin); an application signer cannot obtain it.",
+      "pattern": "^(MintToken|MintTokenAsync)$",
+      "source": "https://github.com/onflow/flow-core-contracts/blob/master/contracts/FlowToken.cdc"
+    },
+    {
       "reason": "The Flow access node REST API has no per-account transaction listing (needs an indexer such as Flowscan); it is the only Flow wallet method with no backend call.",
       "pattern": "^GetTransactions(Async)?$"
     }
