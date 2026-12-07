@@ -34,6 +34,25 @@ public sealed partial class HyperDriveProviderExecutionTests
         return dna;
     }
 
+    [Theory]
+    [InlineData(HyperDriveModes.Legacy)]
+    [InlineData(HyperDriveModes.V2)]
+    public void ANameHeldByTwoAccountsIsTaken(string mode)
+    {
+        var first = CreateActiveProvider(ProviderType.LocalFileOASIS, "first");
+        first.Setup(p => p.LoadAvatarByUsername("someone", 0)).Returns(() => new OASISResult<IAvatar>
+            { IsError = true, ErrorCode = OASISResultErrorCodes.AmbiguousIdentity, Message = "two matches" });
+        var dna = StrictDna(mode);
+        var providers = new ProviderManager(null, dna) { IsAutoFailOverEnabled = false, IsAutoLoadBalanceEnabled = false, IsAutoReplicationEnabled = false };
+        providers.RegisterProvider(first.Object);
+        providers.SetAndActivateCurrentStorageProvider(first.Object);
+
+        var check = new AvatarManager(first.Object, dna, providers).CheckIfUsernameIsAlreadyInUse("someone");
+
+        Assert.True(check.Result);
+        Assert.Contains("already in use", check.Message);
+    }
+
     [Fact]
     public void TheStrictCheckIsOffByDefault() => Assert.False(new SecuritySettings().StrictAvatarAvailabilityCheck);
 

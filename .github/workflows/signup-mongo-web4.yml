@@ -1,0 +1,69 @@
+name: Sign-up on MongoDB through WEB4
+
+# Real WEB4 API against a throwaway MongoDB container (never the shared Atlas cluster): free and taken names, case,
+# failed lookups and simultaneous sign-ups, with Security.StrictAvatarAvailabilityCheck off and on.
+
+on:
+  push:
+    branches: [Development, work/warp-signup]
+    paths:
+      - '.github/workflows/signup-mongo-web4.yml'
+      - 'Scripts/TestHosts/signup_mongo_web4.py'
+      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core'
+      - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.MongoOASIS/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  signup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: OASIS
+          submodules: recursive
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - name: Read the recorded dependency revisions
+        id: dependency
+        working-directory: OASIS
+        run: grep -E '^(LIBRARIES_COMMIT|HOLOCHAIN_COMMIT)=[0-9a-f]{40}$' Docker/oasis-dependency-versions.env >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependency.outputs.LIBRARIES_COMMIT }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependency.outputs.HOLOCHAIN_COMMIT }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Publish WEB4
+        working-directory: OASIS
+        run: dotnet publish ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/NextGenSoftware.OASIS.API.ONODE.WebAPI.csproj -c Release -o "$RUNNER_TEMP/web4" -m:2 -nr:false -p:UseSharedCompilation=false
+      - name: Start a throwaway MongoDB replica set
+        run: |
+          set -euo pipefail
+          docker run -d --name signup-mongo -p 127.0.0.1:27029:27029 mongo:8.0.15 --port 27029 --replSet oasisRecoveryRs --bind_ip_all
+          ready() { docker exec signup-mongo mongosh --port 27029 --quiet --eval "$1" >/dev/null 2>&1; }
+          for attempt in {1..45}; do ready 'db.adminCommand({ping:1})' && break; sleep 1; done
+          ready 'rs.initiate({_id:"oasisRecoveryRs",members:[{_id:0,host:"127.0.0.1:27029"}]})'
+          for attempt in {1..45}; do ready 'if (!db.hello().isWritablePrimary) quit(1)' && exit 0; sleep 1; done
+          exit 1
+      - name: Sign up through WEB4
+        working-directory: OASIS
+        env:
+          OASIS_SIGNUP_MONGO_CONTAINER: signup-mongo
+        run: python3 -B Scripts/TestHosts/signup_mongo_web4.py "$RUNNER_TEMP/web4"
+      - name: Remove MongoDB
+        if: always()
+        run: docker rm -fv signup-mongo || true
