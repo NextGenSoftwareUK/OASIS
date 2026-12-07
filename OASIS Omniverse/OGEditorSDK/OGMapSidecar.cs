@@ -6,6 +6,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -94,13 +95,13 @@ namespace OGEditorSDK
                 var p = d.Portals[i];
                 sb.Append("    {");
                 sb.Append(" \"thingId\": "        + p.ThingId + ",");
-                sb.Append(" \"x\": "              + p.X.ToString("F3") + ",");
-                sb.Append(" \"y\": "              + p.Y.ToString("F3") + ",");
+                sb.Append(" \"x\": "              + p.X.ToString("F3", CultureInfo.InvariantCulture) + ",");
+                sb.Append(" \"y\": "              + p.Y.ToString("F3", CultureInfo.InvariantCulture) + ",");
                 sb.Append(" \"destinationGame\": \"" + Esc(p.DestinationGame) + "\",");
                 sb.Append(" \"destinationMap\": \""  + Esc(p.DestinationMap)  + "\",");
-                sb.Append(" \"destinationX\": "  + p.DestinationX.ToString("F3") + ",");
-                sb.Append(" \"destinationY\": "  + p.DestinationY.ToString("F3") + ",");
-                sb.Append(" \"destinationZ\": "  + p.DestinationZ.ToString("F3"));
+                sb.Append(" \"destinationX\": "  + p.DestinationX.ToString("F3", CultureInfo.InvariantCulture) + ",");
+                sb.Append(" \"destinationY\": "  + p.DestinationY.ToString("F3", CultureInfo.InvariantCulture) + ",");
+                sb.Append(" \"destinationZ\": "  + p.DestinationZ.ToString("F3", CultureInfo.InvariantCulture));
                 sb.Append(" }");
                 if (i < d.Portals.Count - 1) sb.Append(",");
                 sb.AppendLine();
@@ -125,15 +126,23 @@ namespace OGEditorSDK
         }
 
         private static string Esc(string s) =>
-            (s ?? "").Replace("\\", "\\\\").Replace("\"", "\\\"");
+            (s ?? "").Replace("\\", "\\\\").Replace("\"", "\\\"")
+                .Replace("\n", "\\n").Replace("\r", "\\r").Replace("\t", "\\t");
+
+        private static string Unesc(string s) => Regex.Replace(s, @"\\(.)",
+            m => m.Groups[1].Value == "n" ? "\n" : m.Groups[1].Value == "r" ? "\r" : m.Groups[1].Value == "t" ? "\t" : m.Groups[1].Value);
+
+        // One flat object; braces and quotes inside its string values do not end it.
+        private const string FlatObject = @"\{(?:""(?:\\.|[^""\\])*""|[^{}""])*\}";
 
         // ── Minimal JSON parser (Regex-based, sufficient for our own output) ───────
 
         private static OGSidecarData Parse(string json)
         {
             var d = new OGSidecarData();
-            foreach (Match pm in Regex.Matches(json, @"\{[^{}]*""thingId""[^{}]*""destinationGame""[^{}]*\}"))
+            foreach (Match pm in Regex.Matches(json, FlatObject))
             {
+                if (!pm.Value.Contains("\"destinationGame\":")) continue;
                 d.Portals.Add(new PortalEntry
                 {
                     ThingId         = Int("thingId", pm.Value),
@@ -146,8 +155,9 @@ namespace OGEditorSDK
                     DestinationZ    = Dbl("destinationZ", pm.Value),
                 });
             }
-            foreach (Match em in Regex.Matches(json, @"\{[^{}]*""thingId""[^{}]*""sourceGame""[^{}]*\}"))
+            foreach (Match em in Regex.Matches(json, FlatObject))
             {
+                if (!em.Value.Contains("\"sourceGame\":")) continue;
                 d.CrossGameEntities.Add(new CrossGameEntityEntry
                 {
                     ThingId     = Int("thingId", em.Value),
@@ -161,7 +171,7 @@ namespace OGEditorSDK
 
         private static int    Int(string key, string json) { var m = Regex.Match(json, "\"" + key + "\":\\s*(-?\\d+)"); return m.Success ? int.Parse(m.Groups[1].Value) : 0; }
         private static double Dbl(string key, string json) { var m = Regex.Match(json, "\"" + key + "\":\\s*(-?[\\d.]+)"); return m.Success ? double.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) : 0; }
-        private static string Str(string key, string json) { var m = Regex.Match(json, "\"" + key + "\":\\s*\"([^\"]*)\""); return m.Success ? m.Groups[1].Value.Replace("\\\"", "\"").Replace("\\\\", "\\") : ""; }
+        private static string Str(string key, string json) { var m = Regex.Match(json, "\"" + key + "\":\\s*\"((?:\\\\.|[^\"\\\\])*)\""); return m.Success ? Unesc(m.Groups[1].Value) : ""; }
     }
 
     /// <summary>In-memory representation of one map's OASIS sidecar.</summary>

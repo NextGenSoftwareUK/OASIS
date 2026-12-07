@@ -141,3 +141,11 @@ Correction, same day, from the build output before it was stopped:
 - An Edge SQLite device syncs with the hosted processor on MongoDB through two real ONET nodes (signed, encrypted TCP) and
   `ONETHyperDriveSyncTransport`. Runs in `hyperdrive-sync-native.yml`.
 - Result: builds locally; **not yet run** (CI is the first run).
+
+### 2026-12-07 - OGEditorSDK unit, integration and harness - Tess (Claude)
+
+- New projects; 4 unit and 1 integration test and the harness pass locally. CI job `ogeditorsdk-tests.yml`.
+- Fixed two map sidecar bugs found by them: coordinates were written with the machine's decimal separator (invalid JSON on
+  comma-decimal machines), and names containing quotes or braces were truncated or dropped on load.
+- Open: `External Libs` and `EOSNewYork.EOSCore` (vendored, listed in `solution-coverage-ignore.txt`) are still counted as
+  missing in the inventory; whether they leave the total is the Tech Lead's call.
