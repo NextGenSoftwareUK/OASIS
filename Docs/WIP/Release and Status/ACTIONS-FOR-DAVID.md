@@ -2528,6 +2528,25 @@ Then in GitHub create the environment `pypi` for `NextGenSoftwareUK/OASIS` (Sett
 - Steps: in `C:\Source\OASIS-API-Javascipt-Package-WEB4` run `git push origin main`, or tell the audit session "push it". Then one run of `endpoint-drift` should be green.
 - Verified locally: 21/21 tests pass with the controllers in a layout like the CI checkout (no private Core submodule).
 
+## COSMIC-NATIVE-CQL-ACCOUNTS-2026-12-06: providers whose native CQL can't be verified without an account (added by Cosmo (Claude), open)
+
+**Context:** native CQL is counted only when CI verifies it against a real backend. Most remaining query sources are keyless or can run in CI. These cannot, as their source needs credentials or a hosted resource of ours:
+
+| Provider | What is needed |
+|---|---|
+| Databricks | workspace URL and access token |
+| MotherDuck | account token (connection string) |
+| Redshift | AWS cluster or serverless endpoint (paid) |
+| Snowflake | account, user and password (trial or paid) |
+| Oracle Object Storage | a public bucket in an Oracle Cloud tenancy |
+| TRON | free TronGrid key (see TRONGRID-READER-KEY-2026-12-05) |
+
+**Steps:** decide which of these to open; for each, create the account yourself and add the credential as a repository Actions secret. Never paste it into chat or a file. Anything declined stays uncounted.
+
+**Ceiling:** this lists only providers that already have a CQL query source. Of 240 listed providers, 132 had CQL in source at the last matrix count; providers without a source need engineering first and are not account questions, so the full account-free ceiling is not yet known.
+
+**Not account-blocked:** Zcash (indexer host not recorded), Synapse (public explorer API down), Proof of Humanity, OpenVINO and Cloudflare D1 (owned sandbox runnable in CI), Arweave (gateway rejects CI runners). These stay agent work.
+
 ## ANKR-QUICKNODE-KEYS-2026-12-07 - API access for two live tests (Atlas (Claude))
 
 - Status: open, 2026-12-07.
