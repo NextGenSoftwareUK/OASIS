@@ -269,7 +269,6 @@ You will note that every request below has a corresponding overload that also ta
 <li><b>FarcasterOASIS</b> - Farcaster Decentralised Social Provider.</li>
 <li><b>NostrOASIS</b> - Nostr Decentralised Social Protocol Provider (BIP-340 Schnorr signing, WebSocket relay).</li>
 <li><b>LensOASIS</b> - Lens Protocol Decentralised Social Graph Provider (Polygon/Lens Network, GraphQL).</li>
-<li><b>LensV2OASIS</b> - Lens Protocol v2 Provider.</li>
 <li><b>BlueSkyOASIS</b> - BlueSky / AT Protocol Decentralised Social Provider (XRPC REST, DIDs, AT-URIs; posts → Holons, profiles → Avatars).</li>
 <li><b>MatrixOASIS</b> - Matrix Client-Server API v3 Decentralised Messaging Provider (room events → Holons, @user:server → Avatars).</li>
 <li><b>FilecoinOASIS</b> - Filecoin EVM (FEVM) storage Provider (Web3Core contract records via the Lotus Ethereum JSON-RPC; Glif.io public node).</li>
