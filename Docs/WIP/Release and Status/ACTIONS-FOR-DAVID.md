@@ -2599,3 +2599,17 @@ Steps:
 2. Open the app's settings (API keys) and copy the App ID and App Secret.
 3. At https://github.com/NextGenSoftwareUK/OASIS/settings/secrets/actions add two repository secrets: PRIVY_TEST_APP_ID and PRIVY_TEST_APP_SECRET.
 4. Say "done" here. Do not paste the values into chat.
+
+## DISCORD-TEST-BOT-2026-12-07 - Create a Discord test server and bot (provider completeness, Atlas (Claude))
+
+Status: open, 2026-12-07.
+
+Why: DiscordOASIS reads, search, export and import across a server are written against Discord's REST API but cannot count as done until they run against a real server. Use a new, empty server: the tests post messages.
+
+Steps:
+1. In Discord, create a server called "OASIS CI test" with one text channel.
+2. At https://discord.com/developers/applications create an application, open Bot, and switch on the Server Members and Message Content intents.
+3. Under OAuth2, URL Generator, choose scope "bot" with View Channels, Send Messages and Read Message History, open the URL and add the bot to the test server.
+4. Copy the bot token (Bot page) and the server id (Developer Mode on, right-click the server, Copy Server ID).
+5. At https://github.com/NextGenSoftwareUK/OASIS/settings/secrets/actions add DISCORD_TEST_BOT_TOKEN and DISCORD_TEST_GUILD_ID.
+6. Say "done". Do not paste the values into chat.
