@@ -16,6 +16,8 @@ on:
       - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.BitcoinOASIS/BitcoinPublic*.cs"
       - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.CardanoOASIS/CardanoPublic*.cs"
       - "Providers/Storage/NextGenSoftware.OASIS.API.Providers.ArweaveOASIS/ArweavePublic*.cs"
+      - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.SynapseOASIS/**"
+      - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.SynapseOASIS.UnitTests/**"
       - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.TRONOASIS/TronPublic*.cs"
       - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.StarknetOASIS/StarknetPublic*.cs"
       - "Providers/AI/NextGenSoftware.OASIS.API.Providers.BittensorOASIS/BittensorPublic*.cs"
@@ -72,7 +74,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        chain: [stellar, xrpl, bitcoin, cardano, arweave, tron, starknet, bittensor, algorand, elrond, hedera, cosmos, radix, eosio, ton, espresso, ritual, axelar, fhenix, eigenlayer, debridge, chainlink, eas, blockscout, wormhole, miden, flow, sign, stargate, gitcoin, lit, layerzerov2, lensv2, zksyncsso, ensoffchain, threefold, blockstack, tenderly, zcash]
+        chain: [stellar, xrpl, bitcoin, cardano, arweave, tron, starknet, bittensor, algorand, elrond, hedera, cosmos, radix, eosio, ton, espresso, ritual, axelar, fhenix, eigenlayer, debridge, chainlink, eas, blockscout, wormhole, miden, flow, sign, stargate, gitcoin, lit, layerzerov2, lensv2, zksyncsso, ensoffchain, threefold, blockstack, tenderly, zcash, synapse]
     name: native-cql (${{ matrix.chain }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -159,9 +161,17 @@ jobs:
               hashes = [edge["node"]["id"] for edge in edges]
               if len(hashes) != 3: raise SystemExit("Arweave GraphQL returned fewer than three blocks")
               config = dict(schema=1, restUrl=root, network="arweave.N.1", blockHashes=hashes, sourceOwner=owner)
+          elif chain == "synapse":
+              # Real RFQ transaction ids from the public indexer list the Synapse API publishes.
+              rows = get("https://api.synapseprotocol.com/pending-transactions/missing-claim")
+              ids = list(dict.fromkeys(row["Bridge"]["transactionId"] for row in rows))[:3]
+              config = dict(schema=1, messageIds=ids, sourceOwner=owner)
           elif chain == "tron":
-              solid = get("https://api.trongrid.io/walletsolidity/getnowblock", {})["block_header"]["raw_data"]["number"]
-              config = dict(schema=1, rpcUrl="https://api.trongrid.io/walletsolidity/getblock",
+              # Anonymous TronGrid answers 429 to shared runner IPs, so without a key the PublicNode SolidityNode is read.
+              import os
+              node = "https://api.trongrid.io/walletsolidity/" if os.environ.get("TRONGRID_API_KEY") else "https://tron-rpc.publicnode.com/walletsolidity/"
+              solid = get(node + "getnowblock", {})["block_header"]["raw_data"]["number"]
+              config = dict(schema=1, rpcUrl=node + "getblock",
                             genesisHash="00000000000000001ebf88508a03865c71d452e25f4d51194196a1d22b6653dc",
                             consistency="SolidityNodeSolidified", blockHeights=[str(solid - n) for n in (10, 13, 16)], sourceOwner=owner)
           elif chain == "starknet":
@@ -335,6 +345,7 @@ jobs:
             bitcoin) project=$b.BitcoinOASIS.UnitTests; test=BitcoinPublicHeaderMetadataTests.NativeCatalogueRunsSharedManagerDemoThreeAndTwo ;;
             cardano) project=$b.CardanoOASIS.UnitTests; test=CardanoPublicHeaderMetadataTests.RetainedNativeCatalogueReturnsThreeAndFilteredTwoInRequestedOrder ;;
             arweave) project=Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.ArweaveOASIS.UnitTests; test=ArweavePublicHeaderMetadataTests.NativeExplicitCatalogueReturnsThreeAndTwo ;;
+            synapse) project=$b.SynapseOASIS.UnitTests; test=SynapsePublicNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             tron) project=$b.TRONOASIS.UnitTests; test=TronPublicHeaderMetadataTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             starknet) project=$b.StarknetOASIS.UnitTests; test=StarknetPublicHeaderMetadataTests.RetainedNativeCatalogueReturnsThreeAndFilteredTwo ;;
             bittensor) project=Providers/AI/TestProjects/NextGenSoftware.OASIS.API.Providers.BittensorOASIS.UnitTests; test=BittensorPublicHeaderMetadataTests.RetainedCatalogueReturnsThreeThenFilteredTwoThroughHolonManager ;;

@@ -14,6 +14,8 @@ public sealed class CloudflareD1NativeCqlTests
             ?? throw new InvalidOperationException("OASIS_D1_NATIVE_ENDPOINT is required."));
         Assert.IsTrue(endpoint.IsLoopback, "Only the owned loopback fixture is used.");
         using var provider = Provider.FromLocalExplorer(endpoint, "oasis-ci");
-        await NativeStorageCqlConformance.RunAsync(provider, Console.Out, CancellationToken.None);
+        // D1 deletes softly by default; the fixture is purged so the independent observation finds no records.
+        await NativeStorageCqlConformance.RunAsync(provider, Console.Out, CancellationToken.None,
+            remove: id => provider.DeleteHolonAsync(id, softDelete: false));
     }
 }

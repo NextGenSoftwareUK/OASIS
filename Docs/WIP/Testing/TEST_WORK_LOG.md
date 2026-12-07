@@ -1,0 +1,284 @@
+# Test work log (Tess (Claude), MASTER_ROADMAP track 7)
+
+Progress is done/total from `TEST_COVERAGE_INVENTORY.md`. Newest entry first. Branch `work/tess-coverage`.
+
+## Progress table (2026-12-06)
+
+| Kind | Done/total |
+|---|---|
+| Unit test project | 284/308 |
+| Integration test project | 207/308 |
+| Test harness project | 202/308 |
+| All three | 189/308 |
+
+## 2026-12-06 - why the total went 309 -> 290 -> 308 (no work was lost)
+
+- 309 was the first full inventory (all submodule trees read from the main repository store).
+- 290 came from my regeneration after the Development merge: I pointed the scanner at the worktree's own `modules` directory,
+  which holds only some submodules, so the STAR ODK, WEB6, OGEngineClient and ONODEManager components (19 rows) vanished from the count.
+  No test project was removed; the denominator was wrong, so every "x/290" figure since 2026-12-06 had too few components.
+- Fixed: scan with `C:/Source/OASIS/.git/modules`. The real total is 308: the 309 minus one docs scratch project
+  (`Docs/WIP/Mongo-Test-Traffic/deployment-check`) that no longer exists. The scanner and renderer now live in `Scripts/Testing/` with a
+  note about the directory, and an explicit map (`test-project-map.json`) credits tests that live in another project.
+
+## 2026-12-06 - what was added
+
+- Unit: Apollo.Server (2), EdgeReleaseInspector (5), OASIS.Contracts (5), ARC.Membrane (1) built and run locally.
+- Integration and harness: Shared.Maps against the real public OSRM and Nominatim services (2 tests plus harness, run, passing);
+  OracleObjectStorage (Warp's projects, integration run locally, 1/1; harness needs an OCI account, see ACTIONS-FOR-DAVID
+  `TEST-HARNESS-ORACLE-OCI-2026-12-06`); HoloOASIS Desktop, Unity and Edge integration projects and Desktop and Unity harnesses built;
+  they need the CI Holochain conductor. The Unity native-storage workflow and the Edge replay workflow now run the per-variant projects;
+  the Desktop job stays on the shared project because its conformance step expects the canonical and Desktop tests together (minimum 4).
+  Counted as built, not run, until the dispatched conductor run reports.
+- Defect fixed: `PsyberManager` (ARC.Membrane) returned `true` from every drawing call with no renderer behind it. It now throws
+  `NotSupportedException` naming the call; the harness exits 3 while not implemented. Nothing in the repo used it except its harness.
+- CI: 13 new unit projects added to `coverage.yml`; `coverage.yml` dispatched with `update_baseline` (run 47674119759) so the new
+  baseline can be committed from its artifact; Holo Unity native storage workflow dispatched (run 47674122903).
+- Not changed: Edge.ONET.Runtime and Native EndPoint.Edge keep their tests in `Edge.Runtime.UnitTests` (now credited by the map).
+
+## Open
+
+- Commit the new coverage baseline from run 47674119759's artifact; check the Unity conductor run once.
+- Integration and harness gaps still open: Identity Holonym/ProofOfHumanity/SelfProtocol (need a CI EVM engine), AI and Maps provider services
+  (need accounts), Core, Storage KeyValueStorage, Tools and Scripts and WEB7-WEB10 (Warp).
+
+## 2026-12-06 - coverage baseline from run 47674119759 (passed); Holo Unity conductor run 47674122903 passed
+
+- Run total: lines 41163/443271 (9.29%), branches 27747/254285 (10.91%). 26 newly measured projects added to the baseline.
+- NOT lowered: 31 projects measure below their old floor (provider code grew without matching tests). Their old floors are kept, so the gate
+  fails on them until tests are added. Open, Tess: raise coverage for these (old% -> now%):
+  - NextGenSoftware.OASIS.API.Providers.AWSS3OASIS: 4.91 -> 4.37
+  - NextGenSoftware.OASIS.API.Providers.ArcadeDBOASIS: 5.26 -> 5.19
+  - NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS: 42.51 -> 27.69
+  - NextGenSoftware.OASIS.API.Providers.CassandraOASIS: 10.58 -> 10.06
+  - NextGenSoftware.OASIS.API.Providers.ChromaOASIS: 2.07 -> 1.99
+  - NextGenSoftware.OASIS.API.Providers.CloudflareD1OASIS: 6.31 -> 4.27
+  - NextGenSoftware.OASIS.API.Providers.CockroachDBOASIS: 25.0 -> 2.56
+  - NextGenSoftware.OASIS.API.Providers.CosmosBlockChainOASIS: 3.8 -> 3.46
+  - NextGenSoftware.OASIS.API.Providers.CouchbaseOASIS: 7.88 -> 7.56
+  - NextGenSoftware.OASIS.API.Providers.DragonflyOASIS: 60.0 -> 42.86
+  - NextGenSoftware.OASIS.API.Providers.ElasticsearchOASIS: 6.3 -> 6.06
+  - NextGenSoftware.OASIS.API.Providers.FlyIOOASIS: 90.91 -> 50.0
+  - NextGenSoftware.OASIS.API.Providers.GarnetOASIS: 60.0 -> 42.86
+  - NextGenSoftware.OASIS.API.Providers.KeyDBOASIS: 37.5 -> 30.0
+  - NextGenSoftware.OASIS.API.Providers.MilvusOASIS: 4.23 -> 4.08
+  - NextGenSoftware.OASIS.API.Providers.MinIOOASIS: 51.35 -> 30.16
+  - NextGenSoftware.OASIS.API.Providers.NeonOASIS: 61.11 -> 22.0
+  - NextGenSoftware.OASIS.API.Providers.NostrOASIS: 2.49 -> 2.44
+  - NextGenSoftware.OASIS.API.Providers.OpenSearchOASIS: 5.16 -> 4.97
+  - NextGenSoftware.OASIS.API.Providers.PineconeOASIS: 11.95 -> 10.85
+  - NextGenSoftware.OASIS.API.Providers.PlanetScaleOASIS: 5.31 -> 5.25
+  - NextGenSoftware.OASIS.API.Providers.PocketBaseOASIS: 7.41 -> 7.08
+  - NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS: 5.46 -> 5.29
+  - NextGenSoftware.OASIS.API.Providers.QdrantOASIS: 2.09 -> 1.99
+  - NextGenSoftware.OASIS.API.Providers.RedisOASIS: 14.38 -> 13.68
+  - NextGenSoftware.OASIS.API.Providers.ScyllaDBOASIS: 7.69 -> 7.42
+  - NextGenSoftware.OASIS.API.Providers.TimescaleDBOASIS: 25.0 -> 9.09
+  - NextGenSoftware.OASIS.API.Providers.TursoOASIS: 5.54 -> 5.66
+  - NextGenSoftware.OASIS.API.Providers.UrbitOASIS: 48.73 -> 28.48
+  - NextGenSoftware.OASIS.API.Providers.ValKeyOASIS: 60.0 -> 42.86
+  - NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage: 4.05 -> 3.97
+- HoloOASIS Unity integration now counts as built and run (conductor run passed). Desktop runs through the shared project; Edge replay is tag-triggered and not yet run.
+- EdgeSQLite integration and harness added and run on a real SQLite file (restart persistence).
+
+## 2026-12-06 - coverage gate red on Development (run 47695438308): cause found, tests in progress (paused for a PC restart)
+
+- Cause confirmed: 43 projects sit below their floors; in every one the covered line count is unchanged and the total line count grew.
+  Other agents added code (mostly the `ForOwnedSandboxQueries` read-only CQL sources) without tests. The measurement did not change. Floors stay.
+- Fix: one refusal test pair per provider (`OwnedSandboxQuerySourceTests.cs`). Run and passing for CockroachDB, Dragonfly, Garnet, KeyDB,
+  ValKey, MinIO, Redis, FlyIO and TimescaleDB (pushed in 39081fb2eb).
+- NOT YET RUN: the same file for Neon, CloudflareD1, PocketBase, Cassandra, Couchbase, ScyllaDB, Elasticsearch, OpenSearch, PostgreSQL, Milvus,
+  Qdrant, Chroma, ArcadeDB, Typesense, DynamoDB, ArangoDB, PgVector, Meilisearch, OracleDB, Weaviate, SQLServerDB, ClickHouse
+  (committed unverified; Neon previously needed a 64-character password and 32-character timeline, which the new file supplies).
+- Resume: run those 22 unit projects and fix failures; add tests for the dropped projects with no sandbox factory (UrbitOASIS, BlockscoutOASIS,
+  Shared.S3, Pinecone, AWSS3, CosmosBlockChain, PlanetScale, Nostr, DenoDeploy, SOLANA, Shared.KeyValueStorage); dispatch `coverage.yml` on
+  `work/tess-coverage`; merge into Development only when it is green; then copy the testing docs to master.
+
+Correction, same day, from the build output before it was stopped:
+- Run and passing: Neon, PocketBase, DynamoDB, ArangoDB, ArcadeDB, Cassandra, Chroma, ClickHouse, Couchbase, Elasticsearch (these are no longer "not yet run").
+- CloudflareD1 and Weaviate did not compile (the factory is not on the provider class); their files are removed, to be rewritten.
+- Qdrant's unit project fails to compile in `QdrantOASISUnitTests.cs` line 21 (CS0411), not in the new file; fix it.
+- Still not run: Meilisearch, Milvus, OpenSearch, OracleDB, PgVector, PostgreSQL, ScyllaDB, SQLServerDB, Typesense, Qdrant.
+
+### 2026-12-06, coverage gate (Tess (Claude))
+- **Preflight before any local build or test:** `bash Scripts/Testing/check_holochain_pin.sh`. It checks that the sibling
+  `C:\Source\holochain-client-csharp` clone is on `HOLOCHAIN_COMMIT` from `Docker/oasis-dependency-versions.env`. Leave that clone on the pin.
+  A stale clone made the SOLANA unit project fail to compile (`CaptureTimedConductorSpans`); it is back on the pin and SOLANA is to be re-run.
+- The gate did not count the provider unit projects: `coverage.yml` never ran them. All 43 are now in its list, with an owned replica-set Mongo
+  and the Cosmos SDK bridge packages the Cosmos tests need. `coverage_summary.py` now merges reports by full file path.
+- CloudflareD1 and Weaviate sandbox tests rewritten; the Qdrant unit project's compile error fixed. A local run of the 43 is in progress.
+- Local run of the 43: fixed stale Oracle tests (ordering and prefix matching are native now), the Weaviate test and the Cloud Qdrant project.
+  Cosmos, Shared.KeyValueStorage and part of SOLANA need the owned Mongo that CI provides; some SOLANA tests also need retained public
+  source settings, still to be settled from the CI result.
+- `coverage.yml` is not on `master`, so it cannot be dispatched; the run comes from a draft PR into Development. Merge only when green.
+- The first coverage run on PR 556 failed because of a syntax error in `coverage.yml` (fixed in 501b111ef9).
+- Urbit: contacts-v1 client and private book source tests (22/22). Blockscout: explorer read tests (11 passed, the live catalogue test is
+  inconclusive without its retained source); fixed two Blockscout bugs they found (`SaveHolonsAsync(null)` threw, an unsupported metadata
+  key returned an empty success).
+- Inventory regenerated: unit 284/308, integration 253/308, harness 256/308 (mostly Warp's projects now in Development).
+- Shared.S3: integration test and harness against a real MinIO (`shared-s3-native.yml`); both build, not yet run against MinIO (CI queue).
+- Next for Tess: Shared.CrossChain and Shared.KeyValueStorage integration/harness, Neo4j.Driver.OASIS, Apollo.Server, ARC.Membrane, ONION,
+  HoloOASIS.Edge harness, Core integration; then read PR 556's coverage result and add tests where floors are still missed.
+- Core unit tests pass locally (5744, 4 skipped); Core is above its floor (43.72% against 42.74%).
+- Urbit table reader tests added (28/28); Urbit locally 72.15% against a floor of 48.73%.
+- Neo4j.Driver.OASIS: integration test and harness against a real Neo4j (`neo4j-driver-native.yml`); build, not yet run in CI.
+- Still likely under after the CI run: CockroachDB and MinIO branch rates (new sandbox source branches need their compose engine).
+- Shared.KeyValueStorage: provider base integration test and harness on a real S3 engine (build; run in the MinIO workflow).
+- Shared.CrossChain: contract integration test and harness against Wormholescan and LayerZero Scan; both pass locally.
+- Not done: HoloOASIS.Edge harness needs the native conductor and hApp set-up that its integration test uses.
+- Apollo server: integration test and harness (the harness no longer waits for a key press); both pass locally against the real server.
+  They found two real bugs, both fixed: the csproj `Exclude` held a line break, so the Node server was never copied into builds, and
+  `StartServer` could not start npm by name on Windows (it now runs `node src/index.js`).
+
+### 2026-12-07 - HyperDrive.Synchronization integration test and harness - Tess (Claude)
+
+- Two real Edge SQLite devices, real HTTP transport, the real hosted processor on MongoDB: an offline edit stays in the outbox,
+  is accepted when the node is up and reaches the second device. CI job `hyperdrive-sync-native.yml`.
+- Result: builds locally; **not yet run** (needs MongoDB; Docker is not running here, so CI is the first run).
+
+### 2026-12-07 - ONET integration test and harness - Tess (Claude)
+
+- An Edge SQLite device syncs with the hosted processor on MongoDB through two real ONET nodes (signed, encrypted TCP) and
+  `ONETHyperDriveSyncTransport`. Runs in `hyperdrive-sync-native.yml`.
+- Result: builds locally; **not yet run** (CI is the first run).
+
+### 2026-12-07 - OGEditorSDK unit, integration and harness - Tess (Claude)
+
+- New projects; 4 unit and 1 integration test and the harness pass locally. CI job `ogeditorsdk-tests.yml`.
+- Fixed two map sidecar bugs found by them: coordinates were written with the machine's decimal separator (invalid JSON on
+  comma-decimal machines), and names containing quotes or braces were truncated or dropped on load.
+- Open: `External Libs` and `EOSNewYork.EOSCore` (vendored, listed in `solution-coverage-ignore.txt`) are still counted as
+  missing in the inventory; whether they leave the total is the Tech Lead's call.
+
+### 2026-12-07 - STAR DNA, CLI, CLI.Lib and WEB5 API test projects - Tess (Claude)
+
+- STAR ODK branch `work/tess-tests`: STAR DNA integration and harness (on disk), CLI integration and harness (real process),
+  CLI.Lib CQL over real HTTP, WEB5 API harness (real Kestrel). All pass locally. CI job `star-tests.yml`.
+- Fixed: an empty STAR_DNA.json loaded "successfully" with no DNA; it is now an error.
+- Open: STAR ODK `work/tess-tests` must be merged to STAR ODK `Development` before the parent gitlink lands.
+- STAR ODK merged nothing yet. Tech Lead message handled: duplicate PR 556 runs cancelled after the Development restore.
+
+### 2026-12-07 - Edge ONET runtime integration test and harness - Tess (Claude)
+
+- The runtime starts on a real ONET node, binds over HTTP, advertises and synchronizes with the hosted processor on MongoDB.
+  Runs in `hyperdrive-sync-native.yml`. Builds locally; **not yet run** (needs MongoDB).
+
+### 2026-12-07 - STAR Web UI integration test and harness - Tess (Claude)
+
+- The integration project held no tests (it passed with nothing to run). It now relays a message between two SignalR clients
+  through the shipping host; a harness does the same. Both pass locally. STAR-ODK PR 27, `star-tests.yml`.
+
+### 2026-12-07 - Gate: no test project without tests - Tess (Claude)
+
+- `Scripts/Testing/check_zero_test_projects.py` (with its test) and `zero-test-projects.yml`. Scan of every submodule: 0 empty
+  projects after the STAR Web UI fix. The two WEB6 console test programs count because a workflow runs them.
+- STAR-ODK PR 27: **CI not run.** Its own checks cannot start (private repo, Actions minutes used up) and `star-tests.yml` is
+  not on Development yet, so no public workflow can run that commit. The tests passed locally.
+
+### 2026-12-07 - OGEngine.Shared integration test and harness - Tess (Claude)
+
+- Beam-in over real HTTP (success, 401, unreachable). Both pass locally. OGEngineClient branch `work/tess-tests`; merge it
+  there before the parent gitlink lands. No CI job yet.
+
+### 2026-12-07 - Placeholder harnesses replaced; OGEngine client and STAR gaps - Tess (Claude)
+
+- Five harnesses were only the "Hello, World" console template and counted as done: API.DNA, API.Managers, Common, STAR and
+  STAR.CLI.Lib. All five now run their component and pass locally. `check_zero_test_projects.py` fails on such a harness.
+- New and passing locally: STAR integration test, STAR WebUI hub unit tests (7), OGEngineClient and OGEngine Client.Edge
+  integration tests and harnesses. `star-tests.yml` runs them; **not yet run in CI**.
+- OGEngine.Client.Tests (77 pass, 2 opt-in skips) now maps as the unit project for the client and its Edge profile.
+  IpfsHttpClientTests is counted as a test project, not a component (total 308 to 307).
+- Why the remaining gaps are open: `TESTHARNESS_RUN_LEDGER.md`, "Component test projects not written, and why".
+- Merge STAR-ODK PR 27 and OGEngineClient PR 12 before the parent pins land.
+- Also added: IpfsCore unit (4, published CID vectors), integration test and harness; Spectre.Console integration test
+  and harness. All pass locally; added to `star-tests.yml`.
+
+### 2026-12-07 - PR 556 failures and conflict - Tess (Claude)
+
+- An old docs commit of mine had moved the ONODE Core and HoloNET-ORM pins back; restored to Development's on both branches.
+- Merged Development into 556 (3e670bf8ea) and into work/tess-next.
+- Map provider tests: the job did not check out holochain-client-csharp (HashgraphOASIS needs it). Fixed in the workflow.
+- gitleaks: one finding was the Core commit id in the pin manifest; added its fingerprint to `.gitleaksignore`.
+- Open, real bug: MinIO ignores If-Match on DELETE, so `S3ObjectBackend.DeleteUnchangedAsync` removes a record changed since it
+  was read. The shared S3 job stays failing until this is fixed. Sent to the Tech Lead for the provider owner.
+- New CI results for 556 are not in yet.
+
+### 2026-12-07 - IPFS HTTP client tests and a bug - Tess (Claude)
+
+- Bug fixed: `FileSystemApi.AddAsync` sent `hash=$sha2-512` and `cid-base=$base32` (a literal `$`), so a non-default hash or
+  encoding was never honoured. A unit test reproduced it and passes with the fix.
+- Added unit tests (2, pass locally), an integration test and a harness against a real Kubo daemon
+  (`ipfs-http-client.yml`). The daemon runs are **CI only and not yet seen**.
+- Checked 556: its six submodule gitlinks and the pin manifest equal Development's. The MinIO delete fix is with Atlas.
+
+### 2026-12-07 - MinIO delete fix merged into 556 - Tess (Claude)
+
+- Merged Atlas's `work/s3-conditional-delete` (0955f88c7d, e6e38cfa7d) into `work/tess-coverage`. Conditional deletes now
+  leave a tombstone, so the shared S3 test empties its bucket with the SDK before deleting it.
+- Shared S3 unit tests pass locally (7). The run against real MinIO is CI only and **not yet seen**.
+- Also merged Atlas's a471e19a76 into 556 (the public S3 metadata view showed deleted records). Locally: shared S3 unit tests
+  7/7; AwsS3 public metadata tests 12/13, the other needs a native source catalogue path that is not set here.
+
+### 2026-12-07 - 556 conflict cleared - Tess (Claude)
+
+- Merged Development into `work/tess-coverage` (5fbcb54338); the only conflict was this log. Gitlinks and pins equal
+  Development's. 556 is mergeable again and its checks have started; **not merged**, the real MinIO run is not yet seen green.
+
+### 2026-12-07 - OASIS Common error handling: two bugs - Tess (Claude)
+
+- `HandleWarning` checked the error event, not the warning event, before throwing, so a subscribed warning handler was
+  ignored. `HandleError`/`HandleWarning` with an inner result overwrote `IsWarning`, so an earlier warning was lost.
+- Both reproduced by tests, then fixed on `work/tess-next` (not yet on Development). Common unit tests 15/15 locally.
+
+### 2026-12-07 - MinIO test fixes merged into 556 - Tess (Claude)
+
+- Merged Atlas's 15079ec297 (conformance and delete tests expect tombstones). Atlas reports the MinIO storage set 8/8 in
+  Docker on the pinned release. 556 stays unmerged until the CI job is green.
+
+### 2026-12-07 - PR 560 CI failures - Tess (Claude)
+
+- Fixed on 560 (c11050dfc5) and 556 (9609747680): Qdrant and Weaviate jobs pointed at a folder that does not exist; the
+  MinIO job ran native CQL and delete tests without their settings; six test projects (560) were in no solution.
+  Solution check passes locally; the jobs are **not yet seen green**.
+- Open: the coverage gate fails for about 25 providers. Native CQL code added since the baseline of 6 December is only run
+  by real-engine jobs, which the gate does not measure. No floor lowered; the Tech Lead has been asked how to proceed.
+
+### 2026-12-07 - Counting real-engine runs in the coverage gate - Tess (Claude)
+
+- Tech Lead's decision: count real-engine runs, lower no floor.
+- Built on `work/tess-engine-coverage` (1fc3587787, based on 556): `Scripts/CI/engine_coverage.py`, a shared action
+  `.github/actions/engine-coverage`, and the gate merging reports by line. A report is found only by the hash of the
+  provider, everything it references (shared Core included) and the pinned companions; test changes also invalidate it.
+  Wired to Pinecone, Tigris and VercelKV in `storage-native-cql.yml`.
+- Verified: 5 new tests pass; collect and stamp work on a locally published Pinecone test build. **Not yet run against an
+  engine in CI**; no engine job was added or rerun for this.
+- Limit: a Core change makes every engine report stale, and the engine workflows are not triggered by Core changes, so
+  those providers then read "not measured" until their job runs again.
+- **The gate stays red. Progress 0/47** (the earlier "about 25" was a miscount from a truncated log; 47 assemblies are
+  below their floor on 560's run): AWSS3, ArangoDB, ArcadeDB, Blockscout, Cassandra, Chroma, ClickHouse, CloudflareD1,
+  CockroachDB, CosmosBlockChain, Couchbase, DenoDeploy, Dragonfly, DuckDB, DynamoDB, Elasticsearch, FlyIO, Garnet, KeyDB,
+  Meilisearch, Milvus, MinIO, Neon, Nostr, OASIS Core, OpenSearch, OracleDB, PgVector, Pinecone, PlanetScale, PocketBase,
+  PostgreSQL, Qdrant, Redis, SOLANA, SQLServerDB, ScyllaDB, Shared.KeyValueStorage, Shared.S3, Tigris, TimescaleDB,
+  Turso, Typesense, Urbit, ValKey, VercelKV, Weaviate.
+- Next: unit tests for the query, mapping and error code that needs no engine, then roll the action out in batches.
+
+### 2026-12-07 - Urbit native data reader tests and a fix - Tess (Claude)
+
+- First of the engine-free tests for the red coverage gate: the reader against the Eyre exchange on a loopback socket.
+  They found the login cookie being sent twice; fixed. Urbit unit tests 41/41 locally, on `work/tess-engine-coverage`
+  (37aa91dcae). Whether Urbit is back over its floor is **not yet measured** by the gate.
+
+### 2026-12-07 - Engine workflow edits agreed with Cosmo - Tess (Claude)
+
+- Cosmo (Claude) has no pending changes there; Tess makes the edits, from current Development. For the rollout: keep the
+  logger names and results directories (some jobs parse their trx) and only add `--collect`; `minio-native-storage` has a
+  second `dotnet test` whose log is checked; `run_d1_native.py` and `run_workers_kv_native.mjs` run the tests from scripts;
+  batch the edits into one push because a matrix edit queues the whole matrix; cancel only own runs.
+
+### 2026-12-07 - Correction: why the coverage gate is red - Tess (Claude)
+
+- The 47 drops were measured on 560, which uses Development's `coverage.yml` (17 test projects). 556 runs 72, including
+  the providers' own unit tests: locally ValKey covers 13/14 lines and TimescaleDB 10/11, against 42% and 9% in the red
+  run. 556's coverage run passed on 6 December. The earlier explanation (engine-only code) was incomplete.
+- So merging 556 should clear most drops. Engine-report rollout is held until 556's coverage run
+  (47772457334, queued) shows which assemblies are still below. Progress stays 0/47 until measured.
