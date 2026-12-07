@@ -101,7 +101,7 @@ public sealed class AlgorandRecordBoxTests
             Assert.AreEqual(created.Result.VersionId, latest.Result.PreviousVersionId);
             Assert.AreEqual(id, all.Result.Single().Id);
             Assert.AreEqual("enrolled-detail", allDetails.Result.Single().Username);
-            Assert.AreEqual(id, (await reader.DiscoverStoredHolonIdsAsync()).Result.Single());
+            CollectionAssert.AreEquivalent(new[] { id, ownedId }, (await reader.DiscoverStoredHolonIdsAsync()).Result.ToArray());
             Assert.AreEqual("Ordinary holon", (await reader.LoadStoredHolonAsync(id)).Result.Name);
 
             var softDeleted = await writer.DeleteAvatarByUsernameAsync(avatar.Username);

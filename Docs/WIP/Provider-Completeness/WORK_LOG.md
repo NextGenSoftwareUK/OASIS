@@ -201,3 +201,13 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 - Locks are recorded in the provider's encrypted storage; unlock pays the locking account once, and an unknown payout outcome blocks a second payment.
 - Emulator test FlowBridgeTests added (flow-native-storage.yml now expects 7 results). Pending CI. Progress 11789/12122. Flow mint (N/A, needs a cited read) and burn still open.
 - Flow burn (Burner.burn through the bridge; signer address from the avatar's single stored Flow wallet, otherwise an error) added with an emulator burnFlow step; MintToken is cited N/A (FlowToken Administrator). ChainLink anvil run 47674557176 passed 5/5. Progress 11791/12122.
+
+## 2026-12-07 - Atlas (Claude): Ankr and QuickNode store records over their EVM RPC
+- `ConfigureEvm(rpcUrl, key, storageContract, chainId)` makes both providers delegate the storage interface to the shared Web3Core base; unconfigured they behave as before (read-only data API). Added to the EVM storage conformance suite (evm-native-storage.yml). Counts change only after that run is green.
+- Live unit tests for both fail without credentials (Ankr 403, QuickNode endpoint unset): logged in ACTIONS-FOR-DAVID (ANKR-QUICKNODE-KEYS).
+- Dispatched Algorand LocalNet avatar case (run 47728626105) for the avatar near-me assertion.
+
+## 2026-12-07 - Atlas (Claude): EigenLayer and Connext over their EVM RPC; red runs fixed
+- EigenLayer and Connext (storage, plus Connext token and bridge operations) delegate to the shared Web3Core base after `ConfigureEvm`; unconfigured behaviour is unchanged. Both added to the EVM storage conformance suite. Unit tests 8/8 and 10/10.
+- Fixed red CI: the Algorand avatar case expected one stored holon but the test now stores two; the EVM conformance runner had no deployed contract for Ankr and QuickNode.
+- Counts change only after the conformance run is green. No Flow bridge pool DNA setting was added (the pool is the configured signer), so no DNA copy or Railway key applies.
