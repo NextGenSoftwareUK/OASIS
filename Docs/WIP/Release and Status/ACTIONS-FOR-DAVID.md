@@ -13,6 +13,19 @@ Steps:
 2. After the restart, tell the Tech Lead. The result is in Event Viewer, Windows Logs, System, source MemoryDiagnostics-Results.
 3. If it finds errors, the RAM needs reseating or replacing. If it finds none, run MemTest86 overnight, then check for BIOS and driver updates. If the BIOS has a memory overclock (XMP/EXPO) on, turn it off first.
 
+Update, 6 December 2026 21:17: the Windows memory test ran from 20:38 to 21:12 and found no errors. There was a fifth blue screen at 17:39 (0xEF). Still open; the cause is not confirmed.
+
+Found since:
+- The CPU is an Intel i7-14700F, from the 13th/14th generation desktop range with the Vmin Shift instability. Microcode 0x12F, Intel's fix, is already loaded, but it cannot repair a chip that was damaged earlier.
+- Windows logged 10 corrected PCI Express errors in two weeks on the CPU root port 0:1:0, normally the graphics card slot.
+- No disk errors were logged in that time.
+
+Next steps:
+1. In the BIOS, turn XMP off if it is on, and choose Intel Default Settings if offered.
+2. Power off, unplug and reseat the graphics card and the RAM.
+3. Update the BIOS from 3801 to the newest for the exact board model (Pro H610M-CT2 D4) on the ASUS support site.
+4. If it still crashes, ask Intel or the PC seller about a warranty replacement for the CPU.
+
 ## Website audit: decisions needed (2026-12-04)
 
 - Status: open. Raised by the website audit session.
