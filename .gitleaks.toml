@@ -3,8 +3,13 @@
 useDefault = true
 
 # The dependency pin lines are git commit SHAs. OASIS_API_CORE_COMMIT trips generic-api-key because its
-# name contains "API", on every commit that advances the pin.
-[allowlist]
+# name contains "API", on every commit that advances the pin. Only that rule, only in that file, and only
+# when the pin is the whole line.
+[[rules]]
+id = "generic-api-key"
+[[rules.allowlists]]
 description = "Dependency commit pins"
+condition = "AND"
+paths = ['''^Docker/oasis-dependency-versions\.env$''']
 regexTarget = "line"
-regexes = ['''^\s*OASIS_[A-Z0-9_]+_COMMIT=[0-9a-f]{40}\s*$''']
+regexes = ['''(^|\n)[ \t]*[A-Z0-9_]+_COMMIT=[0-9a-f]{40}[ \t\r]*($|\n)''']
