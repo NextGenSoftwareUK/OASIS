@@ -11,5 +11,9 @@
   "NextGenSoftware.OASIS.API.Core": {
     "integration": ["NextGenSoftware.OASIS.API.Core.HyperDrive.IntegrationTests"],
     "why": "Core's integration tests run against real engines from this project; it covers the HyperDrive paths, not all of Core."
+  },
+  "NextGenSoftware.OASIS.API.Providers.ONION-Protocol": {
+    "integration": ["NextGenSoftware.OASIS.API.Providers.OnionOASIS.IntegrationTests"],
+    "why": "The ONION-Protocol library's native storage conformance tests are named after the provider class, OnionOASIS."
   }
 }
