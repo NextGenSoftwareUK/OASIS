@@ -19,6 +19,30 @@ public sealed partial class HyperDriveProviderExecutionTests
         _ => throw new TimeoutException("lookup timed out")
     };
 
+    private static void ListForTheseChecks(ProviderManager providers, ProviderType type)
+    {
+        var list = new[] { new NextGenSoftware.Utilities.EnumValue<ProviderType>(type) };
+        providers.SetAndReplaceAutoFailOverListForProvidersForCheckIfEmailAlreadyInUse(list);
+        providers.SetAndReplaceAutoFailOverListForProvidersForCheckIfUsernameAlreadyInUse(list);
+    }
+
+    [Fact]
+    public void AProviderThatIsOnlyOnTheGeneralFailoverListDoesNotBlockSignUp()
+    {
+        var first = CreateActiveProvider(ProviderType.LocalFileOASIS, "first");
+        first.Setup(p => p.LoadAvatarByEmail("someone@example.invalid", 0)).Returns(() => LookupAnswer(Lookup.Missing));
+        var dna = CreateDna(HyperDriveModes.Legacy);
+        var providers = new ProviderManager(null, dna) { IsAutoFailOverEnabled = true, IsAutoLoadBalanceEnabled = false, IsAutoReplicationEnabled = false };
+        providers.RegisterProvider(first.Object);
+        providers.SetAndReplaceAutoFailOverListForProviders(new[] { new NextGenSoftware.Utilities.EnumValue<ProviderType>(ProviderType.ArbitrumOASIS) });
+        providers.SetAndActivateCurrentStorageProvider(first.Object);
+
+        var check = new AvatarManager(first.Object, dna, providers).CheckIfEmailIsAlreadyInUse("someone@example.invalid", sendMail: false);
+
+        Assert.False(check.IsError, check.Message);
+        Assert.False(check.Result);
+    }
+
     [Theory]
     [InlineData(false, Lookup.Missing, null, true)]
     [InlineData(false, Lookup.MissingCode, null, true)]
@@ -27,7 +51,7 @@ public sealed partial class HyperDriveProviderExecutionTests
     [InlineData(true, Lookup.Missing, null, true)]
     [InlineData(true, Lookup.Error, null, false)]
     [InlineData(true, Lookup.Timeout, null, false)]
-    // A failover provider that cannot answer might hold the account.
+    // A provider listed for the check that cannot answer might hold the account.
     [InlineData(false, Lookup.Missing, Lookup.Error, false)]
     [InlineData(true, Lookup.Missing, Lookup.Error, false)]
     [InlineData(false, Lookup.Missing, Lookup.Missing, true)]
@@ -48,7 +72,7 @@ public sealed partial class HyperDriveProviderExecutionTests
         {
             providers.RegisterProvider(second.Object);
             Answer(second, answer);
-            providers.SetAndReplaceAutoFailOverListForProviders(new[] { new NextGenSoftware.Utilities.EnumValue<ProviderType>(ProviderType.SQLLiteDBOASIS) });
+            ListForTheseChecks(providers, ProviderType.SQLLiteDBOASIS);
         }
         providers.SetAndActivateCurrentStorageProvider(first.Object);
         var manager = new AvatarManager(first.Object, dna, providers);
@@ -91,7 +115,7 @@ public sealed partial class HyperDriveProviderExecutionTests
         {
             providers.RegisterProvider(second.Object);
             Answer(second, answer);
-            providers.SetAndReplaceAutoFailOverListForProviders(new[] { new NextGenSoftware.Utilities.EnumValue<ProviderType>(ProviderType.SQLLiteDBOASIS) });
+            ListForTheseChecks(providers, ProviderType.SQLLiteDBOASIS);
         }
         providers.SetAndActivateCurrentStorageProvider(first.Object);
         var manager = new AvatarManager(first.Object, dna, providers);

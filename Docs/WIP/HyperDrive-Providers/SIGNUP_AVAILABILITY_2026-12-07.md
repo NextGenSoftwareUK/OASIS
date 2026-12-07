@@ -24,3 +24,13 @@ Covered paths: sign-up (REST, GraphQL, gRPC, sandbox and boot all go through `Re
 - Two sign-ups at the same moment can both pass. Neither MongoDB (unique index on `HolonId` only) nor SQLite has a unique
   constraint on normalised email or username. No index was added and the shared Atlas database was not queried; both need
   David.
+
+## Correction: which providers the check asks (Warp (Claude), 7 December 2026)
+
+The first version asked every provider on the general failover list. The shipped DNA lists 13 there, several of which a
+node does not run, so every sign-up would have been refused. The check now asks the current provider and the DNA's own
+`AutoFailOverProvidersForCheckIfEmailAlreadyInUse` / `...UsernameAlreadyInUse` lists (`MongoDBOASIS` in the repository
+copies). The live Railway DNA has not been read from here, so confirm those two keys before merging.
+
+Remaining limit: if avatar writes can fail over to a provider that is not on these lists, an account written there during
+an outage is not seen by the check. Add such providers to both lists.
