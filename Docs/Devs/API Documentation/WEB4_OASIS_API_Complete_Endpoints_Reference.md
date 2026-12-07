@@ -175,6 +175,15 @@ GET  /api/sandbox/refusals                         # Requests offline providers 
 POST /api/sandbox/providers/{provider}/offline     # Take a provider offline (seconds)
 POST /api/sandbox/providers/{provider}/online      # Bring it back
 POST /api/sandbox/native-demo                      # Write the demo shop data
+GET  /api/sandbox/holonet/status                   # HoloNET sandbox: is the conductor running
+GET  /api/sandbox/holonet/data                     # This visitor's own values on Holochain
+PUT  /api/sandbox/holonet/data/{key}               # Save a value
+DELETE /api/sandbox/holonet/data/{key}             # Delete a value
+GET  /api/sandbox/holonet/board                    # The shared board
+POST /api/sandbox/holonet/board                    # Post to the shared board
+POST /api/sandbox/holonet/demos/{name}             # Run the api, client or orm demo
+POST /api/sandbox/holonet/hypernet                 # Start a HyperNET run (2 to 6 players)
+GET  /api/sandbox/holonet/hypernet/{id}            # Events and measured latency of the run
 ```
 
 ### **Karma Controller**

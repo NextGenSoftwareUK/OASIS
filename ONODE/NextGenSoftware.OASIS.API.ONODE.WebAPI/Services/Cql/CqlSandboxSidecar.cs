@@ -74,12 +74,18 @@ internal static class CqlSandboxSidecar
             await holo.AcquireAsync(cancellationToken);
             return new Lease(null, holo.Release);
         }
-        var ensure = Control("ensure/" + provider);
+        return await AcquireAsync(provider.ToString(), cancellationToken);
+    }
+
+    /// <summary>As above, for a sidecar that is not a CQL source.</summary>
+    public static async Task<IAsyncDisposable> AcquireAsync(string name, CancellationToken cancellationToken)
+    {
+        var ensure = Control("ensure/" + name);
         if (ensure == null) return new Lease(null);
         // Not cancellable once sent: the supervisor counts the lease, so its answer is needed to release it.
         cancellationToken.ThrowIfCancellationRequested();
         using (var response = await Client.PostAsync(ensure, null, CancellationToken.None)) Require(response);
-        return new Lease(Control("release/" + provider));
+        return new Lease(Control("release/" + name));
     }
 
     /// <summary>The supervisor's JSON list of sidecar states, or null when sidecars do not run on demand.</summary>

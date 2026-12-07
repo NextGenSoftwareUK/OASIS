@@ -1,0 +1,133 @@
+using System;
+using System.Net.Http;
+using System.Net.Http.Json;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Mvc;
+using NextGenSoftware.OASIS.API.Core.Managers;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Cql;
+using NextGenSoftware.OASIS.Common;
+
+namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
+{
+    public sealed record HoloNETSandboxValue(string Value);
+    public sealed record HoloNETSandboxPost(string Name, string Text);
+    public sealed record HoloNETSandboxRun(int? Players);
+    public sealed record HoloNETSandboxComparison(int? Runs);
+
+    /// <summary>
+    /// The "With WEB4" mode of the HoloNET sandbox (sandbox.holonet.oasisomniverse.one): fixed HoloNET operations on the Holochain conductor
+    /// this API runs for HoloOASIS. Answers 404 on nodes that do not run it. Each visitor is their own sandbox avatar (POST /api/sandbox/session).
+    /// A separate process does the work, so a demo that fails or hangs only makes these calls answer 503 or 504.
+    /// </summary>
+    [Route("api/sandbox/holonet")]
+    [ApiController]
+    public class HoloNETSandboxController : OASISControllerBase
+    {
+        internal const string Sidecar = "HoloNETSandbox";
+        private static readonly HttpClient Client = new(new SocketsHttpHandler { UseProxy = false }) { Timeout = TimeSpan.FromSeconds(110) };
+
+        private static string Endpoint => Environment.GetEnvironmentVariable("OASIS_HOLONET_SANDBOX_URL");
+        private static bool IsOn => ProviderFaultGate.IsEnabled && !string.IsNullOrEmpty(Endpoint);
+
+        /// <summary>Whether the conductor is stopped, starting or running. Asking does not start it; the first real call does.</summary>
+        [HttpGet("status")]
+        public async Task<IActionResult> GetStatus()
+        {
+            if (!IsOn) return NotFound();
+            var state = "stopped";
+            var conductor = HoloOasisOnDemand.Current == null ? "running" : JsonSerializer.SerializeToElement(HoloOasisOnDemand.Current.Status()).GetProperty("state").GetString();
+            using var sidecars = JsonDocument.Parse(await CqlSandboxSidecar.StatusAsync(HttpContext.RequestAborted) ?? "[]");
+            foreach (var item in sidecars.RootElement.EnumerateArray())
+                if (item.GetProperty("name").GetString() == Sidecar) state = item.GetProperty("state").GetString();
+            if (conductor != "running") state = conductor;       // the sandbox cannot work before the conductor does
+            return Ok(new OASISResult<object> { Result = new { ready = state == "running", state } });
+        }
+
+        /// <summary>The visitor's own keys and values, read back from Holochain.</summary>
+        [Authorize]
+        [HttpGet("data")]
+        public Task<IActionResult> GetData() => ForwardAsync(HttpMethod.Get, "data");
+
+        /// <summary>Saves one of the visitor's own values to Holochain.</summary>
+        [Authorize]
+        [HttpPut("data/{key}")]
+        public Task<IActionResult> SaveData(string key, [FromBody] HoloNETSandboxValue body) => ForwardAsync(HttpMethod.Put, "data/" + Uri.EscapeDataString(key), body);
+
+        /// <summary>Deletes one of the visitor's own values.</summary>
+        [Authorize]
+        [HttpDelete("data/{key}")]
+        public Task<IActionResult> DeleteData(string key) => ForwardAsync(HttpMethod.Delete, "data/" + Uri.EscapeDataString(key));
+
+        /// <summary>The latest messages on the board every visitor shares.</summary>
+        [Authorize]
+        [HttpGet("board")]
+        public Task<IActionResult> GetBoard() => ForwardAsync(HttpMethod.Get, "board");
+
+        /// <summary>Posts a message to the shared board.</summary>
+        [Authorize]
+        [HttpPost("board")]
+        public Task<IActionResult> PostToBoard([FromBody] HoloNETSandboxPost body) => ForwardAsync(HttpMethod.Post, "board", body);
+
+        /// <summary>Runs one of the fixed demos (api, client or orm) and returns its output.</summary>
+        [Authorize]
+        [HttpPost("demos/{name}")]
+        public Task<IActionResult> RunDemo(string name) => ForwardAsync(HttpMethod.Post, "demos/" + Uri.EscapeDataString(name));
+
+        /// <summary>Times the same save, load and delete on every host that runs the sandbox, 5 to 30 times, and says what the host is.</summary>
+        [Authorize]
+        [HttpPost("compare")]
+        public Task<IActionResult> Compare([FromBody] HoloNETSandboxComparison body) => ForwardAsync(HttpMethod.Post, "compare", body);
+
+        /// <summary>Starts a HyperNET run: 2 to 6 players join a zone, move, message each other and leave.</summary>
+        [Authorize]
+        [HttpPost("hypernet")]
+        public Task<IActionResult> StartHyperNET([FromBody] HoloNETSandboxRun body) => ForwardAsync(HttpMethod.Post, "hypernet", body);
+
+        /// <summary>What has happened in the visitor's own HyperNET run from event number "after", with the measured latency.</summary>
+        [Authorize]
+        [HttpGet("hypernet/{id}")]
+        public Task<IActionResult> GetHyperNET(string id, [FromQuery] int after = 0) => ForwardAsync(HttpMethod.Get, "hypernet/" + Uri.EscapeDataString(id) + "?after=" + after);
+
+        private async Task<IActionResult> ForwardAsync(HttpMethod method, string path, object body = null)
+        {
+            if (!IsOn) return NotFound();
+            var conductor = HoloOasisOnDemand.Current;
+            var leased = false;
+            try
+            {
+                if (conductor != null)
+                {
+                    await conductor.AcquireAsync(System.Threading.CancellationToken.None);      // a visitor who leaves must not stop it starting for the next one
+                    leased = true;
+                }
+                await using var lease = await CqlSandboxSidecar.AcquireAsync(Sidecar, HttpContext.RequestAborted);
+                using var request = CreateRequest(method, path, body, AvatarId, HttpContext.Connection.RemoteIpAddress?.ToString());
+                using var response = await Client.SendAsync(request, HttpContext.RequestAborted);
+                return new ContentResult
+                {
+                    StatusCode = (int)response.StatusCode, ContentType = "application/json",
+                    Content = await response.Content.ReadAsStringAsync(HttpContext.RequestAborted)
+                };
+            }
+            catch (TaskCanceledException) when (!HttpContext.RequestAborted.IsCancellationRequested)
+            { return Failed(504, "The HoloNET sandbox did not answer in time. Try again in a moment."); }
+            catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException or TimeoutException)
+            { return Failed(503, "The HoloNET sandbox's Holochain conductor is not running right now. Try again in a minute."); }
+            finally { if (leased) conductor.Release(); }
+        }
+
+        internal static HttpRequestMessage CreateRequest(HttpMethod method, string path, object body, Guid avatarId, string address)
+        {
+            var request = new HttpRequestMessage(method, Endpoint + "/api/sandbox/holonet/" + path);
+            request.Headers.Add("X-Sandbox-Token", Environment.GetEnvironmentVariable("OASIS_HOLONET_SANDBOX_TOKEN"));
+            request.Headers.Add("X-Sandbox-Visitor", avatarId.ToString("N"));
+            request.Headers.Add("X-Sandbox-Address", address ?? "unknown");
+            if (body != null) request.Content = JsonContent.Create(body, body.GetType());
+            return request;
+        }
+
+        private static ObjectResult Failed(int status, string message) => new(new OASISResult<object> { IsError = true, Message = message }) { StatusCode = status };
+    }
+}

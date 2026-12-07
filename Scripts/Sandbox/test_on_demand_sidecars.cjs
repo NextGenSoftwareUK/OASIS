@@ -123,3 +123,27 @@ test('holds a real child process until the last lease is released', { timeout: 1
     await Promise.all(children.map(({ exited }) => exited));
   }
 });
+
+test('the HoloNET sandbox sidecar gets its own token, no WEB4 secrets, and is ready only when its conductor answers', async () => {
+  const holonet = require('../../Docker/host-sandbox-holonet.cjs');
+  const environment = { PATH: '/bin', OASIS_DNA_JSON: 'secret', MONGO: 'secret' };
+  const answers = [() => { throw Error('refused'); }, () => ({ ready: false }), () => ({ ready: true })], calls = [];
+  const probe = async (url, options) => {
+    calls.push([url, options.headers['X-Sandbox-Token']]);
+    const result = answers[calls.length - 1]();
+    return { ok: true, json: async () => ({ result }) };
+  };
+  const service = holonet.serviceConfiguration(environment, { probe });
+  assert.ok(!JSON.stringify(service).includes('secret'));
+  assert.match(environment.OASIS_HOLONET_SANDBOX_TOKEN, /^[a-f0-9]{64}$/);
+  assert.strictEqual(service.env.SANDBOX_GATEWAY_TOKEN, environment.OASIS_HOLONET_SANDBOX_TOKEN);
+  const conductor = require('node:fs').readFileSync(require('node:path').join(__dirname,
+    '../../ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Cql/HoloOasisDevelopmentConductor.cs'), 'utf8');
+  assert.ok(conductor.includes(`AdminEndpoint = "${service.env.HOLONET_ADMIN_URI}"`) && service.env.SANDBOX_MODE === 'web4');
+  assert.ok(new URL(environment.OASIS_HOLONET_SANDBOX_URL).hostname === '127.0.0.1');
+  await service.check(new AbortController().signal);
+  assert.strictEqual(calls.length, 3);
+  assert.ok(calls.every(call => call[1] === environment.OASIS_HOLONET_SANDBOX_TOKEN));
+  const never = holonet.serviceConfiguration({}, { probe: async () => { throw Error('refused'); }, readyMilliseconds: 300 });
+  await assert.rejects(never.check(new AbortController().signal), /did not become ready/);
+});

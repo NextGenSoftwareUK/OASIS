@@ -12,6 +12,8 @@ on:
       - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Cql/CqlSandboxSidecar.cs'
       - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Cql/HoloOasisOnDemand.cs'
       - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/HoloOasisOnDemandTests.cs'
+      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Controllers/HoloNETSandboxController.cs'
+      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/HoloNETSandboxControllerTests.cs'
   workflow_dispatch:
     inputs:
       architecture:
@@ -67,4 +69,4 @@ jobs:
           node --test Scripts/Sandbox/test_hosted_pouchdb_runtime.cjs
       - name: WEB4 build and on-demand tests
         working-directory: OASIS
-        run: dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests -m:2 -nr:false -p:UseSharedCompilation=false --filter "FullyQualifiedName~HoloOasisOnDemandTests|FullyQualifiedName~ProviderHostingTests" --logger "console;verbosity=normal"
+        run: dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests -m:2 -nr:false -p:UseSharedCompilation=false --filter "FullyQualifiedName~HoloOasisOnDemandTests|FullyQualifiedName~HoloNETSandboxControllerTests|FullyQualifiedName~ProviderHostingTests" --logger "console;verbosity=normal"

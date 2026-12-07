@@ -16,6 +16,30 @@ Design, cleanup rules and every setting: [SANDBOX_DEMO_AVATARS.md](../../SANDBOX
 | POST | `/api/sandbox/providers/{provider}/online` | Bearer | Brings it back immediately |
 | POST | `/api/sandbox/native-demo` | Bearer | Idempotently writes the demo shop (customers, products, orders) so Native Data can import it |
 
+## HoloNET sandbox
+
+Fixed HoloNET operations on a real Holochain conductor, used by [sandbox.holonet.oasisomniverse.one](https://sandbox.holonet.oasisomniverse.one).
+Route: `api/sandbox/holonet`. These answer 404 on a node that does not run it. Sign in with `POST /api/sandbox/session` first.
+
+| Method | Route | Auth | Does |
+|---|---|---|---|
+| GET | `/api/sandbox/holonet/status` | none | Whether the conductor is stopped, starting or running. Asking does not start it |
+| GET | `/api/sandbox/holonet/data` | Bearer | This visitor's own keys and values |
+| PUT | `/api/sandbox/holonet/data/{key}` | Bearer | Saves one: `{ "value": "..." }` |
+| DELETE | `/api/sandbox/holonet/data/{key}` | Bearer | Deletes one |
+| GET | `/api/sandbox/holonet/board` | Bearer | The latest messages on the board all visitors share |
+| POST | `/api/sandbox/holonet/board` | Bearer | Posts one: `{ "name": "...", "text": "..." }` |
+| POST | `/api/sandbox/holonet/demos/{name}` | Bearer | Runs the `api`, `client` or `orm` demo and returns its output |
+| POST | `/api/sandbox/holonet/hypernet` | Bearer | Starts a HyperNET run: `{ "players": 4 }` (2 to 6). Returns its `id` |
+| GET | `/api/sandbox/holonet/hypernet/{id}?after=0` | Bearer | What has happened in this visitor's run from event number `after`, with the measured latency |
+
+- The first call that needs the conductor starts it. It stops after `OASIS.Sandbox.Sidecars.IdleMinutes` without use, and everything saved in it is deleted.
+- The conductor and the service that uses it are separate processes beside WEB4. If they fail, these calls answer 503 or 504.
+- Limits (429 when exceeded): 240 requests and 6 demo or HyperNET runs a minute from one address. Keys, values and posts are size-limited; the message says how.
+- All the players in a HyperNET run are on the same host, so its latency does not include the internet between real players.
+- To run it on a node: an image built with `OASIS_SANDBOX_RUNTIMES=true`, `OASIS_SANDBOX_HOLONET=true`, and `OASIS.Sandbox.Enabled` and `OASIS.Sandbox.Sidecars.OnDemand` on in the DNA.
+  The service's source is `sandbox/` in the HoloNET repository, at `HOLONET_SANDBOX_COMMIT` in `Docker/oasis-dependency-versions.env`.
+
 ## Limits and cleanup
 
 - Session creation is limited per address per hour and per day across the sandbox (HTTP 429 with the reason).
