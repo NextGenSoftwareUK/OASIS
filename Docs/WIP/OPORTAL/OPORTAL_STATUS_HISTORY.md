@@ -1,5 +1,13 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 2026-12-06 — Both Our World menu catalogue checks passed
+
+The grouped and default Our World menu links each showed the exact published game from real isolated WEB5. Breadth is **2346/2369**. [Browser evidence](Evidence/OPORTAL_ISOLATED_OUR_WORLD_BOTH_MENUS_2026-12-06.md)
+
+## 2026-12-06 — Landing OASIS IDE link repaired
+
+The shipping landing footer opened the public OIDE release in a new background Edge tab. Landing is **108/108** and portal breadth is **2344/2369**. [Hosted evidence](Evidence/OPORTAL_HOSTED_LANDING_OIDE_2026-12-06.md)
+
 ## 2026-12-06 — Private repository links hidden
 
 Hosted dev serves 31 private links as commented markup. The three open private repository cards are out of the active inventory, now **2343/2369**. [Hosted verification](Evidence/OPORTAL_HOSTED_PRIVATE_REPOSITORY_LINKS_HIDDEN_2026-12-06.md)

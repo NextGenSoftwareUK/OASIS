@@ -12,6 +12,7 @@ on:
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.FhenixOASIS/**'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.BasechainOASIS/**'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.RoninOASIS/**'
+      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.ZkSyncSSOOASIS/**'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.ConnextOASIS/**'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.EigenLayerOASIS/**'
       - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.QuickNodeOASIS/**'
