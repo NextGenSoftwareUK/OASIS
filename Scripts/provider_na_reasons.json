@@ -38,7 +38,12 @@
   ],
   "PushProtocolOASIS": [
     {
-      "reason": "The Push Protocol REST API serves channels and notifications for an address; it has no avatar, record, key-value, export, import or geolocation store and no delete. Sending notifications (SaveHolonsAsync) is real signer-backed work and stays a stub.",
+      "reason": "Push users are addressed by wallet only; the SDK has no operation to enumerate users, delete one, look one up by email, query by location, or export or import records.",
+      "pattern": "^(LoadAllAvatarsAsync|LoadAllAvatarDetailsAsync|DeleteAvatar.*|LoadAvatarByEmail.*|LoadAvatarDetailByEmail.*|GetAvatarsNearMe|GetHolonsNearMe|ImportAsync|Export.*)$",
+      "source": "https://raw.githubusercontent.com/push-protocol/push-sdk/main/packages/restapi/src/lib/index.ts and .../lib/user/index.ts (read 2026-12-06: users can be created, read by known address or a batch of known addresses, and have profile/auth updated; there is no list-all, delete, email lookup, geolocation or export/import operation)"
+    },
+    {
+      "reason": "Not yet verified against an official source. Push has user profiles, so the profile methods may be implementable.",
       "pattern": "^(?!SaveHolonsAsync$).*"
     }
   ],
