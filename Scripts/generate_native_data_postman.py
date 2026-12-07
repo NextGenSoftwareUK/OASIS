@@ -56,6 +56,7 @@ def collection():
                     "const avatar = body.result || {};",
                     "if (avatar.jwtToken) pm.collectionVariables.set('bearerToken', avatar.jwtToken);",
                     "pm.test('Demo session', () => pm.expect(pm.response.code).to.equal(200));"]),
+        item("Delete your own demo avatar and its holons", "DELETE", "/api/sandbox/session"),
         item("Providers this avatar has taken offline", "GET", "/api/sandbox/faults"),
         item("Requests each offline provider has refused", "GET", "/api/sandbox/refusals"),
         item("Take a provider offline (5-120 seconds)", "POST", "/api/sandbox/providers/{{provider}}/offline?seconds=30",

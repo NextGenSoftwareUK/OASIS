@@ -189,3 +189,86 @@ Pinecone, MinIO, AWSS3, Dapr, Scuttlebutt, Marqo and Pinot. All nine build local
 - Zcash: live three-then-two public block test through api.zecblock.com passes locally; added to `public-chain-native-cql.yml`. Synapse's API answers again but no recent RFQ transaction ids were found to pin.
 - Removed the keyed live test from the Pimlico unit project (the integration test covers it): 11/11 unit tests pass. Handover refreshed; Fhenix `endpoints` key documented.
 - Social run 47738772846 is green, so ActivityPub is verified: **152/240**.
+
+## 2026-12-06: group B result, duplicate runs, local engine runs and the master deletion - Cosmo (Claude)
+
+- Group B sources with unit and live tests: Pimlico, Biconomy, Farcaster, Zcash, Goldsky (public Delphi subgraph), Decentraland; ActivityPub is verified.
+- Group B blocked, by name: **GelatoNetwork** needs a reachable host (api.gelato.digital and relay.gelato.cloud do not resolve); **ReadyPlayerMe** needs a host (readyplayer.me does not resolve); **OrionProtocol** needs a host (trade.orionprotocol.io returns 521); **Synapse** needs three real RFQ transaction ids; **Arweave** needs a gateway that answers GitHub runners.
+- Cancelled 11 of my duplicate or superseded CI runs; while CI is backed up I push to Development only. Re-dispatching or merging my matrices would not reduce the job count and would lose their place in the queue.
+- My master commit 4d2178fba4 deleted 2,739 Docs files (`git add Docs` in a worktree holding only the edited files); the Tech Lead restored them in 52756e7083. Docs pushes now go through `Scripts/push_checked.py`, which refuses unnamed files and deletions (3 tests).
+- Local engine runs (throwaway labelled containers): Tigris passes; MinIO and AWSS3 failed because their tests left the SDK retry on (`MaxErrorRetry=0` required), fixed.
+
+### 2026-12-06: Cloudflare D1 and Workers KV native CQL, S3 test fix (Cosmo (Claude))
+
+- Added native CQL and live tests for CloudflareD1OASIS (d1-native-storage workflow) and CloudflareOASIS Workers KV (cloudflare-workers-kv-native-data workflow). Both build locally; not counted until CI is green.
+- MinIO and AWSS3 tests failed locally with "S3 storage requires MaxErrorRetry=0"; fixed. Not rerun: Docker Desktop stopped responding, so CI is the evidence. The Neo4j2 and Neo4jAura local runs did not finish for the same reason.
+- Of the unverified providers, the rest need an account, are dead, or are blocked by name (above); no further keyless one is open.
+- Added Scripts/push_checked.py (and tests), which refuses a push that changes unnamed files or deletes files.
+
+### 2026-12-06: Algolia, Ankr and QuickNode native CQL (Cosmo (Claude))
+
+- AlgoliaOASIS: native CQL over its holon index. Fixed a real defect found there: writes ignored HTTP failures and indexing tasks, and reads treated errors as "not found". Unit tests 7/7 locally. The live test needs an Algolia application and key (see ACTIONS-FOR-DAVID); not counted.
+- AnkrOASIS and QuickNodeOASIS: native CQL over the records ConfigureEvm stores on chain; evm-native-storage now runs the CQL suite for both against its local chain (no account needed). Builds locally; counted only when that run is green.
+
+### 2026-12-07: Infura on the shared EVM storage with native CQL (Cosmo (Claude))
+
+- InfuraOASIS gained ConfigureEvm (as Ankr and QuickNode have): storage and native CQL run on the OASIS storage contract through Infura's JSON-RPC. Added to evm-native-storage, which needs no account. Builds locally; counted only when that run is green. Without ConfigureEvm behaviour is unchanged.
+
+### 2026-12-07: 171/240 native CQL CI-verified (Cosmo (Claude))
+
+- Green: 15 jobs of storage-native-cql run 47741417671 (Neo4j2, Neo4jAura, Milvus, Scuttlebutt, OrbitDB, Pinecone, Pinot, Tigris, LanceDB, Neon, Druid, Marqo, Dapr, GUN, Turso), DenoDeploy, NetlifyBlobs, Convex and Aztec.
+- Red in that run: MinIO and AWSS3 (fixed earlier, rerun queued); Upstash and VercelKV waited on a /ping route serverless-redis-http does not have (fixed now).
+- check_cosmic_verified.py now keeps the full project name, so Neo4jOASIS.Aura counts separately from Neo4jOASIS.
+
+### 2026-12-07: the 69 remaining, and Holo, Temporal and Web3Core tests (Cosmo (Claude))
+
+- Split in NATIVE_CQL_REMAINING.md: 27 written and waiting for CI, 24 need an account or key, 14 retired or unreachable, 4 other.
+- Written this turn: Temporal workflow-history CQL source, CQL runs on the Holo Desktop and Unity conductor tests and for Web3Core on the EVM chain. All build locally; counted only when green.
+- Synapse: no FastBridge events found in recent blocks on Arbitrum or Base at the two addresses tried, so it still needs real transaction ids.
+
+### 2026-12-07: open defects in on-demand HoloOASIS (Cosmo (Claude), from code reading for the HoloNET sandbox session)
+
+- OPEN: the CQL Playground (Web4Site cql-playground.js) aborts a query after 15 to 35 s and never reads sidecar status, so a HoloOASIS first start (about 115 s on dev) shows as a timeout. Fix once the sandbox session lands the new status fields.
+- OPEN: replication delivery and sandbox cleanup use an activated HoloOASIS without a lease, and ActivateReadSourceAsync can cancel a half-done start. Sent to the HoloNET sandbox session, which is changing that code.
+
+### 2026-12-07: X10 runner limits and tooling repairs (Cosmo (Claude))
+
+- Added routing-v3 cohort and enforced call limits to the three X10 runners, with tests. Nothing hosted was run.
+- Fixed in Scripts/Sandbox: undefined unique_catalogue_properties, unbound `error` in reviewed_exact_key_source, stale session-credential test token (Dapr 3/3, credentials 9/9 now pass).
+- OPEN: test_hosted_exact_key_configuration still fails: Probe-ChromaHostedReadiness.py was lost in merge 7b3c52e29a and several candidate validations no longer raise.
+- X10a and X10b recorded as not built.
+
+## 2026-12-07 - X10 write trace - Cosmo (Claude)
+
+- Done: static trace of every server-side write the X10 runners cause; exact scope added to ACTIONS-FOR-DAVID. Nothing hosted was run.
+- OPEN (inferred, not reproduced): SandboxAvatarCleanup deletes the avatar from MongoDB first, so a later SQLite or Neo4j failure probably orphans those copies; it also never purges Cosmic* replication rows.
+- OPEN: test_hosted_exact_key_configuration still fails (Probe-ChromaHostedReadiness.py lost in merge 7b3c52e29a, plus validation cases).
+
+## 2026-12-07 - X10 hold work - Cosmo (Claude)
+
+- Fixed (failing test first): a demo avatar copy left in SQLite or Neo4j after a part-way failure is now found and removed; the primary copy is deleted last. Core Development a8d06af006.
+- Added DELETE api/sandbox/session and Scripts/Sandbox/Cleanup-HostedHyperdriveRouting.py (exact recorded ids only). SDK, MCP catalogue, Postman, gRPC/GraphQL and both sites updated.
+- Added .github/workflows/x10-isolated-acceptance.yml (isolated acceptance, not hosted). OPEN until its run is green.
+- OPEN: WEB6 Development holds the new MCP catalogue entry but the parent pin is not advanced, because it also holds unpinned API Audit reservation-sizing work.
+
+## 2026-12-07 - CI backlog and hosted tooling tests - Cosmo (Claude)
+
+- Every Development CI run queued since 03:49 UTC; 171/240 unchanged. Docker Desktop not running, so no local fallback.
+- OPEN: 8 of 42 test_hosted_exact_key_configuration tests fail. The Chroma probe was dropped by merges of 2026-11-19 and the test also needs reviewed_record_presets, which that script no longer has; six validation cases no longer raise. Needs reconstructing from the merged branches.
+
+## 2026-12-07 - Hosted tooling tests repaired - Cosmo (Claude)
+
+- Fixed: restored the Chroma probe and the tooling code the 19 November merges discarded (from 7b3c52e29a^1); restored the Sign Protocol descriptor review and the probe-record check for Weaviate, Upstash, InfluxDB, Couchbase and ArangoDB. 635/635 Python tooling tests pass locally. No test was deleted.
+- Added .github/workflows/sandbox-tooling-tests.yml (Python on Windows, Node on Ubuntu, no hosted calls). OPEN until its first run is green.
+
+## 7 December 2026 - native CQL runs counted and repaired - Cosmo (Claude)
+
+- 177/240. Added Farcaster, Pimlico, Biconomy, Goldsky and Decentraland (run 47751001451) and Cloudflare Workers KV (run 47752244127).
+- Fixed, awaiting CI: AWSS3 on MinIO never set COSMIC_AWSS3_NATIVE_URL or made its bucket; D1 soft-deleted its fixtures so the
+  independent observation found records; the MinIO storage workflow passed without running MinIONativeCqlTests.
+- Nostr had CQL code but no test any workflow ran. Added NostrNativeCqlTests (three signed public notes, then two); passes
+  locally against wss://nos.lol/, not counted until the popular-providers job is green. Checked that the other providers
+  listed as waiting have a workflow that runs their CQL. Cancelled my superseded queued X10 run 47763136671.
+- Run 47744963427 failures: Arweave's public gateway returns HTTP 500 to runners; TRON and ENS off-chain got HTTP 429
+  (ENS was already verified). Arweave now has ArweaveNativeCqlTests against the disposable arlocal gateway; builds,
+  not yet run in CI.

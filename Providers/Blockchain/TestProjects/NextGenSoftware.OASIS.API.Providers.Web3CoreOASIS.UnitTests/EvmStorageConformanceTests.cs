@@ -29,7 +29,7 @@ public class EvmStorageConformanceTests
     [DataRow("RootstockOASIS",false)] [DataRow("RootstockOASIS",true)]
     [DataRow("SeiOASIS",false)] [DataRow("SeiOASIS",true)] [DataRow("FhenixOASIS",false)] [DataRow("FhenixOASIS",true)] [DataRow("BasechainOASIS",false)] [DataRow("BasechainOASIS",true)]
     [DataRow("RoninOASIS",false)] [DataRow("RoninOASIS",true)] [DataRow("ImmutableZkEVMOASIS",false)] [DataRow("ImmutableZkEVMOASIS",true)]
-    [DataRow("AnkrOASIS",false)] [DataRow("AnkrOASIS",true)] [DataRow("QuickNodeOASIS",false)] [DataRow("QuickNodeOASIS",true)] [DataRow("EigenLayerOASIS",false)] [DataRow("EigenLayerOASIS",true)] [DataRow("ConnextOASIS",false)] [DataRow("ConnextOASIS",true)] [DataRow("ZkSyncSSOOASIS",false)] [DataRow("ZkSyncSSOOASIS",true)]
+    [DataRow("InfuraOASIS",false)] [DataRow("InfuraOASIS",true)] [DataRow("AnkrOASIS",false)] [DataRow("AnkrOASIS",true)] [DataRow("QuickNodeOASIS",false)] [DataRow("QuickNodeOASIS",true)] [DataRow("EigenLayerOASIS",false)] [DataRow("EigenLayerOASIS",true)] [DataRow("ConnextOASIS",false)] [DataRow("ConnextOASIS",true)] [DataRow("ZkSyncSSOOASIS",false)] [DataRow("ZkSyncSSOOASIS",true)]
     public async Task SharedStorageInterfaceAgainstConfiguredLocalEvm(string name,bool sync)
     {
         var root=new DirectoryInfo(AppContext.BaseDirectory);
@@ -83,6 +83,7 @@ public class EvmStorageConformanceTests
                 "ImmutableZkEVMOASIS"=>new NextGenSoftware.OASIS.API.Providers.ImmutableZkEVMOASIS.ImmutableZkEVMOASIS(endpoint.AbsoluteUri,key,contract,chain),
                 "AnkrOASIS"=>new NextGenSoftware.OASIS.API.Providers.AnkrOASIS.AnkrOASIS().ConfigureEvm(endpoint.AbsoluteUri,key,contract,chain),
                 "QuickNodeOASIS"=>new NextGenSoftware.OASIS.API.Providers.QuickNodeOASIS.QuickNodeOASIS().ConfigureEvm(endpoint.AbsoluteUri,key,contract,chain),
+                "InfuraOASIS"=>new NextGenSoftware.OASIS.API.Providers.InfuraOASIS.InfuraOASIS().ConfigureEvm(endpoint.AbsoluteUri,key,contract,chain),
                 "ConnextOASIS"=>new NextGenSoftware.OASIS.API.Providers.ConnextOASIS.ConnextOASIS().ConfigureEvm(endpoint.AbsoluteUri,key,contract,chain),
                 "ZkSyncSSOOASIS"=>new NextGenSoftware.OASIS.API.Providers.ZkSyncSSOOASIS.ZkSyncSSOOASIS().ConfigureEvm(endpoint.AbsoluteUri,key,contract,chain),
                 "EigenLayerOASIS"=>new NextGenSoftware.OASIS.API.Providers.EigenLayerOASIS.EigenLayerOASIS().ConfigureEvm(endpoint.AbsoluteUri,key,contract,chain),
@@ -100,6 +101,15 @@ public class EvmStorageConformanceTests
         }
         var result=await CoreStorageConformance.RunAsync(provider,name,"native",sync,Checkpoint);
         Assert.IsTrue(result.Succeeded,result.CurrentCase+": "+result.FailureType);
+        // These providers reach CQL only through ConfigureEvm, so the same local chain verifies it.
+        if (!sync && provider is NextGenSoftware.OASIS.API.Providers.AnkrOASIS.AnkrOASIS ankr)
+            await NativeStorageCqlConformance.RunAsync(ankr, Console.Out, CancellationToken.None);
+        if (!sync && provider is NextGenSoftware.OASIS.API.Providers.QuickNodeOASIS.QuickNodeOASIS quickNode)
+            await NativeStorageCqlConformance.RunAsync(quickNode, Console.Out, CancellationToken.None);
+        if (!sync && provider is NextGenSoftware.OASIS.API.Providers.InfuraOASIS.InfuraOASIS infura)
+            await NativeStorageCqlConformance.RunAsync(infura, Console.Out, CancellationToken.None);
+        if (!sync && name == "Web3CoreOASIS" && provider is NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS.Web3CoreOASISBaseProvider web3)
+            await NativeStorageCqlConformance.RunAsync(web3, Console.Out, CancellationToken.None);
         var hyperDrive = await NextGenSoftware.OASIS.Providers.TestSupport.HyperDriveFeatureConformance.RunAsync(provider, provider.ProviderType.Value, "native");
         if (!hyperDrive.Succeeded && System.Environment.GetEnvironmentVariable("OASIS_HYPERDRIVE_STRICT") == "1") throw new System.InvalidOperationException($"HyperDrive features: {hyperDrive.CurrentCase}: {hyperDrive.FailureType} {hyperDrive.FailureContract}; {hyperDrive.Passed.Count} checks passed.");
     }
