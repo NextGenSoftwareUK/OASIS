@@ -2085,15 +2085,14 @@ Verified2026-11-28: registry latest WEB4 2.0.17/WEB5 1.0.6/WEB6 2.1.2. WEB4 publ
 
 ## OPORTAL owner actions in unblock order
 
-6 December 2026, Mike (GPT). Verified inventory is 2339/2372. The items below link to existing requests and omit credential values. [Remaining controls](../OPORTAL/OPORTAL_ROADMAP.md#remaining-breadth-checks)
+6 December 2026, Mike (GPT). Verified inventory is 2343/2372. The items below link to existing requests and omit credential values. [Remaining controls](../OPORTAL/OPORTAL_ROADMAP.md#remaining-breadth-checks)
 
 1. Provide the owned Sandbox personal and app overage fixtures for six remaining controls. Free activation, checkout resume, checkout cancellation and payment return passed using an existing spare dev avatar. [Hosted Stripe Sandbox evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_STRIPE_SANDBOX_CHECKOUT_2026-12-06.md)
-2. Confirm the remaining public Developer Portal destinations. The live framework cards need actual framework deployments, the protected repositories need a public destination or access decision, and React needs its demo DNS restored. [Developer controls](../OPORTAL/Evidence/OPORTAL_DEVELOPER_REMAINING_RESOURCE_AUDIT_2026-12-06.md) The exact React app build also needs the npm component package to ship valid JavaScript and its assets and declare the WEB4 SDK.
-3. Provide the Founder activation and Settings recovery mailbox fixtures, and an approved default mail client for the three desktop drafts. [Founder activation](#oportal-founder-activation-and-resend-fixture) [Settings reset](#oportal-settings-password-reset-email-fixture) [Desktop mail](#oportal-desktop-email-handoffs)
-4. Compare the effective WEB10 Development avatar-login authority policy with the approved WEB4 Development provider binding. The authorized session declares MongoDBOASIS and native admission uses AutoFailOverProvidersForAvatarLogin. The shipping GraphQL client verifies WEB5–WEB9. WEB10 returns ACCESS_SESSION_AUTHORITY_NOT_ADMITTED for the current dev session. [GraphQL evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_DEVELOPER_GRAPHQL_2026-12-04.md)
-5. Identify the named HyperDrive cache-capable release, the approved Solana metadata persistence profile. [Read-through cache](#oportal-hyperdrive-read-through-cache-availability) [NFT metadata](#oportal-nft-on-chain-metadata-storage)
-6. Confirm one WEB6 image-generation test route and its provider budget. The pinned source lists StabilityAI Stable Image Core and OpenAI GPT Image 1. Both are metered, and the hosted published catalogue controls the actual reservation. Both hosted chat submission controls passed within the spare Bronze avatar’s included allowance. [WEB6 image generation](#oportal-web6-chat-and-image-acceptance)
-7. Provide the OASIS IDE VS Code extension source and publisher access, or a confirmed replacement Marketplace listing for that extension. The accessible IDE repository is the desktop package, and the exact Marketplace and Open VSX entries return 404. The OPORTAL legacy SDK archives, OIDE, HyperDrive Client, HoloNET Manager, OGEditor SDK, and standalone ONODE Service downloads have hosted receipts. [Portal download evidence](../OPORTAL/Evidence/OPORTAL_DEVELOPER_REMAINING_RESOURCE_AUDIT_2026-12-06.md) [Release automation](https://github.com/NextGenSoftwareUK/OASIS/pull/539)
+2. Provide or approve the companion deployment targets and a configuration change that points each dev preview to dev WEB4. Angular, Vue and Svelte currently hard-code production WEB4 in their auth and avatar flows. Angular builds from current source. Vue and Svelte build with the corrections linked below. React still requires a compatible SDK package and its canonical alias. The three private repository cards now lead to GitHub sign-in. An authorized browser session is needed to finish those exact handoffs. [Developer controls and build evidence](../OPORTAL/Evidence/OPORTAL_DEVELOPER_REMAINING_RESOURCE_AUDIT_2026-12-06.md)
+3. Provide an issued isolated Founder activation fixture and an approved default mail client for the three desktop drafts. The connected dev mailbox already works for WEB4 recovery. [Founder activation](#oportal-founder-activation-and-resend-fixture) [Desktop mail](#oportal-desktop-email-handoffs)
+4. Identify the HyperDrive cache-capable release and provide the approved Solana metadata persistence profile, including the native quote route. [Read-through cache](#oportal-hyperdrive-read-through-cache-availability) [NFT metadata](#oportal-nft-on-chain-metadata-storage)
+5. Coordinate publication of an approved dev WEB6 image unit rate through the existing pricing claim. The active launch-v3 catalogue has no unit prices. The bundled v14 catalogue includes the Stability unit. The GPT Image 1.5 option needs its own approved unit. Confirm that WEB6 Development resolves `STABILITY_API_KEY` or the `OASIS.Web6.ApiKeys.StabilityAI` DNA fallback without exposing the credential, and reconcile the single image request. The authorized outbox shows a failed operation with no provider attempt, receipt or preflight rejection marker. [Hosted image evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_WEB6_IMAGE_RECONCILIATION_2026-12-06.md)
+6. Provide the OASIS IDE VS Code extension source and publisher access, or a confirmed replacement Marketplace listing for that extension. The accessible IDE repository is the desktop package, and the exact Marketplace and Open VSX entries return 404. The OPORTAL legacy SDK archives, OIDE, HyperDrive Client, HoloNET Manager, OGEditor SDK, and standalone ONODE Service downloads have hosted receipts. [Portal download evidence](../OPORTAL/Evidence/OPORTAL_DEVELOPER_REMAINING_RESOURCE_AUDIT_2026-12-06.md) [Release automation](https://github.com/NextGenSoftwareUK/OASIS/pull/539)
 
 ## OPORTAL-CI1 — approved signed-in test credential custody
 
@@ -2309,13 +2308,13 @@ Decision needed: is lumina-j5-bootstrap MIT (then add an MIT `LICENSE` file to t
 
 ## OPORTAL Founder activation and resend fixture
 
-Provide the approved isolated Founders deployment and a controlled test mailbox or fixture owner. Confirm its account storage is separate from shared Atlas. The shipping activation page sends both Activate & Set Password and Resend activation email to the Founders service, using the issued activation key. Configure existing CI custody for any required credentials.
+Provide a fresh Founder activation key and an expired activation key for the controlled dev mailbox, and confirm that the dev Founders service uses isolated account storage. The dev Founders activation page is reachable, and the connected owned mailbox already received the separate WEB4 recovery email. The official dev Founder page offers a no-payment gift flow for emails with an approved tier override. An owner-issued dev gift override for a new controlled mailbox and run-owned test wallet could supply a fresh activation fixture. Resend still needs an expired activation key. Configure existing CI custody for any required credentials.
 
-Once available, Mike (GPT) will verify native activation, first sign-in with the new password, and delivery of the resent activation link. Hosted and isolated results will be recorded separately.
+Both editable draft fields have hosted receipts. Once the isolated fixture is available, Mike (GPT) will verify native activation, first sign-in with the new password, and delivery of the resent activation link. Hosted and isolated results will be recorded separately.
 
 ## OPORTAL Settings password-reset email fixture
 
-Open 2026-12-06, Mike (GPT). Enable isolated native WEB4 reset delivery to an approved owned test inbox, with the reset URL pointing back to the approved portal. The existing native CI persisted the issued reset token and reopened its issuance state. Actual receipt and opening of that email remain open. [Native issuance evidence](../OPORTAL/Evidence/OPORTAL_ISOLATED_SETTINGS_RECOVERY_AND_SUBSCRIPTION_2026-12-06.md)
+Closed for hosted breadth, 2026-12-06, Mike (GPT). The exact shipping Settings action delivered one native development reset email to the connected owned inbox. The exact link served the development reset form. [Hosted delivery evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_SETTINGS_RESET_DELIVERY_2026-12-06.md) The separate isolated CI receipt covers token issuance.
 
 ## OPORTAL subscriber warning email fixture
 
@@ -2457,7 +2456,7 @@ Recommendation: retire GaladrielOASIS unless you know the network's current publ
 
 What I need from you: "retire Galadriel", "re-point Galadriel to <RPC URL>", or "keep Galadriel as is".
 
-## API audit: publishes and one decision (API Audit (Claude), 6 Dec 2026)
+## ANKR-QUICKNODE-KEYS-2026-12-07 - API access for two live tests (Atlas (Claude))
 
 - Status: open. Context: `Docs/WIP/API_AUDIT_2026-12-04.md` and `API_AUDIT_2026-12-06.md`.
 - Publish `@oasisomniverse/mcp-server` (description now says 531 tools) and the WEB6 Python package (`embed()` now calls `/v1/embed`; before, every call returned 404). Both fixes are merged but reach users only on publish.
@@ -2480,3 +2479,7 @@ What I need from you: "retire Galadriel", "re-point Galadriel to <RPC URL>", or 
 ## TEST-HARNESS-HOLO-CONDUCTOR-2026-12-06 - HoloOASIS Desktop, Unity and Edge integration and harness runs need the CI conductor (Tess (Claude))
 
 - Status: agent-owned, no action from David. The new per-variant projects build, and their harnesses exit 2 without `OASIS_HOLO_ADMIN_URI`. They run only in the CI job that starts the local Holochain conductor (`Scripts/CI/chains/holo.sh`); I will add them to that job next.
+- Status: open, 2026-12-07.
+- Context: the live unit tests fail without credentials. Ankr's multichain API now answers 403 without an API key; the QuickNode test requires `QUICKNODE_ENDPOINT_URL`.
+- Steps: create a free Ankr API key and a free QuickNode Ethereum endpoint; add them as repository secrets `ANKR_API_KEY` and `QUICKNODE_ENDPOINT_URL`. Do not paste them in chat.
+- Why: they are your accounts; Atlas then wires the secrets into CI.

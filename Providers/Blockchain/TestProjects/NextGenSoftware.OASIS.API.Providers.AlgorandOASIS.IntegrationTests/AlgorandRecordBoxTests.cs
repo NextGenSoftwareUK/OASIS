@@ -28,7 +28,7 @@ public sealed class AlgorandRecordBoxTests
         try
         {
             var id = Guid.NewGuid();
-            var avatar = new Avatar { Id = id, Version = 1, VersionId = Guid.NewGuid(), Username = "enrolled-avatar", Email = "native@example.invalid" };
+            var avatar = new Avatar { Id = id, Version = 1, VersionId = Guid.NewGuid(), Username = "enrolled-avatar", Email = "native@example.invalid", MetaData = new Dictionary<string, object> { ["Latitude"] = "51.5007", ["Longitude"] = "-0.1246" } };
             var created = await writer.SaveAvatarAsync(avatar);
             Assert.IsFalse(created.IsError, created.Exception?.ToString() ?? created.Message);
             var detail = new AvatarDetail { Id = id, Version = 1, VersionId = Guid.NewGuid(), Username = "enrolled-detail" };
@@ -60,6 +60,12 @@ public sealed class AlgorandRecordBoxTests
             var far = writer.GetHolonsNearMe(40712800, -74006000, 500, HolonType.All);
             Assert.IsFalse(far.IsError, far.Message);
             Assert.IsFalse(far.Result.Any(h => h.Id == ownedId));
+            var avatarsNear = writer.GetAvatarsNearMe(51500700, -124600, 500);
+            Assert.IsFalse(avatarsNear.IsError, avatarsNear.Message);
+            Assert.IsTrue(avatarsNear.Result.Any(a => a.Id == id));
+            var avatarsFar = writer.GetAvatarsNearMe(40712800, -74006000, 500);
+            Assert.IsFalse(avatarsFar.IsError, avatarsFar.Message);
+            Assert.IsFalse(avatarsFar.Result.Any(a => a.Id == id));
             var collisionId = Guid.NewGuid();
             var collision = await writer.SaveAvatarAsync(new Avatar
                 { Id = collisionId, Version = 1, VersionId = Guid.NewGuid(), Username = avatar.Username.ToUpperInvariant() });
