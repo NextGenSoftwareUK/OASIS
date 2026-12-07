@@ -23,7 +23,7 @@ public sealed class PlatformExposureTests : IAsyncLifetime
         string uri = Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI");
         if (string.IsNullOrWhiteSpace(uri)) throw new InvalidOperationException("SUBSCRIPTION_TEST_MONGODB_URI must point to a disposable replica set; integration coverage is never silently skipped.");
         _client = new MongoClient(uri);
-        _ledger = new MongoSubscriptionUsageRepository(_client, _databaseName, _clock, new BudgetPolicy());
+        _ledger = new MongoSubscriptionUsageRepository(_client, _databaseName, _clock, _policy);
         var inventory = await _ledger.GetMigrationInventoryAsync(default);
         await _ledger.ImportOpeningBalanceAsync("test-admin", new UsageOpeningBalanceManifest { MigrationId = Guid.NewGuid().ToString(), ApprovedBy = "test-admin", SourceDigest = inventory.SourceDigest, EvidenceSha256 = new string('a', 64), Signature = new string('b', 64) }, default);
         await _client.GetDatabase(_databaseName).GetCollection<BsonDocument>("subscription_records").InsertOneAsync(
@@ -33,8 +33,10 @@ public sealed class PlatformExposureTests : IAsyncLifetime
 
     private sealed class BudgetPolicy : ISubscriptionUsagePolicyProvider
     {
-        public SubscriptionUsagePolicy GetPolicy(string planId, int karma) => new() { MonthlyRequestLimit = -1, MonthlyBudgetUsd = 4m };
+        public decimal Budget = 4m;
+        public SubscriptionUsagePolicy GetPolicy(string planId, int karma) => new() { MonthlyRequestLimit = -1, MonthlyBudgetUsd = Budget };
     }
+    private readonly BudgetPolicy _policy = new();
 
     private Task<PlatformExposureScan> Scan() => _ledger.MoveUnknownOutcomeHoldsAsync(_rules, _clock.Now, 100, default);
 
@@ -147,6 +149,20 @@ public sealed class PlatformExposureTests : IAsyncLifetime
         var flagged = ops.Single(x => x.OperationId == review.OperationId);
         await _ledger.SettleAsync(_user, Settlement(flagged, .2m), default);
         Assert.Equal(.2m, (await Usage(flagged)).SettledCostUsd);
+    }
+
+    [Fact]
+    public async Task APlanWithNoBudgetHasItsOwnCapNeitherZeroNorUnlimited()
+    {
+        _policy.Budget = 0m; // Enterprise: 0 means unlimited.
+        await Scan();
+        await StuckHold(30m);
+        await StuckHold(30m);
+        await Expire(TimeSpan.FromHours(25));
+        var scan = await Scan();
+        Assert.Equal(50m, _rules.UnlimitedPlanMonthlyUserCapUsd);
+        Assert.Equal(1, scan.Moved);
+        Assert.Equal(1, scan.Flagged);
     }
 
     [Fact]

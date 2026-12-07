@@ -385,8 +385,8 @@ namespace NextGenSoftware.OASIS.API.DNA
         public int UnknownOutcomeHoldHours { get; set; } = 24;
         /// <summary>Most that can move per user per month, as a percentage of the plan's monthly AI budget. Above it the hold stays and is flagged for an administrator.</summary>
         public decimal MonthlyUserCapPercentOfAiBudget { get; set; } = 25m;
-        /// <summary>The same cap for plans with no monthly AI budget (unlimited).</summary>
-        public decimal UnlimitedPlanMonthlyUserCapUsd { get; set; } = 62.50m;
+        /// <summary>The cap for plans with no monthly AI budget (Enterprise: a budget of 0 means unlimited, so a percentage cannot size it).</summary>
+        public decimal UnlimitedPlanMonthlyUserCapUsd { get; set; } = 50m;
         /// <summary>A warning is logged when one month's total platform exposure passes this.</summary>
         public decimal MonthlyAlertThresholdUsd { get; set; } = 100m;
         /// <summary>False: holds authorized before this policy first ran are only reported (dry run), never changed.</summary>

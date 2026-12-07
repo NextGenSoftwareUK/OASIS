@@ -294,7 +294,7 @@ What happens when a metered call's provider outcome stays unknown. After the hol
 |---|---|---|
 | `UnknownOutcomeHoldHours` | `24` | Hours after the execution lease expired before the hold moves. At least 1. |
 | `MonthlyUserCapPercentOfAiBudget` | `25` | Most that can move per user per month, as a percentage of the plan's monthly AI budget. Above it the hold stays and is flagged for an administrator. |
-| `UnlimitedPlanMonthlyUserCapUsd` | `62.50` | The same cap for plans without a monthly AI budget. |
+| `UnlimitedPlanMonthlyUserCapUsd` | `50` | The cap for plans without a monthly AI budget (Enterprise), where a percentage of 0 would mean nothing. |
 | `MonthlyAlertThresholdUsd` | `100` | WEB4 logs a warning when one month's total platform exposure passes this. |
 | `ApplyToExistingHolds` | `false` | When false, holds authorized before this policy first ran are only reported (dry run), never changed. |
 
