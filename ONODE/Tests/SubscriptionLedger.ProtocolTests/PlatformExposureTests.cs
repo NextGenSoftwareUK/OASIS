@@ -251,3 +251,17 @@ public sealed class PlatformExposureTests : IAsyncLifetime
         Assert.Equal(.8m, over.Value);
     }
 }
+
+/// <summary>The dollar caps David approved on 6 December 2026, derived from the budgets WEB4 enforces.</summary>
+public sealed class PlatformExposureApprovedCapTests
+{
+    [Theory]
+    [InlineData("free", 0.25)]
+    [InlineData("bronze", 1)]
+    [InlineData("silver", 3.50)]
+    [InlineData("gold", 12.50)]
+    [InlineData("enterprise", 50)]
+    public void DefaultCapFromTheEnforcedBudgetIsTheApprovedAmount(string plan, double approved) =>
+        Assert.Equal((decimal)approved, MongoSubscriptionUsageRepository.UserCap(
+            new PlatformExposureConfig(), new SubscriptionUsagePolicyProvider().GetPolicy(plan, 0)));
+}

@@ -162,7 +162,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
             return report;
         }
 
-        private static decimal UserCap(PlatformExposureConfig rules, SubscriptionUsagePolicy policy) =>
+        internal static decimal UserCap(PlatformExposureConfig rules, SubscriptionUsagePolicy policy) =>
             policy != null && policy.MonthlyBudgetUsd > 0
                 ? policy.MonthlyBudgetUsd * rules.MonthlyUserCapPercentOfAiBudget / 100m
                 : rules.UnlimitedPlanMonthlyUserCapUsd;
