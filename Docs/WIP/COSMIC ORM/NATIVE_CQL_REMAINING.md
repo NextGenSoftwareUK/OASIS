@@ -2,11 +2,11 @@
 
 195/240 are verified (NATIVE_CQL_VERIFIED.txt). A provider moves to that list only when its CI job is green.
 
-## Written, not yet green (5)
+## Written, not yet green (4)
 
-Upstash, VercelKV, Nostr, HoloOASIS.Desktop, HoloOASIS.Unity.
+VercelKV, Nostr, HoloOASIS.Desktop, HoloOASIS.Unity.
 
-## Needs an account or key from David (23)
+## Needs an account or key from David (24)
 
 | Provider | What is needed |
 |---|---|
@@ -19,6 +19,7 @@ Upstash, VercelKV, Nostr, HoloOASIS.Desktop, HoloOASIS.Unity.
 | OracleObjectStorage | Oracle Cloud bucket and keys |
 | Privy, PrivyServerWallets | Privy app id and secret |
 | Telegram | bot token and test chat |
+| Upstash | REST URL and token of an empty database |
 | Xata | database URL and key |
 | ZeroDev | project id |
 | Zilliz | Zilliz Cloud cluster (its query source only accepts that host) |
