@@ -42,3 +42,10 @@ These tests use a Moq provider, like the rest of the Core unit tests; no real en
    failed recovery probe and delayed that provider's recovery for everyone (found by Cosmo (Claude)). Such a request now
    releases the probe (`OneAvatarsSandboxFaultDoesNotDelayTheProvidersRecoveryForOthers`; Core unit tests 5750 passed,
    4 skipped).
+6. The email and username availability checks switched auto-failover off node-wide and restored it from the current
+   request's setting, so a request with failover off left it off for everyone. They now turn it off for their own request
+   only (`AvailabilityChecksLeaveTheNodeWideFailoverSettingAlone`; Core unit tests 5752 passed, 4 skipped).
+7. **Open:** the same two checks read any failed lookup as "not in use", so an outage could let a duplicate account
+   register. The avatar loaders drop the provider's `RecordNotFound` code, and refusing on other errors would block
+   sign-up on any provider that reports a missing record as a plain error. It needs the loaders to keep the code and a
+   per-provider conformance check for "missing avatar by email and username" before the checks can refuse.
