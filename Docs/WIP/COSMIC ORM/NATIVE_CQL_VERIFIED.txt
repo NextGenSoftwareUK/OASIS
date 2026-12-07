@@ -65,6 +65,7 @@ HashgraphOASIS
 HolonymOASIS
 HoloOASIS
 HoloOASIS.Desktop
+HoloOASIS.Unity
 HyperlaneOASIS
 ImmutableZkEVMOASIS
 InfluxDBOASIS
@@ -195,3 +196,4 @@ QuickNodeOASIS
 TRONOASIS
 ZcashOASIS
 TemporalOASIS
+VercelKVOASIS
