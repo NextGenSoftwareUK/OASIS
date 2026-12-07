@@ -7,5 +7,9 @@
   "NextGenSoftware.OASIS.API.Native.Integrated.EndPoint.Edge": {
     "unit": ["NextGenSoftware.OASIS.Edge.Runtime.UnitTests"],
     "why": "OASISEdgeNativeEndpointTests.cs lives in the Edge runtime unit project, which already references the Edge native endpoint."
+  },
+  "NextGenSoftware.OASIS.API.Core": {
+    "integration": ["NextGenSoftware.OASIS.API.Core.HyperDrive.IntegrationTests"],
+    "why": "Core's integration tests run against real engines from this project; it covers the HyperDrive paths, not all of Core."
   }
 }
