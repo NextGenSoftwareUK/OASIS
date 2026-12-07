@@ -212,3 +212,8 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 - Fixed red CI: the Algorand avatar case expected one stored holon but the test now stores two; the EVM conformance runner had no deployed contract for Ankr and QuickNode.
 - Counts change only after the conformance run is green. No Flow bridge pool DNA setting was added (the pool is the configured signer), so no DNA copy or Railway key applies.
 - ZkSyncSSO: same ConfigureEvm delegation over the zkSync Era RPC (36 members including near-me), added to the EVM conformance suite; unit tests 5/5. Awaiting that run before counting.
+
+## 2026-12-07 - Atlas (Claude): stopped for a PC restart (David's memory test)
+- All code is pushed (branch and Development, last code commit f0dbfa010b). Count 11791/12122.
+- Waiting on CI: EVM conformance (Ankr, QuickNode, EigenLayer, Connext, ZkSyncSSO), Algorand storage_avatar run 47729613300, Flow emulator run 47728515169. Count what is green.
+- Next task (Tech Lead, David's dead-service decision): retire ZapperOASIS and GaladrielOASIS, and LensV2OASIS and PLANOASIS after re-checking each is gone; Livepeer Studio calls only (agree with Cosmo first); re-point Gelato, Story, Lit. Reference listing done, nothing removed yet. References: ONODE WebAPI Startup.cs, solutions, update_provider_matrix.py, provider_na_reasons.json; LensV2 also the WebAPI csproj, CqlV1Compiler.cs and public-chain-native-cql.yml; PLAN also HyperDriveController.Costs.cs, ProviderType.sol, README. Keep each ProviderType member as [Obsolete].
