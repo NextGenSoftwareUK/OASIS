@@ -54,7 +54,7 @@ for cat in os.listdir(root):
         # A method that only returns another method's error (NoRecordStore<T>() and the like) is a refusal, not an implementation.
         refusals={m.group(1) for t in sources for m in re.finditer(r'(?:private|protected|internal)[^\n=({]*?OASISResult<\w+>\s+(\w+)<\w+>\([^)]*\)\s*(?==>|\{)',t)
                   if re.search(r'HandleError|IsError\s*=\s*true',t[m.end():m.end()+400])}
-        onlyrefuses=re.compile(r'^(?:=>|\{(?: await Task\.CompletedTask;)? return)\s*(?:await )?(?:Task\.FromResult\()?(?:'+'|'.join(refusals or ['(?!)'])+r')<[^;]*\}?$')
+        onlyrefuses=re.compile(r'^(?:=>|\{(?: await Task\.CompletedTask;)? return)\s*(?:await )?(?:Task\.FromResult\()?(?:'+'|'.join(refusals or ['(?!)'])+r')<[^;]*;?\s*\}?$')
         for t in sources:
                 for n,b in methods(t):
                     body=re.sub(r'\s+',' ',b)
