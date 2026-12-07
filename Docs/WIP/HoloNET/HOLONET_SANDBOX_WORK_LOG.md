@@ -105,3 +105,4 @@ the conductor it already runs) and **Standalone** (its own service and conductor
 - **Still queued at 22:46 UTC** behind 222 runs in the OASIS repo: package rehearsal 47933979757 and WEB4 image test 47919642656.
 - **Sandbox branch updated:** `work/sandbox-web4` (`ee3bd192`) now includes the release candidate `4d14133d`, merged without conflicts. Not built or tested since the merge; the OASIS pin stays at `53c23543`.
 - **David's list:** E3 now has the HoloNET 4.6.3 decision (on hold until the final results), and E4 (the old NuGet key request) is marked superseded. Development `a0190836ee`, master `600823ebd3`.
+- **Exact counts for run 47933926076 (`4d14133d`):** Windows suite 1,763/1,763, live 45/45 on Holochain 0.7.0 and 45/45 on 0.7.1. Sent the final commits to the prototype session.
