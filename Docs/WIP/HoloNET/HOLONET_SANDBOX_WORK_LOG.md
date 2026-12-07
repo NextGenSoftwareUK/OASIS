@@ -8,7 +8,7 @@ the conductor it already runs) and **Standalone** (its own service and conductor
 
 | Part | State |
 |---|---|
-| Sandbox service (HoloNET repo, branch `work/sandbox-web4`) | Written, with on-demand start and stop. 33/33 unit tests pass. On `53c23543` CI passes the integration tests, the standalone container and the shared conductor; its memory job is still running |
+| Sandbox service (HoloNET repo, branch `work/sandbox-web4`) | Written, with on-demand start and stop. 33/33 unit tests pass. On `53c23543` all four CI jobs pass. On `316e9f2e` three pass and the shared-conductor job failed once on a fault in the published HoloNET client (below) |
 | Standalone container | Builds and starts in CI, ready in 9.8 to 11.2 s. Asleep 60 to 64 MiB, awake and idle about 420 to 450 MiB, highest 1,793 MiB with 12 agents and the file cache |
 | WEB4 mode (branch `work/holonet-sandbox`) | Written. Supervisor tests 6/6. Image not built yet |
 | Page with both modes and Compare | Browser check 2/2 (desktop and phone) on the standalone container, `53c23543`. Two page faults found in its screenshots are fixed in `316e9f2e`, no CI result yet. Not deployed |
@@ -64,3 +64,13 @@ the conductor it already runs) and **Standalone** (its own service and conductor
 - **Two page faults seen in the screenshots, fixed in `316e9f2e`:** Compare's "Read your data" row never reached Holochain for a visitor with no keys (2.3 ms, the web request only), so it now saves 100 characters and is called "Save, from this browser and back"; and table headings broke inside words on a phone.
 - **Keeping the conductor's files between starts:** not done standalone. It starts in about 6 to 10 s, and visitors are told everything is deleted when it stops. WEB4's conductor already keeps its app; the image test times its later starts.
 - **Image test restarted before it got a runner** (run 47767708296 cancelled after 35 minutes in the queue, now run 47772616942 on `57b8aad06d`): reading its script again found that a closed pipe could have ended it part way, and that it could have followed a wrapper instead of WEB4's own process.
+- **Memory job passed (`53c23543`, 140 runs, one conductor, RssAnon):** 386 MiB with no players, 573 to 574 with 2, 989 to 991 with 6, 1,705 to 1,720 with 12 (two 6-player runs at once; it rose 15 MiB over 80 runs). Whole standalone service at that peak: about 1,920 MiB. The peak and a price range were sent to the Tech Lead: about $2 a month at 1 hour of use a day, $6 at 6 hours, $60 if it ran at its peak all month. No service created.
+- **Fault in the published HoloNET client 4.6.2, not fixed yet:** in one 6-player run on `316e9f2e`, `CallZomeFunctionAsync` failed with "Operations that change non-concurrent collections must have exclusive access". `HoloNETClientAppBase` and `HoloNETClientBase` keep their per-request lookups in plain `Dictionary` and `List` fields, so parallel calls on one client can corrupt them. The sandbox uses the published packages, so a fix reaches it only with a new HoloNET release.
+
+### Where to resume (stopped 2026-12-07 for a reboot of David's PC; start again only when the Tech Lead says so)
+
+1. Read the WEB4 image test, run 47772616942 (`57b8aad06d`), which carries on in CI. Its image build should take 13 to 22 minutes; the rest is repeated runs, so the "about 4 hours" in the workflow is too high.
+2. Make the short image test the Tech Lead asked for: the same 3 GB limit, fewer runs and one sleep cycle, the conductor kill, out of memory and the limit, well under an hour. Keep the long one as a single final soak (`Scripts/Sandbox/qualify_holonet_web4.sh`, `qualify-web4-sidecars.yml`).
+3. Fix the client fault in the HoloNET repo (worktree `C:/Source/HoloNET-sandbox-work`, branch `work/sandbox-web4`, pushed at `316e9f2e`): thread-safe lookups in both base classes and the admin client, with a test of parallel calls. The prototype's session was told and asked whether its branch changes the same files.
+4. Look at the phone screenshot of CI run 47769943559 for the table headings.
+5. Then: evidence for checks 2 and 3 to the Tech Lead, the batch onto Development, the SDK (`b57e4f1`) and WEB6 (`50a0255`) branches, the public page (`e360e83`, local branch `work/two-modes` in `C:/Source/HoloNETSandboxWebsite`, not pushed), and the live checks.
