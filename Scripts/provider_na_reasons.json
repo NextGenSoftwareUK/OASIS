@@ -69,6 +69,11 @@
   ],
   "WakuOASIS": [
     {
+      "reason": "The Waku Store protocol defines only queries; no operation deletes, removes or updates a stored message, so an avatar cannot be deleted.",
+      "pattern": "^DeleteAvatarBy(Email|Username)Async$",
+      "source": "https://lip.logos.co/messaging/core/draft/13/store.html (13/WAKU2-STORE, read 2026-12-06)"
+    },
+    {
       "reason": "Waku is a p2p messaging network (relay/store topics); it has no avatar-detail, email, geolocation, bulk export/import, metadata-query or key-value store, and messages cannot be deleted.",
       "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
     }
@@ -110,6 +115,11 @@
     }
   ],
   "SuiZkLoginOASIS": [
+    {
+      "reason": "Sui's GraphQL RPC filters objects only by owner, owner kind and type, so with no address there is no way to list every holon, search by a field or location, or export everything.",
+      "pattern": "^(GetAvatarsNearMe|GetHolonsNearMe|LoadAllHolonsAsync|ExportAllAsync|LoadHolonsByMetaDataAsync)$",
+      "source": "https://graphql.mainnet.sui.io/graphql (schema introspection of ObjectFilter: ownerKind, owner, type; read 2026-12-06)"
+    },
     {
       "reason": "A zkLogin address is derived one-way from the OpenID provider's sub claim plus a salt, so no registry of users exists on chain and the address cannot be turned back into an email or profile. There is therefore nothing to enumerate for all avatars or avatar details, and no email lookup or export by email.",
       "pattern": "^(LoadAllAvatarsAsync|LoadAllAvatarDetailsAsync|LoadAvatarDetailByEmailAsync|ExportAllDataForAvatarByEmailAsync)$",
@@ -640,7 +650,7 @@
     }
   },
   "_verified_real": {
-    "reason": "Read in code: real implementations the heuristic flagged (expression-bodied delegates, directory-listing read). Not stubs. NATSJetStreamOASIS PutAsync/DeleteAsync write and purge the JetStream KV bucket; only an enrolled read-only bucket refuses. LocalFileOASIS ActivateProvider creates the storage folders and proves write access with a probe file. Mongo/Neo4j GetBoundHolonReplicationOutbox capture the native COSMIC outbox; the error branch is only the not-activated guard.",
+    "reason": "Read in code: real implementations the heuristic flagged (expression-bodied delegates, directory-listing read). Not stubs. NATSJetStreamOASIS PutAsync/DeleteAsync write and purge the JetStream KV bucket; only an enrolled read-only bucket refuses. LocalFileOASIS ActivateProvider creates the storage folders and proves write access with a probe file. Mongo/Neo4j GetBoundHolonReplicationOutbox capture the native COSMIC outbox; the error branch is only the not-activated guard. Druid and Pinot PutAsync/DeleteAsync append rows and tombstones (only a read-only source refuses); proven against real engines in CI runs 46919878331 and 47729895830.",
     "methods": {
       "AnkrOASIS": [
         "LoadAvatarDetailAsync",
@@ -721,6 +731,14 @@
       ],
       "Neo4jOASIS": [
         "GetBoundHolonReplicationOutbox"
+      ],
+      "DruidOASIS": [
+        "DeleteAsync",
+        "PutAsync"
+      ],
+      "PinotOASIS": [
+        "DeleteAsync",
+        "PutAsync"
       ]
     }
   },
