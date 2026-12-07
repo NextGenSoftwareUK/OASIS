@@ -328,3 +328,12 @@ Resume here when the Tech Lead says so:
   run is the measure of what is still below floor.
 - The two public-network SOLANA tests are left out of that offline run. **No workflow runs them**; Cosmo has been asked.
 - Open: the two SOLANA mismatches (Atlas, own pull request); any provider still below floor in 576's run.
+
+### 2026-12-07 - SOLANA failures, where they stand - Tess (Claude)
+
+- Atlas fixed the two mismatches in PR 575 (stale test expectations). Cosmo added a real-network `solana` job for the two
+  public tests (queued, not yet proven).
+- **Open, Tess:** the 8 `SolanaChainIndexedBillingTests.RealSqlAndCanonicalSolanaReads...` (http-* modes) get
+  `USAGE_PROTOCOL_UNAVAILABLE`; they use an in-memory outbox (`EvidenceProxy`), so look for a ledger operation the HTTP
+  usage path now calls that the test does not answer, or a real break in that path. They keep PR 576 red.
+- Next after that: read 576's coverage run for providers still below floor; merge Development into 556 once 569 lands.
