@@ -162,3 +162,8 @@ Correction, same day, from the build output before it was stopped:
 
 - The runtime starts on a real ONET node, binds over HTTP, advertises and synchronizes with the hosted processor on MongoDB.
   Runs in `hyperdrive-sync-native.yml`. Builds locally; **not yet run** (needs MongoDB).
+
+### 2026-12-07 - STAR Web UI integration test and harness - Tess (Claude)
+
+- The integration project held no tests (it passed with nothing to run). It now relays a message between two SignalR clients
+  through the shipping host; a harness does the same. Both pass locally. STAR-ODK PR 27, `star-tests.yml`.

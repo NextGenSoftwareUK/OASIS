@@ -65,3 +65,11 @@ jobs:
         if: ${{ !cancelled() }}
         working-directory: OASIS
         run: dotnet run --project "STAR ODK/NextGenSoftware.OASIS.STAR.WebAPI.TestHarness" -p:UseSharedCompilation=false
+      - name: STAR.WebUI.IntegrationTests
+        if: ${{ !cancelled() }}
+        working-directory: OASIS
+        run: dotnet test "STAR ODK/NextGenSoftware.OASIS.STAR.WebUI.IntegrationTests" -p:UseSharedCompilation=false
+      - name: STAR.WebUI.TestHarness
+        if: ${{ !cancelled() }}
+        working-directory: OASIS
+        run: dotnet run --project "STAR ODK/NextGenSoftware.OASIS.STAR.WebUI.TestHarness" -p:UseSharedCompilation=false
