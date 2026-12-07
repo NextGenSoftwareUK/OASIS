@@ -8,6 +8,8 @@ on:
       - "Docs/MASTER_ROADMAP.md"
       - "Scripts/check_cosmic_verified.py"
       - "Scripts/tests/test_check_cosmic_verified.py"
+      - "Scripts/push_checked.py"
+      - "Scripts/tests/test_push_checked.py"
       - ".github/workflows/cosmic-verified-list.yml"
   pull_request:
     paths:
@@ -22,5 +24,5 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-      - run: python3 -B -m unittest discover -s Scripts/tests -p "test_check_cosmic_verified.py"
+      - run: python3 -B -m unittest discover -s Scripts/tests -p "test_*c*ed*.py"
       - run: python3 -B Scripts/check_cosmic_verified.py
