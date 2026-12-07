@@ -681,7 +681,7 @@ revoke/regenerate the block-explorer API key at the provider. Optionally purge h
 ### E3. HoloNET sandbox: with WEB4 and standalone, side by side (decided 1 November 2026, extended 7 December 2026)
 **Context:** sandbox.holonet.oasisomniverse.one should work like the web4 and web6 sandboxes: a Vercel page in front of https://dev.api.web4.oasisomniverse.one (throwaway avatar per visitor, `OASIS.Sandbox.Enabled`). The separate HoloNET sandbox service is no longer needed in production.
 **Why:** the WEB4 API image (`Docker/Dockerfile.web4`) has no Holochain conductor, so the HoloOASIS provider (`ws://localhost:8888`) has nothing to connect to in dev or live. See E5.
-**Action:** none for this entry beyond E5. **Status:** decided 1 November 2026; the DNS record for the sandbox host is still in E1.
+**Action:** none here. The current design, status and the one open decision (the standalone service) are in the 7 December parts below.
 
 30 November: the published page still calls the separate service at `https://api.sandbox.holonet.oasisomniverse.one`, which has no DNS record and no recorded target, so the page cannot run (demo step 7). No record is needed from you: under this decision the page moves to dev WEB4. That is engineering work (the page and a WEB4 equivalent of its session calls) and depends on E5.
 
@@ -691,7 +691,7 @@ revoke/regenerate the block-explorer API key at the provider. Optionally purge h
 
 The page will also compare the two, and say that the hosts differ.
 
-**Action:** none yet. The standalone mode needs a small Railway service, which is **not approved and not created**. Its measured memory and CPU and a monthly price come first, then your yes or no. The aim is to use Railway's own address, so no DNS change. **Status:** in progress on branch `work/holonet-sandbox`; nothing deployed yet, 7 December 2026.
+**Action: yes or no to a small Railway service for the standalone mode.** It is **not approved and not created**. Estimated Railway usage, on top of any plan fee and without traffic: about $2 a month at 1 hour of use a day, about $6 at 6 hours, about $21 if two visitors used it non-stop, and about $60 if it ran at its peak all month. It peaks at about 1.9 GB of memory (measured in CI), and uses about 60 MB when nobody uses it, because its conductor stops after 10 idle minutes. Railway's own address should be enough, so no DNS change. If no, the page works with WEB4 only, and people can run the standalone mode on their own computer. **Status:** the Tech Lead gave you the price on 7 December 2026; waiting for your answer. The With WEB4 mode does not depend on it. Nothing is deployed yet (branch `work/holonet-sandbox`).
 
 **Railway step: nothing for you to do.** You signed in to Railway on this PC on 7 December 2026, so the Tech Lead will set `OASIS_SANDBOX_HOLONET=true` on dev WEB4 (never production) once the branch is tested and merged. It is not a secret, and removing it turns the sandbox off again. The Tech Lead has read the dev settings it depends on: the HoloOASIS demo and on-demand sidecars are on, and the idle time is the default of 10 minutes.
 
@@ -759,8 +759,8 @@ OLAND clarification,1 November2026: David reported Vercel approval completed; pr
 ### E5. HoloOASIS in the WEB4 API: use HoloNET's auto-downloaded conductor (dev first, then live)
 **Context:** WEB4 API on Railway (`Docker/Dockerfile.web4`, `Docker/entrypoint.onode.sh`, `Docker/oasis-dependency-versions.env`); HoloNET `main` (commit 4daa7437 or later).
 **Why:** HoloNET now downloads and starts the official Holochain conductor itself on Linux (`HoloNETDNA.AutoDownloadConductor`, proven on Ubuntu, macOS and Windows runners), so the image needs no Holochain binary. The WEB4 image builds HoloNET from a pinned commit, which predates this.
-**Action:** (1) approve moving the HoloNET pin in `oasis-dependency-versions.env` to that commit (GPT owns the global release, so this goes through GPT); (2) in the Railway dev service make sure the HoloOASIS section of `OASIS_DNA_JSON` uses the local node with auto-start on; optionally mount a persistent volume for the conductor cache; (3) after dev is verified, approve live. Never paste secrets into chat.
-**Status:** open, 2 November 2026. **Details:** `docs/conductor.md` in the HoloNET repo.
+**Action:** only the decision about live (production) WEB4 is left, and it is not needed yet. Moving the HoloNET pin and setting up dev are done: the conductor runs on dev (see 7 December below). Never paste secrets into chat.
+**Status:** dev done; live open, corrected 7 December 2026. **Details:** `docs/conductor.md` in the HoloNET repo.
 
 12 November Cancun time: Development now pins HoloNET 9f897b7ace60, which includes 4daa7437 and AutoDownloadConductor. WEB4 Development already has UseLocalNode enabled. The CQL demo still requires engineering verification of the co-located conductor, provisioning the dedicated read grant and synthetic fixtures, and loading the protected read-only settings. This update records Development progress. The later live rollout decision remains open.
 
