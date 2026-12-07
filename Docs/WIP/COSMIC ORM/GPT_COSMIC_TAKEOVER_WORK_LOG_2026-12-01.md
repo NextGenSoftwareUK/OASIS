@@ -226,3 +226,9 @@ Pinecone, MinIO, AWSS3, Dapr, Scuttlebutt, Marqo and Pinot. All nine build local
 - Fixed in Scripts/Sandbox: undefined unique_catalogue_properties, unbound `error` in reviewed_exact_key_source, stale session-credential test token (Dapr 3/3, credentials 9/9 now pass).
 - OPEN: test_hosted_exact_key_configuration still fails: Probe-ChromaHostedReadiness.py was lost in merge 7b3c52e29a and several candidate validations no longer raise.
 - X10a and X10b recorded as not built.
+
+## 2026-12-07 - X10 write trace - Cosmo (Claude)
+
+- Done: static trace of every server-side write the X10 runners cause; exact scope added to ACTIONS-FOR-DAVID. Nothing hosted was run.
+- OPEN (inferred, not reproduced): SandboxAvatarCleanup deletes the avatar from MongoDB first, so a later SQLite or Neo4j failure probably orphans those copies; it also never purges Cosmic* replication rows.
+- OPEN: test_hosted_exact_key_configuration still fails (Probe-ChromaHostedReadiness.py lost in merge 7b3c52e29a, plus validation cases).
