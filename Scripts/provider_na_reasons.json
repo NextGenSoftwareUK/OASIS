@@ -524,6 +524,11 @@
   "_demote": {
     "reason": "Load-and-filter geolocation fallbacks (and any method that depends on a load-all that returns an explicit 'no identity/record store' error). Implemented, but they count as not done until (a) a CI test passes against the real backend and (b) where the backend has a native geo/indexed query it is used instead (Polybase and TheGraph: official query docs for a range filter not yet confirmed - The Graph supports where-suffix filters https://thegraph.com/docs/querying/graphql-api/ but the Graph Network subgraph entities carry no coordinates).",
     "methods": {
+      "ZkSyncSSOOASIS": ["LoadAllAvatarsAsync", "LoadAllAvatarDetailsAsync", "DeleteAvatarByEmailAsync", "DeleteAvatarByUsernameAsync", "ExportAllDataForAvatarByUsernameAsync", "ExportAllDataForAvatarByEmailAsync", "ExportAllAsync", "GetAvatarsNearMe", "GetHolonsNearMe"],
+      "ConnextOASIS": ["DeleteAvatarByEmailAsync", "DeleteAvatarByUsernameAsync", "MintTokenAsync", "BurnTokenAsync", "LockTokenAsync", "UnlockTokenAsync", "WithdrawAsync", "DepositAsync"],
+      "EigenLayerOASIS": ["LoadAllAvatarsAsync"],
+      "QuickNodeOASIS": ["LoadAllAvatarsAsync"],
+      "GelatoNetworkOASIS": ["LoadAvatarAsync", "LoadAvatarByEmailAsync", "LoadAllAvatarsAsync", "DeleteAvatarAsync", "DeleteAvatarByEmailAsync", "DeleteAvatarByUsernameAsync", "LoadAvatarDetailAsync", "LoadAvatarDetailByEmailAsync", "LoadAllAvatarDetailsAsync", "LoadAllHolonsAsync", "ExportAllDataForAvatarByIdAsync", "ExportAllDataForAvatarByUsernameAsync", "ExportAllDataForAvatarByEmailAsync", "ExportAllAsync"],
       "LivepeerOASIS": [
         "GetAvatarsNearMe",
         "GetHolonsNearMe"
