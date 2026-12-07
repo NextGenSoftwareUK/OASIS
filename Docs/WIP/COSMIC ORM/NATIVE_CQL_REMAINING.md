@@ -1,10 +1,10 @@
-# Native CQL: the 63 providers not yet CI-verified (2026-12-07, Cosmo (Claude))
+# Native CQL: the 45 providers not yet CI-verified (2026-12-07, Cosmo (Claude))
 
-177/240 are verified (NATIVE_CQL_VERIFIED.txt). A provider moves to that list only when its CI job is green.
+195/240 are verified (NATIVE_CQL_VERIFIED.txt). A provider moves to that list only when its CI job is green.
 
-## Written, waiting for CI (21)
+## Written, not yet green (5)
 
-AWSS3, MinIO, Upstash, VercelKV, CloudflareD1, Ceramic, Appwrite, Tableland, Urbit, Fastly, ONION-Protocol, Nostr, Arweave (its gateway has returned 500 to GitHub runners), Ankr, QuickNode, Infura, Web3Core, Zcash, HoloOASIS.Desktop, HoloOASIS.Unity, Temporal.
+VercelKV, Nostr, HoloOASIS.Desktop, HoloOASIS.Unity, Synapse.
 
 ## Needs an account or key from David (24)
 
@@ -19,24 +19,23 @@ AWSS3, MinIO, Upstash, VercelKV, CloudflareD1, Ceramic, Appwrite, Tableland, Urb
 | OracleObjectStorage | Oracle Cloud bucket and keys |
 | Privy, PrivyServerWallets | Privy app id and secret |
 | Telegram | bot token and test chat |
-| TRON | TronGrid API key |
+| Upstash | REST URL and token of an empty database |
 | Xata | database URL and key |
 | ZeroDev | project id |
 | Zilliz | Zilliz Cloud cluster (its query source only accepts that host) |
 
-Most of these still need CQL written (Algolia, BigQuery, Databricks, MotherDuck, Redshift, Snowflake, Telegram, TRON, OracleObjectStorage and Zilliz already have it).
+Most of these still need CQL written (Algolia, BigQuery, Databricks, MotherDuck, Redshift, Snowflake, Telegram, OracleObjectStorage and Zilliz already have it).
 
-## Retired or unreachable (14)
+## Retired or unreachable (13)
 
 None of these has an official shutdown source recorded here yet, so none is proved impossible. Atlas owns retirement; Galadriel and Zapper are already being retired.
 
-Galadriel, Zapper, Fauna, Polybase, Reservoir, OpenZeppelinDefender, Loom, Basechain, Cargo, ProviderName (a template, not a provider), ReadyPlayerMe, GelatoNetwork, OrionProtocol, PLAN. Observed on 2026-12-07: the API hosts of ReadyPlayerMe, GelatoNetwork and PLAN did not answer.
+Galadriel, Zapper, Fauna, Polybase, Reservoir, OpenZeppelinDefender, Loom, Cargo, ProviderName (a template, not a provider), ReadyPlayerMe, GelatoNetwork, OrionProtocol, PLAN. Observed on 2026-12-07: the API hosts of ReadyPlayerMe, GelatoNetwork and PLAN did not answer.
 
-## No query surface as built, or no data (4)
+## No query surface as built, or no data (3: XMTP is workable; the other two are not storage providers)
 
 | Provider | Why |
 |---|---|
 | XMTP | holon save and load are not implemented in the provider; it needs a storage design first |
 | EdgeSQLite | a HyperDrive sync state store, not a storage provider |
 | HoloOASIS.Edge | a replication target, not a storage provider |
-| Synapse | CQL is written; its test needs three real RFQ transaction ids |

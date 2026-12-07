@@ -22,7 +22,13 @@ public sealed class NostrNativeStorageConformanceTests
         var reportPath = Path.Combine(directory, synchronous ? "sync.json" : "async.json");
         Assert.IsFalse(File.Exists(reportPath) || File.Exists(reportPath + ".next"));
 
-        var provider = new NostrOASIS(new[] { "ws://127.0.0.1:17777" }, Env("OASIS_NOSTR_SECRET"), System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));
+        // Each mode is its own Nostr author. The relay is shared and each run has a fresh encryption key, so anything one
+        // mode leaves behind would otherwise be unreadable to the next and hide the first failure behind a second one.
+        var secret = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+            System.Text.Encoding.UTF8.GetBytes(Env("OASIS_NOSTR_SECRET") + (synchronous ? "/sync" : "/async"))));
+        // The conformance report keeps only the failed contract; print the provider's own errors (disposable local relay).
+        NextGenSoftware.OASIS.Common.OASISErrorHandling.OnError += (_, e) => Console.WriteLine($"provider error: {e.Reason} {e.Exception?.GetBaseException().Message}");
+        var provider = new NostrOASIS(new[] { "ws://127.0.0.1:17777" }, secret, System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));
         var report = await CoreStorageConformance.RunAsync(provider, provider.ProviderName, "native", synchronous,
             async checkpoint =>
             {

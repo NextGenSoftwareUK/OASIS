@@ -82,4 +82,4 @@ jobs:
           COSMIC_MINIO_NATIVE_URL=http://127.0.0.1:19000 AWS_ACCESS_KEY_ID="$MINIO_ACCESS_KEY" AWS_SECRET_ACCESS_KEY="$MINIO_SECRET_KEY" \
             dotnet test "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MinIOOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.MinIOOASIS.IntegrationTests.csproj" \
             --filter "FullyQualifiedName~MinIONativeCqlTests" -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=normal" | tee "$RUNNER_TEMP/cql.log"
-          grep -qE "Passed: +1" "$RUNNER_TEMP/cql.log"
+          grep -qE "Passed: +1\b" "$RUNNER_TEMP/cql.log"

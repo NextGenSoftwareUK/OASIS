@@ -272,3 +272,40 @@ Pinecone, MinIO, AWSS3, Dapr, Scuttlebutt, Marqo and Pinot. All nine build local
 - Run 47744963427 failures: Arweave's public gateway returns HTTP 500 to runners; TRON and ENS off-chain got HTTP 429
   (ENS was already verified). Arweave now has ArweaveNativeCqlTests against the disposable arlocal gateway; builds,
   not yet run in CI.
+- 07:50 UTC: my MinIO workflow edit had written a literal backspace into the YAML, so GitHub rejected the file
+  (run 47772455450). Fixed; all 494 workflow files now parse.
+- Remaining 63 re-split: 23 written and waiting for CI, 2 workable (Synapse, XMTP), 23 need David, 13 retired or
+  unreachable without a recorded official source, 2 not storage providers. Basechain was wrongly listed as unreachable:
+  it uses the Web3Core store, so the EVM job now runs its CQL (builds, not yet run). TRON's public source also admits the
+  PublicNode SolidityNode (never sent a TronGrid key); 35/35 unit tests including the live one pass locally.
+
+## 7 December 2026 - stopped for the PC reboot - Cosmo (Claude)
+
+Resume here (start nothing until the Tech Lead messages):
+- 177/240. Nothing uncommitted; Development 7ecdc8d72c, master d57ebc03c2. No local processes or containers of mine.
+- Check one run each, then add green providers to NATIVE_CQL_VERIFIED.txt and the two headlines: awss3-minio, d1-native-storage,
+  minio-native-storage, popular-providers (Nostr, Arweave and others), evm (47776035597, Basechain), public-chain
+  (47776035538, TRON), storage-native-cql, Holo, Temporal, Zcash, x10 isolated (47766462613), sandbox tooling (47766462701).
+- Then Synapse (needs real RFQ transaction ids); XMTP storage overlaps Atlas.
+
+## 7 December 2026 (evening) - queued runs counted - Cosmo (Claude)
+
+- 195/240: 18 of the 23 written providers passed their CQL on the real engine or service (AWSS3, CloudflareD1, MinIO,
+  Appwrite, Ceramic, ONION-Protocol, Urbit, Fastly, Tableland, Arweave, Web3Core, Basechain, Infura, Ankr, QuickNode,
+  TRON, Zcash, Temporal). The EVM job itself failed later on ConnextOASIS storage delete, after those CQL checks passed.
+- Not green yet: Upstash, VercelKV, Nostr, HoloOASIS.Desktop, HoloOASIS.Unity.
+- Fixed, awaiting CI: VercelKV sent "application/json; charset=utf-8", which the Redis REST server rejects; HoloOASIS
+  Desktop and Unity CQL tests never enrolled the reviewed catalogue the provider requires; Nostr's CQL test now has its
+  own job instead of running only after the storage suite. Upstash needs the hosted service (writes require a sync token
+  no emulator returns), so it left the storage CQL matrix and moves to the account list.
+- ACTIONS-FOR-DAVID: the 24 account-only providers are listed with the concrete step, merged into the existing account entries.
+- Synapse: real RFQ ids come from /pending-transactions/missing-claim. SynapsePublicNativeTests passes locally (9/9) and
+  joined public-chain-native-cql.yml; not counted until CI is green.
+
+## 2026-12-07 - Cosmo (Claude): CI failures after the reboot
+
+- Nostr storage (run 47772452439): not the same cause as the CQL work; the CQL step never ran because the storage step failed first. The collection read after a delete failed once (Nostr storage passed the 7 runs before); the provider's message was not recorded, so the root cause is still open. The two storage modes now use separate Nostr authors (the second mode's failure was only leftovers of the first), and the test prints the provider's errors so the next failure names its cause.
+- X10 isolated acceptance (run 47766462613): WEB4 takes its port from `PORT`, so the flow was calling a port nothing served. Workflow fixed.
+- Sandbox tooling tests (run 47766462701): the dead proxy also applied to checkout. Now only the test steps get it.
+- Public-chain CQL: Arweave `/info` HTTP 500 and Ritual HTTP 429 from public endpoints. The job now makes three spaced attempts (test re-run only on a reported rate limit, never Bittensor).
+- Open: all new runs are queued on GitHub; native CQL count stays 195/240 until they pass.
