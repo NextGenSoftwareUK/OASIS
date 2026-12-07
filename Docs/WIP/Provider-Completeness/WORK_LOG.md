@@ -195,3 +195,8 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 ## 2026-12-06 (later) - Atlas (Claude): audit credits cited N/A on demoted methods; Blockscout verdict
 - Audit rule fixed: a cited N/A verdict now also applies to methods the `_demote` list had marked unverified (before, only stubs). Read-only providers with cited entries (Blockscout, Ankr, QuickNode, Covalent, Goldsky, Nansen, TheGraph, Bittensor, Ritual, EigenLayer, ChainlinkFunctions and others) were being held at unverified although the citation already covered them. Added a Blockscout cited entry (95 GET routes, 3 non-GET, none writes records).
 - Progress 11785/12122 (337 not done). ChainLink bridge, token and NFT operations count once the anvil CI test is green.
+
+## 2026-12-06 - Atlas (Claude): Flow lock, unlock, withdraw, deposit
+- Implemented in FlowOASIS.Bridge.cs. The bridge pool is the configured OASIS signer account, as on the EVM providers. No separate DNA setting was added: FlowOASIS has no DNA section and is not constructed from DNA by the BootLoader, so a new key would be read by nothing (so nothing to change on Railway). Without a signer, each call returns an OASISResult error.
+- Locks are recorded in the provider's encrypted storage; unlock pays the locking account once, and an unknown payout outcome blocks a second payment.
+- Emulator test FlowBridgeTests added (flow-native-storage.yml now expects 7 results). Pending CI. Progress 11789/12122. Flow mint (N/A, needs a cited read) and burn still open.
