@@ -300,3 +300,5 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 - Now 11368/12210 done; 842 open, of which 561 are held for CI and 281 workable.
 - Research for the next items (official docs, 7 December): Privy supports lookup by email, listing users, per-user custom_metadata (1KB) and delete, so its avatar methods are implementable, not N/A (needs a Privy app to prove). The Sandbox has an approval-only REST API, so not N/A either. Mastodon admins can look up by email and list accounts. Lens limits: not established.
 - Of the 281 workable methods, about 140 belong to dead or already-retired services (OpenZeppelin Defender, Polybase, Zapper, Lens V2, Galadriel, ReadyPlayerMe, Reservoir, Loom).
+
+- 2026-12-07 (Atlas (Claude)): PrivyOASIS avatar load/list/delete now use Privy's documented user API (https://docs.privy.io/api-reference/users/get-all); 8/8 unit tests. Held as not done until a Privy test app proves them live (ACTIONS-FOR-DAVID, Privy test app). Counts unchanged: 11368/12210. LoomOASIS is loom.com video, not Loom Network, so it is not part of the dead-service list.

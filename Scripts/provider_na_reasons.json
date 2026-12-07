@@ -634,6 +634,18 @@
         "GetHolonsNearMe"
       ],
       "PrivyOASIS": [
+        "LoadAvatarByProviderKeyAsync",
+        "LoadAvatarAsync",
+        "LoadAvatarByEmailAsync",
+        "LoadAvatarByUsernameAsync",
+        "LoadAllAvatarsAsync",
+        "LoadAvatarDetailAsync",
+        "LoadAvatarDetailByEmailAsync",
+        "LoadAvatarDetailByUsernameAsync",
+        "LoadAllAvatarDetailsAsync",
+        "DeleteAvatarAsync",
+        "DeleteAvatarByEmailAsync",
+        "DeleteAvatarByUsernameAsync",
         "GetAvatarsNearMe",
         "GetHolonsNearMe"
       ],
