@@ -9,6 +9,8 @@ on:
   push:
     branches: [Development, work/cosmic-cql-ton-public]
     paths:
+      - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.ZcashOASIS/**"
+      - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.ZcashOASIS.UnitTests/**"
       - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.StellarOASIS/StellarPublic*.cs"
       - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.XRPLOASIS/XrplPublic*.cs"
       - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.BitcoinOASIS/BitcoinPublic*.cs"
@@ -70,7 +72,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        chain: [stellar, xrpl, bitcoin, cardano, arweave, tron, starknet, bittensor, algorand, elrond, hedera, cosmos, radix, eosio, ton, espresso, ritual, axelar, fhenix, eigenlayer, debridge, chainlink, eas, blockscout, wormhole, miden, flow, sign, stargate, gitcoin, lit, layerzerov2, lensv2, zksyncsso, ensoffchain, threefold, blockstack, tenderly]
+        chain: [stellar, xrpl, bitcoin, cardano, arweave, tron, starknet, bittensor, algorand, elrond, hedera, cosmos, radix, eosio, ton, espresso, ritual, axelar, fhenix, eigenlayer, debridge, chainlink, eas, blockscout, wormhole, miden, flow, sign, stargate, gitcoin, lit, layerzerov2, lensv2, zksyncsso, ensoffchain, threefold, blockstack, tenderly, zcash]
     name: native-cql (${{ matrix.chain }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -306,6 +308,9 @@ jobs:
               config = dict(schema=1, rpcUrl="https://tenderly.rpc.polygon.community", chainId="0x89", addresses=["0xdb46d1dc155634fbc732f92e853b10b288ad5a1d", "0xe7e7ead361f3aacd73a61a9bd6c10ca17f38e945", "0xd4f2f33680fccb36748fa9831851643781608844"], sourceOwner=owner)
           elif chain == "zksyncsso":
               config = dict(schema=1, rpcUrl="https://sepolia.era.zksync.dev", chainId="0x12c", addresses=["0x7230ae6d4a2c367ff8493a76c15f8832c62f9fe9", "0x006ecc2d79242f1986b7cb5f636d6e3f499f1026", "0x64fa4b6fcf655024e6d540e0dfca4142107d4fbc"], sourceOwner=owner)
+          elif chain == "zcash":
+              blocks = [(1, "0007bc227e1c57a4a70e237cad00e7b7ce565155ab49166bc57397a26d339283"), (2, "0002a26c902619fc964443264feb16f1e3e2d71322fc53dcb81cc5d797e273ed"), (3, "0006f6c4e5bb8e97d65ac9f3fc4bcd8770a6350f9eed0943d84ce9ca65eac67f")]
+              config = dict(schema=1, apiUrl="https://api.zecblock.com/", genesisHash="00040fe8ec8471911baa1db1266ea15dd06b4a8a5c453883c000b031973dce08", blocks=[dict(height=h, hash=x) for h, x in blocks], sourceOwner=owner)
           elif chain == "ensoffchain":
               config = dict(schema=1, origin="https://api.web3.bio/", names=["vitalik.eth", "nick.eth", "brantly.eth"], sourceOwner=owner)
           elif chain == "threefold":
@@ -361,6 +366,7 @@ jobs:
             threefold) project=Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.ThreeFoldOASIS.UnitTests; test=ThreeFoldPublicNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             blockstack) project=Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.BlockStackOASIS.UnitTests; test=BlockStackPublicNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             tenderly) project=Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.TenderlyOASIS.UnitTests; test=TenderlyPublicNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
+            zcash) project=$b.ZcashOASIS.UnitTests; test=ZcashPublicNativeTests.LivePublicBlockSummariesReturnThreeAndTwo ;;
             eosio) project=$b.EOSIOOASIS.UnitTests; test=EosioPublicAccountNativeTests.RetainedNativeCatalogueRunsSharedManagerThreeAndTwo ;;
             ton) project=$b.TONOASIS.UnitTests; test=TonPublicHeaderMetadataTests.ExplicitRealCatalogueReturnsThreeAndTwo ;;
           esac

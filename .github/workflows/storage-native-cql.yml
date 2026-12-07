@@ -1,4 +1,4 @@
-name: Storage native CQL against real engines (LanceDB, Milvus, Pinecone, MinIO, AWSS3, Dapr, Scuttlebutt, Marqo, Pinot)
+name: Storage native CQL against real engines (LanceDB, Milvus, Pinecone, MinIO, AWSS3, Dapr, Scuttlebutt, Marqo, Pinot, Turso, Neo4j2, Neo4jAura, VercelKV, Upstash, Tigris, GUN, OrbitDB, Neon, Druid)
 
 on:
   workflow_dispatch:
@@ -23,6 +23,27 @@ on:
       - "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MarqoOASIS.IntegrationTests/**"
       - "Providers/Storage/NextGenSoftware.OASIS.API.Providers.PinotOASIS/**"
       - "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.PinotOASIS.IntegrationTests/**"
+      - "Providers/Cloud/NextGenSoftware.OASIS.API.Providers.TursoOASIS/**"
+      - "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.TursoOASIS.IntegrationTests/**"
+      - "Providers/Storage/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS2/**"
+      - "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS2.IntegrationTests/**"
+      - "Providers/Storage/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.Aura/**"
+      - "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.Aura.IntegrationTests/**"
+      - "Providers/Storage/NextGenSoftware.OASIS.API.Providers.VercelKVOASIS/**"
+      - "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.VercelKVOASIS.IntegrationTests/**"
+      - "Providers/Cloud/NextGenSoftware.OASIS.API.Providers.UpstashOASIS/**"
+      - "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.UpstashOASIS.IntegrationTests/**"
+      - "Providers/Storage/NextGenSoftware.OASIS.API.Providers.TigrisOASIS/**"
+      - "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.TigrisOASIS.IntegrationTests/**"
+      - "Providers/Other/NextGenSoftware.OASIS.API.Providers.GUNOASIS/**"
+      - "Providers/Other/TestProjects/NextGenSoftware.OASIS.API.Providers.GUNOASIS.IntegrationTests/**"
+      - "Providers/Other/NextGenSoftware.OASIS.API.Providers.OrbitDBOASIS/**"
+      - "Providers/Other/TestProjects/NextGenSoftware.OASIS.API.Providers.OrbitDBOASIS.IntegrationTests/**"
+      - "Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage/KeyValueStorageProviderBase.Cql.cs"
+      - "Providers/Cloud/NextGenSoftware.OASIS.API.Providers.NeonOASIS/**"
+      - "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.NeonOASIS.IntegrationTests/**"
+      - "Providers/Storage/NextGenSoftware.OASIS.API.Providers.DruidOASIS/**"
+      - "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.DruidOASIS.IntegrationTests/**"
       - "Providers/Shared/TestSupport/NativeStorageCqlConformance.cs"
       - ".github/workflows/storage-native-cql.yml"
 
@@ -36,9 +57,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        provider: [LanceDB, Milvus, Pinecone, MinIO, AWSS3, Dapr, Scuttlebutt, Marqo, Pinot]
+        provider: [LanceDB, Milvus, Pinecone, MinIO, AWSS3, Dapr, Scuttlebutt, Marqo, Pinot, Turso, Neo4j2, Neo4jAura, VercelKV, Upstash, Tigris, GUN, OrbitDB, Neon, Druid]
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
         with:
@@ -71,9 +92,14 @@ jobs:
         with:
           dotnet-version: '10.0.x'
       - uses: actions/setup-node@v4
-        if: matrix.provider == 'LanceDB' || matrix.provider == 'Scuttlebutt'
+        if: matrix.provider == 'LanceDB' || matrix.provider == 'Scuttlebutt' || matrix.provider == 'GUN' || matrix.provider == 'OrbitDB'
         with:
           node-version: '22'
+      - uses: actions/setup-java@v4
+        if: matrix.provider == 'Druid'
+        with:
+          distribution: temurin
+          java-version: '25'
       - name: Start the engine and run the native CQL test
         working-directory: OASIS
         shell: bash
@@ -96,7 +122,12 @@ jobs:
           trap cleanup EXIT
           wait_for() { for attempt in $(seq 1 "${2:-90}"); do if eval "$1" >/dev/null 2>&1; then return 0; fi; sleep 2; done; echo "Backend never became ready"; return 1; }
           password="$(openssl rand -hex 16)"
-          project="$(ls -d Providers/*/TestProjects/NextGenSoftware.OASIS.API.Providers.${PROVIDER}OASIS.IntegrationTests)"
+          case "$PROVIDER" in
+            Neo4j2) name=Neo4jOASIS2 ;;
+            Neo4jAura) name=Neo4jOASIS.Aura ;;
+            *) name="${PROVIDER}OASIS" ;;
+          esac
+          project="$(ls -d "Providers/"*"/TestProjects/NextGenSoftware.OASIS.API.Providers.$name.IntegrationTests")"
           dotnet publish "$project" -c Release -o "$fixture/publish" -m:2 -nr:false -p:UseSharedCompilation=false
           case "$PROVIDER" in
             LanceDB)
@@ -170,12 +201,12 @@ jobs:
             done
           done
               export COSMIC_MILVUS_NATIVE_URL=http://127.0.0.1:19531 ;;
-            MinIO|AWSS3)
+            MinIO|AWSS3|Tigris)
               export AWS_ACCESS_KEY_ID=cosmicfixture AWS_SECRET_ACCESS_KEY="$password" AWS_REGION=us-east-1 AWS_EC2_METADATA_DISABLED=true
               container="$(docker run -d -p 127.0.0.1:19011:9000 -e MINIO_ROOT_USER="$AWS_ACCESS_KEY_ID" -e MINIO_ROOT_PASSWORD="$password" ghcr.io/coollabsio/minio:RELEASE.2025-04-22T22-12-26Z server /data)"
               wait_for "curl -fsS http://127.0.0.1:19011/minio/health/live"
               aws --endpoint-url http://127.0.0.1:19011 s3 mb s3://cosmic-cql
-              export COSMIC_MINIO_NATIVE_URL=http://127.0.0.1:19011 COSMIC_AWSS3_NATIVE_URL=http://127.0.0.1:19011 ;;
+              export COSMIC_MINIO_NATIVE_URL=http://127.0.0.1:19011 COSMIC_AWSS3_NATIVE_URL=http://127.0.0.1:19011 COSMIC_TIGRIS_NATIVE_URL=http://127.0.0.1:19011 ;;
             Dapr)
               container="$(docker run -d --network host redis:7.4 redis-server --port 16379 --bind 127.0.0.1)"
               wait_for "docker exec $container redis-cli -p 16379 ping"
@@ -203,8 +234,54 @@ jobs:
               container="$(docker run -d -p 127.0.0.1:9000:9000 -p 127.0.0.1:8000:8000 docker.io/apachepinot/pinot@sha256:922d95a946546b377e9e7a8c208e138bdc91c904d2d6397a89a64a6593c03915 QuickStart -type EMPTY)"
               wait_for "curl -fsS http://127.0.0.1:9000/health && curl -fsS http://127.0.0.1:8000/health" 150
               export COSMIC_PINOT_NATIVE_BROKER=http://127.0.0.1:8000 COSMIC_PINOT_NATIVE_CONTROLLER=http://127.0.0.1:9000 ;;
+            Turso)
+              echo "127.0.0.1 turso" | sudo tee -a /etc/hosts >/dev/null
+              container="$(docker run -d -p 127.0.0.1:8080:8080 -e SQLD_NODE=standalone ghcr.io/tursodatabase/libsql-server@sha256:1bc51611928ccc51229bdc40ca0defcb915907f8f9f6a664b43529de0ca45fab)"
+              wait_for "curl -fsS http://127.0.0.1:8080/v2" ;;
+            Neo4j2|Neo4jAura)
+              container="$(docker run -d -p 127.0.0.1:17687:7687 -e NEO4J_AUTH="neo4j/$password" neo4j:5)"
+              wait_for "docker exec $container cypher-shell -u neo4j -p $password 'RETURN 1'"
+              export COSMIC_NEO4J_NATIVE_URL=bolt://127.0.0.1:17687 COSMIC_NEO4J_NATIVE_PASSWORD="$password" ;;
+            VercelKV|Upstash)
+              container="$(docker run -d --network host redis:7.4 redis-server --port 16379 --bind 127.0.0.1)"
+              wait_for "docker exec $container redis-cli -p 16379 ping"
+              rest="$(docker run -d --network host -e SRH_MODE=env -e SRH_TOKEN="$password" -e SRH_PORT=18079 -e SRH_CONNECTION_STRING=redis://127.0.0.1:16379 hiett/serverless-redis-http:latest)"
+              container="$container $rest"
+              wait_for "curl -fsS -H 'Authorization: Bearer $password' http://127.0.0.1:18079/ping"
+              export COSMIC_REDIS_REST_URL=http://127.0.0.1:18079 COSMIC_REDIS_REST_TOKEN="$password"
+              export OASIS_UPSTASH_STORAGE_KEY="$(openssl rand -base64 32)" ;;
+            GUN)
+              relay_dir="$PWD/Providers/Other/TestProjects/NextGenSoftware.OASIS.API.Providers.GUNOASIS.IntegrationTests/relay"
+              npm ci --prefix "$relay_dir" --no-audit --no-fund
+              node "$relay_dir/relay.cjs" 18766 "$fixture/radisk" >"$fixture/relay.log" 2>&1 & service=$!
+              wait_for "curl -fsS -o /dev/null http://127.0.0.1:18766/gun.js"
+              export COSMIC_GUN_NATIVE_URL=http://127.0.0.1:18766 ;;
+            OrbitDB)
+              service_dir="$PWD/Providers/Other/NextGenSoftware.OASIS.API.Providers.OrbitDBOASIS/StorageService"
+              npm ci --prefix "$service_dir" --no-audit --no-fund
+              export OASIS_ORBITDB_STORAGE_TOKEN="$password"
+              node "$service_dir/storage-service.mjs" "$fixture/orbitdb" 18901 >"$fixture/orbitdb.log" 2>&1 & service=$!
+              wait_for "grep -q ready '$fixture/orbitdb.log'"
+              export COSMIC_ORBITDB_NATIVE_URL=http://127.0.0.1:18901 ;;
+            Neon)
+              # Neon is managed PostgreSQL; the adapter runs against a throwaway PostgreSQL server.
+              container="$(docker run -d -p 127.0.0.1:15434:5432 -e POSTGRES_PASSWORD="$password" -e POSTGRES_DB=oasis postgres:17)"
+              wait_for "docker exec $container pg_isready -h 127.0.0.1 -U postgres -d oasis"
+              export COSMIC_NEON_NATIVE_CONNECTION="Host=127.0.0.1;Port=15434;Database=oasis;Username=postgres;Password=$password" ;;
+            Druid)
+              echo "127.0.0.1 druid" | sudo tee -a /etc/hosts >/dev/null
+              curl -fsSL -o "$fixture/druid.tar.gz" https://downloads.apache.org/druid/39.0.0/apache-druid-39.0.0-bin.tar.gz
+              echo "5daf253da1fa1a5a1d6ccb43d352a02dce33d2bf1e014f9f738b65e3419a9c4b292c26c6983c107a51cd6e1c386d0f80e363b244ab2b3515d237fc9b25e64269  $fixture/druid.tar.gz" | sha512sum -c -
+              tar -xzf "$fixture/druid.tar.gz" -C "$fixture"
+              home="$fixture/apache-druid-39.0.0"
+              for setting in druid.coordinator.period=PT2S druid.manager.segments.pollDuration=PT2S druid.coordinator.startDelay=PT2S; do
+                echo "$setting" >> "$home/conf/druid/auto/coordinator-overlord/runtime.properties"
+              done
+              (cd "$home" && exec bin/start-druid -m 8g) >"$fixture/druid.log" 2>&1 & service=$!
+              wait_for "curl -fsS -X POST -H 'Content-Type: application/json' -d '{\"query\":\"SELECT 1\"}' http://127.0.0.1:8888/druid/v2/sql && curl -fsS http://127.0.0.1:8888/druid/indexer/v1/workers | jq -e 'length > 0'" 300
+              export COSMIC_DRUID_NATIVE_URL=http://127.0.0.1:8888 ;;
           esac
-          dotnet vstest "$fixture/publish/NextGenSoftware.OASIS.API.Providers.${PROVIDER}OASIS.IntegrationTests.dll"             --TestCaseFilter:"FullyQualifiedName~NativeCqlTests" --logger:"console;verbosity=detailed" --logger:"trx;LogFileName=cql.trx" --ResultsDirectory:"$fixture/results"
+          dotnet vstest "$fixture/publish/NextGenSoftware.OASIS.API.Providers.$name.IntegrationTests.dll"             --TestCaseFilter:"FullyQualifiedName~NativeCqlTests" --logger:"console;verbosity=detailed" --logger:"trx;LogFileName=cql.trx" --ResultsDirectory:"$fixture/results"
           python3 - "$fixture/results/cql.trx" <<'PY'
           import sys, xml.etree.ElementTree as ET
           outcomes = [r.get("outcome") for r in ET.parse(sys.argv[1]).findall(".//{*}UnitTestResult")]

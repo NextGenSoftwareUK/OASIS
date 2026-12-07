@@ -157,3 +157,35 @@ The net change of -2 is six over-counts offset by four additions: 152 - 6 + 4 = 
 Group A batch: the shared check `NativeStorageCqlConformance` (save three holons, query by identity, then two) now also
 takes a provider's separate read-only source. `storage-native-cql.yml` runs it on real engines for LanceDB, Milvus,
 Pinecone, MinIO, AWSS3, Dapr, Scuttlebutt, Marqo and Pinot. All nine build locally; none is counted until CI is green.
+
+## 2026-12-06/07: 151/240 and the second group A batch - Cosmo (Claude)
+
+- Gitcoin Passport green in public-chain run 47729925078: **151/240**. That run's only failures are the known TRON (key),
+  Arweave (gateway 500 to runners) and Ritual (429 from its one public RPC).
+- `storage-native-cql.yml` now covers 20 providers: the first nine plus Turso, Neo4jOASIS2, Neo4jOASIS.Aura, VercelKV,
+  Upstash, Tigris (against an S3 server), GUN and OrbitDB. None is counted until its job is green.
+- VercelKV, Tigris, GUN and OrbitDB had no query source. The key-value provider base now has
+  `ExecutePublicIdentityQueryAsync` (unit tests `PublicIdentityQueryTests`, 3/3) and each implements the CQL interface.
+- Regrouped: Zilliz is C (its query source only accepts a managed Zilliz Cloud host). BigQuery stays in A but blocked: the
+  emulator rejects the provider's MERGE save. Remaining 89: A 41, B 12, C 26, D 10.
+
+- Neon (against PostgreSQL) and Druid added to `storage-native-cql.yml` (22 providers); not counted until green.
+
+- Decentraland native CQL passes locally against the live public catalyst and joins `identity-public-native-cql.yml`; not counted until CI is green. Local Docker was not running, so the 22 storage jobs rest on CI, whose queue is backed up.
+## 2026-12-06 (later): correction and next group A batch - Cosmo (Claude)
+
+- Correction: the storage native CQL matrix has **19** providers, not the 22 reported above (and the second batch made it 17, not 20). No count was affected: nothing from that matrix is counted until it is green.
+- Added native CQL for 8 more group A providers inside their existing real-engine jobs: Appwrite, Tableland, Ceramic, Urbit, ONION and Fastly (popular-providers-native-storage), Aztec (aztec-native-storage) and Convex (convex-native-storage). All 8 test projects compile locally; none is counted until CI is green (still 151/240).
+- Open in group A: Cloudflare, CloudflareD1, DenoDeploy, NetlifyBlobs and the rest of the list above; then group B.
+- DenoDeploy and NetlifyBlobs added to their real-runtime runners (10 providers added this session, all awaiting CI; still 151/240). Open group A: Cloudflare, CloudflareD1, Temporal, XMTP, PLAN, EdgeSQLite, Web3Core, BigQuery (emulator rejects MERGE), HoloOASIS Desktop/Edge/Unity, Nostr (needs published events); then group B.
+
+## 2026-12-06: duplicate check and group B sources - Cosmo (Claude)
+
+- `NATIVE_CQL_VERIFIED.txt` (151 names) is now the list behind the count; `Scripts/check_cosmic_verified.py` fails CI if a name repeats, has no provider project, or the headline count differs (4 unit tests).
+- Shared `PublicRecordQuerySource` (read-only identity lookup over a keyless HTTPS API) with Pimlico (entry points by chain), Biconomy (MEE node chains) and Farcaster (profiles by FID). Offline tests and a live three-then-two test pass locally for all three; added to `identity-public-native-cql.yml`. Not counted until CI is green.
+- Group B that cannot be done keylessly (checked 2026-12-06): api.gelato.digital, readyplayer.me and api.readyplayer.me do not resolve; trade.orionprotocol.io returns 521. Goldsky's community block subgraphs are retired and throttled, so it needs a deployment of our own.
+- ENSOffchain went red on HTTP 429 from the shared runner; it passes locally and the job was re-run.
+- Open: Pimlico's older `Live_configured_pimlico_rpc_activates` unit test needs PIMLICO_API_KEY.
+- Zcash: live three-then-two public block test through api.zecblock.com passes locally; added to `public-chain-native-cql.yml`. Synapse's API answers again but no recent RFQ transaction ids were found to pin.
+- Removed the keyed live test from the Pimlico unit project (the integration test covers it): 11/11 unit tests pass. Handover refreshed; Fhenix `endpoints` key documented.
+- Social run 47738772846 is green, so ActivityPub is verified: **152/240**.
