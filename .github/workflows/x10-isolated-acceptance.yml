@@ -84,7 +84,7 @@ jobs:
             [[ "$attempt" != 90 ]]; sleep 2
           done
           python3 Scripts/Sandbox/build_isolated_x10_dna.py "$RUNNER_TEMP/web4/OASIS_DNA.json" "$RUNNER_TEMP/x10.db"
-          (cd "$RUNNER_TEMP/web4" && ASPNETCORE_URLS=http://127.0.0.1:5080 exec dotnet NextGenSoftware.OASIS.API.ONODE.WebAPI.dll > "$RUNNER_TEMP/web4.log" 2>&1) &
+          (cd "$RUNNER_TEMP/web4" && PORT=5080 exec dotnet NextGenSoftware.OASIS.API.ONODE.WebAPI.dll > "$RUNNER_TEMP/web4.log" 2>&1) &
           api=$!
           for attempt in $(seq 1 90); do
             curl -s -o /dev/null http://127.0.0.1:5080/api/sandbox/faults && break
