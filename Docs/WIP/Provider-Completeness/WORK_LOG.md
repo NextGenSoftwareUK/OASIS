@@ -337,3 +337,5 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
   the Netflix acquisition, TechCrunch 19 December 2025). Retirement candidate, same as Galadriel; not yet removed.
 - Polybase: the hosted testnet is gone (certificate mismatch, polybase.xyz redirects away). The 29 open methods need a record
   store against a self-hosted Polybase node.
+- Covalent: SaveHolon recorded N/A (GoldRush API index lists no write endpoint). Reservoir sunset and SubQuery mutations could
+  not be confirmed from official pages, so no verdict recorded for them.

@@ -430,6 +430,11 @@
   ],
   "CovalentOASIS": [
     {
+      "reason": "GoldRush (Covalent) only serves indexed chain data; its API index lists no endpoint that writes or stores records.",
+      "pattern": "^SaveHolonAsync$",
+      "source": "https://goldrush.dev/docs/llms.txt ; https://goldrush.dev/docs/api-reference/overview (read 2026-12-07)"
+    },
+    {
       "reason": "The Foundational API endpoints cover chains, wallets, tokens, blocks and events; none takes an email or lists app users.",
       "pattern": "^(LoadAvatarByEmailAsync|LoadAllAvatarDetailsAsync)$",
       "source": "https://goldrush.dev/docs/llms.txt (read 2026-12-07)"
