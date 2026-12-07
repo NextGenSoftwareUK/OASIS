@@ -260,3 +260,9 @@ Pinecone, MinIO, AWSS3, Dapr, Scuttlebutt, Marqo and Pinot. All nine build local
 
 - Fixed: restored the Chroma probe and the tooling code the 19 November merges discarded (from 7b3c52e29a^1); restored the Sign Protocol descriptor review and the probe-record check for Weaviate, Upstash, InfluxDB, Couchbase and ArangoDB. 635/635 Python tooling tests pass locally. No test was deleted.
 - Added .github/workflows/sandbox-tooling-tests.yml (Python on Windows, Node on Ubuntu, no hosted calls). OPEN until its first run is green.
+
+## 7 December 2026 - native CQL runs counted and repaired - Cosmo (Claude)
+
+- 177/240. Added Farcaster, Pimlico, Biconomy, Goldsky and Decentraland (run 47751001451) and Cloudflare Workers KV (run 47752244127).
+- Fixed, awaiting CI: AWSS3 on MinIO never set COSMIC_AWSS3_NATIVE_URL or made its bucket; D1 soft-deleted its fixtures so the
+  independent observation found records; the MinIO storage workflow passed without running MinIONativeCqlTests.

@@ -4,7 +4,7 @@
 
 ## Written, waiting for CI (27)
 
-AWSS3, MinIO, Upstash, VercelKV, CloudflareD1, Cloudflare, Ceramic, Appwrite, Tableland, Urbit, Fastly, ONION-Protocol, Nostr, Arweave (its gateway has returned 500 to GitHub runners), Ankr, QuickNode, Infura, Web3Core, Biconomy, Goldsky, Pimlico, Farcaster, Zcash, Decentraland, HoloOASIS.Desktop, HoloOASIS.Unity, Temporal.
+AWSS3, MinIO, Upstash, VercelKV, CloudflareD1, Ceramic, Appwrite, Tableland, Urbit, Fastly, ONION-Protocol, Nostr, Arweave (its gateway has returned 500 to GitHub runners), Ankr, QuickNode, Infura, Web3Core, Biconomy, Goldsky, Pimlico, Farcaster, Zcash, Decentraland, HoloOASIS.Desktop, HoloOASIS.Unity, Temporal.
 
 ## Needs an account or key from David (24)
 
