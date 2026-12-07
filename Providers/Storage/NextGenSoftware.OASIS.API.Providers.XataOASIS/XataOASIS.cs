@@ -127,7 +127,10 @@ namespace NextGenSoftware.OASIS.API.Providers.XataOASIS
             {
                 var doc = await QueryOneAsync<Avatar>(TableAvatars, "Username", username);
                 if (doc == null || doc.IsDeleted)
+                {
                     OASISErrorHandling.HandleError(ref result, $"XataOASIS: Avatar '{username}' not found.");
+                    result.ErrorCode = OASISResultErrorCodes.RecordNotFound;
+                }
                 else
                     result.Result = doc;
             }
@@ -148,7 +151,10 @@ namespace NextGenSoftware.OASIS.API.Providers.XataOASIS
             {
                 var doc = await QueryOneAsync<Avatar>(TableAvatars, "Email", email);
                 if (doc == null || doc.IsDeleted)
+                {
                     OASISErrorHandling.HandleError(ref result, $"XataOASIS: Avatar with email '{email}' not found.");
+                    result.ErrorCode = OASISResultErrorCodes.RecordNotFound;
+                }
                 else
                     result.Result = doc;
             }

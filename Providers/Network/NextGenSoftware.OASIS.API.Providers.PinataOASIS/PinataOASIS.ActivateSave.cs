@@ -415,7 +415,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PinataOASIS
                 }
 
                 // Search for avatar by email in Pinata using metadata search
-                var searchUrl = $"/data/pinList?metadata[name]=avatar&metadata[email]={avatarEmail}";
+                var searchUrl = $"/data/pinList?metadata[name]=avatar&metadata[email]={Uri.EscapeDataString(avatarEmail)}";
                 var httpResponse = await _httpClient.GetAsync(searchUrl);
                 
                 if (httpResponse.IsSuccessStatusCode)
@@ -445,6 +445,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PinataOASIS
                     else
                     {
                         OASISErrorHandling.HandleError(ref result, $"No avatar found with email: {avatarEmail}");
+                        result.ErrorCode = OASISResultErrorCodes.RecordNotFound;
                     }
                 }
                 else
@@ -482,7 +483,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PinataOASIS
                 }
 
                 // Search for avatar by username in Pinata using metadata search
-                var searchUrl = $"/data/pinList?metadata[name]=avatar&metadata[username]={avatarUsername}";
+                var searchUrl = $"/data/pinList?metadata[name]=avatar&metadata[username]={Uri.EscapeDataString(avatarUsername)}";
                 var httpResponse = await _httpClient.GetAsync(searchUrl);
                 
                 if (httpResponse.IsSuccessStatusCode)
@@ -512,6 +513,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PinataOASIS
                     else
                     {
                         OASISErrorHandling.HandleError(ref result, $"No avatar found with username: {avatarUsername}");
+                        result.ErrorCode = OASISResultErrorCodes.RecordNotFound;
                     }
                 }
                 else

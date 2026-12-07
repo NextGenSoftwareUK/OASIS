@@ -184,7 +184,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ScyllaDBOASIS
             try
             {
                 var a = await QueryAvatarAsync($"SELECT data_json, is_deleted FROM {_keyspace}.oasis_avatars WHERE username=? AND is_deleted=false LIMIT 1 ALLOW FILTERING", username);
-                if (a == null || a.IsDeleted) { OASISErrorHandling.HandleError(ref result, $"ScyllaDBOASIS: No avatar for username '{username}'."); return result; }
+                if (a == null || a.IsDeleted) { OASISErrorHandling.HandleError(ref result, $"ScyllaDBOASIS: No avatar for username '{username}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
                 result.Result = a; result.IsError = false; result.IsLoaded = true; result.LoadedCount = 1; result.Message = "ScyllaDBOASIS: Avatar loaded.";
             }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"ScyllaDBOASIS: {ex.Message}"); }
@@ -199,7 +199,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ScyllaDBOASIS
             try
             {
                 var a = await QueryAvatarAsync($"SELECT data_json, is_deleted FROM {_keyspace}.oasis_avatars WHERE email=? AND is_deleted=false LIMIT 1 ALLOW FILTERING", avatarEmail);
-                if (a == null || a.IsDeleted) { OASISErrorHandling.HandleError(ref result, $"ScyllaDBOASIS: No avatar for email '{avatarEmail}'."); return result; }
+                if (a == null || a.IsDeleted) { OASISErrorHandling.HandleError(ref result, $"ScyllaDBOASIS: No avatar for email '{avatarEmail}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
                 result.Result = a; result.IsError = false; result.IsLoaded = true; result.LoadedCount = 1; result.Message = "ScyllaDBOASIS: Avatar loaded.";
             }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"ScyllaDBOASIS: {ex.Message}"); }

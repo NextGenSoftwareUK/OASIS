@@ -72,7 +72,8 @@ namespace NextGenSoftware.OASIS.API.Providers.AlgoliaOASIS
         private async Task<T?> GetDocAsync<T>(string index, string objectId)
         {
             var resp = await _http.GetAsync($"{_baseUrl}/1/indexes/{index}/{Uri.EscapeDataString(objectId)}");
-            if (!resp.IsSuccessStatusCode) return default;
+            if (resp.StatusCode == System.Net.HttpStatusCode.NotFound) return default;
+            resp.EnsureSuccessStatusCode();
             var json = await resp.Content.ReadAsStringAsync();
             return JsonSerializer.Deserialize<T>(json, _jsonOpts);
         }
@@ -91,7 +92,8 @@ namespace NextGenSoftware.OASIS.API.Providers.AlgoliaOASIS
         {
             var body = new { query = "", filters = filter, hitsPerPage = 1 };
             var resp = await _http.PostAsync($"{_baseUrl}/1/indexes/{index}/query", Json(body));
-            if (!resp.IsSuccessStatusCode) return new List<T>();
+            if (resp.StatusCode == System.Net.HttpStatusCode.NotFound) return new List<T>();
+            resp.EnsureSuccessStatusCode();
             var json = await resp.Content.ReadAsStringAsync();
             return ParseHits<T>(json);
         }
@@ -100,7 +102,8 @@ namespace NextGenSoftware.OASIS.API.Providers.AlgoliaOASIS
         {
             var body = new { hitsPerPage = 1000 };
             var resp = await _http.PostAsync($"{_baseUrl}/1/indexes/{index}/browse", Json(body));
-            if (!resp.IsSuccessStatusCode) return new List<T>();
+            if (resp.StatusCode == System.Net.HttpStatusCode.NotFound) return new List<T>();
+            resp.EnsureSuccessStatusCode();
             return ParseHits<T>(await resp.Content.ReadAsStringAsync());
         }
 
@@ -180,7 +183,7 @@ namespace NextGenSoftware.OASIS.API.Providers.AlgoliaOASIS
             {
                 var hits = await SearchByFilterAsync<Avatar>(IdxAvatars, $"username:\"{username}\"");
                 var a = hits.Count > 0 ? hits[0] : null;
-                if (a == null || a.IsDeleted) { OASISErrorHandling.HandleError(ref result, $"AlgoliaOASIS: No avatar for username '{username}'."); return result; }
+                if (a == null || a.IsDeleted) { OASISErrorHandling.HandleError(ref result, $"AlgoliaOASIS: No avatar for username '{username}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
                 result.Result = a; result.IsError = false; result.Message = "AlgoliaOASIS: Avatar loaded.";
             }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"AlgoliaOASIS: {ex.Message}"); }
@@ -196,7 +199,7 @@ namespace NextGenSoftware.OASIS.API.Providers.AlgoliaOASIS
             {
                 var hits = await SearchByFilterAsync<Avatar>(IdxAvatars, $"email:\"{avatarEmail}\"");
                 var a = hits.Count > 0 ? hits[0] : null;
-                if (a == null || a.IsDeleted) { OASISErrorHandling.HandleError(ref result, $"AlgoliaOASIS: No avatar for email '{avatarEmail}'."); return result; }
+                if (a == null || a.IsDeleted) { OASISErrorHandling.HandleError(ref result, $"AlgoliaOASIS: No avatar for email '{avatarEmail}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
                 result.Result = a; result.IsError = false; result.Message = "AlgoliaOASIS: Avatar loaded.";
             }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"AlgoliaOASIS: {ex.Message}"); }

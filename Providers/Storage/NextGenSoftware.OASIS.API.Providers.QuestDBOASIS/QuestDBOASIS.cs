@@ -239,7 +239,7 @@ namespace NextGenSoftware.OASIS.API.Providers.QuestDBOASIS
             {
                 var all = await QueryAsync<Avatar>("oasis_avatars");
                 var a = all.Find(x => x.Username == username && !x.IsDeleted);
-                if (a == null) { OASISErrorHandling.HandleError(ref result, $"QuestDBOASIS: No avatar for username '{username}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
+                if (a == null) { OASISErrorHandling.HandleError(ref result, $"QuestDBOASIS: No avatar for username '{username}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
                 result.Result = a; result.IsError = false; result.IsLoaded = true; result.LoadedCount = 1; result.Message = "QuestDBOASIS: loaded.";
             }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"QuestDBOASIS: {ex.Message}"); }
@@ -255,7 +255,7 @@ namespace NextGenSoftware.OASIS.API.Providers.QuestDBOASIS
             {
                 var all = await QueryAsync<Avatar>("oasis_avatars");
                 var a = all.Find(x => x.Email == avatarEmail && !x.IsDeleted);
-                if (a == null) { OASISErrorHandling.HandleError(ref result, $"QuestDBOASIS: No avatar for email '{avatarEmail}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
+                if (a == null) { OASISErrorHandling.HandleError(ref result, $"QuestDBOASIS: No avatar for email '{avatarEmail}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
                 result.Result = a; result.IsError = false; result.IsLoaded = true; result.LoadedCount = 1; result.Message = "QuestDBOASIS: loaded.";
             }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"QuestDBOASIS: {ex.Message}"); }

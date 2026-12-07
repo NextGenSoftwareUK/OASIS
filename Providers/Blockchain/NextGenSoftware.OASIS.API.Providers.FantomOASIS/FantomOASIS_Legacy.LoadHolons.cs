@@ -503,6 +503,7 @@ namespace NextGenSoftware.OASIS.API.Providers.FantomOASIS
                 var getUserAvatarsFunction = _contract.GetFunction("getUserAvatars");
                 var avatarIds = await getUserAvatarsFunction.CallAsync<List<string>>(_account.Address);
 
+                Exception unreadable = null;
                 foreach (var avatarId in avatarIds)
                 {
                     try
@@ -537,10 +538,16 @@ namespace NextGenSoftware.OASIS.API.Providers.FantomOASIS
                             return response;
                         }
                     }
-                    catch { continue; }
+                    catch (Exception ex) { unreadable = ex; }
                 }
 
-                OASISErrorHandling.HandleError(ref response, $"Avatar not found with username: {avatarUsername}");
+                if (unreadable != null)
+                    OASISErrorHandling.HandleError(ref response, $"A stored avatar could not be read, so the lookup is incomplete: {unreadable.Message}", unreadable);
+                else
+                {
+                    OASISErrorHandling.HandleError(ref response, $"Avatar not found with username: {avatarUsername}");
+                    response.ErrorCode = OASISResultErrorCodes.RecordNotFound;
+                }
             }
             catch (Exception ex)
             {

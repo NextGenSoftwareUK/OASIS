@@ -182,7 +182,7 @@ namespace NextGenSoftware.OASIS.API.Providers.CassandraOASIS
             {
                 var s = GetSession();
                 var idRow = s.Execute(s.Prepare($"SELECT id FROM {_keyspace}.oasis_avatar_by_username WHERE username = ?").Bind(username)).FirstOrDefault();
-                if (idRow == null) { OASISErrorHandling.HandleError(ref result, $"CassandraOASIS: No avatar for username '{username}'."); return await Task.FromResult(result); }
+                if (idRow == null) { OASISErrorHandling.HandleError(ref result, $"CassandraOASIS: No avatar for username '{username}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return await Task.FromResult(result); }
                 return await LoadAvatarAsync(idRow.GetValue<Guid>("id"), version);
             }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"CassandraOASIS: {ex.Message}"); }
@@ -198,7 +198,7 @@ namespace NextGenSoftware.OASIS.API.Providers.CassandraOASIS
             {
                 var s = GetSession();
                 var idRow = s.Execute(s.Prepare($"SELECT id FROM {_keyspace}.oasis_avatar_by_email WHERE email = ?").Bind(email)).FirstOrDefault();
-                if (idRow == null) { OASISErrorHandling.HandleError(ref result, $"CassandraOASIS: No avatar for email '{email}'."); return await Task.FromResult(result); }
+                if (idRow == null) { OASISErrorHandling.HandleError(ref result, $"CassandraOASIS: No avatar for email '{email}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return await Task.FromResult(result); }
                 return await LoadAvatarAsync(idRow.GetValue<Guid>("id"), version);
             }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"CassandraOASIS: {ex.Message}"); }

@@ -93,6 +93,7 @@ public sealed partial class ArbitrumOASIS
                 }
             }
             OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, $"Avatar with username '{avatarUsername}' not found on Arbitrum blockchain."));
+            result.ErrorCode = OASISResultErrorCodes.RecordNotFound;
         }
         catch (Exception ex)
         {

@@ -201,7 +201,7 @@ if (existing != null) {{
             try
             {
                 var avatar = await QueryAvatarAsync($"oasis_avatars.where(.username == {FqlStr(username)} && .is_deleted == false).first()");
-                if (avatar == null) { result.ErrorCode = OASISResultErrorCodes.RecordNotFound; OASISErrorHandling.HandleError(ref result, $"FaunaOASIS: No avatar for username '{username}'."); return result; }
+                if (avatar == null) { result.ErrorCode = OASISResultErrorCodes.RecordNotFound; OASISErrorHandling.HandleError(ref result, $"FaunaOASIS: No avatar for username '{username}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
                 result.Result = avatar; result.IsLoaded = true; result.LoadedCount = 1; result.IsError = false; result.Message = "FaunaOASIS: Avatar loaded.";
             }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"FaunaOASIS: {ex.Message}"); }
@@ -216,7 +216,7 @@ if (existing != null) {{
             try
             {
                 var avatar = await QueryAvatarAsync($"oasis_avatars.where(.email == {FqlStr(email)} && .is_deleted == false).first()");
-                if (avatar == null) { result.ErrorCode = OASISResultErrorCodes.RecordNotFound; OASISErrorHandling.HandleError(ref result, $"FaunaOASIS: No avatar for email '{email}'."); return result; }
+                if (avatar == null) { result.ErrorCode = OASISResultErrorCodes.RecordNotFound; OASISErrorHandling.HandleError(ref result, $"FaunaOASIS: No avatar for email '{email}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
                 result.Result = avatar; result.IsLoaded = true; result.LoadedCount = 1; result.IsError = false; result.Message = "FaunaOASIS: Avatar loaded.";
             }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"FaunaOASIS: {ex.Message}"); }
