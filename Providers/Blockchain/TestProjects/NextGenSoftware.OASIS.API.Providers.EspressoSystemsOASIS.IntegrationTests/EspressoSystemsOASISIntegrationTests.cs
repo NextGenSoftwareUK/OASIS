@@ -50,7 +50,9 @@ public sealed class EspressoSystemsOASISIntegrationTests
         Assert.AreEqual("1000000", block.Result.MetaData["height"].ToString());
         StringAssert.StartsWith(block.Result.MetaData["hash"].ToString(), "BLOCK~");
         var count = int.Parse(block.Result.MetaData["transaction_count"].ToString());
-        var transactions = await provider.LoadHolonsForParentAsync("1000000");
+        // Transactions are read per namespace; block 1000000 is empty, so any namespace holds none.
+        Assert.AreEqual(0, count);
+        var transactions = await provider.LoadHolonsForParentAsync("1000000:1");
         Assert.IsFalse(transactions.IsError, transactions.Message);
         Assert.AreEqual(count, transactions.Result.Count());
     }
