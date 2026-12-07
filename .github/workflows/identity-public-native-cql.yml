@@ -5,6 +5,16 @@ on:
   push:
     branches: [Development, work/cosmic-cql-ton-public]
     paths:
+      - "Providers/Network/NextGenSoftware.OASIS.API.Providers.AlchemyOASIS/**"
+      - "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.AlchemyOASIS.UnitTests/**"
+      - "Providers/Storage/NextGenSoftware.OASIS.API.Providers.CloudinaryOASIS/**"
+      - "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.CloudinaryOASIS.UnitTests/**"
+      - "Providers/Social/NextGenSoftware.OASIS.API.Providers.DiscordOASIS/**"
+      - "Providers/Social/TestProjects/NextGenSoftware.OASIS.API.Providers.DiscordOASIS.UnitTests/**"
+      - "Providers/Network/NextGenSoftware.OASIS.API.Providers.PinataOASIS/**"
+      - "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.PinataOASIS.UnitTests/**"
+      - "Providers/Identity/NextGenSoftware.OASIS.API.Providers.SelfProtocolOASIS/**"
+      - "Providers/Identity/TestProjects/NextGenSoftware.OASIS.API.Providers.SelfProtocolOASIS.UnitTests/**"
       - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.ChainlinkFunctionsOASIS/**"
       - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.ChainlinkFunctionsOASIS.UnitTests/**"
       - "Providers/Network/NextGenSoftware.OASIS.API.Providers.SuiZkLoginOASIS/**"
@@ -35,6 +45,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - { provider: alchemy, category: Network, project: Alchemy }
+          - { provider: cloudinary, category: Storage, project: Cloudinary }
+          - { provider: discord, category: Social, project: Discord }
+          - { provider: pinata, category: Network, project: Pinata }
+          - { provider: selfprotocol, category: Identity, project: SelfProtocol }
           - { provider: chainlinkfunctions, category: Blockchain, project: ChainlinkFunctions }
           - { provider: suizklogin, category: Network, project: SuiZkLogin }
           - { provider: zkpass, category: Identity, project: zkPass }
