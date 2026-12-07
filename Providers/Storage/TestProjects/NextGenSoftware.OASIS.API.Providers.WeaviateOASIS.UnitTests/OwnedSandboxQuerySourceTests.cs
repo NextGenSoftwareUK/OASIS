@@ -26,6 +26,7 @@ public class OwnedSandboxQuerySourceTests
     {
         using var client = new HttpClient();
         Assert.ThrowsException<ArgumentException>(() => WeaviateQuerySource.ForOwnedSandboxQueries(client, " ", Guid.NewGuid()));
-        Assert.ThrowsException<ArgumentException>(() => WeaviateQuerySource.ForOwnedSandboxQueries(client, "key", Guid.Empty));
+        using var second = new HttpClient();
+        Assert.ThrowsException<ArgumentException>(() => WeaviateQuerySource.ForOwnedSandboxQueries(second, "key", Guid.Empty));
     }
 }

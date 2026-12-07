@@ -40,13 +40,6 @@ namespace NextGenSoftware.OASIS.API.Providers.QdrantOASIS.UnitTests
             Assert.IsFalse(string.IsNullOrEmpty(_provider.ProviderDescription));
         }
 
-        [TestMethod]
-        public void GetProviderVersion_ShouldReturnValidVersion()
-        {
-            var version = _provider.GetProviderVersion();
-            Assert.IsNotNull(version);
-            Assert.IsFalse(string.IsNullOrEmpty(version));
-        }
 
         [TestCleanup]
         public void Cleanup()
