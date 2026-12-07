@@ -19,6 +19,7 @@ on:
       - 'Providers/AI/NextGenSoftware.OASIS.API.Providers.RitualOASIS/**'
       - 'Providers/Social/NextGenSoftware.OASIS.API.Providers.StoryProtocolOASIS/**'
       - 'Providers/Social/NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS/**'
+      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.EASOASIS/**'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS/**'
       - 'Providers/Other/NextGenSoftware.OASIS.API.Providers.OrionProtocolOASIS/**'
       - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.XMTPOASIS/**'
