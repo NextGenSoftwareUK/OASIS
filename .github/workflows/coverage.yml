@@ -142,7 +142,10 @@ jobs:
               dotnet build "$project" --configuration Release -m:2 -nr:false -p:UseSharedCompilation=false
               npm ci --prefix "$(dirname "$project")/bin/Release/net10.0/CosmosSdkBridge" --no-audit --no-fund
             fi
-            dotnet test "$project" --configuration Release -m:2 -nr:false -p:UseSharedCompilation=false \
+            # The public-network tests need a retained source catalogue, so they are not part of this offline run.
+            filter=()
+            [[ "$project" != *SOLANAOASIS.UnitTests* ]] || filter=(--filter "TestCategory!=SolanaPublicAccountsNative&TestCategory!=SolanaPublicCSharpDemoNative")
+            dotnet test "$project" --configuration Release -m:2 -nr:false -p:UseSharedCompilation=false "${filter[@]}" \
               --collect:"XPlat Code Coverage" --results-directory "$RUNNER_TEMP/coverage" || failed+=("$project")
           done
           if (( ${#failed[@]} )); then printf 'FAILED: %s\n' "${failed[@]}"; exit 1; fi
