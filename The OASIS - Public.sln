@@ -408,7 +408,7 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NextGenSoftware.OASIS.API.P
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.TestHarness", "Providers\Storage\TestProjects\NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.TestHarness\NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.TestHarness.csproj", "{09AEB5C7-3DA3-441B-AE72-4C6D88843CC2}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NextGenSoftware.OASIS.API.Providers.MongoOASIS.IntegrationTests", "Providers\Storage\TestProjects\NextGenSoftware.OASIS.API.Providers.MongoOASIS.IntegrationTests\NextGenSoftware.OASIS.API.Providers.MongoOASIS.IntegrationTests.csproj", "{2A8AA492-7A4A-4014-8113-A85108C892D4}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NextGenSoftware.OASIS.API.Providers.MongoOASIS.LifecycleIntegrationTests", "Providers\Storage\TestProjects\NextGenSoftware.OASIS.API.Providers.MongoOASIS.LifecycleIntegrationTests\NextGenSoftware.OASIS.API.Providers.MongoOASIS.LifecycleIntegrationTests.csproj", "{2A8AA492-7A4A-4014-8113-A85108C892D4}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NextGenSoftware.OASIS.API.Providers.MongoOASIS.UnitTests", "Providers\Storage\TestProjects\NextGenSoftware.OASIS.API.Providers.MongoOASIS.UnitTests\NextGenSoftware.OASIS.API.Providers.MongoOASIS.UnitTests.csproj", "{0456D319-AF28-4547-95B3-CC30E6A9D6C8}"
 EndProject
@@ -818,7 +818,7 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NextGenSoftware.OASIS.API.P
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NextGenSoftware.OASIS.API.Providers.MoralisOASIS", "Providers\Blockchain\NextGenSoftware.OASIS.API.Providers.MoralisOASIS\NextGenSoftware.OASIS.API.Providers.MoralisOASIS.csproj", "{D41ED718-5BC3-5A99-B693-01E3EACC755D}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NextGenSoftware.OASIS.API.Providers.PinataOASIS.TestHarness", "Providers\Network\NextGenSoftware.OASIS.API.Providers.PinataOASIS.TestHarnes\NextGenSoftware.OASIS.API.Providers.PinataOASIS.TestHarness.csproj", "{411B280B-A16E-579C-B82E-0B4D9D0C04CC}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NextGenSoftware.OASIS.API.Providers.PinataOASIS.TestHarness", "Providers\Network\NextGenSoftware.OASIS.API.Providers.PinataOASIS.TestHarness\NextGenSoftware.OASIS.API.Providers.PinataOASIS.TestHarness.csproj", "{411B280B-A16E-579C-B82E-0B4D9D0C04CC}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NextGenSoftware.OASIS.API.Providers.PolybaseOASIS", "Providers\Network\NextGenSoftware.OASIS.API.Providers.PolybaseOASIS\NextGenSoftware.OASIS.API.Providers.PolybaseOASIS.csproj", "{00930CD9-6A47-5F22-A3B1-ABA91B0A22B9}"
 EndProject

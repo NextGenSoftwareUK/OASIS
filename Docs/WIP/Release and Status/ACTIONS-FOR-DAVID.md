@@ -1413,7 +1413,7 @@ If the owner elects to re-enable the setting after verification, review these ex
 - `Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EthereumOASIS.TestHarness/OASIS_DNA.Development.json`
 - `Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.RadixOASIS.TestHarness/OASIS_DNA.json`
 - `Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.SOLANAOASIS.TestHarness/OASIS_DNA.json`
-- `Providers/Network/NextGenSoftware.OASIS.API.Providers.PinataOASIS.TestHarnes/OASIS_DNA.json`
+- `Providers/Network/NextGenSoftware.OASIS.API.Providers.PinataOASIS.TestHarness/OASIS_DNA.json`
 - `Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.ActivityPubOASIS.IntegrationTests/OASIS_DNA.Development.json`
 - `Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.ActivityPubOASIS.TestHarness/OASIS_DNA.Development.json`
 - `Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.IPFSOASIS.TestHarness/OASIS_DNA.json`
@@ -1562,7 +1562,7 @@ If the owner elects to re-enable the setting after verification, review these ex
 - `Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EthereumOASIS.TestHarness/OASIS_DNA.Development.json`
 - `Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.RadixOASIS.TestHarness/OASIS_DNA.json`
 - `Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.SOLANAOASIS.TestHarness/OASIS_DNA.json`
-- `Providers/Network/NextGenSoftware.OASIS.API.Providers.PinataOASIS.TestHarnes/OASIS_DNA.json`
+- `Providers/Network/NextGenSoftware.OASIS.API.Providers.PinataOASIS.TestHarness/OASIS_DNA.json`
 - `Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.ActivityPubOASIS.IntegrationTests/OASIS_DNA.Development.json`
 - `Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.ActivityPubOASIS.TestHarness/OASIS_DNA.Development.json`
 - `Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.IPFSOASIS.TestHarness/OASIS_DNA.json`
@@ -2416,6 +2416,29 @@ What I need from you: "retire Reservoir", "re-point Reservoir to <service>", or 
 
 **Why:** TRON is one of the 240 providers in track 3 and is otherwise ready. Status: open, 2026-12-05.
 
+## TRACK5-BLOCKCHAIN-TEST-KEYS-2026-12-06: keys and endpoint decisions for the new Blockchain/Network integration tests (added by Warp (Claude), open)
+
+**Context:** the new IntegrationTests projects fail with a clear message (never skip) when a key is missing. Causes found 2026-12-06:
+- Test-wallet keys missing: Fhenix, ImmutableZkEVM, Ronin (`OASIS_<NAME>_PRIVATE_KEY`, a throwaway testnet key funded by nobody).
+- API keys missing: Ankr, Covalent, DuneAnalytics, Goldsky, Nansen, QuickNode, Zapper, MoralisStreams, Pimlico, Tenderly.
+- Dead public endpoints (no key helps): Gelato (`api.gelato.digital` no longer resolves), Reservoir (host gone), Biconomy (timeout), ZeroDev (404), Fhenix Helium testnet RPC (unreachable), Subquery default project (404).
+- External outages, retry later: Chainflip quote (503 maintenance), Synapse bridge quote (500).
+
+**Steps:** add keys you are happy to create as Actions secrets; for each dead endpoint say "retire", "re-point to <service>" or "keep".
+**Why:** track 5/test-gap coverage. Status: open, 2026-12-06.
+
+Update 2026-12-06 (Warp (Claude)): checked replacements. Gelato's legacy host api.gelato.digital no longer resolves; Gelato's current Relayer API is JSON-RPC at https://api.gelato.cloud/rpc with an `X-API-Key` header (docs.gelato.cloud), a different API from the one GelatoNetworkOASIS wraps, so re-pointing needs a rewrite and a Gelato key. Fhenix Helium (`api.helium.fhenix.zone`) and its successor Nitrogen (`api.nitrogen.fhenix.zone`) both fail to connect from here. Say "re-point Gelato to the new Relayer API", "retire", or "keep".
+
+Update 2026-12-06 (Warp (Claude)), keyless-replacement search for the dead endpoints: none found. Gelato's new Relayer API needs an `X-API-Key`; Biconomy and ZeroDev bundlers are project-key gated; Reservoir's host is gone and its successors need keys; Fhenix Helium and Nitrogen RPCs refuse connections; SubQuery's old `api.subquery.network/sq/subquery/subql-starter` returns 404 and I found no public keyless project URL (the OnFinality sample also 404s). So these stay on this list: a free key for Gelato, Biconomy, ZeroDev (then the rewrite for Gelato is mine), or a "retire" decision.
+
+Update 2026-12-06 (Warp (Claude)), new dead endpoints found by the Identity/AI/Maps integration tests: Galadriel devnet (`devnet.galadriel.com` does not resolve), ReadyPlayerMe (`api.readyplayer.me` does not resolve) and The Sandbox (`api.sandbox.game/v1` returns 404). No keyless replacement is known. Say "retire", "re-point to <service>" or "keep" for each.
+
+## PROVIDER-TEST-KEYS-2026-12-06: keys for the key-gated Maps and Oracle provider tests (added by Warp (Claude), open)
+
+**Context:** GoogleMaps, HEREMaps and OracleObjectStorage now have unit tests and harnesses; their integration tests and harness runs fail with a clear message until real accounts are provided. Existing GoogleMaps and HEREMaps live tests already read the same variables.
+
+**Steps:** add Actions secrets (never paste them in chat): `OASIS_GOOGLE_ROUTES_API_KEY` (Routes, Places (New) and Geocoding APIs enabled), `OASIS_HERE_ROUTING_API_KEY` (HERE Routing v8 and Geocoding & Search), and an Oracle Cloud test tenancy API key for OracleObjectStorage (tenancy, user, fingerprint, private key, region, namespace, bucket). Free tiers exist for Google and HERE.
+**Why:** provider test coverage (every provider has unit, integration and harness tests). Status: open, 2026-12-06.
 ## STORY-API-KEY-2026-12-06 - Story Protocol API key to repair StoryProtocolOASIS (provider completeness, Atlas (Claude))
 
 Status: open, 2026-12-06.
@@ -2446,6 +2469,11 @@ Recommendation: retire LivepeerOASIS, or re-point it to the Livepeer network dir
 
 What I need from you: "retire Livepeer", "re-point Livepeer to <service>", or "keep Livepeer as is".
 
+## TRACK5-REMAINING-HYPERDRIVE-CELLS-2026-12-06 (Warp (Claude))
+- Context: the HyperDrive matrix shows 402/405 proven. The providers still outside it (see REMAINING_PROVIDER_ELIGIBILITY_2026-11-29.json) have no free local engine, so CI cannot prove them.
+- Need an account or hosted service (David): Algolia, BigQuery (real project; the emulator reports no DML row counts), Cloudinary, Databricks, MotherDuck, Redshift, Snowflake, Xata, OracleObjectStorage (OCI), Pinata, Discord, PLAN. Existing entries above hold the concrete steps for each; this line only records that track 5 is waiting on them.
+- Not storage providers (no HyperDrive cells apply): Web3Core, HoloOASIS.Desktop, HoloOASIS.Edge, EdgeSQLite, EAS, CloudflareOASIS and ThreeFold (controlled-only), Farcaster, Lens, LensV2, Loom, StoryProtocol, Polybase (no record store).
+- Status 2026-12-06: open; engineering side done.
 ## GALADRIEL-DEVNET-GONE-2026-12-06 - Galadriel devnet does not exist; retire or re-point GaladrielOASIS (provider completeness, Atlas (Claude))
 
 Status: open, 2026-12-06.

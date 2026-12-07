@@ -26,7 +26,7 @@ public sealed class FlowTokenWalletTests
         var node = Environment.GetEnvironmentVariable("OASIS_FLOW_ACCESS_NODE");
         var account = Environment.GetEnvironmentVariable("OASIS_FLOW_SERVICE_ADDRESS");
         if (string.IsNullOrWhiteSpace(node) || string.IsNullOrWhiteSpace(account))
-            Assert.Inconclusive("Requires the disposable Flow emulator CI fixture.");
+            Assert.Fail("The CI job must provide the disposable Flow emulator fixture.");
         Assert.IsTrue(new Uri(node!).IsLoopback);
         return (node!, account!);
     }
