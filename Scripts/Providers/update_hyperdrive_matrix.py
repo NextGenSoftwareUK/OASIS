@@ -43,7 +43,7 @@ def main():
     if a.merge:
         try:
             for row in open(a.out, encoding="utf-8"):
-                m = re.match(r"\| (\w+) \| (\w+) \| (\w+) \| (\w+) \| (\w+) \|", row)
+                m = re.match(r"\| ([\w.]+) \| (\w+) \| (\w+) \| (\w+) \| (\w+) \|", row)
                 if m and m.group(1) not in ("Provider",): results[m.group(1)] = (m.group(2), m.group(3), m.group(4), m.group(5))
         except FileNotFoundError: pass
     for run in runs:

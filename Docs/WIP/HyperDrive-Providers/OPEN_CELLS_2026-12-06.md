@@ -4,8 +4,8 @@ Matrix: 408/489. Open: 81 cells = 27 storage providers x 3 (replication, load ba
 
 | Group | Providers | Cells |
 |---|---|---|
-| Can run in CI without an account | 5 | 15 |
-| Needs an account or hosted service | 14 | 42 |
+| Can run in CI without an account | 4 | 12 |
+| Needs an account or hosted service | 15 | 45 |
 | Not applicable (cited) | 8 | 24 |
 
 ## Can run in CI without an account
@@ -15,11 +15,10 @@ Matrix: 408/489. Open: 81 cells = 27 storage providers x 3 (replication, load ba
 | Neo4jOASIS.Aura | Local Neo4j through the Aura entry (CI46202018213) |
 | HoloOASIS.Unity | Official Holochain conductor (CI46209140460) |
 | UpstashOASIS | Needs a local Upstash-compatible REST server; reported as compatible mode, not hosted evidence |
-| CloudflareOASIS | Controlled mode only (`PROVIDER_MATRIX.md`: no owned Workers KV account) |
 
 ## Needs an account or hosted service
 Algolia, BigQuery (the emulator reports no DML row counts), Cloudinary, Databricks, MotherDuck, Redshift, Snowflake, Xata,
-OracleObjectStorage, Pinata, Discord, PLAN (backend identity unverified), Lens, StoryProtocol. Lens and StoryProtocol have no
+OracleObjectStorage, Pinata, Discord, PLAN (backend identity unverified), Lens, StoryProtocol, Cloudflare Workers KV (no free engine; the in-process controlled suite is not counted). Lens and StoryProtocol have no
 verified record contract yet (`REMAINING_PROVIDER_ELIGIBILITY_2026-11-29.json`), so they are not marked not applicable.
 
 ## Not applicable
