@@ -11,3 +11,5 @@ d27c734df00335815f4f81bf9ad277b82af2216e:Docker/oasis-dependency-versions.env:ge
 9dbe7ef0e9fa5a4f365b165f71380b6d9193777a:Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.ZkSyncSSOOASIS.UnitTests/ZkSyncSSOConfigureEvmTests.cs:generic-api-key:12
 # The exact Core Git object ID in this manifest update is a repository pin, not a credential.
 9ce6b981c044e84c8d47bb42047c947fa2f3c6fa:Docker/oasis-dependency-versions.env:generic-api-key:12
+# The exact Core Git object ID in this manifest update is a repository pin, not a credential.
+a42353f3ded035928b57a65e2fafe88c8e413037:Docker/oasis-dependency-versions.env:generic-api-key:12

@@ -380,3 +380,10 @@ jobs:
               raise SystemExit(f"Expected the native catalogue test to pass, not skip: {c} {outcomes}")
           print("native public-chain CQL passed", sys.argv[1])
           PY
+      - name: LensV2 reader integration tests and harness (public Polygon RPC, read only)
+        if: matrix.chain == 'lensv2'
+        working-directory: OASIS
+        run: |
+          p=Providers/Social/TestProjects/NextGenSoftware.OASIS.API.Providers.LensV2OASIS
+          dotnet test $p.IntegrationTests -m:2 -nr:false -p:UseSharedCompilation=false
+          dotnet run --project $p.TestHarness -p:UseSharedCompilation=false

@@ -269,7 +269,6 @@ You will note that every request below has a corresponding overload that also ta
 <li><b>FarcasterOASIS</b> - Farcaster Decentralised Social Provider.</li>
 <li><b>NostrOASIS</b> - Nostr Decentralised Social Protocol Provider (BIP-340 Schnorr signing, WebSocket relay).</li>
 <li><b>LensOASIS</b> - Lens Protocol Decentralised Social Graph Provider (Polygon/Lens Network, GraphQL).</li>
-<li><b>LensV2OASIS</b> - Lens Protocol v2 Provider.</li>
 <li><b>BlueSkyOASIS</b> - BlueSky / AT Protocol Decentralised Social Provider (XRPC REST, DIDs, AT-URIs; posts → Holons, profiles → Avatars).</li>
 <li><b>MatrixOASIS</b> - Matrix Client-Server API v3 Decentralised Messaging Provider (room events → Holons, @user:server → Avatars).</li>
 <li><b>FilecoinOASIS</b> - Filecoin EVM (FEVM) storage Provider (Web3Core contract records via the Lotus Ethereum JSON-RPC; Glif.io public node).</li>
@@ -332,7 +331,6 @@ You will note that every request below has a corresponding overload that also ta
 <li><b>DuneAnalyticsOASIS</b> - Dune Analytics On-Chain SQL Query Provider (SQL-queryable blockchain data → Holons).</li>
 <li><b>ReservoirOASIS</b> - Reservoir NFT Data and Trading API Provider (unified NFT liquidity and data → Holons).</li>
 <li><b>BlockscoutOASIS</b> - Blockscout Open-Source Block Explorer API Provider (transparent on-chain data → Holons).</li>
-<li><b>OpenZeppelinDefenderOASIS</b> - OpenZeppelin Defender Smart Contract Security Provider (automated monitoring and response → Holons).</li>
 <li><b>GelatoNetworkOASIS</b> - Gelato Network Smart Contract Automation Provider (cron, webhooks, off-chain triggers → Holons).</li>
 <li><b>ChainlinkFunctionsOASIS</b> - Chainlink Functions Serverless On-Chain Compute Provider (call any API from smart contracts → Holons).</li>
 <li><b>ReadyPlayerMeOASIS</b> - Ready Player Me Cross-Platform Avatar SDK Provider (interoperable 3D avatars → OASIS Avatars).</li>
