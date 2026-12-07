@@ -29,7 +29,7 @@ public class EvmStorageConformanceTests
     [DataRow("RootstockOASIS",false)] [DataRow("RootstockOASIS",true)]
     [DataRow("SeiOASIS",false)] [DataRow("SeiOASIS",true)] [DataRow("FhenixOASIS",false)] [DataRow("FhenixOASIS",true)] [DataRow("BasechainOASIS",false)] [DataRow("BasechainOASIS",true)]
     [DataRow("RoninOASIS",false)] [DataRow("RoninOASIS",true)] [DataRow("ImmutableZkEVMOASIS",false)] [DataRow("ImmutableZkEVMOASIS",true)]
-    [DataRow("AnkrOASIS",false)] [DataRow("AnkrOASIS",true)] [DataRow("QuickNodeOASIS",false)] [DataRow("QuickNodeOASIS",true)]
+    [DataRow("AnkrOASIS",false)] [DataRow("AnkrOASIS",true)] [DataRow("QuickNodeOASIS",false)] [DataRow("QuickNodeOASIS",true)] [DataRow("EigenLayerOASIS",false)] [DataRow("EigenLayerOASIS",true)] [DataRow("ConnextOASIS",false)] [DataRow("ConnextOASIS",true)]
     public async Task SharedStorageInterfaceAgainstConfiguredLocalEvm(string name,bool sync)
     {
         var root=new DirectoryInfo(AppContext.BaseDirectory);
@@ -83,6 +83,8 @@ public class EvmStorageConformanceTests
                 "ImmutableZkEVMOASIS"=>new NextGenSoftware.OASIS.API.Providers.ImmutableZkEVMOASIS.ImmutableZkEVMOASIS(endpoint.AbsoluteUri,key,contract,chain),
                 "AnkrOASIS"=>new NextGenSoftware.OASIS.API.Providers.AnkrOASIS.AnkrOASIS().ConfigureEvm(endpoint.AbsoluteUri,key,contract,chain),
                 "QuickNodeOASIS"=>new NextGenSoftware.OASIS.API.Providers.QuickNodeOASIS.QuickNodeOASIS().ConfigureEvm(endpoint.AbsoluteUri,key,contract,chain),
+                "ConnextOASIS"=>new NextGenSoftware.OASIS.API.Providers.ConnextOASIS.ConnextOASIS().ConfigureEvm(endpoint.AbsoluteUri,key,contract,chain),
+                "EigenLayerOASIS"=>new NextGenSoftware.OASIS.API.Providers.EigenLayerOASIS.EigenLayerOASIS().ConfigureEvm(endpoint.AbsoluteUri,key,contract,chain),
                 _=>(IOASISStorageProvider?)null
             } ?? (name=="EthereumOASIS"
                 ? EthereumProviderFactory.CreateForMode(new EthereumOASISProviderSettings{ConnectionString=endpoint.AbsoluteUri,ChainPrivateKey=key,ContractAddress=contract,ChainId=checked((long)chain)},HyperDriveModes.V2,null!)
