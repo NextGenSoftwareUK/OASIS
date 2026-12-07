@@ -1,0 +1,28 @@
+name: Test projects have tests
+
+# `dotnet test` passes a project with no tests in it, so this fails when one has none.
+on:
+  pull_request:
+    branches: [ Development, master ]
+  push:
+    branches: [ Development, master ]
+    paths-ignore: [ 'Docs/**', '**/*.md' ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  zero-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - run: python3 Scripts/Testing/test_check_zero_test_projects.py
+        env:
+          PYTHONPATH: Scripts/Testing
+      - run: python3 Scripts/Testing/check_zero_test_projects.py .

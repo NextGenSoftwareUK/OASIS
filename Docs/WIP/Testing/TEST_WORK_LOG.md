@@ -167,3 +167,10 @@ Correction, same day, from the build output before it was stopped:
 
 - The integration project held no tests (it passed with nothing to run). It now relays a message between two SignalR clients
   through the shipping host; a harness does the same. Both pass locally. STAR-ODK PR 27, `star-tests.yml`.
+
+### 2026-12-07 - Gate: no test project without tests - Tess (Claude)
+
+- `Scripts/Testing/check_zero_test_projects.py` (with its test) and `zero-test-projects.yml`. Scan of every submodule: 0 empty
+  projects after the STAR Web UI fix. The two WEB6 console test programs count because a workflow runs them.
+- STAR-ODK PR 27: **CI not run.** Its own checks cannot start (private repo, Actions minutes used up) and `star-tests.yml` is
+  not on Development yet, so no public workflow can run that commit. The tests passed locally.
