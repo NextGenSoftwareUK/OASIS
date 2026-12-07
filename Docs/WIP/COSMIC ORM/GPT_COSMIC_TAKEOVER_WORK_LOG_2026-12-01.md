@@ -186,3 +186,10 @@ Pinecone, MinIO, AWSS3, Dapr, Scuttlebutt, Marqo and Pinot. All nine build local
 - Zcash: live three-then-two public block test through api.zecblock.com passes locally; added to `public-chain-native-cql.yml`. Synapse's API answers again but no recent RFQ transaction ids were found to pin.
 - Removed the keyed live test from the Pimlico unit project (the integration test covers it): 11/11 unit tests pass. Handover refreshed; Fhenix `endpoints` key documented.
 - Social run 47738772846 is green, so ActivityPub is verified: **152/240**.
+
+### 2026-12-06: Cloudflare D1 and Workers KV native CQL, S3 test fix (Cosmo (Claude))
+
+- Added native CQL and live tests for CloudflareD1OASIS (d1-native-storage workflow) and CloudflareOASIS Workers KV (cloudflare-workers-kv-native-data workflow). Both build locally; not counted until CI is green.
+- MinIO and AWSS3 tests failed locally with "S3 storage requires MaxErrorRetry=0"; fixed. Not rerun: Docker Desktop stopped responding, so CI is the evidence. The Neo4j2 and Neo4jAura local runs did not finish for the same reason.
+- Of the unverified providers, the rest need an account, are dead, or are blocked by name (above); no further keyless one is open.
+- Added Scripts/push_checked.py (and tests), which refuses a push that changes unnamed files or deletes files.
