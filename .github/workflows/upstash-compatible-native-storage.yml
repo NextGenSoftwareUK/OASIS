@@ -79,5 +79,7 @@ jobs:
           OASIS_UPSTASH_CONFORMANCE_TOKEN: oasis-local-test-only
         run: |
           set -o pipefail
+          export OASIS_UPSTASH_STORAGE_KEY="$(openssl rand -base64 32)"
+          echo "::add-mask::$OASIS_UPSTASH_STORAGE_KEY"
           dotnet test Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.UpstashOASIS.IntegrationTests --filter "FullyQualifiedName~UpstashOverRestProtocol" --logger "console;verbosity=detailed" | tee "$RUNNER_TEMP/test.log"
           grep -q 'HYPERDRIVE_MATRIX|UpstashOASIS|mode=compatible|replication=pass|load-balancing=pass|failover=pass' "$RUNNER_TEMP/test.log"
