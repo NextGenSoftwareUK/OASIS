@@ -1,5 +1,9 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 2026-12-06 — Private repository links hidden
+
+Hosted dev serves 31 private links as commented markup. The three open private repository cards are out of the active inventory, now **2343/2369**. [Hosted verification](Evidence/OPORTAL_HOSTED_PRIVATE_REPOSITORY_LINKS_HIDDEN_2026-12-06.md)
+
 ## 2026-12-06 — OASIS Development CI repair passed
 
 [PR 551](https://github.com/NextGenSoftwareUK/OASIS/pull/551) passed all 52 applicable jobs in the [CI pipeline](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47690907279). Solution Integrity, the native and shipping MinIO tests, Memcached integration, and the STAR integration restore, build, and test all passed. The [subscription protocol run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47690907166) passed separately. OPORTAL breadth remains 2343/2372.
