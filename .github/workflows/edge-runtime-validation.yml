@@ -19,7 +19,30 @@ on:
       - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.HoloOASIS*/**'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.MongoOASIS/**'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.MongoOASIS.IntegrationTests/**'
-      - 'ONODE/**'
+      # ONODE: only the projects the validation builds or tests (ONODE.Core and ONODEManager are submodules).
+      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/**'
+      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/**'
+      - 'ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests/**'
+      - 'ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/**'
+      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.Core'
+      - 'ONODE/ONODEManager'
+      # A submodule change shows only as its own path, which `/**` does not match.
+      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core'
+      - 'OASIS Omniverse/OGEngineClient'
+      - 'HoloNET-ORM'
+      - 'STAR ODK'
+      - 'Docker/oasis-dependency-versions.env'
+      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core.UnitTests/**'
+      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Contracts/**'
+      - 'OASIS Architecture/NextGenSoftware.OASIS.Common/**'
+      - 'OASIS Architecture/NextGenSoftware.OASIS.OASISBootLoader/**'
+      - 'OASIS Architecture/NextGenSoftware.OASIS.Edge.Messaging/**'
+      - 'OASIS Architecture/NextGenSoftware.OASIS.Edge.NearbySync/**'
+      - 'Native EndPoint/NextGenSoftware.OASIS.API.Native.Integrated.EndPoint/**'
+      - 'Providers/Shared/**'
+      - 'Tools/NextGenSoftware.OASIS.HyperDrive.Migration.UnitTests/**'
+      - 'Scripts/holochain_android_runtime.version.json'
+      - 'Scripts/build_holonet_generated_fixture.ps1'
       - 'Tools/NextGenSoftware.OASIS.HyperDrive.Migration/**'
       - 'Scripts/validate_edge_runtime_release.ps1'
       - 'Scripts/test_holonet_live_release.ps1'
@@ -57,7 +80,30 @@ on:
       - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.HoloOASIS*/**'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.MongoOASIS/**'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.MongoOASIS.IntegrationTests/**'
-      - 'ONODE/**'
+      # ONODE: only the projects the validation builds or tests (ONODE.Core and ONODEManager are submodules).
+      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/**'
+      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/**'
+      - 'ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests/**'
+      - 'ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/**'
+      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.Core'
+      - 'ONODE/ONODEManager'
+      # A submodule change shows only as its own path, which `/**` does not match.
+      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core'
+      - 'OASIS Omniverse/OGEngineClient'
+      - 'HoloNET-ORM'
+      - 'STAR ODK'
+      - 'Docker/oasis-dependency-versions.env'
+      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core.UnitTests/**'
+      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Contracts/**'
+      - 'OASIS Architecture/NextGenSoftware.OASIS.Common/**'
+      - 'OASIS Architecture/NextGenSoftware.OASIS.OASISBootLoader/**'
+      - 'OASIS Architecture/NextGenSoftware.OASIS.Edge.Messaging/**'
+      - 'OASIS Architecture/NextGenSoftware.OASIS.Edge.NearbySync/**'
+      - 'Native EndPoint/NextGenSoftware.OASIS.API.Native.Integrated.EndPoint/**'
+      - 'Providers/Shared/**'
+      - 'Tools/NextGenSoftware.OASIS.HyperDrive.Migration.UnitTests/**'
+      - 'Scripts/holochain_android_runtime.version.json'
+      - 'Scripts/build_holonet_generated_fixture.ps1'
       - 'Tools/NextGenSoftware.OASIS.HyperDrive.Migration/**'
       - 'Scripts/validate_edge_runtime_release.ps1'
       - 'Scripts/test_holonet_live_release.ps1'
@@ -78,6 +124,11 @@ on:
       - 'UnityPackages/com.nextgensoftware.oasis.edge/**'
       - 'Scripts/EdgeReleaseInspector/**'
       - '.github/workflows/edge-runtime-validation.yml'
+
+env:
+  # Only this workflow's own pull request and Development runs reuse built artifacts. Releases (workflow_call), manual
+  # runs and master always build their own.
+  REUSE_ARTIFACTS: ${{ contains(github.workflow_ref, '/edge-runtime-validation.yml@') && (github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/Development')) }}
 
 concurrency:
   # Pull requests cancel superseded runs. Development pushes never cancel a running job; GitHub keeps only the newest
@@ -178,7 +229,6 @@ jobs:
           repository: NextGenSoftwareUK/OASIS-Holochain-hApp
           path: OASIS-Holochain-hApp
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
-      - uses: DeterminateSystems/nix-installer-action@v17
       - name: Resolve canonical generator dependencies
         id: generator-pins
         shell: pwsh
@@ -204,7 +254,45 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.x'
+      - name: Hash the exact hApp inputs and toolchain
+        id: inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          happ="$(git -C OASIS-Holochain-hApp rev-parse HEAD)"
+          tree="$(git -C OASIS ls-tree -r HEAD -- Scripts/build_holooasis_happ.ps1 Scripts/holo_happ_provenance.ps1 Scripts/holo_happ_provenance_paths.txt Scripts/build_holonet_generated_fixture.ps1 .github/workflows/edge-runtime-validation.yml)"
+          [ -n "$tree" ]
+          dotnet_version="$(dotnet --version)"
+          hash="$(printf '%s\n' "$happ" "${{ steps.generator-pins.outputs.HOLOCHAIN_COMMIT }}" "${{ steps.generator-pins.outputs.LIBRARIES_COMMIT }}" "$tree" "$ImageOS" "$dotnet_version" | sha256sum | cut -d' ' -f1)"
+          echo "key=holooasis-happ-$hash" >> "$GITHUB_OUTPUT"
+      - name: Restore the hApp built from these inputs
+        id: restore
+        if: env.REUSE_ARTIFACTS == 'true'
+        uses: actions/cache/restore@v4
+        with:
+          key: ${{ steps.inputs.outputs.key }}
+          path: |
+            OASIS/Providers/Network/NextGenSoftware.OASIS.API.Providers.HoloOASIS/OASIS_hAPP/oasis.happ
+            OASIS/Providers/Network/NextGenSoftware.OASIS.API.Providers.HoloOASIS/OASIS_hAPP/build-manifest.json
+            OASIS/artifacts/holonet-generated-fixture/package
+      - name: Verify the restored hApp checksums
+        if: steps.restore.outputs.cache-hit == 'true'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $happ = 'OASIS/Providers/Network/NextGenSoftware.OASIS.API.Providers.HoloOASIS/OASIS_hAPP'
+          $manifest = Get-Content "$happ/build-manifest.json" -Raw | ConvertFrom-Json
+          if ((Get-FileHash "$happ/oasis.happ" -Algorithm SHA256).Hash -ne $manifest.artifactSha256) { throw 'Cached oasis.happ does not match its manifest. Delete this cache entry and rerun.' }
+          $package = 'OASIS/artifacts/holonet-generated-fixture/package'
+          $files = @((Get-Content "$package/manifest.json" -Raw | ConvertFrom-Json).files.PSObject.Properties)
+          if ($files.Count -eq 0) { throw 'Cached fixture manifest lists no files.' }
+          foreach ($file in $files) {
+            if ((Get-FileHash -LiteralPath "$package/$($file.Name)" -Algorithm SHA256).Hash -ne $file.Value) { throw "Cached fixture file does not match: $($file.Name)" }
+          }
+      - uses: DeterminateSystems/nix-installer-action@v17
+        if: steps.restore.outputs.cache-hit != 'true'
       - name: Build and test pinned HoloOASIS hApp
+        if: steps.restore.outputs.cache-hit != 'true'
         shell: pwsh
         working-directory: OASIS
         run: ./Scripts/build_holooasis_happ.ps1
@@ -216,8 +304,18 @@ jobs:
           if ($manifest.sourceCommit -notmatch '^[0-9a-f]{40}$') { throw 'Invalid verified hApp source identity.' }
           "commit=$($manifest.sourceCommit)" >> $env:GITHUB_OUTPUT
       - name: Compile generated HoloNET game hApp fixture
+        if: steps.restore.outputs.cache-hit != 'true'
         shell: pwsh
         run: ./OASIS/Scripts/build_holonet_generated_fixture.ps1
+      - name: Keep the built hApp for the same inputs
+        if: steps.restore.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          key: ${{ steps.inputs.outputs.key }}
+          path: |
+            OASIS/Providers/Network/NextGenSoftware.OASIS.API.Providers.HoloOASIS/OASIS_hAPP/oasis.happ
+            OASIS/Providers/Network/NextGenSoftware.OASIS.API.Providers.HoloOASIS/OASIS_hAPP/build-manifest.json
+            OASIS/artifacts/holonet-generated-fixture/package
       - uses: actions/upload-artifact@v7
         with:
           name: verified-holonet-generated-fixture
@@ -238,11 +336,47 @@ jobs:
           path: OASIS
           submodules: recursive
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+      - name: Hash the exact Android runtime inputs and toolchain
+        id: inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The runtime source commit and reviewed hashes are in the version file; its flake pins the toolchain.
+          tree="$(git -C OASIS ls-tree -r HEAD -- Scripts/build_holochain_android_runtime.ps1 Scripts/holochain_android_runtime.version.json Providers/Network/NextGenSoftware.OASIS.API.Providers.HoloOASIS.Unity/AndroidBridge .github/workflows/edge-runtime-validation.yml)"
+          [ -n "$tree" ]
+          hash="$(printf '%s\n' "$tree" "$ImageOS" | sha256sum | cut -d' ' -f1)"
+          echo "key=holochain-android-$hash" >> "$GITHUB_OUTPUT"
+      - name: Restore the runtime built from these inputs
+        id: restore
+        if: env.REUSE_ARTIFACTS == 'true'
+        uses: actions/cache/restore@v4
+        with:
+          key: ${{ steps.inputs.outputs.key }}
+          path: OASIS/artifacts/holochain-android-runtime/package
+      - name: Verify the restored runtime checksums
+        if: steps.restore.outputs.cache-hit == 'true'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $package = 'OASIS/artifacts/holochain-android-runtime/package'
+          $artifacts = @((Get-Content "$package/build-manifest.json" -Raw | ConvertFrom-Json).artifacts)
+          if ($artifacts.Count -lt 3) { throw 'Cached runtime manifest is incomplete. Delete this cache entry and rerun.' }
+          foreach ($artifact in $artifacts) {
+            if ((Get-FileHash -LiteralPath "$package/$($artifact.name)" -Algorithm SHA256).Hash -ne $artifact.sha256) { throw "Cached runtime file does not match: $($artifact.name)" }
+          }
       - uses: DeterminateSystems/nix-installer-action@v17
+        if: steps.restore.outputs.cache-hit != 'true'
       - name: Build pinned Holochain Android runtime
+        if: steps.restore.outputs.cache-hit != 'true'
         shell: pwsh
         working-directory: OASIS
         run: ./Scripts/build_holochain_android_runtime.ps1 -CleanSource
+      - name: Keep the built runtime for the same inputs
+        if: steps.restore.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          key: ${{ steps.inputs.outputs.key }}
+          path: OASIS/artifacts/holochain-android-runtime/package
       - uses: actions/upload-artifact@v7
         with:
           name: verified-holochain-android-runtime
