@@ -22,7 +22,7 @@ namespace NextGenSoftware.OASIS.API.Providers.CeramicOASIS
     /// Setup: <c>npm ci</c> in StorageService, then
     /// <c>OASIS_CERAMIC_STORAGE_TOKEN=... node storage-service.mjs &lt;data dir&gt; &lt;port&gt; &lt;ceramic-one URL&gt;</c>.
     /// </summary>
-    public class CeramicOASIS : KeyValueStorageProviderBase, IOASISStorageProvider, IOASISNETProvider
+    public partial class CeramicOASIS : KeyValueStorageProviderBase, IOASISStorageProvider, IOASISNETProvider
     {
         /// <param name="serviceUrl">Ceramic storage service URL, e.g. <c>http://127.0.0.1:18931</c>.</param>
         /// <param name="serviceToken">The service's bearer token.</param>
