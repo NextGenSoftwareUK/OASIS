@@ -211,3 +211,4 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 - EigenLayer and Connext (storage, plus Connext token and bridge operations) delegate to the shared Web3Core base after `ConfigureEvm`; unconfigured behaviour is unchanged. Both added to the EVM storage conformance suite. Unit tests 8/8 and 10/10.
 - Fixed red CI: the Algorand avatar case expected one stored holon but the test now stores two; the EVM conformance runner had no deployed contract for Ankr and QuickNode.
 - Counts change only after the conformance run is green. No Flow bridge pool DNA setting was added (the pool is the configured signer), so no DNA copy or Railway key applies.
+- ZkSyncSSO: same ConfigureEvm delegation over the zkSync Era RPC (36 members including near-me), added to the EVM conformance suite; unit tests 5/5. Awaiting that run before counting.
