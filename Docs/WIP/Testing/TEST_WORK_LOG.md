@@ -229,3 +229,8 @@ Correction, same day, from the build output before it was stopped:
 - `HandleWarning` checked the error event, not the warning event, before throwing, so a subscribed warning handler was
   ignored. `HandleError`/`HandleWarning` with an inner result overwrote `IsWarning`, so an earlier warning was lost.
 - Both reproduced by tests, then fixed on `work/tess-next` (not yet on Development). Common unit tests 15/15 locally.
+
+### 2026-12-07 - MinIO test fixes merged into 556 - Tess (Claude)
+
+- Merged Atlas's 15079ec297 (conformance and delete tests expect tombstones). Atlas reports the MinIO storage set 8/8 in
+  Docker on the pinned release. 556 stays unmerged until the CI job is green.
