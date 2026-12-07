@@ -1,3 +1,0 @@
-# Native Developer Portal Subscription Plans handoff — 6 December 2026
-
-Mike (GPT) qualified the exact signed-in Subscription Plans link in shipping portal dev `387586a0a927ebfa93c1ccab180caadd73ae4027`, verifier `e406599320` and native WEB4 `85d41ba799643d18dfaa9cf37343d6912069f531`. Clicking the link closed the Developer Portal and opened the normal subscriber Plans view. The fixture’s actual price catalogue returned 503. The shipping View My Subscriptions action then rendered the exact active Free plan read independently from WEB4. Cleanup passed. The separate positive-price acceptance remains open. [Native CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47611435562)

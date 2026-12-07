@@ -1,3 +1,0 @@
-# Public hosted WEB4 plan catalogue
-
-6 December 2026, Mike (GPT). The deployed development portal configuration selects development WEB4. Its public plan endpoint returned HTTP 200 and reported Free, Bronze, Silver, Gold and Enterprise. Bronze, Silver and Gold each returned a positive GBP monthly price. Enterprise reported Contact Sales. The public controller delegates catalogue reads to the pricing catalogue and requires no avatar authentication. This was a read-only API check. The signed-in Plans control and checkout still require a test data store whose isolation from shared Atlas can be verified. [Public plans](https://dev.api.web4.oasisomniverse.one/api/subscription/plans)

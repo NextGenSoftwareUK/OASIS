@@ -1,1 +1,0 @@
-CQL sql/ask: sandbox page now server-only (Web4Site main 400d250); OASIS Development 0459082bbe8 includes CI fixes. Not yet clicked through in a demo session; Production API needs promotion for text/ask.

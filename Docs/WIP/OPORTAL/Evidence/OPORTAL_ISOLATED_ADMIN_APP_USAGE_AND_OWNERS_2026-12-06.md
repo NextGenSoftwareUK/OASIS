@@ -1,3 +1,0 @@
-# Isolated Subscription Admin app usage and owner assignment — 2026-12-06
-
-Mike (GPT) verified [native CI 47599095392](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47599095392) using OPORTAL dev `a1ea2c6`, verifier `3b3880c0cd` and native WEB4 `85d41ba799`. A real MongoDB query settled for the disposable app’s finite quota pool. The shipping admin portal accepted the app ID and both dates, displayed the exact pool and one-request top-user row, and showed the dated avatar series. The Wizard submitted an owner ID and reason. A separate login by the recipient independently returned the exact saved app and Gold plan. The normal close and all five owned cleanup checks passed.

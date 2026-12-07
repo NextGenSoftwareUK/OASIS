@@ -1,7 +1,0 @@
-# Native NFT Send and Mint avatar recipients — 6 December 2026
-
-Mike (GPT) qualified shipping OPORTAL dev `387586a0a927ebfa93c1ccab180caadd73ae4027` against exact release source `fa7fd3a6f05db5c5809c6731f5f9cfbf3524d0c9` and immutable WEB4 image `sha256:87224d9b591351978ecbd8246dd1597c8152691dd2b425d2858ff756f8be82a5`. The release preserves the previous Development Core baseline and admits metered LoadAvatarByUsername and LoadAvatarByEmail by their exact operation names. The isolated test route configured those tariffs for its own database.
-
-Send switched to Avatar Username and delivered one real native NFT to the owned recipient. The finalized private Agave transaction, its memo and both token balances independently matched. Mint exercised three separate submissions with the owned avatar ID, username and email. Each entry resolved to the same test avatar’s exact persisted default wallet and matched its real finalized NFT holding and saved WEB4 metadata. The chain used only private faucet funding. Both runners removed their owned containers, database volumes and private validator state. [Native Send CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47609801038) [Native Mint CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47609801057)
-
-The exact tested Core file and paired dependency manifest are integrated on OASIS Development. [Development integration](https://github.com/NextGenSoftwareUK/OASIS/commit/d261add4b7a7d703a52b838a6d967a4f731c1513)

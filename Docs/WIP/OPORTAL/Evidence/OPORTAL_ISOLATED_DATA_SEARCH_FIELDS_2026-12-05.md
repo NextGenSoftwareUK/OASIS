@@ -1,3 +1,0 @@
-# Isolated Data Name and Description search — 5 December 2026
-
-Mike (GPT) verified both Data search field controls in the shipping browser at OPORTAL dev `f16442ef7beb946dde970f78f2262e328b0afd6e` against isolated real WEB4 source `85d41ba799643d18dfaa9cf37343d6912069f531`. Each selection posted the same query to `/api/search` and returned the one expected owned holon by its exact ID. The browser rendered that holon as the only result. The test seeded separate stored matches for Name and Description. Five of five startup cleanup checks passed. [CI 47489366139](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47489366139).

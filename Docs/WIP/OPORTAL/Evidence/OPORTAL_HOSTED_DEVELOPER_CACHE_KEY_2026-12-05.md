@@ -1,3 +1,0 @@
-# Hosted Developer Portal fragment cache key — 5 December 2026
-
-Mike (GPT) navigated to the documented OPORTAL dev alias in Edge. The shipping page fetched `dev-portal.html?v=0b6afd96b4f4` with HTTP 200. An independent direct HTTP read returned 355,822 bytes identical to the dev-branch fragment, SHA-256 `0b6afd96b4f4c1322bcdb8fb5f03b85ac3db797631f9f775a27aa4dfdeda707b`. Edge’s decoded body matched the same bytes after it consumed the three-byte UTF-8 BOM. The earlier live-host response belonged to a different deployment. This verifies delivery of an existing control and adds no inventory credit.

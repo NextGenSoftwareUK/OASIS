@@ -1,3 +1,0 @@
-# Isolated standalone Avatar profile — 5 December 2026
-
-Mike (GPT) opened the shipping Avatar page at OPORTAL dev `55e601bdbf588b06c923771adeaa21b06c7eba3a` against isolated WEB4 source `85d41ba799643d18dfaa9cf37343d6912069f531`. CI loaded the signed-in profile and restored each field after Cancel. Save updated first name, last name and address. A fresh GET confirmed the exact new values and both updated revision IDs. The browser rendered the saved profile and returned to the landing page. Title, username and email still need saved-value readback. All five startup cleanup checks passed. [CI 47493762831](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47493762831).

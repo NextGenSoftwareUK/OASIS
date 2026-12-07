@@ -1,5 +1,0 @@
-# Isolated Map route sharing and Messaging history — 2026-12-06
-
-- **Map 36/65.** The browser published and renamed one owned route, then checked the sharing control. An independent signed-in avatar read the exact shared route from WEB4. The browser copied the link and reopened the exact saved ID through the normal Map route, then opened it again by clicking the saved-list entry. [Native Map browser CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47592608765)
-- **Messaging 19/27.** An owned participant pair saved 51 native chat messages. The browser refreshed active chats, matched the exact saved session ID, reopened the conversation and requested native history offset 50. It appended the one exact earlier message to the 50 already rendered. [Native Messaging browser CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47592611261)
-- Both used OPORTAL `069567b57534e939ff77cbb9dd6ee7c44fc48d8c`, WEB4 `85d41ba799643d18dfaa9cf37343d6912069f531` and verifier `62882ce1b5`. All five owned cleanup checks passed in each run.

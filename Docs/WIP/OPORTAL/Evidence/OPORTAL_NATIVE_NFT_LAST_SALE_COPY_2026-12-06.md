@@ -1,7 +1,0 @@
-# Native NFT Last Sale Copy — 6 December 2026
-
-Mike (GPT) checked a public historical Solana sale through the read-only RPC, matching its finalized slot, signature and mint. An owned isolated WEB4 catalogue record stored the public signature. The shipping browser reopened the native result, clicked the exact Last Sale Tx Copy button and matched its clipboard to the independently read signature. The fixture made no chain write or payment. Portal dev `387586a0a927ebfa93c1ccab180caadd73ae4027`, verifier `0e710706e9`, packaged WEB4 `22fb9e1616e093ab29762f7d2c26c09b9214d983`. All five owned cleanup checks passed. [Native CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47610351259) [Public archived sale identity](https://github.com/wkennedy/helius-webhooks-tutorial)
-
-The separate explorer-link run opened the canonical transaction URL and reached the external browser checkpoint. The public RPC identity was independently verified, while the browser handoff action remains open. [Official explorer browser run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47610762677)
-
-A Windows workstation background browser loaded that exact canonical URL on Solana Mainnet and displayed the full expected signature, Success and Finalized (MAX Confirmations). Together with the isolated native click, this verifies Open in explorer. [Exact public transaction](https://explorer.solana.com/tx/5nNtjezQMYBHvgSQmoRmJPiXGsPAWmJPoGSa64xanqrauogiVzFyGQhKeFataHGXq51jR2hjbzNTkPUpP787HAmL)

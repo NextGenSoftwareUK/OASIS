@@ -1,7 +1,0 @@
-# Standard signup, verification and first login — accepted representative journey
-
-CI46181100074passed1/1 using portal20b68d54and real isolated sourceeffff10f/imageb055efa0. The actual guest dialog leads to Sign Up; visible label consent and one UI registration persist the new avatar. The real verification token remains in owned DB/browser memory only. The standard /avatar/verify-email page receives an explicit successful bool acknowledgement, returns to /portal.html, then first password login shows the same stored identity. The signup avatar is not pre-created by a helper.
-
-The page now rejects missing success acknowledgements, uses current API-config cache key and portal-home links. Current native success path is qualified; every malformed/expired/error variant remains separate. Email delivery is explicitly disabled in this owned fixture, so this does not certify mail receipt, Founder activation/keys or hosted behavior.
-
-Artifact15277249194(5989B/SHAef8baaa0238c45d1358101ee044fb188719e6575e60fb7f822a8967770edc4ec) inspected in RAM: all5Startup cleanup flags true, APIexit0/package absent. Earlier pre-request attempts46180044811and46180624720also have all5cleanup flags true; corrected only initial guest navigation and custom checkbox label interaction. No token/password/response bodies retained in evidence, shared Atlas, local install/output or new owner action. Existing public validation/recovery/provider proofs retained without replay.

@@ -1,3 +1,0 @@
-# Subscription Copy and mounted Close — 6 December 2026
-
-Mike (GPT) audited the shipping Subscriber template and its normal Settings mount. The MCP tab exposes one Copy button for the current avatar access token. A native CI receipt checked the displayed configuration and clipboard against the current owned session, cleared the clipboard and closed the mounted view. The host Settings panel supplied the visible Close. The separate subscriber list Retry run also exercised the exact Settings Close button. [Native MCP clipboard](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46296139315) [Native mounted Close](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47611249205)

@@ -1,3 +1,0 @@
-# Subscriber unfinished checkout controls
-
-6 December 2026, Mike (GPT). When native WEB4 confirms the original checkout is still open, the shipping Subscription popup adds Resume original checkout using the returned HTTPS session URL and Cancel unfinished checkout using the returned native cancellation route. Both appear inside the exact original checkout row. The existing no-Stripe browser run exercised Check original checkout and verified that an unavailable provider exposed neither continuation action. Both continuation actions require the isolated Stripe test fixture already recorded for David. [Native unavailable result](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46294932971)

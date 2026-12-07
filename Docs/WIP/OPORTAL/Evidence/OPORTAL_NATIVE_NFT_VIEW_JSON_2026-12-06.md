@@ -1,3 +1,0 @@
-# Native NFT View JSON — 6 December 2026
-
-Mike (GPT) tested shipping OPORTAL dev `387586a0a927ebfa93c1ccab180caadd73ae4027`, verifier `b5a0f660c4` and packaged WEB4 `22fb9e1616e093ab29762f7d2c26c09b9214d983`. The signed-in browser minted a private-ledger Metaplex NFT and reopened the returned WEB4 catalogue entry. Clicking View JSON issued an authenticated native request for the exact stored metadata holon ID. The JSON displayed in NFT Details matched the authoritative stored name, image and full saved document. Private Agave, MongoDB, and browser cleanup passed. [Native CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47608635994)

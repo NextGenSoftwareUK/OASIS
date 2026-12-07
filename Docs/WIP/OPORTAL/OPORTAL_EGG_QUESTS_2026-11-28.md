@@ -1,7 +1,0 @@
-# Durable egg quests and leaderboard — accepted representative journey
-
-CI46180224492passed1/1 on source46f69418/Core17a22e33/image6491bd57/portal5309f282. A separate native process writes active/inactive quests and one real-owner leaderboard entry through public EggsManager methods and actual Holon storage. A fresh manager reads them back; the actual page/API shows only the active quest, its stored1/3progress, and the exact stored owner/rank/score75. Normal close passed. This replaces process-only dictionary reads with durable owner-scoped storage, not demo data.
-
-Artifact15277456076(6064B/SHAbe0a3d3829b246307bca35939534a01016b2679fbfbb88172a1b605e108cc0f5) inspected only in RAM; all5Startup cleanup flags true, APIexit0/package container absent, private compiler/browser/cache/TLS outputs removed. Existing collection/hatch46176813187and provider suites retained without replay. No local installation/output, shared Atlas, source/deployed DNA or worker change, money transfer or owner action.
-
-Native writers use Eggs category JSON-list string keys quests and questLeaderboard. Missing keys are real empty lists; invalid identities, malformed stored data and provider errors remain real errors. Existing REST paths/DTOs unchanged. The public scoped ProviderManager constructor supports real native application hosts. Cross-game quest callbacks, automatic reward issuance, every model/error case and hosted acceptance remain separate.

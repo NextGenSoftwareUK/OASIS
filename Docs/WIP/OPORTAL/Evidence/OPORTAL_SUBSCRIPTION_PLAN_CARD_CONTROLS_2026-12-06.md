@@ -1,3 +1,0 @@
-# Subscriber Plans card controls
-
-6 December 2026, Mike (GPT). The native WEB4 catalogue defines Free, Bronze, Silver, Gold and Enterprise. The shipping Plans view gives each paid tier its own Subscribe button with an exact plan identity. That button starts its checkout. Free has its own Subscribe button in Plans, and My Subscription has a separately rendered Activate Free plan fallback. Enterprise Contact Sales is also tracked separately. The isolated fallback activation receipt confirms the saved Free subscription. The published Plans cards require their live pricing catalogue in the isolated Stripe test fixture. [Native Free fallback](../OPORTAL_FREE_ACTIVATION_2026-11-30.md)

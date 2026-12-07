@@ -1,3 +1,0 @@
-# Native Map GeoNFT marker details — 6 December 2026
-
-Mike (GPT) verified shipping OPORTAL dev `387586a0a927ebfa93c1ccab180caadd73ae4027`, verifier `d93eb65d85` and native WEB4 `85d41ba799643d18dfaa9cf37343d6912069f531`. A real WEB4 placement saved the owned GeoNFT and returned its identity and coordinates. The shipping Map loaded the exact visible placement from its native endpoint and rendered the marker in MapLibre. A normal pointer click opened the visible GeoNFT detail with the stored placement ID. Popup and five owned cleanup checks passed. [Native CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47611000359)

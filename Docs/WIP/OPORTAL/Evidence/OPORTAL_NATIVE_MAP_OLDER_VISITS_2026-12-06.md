@@ -1,3 +1,0 @@
-# Native Map Load older visits — 6 December 2026
-
-Mike (GPT) verified OPORTAL dev `4691f125a5c96e47a0f581111a639a40fc824894`, verifier `bae2ae3c22` and packaged WEB4 `85d41ba799643d18dfaa9cf37343d6912069f531`. Two owned map locations and 51 actual visits were persisted through native WEB4. The initial browser history rendered 50 recent rows. Clicking Load older visits requested offset 50 and appended the independently verified oldest visit ID and its unique location. The browser closed and all five owned cleanup assertions passed. [Native CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47612050086)

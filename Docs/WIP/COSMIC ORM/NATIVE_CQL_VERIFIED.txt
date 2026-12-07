@@ -1,5 +1,6 @@
 # Providers with a green native CQL CI job. One per line; checked by Scripts/check_cosmic_verified.py.
 AbstractOASIS
+ActivityPubOASIS
 AkashOASIS
 AlchemyOASIS
 AlgorandOASIS

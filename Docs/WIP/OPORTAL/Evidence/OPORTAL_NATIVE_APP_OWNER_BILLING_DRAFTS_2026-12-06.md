@@ -1,3 +1,0 @@
-# Native app billing cap and UTC month draft controls
-
-Mike (GPT) opened the normal signed-in subscriber Usage view on portal dev `7ba59a1b3874d5e754327c2a10fdacf2f8761ffc` with real owned WEB4 app and billing records. The browser read the persisted starting cap, entered $7.25 and December 2025 in the two visible fields, changed focus and confirmed both exact values. It restored the original input values and performed the already verified native opt-out with one persisted audit. The form edits did not submit a payment or enable billing. All runner cleanup checks passed. [Native CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47619859180)

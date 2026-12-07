@@ -1,3 +1,0 @@
-# OPORTAL subscription plan readiness
-
-[Isolated run 46553972569](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46553972569) used portal 19587cc3 and verifier 5b116d82. Once the initial dashboard read settled, the fixture cleared the browser bearer and held a real WEB4 token renewal response while the Subscription Plans popup opened. The popup made no plan request before authentication. After renewal it sent one bearer-authenticated request and displayed the exact active free plan returned by WEB4. The popup closed normally. Artifact 15441939127 confirmed all five cleanup checks. Hosted verification remains open.

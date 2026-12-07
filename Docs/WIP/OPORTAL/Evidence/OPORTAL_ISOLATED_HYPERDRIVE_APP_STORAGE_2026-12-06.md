@@ -1,3 +1,0 @@
-# Isolated HyperDrive app storage scope and reset — 2026-12-06
-
-Mike (GPT) verified [native CI 47598783137](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47598783137) with OPORTAL dev `a1ea2c6`, verifier `69c83c119d` and WEB4 `85d41ba799`. The browser saved Virtual for its owned avatar, selected the app scope, entered its UUID and loaded the exact inherited policy. The app then saved Hybrid with materialization on explicit save. An independent read confirmed the precise application override and unchanged avatar policy. Reset removed the app override, and the independent endpoint again returned the inherited Virtual policy. All five owned cleanup checks passed. This run exercised the portal’s persisted choice and did not invoke native read-through caching.

@@ -1,3 +1,0 @@
-# Native WEB6 Image Generation controls — 6 December 2026
-
-Mike (GPT) verified portal dev `4691f125a5c96e47a0f581111a639a40fc824894`, verifier `39aa0a4d4c` and the native WEB4/WEB6 startup fixture. The signed-in browser matched the real Chat model catalogue and the current subscription entitlement. After opening Image Generation it switched to Stability and confirmed its square choice, switched to OpenAI GPT Image 1.5 and confirmed all three sizes, then selected portrait and checked the chosen model and size after revisiting the tab. No generation call was submitted. All five cleanup checks passed. [Native WEB6 browser CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47613509122)

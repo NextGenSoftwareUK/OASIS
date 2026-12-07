@@ -1,3 +1,0 @@
-# Isolated Usage application switching — 2026-12-06
-
-Mike (GPT) verified [native CI 47599828744](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47599828744), portal dev `a1ea2c6`, verifier `f6a07a2cb6` and native WEB4 `85d41ba799`. The signed-in avatar opened two real owned applications from Account & Settings. Both panes used the exact application’s settings, usage series and billing read. The browser changed only the second app’s Usage warnings, and independent reads confirmed the second was off and the first still inherited its default. Normal close and all five owned cleanup checks passed.

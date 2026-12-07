@@ -1,3 +1,0 @@
-# Hosted modal backdrop dismissal — 5 December 2026
-
-Mike (GPT) reproduced an issue on the dev alias where clicking the actual backdrop removed the overlay’s visible class but left the login block selected. OPORTAL dev `0998c45` clears the selected block and updates the script asset key. Edge verified the corrected shipping source served locally and on the hosted dev alias, which loaded `scripts.js?v=b75ac258b729`. The browser opened Beam In from the header, clicked an actual backdrop point outside the dialog and confirmed the overlay and selected block both cleared. The address returned to `/portal.html`. No credentials or API operations were used.

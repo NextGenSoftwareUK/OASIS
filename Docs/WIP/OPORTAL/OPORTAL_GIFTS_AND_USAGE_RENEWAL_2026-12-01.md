@@ -1,7 +1,0 @@
-# OPORTAL Gifts and subscription renewal
-
-- [Gifts 46541043145](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46541043145) used OPORTAL 4c97676e, verifier 08aa0e7c, and isolated WEB4 source 85d41ba7. It held one real send response during token renewal, displayed the acknowledgement, verified the exact gift in the recipient inbox, and closed the popup. Artifact 15436766551 confirmed all five cleanup checks. Receive or open during renewal and hosted verification remain open.
-- OPORTAL da1000fc waits for sign-in readiness before reading summary usage. Focused checks verified one usage read, the request count and allowance after same-avatar renewal, and suppression after session invalidation. [Isolated browser run 46543102065](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46543102065), verifier d6a4fa40, held one native WEB4 usage response through renewal and matched both header figures to the response. Artifact 15437232895 confirms all five cleanup checks.
-- [Opt-out run 46542853292](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46542853292), portal 9376f6dd and verifier d22e3722, held one native WEB4 opt-out response across renewal and a Usage refresh. The successful acknowledgement was shown and a separate usage read confirmed the setting stayed off. The pricing request was unavailable in the fixture. Artifact 15438495174 confirmed all five cleanup checks. No payment was initiated.
-
-Hosted subscription verification remains open.

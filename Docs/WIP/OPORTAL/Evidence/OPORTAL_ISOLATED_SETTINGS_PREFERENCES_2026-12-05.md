@@ -1,3 +1,0 @@
-# Isolated Account and Settings Preferences — 5 December 2026
-
-Mike (GPT) checked the shipping portal at `f16442ef7beb946dde970f78f2262e328b0afd6e` against isolated native WEB4 source `85d41ba799643d18dfaa9cf37343d6912069f531`. The browser opened Preferences, changed the layout, menu style, chevrons and text casing, and recovered all four saved preferences after reload. These four choices persist in browser storage. Manage Provider Routing opened its WEB4 settings response. Manage Notifications opened Usage inside Settings and displayed the request count read from native WEB4. All five startup cleanup checks passed. [CI 47490747991](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47490747991).

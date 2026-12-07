@@ -1,3 +1,0 @@
-# Isolated Remember me and sign-in inputs — 5 December 2026
-
-Mike (GPT) verified both modes in shipping OPORTAL dev `068b5d6c424a6264f4afa15208bdf0c170a7978a` against native WEB4 source `85d41ba799643d18dfaa9cf37343d6912069f531`. The real form submitted both credential inputs. Unchecked sign-in survived a reload in the same tab and required sign-in in a fresh tab. Checked sign-in restored in a fresh tab. Native profile responses matched the owned avatar on each signed-in path. All five owned cleanup checks passed. The receipt maps the two inputs and Remember me to three newly verified controls. [CI 47506151401](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47506151401).

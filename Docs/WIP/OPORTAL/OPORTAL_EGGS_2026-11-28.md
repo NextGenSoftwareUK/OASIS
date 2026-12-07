@@ -1,7 +1,0 @@
-# Populated Eggs collection and hatch — accepted representative journey
-
-CI46176813187passed1/1 on exact sourceeffff10f/Core6185a531/imageb055efa0and portaldevd81b1cf7. Actual discovery persists; native collectible hatch returns EGG_NOT_HATCHABLE before mutation. An owned eligible egg is saved with shipping HolonManager settings APIs, hatched once through the actual UI, then independently read back by a fresh native manager process. My/All populated tabs render and close normally. Intentionally invalid disposable collection data returns a real API/UI read error even with the legacy test-data flag enabled.
-
-Artifact15275792220(6068B/SHA6480204498ea139ce250e7beb7a5f0c10d831b0cf7fe0dc73e5dac2727b72649) inspected in RAM: all5Startup cleanup flags true, APIexit0, package container absent. Earlier failed fixture receipts retain their own cleanup/provenance; superseded46175525074cancelled before native startup and browser prepare, cache removal succeeded. No source/DNA/deployed worker changes outside the scoped controller/native hatch implementation, shared Atlas access, real-value movement or local output.
-
-This accepts discovered collection and native hatch behavior, not the entire Eggs surface. Durable quests/leaderboard read/write and two populated tabs are now accepted separately in46180224492/Core17a22e33; automatic game callbacks/reward issuance remain separate. Hosted acceptance and all egg/reward kinds remain separate. No new David account/action required.

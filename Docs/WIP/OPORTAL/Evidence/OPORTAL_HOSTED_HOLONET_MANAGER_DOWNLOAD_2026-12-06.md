@@ -1,3 +1,0 @@
-# Hosted HoloNET Manager download
-
-The canonical Manager Git source contained the original 36,852,736-byte MSI. GitHub Actions verified SHA-256 `4ba4a146e63c9f96fe0d8a5b73174ac0c2b5c76764ce363272afd978779d03f5` and published the versioned asset. The standalone public MSI returned HTTP 200 and matched that SHA-256. The shipping OPORTAL Developer Portal control on `6c730a7d` started the MSI download in a hosted browser. No installer was run. [Public release](https://github.com/NextGenSoftwareUK/OASIS/releases/tag/holonet-manager-v3.1.0) [Publish job](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47652808092)
