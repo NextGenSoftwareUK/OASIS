@@ -339,7 +339,6 @@ You will note that every request below has a corresponding overload that also ta
 <li><b>DecentralandOASIS</b> - Decentraland Metaverse World Integration Provider (virtual land, wearables, scenes → Holons).</li>
 <li><b>TheSandboxOASIS</b> - The Sandbox Metaverse and Voxel Gaming Provider (LAND, ASSETS, game experiences → Holons).</li>
 <li><b>BittensorOASIS</b> - Bittensor Decentralised ML Network Provider (permissionless AI model marketplace → Holons).</li>
-<li><b>GaladrielOASIS</b> - Galadriel On-Chain AI Smart Contract Provider (LLM inference directly on-chain → Holons).</li>
 <li><b>RitualOASIS</b> - Ritual AI Coprocessor Provider (verifiable AI inference for any blockchain → Holons).</li>
 
 </ul>
