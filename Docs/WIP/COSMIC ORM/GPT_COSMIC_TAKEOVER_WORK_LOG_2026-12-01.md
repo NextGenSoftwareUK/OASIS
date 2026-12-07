@@ -298,3 +298,5 @@ Pinecone, MinIO, AWSS3, Dapr, Scuttlebutt, Marqo and Pinot. All nine build local
 - Sandbox tooling tests (run 47766462701): the dead proxy also applied to checkout. Now only the test steps get it.
 - Public-chain CQL: Arweave `/info` HTTP 500 and Ritual HTTP 429 from public endpoints. The job now makes three spaced attempts (test re-run only on a reported rate limit, never Bittensor).
 - Open: all new runs are queued on GitHub; native CQL count stays 195/240 until they pass.
+- Nostr storage defect found by reading the backend (not shown to be the CI failure): writes were dated from a per-process counter that ran ahead of the clock, so a later write from another instance could be older than the stored event and be ignored. Each write is now dated after what the relays hold for that key. A two-instance check was added to the storage test; compiles, waiting on CI.
+- Cancelled three of my superseded queued runs to shorten the queue.
