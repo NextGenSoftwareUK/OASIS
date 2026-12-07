@@ -21,7 +21,7 @@ for prefix, gd, rev in trees:
         if not f.endswith('.csproj'): continue
         name = f.rsplit('/', 1)[-1][:-7]
         folder = f.rsplit('/', 1)[0] if '/' in f else ''
-        kind = next((k for k, rx in TEST_KIND if rx.search(name)), None)
+        kind = next((k for k, rx in TEST_KIND if rx.search(name)), MAP.get('_kinds', {}).get(name))
         projects.append(dict(path=prefix + f, name=name, kind=kind, tree=(prefix, gd, rev), folder=folder))
 # count test attributes per test project folder
 def count_tests(p):

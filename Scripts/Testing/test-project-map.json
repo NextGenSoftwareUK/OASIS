@@ -29,5 +29,20 @@
       "NextGenSoftware.OASIS.STAR.STARDNA.UnitTests"
     ],
     "why": "The unit project is named after the STARDNA folder."
+  },
+  "_kinds": {
+    "IpfsHttpClientTests": "integration"
+  },
+  "OGEngineClient": {
+    "unit": [
+      "OGEngine.Client.Tests"
+    ],
+    "why": "OGEngine.Client.Tests holds the unit tests of the client and of its Edge profile (it builds with OGEngineIncludeEdge=true)."
+  },
+  "NextGenSoftware.OGEngine.Client.Edge": {
+    "unit": [
+      "OGEngine.Client.Tests"
+    ],
+    "why": "OGEngine.Client.Tests holds the unit tests of the client and of its Edge profile (it builds with OGEngineIncludeEdge=true)."
   }
 }
