@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net.Http;
@@ -25,7 +25,7 @@ namespace NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS
     /// Encrypted holons stored via Lit + IPFS. Wallets → Avatars.
     /// Set LIT_API_KEY env var. Encrypted blobs are stored in holon MetaData.
     /// </summary>
-    public class LitProtocolOASIS : OASISStorageProviderBase, IOASISStorageProvider, IOASISNETProvider
+    public partial class LitProtocolOASIS : OASISStorageProviderBase, IOASISStorageProvider, IOASISNETProvider
     {
         private readonly HttpClient _http;
         private const string ApiBase = "https://api.litprotocol.com/api";
@@ -81,7 +81,7 @@ namespace NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS
         }
 
         public override async Task<OASISResult<bool>> ActivateProviderAsync()
-        {
+        { if (_evm != null) return await EvmLifecycleAsync(_evm.ActivateProviderAsync());
             var result = new OASISResult<bool>();
             try
             {
@@ -101,7 +101,7 @@ namespace NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS
         public override OASISResult<bool> DeActivateProvider() => DeActivateProviderAsync().Result;
 
         public override async Task<OASISResult<IAvatar>> LoadAvatarAsync(Guid id, int version = 0)
-        {
+        { if (_evm != null) return await _evm.LoadAvatarAsync(id, version);
             var result = new OASISResult<IAvatar>();
             try
             {
@@ -116,7 +116,7 @@ namespace NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS
         public override OASISResult<IAvatar> LoadAvatar(Guid id, int version = 0) => LoadAvatarAsync(id, version).Result;
 
         public override async Task<OASISResult<IAvatar>> LoadAvatarByProviderKeyAsync(string providerKey, int version = 0)
-        {
+        { if (_evm != null) return await _evm.LoadAvatarByProviderKeyAsync(providerKey, version);
             // providerKey = Ethereum wallet address
             var result = new OASISResult<IAvatar>();
             try
@@ -145,7 +145,7 @@ namespace NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS
         public override OASISResult<IAvatar> LoadAvatarByUsername(string avatarUsername, int version = 0) => LoadAvatarByUsernameAsync(avatarUsername, version).Result;
 
         public override async Task<OASISResult<IAvatar>> LoadAvatarByEmailAsync(string avatarEmail, int version = 0)
-        {
+        { if (_evm != null) return await _evm.LoadAvatarByEmailAsync(avatarEmail, version);
             var result = new OASISResult<IAvatar>();
             OASISErrorHandling.HandleError(ref result, "LitProtocolOASIS: Email lookup not supported — use wallet address as providerKey.");
             return await Task.FromResult(result);
@@ -154,7 +154,7 @@ namespace NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS
         public override OASISResult<IAvatar> LoadAvatarByEmail(string avatarEmail, int version = 0) => LoadAvatarByEmailAsync(avatarEmail, version).Result;
 
         public override async Task<OASISResult<IEnumerable<IAvatar>>> LoadAllAvatarsAsync(int version = 0)
-        {
+        { if (_evm != null) return await _evm.LoadAllAvatarsAsync(version);
             var result = new OASISResult<IEnumerable<IAvatar>>();
             OASISErrorHandling.HandleError(ref result, "LitProtocolOASIS: Loading all wallets not supported.");
             return await Task.FromResult(result);
@@ -163,7 +163,7 @@ namespace NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS
         public override OASISResult<IEnumerable<IAvatar>> LoadAllAvatars(int version = 0) => LoadAllAvatarsAsync(version).Result;
 
         public override async Task<OASISResult<IAvatarDetail>> LoadAvatarDetailAsync(Guid id, int version = 0)
-        {
+        { if (_evm != null) return await _evm.LoadAvatarDetailAsync(id, version);
             var result = new OASISResult<IAvatarDetail>();
             OASISErrorHandling.HandleError(ref result, "LitProtocolOASIS: Avatar detail not supported.");
             return await Task.FromResult(result);
@@ -172,7 +172,7 @@ namespace NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS
         public override OASISResult<IAvatarDetail> LoadAvatarDetail(Guid id, int version = 0) => LoadAvatarDetailAsync(id, version).Result;
 
         public override async Task<OASISResult<IAvatarDetail>> LoadAvatarDetailByEmailAsync(string avatarEmail, int version = 0)
-        {
+        { if (_evm != null) return await _evm.LoadAvatarDetailByEmailAsync(avatarEmail, version);
             var result = new OASISResult<IAvatarDetail>();
             OASISErrorHandling.HandleError(ref result, "LitProtocolOASIS: Avatar detail not supported.");
             return await Task.FromResult(result);
@@ -181,7 +181,7 @@ namespace NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS
         public override OASISResult<IAvatarDetail> LoadAvatarDetailByEmail(string avatarEmail, int version = 0) => LoadAvatarDetailByEmailAsync(avatarEmail, version).Result;
 
         public override async Task<OASISResult<IAvatarDetail>> LoadAvatarDetailByUsernameAsync(string avatarUsername, int version = 0)
-        {
+        { if (_evm != null) return await _evm.LoadAvatarDetailByUsernameAsync(avatarUsername, version);
             var result = new OASISResult<IAvatarDetail>();
             OASISErrorHandling.HandleError(ref result, "LitProtocolOASIS: Avatar detail not supported.");
             return await Task.FromResult(result);
@@ -190,7 +190,7 @@ namespace NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS
         public override OASISResult<IAvatarDetail> LoadAvatarDetailByUsername(string avatarUsername, int version = 0) => LoadAvatarDetailByUsernameAsync(avatarUsername, version).Result;
 
         public override async Task<OASISResult<IEnumerable<IAvatarDetail>>> LoadAllAvatarDetailsAsync(int version = 0)
-        {
+        { if (_evm != null) return await _evm.LoadAllAvatarDetailsAsync(version);
             var result = new OASISResult<IEnumerable<IAvatarDetail>>();
             OASISErrorHandling.HandleError(ref result, "LitProtocolOASIS: Avatar detail not supported.");
             return await Task.FromResult(result);
@@ -199,7 +199,7 @@ namespace NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS
         public override OASISResult<IEnumerable<IAvatarDetail>> LoadAllAvatarDetails(int version = 0) => LoadAllAvatarDetailsAsync(version).Result;
 
         public override async Task<OASISResult<IAvatar>> SaveAvatarAsync(IAvatar avatar)
-        {
+        { if (_evm != null) return await _evm.SaveAvatarAsync(avatar);
             var result = new OASISResult<IAvatar>();
             OASISErrorHandling.HandleError(ref result, "LitProtocolOASIS: Avatar creation is wallet-driven — save not supported.");
             return await Task.FromResult(result);
@@ -208,7 +208,7 @@ namespace NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS
         public override OASISResult<IAvatar> SaveAvatar(IAvatar avatar) => SaveAvatarAsync(avatar).Result;
 
         public override async Task<OASISResult<IAvatarDetail>> SaveAvatarDetailAsync(IAvatarDetail avatar)
-        {
+        { if (_evm != null) return await _evm.SaveAvatarDetailAsync(avatar);
             var result = new OASISResult<IAvatarDetail>();
             OASISErrorHandling.HandleError(ref result, "LitProtocolOASIS: Save not supported.");
             return await Task.FromResult(result);
@@ -217,7 +217,7 @@ namespace NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS
         public override OASISResult<IAvatarDetail> SaveAvatarDetail(IAvatarDetail avatar) => SaveAvatarDetailAsync(avatar).Result;
 
         public override async Task<OASISResult<bool>> DeleteAvatarAsync(Guid id, bool softDelete = true)
-        {
+        { if (_evm != null) return await _evm.DeleteAvatarAsync(id, softDelete);
             var result = new OASISResult<bool>();
             OASISErrorHandling.HandleError(ref result, "LitProtocolOASIS: Delete not supported.");
             return await Task.FromResult(result);
@@ -226,7 +226,7 @@ namespace NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS
         public override OASISResult<bool> DeleteAvatar(Guid id, bool softDelete = true) => DeleteAvatarAsync(id, softDelete).Result;
 
         public override async Task<OASISResult<bool>> DeleteAvatarAsync(string providerKey, bool softDelete = true)
-        {
+        { if (_evm != null) return await _evm.DeleteAvatarAsync(providerKey, softDelete);
             var result = new OASISResult<bool>();
             OASISErrorHandling.HandleError(ref result, "LitProtocolOASIS: Delete not supported.");
             return await Task.FromResult(result);
@@ -235,7 +235,7 @@ namespace NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS
         public override OASISResult<bool> DeleteAvatar(string providerKey, bool softDelete = true) => DeleteAvatarAsync(providerKey, softDelete).Result;
 
         public override async Task<OASISResult<bool>> DeleteAvatarByEmailAsync(string avatarEmail, bool softDelete = true)
-        {
+        { if (_evm != null) return await _evm.DeleteAvatarByEmailAsync(avatarEmail, softDelete);
             var result = new OASISResult<bool>();
             OASISErrorHandling.HandleError(ref result, "LitProtocolOASIS: Delete not supported.");
             return await Task.FromResult(result);
@@ -244,7 +244,7 @@ namespace NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS
         public override OASISResult<bool> DeleteAvatarByEmail(string avatarEmail, bool softDelete = true) => DeleteAvatarByEmailAsync(avatarEmail, softDelete).Result;
 
         public override async Task<OASISResult<bool>> DeleteAvatarByUsernameAsync(string avatarUsername, bool softDelete = true)
-        {
+        { if (_evm != null) return await _evm.DeleteAvatarByUsernameAsync(avatarUsername, softDelete);
             var result = new OASISResult<bool>();
             OASISErrorHandling.HandleError(ref result, "LitProtocolOASIS: Delete not supported.");
             return await Task.FromResult(result);
@@ -254,7 +254,7 @@ namespace NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS
 
         public override async Task<OASISResult<IHolon>> LoadHolonAsync(Guid id, bool loadChildren = true, bool recursive = true,
             int maxChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
-        {
+        { if (_evm != null) return await _evm.LoadHolonAsync(id, loadChildren, recursive, maxChildDepth, continueOnError, loadChildrenFromProvider, version);
             var result = new OASISResult<IHolon>();
             OASISErrorHandling.HandleError(ref result, "LitProtocolOASIS: Use LoadHolonAsync(string resourceId) to load an encrypted resource.");
             return await Task.FromResult(result);
@@ -266,7 +266,7 @@ namespace NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS
 
         public override async Task<OASISResult<IHolon>> LoadHolonAsync(string providerKey, bool loadChildren = true, bool recursive = true,
             int maxChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
-        {
+        { if (_evm != null) return await _evm.LoadHolonAsync(providerKey, loadChildren, recursive, maxChildDepth, continueOnError, loadChildrenFromProvider, version);
             var result = new OASISResult<IHolon>();
             try
             {
@@ -287,7 +287,7 @@ namespace NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS
         public override async Task<OASISResult<IEnumerable<IHolon>>> LoadAllHolonsAsync(HolonType type = HolonType.All,
             bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0,
             bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
-        {
+        { if (_evm != null) return await _evm.LoadAllHolonsAsync(type, loadChildren, recursive, maxChildDepth, curentChildDepth, continueOnError, loadChildrenFromProvider, version);
             var result = new OASISResult<IEnumerable<IHolon>>();
             OASISErrorHandling.HandleError(ref result, "LitProtocolOASIS: Use LoadHolonsForParent(walletAddress) to load resources for a specific wallet.");
             return await Task.FromResult(result);
@@ -301,7 +301,7 @@ namespace NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS
         public override async Task<OASISResult<IEnumerable<IHolon>>> LoadHolonsForParentAsync(Guid id, HolonType type = HolonType.All,
             bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0,
             bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
-        {
+        { if (_evm != null) return await _evm.LoadHolonsForParentAsync(id, type, loadChildren, recursive, maxChildDepth, curentChildDepth, continueOnError, loadChildrenFromProvider, version);
             var result = new OASISResult<IEnumerable<IHolon>>();
             OASISErrorHandling.HandleError(ref result, "LitProtocolOASIS: Use LoadHolonsForParent(walletAddress) to load resources.");
             return await Task.FromResult(result);
@@ -315,7 +315,7 @@ namespace NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS
         public override async Task<OASISResult<IEnumerable<IHolon>>> LoadHolonsForParentAsync(string providerKey, HolonType type = HolonType.All,
             bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0,
             bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
-        {
+        { if (_evm != null) return await _evm.LoadHolonsForParentAsync(providerKey, type, loadChildren, recursive, maxChildDepth, curentChildDepth, continueOnError, loadChildrenFromProvider, version);
             var result = new OASISResult<IEnumerable<IHolon>>();
             try
             {
@@ -341,7 +341,7 @@ namespace NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS
         public override async Task<OASISResult<IEnumerable<IHolon>>> LoadHolonsByMetaDataAsync(string metaKey, string metaValue,
             HolonType type = HolonType.All, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0,
             int curentChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
-        {
+        { if (_evm != null) return await _evm.LoadHolonsByMetaDataAsync(metaKey, metaValue, type, loadChildren, recursive, maxChildDepth, curentChildDepth, continueOnError, loadChildrenFromProvider, version);
             var result = new OASISResult<IEnumerable<IHolon>>();
             OASISErrorHandling.HandleError(ref result, "LitProtocolOASIS: LoadHolonsByMetaData not supported.");
             return await Task.FromResult(result);
@@ -356,7 +356,7 @@ namespace NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS
             MetaKeyValuePairMatchMode metaKeyValuePairMatchMode, HolonType type = HolonType.All, bool loadChildren = true,
             bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true,
             bool loadChildrenFromProvider = false, int version = 0)
-        {
+        { if (_evm != null) return await _evm.LoadHolonsByMetaDataAsync(metaKeyValuePairs, metaKeyValuePairMatchMode, type, loadChildren, recursive, maxChildDepth, curentChildDepth, continueOnError, loadChildrenFromProvider, version);
             var result = new OASISResult<IEnumerable<IHolon>>();
             OASISErrorHandling.HandleError(ref result, "LitProtocolOASIS: LoadHolonsByMetaData not supported.");
             return await Task.FromResult(result);
@@ -370,7 +370,7 @@ namespace NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS
 
         public override async Task<OASISResult<IHolon>> SaveHolonAsync(IHolon holon, bool saveChildren = true, bool recursive = true,
             int maxChildDepth = 0, bool continueOnError = true, bool saveChildrenOnProvider = false)
-        {
+        { if (_evm != null) return await _evm.SaveHolonAsync(holon, saveChildren, recursive, maxChildDepth, continueOnError, saveChildrenOnProvider);
             var result = new OASISResult<IHolon>();
             try
             {
@@ -406,7 +406,7 @@ namespace NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS
         public override async Task<OASISResult<IEnumerable<IHolon>>> SaveHolonsAsync(IEnumerable<IHolon> holons,
             bool saveChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0,
             bool continueOnError = true, bool saveChildrenOnProvider = false)
-        {
+        { if (_evm != null) return await _evm.SaveHolonsAsync(holons, saveChildren, recursive, maxChildDepth, curentChildDepth, continueOnError, saveChildrenOnProvider);
             var result = new OASISResult<IEnumerable<IHolon>>();
             var saved = new List<IHolon>();
             foreach (var h in holons)
@@ -424,7 +424,7 @@ namespace NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS
             => SaveHolonsAsync(holons, saveChildren, recursive, maxChildDepth, curentChildDepth, continueOnError, saveChildrenOnProvider).Result;
 
         public override async Task<OASISResult<IHolon>> DeleteHolonAsync(Guid id)
-        {
+        { if (_evm != null) return await _evm.DeleteHolonAsync(id);
             var result = new OASISResult<IHolon>();
             OASISErrorHandling.HandleError(ref result, "LitProtocolOASIS: Use DeleteHolon(string resourceId) to delete a resource.");
             return await Task.FromResult(result);
@@ -433,7 +433,7 @@ namespace NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS
         public override OASISResult<IHolon> DeleteHolon(Guid id) => DeleteHolonAsync(id).Result;
 
         public override async Task<OASISResult<IHolon>> DeleteHolonAsync(string providerKey)
-        {
+        { if (_evm != null) return await _evm.DeleteHolonAsync(providerKey);
             var result = new OASISResult<IHolon>();
             try
             {
@@ -455,7 +455,7 @@ namespace NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS
 
         public override async Task<OASISResult<ISearchResults>> SearchAsync(ISearchParams searchParams, bool loadChildren = true,
             bool recursive = true, int maxChildDepth = 0, bool continueOnError = true, int version = 0)
-        {
+        { if (_evm != null) return await _evm.SearchAsync(searchParams, loadChildren, recursive, maxChildDepth, continueOnError, version);
             var result = new OASISResult<ISearchResults>();
             OASISErrorHandling.HandleError(ref result, "LitProtocolOASIS: Search not supported.");
             return await Task.FromResult(result);
@@ -466,7 +466,7 @@ namespace NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS
             => SearchAsync(searchParams, loadChildren, recursive, maxChildDepth, continueOnError, version).Result;
 
         public override async Task<OASISResult<bool>> ImportAsync(IEnumerable<IHolon> holons)
-        {
+        { if (_evm != null) return await _evm.ImportAsync(holons);
             var result = new OASISResult<bool>();
             OASISErrorHandling.HandleError(ref result, "LitProtocolOASIS: Import not supported.");
             return await Task.FromResult(result);
@@ -475,7 +475,7 @@ namespace NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS
         public override OASISResult<bool> Import(IEnumerable<IHolon> holons) => ImportAsync(holons).Result;
 
         public override async Task<OASISResult<IEnumerable<IHolon>>> ExportAllDataForAvatarByIdAsync(Guid avatarId, int version = 0)
-        {
+        { if (_evm != null) return await _evm.ExportAllDataForAvatarByIdAsync(avatarId, version);
             var result = new OASISResult<IEnumerable<IHolon>>();
             OASISErrorHandling.HandleError(ref result, "LitProtocolOASIS: Export not supported.");
             return await Task.FromResult(result);
@@ -484,7 +484,7 @@ namespace NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS
         public override OASISResult<IEnumerable<IHolon>> ExportAllDataForAvatarById(Guid avatarId, int version = 0) => ExportAllDataForAvatarByIdAsync(avatarId, version).Result;
 
         public override async Task<OASISResult<IEnumerable<IHolon>>> ExportAllDataForAvatarByUsernameAsync(string avatarUsername, int version = 0)
-        {
+        { if (_evm != null) return await _evm.ExportAllDataForAvatarByUsernameAsync(avatarUsername, version);
             var result = new OASISResult<IEnumerable<IHolon>>();
             OASISErrorHandling.HandleError(ref result, "LitProtocolOASIS: Export not supported.");
             return await Task.FromResult(result);
@@ -493,7 +493,7 @@ namespace NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS
         public override OASISResult<IEnumerable<IHolon>> ExportAllDataForAvatarByUsername(string avatarUsername, int version = 0) => ExportAllDataForAvatarByUsernameAsync(avatarUsername, version).Result;
 
         public override async Task<OASISResult<IEnumerable<IHolon>>> ExportAllDataForAvatarByEmailAsync(string avatarEmailAddress, int version = 0)
-        {
+        { if (_evm != null) return await _evm.ExportAllDataForAvatarByEmailAsync(avatarEmailAddress, version);
             var result = new OASISResult<IEnumerable<IHolon>>();
             OASISErrorHandling.HandleError(ref result, "LitProtocolOASIS: Export not supported.");
             return await Task.FromResult(result);
@@ -502,7 +502,7 @@ namespace NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS
         public override OASISResult<IEnumerable<IHolon>> ExportAllDataForAvatarByEmail(string avatarEmailAddress, int version = 0) => ExportAllDataForAvatarByEmailAsync(avatarEmailAddress, version).Result;
 
         public override async Task<OASISResult<IEnumerable<IHolon>>> ExportAllAsync(int version = 0)
-        {
+        { if (_evm != null) return await _evm.ExportAllAsync(version);
             var result = new OASISResult<IEnumerable<IHolon>>();
             OASISErrorHandling.HandleError(ref result, "LitProtocolOASIS: Export not supported.");
             return await Task.FromResult(result);
@@ -511,14 +511,14 @@ namespace NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS
         public override OASISResult<IEnumerable<IHolon>> ExportAll(int version = 0) => ExportAllAsync(version).Result;
 
         public OASISResult<IEnumerable<IAvatar>> GetAvatarsNearMe(long geoLat, long geoLong, int radiusInMeters)
-        {
+        { if (_evm != null) return _evm.GetAvatarsNearMe(geoLat, geoLong, radiusInMeters);
             var result = new OASISResult<IEnumerable<IAvatar>>();
             OASISErrorHandling.HandleError(ref result, "LitProtocolOASIS: Geolocation not supported.");
             return result;
         }
 
         public OASISResult<IEnumerable<IHolon>> GetHolonsNearMe(long geoLat, long geoLong, int radiusInMeters, HolonType Type)
-        {
+        { if (_evm != null) return _evm.GetHolonsNearMe(geoLat, geoLong, radiusInMeters, Type);
             var result = new OASISResult<IEnumerable<IHolon>>();
             OASISErrorHandling.HandleError(ref result, "LitProtocolOASIS: Geolocation not supported.");
             return result;

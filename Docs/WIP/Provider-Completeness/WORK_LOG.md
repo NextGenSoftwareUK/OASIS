@@ -239,3 +239,11 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 - 11853/12136 to 11895/12139 on work/provider-methods-batch. N/A only where the official source read lacks the operation (Push SDK user module, Decentraland Catalyst spec, Discord user resource). SubQuery left open: its docs are silent on mutations, which is not proof.
 - Ankr/QuickNode: 7 methods ConfigureEvm implements were recorded as N/A; now real.
 - Correction: Gelato's 14 methods (and 3 new ConfigureEvm methods) are already counted by the audit heuristic, ahead of CI proof. EVM conformance run 47739836191 was still queued; recheck it, and remove the count if Gelato fails.
+
+## 2026-12-06 - Honest count; Waku, Story, Lit; activation bug in many providers (Atlas (Claude))
+
+- Count on work/provider-methods-batch: 11435 implemented (static audit) + 430 cited not possible, of 12141. "Implemented" is not proof; unproven delegated and new methods are held out of done with _demote entries (this supersedes the Gelato note above).
+- Total moved from 12020 to 12141 because 12020 was measured on the retirement branch (Zapper and Galadriel removed, 116 methods). This branch is off Development without that, plus new ConfigureEvm methods.
+- Fixed: many providers set a private activation flag but never IsProviderActivated. The flag is now that property.
+- Waku: avatar details, import and export by username/email implemented (unit 12 passed, 1 needs a Store fixture); real-node test added to the waku-publish job. Held out of done until it passes.
+- Story and Lit: ConfigureEvm shared EVM storage, delegation tests pass, conformance cases added. Held out of done until the EVM run passes.

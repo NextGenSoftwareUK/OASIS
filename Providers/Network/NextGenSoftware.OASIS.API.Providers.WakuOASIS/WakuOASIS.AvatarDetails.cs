@@ -9,6 +9,8 @@ using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.Common;
 
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("NextGenSoftware.OASIS.API.Providers.WakuOASIS.UnitTests")]
+
 namespace NextGenSoftware.OASIS.API.Providers.WakuOASIS
 {
     /// <summary>
@@ -17,9 +19,9 @@ namespace NextGenSoftware.OASIS.API.Providers.WakuOASIS
     /// </summary>
     public partial class WakuOASIS
     {
-        public const string AvatarDetailKey = "oasis_avatar_detail";
+        private const string AvatarDetailKey = "oasis_avatar_detail";
 
-        public static IHolon ToDetailRecord(IAvatarDetail detail)
+        internal static IHolon ToDetailRecord(IAvatarDetail detail)
         {
             var record = new Holon { Id = detail.Id, Name = detail.Username, CreatedByAvatarId = detail.Id };
             record.MetaData[AvatarDetailKey] = JsonConvert.SerializeObject(detail, new JsonSerializerSettings { ReferenceLoopHandling = ReferenceLoopHandling.Ignore });
@@ -27,7 +29,7 @@ namespace NextGenSoftware.OASIS.API.Providers.WakuOASIS
         }
 
         /// <summary>The current avatar details in a topic read oldest first, one per id.</summary>
-        public static IReadOnlyList<IAvatarDetail> CurrentDetails(IEnumerable<IHolon> records)
+        internal static IReadOnlyList<IAvatarDetail> CurrentDetails(IEnumerable<IHolon> records)
         {
             var current = new Dictionary<Guid, IAvatarDetail>();
             foreach (var record in records)

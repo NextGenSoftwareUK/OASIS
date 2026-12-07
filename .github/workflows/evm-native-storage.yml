@@ -17,6 +17,8 @@ on:
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.EigenLayerOASIS/**'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.ChainlinkFunctionsOASIS/**'
       - 'Providers/AI/NextGenSoftware.OASIS.API.Providers.RitualOASIS/**'
+      - 'Providers/Social/NextGenSoftware.OASIS.API.Providers.StoryProtocolOASIS/**'
+      - 'Providers/Social/NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS/**'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.GelatoNetworkOASIS/**'
       - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.QuickNodeOASIS/**'
       - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.AnkrOASIS/**'

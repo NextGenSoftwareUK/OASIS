@@ -54,6 +54,8 @@
     <ProjectReference Include="../../NextGenSoftware.OASIS.API.Providers.EigenLayerOASIS/NextGenSoftware.OASIS.API.Providers.EigenLayerOASIS.csproj" Condition="'$(IncludeCoreStorageConformance)' == 'true'" />
     <ProjectReference Include="../../NextGenSoftware.OASIS.API.Providers.ChainlinkFunctionsOASIS/NextGenSoftware.OASIS.API.Providers.ChainlinkFunctionsOASIS.csproj" Condition="'$(IncludeCoreStorageConformance)' == 'true'" />
     <ProjectReference Include="../../../AI/NextGenSoftware.OASIS.API.Providers.RitualOASIS/NextGenSoftware.OASIS.API.Providers.RitualOASIS.csproj" Condition="'$(IncludeCoreStorageConformance)' == 'true'" />
+    <ProjectReference Include="../../../Social/NextGenSoftware.OASIS.API.Providers.StoryProtocolOASIS/NextGenSoftware.OASIS.API.Providers.StoryProtocolOASIS.csproj" />
+    <ProjectReference Include="../../../Social/NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS/NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS.csproj" />
     <ProjectReference Include="../../NextGenSoftware.OASIS.API.Providers.GelatoNetworkOASIS/NextGenSoftware.OASIS.API.Providers.GelatoNetworkOASIS.csproj" Condition="'$(IncludeCoreStorageConformance)' == 'true'" />
     <ProjectReference Include="../../../Network/NextGenSoftware.OASIS.API.Providers.QuickNodeOASIS/NextGenSoftware.OASIS.API.Providers.QuickNodeOASIS.csproj" Condition="'$(IncludeCoreStorageConformance)' == 'true'" />
     <ProjectReference Include="../../../Network/NextGenSoftware.OASIS.API.Providers.AnkrOASIS/NextGenSoftware.OASIS.API.Providers.AnkrOASIS.csproj" Condition="'$(IncludeCoreStorageConformance)' == 'true'" />

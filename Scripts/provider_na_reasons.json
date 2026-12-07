@@ -524,11 +524,49 @@
   "_demote": {
     "reason": "Load-and-filter geolocation fallbacks (and any method that depends on a load-all that returns an explicit 'no identity/record store' error). Implemented, but they count as not done until (a) a CI test passes against the real backend and (b) where the backend has a native geo/indexed query it is used instead (Polybase and TheGraph: official query docs for a range filter not yet confirmed - The Graph supports where-suffix filters https://thegraph.com/docs/querying/graphql-api/ but the Graph Network subgraph entities carry no coordinates).",
     "methods": {
-      "ZkSyncSSOOASIS": ["LoadAllAvatarsAsync", "LoadAllAvatarDetailsAsync", "DeleteAvatarByEmailAsync", "DeleteAvatarByUsernameAsync", "ExportAllDataForAvatarByUsernameAsync", "ExportAllDataForAvatarByEmailAsync", "ExportAllAsync", "GetAvatarsNearMe", "GetHolonsNearMe"],
-      "ConnextOASIS": ["DeleteAvatarByEmailAsync", "DeleteAvatarByUsernameAsync", "MintTokenAsync", "BurnTokenAsync", "LockTokenAsync", "UnlockTokenAsync", "WithdrawAsync", "DepositAsync"],
-      "EigenLayerOASIS": ["LoadAllAvatarsAsync"],
-      "QuickNodeOASIS": ["LoadAllAvatarsAsync"],
-      "GelatoNetworkOASIS": ["LoadAvatarAsync", "LoadAvatarByEmailAsync", "LoadAllAvatarsAsync", "DeleteAvatarAsync", "DeleteAvatarByEmailAsync", "DeleteAvatarByUsernameAsync", "LoadAvatarDetailAsync", "LoadAvatarDetailByEmailAsync", "LoadAllAvatarDetailsAsync", "LoadAllHolonsAsync", "ExportAllDataForAvatarByIdAsync", "ExportAllDataForAvatarByUsernameAsync", "ExportAllDataForAvatarByEmailAsync", "ExportAllAsync"],
+      "ZkSyncSSOOASIS": [
+        "LoadAllAvatarsAsync",
+        "LoadAllAvatarDetailsAsync",
+        "DeleteAvatarByEmailAsync",
+        "DeleteAvatarByUsernameAsync",
+        "ExportAllDataForAvatarByUsernameAsync",
+        "ExportAllDataForAvatarByEmailAsync",
+        "ExportAllAsync",
+        "GetAvatarsNearMe",
+        "GetHolonsNearMe"
+      ],
+      "ConnextOASIS": [
+        "DeleteAvatarByEmailAsync",
+        "DeleteAvatarByUsernameAsync",
+        "MintTokenAsync",
+        "BurnTokenAsync",
+        "LockTokenAsync",
+        "UnlockTokenAsync",
+        "WithdrawAsync",
+        "DepositAsync"
+      ],
+      "EigenLayerOASIS": [
+        "LoadAllAvatarsAsync"
+      ],
+      "QuickNodeOASIS": [
+        "LoadAllAvatarsAsync"
+      ],
+      "GelatoNetworkOASIS": [
+        "LoadAvatarAsync",
+        "LoadAvatarByEmailAsync",
+        "LoadAllAvatarsAsync",
+        "DeleteAvatarAsync",
+        "DeleteAvatarByEmailAsync",
+        "DeleteAvatarByUsernameAsync",
+        "LoadAvatarDetailAsync",
+        "LoadAvatarDetailByEmailAsync",
+        "LoadAllAvatarDetailsAsync",
+        "LoadAllHolonsAsync",
+        "ExportAllDataForAvatarByIdAsync",
+        "ExportAllDataForAvatarByUsernameAsync",
+        "ExportAllDataForAvatarByEmailAsync",
+        "ExportAllAsync"
+      ],
       "LivepeerOASIS": [
         "GetAvatarsNearMe",
         "GetHolonsNearMe"
@@ -542,8 +580,16 @@
         "GetHolonsNearMe"
       ],
       "WakuOASIS": [
+        "ExportAllDataForAvatarByEmailAsync",
+        "ExportAllDataForAvatarByUsernameAsync",
         "GetAvatarsNearMe",
-        "GetHolonsNearMe"
+        "GetHolonsNearMe",
+        "ImportAsync",
+        "LoadAllAvatarDetailsAsync",
+        "LoadAvatarDetailAsync",
+        "LoadAvatarDetailByEmailAsync",
+        "LoadAvatarDetailByUsernameAsync",
+        "SaveAvatarDetailAsync"
       ],
       "EclipseOASIS": [
         "GetAvatarsNearMe",
@@ -563,17 +609,83 @@
       ],
       "BaseOASIS": [
         "GetAvatarsNearMe"
+      ],
+      "StoryProtocolOASIS": [
+        "DeleteAvatarAsync",
+        "DeleteHolonAsync",
+        "LoadAllAvatarsAsync",
+        "SaveAvatarAsync",
+        "SaveHolonAsync",
+        "SaveHolonsAsync",
+        "SearchAsync"
+      ],
+      "LitProtocolOASIS": [
+        "DeleteAvatarAsync",
+        "LoadAllAvatarsAsync",
+        "SaveAvatarAsync",
+        "SearchAsync"
       ]
     }
   },
   "_verified_real": {
     "reason": "Read in code: real implementations the heuristic flagged (expression-bodied delegates, directory-listing read). Not stubs. NATSJetStreamOASIS PutAsync/DeleteAsync write and purge the JetStream KV bucket; only an enrolled read-only bucket refuses. LocalFileOASIS ActivateProvider creates the storage folders and proves write access with a probe file. Mongo/Neo4j GetBoundHolonReplicationOutbox capture the native COSMIC outbox; the error branch is only the not-activated guard.",
     "methods": {
-      "AnkrOASIS": ["LoadAvatarDetailAsync", "LoadAvatarDetailByEmailAsync", "LoadAvatarDetailByUsernameAsync"],
-      "QuickNodeOASIS": ["LoadAllAvatarsAsync", "LoadAvatarDetailAsync", "LoadAvatarDetailByEmailAsync", "LoadAvatarDetailByUsernameAsync"],
-      "EigenLayerOASIS": ["LoadAvatarAsync", "LoadAllAvatarsAsync", "SaveAvatarAsync", "DeleteAvatarAsync", "SaveHolonAsync", "SaveHolonsAsync", "LoadAllHolonsAsync", "DeleteHolonAsync", "LoadHolonsForParentAsync"],
-      "ConnextOASIS": ["LoadAvatarByEmailAsync", "LoadAvatarDetailByEmailAsync", "LoadAvatarDetailByUsernameAsync", "DeleteAvatarByEmailAsync", "DeleteAvatarByUsernameAsync", "ImportAsync", "MintTokenAsync", "BurnTokenAsync", "LockTokenAsync", "UnlockTokenAsync", "WithdrawAsync", "DepositAsync"],
-      "ZkSyncSSOOASIS": ["LoadAllAvatarsAsync", "LoadAvatarDetailAsync", "LoadAvatarDetailByEmailAsync", "LoadAvatarDetailByUsernameAsync", "LoadAllAvatarDetailsAsync", "SaveAvatarDetailAsync", "DeleteAvatarAsync", "DeleteAvatarByEmailAsync", "DeleteAvatarByUsernameAsync", "LoadAllHolonsAsync", "LoadHolonsByMetaDataAsync", "ImportAsync", "ExportAllDataForAvatarByIdAsync", "ExportAllDataForAvatarByUsernameAsync", "ExportAllDataForAvatarByEmailAsync", "ExportAllAsync", "GetAvatarsNearMe", "GetHolonsNearMe"],
+      "AnkrOASIS": [
+        "LoadAvatarDetailAsync",
+        "LoadAvatarDetailByEmailAsync",
+        "LoadAvatarDetailByUsernameAsync"
+      ],
+      "QuickNodeOASIS": [
+        "LoadAllAvatarsAsync",
+        "LoadAvatarDetailAsync",
+        "LoadAvatarDetailByEmailAsync",
+        "LoadAvatarDetailByUsernameAsync"
+      ],
+      "EigenLayerOASIS": [
+        "LoadAvatarAsync",
+        "LoadAllAvatarsAsync",
+        "SaveAvatarAsync",
+        "DeleteAvatarAsync",
+        "SaveHolonAsync",
+        "SaveHolonsAsync",
+        "LoadAllHolonsAsync",
+        "DeleteHolonAsync",
+        "LoadHolonsForParentAsync"
+      ],
+      "ConnextOASIS": [
+        "LoadAvatarByEmailAsync",
+        "LoadAvatarDetailByEmailAsync",
+        "LoadAvatarDetailByUsernameAsync",
+        "DeleteAvatarByEmailAsync",
+        "DeleteAvatarByUsernameAsync",
+        "ImportAsync",
+        "MintTokenAsync",
+        "BurnTokenAsync",
+        "LockTokenAsync",
+        "UnlockTokenAsync",
+        "WithdrawAsync",
+        "DepositAsync"
+      ],
+      "ZkSyncSSOOASIS": [
+        "LoadAllAvatarsAsync",
+        "LoadAvatarDetailAsync",
+        "LoadAvatarDetailByEmailAsync",
+        "LoadAvatarDetailByUsernameAsync",
+        "LoadAllAvatarDetailsAsync",
+        "SaveAvatarDetailAsync",
+        "DeleteAvatarAsync",
+        "DeleteAvatarByEmailAsync",
+        "DeleteAvatarByUsernameAsync",
+        "LoadAllHolonsAsync",
+        "LoadHolonsByMetaDataAsync",
+        "ImportAsync",
+        "ExportAllDataForAvatarByIdAsync",
+        "ExportAllDataForAvatarByUsernameAsync",
+        "ExportAllDataForAvatarByEmailAsync",
+        "ExportAllAsync",
+        "GetAvatarsNearMe",
+        "GetHolonsNearMe"
+      ],
       "ActivityPubOASIS": [
         "LoadAccountBatchAsync",
         "LoadAccountDetailBatchAsync",

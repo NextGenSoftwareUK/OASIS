@@ -29,7 +29,7 @@ public class EvmStorageConformanceTests
     [DataRow("RootstockOASIS",false)] [DataRow("RootstockOASIS",true)]
     [DataRow("SeiOASIS",false)] [DataRow("SeiOASIS",true)] [DataRow("FhenixOASIS",false)] [DataRow("FhenixOASIS",true)] [DataRow("BasechainOASIS",false)] [DataRow("BasechainOASIS",true)]
     [DataRow("RoninOASIS",false)] [DataRow("RoninOASIS",true)] [DataRow("ImmutableZkEVMOASIS",false)] [DataRow("ImmutableZkEVMOASIS",true)]
-    [DataRow("GelatoNetworkOASIS",false)] [DataRow("GelatoNetworkOASIS",true)] [DataRow("RitualOASIS",false)] [DataRow("RitualOASIS",true)] [DataRow("ChainlinkFunctionsOASIS",false)] [DataRow("ChainlinkFunctionsOASIS",true)] [DataRow("AnkrOASIS",false)] [DataRow("AnkrOASIS",true)] [DataRow("QuickNodeOASIS",false)] [DataRow("QuickNodeOASIS",true)] [DataRow("EigenLayerOASIS",false)] [DataRow("EigenLayerOASIS",true)] [DataRow("ConnextOASIS",false)] [DataRow("ConnextOASIS",true)] [DataRow("ZkSyncSSOOASIS",false)] [DataRow("ZkSyncSSOOASIS",true)]
+    [DataRow("StoryProtocolOASIS",false)] [DataRow("StoryProtocolOASIS",true)] [DataRow("LitProtocolOASIS",false)] [DataRow("LitProtocolOASIS",true)] [DataRow("GelatoNetworkOASIS",false)] [DataRow("GelatoNetworkOASIS",true)] [DataRow("RitualOASIS",false)] [DataRow("RitualOASIS",true)] [DataRow("ChainlinkFunctionsOASIS",false)] [DataRow("ChainlinkFunctionsOASIS",true)] [DataRow("AnkrOASIS",false)] [DataRow("AnkrOASIS",true)] [DataRow("QuickNodeOASIS",false)] [DataRow("QuickNodeOASIS",true)] [DataRow("EigenLayerOASIS",false)] [DataRow("EigenLayerOASIS",true)] [DataRow("ConnextOASIS",false)] [DataRow("ConnextOASIS",true)] [DataRow("ZkSyncSSOOASIS",false)] [DataRow("ZkSyncSSOOASIS",true)]
     public async Task SharedStorageInterfaceAgainstConfiguredLocalEvm(string name,bool sync)
     {
         var root=new DirectoryInfo(AppContext.BaseDirectory);
@@ -85,6 +85,8 @@ public class EvmStorageConformanceTests
                 "QuickNodeOASIS"=>new NextGenSoftware.OASIS.API.Providers.QuickNodeOASIS.QuickNodeOASIS().ConfigureEvm(endpoint.AbsoluteUri,key,contract,chain),
                 "ConnextOASIS"=>new NextGenSoftware.OASIS.API.Providers.ConnextOASIS.ConnextOASIS().ConfigureEvm(endpoint.AbsoluteUri,key,contract,chain),
                 "ZkSyncSSOOASIS"=>new NextGenSoftware.OASIS.API.Providers.ZkSyncSSOOASIS.ZkSyncSSOOASIS().ConfigureEvm(endpoint.AbsoluteUri,key,contract,chain),
+                "StoryProtocolOASIS"=>new NextGenSoftware.OASIS.API.Providers.StoryProtocolOASIS.StoryProtocolOASIS().ConfigureEvm(endpoint.AbsoluteUri,key,contract,chain),
+                "LitProtocolOASIS"=>new NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS.LitProtocolOASIS().ConfigureEvm(endpoint.AbsoluteUri,key,contract,chain),
                 "GelatoNetworkOASIS"=>new NextGenSoftware.OASIS.API.Providers.GelatoNetworkOASIS.GelatoNetworkOASIS().ConfigureEvm(endpoint.AbsoluteUri,key,contract,chain),
                 "RitualOASIS"=>new NextGenSoftware.OASIS.API.Providers.RitualOASIS.RitualOASIS().ConfigureEvm(endpoint.AbsoluteUri,key,contract,chain),
                 "ChainlinkFunctionsOASIS"=>new NextGenSoftware.OASIS.API.Providers.ChainlinkFunctionsOASIS.ChainlinkFunctionsOASIS().ConfigureEvm(endpoint.AbsoluteUri,key,contract,chain),
