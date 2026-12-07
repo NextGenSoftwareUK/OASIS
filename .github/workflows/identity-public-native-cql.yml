@@ -5,6 +5,8 @@ on:
   push:
     branches: [Development, work/cosmic-cql-ton-public]
     paths:
+      - "Providers/Network/NextGenSoftware.OASIS.API.Providers.GoldskyOASIS/**"
+      - "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.GoldskyOASIS.UnitTests/**"
       - "Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage/PublicRecordQuerySource.cs"
       - "Providers/Network/NextGenSoftware.OASIS.API.Providers.PimlicoOASIS/**"
       - "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.PimlicoOASIS.UnitTests/**"
@@ -57,6 +59,7 @@ jobs:
       matrix:
         include:
           - { provider: decentraland, category: Maps, project: Decentraland }
+          - { provider: goldsky, category: Network, project: Goldsky }
           - { provider: pimlico, category: Network, project: Pimlico }
           - { provider: biconomy, category: Network, project: Biconomy }
           - { provider: farcaster, category: Social, project: Farcaster }
