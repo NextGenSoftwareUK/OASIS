@@ -179,3 +179,14 @@ Correction, same day, from the build output before it was stopped:
 
 - Beam-in over real HTTP (success, 401, unreachable). Both pass locally. OGEngineClient branch `work/tess-tests`; merge it
   there before the parent gitlink lands. No CI job yet.
+
+### 2026-12-07 - Placeholder harnesses replaced; OGEngine client and STAR gaps - Tess (Claude)
+
+- Five harnesses were only the "Hello, World" console template and counted as done: API.DNA, API.Managers, Common, STAR and
+  STAR.CLI.Lib. All five now run their component and pass locally. `check_zero_test_projects.py` fails on such a harness.
+- New and passing locally: STAR integration test, STAR WebUI hub unit tests (7), OGEngineClient and OGEngine Client.Edge
+  integration tests and harnesses. `star-tests.yml` runs them; **not yet run in CI**.
+- OGEngine.Client.Tests (77 pass, 2 opt-in skips) now maps as the unit project for the client and its Edge profile.
+  IpfsHttpClientTests is counted as a test project, not a component (total 308 to 307).
+- Why the remaining gaps are open: `TESTHARNESS_RUN_LEDGER.md`, "Component test projects not written, and why".
+- Merge STAR-ODK PR 27 and OGEngineClient PR 12 before the parent pins land.

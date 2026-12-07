@@ -8,10 +8,10 @@ the submodule commits it pins (`.csproj` files; archived, sample and template pr
 
 | Kind | Done/total |
 |---|---|
-| Unit test project | 286/308 |
-| Integration test project | 268/308 |
-| Test harness project | 269/308 |
-| All three | 265/308 |
+| Unit test project | 289/307 |
+| Integration test project | 271/307 |
+| Test harness project | 271/307 |
+| All three | 269/307 |
 | Line coverage | CI gate live; run 47674119759: lines 9.29%, branches 10.91% |
 
 Regenerate with `Scripts/Testing/test_inventory_scan.py <worktree> <main repo .git/modules dir> rows.json` then `test_inventory_render.py <out.md> rows.json`. Use `C:/Source/OASIS/.git/modules`, not a worktree store (it drops components). Tests in a differently named project are mapped in `Scripts/Testing/test-project-map.json`.
@@ -33,10 +33,10 @@ JavaScript sites and the Python tools, which will be added as their own rows.
 | Providers/Other | 13 | 13/13 | 12/13 | 13/13 |
 | Providers/Social | 12 | 12/12 | 12/12 | 12/12 |
 | Providers/Maps | 10 | 10/10 | 10/10 | 10/10 |
-| STAR ODK | 8 | 5/8 | 5/8 | 6/8 |
-| External Libs | 7 | 1/7 | 0/7 | 0/7 |
+| STAR ODK | 8 | 6/8 | 6/8 | 6/8 |
 | Providers/Identity | 7 | 7/7 | 7/7 | 7/7 |
-| OASIS Omniverse | 5 | 2/5 | 2/5 | 2/5 |
+| External Libs | 6 | 1/6 | 0/6 | 0/6 |
+| OASIS Omniverse | 5 | 4/5 | 4/5 | 4/5 |
 | ONODE | 5 | 3/5 | 2/5 | 2/5 |
 | Providers/Shared | 4 | 4/4 | 4/4 | 4/4 |
 | WEB6 | 4 | 2/4 | 1/4 | 0/4 |
@@ -60,7 +60,6 @@ Unit and integration columns give the number of test methods; harness projects a
 | IpfsCore | `External Libs/net-ipfs-core-0.55.0/src` | - | - | - |
 | Documentation | `External Libs/net-ipfs-http-client-master/doc` | - | - | - |
 | IpfsHttpClient | `External Libs/net-ipfs-http-client-master/src` | - | - | - |
-| IpfsHttpClientTests | `External Libs/net-ipfs-http-client-master/test` | - | - | - |
 | Spectre.Console.ImageSharp | `External Libs/Spectre.Console/Spectre.Console.ImageSharp` | - | - | - |
 | Spectre.Console.Testing | `External Libs/Spectre.Console/Spectre.Console.Testing` | - | - | - |
 | Spectre.Console | `External Libs/Spectre.Console/Spectre.Console` | 450 | - | - |
@@ -83,8 +82,8 @@ Unit and integration columns give the number of test methods; harness projects a
 | NextGenSoftware.OASIS.ONET | `OASIS Architecture/NextGenSoftware.OASIS.ONET` | 6 | 1 | yes |
 | OGEditorSDK.Native | `OASIS Omniverse/OGEditorSDK/Native` | - | - | - |
 | OGEditorSDK | `OASIS Omniverse/OGEditorSDK` | 4 | 1 | yes |
-| NextGenSoftware.OGEngine.Client.Edge | `OASIS Omniverse/OGEngineClient/Edge` | - | - | - |
-| OGEngineClient | `OASIS Omniverse/OGEngineClient` | - | - | - |
+| NextGenSoftware.OGEngine.Client.Edge | `OASIS Omniverse/OGEngineClient/Edge` | 62 | 1 | yes |
+| OGEngineClient | `OASIS Omniverse/OGEngineClient` | 62 | 1 | yes |
 | OGEngine.Shared | `OASIS Omniverse/OGEngineClient/Shared` | 6 | 1 | yes |
 | NextGenSoftware.OASIS.API.ONODE.Core | `ONODE/NextGenSoftware.OASIS.API.ONODE.Core` | 273 | 50 | yes |
 | NextGenSoftware.OASIS.API.ONODE.WebAPI | `ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI` | 998 | 67 | yes |
@@ -345,8 +344,8 @@ Unit and integration columns give the number of test methods; harness projects a
 | NextGenSoftware.OASIS.STAR.CLI | `STAR ODK/NextGenSoftware.OASIS.STAR.CLI` | 2 | 1 | yes |
 | NextGenSoftware.OASIS.STAR.DNA | `STAR ODK/NextGenSoftware.OASIS.STAR.STARDNA` | 1 | 1 | yes |
 | NextGenSoftware.OASIS.STAR.WebAPI | `STAR ODK/NextGenSoftware.OASIS.STAR.WebAPI` | 105 | 17 | yes |
-| NextGenSoftware.OASIS.STAR.WebUI | `STAR ODK/NextGenSoftware.OASIS.STAR.WebUI` | - | 1 | yes |
-| NextGenSoftware.OASIS.STAR | `STAR ODK/NextGenSoftware.OASIS.STAR` | 10 | - | yes |
+| NextGenSoftware.OASIS.STAR.WebUI | `STAR ODK/NextGenSoftware.OASIS.STAR.WebUI` | 4 | 1 | yes |
+| NextGenSoftware.OASIS.STAR | `STAR ODK/NextGenSoftware.OASIS.STAR` | 10 | 1 | yes |
 | NextGenSoftware.OASIS.STAR.DNATemplates.OAPP.Console.DLL | `STAR ODK/STAR OAPP DNA Templates/NextGenSoftware.OASIS.STAR.DNATemplates.OAPP.Console.DLL` | - | - | - |
 | NextGenSoftware.OASIS.STAR.DNATemplates.OApp.Console.NuGet | `STAR ODK/STAR OAPP DNA Templates/NextGenSoftware.OASIS.STAR.DNATemplates.OAPP.Console.NuGet` | - | - | - |
 | MongoReplicaSetCoordinator | `Tools/MongoReplicaSetCoordinator` | 2 | - | - |

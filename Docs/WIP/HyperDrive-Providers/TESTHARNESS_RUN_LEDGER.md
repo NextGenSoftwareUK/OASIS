@@ -354,3 +354,32 @@ PLANOASIS stays outside the applicable total for now. David confirmed PLAN is fi
   digest once a run passes.
 - Remaining after these: rows needing accounts or hosted services (ACTIONS-FOR-DAVID
   HARNESS-PROVIDER-ACCOUNTS-2026-12-01), BigQuery (emulator rejects the provider MERGE; needs an account).
+
+## Component test projects not written, and why (2026-12-07, Tess (Claude))
+
+The per-component totals are in `Docs/WIP/Testing/TEST_COVERAGE_INVENTORY.md`. These are the gaps that remain.
+
+| Component | Missing | Reason |
+|---|---|---|
+| Spectre.Console.ImageSharp, Spectre.Console.Testing | all | Vendored; excluded from the solution because they need C# 7.3 (`Scripts/solution-coverage-ignore.txt`). |
+| Spectre.Console | integration, harness | Vendored third-party console library; not yet written. |
+| IpfsCore | all | Vendored third-party library; not yet written. |
+| IpfsHttpClient | all | Its 22 vendored tests (`IpfsHttpClientTests`) need a running IPFS daemon and no workflow starts one, so they are not counted. |
+| Documentation (net-ipfs-http-client doc) | all | Documentation build project with no code. |
+| EOSNewYork.EOSCore | all | Vendored, compiled into EOSIOOASIS; its own csproj does not build. |
+| OGEditorSDK.Native | all | NativeAOT export layer; publishing it needs the native C++ build tools, which are only on CI runners. |
+| HoloOASIS.Edge | harness | Needs a real Holochain conductor with the OASIS hApp installed. |
+| ARC.Membrane | integration | Every PsyberManager method throws NotSupportedException (no ARC HUD renderer), so there is nothing to integrate with. |
+| STAR OAPP DNA templates (Console.DLL, Console.NuGet) | all | Source templates with placeholders; they are generated from, not run. |
+| Edge.NearbySync.Ble | all | Needs the Android and iOS workloads (owner: Warp). |
+| Edge.Unity (NuGet) | all | Packaging project with no source of its own (owner: Warp). |
+| Native endpoints, Contracts, Edge Messaging/NearbySync/Runtime, ONODE Client/Manager/Service, Scripts, Tools, WEB6 to WEB10, MCP | as listed in the inventory | Owner: Warp. WEB6 items are on PR 558 and count once it lands. |
+| HoloNET-ORM | all | Submodule with no test projects; not yet written. |
+
+Weak or gated coverage that the counts do not show:
+
+- `STAR` core harness and integration test cover first-run DNA creation, template validation and the refusal to boot with a
+  damaged OASIS DNA. A successful ignition needs a storage provider and creates the whole Omniverse; it is not covered.
+- `API.Managers` harness covers MapManager with no provider only: nothing implements the Contracts `IOASISMapProvider` it takes.
+- `OGEngine.Client.Tests` has two opt-in tests that report as skipped unless their gate runs them: the live three-game sync
+  (`Scripts/run_live_three_game_sync_test.ps1`) and the native DLL check (`OGENGINE_NATIVE_TEST_DLL`).
