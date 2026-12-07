@@ -26,7 +26,6 @@ internal sealed class NostrRelayKeyValueBackend : IKeyValueBackend
     private readonly string[] _relays;
     private readonly NostrEventSigner _signer;
     private readonly SemaphoreSlim _writes = new(1, 1);
-    private long _lastCreatedAt;
 
     public NostrRelayKeyValueBackend(string[] relays, string secretKeyHex)
     {
@@ -67,44 +66,64 @@ internal sealed class NostrRelayKeyValueBackend : IKeyValueBackend
         ArgumentNullException.ThrowIfNull(key);
         ArgumentNullException.ThrowIfNull(value);
         if (value.Length == 0) throw new InvalidDataException("Nostr storage values cannot be empty (empty content is the tombstone).");
-        await PublishAsync(ApplicationDataKind, new JsonArray(new JsonArray("d", key)), value, cancellationToken);
+        await _writes.WaitAsync(cancellationToken);
+        try { await PublishAsync(ApplicationDataKind, new JsonArray(new JsonArray("d", key)), value, await NextCreatedAtAsync(key, cancellationToken), cancellationToken); }
+        finally { _writes.Release(); }
     }
 
     public async Task DeleteAsync(string key, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(key);
         if (await GetAsync(key, cancellationToken) == null) return; // deleting a missing key succeeds
-        await PublishAsync(ApplicationDataKind, new JsonArray(new JsonArray("d", key)), string.Empty, cancellationToken);
-        await PublishAsync(DeletionKind, new JsonArray(new JsonArray("a", $"{ApplicationDataKind}:{_signer.PublicKeyHex}:{key}")), string.Empty, cancellationToken);
-    }
-
-    /// <summary>Replaceable events are ordered by created_at; writes from this backend use strictly increasing seconds.</summary>
-    private async Task PublishAsync(int kind, JsonArray tags, string content, CancellationToken cancellationToken)
-    {
         await _writes.WaitAsync(cancellationToken);
         try
         {
-            var createdAt = Math.Max(DateTimeOffset.UtcNow.ToUnixTimeSeconds(), _lastCreatedAt + 1);
-            _lastCreatedAt = createdAt;
-            var evt = _signer.Sign(kind, createdAt, tags, content);
-            var id = evt["id"]!.GetValue<string>();
-            var message = new JsonArray("EVENT", evt).ToJsonString();
-            foreach (var relay in _relays)
-            {
-                using var socket = await ConnectAsync(relay, cancellationToken);
-                await SendAsync(socket, message, cancellationToken);
-                while (true)
-                {
-                    using var frame = JsonDocument.Parse(await ReceiveAsync(socket, cancellationToken));
-                    var root = frame.RootElement;
-                    if (root[0].GetString() != "OK" || root[1].GetString() != id) continue;
-                    if (!root[2].GetBoolean())
-                        throw new InvalidOperationException($"Nostr relay {relay} rejected the storage event: {root[3].GetString()}");
-                    break;
-                }
-            }
+            var createdAt = await NextCreatedAtAsync(key, cancellationToken);
+            await PublishAsync(ApplicationDataKind, new JsonArray(new JsonArray("d", key)), string.Empty, createdAt, cancellationToken);
+            await PublishAsync(DeletionKind, new JsonArray(new JsonArray("a", Address(key))), string.Empty, createdAt, cancellationToken);
         }
         finally { _writes.Release(); }
+    }
+
+    private string Address(string key) => $"{ApplicationDataKind}:{_signer.PublicKeyHex}:{key}";
+
+    /// <summary>
+    /// A relay ignores a replaceable event that is not newer than the one it holds (or than a deletion of the address),
+    /// so each write is dated after what the relays hold for the key, whichever process wrote it.
+    /// </summary>
+    private async Task<long> NextCreatedAtAsync(string key, CancellationToken cancellationToken)
+    {
+        var held = await QueryAsync(new JsonObject
+        {
+            ["kinds"] = new JsonArray(ApplicationDataKind), ["authors"] = new JsonArray(_signer.PublicKeyHex), ["#d"] = new JsonArray(key)
+        }, cancellationToken);
+        held.AddRange(await QueryAsync(new JsonObject
+        {
+            ["kinds"] = new JsonArray(DeletionKind), ["authors"] = new JsonArray(_signer.PublicKeyHex), ["#a"] = new JsonArray(Address(key))
+        }, cancellationToken));
+        var newest = held.Count == 0 ? 0 : held.Max(evt => evt.GetProperty("created_at").GetInt64());
+        return Math.Max(DateTimeOffset.UtcNow.ToUnixTimeSeconds(), newest + 1);
+    }
+
+    private async Task PublishAsync(int kind, JsonArray tags, string content, long createdAt, CancellationToken cancellationToken)
+    {
+        var evt = _signer.Sign(kind, createdAt, tags, content);
+        var id = evt["id"]!.GetValue<string>();
+        var message = new JsonArray("EVENT", evt).ToJsonString();
+        foreach (var relay in _relays)
+        {
+            using var socket = await ConnectAsync(relay, cancellationToken);
+            await SendAsync(socket, message, cancellationToken);
+            while (true)
+            {
+                using var frame = JsonDocument.Parse(await ReceiveAsync(socket, cancellationToken));
+                var root = frame.RootElement;
+                if (root[0].GetString() != "OK" || root[1].GetString() != id) continue;
+                if (!root[2].GetBoolean())
+                    throw new InvalidOperationException($"Nostr relay {relay} rejected the storage event: {root[3].GetString()}");
+                break;
+            }
+        }
     }
 
     private async Task<Dictionary<string, string>> LatestByKeyAsync(JsonObject filter, CancellationToken cancellationToken)
