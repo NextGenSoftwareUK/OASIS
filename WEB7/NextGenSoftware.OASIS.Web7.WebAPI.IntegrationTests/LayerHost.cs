@@ -15,7 +15,8 @@ public static class LayerHost
 {
     public sealed record Outcome(HttpStatusCode Health, bool SecurityHeaders, string Swagger, HttpStatusCode WithoutKey);
 
-    public static async Task<Outcome> RunAsync(string assemblyName, string protectedRoute)
+    public static async Task<Outcome> RunAsync(string assemblyName, string protectedRoute,
+        string healthRoute = "health", string swaggerDocument = "v1")
     {
         var data = Directory.CreateTempSubdirectory("oasis-layer-it-");
         var dna = new OASISDNA();
@@ -57,10 +58,10 @@ public static class LayerHost
             {
                 if (process.HasExited) throw new InvalidOperationException($"The host exited with code {process.ExitCode}.");
                 if (DateTime.UtcNow > deadline) throw new TimeoutException("The host did not answer within 120 seconds.");
-                try { health = await client.GetAsync("health"); }
+                try { health = await client.GetAsync(healthRoute); }
                 catch (HttpRequestException) { await Task.Delay(500); }
             }
-            var swagger = await client.GetStringAsync("swagger/v1/swagger.json");
+            var swagger = await client.GetStringAsync($"swagger/{swaggerDocument}/swagger.json");
             using var refused = await client.GetAsync(protectedRoute.TrimStart('/'));
             return new Outcome(health.StatusCode, health.Headers.Contains("X-Content-Type-Options"), swagger, refused.StatusCode);
         }
