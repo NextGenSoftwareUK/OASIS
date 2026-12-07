@@ -63,6 +63,11 @@
   ],
   "LivepeerOASIS": [
     {
+      "reason": "The Livepeer Studio API has no user-profile, email-lookup or geolocation endpoints: its groups are assets, streams, multistream, playback, sessions, tasks, transcode, signing keys, webhooks, rooms and viewership.",
+      "pattern": "^(LoadAvatarDetail.*|SaveAvatarDetail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|ExportAllDataForAvatarByEmailAsync|GetAvatarsNearMe|GetHolonsNearMe)$",
+      "source": "https://docs.livepeer.org/llms.txt (Studio API reference groups, read 2026-12-07)"
+    },
+    {
       "reason": "Livepeer's API manages video assets and streams; it has no avatar-detail, email, geolocation, bulk export/import, metadata-query or key-value store.",
       "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
     }

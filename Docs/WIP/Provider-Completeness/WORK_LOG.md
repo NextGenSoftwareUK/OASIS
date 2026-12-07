@@ -331,3 +331,9 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 
 - Replies to a cast (LoadHolonsForParent by "fid:0xhash") and all casts of a user (export by avatar id or username) now read
   a real Snapchain node, set with snapchainEndpoint or SNAPCHAIN_ENDPOINT. Three live tests pass; the Farcaster workflow runs them.
+
+- Livepeer: user-profile, email and geolocation methods recorded N/A from the Studio API reference index.
+- ReadyPlayerMe: api.readyplayer.me and models.readyplayer.me no longer resolve (service wound down 31 January 2026 after
+  the Netflix acquisition, TechCrunch 19 December 2025). Retirement candidate, same as Galadriel; not yet removed.
+- Polybase: the hosted testnet is gone (certificate mismatch, polybase.xyz redirects away). The 29 open methods need a record
+  store against a self-hosted Polybase node.
