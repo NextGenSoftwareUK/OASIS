@@ -46,7 +46,7 @@ Next steps:
   - 6 December follow-up from Mike (GPT). The Framework Companion LIVE cards for Angular GHN, Vue Noah’s Ark and Svelte Justice League Academy currently open their source repositories. Supply the three intended app deployment URLs or confirm changes to the LIVE labels. The existing Vercel connector was denied read access to the OASIS team scope. A team project lookup with read access would also resolve the intended aliases. The separately linked Noah’s Ark site serves its public landing page. Its Vue repository declares no deployment website. [Vue repository](https://github.com/NextGenSoftwareUK/NoahsArkAnimalRescueNetwork-Vue)
 - The GraphQL buttons on the WEB6-WEB10 and STARNET sites open api.webN.oasisomniverse.one/graphql, which returns 401 to a browser. Decide whether to allow an unauthenticated GraphiQL page or point the buttons at the docs.
 - About 30 pages still link "Documentation" to the old GitBook (oasis-web4.gitbook.io). I moved its dead deep links to docs.oasisomniverse.one. Decide whether all GitBook links should move there.
-- HoloNET sandbox: the page calls api.sandbox.holonet.oasisomniverse.one, which does not resolve, so the live sandbox shows no status or demos. **Nothing for you to do:** this request is superseded by decision E3. The page moves to dev WEB4, with no separate service and no DNS record. (Website audit, 2026-12-04; corrected 2026-12-07.)
+- HoloNET sandbox: the page calls api.sandbox.holonet.oasisomniverse.one, which does not resolve, so the live sandbox shows no status or demos. **Nothing for you to do:** this request is superseded by decision E3, which holds the current design and any approval it needs. (Website audit, 2026-12-04; corrected 2026-12-07.)
 - api.oasisweb4.com does not resolve. oasisweb4.com now calls api.web4.oasisomniverse.one (commit 2c6a14b), so sign-in, register and pricing work again. Add the DNS record only if you want the old host back.
 - I pushed the docs fixes straight to holochain-client-csharp main as the docs rule says, but its branch protection reported "Bypassed rule violations" (PR required). Tell me if you want docs to go through PRs there instead.
 
@@ -678,14 +678,20 @@ block-explorer API key were committed. I removed them from every file on 16 Octo
 revoke/regenerate the block-explorer API key at the provider. Optionally purge history. Never paste the new values into chat.
 **Status:** open, 31 October 2026.
 
-### E3. HoloNET sandbox runs on the dev WEB4 API (decided 1 November 2026) - needs HoloOASIS working in dev
+### E3. HoloNET sandbox: with WEB4 and standalone, side by side (decided 1 November 2026, extended 7 December 2026)
 **Context:** sandbox.holonet.oasisomniverse.one should work like the web4 and web6 sandboxes: a Vercel page in front of https://dev.api.web4.oasisomniverse.one (throwaway avatar per visitor, `OASIS.Sandbox.Enabled`). The separate HoloNET sandbox service is no longer needed in production.
 **Why:** the WEB4 API image (`Docker/Dockerfile.web4`) has no Holochain conductor, so the HoloOASIS provider (`ws://localhost:8888`) has nothing to connect to in dev or live. See E5.
 **Action:** none for this entry beyond E5. **Status:** decided 1 November 2026; the DNS record for the sandbox host is still in E1.
 
 30 November: the published page still calls the separate service at `https://api.sandbox.holonet.oasisomniverse.one`, which has no DNS record and no recorded target, so the page cannot run (demo step 7). No record is needed from you: under this decision the page moves to dev WEB4. That is engineering work (the page and a WEB4 equivalent of its session calls) and depends on E5.
 
-7 December: the engineering work is in progress on branch `work/holonet-sandbox` (not deployed yet). The sandbox runs as its own supervised process inside the dev WEB4 container, with its own Holochain conductor, so a conductor failure stays out of the WEB4 process. WEB4 serves it to signed-in throwaway visitors. The "Why" above is out of date: a conductor does start on dev WEB4 now (see E5). No DNS record or new service is needed.
+**7 December, David's decision (passed on by the Tech Lead):** "I think be good to have both so in the sandbox you can see HoloNET/HyperNET with web4 integration and also standalone and that includes the protoype too, be interesting to compare reuslts". This replaces "The separate HoloNET sandbox service is no longer needed in production" above. The two modes share one page:
+1. **With WEB4:** through dev WEB4 and the Holochain conductor it already runs (see E5). The "Why" above is out of date.
+2. **Standalone:** HoloNET and HyperNET on their own conductor, with no WEB4.
+
+The page will also compare the two, and say that the hosts differ.
+
+**Action:** none yet. The standalone mode needs a small Railway service, which is **not approved and not created**. Its measured memory and CPU and a monthly price come first, then your yes or no. The aim is to use Railway's own address, so no DNS change. **Status:** in progress on branch `work/holonet-sandbox`; nothing deployed yet, 7 December 2026.
 
 ### E4. Create a new NuGet API key for HoloNET 4.6.0 (the old one has expired)
 
@@ -754,7 +760,7 @@ OLAND clarification,1 November2026: David reported Vercel approval completed; pr
 
 12 November Cancun time: Development now pins HoloNET 9f897b7ace60, which includes 4daa7437 and AutoDownloadConductor. WEB4 Development already has UseLocalNode enabled. The CQL demo still requires engineering verification of the co-located conductor, provisioning the dedicated read grant and synthetic fixtures, and loading the protected read-only settings. This update records Development progress. The later live rollout decision remains open.
 
-7 December: a real conductor starts on dev WEB4. One HoloOASIS query from a throwaway sandbox visitor returned 3 real rows. The first call took 195.7 seconds (cold start); the next two took 1.6 and 1.8 seconds. Production was not touched, and the live rollout decision remains open.
+7 December: the conductor is verified on Development, so "still requires engineering verification" above is out of date. WEB4 starts it itself (`Services/Cql/HoloOasisDevelopmentConductor.cs`), and the CQL Playground returns its three records in a real browser (`Docs/WIP/COSMIC ORM/CURRENT_STATUS.md`). Visitor writes and HyperNET through it are not verified yet. Today, one HoloOASIS query from a throwaway sandbox visitor returned 3 real rows. The first call took 195.7 seconds (cold start); the next two took 1.6 and 1.8 seconds. Production was not touched, and the live rollout decision remains open.
 
 ### E6. Decide the offline (Embedded) package matrix for Linux and macOS
 **Context:** HoloNET packages (`packages.json`). Embedded packages carry the conductor inside them for offline use; today they are Windows-only (Holochain 0.7.1 and 0.7.0).
