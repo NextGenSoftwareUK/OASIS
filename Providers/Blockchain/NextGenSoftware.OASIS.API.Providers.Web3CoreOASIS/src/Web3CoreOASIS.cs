@@ -133,13 +133,12 @@ public sealed class Web3CoreOASIS
             throw new InvalidOperationException("Admitted native-value recovery requires a value-aware journal contract before submission.");
         // Signing must not consume a cached nonce if preparation fails before submission.
         input.Nonce=await _web3.Eth.Transactions.GetTransactionCount.SendRequestAsync(input.From,BlockParameter.CreatePending());
-        if (_estimateContractGas)
-        {
-            input.Gas = null;
-            input.Gas = await _web3.Eth.Transactions.EstimateGas.SendRequestAsync(input);
-            if (input.Gas == null || input.Gas.Value <= 0)
-                throw new InvalidOperationException("The EVM RPC must estimate a positive gas limit for the contract transaction.");
-        }
+        // A fixed cap (3,000,000) cannot store records of any size: the stored bytes cost gas per word, so a large avatar detail ran out of gas.
+        // The node's own estimate is always used, so the limit follows the record. the estimateContractGas constructor argument is kept for source compatibility and no longer changes behaviour.
+        input.Gas = null;
+        input.Gas = await _web3.Eth.Transactions.EstimateGas.SendRequestAsync(input);
+        if (input.Gas == null || input.Gas.Value <= 0)
+            throw new InvalidOperationException("The EVM RPC must estimate a positive gas limit for the contract transaction.");
         if (_useLegacyGasPricing)
         {
             input.GasPrice = await _web3.Eth.GasPrice.SendRequestAsync();
