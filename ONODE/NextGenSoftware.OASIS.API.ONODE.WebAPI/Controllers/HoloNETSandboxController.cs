@@ -85,17 +85,34 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// <summary>Saves a record to Holochain with HoloNET, then reads the same record back with WEB4's own HoloOASIS provider.</summary>
         [Authorize]
         [HttpPost("records")]
-        public Task<IActionResult> SaveAndReadRecord([FromBody] HoloNETSandboxRecord body) => ForwardAsync(HttpMethod.Post, "records", body, ReadWithWeb4Async);
+        public Task<IActionResult> SaveAndReadRecord([FromBody] HoloNETSandboxRecord body) =>
+            ForwardAsync(HttpMethod.Post, "records", new { text = body?.Text, holdForReader = true }, ReadWithWeb4Async);
 
-        private static async Task<string> ReadWithWeb4Async(string answer)
+        /// <summary>
+        /// WEB4's first read from a sandbox app grants WEB4 a capability, which is written to the sandbox agent's own source chain. The
+        /// sandbox writes nothing else to that chain until this read ends its hold (or the hold runs out), so the two never collide.
+        /// </summary>
+        private async Task<string> ReadWithWeb4Async(string answer)
         {
             var saved = JsonDocument.Parse(answer).RootElement.GetProperty("result");
-            var id = saved.GetProperty("id").GetGuid();
-            var timer = System.Diagnostics.Stopwatch.StartNew();
-            var conductor = HoloOasisDevelopmentConductor.Current ?? throw new InvalidOperationException("WEB4's conductor is not running.");
-            var read = await conductor.ReadSandboxHolonAsync(saved.GetProperty("appId").GetString(), saved.GetProperty("instance").GetString(), id);
-            if (read.IsError || read.Result == null) throw new InvalidOperationException("WEB4 could not read the record: " + read.Message);
-            return RecordAnswer(saved, read.Result.Id, read.Result.Name, read.Result.Description, timer.Elapsed.TotalMilliseconds);
+            try
+            {
+                var id = saved.GetProperty("id").GetGuid();
+                var timer = System.Diagnostics.Stopwatch.StartNew();
+                var conductor = HoloOasisDevelopmentConductor.Current ?? throw new InvalidOperationException("WEB4's conductor is not running.");
+                var read = await conductor.ReadSandboxHolonAsync(saved.GetProperty("appId").GetString(), saved.GetProperty("instance").GetString(), id);
+                if (read.IsError || read.Result == null) throw new InvalidOperationException("WEB4 could not read the record: " + read.Message);
+                return RecordAnswer(saved, read.Result.Id, read.Result.Name, read.Result.Description, timer.Elapsed.TotalMilliseconds);
+            }
+            finally
+            {
+                if (saved.TryGetProperty("hold", out var hold) && hold.ValueKind == JsonValueKind.String)
+                {
+                    using var end = CreateRequest(HttpMethod.Delete, "records/hold/" + Uri.EscapeDataString(hold.GetString()), null, AvatarId,
+                        HttpContext.Connection.RemoteIpAddress?.ToString());
+                    using var ended = await Client.SendAsync(end, CancellationToken.None);     // ends the hold even if the visitor has gone
+                }
+            }
         }
 
         internal static string RecordAnswer(JsonElement saved, Guid id, string name, string text, double milliseconds) => JsonSerializer.Serialize(new
