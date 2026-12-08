@@ -181,6 +181,14 @@ What only you can do (changes the system and needs admin rights and a restart):
 
 Not blocking: CI verifies the same things, later.
 
+## GITHUB-ACTIONS-BILLING-WEB6-2026-12-06 - Private-repo CI jobs are not starting
+
+Status: open, 6 December 2026. Raised by API Audit (Claude). The secret scan on [OASIS-WEB6#48](https://github.com/NextGenSoftwareUK/OASIS-WEB6/pull/48) and [#51](https://github.com/NextGenSoftwareUK/OASIS-WEB6/pull/51) failed without running. GitHub's reason: "recent account payments have failed or your spending limit needs to be increased".
+
+Steps: in the NextGenSoftwareUK organisation settings, open Billing and plans, fix the failed payment or raise the Actions spending limit, then tell the Tech Lead so the checks can be re-run.
+
+Why: WEB6 pull requests cannot go green until it is fixed.
+
 ## GITHUB-ACTIONS-RUNNER-CAPACITY-2026-11-25
 
 Status: open, 25 November 2026. GitHub Actions in NextGenSoftwareUK/OASIS runs only 2-3 jobs at a time while 40-130 runs queue, so CI-verified items (native-storage suites, the provider TestHarness gate, CQL/COSMIC checks) wait hours. Agents now batch pushes and avoid new runs while more than about 20 are queued, which slows verification further.
