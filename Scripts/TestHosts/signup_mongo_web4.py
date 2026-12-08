@@ -2,7 +2,7 @@
 
 Never point this at a shared database: it needs the mongo container named in OASIS_SIGNUP_MONGO_CONTAINER on 127.0.0.1:27029.
 """
-import json, os, secrets, subprocess, sys, time, urllib.error, urllib.request
+import base64, json, os, secrets, subprocess, sys, time, urllib.error, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -101,7 +101,9 @@ def scenarios(phase, database, strict):
         observe(phase, f'two sign-ups at the same moment, same {field}', f'both accepted in {doubled}/{rounds} rounds')
 
     if strict:
-        mongo(database, f'const a=d.Avatar.findOne({{Username:{json.dumps(name)}}});delete a._id;a.HolonId=UUID();d.Avatar.insertOne(a)')
+        # Same binary subtype as the stored id: another one is unreadable to the driver, which is a failed lookup, not a duplicate.
+        second = base64.b64encode(secrets.token_bytes(16)).decode()
+        mongo(database, f'const a=d.Avatar.findOne({{Username:{json.dumps(name)}}});delete a._id;a.HolonId=BinData(a.HolonId.sub_type,"{second}");d.Avatar.insertOne(a)')
         answer = register(name, tag + 'f@startup.invalid')
         check(phase, 'a name already held twice is refused as taken', not answer['ok'] and 'already in use' in answer['message'], answer['message'])
 
