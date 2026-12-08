@@ -1,0 +1,47 @@
+# Billing and usage work log
+
+Owner: API Audit (Claude). Newest entry first. Scope: the usage ledger changes made in the December 2026 API audit
+(release on definite rejection, delegated allowance, per-call reservation, 24-hour platform exposure).
+
+## Progress
+
+| Item | Done / total |
+|---|---|
+| Pull requests merged to Development | 11/14 |
+| On hold (a separate change must land first): WEB6 51, OASIS 555 | 2/14 |
+| Open: WEB6 JS SDK 1 | 1/14 |
+
+Merged: OASIS 553, 557, 568; WEB6 52, 53, 54, 55; Core 30, 31; STAR-ODK 26; WEB4 JS SDK 8.
+
+## 2026-12-08: state on dev
+
+Development is 3f8c8e947b024d7fc78f691aa3eba35726208787; all seven Railway statuses on it are success (WEB4 00:52 UTC).
+
+Proven on dev (01:47 UTC, read-only):
+- WEB4 /api/health healthy; WEB6 /v1/health ok.
+- POST /api/subscription/usage/allowance-delegated with a well-formed grant id and no service headers: 401 SERVICE_IDENTITY_REQUIRED.
+- GET /api/subscription/usage/admin/platform-exposure with no token: 401.
+
+Not proven on dev:
+- The allowance route with a valid service identity (no dev service key was used).
+- That a signed-in non-admin gets 403 from the platform exposure report (no non-admin token was used; only the 401 above).
+- WEB5 health: no dev WEB5 address is documented; its Railway status is success.
+- A real unknown-outcome hold moving to platform exposure, and the dry run on existing holds. Tested only against CI Mongo.
+- Existing production holds were not touched; `ApplyToExistingHolds` stays false.
+
+Tested before merge:
+- The merged WEB6 tree f833605c is identical to the tree tested locally and in CI run 47915118440 (without 51): WebAPI builds, UsageProtocol 2183+71, UsageRecovery 69, Web6.Core unit 193/193, MCP tools 566/566.
+- CI runs: 47915098034 (WEB6 52 + 51), 47915118440 (full stack with 51).
+
+Open:
+- WEB6 51 and OASIS 555 stay on hold. WEB6 JS SDK 1 is not merged.
+- web4-api version: getPlatformExposure is in no published version. Bump only as part of an approved release, after the route is in production.
+- Enterprise exposure cap defaults to 50 USD; David to confirm (ACTIONS-FOR-DAVID.md, USAGE-PLATFORM-EXPOSURE-2026-12-06).
+- Limits for WEB6 site and WEB6 main: new numbers still to be published.
+
+## 2026-12-07: delivered
+
+Release on definite rejection (Core 30, WEB6 53), delegated allowance (OASIS 553, Core 31, WEB6 54), per-call reservation (WEB6 52),
+platform exposure after 24 hours with a per-user monthly cap of 25% of the plan AI budget (Free 0.25, Bronze 1, Silver 3.50, Gold 12.50 USD;
+Enterprise 50 USD), late evidence recorded without charging the user, admin by-month report with a threshold warning (OASIS 557, STAR-ODK 26,
+WEB4 JS SDK 8, WEB6 55). gitleaks false positive on dependency pins fixed in OASIS 568.
