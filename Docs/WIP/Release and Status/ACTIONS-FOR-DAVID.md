@@ -99,21 +99,13 @@ Step: approve merging the branch into `main`.
 - api.oasisweb4.com does not resolve. oasisweb4.com now calls api.web4.oasisomniverse.one (commit 2c6a14b), so sign-in, register and pricing work again. Add the DNS record only if you want the old host back.
 - I pushed the docs fixes straight to holochain-client-csharp main as the docs rule says, but its branch protection reported "Bypassed rule violations" (PR required). Tell me if you want docs to go through PRs there instead.
 
-## PYPI-WEB6-SDK-3.0.0-2026-12-04 - Upload the WEB6 Python SDK 3.0.0 to PyPI
+## PYPI-WEB6-SDK-3.0.0-2026-12-04 - Publish the WEB6 Python SDK 3.0.0 to PyPI
 
-Status: open, 4 December 2026. You approved the release. Engineering cannot upload it because this machine has no PyPI token and WEB6 has no publish workflow.
+Status: open, updated 8 December 2026. You approved automatic publishing. No token is needed any more: the workflow `publish-web6-python.yml` (on master and Development) publishes with PyPI trusted publishing, and the GitHub environment `pypi` now exists in NextGenSoftwareUK/OASIS (created 8 December 2026).
 
-Why: `get_usage()` no longer sends a plan or karma that the server ignores. The quota comes from WEB4's `SubscriptionUsagePolicyProvider`. The tests pass (5 of 5).
+Your one step (about two minutes, needs your PyPI login): at https://pypi.org/manage/account/publishing/ choose **Add a new pending publisher -> GitHub** and enter project `oasis-web6`, owner `NextGenSoftwareUK`, repository `OASIS`, workflow `publish-web6-python.yml`, environment `pypi`. Then tell the Tech Lead, who runs the workflow with publish ticked and checks https://pypi.org/project/oasis-web6/ shows 3.0.0.
 
-Steps, from `WEB6/sdk-python` at WEB6 Development commit `dd8a106` (see `sdk-python/PUBLISHING.md`):
-
-```bash
-python -m build
-twine check dist/*
-twine upload dist/*   # username __token__, your PyPI API token as the password
-```
-
-Then check that https://pypi.org/project/oasis-web6/ shows 3.0.0. Optional: add a trusted-publishing workflow so future releases publish from CI.
+Why: `get_usage()` no longer sends a plan or karma that the server ignores; the quota comes from WEB4's `SubscriptionUsagePolicyProvider`. Details in `WEB6/sdk-python/PUBLISHING.md`.
 
 ## RAILWAY-DNA-SIZE-2026-12-01 - OASIS_DNA_JSON size (engineering-owned)
 
@@ -188,6 +180,14 @@ What only you can do (changes the system and needs admin rights and a restart):
 - Run `wsl --install -d Ubuntu`, restart, then in Ubuntu run `sudo apt-get install -y podman`.
 
 Not blocking: CI verifies the same things, later.
+
+## GITHUB-ACTIONS-BILLING-WEB6-2026-12-06 - Private-repo CI jobs are not starting
+
+Status: open, 6 December 2026. Raised by API Audit (Claude). The secret scan on [OASIS-WEB6#48](https://github.com/NextGenSoftwareUK/OASIS-WEB6/pull/48) and [#51](https://github.com/NextGenSoftwareUK/OASIS-WEB6/pull/51) failed without running. GitHub's reason: "recent account payments have failed or your spending limit needs to be increased".
+
+Steps: in the NextGenSoftwareUK organisation settings, open Billing and plans, fix the failed payment or raise the Actions spending limit, then tell the Tech Lead so the checks can be re-run.
+
+Why: WEB6 pull requests cannot go green until it is fixed.
 
 ## GITHUB-ACTIONS-RUNNER-CAPACITY-2026-11-25
 
