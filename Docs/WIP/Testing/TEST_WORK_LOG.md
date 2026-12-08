@@ -337,3 +337,12 @@ Resume here when the Tech Lead says so:
   `USAGE_PROTOCOL_UNAVAILABLE`; they use an in-memory outbox (`EvidenceProxy`), so look for a ledger operation the HTTP
   usage path now calls that the test does not answer, or a real break in that path. They keep PR 576 red.
 - Next after that: read 576's coverage run for providers still below floor; merge Development into 556 once 569 lands.
+
+## 7 December 2026, later - Tess (Claude)
+
+- SOLANA billing tests: cause was the test ledger stand-in missing EnqueueAndClaimAsync (not a product break, correcting the earlier entry). Fixed, 15/15 pass, on PR 576 (f5d690024b).
+- PR 572 merged. Development merged into PRs 556, 560 and 576 (solution entries from both sides); CI not yet read for the merges.
+- STAR-ODK PR 27 and OGEngineClient PR 12: gitleaks never started (Actions billing), noted on David's existing entry.
+- Split with Atlas: Tess keeps SOLANA unit tests (open: 2 retained-source tests); Atlas takes the other provider unit projects.
+- Next: read 556 and 576 CI, then the 2 retained-source tests, then providers still below coverage floor.
+- PR 556 (7053758d26): merged Development again, took Development's copy of Atlas's WORK_LOG (no edits of mine there), added EdgeSQLite integration and harness to the solution (Solution Integrity listed them as in no solution). CI for 556 and 576 queued, not yet read.

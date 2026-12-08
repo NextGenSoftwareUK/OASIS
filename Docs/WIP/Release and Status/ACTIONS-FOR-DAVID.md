@@ -2,6 +2,15 @@
 
 2026-11-18 — CLOUD ACTIONS SUPERSEDED / DEFERRED BY DAVID: cloud migration is abandoned and work resumes locally with isolated remote CI. This supersedes CLOUD-CQL-ACCESS-PREFLIGHT-2026-11-18 and CLOUD-CQL-HANDOFF-START-2026-11-18 for the current task; no cloud setup or repeated sign-in is requested. The latest named cloud chat reports Core read restored, startup still failed without a task ID. Historical access failures below are retained. Full roadmap and shared-cluster/deployment stand-down remain intact.
 
+## USAGE-PLATFORM-EXPOSURE-2026-12-06 - Decide who pays for unknown-outcome AI calls
+
+Status: answered, 6 December 2026: "Yes, cover them" (asked by the Tech Lead: after 24 hours, capped at 25% of each plan's AI budget a month: Free $0.25, Bronze $1, Silver $3.50, Gold $12.50). This is the policy only; changing existing production holds and releasing to production are not approved by it. Those figures assume the new plan budgets in OASIS pull request 547, which must merge before 557. Enterprise has no budget, so it has its own cap, default $50 a month: change it if you want another. Raised by API Audit (Claude). Today a metered call whose provider outcome is unknown stays held in the user's budget until the month ends. The pull request moves such a hold off the user after 24 hours and records it as platform exposure, so OASIS absorbs that cost. It is capped per user per month at 25% of the plan's AI budget.
+
+Steps:
+1. Done: OASIS absorbs it, after 24 hours, up to 25%.
+2. Existing production holds are not changed. After deploy, read `GET /api/subscription/usage/admin/platform-exposure` (the `ExistingHolds` dry run) before deciding on `ApplyToExistingHolds`.
+3. Railway needs no change for the defaults. To change them, add to `OASIS_DNA_JSON` under `OASIS.SubscriptionConfig.PlatformExposure`: `UnknownOutcomeHoldHours`, `MonthlyUserCapPercentOfAiBudget`, `UnlimitedPlanMonthlyUserCapUsd`, `MonthlyAlertThresholdUsd`, `ApplyToExistingHolds`.
+
 ## LAPTOP-CRASHES-2026-12-06 - Test the PC's memory
 
 Status: open, 6 December 2026. Windows logged four blue screens in two days: 4 December 20:58 (0xEF), 5 December 02:59 (0x0A) and 06:11 (0x4E), and 6 December 10:46 (0x1A). 0x4E and 0x1A are memory management errors. Faulty RAM is the first thing to rule out; a bad driver can cause the same codes.
@@ -722,6 +731,11 @@ The page will also compare the two, and say that the hosts differ.
 
 **Your rule for memory (passed on by the Tech Lead):** nothing Holochain runs until it is needed, and it stops after 10 minutes without use. Both modes are being built that way. **Status:** in testing on the branch, 7 December 2026.
 
+**HoloNET 4.6.3 release: on hold, nothing to decide yet (7 December 2026).** The sandbox work found faults in the published HoloNET client, and the fixes reach users only through a new release: 83 NuGet packages (77 HoloNET at 4.6.3 and 6 NextGenSoftware libraries at 2.0.5).
+- **What it fixes:** calls made at the same time could fail, connecting to a new address could go to the old one, disconnecting could throw if the conductor had already cut the connection, and the packages for Holochain 0.7.0 only contained the OASIS hApp built for 0.7.1.
+- **Where it stands:** the fixes are on branches. The client tests pass on Holochain 0.7.0 and 0.7.1. A full packaging rehearsal, which publishes nothing, is still queued.
+- **Action later:** yes or no to merging and publishing, once the Tech Lead gives you the final results. A published NuGet version cannot be replaced, so nothing is merged to main or published before your yes.
+
 ### E4. Create a new NuGet API key for HoloNET 4.6.0 (the old one has expired)
 
 **Context:** HoloNET 4.6.0, GitHub Actions workflow `publish-holonet.yml` in NextGenSoftwareUK/OASIS (secret `NUGET_API_KEY`).
@@ -732,7 +746,7 @@ depends on a package that does not exist; 4.6.0 fixes that.
 **Action:** at https://www.nuget.org/account/apikeys create a new API key (Push new packages and package versions; glob pattern `NextGenSoftware.*`), then
 put it in the `NUGET_API_KEY` secret of NextGenSoftwareUK/OASIS (Settings > Secrets and variables > Actions). Never paste the key into chat. Then tell Claude;
 it re-runs the publish (about 25 minutes), attaches the packages to the v4.6.0 GitHub release and checks every package is on nuget.org.
-**Status:** open, 1 November 2026. **Details:** failed run https://github.com/NextGenSoftwareUK/OASIS/actions/runs/41338513590 (the step "Push to NuGet.org").
+**Status:** superseded, nothing to do (corrected 7 December 2026): later versions, up to 4.6.2, have been published since. **Details:** failed run https://github.com/NextGenSoftwareUK/OASIS/actions/runs/41338513590 (the step "Push to NuGet.org").
 
 ---
 
@@ -2645,3 +2659,49 @@ Then in GitHub create the environment `pypi` for `NextGenSoftwareUK/OASIS` (Sett
 - Left behind after the expiry sweep (default 24 hours): subscription usage and audit rows, any access-log rows, and possibly Cosmic* replication rows. If avatar deletion fails part way, SQLite or Neo4j copies may be orphaned.
 - Faults apply only to the calling test avatar. One inferred exception: if a provider is already in predictive failover, a faulted request could delay its recovery for everyone.
 - Status: ON HOLD by the Tech Lead (2026-12-07). Nothing needed from David. Rows left on purpose: subscription, usage, billing, audit, access-log and replication history.
+
+## DEAD-SERVICES-2026-12-06 - Retire Fauna, Reservoir, Defender, Loom and Polybase? (provider completeness, Atlas (Claude))
+
+Status: open, 2026-12-06. This one entry replaces asking per provider. Nothing is removed until you answer, and their methods are skipped meanwhile.
+
+Context and evidence (hosts checked from your PC on 2026-12-06):
+
+- FaunaOASIS: the hosted Fauna service shut down in 2025; db.fauna.com does not resolve. Recommendation: retire.
+- ReservoirOASIS: the NFT API was shut down on 15 October 2025 (https://crypto.news/reservoir-infra-provider-for-coinbase-and-metamask-shuts-down-nft-services/); api.reservoir.tools does not resolve. Recommendation: retire.
+- OpenZeppelinDefenderOASIS: hosted Defender was retired on 1 July 2026 (https://www.openzeppelin.com/news/defender-sunset-faq). The open-source successors are self-hosted. Recommendation: retire.
+- LoomOASIS and BasechainOASIS: LoomOASIS calls api.loom.com, which does not resolve; the Basechain hosts (dappchains.com) do not resolve either. Recommendation: retire both.
+- PolybaseOASIS: testnet.polybase.xyz does not answer; I found no shutdown announcement. Recommendation: retire unless you know of a live endpoint.
+- ReadyPlayerMeOASIS (added later the same day): Ready Player Me shut its services down on 31 January 2026 after Netflix bought it (https://techcrunch.com/2025/12/19/netflix-acquires-gaming-avatar-maker-ready-player-me/); api.readyplayer.me does not answer. Recommendation: retire.
+- LensV2OASIS (added 6 December): the provider calls api-v2.lens.dev, which no longer resolves (lens.dev itself does). Its separate Polygon contract reader still works and would stay. Recommendation: retire the API-backed provider, or ask me to rebuild it on the current Lens API.
+
+Update 2026-12-07 (Atlas (Claude)): your instruction to retire dead services was relayed by the Tech Lead. Retired where I could read the vendor's own notice: Zapper, Galadriel, LensV2, OpenZeppelin Defender (PRs 554 and 561, not merged). Still in place: Ready Player Me and Reservoir (hosts do not resolve, but the vendor announcements could only be seen in search results), Fauna (same), Polybase (no notice found). LoomOASIS is loom.com video, not the Loom Network chain, so the "retire both" advice above is withdrawn pending a check.
+
+What I need from you: "retire all" to remove Ready Player Me, Reservoir and Fauna on unreachable hosts alone, or name the ones to keep.
+
+Same handling as Zapper and Galadriel: the ProviderType value stays, selecting it returns a clear error, and no NuGet package is unlisted.
+
+## PRIVY-TEST-APP-2026-12-07 - Create a Privy test app (provider completeness, Atlas (Claude))
+
+Status: open, 2026-12-07. Replaces step 5 of the earlier accounts list for Privy.
+
+Why: PrivyOASIS avatar load, list and delete are written against Privy's user API (https://docs.privy.io/api-reference/users/get-all) but cannot count as done until they run against a real app. The same secrets unblock PrivyServerWalletsOASIS. Use a new, empty app: the tests create and delete users.
+
+Steps:
+1. Sign in at https://dashboard.privy.io and create an app called "OASIS CI test".
+2. Open the app's settings (API keys) and copy the App ID and App Secret.
+3. At https://github.com/NextGenSoftwareUK/OASIS/settings/secrets/actions add two repository secrets: PRIVY_TEST_APP_ID and PRIVY_TEST_APP_SECRET.
+4. Say "done" here. Do not paste the values into chat.
+
+## DISCORD-TEST-BOT-2026-12-07 - Create a Discord test server and bot (provider completeness, Atlas (Claude))
+
+Status: open, 2026-12-07.
+
+Why: DiscordOASIS reads, search, export and import across a server are written against Discord's REST API but cannot count as done until they run against a real server. Use a new, empty server: the tests post messages.
+
+Steps:
+1. In Discord, create a server called "OASIS CI test" with one text channel.
+2. At https://discord.com/developers/applications create an application, open Bot, and switch on the Server Members and Message Content intents.
+3. Under OAuth2, URL Generator, choose scope "bot" with View Channels, Send Messages and Read Message History, open the URL and add the bot to the test server.
+4. Copy the bot token (Bot page) and the server id (Developer Mode on, right-click the server, Copy Server ID).
+5. At https://github.com/NextGenSoftwareUK/OASIS/settings/secrets/actions add DISCORD_TEST_BOT_TOKEN and DISCORD_TEST_GUILD_ID.
+6. Say "done". Do not paste the values into chat.

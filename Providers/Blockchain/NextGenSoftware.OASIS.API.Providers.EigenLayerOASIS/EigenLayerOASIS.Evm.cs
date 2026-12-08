@@ -8,6 +8,14 @@ namespace NextGenSoftware.OASIS.API.Providers.EigenLayerOASIS
     {
         private Web3CoreOASISBaseProvider _evm;
 
+        // Callers (and the provider manager) read this instance's flag, so it must follow the shared EVM client.
+        private async System.Threading.Tasks.Task<NextGenSoftware.OASIS.Common.OASISResult<bool>> EvmLifecycleAsync(System.Threading.Tasks.Task<NextGenSoftware.OASIS.Common.OASISResult<bool>> operation)
+        {
+            var result = await operation;
+            IsProviderActivated = _evm.IsProviderActivated;
+            return result;
+        }
+
         /// <summary>
         /// Stores OASIS records on an EVM chain reached through this service's JSON-RPC endpoint, using the shared Web3Core
         /// implementation and the OASIS storage contract (signed transactions), as Base, Ronin and the other EVM providers do.
