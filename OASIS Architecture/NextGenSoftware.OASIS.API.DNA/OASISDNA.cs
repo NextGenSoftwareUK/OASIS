@@ -414,6 +414,19 @@ namespace NextGenSoftware.OASIS.API.DNA
     public class SecuritySettings
     {
         public bool HideVerificationToken { get; set; }
+        /// <summary>
+        /// When true, a username or email counts as free only when the current provider and every provider named in
+        /// AutoFailOverProvidersForCheckIf...AlreadyInUse answered "not found"; any other answer refuses the sign-up or
+        /// change with "please try again". When false (default), only the current provider is asked and a failed lookup
+        /// counts as free. Turn it on only once each of those providers reports a missing avatar as not found.
+        /// </summary>
+        public bool StrictAvatarAvailabilityCheck { get; set; } = false;
+        /// <summary>
+        /// When true, MongoDB and SQLite claim the trimmed, lower-cased username and email in the same transaction as
+        /// the avatar write, so simultaneous sign-ups or renames cannot both succeed. Needs a MongoDB replica set.
+        /// Other providers give no such guarantee. Default false.
+        /// </summary>
+        public bool UniqueAvatarNames { get; set; } = false;
         public bool HideRefreshTokens { get; set; }
         public string SecretKey { get; set; }
         public int RemoveOldRefreshTokensAfterXDays { set; get; }

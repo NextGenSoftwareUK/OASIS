@@ -22,6 +22,8 @@
     },
     "Security": { "Mfa": {"Enabled": false, "Issuer": "OASIS", "AvatarTypesThatCannotDisable": [], "Apps": [], "CodeDigits": 6, "TimeStepSeconds": 30, "AllowedDriftSteps": 1, "ChallengeTtlSeconds": 300, "MaxChallengeAttempts": 5, "MaxFailedCodes": 5, "CooldownSeconds": 60, "MaxCooldownSeconds": 3600, "RecoveryCodeCount": 10, "EventRetentionDays": 730},
       "HideVerificationToken": "true",
+      "StrictAvatarAvailabilityCheck": false,
+      "UniqueAvatarNames": false,
       "HideRefreshTokens": "true",
       "SecretKey": "",
       "AvatarPassword": {
