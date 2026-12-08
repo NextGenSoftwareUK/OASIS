@@ -13,7 +13,8 @@ namespace NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS.UnitTests;
 internal static class EvmHeldOperationsConformance
 {
     public static readonly string[] Providers =
-        { "BiconomyOASIS", "EASOASIS", "PolygonIDOASIS", "PimlicoOASIS", "XMTPOASIS", "ZeroDevOASIS", "OrionProtocolOASIS", "ChainLinkOASIS" };
+        { "BiconomyOASIS", "EASOASIS", "PolygonIDOASIS", "PimlicoOASIS", "XMTPOASIS", "ZeroDevOASIS", "OrionProtocolOASIS", "ChainLinkOASIS",
+          "GelatoNetworkOASIS", "ZkSyncSSOOASIS", "BittensorOASIS", "RitualOASIS", "EigenLayerOASIS", "LitProtocolOASIS", "StoryProtocolOASIS", "ChainlinkFunctionsOASIS", "ConnextOASIS", "BaseOASIS" };
 
     public static async Task RunAsync(IOASISStorageProvider p, string name, bool sync)
     {
