@@ -423,3 +423,5 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 - HyperDriveLocalMongoSoakTests.LocalWorkersBackOff... now carries Trait Category=RequiresSetting; the root Directory.Build.targets applies the default runsettings filter to the ONODE WebAPI.UnitTests project too (verified: property set by default, empty with -p:RunRequiresSetting=true).
 - New workflow hyperdrive-local-mongo-soak.yml: own mongo:8.0.15 service container on 27017, runs the test with -p:RunRequiresSetting=true and fails unless exactly 1 passed. Scripts/Test-HyperDriveLocalWorkers.ps1 passes the same switch.
 - Open: first CI run of the workflow; failover run 47972775712 result to send to the Tech Lead.
+
+- 2026-12-08 (Atlas (Claude)), PR 578: failover run 47972775712 failed at the contract compile, not in a test: the NftNoOp fixture overrides burn(uint256) but Web3CoreOASIS.burn was not virtual (TypeError). The failover job now compiles the fixtures (full compile). Fixed at the source: burn is virtual (no ABI or bytecode change; the embedded-ABI check is unaffected). Re-dispatched; result still owed to the Tech Lead.
