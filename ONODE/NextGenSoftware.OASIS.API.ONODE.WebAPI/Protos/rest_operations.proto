@@ -307,6 +307,16 @@ service RestOLandService {
   rpc Quote (RestRequest) returns (RestResponse);
 }
 
+service RestSandboxService {
+  rpc DeleteSession (RestRequest) returns (RestResponse);
+  rpc GetFaults (RestRequest) returns (RestResponse);
+  rpc GetRefusals (RestRequest) returns (RestResponse);
+  rpc SeedNativeDemo (RestRequest) returns (RestResponse);
+  rpc TakeOffline (RestRequest) returns (RestResponse);
+  rpc BringOnline (RestRequest) returns (RestResponse);
+  rpc StartSession (RestRequest) returns (RestResponse);
+}
+
 service RestSettingsService {
   rpc ResetHolonStoragePolicy (RestRequest) returns (RestResponse);
   rpc GetAllSettingsForCurrentLoggedInAvatar (RestRequest) returns (RestResponse);
@@ -573,15 +583,6 @@ service RestProviderService {
   rpc UnRegisterProviders (RestRequest) returns (RestResponse);
 }
 
-service RestSandboxService {
-  rpc GetFaults (RestRequest) returns (RestResponse);
-  rpc GetRefusals (RestRequest) returns (RestResponse);
-  rpc SeedNativeDemo (RestRequest) returns (RestResponse);
-  rpc TakeOffline (RestRequest) returns (RestResponse);
-  rpc BringOnline (RestRequest) returns (RestResponse);
-  rpc StartSession (RestRequest) returns (RestResponse);
-}
-
 service RestSearchService {
   rpc Get (RestRequest) returns (RestResponse);
 }
@@ -656,6 +657,7 @@ service RestSubscriptionService {
   rpc GetPaidOveragePrices (RestRequest) returns (RestResponse);
   rpc GetOverageStatements (RestRequest) returns (RestResponse);
   rpc GetUsageMigrationInventory (RestRequest) returns (RestResponse);
+  rpc GetPlatformExposure (RestRequest) returns (RestResponse);
   rpc GetUsageAudit (RestRequest) returns (RestResponse);
   rpc GetAuthoritativeUsage (RestRequest) returns (RestResponse);
   rpc GetUsageEvents (RestRequest) returns (RestResponse);

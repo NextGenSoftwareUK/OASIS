@@ -56,6 +56,8 @@
       },
       "SecretKey": "TEST_SECRET_KEY",
       "HideVerificationToken": true,
+      "StrictAvatarAvailabilityCheck": false,
+      "UniqueAvatarNames": false,
       "HideRefreshTokens": true,
       "RemoveOldRefreshTokensAfterXDays": 0,
       "JwtTokenExpirationMinutes": 15,
@@ -757,7 +759,14 @@
         "PriceGold": "",
         "PriceEnterprise": ""
       },
-      "EnforceLocalQuota": false
+      "EnforceLocalQuota": false,
+      "PlatformExposure": {
+        "UnknownOutcomeHoldHours": 24,
+        "MonthlyUserCapPercentOfAiBudget": 25,
+        "UnlimitedPlanMonthlyUserCapUsd": 50,
+        "MonthlyAlertThresholdUsd": 100,
+        "ApplyToExistingHolds": false
+      }
     },
     "DataPermissions": {
       "AvatarPermissions": {

@@ -1,0 +1,117 @@
+name: X10 isolated acceptance (HyperDrive failover and load balancing)
+
+# The X10 runners against the real WEB4 API on throwaway MongoDB, SQLite and Neo4j. Isolated acceptance, not hosted.
+
+on:
+  push:
+    branches: [Development]
+    paths:
+      - '.github/workflows/x10-isolated-acceptance.yml'
+      - 'Scripts/Sandbox/*Hosted*'
+      - 'Scripts/Sandbox/build_isolated_x10_dna.py'
+      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Controllers/SandboxController.cs'
+      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Sandbox/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  x10:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: OASIS
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the recorded sibling revisions
+        id: dependencies
+        run: |
+          for key in LIBRARIES_COMMIT HOLOCHAIN_COMMIT; do
+            revision="$(sed -n "s/^$key=//p" Docker/oasis-dependency-versions.env)"
+            [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
+            echo "$key=$revision" >> "$GITHUB_OUTPUT"
+          done
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.LIBRARIES_COMMIT }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.HOLOCHAIN_COMMIT }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Publish WEB4
+        run: dotnet publish ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI -c Release -o "$RUNNER_TEMP/web4" -m:2 -nr:false -p:UseSharedCompilation=false
+      - name: Run the X10 flow and the exact-id clean-up
+        run: |
+          set -euo pipefail
+          export NEO4J_PASSWORD="x10-$(openssl rand -hex 16)"
+          echo "::add-mask::$NEO4J_PASSWORD"
+          mongo="" neo="" api=""
+          finish() {
+            status=$?
+            if (( status != 0 )); then tail -n 150 "$RUNNER_TEMP/web4.log" || true; fi
+            [[ -n "$api" ]] && kill "$api" || true
+            [[ -n "$mongo" ]] && docker rm -fv "$mongo" >/dev/null || true
+            [[ -n "$neo" ]] && docker rm -fv "$neo" >/dev/null || true
+            exit "$status"
+          }
+          trap finish EXIT
+          mongo="$(docker run -d --network host mongo:8.0 --replSet x10 --bind_ip 127.0.0.1)"
+          neo="$(docker run -d -p 127.0.0.1:7687:7687 -e "NEO4J_AUTH=neo4j/$NEO4J_PASSWORD" neo4j:5)"
+          for attempt in $(seq 1 60); do
+            docker exec "$mongo" mongosh --quiet --eval 'db.runCommand({ping:1}).ok' 2>/dev/null | grep -q 1 && break
+            [[ "$attempt" != 60 ]]; sleep 2
+          done
+          docker exec "$mongo" mongosh --quiet --eval 'rs.initiate({_id:"x10",members:[{_id:0,host:"127.0.0.1:27017"}]})'
+          for attempt in $(seq 1 90); do
+            docker exec "$neo" cypher-shell -u neo4j -p "$NEO4J_PASSWORD" 'RETURN 1' >/dev/null 2>&1 && break
+            [[ "$attempt" != 90 ]]; sleep 2
+          done
+          python3 Scripts/Sandbox/build_isolated_x10_dna.py "$RUNNER_TEMP/web4/OASIS_DNA.json" "$RUNNER_TEMP/x10.db"
+          # The hosted sandbox's zero-price admission profile: without it WEB4 refuses CQL with CQL_ADMISSION_REQUIRED.
+          export SUBSCRIPTION_USAGE_ENABLED=true  # the profile is refused unless usage metering is on
+          export PREPARED_STORAGE_ADMISSION_JSON="$(cat Scripts/Sandbox/cql-free-admission.json)"
+          (cd "$RUNNER_TEMP/web4" && PORT=5080 exec dotnet NextGenSoftware.OASIS.API.ONODE.WebAPI.dll > "$RUNNER_TEMP/web4.log" 2>&1) &
+          api=$!
+          for attempt in $(seq 1 90); do
+            curl -s -o /dev/null http://127.0.0.1:5080/api/sandbox/faults && break
+            [[ "$attempt" != 90 ]]; sleep 2
+          done
+          export OASIS_ISOLATED_BASE=http://127.0.0.1:5080/api/
+          mkdir -p LocalState/COSMIC TestResults/HostedCqlIntegrationCurrent
+          python3 Scripts/Sandbox/Prepare-HostedHyperdriveRouting.py --cohort routing-v3
+          python3 Scripts/Sandbox/Verify-HostedHyperdriveFailover.py --cohort routing-v3 --prepare-foreign
+          python3 Scripts/Sandbox/Verify-HostedHyperdriveFailover.py --cohort routing-v3
+          python3 Scripts/Sandbox/Verify-HostedHyperdriveLoadBalancing.py --cohort routing-v3
+          python3 Scripts/Sandbox/Cleanup-HostedHyperdriveRouting.py --cohort routing-v3
+          left="$(docker exec "$mongo" mongosh --quiet --eval 'const d=db.getSiblingDB("OASISAPI_SANDBOX"); print(d.Avatar.countDocuments({})+d.AvatarDetail.countDocuments({})+d.Holon.countDocuments({}))')"
+          echo "Mongo avatars, details and holons left: $left"
+          [[ "$left" == 0 ]]
+          graph="$(docker exec "$neo" cypher-shell -u neo4j -p "$NEO4J_PASSWORD" --format plain 'MATCH (n) WHERE n:Avatar OR n:AvatarDetail OR n:Holon RETURN count(n)' | tail -1)"
+          echo "Neo4j avatars, details and holons left: $graph"
+          [[ "$graph" == 0 ]]
+          python3 - "$RUNNER_TEMP/x10.db" <<'PY'
+          import sqlite3, sys
+          db = sqlite3.connect(sys.argv[1])
+          left = {t: db.execute(f'SELECT COUNT(*) FROM "{t}"').fetchone()[0]
+                  for (t,) in db.execute("SELECT name FROM sqlite_master WHERE type='table'") if t.lower() in ("avatar", "avatars", "avatardetail", "avatardetails", "holon", "holons")}
+          print("SQLite rows left:", left)
+          if not left or any(left.values()):
+              raise SystemExit("SQLite still holds test records, or no expected table was found")
+          PY

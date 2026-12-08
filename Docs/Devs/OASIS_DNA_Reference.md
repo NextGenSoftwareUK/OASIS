@@ -65,6 +65,8 @@ Complete documentation for every setting in `OASIS_DNA.json`. Status column indi
 | Setting | Current Value | Status | Description |
 |---|---|---|---|
 | `HideVerificationToken` | `true` | ✅ | Strips email verification token from API responses. Token is sent by email only. |
+| `StrictAvatarAvailabilityCheck` | `false` | ⚠️ | Off: sign-up and username/email changes ask the current provider only, and a failed lookup counts as free. On: the current provider and every provider in `AutoFailOverProvidersForCheckIfEmailAlreadyInUse` / `...UsernameAlreadyInUse` must answer; if one cannot, the request is refused with "please try again" and nothing is created. Turn on only when each of those providers reports a missing avatar as not found. |
+| `UniqueAvatarNames` | `false` | ⚠️ | On: MongoDB and SQLite let only one avatar hold a username or email (trimmed, Unicode form C, lower-cased), claimed in the same transaction as the write. New accounts and name changes do not fail over. MongoDB must be a replica set and have `{Username:1}` and `{Email:1}` indexes with collation `{locale:"en",strength:2}`, or new accounts and name changes fail with `AVATAR_NAME_STORE_MISCONFIGURED` (other saves work; the problem is logged at startup). No guarantee on other providers. See `Docs/WIP/HyperDrive-Providers/SIGNUP_AVAILABILITY_2026-12-07.md`. |
 | `HideRefreshTokens` | `true` | ✅ | Strips refresh token from most responses. Prevents token leakage in logs/responses. |
 | `SecretKey` | `7B6A835F-...` | ✅ | JWT signing secret. **Never share or commit the live value.** Rotate if compromised. |
 | `RemoveOldRefreshTokensAfterXDays` | `0` | ⚠️ | Purge expired refresh tokens from storage after N days. `0` = never purge automatically. Should be set (e.g. `7`). |
@@ -285,6 +287,18 @@ Controls billing tiers, quotas, and payment integration for OPORTAL subscribers.
 | Silver | 3,000,000 | 100,000 | 1,000,000 | $50 |
 | Gold | 30,000,000 | 1,000,000 | 5,000,000 | $250 |
 | Enterprise | Unlimited | Unlimited | Unlimited | Unlimited |
+
+### SubscriptionConfig.PlatformExposure
+
+What happens when a metered call's provider outcome stays unknown. After the hold period the reservation leaves the user's budget and delegated grant and becomes a platform-exposure record: never recorded as zero cost, and later provider evidence settles it against the platform, not the user. Administrators read `GET /api/subscription/usage/admin/platform-exposure`.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `UnknownOutcomeHoldHours` | `24` | Hours after the execution lease expired before the hold moves. At least 1. |
+| `MonthlyUserCapPercentOfAiBudget` | `25` | Most that can move per user per month, as a percentage of the plan's monthly AI budget. Above it the hold stays and is flagged for an administrator. |
+| `UnlimitedPlanMonthlyUserCapUsd` | `50` | The cap for plans without a monthly AI budget (Enterprise), where a percentage of 0 would mean nothing. |
+| `MonthlyAlertThresholdUsd` | `100` | WEB4 logs a warning when one month's total platform exposure passes this. |
+| `ApplyToExistingHolds` | `false` | When false, holds authorized before this policy first ran are only reported (dry run), never changed. |
 
 ---
 

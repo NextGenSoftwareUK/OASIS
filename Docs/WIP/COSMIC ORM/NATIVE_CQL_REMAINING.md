@@ -1,0 +1,40 @@
+# Native CQL: the 39 providers not yet CI-verified (2026-12-07, Cosmo (Claude))
+
+201/240 are verified (NATIVE_CQL_VERIFIED.txt). A provider moves to that list only when its CI job is green.
+
+## Written, not yet green (0)
+
+None.
+
+## Needs an account or key from David (24)
+
+| Provider | What is needed |
+|---|---|
+| Algolia | application id and API key |
+| BigQuery | Google Cloud project (the emulator rejects MERGE) |
+| Covalent, DuneAnalytics, Nansen | API key for each |
+| Databricks, MotherDuck, Redshift, Snowflake | a workspace or database and credentials for each |
+| GoogleMaps, HEREMaps, Mapbox, NianticLightship, WRLD3D | API key for each |
+| Moralis, MoralisStreams | Moralis API key |
+| OracleObjectStorage | Oracle Cloud bucket and keys |
+| Privy, PrivyServerWallets | Privy app id and secret |
+| Telegram | bot token and test chat |
+| Upstash | REST URL and token of an empty database |
+| Xata | database URL and key |
+| ZeroDev | project id |
+| Zilliz | Zilliz Cloud cluster (its query source only accepts that host) |
+
+Most of these still need CQL written (Algolia, BigQuery, Databricks, MotherDuck, Redshift, Snowflake, Telegram, OracleObjectStorage and Zilliz already have it).
+
+## Retired or unreachable (13)
+
+None of these has an official shutdown source recorded here yet, so none is proved impossible. Atlas owns retirement; Galadriel and Zapper are already being retired.
+
+Galadriel, Zapper, Fauna, Polybase, Reservoir, OpenZeppelinDefender, Loom, Cargo, ProviderName (a template, not a provider), ReadyPlayerMe, GelatoNetwork, OrionProtocol, PLAN. Observed on 2026-12-07: the API hosts of ReadyPlayerMe, GelatoNetwork and PLAN did not answer.
+
+## No query surface as built, or no data (2, not storage providers)
+
+| Provider | Why |
+|---|---|
+| EdgeSQLite | a HyperDrive sync state store, not a storage provider |
+| HoloOASIS.Edge | a replication target, not a storage provider |
