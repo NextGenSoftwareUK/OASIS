@@ -15,13 +15,18 @@ public sealed class MessagingStoreFixture : IAsyncLifetime
 {
     private DirectoryInfo _directory = null!;
     private SQLLiteDBOASIS _provider = null!;
+    public string DatabaseConnection { get; private set; } = null!;
     public MessagingManager Messaging { get; private set; } = null!;
     public HolonManager Holons { get; private set; } = null!;
+    /// <summary>Legacy (non-V2) manager: SQLite is the write authority, a local file store is its failover.</summary>
+    public HolonManager LegacyHolons { get; private set; } = null!;
+    public NextGenSoftware.OASIS.API.Providers.LocalFileOASIS.LocalFileOASIS Failover { get; private set; } = null!;
 
     public async Task InitializeAsync()
     {
         _directory = Directory.CreateTempSubdirectory("oasis-messaging-");
-        _provider = new SQLLiteDBOASIS($"Data Source={Path.Combine(_directory.FullName, "messaging.db")};Pooling=False");
+        DatabaseConnection = $"Data Source={Path.Combine(_directory.FullName, "messaging.db")};Pooling=False";
+        _provider = new SQLLiteDBOASIS(DatabaseConnection);
         var activated = await _provider.ActivateProviderAsync();
         Assert.False(activated.IsError, activated.Message);
         var dna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS
@@ -31,6 +36,20 @@ public sealed class MessagingStoreFixture : IAsyncLifetime
         providers.RegisterProvider(_provider);
         Messaging = new MessagingManager(_provider, dna, providers);
         Holons = new HolonManager(_provider, dna, providers);
+
+        Failover = new NextGenSoftware.OASIS.API.Providers.LocalFileOASIS.LocalFileOASIS(
+            storageDirectory: Path.Combine(_directory.FullName, "failover"));
+        var failoverActivated = await Failover.ActivateProviderAsync();
+        Assert.False(failoverActivated.IsError, failoverActivated.Message);
+        var legacyDna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS
+            { StorageProviders = new StorageProviderSettings() } };
+        var legacy = new ProviderManager(_provider, legacyDna)
+            { IsAutoFailOverEnabled = true, IsAutoLoadBalanceEnabled = false, IsAutoReplicationEnabled = false };
+        legacy.RegisterProvider(_provider);
+        legacy.RegisterProvider(Failover);
+        var listed = legacy.SetAndReplaceAutoFailOverListForProviders("SQLLiteDBOASIS,LocalFileOASIS");
+        Assert.False(listed.IsError, listed.Message);
+        LegacyHolons = new HolonManager(_provider, legacyDna, legacy);
     }
 
     public Task DisposeAsync()
@@ -45,11 +64,15 @@ public sealed partial class MessagingSqliteTests : IClassFixture<MessagingStoreF
 {
     private readonly MessagingManager _messaging;
     private readonly HolonManager _holons;
+    private readonly string _database;
+    private readonly HolonManager _legacy;
+    private readonly NextGenSoftware.OASIS.API.Providers.LocalFileOASIS.LocalFileOASIS _failover;
     private readonly Guid _alice = Guid.NewGuid();
     private readonly Guid _bob = Guid.NewGuid();
     private readonly Guid _carol = Guid.NewGuid();
 
-    public MessagingSqliteTests(MessagingStoreFixture fixture) => (_messaging, _holons) = (fixture.Messaging, fixture.Holons);
+    public MessagingSqliteTests(MessagingStoreFixture fixture) => (_messaging, _holons, _database, _legacy, _failover) =
+        (fixture.Messaging, fixture.Holons, fixture.DatabaseConnection, fixture.LegacyHolons, fixture.Failover);
 
     private static string NewPublicKey()
     {
@@ -83,6 +106,29 @@ public sealed partial class MessagingSqliteTests : IClassFixture<MessagingStoreF
         Assert.False(revoked.IsError, revoked.Message);
         Assert.Empty((await _messaging.GetDeviceKeysAsync(_alice)).Result);
         Assert.True((await _messaging.PublishDeviceKeyAsync(_alice, request)).IsError);
+    }
+
+    [Fact]
+    public async Task DeviceKeys_AreNotSaved_WhenTheDeviceIdCannotBeRead()
+    {
+        var request = new PublishDeviceKeyRequest { DeviceId = Guid.NewGuid(), PublicKey = NewPublicKey() };
+        Assert.False((await _messaging.PublishDeviceKeyAsync(_alice, request)).IsError);
+        await using var database = new Microsoft.Data.Sqlite.SqliteConnection(_database);
+        await database.OpenAsync();
+        // Alice's row can no longer be materialised, so a lookup of the id fails instead of answering.
+        await using var command = database.CreateCommand();
+        command.CommandText = "UPDATE Holon SET CreatedDate = 'unreadable' WHERE upper(Id) = $id";
+        command.Parameters.AddWithValue("$id", request.DeviceId.ToString().ToUpperInvariant());
+        Assert.Equal(1, await command.ExecuteNonQueryAsync());
+
+        var stolen = await _messaging.PublishDeviceKeyAsync(_bob,
+            new PublishDeviceKeyRequest { DeviceId = request.DeviceId, PublicKey = NewPublicKey() });
+
+        Assert.True(stolen.IsError);
+        // No save may be attempted: a provider whose save does not read first would overwrite the owner.
+        Assert.StartsWith("Could not check device id", stolen.Message);
+        command.CommandText = "SELECT CreatedDate FROM Holon WHERE upper(Id) = $id";
+        Assert.Equal("unreadable", await command.ExecuteScalarAsync());
     }
 
     [Fact]
