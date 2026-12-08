@@ -44,3 +44,4 @@ changed. Rules and tooling: `Docs/Devs/OASIS_DNA_Reference.md`, section "Keeping
 - Found, not changed (security programme owns secrets): the public template has a non-empty
   `OASIS.Security.HerzId.QeaPrivateSeed`. Reported to the security audit session.
 - Fixed: `Scripts/DnaSync/sync-dna-copies.js` defaulted to a backup folder that does not exist (`C:/Source/BACKUP/BACKUP`).
+- Railway writes on hold at the Tech Lead's request (Mongo connection string moving to a Railway shared variable). Nothing had been written to any OASIS_DNA_JSON. Resume dev, then staging, then production when the Tech Lead says Railway is clear; re-run the dry run first so the merge starts from their new values.
