@@ -535,6 +535,7 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
             services.AddSingleton<Services.Subscription.ISubscriptionPlanPriceReader, Services.Subscription.StripeSubscriptionPlanPriceReader>();
             services.AddSingleton<Services.Subscription.SubscriptionPlanCatalogue>();
             services.AddSingleton<Services.Subscription.ISubscriptionBillingPortal, Services.Subscription.StripeSubscriptionBillingPortal>();
+            services.AddSingleton<Services.Subscription.IPlatformExposureStore>(provider => provider.GetRequiredService<Services.Subscription.MongoSubscriptionUsageRepository>());
             services.AddSingleton<Services.Subscription.IPaidOverageStatementStore>(provider => provider.GetRequiredService<Services.Subscription.MongoSubscriptionUsageRepository>());
             services.AddSingleton<Services.Subscription.IPaidOverageGateway, Services.Subscription.StripePaidOverageGateway>();
             services.AddSingleton<Services.Subscription.PaidOverageBillingService>();

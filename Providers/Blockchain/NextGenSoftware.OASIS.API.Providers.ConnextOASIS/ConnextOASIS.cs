@@ -30,7 +30,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ConnextOASIS
     {
         private readonly HttpClient _http;
         private readonly string _postgrestUrl;
-        private bool _isActivated;
+        private bool _isActivated { get => IsProviderActivated; set => IsProviderActivated = value; }
         private readonly string _rpcUrl;
 
         public ConnextOASIS(string postgrestUrl = "https://postgrest.mainnet.connext.ninja", string rpcUrl = null)
@@ -69,7 +69,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ConnextOASIS
         public override OASISResult<bool> DeActivateProvider() => DeActivateProviderAsync().GetAwaiter().GetResult();
 
         public override async Task<OASISResult<bool>> ActivateProviderAsync()
-        { if (_evm != null) return await _evm.ActivateProviderAsync();
+        { if (_evm != null) return await EvmLifecycleAsync(_evm.ActivateProviderAsync());
             ObjectDisposedException.ThrowIf(disposed, this);
             if (publicMessages != null)
                 return await ActivateQuerySourceAsync(CancellationToken.None);
@@ -90,7 +90,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ConnextOASIS
         }
 
         public override async Task<OASISResult<bool>> DeActivateProviderAsync()
-        { if (_evm != null) return await _evm.DeActivateProviderAsync();
+        { if (_evm != null) return await EvmLifecycleAsync(_evm.DeActivateProviderAsync());
             if (publicMessages != null)
                 IsProviderActivated = false;
 
@@ -187,16 +187,18 @@ namespace NextGenSoftware.OASIS.API.Providers.ConnextOASIS
         public override OASISResult<IEnumerable<IHolon>> LoadAllHolons(HolonType t = HolonType.All, bool lc = true, bool rec = true, int md = 0, int cd = 0, bool coe = true, bool lcfp = false, int v = 0) => LoadAllHolonsAsync(t, lc, rec, md, cd, coe, lcfp, v).Result;
         public override OASISResult<IHolon> SaveHolon(IHolon h, bool sc = true, bool rec = true, int md = 0, bool coe = true, bool scop = false) => SaveHolonAsync(h, sc, rec, md, coe, scop).Result;
         public override OASISResult<IEnumerable<IHolon>> SaveHolons(IEnumerable<IHolon> holons, bool sc = true, bool rec = true, int md = 0, int cd = 0, bool coe = true, bool scop = false) => SaveHolonsAsync(holons, sc, rec, md, cd, coe, scop).Result;
-        public override OASISResult<IHolon> DeleteHolon(Guid id) => DeleteHolonAsync(id).Result;
-        public override OASISResult<IHolon> DeleteHolon(string k) => DeleteHolonAsync(k).Result;
+        public override OASISResult<IHolon> DeleteHolon(Guid id) { if (_evm != null) return _evm.DeleteHolon(id); var r = DeleteHolonAsync(id).Result; return new OASISResult<IHolon> { IsError = r.IsError, Message = r.Message }; }
+        public override OASISResult<IHolon> DeleteHolon(string k) { if (_evm != null) return _evm.DeleteHolon(k); var r = DeleteHolonAsync(k).Result; return new OASISResult<IHolon> { IsError = r.IsError, Message = r.Message }; }
         public override OASISResult<bool> Import(IEnumerable<IHolon> h) => ImportAsync(h).Result;
         public override OASISResult<IEnumerable<IHolon>> ExportAllDataForAvatarById(Guid id, int v = 0) => ExportAllDataForAvatarByIdAsync(id, v).Result;
         public override OASISResult<IEnumerable<IHolon>> ExportAllDataForAvatarByUsername(string u, int v = 0) => ExportAllDataForAvatarByUsernameAsync(u, v).Result;
         public override OASISResult<IEnumerable<IHolon>> ExportAllDataForAvatarByEmail(string e, int v = 0) => ExportAllDataForAvatarByEmailAsync(e, v).Result;
         public override OASISResult<IEnumerable<IHolon>> ExportAll(int v = 0) => ExportAllAsync(v).Result;
 
-        public OASISResult<IEnumerable<IAvatar>> GetAvatarsNearMe(long lat, long lon, int radius) { var r = new OASISResult<IEnumerable<IAvatar>>(); r.Result = new List<IAvatar>(); return r; }
-        public OASISResult<IEnumerable<IHolon>> GetHolonsNearMe(long lat, long lon, int radius, HolonType t) { var r = new OASISResult<IEnumerable<IHolon>>(); r.Result = new List<IHolon>(); return r; }
+        public OASISResult<IEnumerable<IAvatar>> GetAvatarsNearMe(long lat, long lon, int radius)
+            => _evm != null ? _evm.GetAvatarsNearMe(lat, lon, radius) : NoRecordStore<IEnumerable<IAvatar>>();
+        public OASISResult<IEnumerable<IHolon>> GetHolonsNearMe(long lat, long lon, int radius, HolonType t)
+            => _evm != null ? _evm.GetHolonsNearMe(lat, lon, radius, t) : NoRecordStore<IEnumerable<IHolon>>();
 
         public OASISResult<ITransactionResponse> SendToken(ISendWeb3TokenRequest req) => SendTokenAsync(req).GetAwaiter().GetResult();
         /// <summary>Signs and sends a transfer on the origin EVM chain behind the RPC endpoint: native coin when FromTokenAddress

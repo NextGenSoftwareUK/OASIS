@@ -27,14 +27,18 @@ BROWSER_ORIGIN = "https://web4.oasisomniverse.one"
 REDIS_FAMILY_PROVIDERS = ("RedisOASIS", "ValKeyOASIS", "GarnetOASIS", "KeyDBOASIS", "DragonflyOASIS")
 
 REVIEWED_EXACT_KEY_PROVIDERS = (
+    "SignProtocolOASIS",
     "HoloOASIS",
     "MeilisearchOASIS", "SolrOASIS", "ElasticsearchOASIS", "OpenSearchOASIS",
     "ArcadeDBOASIS", "SurrealDBOASIS", "QdrantOASIS", "RedisOASIS", "ValKeyOASIS",
     "DynamoDBOASIS", "TypesenseOASIS", "MinIOOASIS", "PocketBaseOASIS", "SupabaseOASIS", "FirebaseOASIS",
-    "WeaviateOASIS", "TigrisOASIS", "GarnetOASIS", "KeyDBOASIS", "DragonflyOASIS", "UpstashOASIS", "InfluxDBOASIS", "CouchbaseOASIS", "ArangoDBOASIS", "CockroachDBOASIS", "TimescaleDBOASIS", "CassandraOASIS", "RavenDBOASIS", "ScyllaDBOASIS", "LitestreamOASIS", "PineconeOASIS", "LanceDBOASIS", "NeonOASIS", "AlgoliaOASIS", "NileOASIS", "NetlifyBlobsOASIS", "FastlyOASIS", "DaprOASIS", "CloudflareOASIS", "VercelKVOASIS", "DenoDeployOASIS", "AppwriteOASIS", "ConvexOASIS", "TursoOASIS", "ENSOffchainOASIS", "OrbitDBOASIS", "GUNOASIS", "MilvusOASIS", "CloudinaryOASIS", "PgVectorOASIS", "ProofOfHumanityOASIS", "OracleObjectStorageOASIS", "SafeOASIS", "DruidOASIS", "PinotOASIS", "TemporalOASIS", "DiscordOASIS", "LivepeerOASIS", "TenderlyOASIS", "QuickNodeOASIS", "PinataOASIS", "PushProtocolOASIS", "LayerZeroOASIS",
-    "WorldIDOASIS", "ReclaimProtocolOASIS", "DecentralandOASIS", "TheGraphOASIS", "SubqueryOASIS", "SelfProtocolOASIS", "HolonymOASIS", "CivicOASIS", "MapLibreOASIS", "TheSandboxOASIS", "PolygonIDOASIS", "SEEDSOASIS", "IntelOpenVINOOASIS", "WakuOASIS", "DuckDBOASIS", "NATSJetStreamOASIS",
+    "WeaviateOASIS", "TigrisOASIS", "GarnetOASIS", "KeyDBOASIS", "DragonflyOASIS", "UpstashOASIS", "InfluxDBOASIS", "CouchbaseOASIS", "ArangoDBOASIS", "CockroachDBOASIS", "TimescaleDBOASIS", "CassandraOASIS", "RavenDBOASIS", "ScyllaDBOASIS", "LitestreamOASIS", "PineconeOASIS", "LanceDBOASIS", "NeonOASIS", "AlgoliaOASIS", "NileOASIS", "NetlifyBlobsOASIS", "FastlyOASIS", "DaprOASIS", "CloudflareOASIS", "VercelKVOASIS", "DenoDeployOASIS", "AppwriteOASIS", "ConvexOASIS", "TursoOASIS", "ENSOffchainOASIS", "OrbitDBOASIS", "GUNOASIS", "MilvusOASIS", "CloudinaryOASIS", "PgVectorOASIS", "ProofOfHumanityOASIS", "OracleObjectStorageOASIS", "SafeOASIS", "DruidOASIS", "PinotOASIS", "TemporalOASIS", "DiscordOASIS", "LivepeerOASIS", "TenderlyOASIS", "QuickNodeOASIS", "InfuraOASIS", "PinataOASIS", "PushProtocolOASIS", "LayerZeroOASIS",
+    "WorldIDOASIS", "ReclaimProtocolOASIS", "DecentralandOASIS", "TheGraphOASIS", "SubqueryOASIS", "SelfProtocolOASIS", "HolonymOASIS", "CivicOASIS", "MapLibreOASIS", "GOMapOASIS", "TheSandboxOASIS", "PolygonIDOASIS", "SEEDSOASIS", "IntelOpenVINOOASIS", "WakuOASIS", "DuckDBOASIS", "NATSJetStreamOASIS", "TRONOASIS",
 )
 FIXED_PUBLIC_CATALOGUES = {
+    "GOMapOASIS": (
+        "CQL_GOMAP_ROUTE_QUERY_SOURCE_OWNER", "gomap/osrm/berlin/driving", ("west-north", "north-east", "east-west"),
+    ),
     "IntelOpenVINOOASIS": (
         "CQL_OPENVINO_MODEL_QUERY_SOURCE_OWNER", "openvino/owned-models/cosmic_dummy", ("1", "2", "3"),
     ),
@@ -110,20 +114,40 @@ REVIEWED_PUBLIC_CATALOGUE_PROVIDERS = frozenset((*FIXED_PUBLIC_CATALOGUES,
     "CloudinaryOASIS", "OracleObjectStorageOASIS", "ProofOfHumanityOASIS",
     "GUNOASIS", "OrbitDBOASIS", "WakuOASIS", "DuckDBOASIS", "NATSJetStreamOASIS"))
 
-POLYGON_GATEWAY_CATALOGUES = {
-    "TenderlyOASIS": ("CQL_TENDERLY_POLYGON_QUERY_SOURCE_OWNER", "tenderlypolygon-public-accounts:0x89",
-                     "TenderlyPolygonAccountAddress"),
-    "QuickNodeOASIS": ("CQL_QUICKNODE_POLYGON_QUERY_SOURCE_OWNER", "quicknodepolygon-public-accounts:0x89",
-                       "QuickNodePolygonAccountAddress"),
-}
 POLYGON_GATEWAY_KEYS = (
     "0x0000000000000000000000000000000000000000",
     "0x000000000000000000000000000000000000dead",
     "0x0000000000000000000000000000000000001010",
 )
+EVM_GATEWAY_CATALOGUES = {
+    "TenderlyOASIS": ("CQL_TENDERLY_POLYGON_QUERY_SOURCE_OWNER", "tenderlypolygon-public-accounts:0x89",
+                     "TenderlyPolygonAccountAddress", POLYGON_GATEWAY_KEYS),
+    "QuickNodeOASIS": ("CQL_QUICKNODE_POLYGON_QUERY_SOURCE_OWNER", "quicknodepolygon-public-accounts:0x89",
+                       "QuickNodePolygonAccountAddress", POLYGON_GATEWAY_KEYS),
+    "InfuraOASIS": ("CQL_INFURA_QUERY_SOURCE_OWNER", "infuraethereum-public-accounts:0x1",
+                   "InfuraEthereumAccountAddress", (*POLYGON_GATEWAY_KEYS[:2],
+                       "0x00000000219ab540356cbb839cbe05303d7705fa")),
+}
 spec = importlib.util.spec_from_file_location("verification", ROOT / "Scripts/Sandbox/Verify-HostedCqlDemo.py")
 verification = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(verification)
+
+# A throwaway CI stack on loopback: plain HTTP, and its disposable tokens are stored as they are (no Windows DPAPI).
+if session_credentials.isolated_base():
+    BASE = session_credentials.isolated_base()
+    verification.protected_token = lambda value, *, decrypt=False: value
+
+
+# Set by a bounded runner (HostedRunLimits.RunLimits); None leaves other callers unchanged.
+LIMITS = None
+
+
+def unique_catalogue_properties(pairs):
+    """JSON object hook: a repeated property in a reviewed catalogue or configuration is an error, not last-one-wins."""
+    value = dict(pairs)
+    if len(value) != len(pairs):
+        raise ValueError("Duplicate JSON property.")
+    return value
 
 
 def write_new(path, data):
@@ -167,11 +191,15 @@ def call(route, token=None, body=None, method="POST", operation=None, *, cookie_
         headers["Content-Type"] = "application/json"
     request = urllib.request.Request(BASE + route, method=method, headers=headers,
                                     data=json.dumps(body).encode() if body is not None else None)
+    if LIMITS is not None:
+        LIMITS.before(route)
     try:
         response = urllib.request.build_opener(NoRedirect()).open(request, timeout=45)
     except urllib.error.HTTPError as error:
         response = error
     with response:
+        if LIMITS is not None:
+            LIMITS.after(response.status)
         raw = response.read(2 * 1024 * 1024 + 1)
         if capture_auth is not None:
             capture_auth(response.status, raw, response.headers.get_all("Set-Cookie") or [])
@@ -181,7 +209,7 @@ def call(route, token=None, body=None, method="POST", operation=None, *, cookie_
             raise RuntimeError("HTTP proof exceeds its response budget.")
         if (response.headers.get("Access-Control-Allow-Origin") != BROWSER_ORIGIN
                 or response.headers.get("Access-Control-Allow-Credentials") != "true"):
-            raise RuntimeError(f"HTTP {response.status}: the exact hosted browser credential origin was not acknowledged.")
+            raise RuntimeError("The exact hosted browser credential origin was not acknowledged.")
         if not raw:
             raise RuntimeError("HTTP acceptance failed with an empty response: " + str(response.status))
         data = json.loads(raw)
@@ -539,7 +567,87 @@ def native_logical_id(actor, provider, source, key):
     return str(uuid.UUID(bytes_le=bytes(digest)))
 
 
+def reviewed_record_presets(provider, ids, metadata_key=None, metadata_values=None):
+    if (metadata_key is None) != (metadata_values is None):
+        raise ValueError("Metadata selection requires both its field and native keys.")
+    presets = []
+    for suffix, count in (("records", 3), ("subset", 2)):
+        if metadata_key is not None:
+            predicate = {"metadataPath": [metadata_key], "scalar": "String", "operator": "In",
+                         "value": list(metadata_values[:count])}
+        else:
+            predicate = {"field": "Id", "scalar": "Guid", "operator": "In", "value": ids[:count]}
+        selection = {"orderBy": "None", "take": 25, "includeMetadata": True, "filters": [predicate]}
+        presets.extend([
+            {"id": "public-" + suffix, "label": f"{provider} public teaching records ({count})",
+             "request": dict(selection, provider=provider, maximumDurationMilliseconds=30000)},
+            {"id": "mongo-public-" + suffix, "label": f"MongoDB + {provider} ({count} source records)",
+             "operation": "Federation", "request": {
+                "scope": "Named", "providers": ["MongoDBOASIS", provider], "source": selection,
+                "identityMode": "PreserveCopies", "maximumProviderAttempts": 2,
+                "maximumDurationMilliseconds": 30000, "take": 25}},
+        ])
+    return presets
+
+
+def reviewed_tron_header_source(path):
+    if path is None or not path.is_file() or not 0 < path.stat().st_size <= 16384:
+        raise RuntimeError("An explicit retained TRON header catalogue is required.")
+    def unique(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise ValueError("Duplicate catalogue property.")
+            result[key] = value
+        return result
+    try:
+        source = json.loads(path.read_bytes(), object_pairs_hook=unique)
+        genesis = "00000000000000001ebf88508a03865c71d452e25f4d51194196a1d22b6653dc"
+        expected = {"schema": 1, "rpcUrl": "https://api.trongrid.io/walletsolidity/getblock",
+                    "genesisHash": genesis, "consistency": "SolidityNodeSolidified",
+                    "blockHeights": ["1", "2", "3"], "sourceOwner": "374ef405-02b9-4424-b2c6-3e187104a262"}
+        if not isinstance(source, dict) or type(source.get("schema")) is not int or source != expected:
+            raise ValueError("Retained source identity, heights or fields differ.")
+    except (ValueError, UnicodeError):
+        raise RuntimeError("The retained TRON header catalogue must match exactly; credentials are separate.") from None
+    ids = [native_logical_id(source["sourceOwner"], "TRONOASIS", "tron-public-solidified:" + genesis, height)
+           for height in source["blockHeights"]]
+    return {"presets": reviewed_record_presets("TRONOASIS", ids, "TronBlockHeight", source["blockHeights"]),
+            "sourceBinding": {"CQL_TRON_PUBLIC_HEADER_QUERY_SOURCE_JSON": json.dumps(source, separators=(",", ":"))},
+            "publicIds": ids, "requiredQueryableMetadataKey": "TronBlockHeight"}
+
+
+def reviewed_sign_public_source(path):
+    """The Sign Protocol public descriptor: its fixed official origin, an owner and three distinct attestation uids."""
+    if path is None or not path.is_file() or not 0 < path.stat().st_size <= 4096:
+        raise RuntimeError("An explicit reviewed native teaching catalogue is required.")
+    try:
+        source = json.loads(path.read_bytes(), object_pairs_hook=unique_catalogue_properties)
+        uids = source["uids"]
+        if (set(source) != {"schema", "origin", "sourceOwner", "uids"} or source["schema"] != 1
+                or source["origin"] != "https://mainnet-rpc.sign.global/api/"
+                or str(uuid.UUID(source["sourceOwner"])) != source["sourceOwner"]
+                or not isinstance(uids, list) or len(uids) != 3 or len(set(uids)) != 3
+                or any(not re.fullmatch(r"onchain_evm_[1-9][0-9]{0,9}_0x[0-9a-f]{1,64}", uid) for uid in uids)):
+            raise ValueError("Unexpected Sign Protocol public descriptor.")
+    except (AttributeError, KeyError, TypeError, ValueError) as error:
+        raise RuntimeError("The reviewed teaching catalogue requires the exact Sign Protocol public descriptor.") from error
+    # Each Sign attestation is one public API request, so its examples are bounded tighter than the default.
+    presets = reviewed_record_presets("SignProtocolOASIS", uids)
+    for preset in presets:
+        request = preset["request"]
+        request.update(take=8, maximumDurationMilliseconds=5000)
+        if "source" in request:
+            request["source"]["take"] = 8
+    return {"presets": presets,
+            "sourceBinding": {"CQL_SIGN_PUBLIC_SOURCE_JSON": json.dumps(source, separators=(",", ":"))}}
+
+
 def reviewed_exact_key_source(provider, path):
+    if provider == "TRONOASIS":
+        return reviewed_tron_header_source(path)
+    if provider == "SignProtocolOASIS":
+        return reviewed_sign_public_source(path)
     if path is None or not path.is_file() or not 0 < path.stat().st_size <= 16384:
         raise RuntimeError("An explicit reviewed native teaching catalogue is required.")
     try:
@@ -548,7 +656,7 @@ def reviewed_exact_key_source(provider, path):
             raise ValueError("Catalogue must be a JSON object.")
         names_only = provider == "ENSOffchainOASIS"
         fixed_public = FIXED_PUBLIC_CATALOGUES.get(provider)
-        polygon_gateway = POLYGON_GATEWAY_CATALOGUES.get(provider)
+        evm_gateway = EVM_GATEWAY_CATALOGUES.get(provider)
         fields = ({"Actor", "LiveIds"} if provider == "NATSJetStreamOASIS" else
                   {"Actor", "Names"} if names_only else {"Actor", "LiveIds", "DeletedId", "MissingId"})
         public_keys = {
@@ -562,8 +670,10 @@ def reviewed_exact_key_source(provider, path):
                                          "objectstorage.us-phoenix-1.oraclecloud.com/n/oraclebigdatadb/b/workshop-data/o",
                                          r"bds-livelabs/[a-z0-9][a-z0-9-]{0,79}\.sh"),
         }.get(provider)
-        if fixed_public or polygon_gateway:
-            fields = {"Actor"}
+        if provider == "DynamoDBOASIS":
+            fields.add("Region")
+        if fixed_public or evm_gateway:
+            fields = {"Actor", "Origin"} if provider == "GOMapOASIS" else {"Actor"}
         elif public_keys:
             fields = {"Actor", public_keys[0]}
         if provider == "CloudinaryOASIS":
@@ -755,11 +865,19 @@ def reviewed_exact_key_source(provider, path):
             raise ValueError("Unexpected Tigris source address.")
         if set(catalogue) != fields:
             raise ValueError("Unexpected teaching catalogue shape.")
-        if polygon_gateway:
-            _, namespace, _ = polygon_gateway
-            ids = [native_logical_id(catalogue["Actor"], provider, namespace, key) for key in POLYGON_GATEWAY_KEYS]
+        if evm_gateway:
+            _, namespace, _, keys = evm_gateway
+            ids = [native_logical_id(catalogue["Actor"], provider, namespace, key) for key in keys]
             record_ids = ids
         elif fixed_public:
+            if provider == "GOMapOASIS":
+                origin = catalogue["Origin"]
+                label = r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"
+                match = re.fullmatch(rf"https://({label}(?:\.{label})*\.?)(?::([0-9]{{1,5}}))?/?", origin)
+                if (not match or len(match[1].rstrip(".")) > 253
+                        or match[1].rstrip(".") in ("router.project-osrm.org", "routing.openstreetmap.de")
+                        or (match[2] and not 1 <= int(match[2]) <= 65535)):
+                    raise ValueError("A dedicated HTTPS GOMap origin is required.")
             _, namespace, keys = fixed_public
             ids = [native_logical_id(catalogue["Actor"], provider, namespace, key) for key in keys]
             record_ids = ids
@@ -821,28 +939,20 @@ def reviewed_exact_key_source(provider, path):
                            for row in originals)
                     or {row["Id"] for row in originals} != set(record_ids[:-1])):
                 raise ValueError("Object-store descriptor requires exact original object receipts.")
-    except (AttributeError, KeyError, TypeError, ValueError):
+    except (AttributeError, KeyError, TypeError, ValueError) as error:
         raise RuntimeError("The reviewed teaching catalogue requires canonical, distinct record identities"
                            " and any provider-specific original receipts.") from error
-    presets = []
-    for suffix, count in (("records", 3), ("subset", 2)):
-        if polygon_gateway:
-            predicate = {"metadataPath": [polygon_gateway[2]], "scalar": "String", "operator": "In",
-                         "value": list(POLYGON_GATEWAY_KEYS[:count])}
-        else:
-            predicate = {"field": "Id", "scalar": "Guid", "operator": "In", "value": ids[:count]}
-        selection = {"orderBy": "None", "take": 25, "includeMetadata": True, "filters": [predicate]}
-        presets.extend([
-            {"id": "public-" + suffix, "label": f"{provider} public teaching records ({count})",
-             "request": dict(selection, provider=provider, maximumDurationMilliseconds=30000)},
-            {"id": "mongo-public-" + suffix, "label": f"MongoDB + {provider} ({count} source records)",
-             "operation": "Federation", "request": {
-                "scope": "Named", "providers": ["MongoDBOASIS", provider], "source": selection,
-                "identityMode": "PreserveCopies", "maximumProviderAttempts": 2,
-                "maximumDurationMilliseconds": 30000, "take": 25}},
-        ])
+    presets = reviewed_record_presets(provider, ids,
+        evm_gateway[2] if evm_gateway else None,
+        list(evm_gateway[3]) if evm_gateway else None)
     review = {"presets": presets}
-    if provider == "TigrisOASIS":
+    if provider == "DynamoDBOASIS":
+        region = catalogue["Region"]
+        if not isinstance(region, str) or not re.fullmatch(r"[a-z]{2}(?:-[a-z0-9]+)+-[1-9][0-9]*", region):
+            raise RuntimeError("A canonical AWS region is required for the reviewed DynamoDB catalogue.")
+        review["sourceBinding"] = {"CQL_DYNAMODB_QUERY_REGION": region,
+                                   "CQL_DYNAMODB_QUERY_PROBE_ID": ids[0]}
+    elif provider == "TigrisOASIS":
         review["sourceBinding"] = {"CQL_TIGRIS_QUERY_ORIGIN": catalogue["Endpoint"],
                                    "CQL_TIGRIS_QUERY_BUCKET": catalogue["Bucket"],
                                    "CQL_TIGRIS_QUERY_PROBE_ID": ids[0]}
@@ -940,12 +1050,14 @@ def reviewed_exact_key_source(provider, path):
     elif provider == "TursoOASIS":
         review["sourceBinding"] = {"CQL_TURSO_QUERY_ORIGIN": catalogue["Origin"],
                                    "CQL_TURSO_QUERY_PROBE_ID": ids[0]}
-    elif fixed_public or polygon_gateway:
-        setting, _, _ = fixed_public or polygon_gateway
+    elif fixed_public or evm_gateway:
+        setting = (fixed_public or evm_gateway)[0]
         review["sourceBinding"] = {setting: catalogue["Actor"]}
-        if polygon_gateway:
+        if provider == "GOMapOASIS":
+            review["sourceBinding"]["CQL_GOMAP_ROUTE_QUERY_SOURCE_ORIGIN"] = catalogue["Origin"]
+        if evm_gateway:
             review["publicIds"] = ids
-            review["requiredQueryableMetadataKey"] = polygon_gateway[2]
+            review["requiredQueryableMetadataKey"] = evm_gateway[2]
     elif provider == "TemporalOASIS":
         source = {"owner": catalogue["Actor"], "namespace": namespace,
                   "runs": [{"workflowId": run["WorkflowId"], "runId": run["RunId"]} for run in runs],
@@ -957,6 +1069,9 @@ def reviewed_exact_key_source(provider, path):
     elif provider in ("OrbitDBOASIS", "GUNOASIS"):
         prefix = "CQL_" + provider.removesuffix("OASIS").upper() + "_QUERY_"
         review["sourceBinding"] = {prefix + "SIDECAR": catalogue["Sidecar"], prefix + "PROBE_ID": ids[0]}
+    elif provider in ("WeaviateOASIS", "UpstashOASIS", "InfluxDBOASIS", "CouchbaseOASIS", "ArangoDBOASIS"):
+        # The configured probe record must be one of the reviewed teaching records.
+        review["sourceBinding"] = {"CQL_" + provider.removesuffix("OASIS").upper() + "_QUERY_PROBE_ID": ids[0]}
     elif provider == "ZillizOASIS":
         review["sourceBinding"] = {"CQL_ZILLIZ_QUERY_ORIGIN": catalogue["Origin"],
                                    "CQL_ZILLIZ_QUERY_PROBE_ID": ids[0]}

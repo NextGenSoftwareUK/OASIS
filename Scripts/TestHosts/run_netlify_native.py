@@ -88,6 +88,11 @@ def run(native_data_only=False):
         remaining=[p for p in (owned/'native-blobs').rglob('*') if p.is_file()]
         if remaining:raise RuntimeError('Independent official filesystem retains blobs or metadata.')
         (owned/'independent.json').write_text(json.dumps({'source':check(['git','-C',str(ROOT),'rev-parse','HEAD']),'officialPackage':'@netlify/blobs','version':VERSION,'npmIntegrity':locked['integrity'],'packageLockSha256':hashlib.sha256(lock).hexdigest(),'nativeDataAndMetadataFiles':len(remaining),'done':52,'total':52,'providerKeyModes':2,'hosted':False,'transport':'official-uncached-runtime','apiTransportAccepted':False,'scope':'Official unmodified filesystem-backed Netlify development runtime transport, not managed global consistency/IAM/durability or API-prefix qualification.'},indent=2))
+        PHASE='native-cql'
+        result=cmd(['dotnet','test',str(project),'-c','Release','--filter','FullyQualifiedName~NetlifyBlobsNativeCqlTests','-m:2','-nr:false','-p:UseSharedCompilation=false','--logger','console;verbosity=normal'],env=env,timeout=600)
+        if result.returncode or not re.search(r'Total tests:\s+1\b',result.stdout) or not re.search(r'Passed:\s+1\b',result.stdout):
+            print(result.stdout[-3000:].replace(token,'[REDACTED]'));raise RuntimeError('Native CQL did not pass.')
+        print('NATIVE_CQL_PASSED')
         return 0
     finally:
         stop_owned(owned,state)
