@@ -15,3 +15,10 @@
 - First local run on a real CockroachDB container failed ("Canonical field/type/operator is unsupported: Name"): CockroachDB was still identity-only in `PostgreSqlCqlCompiler.CapabilitiesFor`. Added it to the proven list; the journey then passed locally against the real engine (1/1). Unit tests: Cockroach 12/12, PostgreSQL 106/106 (the guard test now uses Supabase as the identity-only example and lists CockroachDB as proven).
 - Local container `cosmo-cockroach-breadth` removed afterwards.
 - Open: CI confirmation of the new workflow; next the same journey for Supabase.
+
+## 2026-12-08 - Breadth candidates scanned after CockroachDB - Cosmo (Claude)
+
+- Every provider on the shared Postgres compiler now has breadth (PostgreSQL, Timescale, Neon, Fly, Nile, pgvector, CockroachDB). MySQL family is PlanetScale only (done).
+- Supabase is not a quick copy: it reads through its REST API, not Npgsql, so it needs its own PostgREST filter compiler (own item).
+- Cassandra and ScyllaDB are not a quick copy either: holon content is a JSON text blob in `oasis_holons` and the provider forbids ALLOW FILTERING, so native breadth needs new columns/SAI indexes and a schema migration. Needs a design decision before work.
+- X10 isolated run 48177932300 still queued at 23:xx UTC; next check at least 10 minutes later.
