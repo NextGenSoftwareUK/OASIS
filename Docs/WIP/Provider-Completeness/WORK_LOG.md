@@ -425,3 +425,5 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 - Open: first CI run of the workflow; failover run 47972775712 result to send to the Tech Lead.
 
 - 2026-12-08 (Atlas (Claude)), PR 578: failover run 47972775712 failed at the contract compile, not in a test: the NftNoOp fixture overrides burn(uint256) but Web3CoreOASIS.burn was not virtual (TypeError). The failover job now compiles the fixtures (full compile). Fixed at the source: burn is virtual (no ABI or bytecode change; the embedded-ABI check is unaffected). Re-dispatched; result still owed to the Tech Lead.
+
+- 2026-12-08 (Atlas (Claude)), PR 578: second failover failure was the same compile step: NftBoundaryFixture declares burn without `override`. The fixture had not compiled since Web3CoreOASIS gained burn. Fixed in Scripts/TestHosts/compile-web3core-storage.cjs (`public virtual override`). Verified locally with solc 0.8.26 (scratch install, removed): both fixtures and the embedded-ABI check compile. Re-dispatched.
