@@ -317,3 +317,4 @@ Resume here (start nothing until the Tech Lead messages):
 - XMTP native CQL added (XMTPOASIS.Cql.cs, over Atlas's EVM storage from PR 573) with a check in the EVM storage conformance; builds, waiting on evm-native-storage.
 - X10 isolated (run 47917703771) now reaches the CQL isolation check and stopped on CQL_ADMISSION_REQUIRED: the isolated WEB4 now gets the sandbox's zero-price admission profile. Tooling tests (run 47917703821): 633 ran, one module could not import `yaml`; the job installs it. Both waiting on CI.
 - Nostr (social run 47935106247, 1/1 passed) and XMTP (EVM storage run 47935642976, 78/78 incl. XMTP async with CQL) native CQL passed: 200/240.
+- X10 isolated run 47944541216: WEB4 refused the admission profile without SUBSCRIPTION_USAGE_ENABLED; now set. Tooling tests (run 47944541221) pass.
