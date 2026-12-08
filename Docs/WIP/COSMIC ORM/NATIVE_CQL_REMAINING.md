@@ -1,10 +1,10 @@
-# Native CQL: the 42 providers not yet CI-verified (2026-12-07, Cosmo (Claude))
+# Native CQL: the 40 providers not yet CI-verified (2026-12-07, Cosmo (Claude))
 
-198/240 are verified (NATIVE_CQL_VERIFIED.txt). A provider moves to that list only when its CI job is green.
+200/240 are verified (NATIVE_CQL_VERIFIED.txt). A provider moves to that list only when its CI job is green.
 
-## Written, not yet green (3)
+## Written, not yet green (1)
 
-Nostr, Synapse, XMTP.
+Synapse.
 
 ## Needs an account or key from David (24)
 
