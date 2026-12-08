@@ -81,6 +81,10 @@ namespace NextGenSoftware.OASIS.API.DNA
         public CosmosBlockChainOASISProviderSettings CosmosBlockChainOASIS { get; set; }
         public NEAROASISProviderSettings NEAROASIS { get; set; }
         public BaseOASISProviderSettings BaseOASIS { get; set; }
+        public ZkSyncOASISProviderSettings ZkSyncOASIS { get; set; }
+        public LineaOASISProviderSettings LineaOASIS { get; set; }
+        public ScrollOASISProviderSettings ScrollOASIS { get; set; }
+        public XRPLOASISProviderSettings XRPLOASIS { get; set; }
         public SuiOASISProviderSettings SuiOASIS { get; set; }
         public MoralisOASISProviderSettings MoralisOASIS { get; set; }
         public AztecOASISProviderSettings AztecOASIS { get; set; }
@@ -180,6 +184,8 @@ namespace NextGenSoftware.OASIS.API.DNA
         public bool HoloNETORMUseReflection { get; set; }
         
         // Rust DNA Template Configuration (moved from STARDNA). Paths use forward slashes for cross-platform; .NET Path.Combine normalizes.
+        /// <summary>Legacy name of STARBasePath, still present in the deployed Railway DNA. Not read by code; set STARBasePath instead.</summary>
+        public string BaseSTARPath { get; set; } = "";
         public string STARBasePath { get; set; } = ""; // Base path for STAR/Rust templates. Blank = resolve at runtime (e.g. same folder as app); then Rust paths below are relative to this or absolute.
         public string RustDNARSMTemplateFolder { get; set; } = "DNATemplates/RustDNATemplates/RSM";  // Rust DNA Templates that hAPPs are built from (relative to STARBasePath).
         public string RustTemplateLib { get; set; } = "core/lib.rs"; // relative to RustDNARSMTemplateFolder above.

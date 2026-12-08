@@ -22,6 +22,8 @@ namespace NextGenSoftware.OASIS.API.DNA
         //public string CurrentLiveVersion { get; set; }
         //public string CurrentStagingVersion { get; set; }
         //public string OASISVersion { get; set; }
+        /// <summary>True in the production deployment's DNA (Railway production sets it). Informational: no code branches on it yet.</summary>
+        public bool IsProduction { get; set; } = false;
         public string Terms { get; set; }
         public LoggingSettings Logging { get; set; }
         public ErrorHandlingSettings ErrorHandling { get; set; }
