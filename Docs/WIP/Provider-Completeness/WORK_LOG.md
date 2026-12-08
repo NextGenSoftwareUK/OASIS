@@ -407,3 +407,5 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
   src/Web3CoreOASISBaseProvider.AvatarLoad.cs and AvatarDelete.cs), run it in the same Docker setup as the 78/78 run, then drop the
   demotions for the methods it proves. Branch work/evm-held-ops. Do not touch Providers/Shared/TestSupport (Tess).
 - Held until Development is green: PR 554 (Development merge pending, needs 574/566 first).
+
+- 2026-12-07 (Atlas (Claude)), branch work/evm-held-ops: EvmHeldOperationsConformance (Web3Core UnitTests) now runs inside EvmStorageConformanceTests for Biconomy, EAS, PolygonID, Pimlico, XMTP, ZeroDev, Orion and ChainLink, sync and async: LoadAllAvatars, LoadAllAvatarDetails, LoadAvatarByProviderKey, ExportAll, ExportAllDataForAvatarByEmail/Username (own holons only), DeleteAvatarByEmail/Username. Builds clean. CI run 47981932612 (workflow_dispatch of evm-native-storage). Search and nearby are not covered yet. The demotions in provider_na_reasons.json stay until the run is green.
