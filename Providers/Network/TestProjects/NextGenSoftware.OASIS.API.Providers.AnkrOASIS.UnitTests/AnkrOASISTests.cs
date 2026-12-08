@@ -78,6 +78,7 @@ namespace NextGenSoftware.OASIS.API.Providers.AnkrOASIS.UnitTests
 
         [TestMethod]
         [TestCategory("Live")]
+        [TestCategory("RequiresSetting")]
         public async Task Live_LoadAvatarByProviderKey_ReturnsAddressAvatar()
         {
             const string address = "0x0000000000000000000000000000000000000000";

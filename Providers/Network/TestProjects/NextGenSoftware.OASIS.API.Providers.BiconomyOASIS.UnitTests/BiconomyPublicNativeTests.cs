@@ -14,6 +14,7 @@ public sealed class BiconomyPublicNativeTests
 {
     // The retained catalogue is mandatory: a missing variable fails the test instead of skipping it.
     [TestMethod, TestCategory("NativeBiconomyPublic")]
+    [TestCategory("RequiresSetting")]
     public async Task LivePublicRecordsRunIdentityLookupThreeAndTwo()
     {
         string path = Environment.GetEnvironmentVariable("COSMIC_BICONOMY_PUBLIC_SOURCE")

@@ -36,4 +36,8 @@
   <PropertyGroup Condition="'$(MSBuildProjectName)' == 'NextGenSoftware.OASIS.API.ONODE.Core'">
     <NoWarn>$(NoWarn);NU1605</NoWarn>
   </PropertyGroup>
+  <!-- Provider unit tests leave out tests tagged RequiresSetting by default; see Providers/unit-tests.runsettings. -->
+  <PropertyGroup Condition="'$(RunSettingsFilePath)' == '' and '$(RunRequiresSetting)' != 'true' and $([System.String]::Copy('$(MSBuildProjectName)').StartsWith('NextGenSoftware.OASIS.API.Providers.')) and $([System.String]::Copy('$(MSBuildProjectName)').EndsWith('.UnitTests'))">
+    <RunSettingsFilePath>$(MSBuildThisFileDirectory)Providers/unit-tests.runsettings</RunSettingsFilePath>
+  </PropertyGroup>
 </Project>

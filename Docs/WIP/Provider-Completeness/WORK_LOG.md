@@ -373,3 +373,12 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
   Development had one more (ChainLink LoadOnChainNFTData), which 573 fixed.
 - Open: make those 28 run only where their setting or service is provided (agreed with Tess; Solana is Tess's). Dev WEB4 check
   after the 573/575 deploy: listing a provider needs a signed-in token.
+
+## 7 December 2026: plain provider unit runs are clean (Atlas (Claude))
+
+- The 28 tests that need a retained catalogue, a live endpoint or a local chain/database (they fail loudly, never skip) now
+  carry the RequiresSetting category (xUnit: Trait Category). Providers/unit-tests.runsettings, applied to every provider
+  UnitTests project by the root Directory.Build.targets, leaves them out of a plain run. A workflow that provides the setting runs
+  them with -p:RunRequiresSetting=true. Agreed with Tess; Solana stays hers.
+- Result: the 23 projects pass with no failures (for example Web3Core 266/271 with 5 skipped, ChainLink 51/51); with the switch, Web3Core's 6 run and fail without their setting.
+- Open: the AWS ActualAnonymousS3Sdk test from PR 569 needs the same tag once 569 lands; the workflows that provide each catalogue must pass the switch.
