@@ -1,0 +1,9 @@
+# Cosmo (Claude) work log, 2026-12-08
+
+## Phase-2 parity beyond identity lookup: scan before starting (Tech Lead asked for the next features on finished providers)
+
+- The 201 native CQL providers mostly use the shared identity-lookup compiler (`BoundedIdentityCqlCompiler`: look up a record by Id). Only about 20 provider test projects carry a breadth journey (filters, ordering, paging, content search): AzureCosmosDB, DynamoDB, Neon, ArangoDB, ArcadeDB, ClickHouse, CouchDB, Couchbase, DuckDB, Elasticsearch, FlyIO, Litestream, Nile, OpenSearch, OracleDB, PgVector, PlanetScale, PostgreSQL, PouchDB, QuestDB.
+- Parity is 168/168 on MongoDB, SQLite and Neo4j only (`CQL_PARITY_CHECKLIST.md`), extensions 9/13.
+- Mapping and virtual mapping belong to Mira (track 4); the sandbox to Sandy (track 9). Joins, transactions and the full/virtual/hybrid workflows exist only on the three reference stores.
+- Proposed order, cheapest proof first: (1) breadth CQL on the SQL-family providers that share a compiler with PostgreSQL or MySQL (proved on a local Postgres or MariaDB container, then CI); (2) the same journey on the document and search engines already in CI; (3) joins and transactions on one SQL provider before widening.
+- Nothing started yet; the next step is to pick (1), name the providers and prove the first on a local container.
