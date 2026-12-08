@@ -107,7 +107,11 @@ group=$(group)
 used=$(awk '/^anon / {print $2}' "$group/memory.stat")
 (watch > oom.txt) & watcher=$!
 docker update --memory $(( used - 104857600 )) --memory-swap $(( used - 104857600 )) web4 > /dev/null || true      # 100 MiB less than it is using
-sleep 20; cat "$group/memory.events"
+sleep 20
+docker inspect -f 'container {{.State.Status}}, OOMKilled {{.State.OOMKilled}}, exit code {{.State.ExitCode}}' web4 || true
+sudo dmesg | grep -i -E 'oom|killed process' | tail -n 8 || true
+[ -f "$group/memory.events" ] || fail "the container itself was stopped, not only the conductor"
+cat "$group/memory.events"
 docker update --memory 3g --memory-swap 3g web4 > /dev/null
 grep -q '^oom_kill [1-9]' "$group/memory.events" && passed "Linux stopped something for memory" || fail "nothing was stopped, so this showed nothing"
 [ -d /proc/$conductor ] && fail "the conductor was not what Linux stopped" || passed "the conductor was stopped first"

@@ -116,6 +116,11 @@ jobs:
       - name: Use it, break it and turn it off
         run: |
           docker builder prune -af > /dev/null; df -h /
+          # The runner's Docker uses the systemd cgroup driver, so each container is a systemd scope, and systemd stops the whole
+          # scope (OOMPolicy=stop) when the kernel kills any process in it for memory. That would stop the container instead of
+          # only the conductor, which a host without systemd scopes does not do. Use the cgroupfs driver, as such a host does.
+          echo '{"exec-opts":["native.cgroupdriver=cgroupfs"]}' | sudo tee /etc/docker/daemon.json > /dev/null
+          sudo systemctl restart docker; docker info -f 'cgroup driver {{.CgroupDriver}}, cgroup v{{.CgroupVersion}}'
           bash Scripts/Sandbox/qualify_holonet_web4.sh oasis-web4:holonet holonet ${{ inputs.holonet_image }}
       - if: always()
         run: tail -n 150 web4.log
