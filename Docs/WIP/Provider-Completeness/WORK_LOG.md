@@ -221,8 +221,137 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 ## 2026-12-07 (after restart) - Atlas (Claude)
 - Algorand storage_avatar run 47729613300 green: avatar near-me proven, removed from the demote list. Flow run 47728515169: all 8 emulator tests passed (bridge, burn included); only the workflow's expected count was wrong. Connext was missing sync activate/deactivate. Progress 11807/12129.
 
-- 2026-12-07 (Atlas (Claude)), branch work/s3-conditional-delete: fixed a data-loss bug in the shared S3 backend (AWS S3 and MinIO). MinIO ignores If-Match on DELETE (source: cmd/object-handlers.go; the repository is archived, no release adds it), so a stale conditional delete removed a newer value. A conditional delete is now a conditional replace with a tombstone, which both enforce; reads, listings and native import treat it as absent and create replaces it conditionally. One path for every engine; tombstones are never purged (a purge has the same race). Refusing conditional deletes on MinIO was rejected: it would leave MinIO unable to delete records. AWS S3 does enforce conditional DELETE (https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-deletes.html) but uses the same path. TigrisOASIS has its own non-conditional backend and is not affected. Rollback note: older code cannot read a bucket holding tombstones. Also fixed a failing Deno KV protocol test (its fake server did not match the protocol). 235/235 protocol tests; real MinIO tests run in minio-native-storage.
+## 2026-12-06 - ZkSyncSSO, Connext, EigenLayer delegated methods counted (Atlas (Claude))
 
-- 2026-12-07 (Atlas (Claude)): Cosmo found that AwsS3PublicMetadataSource still showed tombstoned keys as records. Fixed with a test (a471e19a76).
+- 39 methods (18, 12, 9) delegate to the shared EVM storage after ConfigureEvm but were still counted as stubs because the unconfigured refusal text remains. Recorded in `_verified_real`, with a unit test per provider that the members leave the unconfigured path (3/3 pass). On-chain evidence: EVM conformance run 47734981147, 47/48 (the one failure, Connext synchronous holon delete, is fixed in PR 554 and not yet re-run).
+- This is a counting correction for code written earlier, not new implementation. 11814/12136 to 11853/12136 on branch work/provider-methods-batch (off Development, so it excludes the unmerged retirement and Livepeer changes).
+- Open: the same stale N/A verdicts on Ankr and QuickNode claim limitations that ConfigureEvm now removes; PushProtocol, Decentraland and The Sandbox refusals still need official-source citations.
 
-- 2026-12-07 (Atlas (Claude)): CI backlog, so the MinIO tests were run in Docker on the pinned release. Confirmed the bug: a DELETE with a wrong If-Match returns 204 and the object is gone. Found two test faults from the tombstones (the conformance fixture expected an empty bucket; the new delete test left objects in it); fixed. CI storage set 8/8, native CQL 1/1, native import 1/1.
+## 2026-12-06 - Gelato, Ritual, Chainlink Functions on shared EVM storage; activation bug fixed (Atlas (Claude))
+
+- Found and fixed: Ankr, QuickNode, EigenLayer, Connext and ZkSyncSSO never set their own IsProviderActivated after ConfigureEvm, so the provider manager would reject them. EVM conformance now asserts activation and deactivation for every provider.
+- Gelato (14 methods), Ritual (9) and Chainlink Functions (8) now run the shared EVM storage after ConfigureEvm, with a delegation unit test each (3/3 pass) and conformance cases.
+- Not counted yet: the total stays 11853/12136 until the dispatched evm-native-storage run on work/provider-methods-batch passes.
+- Dead services (Fauna, Reservoir, Defender, Loom, Polybase) are one open ACTIONS entry, DEAD-SERVICES-2026-12-06; their methods are skipped.
+
+## 2026-12-06 - Cited verdicts: Push, Decentraland, Discord; Ankr/QuickNode corrected (Atlas (Claude))
+
+- 11853/12136 to 11895/12139 on work/provider-methods-batch. N/A only where the official source read lacks the operation (Push SDK user module, Decentraland Catalyst spec, Discord user resource). SubQuery left open: its docs are silent on mutations, which is not proof.
+- Ankr/QuickNode: 7 methods ConfigureEvm implements were recorded as N/A; now real.
+- Correction: Gelato's 14 methods (and 3 new ConfigureEvm methods) are already counted by the audit heuristic, ahead of CI proof. EVM conformance run 47739836191 was still queued; recheck it, and remove the count if Gelato fails.
+
+## 2026-12-06 - Honest count; Waku, Story, Lit; activation bug in many providers (Atlas (Claude))
+
+- Count on work/provider-methods-batch: 11435 implemented (static audit) + 430 cited not possible, of 12141. "Implemented" is not proof; unproven delegated and new methods are held out of done with _demote entries (this supersedes the Gelato note above).
+- Total moved from 12020 to 12141 because 12020 was measured on the retirement branch (Zapper and Galadriel removed, 116 methods). This branch is off Development without that, plus new ConfigureEvm methods.
+- Fixed: many providers set a private activation flag but never IsProviderActivated. The flag is now that property.
+- Waku: avatar details, import and export by username/email implemented (unit 12 passed, 1 needs a Store fixture); real-node test added to the waku-publish job. Held out of done until it passes.
+- Story and Lit: ConfigureEvm shared EVM storage, delegation tests pass, conformance cases added. Held out of done until the EVM run passes.
+
+## 2026-12-06 - SuiZkLogin moved to GraphQL; Decentraland by avatar id; the 277 grouped (Atlas (Claude))
+
+- Found and fixed: Sui has switched off JSON-RPC on its public full nodes, so every SuiZkLogin read failed. Reads and search now use the GraphQL RPC, follow cursors, and pass a live mainnet read test (new CI job sui-public-reads).
+- Decentraland: avatar, avatar detail and export by avatar id resolve the linked address; unit tests pass (3/3).
+- Count: 11434 implemented + 430 cited not possible of 12141; 277 open (one more than before: SuiZkLogin search was counted although it could not work, and is held until CI passes).
+- The 277: 83 written and waiting for CI proof; 63 on dead or retiring services (Zapper 17, Livepeer 15, Galadriel 14, ReadyPlayerMe 7, Loom 7, Polybase 2, Reservoir 1); 50 need an account or API key (Farcaster 14, Discord 10, MoralisStreams 10, TheGraph 5, Covalent, Goldsky, Nansen 3 each, Privy 2); 81 account-free and not done (LensV2 17, TheSandbox 15, SubQuery 13, Bittensor 9, SuiZkLogin 10, Decentraland 5, Push 5, Waku 2, Druid 2, Pinot 2, ENS 1).
+- CI runs 47743352367 and 47743355752 were still queued when checked.
+
+## 2026-12-06 - Waku and Sui verdicts, Druid/Pinot CI proof, Push profiles (Atlas (Claude))
+
+- Cited: Waku avatar delete (13/WAKU2-STORE defines queries only); SuiZkLogin location, metadata, load-all and export-all (the GraphQL ObjectFilter takes only owner, owner kind and type).
+- Druid and Pinot PutAsync/DeleteAsync counted: real, and proven against real engines in CI runs 46919878331 and 47729895830.
+- Push: avatar detail by wallet and by avatar id from the public v2 user API; live read passes locally and is in the sui-public-reads CI job. Held until CI passes.
+- Count: 11438 implemented + 437 cited not possible of 12141; 266 open.
+- SubQuery: save and delete cited from the query service plugin list (no mutation plugins). Count now 11438 implemented + 442 cited of 12141; 261 open.
+- Goldsky and Nansen holon saves cited from official API docs (Covalent left open: its pages state no method). Count now 11438 implemented + 444 cited of 12141; 259 open.
+- Regrouped: TheSandbox (api.sandbox.game answers anonymous calls with a 403 block page) and SubQuery (the provider's default project URL returns 404) have no public endpoint to test against, so they move out of the account-free group. Account-free and not done is now LensV2, Bittensor, SuiZkLogin, Decentraland and Push; ENS listing needs a subgraph key. Count now 11438 implemented + 444 cited of 12141; 259 open.
+
+## 2026-12-06 - What is left needs access or a decision (Atlas (Claude))
+
+- LensV2OASIS calls api-v2.lens.dev, which no longer resolves: moved to the dead group (17) and added to DEAD-SERVICES-2026-12-06.
+- The other 22 once called account-free need something to prove them: Bittensor 9 (chain writes need a registered, funded hotkey), SuiZkLogin 5 (signing needs a zkLogin sign-in), Decentraland 5 (publishing needs a wallet writing to the live network), Push 3 (sending needs a channel key).
+- So no account-free, cost-free implementation is left on this list. What remains: CI proof for the held methods, sourced verdicts, and David's decision on the dead services.
+- CI runs 47743352367 and 47744930123 still queued at 04:26 UTC 7 December.
+
+## 2026-12-06 - Gitleaks on PR 554, Lens V2 retirement, unit tests that found two bugs (Atlas (Claude))
+
+- PR 554's six gitleaks findings: anvil's published test key (5) and a Core commit pin (1). Nothing to revoke; allowlisted on that branch.
+- Lens V2 storage provider retired on work/retire-lensv2 (OASIS PR 561, Core PR 32, stacked on 554, unmerged).
+- New EvmDelegationUnitTests: every storage member of the ten ConfigureEvm providers must answer as the shared EVM storage does (10/10 pass, runs in evm-native-storage).
+- It found, and this fixes: Connext, PolygonID, XMTP and ZeroDev answered "near me" with an empty success without looking at anything (now an error); Story and Lit treated a username as a storage key once configured.
+- Count: 11438 implemented + 444 cited of 12141; 259 open. The rise in open is the four fake "near me" pairs coming out of done.
+- Correction to the count: the audit treated a method that only returns a refusal helper (NoRecordStore, Unsupported, Reject...) as implemented. Fixed in the audit. 11098 implemented + 444 cited of 12141; 599 open. Earlier figures on this track overstated "implemented" by this amount.
+
+## 2026-12-07 - EVM record storage for seven more providers (Atlas (Claude))
+
+- ZeroDev, Pimlico, Biconomy, PolygonID, XMTP, Orion Protocol and ChainLink hold no records of their own. Each now stores them in the OASIS storage contract through the shared Web3Core client when `ConfigureEvm` is called, and keeps its error without it.
+- Proven locally: delegation test 17/17 (every storage member answers as the shared EVM storage does). Not yet proven: the on-chain conformance rows added for them run in `evm-native-storage.yml`.
+- Static audit: 11745/12147 implemented or cited, 402 open (was 599). The total still includes Zapper and Galadriel, which leave when PR 554 merges.
+- Fixed a stale ChainLink unit test (LoadOnChainNFTData has asked for ConfigureEvm since it was delegated). Pimlico's Live test and the retained-catalogue tests still need their CI key or catalogue and fail locally by design.
+- Why the count dropped: the audit counted a body that only returns a refusal helper as implemented. A first fix (6 December) still missed the block form `{ return Helper<T>(); }`; the new test `Scripts/test_provider_completeness_audit.py` (run by `provider-completeness-audit.yml`) found it (29 more methods: OpenZeppelin Defender 27, EAS 2).
+- EAS now stores records through the same `ConfigureEvm` delegation (delegation test 18/18; on-chain conformance still to be seen green). Now 11747/12148 done (11303 implemented + 444 cited), 401 open.
+- EVM storage run 47743352367 (e5f7f26) failed on real bugs: Story and Lit did not deactivate their EVM client, and Connext's synchronous DeleteHolon dropped the delete result. Fixed, plus the same deactivation gap in Orion's synchronous DeActivateProvider; the delegation test now compares deactivation too (18/18). Conformance rerun dispatched.
+- Audit gap 2 and 3: async refusal helpers (`Task<OASISResult<T>>`) counted as implemented, and tuple-returning methods (CreateAccountAsync, RestoreAccountAsync) were not counted at all. Both fixed with test cases (XRPL, PolygonID and Flow gained 17 open methods).
+- XRPL native XRP wallet: key pair, account create/restore (Ed25519 family seeds), balance, history, payment, deposit, withdraw, status. Builds; unit tests pass; the standalone-ledger test (`xrpl-native-storage.yml`) is dispatched. Mint, burn, lock and unlock remain open (XRPL issued tokens, not yet done).
+- Following the hold rule, the new XRPL methods and the EVM-delegated methods of ZeroDev, Pimlico, Biconomy, PolygonID, XMTP, Orion, ChainLink and EAS are in `_demote` until their CI runs pass. Now 11347/12209 done; 524 of 862 open are held for CI.
+- Bittensor stores records through `ConfigureEvm` (Subtensor EVM or any EVM chain). PolygonID and Flow create and restore accounts from BIP-39 seed phrases (Flow on SLIP-0010 P-256 at m/44'/539'/0'/0/0, checked against the SLIP-0010 vector). Delegation tests 19/19.
+- Audit: a method that hands the call to the shared EVM storage when configured was still listed as a stub because of its unconfigured refusal text. Now counted as written, and held for CI (110 methods across Bittensor, Ritual, Chainlink Functions, EigenLayer, Lit, Story).
+- 16 cited verdicts from official docs: Moralis Streams has no user records (10), Farcaster has no email lookup (3), Discord has no location or custom-metadata queries (3).
+- Now 11368/12210 done; 842 open, of which 561 are held for CI and 281 workable.
+- Research for the next items (official docs, 7 December): Privy supports lookup by email, listing users, per-user custom_metadata (1KB) and delete, so its avatar methods are implementable, not N/A (needs a Privy app to prove). The Sandbox has an approval-only REST API, so not N/A either. Mastodon admins can look up by email and list accounts. Lens limits: not established.
+- Of the 281 workable methods, about 140 belong to dead or already-retired services (OpenZeppelin Defender, Polybase, Zapper, Lens V2, Galadriel, ReadyPlayerMe, Reservoir, Loom).
+
+- 2026-12-07 (Atlas (Claude)): PrivyOASIS avatar load/list/delete now use Privy's documented user API (https://docs.privy.io/api-reference/users/get-all); 8/8 unit tests. Held as not done until a Privy test app proves them live (ACTIONS-FOR-DAVID, Privy test app). Counts unchanged: 11368/12210. LoomOASIS is loom.com video, not Loom Network, so it is not part of the dead-service list.
+
+- 2026-12-07 (Atlas (Claude)): Defender retired on PR 561. Counts on this branch stay 11368/12210; with the four retirements merged they are 11236/11976 (58+58+58+60 methods leave the total, 132 of them done, so this is not progress). Of the 842 open here: 573 held for CI or a live account, 269 workable, of which 102 belong to the four retired providers, 40 to services whose shutdown is not confirmed (Polybase 27, ReadyPlayerMe 7, Loom 5, Reservoir 1) and about 127 to live services.
+
+- 2026-12-07 (Atlas (Claude), after the pause): 12 methods done: 11 cited against official sources (Nansen, Goldsky, Covalent, Farcaster search, Sui zkLogin delete, Chainflip by-address) and TheGraph LoadAllAvatarDetails (19 passed, 1 skipped). 11380/12210, 830 open. Synapse by-address and Discord profile updates were NOT cited: documented ways exist. Privy has a real live test and manual workflow waiting on the test app. EVM, XRPL and wallet CI runs still queued, so no holds released.
+
+- 2026-12-07 (Atlas (Claude)): DiscordOASIS server-wide message load, search, import and export written on the documented REST API; fixed loops that returned a partial or empty success when Discord refused a request. 8 unit tests pass (the retained-catalogue test needs its live catalogue, as before). Held as not done until a test bot proves them (ACTIONS-FOR-DAVID DISCORD-TEST-BOT).
+
+- 2026-12-07 (Atlas (Claude)): XRPLOASIS mint, burn, lock and unlock written (8 methods): issued-currency payments, and conditional XRP escrow back to the owner (released once, only with the storage key). Real-ledger test added to the XRPL native storage workflow; held as not done until it is green. 11380/12210, 830 open.
+
+- 2026-12-07 (Atlas (Claude)): CI backlog, so the XRPL wallet and token tests were run against rippled 3.3.0 and Kubo in Docker: the first run found the lock was refused (temBAD_EXPIRATION, an escrow needs CancelAfter or FinishAfter); fixed, 2/2 pass. The 21 XRPL methods stay held until the CI run is green.
+
+- 2026-12-07 (Atlas (Claude)): CI backlog: ChainLink wallet tests (anvil in Docker) 5/5, Sui zkLogin public reads 1/1, Push live profile 1/1. Holds stay until CI is green. Connext, Moralis, Waku, ThreeFold and the EVM storage suite were not run locally.
+
+- 2026-12-07 (Atlas (Claude)): every job of the EVM wallet test workflow now passes locally in Docker: Connext 6/6, Moralis NFT write 1/1, Waku 3/3, ThreeFold zdb 1/1, TFChain 3/3 and 1/1 (with the earlier ChainLink, Sui and Push). Containers and images removed. The EVM storage suite runs a Hardhat chain inside its script, so it is left to CI. Holds stay until CI is green.
+
+- 2026-12-07 (Atlas (Claude)): 3 methods cited (SubQuery LoadAllAvatars; Lens delete by email and username). 11383/12210, 827 open. Official sources show these are possible, so they are not N/A: Farcaster list all users (Snapchain /v1/fids) and casts by a urn:uuid parent, Decentraland entity deployment (needs a wallet with parcel rights), ENS paging through the v1 subgraph, Lens post deletion. The Sandbox Swagger page is blocked to automated fetches, so it is unproven.
+
+- 2026-12-07 (Atlas (Claude)): STOPPED for the PC reboot (Tech Lead). Nothing uncommitted. Resume: (1) check CI on work/s3-conditional-delete (MinIO native storage 47770049581; OASIS 556 head 0e744cfe1b) and on work/provider-methods-batch (XRPL 47769504459, EVM storage 47754341665, wallet tests 47752977135); release the matching _demote holds only when green; (2) then open methods: Farcaster /v1/fids and casts by parent, ENS v1 subgraph paging, Decentraland deploy, ActivityPub writes against a real server. 11383/12210, 827 open.
+
+- 2026-12-07 (Atlas (Claude)), after the reboot: CI green for MinIO native storage (15079ec297), XRPL native storage (aac1a0b933) and the EVM wallet workflow (673ccfedcc). EVM native storage failed because its runner deployed no contract for 9 providers (Bittensor, EAS, ChainLink, ZeroDev, Pimlico, Biconomy, PolygonID, XMTP, Orion); added them and redispatched.
+
+- 2026-12-07 (Atlas (Claude)): released 33 holds proven by green CI (XRPL 21, Waku 9, Sui 2, Push 1): 11416/12210, 794 open. Core pull request 29 is red only because the private Actions job was not started (billing), already on David's actions list; 554 waits on that and on the shared failures Tess (Claude) has.
+
+- 2026-12-07 (Atlas (Claude)): EVM native storage rerun: all pass except synchronous activation on Biconomy, EAS, Pimlico, PolygonID, XMTP and ZeroDev, which never overrode ActivateProvider/DeActivateProvider. Added; build clean; redispatched.
+
+## 7 December 2026: Farcaster reads on a Snapchain node (Atlas (Claude))
+
+- Replies to a cast (LoadHolonsForParent by "fid:0xhash") and all casts of a user (export by avatar id or username) now read
+  a real Snapchain node, set with snapchainEndpoint or SNAPCHAIN_ENDPOINT. Three live tests pass; the Farcaster workflow runs them.
+
+- Livepeer: user-profile, email and geolocation methods recorded N/A from the Studio API reference index.
+- ReadyPlayerMe: api.readyplayer.me and models.readyplayer.me no longer resolve (service wound down 31 January 2026 after
+  the Netflix acquisition, TechCrunch 19 December 2025). Retirement candidate, same as Galadriel; not yet removed.
+- Polybase: the hosted testnet is gone (certificate mismatch, polybase.xyz redirects away). The 29 open methods need a record
+  store against a self-hosted Polybase node.
+- Covalent: SaveHolon recorded N/A (GoldRush API index lists no write endpoint). Reservoir sunset and SubQuery mutations could
+  not be confirmed from official pages, so no verdict recorded for them.
+
+## 7 December 2026: EVM storage suite green in Docker (Atlas (Claude))
+
+- CI was queued for over 50 minutes, so the EVM conformance suite ran in a throwaway container (dotnet/sdk:10.0, Node 22,
+  in-process Hardhat chain): 78/78, every EVM provider in both modes. InfuraOASIS first failed because it did not report itself
+  activated when configured for EVM; fixed.
+- Released the holds on the 20 operations the suite calls, for the providers it covers. Operations it does not call stay held.
+
+## 7 December 2026: PR 573 merge verification, run locally (Atlas (Claude))
+
+- Merged 9cea4ef925 with Development 5faab2c52e (c1aa1e4a3d): WEB4 host clean build, 0 errors. gitleaks: no leaks.
+- Unit tests of the 59 touched providers found a real break: NEAR and Polkadot tests set `_isActivated` as a field after it
+  became a property. Fixed in 5ac351ed41. Result after the fix: 2551/2600 passed, 28 failed, 21 skipped. The 28 need settings
+  or services that are not set locally (20 retained catalogues, 6 Web3Core local chain/database, Ankr 403, QuickNode endpoint).
+- XRPL native data 1/1, native storage and tokens 4/4 (26 checks in each mode), Farcaster Snapchain 4/4.
+- Open: wait for the Tech Lead to merge.

@@ -108,7 +108,7 @@ namespace NextGenSoftware.OASIS.API.Providers.EigenLayerOASIS
         }
 
         public override async Task<OASISResult<bool>> ActivateProviderAsync()
-        { if (_evm != null) return await _evm.ActivateProviderAsync();
+        { if (_evm != null) return await EvmLifecycleAsync(_evm.ActivateProviderAsync());
             var r = new OASISResult<bool>();
             try
             {
@@ -122,10 +122,10 @@ namespace NextGenSoftware.OASIS.API.Providers.EigenLayerOASIS
             return r;
         }
 
-        public override Task<OASISResult<bool>> DeActivateProviderAsync()
-        { if (_evm != null) return _evm.DeActivateProviderAsync();
+        public override async Task<OASISResult<bool>> DeActivateProviderAsync()
+        { if (_evm != null) return await EvmLifecycleAsync(_evm.DeActivateProviderAsync());
             IsProviderActivated = false;
-            return Task.FromResult(new OASISResult<bool> { Result = true, Message = "EigenLayerOASIS deactivated." });
+            return await Task.FromResult(new OASISResult<bool> { Result = true, Message = "EigenLayerOASIS deactivated." });
         }
 
         public override OASISResult<bool> ActivateProvider() => ActivateProviderAsync().Result;

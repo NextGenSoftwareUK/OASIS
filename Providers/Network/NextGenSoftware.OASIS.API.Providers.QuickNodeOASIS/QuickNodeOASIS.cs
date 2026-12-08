@@ -40,13 +40,13 @@ namespace NextGenSoftware.OASIS.API.Providers.QuickNodeOASIS
         }
 
         public override async Task<OASISResult<bool>> ActivateProviderAsync()
-        { if (_evm != null) return await _evm.ActivateProviderAsync();
+        { if (_evm != null) return await EvmLifecycleAsync(_evm.ActivateProviderAsync());
             var r = new OASISResult<bool>();
             try { var res = await RpcAsync("eth_blockNumber"); r.Result = res["error"] == null && res["errors"] == null && res["result"] != null && res["result"].Type != Newtonsoft.Json.Linq.JTokenType.Null; if (r.Result) { IsProviderActivated = true; r.Message = "QuickNodeOASIS activated"; } else OASISErrorHandling.HandleError(ref r, "QuickNodeOASIS: the service returned an error instead of the activation data."); }
             catch (Exception ex) { OASISErrorHandling.HandleError(ref r, $"QuickNode activation failed: {ex.Message}", ex); }
             return r;
         }
-        public override async Task<OASISResult<bool>> DeActivateProviderAsync() { if (_evm != null) return await _evm.DeActivateProviderAsync(); IsProviderActivated = false; return new OASISResult<bool> { Result = true }; }
+        public override async Task<OASISResult<bool>> DeActivateProviderAsync() { if (_evm != null) return await EvmLifecycleAsync(_evm.DeActivateProviderAsync()); IsProviderActivated = false; return new OASISResult<bool> { Result = true }; }
         public override OASISResult<bool> ActivateProvider() => ActivateProviderAsync().Result;
         public override OASISResult<bool> DeActivateProvider() => DeActivateProviderAsync().Result;
 
