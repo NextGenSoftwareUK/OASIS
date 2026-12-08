@@ -57,6 +57,7 @@
       "SecretKey": "TEST_SECRET_KEY",
       "HideVerificationToken": true,
       "StrictAvatarAvailabilityCheck": false,
+      "UniqueAvatarNames": false,
       "HideRefreshTokens": true,
       "RemoveOldRefreshTokensAfterXDays": 0,
       "JwtTokenExpirationMinutes": 15,

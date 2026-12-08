@@ -1,11 +1,12 @@
 name: Sign-up on MongoDB through WEB4
 
 # Real WEB4 API against a throwaway MongoDB container (never the shared Atlas cluster): free and taken names, case,
-# failed lookups and simultaneous sign-ups, with Security.StrictAvatarAvailabilityCheck off and on.
+# failed lookups and simultaneous sign-ups, with Security.StrictAvatarAvailabilityCheck off and on, then
+# Security.UniqueAvatarNames on across two WEB4 processes.
 
 on:
   push:
-    branches: [Development, work/warp-signup]
+    branches: [Development, work/warp-signup, work/warp-name-claim]
     paths:
       - '.github/workflows/signup-mongo-web4.yml'
       - 'Scripts/TestHosts/signup_mongo_web4.py'

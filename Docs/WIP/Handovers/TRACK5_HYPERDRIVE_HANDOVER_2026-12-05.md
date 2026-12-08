@@ -50,3 +50,11 @@ Full test run for 566: build `ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI` in R
 - 558: Development merged; Polkadot proven, matrix 417/489.
 - 552: Development merged; it carries the same Espresso test files as 559.
 - 564: only the five shared failures and gitleaks; Tess, Atlas and 568 have them.
+
+### Sign-up work (Warp (Claude), 7 December 2026)
+
+- 564: head `d23689edf2`; real-SQLite tests for item transfer and karma added (4/4, and 4/4 fail without the fix).
+- 574: the eight approved name-claim points built (Core `c36dc351ee`, OASIS `1ba0f88862`). MongoDB proof queued: run 47925887561.
+- Combined Core batch `test/warp-core-batch`: runs 47923343017, 47923345264, 47923339079 queued.
+- 571 (head `f16a446fb6`) and 566 CI queued; 566's MongoDB run is 47919057951.
+- Pending: the security audit session goes first on `AvatarManager-Reset.cs` and `-Private.cs`; rebase when it sends its branch.
