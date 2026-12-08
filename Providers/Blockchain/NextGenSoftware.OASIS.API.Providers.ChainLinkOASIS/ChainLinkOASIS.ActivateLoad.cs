@@ -46,6 +46,14 @@ namespace NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS
     {
         public override async Task<OASISResult<bool>> ActivateProviderAsync()
         {
+            // With a storage contract configured, activation follows the shared EVM storage.
+            if (_store != null)
+            {
+                var stored = await _store.ActivateProviderAsync();
+                IsProviderActivated = _store.IsProviderActivated;
+                return stored;
+            }
+
             var response = new OASISResult<bool>();
             try
             {
@@ -80,6 +88,14 @@ namespace NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS
 
         public override async Task<OASISResult<bool>> DeActivateProviderAsync()
         {
+            // With a storage contract configured, activation follows the shared EVM storage.
+            if (_store != null)
+            {
+                var stored = await _store.DeActivateProviderAsync();
+                IsProviderActivated = _store.IsProviderActivated;
+                return stored;
+            }
+
             var response = new OASISResult<bool>();
             try
             {
@@ -100,71 +116,71 @@ namespace NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS
             return DeActivateProviderAsync().Result;
         }
 
-        public override async Task<OASISResult<IAvatar>> LoadAvatarAsync(Guid id, int version = 0) { await Task.CompletedTask; return NoRecordStore<IAvatar>(); }
+        public override async Task<OASISResult<IAvatar>> LoadAvatarAsync(Guid id, int version = 0) { if (_store != null) return await _store.LoadAvatarAsync(id, version); await Task.CompletedTask; return NoRecordStore<IAvatar>(); }
 
-        public override OASISResult<IAvatar> LoadAvatar(Guid id, int version = 0) => NoRecordStore<IAvatar>();
+        public override OASISResult<IAvatar> LoadAvatar(Guid id, int version = 0) => _store != null ? _store.LoadAvatar(id, version) : NoRecordStore<IAvatar>();
 
-        public override async Task<OASISResult<IAvatar>> LoadAvatarByProviderKeyAsync(string providerKey, int version = 0) { await Task.CompletedTask; return NoRecordStore<IAvatar>(); }
+        public override async Task<OASISResult<IAvatar>> LoadAvatarByProviderKeyAsync(string providerKey, int version = 0) { if (_store != null) return await _store.LoadAvatarByProviderKeyAsync(providerKey, version); await Task.CompletedTask; return NoRecordStore<IAvatar>(); }
 
-        public override OASISResult<IAvatar> LoadAvatarByProviderKey(string providerKey, int version = 0) => NoRecordStore<IAvatar>();
+        public override OASISResult<IAvatar> LoadAvatarByProviderKey(string providerKey, int version = 0) => _store != null ? _store.LoadAvatarByProviderKey(providerKey, version) : NoRecordStore<IAvatar>();
 
-        public override async Task<OASISResult<IAvatar>> LoadAvatarByEmailAsync(string avatarEmail, int version = 0) { await Task.CompletedTask; return NoRecordStore<IAvatar>(); }
+        public override async Task<OASISResult<IAvatar>> LoadAvatarByEmailAsync(string avatarEmail, int version = 0) { if (_store != null) return await _store.LoadAvatarByEmailAsync(avatarEmail, version); await Task.CompletedTask; return NoRecordStore<IAvatar>(); }
 
-        public override OASISResult<IAvatar> LoadAvatarByEmail(string avatarEmail, int version = 0) => NoRecordStore<IAvatar>();
+        public override OASISResult<IAvatar> LoadAvatarByEmail(string avatarEmail, int version = 0) => _store != null ? _store.LoadAvatarByEmail(avatarEmail, version) : NoRecordStore<IAvatar>();
 
-        public override async Task<OASISResult<IAvatar>> LoadAvatarByUsernameAsync(string avatarUsername, int version = 0) { await Task.CompletedTask; return NoRecordStore<IAvatar>(); }
+        public override async Task<OASISResult<IAvatar>> LoadAvatarByUsernameAsync(string avatarUsername, int version = 0) { if (_store != null) return await _store.LoadAvatarByUsernameAsync(avatarUsername, version); await Task.CompletedTask; return NoRecordStore<IAvatar>(); }
 
-        public override OASISResult<IAvatar> LoadAvatarByUsername(string avatarUsername, int version = 0) => NoRecordStore<IAvatar>();
+        public override OASISResult<IAvatar> LoadAvatarByUsername(string avatarUsername, int version = 0) => _store != null ? _store.LoadAvatarByUsername(avatarUsername, version) : NoRecordStore<IAvatar>();
 
-        public override async Task<OASISResult<IAvatarDetail>> LoadAvatarDetailAsync(Guid id, int version = 0) { await Task.CompletedTask; return NoRecordStore<IAvatarDetail>(); }
+        public override async Task<OASISResult<IAvatarDetail>> LoadAvatarDetailAsync(Guid id, int version = 0) { if (_store != null) return await _store.LoadAvatarDetailAsync(id, version); await Task.CompletedTask; return NoRecordStore<IAvatarDetail>(); }
 
-        public override OASISResult<IAvatarDetail> LoadAvatarDetail(Guid id, int version = 0) => NoRecordStore<IAvatarDetail>();
+        public override OASISResult<IAvatarDetail> LoadAvatarDetail(Guid id, int version = 0) => _store != null ? _store.LoadAvatarDetail(id, version) : NoRecordStore<IAvatarDetail>();
 
-        public override async Task<OASISResult<IAvatarDetail>> LoadAvatarDetailByEmailAsync(string avatarEmail, int version = 0) { await Task.CompletedTask; return NoRecordStore<IAvatarDetail>(); }
+        public override async Task<OASISResult<IAvatarDetail>> LoadAvatarDetailByEmailAsync(string avatarEmail, int version = 0) { if (_store != null) return await _store.LoadAvatarDetailByEmailAsync(avatarEmail, version); await Task.CompletedTask; return NoRecordStore<IAvatarDetail>(); }
 
-        public override OASISResult<IAvatarDetail> LoadAvatarDetailByEmail(string avatarEmail, int version = 0) => NoRecordStore<IAvatarDetail>();
+        public override OASISResult<IAvatarDetail> LoadAvatarDetailByEmail(string avatarEmail, int version = 0) => _store != null ? _store.LoadAvatarDetailByEmail(avatarEmail, version) : NoRecordStore<IAvatarDetail>();
 
-        public override async Task<OASISResult<IAvatarDetail>> LoadAvatarDetailByUsernameAsync(string avatarUsername, int version = 0) { await Task.CompletedTask; return NoRecordStore<IAvatarDetail>(); }
+        public override async Task<OASISResult<IAvatarDetail>> LoadAvatarDetailByUsernameAsync(string avatarUsername, int version = 0) { if (_store != null) return await _store.LoadAvatarDetailByUsernameAsync(avatarUsername, version); await Task.CompletedTask; return NoRecordStore<IAvatarDetail>(); }
 
-        public override OASISResult<IAvatarDetail> LoadAvatarDetailByUsername(string avatarUsername, int version = 0) => NoRecordStore<IAvatarDetail>();
+        public override OASISResult<IAvatarDetail> LoadAvatarDetailByUsername(string avatarUsername, int version = 0) => _store != null ? _store.LoadAvatarDetailByUsername(avatarUsername, version) : NoRecordStore<IAvatarDetail>();
 
-        public override async Task<OASISResult<IEnumerable<IAvatar>>> LoadAllAvatarsAsync(int version = 0) { await Task.CompletedTask; return NoRecordStore<IEnumerable<IAvatar>>(); }
+        public override async Task<OASISResult<IEnumerable<IAvatar>>> LoadAllAvatarsAsync(int version = 0) { if (_store != null) return await _store.LoadAllAvatarsAsync(version); await Task.CompletedTask; return NoRecordStore<IEnumerable<IAvatar>>(); }
 
-        public override OASISResult<IEnumerable<IAvatar>> LoadAllAvatars(int version = 0) => NoRecordStore<IEnumerable<IAvatar>>();
+        public override OASISResult<IEnumerable<IAvatar>> LoadAllAvatars(int version = 0) => _store != null ? _store.LoadAllAvatars(version) : NoRecordStore<IEnumerable<IAvatar>>();
 
-        public override async Task<OASISResult<IEnumerable<IAvatarDetail>>> LoadAllAvatarDetailsAsync(int version = 0) { await Task.CompletedTask; return NoRecordStore<IEnumerable<IAvatarDetail>>(); }
+        public override async Task<OASISResult<IEnumerable<IAvatarDetail>>> LoadAllAvatarDetailsAsync(int version = 0) { if (_store != null) return await _store.LoadAllAvatarDetailsAsync(version); await Task.CompletedTask; return NoRecordStore<IEnumerable<IAvatarDetail>>(); }
 
-        public override OASISResult<IEnumerable<IAvatarDetail>> LoadAllAvatarDetails(int version = 0) => NoRecordStore<IEnumerable<IAvatarDetail>>();
+        public override OASISResult<IEnumerable<IAvatarDetail>> LoadAllAvatarDetails(int version = 0) => _store != null ? _store.LoadAllAvatarDetails(version) : NoRecordStore<IEnumerable<IAvatarDetail>>();
 
-        public override async Task<OASISResult<IAvatar>> SaveAvatarAsync(IAvatar avatar) { await Task.CompletedTask; return NoRecordStore<IAvatar>(); }
+        public override async Task<OASISResult<IAvatar>> SaveAvatarAsync(IAvatar avatar) { if (_store != null) return await _store.SaveAvatarAsync(avatar); await Task.CompletedTask; return NoRecordStore<IAvatar>(); }
 
-        public override OASISResult<IAvatar> SaveAvatar(IAvatar avatar) => NoRecordStore<IAvatar>();
+        public override OASISResult<IAvatar> SaveAvatar(IAvatar avatar) => _store != null ? _store.SaveAvatar(avatar) : NoRecordStore<IAvatar>();
 
-        public override async Task<OASISResult<IAvatarDetail>> SaveAvatarDetailAsync(IAvatarDetail avatarDetail) { await Task.CompletedTask; return NoRecordStore<IAvatarDetail>(); }
+        public override async Task<OASISResult<IAvatarDetail>> SaveAvatarDetailAsync(IAvatarDetail avatarDetail) { if (_store != null) return await _store.SaveAvatarDetailAsync(avatarDetail); await Task.CompletedTask; return NoRecordStore<IAvatarDetail>(); }
 
-        public override OASISResult<IAvatarDetail> SaveAvatarDetail(IAvatarDetail avatarDetail) => NoRecordStore<IAvatarDetail>();
+        public override OASISResult<IAvatarDetail> SaveAvatarDetail(IAvatarDetail avatarDetail) => _store != null ? _store.SaveAvatarDetail(avatarDetail) : NoRecordStore<IAvatarDetail>();
 
-        public override async Task<OASISResult<bool>> DeleteAvatarAsync(Guid id, bool softDelete = true) { await Task.CompletedTask; return NoRecordStore<bool>(); }
+        public override async Task<OASISResult<bool>> DeleteAvatarAsync(Guid id, bool softDelete = true) { if (_store != null) return await _store.DeleteAvatarAsync(id, softDelete); await Task.CompletedTask; return NoRecordStore<bool>(); }
 
-        public override OASISResult<bool> DeleteAvatar(Guid id, bool softDelete = true) => NoRecordStore<bool>();
+        public override OASISResult<bool> DeleteAvatar(Guid id, bool softDelete = true) => _store != null ? _store.DeleteAvatar(id, softDelete) : NoRecordStore<bool>();
 
-        public override async Task<OASISResult<bool>> DeleteAvatarAsync(string providerKey, bool softDelete = true) { await Task.CompletedTask; return NoRecordStore<bool>(); }
+        public override async Task<OASISResult<bool>> DeleteAvatarAsync(string providerKey, bool softDelete = true) { if (_store != null) return await _store.DeleteAvatarAsync(providerKey, softDelete); await Task.CompletedTask; return NoRecordStore<bool>(); }
 
-        public override OASISResult<bool> DeleteAvatar(string providerKey, bool softDelete = true) => NoRecordStore<bool>();
+        public override OASISResult<bool> DeleteAvatar(string providerKey, bool softDelete = true) => _store != null ? _store.DeleteAvatar(providerKey, softDelete) : NoRecordStore<bool>();
 
-        public override async Task<OASISResult<bool>> DeleteAvatarByEmailAsync(string avatarEmail, bool softDelete = true) { await Task.CompletedTask; return NoRecordStore<bool>(); }
+        public override async Task<OASISResult<bool>> DeleteAvatarByEmailAsync(string avatarEmail, bool softDelete = true) { if (_store != null) return await _store.DeleteAvatarByEmailAsync(avatarEmail, softDelete); await Task.CompletedTask; return NoRecordStore<bool>(); }
 
-        public override OASISResult<bool> DeleteAvatarByEmail(string avatarEmail, bool softDelete = true) => NoRecordStore<bool>();
+        public override OASISResult<bool> DeleteAvatarByEmail(string avatarEmail, bool softDelete = true) => _store != null ? _store.DeleteAvatarByEmail(avatarEmail, softDelete) : NoRecordStore<bool>();
 
-        public override async Task<OASISResult<bool>> DeleteAvatarByUsernameAsync(string avatarUsername, bool softDelete = true) { await Task.CompletedTask; return NoRecordStore<bool>(); }
+        public override async Task<OASISResult<bool>> DeleteAvatarByUsernameAsync(string avatarUsername, bool softDelete = true) { if (_store != null) return await _store.DeleteAvatarByUsernameAsync(avatarUsername, softDelete); await Task.CompletedTask; return NoRecordStore<bool>(); }
 
-        public override OASISResult<bool> DeleteAvatarByUsername(string avatarUsername, bool softDelete = true) => NoRecordStore<bool>();
+        public override OASISResult<bool> DeleteAvatarByUsername(string avatarUsername, bool softDelete = true) => _store != null ? _store.DeleteAvatarByUsername(avatarUsername, softDelete) : NoRecordStore<bool>();
 
-        public override async Task<OASISResult<IHolon>> LoadHolonAsync(Guid id, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0) { await Task.CompletedTask; return NoRecordStore<IHolon>(); }
+        public override async Task<OASISResult<IHolon>> LoadHolonAsync(Guid id, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0) { if (_store != null) return await _store.LoadHolonAsync(id, loadChildren, recursive, maxChildDepth, continueOnError, loadChildrenFromProvider, version); await Task.CompletedTask; return NoRecordStore<IHolon>(); }
 
-        public override OASISResult<IHolon> LoadHolon(Guid id, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0) => NoRecordStore<IHolon>();
+        public override OASISResult<IHolon> LoadHolon(Guid id, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0) => _store != null ? _store.LoadHolon(id, loadChildren, recursive, maxChildDepth, continueOnError, loadChildrenFromProvider, version) : NoRecordStore<IHolon>();
 
-        public override async Task<OASISResult<IHolon>> LoadHolonAsync(string providerKey, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0) { await Task.CompletedTask; return NoRecordStore<IHolon>(); }
+        public override async Task<OASISResult<IHolon>> LoadHolonAsync(string providerKey, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0) { if (_store != null) return await _store.LoadHolonAsync(providerKey, loadChildren, recursive, maxChildDepth, continueOnError, loadChildrenFromProvider, version); await Task.CompletedTask; return NoRecordStore<IHolon>(); }
 
     }
 }

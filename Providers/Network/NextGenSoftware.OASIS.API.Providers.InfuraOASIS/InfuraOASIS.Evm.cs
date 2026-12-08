@@ -20,5 +20,14 @@ namespace NextGenSoftware.OASIS.API.Providers.InfuraOASIS
             _evm = new Web3CoreOASISBaseProvider(rpcUrl, chainPrivateKey, storageContractAddress, chainId) { ProviderName = ProviderName, ProviderType = ProviderType };
             return this;
         }
+
+        // This provider, not the inner storage, is what callers ask whether it is activated.
+        private async System.Threading.Tasks.Task<NextGenSoftware.OASIS.Common.OASISResult<bool>> EvmLifecycleAsync(
+            System.Threading.Tasks.Task<NextGenSoftware.OASIS.Common.OASISResult<bool>> operation)
+        {
+            var result = await operation;
+            IsProviderActivated = _evm.IsProviderActivated;
+            return result;
+        }
     }
 }

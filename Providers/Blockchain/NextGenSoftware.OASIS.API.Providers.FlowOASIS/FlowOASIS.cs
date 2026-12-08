@@ -339,18 +339,32 @@ namespace NextGenSoftware.OASIS.API.Providers.FlowOASIS
 
         public OASISResult<IKeyPairAndWallet> GenerateKeyPair() => GenerateKeyPairAsync().Result;
 
+        /// <summary>
+        /// A new ECDSA_P256 key with a BIP-39 seed phrase, derived on Flow's path. PublicKey is the X||Y hex to register on
+        /// a Flow account; the address exists only once that account is created on chain.
+        /// </summary>
         public async Task<OASISResult<(string PublicKey, string PrivateKey, string SeedPhrase)>> CreateAccountAsync(CancellationToken token = default)
         {
-            var r = new OASISResult<(string, string, string)>();
-            OASISErrorHandling.HandleError(ref r, "FlowOASIS CreateAccountAsync not yet implemented");
-            return r;
+            var words = new NBitcoin.Mnemonic(NBitcoin.Wordlist.English, NBitcoin.WordCount.Twelve).ToString();
+            var restored = await RestoreAccountAsync(words, token);
+            return new OASISResult<(string, string, string)>
+            {
+                Result = (restored.Result.PublicKey, restored.Result.PrivateKey, words), IsError = restored.IsError, Message = restored.Message
+            };
         }
 
-        public async Task<OASISResult<(string PublicKey, string PrivateKey)>> RestoreAccountAsync(string seedPhrase, CancellationToken token = default)
+        public Task<OASISResult<(string PublicKey, string PrivateKey)>> RestoreAccountAsync(string seedPhrase, CancellationToken token = default)
         {
-            var r = new OASISResult<(string, string)>();
-            OASISErrorHandling.HandleError(ref r, "FlowOASIS RestoreAccountAsync not yet implemented");
-            return r;
+            var result = new OASISResult<(string, string)>();
+            try
+            {
+                var mnemonic = new NBitcoin.Mnemonic(seedPhrase.Trim());
+                if (!mnemonic.IsValidChecksum) throw new ArgumentException("The seed phrase checksum is invalid.");
+                var key = FlowHdKey.Derive(mnemonic.DeriveSeed(), FlowHdKey.FlowPath);
+                result.Result = (FlowHdKey.PublicKeyHex(key), Convert.ToHexString(key).ToLowerInvariant());
+            }
+            catch (Exception ex) { OASISErrorHandling.HandleError(ref result, $"FlowOASIS could not restore the account: {ex.Message}", ex); }
+            return Task.FromResult(result);
         }
 
 

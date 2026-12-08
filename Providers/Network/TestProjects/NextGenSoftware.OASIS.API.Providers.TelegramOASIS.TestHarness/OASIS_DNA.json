@@ -761,7 +761,14 @@
         "PriceGold": "",
         "PriceEnterprise": ""
       },
-      "EnforceLocalQuota": false
+      "EnforceLocalQuota": false,
+      "PlatformExposure": {
+        "UnknownOutcomeHoldHours": 24,
+        "MonthlyUserCapPercentOfAiBudget": 25,
+        "UnlimitedPlanMonthlyUserCapUsd": 50,
+        "MonthlyAlertThresholdUsd": 100,
+        "ApplyToExistingHolds": false
+      }
     },
     "DataPermissions": {
       "AvatarPermissions": {

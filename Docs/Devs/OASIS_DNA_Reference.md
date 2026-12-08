@@ -287,6 +287,18 @@ Controls billing tiers, quotas, and payment integration for OPORTAL subscribers.
 | Gold | 30,000,000 | 1,000,000 | 5,000,000 | $250 |
 | Enterprise | Unlimited | Unlimited | Unlimited | Unlimited |
 
+### SubscriptionConfig.PlatformExposure
+
+What happens when a metered call's provider outcome stays unknown. After the hold period the reservation leaves the user's budget and delegated grant and becomes a platform-exposure record: never recorded as zero cost, and later provider evidence settles it against the platform, not the user. Administrators read `GET /api/subscription/usage/admin/platform-exposure`.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `UnknownOutcomeHoldHours` | `24` | Hours after the execution lease expired before the hold moves. At least 1. |
+| `MonthlyUserCapPercentOfAiBudget` | `25` | Most that can move per user per month, as a percentage of the plan's monthly AI budget. Above it the hold stays and is flagged for an administrator. |
+| `UnlimitedPlanMonthlyUserCapUsd` | `50` | The cap for plans without a monthly AI budget (Enterprise), where a percentage of 0 would mean nothing. |
+| `MonthlyAlertThresholdUsd` | `100` | WEB4 logs a warning when one month's total platform exposure passes this. |
+| `ApplyToExistingHolds` | `false` | When false, holds authorized before this policy first ran are only reported (dry run), never changed. |
+
 ---
 
 ## DataPermissions
