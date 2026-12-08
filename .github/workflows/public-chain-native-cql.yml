@@ -16,6 +16,8 @@ on:
       - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.BitcoinOASIS/BitcoinPublic*.cs"
       - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.CardanoOASIS/CardanoPublic*.cs"
       - "Providers/Storage/NextGenSoftware.OASIS.API.Providers.ArweaveOASIS/ArweavePublic*.cs"
+      - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.SOLANAOASIS/SolanaPublic*.cs"
+      - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.SOLANAOASIS.UnitTests/SolanaPublic*.cs"
       - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.SynapseOASIS/**"
       - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.SynapseOASIS.UnitTests/**"
       - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.TRONOASIS/TronPublic*.cs"
@@ -74,7 +76,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        chain: [stellar, xrpl, bitcoin, cardano, arweave, tron, starknet, bittensor, algorand, elrond, hedera, cosmos, radix, eosio, ton, espresso, ritual, axelar, fhenix, eigenlayer, debridge, chainlink, eas, blockscout, wormhole, miden, flow, sign, stargate, gitcoin, lit, layerzerov2, lensv2, zksyncsso, ensoffchain, threefold, blockstack, tenderly, zcash, synapse]
+        chain: [solana, stellar, xrpl, bitcoin, cardano, arweave, tron, starknet, bittensor, algorand, elrond, hedera, cosmos, radix, eosio, ton, espresso, ritual, axelar, fhenix, eigenlayer, debridge, chainlink, eas, blockscout, wormhole, miden, flow, sign, stargate, gitcoin, lit, layerzerov2, lensv2, zksyncsso, ensoffchain, threefold, blockstack, tenderly, zcash, synapse]
     name: native-cql (${{ matrix.chain }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -138,7 +140,12 @@ jobs:
                       raise SystemExit(f"{url} -> HTTP {error.code}: {error.read()[:300]!r} (request {str(body)[:200]})")
               return json.loads(raw) if raw[:1] in "{[" else raw.strip()
           owner = str(uuid.uuid4())
-          if chain == "stellar":
+          if chain == "solana":
+              # Three public sysvar accounts on mainnet: no wallet, no account data, read only.
+              config = dict(schema=1, rpcUrl="https://api.mainnet-beta.solana.com", genesisHash="5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d",
+                            addresses=["SysvarC1ock11111111111111111111111111111111", "SysvarRent111111111111111111111111111111111",
+                                       "SysvarEpochSchedu1e111111111111111111111111"], sourceOwner=owner)
+          elif chain == "stellar":
               root = "https://horizon.stellar.org/"
               records = get(root + "ledgers?order=desc&limit=8")["_embedded"]["records"][5:8]
               config = dict(schema=1, horizonUrl=root, networkPassphrase="Public Global Stellar Network ; September 2015",
@@ -347,6 +354,7 @@ jobs:
           PY
           b=Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers
           case "$CHAIN" in
+            solana) project=$b.SOLANAOASIS.UnitTests; test=Solana ;;
             stellar) project=$b.StellarOASIS.UnitTests; test=StellarPublicHeaderMetadataTests.NativeCatalogueRunsSharedManagerDemoThreeAndTwo ;;
             xrpl) project=$b.XRPLOASIS.UnitTests; test=XrplPublicHeaderMetadataTests.NativeCatalogueRunsSharedManagerDemoThreeAndTwo ;;
             bitcoin) project=$b.BitcoinOASIS.UnitTests; test=BitcoinPublicHeaderMetadataTests.NativeCatalogueRunsSharedManagerDemoThreeAndTwo ;;
@@ -396,17 +404,22 @@ jobs:
           [[ "$CHAIN" != bittensor ]] || export COSMIC_BITTENSOR_CQL_INTENT="$RUNNER_TEMP/bittensor-cql-intent.json"
           # The same public limits can reject the test itself. Only a reported rate limit is tried again (never Bittensor,
           # whose recorded intent must not be replayed).
+          filter="FullyQualifiedName~$test" expected=1
+          if [[ "$CHAIN" == solana ]]; then
+            export OASIS_SOLANA_PUBLIC_SOURCE="$catalogue"
+            filter="TestCategory=SolanaPublicAccountsNative|TestCategory=SolanaPublicCSharpDemoNative" expected=2
+          fi
           for attempt in 1 2 3; do
-            dotnet test "$project" -m:2 -nr:false -p:UseSharedCompilation=false --filter "FullyQualifiedName~$test"             --results-directory "$RUNNER_TEMP/results" --logger "trx;LogFileName=$CHAIN.trx" 2>&1 | tee "$RUNNER_TEMP/test.log" && break
+            dotnet test "$project" -m:2 -nr:false -p:UseSharedCompilation=false --filter "$filter"             --results-directory "$RUNNER_TEMP/results" --logger "trx;LogFileName=$CHAIN.trx" 2>&1 | tee "$RUNNER_TEMP/test.log" && break
             [[ "$attempt" != 3 && "$CHAIN" != bittensor ]] && grep -qE "429|Too ?Many ?Requests" "$RUNNER_TEMP/test.log" || exit 1
             sleep $((60 * attempt))
           done
-          python3 - "$RUNNER_TEMP/results/$CHAIN.trx" <<'PY'
+          python3 - "$RUNNER_TEMP/results/$CHAIN.trx" "$expected" <<'PY'
           import sys, xml.etree.ElementTree as ET
           root = ET.parse(sys.argv[1])
           c = root.find(".//{*}Counters").attrib
           outcomes = [r.get("outcome") for r in root.iter("{http://microsoft.com/schemas/VisualStudio/TeamTest/2010}UnitTestResult")]
-          if c["total"] != "1" or c["passed"] != "1" or outcomes != ["Passed"]:
+          if c["total"] != sys.argv[2] or c["passed"] != sys.argv[2] or outcomes != ["Passed"] * int(sys.argv[2]):
               raise SystemExit(f"Expected the native catalogue test to pass, not skip: {c} {outcomes}")
           print("native public-chain CQL passed", sys.argv[1])
           PY

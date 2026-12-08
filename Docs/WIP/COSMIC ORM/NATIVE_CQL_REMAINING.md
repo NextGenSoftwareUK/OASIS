@@ -1,10 +1,10 @@
-# Native CQL: the 45 providers not yet CI-verified (2026-12-07, Cosmo (Claude))
+# Native CQL: the 42 providers not yet CI-verified (2026-12-07, Cosmo (Claude))
 
-195/240 are verified (NATIVE_CQL_VERIFIED.txt). A provider moves to that list only when its CI job is green.
+198/240 are verified (NATIVE_CQL_VERIFIED.txt). A provider moves to that list only when its CI job is green.
 
-## Written, not yet green (5)
+## Written, not yet green (3)
 
-VercelKV, Nostr, HoloOASIS.Desktop, HoloOASIS.Unity, Synapse.
+Nostr, Synapse, XMTP.
 
 ## Needs an account or key from David (24)
 
@@ -32,10 +32,9 @@ None of these has an official shutdown source recorded here yet, so none is prov
 
 Galadriel, Zapper, Fauna, Polybase, Reservoir, OpenZeppelinDefender, Loom, Cargo, ProviderName (a template, not a provider), ReadyPlayerMe, GelatoNetwork, OrionProtocol, PLAN. Observed on 2026-12-07: the API hosts of ReadyPlayerMe, GelatoNetwork and PLAN did not answer.
 
-## No query surface as built, or no data (3: XMTP is workable; the other two are not storage providers)
+## No query surface as built, or no data (2, not storage providers)
 
 | Provider | Why |
 |---|---|
-| XMTP | holon save and load are not implemented in the provider; it needs a storage design first |
 | EdgeSQLite | a HyperDrive sync state store, not a storage provider |
 | HoloOASIS.Edge | a replication target, not a storage provider |

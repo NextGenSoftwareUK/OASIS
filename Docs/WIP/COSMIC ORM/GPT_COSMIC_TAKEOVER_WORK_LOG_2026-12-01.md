@@ -309,3 +309,10 @@ Resume here (start nothing until the Tech Lead messages):
 - Sandbox tooling tests (run 47766462701): the dead proxy also applied to checkout. Now only the test steps get it.
 - Public-chain CQL: Arweave `/info` HTTP 500 and Ritual HTTP 429 from public endpoints. The job now makes three spaced attempts (test re-run only on a reported rate limit, never Bittensor).
 - Open: all new runs are queued on GitHub; native CQL count stays 195/240 until they pass.
+- Nostr storage defect found by reading the backend (not shown to be the CI failure): writes were dated from a per-process counter that ran ahead of the clock, so a later write from another instance could be older than the stored event and be ignored. Each write is now dated after what the relays hold for that key. A two-instance check was added to the storage test; compiles, waiting on CI.
+- Cancelled three of my superseded queued runs to shorten the queue.
+- HoloOASIS.Desktop native CQL passed on a real conductor (run 47916040850, 4/4 tests on ded220223): 196/240.
+- VercelKV (run 47916040937, all storage-native-cql jobs green) and HoloOASIS.Unity (run 47916040869) native CQL passed: 198/240.
+- Tess found that no workflow ran the two live Solana public tests (SolanaPublicAccountsNative, SolanaPublicCSharpDemoNative): added a solana job to public-chain-native-cql; waiting on CI.
+- XMTP native CQL added (XMTPOASIS.Cql.cs, over Atlas's EVM storage from PR 573) with a check in the EVM storage conformance; builds, waiting on evm-native-storage.
+- X10 isolated (run 47917703771) now reaches the CQL isolation check and stopped on CQL_ADMISSION_REQUIRED: the isolated WEB4 now gets the sandbox's zero-price admission profile. Tooling tests (run 47917703821): 633 ran, one module could not import `yaml`; the job installs it. Both waiting on CI.
