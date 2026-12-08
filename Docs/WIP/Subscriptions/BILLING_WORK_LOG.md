@@ -13,6 +13,11 @@ Owner: API Audit (Claude). Newest entry first. Scope: the usage ledger changes m
 
 Merged: OASIS 553, 557, 568; WEB6 52, 53, 54, 55; Core 30, 31; STAR-ODK 26; WEB4 JS SDK 8.
 
+## 2026-12-08: held items refreshed after the orchestrator credential fix
+
+WEB6 51 (f9934b98c794d82faef32f93032c9b67780b705d), OASIS 555 (a0ec6605aa57a1765976a707f2441d60550064fd) and WEB6 JS SDK 1 (545b87d0b77655f56c8817c32e32c4a18e559f76) are up to date with Development. None adds a credential path: 51 only exposes the existing orchestrator routes over gRPC, GraphQL and MCP through the REST dispatcher, which applies the route's own authorization.
+Local tests on 51: WebAPI builds, UsageProtocol 2183+71, UsageRecovery 69, Web6.Core unit 197/197, MCP tools 566/566. SDK 1: 10/10.
+
 ## 2026-12-08: state on dev
 
 Development is 3f8c8e947b024d7fc78f691aa3eba35726208787; all seven Railway statuses on it are success (WEB4 00:52 UTC).
