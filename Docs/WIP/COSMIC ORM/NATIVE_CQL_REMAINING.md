@@ -1,6 +1,6 @@
-# Native CQL: the 39 providers not yet CI-verified (2026-12-07, Cosmo (Claude))
+# Native CQL: the 34 providers not yet CI-verified (2026-12-07, Cosmo (Claude))
 
-201/238 are verified (240 listed, less 2 that are not storage providers; 201/225 if Atlas confirms all 13 retirements) (NATIVE_CQL_VERIFIED.txt). A provider moves to that list only when its CI job is green.
+201/233 are verified (240 listed, less 2 that are not storage providers and 5 confirmed retired) (NATIVE_CQL_VERIFIED.txt). A provider moves to that list only when its CI job is green.
 
 ## Written, not yet green (0)
 
@@ -26,11 +26,22 @@ None.
 
 Most of these still need CQL written (Algolia, BigQuery, Databricks, MotherDuck, Redshift, Snowflake, Telegram, OracleObjectStorage and Zilliz already have it).
 
-## Retired or unreachable (13)
+## Retired (5, out of the total, confirmed by Atlas on 2026-12-08)
 
-None of these has an official shutdown source recorded here yet, so none is proved impossible. Atlas owns retirement; Galadriel and Zapper are already being retired.
+ReadyPlayerMe (shut down 31 Jan 2026 after Netflix bought it), Zapper (all services stopped 3 Aug 2026, per Zerion's migration guide), Reservoir (NFT API shut down 15 Oct 2025), OpenZeppelinDefender (retired by decision on PR 561, approved by David), ProviderName (a template, not a provider). Sources are in Atlas's work log and ACTIONS-FOR-DAVID.
 
-Galadriel, Zapper, Fauna, Polybase, Reservoir, OpenZeppelinDefender, Loom, Cargo, ProviderName (a template, not a provider), ReadyPlayerMe, GelatoNetwork, OrionProtocol, PLAN. Observed on 2026-12-07: the API hosts of ReadyPlayerMe, GelatoNetwork and PLAN did not answer.
+## Unreachable or unresolved, still counted (8)
+
+| Provider | State |
+|---|---|
+| Fauna | Atlas believes it shut down in 2025; no citation saved yet |
+| Polybase | testnet unreachable; no official notice; David has not confirmed |
+| Galadriel | devnet gave no answer; not a shutdown notice |
+| GelatoNetwork | relay host has no DNS answer, but the network is live; keep |
+| Loom | this is loom.com video, not Loom Network, so it is alive; needs its own account |
+| OrionProtocol | endpoint unresolved; David must identify one or approve a correction |
+| PLAN | plan-core deleted and hosts do not resolve; retirement waits on David (PLANOASIS-RETIRE-OR-REWRITE-2026-12-05) |
+| Cargo | no record of it |
 
 ## No query surface as built, or no data (2, not storage providers)
 
