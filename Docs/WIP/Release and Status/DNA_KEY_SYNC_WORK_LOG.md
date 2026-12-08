@@ -45,3 +45,6 @@ changed. Rules and tooling: `Docs/Devs/OASIS_DNA_Reference.md`, section "Keeping
   `OASIS.Security.HerzId.QeaPrivateSeed`. Reported to the security audit session.
 - Fixed: `Scripts/DnaSync/sync-dna-copies.js` defaulted to a backup folder that does not exist (`C:/Source/BACKUP/BACKUP`).
 - Railway writes on hold at the Tech Lead's request (Mongo connection string moving to a Railway shared variable). Nothing had been written to any OASIS_DNA_JSON. Resume dev, then staging, then production when the Tech Lead says Railway is clear; re-run the dry run first so the merge starts from their new values.
+- Two-part Railway variables accepted by the Tech Lead; OASIS#583 and STAR-ODK#30 merged (6e7c465abb). On merged Development: check_dna_key_sync.py 26/26, DNA unit tests 22/22.
+- rotate_dna_secret.py (private security folder, not in git) now joins OASIS_DNA_JSON parts before replacing and re-splits on write: continuation parts first with skipDeploys, head last, never splitting the new value; refuses to shrink the part count. 7/7 unit tests (test_rotate_dna_secret.py). Not yet verified against Railway: that VariableUpsertInput accepts skipDeploys.
+- Still on hold: Railway dev waits for the Tech Lead to clear the Mongo password rotation and for confirmation that dev runs 6e7c465abb or later; staging and production wait for the next release.
