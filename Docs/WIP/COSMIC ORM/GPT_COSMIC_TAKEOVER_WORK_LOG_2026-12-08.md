@@ -22,3 +22,10 @@
 - Supabase is not a quick copy: it reads through its REST API, not Npgsql, so it needs its own PostgREST filter compiler (own item).
 - Cassandra and ScyllaDB are not a quick copy either: holon content is a JSON text blob in `oasis_holons` and the provider forbids ALLOW FILTERING, so native breadth needs new columns/SAI indexes and a schema migration. Needs a design decision before work.
 - X10 isolated run 48177932300 still queued at 23:xx UTC; next check at least 10 minutes later.
+
+## 2026-12-08 - Supabase breadth analysis, CockroachDB CI dispatch - Cosmo (Claude)
+
+- Tech Lead asked for no more direct Development pushes: work now goes to `cosmo/garnet-native-cql` and one PR every 30-60 minutes (push helper changed accordingly).
+- Dispatched `qualify-cosmic-cockroach-breadth-native.yml` on my branch (run 48186633426); result to be read once, at least 10 minutes later.
+- Supabase breadth: `oasis_holons` has only `id`, `parent_holon_id`, `holon_type`, `is_deleted`, `data_json text`. PostgREST cannot filter or order JSON inside a text column, so native breadth needs a schema addition (for example a generated `jsonb` column plus a PostgREST filter compiler) and a documented migration for every user's table. Parked as a design decision, not started.
+- Cassandra/ScyllaDB are in the same position (see previous entry).
