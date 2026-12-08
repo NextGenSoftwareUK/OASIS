@@ -1,6 +1,6 @@
 # Native CQL: the 39 providers not yet CI-verified (2026-12-07, Cosmo (Claude))
 
-201/240 are verified (NATIVE_CQL_VERIFIED.txt). A provider moves to that list only when its CI job is green.
+201/238 are verified (240 listed, less 2 that are not storage providers; 201/225 if Atlas confirms all 13 retirements) (NATIVE_CQL_VERIFIED.txt). A provider moves to that list only when its CI job is green.
 
 ## Written, not yet green (0)
 
