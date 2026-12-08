@@ -27,8 +27,12 @@ internal sealed class NostrRelayKeyValueBackend : IKeyValueBackend
     private readonly NostrEventSigner _signer;
     private readonly SemaphoreSlim _writes = new(1, 1);
 
-    public NostrRelayKeyValueBackend(string[] relays, string secretKeyHex)
+    public NostrRelayKeyValueBackend(string[] relays, string secretKeyHex) : this(relays, secretKeyHex, DefaultRelayReplyDeadline) { }
+
+    /// <summary>The reply deadline is part of the relay-client contract; only tests shorten it.</summary>
+    internal NostrRelayKeyValueBackend(string[] relays, string secretKeyHex, TimeSpan replyDeadline)
     {
+        RelayReplyDeadline = replyDeadline;
         if (relays == null || relays.Length == 0) throw new ArgumentException("At least one Nostr relay is required.", nameof(relays));
         _relays = relays;
         _signer = new NostrEventSigner(secretKeyHex);
@@ -177,7 +181,8 @@ internal sealed class NostrRelayKeyValueBackend : IKeyValueBackend
     }
 
     private const int RelayAttempts = 3;
-    private static readonly TimeSpan RelayReplyDeadline = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan DefaultRelayReplyDeadline = TimeSpan.FromSeconds(10);
+    private readonly TimeSpan RelayReplyDeadline;
 
     /// <summary>
     /// A relay can accept a connection and then never answer (seen with nostr-rs-relay under a burst of short connections).
@@ -216,7 +221,7 @@ internal sealed class NostrRelayKeyValueBackend : IKeyValueBackend
     private static Task SendAsync(ClientWebSocket socket, string message, CancellationToken cancellationToken)
         => socket.SendAsync(Encoding.UTF8.GetBytes(message), WebSocketMessageType.Text, true, cancellationToken);
 
-    private static async Task<string> ReceiveAsync(ClientWebSocket socket, CancellationToken cancellationToken)
+    private async Task<string> ReceiveAsync(ClientWebSocket socket, CancellationToken cancellationToken)
     {
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         deadline.CancelAfter(RelayReplyDeadline);
