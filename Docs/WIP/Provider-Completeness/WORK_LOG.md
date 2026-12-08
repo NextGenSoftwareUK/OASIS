@@ -386,3 +386,13 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
   Development had one more (ChainLink LoadOnChainNFTData), which 573 fixed.
 - Open: make those 28 run only where their setting or service is provided (agreed with Tess; Solana is Tess's). Dev WEB4 check
   after the 573/575 deploy: listing a provider needs a signed-in token.
+
+## 7 December 2026: Core 29 landed; Core unit failures fixed (Atlas (Claude))
+
+- Core 29 merged into Core Development (5579b344). PR 554 now has Development merged in (8 conflicts resolved: generated matrix
+  regenerated, retired Zapper entry removed from the N/A reasons, both log sides kept) and Core pinned to 5579b344 with the Railway
+  manifest synced (head e494909d43); WEB4 host build rc=0.
+- The 11 Core unit failures ("Build the retained WEB4 artifact first") are fixed by making the WEB4 host a build reference of
+  Core.UnitTests (PR 579): 5747 passed, 0 failed, 4 skipped with the host's bin deleted first.
+- SubscriptionUsage needing the 27029 replica: the real workflow subscription-usage-protocol.yml already starts its own mongo:8.0.15
+  container on that port. The failing public run was my one-off Core 29 job, which had no Mongo; it is deleted.
