@@ -60,7 +60,7 @@ internal sealed class HoloOasisDevelopmentConductor
     private readonly int _memoryLimitMb;
 
     /// <summary>CQL_HOLOOASIS_LOCAL_DEMO__MemoryLimitMb. WEB4 and everything beside it share one container's memory, so the conductor may not use all of it.</summary>
-    internal const int DefaultMemoryLimitMb = 1200;
+    internal const int DefaultMemoryLimitMb = 1500;     // CI image test 47965512469: 1,200 was too low once a visitor had used every feature (the conductor was stopped mid-run)
 
     private HoloOasisDevelopmentConductor(bool useBootLoader, int memoryLimitMb)
     {
