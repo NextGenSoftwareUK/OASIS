@@ -3,6 +3,7 @@ using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Objects;
+using NextGenSoftware.OASIS.API.Core.Interfaces.Search;
 using NextGenSoftware.OASIS.Common;
 
 namespace NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS.UnitTests;
@@ -43,6 +44,11 @@ internal static class EvmHeldOperationsConformance
             Assert.IsTrue(Ok<IEnumerable<IHolon>>(sync ? p.ExportAllDataForAvatarByUsername(a.Username) : await p.ExportAllDataForAvatarByUsernameAsync(a.Username), "ExportAllDataForAvatarByUsername").Any(x => x.Id == a.HolonId));
             Assert.IsFalse(Ok<IEnumerable<IHolon>>(sync ? p.ExportAllDataForAvatarByEmail(a.Email) : await p.ExportAllDataForAvatarByEmailAsync(a.Email), "export scope").Any(x => x.Id == b.HolonId), "an avatar's export holds only its own holons");
 
+            var query = new Core.Objects.Search.SearchParams { SearchOnlyForCurrentAvatar = false,
+                SearchGroups = new() { new Core.Objects.Search.SearchTextGroup { SearchQuery = a.Username + "-holon", SearchHolons = true, HolonType = HolonType.All } } };
+            var found = Ok<ISearchResults>(sync ? p.Search(query) : await p.SearchAsync(query), "Search");
+            Assert.IsTrue(found.SearchResultHolons.Any(x => x.Id == a.HolonId), "Search finds the saved holon");
+            Assert.IsFalse(found.SearchResultHolons.Any(x => x.Id == b.HolonId), "Search does not return other holons");
             Assert.IsTrue(Ok<bool>(sync ? p.DeleteAvatarByEmail(a.Email, softDelete: false) : await p.DeleteAvatarByEmailAsync(a.Email, softDelete: false), "DeleteAvatarByEmail"));
             Assert.IsTrue((sync ? p.LoadAvatarByEmail(a.Email) : await p.LoadAvatarByEmailAsync(a.Email)).IsError, "deleted avatar must not load by email");
             Assert.IsTrue(Ok<bool>(sync ? p.DeleteAvatarByUsername(b.Username, softDelete: false) : await p.DeleteAvatarByUsernameAsync(b.Username, softDelete: false), "DeleteAvatarByUsername"));
