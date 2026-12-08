@@ -2,8 +2,12 @@ name: Subscription usage protocol
 on:
   pull_request:
     branches: [Development, master]
+    # Everything except docs, plus the docs that Scripts/check_plan_limits_sync.py reads.
+    paths: ['**', '!Docs/**', '!**/*.md', 'Docs/Devs/API Documentation/WEB6/**', 'Docs/Devs/OASIS_DNA_Reference.md', 'Docs/WIP/Subscriptions/SUBSCRIPTION_RAILWAY_CONFIGURATION.md']
   push:
     branches: [Development]
+    # Everything except docs, plus the docs that Scripts/check_plan_limits_sync.py reads.
+    paths: ['**', '!Docs/**', '!**/*.md', 'Docs/Devs/API Documentation/WEB6/**', 'Docs/Devs/OASIS_DNA_Reference.md', 'Docs/WIP/Subscriptions/SUBSCRIPTION_RAILWAY_CONFIGURATION.md']
   workflow_dispatch:
     inputs:
       source_ref:
@@ -16,6 +20,12 @@ on:
         default: false
 permissions:
   contents: read
+concurrency:
+  # Pull requests cancel superseded runs. Development pushes never cancel a running job; GitHub keeps only the newest
+  # waiting one, which tests a tree that contains the older commits. Tags, dispatches and other branches stay separate.
+  group: subscription-usage-${{ (github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/Development')) && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   ledger:
     runs-on: ubuntu-latest

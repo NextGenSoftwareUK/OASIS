@@ -17,6 +17,12 @@ on:
       - '.github/workflows/provider-sdk-publish-contracts.yml'
 permissions:
   contents: read
+concurrency:
+  # Pull requests cancel superseded runs. Development pushes never cancel a running job; GitHub keeps only the newest
+  # waiting one, which tests a tree that contains the older commits. Tags, dispatches and other branches stay separate.
+  group: sdk-contracts-${{ (github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/Development')) && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   source-contracts:
     runs-on: ubuntu-latest

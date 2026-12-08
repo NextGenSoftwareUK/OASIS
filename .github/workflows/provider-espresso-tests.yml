@@ -18,6 +18,12 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  # Pull requests cancel superseded runs. Development pushes never cancel a running job; GitHub keeps only the newest
+  # waiting one, which tests a tree that contains the older commits. Tags, dispatches and other branches stay separate.
+  group: espresso-${{ (github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/Development')) && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   espresso:
     runs-on: ubuntu-latest
@@ -54,4 +60,4 @@ jobs:
       - name: Public Espresso mainnet read tests
         run: |
           dotnet test Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EspressoSystemsOASIS.IntegrationTests | tee "$RUNNER_TEMP/it.log"
-          grep -q "Passed:     3, Skipped:     0" "$RUNNER_TEMP/it.log"
+          grep -q "Passed:     7, Skipped:     0" "$RUNNER_TEMP/it.log"
