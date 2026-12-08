@@ -8,3 +8,10 @@
 - Proposed order, cheapest proof first: (1) breadth CQL on the SQL-family providers that share a compiler with PostgreSQL or MySQL (proved on a local Postgres or MariaDB container, then CI); (2) the same journey on the document and search engines already in CI; (3) joins and transactions on one SQL provider before widening.
 - Nothing started yet; the next step is to pick (1), name the providers and prove the first on a local container.
 - Atlas confirmed 5 retirements (ReadyPlayerMe, Zapper, Reservoir, OpenZeppelinDefender, ProviderName): native CQL is 201/233. Eight stay counted until sourced: Fauna, Polybase, Galadriel, GelatoNetwork, Loom (loom.com video, alive), OrionProtocol, PLAN, Cargo.
+
+## 2026-12-08 - Phase-2 breadth CQL on CockroachDB - Cosmo (Claude)
+
+- Added `CockroachDbCqlBreadthNativeTests` (comparisons, string operators, NOT, typed metadata, ordering, paging) and `qualify-cosmic-cockroach-breadth-native.yml` (throwaway CockroachDB v24.3.0 container).
+- First local run on a real CockroachDB container failed ("Canonical field/type/operator is unsupported: Name"): CockroachDB was still identity-only in `PostgreSqlCqlCompiler.CapabilitiesFor`. Added it to the proven list; the journey then passed locally against the real engine (1/1). Unit tests: Cockroach 12/12, PostgreSQL 106/106 (the guard test now uses Supabase as the identity-only example and lists CockroachDB as proven).
+- Local container `cosmo-cockroach-breadth` removed afterwards.
+- Open: CI confirmation of the new workflow; next the same journey for Supabase.
