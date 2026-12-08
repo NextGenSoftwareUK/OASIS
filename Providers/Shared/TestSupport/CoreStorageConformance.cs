@@ -126,7 +126,11 @@ public static class CoreStorageConformance
                     }
                 });
             await Step("avatar-delete",async()=> { var x=sync?p.DeleteAvatar(r.OwnerId,softDelete:false):await p.DeleteAvatarAsync(r.OwnerId,softDelete:false);Require(!x.IsError&&x.Result&&x.IsDeleted,"avatar delete"); });
-            await Step("avatar-detail-absence",async()=> {var a=sync?p.LoadAvatar(r.OwnerId):await p.LoadAvatarAsync(r.OwnerId);var d=sync?p.LoadAvatarDetail(r.OwnerId):await p.LoadAvatarDetailAsync(r.OwnerId);Absent(a);Absent(d); });
+            await Step("avatar-detail-absence",async()=> {var a=sync?p.LoadAvatar(r.OwnerId):await p.LoadAvatarAsync(r.OwnerId);var d=sync?p.LoadAvatarDetail(r.OwnerId):await p.LoadAvatarDetailAsync(r.OwnerId);Absent(a);Absent(d);
+                // Sign-up treats a name as free only on this answer; anything else stops it.
+                var nobody="nobody-"+Guid.NewGuid().ToString("N");
+                Absent(sync?p.LoadAvatarByUsername(nobody):await p.LoadAvatarByUsernameAsync(nobody));
+                Absent(sync?p.LoadAvatarByEmail(nobody+"@example.invalid"):await p.LoadAvatarByEmailAsync(nobody+"@example.invalid")); });
             await Step("deactivate",async()=> {var x=sync?p.DeActivateProvider():await p.DeActivateProviderAsync();Require(!x.IsError&&x.Result,"deactivation"); });
             r.FixtureCleanupComplete=true;r.CurrentCase="complete";r.Succeeded=true;await checkpoint(r);
         }

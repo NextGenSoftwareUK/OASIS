@@ -3,3 +3,11 @@
 d43269eed1cb5275ed610940cf4c56b15b5fb8b9:Docs/WIP/Security/AUDIT_2026-12-04.md:aws-access-token:46
 # The exact Core Git object ID in this manifest update is a repository pin, not a credential.
 d27c734df00335815f4f81bf9ad277b82af2216e:Docker/oasis-dependency-versions.env:generic-api-key:12
+# Foundry/anvil's published test key (account 0, mnemonic "test test ... junk"), used to validate ConfigureEvm.
+9dbe7ef0e9fa5a4f365b165f71380b6d9193777a:Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.ConnextOASIS.UnitTests/ConnextConfigureEvmTests.cs:generic-api-key:12
+9dbe7ef0e9fa5a4f365b165f71380b6d9193777a:Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EigenLayerOASIS.UnitTests/EigenLayerConfigureEvmTests.cs:generic-api-key:12
+9dbe7ef0e9fa5a4f365b165f71380b6d9193777a:Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.AnkrOASIS.UnitTests/AnkrConfigureEvmTests.cs:generic-api-key:12
+9dbe7ef0e9fa5a4f365b165f71380b6d9193777a:Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.QuickNodeOASIS.UnitTests/QuickNodeConfigureEvmTests.cs:generic-api-key:12
+9dbe7ef0e9fa5a4f365b165f71380b6d9193777a:Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.ZkSyncSSOOASIS.UnitTests/ZkSyncSSOConfigureEvmTests.cs:generic-api-key:12
+# The exact Core Git object ID in this manifest update is a repository pin, not a credential.
+9ce6b981c044e84c8d47bb42047c947fa2f3c6fa:Docker/oasis-dependency-versions.env:generic-api-key:12

@@ -2,6 +2,23 @@
 
 2026-11-18 — CLOUD ACTIONS SUPERSEDED / DEFERRED BY DAVID: cloud migration is abandoned and work resumes locally with isolated remote CI. This supersedes CLOUD-CQL-ACCESS-PREFLIGHT-2026-11-18 and CLOUD-CQL-HANDOFF-START-2026-11-18 for the current task; no cloud setup or repeated sign-in is requested. The latest named cloud chat reports Core read restored, startup still failed without a task ID. Historical access failures below are retained. Full roadmap and shared-cluster/deployment stand-down remain intact.
 
+## SIGNUP-UNIQUE-NAMES-2026-12-07 - Approve the sign-up name checks on Atlas (Warp (Claude))
+
+Status: waiting on David, 7 December 2026. Nothing has been run on Atlas.
+
+Why: two sign-ups at the same moment can create two accounts with one name. The fix is built (OASIS 574) behind
+`OASIS.Security.UniqueAvatarNames`, off by default. Turning it on makes the shared cluster write a new
+`AvatarNameClaim` collection.
+
+Steps, after OASIS 566 and 574 are merged:
+1. Say yes, in the doing agent's session, to one read-only bounded report of usernames and emails that differ only in
+   letter case.
+2. Decide what to do with any it finds.
+3. Say yes to creating two non-unique, case-insensitive indexes on `Avatar` (`Username`, `Email`).
+4. Add `"UniqueAvatarNames": true` under `OASIS.Security` in `OASIS_DNA_JSON`: development first, then staging and production.
+5. Say yes to the paced backfill of claims for older accounts.
+
+Details: `Docs/WIP/HyperDrive-Providers/SIGNUP_AVAILABILITY_2026-12-07.md`.
 ## USAGE-PLATFORM-EXPOSURE-2026-12-06 - Decide who pays for unknown-outcome AI calls
 
 Status: answered, 6 December 2026: "Yes, cover them" (asked by the Tech Lead: after 24 hours, capped at 25% of each plan's AI budget a month: Free $0.25, Bronze $1, Silver $3.50, Gold $12.50). This is the policy only; changing existing production holds and releasing to production are not approved by it. Those figures assume the new plan budgets in OASIS pull request 547, which must merge before 557. Enterprise has no budget, so it has its own cap, default $50 a month: change it if you want another. Raised by API Audit (Claude). Today a metered call whose provider outcome is unknown stays held in the user's budget until the month ends. The pull request moves such a hold off the user after 24 hours and records it as platform exposure, so OASIS absorbs that cost. It is capped per user per month at 25% of the plan's AI budget.
@@ -725,16 +742,22 @@ revoke/regenerate the block-explorer API key at the provider. Optionally purge h
 
 The page will also compare the two, and say that the hosts differ.
 
-**Action: yes or no to a small Railway service for the standalone mode.** It is **not approved and not created**. Estimated Railway usage, on top of any plan fee and without traffic: about $2 a month at 1 hour of use a day, about $6 at 6 hours, about $21 if two visitors used it non-stop, and about $60 if it ran at its peak all month. It peaks at about 1.9 GB of memory (measured in CI), and uses about 60 MB when nobody uses it, because its conductor stops after 10 idle minutes. Railway's own address should be enough, so no DNS change. If no, the page works with WEB4 only, and people can run the standalone mode on their own computer. **Status:** the Tech Lead gave you the price on 7 December 2026; waiting for your answer. The With WEB4 mode does not depend on it. Nothing is deployed yet (branch `work/holonet-sandbox`).
+**8 December, state today (corrects the parts above that say there is no separate service):**
+- **Your decision (passed on by the Tech Lead, 8 December):** the HoloNET sandbox is its own Railway service, separate from the WEB4 sandbox, with two modes: (1) WEB4 integration, showing HoloNET through WEB4's built-in HoloOASIS provider, and (2) standalone HoloNET. It sleeps after 10 minutes with no visitors and wakes on request, so it costs close to nothing when idle. You have approved it on that basis.
+- **Not created yet.** Creating it makes a new Railway resource, so the session doing it needs your yes typed in that session. After it is created: Railway sleep and the idle gate on, idle and awake memory measured, sleeping confirmed, both modes checked end to end, and the address reported here.
+- **With WEB4 mode:** two visitors now use everything in CI (a race between WEB4's read and a visitor's save is fixed). The conductor's 1,200 MB limit was too low after full use, so it is now 1,500 MB; CI run 47985721274 checks that this fits in WEB4's 3 GB with 512 MB to spare. If it doesn't, HyperNET stays in the standalone mode only and `OASIS_SANDBOX_HOLONET` stays off.
+
+**Standalone service (superseded on 8 December, see above: approved, not created yet).** It was **not approved and not created** on 7 December. Estimated Railway usage, on top of any plan fee and without traffic: about $2 a month at 1 hour of use a day, about $6 at 6 hours, about $21 if two visitors used it non-stop, and about $60 if it ran at its peak all month. It peaks at about 1.9 GB of memory (measured in CI), and uses about 60 MB when nobody uses it, because its conductor stops after 10 idle minutes. Railway's own address should be enough, so no DNS change. If no, the page works with WEB4 only, and people can run the standalone mode on their own computer. **Status:** the Tech Lead gave you the price on 7 December 2026; waiting for your answer. The With WEB4 mode does not depend on it. Nothing is deployed yet (branch `work/holonet-sandbox`).
 
 **Railway step: nothing for you to do.** You signed in to Railway on this PC on 7 December 2026, so the Tech Lead will set `OASIS_SANDBOX_HOLONET=true` on dev WEB4 (never production) once the branch is tested and merged. It is not a secret, and removing it turns the sandbox off again. The Tech Lead has read the dev settings it depends on: the HoloOASIS demo and on-demand sidecars are on, and the idle time is the default of 10 minutes.
 
 **Your rule for memory (passed on by the Tech Lead):** nothing Holochain runs until it is needed, and it stops after 10 minutes without use. Both modes are being built that way. **Status:** in testing on the branch, 7 December 2026.
 
-**HoloNET 4.6.3 release: on hold, nothing to decide yet (7 December 2026).** The sandbox work found faults in the published HoloNET client, and the fixes reach users only through a new release: 83 NuGet packages (77 HoloNET at 4.6.3 and 6 NextGenSoftware libraries at 2.0.5).
+**HoloNET 4.6.3 release: you said yes on 8 December (passed on by the Tech Lead); waiting for your yes in the session that publishes.** The sandbox work found faults in the published HoloNET client, and the fixes reach users only through a new release: 83 NuGet packages (77 HoloNET at 4.6.3 and 6 NextGenSoftware libraries at 2.0.5).
 - **What it fixes:** calls made at the same time could fail, connecting to a new address could go to the old one, disconnecting could throw if the conductor had already cut the connection, and the packages for Holochain 0.7.0 only contained the OASIS hApp built for 0.7.1.
-- **Where it stands:** the fixes are on branches. The client tests pass on Holochain 0.7.0 and 0.7.1. A full packaging rehearsal, which publishes nothing, is still queued.
-- **Action later:** yes or no to merging and publishing, once the Tech Lead gives you the final results. A published NuGet version cannot be replaced, so nothing is merged to main or published before your yes.
+- **Where it stands (8 December 2026):** the fixes are on branches and every check passes: the client tests on Holochain 0.7.0 and 0.7.1 (45/45 each), compatibility with the published versions, and a full packaging rehearsal of all 83 packages that published nothing (CI runs 47933926076 and 47965437791). The Tech Lead has the results to give you.
+- **Release notes (8 December):** written and approved by the Tech Lead. The 4.6.2 notes had three faults (library packages repeated the 4.6.1 notes, templates made projects on older HoloNET, the 0.7.0 hApp issue was not mentioned); the release script now writes every package's notes from the changelog and refuses a release whose packages differ.
+- **Action:** type your yes in the HoloNET sandbox session so it can merge and publish. A published NuGet version cannot be replaced, so nothing is merged to main or published before then.
 
 ### E4. Create a new NuGet API key for HoloNET 4.6.0 (the old one has expired)
 
@@ -2540,7 +2563,7 @@ Then I re-point the provider, port the reads to POST /assets, and add a CI test 
 
 ## ZAPPER-CLOSED-2026-12-06 - Zapper API wound down; retire or re-point ZapperOASIS (provider completeness, Atlas (Claude))
 
-Status: open, 2026-12-06.
+Status: answered 2026-12-06 - David (via Tech Lead): retire dead services. ZapperOASIS removed in PR 554; no Railway key refers to it.
 
 Context: Zerion's migration guide (https://developers.zerion.io/migrate-from-zapper.md) says Zapper wound down all of its services on 3 August 2026, including the GraphQL API at build.zapper.xyz. This agrees with what I see: api.zapper.xyz and public.zapper.xyz both return HTTP 525 today, and Zapper's docs return 403 to automated reads. The Tech Lead's suggestion to port ZapperOASIS to the GraphQL API therefore cannot work. Zerion is a competitor, so this rests on one third-party statement plus the dead endpoints.
 
@@ -2565,7 +2588,7 @@ What I need from you: "retire Livepeer", "re-point Livepeer to <service>", or "k
 - Status 2026-12-06: open; engineering side done.
 ## GALADRIEL-DEVNET-GONE-2026-12-06 - Galadriel devnet does not exist; retire or re-point GaladrielOASIS (provider completeness, Atlas (Claude))
 
-Status: open, 2026-12-06.
+Status: answered 2026-12-06 - David (via Tech Lead): retire dead services. GaladrielOASIS removed in PR 554; no Railway key refers to it.
 
 Context: devnet.galadriel.com does not resolve (NXDOMAIN from my PC) and fails from a GitHub Actions runner too (workflow provider-endpoint-probe, run 47665057802, where the control endpoint query.main.net.espresso.network answered 200 in the same run). GaladrielOASIS targets that host by default, so none of its methods can work.
 
@@ -2644,6 +2667,15 @@ Then in GitHub create the environment `pypi` for `NextGenSoftwareUK/OASIS` (Sett
 - Why: they are your accounts; Atlas then wires the secrets into CI.
 - See also "Ankr native WEB4 CQL access" above (Sandy (GPT)) and the keyed indexer API list: one Ankr key and one QuickNode key serve both.
 
+## RETIRE-MERGE-2026-12-06 - Merge the retired-provider pull requests (provider completeness, Atlas (Claude))
+
+Status: open, 2026-12-06.
+
+Context: Zapper and Galadriel are retired on a branch. The WEB4 API builds with 0 errors. The permission check denied my direct push to Development, so it needs your merge.
+
+Steps: 1) merge https://github.com/NextGenSoftwareUK/OASIS-API-Core/pull/29 into Development with a merge commit (not squash, the OASIS PR pins that commit); 2) merge https://github.com/NextGenSoftwareUK/OASIS/pull/554.
+
+NuGet packages left listed (nothing unlisted or deprecated): NextGenSoftware.OASIS.API.Providers.ZapperOASIS, NextGenSoftware.OASIS.API.Providers.GaladrielOASIS. Tell me if you want them deprecated.
 ## Algolia native CQL test key - 2026-12-06 - Cosmo (Claude)
 
 - Status: pending. Adds to the existing Algolia access entry; no new account was created.

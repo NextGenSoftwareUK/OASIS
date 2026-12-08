@@ -221,6 +221,12 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 ## 2026-12-07 (after restart) - Atlas (Claude)
 - Algorand storage_avatar run 47729613300 green: avatar near-me proven, removed from the demote list. Flow run 47728515169: all 8 emulator tests passed (bridge, burn included); only the workflow's expected count was wrong. Connext was missing sync activate/deactivate. Progress 11807/12129.
 
+## 2026-12-06 - Retired dead providers (Atlas (Claude))
+
+- Removed ZapperOASIS and GaladrielOASIS (provider, unit/integration/harness projects, solutions, catalogue, public lists), one commit each. ProviderType members kept in place and marked [Obsolete]; selecting them returns an OASISResult error (RetiredProviderTests, 5/5). No OASISDNA copy or Railway key referred to them.
+- Totals: 11814/12136 before, 11729/12020 after. The 116 methods (85 of them done) left the total; this is not progress.
+- NOT retired: PLANOASIS (David's decision of 2026-12-05, "PLAN is fine", stands; his 2026-12-06 remark named other services). LensV2OASIS (api-v2.lens.dev is gone, but its native CQL reader reads the live Polygon contracts).
+- Open: Livepeer Studio-only N/A verdicts (agree with Cosmo); re-point Gelato, Story, Lit.
 ## 2026-12-06 - ZkSyncSSO, Connext, EigenLayer delegated methods counted (Atlas (Claude))
 
 - 39 methods (18, 12, 9) delegate to the shared EVM storage after ConfigureEvm but were still counted as stubs because the unconfigured refusal text remains. Recorded in `_verified_real`, with a unit test per provider that the members leave the unconfigured path (3/3 pass). On-chain evidence: EVM conformance run 47734981147, 47/48 (the one failure, Connext synchronous holon delete, is fixed in PR 554 and not yet re-run).
@@ -380,3 +386,13 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
   Development had one more (ChainLink LoadOnChainNFTData), which 573 fixed.
 - Open: make those 28 run only where their setting or service is provided (agreed with Tess; Solana is Tess's). Dev WEB4 check
   after the 573/575 deploy: listing a provider needs a signed-in token.
+
+## 7 December 2026: Core 29 landed; Core unit failures fixed (Atlas (Claude))
+
+- Core 29 merged into Core Development (5579b344). PR 554 now has Development merged in (8 conflicts resolved: generated matrix
+  regenerated, retired Zapper entry removed from the N/A reasons, both log sides kept) and Core pinned to 5579b344 with the Railway
+  manifest synced (head e494909d43); WEB4 host build rc=0.
+- The 11 Core unit failures ("Build the retained WEB4 artifact first") are fixed by making the WEB4 host a build reference of
+  Core.UnitTests (PR 579): 5747 passed, 0 failed, 4 skipped with the host's bin deleted first.
+- SubscriptionUsage needing the 27029 replica: the real workflow subscription-usage-protocol.yml already starts its own mongo:8.0.15
+  container on that port. The failing public run was my one-off Core 29 job, which had no Mongo; it is deleted.

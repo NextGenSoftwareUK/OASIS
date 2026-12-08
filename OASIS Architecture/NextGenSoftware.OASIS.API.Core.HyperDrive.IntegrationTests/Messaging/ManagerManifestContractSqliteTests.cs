@@ -55,6 +55,35 @@ public sealed partial class MessagingSqliteTests
     }
 
     [Fact]
+    public async Task LegacySettingsAuthorityRead_ReturnsTheError_NotAFailoverCopy()
+    {
+        var missing = await _legacy.ReadAllSettingsFromWriteAuthorityAsync(_alice, "legacy");
+        Assert.False(missing.IsError, missing.Message);
+        Assert.Empty(missing.Result);
+
+        Assert.False((await _holons.SaveSettingsConditionallyAsync(_alice, "legacy", before => Set("current"))).IsError);
+        var read = await _legacy.ReadAllSettingsFromWriteAuthorityAsync(_alice, "legacy");
+        Assert.False(read.IsError, read.Message);
+        Assert.Equal("current", read.Result["choice"].ToString());
+
+        await using var database = new Microsoft.Data.Sqlite.SqliteConnection(_database);
+        await database.OpenAsync();
+        await using var find = database.CreateCommand();
+        find.CommandText = "SELECT Id FROM Holon ORDER BY rowid DESC LIMIT 1";
+        var id = Guid.Parse((string)(await find.ExecuteScalarAsync())!);
+        // The failover store holds an older copy, and the authority's row can no longer be read.
+        var stale = await _failover.SaveHolonAsync(new NextGenSoftware.OASIS.API.Core.Holons.Holon
+            { Id = id, MetaData = new Dictionary<string, object> { ["choice"] = "stale" } });
+        Assert.False(stale.IsError, stale.Message);
+        find.CommandText = "UPDATE Holon SET CreatedDate = 'unreadable' WHERE Id = (SELECT Id FROM Holon ORDER BY rowid DESC LIMIT 1)";
+        Assert.Equal(1, await find.ExecuteNonQueryAsync());
+
+        var outage = await _legacy.ReadAllSettingsFromWriteAuthorityAsync(_alice, "legacy");
+        Assert.True(outage.IsError);
+        Assert.Equal("SETTINGS_AUTHORITY_READ_FAILED", outage.ErrorCode);
+    }
+
+    [Fact]
     public async Task ReplicationStatus_RejectsBadInput_AndReportsAnUnreplicatedOperation()
     {
         var invalid = await _holons.ReadReplicationStatusAsync(Guid.Empty, _alice, TimeSpan.Zero);
