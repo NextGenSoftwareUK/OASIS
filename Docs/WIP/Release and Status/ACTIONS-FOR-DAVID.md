@@ -750,7 +750,7 @@ The page will also compare the two, and say that the hosts differ.
 
 **HoloNET 4.6.3 release: on hold, nothing to decide yet (7 December 2026).** The sandbox work found faults in the published HoloNET client, and the fixes reach users only through a new release: 83 NuGet packages (77 HoloNET at 4.6.3 and 6 NextGenSoftware libraries at 2.0.5).
 - **What it fixes:** calls made at the same time could fail, connecting to a new address could go to the old one, disconnecting could throw if the conductor had already cut the connection, and the packages for Holochain 0.7.0 only contained the OASIS hApp built for 0.7.1.
-- **Where it stands:** the fixes are on branches. The client tests pass on Holochain 0.7.0 and 0.7.1. A full packaging rehearsal, which publishes nothing, is still queued.
+- **Where it stands (8 December 2026):** the fixes are on branches and every check passes: the client tests on Holochain 0.7.0 and 0.7.1 (45/45 each), compatibility with the published versions, and a full packaging rehearsal of all 83 packages that published nothing (CI runs 47933926076 and 47965437791). The Tech Lead has the results to give you.
 - **Action later:** yes or no to merging and publishing, once the Tech Lead gives you the final results. A published NuGet version cannot be replaced, so nothing is merged to main or published before your yes.
 
 ### E4. Create a new NuGet API key for HoloNET 4.6.0 (the old one has expired)
