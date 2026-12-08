@@ -2705,3 +2705,10 @@ Steps:
 4. Copy the bot token (Bot page) and the server id (Developer Mode on, right-click the server, Copy Server ID).
 5. At https://github.com/NextGenSoftwareUK/OASIS/settings/secrets/actions add DISCORD_TEST_BOT_TOKEN and DISCORD_TEST_GUILD_ID.
 6. Say "done". Do not paste the values into chat.
+
+## LIVE-ENDPOINT-KEYS-2026-12-07 - Add an Ankr API key and a QuickNode endpoint as repository secrets (provider completeness, Atlas (Claude))
+
+- Context: two live provider tests (AnkrOASIS and QuickNodeOASIS unit tests) need a real key or endpoint and must not be skipped. They are tagged RequiresSetting and run only in the workflow "Live endpoint unit tests (Ankr, QuickNode)". Ankr now rejects anonymous requests (403).
+- Steps: create a free Ankr account and API key; create a free QuickNode Ethereum endpoint; add repository secrets ANKR_API_KEY and QUICKNODE_ENDPOINT_URL (Settings, Secrets and variables, Actions); then run that workflow once.
+- Reason: needs your accounts; I cannot create accounts or secrets.
+- Status: open, 7 December 2026.

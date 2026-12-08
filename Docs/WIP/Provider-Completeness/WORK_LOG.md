@@ -382,3 +382,17 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
   them with -p:RunRequiresSetting=true. Agreed with Tess; Solana stays hers.
 - Result: the 23 projects pass with no failures (for example Web3Core 266/271 with 5 skipped, ChainLink 51/51); with the switch, Web3Core's 6 run and fail without their setting.
 - Open: the AWS ActualAnonymousS3Sdk test from PR 569 needs the same tag once 569 lands; the workflows that provide each catalogue must pass the switch.
+
+## 7 December 2026: every RequiresSetting test is run by a workflow (Atlas (Claude))
+
+- A command-line --filter does not replace the runsettings filter; it is ANDed with it (checked: "No test matches
+  (TestCategory!=RequiresSetting)&(TestCategory=RequiresSetting)"). So every workflow that runs these tests passes -p:RunRequiresSetting=true.
+- Where each of the 28 runs: 12 in identity-public-native-cql.yml (Alchemy, Biconomy, ChainlinkFunctions, Cloudinary, Decentraland,
+  Discord, Farcaster, Livepeer, Pimlico, PushProtocol, Safe, SuiZkLogin); 8 in public-chain-native-cql.yml (ChainLink, EAS,
+  ENSOffchain, Flow, GitcoinPassport, LensV2, LitProtocol, ZkSyncSSO); 5 Web3Core in evm-sqlite-native-failover.yml (2 already ran
+  there; added Polygon burn, Polygon NFT transfers and V2 Arbitrum factory, with the full contract compile and a count of 5, not yet
+  run in CI); Ankr and QuickNode in the new live-endpoint-unit-tests.yml (needs the ANKR_API_KEY and QUICKNODE_ENDPOINT_URL secrets,
+  in ACTIONS-FOR-DAVID); the retained-replica inspection test is manual-only (Scripts/requires_setting_manual_only.txt).
+- New check Scripts/check_requires_setting_coverage.py (workflow requires-setting-coverage.yml) fails when a tagged test is not named by a
+  workflow with the switch. Proven: with the live workflow removed it reports the Ankr and QuickNode tests and exits 1.
+- Ankr's live test now reads ANKR_API_KEY (anonymous requests return 403).

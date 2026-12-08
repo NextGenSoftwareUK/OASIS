@@ -82,7 +82,9 @@ namespace NextGenSoftware.OASIS.API.Providers.AnkrOASIS.UnitTests
         public async Task Live_LoadAvatarByProviderKey_ReturnsAddressAvatar()
         {
             const string address = "0x0000000000000000000000000000000000000000";
-            var r = await new Provider().LoadAvatarByProviderKeyAsync(address);
+            var apiKey = Environment.GetEnvironmentVariable("ANKR_API_KEY");
+            Assert.IsFalse(string.IsNullOrEmpty(apiKey), "ANKR_API_KEY must be set to a real Ankr API key: Ankr rejects anonymous requests (403), and this Live test must not be skipped.");
+            var r = await new Provider(apiKey!).LoadAvatarByProviderKeyAsync(address);
             Assert.IsFalse(r.IsError, r.Message);
             Assert.AreEqual(address, r.Result.Username);
             Assert.IsTrue(r.Result.MetaData.ContainsKey("total_balance_usd"));
