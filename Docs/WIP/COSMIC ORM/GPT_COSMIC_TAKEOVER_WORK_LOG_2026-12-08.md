@@ -22,3 +22,27 @@
 - Supabase is not a quick copy: it reads through its REST API, not Npgsql, so it needs its own PostgREST filter compiler (own item).
 - Cassandra and ScyllaDB are not a quick copy either: holon content is a JSON text blob in `oasis_holons` and the provider forbids ALLOW FILTERING, so native breadth needs new columns/SAI indexes and a schema migration. Needs a design decision before work.
 - X10 isolated run 48177932300 still queued at 23:xx UTC; next check at least 10 minutes later.
+
+## 2026-12-08 - Supabase breadth analysis, CockroachDB CI dispatch - Cosmo (Claude)
+
+- Tech Lead asked for no more direct Development pushes: work now goes to `cosmo/garnet-native-cql` and one PR every 30-60 minutes (push helper changed accordingly).
+- Dispatched `qualify-cosmic-cockroach-breadth-native.yml` on my branch (run 48186633426); result to be read once, at least 10 minutes later.
+- Supabase breadth: `oasis_holons` has only `id`, `parent_holon_id`, `holon_type`, `is_deleted`, `data_json text`. PostgREST cannot filter or order JSON inside a text column, so native breadth needs a schema addition (for example a generated `jsonb` column plus a PostgREST filter compiler) and a documented migration for every user's table. Parked as a design decision, not started.
+- Cassandra/ScyllaDB are in the same position (see previous entry).
+
+## 2026-12-08 - Supabase CQL breadth (additive migration), proven locally - Cosmo (Claude)
+
+Tech Lead approved (1) a generated jsonb column plus indexes for Supabase, additive and idempotent, proven on a real engine with a table that already has rows, and (2) joins/transactions in Core (next). A request to start side sessions for Cassandra/Scylla and Core was denied by the classifier, so I do those here, one at a time.
+
+- `Migrations/001_cql_breadth.sql`: adds `cql_doc jsonb`, `cql_name text COLLATE "C"`, `cql_description text COLLATE "C"` as STORED generated columns from `data_json`, plus two btree indexes, all `IF NOT EXISTS`. No existing column/row changes; ran it twice on a table with 5 existing rows. Cost: adding a STORED generated column rewrites the table once (data kept) under an exclusive lock, so apply in a maintenance window. Never run on a hosted/shared database without David.
+- `SupabaseNativeCqlCompiler`: compiles COSMIC predicates to PostgREST filters. Honest scope, because PostgREST has no type test: Name/Description comparisons (C-collated), Contains/StartsWith/EndsWith (StartsWith as a byte range, LIKE metacharacters escaped, `*` operands refused), NOT/AND/OR pushed down to the leaves and null-safe, Id =/!=/membership, ordering with NULLS FIRST/LAST and an id tie-break, metadata equality (string, long, bool) and bool !=. Not advertised: numeric ranges over metadata (jsonb cannot tell long from double), metadata string operators and metadata ordering.
+- Activation probes the new columns (400 = unmigrated): an unmigrated table keeps identity-only behaviour; existing 52 unit tests pass (fake transport now answers the probe as unmigrated).
+- Proof on real engines locally (Docker postgres:16 plus PostgREST v12.2.3, containers `cosmo-sb-*` removed afterwards): phase 1 writes 5 holons on the unmigrated table (identity-only), migration applied to the populated table, phase 2 runs the whole breadth journey on those old rows, then a new write and an update still work. Unit tests 52/52 (8 new compiler tests).
+- New: `SupabaseCqlBreadthNativeTests`, `SupabaseNativeCqlCompilerTests`, `qualify-cosmic-supabase-breadth-native.yml` (PostgREST release binary, original schema, migration applied twice between phases). CI run not yet done.
+- Open: CI confirmation; breadth statuses in the matrix once green. Next: Cassandra/ScyllaDB additive schema, then Core joins/transactions (Mongo, SQLite, Neo4j first).
+
+## 2026-12-08 - PR 584 and scoping of Core joins/transactions and Cassandra/Scylla - Cosmo (Claude)
+
+- PR 584 (Supabase breadth, plus CockroachDB log) opened to Development for the Tech Lead; bound in the app. The new Supabase workflow cannot be dispatched until it is on the default branch; it triggers on its own paths after merge. CockroachDB run 48186633426 and X10 run 48177932300 were still queued.
+- Joins and transactions in Core are already accepted on MongoDB, SQLite and Neo4j per `CQL_PARITY_CHECKLIST.md` (typed GroupJoin, distributed join X04, native transaction owners, selected-field writes, graph authorization). The open items there are specific: general optional-side and post-pagination joined filters, raw `IGrouping` / whole-entity graph expansion, graph reparenting, encrypted-metadata transforms. Each needs the owned real-store CI harness, so I need the Tech Lead to pick which gap to take rather than guess.
+- Cassandra/ScyllaDB: natively only AND of equality/range predicates over indexed columns is expressible without ALLOW FILTERING (SAI/secondary index); NOT, OR, StartsWith/EndsWith and ordering over arbitrary fields are not. The honest breadth would be a small set (AND of Name/Description equality and ranges). Waiting for the Tech Lead to confirm that limited scope is worth a Cassandra 5 and a Scylla container in CI.
