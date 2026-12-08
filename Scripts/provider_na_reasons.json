@@ -557,12 +557,6 @@
       "source": "https://docs.reservoir.tools/reference/overview"
     }
   ],
-  "ZapperOASIS": [
-    {
-      "reason": "The provider's own code records this limitation: \"ZapperOASIS is a read-only DeFi portfolio API; it cannot delete avatars.\". The backend API has no avatar enumeration/detail/delete, record write, key-value, geolocation or export operation for these methods.",
-      "pattern": "^(LoadAllAvatars.*|LoadAllHolons.*|DeleteAsync|GetAsync|PutAsync|VerifyAsync|GetAvatarsNearMe|GetHolonsNearMe|LoadAvatarDetail.*|DeleteAvatar.*|LoadAvatarAsync|SaveAvatar.*|LoadHolonsForParent.*|SearchAsync|DeleteHolonAsync|Export.*|Import.*)$"
-    }
-  ],
   "IntelOpenVINOOASIS": [
     {
       "reason": "The provider is a read-only or single-purpose service (its code rejects these operations explicitly). The backend API has no avatar enumeration/detail/delete, record write, key-value, geolocation or export operation for these methods.",

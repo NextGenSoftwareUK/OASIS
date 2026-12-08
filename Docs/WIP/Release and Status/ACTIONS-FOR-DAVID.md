@@ -2,6 +2,23 @@
 
 2026-11-18 — CLOUD ACTIONS SUPERSEDED / DEFERRED BY DAVID: cloud migration is abandoned and work resumes locally with isolated remote CI. This supersedes CLOUD-CQL-ACCESS-PREFLIGHT-2026-11-18 and CLOUD-CQL-HANDOFF-START-2026-11-18 for the current task; no cloud setup or repeated sign-in is requested. The latest named cloud chat reports Core read restored, startup still failed without a task ID. Historical access failures below are retained. Full roadmap and shared-cluster/deployment stand-down remain intact.
 
+## SIGNUP-UNIQUE-NAMES-2026-12-07 - Approve the sign-up name checks on Atlas (Warp (Claude))
+
+Status: waiting on David, 7 December 2026. Nothing has been run on Atlas.
+
+Why: two sign-ups at the same moment can create two accounts with one name. The fix is built (OASIS 574) behind
+`OASIS.Security.UniqueAvatarNames`, off by default. Turning it on makes the shared cluster write a new
+`AvatarNameClaim` collection.
+
+Steps, after OASIS 566 and 574 are merged:
+1. Say yes, in the doing agent's session, to one read-only bounded report of usernames and emails that differ only in
+   letter case.
+2. Decide what to do with any it finds.
+3. Say yes to creating two non-unique, case-insensitive indexes on `Avatar` (`Username`, `Email`).
+4. Add `"UniqueAvatarNames": true` under `OASIS.Security` in `OASIS_DNA_JSON`: development first, then staging and production.
+5. Say yes to the paced backfill of claims for older accounts.
+
+Details: `Docs/WIP/HyperDrive-Providers/SIGNUP_AVAILABILITY_2026-12-07.md`.
 ## USAGE-PLATFORM-EXPOSURE-2026-12-06 - Decide who pays for unknown-outcome AI calls
 
 Status: answered, 6 December 2026: "Yes, cover them" (asked by the Tech Lead: after 24 hours, capped at 25% of each plan's AI budget a month: Free $0.25, Bronze $1, Silver $3.50, Gold $12.50). This is the policy only; changing existing production holds and releasing to production are not approved by it. Those figures assume the new plan budgets in OASIS pull request 547, which must merge before 557. Enterprise has no budget, so it has its own cap, default $50 a month: change it if you want another. Raised by API Audit (Claude). Today a metered call whose provider outcome is unknown stays held in the user's budget until the month ends. The pull request moves such a hold off the user after 24 hours and records it as platform exposure, so OASIS absorbs that cost. It is capped per user per month at 25% of the plan's AI budget.
@@ -2540,7 +2557,7 @@ Then I re-point the provider, port the reads to POST /assets, and add a CI test 
 
 ## ZAPPER-CLOSED-2026-12-06 - Zapper API wound down; retire or re-point ZapperOASIS (provider completeness, Atlas (Claude))
 
-Status: open, 2026-12-06.
+Status: answered 2026-12-06 - David (via Tech Lead): retire dead services. ZapperOASIS removed in PR 554; no Railway key refers to it.
 
 Context: Zerion's migration guide (https://developers.zerion.io/migrate-from-zapper.md) says Zapper wound down all of its services on 3 August 2026, including the GraphQL API at build.zapper.xyz. This agrees with what I see: api.zapper.xyz and public.zapper.xyz both return HTTP 525 today, and Zapper's docs return 403 to automated reads. The Tech Lead's suggestion to port ZapperOASIS to the GraphQL API therefore cannot work. Zerion is a competitor, so this rests on one third-party statement plus the dead endpoints.
 
@@ -2565,7 +2582,7 @@ What I need from you: "retire Livepeer", "re-point Livepeer to <service>", or "k
 - Status 2026-12-06: open; engineering side done.
 ## GALADRIEL-DEVNET-GONE-2026-12-06 - Galadriel devnet does not exist; retire or re-point GaladrielOASIS (provider completeness, Atlas (Claude))
 
-Status: open, 2026-12-06.
+Status: answered 2026-12-06 - David (via Tech Lead): retire dead services. GaladrielOASIS removed in PR 554; no Railway key refers to it.
 
 Context: devnet.galadriel.com does not resolve (NXDOMAIN from my PC) and fails from a GitHub Actions runner too (workflow provider-endpoint-probe, run 47665057802, where the control endpoint query.main.net.espresso.network answered 200 in the same run). GaladrielOASIS targets that host by default, so none of its methods can work.
 
@@ -2665,6 +2682,15 @@ Then in GitHub create the environment `pypi` for `NextGenSoftwareUK/OASIS` (Sett
 - Why: they are your accounts; Atlas then wires the secrets into CI.
 - See also "Ankr native WEB4 CQL access" above (Sandy (GPT)) and the keyed indexer API list: one Ankr key and one QuickNode key serve both.
 
+## RETIRE-MERGE-2026-12-06 - Merge the retired-provider pull requests (provider completeness, Atlas (Claude))
+
+Status: open, 2026-12-06.
+
+Context: Zapper and Galadriel are retired on a branch. The WEB4 API builds with 0 errors. The permission check denied my direct push to Development, so it needs your merge.
+
+Steps: 1) merge https://github.com/NextGenSoftwareUK/OASIS-API-Core/pull/29 into Development with a merge commit (not squash, the OASIS PR pins that commit); 2) merge https://github.com/NextGenSoftwareUK/OASIS/pull/554.
+
+NuGet packages left listed (nothing unlisted or deprecated): NextGenSoftware.OASIS.API.Providers.ZapperOASIS, NextGenSoftware.OASIS.API.Providers.GaladrielOASIS. Tell me if you want them deprecated.
 ## Algolia native CQL test key - 2026-12-06 - Cosmo (Claude)
 
 - Status: pending. Adds to the existing Algolia access entry; no new account was created.

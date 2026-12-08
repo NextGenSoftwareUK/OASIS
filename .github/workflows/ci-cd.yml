@@ -609,6 +609,13 @@ jobs:
             --filter FullyQualifiedName~AwsS3CqlNativeTests \
             --logger 'trx;LogFileName=s3-cql-restart.trx' --results-directory TestResults/AwsS3CqlCurrent
 
+      - name: MinIO provider unit tests
+        if: matrix.backend.name == 'MinIO'
+        working-directory: OASIS
+        run: >-
+          dotnet test Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MinIOOASIS.UnitTests
+          --configuration Release /m:2 /nr:false /p:UseSharedCompilation=false
+
       - name: Preserve S3 CQL summaries and test results
         if: always() && matrix.backend.name == 'MinIO'
         uses: actions/upload-artifact@v7
