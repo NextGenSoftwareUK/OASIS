@@ -1,0 +1,28 @@
+name: OGEditorSDK tests
+
+on:
+  pull_request:
+    branches: [ Development, master ]
+    paths: [ 'OASIS Omniverse/OGEditorSDK*/**', '.github/workflows/ogeditorsdk-tests.yml' ]
+  push:
+    branches: [ Development, master ]
+    paths: [ 'OASIS Omniverse/OGEditorSDK*/**', '.github/workflows/ogeditorsdk-tests.yml' ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet test "OASIS Omniverse/OGEditorSDK.UnitTests"
+      - run: dotnet test "OASIS Omniverse/OGEditorSDK.IntegrationTests"
+      - run: dotnet run --project "OASIS Omniverse/OGEditorSDK.TestHarness"
