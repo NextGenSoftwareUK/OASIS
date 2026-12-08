@@ -50,3 +50,14 @@ Tech Lead approved (1) a generated jsonb column plus indexes for Supabase, addit
 ## 2026-12-08 - X10 isolated run 48177932300 failed with a clear cause - Cosmo (Claude)
 
 - The sandbox/session 400 now names its cause: `LEGACY_OPENING_BALANCE_REQUIRED` from `MongoSubscriptionUsageRepository` (usage ledger wants a reviewed, signed opening balance). A new, empty, throwaway Mongo in CI is exactly the supported `SUBSCRIPTION_LEDGER_INITIAL_STATE=empty-new-installation` case (the repository refuses it if any ledger collection already has data). Workflow now sets it; re-dispatching on my branch.
+
+## 2026-12-08 - Cassandra/ScyllaDB breadth: engine experiment, scope decision - Cosmo (Claude)
+
+Experiment on a real Cassandra 5.0 container (`cosmo-cass`, removed afterwards): table with the existing shape, additive `ALTER TABLE ... ADD cql_name text`, SAI `StorageAttachedIndex` on it, rows updated, then the predicates breadth would need, never with ALLOW FILTERING:
+
+- `id IN (...) AND cql_name = 'x'`: refused ("Select on indexed columns and with IN clause for the PRIMARY KEY are not supported").
+- `id = ? AND cql_name = 'x'` (single partition): works.
+- `cql_name > 'B'` (even single partition): refused (needs ALLOW FILTERING); text SAI has no ranges.
+- `cql_name LIKE 'Ap%'`: refused (not a properly indexed LIKE); `!=`: unsupported relation; `OR`: syntax error; `ORDER BY cql_name`: refused (clustering columns only).
+
+Conclusion: the only native additive breadth is `Name == x` / `Description == x` (AND of equalities), executed as one single-partition query per catalogue id, after an additive column, an SAI index, a backfill of existing rows and a write-path change. Comparisons, string operators, NOT, OR and ordering cannot be done natively without ALLOW FILTERING, which the provider forbids. ScyllaDB's secondary indexes are no stronger (equality only). Recommendation: record Cassandra and ScyllaDB as engine-limited to identity lookup plus this proven evidence, not build an N+1 equality-only path. Tech Lead can overrule; if so the plan is ready (additive columns, backfill, per-id equality, local Cassandra proof on a populated table).
