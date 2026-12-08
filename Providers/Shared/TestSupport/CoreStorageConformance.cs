@@ -152,7 +152,16 @@ public static class CoreStorageConformance
         error.Data[ContractDiagnosticKey]=contract;
         throw error;
     }
-    private static void Saved<T>(OASISResult<T> x,int count)=>Require(x!=null&&!x.IsError&&x.IsSaved&&x.SavedCount==count,"save acknowledgement/count");
+    // The provider's own message can carry connection details, so it is reported only where a workflow opts in
+    // because every backend and credential in the job is disposable.
+    private static void Saved<T>(OASISResult<T> x,int count)
+    {
+        var saved=x!=null&&!x.IsError&&x.IsSaved&&x.SavedCount==count;
+        var contract="save acknowledgement/count";
+        if(!saved&&System.Environment.GetEnvironmentVariable("OASIS_CONFORMANCE_DIAGNOSTICS")=="1")
+            contract+=$" (error={x?.IsError}, saved={x?.IsSaved}, count={x?.SavedCount}: {x?.Message})";
+        Require(saved,contract);
+    }
     private static T Loaded<T>(OASISResult<T> x) where T:class {Require(x!=null&&!x.IsError&&x.IsLoaded&&x.LoadedCount==1&&x.Result!=null,"single read acknowledgement/count");return x.Result;}
     private static List<IHolon> Collection(OASISResult<IEnumerable<IHolon>> x) {Require(x!=null&&!x.IsError&&x.IsLoaded&&x.Result!=null,"collection acknowledgement");var rows=x.Result.ToList();Require(x.LoadedCount==rows.Count,"collection count");return rows;}
     private static void Detail(IAvatarDetail d,Guid id)=>Require(d.Id==id&&d.Karma==17&&d.XP==31,"avatar detail payload");
