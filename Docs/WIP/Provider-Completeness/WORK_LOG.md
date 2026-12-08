@@ -418,3 +418,8 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
   Core.UnitTests (PR 579): 5747 passed, 0 failed, 4 skipped with the host's bin deleted first.
 - SubscriptionUsage needing the 27029 replica: the real workflow subscription-usage-protocol.yml already starts its own mongo:8.0.15
   container on that port. The failing public run was my one-off Core 29 job, which had no Mongo; it is deleted.
+
+### 2026-12-07 - 578 follow-up: Mongo soak test tagged (Atlas (Claude))
+- HyperDriveLocalMongoSoakTests.LocalWorkersBackOff... now carries Trait Category=RequiresSetting; the root Directory.Build.targets applies the default runsettings filter to the ONODE WebAPI.UnitTests project too (verified: property set by default, empty with -p:RunRequiresSetting=true).
+- New workflow hyperdrive-local-mongo-soak.yml: own mongo:8.0.15 service container on 27017, runs the test with -p:RunRequiresSetting=true and fails unless exactly 1 passed. Scripts/Test-HyperDriveLocalWorkers.ps1 passes the same switch.
+- Open: first CI run of the workflow; failover run 47972775712 result to send to the Tech Lead.
