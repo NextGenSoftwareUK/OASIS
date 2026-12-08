@@ -35,7 +35,7 @@ public partial class Web3NativeStorageTests
             var avatar=new Avatar {Id=Guid.NewGuid(),Username="owned-private",Email="arbitrum-private@example.invalid",IsActive=true,IsPublic=false};
             var detail=new AvatarDetail {Id=avatar.Id,Username=avatar.Username,Email=avatar.Email,XP=321,Karma=29,IsActive=true,IsPublic=false};
             detail.Inventory.Add(new InventoryItem {Id=Guid.NewGuid(),Name="owned arbitrum seed"});
-            Assert.IsFalse((await provider.SaveAvatarAsync(avatar)).IsError);
+            var avatarSaved=await provider.SaveAvatarAsync(avatar);Assert.IsFalse(avatarSaved.IsError,avatarSaved.Message+" "+avatarSaved.Exception);
             Assert.IsFalse((await provider.SaveAvatarDetailAsync(detail)).IsError);
             Assert.AreEqual(avatar.Email,(await provider.LoadAvatarAsync(avatar.Id)).Result.Email);
             Assert.AreEqual(321L,(await provider.LoadAvatarDetailAsync(avatar.Id)).Result.XP);
