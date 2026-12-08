@@ -362,3 +362,21 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 - 2026-12-07 (Atlas (Claude)): CI backlog, so the MinIO tests were run in Docker on the pinned release. Confirmed the bug: a DELETE with a wrong If-Match returns 204 and the object is gone. Found two test faults from the tombstones (the conformance fixture expected an empty bucket; the new delete test left objects in it); fixed. CI storage set 8/8, native CQL 1/1, native import 1/1.
 
 - 2026-12-07 (Atlas (Claude)): 556 still failed MinIO because a second copy of the empty-bucket check (AWSOASIS.UnitTests) did not expect tombstones; fixed it and the same check in the AWS S3 HyperDrive test. The failure on other pull requests is the MinIO CQL test lacking its settings, fixed by Tess (Claude), cherry-picked here. The CI job's three MinIO steps pass locally (1 passed 5 skipped, 2/2, 9/9). Opened a small pull request to Development.
+## 7 December 2026: EVM and popular-providers CI failures (Atlas (Claude))
+
+- EVM run 47776035597: ConnextOASIS synchronous DeleteHolon dropped the delete acknowledgement and count. Fixed (the commit
+  was only on PR 554's branch).
+- Popular providers run 47772452439: one shared cause for Pinecone, GUN, Scuttlebutt, OrbitDB, Dapr, Marqo and Pinot. Storage
+  passed; the generic native CQL step then ran tests that belong to storage-native-cql.yml (engine settings missing, or the
+  test not compiled into the conformance build). That step now leaves providers listed in storage-native-cql.yml to it.
+- Celestia: separate and intermittent (first avatar save in synchronous mode; passed in the two earlier runs). The log did not
+  carry the provider's message, so the popular-providers workflow now sets OASIS_CONFORMANCE_DIAGNOSTICS=1. Open until a run
+  shows the message.
+- Nostr: Cosmo has it.
+
+## 7 December 2026: baseline for PR 573's unit failures (Atlas (Claude))
+
+- Ran the failing provider projects on pre-merge Development fe5833da73. All 28 failures also fail there, so 573 added none.
+  Development had one more (ChainLink LoadOnChainNFTData), which 573 fixed.
+- Open: make those 28 run only where their setting or service is provided (agreed with Tess; Solana is Tess's). Dev WEB4 check
+  after the 573/575 deploy: listing a provider needs a signed-in token.
