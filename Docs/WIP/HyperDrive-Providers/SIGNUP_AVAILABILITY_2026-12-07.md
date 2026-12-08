@@ -100,3 +100,14 @@ event is logged as a warning.
    Without them the check would scan the whole collection on every sign-up. The build reads each avatar once.
 4. Turn the switch on in development, then staging, then production (`OASIS_DNA_JSON`).
 5. Backfill older accounts: one claim per account in small paced batches, skipping names that collide.
+
+### Work log: 7 December 2026 (Warp (Claude))
+
+- 574 first merged into the 566 branch (`work/warp-signup`), not Development, so Development's Core pin (`8d796f7c23`) used
+  `UniqueAvatarNames` and `AvatarNameTaken` before the parent change existed and the WEB4 build was red.
+- Fixed by merging Development into `work/warp-signup` (head `0638700f24`), taking Development's gitlinks (Core `8d796f7c23`,
+  STAR `ae475193b3`) and syncing the pins. WEB4 build 0 errors; Core unit 5794 passed, 4 skipped; SQLite unit 230/230.
+  Merged to Development as `42df8d5998`.
+- Core PR 33 turned out to be empty after rebase (already in Core 34); closed as covered.
+- Lesson: check each PR's base branch before reporting it ready.
+- Open: Atlas steps above (David approval), a CI run on the merged head.
