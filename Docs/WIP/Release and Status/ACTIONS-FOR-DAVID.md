@@ -742,6 +742,12 @@ revoke/regenerate the block-explorer API key at the provider. Optionally purge h
 
 The page will also compare the two, and say that the hosts differ.
 
+**Update, 8-9 December (HoloNET sandbox session):**
+- **HoloNET 4.6.3 and NextGenSoftware libraries 2.0.5: published.** You typed yes in the HoloNET sandbox session. All 77 HoloNET packages and 6 libraries are on nuget.org and install in a fresh app. GitHub releases: v4.6.3 (holochain-open-dev/holochain-client-csharp), v2.0.5 (NextGenSoftware-Libraries), and v4.6.2 now lists its known issues. Nothing more for you on 4.6.3.
+- **HoloNET 4.6.4 (the HyperNET fixes): action for you.** It passes every check (15/15, the live tests on 0.7.0 and 0.7.1, the Embedded variants, and a full rehearsal against 4.6.3), and the Tech Lead has approved the notes. Type your yes in the HoloNET sandbox session to publish it.
+- **The standalone sandbox service: created and working** (your yes, typed in that session). Railway project OASIS, dev environment only, service `holonet-sandbox`, at https://holonet-sandbox-dev.up.railway.app (Railway's own address, no DNS change). Measured on the live service: 67 MB before anyone uses it; 11.5 s from a stopped conductor to the first answer from Holochain; about 620 MB while in use; and after 10 minutes without use the conductor is stopped (no Holochain process left) and memory is back to 103 MB. Railway's sleep setting is on. No secrets were needed. Nothing for you to do.
+- **WEB4 mode:** the 1,500 MB conductor limit fits (CI run 47985721274: 2,223 of 3,072 MiB at peak). A CI test-setup fault in the out-of-memory step is fixed and being rerun. Then the branch is merged and the Tech Lead turns on `OASIS_SANDBOX_HOLONET` on dev WEB4. Nothing for you to do.
+
 **8 December, state today (corrects the parts above that say there is no separate service):**
 - **Your decision (passed on by the Tech Lead, 8 December):** the HoloNET sandbox is its own Railway service, separate from the WEB4 sandbox, with two modes: (1) WEB4 integration, showing HoloNET through WEB4's built-in HoloOASIS provider, and (2) standalone HoloNET. It sleeps after 10 minutes with no visitors and wakes on request, so it costs close to nothing when idle. You have approved it on that basis.
 - **Not created yet.** Creating it makes a new Railway resource, so the session doing it needs your yes typed in that session. After it is created: Railway sleep and the idle gate on, idle and awake memory measured, sleeping confirmed, both modes checked end to end, and the address reported here.
