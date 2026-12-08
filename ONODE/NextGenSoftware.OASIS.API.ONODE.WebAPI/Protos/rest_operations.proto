@@ -657,6 +657,7 @@ service RestSubscriptionService {
   rpc GetPaidOveragePrices (RestRequest) returns (RestResponse);
   rpc GetOverageStatements (RestRequest) returns (RestResponse);
   rpc GetUsageMigrationInventory (RestRequest) returns (RestResponse);
+  rpc GetPlatformExposure (RestRequest) returns (RestResponse);
   rpc GetUsageAudit (RestRequest) returns (RestResponse);
   rpc GetAuthoritativeUsage (RestRequest) returns (RestResponse);
   rpc GetUsageEvents (RestRequest) returns (RestResponse);
