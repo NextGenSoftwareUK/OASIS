@@ -4,9 +4,9 @@
 
 ## SECURITY-AUDIT-3-2026-12-08 - Account and settings steps from security audit 3 (Security audit 3 (Claude))
 
-Status: waiting on David, 8 December 2026.
+Status: waiting on David, updated 9 December 2026.
 
-There are six steps in all: one account password change, key revocations and rotations, and GitHub repository settings. They are listed with full context in the private audit notes, OASISDocs `Security/Audit-2026-12-08-v3/ACTIONS.md`, items D-1 to D-6. The details stay private, so they are not repeated here. D-1, an account password change, is the most urgent.
+There are seven steps in all: one account password change, key revocations and rotations, GitHub repository settings, and (new, urgent) rotating a database credential and two API keys for the Founders site. They are listed with full context in the private audit notes, OASISDocs `Security/Audit-2026-12-08-v3/ACTIONS.md`, items D-1 to D-7. The details stay private, so they are not repeated here. D-7 (the Founders site credential and keys) and D-1 (an account password change) are the most urgent. Please tell the Tech Lead when D-7 is done, because the related code fix is pushed only after it.
 
 ## LEELA-WEB6-2026-12-08 - Leela on OASIS WEB6: an avatar and one decision (Leela WEB6 (Claude))
 
