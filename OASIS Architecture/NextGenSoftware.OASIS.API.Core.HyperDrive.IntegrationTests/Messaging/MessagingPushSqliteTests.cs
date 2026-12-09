@@ -64,15 +64,16 @@ public sealed class MessagingPushSqliteTests : IClassFixture<MessagingStoreFixtu
     public async Task Subscriptions_PersistPerAvatar_ReplaceByEndpoint_AndOnlyTheOwnerCanDelete()
     {
         var (svc, _) = Service();
+        var device = Guid.NewGuid();
         var first = await svc.RegisterAsync(_bob, Request("phone"));
         Assert.False(first.IsError, first.Message);
-        var again = await svc.RegisterAsync(_bob, new RegisterPushSubscriptionRequest { Endpoint = first.Result.Endpoint, P256dh = first.Result.P256dh, Auth = first.Result.Auth, DeviceId = "d1" });
+        var again = await svc.RegisterAsync(_bob, new RegisterPushSubscriptionRequest { Endpoint = first.Result.Endpoint, P256dh = first.Result.P256dh, Auth = first.Result.Auth, DeviceId = device });
         Assert.Equal(first.Result.Id, again.Result.Id);
         Assert.False((await svc.RegisterAsync(_bob, Request("laptop"))).IsError);
 
         var mine = await svc.ListAsync(_bob);
         Assert.Equal(2, mine.Result.Count);
-        Assert.Equal("d1", mine.Result.Single(s => s.Id == first.Result.Id).DeviceId);
+        Assert.Equal(device, mine.Result.Single(s => s.Id == first.Result.Id).DeviceId);
         Assert.Empty((await svc.ListAsync(_alice)).Result);
 
         Assert.True((await svc.DeleteAsync(_alice, first.Result.Id)).IsError);
