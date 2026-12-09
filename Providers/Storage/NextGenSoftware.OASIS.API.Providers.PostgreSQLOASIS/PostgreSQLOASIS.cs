@@ -66,7 +66,14 @@ CREATE TABLE IF NOT EXISTS oasis_holons (
     data_json        TEXT        NOT NULL
 );
 CREATE INDEX IF NOT EXISTS ix_oasis_holons_parent ON oasis_holons(parent_holon_id);
-CREATE INDEX IF NOT EXISTS ix_oasis_holons_type   ON oasis_holons(holon_type);";
+CREATE INDEX IF NOT EXISTS ix_oasis_holons_type   ON oasis_holons(holon_type);
+-- Additive: idempotency receipts for conditional (optimistic-concurrency) writes.
+CREATE TABLE IF NOT EXISTS oasis_write_receipts (
+    operation_id UUID        NOT NULL PRIMARY KEY,
+    request_hash TEXT        NOT NULL,
+    result_json  TEXT        NOT NULL,
+    created_date TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);";
 
         public PostgreSQLOASIS(string connectionString)
         {
