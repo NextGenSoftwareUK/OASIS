@@ -3857,12 +3857,16 @@ public sealed partial class HyperDriveProviderExecutionTests
             Username = $"isolated-{Guid.NewGuid():N}",
             Email = $"{Guid.NewGuid():N}@example.test"
         };
+        // The key resolves only to an avatar whose wallet store proves control of it (holds its private key).
+        avatar.ProviderWallets = ProvenWalletsFor(avatar.Id, publicKey);
         var dna = CreateDna(HyperDriveModes.V2);
         dna.OASIS.Security = new SecuritySettings();
         var providerManager = new ProviderManager(null, dna);
         var provider = CreateActiveProvider(ProviderType.IPFSOASIS, "isolated-public-key");
         provider.Setup(x => x.ActivateProvider()).Returns(new OASISResult<bool>(true));
         provider.Setup(x => x.LoadAvatarByPublicKey(publicKey))
+            .Returns(new OASISResult<IAvatar>(avatar));
+        provider.Setup(x => x.LoadAvatar(avatar.Id, It.IsAny<int>()))
             .Returns(new OASISResult<IAvatar>(avatar));
         providerManager.RegisterProvider(provider.Object);
         providerManager.SetAndActivateCurrentStorageProvider(provider.Object).IsError.Should().BeFalse();
@@ -5731,9 +5735,12 @@ public sealed partial class HyperDriveProviderExecutionTests
     {
         var publicKey = $"public-{Guid.NewGuid():N}";
         var avatar = new Avatar { Id = Guid.NewGuid(), Username = "legacy-key-avatar" };
+        avatar.ProviderWallets = ProvenWalletsFor(avatar.Id, publicKey);
         var provider = CreateActiveProvider(ProviderType.SQLLiteDBOASIS, "legacy-key-sqlite");
         provider.Setup(x => x.ActivateProvider()).Returns(new OASISResult<bool>(true));
         provider.Setup(x => x.LoadAvatarByPublicKey(publicKey, 0))
+            .Returns(new OASISResult<IAvatar>(avatar));
+        provider.Setup(x => x.LoadAvatar(avatar.Id, It.IsAny<int>()))
             .Returns(new OASISResult<IAvatar>(avatar));
         var dna = CreateDna(HyperDriveModes.Legacy);
         var providerManager = new ProviderManager(null, dna);
@@ -5746,7 +5753,24 @@ public sealed partial class HyperDriveProviderExecutionTests
         result.Result.Should().BeSameAs(avatar);
         provider.Verify(x => x.LoadAvatarByPublicKey(publicKey, 0), Times.Once);
         provider.Verify(x => x.LoadAvatarByPublicKeyAsync(It.IsAny<string>(), It.IsAny<int>()), Times.Never);
+        provider.Verify(x => x.LoadAvatarAsync(It.IsAny<Guid>(), It.IsAny<int>()), Times.Never);
     }
+
+    /// <summary>A wallet store that proves control of <paramref name="publicKey"/>: the wallet holds an (encrypted)
+    /// private key, which is what makes a public-key lookup resolve to its avatar.</summary>
+    private static Dictionary<ProviderType, List<IProviderWallet>> ProvenWalletsFor(Guid avatarId, string publicKey)
+        => new()
+        {
+            [ProviderType.EthereumOASIS] = new List<IProviderWallet>
+            {
+                new ProviderWallet
+                {
+                    WalletId = Guid.NewGuid(), AvatarId = avatarId, ProviderType = ProviderType.EthereumOASIS,
+                    PublicKey = publicKey, WalletAddress = $"address-{publicKey}", PrivateKey = "encrypted-test-only-key",
+                    IsDefaultWallet = true
+                }
+            }
+        };
 
     [Fact]
     public void LegacySynchronousAvatarAndDetailLoadsUseOnlySynchronousProviderContracts()
