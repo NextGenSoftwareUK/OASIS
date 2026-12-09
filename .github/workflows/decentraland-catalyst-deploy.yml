@@ -6,7 +6,7 @@ name: Decentraland Catalyst deployment (real content server)
 on:
   workflow_dispatch:
   push:
-    branches: [Development]
+    branches: [Development, work/decentraland-catalyst-ci]
     paths:
       - "Providers/Maps/NextGenSoftware.OASIS.API.Providers.DecentralandOASIS/**"
       - "Providers/Maps/TestProjects/NextGenSoftware.OASIS.API.Providers.DecentralandOASIS.IntegrationTests/**"
