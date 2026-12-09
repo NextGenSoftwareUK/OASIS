@@ -1380,6 +1380,9 @@ public sealed partial class HyperDriveProviderExecutionTests
         replica.Setup(x => x.ActivateProvider()).Returns(new OASISResult<bool>(true));
         primary.Setup(x => x.DeleteHolon(holon.Id)).Returns(new OASISResult<IHolon>(holon));
         replica.Setup(x => x.DeleteHolon(holon.Id)).Returns(new OASISResult<IHolon>(holon));
+        // A legacy delete first reads the stored record to confirm it is not a system record.
+        primary.Setup(x => x.LoadHolon(holon.Id, It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>()))
+            .Returns(new OASISResult<IHolon>(holon) { IsLoaded = true });
         var dna = CreateDna(HyperDriveModes.Legacy);
         var providerManager = new ProviderManager(null, dna);
         providerManager.RegisterProvider(primary.Object).Should().BeTrue();
