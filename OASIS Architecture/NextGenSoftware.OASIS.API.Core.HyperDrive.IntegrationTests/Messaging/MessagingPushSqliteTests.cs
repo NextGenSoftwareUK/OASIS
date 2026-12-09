@@ -9,7 +9,8 @@ using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Messaging;
 namespace NextGenSoftware.OASIS.API.Core.HyperDrive.IntegrationTests.Messaging;
 
 /// <summary>The push service over the real messaging manager and a real SQLite store (no Atlas): a stored message pushes to the recipient's registered devices, with no message text.</summary>
-public sealed class MessagingPushSqliteTests : IClassFixture<MessagingStoreFixture>
+[Collection(MessagingStoreCollection.Name)]
+public sealed class MessagingPushSqliteTests
 {
     private sealed class RecordingSender : IWebPushSender
     {
