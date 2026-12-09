@@ -4,6 +4,7 @@ using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Managers;
 using NextGenSoftware.OASIS.API.DNA;
 using NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS;
+using NextGenSoftware.Utilities;
 using Xunit;
 
 namespace NextGenSoftware.OASIS.API.Core.HyperDrive.IntegrationTests;
@@ -15,6 +16,15 @@ public sealed class SqliteGiftSummaryTests
     {
         var sender = Guid.NewGuid();
         var recipient = Guid.NewGuid();
+        // SendGiftAsync refuses a recipient that is not a real avatar.
+        var username = "gift-recipient-" + recipient.ToString("N");
+        var avatar = await provider.SaveAvatarAsync(new Avatar
+        {
+            Id = recipient, Username = username, Email = username + "@example.test", IsActive = true,
+            CreatedDate = DateTime.UtcNow, Version = 1, VersionId = Guid.NewGuid(),
+            AvatarType = new EnumValue<AvatarType>(AvatarType.User)
+        });
+        Assert.False(avatar.IsError, avatar.Message);
         var sent = await gifts.SendGiftAsync(sender, recipient, GiftType.Custom, "Native gift lifecycle");
         Assert.False(sent.IsError, sent.Message);
         Assert.NotEqual(Guid.Empty, sent.Result.Id);

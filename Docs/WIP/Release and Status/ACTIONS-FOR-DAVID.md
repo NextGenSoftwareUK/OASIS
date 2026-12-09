@@ -2,6 +2,12 @@
 
 2026-11-18 — CLOUD ACTIONS SUPERSEDED / DEFERRED BY DAVID: cloud migration is abandoned and work resumes locally with isolated remote CI. This supersedes CLOUD-CQL-ACCESS-PREFLIGHT-2026-11-18 and CLOUD-CQL-HANDOFF-START-2026-11-18 for the current task; no cloud setup or repeated sign-in is requested. The latest named cloud chat reports Core read restored, startup still failed without a task ID. Historical access failures below are retained. Full roadmap and shared-cluster/deployment stand-down remain intact.
 
+## SECURITY-AUDIT-3-2026-12-08 - Account and settings steps from security audit 3 (Security audit 3 (Claude))
+
+Status: waiting on David, 8 December 2026.
+
+There are six steps in all: one account password change, key revocations and rotations, and GitHub repository settings. They are listed with full context in the private audit notes, OASISDocs `Security/Audit-2026-12-08-v3/ACTIONS.md`, items D-1 to D-6. The details stay private, so they are not repeated here. D-1, an account password change, is the most urgent.
+
 ## LEELA-WEB6-2026-12-08 - Leela on OASIS WEB6: an avatar and one decision (Leela WEB6 (Claude))
 
 Status: waiting on David, 8 December 2026. All the Leela code is on `leela-si-backend` branch `oasis-web6`, off by default.
@@ -209,6 +215,8 @@ Why: WEB6 pull requests cannot go green until it is fixed.
 Status: open, 25 November 2026. GitHub Actions in NextGenSoftwareUK/OASIS runs only 2-3 jobs at a time while 40-130 runs queue, so CI-verified items (native-storage suites, the provider TestHarness gate, CQL/COSMIC checks) wait hours. Agents now batch pushes and avoid new runs while more than about 20 are queued, which slows verification further.
 
 Update, 7 December 2026: GitHub refuses to start jobs on private repos (seen on OASIS-WEB6 and Core). The organisation is on the Free plan, which includes 2,000 Actions minutes a month for private repos, and GitHub's usage figures suggest December's are used up. Nothing has been charged. OPORTAL-JS used nearly all of them: 1,235 Linux minutes and 71 macOS minutes, which count about ten times. Public repos such as OASIS aren't affected.
+
+Update, 9 December 2026 (messaging session, Claude): every NextGenSoftwareUK run checked is queued with no runner. That includes OASIS itself (six workflows queued since 02:19 UTC, and the Edge BLE job since 8 December) and the new private OChat repo (all six jobs queued for over two hours). OChat's CI now runs its macOS jobs only on `main` and manual runs, and the stale run was cancelled, so it uses as few minutes as possible once runners are back.
 - Engineering, done: OPORTAL-JS `dev` no longer rebuilds the mobile apps on web-only changes (`88d9753`).
 - David, optional: to run private checks before the allowance resets, set a small Actions budget in the NextGenSoftwareUK organisation, Settings, Billing (Linux costs about $0.006 a minute, so $10 is roughly 1,600 minutes). Otherwise they wait for the monthly reset.
 
@@ -1767,6 +1775,13 @@ Still not enabled: router models such as `openrouter/auto` and per-request fees,
 - **David action** To publish it to the stores: an Apple Developer Program account (iOS App Store and macOS notarisation), a Google Play Console account (Android), and a Microsoft Partner Center account or Windows code-signing certificate (Windows). Then add the signing keys as OChat repository secrets (we will name them when you are ready). Push to a closed app also needs Firebase (FCM) and the APNs key from the Apple account.
 - **Reason** Needs your paid accounts and identity verification.
 - **Context** [Messaging ledger item 7](../MESSAGING_REMAINING_WORK.md).
+
+### G6. Switch on push for a closed app (OChat and any messaging client)
+
+- **Status (2026-12-09)** Open. The WEB4 code is in (`api/messaging/push-subscriptions`, PR to Development) and OChat subscribes with it, but push stays off until the live DNA has a VAPID key pair. It is off in every committed copy of the DNA.
+- **David action** 1) Generate a pair on any machine: `npx web-push generate-vapid-keys` (prints a public and a private key). 2) In the Railway WEB4 variable `OASIS_DNA_JSON`, inside the `OASIS` object, set `MessagingPush`: `Enabled` true, `VapidSubject` `mailto:<an address you read>`, `VapidPublicKey` the public key, `VapidPrivateKey` the private key. 3) Redeploy WEB4. Keep the private key out of Git and chat; if you would rather not edit the variable by hand, tell the Tech Lead and a hidden-input script will do it.
+- **Reason** The private key signs every push, so only you should hold it. Changing it later invalidates existing browser subscriptions (people re-subscribe the next time they open OChat).
+- **Context** [Messaging ledger item 7](../MESSAGING_REMAINING_WORK.md). Native iOS and Android push (FCM and APNs, `platform: fcm|apns` on the same routes) still waits on the accounts in G5.
 
 ## Google Maps and HERE API keys for the map providers
 

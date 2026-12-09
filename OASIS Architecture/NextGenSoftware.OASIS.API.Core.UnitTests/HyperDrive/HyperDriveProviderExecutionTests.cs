@@ -3313,6 +3313,44 @@ public sealed partial class HyperDriveProviderExecutionTests
     }
 
     [Fact]
+    public async Task ChatSendRefusesAMessageOverTheMessagingLimit()
+    {
+        var participantId = Guid.NewGuid();
+        var stored = new Dictionary<Guid, IHolon>();
+        var dna = CreateDna(HyperDriveModes.V2);
+        var providerManager = new ProviderManager(null, dna);
+        var provider = CreateActiveProvider(ProviderType.IPFSOASIS, "chat-size-limit");
+        provider.Setup(x => x.ActivateProvider()).Returns(new OASISResult<bool>(true));
+        provider.Setup(x => x.SaveHolonAsync(It.IsAny<IHolon>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>()))
+            .ReturnsAsync((IHolon holon, bool _, bool _, int _, bool _, bool _) =>
+            {
+                stored[holon.Id] = holon;
+                return new OASISResult<IHolon>(holon) { IsSaved = true };
+            });
+        provider.Setup(x => x.LoadHolonsByMetaDataAsync(It.IsAny<string>(), It.IsAny<string>(),
+                It.IsAny<HolonType>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(),
+                It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>()))
+            .ReturnsAsync((string key, string value, HolonType _, bool _, bool _, int _, int _, bool _, bool _, int _) =>
+                new OASISResult<IEnumerable<IHolon>>(stored.Values.Where(h => h.MetaData != null &&
+                    h.MetaData.TryGetValue(key, out var indexed) && indexed?.ToString() == value).ToList()));
+        ServeCurrentManagerReads(provider, stored);
+        providerManager.RegisterProvider(provider.Object).Should().BeTrue();
+        providerManager.SetAndActivateCurrentStorageProvider(provider.Object).IsError.Should().BeFalse();
+        var manager = new ChatManager(null, dna, providerManager);
+        var start = await manager.StartNewChatSessionAsync(new List<Guid> { participantId, Guid.NewGuid() }, "limits");
+        start.IsError.Should().BeFalse(start.Message);
+        var savedBefore = stored.Count;
+
+        var tooLarge = await manager.SendMessageAsync(start.Result, participantId, new string('x', MessagingManager.MaxContentLength + 1));
+        var atLimit = await manager.SendMessageAsync(start.Result, participantId, new string('x', MessagingManager.MaxContentLength));
+
+        tooLarge.IsError.Should().BeTrue();
+        tooLarge.ErrorCode.Should().Be(MessagingManager.MessageTooLargeErrorCode);
+        atLimit.IsError.Should().BeFalse(atLimit.Message);
+        stored.Count.Should().Be(savedBefore + 1, "only the message within the limit is stored");
+    }
+
+    [Fact]
     public async Task ChatSessionMessagesAndTerminationSurviveManagerRestart()
     {
         var participantId = Guid.NewGuid();

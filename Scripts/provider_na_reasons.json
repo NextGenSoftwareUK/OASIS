@@ -603,10 +603,6 @@
   "_demote": {
     "reason": "Load-and-filter geolocation fallbacks (and any method that depends on a load-all that returns an explicit 'no identity/record store' error). Implemented, but they count as not done until (a) a CI test passes against the real backend and (b) where the backend has a native geo/indexed query it is used instead (Polybase and TheGraph: official query docs for a range filter not yet confirmed - The Graph supports where-suffix filters https://thegraph.com/docs/querying/graphql-api/ but the Graph Network subgraph entities carry no coordinates).",
     "methods": {
-      "ZkSyncSSOOASIS": [
-        "GetAvatarsNearMe",
-        "GetHolonsNearMe"
-      ],
       "ConnextOASIS": [
         "MintTokenAsync",
         "BurnTokenAsync",
@@ -661,17 +657,6 @@
         "GetAvatarsNearMe",
         "GetHolonsNearMe"
       ],
-      "BaseOASIS": [
-        "GetAvatarsNearMe"
-      ],
-      "StoryProtocolOASIS": [
-        "GetAvatarsNearMe",
-        "GetHolonsNearMe"
-      ],
-      "LitProtocolOASIS": [
-        "GetAvatarsNearMe",
-        "GetHolonsNearMe"
-      ],
       "DecentralandOASIS": [
         "ExportAllDataForAvatarByIdAsync",
         "LoadAvatarAsync",
@@ -684,30 +669,6 @@
       ],
       "PushProtocolOASIS": [
         "LoadAvatarDetailAsync"
-      ],
-      "ZeroDevOASIS": [
-        "GetAvatarsNearMe",
-        "GetHolonsNearMe"
-      ],
-      "PimlicoOASIS": [
-        "GetAvatarsNearMe",
-        "GetHolonsNearMe"
-      ],
-      "BiconomyOASIS": [
-        "GetAvatarsNearMe",
-        "GetHolonsNearMe"
-      ],
-      "PolygonIDOASIS": [
-        "GetAvatarsNearMe",
-        "GetHolonsNearMe"
-      ],
-      "XMTPOASIS": [
-        "GetAvatarsNearMe",
-        "GetHolonsNearMe"
-      ],
-      "EASOASIS": [
-        "GetAvatarsNearMe",
-        "GetHolonsNearMe"
       ],
       "XRPLOASIS": [],
       "DiscordOASIS": [

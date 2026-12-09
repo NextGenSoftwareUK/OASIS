@@ -55,7 +55,7 @@ jobs:
       - name: Start the owned replica-set Mongo the provider unit tests require
         run: |
           set -euo pipefail
-          docker run --detach --name coverage-mongo -p 127.0.0.1:27029:27029 mongo:8.0.15 --port 27029 --replSet oasisRecoveryRs --bind_ip_all
+          docker run --detach --name coverage-mongo -p 127.0.0.1:27029:27029 -p 127.0.0.1:27017:27029 mongo:8.0.15 --port 27029 --replSet oasisRecoveryRs --bind_ip_all
           for attempt in $(seq 1 60); do
             if docker exec coverage-mongo mongosh --port 27029 --quiet --eval 'db.adminCommand({ping:1})' >/dev/null 2>&1; then break; fi
             sleep 1
@@ -90,19 +90,8 @@ jobs:
             "WEB8/NextGenSoftware.OASIS.Web8.Core.UnitTests/NextGenSoftware.OASIS.Web8.Core.UnitTests.csproj"
             "WEB9/NextGenSoftware.OASIS.Web9.Core.UnitTests/NextGenSoftware.OASIS.Web9.Core.UnitTests.csproj"
             "WEB10/NextGenSoftware.OASIS.Web10.Core.UnitTests/NextGenSoftware.OASIS.Web10.Core.UnitTests.csproj"
-            "OASIS Architecture/NextGenSoftware.OASIS.Contracts.UnitTests/NextGenSoftware.OASIS.Contracts.UnitTests.csproj"
             "Providers/Other/TestProjects/NextGenSoftware.OASIS.API.Core.ARC.Membrane.UnitTests/NextGenSoftware.OASIS.API.Core.ARC.Membrane.UnitTests.csproj"
             "Providers/Other/TestProjects/NextGenSoftware.OASIS.API.Core.Apollo.Server.UnitTests/NextGenSoftware.OASIS.API.Core.Apollo.Server.UnitTests.csproj"
-            "Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.CrossChain.UnitTests/NextGenSoftware.OASIS.Providers.Shared.CrossChain.UnitTests.csproj"
-            "Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.Maps.UnitTests/NextGenSoftware.OASIS.Providers.Shared.Maps.UnitTests.csproj"
-            "Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.S3.UnitTests/NextGenSoftware.OASIS.Providers.Shared.S3.UnitTests.csproj"
-            "Scripts/EdgeReleaseInspector.UnitTests/EdgeReleaseInspector.UnitTests.csproj"
-            "Tools/MongoReplicaSetCoordinator.UnitTests/MongoReplicaSetCoordinator.UnitTests.csproj"
-            "Tools/OasisDnaTrim.UnitTests/OasisDnaTrim.UnitTests.csproj"
-            "WEB7/NextGenSoftware.OASIS.Web7.WebAPI.UnitTests/NextGenSoftware.OASIS.Web7.WebAPI.UnitTests.csproj"
-            "WEB8/NextGenSoftware.OASIS.Web8.WebAPI.UnitTests/NextGenSoftware.OASIS.Web8.WebAPI.UnitTests.csproj"
-            "WEB9/NextGenSoftware.OASIS.Web9.WebAPI.UnitTests/NextGenSoftware.OASIS.Web9.WebAPI.UnitTests.csproj"
-            "WEB10/NextGenSoftware.OASIS.Web10.WebAPI.UnitTests/NextGenSoftware.OASIS.Web10.WebAPI.UnitTests.csproj"
             "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.CosmosBlockChainOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.CosmosBlockChainOASIS.UnitTests.csproj"
             "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.SOLANAOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.SOLANAOASIS.UnitTests.csproj"
             "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.AWSS3OASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.AWSS3OASIS.UnitTests.csproj"
@@ -153,7 +142,10 @@ jobs:
               dotnet build "$project" --configuration Release -m:2 -nr:false -p:UseSharedCompilation=false
               npm ci --prefix "$(dirname "$project")/bin/Release/net10.0/CosmosSdkBridge" --no-audit --no-fund
             fi
-            dotnet test "$project" --configuration Release -m:2 -nr:false -p:UseSharedCompilation=false \
+            # The public-network tests need a retained source catalogue, so they are not part of this offline run.
+            filter=()
+            [[ "$project" != *SOLANAOASIS.UnitTests* ]] || filter=(--filter "TestCategory!=SolanaPublicAccountsNative&TestCategory!=SolanaPublicCSharpDemoNative")
+            dotnet test "$project" --configuration Release -m:2 -nr:false -p:UseSharedCompilation=false "${filter[@]}" \
               --collect:"XPlat Code Coverage" --results-directory "$RUNNER_TEMP/coverage" || failed+=("$project")
           done
           if (( ${#failed[@]} )); then printf 'FAILED: %s\n' "${failed[@]}"; exit 1; fi

@@ -79,15 +79,14 @@ jobs:
           ref: ${{ steps.dependency.outputs.LIBRARIES_COMMIT }}
           path: NextGenSoftware-Libraries
           persist-credentials: false
-      - name: Read the pinned holochain-client-csharp revision
-        id: holochain
-        working-directory: OASIS
-        run: grep -E '^HOLOCHAIN_COMMIT=[0-9a-f]{40}$' Docker/oasis-dependency-versions.env >> "$GITHUB_OUTPUT"
+      - name: Read pinned holochain-client-csharp commit
+        id: holochain-pin
+        run: echo "commit=$(sed -n 's/^HOLOCHAIN_COMMIT=//p' "$GITHUB_WORKSPACE/OASIS/Docker/oasis-dependency-versions.env")" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v7
         with:
           repository: holochain-open-dev/holochain-client-csharp
-          ref: ${{ steps.holochain.outputs.HOLOCHAIN_COMMIT }}
           path: holochain-client-csharp
+          ref: ${{ steps.holochain-pin.outputs.commit }}
           persist-credentials: false
       - uses: actions/setup-dotnet@v4
         with:
