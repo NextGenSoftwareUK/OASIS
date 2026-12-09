@@ -2,7 +2,8 @@
 
 Updated 8 December 2026 (second batch). Owner request: finish all of it without stopping.
 
-Progress: 4/6 remaining items done in engineering; the other 2 wait on David (HerzApp repository, G2 device tests).
+Progress: 4/7 remaining items done in engineering; 2 wait on David (HerzApp repository, G2 device tests); item 7 (OChat)
+is 1/3 batches done (app, PWA, Capacitor, Tauri, CI and tests).
 Our World's mount (item 4) is code-ready and waits only on the next real global release.
 
 Note: on 8 December the ledger on Development still showed the 29 November list. The 30 November update (commit
@@ -24,6 +25,7 @@ Note: on 8 December the ledger on Development still showed the 29 November list.
 | 5 | HerzApp | No repository. ACTIONS-FOR-DAVID G4 asks where it lives. |
 | 6 | Physical device tests | David, ACTIONS-FOR-DAVID G2 (Bluetooth, mesh relay, Unity AES-GCM on Android and iOS). |
 
+| 7 | OChat, the standalone messenger (`NextGenSoftwareUK/OChat`) | Batch 1/3 done (8 Dec): one web codebase as PWA, Capacitor iOS/Android, Tauri desktop; avatar login, E2E on by default, devices and safety-number screens, groups, receipts, offline queue, background notifications; CI builds web, APK, unsigned iOS, Windows, macOS, Linux; unit, Playwright e2e and harness tests. Batch 2: Nearby Capacitor plugin (Kotlin/Swift GATT on the `IBleGattPort` profile) and TypeScript nearby framing. Batch 3: push to a closed app (new WEB4 push endpoints, FCM/APNs/VAPID). Store accounts: ACTIONS-FOR-DAVID G5. |
 ## Further open items
 - Promote to OASIS `master` through the normal release snapshot.
 - npm trusted publishing (David, G3), then publish `web4-api` with safety numbers and the UI libraries.
@@ -61,3 +63,14 @@ Note: on 8 December the ledger on Development still showed the 29 November list.
   fragment.
 - Our World: waits for the next real global release, as recorded above.
 
+
+### 2026-12-08, third batch (OChat, ledger item 7)
+- New private repo `NextGenSoftwareUK/OChat`: Vite + TypeScript app on the shared SDK messaging engine (web4-api at
+  `af202b98`), PWA (manifest, service worker), Capacitor 6 Android/iOS projects, Tauri 2 desktop shell.
+- Tests: unit 15/15 (Vitest), harness 9/9 (two real SDK clients against a local WEB4 stand-in, or a live WEB4 by env),
+  Playwright e2e 7/7 (encrypted chat with receipts and envelope-only storage, safety numbers, offline queue, groups,
+  devices/settings/sign-out, PWA). Commit `cc8c8f5` on `Development` and `main`; CI builds every target unsigned.
+- Incoming chats show the sender's username (looked up by avatar id), not a short id.
+- SDK fix found while building it: device-key routes were prefixed twice (`af202b98`, in SDK PR #10), plus
+  `revokeDeviceKey`, `getMyDevices` and `revokeDevice`.
+- Open: batch 2 (Nearby plugin), batch 3 (closed-app push), store accounts (G5).
