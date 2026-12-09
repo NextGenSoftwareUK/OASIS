@@ -18,6 +18,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
+      - name: Start disposable CockroachDB
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run -d --name cosmic-crdb-conditional -p 127.0.0.1:15442:26257 cockroachdb/cockroach:v24.3.0 start-single-node --insecure
+          for i in $(seq 1 60); do
+            if docker exec cosmic-crdb-conditional ./cockroach sql --insecure -e 'CREATE DATABASE IF NOT EXISTS cond' >/dev/null 2>&1; then exit 0; fi
+            sleep 2
+          done
+          docker logs cosmic-crdb-conditional | tail -30
+          exit 1
       - name: Start disposable PostgreSQL
         shell: bash
         run: |
@@ -26,6 +37,7 @@ jobs:
           for i in $(seq 1 60); do
             if docker exec cosmic-pg-conditional pg_isready -U postgres -d cond >/dev/null 2>&1; then
               docker exec cosmic-pg-conditional psql -U postgres -c 'CREATE DATABASE neon1'
+              docker exec cosmic-pg-conditional psql -U postgres -c 'CREATE DATABASE ts1'
               exit 0
             fi
             sleep 2
@@ -66,6 +78,8 @@ jobs:
         env:
           OASIS_POSTGRES_CONDITIONAL_CONNECTION: Host=127.0.0.1;Port=15441;Database=cond;Username=postgres;Password=pw
           OASIS_NEON_CONDITIONAL_CONNECTION: Host=127.0.0.1;Port=15441;Database=neon1;Username=postgres;Password=pw
+          OASIS_TIMESCALE_CONDITIONAL_CONNECTION: Host=127.0.0.1;Port=15441;Database=ts1;Username=postgres;Password=pw
+          OASIS_COCKROACH_CONDITIONAL_CONNECTION: Host=127.0.0.1;Port=15442;Database=cond;Username=root;SSL Mode=Disable
         run: |
           set -euo pipefail
           mkdir -p TestResults/PostgresConditional
@@ -74,7 +88,7 @@ jobs:
           import xml.etree.ElementTree as ET
           ns={'t':'http://microsoft.com/schemas/VisualStudio/TeamTest/2010'}
           c=ET.parse('TestResults/PostgresConditional/postgres-conditional.trx').getroot().find('.//t:Counters',ns)
-          assert c.get('passed')=='2' and c.get('total')=='2' and c.get('inconclusive') in (None,'0'), 'Both PostgreSQL and Neon scenarios must pass'
+          assert c.get('passed')=='4' and c.get('total')=='4' and c.get('inconclusive') in (None,'0'), 'PostgreSQL, Neon, Timescale and CockroachDB scenarios must pass'
           PY
       - uses: actions/upload-artifact@v7
         if: always()
