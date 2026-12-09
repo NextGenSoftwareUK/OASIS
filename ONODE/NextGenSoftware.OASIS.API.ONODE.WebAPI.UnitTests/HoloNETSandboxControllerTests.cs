@@ -14,6 +14,8 @@ using Xunit;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests;
 
+// Swaps the process-wide OASISDNAManager.OASISDNA and turns the sandbox on; shares the serial global-state collection.
+[Collection("COSMIC hosted global state")]
 public class HoloNETSandboxControllerTests : IDisposable
 {
     private readonly OASISDNA original = OASISDNAManager.OASISDNA;
