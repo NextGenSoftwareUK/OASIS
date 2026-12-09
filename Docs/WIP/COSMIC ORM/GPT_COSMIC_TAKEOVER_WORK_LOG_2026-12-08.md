@@ -46,3 +46,45 @@ Tech Lead approved (1) a generated jsonb column plus indexes for Supabase, addit
 - PR 584 (Supabase breadth, plus CockroachDB log) opened to Development for the Tech Lead; bound in the app. The new Supabase workflow cannot be dispatched until it is on the default branch; it triggers on its own paths after merge. CockroachDB run 48186633426 and X10 run 48177932300 were still queued.
 - Joins and transactions in Core are already accepted on MongoDB, SQLite and Neo4j per `CQL_PARITY_CHECKLIST.md` (typed GroupJoin, distributed join X04, native transaction owners, selected-field writes, graph authorization). The open items there are specific: general optional-side and post-pagination joined filters, raw `IGrouping` / whole-entity graph expansion, graph reparenting, encrypted-metadata transforms. Each needs the owned real-store CI harness, so I need the Tech Lead to pick which gap to take rather than guess.
 - Cassandra/ScyllaDB: natively only AND of equality/range predicates over indexed columns is expressible without ALLOW FILTERING (SAI/secondary index); NOT, OR, StartsWith/EndsWith and ordering over arbitrary fields are not. The honest breadth would be a small set (AND of Name/Description equality and ranges). Waiting for the Tech Lead to confirm that limited scope is worth a Cassandra 5 and a Scylla container in CI.
+
+## 2026-12-08 - X10 isolated run 48177932300 failed with a clear cause - Cosmo (Claude)
+
+- The sandbox/session 400 now names its cause: `LEGACY_OPENING_BALANCE_REQUIRED` from `MongoSubscriptionUsageRepository` (usage ledger wants a reviewed, signed opening balance). A new, empty, throwaway Mongo in CI is exactly the supported `SUBSCRIPTION_LEDGER_INITIAL_STATE=empty-new-installation` case (the repository refuses it if any ledger collection already has data). Workflow now sets it; re-dispatching on my branch.
+
+## 2026-12-08 - Cassandra/ScyllaDB breadth: engine experiment, scope decision - Cosmo (Claude)
+
+Experiment on a real Cassandra 5.0 container (`cosmo-cass`, removed afterwards): table with the existing shape, additive `ALTER TABLE ... ADD cql_name text`, SAI `StorageAttachedIndex` on it, rows updated, then the predicates breadth would need, never with ALLOW FILTERING:
+
+- `id IN (...) AND cql_name = 'x'`: refused ("Select on indexed columns and with IN clause for the PRIMARY KEY are not supported").
+- `id = ? AND cql_name = 'x'` (single partition): works.
+- `cql_name > 'B'` (even single partition): refused (needs ALLOW FILTERING); text SAI has no ranges.
+- `cql_name LIKE 'Ap%'`: refused (not a properly indexed LIKE); `!=`: unsupported relation; `OR`: syntax error; `ORDER BY cql_name`: refused (clustering columns only).
+
+Conclusion: the only native additive breadth is `Name == x` / `Description == x` (AND of equalities), executed as one single-partition query per catalogue id, after an additive column, an SAI index, a backfill of existing rows and a write-path change. Comparisons, string operators, NOT, OR and ordering cannot be done natively without ALLOW FILTERING, which the provider forbids. ScyllaDB's secondary indexes are no stronger (equality only). Recommendation: record Cassandra and ScyllaDB as engine-limited to identity lookup plus this proven evidence, not build an N+1 equality-only path. Tech Lead can overrule; if so the plan is ready (additive columns, backfill, per-id equality, local Cassandra proof on a populated table).
+
+## 2026-12-08 - Core joins and transactions scoping - Cosmo (Claude)
+
+- On MongoDB, SQLite and Neo4j every join and transaction row of `CQL_PARITY_CHECKLIST.md` is already marked done on all three stores (A02-A05, A10, A13 joins/navigation; S01, S02, S15 unit of work and batching; M10 unique keys). There is no open gap on the three primary stores to implement here; the dated history entries are accepted evidence, not open work.
+- The real phase-2 gap is carrying them to other providers. Only MongoDB, Neo4j and SQLite (and HyperDrive over them) implement `IConditionalHolonUnitOfWorkStorageProvider`. SQLite's implementation is about nine files (conditional writes, receipts, recovery, concrete types), so a PostgreSQL port (native transaction, conditional write, receipt and recovery, unit/integration/harness tests, CI on a real Postgres) is a multi-step project of its own, not a quick item.
+- Proposed first target: PostgreSQL (shared compiler already proven; Neon, Timescale, CockroachDB, Fly, Nile and pgvector inherit it). Plan: conditional single write, then unit of work in one native transaction with receipt, then recovery, each proved on a local Postgres container, then CI.
+
+## 2026-12-08 - PostgreSQL conditional write and unit of work: plan (Tech Lead agreed, started) - Cosmo (Claude)
+
+Cassandra and ScyllaDB were closed as identity-only in `PHASE2_PROVIDER_MATRIX.md` and `CQL_PARITY_CHECKLIST.md` (with the evidence link). The PostgreSQL port is shared in `PostgreSQLOASIS` so the `PostgreSqlFamilyProviderBase` inheritors (Neon, Timescale, CockroachDB, Fly, Nile, pgvector) get it.
+
+Findings for whoever continues:
+- Contracts: `IConditionalHolonStorageProvider` (ExecuteConditionalHolonWrite[Async]) and `IConditionalHolonUnitOfWorkStorageProvider` (ExecuteConditionalHolonUnitOfWorkAsync) in `OASIS Architecture/NextGenSoftware.OASIS.API.Core/Interfaces/Providers/`. The SQL provider template for step 1 is `SQLServerConditionalWrites.cs` (plan via `ConditionalHolonPlan.Create`, receipt lookup by operation id and request hash, locked read per node ordered by id, revision comparison with `CosmicConcurrency.GetProviderRevisionId`, `CosmicConcurrencyException` on conflict, version/revision bump per node, `HolonCommittedDelta` and `ConditionalHolonReceipt` written in the same transaction, `ConditionalHolonAcknowledgement.Create`). SQLite's unit of work is the model for step 2 (`HolonRepository.UnitOfWork.cs`, ConditionalRecovery, ConditionalReceipt).
+- PostgreSQL already has the building blocks to compose: `WriteGraphTransactionAsync` (Serializable transaction, ordered locks, `WriteRecordInTransactionAsync`), `ReadLockedRecordAsync`, `ReadKeyedStoredRecordAsync`, `WriteTombstoneAsync`, `PostgreSqlWriteReconciliationException`. Missing: an `oasis_write_receipts` table (additive, created with the schema), conditional compare, receipt write, acknowledgement.
+- Order: (1) conditional single/graph write with receipt on PostgreSQLOASIS and a unit test plus a real-Postgres integration test (replay returns the same receipt, reused operation id with different content is refused, stale revision gives COSMIC_CONCURRENCY_CONFLICT); (2) unit of work in one native transaction with delete and unique-key claims; (3) recovery; (4) local Postgres proof, inheritor proof on one of Neon/Timescale/CockroachDB, then CI workflow and PR.
+- Not started in code yet; context of the working session ran low, so this note is the hand-over.
+
+## 2026-12-08 - PostgreSQL step 1 done: conditional single/graph write with receipt - Cosmo (Claude)
+
+`PostgreSQLOASIS.ConditionalWrites.cs` implements `IConditionalHolonStorageProvider` in one Serializable transaction: receipt row lock first (replay returns the stored receipt; same operation id with other content gives COSMIC_OPERATION_ID_REUSED), ordered locked reads, expected-revision compare (COSMIC_CONCURRENCY_CONFLICT, nothing mutated), version/revision stamping, save / soft delete tombstone / hard delete, committed delta, receipt insert, commit. New additive table `oasis_write_receipts` (CREATE TABLE IF NOT EXISTS in the schema script). Inheritors (Neon, Timescale, CockroachDB, Fly, Nile, pgvector) get it through the shared class; each acts as its own authority.
+
+Proof: `PostgreSqlConditionalWriteNativeTests` against a local postgres:16 container (removed afterwards): PostgreSQL and Neon both pass (create-only, replay, id reuse, stale revision, tombstone, overwrite refusal, hard delete, same-operation race). Not yet: CI workflow, unit-of-work (step 2), recovery (step 3), CockroachDB proof (needs the Cockroach engine in CI).
+
+## 2026-12-08 - PostgreSQL step 2 done: unit of work in one transaction with a receipt - Cosmo (Claude)
+
+`PostgreSQLOASIS.UnitOfWork.cs` implements `IConditionalHolonUnitOfWorkStorageProvider` and `ICosmicUniqueKeyStorageProvider`. The single write was refactored into `ApplyConditionalPartAsync` (runs inside a caller's transaction, no commit); the unit of work runs the save and delete parts under their derived operation ids plus unique key claims (new additive tables `oasis_unique_keys`), then records the parent receipt and commits once. Replay returns the same outcome from the part receipts; reuse of the id with other content is refused; a stale revision, or a unique key held by another record, rolls the whole unit back.
+Proof: local postgres:16 (removed), PostgreSQL and Neon both pass the extended `PostgreSqlConditionalWriteNativeTests`. Open: step 3 recovery, step 4 CI workflow, CockroachDB proof in CI.
