@@ -146,6 +146,23 @@ namespace NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS
 
         public override async Task<OASISResult<IEnumerable<IAvatar>>> LoadAllAvatarsAsync(int version = 0) { if (_store != null) return await _store.LoadAllAvatarsAsync(version); await Task.CompletedTask; return NoRecordStore<IEnumerable<IAvatar>>(); }
 
+        // Nearby lookups read the avatars/holons held on the shared EVM storage, filtered by their Latitude/Longitude metadata.
+        public NextGenSoftware.OASIS.Common.OASISResult<System.Collections.Generic.IEnumerable<NextGenSoftware.OASIS.API.Core.Interfaces.IAvatar>> GetAvatarsNearMe(long geoLat, long geoLong, int radiusInMeters)
+        {
+            if (_store != null) return _store.GetAvatarsNearMe(geoLat, geoLong, radiusInMeters);
+            var result = new NextGenSoftware.OASIS.Common.OASISResult<System.Collections.Generic.IEnumerable<NextGenSoftware.OASIS.API.Core.Interfaces.IAvatar>>();
+            NextGenSoftware.OASIS.Common.OASISErrorHandling.HandleError(ref result, "ChainLinkOASIS has no OASIS record store configured, so there is nothing to search near a location.");
+            return result;
+        }
+
+        public NextGenSoftware.OASIS.Common.OASISResult<System.Collections.Generic.IEnumerable<NextGenSoftware.OASIS.API.Core.Interfaces.IHolon>> GetHolonsNearMe(long geoLat, long geoLong, int radiusInMeters, NextGenSoftware.OASIS.API.Core.Enums.HolonType holonType = NextGenSoftware.OASIS.API.Core.Enums.HolonType.All)
+        {
+            if (_store != null) return _store.GetHolonsNearMe(geoLat, geoLong, radiusInMeters, holonType);
+            var result = new NextGenSoftware.OASIS.Common.OASISResult<System.Collections.Generic.IEnumerable<NextGenSoftware.OASIS.API.Core.Interfaces.IHolon>>();
+            NextGenSoftware.OASIS.Common.OASISErrorHandling.HandleError(ref result, "ChainLinkOASIS has no OASIS record store configured, so there is nothing to search near a location.");
+            return result;
+        }
+
         public override OASISResult<IEnumerable<IAvatar>> LoadAllAvatars(int version = 0) => _store != null ? _store.LoadAllAvatars(version) : NoRecordStore<IEnumerable<IAvatar>>();
 
         public override async Task<OASISResult<IEnumerable<IAvatarDetail>>> LoadAllAvatarDetailsAsync(int version = 0) { if (_store != null) return await _store.LoadAllAvatarDetailsAsync(version); await Task.CompletedTask; return NoRecordStore<IEnumerable<IAvatarDetail>>(); }
