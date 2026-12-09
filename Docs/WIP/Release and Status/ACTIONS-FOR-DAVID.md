@@ -1735,13 +1735,13 @@ Still not enabled: router models such as `openrouter/auto` and per-request fees,
 
 ### G4. Our World Unity package and HerzApp wiring
 
-- **Status (2026-11-19)** Open. HerzApp does not exist as a repository yet; the integration is documented (HerzID login, then `OASISChatWidget`). The Our World integration is documented; the two new Edge assemblies are not yet in the Unity package build.
-- **David action** Decide where HerzApp lives so the wiring can be added; approve adding `Edge.NearbySync` and `Edge.Messaging` to the Edge release packaging (the global release takes about 2 hours, so it should ride the next real release, not a separate dry run).
-- **Reason** Needs your decision on the HerzApp repository and a release slot.
+- **Status (2026-12-08)** Open, narrowed. `Edge.NearbySync` and `Edge.Messaging` are in the Unity package build (`Scripts/build_edge_unity_package.ps1`) with the `OASISEdgeUnityMessaging` component, so nothing more is needed from you for packaging: they ship with the next real global release (about 2 hours; no separate dry run). Our World mounts the component once that release refreshes its vendored package (`Our-World/Packages/com.nextgensoftware.oasis.edge`, still the older build). HerzApp still has no repository; the integration is documented (HerzID login, then `OASISChatWidget`).
+- **David action** Tell us where HerzApp lives (a new `NextGenSoftwareUK/HerzApp` repository, or an existing one) so the wiring can be added. Nothing else is needed for G4.
+- **Reason** Needs your decision on the HerzApp repository.
 
 ### G2. Physical-device Bluetooth and mesh acceptance
 
-- **Status (2026-11-19)** Open once the Android/iOS GATT shims exist. The shared stack is verified only with an in-memory radio and real TCP sockets.
+- **Status (2026-12-08)** Open and ready for you. The Android and iOS GATT ports exist (`Edge.NearbySync.Ble`) and compile in CI (`edge-nearby-ble-compile.yml`, macOS runner with the .NET Android and iOS workloads). The shared stack is verified only with an in-memory radio and real TCP sockets; radio behaviour, MTU negotiation and background limits still need real phones. Also check that Unity's runtime on Android and iOS provides AES-GCM for encrypted messages.
 - **David action** Provide two Android phones (and one iPhone for cross-platform) for a test: send a message with Wi-Fi/mobile data off, relay through a third phone, then reconnect and confirm it converges on the server with no duplicate.
 - **Reason** Radios, MTU negotiation and background restrictions cannot be proven in software.
 - **Context** [Edge offline messaging](../../Devs/EDGE_OFFLINE_MESSAGING.md).
