@@ -29,6 +29,7 @@ jobs:
           ref: ${{ inputs.source_ref || github.sha }}
           submodules: recursive
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
       - name: Docs quote the enforced plan limits
         run: python3 Scripts/check_plan_limits_sync.py
       - uses: actions/setup-dotnet@v6
