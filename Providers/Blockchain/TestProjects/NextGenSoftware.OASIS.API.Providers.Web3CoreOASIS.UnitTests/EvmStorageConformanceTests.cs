@@ -122,6 +122,7 @@ public class EvmStorageConformanceTests
         Assert.IsFalse(provider.IsProviderActivated,name+" did not report itself deactivated.");
         var result=await CoreStorageConformance.RunAsync(provider,name,"native",sync,Checkpoint);
         Assert.IsTrue(result.Succeeded,result.CurrentCase+": "+result.FailureType);
+        if (EvmHeldOperationsConformance.Providers.Contains(name)) await EvmHeldOperationsConformance.RunAsync(provider, name, sync);
         // These providers reach CQL only through ConfigureEvm, so the same local chain verifies it.
         if (!sync && provider is NextGenSoftware.OASIS.API.Providers.AnkrOASIS.AnkrOASIS ankr)
             await NativeStorageCqlConformance.RunAsync(ankr, Console.Out, CancellationToken.None);
