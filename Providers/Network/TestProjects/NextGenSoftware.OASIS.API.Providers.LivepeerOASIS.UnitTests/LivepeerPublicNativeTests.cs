@@ -15,6 +15,7 @@ public sealed class LivepeerPublicNativeTests
     // The retained catalogue is mandatory: a missing variable fails the test instead of skipping it.
     [TestMethod]
     [TestCategory("NativeLivepeerPublic")]
+    [TestCategory("RequiresSetting")]
     public async Task RetainedNativeCatalogueRunsIdentityLookupThreeAndTwo()
     {
         string path = Environment.GetEnvironmentVariable("COSMIC_LIVEPEER_PUBLIC_SOURCE")
