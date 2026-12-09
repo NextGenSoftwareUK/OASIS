@@ -972,6 +972,15 @@
       "MaximumLifetimeMinutes": 1440,
       "AllowedScopes": []
     },
+    "MessagingPush": {
+      "Enabled": false,
+      "VapidSubject": "",
+      "VapidPublicKey": "",
+      "VapidPrivateKey": "",
+      "MaximumSubscriptionsPerAvatar": 20,
+      "TimeToLiveSeconds": 86400,
+      "AllowedEndpointHostSuffixes": ["fcm.googleapis.com", "push.services.mozilla.com", "push.apple.com", "notify.windows.com"]
+    },
     "OASISHyperDriveConfig": {
       "IsEnabled": true,
       "OfflineSyncEnabled": true,

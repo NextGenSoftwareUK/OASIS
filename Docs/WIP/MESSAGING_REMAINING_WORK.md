@@ -3,7 +3,8 @@
 Updated 8 December 2026 (second batch). Owner request: finish all of it without stopping.
 
 Progress: 4/7 remaining items done in engineering; 2 wait on David (HerzApp repository, G2 device tests); item 7 (OChat)
-is 2/3 batches done (app, PWA, Capacitor, Tauri, CI and tests; nearby Bluetooth).
+is 3/3 batches done in engineering (app, PWA, Capacitor, Tauri, CI and tests; nearby Bluetooth; push to a closed app on web, PWA
+and desktop). Native iOS/Android push (FCM, APNs) and the live VAPID keys wait on David (G5, G6).
 Our World's mount (item 4) is code-ready and waits only on the next real global release.
 
 Note: on 8 December the ledger on Development still showed the 29 November list. The 30 November update (commit
@@ -25,7 +26,7 @@ Note: on 8 December the ledger on Development still showed the 29 November list.
 | 5 | HerzApp | No repository. ACTIONS-FOR-DAVID G4 asks where it lives. |
 | 6 | Physical device tests | David, ACTIONS-FOR-DAVID G2 (Bluetooth, mesh relay, Unity AES-GCM on Android and iOS). |
 
-| 7 | OChat, the standalone messenger (`NextGenSoftwareUK/OChat`) | Batches 1-2/3 done (8-9 Dec). Batch 1: one web codebase as PWA, Capacitor iOS/Android, Tauri desktop; avatar login, E2E on by default, devices and safety-number screens, groups, receipts, offline queue, background notifications; CI builds web, APK, unsigned iOS, Windows, macOS, Linux; unit, Playwright e2e and harness tests. Batch 2 (done 9 Dec): TypeScript port of Edge.NearbySync (framing, signed envelopes, relay, node ids) checked against .NET by a shared vector, the `OChatNearby` Capacitor plugin (Android Java, iOS Swift) on the OASIS GATT profile, in-person pairing codes, pairwise encrypted nearby messages and a Nearby tab. Batch 3: push to a closed app (new WEB4 push endpoints, FCM/APNs/VAPID). Store accounts: ACTIONS-FOR-DAVID G5. |
+| 7 | OChat, the standalone messenger (`NextGenSoftwareUK/OChat`) | Batches 1-3/3 done (8-9 Dec). Batch 1: one web codebase as PWA, Capacitor iOS/Android, Tauri desktop; avatar login, E2E on by default, devices and safety-number screens, groups, receipts, offline queue, background notifications; CI builds web, APK, unsigned iOS, Windows, macOS, Linux; unit, Playwright e2e and harness tests. Batch 2 (done 9 Dec): TypeScript port of Edge.NearbySync (framing, signed envelopes, relay, node ids) checked against .NET by a shared vector, the `OChatNearby` Capacitor plugin (Android Java, iOS Swift) on the OASIS GATT profile, in-person pairing codes, pairwise encrypted nearby messages and a Nearby tab. Batch 3 (done 9 Dec): push to a closed app. WEB4 `api/messaging/push-subscriptions` (register, list, delete, VAPID public key; Web Push RFC 8030/8291/8292 through Lib.Net.Http.WebPush; payload carries no message text; dead endpoints removed on 404/410); OChat subscribes through its service worker after sign-in and unsubscribes on sign-out. `platform: fcm\|apns` is reserved on the same routes. Waits on David: store accounts G5 (and FCM/APNs keys), live VAPID keys G6. |
 ## Further open items
 - Promote to OASIS `master` through the normal release snapshot.
 - npm trusted publishing (David, G3), then publish `web4-api` with safety numbers and the UI libraries.
@@ -74,6 +75,31 @@ Note: on 8 December the ledger on Development still showed the 29 November list.
 - SDK fix found while building it: device-key routes were prefixed twice (`af202b98`, in SDK PR #10), plus
   `revokeDeviceKey`, `getMyDevices` and `revokeDevice`.
 - Open: batch 2 (Nearby plugin), batch 3 (closed-app push), store accounts (G5).
+
+### 2026-12-09 (OChat batch 3: push to a closed app)
+- WEB4 (OASIS branch `work/messaging-safety-ui`): `api/messaging/push-subscriptions` (POST register, GET list, DELETE one,
+  GET `vapid-public-key`), scoped to the caller, `OASISResult<T>`. `MessagingPushService` hooks `MessageStored`, sends Web
+  Push to each recipient subscription through Lib.Net.Http.WebPush (RFC 8291 aes128gcm + RFC 8292 `vapid`), payload
+  `{type, conversationId, fromAvatarId}` only, removes 404/410 endpoints. Registration refuses non-https or non-allow-listed
+  push hosts (SSRF guard), bad key sizes, unknown platforms and more than 20 subscriptions per avatar.
+- Found while testing: WebPush 1.0.13 (the first library tried) sends legacy `aesgcm` with a `WebPush` auth scheme, which
+  Apple's push service rejects, so it was replaced before any release.
+- DNA: new `OASIS.MessagingPush` (typed defaults in `OASISDNA.MessagingPush.cs`, `Enabled` false, keys empty). All 22 repo
+  copies plus the 2 STAR ODK templates (STAR-ODK branch `work/dna-messaging-push`, commit `0cec834`) updated;
+  `check_dna_key_sync.py` 22/22; reference doc updated. Railway `OASIS_DNA_JSON` is not changed: it needs David's key pair (G6).
+- Surfaces: REST, gRPC and GraphQL regenerated (`generate_rest_transport.py`; gRPC 595 and GraphQL 619 ops); web4-api SDK
+  2.4.0 (`MessagingApi` methods, `enablePush`/`disablePush`, generated Messaging module, docs, CHANGELOG; SDK PR 11, stacked on PR 10);
+  MCP route catalogue (OASIS-WEB6 branch `work/messaging-push-routes`, `ec41ae1`) and `api_surface_mcp_index.json`; Postman
+  regenerated (863 requests); `Messaging-API.md`, `OASIS_MESSAGING_COMPONENT.md`. The OASISDocsWebsite REST reference has no
+  messaging page at all, so there was nothing stale to update there.
+- Tests: WebAPI unit 30/30 (24 push including the real sender against a stub push service, plus 6 hub); SDK messaging 50/50
+  (5 new) and root 21 passed, 0 failed; integration `MessagingPushSqliteTests` over real SQLite and the real `MessagingManager`
+  (no Atlas); OChat unit 38/38, harness all checks (3 new push checks), Playwright 8/8 (new: browser subscribes after
+  sign-in, unsubscribes on sign-out).
+- OChat `f328f2a` on `Development`: `src/push.ts`, service worker `push` and `notificationclick` handlers (generic "New
+  message", one notification per conversation), mock WEB4 routes. It pins the SDK commit `c92c259` (PR 11); re-pin once PR
+  10 and 11 merge.
+- Open: live VAPID keys (G6), FCM/APNs and store accounts (G5), merge of SDK PRs 10 and 11 then re-pin OChat, STAR-ODK PR.
 
 ### 2026-12-09 (OChat batch 2: nearby Bluetooth)
 - OChat `ffbd94c` (and `cba4d55`) on `Development`:
