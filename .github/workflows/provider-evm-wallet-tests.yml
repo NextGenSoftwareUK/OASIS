@@ -78,7 +78,7 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
-      - uses: foundry-rs/foundry-toolchain@v1
+      - uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1.9.2
       - name: Start anvil
         run: |
           anvil --host 127.0.0.1 --port 8545 > "$RUNNER_TEMP/anvil.log" 2>&1 &
@@ -147,7 +147,7 @@ jobs:
             -e PGRST_DB_SCHEMAS=public -e PGRST_DB_ANON_ROLE=web_anon -e PGRST_SERVER_PORT=3000 \
             postgrest/postgrest:v12.2.3
           for i in $(seq 1 30); do curl -sf "http://127.0.0.1:3000/transfers?limit=1" && break; sleep 1; done
-      - uses: foundry-rs/foundry-toolchain@v1
+      - uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1.9.2
       - name: Start anvil for the balance test
         run: |
           anvil --host 127.0.0.1 --port 8545 > "$RUNNER_TEMP/anvil.log" 2>&1 &
@@ -191,7 +191,7 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
-      - uses: foundry-rs/foundry-toolchain@v1
+      - uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1.9.2
       - name: Start anvil and deploy the test NFT
         env:
           # anvil's published default dev account 0 key (public test key, funded only on the disposable node)
