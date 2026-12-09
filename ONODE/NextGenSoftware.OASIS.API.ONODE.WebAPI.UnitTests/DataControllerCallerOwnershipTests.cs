@@ -61,7 +61,7 @@ public sealed class DataControllerCallerOwnershipTests
         try
         {
             Assert.False((await store.ActivateProviderAsync()).IsError);
-            var providers = new ProviderManager(store, dna)
+            var providers = new ProviderManager(null, dna)
                 { IsAutoFailOverEnabled = false, IsAutoLoadBalanceEnabled = false, IsAutoReplicationEnabled = false };
             providers.RegisterProvider(store);
             Assert.False(providers.SetAndActivateCurrentStorageProvider(store).IsError);
