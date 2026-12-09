@@ -1761,6 +1761,13 @@ Still not enabled: router models such as `openrouter/auto` and per-request fees,
 - **Reason** Radios, MTU negotiation and background restrictions cannot be proven in software.
 - **Context** [Edge offline messaging](../../Devs/EDGE_OFFLINE_MESSAGING.md).
 
+### G5. OChat store accounts and signing
+
+- **Status (2026-12-08)** Open. OChat (private repo `NextGenSoftwareUK/OChat`, `Development` for work, `main` for release) is the OASIS messenger: one web codebase that ships as a PWA, iOS and Android apps (Capacitor) and Windows, macOS and Linux apps (Tauri). CI builds every target unsigned. Engineering needs nothing else from you to build or test it.
+- **David action** To publish it to the stores: an Apple Developer Program account (iOS App Store and macOS notarisation), a Google Play Console account (Android), and a Microsoft Partner Center account or Windows code-signing certificate (Windows). Then add the signing keys as OChat repository secrets (we will name them when you are ready). Push to a closed app also needs Firebase (FCM) and the APNs key from the Apple account.
+- **Reason** Needs your paid accounts and identity verification.
+- **Context** [Messaging ledger item 7](../MESSAGING_REMAINING_WORK.md).
+
 ## Google Maps and HERE API keys for the map providers
 
 - Open 2026-11-22. GoogleMapsOASIS and HEREMapsOASIS now call the real vendor APIs. They are verified against recorded vendor responses in `map-platforms-unit-tests.yml`, but not yet live.
