@@ -104,12 +104,19 @@ memory
 conductor=$(pid holochain)
 echo "memory scores: WEB4 $(cat /proc/$web4/oom_score_adj), conductor $(cat /proc/$conductor/oom_score_adj), sandbox $(cat /proc/$(pid HoloNET.Sandbox.dll)/oom_score_adj)"
 group=$(group)
-used=$(awk '/^anon / {print $2}' "$group/memory.stat")
+# Run out of memory the way a real container does: a process asks for more than the limit allows. Lowering the limit below what is
+# already in use is not that: the kernel then kills in a loop in the process that wrote the limit, without waiting for its first
+# victims to free their memory, and so stops everything (run 48209753674: the conductor and the sandbox, then WEB4 and the host).
+current=$(cat "$group/memory.current")
+limit=$(( current + 314572800 ))     # 300 MiB more than in use
 (watch > oom.txt) & watcher=$!
-echo "anon in use $(( used / 1048576 )) MiB, limit set to $(( (used - 104857600) / 1048576 )) MiB"; sudo dmesg -C; docker update --memory $(( used - 104857600 )) --memory-swap $(( used - 104857600 )) web4 > /dev/null || true      # 100 MiB less than it is using
-sleep 20
+echo "in use $(( current / 1048576 )) MiB, limit set to $(( limit / 1048576 )) MiB, then a process in the container asks for 1,200 MiB"
+sudo dmesg -C; docker update --memory $limit --memory-swap $limit web4 > /dev/null
+# tail keeps a line in memory until it ends, and /dev/zero has no line ends, so this holds 1,200 MiB of anonymous memory.
+docker exec web4 sh -c 'head -c 1258291200 /dev/zero | tail -n 1 > /dev/null' || echo "the allocating process ended with an error"
+sleep 10
 docker inspect -f 'container {{.State.Status}}, OOMKilled {{.State.OOMKilled}}, exit code {{.State.ExitCode}}' web4 || true
-sudo dmesg | grep -i -E 'killed process|invoked oom-killer|oom_reaper' || true; memory || true
+sudo dmesg | grep -i -E 'killed process|invoked oom-killer' || true; memory || true
 [ -f "$group/memory.events" ] || fail "the container itself was stopped, not only the conductor"
 cat "$group/memory.events"
 docker update --memory 3g --memory-swap 3g web4 > /dev/null
