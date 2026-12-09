@@ -66,6 +66,7 @@ namespace NextGenSoftware.OASIS.API.Providers.DecentralandOASIS.UnitTests
             var provider = new DecentralandOASIS("http://localhost:6969", recorder);
             provider.ConfigureDeployment(ThrowawayKey);
             var avatar = new Avatar { Id = Guid.NewGuid(), Username = "atlas-test" };
+            avatar.MetaData["SnapshotsBase64"] = "{\"face256\":\"AQID\",\"body\":\"BAUG\"}";
             var saved = await provider.SaveAvatarAsync(avatar);
             Assert.IsFalse(saved.IsError, saved.Message);
             Assert.IsTrue(saved.IsSaved);
@@ -76,6 +77,18 @@ namespace NextGenSoftware.OASIS.API.Providers.DecentralandOASIS.UnitTests
             StringAssert.Contains(body, "ECDSA_SIGNED_ENTITY");
             StringAssert.Contains(body, ThrowawayAddress);
             StringAssert.Contains(body, avatar.ProviderUniqueStorageKey[Core.Enums.ProviderType.DecentralandOASIS]);
+        }
+
+        [TestMethod]
+        public async Task SaveAvatar_WithoutSnapshots_ErrorsAndSendsNothing()
+        {
+            var recorder = new Recorder();
+            var provider = new DecentralandOASIS("http://localhost:6969", recorder);
+            provider.ConfigureDeployment(ThrowawayKey);
+            var saved = await provider.SaveAvatarAsync(new Avatar { Id = Guid.NewGuid(), Username = "x" });
+            Assert.IsTrue(saved.IsError);
+            StringAssert.Contains(saved.Message, "SnapshotsBase64");
+            Assert.AreEqual(0, recorder.Requests.Count);
         }
 
         [TestMethod]
