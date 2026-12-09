@@ -91,6 +91,10 @@ one avatar and one key; rotate by publishing a new device and revoking the old o
 | `POST device-keys` `{ deviceId, publicKey }` | Publish this device (idempotent). `publicKey` is base64 SubjectPublicKeyInfo. |
 | `GET device-keys/{avatarId}` | Active keys of an avatar. |
 | `POST device-keys/{deviceId}/revoke` | Stop encrypting to one of your devices. |
+| `GET push-subscriptions/vapid-public-key` | Whether push is enabled and the VAPID public key a browser subscribes with. |
+| `POST push-subscriptions` `{ endpoint, p256dh, auth, deviceId?, platform }` | Register a browser for "new message" pushes while the app is closed. The same endpoint replaces itself. `platform` is `webpush` today (`fcm`/`apns` are reserved). |
+| `GET push-subscriptions` | Your push subscriptions. |
+| `DELETE push-subscriptions/{subscriptionId}` | Remove one (for example on sign-out). |
 
 gRPC (`PublishDeviceKey`, `GetDeviceKeys`, `RevokeDeviceKey`) and GraphQL (`publishDeviceKey`, `getDeviceKeys`,
 `revokeDeviceKey`) take an avatar id and are therefore limited to Wizard accounts.
@@ -118,3 +122,12 @@ is flagged.
 
 **Limits.** The key directory is trusted unless people compare safety numbers; a new device cannot read older messages; the browser engine keeps its private key beside the local history;
 Unity's runtime may not provide AES-GCM, which has not been verified.
+
+## Push notifications (closed app)
+
+Enable with `OASIS.MessagingPush` in the DNA (`Enabled`, `VapidSubject`, `VapidPublicKey`, `VapidPrivateKey`; generate a
+pair with `npx web-push generate-vapid-keys`; the private key is set only in the live DNA, never committed). When a message
+is stored, each of the recipient's subscriptions gets a Web Push (RFC 8030, encrypted per RFC 8291, VAPID RFC 8292) with
+`{ type: "message", conversationId, fromAvatarId }` and no message text. A 404 or 410 from the push service removes the
+subscription. Endpoints must be https on `AllowedEndpointHostSuffixes` (FCM, Mozilla, Apple, Windows by default), and an
+avatar may hold `MaximumSubscriptionsPerAvatar` (20). Key reference: `Docs/Devs/OASIS_DNA_Reference.md`.
