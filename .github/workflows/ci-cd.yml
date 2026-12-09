@@ -8,6 +8,11 @@ on:
   pull_request:
     branches: [ main, master, Development ]
 
+# Least privilege: no job in this pipeline writes to the repository. Private submodules are read with
+# PRIVATE_SUBMODULE_PAT, which checkout does not persist.
+permissions:
+  contents: read
+
 # A newer push to the same branch supersedes the running pipeline, so pushes cannot pile up in the queue.
 # Pull requests, releases and tags are never cancelled.
 concurrency:
@@ -80,6 +85,7 @@ jobs:
           path: OASIS
           submodules: recursive
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
 
       - name: Checkout NextGenSoftware-Libraries
         uses: actions/checkout@v7
@@ -111,6 +117,13 @@ jobs:
         # Master deploys to Azure, so a pointer off main would ship unreleased code.
         env:
           OASIS_TARGET_BRANCH: ${{ github.event_name == 'pull_request' && github.base_ref || github.ref_name }}
+          # The private-repo token reaches git only in this step, through a credential helper that reads
+          # it from the environment. Checkout does not persist it in .git/config.
+          GIT_TERMINAL_PROMPT: '0'
+          GIT_CONFIG_COUNT: '1'
+          GIT_CONFIG_KEY_0: credential.https://github.com.helper
+          GIT_CONFIG_VALUE_0: '!f() { if [ "$1" = get ]; then echo username=x-access-token; echo "password=$GIT_HTTPS_TOKEN"; fi; }; f'
+          GIT_HTTPS_TOKEN: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
         run: |
           if [ "$OASIS_TARGET_BRANCH" = "Development" ]; then
             export OASIS_SUBMODULE_BRANCH=Development
@@ -384,6 +397,7 @@ jobs:
           path: OASIS
           submodules: recursive
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
 
       - name: Checkout NextGenSoftware-Libraries
         uses: actions/checkout@v7
@@ -655,6 +669,7 @@ jobs:
         # already rely on, rather than a second token for the same job.
         submodules: recursive
         token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+        persist-credentials: false
 
     - name: Checkout NextGenSoftware-Libraries
       uses: actions/checkout@v7
@@ -710,6 +725,7 @@ jobs:
         # already rely on, rather than a second token for the same job.
         submodules: recursive
         token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+        persist-credentials: false
 
     - name: Checkout NextGenSoftware-Libraries
       uses: actions/checkout@v7
@@ -780,6 +796,7 @@ jobs:
         # already rely on, rather than a second token for the same job.
         submodules: recursive
         token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+        persist-credentials: false
 
     - name: Checkout NextGenSoftware-Libraries
       uses: actions/checkout@v7
@@ -831,6 +848,7 @@ jobs:
         # OGEngineClient and OASIS Hub are private submodules; see test-star-odk.
         submodules: recursive
         token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+        persist-credentials: false
 
     - name: Checkout NextGenSoftware-Libraries
       uses: actions/checkout@v7
@@ -868,6 +886,7 @@ jobs:
         # already rely on, rather than a second token for the same job.
         submodules: recursive
         token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+        persist-credentials: false
 
     - name: Checkout NextGenSoftware-Libraries
       uses: actions/checkout@v7
@@ -919,6 +938,7 @@ jobs:
         path: OASIS
         submodules: recursive
         token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+        persist-credentials: false
 
     - name: Checkout NextGenSoftware-Libraries
       uses: actions/checkout@v7
@@ -971,6 +991,7 @@ jobs:
         # already rely on, rather than a second token for the same job.
         submodules: recursive
         token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+        persist-credentials: false
 
     - name: Checkout NextGenSoftware-Libraries
       uses: actions/checkout@v7
@@ -1017,6 +1038,7 @@ jobs:
         # already rely on, rather than a second token for the same job.
         submodules: recursive
         token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+        persist-credentials: false
 
     - name: Checkout NextGenSoftware-Libraries
       uses: actions/checkout@v7
@@ -1078,6 +1100,7 @@ jobs:
         # already rely on, rather than a second token for the same job.
         submodules: recursive
         token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+        persist-credentials: false
 
     - name: Checkout NextGenSoftware-Libraries
       uses: actions/checkout@v7
@@ -1151,6 +1174,7 @@ jobs:
         # already rely on, rather than a second token for the same job.
         submodules: recursive
         token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+        persist-credentials: false
 
     - name: Checkout NextGenSoftware-Libraries
       uses: actions/checkout@v7
