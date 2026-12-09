@@ -1,0 +1,85 @@
+name: Qualify COSMIC PostgreSQL conditional writes and unit of work
+
+on:
+  push:
+    branches: [work/cosmic-cql-ton-public, Development]
+    paths:
+      - "Providers/Storage/NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS/**"
+      - "Providers/Cloud/NextGenSoftware.OASIS.API.Providers.NeonOASIS/**"
+      - "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS.IntegrationTests/PostgreSqlConditionalWriteNativeTests.cs"
+      - ".github/workflows/qualify-cosmic-postgres-conditional-native.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  postgres-conditional:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Start disposable PostgreSQL
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run -d --name cosmic-pg-conditional -e POSTGRES_PASSWORD=pw -e POSTGRES_DB=cond -p 127.0.0.1:15441:5432 postgres:16
+          for i in $(seq 1 60); do
+            if docker exec cosmic-pg-conditional pg_isready -U postgres -d cond >/dev/null 2>&1; then
+              docker exec cosmic-pg-conditional psql -U postgres -c 'CREATE DATABASE neon1'
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs cosmic-pg-conditional | tail -30
+          exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          path: OASIS
+          submodules: true
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - name: Read reviewed dependency pins
+        id: dependency
+        working-directory: OASIS
+        run: |
+          python3 -B Scripts/validate_railway_dependency_manifest.py --require-gitlinks
+          grep -E '^(LIBRARIES_COMMIT|HOLOCHAIN_COMMIT)=[0-9a-f]{40}$' Docker/oasis-dependency-versions.env >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependency.outputs.LIBRARIES_COMMIT }}
+          path: NextGenSoftware-Libraries
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependency.outputs.HOLOCHAIN_COMMIT }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Verify PostgreSQL conditional writes (PostgreSQL and Neon inheritor)
+        working-directory: OASIS
+        shell: bash
+        env:
+          OASIS_POSTGRES_CONDITIONAL_CONNECTION: Host=127.0.0.1;Port=15441;Database=cond;Username=postgres;Password=pw
+          OASIS_NEON_CONDITIONAL_CONNECTION: Host=127.0.0.1;Port=15441;Database=neon1;Username=postgres;Password=pw
+        run: |
+          set -euo pipefail
+          mkdir -p TestResults/PostgresConditional
+          dotnet test Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS.IntegrationTests -m:2 -nr:false -p:UseSharedCompilation=false --filter 'FullyQualifiedName~PostgreSqlConditionalWriteNativeTests' --results-directory TestResults/PostgresConditional --logger 'trx;LogFileName=postgres-conditional.trx'
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          ns={'t':'http://microsoft.com/schemas/VisualStudio/TeamTest/2010'}
+          c=ET.parse('TestResults/PostgresConditional/postgres-conditional.trx').getroot().find('.//t:Counters',ns)
+          assert c.get('passed')=='2' and c.get('total')=='2' and c.get('inconclusive') in (None,'0'), 'Both PostgreSQL and Neon scenarios must pass'
+          PY
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: cosmic-postgres-conditional-native
+          path: OASIS/TestResults/PostgresConditional/postgres-conditional.trx
+          if-no-files-found: ignore
+          retention-days: 2

@@ -79,6 +79,18 @@ public class PostgreSqlConditionalWriteNativeTests
         Assert.IsTrue(reused.IsError);
         Assert.AreEqual("COSMIC_OPERATION_ID_REUSED", reused.ErrorCode);
 
+        var changed0 = new Holon { Id = root.Id, Name = "different content", IsActive = true };
+        // Recovery: the committed operation is provable from its receipt; an unknown one is Absent; other content is refused.
+        var recovery = (IConditionalHolonWriteRecoveryStorageProvider)provider;
+        var committedOutcome = await recovery.ReadConditionalHolonWriteOutcomeAsync(create);
+        Assert.IsFalse(committedOutcome.IsError, committedOutcome.Message + committedOutcome.Exception);
+        Assert.AreEqual(ConditionalHolonReceiptState.Committed, committedOutcome.Result.ReceiptState);
+        var neverRun = await recovery.ReadConditionalHolonWriteOutcomeAsync(Request(Guid.NewGuid(), ConditionalHolonOperation.Save,
+            new Holon { Id = Guid.NewGuid(), Name = "never run", IsActive = true }, null));
+        Assert.AreEqual(ConditionalHolonReceiptState.Absent, neverRun.Result.ReceiptState);
+        var wrongContent = await recovery.ReadConditionalHolonWriteOutcomeAsync(Request(create.Write.OperationId, ConditionalHolonOperation.Save, changed0, null));
+        Assert.IsTrue(wrongContent.IsError);
+
         // Create-only against an existing row is a concurrency conflict and mutates nothing.
         var again = await provider.ExecuteConditionalHolonWriteAsync(Request(Guid.NewGuid(), ConditionalHolonOperation.Save,
             new Holon { Id = root.Id, Name = "second creator", IsActive = true }, null));
