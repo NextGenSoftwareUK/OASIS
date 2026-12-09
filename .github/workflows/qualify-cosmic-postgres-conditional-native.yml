@@ -29,6 +29,17 @@ jobs:
           done
           docker logs cosmic-crdb-conditional | tail -30
           exit 1
+      - name: Start disposable pgvector
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run -d --name cosmic-pgv-conditional -e POSTGRES_PASSWORD=pw -e POSTGRES_DB=pgv -p 127.0.0.1:15443:5432 pgvector/pgvector:pg16
+          for i in $(seq 1 60); do
+            if docker exec cosmic-pgv-conditional pg_isready -U postgres -d pgv >/dev/null 2>&1; then exit 0; fi
+            sleep 2
+          done
+          docker logs cosmic-pgv-conditional | tail -30
+          exit 1
       - name: Start disposable PostgreSQL
         shell: bash
         run: |
@@ -83,6 +94,7 @@ jobs:
           OASIS_TIMESCALE_CONDITIONAL_CONNECTION: Host=127.0.0.1;Port=15441;Database=ts1;Username=postgres;Password=pw
           OASIS_FLY_CONDITIONAL_CONNECTION: Host=127.0.0.1;Port=15441;Database=fly1;Username=postgres;Password=pw
           OASIS_NILE_CONDITIONAL_CONNECTION: Host=127.0.0.1;Port=15441;Database=nile1;Username=postgres;Password=pw
+          OASIS_PGVECTOR_CONDITIONAL_CONNECTION: Host=127.0.0.1;Port=15443;Database=pgv;Username=postgres;Password=pw
           OASIS_COCKROACH_CONDITIONAL_CONNECTION: Host=127.0.0.1;Port=15442;Database=cond;Username=root;SSL Mode=Disable
         run: |
           set -euo pipefail
@@ -92,7 +104,7 @@ jobs:
           import xml.etree.ElementTree as ET
           ns={'t':'http://microsoft.com/schemas/VisualStudio/TeamTest/2010'}
           c=ET.parse('TestResults/PostgresConditional/postgres-conditional.trx').getroot().find('.//t:Counters',ns)
-          assert c.get('passed')=='6' and c.get('total')=='6' and c.get('inconclusive') in (None,'0'), 'PostgreSQL, Neon, Timescale, Fly, Nile and CockroachDB scenarios must pass'
+          assert c.get('passed')=='7' and c.get('total')=='7' and c.get('inconclusive') in (None,'0'), 'PostgreSQL, Neon, Timescale, Fly, Nile, pgvector and CockroachDB scenarios must pass'
           PY
       - uses: actions/upload-artifact@v7
         if: always()
