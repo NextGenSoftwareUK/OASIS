@@ -152,10 +152,10 @@ public partial class Web3NativeStorageTests
                 var id=Guid.NewGuid();
                 foreach(var store in new IOASISStorageProvider[] {polygon,sqlite})
                 {
-                    Assert.IsFalse((await store.SaveAvatarAsync(new Avatar {Id=id,IsActive=true,Username="V2 lifecycle "+id,Email="retained@example.invalid",AvatarType=new EnumValue<Core.Enums.AvatarType>(Core.Enums.AvatarType.User)})).IsError);
+                    var seeded=await store.SaveAvatarAsync(new Avatar {Id=id,IsActive=true,Username="V2 lifecycle "+id,Email="retained@example.invalid",AvatarType=new EnumValue<Core.Enums.AvatarType>(Core.Enums.AvatarType.User)});Assert.IsFalse(seeded.IsError,store.GetType().Name+": "+seeded.Message+" "+seeded.Exception);
                     var detail=new AvatarDetail {Id=id,IsActive=true,XP=817,Karma=296};
                     detail.Inventory.Add(new InventoryItem {Id=Guid.NewGuid(),Name="retained lifecycle seed"});
-                    Assert.IsFalse((await store.SaveAvatarDetailAsync(detail)).IsError);
+                    var seededDetail=await store.SaveAvatarDetailAsync(detail);Assert.IsFalse(seededDetail.IsError,store.GetType().Name+": "+seededDetail.Message+" "+seededDetail.Exception);
                 }
                 var request=new Core.StorageOperationRequest {Operation="DeleteAvatar",AvatarId=id,SoftDelete=true,PreferredProvider=primary.Value};
                 var deleted=asynchronous ? await router.RouteRequestAsync<bool>(request):router.RouteRequest<bool>(request);
