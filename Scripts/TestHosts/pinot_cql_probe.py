@@ -32,21 +32,22 @@ def sql(q, multi=False): return req(Q + 'query/sql', {'sql': q, 'queryOptions': 
 for _ in range(60):
     if '"5"' in sql('SELECT COUNT(*) FROM probe') or '[5]' in sql('SELECT COUNT(*) FROM probe'): break
     time.sleep(2)
-L = "(SELECT k, LASTWITHTIME(v, ts, 'STRING') AS v FROM probe GROUP BY k)"
+E = "JSON_EXTRACT_SCALAR(v,'%s','STRING','__missing__')"
 T = {
- 'latest_name_eq': f"SELECT k FROM {L} WHERE JSON_EXTRACT_SCALAR(v,'$.Name','STRING')='Apple2'",
- 'latest_name_case': f"SELECT k FROM {L} WHERE JSON_EXTRACT_SCALAR(v,'$.Name','STRING')='apple'",
- 'latest_prefix': f"SELECT k FROM {L} WHERE JSON_EXTRACT_SCALAR(v,'$.Name','STRING') LIKE 'App%'",
- 'latest_regexp': f"SELECT k FROM {L} WHERE REGEXP_LIKE(JSON_EXTRACT_SCALAR(v,'$.Name','STRING'),'^Dam_son%$')",
- 'latest_strpos': f"SELECT k FROM {L} WHERE STRPOS(JSON_EXTRACT_SCALAR(v,'$.Name','STRING'),'ple')>0",
- 'rank_long_eq10': f"SELECT k FROM {L} WHERE JSON_EXTRACT_SCALAR(v,'$.MetaData.rank','LONG')=10",
- 'rank_double': f"SELECT k, JSON_EXTRACT_SCALAR(v,'$.MetaData.rank','STRING') FROM {L}",
- 'n10_string_as_long': f"SELECT k FROM {L} WHERE JSON_EXTRACT_SCALAR(v,'$.MetaData.n10','LONG',-1)=10",
- 'ripe_string': f"SELECT k, JSON_EXTRACT_SCALAR(v,'$.MetaData.ripe','STRING','missing') FROM {L}",
- 'missing_default': f"SELECT k FROM {L} WHERE JSON_EXTRACT_SCALAR(v,'$.Nope','STRING','__none__')='__none__'",
- 'json_match_exists': "SELECT COUNT(*) FROM probe",
+ 'raw_name_eq': "SELECT k, s FROM probe WHERE " + E % '$.Name' + "='Apple2'",
+ 'raw_name_case': "SELECT k, s FROM probe WHERE " + E % '$.Name' + "='apple'",
+ 'raw_prefix_like': "SELECT k FROM probe WHERE " + E % '$.Name' + " LIKE 'App%'",
+ 'raw_prefix_substr': "SELECT k FROM probe WHERE SUBSTR(" + E % '$.Name' + ",0,3)='App'",
+ 'raw_strpos': "SELECT k FROM probe WHERE STRPOS(" + E % '$.Name' + ",'ple')>0",
+ 'raw_regexp_underscore': "SELECT k FROM probe WHERE REGEXP_LIKE(" + E % '$.Name' + ",'^Dam_son%$')",
+ 'raw_rank_string': "SELECT k, " + E % '$.MetaData.rank' + " x FROM probe",
+ 'raw_n10_string': "SELECT k, " + E % '$.MetaData.n10' + " x FROM probe",
+ 'raw_ripe_string': "SELECT k, " + E % '$.MetaData.ripe' + " x FROM probe",
+ 'raw_n10_as_json': "SELECT k, JSON_EXTRACT_SCALAR(v,'$.MetaData.n10','JSON','__missing__') x FROM probe",
+ 'raw_parent_object': "SELECT k, JSON_EXTRACT_SCALAR(v,'$.MetaData','STRING','__missing__') x FROM probe",
+ 'json_format_path': "SELECT k, JSON_FORMAT(JSON_PATH(v,'$.MetaData.n10')) x FROM probe",
+ 'json_path_string': "SELECT k, JSON_PATH_STRING(v,'$.MetaData.n10','__m__') x FROM probe",
+ 'latest_seq': "SELECT k, LASTWITHTIME(s, ts, 'STRING') s FROM probe WHERE k IN ('k1','k2','k3','k4') GROUP BY k",
 }
 for n, q in T.items():
-    print('== single', n); print(sql(q)[:300])
-    print('== multi', n); print(sql(q, True)[:500])
-print('== having'); print(sql("SELECT k FROM probe GROUP BY k HAVING JSON_EXTRACT_SCALAR(LASTWITHTIME(v, ts, 'STRING'),'$.Name','STRING')='Apple2'")[:400])
+    print('== ' + n); print(sql(q)[:420])
