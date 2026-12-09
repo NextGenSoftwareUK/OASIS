@@ -152,7 +152,7 @@ public partial class Web3NativeStorageTests
                 var id=Guid.NewGuid();
                 foreach(var store in new IOASISStorageProvider[] {polygon,sqlite})
                 {
-                    var seeded=await store.SaveAvatarAsync(new Avatar {Id=id,IsActive=true,Username="V2 lifecycle "+id,Email="retained@example.invalid",AvatarType=new EnumValue<Core.Enums.AvatarType>(Core.Enums.AvatarType.User)});Assert.IsFalse(seeded.IsError,store.GetType().Name+": "+seeded.Message+" "+seeded.Exception);
+                    var seeded=await store.SaveAvatarAsync(new Avatar {Id=id,IsActive=true,Username="V2 lifecycle "+id,Email="retained-"+id+"@example.invalid",AvatarType=new EnumValue<Core.Enums.AvatarType>(Core.Enums.AvatarType.User)});Assert.IsFalse(seeded.IsError,store.GetType().Name+": "+seeded.Message+" "+seeded.Exception);
                     var detail=new AvatarDetail {Id=id,IsActive=true,XP=817,Karma=296};
                     detail.Inventory.Add(new InventoryItem {Id=Guid.NewGuid(),Name="retained lifecycle seed"});
                     var seededDetail=await store.SaveAvatarDetailAsync(detail);Assert.IsFalse(seededDetail.IsError,store.GetType().Name+": "+seededDetail.Message+" "+seededDetail.Exception);
@@ -171,7 +171,7 @@ public partial class Web3NativeStorageTests
                     Assert.IsNotNull(record);Assert.IsFalse(record.IsActive);
                     Assert.AreEqual(evidence.DeletedAtUtc,record.DeletedDate);Assert.AreEqual(evidence.DeletedByAvatarId,record.DeletedByAvatarId);
                 }
-                Assert.AreEqual("retained@example.invalid",nativeAvatar.Email);Assert.AreEqual(nativeAvatar.Email,sqlAvatar.Email);
+                Assert.AreEqual("retained-"+id+"@example.invalid",nativeAvatar.Email);Assert.AreEqual(nativeAvatar.Email,sqlAvatar.Email);
                 foreach(var detail in new IAvatarDetail[] {nativeDetail,sqlDetail})
                 {Assert.AreEqual(817L,detail.XP);Assert.AreEqual(296L,detail.Karma);Assert.AreEqual("retained lifecycle seed",detail.Inventory.Single().Name);}
                 Assert.AreEqual(NextGenSoftware.OASIS.Common.OASISResultErrorCodes.RecordNotFound,(await polygon.LoadAvatarAsync(id)).ErrorCode);
