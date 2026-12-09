@@ -106,10 +106,10 @@ echo "memory scores: WEB4 $(cat /proc/$web4/oom_score_adj), conductor $(cat /pro
 group=$(group)
 used=$(awk '/^anon / {print $2}' "$group/memory.stat")
 (watch > oom.txt) & watcher=$!
-docker update --memory $(( used - 104857600 )) --memory-swap $(( used - 104857600 )) web4 > /dev/null || true      # 100 MiB less than it is using
+echo "anon in use $(( used / 1048576 )) MiB, limit set to $(( (used - 104857600) / 1048576 )) MiB"; sudo dmesg -C; docker update --memory $(( used - 104857600 )) --memory-swap $(( used - 104857600 )) web4 > /dev/null || true      # 100 MiB less than it is using
 sleep 20
 docker inspect -f 'container {{.State.Status}}, OOMKilled {{.State.OOMKilled}}, exit code {{.State.ExitCode}}' web4 || true
-sudo dmesg | grep -i -E 'oom|killed process' | tail -n 8 || true
+sudo dmesg | grep -i -E 'killed process|invoked oom-killer|oom_reaper' || true; memory || true
 [ -f "$group/memory.events" ] || fail "the container itself was stopped, not only the conductor"
 cat "$group/memory.events"
 docker update --memory 3g --memory-swap 3g web4 > /dev/null
