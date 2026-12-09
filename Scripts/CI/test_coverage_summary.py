@@ -42,6 +42,18 @@ class CoverageSummary(unittest.TestCase):
         self.assertEqual((2, 2, 100.0), (summary['lines'], summary['lines_covered'], summary['line_rate']))
         self.assertEqual((1, 2, 50.0), (summary['branches_covered'], summary['branches'], summary['branch_rate']))
 
+    def test_reports_with_different_source_roots_merge_the_same_file(self):
+        paths = []
+        for name, source, filename in (('one', '/repo/', 'Core/A.cs'), ('two', '/repo/Core/', 'A.cs')):
+            path = self.write(name, h1=int(name == 'one'), h2=int(name == 'two'), c2='0% (0/2)')
+            with open(path, encoding='utf-8') as f:
+                text = f.read().replace('<packages>', f'<sources><source>{source}</source></sources><packages>')
+            with open(path, 'w', encoding='utf-8') as f:
+                f.write(text.replace('filename="A.cs"', f'filename="{filename}"'))
+            paths.append(path)
+        summary = summarise(merge(paths))['OASIS.Core']
+        self.assertEqual((2, 2), (summary['lines'], summary['lines_covered']))
+
     def test_any_drop_or_missing_assembly_is_reported(self):
         now = {'OASIS.Core': {'line_rate': 49.99, 'branch_rate': 80.0}}
         base = {'OASIS.Core': {'line_rate': 50.0, 'branch_rate': 80.0}, 'OASIS.Gone': {'line_rate': 10.0, 'branch_rate': 0.0}}
