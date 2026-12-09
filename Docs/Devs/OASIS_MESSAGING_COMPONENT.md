@@ -112,5 +112,9 @@ fingerprint, so both implementations stay in step.
 **Server never sees plain text.** `MessagingE2eSqliteTests` sends a real envelope through `MessagingManager` on SQLite,
 syncs it back unchanged, decrypts it on both devices, and scans every file of the store for the plain text.
 
-**Limits.** The key directory is trusted unless people compare safety numbers (no UI prompts for it yet); a new device cannot read older messages; the browser engine keeps its private key beside the local history;
+**Verify screen.** In encrypted direct chats the shared view (every UI library and OPORTAL) shows a Verify button. It
+lists one safety number per device of the other person; "mark as verified" records those keys, and a later key change
+is flagged.
+
+**Limits.** The key directory is trusted unless people compare safety numbers; a new device cannot read older messages; the browser engine keeps its private key beside the local history;
 Unity's runtime may not provide AES-GCM, which has not been verified.
