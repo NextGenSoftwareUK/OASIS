@@ -12,6 +12,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS.IntegrationTests;
 public class PostgreSqlConditionalWriteNativeTests
 {
     private static ProviderType _authority;
+    private static string Deleted => _authority == ProviderType.PgVectorOASIS ? "(doc->>'IsDeleted')::boolean" : "is_deleted";
 
     private static ConditionalHolonWriteRequest Request(Guid operation, ConditionalHolonOperation kind, Holon root, Guid? expected)
         => new(new ConditionalHolonWrite(operation, Guid.NewGuid(), _authority, new[] { new HolonWriteCondition(root.Id, expected) }),
@@ -93,7 +94,17 @@ public class PostgreSqlConditionalWriteNativeTests
         await UnitOfWork(provider, ProviderType.NileOASIS, connection);
     }
 
-    private static async Task Scenario(PostgreSQLOASIS provider, ProviderType Authority, string connection)
+    [TestMethod]
+    public async Task PgVectorSharesTheSameAtomicConditionalWrites()
+    {
+        var connection = Connection("OASIS_PGVECTOR_CONDITIONAL_CONNECTION")!;
+        var provider = new NextGenSoftware.OASIS.API.Providers.PgVectorOASIS.PgVectorOASIS(connection);
+        Assert.IsFalse((await provider.ActivateProviderAsync()).IsError);
+        await Scenario(provider, ProviderType.PgVectorOASIS, connection);
+        await UnitOfWork(provider, ProviderType.PgVectorOASIS, connection);
+    }
+
+    private static async Task Scenario<TProvider>(TProvider provider, ProviderType Authority, string connection) where TProvider : NextGenSoftware.OASIS.API.Core.OASISStorageProviderBase, IConditionalHolonStorageProvider, IConditionalHolonUnitOfWorkStorageProvider, ICosmicUniqueKeyStorageProvider, IConditionalHolonWriteRecoveryStorageProvider
     {
         _authority = Authority;
         var root = new Holon { Id = Guid.NewGuid(), Name = "conditional one", IsActive = true };
@@ -121,7 +132,7 @@ public class PostgreSqlConditionalWriteNativeTests
 
         var changed0 = new Holon { Id = root.Id, Name = "different content", IsActive = true };
         // Recovery: the committed operation is provable from its receipt; an unknown one is Absent; other content is refused.
-        var recovery = (IConditionalHolonWriteRecoveryStorageProvider)provider;
+        IConditionalHolonWriteRecoveryStorageProvider recovery = provider;
         var committedOutcome = await recovery.ReadConditionalHolonWriteOutcomeAsync(create);
         Assert.IsFalse(committedOutcome.IsError, committedOutcome.Message + committedOutcome.Exception);
         Assert.AreEqual(ConditionalHolonReceiptState.Committed, committedOutcome.Result.ReceiptState);
@@ -152,7 +163,7 @@ public class PostgreSqlConditionalWriteNativeTests
         // Soft delete leaves a tombstone; an active save cannot overwrite it.
         var tombstoned = await provider.ExecuteConditionalHolonWriteAsync(Request(Guid.NewGuid(), ConditionalHolonOperation.SoftDelete, second, secondRevision));
         Assert.IsFalse(tombstoned.IsError, tombstoned.Message + tombstoned.Exception);
-        Assert.AreEqual(1L, await Count(connection, $"SELECT count(*) FROM oasis_holons WHERE id='{root.Id}' AND is_deleted"));
+        Assert.AreEqual(1L, await Count(connection, $"SELECT count(*) FROM oasis_holons WHERE id='{root.Id}' AND {Deleted}"));
         var tombstone = (Holon)tombstoned.Result.Single();
         var overwrite = await provider.ExecuteConditionalHolonWriteAsync(Request(Guid.NewGuid(), ConditionalHolonOperation.Save,
             new Holon { Id = root.Id, Name = "zombie", IsActive = true }, CosmicConcurrency.GetProviderRevisionId(tombstone, Authority)));
@@ -175,7 +186,7 @@ public class PostgreSqlConditionalWriteNativeTests
         Assert.AreEqual(1L, await Count(connection, $"SELECT count(*) FROM oasis_write_receipts WHERE operation_id='{race.Write.OperationId}'"));
     }
 
-    private static async Task UnitOfWork(PostgreSQLOASIS provider, ProviderType authority, string connection)
+    private static async Task UnitOfWork<TProvider>(TProvider provider, ProviderType authority, string connection) where TProvider : NextGenSoftware.OASIS.API.Core.OASISStorageProviderBase, IConditionalHolonStorageProvider, IConditionalHolonUnitOfWorkStorageProvider, ICosmicUniqueKeyStorageProvider, IConditionalHolonWriteRecoveryStorageProvider
     {
         _authority = authority;
         var a = new Holon { Id = Guid.NewGuid(), Name = "uow a", IsActive = true };
@@ -204,7 +215,7 @@ public class PostgreSqlConditionalWriteNativeTests
         Assert.IsFalse(done.IsError, done.Message + done.Exception);
         Assert.AreEqual(2, done.Result.Count());
         Assert.AreEqual("uow a2", (await provider.LoadHolonAsync(a.Id)).Result.Name);
-        Assert.AreEqual(1L, await Count(connection, $"SELECT count(*) FROM oasis_holons WHERE id='{b.Id}' AND is_deleted"));
+        Assert.AreEqual(1L, await Count(connection, $"SELECT count(*) FROM oasis_holons WHERE id='{b.Id}' AND {Deleted}"));
         Assert.AreEqual(a.Id, (await provider.FindUniqueKeyHolderAsync("email", "a@example.test")).Result);
 
         // Replay returns the same outcome without mutating; different content under the id is refused.
@@ -223,6 +234,6 @@ public class PostgreSqlConditionalWriteNativeTests
             CosmicConcurrency.GetProviderRevisionId(createdD, authority), new CosmicUniqueKeyClaim(c.Id, "email", "a@example.test")));
         Assert.AreEqual("COSMIC_UNIQUE_KEY_CONFLICT", clash.ErrorCode);
         Assert.AreEqual(0L, await Count(connection, $"SELECT count(*) FROM oasis_holons WHERE id='{c.Id}'"));
-        Assert.AreEqual(0L, await Count(connection, $"SELECT count(*) FROM oasis_holons WHERE id='{d.Id}' AND is_deleted"));
+        Assert.AreEqual(0L, await Count(connection, $"SELECT count(*) FROM oasis_holons WHERE id='{d.Id}' AND {Deleted}"));
     }
 }
