@@ -74,7 +74,7 @@ jobs:
           import xml.etree.ElementTree as ET
           ns={'t':'http://microsoft.com/schemas/VisualStudio/TeamTest/2010'}
           c=ET.parse('TestResults/PostgresConditional/postgres-conditional.trx').getroot().find('.//t:Counters',ns)
-          assert c.get('passed')=='1' and c.get('total')=='1' and c.get('inconclusive') in (None,'0'), 'The native breadth journey must pass'
+          assert c.get('passed')=='2' and c.get('total')=='2' and c.get('inconclusive') in (None,'0'), 'Both PostgreSQL and Neon scenarios must pass'
           PY
       - uses: actions/upload-artifact@v7
         if: always()
