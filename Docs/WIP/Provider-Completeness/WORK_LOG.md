@@ -465,3 +465,9 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 
 - ActivityPubOASIS: its 9 open methods are not implementable on the protocol and the code already refuses them with a clear error. Recorded as N/A with sources: LoadAllAvatars (no account collection endpoint, Mastodon accounts methods), load by OASIS GUID (opaque native ids, Mastodon Status entity), generic Save/Delete of avatar and holon records (ActivityPub client-to-server has no private record storage, W3C spec). Matrix 11915/12148, 233 left.
 - Still open and workable: TheSandbox 6, Lens 5, Decentraland 3, TheGraph 1, PushProtocol 1; Privy waits on David's test app; dead services (OpenZeppelin Defender, Polybase, ReadyPlayerMe, Reservoir, LensV2) wait on David's retire decision.
+
+## 2026-12-09 - Atlas (Claude): batch 5 - TheGraph search, and why the rest of the list stays open
+
+- TheGraphOASIS Search: N/A with The Graph's own docs (full-text search exists only as a per-subgraph @fulltext field, so a provider-wide search has no answer). Matrix 11916/12148 (the audit may differ by one search twin; see matrix).
+- TheSandbox (6): the official developer API (developers.sandbox.game, REST with POST/PATCH/DELETE) needs approved credentials, so the read-only claim in the provider is not backed by an official source; needs David's API access request before it can be implemented or recorded N/A.
+- Decentraland (3): Catalyst accepts signed deployments, so writes are implementable with a signer, not N/A. PushProtocol batch send and Lens writes need a channel/profile signing key plus the vendor SDK flow. These are real work items, not documentation changes; left open.

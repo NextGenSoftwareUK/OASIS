@@ -165,6 +165,11 @@
     {
       "reason": "The Graph serves read-only subgraph GraphQL queries; it has no avatar-detail, email lookup, geolocation, bulk export/import, metadata-query or key-value store.",
       "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
+    },
+    {
+      "reason": "The Graph has no generic search operation: full-text search exists only as a per-subgraph query field that the subgraph author declares with a @fulltext directive on a single entity type, so the field name and entities differ per subgraph and a provider-wide SearchAsync cannot be answered. Entity reads use LoadHolonsForParent(entityType).",
+      "pattern": "^Search(Async)?$",
+      "source": "https://thegraph.com/docs/en/subgraphs/developing/creating/ql-schema/ and https://thegraph.com/docs/en/subgraphs/querying/graphql-api/"
     }
   ],
   "AkashOASIS": [
