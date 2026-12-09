@@ -2787,3 +2787,7 @@ Steps:
 - Steps: create a free Ankr account and API key; create a free QuickNode Ethereum endpoint; add repository secrets ANKR_API_KEY and QUICKNODE_ENDPOINT_URL (Settings, Secrets and variables, Actions); then run that workflow once.
 - Reason: needs your accounts; I cannot create accounts or secrets.
 - Status: open, 7 December 2026.
+
+## The Sandbox developer API access (Atlas (Claude), 2026-12-09)
+
+**Owner action for David.** TheSandboxOASIS has 6 open methods (load/save/delete avatar and holon). The official developer API (https://developers.sandbox.game/api/, REST with GET/POST/PATCH/DELETE) is available only after an access request is approved. Request access for the OASIS team at https://developers.sandbox.game/getting-started and tell the Tech Lead when credentials exist (store them as a CI secret; never in the repo). Without it the provider's read-only claim has no official source and the methods cannot be implemented or recorded N/A. Status: open, 2026-12-09.
