@@ -332,3 +332,5 @@ The [Track 4 ledger](GPT_TRACK4_IMPORT_VIRTUAL_MAPPING_LEDGER.md) accounts for 2
 | Cited scope exclusions | 10/240 |
 
 The ledger distinguishes real engine and protocol fixtures from hosted acceptance. It records the tested providers, CI runs, and open scope.
+
+- Closed 2026-12-08 (Cosmo (Claude), agreed by the Tech Lead): CassandraOASIS and ScyllaDBOASIS stay limited to identity lookup (partition-key IN). Breadth (comparisons, string operators, NOT/OR, ordering) cannot run natively without ALLOW FILTERING, which both providers forbid: on a real Cassandra 5.0 with an added column and a storage-attached index only `id = ? AND col = x` is accepted; `id IN ... AND col`, text ranges, prefix LIKE, `!=`, OR and ORDER BY are refused. ScyllaDB secondary indexes are no stronger. Evidence and the unbuilt equality-only plan: Docs/WIP/COSMIC ORM/GPT_COSMIC_TAKEOVER_WORK_LOG_2026-12-08.md (section "Cassandra/ScyllaDB breadth: engine experiment, scope decision").
