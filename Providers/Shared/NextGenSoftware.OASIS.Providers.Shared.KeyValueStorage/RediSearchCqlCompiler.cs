@@ -18,7 +18,7 @@ public sealed record RediSearchStatement(string Query, bool MatchesNothing);
 
 /// <summary>
 /// COSMIC CQL breadth over the public-holon RedisJSON mirror (Dragonfly, Valkey with valkey-search, Redis Stack).
-/// Mirror document: {"q":1,"id":"&lt;N&gt;","n":"name","m":["&lt;keyLen&gt;:&lt;key&gt;&lt;s|b|l&gt;&lt;value&gt;", ...]}.
+/// Mirror document: {"q":1,"id":"&lt;N&gt;","n":"name","m":"&lt;keyLen&gt;:&lt;key&gt;&lt;s|b|l&gt;&lt;value&gt;" joined by the separator}.
 /// Fields are case-sensitive TAGs with the separator <see cref="Separator"/>; a document whose values cannot be
 /// represented exactly is mirrored with q=0 so a query can fail loudly instead of returning a wrong result.
 /// FT.SEARCH only selects ids; ordering and paging happen after the canonical encrypted records are re-read.
