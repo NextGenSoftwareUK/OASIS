@@ -9,8 +9,15 @@ def req(url, body=None, headers=None, raw=None):
 def dim(n, m): return {'name': n, 'dataType': 'STRING', 'maxLength': m}
 print(req(C + 'schemas', {'schemaName': 'probe', 'dimensionFieldSpecs': [dim('k', 4096), dim('v', 65000), dim('d', 1), dim('s', 32)],
   'dateTimeFieldSpecs': [{'name': 'ts', 'dataType': 'LONG', 'format': '1:MILLISECONDS:EPOCH', 'granularity': '1:MILLISECONDS'}]})[:120])
-print(req(C + 'tables', {'tableName': 'probe', 'tableType': 'OFFLINE', 'segmentsConfig': {'schemaName': 'probe', 'timeColumnName': 'ts', 'replication': '1'},
-  'tableIndexConfig': {'noDictionaryColumns': ['v']}, 'tenants': {}, 'metadata': {}})[:120])
+for _ in range(60):
+    out = req(C + 'tables', {'tableName': 'probe', 'tableType': 'OFFLINE', 'segmentsConfig': {'schemaName': 'probe', 'timeColumnName': 'ts', 'replication': '1'},
+      'tableIndexConfig': {'noDictionaryColumns': ['v']}, 'tenants': {}, 'metadata': {}})
+    print(out[:120])
+    if not out.startswith('ERROR'): break
+    time.sleep(3)
+for _ in range(60):
+    if 'TableDoesNotExist' not in req(Q + 'query/sql', {'sql': 'SELECT COUNT(*) FROM probe'}): break
+    time.sleep(2)
 docs = [('k1', {'Name': 'Apple', 'MetaData': {'rank': 0, 'ripe': True, 'tag': 't0', 'n10': '10'}}),
         ('k2', {'Name': 'Banana', 'MetaData': {'rank': 10, 'ripe': False, 'tag': 't1', 'n10': 10}}),
         ('k3', {'Name': 'apple', 'MetaData': {'rank': 10.5, 'ripe': 'true', 'tag': 't3'}}),
