@@ -460,3 +460,8 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 
 - Nearby coverage (GetAvatarsNearMe, GetHolonsNearMe) on the 18 held-operations providers: evm-native-storage run 48223559478 green. First run failed on ChainLinkOASIS because the new methods read `_evm` while ChainLink keeps its store in `_store`; fixed. 19 demotions released; matrix now 11882/12124 done, 242 stubs.
 - PR 578 failover (5 native tests): run 48202036117 failed 3/5. Cause of the Arbitrum wrapper failure: the V2 lifecycle test saved every avatar with the same email, which SQLite rejects ("email already in use"); the Polygon and V2 factory failures follow from that retained state. Each avatar now gets its own email. Re-dispatched as run 48261120452. Not yet proven.
+
+## 2026-12-09 - Atlas (Claude): ActivityPub closed out (batch 4)
+
+- ActivityPubOASIS: its 9 open methods are not implementable on the protocol and the code already refuses them with a clear error. Recorded as N/A with sources: LoadAllAvatars (no account collection endpoint, Mastodon accounts methods), load by OASIS GUID (opaque native ids, Mastodon Status entity), generic Save/Delete of avatar and holon records (ActivityPub client-to-server has no private record storage, W3C spec). Matrix 11915/12148, 233 left.
+- Still open and workable: TheSandbox 6, Lens 5, Decentraland 3, TheGraph 1, PushProtocol 1; Privy waits on David's test app; dead services (OpenZeppelin Defender, Polybase, ReadyPlayerMe, Reservoir, LensV2) wait on David's retire decision.
