@@ -166,3 +166,7 @@ Marqo and Pinot also pass a raw backend to `KeyValueStorageProviderBase` (no pri
 ## 2026-12-08 - Pinot typing probe added - Cosmo (Claude)
 
 `Scripts/TestHosts/pinot_cql_probe.py` and `.github/workflows/pinot-cql-probe.yml` (push-triggered on `cosmo/druid-breadth`, real Pinot at the digest the existing workflow pins, `QuickStart -type EMPTY`, nothing on this PC) write five one-row segments (one key overwritten) and print how `JSON_EXTRACT_SCALAR` over the `LASTWITHTIME` latest row handles equality, case, LIKE, REGEXP_LIKE, STRPOS, long/double/string-number/boolean typing and missing paths. Both probes (Druid, Pinot) and the Redis search and D1 runs are queued behind the runner backlog; compilers follow the printed output.
+
+## 2026-12-08 - CI results: Redis search green, D1 first run found my test leak - Cosmo (Claude)
+
+`qualify-cosmic-redis-search-native.yml` run 48205687768 on Development (after PR 594 merged): success, i.e. Dragonfly, Redis Stack and Valkey each passed `RedisSearchMirrorNativeTests` in CI. D1 run 48196416022 (PR 592) failed only the independent emptiness check ("Independent D1 native tables are not empty"): both D1 tests passed (`NATIVE_CQL_PASSED`) but my breadth test did not delete its holons. Fixed in `e91aa737c7` (purge in `finally`), re-dispatched as run 48223595206 (queued). Druid probe 48207737274 and Pinot probe 48210463140 are queued.
