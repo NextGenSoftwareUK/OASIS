@@ -78,4 +78,4 @@ jobs:
           done
           export OASIS_DRUID_CQL_URL=http://127.0.0.1:8888
           dotnet test "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.DruidOASIS.IntegrationTests"             --filter "FullyQualifiedName~DruidCqlBreadthNativeTests" -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=normal" | tee "$RUNNER_TEMP/druid-cql.log"
-          grep -E "Passed:\s+1" "$RUNNER_TEMP/druid-cql.log"
+          grep -E "Passed:\s+1\b" "$RUNNER_TEMP/druid-cql.log"
