@@ -73,6 +73,26 @@ public class PostgreSqlConditionalWriteNativeTests
         await UnitOfWork(provider, ProviderType.TimescaleDBOASIS, connection);
     }
 
+    [TestMethod]
+    public async Task FlyIOInheritsTheSameAtomicConditionalWrites()
+    {
+        var connection = Connection("OASIS_FLY_CONDITIONAL_CONNECTION")!;
+        var provider = new NextGenSoftware.OASIS.API.Providers.FlyIOOASIS.FlyIOOASIS(connection);
+        Assert.IsFalse((await provider.ActivateProviderAsync()).IsError);
+        await Scenario(provider, ProviderType.FlyIOOASIS, connection);
+        await UnitOfWork(provider, ProviderType.FlyIOOASIS, connection);
+    }
+
+    [TestMethod]
+    public async Task NileInheritsTheSameAtomicConditionalWrites()
+    {
+        var connection = Connection("OASIS_NILE_CONDITIONAL_CONNECTION")!;
+        var provider = new NextGenSoftware.OASIS.API.Providers.NileOASIS.NileOASIS(connection);
+        Assert.IsFalse((await provider.ActivateProviderAsync()).IsError);
+        await Scenario(provider, ProviderType.NileOASIS, connection);
+        await UnitOfWork(provider, ProviderType.NileOASIS, connection);
+    }
+
     private static async Task Scenario(PostgreSQLOASIS provider, ProviderType Authority, string connection)
     {
         _authority = Authority;
