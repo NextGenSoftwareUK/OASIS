@@ -24,6 +24,8 @@ public class CloudflareD1CqlBreadthNativeTests
         var actor = Guid.NewGuid();
         var names = new[] { "Apple", "Banana", "Cherry", "apple", "Damson" };
         var ids = new Guid[names.Length];
+        try
+        {
         for (var index = 0; index < names.Length; index++)
         {
             var metadata = new Dictionary<string, object> { ["rank"] = (long)(index * 10), ["ripe"] = index % 2 == 0, ["tag"] = "t" + index };
@@ -66,5 +68,12 @@ public class CloudflareD1CqlBreadthNativeTests
         await Ordered(Query().OrderByDescending(h => h.Name), "apple", "Damson", "Cherry", "Banana", "Apple");
         await Ordered(Query().OrderBy(h => h.Description).Result.ThenBy(h => h.Name), "Cherry", "Apple", "Banana", "apple", "Damson");
         await Ordered(Query().OrderBy(h => h.Name).Result.Skip(1).Result.Take(2), "Banana", "Cherry");
+        }
+        finally
+        {
+            // D1 deletes softly by default; the fixture is purged so the independent emptiness check holds.
+            foreach (var id in ids.Where(id => id != Guid.Empty))
+                await provider.DeleteHolonAsync(id, softDelete: false);
+        }
     }
 }
