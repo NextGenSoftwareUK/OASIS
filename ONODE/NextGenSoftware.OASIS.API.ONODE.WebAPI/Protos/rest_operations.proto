@@ -275,6 +275,26 @@ service RestKeysService {
   rpc UpdateKey (RestRequest) returns (RestResponse);
 }
 
+service RestMessagingService {
+  rpc DeletePushSubscription (RestRequest) returns (RestResponse);
+  rpc Conversations (RestRequest) returns (RestResponse);
+  rpc GetCurrentAvatarMessageSummary (RestRequest) returns (RestResponse);
+  rpc Groups (RestRequest) returns (RestResponse);
+  rpc GroupMessages (RestRequest) returns (RestResponse);
+  rpc Presence (RestRequest) returns (RestResponse);
+  rpc GetPushSubscriptions (RestRequest) returns (RestResponse);
+  rpc GetPushVapidPublicKey (RestRequest) returns (RestResponse);
+  rpc Sync (RestRequest) returns (RestResponse);
+  rpc CreateGroup (RestRequest) returns (RestResponse);
+  rpc LeaveGroup (RestRequest) returns (RestResponse);
+  rpc AddGroupMembers (RestRequest) returns (RestResponse);
+  rpc MarkMessagesDelivered (RestRequest) returns (RestResponse);
+  rpc RegisterPushSubscription (RestRequest) returns (RestResponse);
+  rpc RealtimeTicket (RestRequest) returns (RestResponse);
+  rpc Send (RestRequest) returns (RestResponse);
+  rpc SendMessageToAvatar (RestRequest) returns (RestResponse);
+}
+
 service RestNativeDataService {
   rpc DeleteConnection (RestRequest) returns (RestResponse);
   rpc DeleteMapping (RestRequest) returns (RestResponse);
@@ -520,22 +540,6 @@ service RestMapService {
   rpc PamMapRight (RestRequest) returns (RestResponse);
   rpc PamMapUp (RestRequest) returns (RestResponse);
   rpc Search (RestRequest) returns (RestResponse);
-}
-
-service RestMessagingService {
-  rpc Conversations (RestRequest) returns (RestResponse);
-  rpc GetCurrentAvatarMessageSummary (RestRequest) returns (RestResponse);
-  rpc Groups (RestRequest) returns (RestResponse);
-  rpc GroupMessages (RestRequest) returns (RestResponse);
-  rpc Presence (RestRequest) returns (RestResponse);
-  rpc Sync (RestRequest) returns (RestResponse);
-  rpc CreateGroup (RestRequest) returns (RestResponse);
-  rpc LeaveGroup (RestRequest) returns (RestResponse);
-  rpc AddGroupMembers (RestRequest) returns (RestResponse);
-  rpc MarkMessagesDelivered (RestRequest) returns (RestResponse);
-  rpc RealtimeTicket (RestRequest) returns (RestResponse);
-  rpc Send (RestRequest) returns (RestResponse);
-  rpc SendMessageToAvatar (RestRequest) returns (RestResponse);
 }
 
 service RestNftService {

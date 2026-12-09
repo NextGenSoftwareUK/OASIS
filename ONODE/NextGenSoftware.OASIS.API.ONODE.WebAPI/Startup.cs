@@ -450,6 +450,12 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
                 var offlineGrantIssuer = new Services.HyperDriveOfflineSessionGrantIssuer(offlineGrantSettings);
                 services.AddSingleton<Services.IHyperDriveOfflineSessionGrantIssuer>(offlineGrantIssuer);
             }
+            var pushSettings = NextGenSoftware.OASIS.API.DNA.OASISDNAManager.OASISDNA?.OASIS?.MessagingPush ?? new NextGenSoftware.OASIS.API.DNA.MessagingPushSettings();
+            // An enabled deployment builds the sender now, so unusable VAPID keys fail startup instead of the first push.
+            Services.Messaging.IWebPushSender pushSender = pushSettings.Enabled
+                ? new Services.Messaging.WebPushLibrarySender(pushSettings) : new Services.Messaging.DisabledWebPushSender();
+            Services.Messaging.MessagingPushService.Current = new Services.Messaging.MessagingPushService(pushSettings,
+                new Services.Messaging.HolonPushSubscriptionStore(() => NextGenSoftware.OASIS.API.Core.Managers.HolonManager.Instance), pushSender);
             // COSMIC X07: shared, certificate-protected federation cursor key ring (all hosts mount one key volume).
             var cursorHost = Services.Cql.CqlFederationKeyRing.HostFromEnvironment();
             if (cursorHost.IsError)

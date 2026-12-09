@@ -215,6 +215,8 @@ Why: WEB6 pull requests cannot go green until it is fixed.
 Status: open, 25 November 2026. GitHub Actions in NextGenSoftwareUK/OASIS runs only 2-3 jobs at a time while 40-130 runs queue, so CI-verified items (native-storage suites, the provider TestHarness gate, CQL/COSMIC checks) wait hours. Agents now batch pushes and avoid new runs while more than about 20 are queued, which slows verification further.
 
 Update, 7 December 2026: GitHub refuses to start jobs on private repos (seen on OASIS-WEB6 and Core). The organisation is on the Free plan, which includes 2,000 Actions minutes a month for private repos, and GitHub's usage figures suggest December's are used up. Nothing has been charged. OPORTAL-JS used nearly all of them: 1,235 Linux minutes and 71 macOS minutes, which count about ten times. Public repos such as OASIS aren't affected.
+
+Update, 9 December 2026 (messaging session, Claude): every NextGenSoftwareUK run checked is queued with no runner. That includes OASIS itself (six workflows queued since 02:19 UTC, and the Edge BLE job since 8 December) and the new private OChat repo (all six jobs queued for over two hours). OChat's CI now runs its macOS jobs only on `main` and manual runs, and the stale run was cancelled, so it uses as few minutes as possible once runners are back.
 - Engineering, done: OPORTAL-JS `dev` no longer rebuilds the mobile apps on web-only changes (`88d9753`).
 - David, optional: to run private checks before the allowance resets, set a small Actions budget in the NextGenSoftwareUK organisation, Settings, Billing (Linux costs about $0.006 a minute, so $10 is roughly 1,600 minutes). Otherwise they wait for the monthly reset.
 
@@ -1773,6 +1775,13 @@ Still not enabled: router models such as `openrouter/auto` and per-request fees,
 - **David action** To publish it to the stores: an Apple Developer Program account (iOS App Store and macOS notarisation), a Google Play Console account (Android), and a Microsoft Partner Center account or Windows code-signing certificate (Windows). Then add the signing keys as OChat repository secrets (we will name them when you are ready). Push to a closed app also needs Firebase (FCM) and the APNs key from the Apple account.
 - **Reason** Needs your paid accounts and identity verification.
 - **Context** [Messaging ledger item 7](../MESSAGING_REMAINING_WORK.md).
+
+### G6. Switch on push for a closed app (OChat and any messaging client)
+
+- **Status (2026-12-09)** Open. The WEB4 code is in (`api/messaging/push-subscriptions`, PR to Development) and OChat subscribes with it, but push stays off until the live DNA has a VAPID key pair. It is off in every committed copy of the DNA.
+- **David action** 1) Generate a pair on any machine: `npx web-push generate-vapid-keys` (prints a public and a private key). 2) In the Railway WEB4 variable `OASIS_DNA_JSON`, inside the `OASIS` object, set `MessagingPush`: `Enabled` true, `VapidSubject` `mailto:<an address you read>`, `VapidPublicKey` the public key, `VapidPrivateKey` the private key. 3) Redeploy WEB4. Keep the private key out of Git and chat; if you would rather not edit the variable by hand, tell the Tech Lead and a hidden-input script will do it.
+- **Reason** The private key signs every push, so only you should hold it. Changing it later invalidates existing browser subscriptions (people re-subscribe the next time they open OChat).
+- **Context** [Messaging ledger item 7](../MESSAGING_REMAINING_WORK.md). Native iOS and Android push (FCM and APNs, `platform: fcm|apns` on the same routes) still waits on the accounts in G5.
 
 ## Google Maps and HERE API keys for the map providers
 
