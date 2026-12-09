@@ -2,6 +2,21 @@
 
 2026-11-18 — CLOUD ACTIONS SUPERSEDED / DEFERRED BY DAVID: cloud migration is abandoned and work resumes locally with isolated remote CI. This supersedes CLOUD-CQL-ACCESS-PREFLIGHT-2026-11-18 and CLOUD-CQL-HANDOFF-START-2026-11-18 for the current task; no cloud setup or repeated sign-in is requested. The latest named cloud chat reports Core read restored, startup still failed without a task ID. Historical access failures below are retained. Full roadmap and shared-cluster/deployment stand-down remain intact.
 
+## LEELA-WEB6-2026-12-08 - Leela on OASIS WEB6: an avatar and one decision (Leela WEB6 (Claude))
+
+Status: waiting on David, 8 December 2026. All the Leela code is on `leela-si-backend` branch `oasis-web6`, off by default.
+The WEB6 fixes are in production and `@oasisomniverse/web6-api` 2.2.0 is published. Nothing can be tested live until step 1.
+
+Steps:
+1. Create a Leela OASIS avatar, Bronze plan or above, signed in as you (an agent may not create accounts or handle its password).
+2. Put its credentials in Leela's secrets (GitHub environment and local `.env`): `OASIS_USERNAME` and `OASIS_PASSWORD`, as listed in
+   `leela-si-backend/docs/oasis-web6.md`. Then tell the Leela session; it runs the live smoke test of each switch
+   (`LLM_UTILITY_PROVIDER=oasis`, `LLM_PROVIDER=oasis`, `KB_PROVIDER=oasis`) and compares retrieval quality and latency.
+3. Decide: may free models on WEB6 (`OASIS_FREE_ONLY`) see members' conversations? Free providers may log or train on prompts.
+   Yes or no is enough.
+
+Details: `leela-si-backend/docs/oasis-web6-worklog.md`.
+
 ## SIGNUP-UNIQUE-NAMES-2026-12-07 - Approve the sign-up name checks on Atlas (Warp (Claude))
 
 Status: waiting on David, 7 December 2026. Nothing has been run on Atlas.
@@ -741,6 +756,12 @@ revoke/regenerate the block-explorer API key at the provider. Optionally purge h
 2. **Standalone:** HoloNET and HyperNET on their own conductor, with no WEB4.
 
 The page will also compare the two, and say that the hosts differ.
+
+**Update, 8-9 December (HoloNET sandbox session):**
+- **HoloNET 4.6.3 and NextGenSoftware libraries 2.0.5: published.** You typed yes in the HoloNET sandbox session. All 77 HoloNET packages and 6 libraries are on nuget.org and install in a fresh app. GitHub releases: v4.6.3 (holochain-open-dev/holochain-client-csharp), v2.0.5 (NextGenSoftware-Libraries), and v4.6.2 now lists its known issues. Nothing more for you on 4.6.3.
+- **HoloNET 4.6.4 (the HyperNET fixes): action for you.** It passes every check (15/15, the live tests on 0.7.0 and 0.7.1, the Embedded variants, and a full rehearsal against 4.6.3), and the Tech Lead has approved the notes. Type your yes in the HoloNET sandbox session to publish it.
+- **The standalone sandbox service: created and working** (your yes, typed in that session). Railway project OASIS, dev environment only, service `holonet-sandbox`, at https://holonet-sandbox-dev.up.railway.app (Railway's own address, no DNS change). Measured on the live service: 67 MB before anyone uses it; 11.5 s from a stopped conductor to the first answer from Holochain; about 620 MB while in use; and after 10 minutes without use the conductor is stopped (no Holochain process left) and memory is back to 103 MB. Railway's sleep setting is on. No secrets were needed. Nothing for you to do.
+- **WEB4 mode:** the 1,500 MB conductor limit fits (CI run 47985721274: 2,223 of 3,072 MiB at peak). A CI test-setup fault in the out-of-memory step is fixed and being rerun. Then the branch is merged and the Tech Lead turns on `OASIS_SANDBOX_HOLONET` on dev WEB4. Nothing for you to do.
 
 **8 December, state today (corrects the parts above that say there is no separate service):**
 - **Your decision (passed on by the Tech Lead, 8 December):** the HoloNET sandbox is its own Railway service, separate from the WEB4 sandbox, with two modes: (1) WEB4 integration, showing HoloNET through WEB4's built-in HoloOASIS provider, and (2) standalone HoloNET. It sleeps after 10 minutes with no visitors and wakes on request, so it costs close to nothing when idle. You have approved it on that basis.
@@ -1729,16 +1750,23 @@ Still not enabled: router models such as `openrouter/auto` and per-request fees,
 
 ### G4. Our World Unity package and HerzApp wiring
 
-- **Status (2026-11-19)** Open. HerzApp does not exist as a repository yet; the integration is documented (HerzID login, then `OASISChatWidget`). The Our World integration is documented; the two new Edge assemblies are not yet in the Unity package build.
-- **David action** Decide where HerzApp lives so the wiring can be added; approve adding `Edge.NearbySync` and `Edge.Messaging` to the Edge release packaging (the global release takes about 2 hours, so it should ride the next real release, not a separate dry run).
-- **Reason** Needs your decision on the HerzApp repository and a release slot.
+- **Status (2026-12-08)** Open, narrowed. `Edge.NearbySync` and `Edge.Messaging` are in the Unity package build (`Scripts/build_edge_unity_package.ps1`) with the `OASISEdgeUnityMessaging` component, so nothing more is needed from you for packaging: they ship with the next real global release (about 2 hours; no separate dry run). Our World mounts the component once that release refreshes its vendored package (`Our-World/Packages/com.nextgensoftware.oasis.edge`, still the older build). HerzApp still has no repository; the integration is documented (HerzID login, then `OASISChatWidget`).
+- **David action** Tell us where HerzApp lives (a new `NextGenSoftwareUK/HerzApp` repository, or an existing one) so the wiring can be added. Nothing else is needed for G4.
+- **Reason** Needs your decision on the HerzApp repository.
 
 ### G2. Physical-device Bluetooth and mesh acceptance
 
-- **Status (2026-11-19)** Open once the Android/iOS GATT shims exist. The shared stack is verified only with an in-memory radio and real TCP sockets.
+- **Status (2026-12-08)** Open and ready for you. The Android and iOS GATT ports exist (`Edge.NearbySync.Ble`) and compile in CI (`edge-nearby-ble-compile.yml`, macOS runner with the .NET Android and iOS workloads). The shared stack is verified only with an in-memory radio and real TCP sockets; radio behaviour, MTU negotiation and background limits still need real phones. Also check that Unity's runtime on Android and iOS provides AES-GCM for encrypted messages.
 - **David action** Provide two Android phones (and one iPhone for cross-platform) for a test: send a message with Wi-Fi/mobile data off, relay through a third phone, then reconnect and confirm it converges on the server with no duplicate.
 - **Reason** Radios, MTU negotiation and background restrictions cannot be proven in software.
 - **Context** [Edge offline messaging](../../Devs/EDGE_OFFLINE_MESSAGING.md).
+
+### G5. OChat store accounts and signing
+
+- **Status (2026-12-08)** Open. OChat (private repo `NextGenSoftwareUK/OChat`, `Development` for work, `main` for release) is the OASIS messenger: one web codebase that ships as a PWA, iOS and Android apps (Capacitor) and Windows, macOS and Linux apps (Tauri). CI builds every target unsigned. Engineering needs nothing else from you to build or test it.
+- **David action** To publish it to the stores: an Apple Developer Program account (iOS App Store and macOS notarisation), a Google Play Console account (Android), and a Microsoft Partner Center account or Windows code-signing certificate (Windows). Then add the signing keys as OChat repository secrets (we will name them when you are ready). Push to a closed app also needs Firebase (FCM) and the APNs key from the Apple account.
+- **Reason** Needs your paid accounts and identity verification.
+- **Context** [Messaging ledger item 7](../MESSAGING_REMAINING_WORK.md).
 
 ## Google Maps and HERE API keys for the map providers
 

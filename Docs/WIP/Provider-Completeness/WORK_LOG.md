@@ -396,3 +396,18 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
   Core.UnitTests (PR 579): 5747 passed, 0 failed, 4 skipped with the host's bin deleted first.
 - SubscriptionUsage needing the 27029 replica: the real workflow subscription-usage-protocol.yml already starts its own mongo:8.0.15
   container on that port. The failing public run was my one-off Core 29 job, which had no Mongo; it is deleted.
+
+## 7 December 2026: plan for the held EVM operations (Atlas (Claude))
+
+- 120 open methods (Biconomy, EAS, PolygonID, Pimlico, XMTP, ZeroDev: 20 each) plus Orion 18 and ChainLink 18 are held (_demote in
+  Scripts/provider_na_reasons.json) because the EVM conformance suite (Web3Core.UnitTests EvmStorageConformanceTests, 78/78) does not call them:
+  DeleteAvatarByEmail/Username, ExportAll, ExportAllDataForAvatarByEmail/Username, LoadAllAvatarDetails, LoadAllAvatars,
+  LoadAvatarByProviderKey, Search, GetAvatarsNearMe/GetHolonsNearMe (sync and async).
+- Plan: add a conformance step that calls each of those on these providers against the local chain (shared base: Web3Core
+  src/Web3CoreOASISBaseProvider.AvatarLoad.cs and AvatarDelete.cs), run it in the same Docker setup as the 78/78 run, then drop the
+  demotions for the methods it proves. Branch work/evm-held-ops. Do not touch Providers/Shared/TestSupport (Tess).
+- Held until Development is green: PR 554 (Development merge pending, needs 574/566 first).
+
+- 2026-12-07 (Atlas (Claude)), branch work/evm-held-ops: EvmHeldOperationsConformance (Web3Core UnitTests) now runs inside EvmStorageConformanceTests for Biconomy, EAS, PolygonID, Pimlico, XMTP, ZeroDev, Orion and ChainLink, sync and async: LoadAllAvatars, LoadAllAvatarDetails, LoadAvatarByProviderKey, ExportAll, ExportAllDataForAvatarByEmail/Username (own holons only), DeleteAvatarByEmail/Username. Builds clean. CI run 47981932612 (workflow_dispatch of evm-native-storage). Search and nearby are not covered yet. The demotions in provider_na_reasons.json stay until the run is green.
+
+- 2026-12-08 (Atlas (Claude)), branch work/evm-held-ops: CI run 48176487524 (evm-native-storage) is green, 78/78 with the held-operations conformance (LoadAllAvatars, LoadAllAvatarDetails, LoadAvatarByProviderKey, ExportAll, ExportAllDataForAvatarByEmail/Username, Search, DeleteAvatarByEmail/Username, sync and async) running against the local Hardhat chain for 17 delegating providers. Released 204 demotions in Scripts/provider_na_reasons.json for those methods and regenerated the matrix: 11684/12110 -> 11853/12110 (257 open). Not proven, still held: GetAvatarsNearMe, GetHolonsNearMe, and the methods other than these 18 operations.
