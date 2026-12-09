@@ -13,6 +13,9 @@ using NextGenSoftware.Utilities;
 namespace NextGenSoftware.OASIS.API.ONODE.Core.UnitTests;
 
 /// <summary>On a shared server a SmartBrick's paths must never reach files the server did not make for it.</summary>
+[CollectionDefinition("OASIS singletons", DisableParallelization = true)]
+public sealed class OasisSingletonsCollection { }
+
 [Collection("OASIS singletons")]
 public sealed class StarnetServerFilesTests : IDisposable
 {
