@@ -629,6 +629,22 @@ Semantic search over all memory items in a holon. Embeds the query once and rank
 
 ---
 
+#### `web6_memory_list_documents`
+List the documents ingested into a holon you own.
+
+**Parameters:** `holonId` (string, GUID)
+
+**Returns:** Array of `{ documentName, totalChunks, shards }`.
+
+#### `web6_memory_delete_document`
+Delete one ingested document and its shard holons.
+
+**Parameters:** `holonId` (string, GUID), `documentName` (string)
+
+**Returns:** `false` when there is no document of that name.
+
+---
+
 ### External Memory Provider Tools
 
 #### `web6_memory_external_search`
