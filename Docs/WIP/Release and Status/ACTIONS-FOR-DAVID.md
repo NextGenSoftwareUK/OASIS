@@ -209,6 +209,8 @@ Why: WEB6 pull requests cannot go green until it is fixed.
 Status: open, 25 November 2026. GitHub Actions in NextGenSoftwareUK/OASIS runs only 2-3 jobs at a time while 40-130 runs queue, so CI-verified items (native-storage suites, the provider TestHarness gate, CQL/COSMIC checks) wait hours. Agents now batch pushes and avoid new runs while more than about 20 are queued, which slows verification further.
 
 Update, 7 December 2026: GitHub refuses to start jobs on private repos (seen on OASIS-WEB6 and Core). The organisation is on the Free plan, which includes 2,000 Actions minutes a month for private repos, and GitHub's usage figures suggest December's are used up. Nothing has been charged. OPORTAL-JS used nearly all of them: 1,235 Linux minutes and 71 macOS minutes, which count about ten times. Public repos such as OASIS aren't affected.
+
+Update, 9 December 2026 (messaging session, Claude): every NextGenSoftwareUK run checked is queued with no runner. That includes OASIS itself (six workflows queued since 02:19 UTC, and the Edge BLE job since 8 December) and the new private OChat repo (all six jobs queued for over two hours). OChat's CI now runs its macOS jobs only on `main` and manual runs, and the stale run was cancelled, so it uses as few minutes as possible once runners are back.
 - Engineering, done: OPORTAL-JS `dev` no longer rebuilds the mobile apps on web-only changes (`88d9753`).
 - David, optional: to run private checks before the allowance resets, set a small Actions budget in the NextGenSoftwareUK organisation, Settings, Billing (Linux costs about $0.006 a minute, so $10 is roughly 1,600 minutes). Otherwise they wait for the monthly reset.
 

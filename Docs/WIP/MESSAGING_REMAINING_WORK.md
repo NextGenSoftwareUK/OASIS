@@ -3,7 +3,7 @@
 Updated 8 December 2026 (second batch). Owner request: finish all of it without stopping.
 
 Progress: 4/7 remaining items done in engineering; 2 wait on David (HerzApp repository, G2 device tests); item 7 (OChat)
-is 1/3 batches done (app, PWA, Capacitor, Tauri, CI and tests).
+is 2/3 batches done (app, PWA, Capacitor, Tauri, CI and tests; nearby Bluetooth).
 Our World's mount (item 4) is code-ready and waits only on the next real global release.
 
 Note: on 8 December the ledger on Development still showed the 29 November list. The 30 November update (commit
@@ -25,7 +25,7 @@ Note: on 8 December the ledger on Development still showed the 29 November list.
 | 5 | HerzApp | No repository. ACTIONS-FOR-DAVID G4 asks where it lives. |
 | 6 | Physical device tests | David, ACTIONS-FOR-DAVID G2 (Bluetooth, mesh relay, Unity AES-GCM on Android and iOS). |
 
-| 7 | OChat, the standalone messenger (`NextGenSoftwareUK/OChat`) | Batch 1/3 done (8 Dec): one web codebase as PWA, Capacitor iOS/Android, Tauri desktop; avatar login, E2E on by default, devices and safety-number screens, groups, receipts, offline queue, background notifications; CI builds web, APK, unsigned iOS, Windows, macOS, Linux; unit, Playwright e2e and harness tests. Batch 2: Nearby Capacitor plugin (Kotlin/Swift GATT on the `IBleGattPort` profile) and TypeScript nearby framing. Batch 3: push to a closed app (new WEB4 push endpoints, FCM/APNs/VAPID). Store accounts: ACTIONS-FOR-DAVID G5. |
+| 7 | OChat, the standalone messenger (`NextGenSoftwareUK/OChat`) | Batches 1-2/3 done (8-9 Dec). Batch 1: one web codebase as PWA, Capacitor iOS/Android, Tauri desktop; avatar login, E2E on by default, devices and safety-number screens, groups, receipts, offline queue, background notifications; CI builds web, APK, unsigned iOS, Windows, macOS, Linux; unit, Playwright e2e and harness tests. Batch 2 (done 9 Dec): TypeScript port of Edge.NearbySync (framing, signed envelopes, relay, node ids) checked against .NET by a shared vector, the `OChatNearby` Capacitor plugin (Android Java, iOS Swift) on the OASIS GATT profile, in-person pairing codes, pairwise encrypted nearby messages and a Nearby tab. Batch 3: push to a closed app (new WEB4 push endpoints, FCM/APNs/VAPID). Store accounts: ACTIONS-FOR-DAVID G5. |
 ## Further open items
 - Promote to OASIS `master` through the normal release snapshot.
 - npm trusted publishing (David, G3), then publish `web4-api` with safety numbers and the UI libraries.
@@ -74,3 +74,22 @@ Note: on 8 December the ledger on Development still showed the 29 November list.
 - SDK fix found while building it: device-key routes were prefixed twice (`af202b98`, in SDK PR #10), plus
   `revokeDeviceKey`, `getMyDevices` and `revokeDevice`.
 - Open: batch 2 (Nearby plugin), batch 3 (closed-app push), store accounts (G5).
+
+### 2026-12-09 (OChat batch 2: nearby Bluetooth)
+- OChat `ffbd94c` (and `cba4d55`) on `Development`:
+  - `src/nearby/`: a TypeScript port of Edge.NearbySync: frame chunking and reassembly, signed v1 envelopes, ECDSA
+    P-256 node identity, relay with a hop limit and duplicate suppression, and the Edge.Messaging channel packet.
+  - Pairing codes exchanged in person, so a device trusts only the peers its owner paired.
+  - Nearby message text is encrypted pairwise (ECDH P-256, HKDF, AES-256-GCM), so relays can't read it.
+  - The `OChatNearby` Capacitor plugin: Android (Java, BluetoothGatt and GattServer) and iOS (Swift, Core
+    Bluetooth). Each device is both peripheral and central on the OASIS GATT profile.
+  - A Nearby tab on iOS and Android. The web and desktop builds hide it.
+- Interop: OChat's `test/vectors/nearby-v1.json` is verified in .NET by `NearbyCrossLanguageVectorTests` (OASIS
+  `22281d4f97`): it parses, verifies the signature and re-serialises byte for byte. Edge.NearbySync unit tests 23/23.
+- Tests: OChat unit 29/29, Playwright e2e 7/7, harness 9/9, plus a nearby harness 6/6 (three phones over the loopback
+  radio, a two-hop relay that can't read the message, an out-of-range send that fails, the shared vector).
+- Not yet verified: the native radio code. It compiles only in CI, and CI isn't running: GitHub isn't starting any
+  NextGenSoftwareUK jobs (ACTIONS-FOR-DAVID, Actions minutes). OChat's CI now runs its macOS jobs only on `main`
+  and manual runs, to save minutes. Real radio behaviour needs phones (G2).
+- Fixed along the way: the BLE compile job had been queued on a macOS runner since 8 Dec, so the Android compile and
+  the portable tests now run on Linux (`67545cb263`).
