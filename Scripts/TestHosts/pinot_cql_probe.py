@@ -21,7 +21,7 @@ for i, (k, d) in enumerate(docs):
     body = ('--B\r\nContent-Disposition: form-data; name="file"; filename="row.json"\r\n\r\n' + row + '\r\n--B--\r\n').encode()
     print(req(C + 'ingestFromFile?tableNameWithType=probe_OFFLINE&batchConfigMapStr=' + urllib.parse.quote('{"inputFormat":"json"}'),
               raw=body, headers={'Content-Type': 'multipart/form-data; boundary=B'})[:100])
-def sql(q): return req(Q + 'query/sql', {'sql': q})
+def sql(q, multi=False): return req(Q + 'query/sql', {'sql': q, 'queryOptions': 'useMultistageEngine=true'} if multi else {'sql': q})
 for _ in range(60):
     if '"5"' in sql('SELECT COUNT(*) FROM probe') or '[5]' in sql('SELECT COUNT(*) FROM probe'): break
     time.sleep(2)
@@ -39,4 +39,7 @@ T = {
  'missing_default': f"SELECT k FROM {L} WHERE JSON_EXTRACT_SCALAR(v,'$.Nope','STRING','__none__')='__none__'",
  'json_match_exists': "SELECT COUNT(*) FROM probe",
 }
-for n, q in T.items(): print('==', n); print(sql(q)[:500])
+for n, q in T.items():
+    print('== single', n); print(sql(q)[:300])
+    print('== multi', n); print(sql(q, True)[:500])
+print('== having'); print(sql("SELECT k FROM probe GROUP BY k HAVING JSON_EXTRACT_SCALAR(LASTWITHTIME(v, ts, 'STRING'),'$.Name','STRING')='Apple2'")[:400])

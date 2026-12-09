@@ -31,18 +31,18 @@ for _ in range(60):
     if isinstance(r, list) and r and r[0]['c'] == 4: break
     time.sleep(2)
 Q = {
- 'name_eq': "SELECT k FROM probe WHERE JSON_VALUE(v,'$.Name')='Apple' ORDER BY k",
- 'name_prefix': "SELECT k FROM probe WHERE JSON_VALUE(v,'$.Name') LIKE 'App%' ORDER BY k",
- 'name_contains': "SELECT k FROM probe WHERE STRPOS(JSON_VALUE(v,'$.Name'),'ple')>0 ORDER BY k",
- 'name_underscore_literal': "SELECT k FROM probe WHERE JSON_VALUE(v,'$.Name') LIKE 'Dam\_son\%%' ESCAPE '\' ORDER BY k",
- 'rank_bigint_eq10': "SELECT k FROM probe WHERE JSON_VALUE(v,'$.MetaData.rank' RETURNING BIGINT)=10 ORDER BY k",
- 'rank_raw_text_eq10': "SELECT k FROM probe WHERE JSON_VALUE(v,'$.MetaData.rank')='10' ORDER BY k",
- 'n10_bigint': "SELECT k FROM probe WHERE JSON_VALUE(v,'$.MetaData.n10' RETURNING BIGINT)=10 ORDER BY k",
- 'ripe_true_text': "SELECT k FROM probe WHERE JSON_VALUE(v,'$.MetaData.ripe')='true' ORDER BY k",
- 'json_query_scalar': "SELECT k, JSON_QUERY(v,'$.MetaData.rank') q FROM probe ORDER BY k",
- 'typeof': "SELECT k, TYPEOF(JSON_VALUE(v,'$.MetaData.rank' RETURNING BIGINT)) t FROM probe ORDER BY k",
- 'parse_json_type': "SELECT k, JSON_VALUE(PARSE_JSON(v),'$.MetaData.rank') x FROM probe ORDER BY k",
- 'latest_by_group': "SELECT k, v FROM (SELECT k, LATEST_BY(v,__time,8000) v FROM probe WHERE k IN ('k1','k2') GROUP BY k) WHERE JSON_VALUE(v,'$.Name')='Apple'",
+ 'name_eq': "SELECT k FROM probe WHERE JSON_VALUE(PARSE_JSON(v),'$.Name')='Apple'",
+ 'name_prefix': "SELECT k FROM probe WHERE JSON_VALUE(PARSE_JSON(v),'$.Name') LIKE 'App%'",
+ 'name_contains': "SELECT k FROM probe WHERE STRPOS(JSON_VALUE(PARSE_JSON(v),'$.Name'),'ple')>0",
+ 'name_underscore_literal': "SELECT k FROM probe WHERE JSON_VALUE(PARSE_JSON(v),'$.Name') LIKE 'Dam\_son\%%' ESCAPE '\'",
+ 'rank_bigint_eq10': "SELECT k FROM probe WHERE JSON_VALUE(PARSE_JSON(v),'$.MetaData.rank' RETURNING BIGINT)=10",
+ 'rank_raw_text_eq10': "SELECT k FROM probe WHERE JSON_VALUE(PARSE_JSON(v),'$.MetaData.rank')='10'",
+ 'n10_bigint': "SELECT k FROM probe WHERE JSON_VALUE(PARSE_JSON(v),'$.MetaData.n10' RETURNING BIGINT)=10",
+ 'ripe_true_text': "SELECT k FROM probe WHERE JSON_VALUE(PARSE_JSON(v),'$.MetaData.ripe')='true'",
+ 'json_query_scalar': "SELECT k, JSON_QUERY(PARSE_JSON(v),'$.MetaData.rank') q FROM probe",
+ 'typeof': "SELECT k, TYPEOF(JSON_VALUE(PARSE_JSON(v),'$.MetaData.rank' RETURNING BIGINT)) t FROM probe",
+ 'parse_json_type': "SELECT k, JSON_VALUE(PARSE_JSON(v),'$.MetaData.rank') x FROM probe",
+ 'latest_by_group': "SELECT k, v FROM (SELECT k, LATEST_BY(v,__time,8000) v FROM probe WHERE k IN ('k1','k2') GROUP BY k) WHERE JSON_VALUE(PARSE_JSON(v),'$.Name')='Apple'",
 }
 for name, q in Q.items():
     print('==', name); print(json.dumps(sql(q))[:400])
