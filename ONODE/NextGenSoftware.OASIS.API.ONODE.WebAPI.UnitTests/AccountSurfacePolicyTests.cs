@@ -31,7 +31,7 @@ using Microsoft.AspNetCore.Mvc.Routing;
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests;
 
 /// <summary>Runs the shipping gRPC service, interceptor and MVC filter over real HTTP.</summary>
-[Collection("GraphQL boot configuration")]
+[Collection("COSMIC hosted global state")]
 public class AccountSurfacePolicyTests
 {
     [Theory]

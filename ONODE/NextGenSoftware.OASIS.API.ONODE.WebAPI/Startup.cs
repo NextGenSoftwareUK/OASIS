@@ -450,6 +450,12 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
                 var offlineGrantIssuer = new Services.HyperDriveOfflineSessionGrantIssuer(offlineGrantSettings);
                 services.AddSingleton<Services.IHyperDriveOfflineSessionGrantIssuer>(offlineGrantIssuer);
             }
+            var pushSettings = NextGenSoftware.OASIS.API.DNA.OASISDNAManager.OASISDNA?.OASIS?.MessagingPush ?? new NextGenSoftware.OASIS.API.DNA.MessagingPushSettings();
+            // An enabled deployment builds the sender now, so unusable VAPID keys fail startup instead of the first push.
+            Services.Messaging.IWebPushSender pushSender = pushSettings.Enabled
+                ? new Services.Messaging.WebPushLibrarySender(pushSettings) : new Services.Messaging.DisabledWebPushSender();
+            Services.Messaging.MessagingPushService.Current = new Services.Messaging.MessagingPushService(pushSettings,
+                new Services.Messaging.HolonPushSubscriptionStore(() => NextGenSoftware.OASIS.API.Core.Managers.HolonManager.Instance), pushSender);
             // COSMIC X07: shared, certificate-protected federation cursor key ring (all hosts mount one key volume).
             var cursorHost = Services.Cql.CqlFederationKeyRing.HostFromEnvironment();
             if (cursorHost.IsError)
@@ -1063,6 +1069,14 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
 
             app.UseMiddleware<RequestTimingMiddleware>();
             app.UseRateLimiter();
+
+            // Any request may read or write HoloOASIS, by name or through failover. If its on-demand conductor is running it must not stop part-way through one.
+            // This neither starts it nor counts as use.
+            app.Use(async (context, next) =>
+            {
+                using var holo = context.WebSockets.IsWebSocketRequest ? null : Services.Cql.HoloOasisOnDemand.Current?.TryHold();
+                await next();
+            });
 
             app.UseMiddleware<OASISRequestContextMiddleware>();
             // The calling app (verified elsewhere; here it can only ADD sealing) flows to the storage write so an app's sealed-history switch applies.

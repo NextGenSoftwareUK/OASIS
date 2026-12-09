@@ -109,6 +109,7 @@
     <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.19.1" />
     <PackageReference Include="Stripe.net" Version="47.0.0" />
     <PackageReference Include="Telegram.Bot" Version="22.4.0" />
+    <PackageReference Include="Lib.Net.Http.WebPush" Version="3.3.1" />
   </ItemGroup>
 
   <ItemGroup>
