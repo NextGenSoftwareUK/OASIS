@@ -1733,6 +1733,13 @@ Still not enabled: router models such as `openrouter/auto` and per-request fees,
 - **Reason** Needs your paid accounts and identity verification.
 - **Context** [Messaging ledger item 7](../MESSAGING_REMAINING_WORK.md).
 
+### G6. Switch on push for a closed app (OChat and any messaging client)
+
+- **Status (2026-12-09)** Open. The WEB4 code is in (`api/messaging/push-subscriptions`, PR to Development) and OChat subscribes with it, but push stays off until the live DNA has a VAPID key pair. It is off in every committed copy of the DNA.
+- **David action** 1) Generate a pair on any machine: `npx web-push generate-vapid-keys` (prints a public and a private key). 2) In the Railway WEB4 variable `OASIS_DNA_JSON`, inside the `OASIS` object, set `MessagingPush`: `Enabled` true, `VapidSubject` `mailto:<an address you read>`, `VapidPublicKey` the public key, `VapidPrivateKey` the private key. 3) Redeploy WEB4. Keep the private key out of Git and chat; if you would rather not edit the variable by hand, tell the Tech Lead and a hidden-input script will do it.
+- **Reason** The private key signs every push, so only you should hold it. Changing it later invalidates existing browser subscriptions (people re-subscribe the next time they open OChat).
+- **Context** [Messaging ledger item 7](../MESSAGING_REMAINING_WORK.md). Native iOS and Android push (FCM and APNs, `platform: fcm|apns` on the same routes) still waits on the accounts in G5.
+
 ## Google Maps and HERE API keys for the map providers
 
 - Open 2026-11-22. GoogleMapsOASIS and HEREMapsOASIS now call the real vendor APIs. They are verified against recorded vendor responses in `map-platforms-unit-tests.yml`, but not yet live.
