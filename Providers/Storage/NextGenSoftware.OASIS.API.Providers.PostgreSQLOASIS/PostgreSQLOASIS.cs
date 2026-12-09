@@ -73,7 +73,15 @@ CREATE TABLE IF NOT EXISTS oasis_write_receipts (
     request_hash TEXT        NOT NULL,
     result_json  TEXT        NOT NULL,
     created_date TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);";
+);
+-- Additive: alternate-key claims held by a unit of work.
+CREATE TABLE IF NOT EXISTS oasis_unique_keys (
+    scope     TEXT NOT NULL,
+    key_value TEXT NOT NULL,
+    holon_id  UUID NOT NULL,
+    PRIMARY KEY (scope, key_value)
+);
+CREATE INDEX IF NOT EXISTS ix_oasis_unique_keys_holon ON oasis_unique_keys(holon_id);";
 
         public PostgreSQLOASIS(string connectionString)
         {

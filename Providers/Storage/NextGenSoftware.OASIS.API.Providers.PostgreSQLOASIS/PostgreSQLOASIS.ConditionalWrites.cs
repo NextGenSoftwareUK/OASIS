@@ -40,13 +40,37 @@ public partial class PostgreSQLOASIS : IConditionalHolonStorageProvider
             var authority = ProviderType.Value;  // each inheritor (Neon, CockroachDB, ...) is its own authority
             if (request.Write.Authority != authority)
                 return ConditionalFailure("COSMIC_ACCESS_INVALID", "The conditional write targets another provider authority.");
-            var plan = ConditionalHolonPlan.Create(request, authority);
             if (!IsProviderActivated)
                 throw new InvalidOperationException("Activate PostgreSQL before committing a conditional write.");
-
             await using var connection = CreateConnection();
             await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
             await using var transaction = await connection.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken).ConfigureAwait(false);
+            var applied = await ApplyConditionalPartAsync(connection, transaction, request, cancellationToken).ConfigureAwait(false);
+            if (applied.IsError) { await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false); return applied; }
+            cancellationToken.ThrowIfCancellationRequested();
+            commitEntered = true;
+            await transaction.CommitAsync(CancellationToken.None).ConfigureAwait(false);
+            return applied;
+        }
+        catch (CosmicConcurrencyException cause) { return ConditionalFailure(CosmicConcurrencyException.Code, cause.Message, cause); }
+        catch (StorageLifecycleConflictException cause) { return ConditionalFailure(StorageLifecycleConflictException.ErrorCode, cause.Message, cause); }
+        catch (Exception cause)
+        {
+            if (!commitEntered)
+                cancellationToken.ThrowIfCancellationRequested();
+            return ConditionalFailure(commitEntered ? "COSMIC_CONDITIONAL_RECONCILIATION_REQUIRED" : "COSMIC_CONDITIONAL_WRITE_FAILED",
+                "PostgreSQL conditional write failed.", commitEntered
+                    ? new PostgreSqlWriteReconciliationException(request.Write.OperationId, cause) : cause);
+        }
+    }
+
+    /// <summary>Applies one conditional write inside the caller's open transaction (no commit). Returns the
+    /// acknowledged roots, or a typed failure; the caller rolls back on failure.</summary>
+    private async Task<OASISResult<IEnumerable<IHolon>>> ApplyConditionalPartAsync(NpgsqlConnection connection,
+        NpgsqlTransaction transaction, ConditionalHolonWriteRequest request, CancellationToken cancellationToken)
+    {
+            var authority = ProviderType.Value;
+            var plan = ConditionalHolonPlan.Create(request, authority);
 
             // The receipt row is the idempotency authority: lock it first so concurrent replays serialize.
             await using (var receipt = new NpgsqlCommand(
@@ -156,22 +180,7 @@ is_deleted=EXCLUDED.is_deleted,modified_date=NOW(),data_json=EXCLUDED.data_json"
                 mutationStarted = true;
                 await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             }
-
-            cancellationToken.ThrowIfCancellationRequested();
-            commitEntered = true;
-            await transaction.CommitAsync(CancellationToken.None).ConfigureAwait(false);
             return ConditionalHolonAcknowledgement.Create(acknowledged, plan.Operation);
-        }
-        catch (CosmicConcurrencyException cause) { return ConditionalFailure(CosmicConcurrencyException.Code, cause.Message, cause); }
-        catch (StorageLifecycleConflictException cause) { return ConditionalFailure(StorageLifecycleConflictException.ErrorCode, cause.Message, cause); }
-        catch (Exception cause)
-        {
-            if (!commitEntered)
-                cancellationToken.ThrowIfCancellationRequested();
-            return ConditionalFailure(commitEntered ? "COSMIC_CONDITIONAL_RECONCILIATION_REQUIRED" : "COSMIC_CONDITIONAL_WRITE_FAILED",
-                "PostgreSQL conditional write failed.", commitEntered
-                    ? new PostgreSqlWriteReconciliationException(request.Write.OperationId, cause) : cause);
-        }
     }
 
     private static OASISResult<IEnumerable<IHolon>> ConditionalFailure(string code, string message, Exception? cause = null)

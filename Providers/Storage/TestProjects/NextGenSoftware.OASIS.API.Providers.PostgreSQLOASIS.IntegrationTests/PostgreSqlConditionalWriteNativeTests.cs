@@ -39,6 +39,7 @@ public class PostgreSqlConditionalWriteNativeTests
         var provider = new PostgreSQLOASIS(connection);
         Assert.IsFalse((await provider.ActivateProviderAsync()).IsError);
         await Scenario(provider, ProviderType.PostgreSQLOASIS, connection);
+        await UnitOfWork(provider, ProviderType.PostgreSQLOASIS, connection);
     }
 
     /// <summary>An inheritor of the shared implementation, on a different engine and under its own authority.</summary>
@@ -49,6 +50,7 @@ public class PostgreSqlConditionalWriteNativeTests
         var provider = new NextGenSoftware.OASIS.API.Providers.NeonOASIS.NeonOASIS(connection, usePooler: false);
         Assert.IsFalse((await provider.ActivateProviderAsync()).IsError);
         await Scenario(provider, ProviderType.NeonOASIS, connection);
+        await UnitOfWork(provider, ProviderType.NeonOASIS, connection);
     }
 
     private static async Task Scenario(PostgreSQLOASIS provider, ProviderType Authority, string connection)
@@ -119,5 +121,56 @@ public class PostgreSqlConditionalWriteNativeTests
         Assert.IsFalse(settled.IsError, settled.Message + settled.Exception);
         Assert.AreEqual(1L, await Count(connection, $"SELECT count(*) FROM oasis_holons WHERE id='{raced.Id}'"));
         Assert.AreEqual(1L, await Count(connection, $"SELECT count(*) FROM oasis_write_receipts WHERE operation_id='{race.Write.OperationId}'"));
+    }
+
+    private static async Task UnitOfWork(PostgreSQLOASIS provider, ProviderType authority, string connection)
+    {
+        _authority = authority;
+        var a = new Holon { Id = Guid.NewGuid(), Name = "uow a", IsActive = true };
+        var b = new Holon { Id = Guid.NewGuid(), Name = "uow b", IsActive = true };
+        var createdA = (Holon)(await provider.ExecuteConditionalHolonWriteAsync(Request(Guid.NewGuid(), ConditionalHolonOperation.Save, a, null))).Result.Single();
+        var createdB = (Holon)(await provider.ExecuteConditionalHolonWriteAsync(Request(Guid.NewGuid(), ConditionalHolonOperation.Save, b, null))).Result.Single();
+        var revA = CosmicConcurrency.GetProviderRevisionId(createdA, authority);
+        var revB = CosmicConcurrency.GetProviderRevisionId(createdB, authority);
+
+        ConditionalHolonUnitOfWorkRequest Uow(Guid operation, Holon saveA, Guid? expectA, Holon deleteB, Guid? expectB, params CosmicUniqueKeyClaim[] claims)
+            => new(new ConditionalHolonWrite(operation, Guid.NewGuid(), authority,
+                    new[] { new HolonWriteCondition(saveA.Id, expectA), new HolonWriteCondition(deleteB.Id, expectB) }),
+                new[] { new ConditionalHolonUnitOfWorkEntry(saveA, ConditionalHolonOperation.Save),
+                        new ConditionalHolonUnitOfWorkEntry(deleteB, ConditionalHolonOperation.SoftDelete) }, null, claims);
+
+        // Stale delete revision: the whole unit refuses and A is NOT updated.
+        var stale = await provider.ExecuteConditionalHolonUnitOfWorkAsync(Uow(Guid.NewGuid(),
+            new Holon { Id = a.Id, Name = "uow a2", IsActive = true }, revA, createdB, Guid.NewGuid()));
+        Assert.AreEqual("COSMIC_CONCURRENCY_CONFLICT", stale.ErrorCode);
+        Assert.AreEqual("uow a", (await provider.LoadHolonAsync(a.Id)).Result.Name);
+
+        // Commit: save A, tombstone B, claim a unique key, in one transaction.
+        var operation = Guid.NewGuid();
+        var request = Uow(operation, new Holon { Id = a.Id, Name = "uow a2", IsActive = true }, revA, createdB, revB, new CosmicUniqueKeyClaim(a.Id, "email", "a@example.test"));
+        var done = await provider.ExecuteConditionalHolonUnitOfWorkAsync(request);
+        Assert.IsFalse(done.IsError, done.Message + done.Exception);
+        Assert.AreEqual(2, done.Result.Count());
+        Assert.AreEqual("uow a2", (await provider.LoadHolonAsync(a.Id)).Result.Name);
+        Assert.AreEqual(1L, await Count(connection, $"SELECT count(*) FROM oasis_holons WHERE id='{b.Id}' AND is_deleted"));
+        Assert.AreEqual(a.Id, (await provider.FindUniqueKeyHolderAsync("email", "a@example.test")).Result);
+
+        // Replay returns the same outcome without mutating; different content under the id is refused.
+        var receipts = await Count(connection, "SELECT count(*) FROM oasis_write_receipts");
+        var replay = await provider.ExecuteConditionalHolonUnitOfWorkAsync(request);
+        Assert.IsFalse(replay.IsError, replay.Message + replay.Exception);
+        Assert.AreEqual(receipts, await Count(connection, "SELECT count(*) FROM oasis_write_receipts"));
+        var reused = await provider.ExecuteConditionalHolonUnitOfWorkAsync(Uow(operation, new Holon { Id = a.Id, Name = "other", IsActive = true }, revA, createdB, revB));
+        Assert.AreEqual("COSMIC_OPERATION_ID_REUSED", reused.ErrorCode);
+
+        // A second holon cannot take the same unique key, and nothing from that unit commits.
+        var c = new Holon { Id = Guid.NewGuid(), Name = "uow c", IsActive = true };
+        var d = new Holon { Id = Guid.NewGuid(), Name = "uow d", IsActive = true };
+        var createdD = (Holon)(await provider.ExecuteConditionalHolonWriteAsync(Request(Guid.NewGuid(), ConditionalHolonOperation.Save, d, null))).Result.Single();
+        var clash = await provider.ExecuteConditionalHolonUnitOfWorkAsync(Uow(Guid.NewGuid(), c, null, createdD,
+            CosmicConcurrency.GetProviderRevisionId(createdD, authority), new CosmicUniqueKeyClaim(c.Id, "email", "a@example.test")));
+        Assert.AreEqual("COSMIC_UNIQUE_KEY_CONFLICT", clash.ErrorCode);
+        Assert.AreEqual(0L, await Count(connection, $"SELECT count(*) FROM oasis_holons WHERE id='{c.Id}'"));
+        Assert.AreEqual(0L, await Count(connection, $"SELECT count(*) FROM oasis_holons WHERE id='{d.Id}' AND is_deleted"));
     }
 }
