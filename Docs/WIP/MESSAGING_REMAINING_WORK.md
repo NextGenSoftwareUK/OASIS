@@ -1,6 +1,6 @@
 # Messaging: remaining work ledger
 
-Updated 8 December 2026. Owner request: finish all of it without stopping.
+Updated 8 December 2026 (second batch). Owner request: finish all of it without stopping.
 
 Progress: 4/6 remaining items done in engineering; the other 2 wait on David (HerzApp repository, G2 device tests).
 Our World's mount (item 4) is code-ready and waits only on the next real global release.
@@ -27,7 +27,10 @@ Note: on 8 December the ledger on Development still showed the 29 November list.
 ## Further open items
 - Promote to OASIS `master` through the normal release snapshot.
 - npm trusted publishing (David, G3), then publish `web4-api` with safety numbers and the UI libraries.
-- A UI prompt to compare safety numbers (the functions exist in the SDK and Edge; no view shows them yet).
+- Safety-number screen: in PRs (SDK 2.3.0 #10, six UI libraries 1.4.0, OPORTAL-JS #8). Publish web4-api 2.3.0 and the UI libraries
+  to npm once they merge.
+- BLE compile job (`edge-nearby-ble-compile.yml`): first run queued on a macOS runner on 8 Dec; result to be checked.
+- Our World mount waits for the next real global release (Edge package refresh). Nothing to do before then.
 
 ## Work log
 
@@ -42,3 +45,19 @@ Note: on 8 December the ledger on Development still showed the 29 November list.
 - SDK branch `work/messaging-e2e-vector` in OASIS-API-Javascipt-Package-WEB4 (vector test, safety numbers, docs).
 - No endpoint changed, so the REST, gRPC, GraphQL, MCP, Postman and API reference surfaces need no update; the new
   functions are client-side and documented in the SDK (`docs/messaging-encryption.md`) and the messaging component doc.
+
+### 2026-12-08, second batch (Tech Lead merged OASIS 595 as 53deab49d8 and SDK 9 as 47f4463724)
+- SDK 2.3.0 (PR #10): `getSafetyNumbers`, `markSafetyNumbersVerified` and `clearSafetyNumberVerification` on the
+  controller (verification stored per key, changed keys flagged), and a Verify screen in the shared view for encrypted
+  direct chats (`showSafetyNumbers`, `view.showSafetyNumbers(avatarId)`). Messaging tests 43/43, root tests 21/21.
+- UI libraries 1.4.0 (React #11, Vue #1, Svelte #1, NextJS #1, Angular #1, JS #1): pass `encryption` and
+  `showSafetyNumbers` through. The JS library gains `npm test` (jsdom, 2/2); the other five have no test setup, and the
+  screen itself is tested in the SDK.
+- OPORTAL-JS #8: `encryption: 'whenAvailable'` with the Verify screen, SDK pin moved to 2.3.0, endpoint map regenerated
+  (device-key routes), and a new delivered-bundle test. 53/53 portal checks pass.
+- Fixed along the way: four OPORTAL bundle checks used a sandbox without TextEncoder, TextDecoder, atob and btoa (any SDK
+  past 2.1.0 failed them). The Developer Portal fragment cache key had been stale on OPORTAL `dev` since 73ede14
+  (`test-developer-portal-focus` was failing). `Scripts/api_version_sync.py` now re-stamps that key when it edits the
+  fragment.
+- Our World: waits for the next real global release, as recorded above.
+
