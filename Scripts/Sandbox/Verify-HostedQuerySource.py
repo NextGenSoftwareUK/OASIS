@@ -217,7 +217,8 @@ def call(route, token=None, body=None, method="POST", operation=None, *, cookie_
             data = verification.unwrap(data)
         if response.status != 200 or isinstance(data, dict) and data.get("isError"):
             code = data.get("errorCode") or data.get("code") if isinstance(data, dict) else None
-            raise RuntimeError("HTTP acceptance failed: " + str(response.status) + "/" + str(code))
+            reason = str(data.get("message") or "")[:300] if isinstance(data, dict) else ""
+            raise RuntimeError("HTTP acceptance failed: " + str(response.status) + "/" + str(code) + (": " + reason if reason else ""))
         return data
 
 

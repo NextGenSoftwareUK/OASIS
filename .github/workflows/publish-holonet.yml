@@ -28,6 +28,10 @@ on:
         description: Push to NuGet.org (off = build and pack only)
         type: boolean
         default: false
+      rehearse_version:
+        description: Build and test at this HoloNET version without committing it (e.g. 4.6.3; blank = the version in the source; never with publish)
+        type: string
+        default: ''
       release_tag:
         description: Also create/update this holochain-client-csharp GitHub release (e.g. v4.4.1) with every package + a zip of each attached (blank = skip; needs publish)
         type: string
@@ -96,6 +100,17 @@ jobs:
 
       # HoloNET's packages are listed once, in packages.json (holochain-client-csharp), and built, packed and verified by
       # scripts/holonet_packages.py, so a library or variant can never be left out of a publish. Nothing below names a project.
+      - name: Set the rehearsal version (this run only)
+        if: inputs.rehearse_version != ''
+        working-directory: holochain-client-csharp
+        shell: bash
+        env:
+          VERSION: ${{ inputs.rehearse_version }}
+          PUBLISH: ${{ inputs.publish }}
+        run: |
+          if [ "$PUBLISH" = true ]; then echo "A rehearsal version is never published: commit the version first."; exit 1; fi
+          python scripts/holonet_packages.py set-version "$VERSION"
+
       - name: Check the HoloNET package manifest
         working-directory: holochain-client-csharp
         run: python scripts/holonet_packages.py check
@@ -117,9 +132,16 @@ jobs:
         working-directory: holochain-client-csharp
         run: python scripts/holonet_packages.py verify-packed nupkgs
 
-      - name: Smoke test - install every HoloNET library package into a fresh app and build it
+      - name: Compare each library with its last published version (every target framework)
         working-directory: holochain-client-csharp
-        run: python scripts/holonet_packages.py smoke nupkgs
+        shell: bash
+        run: python scripts/holonet_packages.py compat nupkgs $(ls -d ../nupkgs-libraries 2>/dev/null)
+
+      # New libraries are not on nuget.org yet, so the fresh apps install them from their folder.
+      - name: Smoke test - install every HoloNET library package into a fresh app, build it and run it
+        working-directory: holochain-client-csharp
+        shell: bash
+        run: python scripts/holonet_packages.py smoke nupkgs $(ls -d ../nupkgs-libraries 2>/dev/null)
 
       - name: Record immutable standalone publication source graph
         shell: pwsh

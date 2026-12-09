@@ -2,6 +2,21 @@
 
 2026-11-18 — CLOUD ACTIONS SUPERSEDED / DEFERRED BY DAVID: cloud migration is abandoned and work resumes locally with isolated remote CI. This supersedes CLOUD-CQL-ACCESS-PREFLIGHT-2026-11-18 and CLOUD-CQL-HANDOFF-START-2026-11-18 for the current task; no cloud setup or repeated sign-in is requested. The latest named cloud chat reports Core read restored, startup still failed without a task ID. Historical access failures below are retained. Full roadmap and shared-cluster/deployment stand-down remain intact.
 
+## LEELA-WEB6-2026-12-08 - Leela on OASIS WEB6: an avatar and one decision (Leela WEB6 (Claude))
+
+Status: waiting on David, 8 December 2026. All the Leela code is on `leela-si-backend` branch `oasis-web6`, off by default.
+The WEB6 fixes are in production and `@oasisomniverse/web6-api` 2.2.0 is published. Nothing can be tested live until step 1.
+
+Steps:
+1. Create a Leela OASIS avatar, Bronze plan or above, signed in as you (an agent may not create accounts or handle its password).
+2. Put its credentials in Leela's secrets (GitHub environment and local `.env`): `OASIS_USERNAME` and `OASIS_PASSWORD`, as listed in
+   `leela-si-backend/docs/oasis-web6.md`. Then tell the Leela session; it runs the live smoke test of each switch
+   (`LLM_UTILITY_PROVIDER=oasis`, `LLM_PROVIDER=oasis`, `KB_PROVIDER=oasis`) and compares retrieval quality and latency.
+3. Decide: may free models on WEB6 (`OASIS_FREE_ONLY`) see members' conversations? Free providers may log or train on prompts.
+   Yes or no is enough.
+
+Details: `leela-si-backend/docs/oasis-web6-worklog.md`.
+
 ## SIGNUP-UNIQUE-NAMES-2026-12-07 - Approve the sign-up name checks on Atlas (Warp (Claude))
 
 Status: waiting on David, 7 December 2026. Nothing has been run on Atlas.
@@ -99,21 +114,13 @@ Step: approve merging the branch into `main`.
 - api.oasisweb4.com does not resolve. oasisweb4.com now calls api.web4.oasisomniverse.one (commit 2c6a14b), so sign-in, register and pricing work again. Add the DNS record only if you want the old host back.
 - I pushed the docs fixes straight to holochain-client-csharp main as the docs rule says, but its branch protection reported "Bypassed rule violations" (PR required). Tell me if you want docs to go through PRs there instead.
 
-## PYPI-WEB6-SDK-3.0.0-2026-12-04 - Upload the WEB6 Python SDK 3.0.0 to PyPI
+## PYPI-WEB6-SDK-3.0.0-2026-12-04 - Publish the WEB6 Python SDK 3.0.0 to PyPI
 
-Status: open, 4 December 2026. You approved the release. Engineering cannot upload it because this machine has no PyPI token and WEB6 has no publish workflow.
+Status: open, updated 8 December 2026. You approved automatic publishing. No token is needed any more: the workflow `publish-web6-python.yml` (on master and Development) publishes with PyPI trusted publishing, and the GitHub environment `pypi` now exists in NextGenSoftwareUK/OASIS (created 8 December 2026).
 
-Why: `get_usage()` no longer sends a plan or karma that the server ignores. The quota comes from WEB4's `SubscriptionUsagePolicyProvider`. The tests pass (5 of 5).
+Your one step (about two minutes, needs your PyPI login): at https://pypi.org/manage/account/publishing/ choose **Add a new pending publisher -> GitHub** and enter project `oasis-web6`, owner `NextGenSoftwareUK`, repository `OASIS`, workflow `publish-web6-python.yml`, environment `pypi`. Then tell the Tech Lead, who runs the workflow with publish ticked and checks https://pypi.org/project/oasis-web6/ shows 3.0.0.
 
-Steps, from `WEB6/sdk-python` at WEB6 Development commit `dd8a106` (see `sdk-python/PUBLISHING.md`):
-
-```bash
-python -m build
-twine check dist/*
-twine upload dist/*   # username __token__, your PyPI API token as the password
-```
-
-Then check that https://pypi.org/project/oasis-web6/ shows 3.0.0. Optional: add a trusted-publishing workflow so future releases publish from CI.
+Why: `get_usage()` no longer sends a plan or karma that the server ignores; the quota comes from WEB4's `SubscriptionUsagePolicyProvider`. Details in `WEB6/sdk-python/PUBLISHING.md`.
 
 ## RAILWAY-DNA-SIZE-2026-12-01 - OASIS_DNA_JSON size (engineering-owned)
 
@@ -188,6 +195,14 @@ What only you can do (changes the system and needs admin rights and a restart):
 - Run `wsl --install -d Ubuntu`, restart, then in Ubuntu run `sudo apt-get install -y podman`.
 
 Not blocking: CI verifies the same things, later.
+
+## GITHUB-ACTIONS-BILLING-WEB6-2026-12-06 - Private-repo CI jobs are not starting
+
+Status: open, 6 December 2026. Raised by API Audit (Claude). The secret scan on [OASIS-WEB6#48](https://github.com/NextGenSoftwareUK/OASIS-WEB6/pull/48) and [#51](https://github.com/NextGenSoftwareUK/OASIS-WEB6/pull/51) failed without running. GitHub's reason: "recent account payments have failed or your spending limit needs to be increased".
+
+Steps: in the NextGenSoftwareUK organisation settings, open Billing and plans, fix the failed payment or raise the Actions spending limit, then tell the Tech Lead so the checks can be re-run.
+
+Why: WEB6 pull requests cannot go green until it is fixed.
 
 ## GITHUB-ACTIONS-RUNNER-CAPACITY-2026-11-25
 
@@ -742,16 +757,28 @@ revoke/regenerate the block-explorer API key at the provider. Optionally purge h
 
 The page will also compare the two, and say that the hosts differ.
 
-**Action: yes or no to a small Railway service for the standalone mode.** It is **not approved and not created**. Estimated Railway usage, on top of any plan fee and without traffic: about $2 a month at 1 hour of use a day, about $6 at 6 hours, about $21 if two visitors used it non-stop, and about $60 if it ran at its peak all month. It peaks at about 1.9 GB of memory (measured in CI), and uses about 60 MB when nobody uses it, because its conductor stops after 10 idle minutes. Railway's own address should be enough, so no DNS change. If no, the page works with WEB4 only, and people can run the standalone mode on their own computer. **Status:** the Tech Lead gave you the price on 7 December 2026; waiting for your answer. The With WEB4 mode does not depend on it. Nothing is deployed yet (branch `work/holonet-sandbox`).
+**Update, 8-9 December (HoloNET sandbox session):**
+- **HoloNET 4.6.3 and NextGenSoftware libraries 2.0.5: published.** You typed yes in the HoloNET sandbox session. All 77 HoloNET packages and 6 libraries are on nuget.org and install in a fresh app. GitHub releases: v4.6.3 (holochain-open-dev/holochain-client-csharp), v2.0.5 (NextGenSoftware-Libraries), and v4.6.2 now lists its known issues. Nothing more for you on 4.6.3.
+- **HoloNET 4.6.4 (the HyperNET fixes): action for you.** It passes every check (15/15, the live tests on 0.7.0 and 0.7.1, the Embedded variants, and a full rehearsal against 4.6.3), and the Tech Lead has approved the notes. Type your yes in the HoloNET sandbox session to publish it.
+- **The standalone sandbox service: created and working** (your yes, typed in that session). Railway project OASIS, dev environment only, service `holonet-sandbox`, at https://holonet-sandbox-dev.up.railway.app (Railway's own address, no DNS change). Measured on the live service: 67 MB before anyone uses it; 11.5 s from a stopped conductor to the first answer from Holochain; about 620 MB while in use; and after 10 minutes without use the conductor is stopped (no Holochain process left) and memory is back to 103 MB. Railway's sleep setting is on. No secrets were needed. Nothing for you to do.
+- **WEB4 mode:** the 1,500 MB conductor limit fits (CI run 47985721274: 2,223 of 3,072 MiB at peak). A CI test-setup fault in the out-of-memory step is fixed and being rerun. Then the branch is merged and the Tech Lead turns on `OASIS_SANDBOX_HOLONET` on dev WEB4. Nothing for you to do.
+
+**8 December, state today (corrects the parts above that say there is no separate service):**
+- **Your decision (passed on by the Tech Lead, 8 December):** the HoloNET sandbox is its own Railway service, separate from the WEB4 sandbox, with two modes: (1) WEB4 integration, showing HoloNET through WEB4's built-in HoloOASIS provider, and (2) standalone HoloNET. It sleeps after 10 minutes with no visitors and wakes on request, so it costs close to nothing when idle. You have approved it on that basis.
+- **Not created yet.** Creating it makes a new Railway resource, so the session doing it needs your yes typed in that session. After it is created: Railway sleep and the idle gate on, idle and awake memory measured, sleeping confirmed, both modes checked end to end, and the address reported here.
+- **With WEB4 mode:** two visitors now use everything in CI (a race between WEB4's read and a visitor's save is fixed). The conductor's 1,200 MB limit was too low after full use, so it is now 1,500 MB; CI run 47985721274 checks that this fits in WEB4's 3 GB with 512 MB to spare. If it doesn't, HyperNET stays in the standalone mode only and `OASIS_SANDBOX_HOLONET` stays off.
+
+**Standalone service (superseded on 8 December, see above: approved, not created yet).** It was **not approved and not created** on 7 December. Estimated Railway usage, on top of any plan fee and without traffic: about $2 a month at 1 hour of use a day, about $6 at 6 hours, about $21 if two visitors used it non-stop, and about $60 if it ran at its peak all month. It peaks at about 1.9 GB of memory (measured in CI), and uses about 60 MB when nobody uses it, because its conductor stops after 10 idle minutes. Railway's own address should be enough, so no DNS change. If no, the page works with WEB4 only, and people can run the standalone mode on their own computer. **Status:** the Tech Lead gave you the price on 7 December 2026; waiting for your answer. The With WEB4 mode does not depend on it. Nothing is deployed yet (branch `work/holonet-sandbox`).
 
 **Railway step: nothing for you to do.** You signed in to Railway on this PC on 7 December 2026, so the Tech Lead will set `OASIS_SANDBOX_HOLONET=true` on dev WEB4 (never production) once the branch is tested and merged. It is not a secret, and removing it turns the sandbox off again. The Tech Lead has read the dev settings it depends on: the HoloOASIS demo and on-demand sidecars are on, and the idle time is the default of 10 minutes.
 
 **Your rule for memory (passed on by the Tech Lead):** nothing Holochain runs until it is needed, and it stops after 10 minutes without use. Both modes are being built that way. **Status:** in testing on the branch, 7 December 2026.
 
-**HoloNET 4.6.3 release: on hold, nothing to decide yet (7 December 2026).** The sandbox work found faults in the published HoloNET client, and the fixes reach users only through a new release: 83 NuGet packages (77 HoloNET at 4.6.3 and 6 NextGenSoftware libraries at 2.0.5).
+**HoloNET 4.6.3 release: you said yes on 8 December (passed on by the Tech Lead); waiting for your yes in the session that publishes.** The sandbox work found faults in the published HoloNET client, and the fixes reach users only through a new release: 83 NuGet packages (77 HoloNET at 4.6.3 and 6 NextGenSoftware libraries at 2.0.5).
 - **What it fixes:** calls made at the same time could fail, connecting to a new address could go to the old one, disconnecting could throw if the conductor had already cut the connection, and the packages for Holochain 0.7.0 only contained the OASIS hApp built for 0.7.1.
-- **Where it stands:** the fixes are on branches. The client tests pass on Holochain 0.7.0 and 0.7.1. A full packaging rehearsal, which publishes nothing, is still queued.
-- **Action later:** yes or no to merging and publishing, once the Tech Lead gives you the final results. A published NuGet version cannot be replaced, so nothing is merged to main or published before your yes.
+- **Where it stands (8 December 2026):** the fixes are on branches and every check passes: the client tests on Holochain 0.7.0 and 0.7.1 (45/45 each), compatibility with the published versions, and a full packaging rehearsal of all 83 packages that published nothing (CI runs 47933926076 and 47965437791). The Tech Lead has the results to give you.
+- **Release notes (8 December):** written and approved by the Tech Lead. The 4.6.2 notes had three faults (library packages repeated the 4.6.1 notes, templates made projects on older HoloNET, the 0.7.0 hApp issue was not mentioned); the release script now writes every package's notes from the changelog and refuses a release whose packages differ.
+- **Action:** type your yes in the HoloNET sandbox session so it can merge and publish. A published NuGet version cannot be replaced, so nothing is merged to main or published before then.
 
 ### E4. Create a new NuGet API key for HoloNET 4.6.0 (the old one has expired)
 
@@ -1723,16 +1750,23 @@ Still not enabled: router models such as `openrouter/auto` and per-request fees,
 
 ### G4. Our World Unity package and HerzApp wiring
 
-- **Status (2026-11-19)** Open. HerzApp does not exist as a repository yet; the integration is documented (HerzID login, then `OASISChatWidget`). The Our World integration is documented; the two new Edge assemblies are not yet in the Unity package build.
-- **David action** Decide where HerzApp lives so the wiring can be added; approve adding `Edge.NearbySync` and `Edge.Messaging` to the Edge release packaging (the global release takes about 2 hours, so it should ride the next real release, not a separate dry run).
-- **Reason** Needs your decision on the HerzApp repository and a release slot.
+- **Status (2026-12-08)** Open, narrowed. `Edge.NearbySync` and `Edge.Messaging` are in the Unity package build (`Scripts/build_edge_unity_package.ps1`) with the `OASISEdgeUnityMessaging` component, so nothing more is needed from you for packaging: they ship with the next real global release (about 2 hours; no separate dry run). Our World mounts the component once that release refreshes its vendored package (`Our-World/Packages/com.nextgensoftware.oasis.edge`, still the older build). HerzApp still has no repository; the integration is documented (HerzID login, then `OASISChatWidget`).
+- **David action** Tell us where HerzApp lives (a new `NextGenSoftwareUK/HerzApp` repository, or an existing one) so the wiring can be added. Nothing else is needed for G4.
+- **Reason** Needs your decision on the HerzApp repository.
 
 ### G2. Physical-device Bluetooth and mesh acceptance
 
-- **Status (2026-11-19)** Open once the Android/iOS GATT shims exist. The shared stack is verified only with an in-memory radio and real TCP sockets.
+- **Status (2026-12-08)** Open and ready for you. The Android and iOS GATT ports exist (`Edge.NearbySync.Ble`) and compile in CI (`edge-nearby-ble-compile.yml`, macOS runner with the .NET Android and iOS workloads). The shared stack is verified only with an in-memory radio and real TCP sockets; radio behaviour, MTU negotiation and background limits still need real phones. Also check that Unity's runtime on Android and iOS provides AES-GCM for encrypted messages.
 - **David action** Provide two Android phones (and one iPhone for cross-platform) for a test: send a message with Wi-Fi/mobile data off, relay through a third phone, then reconnect and confirm it converges on the server with no duplicate.
 - **Reason** Radios, MTU negotiation and background restrictions cannot be proven in software.
 - **Context** [Edge offline messaging](../../Devs/EDGE_OFFLINE_MESSAGING.md).
+
+### G5. OChat store accounts and signing
+
+- **Status (2026-12-08)** Open. OChat (private repo `NextGenSoftwareUK/OChat`, `Development` for work, `main` for release) is the OASIS messenger: one web codebase that ships as a PWA, iOS and Android apps (Capacitor) and Windows, macOS and Linux apps (Tauri). CI builds every target unsigned. Engineering needs nothing else from you to build or test it.
+- **David action** To publish it to the stores: an Apple Developer Program account (iOS App Store and macOS notarisation), a Google Play Console account (Android), and a Microsoft Partner Center account or Windows code-signing certificate (Windows). Then add the signing keys as OChat repository secrets (we will name them when you are ready). Push to a closed app also needs Firebase (FCM) and the APNs key from the Apple account.
+- **Reason** Needs your paid accounts and identity verification.
+- **Context** [Messaging ledger item 7](../MESSAGING_REMAINING_WORK.md).
 
 ## Google Maps and HERE API keys for the map providers
 

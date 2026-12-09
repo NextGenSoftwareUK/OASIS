@@ -21,10 +21,16 @@ def merge(report_paths):
     """Returns {assembly: {(file, line): [hit, branches_covered, branches_total]}}."""
     assemblies = {}
     for path in report_paths:
-        for package in ET.parse(path).getroot().iter('package'):
+        root = ET.parse(path).getroot()
+        # Coverlet writes filenames relative to the report's own common root, which differs with the set of assemblies a
+        # test project loads, so they are joined to that root before reports are merged.
+        sources = [source.text for source in root.iter('source') if source.text]
+        for package in root.iter('package'):
             lines = assemblies.setdefault(package.get('name'), {})
             for cls in package.iter('class'):
                 filename = cls.get('filename')
+                if len(sources) == 1:
+                    filename = os.path.normpath(os.path.join(sources[0], filename))
                 for line in cls.iter('line'):
                     key = (filename, int(line.get('number')))
                     hit = int(line.get('hits', '0')) > 0

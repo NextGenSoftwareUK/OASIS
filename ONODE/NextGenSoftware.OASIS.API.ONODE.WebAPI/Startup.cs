@@ -36,6 +36,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI
             => policy.AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader()
                 .WithExposedHeaders("X-OASIS-Operation-Id", "X-OASIS-CQL-Path", "X-OASIS-CQL-Text", "X-OASIS-CQL-Scalar-Alias", "X-OASIS-CQL-Parse-Ms");
 
+        // Runs before every action, so no route can change node-wide routing without the check.
+        internal static void ConfigureMvcFilters(Microsoft.AspNetCore.Mvc.MvcOptions options)
+            => options.Filters.Add(new Filters.NodeRoutingAuthorizationFilter());
+
         internal const string SessionCookieOrigin = "https://web4.oasisomniverse.one";
 
         internal static CorsPolicyBuilder ConfigureSessionCookieCorsPolicy(CorsPolicyBuilder policy)
@@ -133,6 +137,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI
                 // Flags responses that carry fabricated data, so callers are not
                 // left unable to tell test data from live data.
                 x.Filters.Add(new Filters.TestDataResponseFilter());
+                ConfigureMvcFilters(x);
             })
                 .AddJsonOptions(x =>
                 {
