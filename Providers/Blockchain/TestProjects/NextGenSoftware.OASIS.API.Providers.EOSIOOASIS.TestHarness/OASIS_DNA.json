@@ -56,6 +56,8 @@
         "EventRetentionDays": 730
       },
       "HideVerificationToken": true,
+      "StrictAvatarAvailabilityCheck": false,
+      "UniqueAvatarNames": false,
       "HideRefreshTokens": true,
       "SecretKey": "",
       "RemoveOldRefreshTokensAfterXDays": 0,
@@ -222,7 +224,8 @@
         "RustTemplateString": "types/string.rs",
         "RustTemplateBool": "types/bool.rs",
         "RustDNAHolochain07TemplateFolder": "DNATemplates/RustDNATemplates/Holochain07",
-        "HolochainVersion": "0.7.1"
+        "HolochainVersion": "0.7.1",
+        "BaseSTARPath": ""
       },
       "MongoDBOASIS": {
         "ConnectionMode": "External", "LocalAddress": "",
@@ -758,7 +761,14 @@
         "PriceGold": "",
         "PriceEnterprise": ""
       },
-      "EnforceLocalQuota": false
+      "EnforceLocalQuota": false,
+      "PlatformExposure": {
+        "UnknownOutcomeHoldHours": 24,
+        "MonthlyUserCapPercentOfAiBudget": 25,
+        "UnlimitedPlanMonthlyUserCapUsd": 50,
+        "MonthlyAlertThresholdUsd": 100,
+        "ApplyToExistingHolds": false
+      }
     },
     "DataPermissions": {
       "AvatarPermissions": {
@@ -991,7 +1001,64 @@
       "AutoFailoverProviders": [],
       "AutoReplicationProviders": [],
       "LoadBalancingProviders": [],
-      "ProviderConfigs": {},
+      "ProviderConfigs": {
+        "MongoDBOASIS": {
+          "ProviderType": "MongoDBOASIS",
+          "IsEnabled": true,
+          "Weight": 80,
+          "TimeoutMs": 5000,
+          "MaxConnections": 100,
+          "ErrorThreshold": 0.05,
+          "MinUptime": 99,
+          "MaxLatencyMs": 200,
+          "Endpoint": null,
+          "ApiKey": null,
+          "SecretKey": null,
+          "CustomSettings": {}
+        },
+        "SQLLiteDBOASIS": {
+          "ProviderType": "SQLLiteDBOASIS",
+          "IsEnabled": true,
+          "Weight": 90,
+          "TimeoutMs": 3000,
+          "MaxConnections": 50,
+          "ErrorThreshold": 0.02,
+          "MinUptime": 99.5,
+          "MaxLatencyMs": 100,
+          "Endpoint": null,
+          "ApiKey": null,
+          "SecretKey": null,
+          "CustomSettings": {}
+        },
+        "EthereumOASIS": {
+          "ProviderType": "EthereumOASIS",
+          "IsEnabled": true,
+          "Weight": 70,
+          "TimeoutMs": 10000,
+          "MaxConnections": 20,
+          "ErrorThreshold": 0.1,
+          "MinUptime": 95,
+          "MaxLatencyMs": 1000,
+          "Endpoint": null,
+          "ApiKey": null,
+          "SecretKey": null,
+          "CustomSettings": {}
+        },
+        "IPFSOASIS": {
+          "ProviderType": "IPFSOASIS",
+          "IsEnabled": true,
+          "Weight": 75,
+          "TimeoutMs": 8000,
+          "MaxConnections": 30,
+          "ErrorThreshold": 0.08,
+          "MinUptime": 97,
+          "MaxLatencyMs": 500,
+          "Endpoint": null,
+          "ApiKey": null,
+          "SecretKey": null,
+          "CustomSettings": {}
+        }
+      },
       "GeographicConfig": {
         "IsEnabled": true,
         "DefaultRegion": "Global",
@@ -999,7 +1066,48 @@
         "MaxDistanceKm": 500.0,
         "MaxNetworkHops": 10,
         "MaxLatencyMs": 200,
-        "Regions": {}
+        "Regions": {
+          "US-East": {
+            "Name": "US-East",
+            "Country": "United States",
+            "City": "New York",
+            "Latitude": 40.7128,
+            "Longitude": -74.006,
+            "TimeZone": "EST",
+            "MaxLatencyMs": 100,
+            "MaxNetworkHops": 5
+          },
+          "US-West": {
+            "Name": "US-West",
+            "Country": "United States",
+            "City": "San Francisco",
+            "Latitude": 37.7749,
+            "Longitude": -122.4194,
+            "TimeZone": "PST",
+            "MaxLatencyMs": 100,
+            "MaxNetworkHops": 5
+          },
+          "Europe": {
+            "Name": "Europe",
+            "Country": "United Kingdom",
+            "City": "London",
+            "Latitude": 51.5074,
+            "Longitude": -0.1278,
+            "TimeZone": "GMT",
+            "MaxLatencyMs": 150,
+            "MaxNetworkHops": 7
+          },
+          "Asia": {
+            "Name": "Asia",
+            "Country": "Japan",
+            "City": "Tokyo",
+            "Latitude": 35.6762,
+            "Longitude": 139.6503,
+            "TimeZone": "JST",
+            "MaxLatencyMs": 200,
+            "MaxNetworkHops": 10
+          }
+        }
       },
       "CostConfig": {
         "IsEnabled": true,
@@ -1008,7 +1116,56 @@
         "MaxStorageCostPerGB": 0.1,
         "MaxComputeCostPerHour": 0.5,
         "MaxNetworkCostPerGB": 0.05,
-        "ProviderCosts": {}
+        "ProviderCosts": {
+          "MongoDBOASIS": {
+            "ProviderType": "MongoDBOASIS",
+            "StorageCostPerGB": 0.05,
+            "ComputeCostPerHour": 0.1,
+            "NetworkCostPerGB": 0.02,
+            "TransactionCost": 0.001,
+            "ApiCallCost": 0.0001,
+            "TotalCost": 0.15,
+            "Currency": "USD",
+            "LastUpdated": "2026-02-25T20:56:14.2892476Z",
+            "CostEfficiencyScore": 85
+          },
+          "SQLLiteDBOASIS": {
+            "ProviderType": "SQLLiteDBOASIS",
+            "StorageCostPerGB": 0.01,
+            "ComputeCostPerHour": 0.05,
+            "NetworkCostPerGB": 0,
+            "TransactionCost": 0.0001,
+            "ApiCallCost": 0.00001,
+            "TotalCost": 0.06,
+            "Currency": "USD",
+            "LastUpdated": "2026-02-25T20:56:14.2892886Z",
+            "CostEfficiencyScore": 95
+          },
+          "EthereumOASIS": {
+            "ProviderType": "EthereumOASIS",
+            "StorageCostPerGB": 0.2,
+            "ComputeCostPerHour": 0.5,
+            "NetworkCostPerGB": 0.1,
+            "TransactionCost": 0.01,
+            "ApiCallCost": 0.001,
+            "TotalCost": 0.81,
+            "Currency": "USD",
+            "LastUpdated": "2026-02-25T20:56:14.2892889Z",
+            "CostEfficiencyScore": 60
+          },
+          "IPFSOASIS": {
+            "ProviderType": "IPFSOASIS",
+            "StorageCostPerGB": 0.03,
+            "ComputeCostPerHour": 0.15,
+            "NetworkCostPerGB": 0.01,
+            "TransactionCost": 0.0005,
+            "ApiCallCost": 0.0001,
+            "TotalCost": 0.19,
+            "Currency": "USD",
+            "LastUpdated": "2026-02-25T20:56:14.2892892Z",
+            "CostEfficiencyScore": 80
+          }
+        }
       },
       "PerformanceConfig": {
         "IsEnabled": true,
@@ -1031,7 +1188,11 @@
         "MaxConcurrentSessions": 10,
         "AllowedIPs": [],
         "BlockedIPs": [],
-        "SecurityHeaders": {}
+        "SecurityHeaders": {
+          "X-Content-Type-Options": "nosniff",
+          "X-Frame-Options": "DENY",
+          "X-XSS-Protection": "1; mode=block"
+        }
       },
       "MonitoringConfig": {
         "IsEnabled": true,

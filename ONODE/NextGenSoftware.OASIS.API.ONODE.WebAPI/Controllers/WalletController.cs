@@ -653,7 +653,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 var assets = new List<SolanaWalletAsset>();
                 if (addresses.Length > 0)
                 {
-                    var provider = await GetAndActivateProviderAsync(ProviderType.SolanaOASIS, false).WaitAsync(deadline.Token);
+                    var provider = await ResolveSolanaWalletProviderAsync().WaitAsync(deadline.Token);
                     if (provider.IsError || provider.Result is not SolanaOASIS solana)
                         return new OASISResult<object> { IsError = true, Message = "The Solana wallet provider is unavailable." };
 
@@ -865,6 +865,21 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             return result;
         }
 
+        private static async Task<OASISResult<IOASISStorageProvider>> ResolveSolanaWalletProviderAsync()
+        {
+            var manager = ProviderManager.Instance;
+            if (!manager.IsProviderRegistered(ProviderType.SolanaOASIS))
+            {
+                var registration = await OASISBootLoader.OASISBootLoader.RegisterProviderAsync(ProviderType.SolanaOASIS,
+                    activateProviderIfOASISProviderBootTypeIsHot: false);
+                if (registration.IsError)
+                    return registration;
+            }
+
+            // Resolve the chain provider without adopting it as the wallet records' storage provider.
+            return await manager.ResolveStorageProviderAsync(ProviderType.SolanaOASIS);
+        }
+
         private async Task<(SolanaOASIS Provider, string Address, OASISResult<T> Error)> ResolveOwnedSolanaWalletAsync<T>(
             Guid avatarId, Guid walletId, string operation)
         {
@@ -891,7 +906,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             if (wallet.ProviderType != ProviderType.SolanaOASIS)
                 return (null, null, NotImplementedResult<T>(operation + " for this wallet network"));
 
-            var provider = await GetAndActivateProviderAsync(wallet.ProviderType, false);
+            var provider = await ResolveSolanaWalletProviderAsync();
             if (provider.IsError || provider.Result is not SolanaOASIS solana)
             {
                 Response.StatusCode = StatusCodes.Status503ServiceUnavailable;

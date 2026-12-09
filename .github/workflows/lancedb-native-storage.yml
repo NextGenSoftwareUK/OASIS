@@ -1,5 +1,13 @@
 name: LanceDB first-party SDK native storage
 on:
+  # Standalone runs publish the HYPERDRIVE_MATRIX line under this workflow's own name (track 5 matrix).
+  push:
+    branches: [Development, work/hd-matrix-wiring]
+    paths:
+      - '.github/workflows/lancedb-native-storage.yml'
+      - 'Scripts/TestHosts/run_lancedb_native.py'
+      - 'Providers/Shared/TestSupport/HyperDriveFeatureConformance.cs'
+  workflow_dispatch:
   workflow_call:
     inputs:
       source:
@@ -13,6 +21,10 @@ on:
         required: false
         type: boolean
         default: false
+      native_data:
+        required: false
+        type: boolean
+        default: false
     secrets:
       PRIVATE_SUBMODULE_PAT:
         required: true
@@ -23,14 +35,14 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
-      EXPECTED_SOURCE: ${{ inputs.source }}
+      EXPECTED_SOURCE: ${{ inputs.source || github.sha }}
       LANCEDB_PROTOCOL_ONLY: ${{ inputs.protocol_only }}
       LANCEDB_DERIVED_ONLY: ${{ inputs.derived_only }}
     steps:
       - uses: actions/checkout@v7
         with:
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
-          ref: ${{ inputs.source }}
+          ref: ${{ inputs.source || github.sha }}
           path: OASIS
           submodules: recursive
           persist-credentials: false
@@ -67,6 +79,7 @@ jobs:
         with:
           node-version: ${{ steps.pins.outputs.NODE }}
       - name: Verify the shipping public constructor on real Lance datasets
+        if: ${{ !inputs.native_data }}
         working-directory: OASIS
         shell: pwsh
         run: |
@@ -81,7 +94,7 @@ jobs:
             if ($LASTEXITCODE) { throw 'LanceDB native storage failed.' }
           }
       - name: Remove only owned processes, stores, caches and ignored outputs
-        if: always()
+        if: ${{ always() && !inputs.native_data }}
         working-directory: OASIS
         shell: pwsh
         run: |
@@ -89,6 +102,16 @@ jobs:
             python3 -B Scripts/TestHosts/run_lancedb_native.py --cleanup
             if ($LASTEXITCODE) { throw 'LanceDB owned cleanup failed.' }
           }
+      - name: Verify application tables on the official embedded SDK
+        if: ${{ inputs.native_data }}
+        working-directory: OASIS
+        shell: bash
+        run: python3 -B Scripts/TestHosts/run_lancedb_native.py --native-data
+      - name: Clean owned native data fixture
+        if: ${{ always() && inputs.native_data }}
+        working-directory: OASIS
+        shell: bash
+        run: python3 -B Scripts/TestHosts/run_lancedb_native.py --cleanup
       - uses: actions/upload-artifact@v7
         if: always()
         with:

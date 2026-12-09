@@ -1,13 +1,15 @@
+# hyperdrive-matrix: prints HYPERDRIVE_MATRIX lines that Scripts/Providers/update_hyperdrive_matrix.py reads.
 name: OpenSearch native document acknowledgement
 
 on:
   push:
-    branches: [Development]
+    branches: [Development, work/hd-matrix-wiring]
     paths:
       - '.github/workflows/opensearch-native-document.yml'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.OpenSearchOASIS/OpenSearchOASIS.cs'
       - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.OpenSearchOASIS.IntegrationTests/OpenSearchNativeDocumentLifecycleTests.cs'
       - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.OpenSearchOASIS.IntegrationTests/OpenSearchNativeStorageConformanceTests.cs'
+      - 'Providers/Shared/TestSupport/HyperDriveFeatureConformance.cs'
   workflow_dispatch:
     inputs:
       scope:
@@ -115,7 +117,7 @@ jobs:
               } else {
                 "OpenSearchNativeStorageConformanceTests"
               }
-              dotnet test $project --filter "FullyQualifiedName~$test" --logger "trx;LogFileName=opensearch.trx" --results-directory $env:OASIS_OPENSEARCH_REPORT_DIRECTORY /m:2 /nr:false /p:UseSharedCompilation=false
+              dotnet test $project --filter "FullyQualifiedName~$test" --logger "console;verbosity=detailed" --logger "trx;LogFileName=opensearch.trx" --results-directory $env:OASIS_OPENSEARCH_REPORT_DIRECTORY /m:2 /nr:false /p:UseSharedCompilation=false
               if ($LASTEXITCODE -ne 0) { throw "OpenSearch native document check failed." }
               [xml]$report = Get-Content -LiteralPath (Join-Path $env:OASIS_OPENSEARCH_REPORT_DIRECTORY "opensearch.trx") -Raw
               $counters = $report.SelectSingleNode("//*[local-name()=`"Counters`"]")

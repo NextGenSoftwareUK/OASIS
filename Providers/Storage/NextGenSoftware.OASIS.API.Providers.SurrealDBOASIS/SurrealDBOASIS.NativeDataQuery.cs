@@ -149,10 +149,15 @@ namespace NextGenSoftware.OASIS.API.Providers.SurrealDBOASIS
             // SurrealQL orders values of different types against each other, so every comparison is guarded by the type.
             // A missing value does not match, so its negation is true.
             string Match(string match) => negated ? $"!({match})" : $"({match})";
-            string Typed(string type, object literal)
+            // SurrealDB 3 renamed the type::is::* functions and 2 cannot cast a missing value, so the guards use value order,
+            // which both share: booleans, then numbers, then strings, then durations.
+            var isText = $"{field} >= \"\" AND {field} < 0s";
+            var isNumber = $"{field} > true AND {field} < \"\"";
+            var isBool = $"({field} = true OR {field} = false)";
+            string Typed(string guard, object literal)
             {
                 variables["v" + index] = literal;
-                return Match($"type::is::{type}({field}) AND {field} {symbol} {value}");
+                return Match($"{guard} AND {field} {symbol} {value}");
             }
 
             if (filter.Function == NativeRecordFunction.Utf16Length)
@@ -160,7 +165,7 @@ namespace NextGenSoftware.OASIS.API.Providers.SurrealDBOASIS
             if (filter.Function != NativeRecordFunction.None)
             {
                 var literal = (string)filter.Value;
-                if (literal.Length == 0) return Match($"type::is::string({field})");
+                if (literal.Length == 0) return Match(isText);
                 variables["v" + index] = literal;
                 var function = filter.Function switch
                 {
@@ -169,21 +174,21 @@ namespace NextGenSoftware.OASIS.API.Providers.SurrealDBOASIS
                     NativeRecordFunction.EndsWith => "ends_with",
                     _ => throw new ArgumentException("Unsupported native predicate function.")
                 };
-                return Match($"type::is::string({field}) AND string::{function}({field}, {value})");
+                return Match($"{isText} AND string::{function}({field}, {value})");
             }
 
             switch (filter.Value)
             {
-                case string text: return Typed("string", text);
-                case bool flag: return Typed("bool", flag);
+                case string text: return Typed(isText, text);
+                case bool flag: return Typed(isBool, flag);
                 case Guid id:
                     variables["v" + index] = id.ToString("D");
-                    return Match($"type::is::string({field}) AND string::lowercase({field}) {symbol} {value}");
+                    return Match($"{isText} AND string::lowercase({field}) {symbol} {value}");
                 case int number:
                     variables["v" + index] = number;
-                    return Match($"type::is::number({field}) AND {field} >= -2147483648 AND {field} <= 2147483647 AND {field} {symbol} {value}");
-                case long number: return Typed("number", number);
-                case double number: return Typed("number", number);
+                    return Match($"{isNumber} AND {field} >= -2147483648 AND {field} <= 2147483647 AND {field} {symbol} {value}");
+                case long number: return Typed(isNumber, number);
+                case double number: return Typed(isNumber, number);
                 case DateTime: throw new ArgumentException("SurrealDB import reads dates as text, so dates cannot be compared.");
                 default: throw new ArgumentException("Unsupported native literal.");
             }

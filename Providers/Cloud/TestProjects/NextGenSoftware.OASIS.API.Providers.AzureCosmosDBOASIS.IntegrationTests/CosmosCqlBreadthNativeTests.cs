@@ -1,3 +1,5 @@
+using Microsoft.Azure.Cosmos;
+using NextGenSoftware.OASIS.API.Core.Objects.NativeData;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Holons;
@@ -61,5 +63,65 @@ public class CosmosCqlBreadthNativeTests
         var firstId = ids[0];
         await Set(Query().Where(h => h.Id != firstId), "Banana", "Cherry", "apple", "Damson");
         await provider.DeActivateProviderAsync();
+    }
+
+    [TestMethod]
+    public async Task VirtualMappingUsesNativeDocumentIdentityAndProjection()
+    {
+        if (Environment.GetEnvironmentVariable("OASIS_COSMOS_CQL_BREADTH") != "1")
+            throw new InvalidOperationException("The disposable Cosmos emulator is required.");
+
+        var endpoint = new Uri("https://127.0.0.1:8081");
+        var sourceDatabase = "oasis-native-source-" + Guid.NewGuid().ToString("N");
+        using var fixture = new CosmosClient(endpoint.AbsoluteUri, EmulatorKey, new CosmosClientOptions
+        {
+            ConnectionMode = ConnectionMode.Gateway,
+            HttpClientFactory = () => new HttpClient(new HttpClientHandler
+            {
+                ServerCertificateCustomValidationCallback = HttpClientHandler.DangerousAcceptAnyServerCertificateValidator
+            })
+        });
+        Database database = await fixture.CreateDatabaseAsync(sourceDatabase);
+        try
+        {
+            Container items = await database.CreateContainerAsync("inventory", "/id");
+            await items.CreateItemAsync(new { id = "a", name = "Tea", available = true }, new PartitionKey("a"));
+            await items.CreateItemAsync(new { id = "b", name = "Coffee", available = false }, new PartitionKey("b"));
+            await items.CreateItemAsync(new { id = "c", name = "Coffee", available = true }, new PartitionKey("c"));
+
+            var provider = new AzureCosmosDBOASIS(endpoint, EmulatorKey, "oasis-unused-target",
+                new List<string> { "avatarItems", "avatarDetailItems", "holonItems" })
+            {
+                NativeImportDatabaseName = sourceDatabase,
+                NativeImportContainers = "inventory"
+            };
+
+            try
+            {
+                INativeDataQueryProvider reader = provider;
+                var page = await reader.ReadNativeRecordsAsync("inventory", null!, 3);
+                Assert.IsFalse(page.IsError, page.Message);
+                var matching = await reader.QueryNativeRecordsAsync("inventory",
+                    new[] { new KeyValuePair<string, object>("name", "Coffee"), new KeyValuePair<string, object>("available", true) },
+                    new[] { "name" }, 1);
+                Assert.IsFalse(matching.IsError, matching.Message);
+                var row = matching.Result.Single();
+                Assert.AreEqual(page.Result.Records.Single(record => record.NativeKey == "c").NativeKey, row.NativeKey);
+                Assert.AreEqual("Coffee", row.Fields.Single().Value);
+
+                using var unchanged = await items.ReadItemStreamAsync("c", new PartitionKey("c"));
+                unchanged.EnsureSuccessStatusCode();
+                using var saved = await System.Text.Json.JsonDocument.ParseAsync(unchanged.Content);
+                Assert.IsTrue(saved.RootElement.GetProperty("available").GetBoolean());
+            }
+            finally
+            {
+                await provider.DeActivateProviderAsync();
+            }
+        }
+        finally
+        {
+            await database.DeleteAsync();
+        }
     }
 }

@@ -2433,18 +2433,18 @@ async function main(){
    stage='Files popup';await page.locator('#dash-card-files').click();
    await page.waitForFunction(()=>document.getElementById('files-stat-count').textContent==='0'&&
     document.getElementById('files-list').textContent.includes('No files stored yet'));
-   await page.locator('#files-close-btn').click();await page.waitForURL(url=>url.pathname==='/');
+   await page.locator('#files-close-btn').click();await page.waitForURL(url=>url.pathname==='/portal.html');
    stage='Wallet popup';await page.locator('#dash-card-wallets').click();
    await page.waitForFunction(()=>document.getElementById('wallet-stat-wallets').textContent==='0'&&
     !document.getElementById('wallet-grid-empty').hidden&&document.getElementById('wallet-modal-status').hidden);
-   await page.locator('#wallet-modal-close-btn').click();await page.waitForURL(url=>url.pathname==='/');
+   await page.locator('#wallet-modal-close-btn').click();await page.waitForURL(url=>url.pathname==='/portal.html');
    stage='Karma popup';await page.locator('#dash-card-karma').click();
    await page.waitForFunction(()=>document.getElementById('karma-records-list').textContent.includes('No karma records found')&&
     document.querySelectorAll('#karma-stats-grid .karma-stat-card').length===4&&
     document.getElementById('karma-modal-status').hidden);
    await page.locator('#karma-modal-block [data-tab="stats"]').click();
    await page.locator('#karma-tab-stats').waitFor({state:'visible'});
-   await page.locator('#karma-modal-close-btn').click();await page.waitForURL(url=>url.pathname==='/');
+   await page.locator('#karma-modal-close-btn').click();await page.waitForURL(url=>url.pathname==='/portal.html');
    assert.deepEqual(errors,[]);
    assert.ok(reads.some(read=>read.path.includes('/api/wallet/avatar/')&&read.isError===false));
    assert.ok(reads.some(read=>read.path.includes('/api/files/')&&read.isError===false));

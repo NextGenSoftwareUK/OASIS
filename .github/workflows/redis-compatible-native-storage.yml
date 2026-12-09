@@ -2,7 +2,7 @@ name: Redis-compatible native storage
 
 on:
   push:
-    branches: [Development]
+    branches: [Development, work/hd-matrix-wiring]
     paths:
       - '.github/workflows/redis-compatible-native-storage.yml'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.KeyDBOASIS/**'
@@ -14,8 +14,8 @@ on:
       provider:
         description: Select only the provider whose native gate needs qualification
         type: choice
-        options: [Both, KeyDB, Dragonfly, Garnet]
-        default: Both
+        options: [All, KeyDB, Dragonfly, Garnet]
+        default: All
 
 permissions:
   contents: read
@@ -25,7 +25,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        provider: ${{ fromJSON(inputs.provider == 'Garnet' && '["Garnet"]' || inputs.provider == 'KeyDB' && '["KeyDB"]' || inputs.provider == 'Dragonfly' && '["Dragonfly"]' || '["KeyDB","Dragonfly"]') }}
+        provider: ${{ fromJSON(inputs.provider == 'Garnet' && '["Garnet"]' || inputs.provider == 'KeyDB' && '["KeyDB"]' || inputs.provider == 'Dragonfly' && '["Dragonfly"]' || '["KeyDB","Dragonfly","Garnet"]') }}
     name: storage (${{ matrix.provider }})
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -79,7 +79,7 @@ jobs:
             Dragonfly)
               slug=dragonfly; port=19681
               image=ghcr.io/dragonflydb/dragonfly@sha256:94891bb22ce2fb0f7a5a3ff1bb3b2fbbc5830e2523293e47723d87fa3e5b1184
-              server=(dragonfly --logtostderr --dbfilename=)
+              server=(dragonfly --logtostderr --dbfilename= --proactor_threads=1)
               ;;
             Garnet)
               slug=garnet; port=19682
@@ -139,7 +139,7 @@ jobs:
           export OASIS_NATIVE_REPORT_DIRECTORY="$fixture"
           pwsh -NoProfile -Command '
             & ./Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner CI-RedisCompatibleNative -Operation {
-              dotnet test "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.RedisOASIS.IntegrationTests" -p:IncludeCoreStorageConformance=true --filter "FullyQualifiedName~$($env:PROVIDER)CoreStorageConformanceTests" -m:2 -nr:false -p:UseSharedCompilation=false --logger "trx;LogFileName=native.trx" --results-directory $env:OASIS_NATIVE_REPORT_DIRECTORY
+              dotnet test "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.RedisOASIS.IntegrationTests" --logger "console;verbosity=detailed" -p:IncludeCoreStorageConformance=true --filter "FullyQualifiedName~$($env:PROVIDER)CoreStorageConformanceTests" -m:2 -nr:false -p:UseSharedCompilation=false --logger "trx;LogFileName=native.trx" --results-directory $env:OASIS_NATIVE_REPORT_DIRECTORY
               if ($LASTEXITCODE) { throw "Selected native storage suite failed." }
               [xml]$report=Get-Content -LiteralPath (Join-Path $env:OASIS_NATIVE_REPORT_DIRECTORY "native.trx") -Raw
               $counts=$report.SelectSingleNode(("//*[local-name()=" + [char]34 + "Counters" + [char]34 + "]"))
@@ -151,5 +151,5 @@ jobs:
             jq -e '.Succeeded and .FixtureCleanupComplete and (.Passed | length == 26)' "$fixture/$mode.json" >/dev/null
           done
           size="$(exec 3<>"/dev/tcp/127.0.0.1/$port"; printf '*1\r\n$6\r\nDBSIZE\r\n' >&3; timeout 2 head -n 1 <&3 | tr -d '\r\n:')"
-          [[ "$size" == 0 ]] || { echo "Owned $PROVIDER retained native keys after cleanup."; exit 1; }
+          [[ "$size" == 0 ]] || { echo "Owned $PROVIDER retained native keys after cleanup:"; (exec 3<>"/dev/tcp/127.0.0.1/$port"; printf '*2\r\n$4\r\nKEYS\r\n$1\r\n*\r\n' >&3; timeout 2 head -n 40 <&3 | grep -v '^\$' | tr -d '\r'); exit 1; }
           echo "Native proof: provider=$PROVIDER sync=26 async=26 skipped=0 DBSIZE=0."

@@ -1,6 +1,8 @@
 using System.Text;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Objects.NativeData;
+using NextGenSoftware.OASIS.API.Core.Queries;
 
 namespace NextGenSoftware.OASIS.API.Providers.BigQueryOASIS.IntegrationTests;
 
@@ -62,6 +64,18 @@ public class BigQueryNativeDataImportTests
             Assert.IsFalse(hashed.IsError, hashed.Message);
             Assert.AreEqual(3, hashed.Result.Records.Select(record => record.NativeKey).Distinct().Count());
             Assert.AreEqual(64, hashed.Result.Records[0].NativeKey.Length);
+            // Virtual mappings: the same source is read in import order and filtered exactly.
+            async Task<string[]> Found(string name, CosmicQueryComparisonOperator comparison, object value, int limit = 10)
+            {
+                var found = await ((INativeDataQueryProvider)reader).QueryNativePredicateRecordsAsync(_table,
+                    new[] { new NativeRecordFilter(name, comparison, value) }, new[] { "name" }, limit, keyed);
+                Assert.IsFalse(found.IsError, found.Message);
+                return found.Result.Select(record => record.NativeKey).ToArray();
+            }
+            CollectionAssert.AreEqual(new[] { records[1].NativeKey }, await Found("name", CosmicQueryComparisonOperator.Equal, "b"));
+            CollectionAssert.AreEqual(new[] { records[0].NativeKey }, await Found("active", CosmicQueryComparisonOperator.Equal, true));
+            CollectionAssert.AreEqual(new[] { records[1].NativeKey, records[2].NativeKey }, await Found("active", CosmicQueryComparisonOperator.NotEqual, true));
+            CollectionAssert.AreEqual(new[] { records[1].NativeKey, records[2].NativeKey }, await Found("id", CosmicQueryComparisonOperator.GreaterThan, 1));
 
             Assert.AreEqual("NATIVE_IMPORT_CONNECTION_REFUSED", (await reader.ListNativeDataSourcesAsync()).ErrorCode);
             NativeConnectionGuard.AllowPrivateOverride = false;

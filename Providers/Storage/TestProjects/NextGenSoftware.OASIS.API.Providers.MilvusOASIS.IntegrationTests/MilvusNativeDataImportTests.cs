@@ -1,7 +1,9 @@
 using System.Text;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
+using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Objects.NativeData;
+using NextGenSoftware.OASIS.API.Core.Queries;
 
 namespace NextGenSoftware.OASIS.API.Providers.MilvusOASIS.IntegrationTests;
 
@@ -70,6 +72,18 @@ public class MilvusNativeDataImportTests
             Assert.AreEqual(36L, records[0].Fields["age"]);
             Assert.AreEqual(true, records[1].Fields["active"]);
             Assert.IsFalse(records[0].Fields.ContainsKey("vector"));
+            // Virtual mappings: the same source is read in import order and filtered exactly.
+            async Task<string[]> Found(string name, CosmicQueryComparisonOperator comparison, object value, int limit = 10)
+            {
+                var found = await ((INativeDataQueryProvider)reader).QueryNativePredicateRecordsAsync(_collection,
+                    new[] { new NativeRecordFilter(name, comparison, value) }, new[] { "title" }, limit, Connection());
+                Assert.IsFalse(found.IsError, found.Message);
+                return found.Result.Select(record => record.NativeKey).ToArray();
+            }
+            CollectionAssert.AreEqual(new[] { "-5" }, await Found("title", CosmicQueryComparisonOperator.Equal, "a"));
+            CollectionAssert.AreEqual(new[] { "2", "10" }, await Found("title", CosmicQueryComparisonOperator.NotEqual, "a"));
+            CollectionAssert.AreEqual(new[] { "-5" }, await Found("age", CosmicQueryComparisonOperator.GreaterThan, 30));
+            CollectionAssert.AreEqual(new[] { "2" }, await Found("active", CosmicQueryComparisonOperator.Equal, true));
 
             Assert.AreEqual("NATIVE_IMPORT_READ_FAILED", (await reader.ReadNativeRecordsAsync("oasis_holons", null!, 5, Connection())).ErrorCode);
             Assert.AreEqual("NATIVE_IMPORT_CONNECTION_REFUSED", (await reader.ListNativeDataSourcesAsync()).ErrorCode);

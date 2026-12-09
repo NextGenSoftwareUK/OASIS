@@ -1,0 +1,133 @@
+name: Identity-lookup public native CQL against live endpoints
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [Development, work/cosmic-cql-ton-public]
+    paths:
+      - "Providers/Network/NextGenSoftware.OASIS.API.Providers.GoldskyOASIS/**"
+      - "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.GoldskyOASIS.UnitTests/**"
+      - "Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage/PublicRecordQuerySource.cs"
+      - "Providers/Network/NextGenSoftware.OASIS.API.Providers.PimlicoOASIS/**"
+      - "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.PimlicoOASIS.UnitTests/**"
+      - "Providers/Network/NextGenSoftware.OASIS.API.Providers.BiconomyOASIS/**"
+      - "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.BiconomyOASIS.UnitTests/**"
+      - "Providers/Social/NextGenSoftware.OASIS.API.Providers.FarcasterOASIS/**"
+      - "Providers/Social/TestProjects/NextGenSoftware.OASIS.API.Providers.FarcasterOASIS.UnitTests/**"
+      - "Providers/Maps/NextGenSoftware.OASIS.API.Providers.DecentralandOASIS/**"
+      - "Providers/Maps/TestProjects/NextGenSoftware.OASIS.API.Providers.DecentralandOASIS.UnitTests/**"
+      - "Providers/Identity/NextGenSoftware.OASIS.API.Providers.ProofOfHumanityOASIS/**"
+      - "Providers/Identity/TestProjects/NextGenSoftware.OASIS.API.Providers.ProofOfHumanityOASIS.UnitTests/**"
+      - "Providers/Network/NextGenSoftware.OASIS.API.Providers.AlchemyOASIS/**"
+      - "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.AlchemyOASIS.UnitTests/**"
+      - "Providers/Storage/NextGenSoftware.OASIS.API.Providers.CloudinaryOASIS/**"
+      - "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.CloudinaryOASIS.UnitTests/**"
+      - "Providers/Social/NextGenSoftware.OASIS.API.Providers.DiscordOASIS/**"
+      - "Providers/Social/TestProjects/NextGenSoftware.OASIS.API.Providers.DiscordOASIS.UnitTests/**"
+      - "Providers/Network/NextGenSoftware.OASIS.API.Providers.PinataOASIS/**"
+      - "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.PinataOASIS.UnitTests/**"
+      - "Providers/Identity/NextGenSoftware.OASIS.API.Providers.SelfProtocolOASIS/**"
+      - "Providers/Identity/TestProjects/NextGenSoftware.OASIS.API.Providers.SelfProtocolOASIS.UnitTests/**"
+      - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.ChainlinkFunctionsOASIS/**"
+      - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.ChainlinkFunctionsOASIS.UnitTests/**"
+      - "Providers/Network/NextGenSoftware.OASIS.API.Providers.SuiZkLoginOASIS/**"
+      - "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.SuiZkLoginOASIS.UnitTests/**"
+      - "Providers/Identity/NextGenSoftware.OASIS.API.Providers.zkPassOASIS/**"
+      - "Providers/Identity/TestProjects/NextGenSoftware.OASIS.API.Providers.zkPassOASIS.UnitTests/**"
+      - "Providers/Network/NextGenSoftware.OASIS.API.Providers.LivepeerOASIS/**"
+      - "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.LivepeerOASIS.UnitTests/**"
+      - "Providers/Network/NextGenSoftware.OASIS.API.Providers.ReclaimProtocolOASIS/**"
+      - "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.ReclaimProtocolOASIS.UnitTests/**"
+      - "Providers/Network/NextGenSoftware.OASIS.API.Providers.SafeOASIS/**"
+      - "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.SafeOASIS.UnitTests/**"
+      - "Providers/Social/NextGenSoftware.OASIS.API.Providers.WorldIDOASIS/**"
+      - "Providers/Social/TestProjects/NextGenSoftware.OASIS.API.Providers.WorldIDOASIS.UnitTests/**"
+      - "Providers/Network/NextGenSoftware.OASIS.API.Providers.PushProtocolOASIS/**"
+      - "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.PushProtocolOASIS.UnitTests/**"
+      - "Examples/CosmicCqlDemo/NativeIdentityWalkthrough.cs"
+      - ".github/workflows/identity-public-native-cql.yml"
+
+permissions:
+  contents: read
+
+# Read-only: sources that only support lookup by record identity; CQL returns three records and a subset of two.
+jobs:
+  native-cql:
+    name: ${{ matrix.provider }}-native-cql
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { provider: decentraland, category: Maps, project: Decentraland }
+          - { provider: goldsky, category: Network, project: Goldsky }
+          - { provider: pimlico, category: Network, project: Pimlico }
+          - { provider: biconomy, category: Network, project: Biconomy }
+          - { provider: farcaster, category: Social, project: Farcaster }
+          - { provider: proofofhumanity, category: Identity, project: ProofOfHumanity }
+          - { provider: alchemy, category: Network, project: Alchemy }
+          - { provider: cloudinary, category: Storage, project: Cloudinary }
+          - { provider: discord, category: Social, project: Discord }
+          - { provider: pinata, category: Network, project: Pinata }
+          - { provider: selfprotocol, category: Identity, project: SelfProtocol }
+          - { provider: chainlinkfunctions, category: Blockchain, project: ChainlinkFunctions }
+          - { provider: suizklogin, category: Network, project: SuiZkLogin }
+          - { provider: zkpass, category: Identity, project: zkPass }
+          - { provider: livepeer, category: Network, project: Livepeer }
+          - { provider: reclaim, category: Network, project: ReclaimProtocol }
+          - { provider: safe, category: Network, project: Safe }
+          - { provider: worldid, category: Social, project: WorldID }
+          - { provider: pushprotocol, category: Network, project: PushProtocol }
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the pinned companion revisions
+        id: dependencies
+        run: |
+          libraries="$(sed -n 's/^LIBRARIES_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          holochain="$(sed -n 's/^HOLOCHAIN_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          [[ "$libraries" =~ ^[a-f0-9]{40}$ && "$holochain" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$libraries" >> "$GITHUB_OUTPUT"
+          echo "holochain=$holochain" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.holochain }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Run the identity-lookup native CQL test
+        working-directory: OASIS
+        shell: bash
+        env:
+          CHAIN: ${{ matrix.provider }}
+          PROJECT: Providers/${{ matrix.category }}/TestProjects/NextGenSoftware.OASIS.API.Providers.${{ matrix.project }}OASIS.UnitTests
+        run: |
+          set -euo pipefail
+          catalogue="$RUNNER_TEMP/identity-source.json"
+          printf '{"sourceOwner":"%s"}' "$(cat /proc/sys/kernel/random/uuid)" > "$catalogue"
+          export "COSMIC_${CHAIN^^}_PUBLIC_SOURCE=$catalogue"
+          dotnet test "$PROJECT" -m:2 -nr:false -p:UseSharedCompilation=false --filter "FullyQualifiedName~PublicNativeTests" --results-directory "$RUNNER_TEMP/results" --logger "trx;LogFileName=identity.trx"
+          python3 - "$RUNNER_TEMP/results/identity.trx" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          root = ET.parse(sys.argv[1])
+          c = root.find(".//{*}Counters").attrib
+          outcomes = [r.get("outcome") for r in root.iter("{http://microsoft.com/schemas/VisualStudio/TeamTest/2010}UnitTestResult")]
+          if c["total"] != "1" or c["passed"] != "1" or outcomes != ["Passed"]:
+              raise SystemExit(f"Expected the native test to pass, not skip: {c} {outcomes}")
+          print("native CQL passed")
+          PY

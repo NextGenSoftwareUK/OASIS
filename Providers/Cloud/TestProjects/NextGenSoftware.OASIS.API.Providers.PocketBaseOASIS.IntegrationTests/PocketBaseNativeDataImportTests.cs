@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NextGenSoftware.OASIS.API.Core.Objects.NativeData;
+using NextGenSoftware.OASIS.API.Core.Queries;
 
 namespace NextGenSoftware.OASIS.API.Providers.PocketBaseOASIS.IntegrationTests;
 
@@ -65,6 +66,23 @@ public class PocketBaseNativeDataImportTests
             Assert.AreEqual(true, records[0].Fields["paid"]);
             Assert.AreEqual("[\"x\"]", records[0].Fields["tags"]);
             Assert.IsInstanceOfType<decimal>(records[0].Fields["total"]);
+
+            // Virtual mappings: PocketBase filters in place before the ordered limit.
+            async Task<List<string>> Titles(CosmicQueryComparisonOperator comparison, string field, object value, int limit = 10)
+            {
+                var found = await reader.QueryNativePredicateRecordsAsync("orders", new[] { new NativeRecordFilter(field, comparison, value) },
+                    new[] { "title" }, limit, Connection());
+                Assert.IsFalse(found.IsError, found.Message);
+                return found.Result.Select(record => (string)record.Fields["title"]).OrderBy(title => title, StringComparer.Ordinal).ToList();
+            }
+            CollectionAssert.AreEqual(new[] { "o2" }, await Titles(CosmicQueryComparisonOperator.Equal, "title", "o2"));
+            CollectionAssert.AreEqual(new[] { "o1", "o3" }, await Titles(CosmicQueryComparisonOperator.NotEqual, "title", "o2"));
+            CollectionAssert.AreEqual(new[] { "o2", "o3" }, await Titles(CosmicQueryComparisonOperator.GreaterThan, "total", 2));
+            CollectionAssert.AreEqual(new[] { "o1", "o2", "o3" }, await Titles(CosmicQueryComparisonOperator.Equal, "paid", true));
+            Assert.AreEqual(0, (await Titles(CosmicQueryComparisonOperator.Equal, "title", "o2' || title != '")).Count);
+            Assert.AreEqual(1, (await Titles(CosmicQueryComparisonOperator.Equal, "paid", true, 1)).Count);
+            Assert.AreEqual("NATIVE_QUERY_INVALID", (await reader.QueryNativeRecordsAsync("orders", "total", "o2", new[] { "title" }, 5,
+                Connection())).ErrorCode);
 
             Assert.AreEqual("NATIVE_IMPORT_READ_FAILED", (await reader.ReadNativeRecordsAsync("oasis_holons", null!, 5, Connection())).ErrorCode);
             var wrong = await reader.ListNativeDataSourcesAsync(Connection("not-the-password-123"));

@@ -84,15 +84,16 @@ jobs:
           bridge=Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.FlowOASIS/SdkBridge/bridge.mjs
           printf '{"operation":"deploy","endpoint":"http://127.0.0.1:8888","signer":{"address":"%s","privateKey":"%s","keyId":0,"algorithm":"ECDSA_P256"}}' "$address" "$key" \
             | node "$bridge" | tee "$fixture/deploy.json" | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['ok'], d.get('error'); print('OasisKv deployed:', d['result'])"
+          printf '{"operation":"burnFlow","network":"emulator","amount":"1.0","endpoint":"http://127.0.0.1:8888","signer":{"address":"%s","privateKey":"%s","keyId":0,"algorithm":"ECDSA_P256"}}' "$address" "$key"             | node "$bridge" | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['ok'], d.get('error'); print('FLOW burnt:', d['result'])"
           export OASIS_NATIVE_STORAGE_FIXTURE="$fixture" OASIS_FLOW_ACCESS_NODE="http://127.0.0.1:8888" \
             OASIS_FLOW_SERVICE_ADDRESS="$address" OASIS_FLOW_SERVICE_KEY="$key" OASIS_FLOW_SDK_BRIDGE="$PWD/$bridge"
           dotnet test "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.FlowOASIS.IntegrationTests" \
             -m:2 -nr:false -p:UseSharedCompilation=false \
-            --logger "trx;LogFileName=flow.trx" --results-directory "$fixture/results" --logger "console;verbosity=normal"
+            --logger "trx;LogFileName=flow.trx" --results-directory "$fixture/results" --logger "console;verbosity=detailed"
           python3 - "$fixture/results/flow.trx" <<'PY'
           import sys
           import xml.etree.ElementTree as ET
           results = ET.parse(sys.argv[1]).findall(".//{*}UnitTestResult")
-          assert len(results) == 2 and all(r.get("outcome") == "Passed" for r in results), [(r.get("testName"), r.get("outcome")) for r in results]
-          print("Both Flow emulator storage modes passed with zero skips.")
+          assert len(results) == 8 and all(r.get("outcome") == "Passed" for r in results), [(r.get("testName"), r.get("outcome")) for r in results]
+          print("Both Flow emulator storage modes , the three wallet tests and the bridge test passed with zero skips.")
           PY

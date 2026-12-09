@@ -2,7 +2,7 @@ name: PocketBase native data import
 
 on:
   push:
-    branches: [work/native-import-pocketbase, Development]
+    branches: [Development]
     paths:
       - '.github/workflows/native-import-pocketbase.yml'
       - 'Providers/Cloud/NextGenSoftware.OASIS.API.Providers.PocketBaseOASIS/**'

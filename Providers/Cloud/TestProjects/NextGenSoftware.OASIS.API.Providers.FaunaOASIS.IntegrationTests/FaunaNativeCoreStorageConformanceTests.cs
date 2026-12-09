@@ -72,5 +72,9 @@ public sealed class FaunaNativeCoreStorageConformanceTests
         Console.WriteLine("FAUNA_NATIVE_OUTCOME:"+JsonSerializer.Serialize(new{sync=synchronous,passed=result.Passed.Count,total=26,phase=result.CurrentCase,contract=result.FailureContract,cleanup=result.FixtureCleanupComplete}));
         Assert.IsTrue(result.Succeeded,$"{result.CurrentCase}: {result.FailureType} {result.FailureContract}");
         Assert.IsTrue(result.FixtureCleanupComplete);Assert.AreEqual(26,result.Passed.Count);
+        var hyperDrive = await HyperDriveFeatureConformance.RunAsync(provider, provider.ProviderType.Value, "native",
+            // Default deletes are soft; remove the tombstone natively so the runner's independent count sees empty collections.
+            async id => { var literal=JsonSerializer.Serialize(id.ToString()); await Query($"let d = oasis_holons.where(.id_field == {literal}).first(); if (d != null && d.is_deleted) {{ d.delete(); true }} else {{ false }}"); });
+        if (!hyperDrive.Succeeded && System.Environment.GetEnvironmentVariable("OASIS_HYPERDRIVE_STRICT") == "1") throw new System.InvalidOperationException($"HyperDrive features: {hyperDrive.CurrentCase}: {hyperDrive.FailureType} {hyperDrive.FailureContract}; {hyperDrive.Passed.Count} checks passed.");
     }
 }

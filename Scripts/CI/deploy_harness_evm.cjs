@@ -12,7 +12,7 @@ const { ethers } = load('ethers');
 
 const providers = ['EthereumOASIS', 'ArbitrumOASIS', 'PolygonOASIS', 'OptimismOASIS', 'BaseOASIS', 'LineaOASIS',
   'ScrollOASIS', 'zkSyncOASIS', 'AbstractOASIS', 'BerachainOASIS', 'FantomOASIS', 'MonadOASIS', 'RootstockOASIS',
-  'SeiOASIS', 'FhenixOASIS', 'BasechainOASIS', 'RoninOASIS', 'ImmutableZkEVMOASIS', 'AvalancheOASIS'];
+  'SeiOASIS', 'BNBChainOASIS', 'Web3CoreOASIS', 'FhenixOASIS', 'BasechainOASIS', 'RoninOASIS', 'ImmutableZkEVMOASIS', 'AvalancheOASIS'];
 
 async function main() {
   const [rpc, out] = process.argv.slice(2);

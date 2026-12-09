@@ -1,7 +1,9 @@
 using Azure.Storage;
 using Azure.Storage.Blobs;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Objects.NativeData;
+using NextGenSoftware.OASIS.API.Core.Queries;
 
 namespace NextGenSoftware.OASIS.API.Providers.AzureStorageOASIS.IntegrationTests;
 
@@ -51,6 +53,18 @@ public class AzureBlobNativeDataImportTests
             Assert.AreEqual(5L, records[1].Fields["size"]);
             Assert.IsFalse(records[2].Fields.ContainsKey("title"));
             Assert.IsTrue(records.SelectMany(record => record.Fields.Values).All(NativeRecord.IsSupportedValue));
+            // Virtual mappings: the same source is read in import order and filtered exactly.
+            async Task<string[]> Found(string name, CosmicQueryComparisonOperator comparison, object value, int limit = 10)
+            {
+                var found = await ((INativeDataQueryProvider)reader).QueryNativePredicateRecordsAsync(_container,
+                    new[] { new NativeRecordFilter(name, comparison, value) }, new[] { "title" }, limit, Connection());
+                Assert.IsFalse(found.IsError, found.Message);
+                return found.Result.Select(record => record.NativeKey).ToArray();
+            }
+            CollectionAssert.AreEqual(new[] { "a.json" }, await Found("title", CosmicQueryComparisonOperator.Equal, "Ada"));
+            CollectionAssert.AreEqual(new[] { "b/c.txt", "d.json" }, await Found("title", CosmicQueryComparisonOperator.NotEqual, "Ada"));
+            CollectionAssert.AreEqual(new[] { "b/c.txt" }, await Found("size", CosmicQueryComparisonOperator.Equal, 5));
+            CollectionAssert.AreEqual(new[] { "a.json" }, await Found("age", CosmicQueryComparisonOperator.GreaterThan, 30));
 
             var wrongKey = Convert.ToBase64String(new byte[32]);
             var wrong = await reader.ReadNativeRecordsAsync(_container, null!, 5, Connection(wrongKey));

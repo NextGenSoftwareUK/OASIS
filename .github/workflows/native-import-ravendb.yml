@@ -2,7 +2,7 @@ name: RavenDB native data import
 
 on:
   push:
-    branches: [work/native-import-ravendb, Development]
+    branches: [work/native-import-ravendb, Development, work/virtual-scan2]
     paths:
       - '.github/workflows/native-import-ravendb.yml'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.RavenDBOASIS/RavenDBOASIS.NativeDataImport.cs'

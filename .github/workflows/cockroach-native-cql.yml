@@ -1,0 +1,86 @@
+name: CockroachDB native CQL restart
+
+on:
+  workflow_dispatch:
+  workflow_call:
+    secrets:
+      PRIVATE_SUBMODULE_PAT:
+        required: true
+  push:
+    branches: [Development]
+    paths:
+      - "Providers/Storage/NextGenSoftware.OASIS.API.Providers.CockroachDBOASIS/**"
+      - "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.CockroachDBOASIS.IntegrationTests/CockroachDbCql*.cs"
+      - ".github/workflows/cockroach-native-cql.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  native-cql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the pinned companion revisions
+        id: dependencies
+        run: |
+          libraries="$(sed -n 's/^LIBRARIES_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          holochain="$(sed -n 's/^HOLOCHAIN_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          [[ "$libraries" =~ ^[a-f0-9]{40}$ && "$holochain" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$libraries" >> "$GITHUB_OUTPUT"
+          echo "holochain=$holochain" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.holochain }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Seed a single-node CockroachDB, restart, reuse
+        working-directory: OASIS
+        shell: bash
+        run: |
+          set -euo pipefail
+          state="$(mktemp -d "$RUNNER_TEMP/oasis-cockroach-cql.XXXXXXXX")"
+          container=""
+          trap '[[ -n "$container" ]] && docker rm -f -v "$container" >/dev/null; rm -rf -- "$state"' EXIT
+          export OASIS_COCKROACH_CQL_STATE="$state/source"
+          export OASIS_COCKROACH_CQL_CONNECTION='Host=127.0.0.1;Port=26258;Username=root;Database=defaultdb;SSL Mode=Disable;Search Path=cosmic_cql,pg_catalog'
+          mkdir -m 700 "$OASIS_COCKROACH_CQL_STATE"
+          echo '{"product":"cockroachdb","version":"v24.3.0","port":26258,"owner":"cockroach-native-cql workflow"}' > "$OASIS_COCKROACH_CQL_STATE/environment.json"
+          container="$(docker create -p 127.0.0.1:26258:26257 cockroachdb/cockroach:v24.3.0 start-single-node --insecure)"
+          project=Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.CockroachDBOASIS.IntegrationTests
+          for phase in seed restart; do
+            docker start "$container" >/dev/null
+            for attempt in $(seq 1 60); do
+              if docker exec "$container" ./cockroach sql --insecure -e 'SELECT 1' >/dev/null 2>&1; then break; fi
+              [[ "$attempt" != 60 ]] || { docker logs "$container" | tail -30; exit 1; }
+              sleep 1
+            done
+            dotnet test "$project" --filter 'FullyQualifiedName~CockroachDbCqlNativeTests' \
+              --results-directory "$state/results" --logger "trx;LogFileName=$phase.trx"
+            python3 - "$state/results/$phase.trx" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          c = ET.parse(sys.argv[1]).find(".//{*}Counters").attrib
+          if c["total"] != "1" or c["passed"] != "1":
+              raise SystemExit(f"Expected one passing native CockroachDB CQL test: {c}")
+          print("native CockroachDB CQL passed")
+          PY
+            docker stop "$container" >/dev/null
+          done
+          test -f "$OASIS_COCKROACH_CQL_STATE/demo-seed.json"

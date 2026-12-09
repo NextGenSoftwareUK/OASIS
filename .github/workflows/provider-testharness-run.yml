@@ -108,11 +108,17 @@ jobs:
           with open(os.environ['RUNNER_TEMP'] + '/harness-solana.env', 'w') as out:
               out.write('OASIS_LOCAL_SOLANA_RPC=http://127.0.0.1:18899\n')
               out.write('SOLANA_PRIVATE_KEY=%s\nSOLANA_PUBLIC_KEY=%s\n' % (base58(secret), base58(secret[32:])))
+              # EclipseOASIS is a Solana-virtual-machine chain: its harness runs against the same local validator.
+              out.write('ECLIPSEOASIS_RPCURL=http://127.0.0.1:18899\nECLIPSEOASIS_PRIVATEKEY=%s\nECLIPSEOASIS_PUBLICKEY=%s\n' % (base58(secret), base58(secret[32:])))
           PY
       - name: Start local backends on localhost
         run: |
           set -u
-          run() { docker run -d --name "$1" "${@:2}" >/dev/null || echo "::warning::$1 did not start"; }
+          # Registries (GHCR, Docker Hub) occasionally fail a pull; a failed pull starts no container, so retry the whole run.
+          run() {
+            for attempt in 1 2 3 4; do docker run -d --name "$1" "${@:2}" >/dev/null && return 0; sleep 15; done
+            echo "::warning::$1 did not start"
+          }
           run qdrant -p 127.0.0.1:6333:6333 qdrant/qdrant:v1.12.4
           run meilisearch -p 127.0.0.1:7700:7700 -e MEILI_NO_ANALYTICS=true getmeili/meilisearch:v1.11
           run weaviate -p 127.0.0.1:8087:8080 -e AUTHENTICATION_ANONYMOUS_ACCESS_ENABLED=true -e PERSISTENCE_DATA_PATH=/var/lib/weaviate -e DEFAULT_VECTORIZER_MODULE=none semitechnologies/weaviate:1.27.5
@@ -146,14 +152,41 @@ jobs:
           run minio -p 127.0.0.1:9002:9000 -e MINIO_ROOT_USER=minioadmin -e MINIO_ROOT_PASSWORD=minioadmin ghcr.io/coollabsio/minio:RELEASE.2025-04-22T22-12-26Z server /data
           run kubo -p 127.0.0.1:5001:5001 ipfs/kubo:v0.33.2
           run anvil -p 127.0.0.1:8545:8545 --entrypoint anvil ghcr.io/foundry-rs/foundry:v1.3.6 --host 0.0.0.0 --chain-id 31337
-          for port in 8545 5001 6380 6381 6382 3278 9002 10000 8090 7687 8091 26257 3306 1433 8001 11211 6333 7700 8087 8000 8108 5984 8529 8123 9200 8086 8983 2480 6379 27017 5432 9042; do
+          run questdb -p 127.0.0.1:8812:8812 -p 127.0.0.1:19000:9000 docker.io/questdb/questdb@sha256:6f733a142ee7ca8623d65135b46ed6cf78aac1e9ab15d1493ad7df837721e2e4
+          run dynamodb -p 127.0.0.1:8100:8000 amazon/dynamodb-local:2.5.4
+          run libsql -p 127.0.0.1:8089:8080 ghcr.io/tursodatabase/libsql-server:latest
+          run milvus -p 127.0.0.1:19530:19530 --security-opt seccomp:unconfined -e ETCD_USE_EMBED=true -e ETCD_DATA_DIR=/var/lib/milvus/etcd -e ETCD_CONFIG_PATH=/milvus/configs/embedEtcd.yaml -e COMMON_STORAGETYPE=local -e DEPLOY_MODE=STANDALONE --entrypoint sh milvusdb/milvus:v2.5.4 -c "printf 'listen-client-urls: http://0.0.0.0:2379\nadvertise-client-urls: http://0.0.0.0:2379\n' > /milvus/configs/embedEtcd.yaml && exec milvus run standalone"
+          run nostr -p 127.0.0.1:7777:8080 scsibug/nostr-rs-relay:0.9.0
+          run nats -p 127.0.0.1:4222:4222 nats:2.10.24 -js
+          # Self-hosted Deno KV (KV Connect protocol) for DenoDeployOASIS.
+          run denokv -p 127.0.0.1:4512:4512 ghcr.io/denoland/denokv:0.14.0 --sqlite-path /tmp/denokv.sqlite serve --access-token harness-only-token
+          # A Dapr sidecar with one Redis state store component for DaprOASIS.
+          mkdir -p "$RUNNER_TEMP/dapr-components"
+          printf '%s\n' 'apiVersion: dapr.io/v1alpha1' 'kind: Component' 'metadata:' '  name: statestore' 'spec:' '  type: state.redis' '  version: v1' '  metadata:' '  - name: redisHost' '    value: redis-dapr:6379' > "$RUNNER_TEMP/dapr-components/statestore.yaml"
+          run redis-dapr redis:7.4
+          run daprd -p 127.0.0.1:50001:50001 --link redis-dapr:redis-dapr -v "$RUNNER_TEMP/dapr-components:/components" daprio/daprd:1.14.4 ./daprd --app-id oasis-harness --resources-path /components --dapr-grpc-port 50001 --log-level warn
+          # Vercel KV speaks the Upstash REST protocol; it gets its own Redis and REST server, apart from UpstashOASIS.
+          run redis-vercelkv redis:7.4
+          run srh-vercelkv -p 127.0.0.1:8078:80 --link redis-vercelkv:redis-vercelkv -e SRH_MODE=env -e SRH_TOKEN=local-token -e SRH_CONNECTION_STRING=redis://redis-vercelkv:6379 hiett/serverless-redis-http:0.0.10
+          # Upstash REST in front of its own Redis (serverless-redis-http speaks the Upstash REST protocol); not the Redis above,
+          # because RedisOASIS refuses a database that holds another provider's keys.
+          run redis-upstash redis:7.4
+          run srh -p 127.0.0.1:8079:80 --link redis-upstash:redis-upstash -e SRH_MODE=env -e SRH_TOKEN=local-token -e SRH_CONNECTION_STRING=redis://redis-upstash:6379 hiett/serverless-redis-http:0.0.10
+          # RedshiftOASIS speaks the Postgres protocol; its harness connects to port 5439 as oasis.
+          run redshift -p 127.0.0.1:5439:5432 -e POSTGRES_USER=oasis -e POSTGRES_PASSWORD=pw -e POSTGRES_DB=oasis postgres:17
+          for port in 4512 50001 4222 8078 8079 5439 8812 8100 8089 19530 7777 8545 5001 6380 6381 6382 3278 9002 10000 8090 7687 8091 26257 3306 1433 8001 11211 6333 7700 8087 8000 8108 5984 8529 8123 9200 8086 8983 2480 6379 27017 5432 9042; do
             for i in $(seq 1 60); do (exec 3<>/dev/tcp/127.0.0.1/$port) 2>/dev/null && break; sleep 3; done
             (exec 3<>/dev/tcp/127.0.0.1/$port) 2>/dev/null || echo "::warning::nothing listening on $port"
           done
           sleep 30
+          # Redshift's GETDATE() is not in plain Postgres; the emulator gets the one built-in the provider calls.
+          docker exec redshift psql -U oasis -d oasis -c "CREATE FUNCTION getdate() RETURNS timestamp AS 'select now()::timestamp' LANGUAGE sql" || echo "::warning::redshift getdate() not created"
           # Postgres-family providers use incompatible "holons" tables, so each gets its own database.
           docker exec postgres psql -U postgres -c "CREATE DATABASE oasis_timescale" || echo "::warning::timescale database not created"
           docker exec postgres psql -U postgres -c "CREATE DATABASE oasis_postgresql" || echo "::warning::postgresql database not created"
+          docker exec postgres psql -U postgres -c "CREATE DATABASE oasis_neon" || echo "::warning::neon database not created"
+          docker exec postgres psql -U postgres -c "CREATE DATABASE oasis_flyio" || echo "::warning::flyio database not created"
+          docker exec postgres psql -U postgres -c "CREATE DATABASE oasis_nile" || echo "::warning::nile database not created"
           for core in oasis_avatars oasis_avatar_details oasis_holons; do
             docker exec solr solr create -c "$core" || echo "::warning::solr core $core not created"
           done
@@ -164,7 +197,7 @@ jobs:
           docker exec couchbase couchbase-cli cluster-init -c 127.0.0.1 --cluster-username Administrator --cluster-password password --services data,index,query --cluster-ramsize 512 --cluster-index-ramsize 256 || echo "::warning::couchbase cluster not initialised"
           docker exec couchbase couchbase-cli bucket-create -c 127.0.0.1 -u Administrator -p password --bucket oasis --bucket-type couchbase --bucket-ramsize 256 --wait || echo "::warning::couchbase bucket not created"
           curl -fsS -X PUT http://127.0.0.1:8090/admin/databases -H "Content-Type: application/json" -d '{"DatabaseName":"oasis"}' >/dev/null || echo "::warning::ravendb database not created"
-          docker exec minio sh -c "mc alias set local http://127.0.0.1:9000 minioadmin minioadmin && mc mb --ignore-existing local/oasis" || echo "::warning::minio bucket not created"
+          docker exec minio sh -c "mc alias set local http://127.0.0.1:9000 minioadmin minioadmin && mc mb --ignore-existing local/oasis && mc mb --ignore-existing local/threefold && mc mb --ignore-existing local/awss3 && mc mb --ignore-existing local/tigris" || echo "::warning::minio bucket not created"
           node Scripts/CI/deploy_harness_evm.cjs http://127.0.0.1:8545 "$RUNNER_TEMP/harness-evm.env" || echo "::warning::EVM contracts not deployed"
           docker ps -a --format '{{.Names}} {{.Status}}'
       - name: Start a local Stellar network and fund the harness account
@@ -359,6 +392,41 @@ jobs:
             echo "OASIS_SUI_SDK_BRIDGE=$provider/SdkBridge/bridge.mjs" >> "$RUNNER_TEMP/harness-sui.env"
           }
           (start) || echo "::warning::the local Sui network was not set up; its harness is not configured"
+      - name: Start Algorand LocalNet and deploy the record application
+        run: |
+          set -uo pipefail
+          # The same AlgoKit LocalNet and record-box deployment the Algorand storage verification uses.
+          start() {
+            set -e
+            owned="$(mktemp -d "$RUNNER_TEMP/oasis-algorand.XXXXXXXX")"
+            python3 -m venv "$owned/venv"
+            "$owned/venv/bin/pip" install --quiet --no-cache-dir algokit==2.10.2 py-algorand-sdk==2.12.0
+            mkdir "$owned/localnet"
+            "$owned/venv/bin/algokit" localnet start --config-dir "$owned/localnet"
+            OASIS_ALGORAND_ENROLLED_FIXTURE_ENV="$RUNNER_TEMP/harness-algorand.env" OASIS_ALGORAND_RECORD_WRITE_TEST=true \
+              OASIS_ALGORAND_RECORD_APP_FUNDING=1000000000 \
+              "$owned/venv/bin/python" -B Scripts/TestHosts/Test-AlgorandRecordBoxes.py
+          }
+          (start) || echo "::warning::Algorand LocalNet was not set up; its harness is not configured"
+      - name: Compile the TON storage contract and prepare a disposable sandbox
+        run: |
+          set -uo pipefail
+          # The same SDK bridge, contract compilation and code-hash pin as the TON storage verification.
+          start() {
+            set -e
+            tools="$(mktemp -d "$RUNNER_TEMP/oasis-ton-tools.XXXXXXXX")"
+            source="$PWD/Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.TONOASIS/SdkBridge"
+            sdk="$tools/sdk"; mkdir "$sdk" "$tools/source"
+            cp "$source"/{package.json,package-lock.json,native-worker.cjs,sandbox-store.cjs} "$sdk/"
+            npm ci --prefix "$sdk" --no-audit --no-fund
+            NODE_PATH="$sdk/node_modules" node Scripts/TestHosts/compile-cosmic-ton.cjs "$tools/compiled"
+            hash="$(NODE_PATH="$sdk/node_modules" node -e 'const{Cell}=require("@ton/core");const fs=require("node:fs");console.log(Cell.fromBoc(fs.readFileSync(process.argv[1]))[0].hash().toString("hex"))' "$tools/compiled/TonHolonStore_TonHolonStore.code.boc")"
+            printf '%s\n' "TONOASIS_NODE_EXECUTABLE=$(command -v node)" "TONOASIS_WORKER_SCRIPT=$sdk/native-worker.cjs" \
+              "TONOASIS_COMPILED_BINDING=$tools/compiled/TonHolonStore_TonHolonStore.cjs" "TONOASIS_SOURCE_DIRECTORY=$tools/source" \
+              "TONOASIS_SOURCE_ID=$(cat /proc/sys/kernel/random/uuid)" "TONOASIS_CODE_HASH=$hash" "TONOASIS_WRITABLE=1" \
+              "TONOASIS_STORAGE_ENCRYPTION_KEY=$(openssl rand -base64 32)" "NODE_PATH=$sdk/node_modules" > "$RUNNER_TEMP/harness-ton.env"
+          }
+          (start) || echo "::warning::the TON sandbox was not prepared; its harness is not configured"
       - name: Run every harness with outbound traffic blocked
         run: |
           set -euo pipefail
@@ -372,11 +440,169 @@ jobs:
           if "${restricted[@]}" timeout 20 curl -sS -o /dev/null https://github.com; then echo "egress block is not effective" >&2; exit 1; fi
           # Throwaway record key for this run only.
           key="$(openssl rand -base64 32)"
-          mapfile -t chain < <(cat "$RUNNER_TEMP/harness-evm.env" "$RUNNER_TEMP/harness-solana.env" "$RUNNER_TEMP/harness-stellar.env" "$RUNNER_TEMP/harness-xrpl.env" "$RUNNER_TEMP/harness-zcash.env" "$RUNNER_TEMP/harness-aptos.env" "$RUNNER_TEMP/harness-sui.env" 2>/dev/null)
-          "${restricted[@]}" env "${chain[@]}" PATH="$PATH" DOTNET_ROOT="${DOTNET_ROOT:-/usr/share/dotnet}" HOME="$HOME" TIMESCALEDB_CONN="Host=localhost;Port=5432;Database=oasis_timescale;Username=postgres;Password=test" COUCHDB_USER=admin COUCHDB_PASS=password COUCHBASE_CONN=couchbase://127.0.0.1 MINIO_ENDPOINT=http://localhost:9002 PINOT_BROKER=http://localhost:8099 PINOT_CONTROLLER=http://localhost:9099 WEAVIATE_HOST=http://localhost:8087 CASSANDRAOASIS_CONTACTPOINTS=127.0.0.1 OASIS_BITCOIN_STORAGE_KEY="$key" OASIS_CLOUDFLARE_STORAGE_KEY="$key" OASIS_COSMOS_STORAGE_ENCRYPTION_KEY="$key" OASIS_DRAGONFLY_STORAGE_ENCRYPTION_KEY="$key" OASIS_ETHEREUM_STORAGE_ENCRYPTION_KEY="$key" OASIS_GARNET_STORAGE_ENCRYPTION_KEY="$key" OASIS_IPFS_STORAGE_ENCRYPTION_KEY="$key" OASIS_KEYDB_STORAGE_ENCRYPTION_KEY="$key" OASIS_MINIO_STORAGE_KEY="$key" OASIS_NEAR_STORAGE_ENCRYPTION_KEY="$key" OASIS_POLKADOT_STORAGE_ENCRYPTION_KEY="$key" OASIS_REDIS_STORAGE_ENCRYPTION_KEY="$key" OASIS_SOLANA_STORAGE_ENCRYPTION_KEY="$key" OASIS_SUI_STORAGE_ENCRYPTION_KEY="$key" OASIS_THREEFOLD_STORAGE_KEY="$key" OASIS_TRON_STORAGE_ENCRYPTION_KEY="$key" OASIS_VALKEY_STORAGE_ENCRYPTION_KEY="$key" OASIS_WEB3CORE_STORAGE_ENCRYPTION_KEY="$key" DRAGONFLY_CONN=localhost:6380 KEYDB_CONN=localhost:6381 VALKEY_CONN=localhost:6382 COUCHDB_PASSWORD=password POSTGRESQLOASIS_CONNECTIONSTRING="Host=localhost;Port=5432;Database=oasis_postgresql;Username=postgres;Password=test" COCKROACHDBOASIS_CONNECTIONSTRING="Host=localhost;Port=26257;Database=defaultdb;Username=root;SSL Mode=Disable" PLANETSCALEOASIS_CONNECTIONSTRING="Server=127.0.0.1;Port=3306;Database=oasis;User ID=root;SslMode=None" SQLSERVERDBOASIS_CONNECTIONSTRING="Server=127.0.0.1,1433;Database=master;User Id=sa;Password=Harness-Only-1!;TrustServerCertificate=True" SURREALDBOASIS_ENDPOINT=http://localhost:8001 SURREALDBOASIS_USERNAME=root SURREALDBOASIS_PASSWORD=root AZURESTORAGEOASIS_CONNECTIONSTRING="UseDevelopmentStorage=true" RAVENDBOASIS_SERVERURLS=http://localhost:8090 GUNOASIS_RELAYURL=http://localhost:8765/gun GUNOASIS_ENCRYPTIONKEY="$key" ORBITDBOASIS_SERVICEURL=http://localhost:3999 ORBITDBOASIS_ENCRYPTIONKEY="$key" MATRIXOASIS_HOMESERVER=http://localhost:8008 MATRIXOASIS_ENCRYPTIONKEY="$key" OASIS_NEO4J_V2_CONFORMANCE=1 OASIS_NEO4J_V2_URI=bolt://localhost:7687 OASIS_NEO4J_V2_USERNAME=neo4j OASIS_NEO4J_V2_PASSWORD=harness-only-pass python3 Scripts/CI/run_testharnesses.py "$out"
+          mapfile -t chain < <(cat "$RUNNER_TEMP/harness-evm.env" "$RUNNER_TEMP/harness-solana.env" "$RUNNER_TEMP/harness-stellar.env" "$RUNNER_TEMP/harness-xrpl.env" "$RUNNER_TEMP/harness-zcash.env" "$RUNNER_TEMP/harness-aptos.env" "$RUNNER_TEMP/harness-sui.env" "$RUNNER_TEMP/harness-algorand.env" "$RUNNER_TEMP/harness-ton.env" 2>/dev/null)
+          "${restricted[@]}" env "${chain[@]}" PATH="$PATH" DOTNET_ROOT="${DOTNET_ROOT:-/usr/share/dotnet}" HOME="$HOME" TIMESCALEDB_CONN="Host=localhost;Port=5432;Database=oasis_timescale;Username=postgres;Password=test" COUCHDB_USER=admin COUCHDB_PASS=password COUCHBASE_CONN=couchbase://127.0.0.1 DYNAMODB_SERVICE_URL=http://localhost:8100 AWS_ACCESS_KEY_ID=localkey AWS_SECRET_ACCESS_KEY=localsecret QUESTDB_CONN="Host=localhost;Port=8812;Database=qdb;Username=admin;Password=quest;ServerCompatibilityMode=NoTypeLoading" TURSOOASIS_URL=http://localhost:8089 TURSOOASIS_AUTHTOKEN=local NOSTROASIS_RELAYURLS=ws://localhost:7777 NOSTROASIS_NSECHEX="$(openssl rand -hex 32)" NOSTROASIS_ENCRYPTIONKEY="$key" MINIO_ENDPOINT=http://localhost:9002 PINOT_BROKER=http://localhost:8099 PINOT_CONTROLLER=http://localhost:9099 WEAVIATE_HOST=http://localhost:8087 CASSANDRAOASIS_CONTACTPOINTS=127.0.0.1 OASIS_BITCOIN_STORAGE_KEY="$key" OASIS_CLOUDFLARE_STORAGE_KEY="$key" OASIS_COSMOS_STORAGE_ENCRYPTION_KEY="$key" OASIS_DRAGONFLY_STORAGE_ENCRYPTION_KEY="$key" OASIS_ETHEREUM_STORAGE_ENCRYPTION_KEY="$key" OASIS_GARNET_STORAGE_ENCRYPTION_KEY="$key" OASIS_IPFS_STORAGE_ENCRYPTION_KEY="$key" OASIS_KEYDB_STORAGE_ENCRYPTION_KEY="$key" OASIS_MINIO_STORAGE_KEY="$key" OASIS_NEAR_STORAGE_ENCRYPTION_KEY="$key" OASIS_POLKADOT_STORAGE_ENCRYPTION_KEY="$key" OASIS_REDIS_STORAGE_ENCRYPTION_KEY="$key" OASIS_SOLANA_STORAGE_ENCRYPTION_KEY="$key" OASIS_SUI_STORAGE_ENCRYPTION_KEY="$key" OASIS_THREEFOLD_STORAGE_KEY="$key" OASIS_TRON_STORAGE_ENCRYPTION_KEY="$key" OASIS_VALKEY_STORAGE_ENCRYPTION_KEY="$key" OASIS_WEB3CORE_STORAGE_ENCRYPTION_KEY="$key" DRAGONFLY_CONN=localhost:6380 KEYDB_CONN=localhost:6381 VALKEY_CONN=localhost:6382 COUCHDB_PASSWORD=password POSTGRESQLOASIS_CONNECTIONSTRING="Host=localhost;Port=5432;Database=oasis_postgresql;Username=postgres;Password=test" COCKROACHDBOASIS_CONNECTIONSTRING="Host=localhost;Port=26257;Database=defaultdb;Username=root;SSL Mode=Disable" PLANETSCALEOASIS_CONNECTIONSTRING="Server=127.0.0.1;Port=3306;Database=oasis;User ID=root;SslMode=None" SQLSERVERDBOASIS_CONNECTIONSTRING="Server=127.0.0.1,1433;Database=master;User Id=sa;Password=Harness-Only-1!;TrustServerCertificate=True" SURREALDBOASIS_ENDPOINT=http://localhost:8001 SURREALDBOASIS_USERNAME=root SURREALDBOASIS_PASSWORD=root AZURESTORAGEOASIS_CONNECTIONSTRING="UseDevelopmentStorage=true" RAVENDBOASIS_SERVERURLS=http://localhost:8090 GUNOASIS_RELAYURL=http://localhost:8765/gun GUNOASIS_ENCRYPTIONKEY="$key" ORBITDBOASIS_SERVICEURL=http://localhost:3999 ORBITDBOASIS_ENCRYPTIONKEY="$key" MATRIXOASIS_HOMESERVER=http://localhost:8008 MATRIXOASIS_ENCRYPTIONKEY="$key" NEO4JOASIS_PASSWORD=harness-only-pass OASIS_NEO4J_V2_CONFORMANCE=1 OASIS_NEO4J_V2_URI=bolt://localhost:7687 OASIS_NEO4J_V2_USERNAME=neo4j OASIS_NEO4J_V2_PASSWORD=harness-only-pass HARNESS_TIMEOUT_ECLIPSEOASIS=300 ZILLIZ_URL=http://localhost:19530 ZILLIZ_API_KEY=root:Milvus UPSTASH_REST_URL=http://localhost:8079 UPSTASH_TOKEN=local-token NEONOASIS_CONNECTIONSTRING="Host=localhost;Port=5432;Database=oasis_neon;Username=postgres;Password=test;SSL Mode=Disable" OASIS_AURA_URI=bolt://localhost:7687 OASIS_AURA_USERNAME=neo4j OASIS_AURA_PASSWORD=harness-only-pass THREEFOLDOASIS_CONNECTIONSTRING="http://127.0.0.1:9002?accessKey=minioadmin&secretKey=minioadmin&bucket=threefold&useSSL=false" AWSS3OASIS_SERVICEURL=http://127.0.0.1:9002 AWSS3OASIS_ACCESSKEY=minioadmin AWSS3OASIS_SECRETKEY=minioadmin AWSS3OASIS_BUCKET=awss3 AWSS3OASIS_STORAGEKEY_HEX="$(openssl rand -hex 32)" TIGRISOASIS_ENDPOINT=http://127.0.0.1:9002 TIGRISOASIS_ACCESSKEY=minioadmin TIGRISOASIS_SECRETKEY=minioadmin TIGRISOASIS_BUCKET=tigris FLYIOOASIS_CONNECTIONSTRING="Host=localhost;Port=5432;Database=oasis_flyio;Username=postgres;Password=test" NILEOASIS_CONNECTIONSTRING="Host=localhost;Port=5432;Database=oasis_nile;Username=postgres;Password=test" VERCELKVOASIS_RESTAPIURL=http://localhost:8078 VERCELKVOASIS_RESTAPITOKEN=local-token NATSJETSTREAMOASIS_URL=nats://127.0.0.1:4222 NATSJETSTREAMOASIS_BUCKET=oasis DENODEPLOYOASIS_CONNECTURL=http://127.0.0.1:4512 DENODEPLOYOASIS_ACCESSTOKEN=harness-only-token DAPROASIS_GRPCENDPOINT=http://127.0.0.1:50001 DAPROASIS_STORENAME=statestore LANCEDBOASIS_DATABASEDIRECTORY="$RUNNER_TEMP/lancedb-harness" python3 Scripts/CI/run_testharnesses.py "$out"
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: harness-results
+          name: results-main
           path: ${{ runner.temp }}/harness-results
+          retention-days: 14
+
+  # One job per chain, so that a chain that fails to start does not block the others.
+  chains:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { chain: cosmos, harness: CosmosBlockChainOASIS }
+          - { chain: cosmos-legacy, harness: COSMOSOASIS, setup: cosmos }
+          - { chain: cardano, harness: CardanoOASIS }
+          - { chain: starknet, harness: StarknetOASIS }
+          - { chain: bitcoin, harness: BitcoinOASIS }
+          - { chain: polkadot, harness: PolkadotOASIS }
+          - { chain: miden, harness: MidenOASIS }
+          - { chain: aztec, harness: AztecOASIS }
+          - { chain: tron, harness: TRONOASIS }
+          - { chain: near, harness: NEAROASIS }
+          - { chain: solid, harness: SOLIDOASIS, dir: Network }
+          - { chain: celestia, harness: CelestiaOASIS, dir: Network }
+          - { chain: gun, harness: GUNOASIS, dir: Other }
+          - { chain: orbitdb, harness: OrbitDBOASIS, dir: Other }
+          - { chain: pinot, harness: PinotOASIS, dir: Storage }
+          - { chain: marqo, harness: MarqoOASIS, dir: Storage }
+          - { chain: appwrite, harness: AppwriteOASIS, dir: Cloud }
+          - { chain: antelope-eosio, harness: EOSIOOASIS, setup: antelope }
+          - { chain: antelope-telos, harness: TelosOASIS, setup: antelope }
+          - { chain: antelope-seeds, harness: SEEDSOASIS, dir: Other, setup: antelope }
+          - { chain: pinecone, harness: PineconeOASIS, dir: Storage }
+          - { chain: cosmosdb, harness: AzureCosmosDBOASIS, dir: Cloud }
+          - { chain: druid, harness: DruidOASIS, dir: Storage }
+          - { chain: scuttlebutt, harness: ScuttlebuttOASIS, dir: Network }
+          - { chain: matrix, harness: MatrixOASIS, dir: Social }
+          - { chain: bluesky, harness: BlueSkyOASIS, dir: Social }
+          - { chain: signprotocol, harness: SignProtocolOASIS, dir: Network }
+          - { chain: fastly, harness: FastlyOASIS, dir: Storage }
+          - { chain: flow, harness: FlowOASIS }
+          - { chain: onion, harness: ONION-Protocol, dir: Other }
+          - { chain: d1, harness: CloudflareD1OASIS, dir: Cloud }
+          - { chain: ceramic, harness: CeramicOASIS }
+          - { chain: pocketbase, harness: PocketBaseOASIS, dir: Cloud }
+          - { chain: oracle, harness: OracleDBOASIS, dir: Storage }
+          - { chain: arweave, harness: ArweaveOASIS, dir: Storage }
+          - { chain: supabase, harness: SupabaseOASIS, dir: Cloud }
+          - { chain: firebase, harness: FirebaseOASIS, dir: Cloud }
+          - { chain: blockstack, harness: BlockStackOASIS }
+          - { chain: tableland, harness: TablelandOASIS, dir: Network }
+          - { chain: urbit, harness: UrbitOASIS, dir: Other }
+          - { chain: radix, harness: RadixOASIS }
+          - { chain: filecoin, harness: FilecoinOASIS }
+          - { chain: bigquery, harness: BigQueryOASIS, dir: Storage }
+          - { chain: googlecloud, harness: GoogleCloudOASIS, dir: Cloud }
+          - { chain: elrond, harness: ElrondOASIS }
+          - { chain: hedera, harness: HashgraphOASIS }
+          - { chain: convex, harness: ConvexOASIS, dir: Cloud }
+          - { chain: holo, harness: HoloOASIS, dir: Network }
+    defaults:
+      run:
+        working-directory: OASIS
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the recorded dependency revisions
+        id: dependencies
+        run: |
+          revision="$(sed -n 's/^LIBRARIES_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$revision" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - name: Fetch the pinned holochain client the BootLoader build references
+        run: |
+          set -euo pipefail
+          . Docker/oasis-dependency-versions.env
+          git clone --no-checkout "$HOLOCHAIN_REPO" ../holochain-client-csharp
+          git -C ../holochain-client-csharp fetch --no-tags origin "$HOLOCHAIN_COMMIT"
+          git -C ../holochain-client-csharp checkout --detach "$HOLOCHAIN_COMMIT"
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.22.1'
+          package-manager-cache: false
+      # The Sign Protocol fixture and the Fastly Compute service build are pinned to Node 22, as in their native storage suite.
+      - uses: actions/setup-node@v5
+        if: matrix.chain == 'signprotocol' || matrix.chain == 'fastly' || matrix.chain == 'flow'
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      # @tableland/local bundles Hardhat 2.22, which supports Node 18/20 only (its fixture refuses other majors).
+      - uses: actions/setup-node@v5
+        if: matrix.chain == 'tableland'
+        with:
+          node-version: '20.18.0'
+          package-manager-cache: false
+      # The Cloud Firestore emulator jar needs Java 21 (the native Google Cloud workflow installs the same).
+      - uses: actions/setup-java@v4
+        if: matrix.chain == 'googlecloud'
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: software-mansion/setup-scarb@v1
+        if: matrix.chain == 'starknet'
+        with:
+          scarb-version: '2.21.0'
+      - name: Build this chain's TestHarness
+        run: |
+          set -euo pipefail
+          project="Providers/${{ matrix.dir || 'Blockchain' }}/TestProjects/NextGenSoftware.OASIS.API.Providers.${{ matrix.harness }}.TestHarness"
+          dotnet build "$project" -m:2 -nr:false -p:UseSharedCompilation=false -v:m -clp:"Summary;ErrorsOnly"
+          find "$project/bin" -name package-lock.json -not -path '*/node_modules/*' -print0 |
+            while IFS= read -r -d '' lock; do (cd "$(dirname "$lock")" && npm ci --no-audit --no-fund) || echo "::warning::npm ci failed for $lock"; done
+      - name: Start the local network
+        run: bash "Scripts/CI/chains/${{ matrix.setup || matrix.chain }}.sh" "$RUNNER_TEMP/chain.env" || echo "::warning::the ${{ matrix.chain }} network was not set up"
+      - name: Run the harness with outbound traffic blocked
+        env:
+          HARNESS_ONLY: ${{ matrix.harness }}
+          HARNESS_TIMEOUT: '480'
+        run: bash Scripts/CI/run_harnesses_isolated.sh "$RUNNER_TEMP/results" "$RUNNER_TEMP/chain.env"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: results-chain-${{ matrix.chain }}
+          path: ${{ runner.temp }}/results
+          retention-days: 14
+
+  results:
+    needs: [build, chains]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: Scripts/CI
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: results-*
+          path: parts
+      - name: Merge the results
+        run: python3 Scripts/CI/merge_harness_results.py merged parts/results-main $(ls -d parts/results-chain-* 2>/dev/null)
+      - uses: actions/upload-artifact@v6
+        with:
+          name: harness-results
+          path: merged
           retention-days: 14

@@ -2,7 +2,7 @@ Superseded by [current guide](../../../Devs/POLKADOT_PUBLIC_METADATA_CQL_GUIDE.m
 
 # Polkadot public header CQL
 
-This explicit read representation queries a retained catalogue of public Polkadot block headers. Native CQL3/2 is verified. C# walkthrough/CLI3/2 and local HTTP/Mongo5/4/isolation also pass; remaining hosted/browser acceptance is tracked in [current status](../WIP/COSMIC%20ORM/CURRENT_STATUS.md); do not infer hosted availability from a local test.
+This explicit read representation queries a retained catalogue of public Polkadot block headers. Native CQL3/2 is verified. C# walkthrough/CLI3/2 and local HTTP/Mongo5/4/isolation also pass; remaining hosted/browser acceptance is tracked in [current status](../CURRENT_STATUS.md); do not infer hosted availability from a local test.
 
 ## C# walkthrough
 
@@ -12,7 +12,7 @@ Use the existing stable catalogue after the normal bounded build. The command cr
 dotnet run --project Examples/CosmicCqlDemo/CosmicCqlDemo.csproj --no-build --no-restore -- --polkadot-public LocalState/COSMIC/HostedPolkadotPublicSourceCurrent/source.json
 ```
 
-[PolkadotPublicWalkthrough.cs](../../Examples/CosmicCqlDemo/PolkadotPublicWalkthrough.cs) selects three configured hashes, then two, using the shared [NativeKeySetWalkthrough.cs](../../Examples/CosmicCqlDemo/NativeKeySetWalkthrough.cs). That pipeline uses CosmicLinq and HolonManager's planner/executor. Source keys are block hashes, distinct from projected OASIS IDs. Do not regenerate the source owner: it contributes to stable native mapping IDs.
+[PolkadotPublicWalkthrough.cs](../../../../Examples/CosmicCqlDemo/PolkadotPublicWalkthrough.cs) selects three configured hashes, then two, using the shared [NativeKeySetWalkthrough.cs](../../../../Examples/CosmicCqlDemo/NativeKeySetWalkthrough.cs). That pipeline uses CosmicLinq and HolonManager's planner/executor. Source keys are block hashes, distinct from projected OASIS IDs. Do not regenerate the source owner: it contributes to stable native mapping IDs.
 
 ## Source contract
 
@@ -32,7 +32,7 @@ Optional `CQL_POLKADOT_PUBLIC_SOURCE_JSON` registers a lazy read representation 
 
 If metadata encryption is enabled, the specific query key must be explicitly allowed by the trusted query policy. Do not globally reserve it as unencrypted system metadata. Hosted configuration/presets and browser acceptance remain pending, and the public playground must not advertise an unavailable source.
 
-[Scope and evidence](../WIP/COSMIC%20ORM/POLKADOT_PUBLIC_SOURCE_READINESS.md). Primary contracts: [RPC](https://polkadot.js.org/docs/asset-hub-polkadot/rpc/), [header SCALE layout](https://github.com/paritytech/polkadot-sdk/blob/master/substrate/primitives/runtime/src/generic/header.rs), [genesis identity](https://standards.chainagnostic.org/CAIPs/caip-13).
+[Scope and evidence](../POLKADOT_PUBLIC_SOURCE_READINESS.md). Primary contracts: [RPC](https://polkadot.js.org/docs/asset-hub-polkadot/rpc/), [header SCALE layout](https://github.com/paritytech/polkadot-sdk/blob/master/substrate/primitives/runtime/src/generic/header.rs), [genesis identity](https://standards.chainagnostic.org/CAIPs/caip-13).
 
 Local HTTP pairing uses two normal SDK create-only private Mongo snapshots, server-derived IDs and provenance links. The owner sees5/4physical copies; another actor sees public headers and zero private snapshots. Hosted preparation/reuse and replication remain separate pending gates.
 

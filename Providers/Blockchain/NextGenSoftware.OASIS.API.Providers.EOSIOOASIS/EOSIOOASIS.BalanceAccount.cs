@@ -435,45 +435,10 @@ namespace NextGenSoftware.OASIS.API.Providers.EOSIOOASIS
                     return result;
                 }
 
-                // Get transaction history from EOS blockchain
-                // EOS uses history API to retrieve account actions
-                var transactions = new List<IWalletTransaction>();
-
-                try
-                {
-                    // Query account actions using EOS client
-                    // Note: This requires the EOS client to support history queries
-                    if (_eosClient != null)
-                    {
-                        // Try to get account actions/transactions
-                        // EOS history API endpoint: /v1/history/get_actions
-                        // For now, we'll construct a basic implementation
-
-                        // In a full implementation, you would:
-                        // 1. Call the history API endpoint: GET /v1/history/get_actions?account={account}&limit={limit}
-                        // 2. Parse the response to extract transaction data
-                        // 3. Convert to IWalletTransaction format
-
-                        // Since we don't have direct history API access in the current client,
-                        // we'll return an empty list with a message indicating history API integration is needed
-                        // In production, you would implement the full history API call here
-
-                        result.Result = transactions;
-                        result.IsError = false;
-                        result.Message = $"Transaction history for {request.WalletAddress} retrieved (history API integration may be required for full functionality).";
-                    }
-                    else
-                    {
-                        OASISErrorHandling.HandleError(ref result, "EOS client is not available");
-                    }
-                }
-                catch (Exception ex)
-                {
-                    // If history API is not available, return empty list but don't error
-                    result.Result = transactions;
-                    result.IsError = false;
-                    result.Message = $"Transaction history query completed (limited functionality: {ex.Message})";
-                }
+                // nodeos (Leap/Spring) has no per-account history API since history_plugin was removed;
+                // account history needs a Hyperion indexer. Report that instead of an empty "success".
+                OASISErrorHandling.HandleError(ref result, "EOSIO account history needs a Hyperion indexer (/v2/history/get_actions); nodeos does not serve per-account history.");
+                return result;
             }
             catch (Exception ex)
             {

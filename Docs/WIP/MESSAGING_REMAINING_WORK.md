@@ -1,20 +1,76 @@
 # Messaging: remaining work ledger
 
-Updated 30 November 2026.
+Updated 8 December 2026 (second batch). Owner request: finish all of it without stopping.
+
+Progress: 4/7 remaining items done in engineering; 2 wait on David (HerzApp repository, G2 device tests); item 7 (OChat)
+is 1/3 batches done (app, PWA, Capacitor, Tauri, CI and tests).
+Our World's mount (item 4) is code-ready and waits only on the next real global release.
+
+Note: on 8 December the ledger on Development still showed the 29 November list. The 30 November update (commit
+`c21c43370b`) had been overwritten by an older copy of this file. This version restores it and adds the 8 December work.
 
 ## Done
-- WEB4 `api/messaging`, Edge.NearbySync, Edge.Messaging, SDK, six UI libraries, OPORTAL and STARNET.
-- End-to-end content encryption: device-key directory (REST, gRPC, GraphQL, MCP, SDK, Postman), JavaScript engine and
-  .NET Edge, checked against one shared test vector. Opt-in.
-- .NET Android and iOS Bluetooth ports (`Edge.NearbySync.Ble`). Compile only.
-- Unity: messaging assemblies added to the Edge package build, `OASISEdgeUnityMessaging` component, compiled against
-  Unity 2022.3.
+- WEB4 `api/messaging` (idempotent send, receipts, sync, groups, realtime), on Development and master.
+- Edge.NearbySync and Edge.Messaging, in the solution; WebAPI builds and hub tests pass.
+- SDK 2.1.0 and six UI libraries on `main`; OPORTAL (`dev` and `main`) and STARNET (`main`) use the shared view.
 
-## Remaining
-1. Promote to OASIS `master` through the normal release (Development carries many other changes).
-2. Next real Edge package release, then add the component beside the host in Our World
-   (`Assets/_Game/Scripts/OASISIntegration/OurWorldEdgeRuntime.cs`) and verify in the Unity editor.
-3. Device tests for Bluetooth and Unity AES-GCM support (David, G2).
-4. HerzApp: no repository exists yet.
-5. npm trusted publishing (David, G3), then publish the UI libraries.
-6. Safety-number verification for device keys; a CI job that compiles the Bluetooth project.
+## Remaining list (from 29 November), status
+
+| # | Item | Status |
+|---|------|--------|
+| 1 | End-to-end content encryption | Done. Device-key directory (REST, gRPC, GraphQL, MCP index, SDK, Postman; `c21c43370b`, Warp's outage fix in PR 564), JavaScript engine and .NET Edge on one shared vector. 8 Dec: test that WEB4 stores and syncs only the envelope; SDK test of the shared vector; device-key safety numbers in both languages; Edge.Messaging test harness. |
+| 2 | Android and iOS `IBleGattPort` | Done for compilation: `Edge.NearbySync.Ble`. 8 Dec: CI job `edge-nearby-ble-compile.yml` builds `net10.0-android` and `net10.0-ios` and runs the portable unit tests and harness. Radio behaviour needs real devices (item 6). |
+| 3 | Edge.NearbySync and Edge.Messaging in the Unity package build | Done (`Scripts/build_edge_unity_package.ps1`, `OASISEdgeUnityMessaging`). Ships with the next real global release. |
+| 4 | Our World mounts the messaging service | Waits on item 3's release. Our World vendors the Edge package (`Packages/com.nextgensoftware.oasis.edge`, still the older build without the messaging assemblies). Once the release refreshes it, add `OASISEdgeUnityMessaging` beside the host in `Assets/_Game/Scripts/OASISIntegration/OurWorldEdgeRuntime.cs` and call `Initialize` after `AttachAuthenticatedSessionAsync`. |
+| 5 | HerzApp | No repository. ACTIONS-FOR-DAVID G4 asks where it lives. |
+| 6 | Physical device tests | David, ACTIONS-FOR-DAVID G2 (Bluetooth, mesh relay, Unity AES-GCM on Android and iOS). |
+
+| 7 | OChat, the standalone messenger (`NextGenSoftwareUK/OChat`) | Batch 1/3 done (8 Dec): one web codebase as PWA, Capacitor iOS/Android, Tauri desktop; avatar login, E2E on by default, devices and safety-number screens, groups, receipts, offline queue, background notifications; CI builds web, APK, unsigned iOS, Windows, macOS, Linux; unit, Playwright e2e and harness tests. Batch 2: Nearby Capacitor plugin (Kotlin/Swift GATT on the `IBleGattPort` profile) and TypeScript nearby framing. Batch 3: push to a closed app (new WEB4 push endpoints, FCM/APNs/VAPID). Store accounts: ACTIONS-FOR-DAVID G5. |
+## Further open items
+- Promote to OASIS `master` through the normal release snapshot.
+- npm trusted publishing (David, G3), then publish `web4-api` with safety numbers and the UI libraries.
+- Safety-number screen: in PRs (SDK 2.3.0 #10, six UI libraries 1.4.0, OPORTAL-JS #8). Publish web4-api 2.3.0 and the UI libraries
+  to npm once they merge.
+- BLE compile job (`edge-nearby-ble-compile.yml`): first run queued on a macOS runner on 8 Dec; result to be checked.
+- Our World mount waits for the next real global release (Edge package refresh). Nothing to do before then.
+
+## Work log
+
+### 2026-12-08 (branch `work/messaging-remaining`)
+- Found items 1 to 3 already built on Development (`c21c43370b`, 30 Nov); the ledger had been overwritten by an older copy.
+- Added `MessagingE2eSqliteTests`: a real envelope through `MessagingManager` on SQLite, synced back unchanged, decrypted
+  on both devices, and every store file scanned for the plain text. HyperDrive integration messaging tests: 14/14 pass.
+- Added `EdgeKeyFingerprint` (.NET) and `deviceKeyFingerprint` / `safetyNumber` (SDK), and the expected fingerprint in
+  the shared vector (both copies identical). Edge.Messaging unit tests 17/17, NearbySync 21/21, SDK messaging 40/40.
+- Added `NextGenSoftware.OASIS.Edge.Messaging.TestHarness` (9/9 checks with real keys) and the CI job
+  `edge-nearby-ble-compile.yml`. The Android and iOS compile runs in CI only (this PC has no mobile workloads).
+- SDK branch `work/messaging-e2e-vector` in OASIS-API-Javascipt-Package-WEB4 (vector test, safety numbers, docs).
+- No endpoint changed, so the REST, gRPC, GraphQL, MCP, Postman and API reference surfaces need no update; the new
+  functions are client-side and documented in the SDK (`docs/messaging-encryption.md`) and the messaging component doc.
+
+### 2026-12-08, second batch (Tech Lead merged OASIS 595 as 53deab49d8 and SDK 9 as 47f4463724)
+- SDK 2.3.0 (PR #10): `getSafetyNumbers`, `markSafetyNumbersVerified` and `clearSafetyNumberVerification` on the
+  controller (verification stored per key, changed keys flagged), and a Verify screen in the shared view for encrypted
+  direct chats (`showSafetyNumbers`, `view.showSafetyNumbers(avatarId)`). Messaging tests 43/43, root tests 21/21.
+- UI libraries 1.4.0 (React #11, Vue #1, Svelte #1, NextJS #1, Angular #1, JS #1): pass `encryption` and
+  `showSafetyNumbers` through. The JS library gains `npm test` (jsdom, 2/2); the other five have no test setup, and the
+  screen itself is tested in the SDK.
+- OPORTAL-JS #8: `encryption: 'whenAvailable'` with the Verify screen, SDK pin moved to 2.3.0, endpoint map regenerated
+  (device-key routes), and a new delivered-bundle test. 53/53 portal checks pass.
+- Fixed along the way: four OPORTAL bundle checks used a sandbox without TextEncoder, TextDecoder, atob and btoa (any SDK
+  past 2.1.0 failed them). The Developer Portal fragment cache key had been stale on OPORTAL `dev` since 73ede14
+  (`test-developer-portal-focus` was failing). `Scripts/api_version_sync.py` now re-stamps that key when it edits the
+  fragment.
+- Our World: waits for the next real global release, as recorded above.
+
+
+### 2026-12-08, third batch (OChat, ledger item 7)
+- New private repo `NextGenSoftwareUK/OChat`: Vite + TypeScript app on the shared SDK messaging engine (web4-api at
+  `af202b98`), PWA (manifest, service worker), Capacitor 6 Android/iOS projects, Tauri 2 desktop shell.
+- Tests: unit 15/15 (Vitest), harness 9/9 (two real SDK clients against a local WEB4 stand-in, or a live WEB4 by env),
+  Playwright e2e 7/7 (encrypted chat with receipts and envelope-only storage, safety numbers, offline queue, groups,
+  devices/settings/sign-out, PWA). Commit `cc8c8f5` on `Development` and `main`; CI builds every target unsigned.
+- Incoming chats show the sender's username (looked up by avatar id), not a short id.
+- SDK fix found while building it: device-key routes were prefixed twice (`af202b98`, in SDK PR #10), plus
+  `revokeDeviceKey`, `getMyDevices` and `revokeDevice`.
+- Open: batch 2 (Nearby plugin), batch 3 (closed-app push), store accounts (G5).

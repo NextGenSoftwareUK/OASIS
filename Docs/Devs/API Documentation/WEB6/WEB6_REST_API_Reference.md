@@ -1163,12 +1163,12 @@ Read-only projection of the authoritative WEB4 usage ledger for the caller. Requ
   "dailyTokens": 48000,
   "reservedTokens": 0,
   "monthlySpendUsd": 1.82,
-  "dailyCallLimit": 1000,
+  "dailyCallLimit": 125000,
   "dailyTokenLimit": 1000000,
-  "monthlyBudgetUsd": 50,
-  "dailyCallsRemaining": 963,
+  "monthlyBudgetUsd": 14,
+  "dailyCallsRemaining": 124963,
   "dailyTokensRemaining": 952000,
-  "monthlyBudgetRemainingUsd": 48.18,
+  "monthlyBudgetRemainingUsd": 12.18,
   "updatedAtUtc": "2026-09-28T10:00:00Z"
 }
 ```
@@ -1416,4 +1416,4 @@ Returns the same specification in YAML format.
 
 - [WEB6 MCP Tool Reference](WEB6_MCP_Tool_Reference.md)
 - [WEB6 User Guide](WEB6_User_Guide.md)
-- [WEB4 API Reference](../WEB4%20OASIS%20API/WEB4_OASIS_API_Documentation.md)
+- [WEB4 API Reference](../WEB4_OASIS_API_Documentation.md)

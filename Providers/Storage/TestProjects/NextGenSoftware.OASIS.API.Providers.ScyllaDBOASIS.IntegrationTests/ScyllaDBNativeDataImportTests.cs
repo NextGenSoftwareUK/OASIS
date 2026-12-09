@@ -1,6 +1,7 @@
 using Cassandra;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NextGenSoftware.OASIS.API.Core.Objects.NativeData;
+using NextGenSoftware.OASIS.API.Core.Queries;
 
 namespace NextGenSoftware.OASIS.API.Providers.ScyllaDBOASIS.IntegrationTests;
 
@@ -51,6 +52,22 @@ public class ScyllaDBNativeDataImportTests
             Assert.AreEqual("[\"x\"]", first["tags"]);
             Assert.AreEqual(true, first["paid"]);
             Assert.IsNull(first["note"]);
+
+            // Virtual mappings: CQL filters in the cluster before the limit, with the same keys import uses.
+            async Task<string[]> Keys(string column, CosmicQueryComparisonOperator comparison, object value, int limit = 10)
+            {
+                var found = await reader.QueryNativePredicateRecordsAsync("orders", new[] { new NativeRecordFilter(column, comparison, value) },
+                    new[] { "total" }, limit, Connection());
+                Assert.IsFalse(found.IsError, found.Message);
+                return found.Result.Select(record => record.NativeKey).ToArray();
+            }
+            CollectionAssert.AreEqual(new[] { records[1].NativeKey }, await Keys("at", CosmicQueryComparisonOperator.Equal, 2));
+            CollectionAssert.AreEqual(new[] { records[1].NativeKey, records[2].NativeKey }, await Keys("at", CosmicQueryComparisonOperator.GreaterThan, 1));
+            CollectionAssert.AreEqual(new[] { records[0].NativeKey }, await Keys("paid", CosmicQueryComparisonOperator.Equal, true, 1));
+            Assert.AreEqual(3, (await Keys("customer", CosmicQueryComparisonOperator.Equal, "ada")).Length);
+            Assert.AreEqual(0, (await Keys("customer", CosmicQueryComparisonOperator.Equal, "ada' OR 1=1 --")).Length);
+            Assert.AreEqual("NATIVE_QUERY_INVALID", (await reader.QueryNativePredicateRecordsAsync("orders",
+                new[] { new NativeRecordFilter("at", CosmicQueryComparisonOperator.NotEqual, 2) }, new[] { "total" }, 5, Connection())).ErrorCode);
             Assert.AreEqual(3, admin.Execute($"SELECT * FROM {_keyspace}.orders").Count());
 
             Assert.AreEqual("NATIVE_IMPORT_READ_FAILED", (await reader.ReadNativeRecordsAsync("oasis_holons", null!, 5, Connection())).ErrorCode);

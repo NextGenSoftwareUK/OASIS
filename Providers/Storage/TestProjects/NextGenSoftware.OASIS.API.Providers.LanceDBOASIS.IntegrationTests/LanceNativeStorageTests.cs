@@ -1,3 +1,4 @@
+using NextGenSoftware.OASIS.API.Core.Objects.NativeData;
 using System.Diagnostics;
 using System.Text.Json;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -85,6 +86,8 @@ public class LanceNativeStorageTests
         await File.WriteAllTextAsync(Path.Combine(root, mode + "-extra.json"), JsonSerializer.Serialize(new {
             providerKeyRoundTrip = true, freshInstanceRead = true, workerStopped = true, nativeRecords = 0,
             noDummyVector = true, nativeCql = !sync, backend = "@lancedb/lancedb", sdk = "0.41.0" }));
+        var hyperDrive = await NextGenSoftware.OASIS.Providers.TestSupport.HyperDriveFeatureConformance.RunAsync(provider, provider.ProviderType.Value, "native");
+        if (!hyperDrive.Succeeded && System.Environment.GetEnvironmentVariable("OASIS_HYPERDRIVE_STRICT") == "1") throw new System.InvalidOperationException($"HyperDrive features: {hyperDrive.CurrentCase}: {hyperDrive.FailureType} {hyperDrive.FailureContract}; {hyperDrive.Passed.Count} checks passed.");
     }
 
     public sealed class NativeGeoVisit : Holon
@@ -137,7 +140,71 @@ public class LanceNativeStorageTests
             freshInstanceRead=true, nativeRecords=0, workerStopped=true }));
     }
 
-    private static async Task<JsonElement> Inspect(string dataset)
+
+    [TestMethod]
+    public async Task ApplicationTablesImportAndVirtuallyMapWithoutCreatingProviderTables()
+    {
+        Assert.AreEqual("true", Environment.GetEnvironmentVariable("GITHUB_ACTIONS"));
+        var root = Path.GetFullPath(Environment.GetEnvironmentVariable("OASIS_NATIVE_STORAGE_FIXTURE")
+            ?? throw new InvalidOperationException("Explicit owned fixture required."));
+        Assert.AreEqual(Path.GetFullPath(Environment.GetEnvironmentVariable("RUNNER_TEMP")!), Path.GetDirectoryName(root));
+        StringAssert.StartsWith(Path.GetFileName(root), "oasis-native.");
+        Assert.AreEqual(Environment.GetEnvironmentVariable("GITHUB_RUN_ID"), File.ReadAllText(Path.Combine(root, ".owner")));
+        var dataset = Path.Combine(root, "application-native");
+        Assert.IsFalse(Directory.Exists(dataset));
+        await RunSdk(dataset, """
+            import { connect } from '@lancedb/lancedb';
+            const db = await connect(process.argv[1]);
+            try {
+              const table = await db.createTable('inventory', [
+                {id:'c', name:'Coffee', stock:8},
+                {id:'a', name:'Tea', stock:2},
+                {id:'b', name:'Coffee', stock:4},
+              ]);
+              table.close();
+              console.log(JSON.stringify(true));
+            } finally { db.close(); }
+            """);
+
+        using var provider = new LanceDBOASIS(dataset);
+        INativeDataQueryProvider reader = provider;
+        var sources = await reader.ListNativeDataSourcesAsync();
+        Assert.IsFalse(sources.IsError, sources.Message);
+        Assert.AreEqual("inventory", sources.Result.Single().Name);
+        var first = await reader.ReadNativeRecordsAsync("inventory", null, 1);
+        Assert.IsFalse(first.IsError, first.Message);
+        Assert.AreEqual("a", first.Result.Records.Single().NativeKey);
+        Assert.IsNotNull(first.Result.ContinuationToken);
+        var rest = await reader.ReadNativeRecordsAsync("inventory", first.Result.ContinuationToken, 2);
+        Assert.IsFalse(rest.IsError, rest.Message);
+        CollectionAssert.AreEqual(new[] { "b", "c" }, rest.Result.Records.Select(record => record.NativeKey).ToArray());
+        Assert.IsNull(rest.Result.ContinuationToken);
+
+        var query = await reader.QueryNativeRecordsAsync("inventory", "name", "Coffee", new[] { "stock" }, 1);
+        Assert.IsFalse(query.IsError, query.Message);
+        var match = query.Result.Single();
+        Assert.AreEqual(rest.Result.Records[0].NativeKey, match.NativeKey);
+        Assert.AreEqual(4L, Convert.ToInt64(match.Fields.Single().Value));
+
+        Assert.IsFalse((await provider.DeActivateProviderAsync()).IsError);
+        Assert.IsNull(provider.SdkProcessId);
+        var observation = await RunSdk(dataset, """
+            import { connect } from '@lancedb/lancedb';
+            const db = await connect(process.argv[1]);
+            try {
+              const table = await db.openTable('inventory');
+              try { console.log(JSON.stringify({tables:await db.tableNames(), count:await table.countRows()})); }
+              finally { table.close(); }
+            } finally { db.close(); }
+            """);
+        Assert.AreEqual(3, observation.GetProperty("count").GetInt32());
+        CollectionAssert.AreEqual(new[] { "inventory" }, observation.GetProperty("tables").EnumerateArray()
+            .Select(value => value.GetString()).ToArray());
+        await File.WriteAllTextAsync(Path.Combine(root, "native-data.json"),
+            JsonSerializer.Serialize(new { passed = 1, workerStopped = true, sourceRecords = 3 }));
+    }
+
+    private static Task<JsonElement> Inspect(string dataset)
     {
         const string script = """
         import { connect } from '@lancedb/lancedb';
@@ -148,6 +215,11 @@ public class LanceNativeStorageTests
           finally { table.close(); }
         } finally { db.close(); }
         """;
+        return RunSdk(dataset, script);
+    }
+
+    private static async Task<JsonElement> RunSdk(string dataset, string script)
+    {
         var start = new ProcessStartInfo("node") { UseShellExecute = false, CreateNoWindow = true,
             RedirectStandardOutput = true, RedirectStandardError = true,
             WorkingDirectory = Path.Combine(AppContext.BaseDirectory, "LanceDbSdkBridge") };

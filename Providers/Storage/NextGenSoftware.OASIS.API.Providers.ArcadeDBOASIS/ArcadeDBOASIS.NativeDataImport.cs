@@ -90,7 +90,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ArcadeDBOASIS
         }
 
         private static async Task<JsonDocument> QueryNativeAsync(NativeTarget target, NativeConnection connection, string sql,
-            CancellationToken cancellationToken)
+            CancellationToken cancellationToken, IReadOnlyDictionary<string, object>? parameters = null)
         {
             var username = connection.Require("username");
             var password = connection.Require("password");
@@ -101,7 +101,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ArcadeDBOASIS
             };
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic",
                 Convert.ToBase64String(Encoding.UTF8.GetBytes(username + ":" + password)));
-            using var content = new StringContent(JsonSerializer.Serialize(new { language = "sql", command = sql }), Encoding.UTF8,
+            using var content = new StringContent(JsonSerializer.Serialize(new { language = "sql", command = sql, @params = parameters ?? new Dictionary<string, object>() }), Encoding.UTF8,
                 "application/json");
             using var response = await client.PostAsync("api/v1/query/" + target.Database, content, cancellationToken).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode) throw new InvalidDataException($"ArcadeDB answered {(int)response.StatusCode}.");

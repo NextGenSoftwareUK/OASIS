@@ -10,6 +10,15 @@ namespace NextGenSoftware.OASIS.API.Providers.TelosOASIS.TestHarness
     {
         static async Task Main(string[] args)
         {
+            var antelopeEndpoint = Environment.GetEnvironmentVariable("OASIS_ANTELOPE_ENDPOINT");
+
+            if (!string.IsNullOrWhiteSpace(antelopeEndpoint))
+            {
+                // A local Antelope chain with the OASIS contract deployed (Scripts/CI/chains/antelope.sh): one real save and load round trip.
+                await global::NextGenSoftware.OASIS.Providers.TestHarnessSupport.LocalChainRoundTrip.RoundTripAsync(new global::NextGenSoftware.OASIS.API.Providers.TelosOASIS.TelosOASIS(antelopeEndpoint, Environment.GetEnvironmentVariable("OASIS_ANTELOPE_ACCOUNT"), Environment.GetEnvironmentVariable("OASIS_ANTELOPE_CHAIN_ID"), Environment.GetEnvironmentVariable("OASIS_ANTELOPE_PRIVATE_KEY")));
+                return;
+            }
+
             Console.WriteLine("🚀 TelosOASIS Provider Test Harness Starting...");
             Console.WriteLine("================================================");
 

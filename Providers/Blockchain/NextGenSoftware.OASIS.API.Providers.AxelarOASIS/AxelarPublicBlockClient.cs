@@ -22,7 +22,8 @@ internal sealed class AxelarPublicBlockClient : IDisposable
     {
         var handler = (SocketsHttpHandler)NativeConnectionGuard.CreateGuardedHttpHandler();
         handler.UseCookies = false;
-        handler.UseProxy = false;
+        // Keep public deployments direct. Owned development environments may use their configured proxy.
+        handler.UseProxy = NativeConnectionGuard.AllowPrivate;
         _client = new HttpClient(handler)
         {
             BaseAddress = new Uri("https://rest.axelar.posthuman.digital/cosmos/base/tendermint/v1beta1/blocks/")

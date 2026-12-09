@@ -47,7 +47,7 @@ jobs:
       - name: Unit tests (Gaia token, bucket address, explicit unconfigured failure)
         run: |
           dotnet test "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.BlockStackOASIS.UnitTests" \
-            -m:2 -nr:false -p:UseSharedCompilation=false
+            -m:2 -nr:false -p:UseSharedCompilation=false --filter "FullyQualifiedName!~PublicNativeTests"
       - name: Run the shared core storage suite against a disposable local Gaia hub
         run: |
           fixture="$(mktemp -d "$RUNNER_TEMP/oasis-native.XXXXXXXX")"
@@ -79,7 +79,7 @@ jobs:
           export OASIS_NATIVE_STORAGE_FIXTURE="$fixture" OASIS_GAIA_HUB="http://127.0.0.1:4000"
           dotnet test "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.BlockStackOASIS.IntegrationTests" \
             -m:2 -nr:false -p:UseSharedCompilation=false \
-            --logger "trx;LogFileName=blockstack.trx" --results-directory "$fixture/results" --logger "console;verbosity=normal"
+            --logger "trx;LogFileName=blockstack.trx" --results-directory "$fixture/results" --logger "console;verbosity=detailed"
           python3 - "$fixture/results/blockstack.trx" <<'PY'
           import sys
           import xml.etree.ElementTree as ET

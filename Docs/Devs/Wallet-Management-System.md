@@ -252,11 +252,11 @@ The wallet management system is integrated with all OASIS blockchain providers:
 
 ## Related Documentation
 
-- [OASIS Developer Index](Dev-Index.md)
-- [Provider Management](Provider-Management.md)
-- [Avatar Management](Avatar-Management.md)
-- [Transaction Management](Transaction-Management.md)
-- [Security Best Practices](Security-Best-Practices.md)
+- OASIS Developer Index
+- Provider Management
+- Avatar Management
+- Transaction Management
+- Security Best Practices
 
 ## Examples
 

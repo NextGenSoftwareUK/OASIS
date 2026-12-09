@@ -1,6 +1,7 @@
 using System.Text;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NextGenSoftware.OASIS.API.Core.Objects.NativeData;
+using NextGenSoftware.OASIS.API.Core.Queries;
 
 namespace NextGenSoftware.OASIS.API.Providers.QdrantOASIS.IntegrationTests;
 
@@ -53,5 +54,29 @@ public class QdrantNativeImportAcceptanceTests
             Assert.IsTrue(++pages < 5, "Paging did not finish.");
         } while (continuation != null);
         CollectionAssert.AreEquivalent(new[] { "1", "2", "3" }, keys);
+
+        // Virtual mappings: Qdrant filters the same payload in place, in point id order.
+        (await http.PutAsync($"collections/{index}/points?wait=true", new StringContent(
+            "{\"points\":[{\"id\":1,\"vector\":[0,1],\"payload\":{\"name\":\"one\",\"qty\":1,\"paid\":true,\"tags\":[\"x\"]}}," +
+            "{\"id\":2,\"vector\":[1,0],\"payload\":{\"name\":\"Two\",\"qty\":2.5,\"paid\":false}}," +
+            "{\"id\":3,\"vector\":[1,1],\"payload\":{\"qty\":\"2\"}}]}", Encoding.UTF8, "application/json"))).EnsureSuccessStatusCode();
+        async Task<string> Keys(string field, CosmicQueryComparisonOperator comparison, object value, int limit = 10)
+        {
+            var found = await reader.QueryNativePredicateRecordsAsync(index, new[] { new NativeRecordFilter(field, comparison, value) },
+                new[] { "name" }, limit, connection);
+            Assert.IsFalse(found.IsError, found.Message);
+            return string.Join(",", found.Result.Select(record => record.NativeKey));
+        }
+        Assert.AreEqual("1", await Keys("name", CosmicQueryComparisonOperator.Equal, "one"));
+        Assert.AreEqual("", await Keys("name", CosmicQueryComparisonOperator.Equal, "two"));
+        Assert.AreEqual("1,3", await Keys("name", CosmicQueryComparisonOperator.NotEqual, "Two"));
+        Assert.AreEqual("1", await Keys("paid", CosmicQueryComparisonOperator.Equal, true));
+        Assert.AreEqual("1", await Keys("qty", CosmicQueryComparisonOperator.Equal, 1));
+        Assert.AreEqual("2", await Keys("qty", CosmicQueryComparisonOperator.GreaterThan, 1));
+        Assert.AreEqual("1,3", await Keys("qty", CosmicQueryComparisonOperator.NotEqual, 2.5));
+        Assert.AreEqual("3", await Keys("qty", CosmicQueryComparisonOperator.Equal, "2"));
+        Assert.AreEqual("1", await Keys("qty", CosmicQueryComparisonOperator.LessThan, 9, 1));
+        var arrays = await reader.QueryNativeRecordsAsync(index, "tags", "x", new[] { "name" }, 5, connection);
+        Assert.AreEqual("NATIVE_QUERY_INVALID", arrays.ErrorCode, arrays.Message);
     }
 }

@@ -29,6 +29,8 @@ jobs:
           ref: ${{ inputs.source_ref || github.sha }}
           submodules: recursive
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+      - name: Docs quote the enforced plan limits
+        run: python3 Scripts/check_plan_limits_sync.py
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
@@ -65,7 +67,8 @@ jobs:
       - name: Build WEB4 for compiled-controller protocol tests
         run: dotnet build ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/NextGenSoftware.OASIS.API.ONODE.WebAPI.csproj -c Debug -m:1
       - name: Verify Azure Cosmos DB virtual query and identity rules
-        if: ${{ inputs.source_ref != '' }}
+        # Push to Development qualifies the pushed commit too, so a skipped step can never pass as green.
+        if: ${{ inputs.source_ref != '' || github.event_name == 'push' }}
         shell: pwsh
         run: |
           & Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner cosmos-virtual-holon-ci -Operation {
@@ -158,7 +161,8 @@ jobs:
             if ($LASTEXITCODE) { throw 'Hedera public account qualification failed.' }
           }
       - name: Verify configured SQLite Virtual Holon reads
-        if: ${{ inputs.source_ref != '' }}
+        # Push to Development qualifies the pushed commit too, so a skipped step can never pass as green.
+        if: ${{ inputs.source_ref != '' || github.event_name == 'push' }}
         shell: pwsh
         run: |
           & Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner sqlite-virtual-holon-ci -Operation {
@@ -166,7 +170,8 @@ jobs:
             if ($LASTEXITCODE) { throw 'SQLite virtual Holon qualification failed.' }
           }
       - name: Verify native entity-selected All on three stores
-        if: ${{ inputs.source_ref != '' }}
+        # Push to Development qualifies the pushed commit too, so a skipped step can never pass as green.
+        if: ${{ inputs.source_ref != '' || github.event_name == 'push' }}
         shell: pwsh
         run: |
           $env:OASIS_CQL_NEO_ENTITY_PROJECTION_ROOT = (Get-Location).Path

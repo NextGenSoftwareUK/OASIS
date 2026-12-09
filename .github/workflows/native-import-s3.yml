@@ -2,7 +2,7 @@ name: S3 native data import
 
 on:
   push:
-    branches: [work/native-import-s3-compat, Development]
+    branches: [work/native-import-s3-compat, work/mira-track4, Development]
     paths:
       - '.github/workflows/native-import-s3.yml'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.MinIOOASIS/**'
@@ -10,6 +10,7 @@ on:
       - 'Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.S3/**'
       - 'Providers/Cloud/NextGenSoftware.OASIS.API.Providers.AWSS3OASIS/**'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.TigrisOASIS/**'
+      - 'OASIS Architecture/NextGenSoftware.OASIS.OASISBootLoader/NextGenSoftware.OASIS.OASISBootLoader.csproj'
       - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MinIOOASIS.IntegrationTests/**'
   workflow_dispatch:
 

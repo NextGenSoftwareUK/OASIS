@@ -63,7 +63,7 @@ jobs:
           dotnet-version: '10.0.x'
 
       - name: Run the Solr unit tests
-        run: dotnet test "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.SolrOASIS.UnitTests" -m:2 -nr:false -p:UseSharedCompilation=false
+        run: dotnet test "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.SolrOASIS.UnitTests" --logger "console;verbosity=detailed" -m:2 -nr:false -p:UseSharedCompilation=false
 
       - name: Verify shared storage against Solr
         shell: bash
@@ -144,7 +144,7 @@ jobs:
             ./Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner CI-SolrNativeStorage -Operation {
               $project = "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.SolrOASIS.IntegrationTests"
               $filter = "FullyQualifiedName~SolrNativeStorageConformanceTests"
-              dotnet test $project --filter $filter --logger "trx;LogFileName=solr.trx" --results-directory $env:OASIS_SOLR_REPORT_DIRECTORY /m:2 /nr:false /p:UseSharedCompilation=false
+              dotnet test $project --filter $filter --logger "console;verbosity=detailed" --logger "trx;LogFileName=solr.trx" --results-directory $env:OASIS_SOLR_REPORT_DIRECTORY /m:2 /nr:false /p:UseSharedCompilation=false
               if ($LASTEXITCODE -ne 0) { throw "Solr native lifecycle checks failed." }
               [xml]$report = Get-Content -LiteralPath (Join-Path $env:OASIS_SOLR_REPORT_DIRECTORY "solr.trx") -Raw
               $counters = $report.SelectSingleNode("//*[local-name()=`"Counters`"]")

@@ -136,4 +136,4 @@ resources without inheriting Redis certification. Preserve this green scope and
 explicit volatile lifecycle. Shared-index atomicity, conditional writes, broader
 history/children and complete ORM/production acceptance remain open.
 
-[Inventory](CQL_ALL_PROVIDER_MVP_INVENTORY.md) / [status](CURRENT_STATUS.md).
+[Inventory](../CQL_ALL_PROVIDER_MVP_INVENTORY.md) / [status](../CURRENT_STATUS.md).

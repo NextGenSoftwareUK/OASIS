@@ -103,6 +103,18 @@ AES-256-GCM under `SHA-256(ECDH shared secret || "oasis-e2e:v1:" + deviceId)`.
 **.NET Edge.** `EdgeDeviceIdentity.Create`, `EdgeMessageCrypto.Encrypt` / `Decrypt`; the same test vector is checked
 by both implementations. The host stores the private key in protected storage and publishes the public key.
 
-**Limits.** The key directory is trusted (no safety-number verification yet, so a malicious server could substitute
-keys); a new device cannot read older messages; the browser engine keeps its private key beside the local history;
+**Safety numbers.** To catch a key swapped in the directory, two people compare a safety number out of band:
+JavaScript `safetyNumber(myPublicKey, theirPublicKey)` / `deviceKeyFingerprint(publicKey)`, .NET
+`EdgeKeyFingerprint.SafetyNumber` / `ForDevice`. Six groups of five digits per device from SHA-256 of the key; the pair
+is the two fingerprints in sorted order, so both sides see the same 60 digits. The shared vector carries the expected
+fingerprint, so both implementations stay in step.
+
+**Server never sees plain text.** `MessagingE2eSqliteTests` sends a real envelope through `MessagingManager` on SQLite,
+syncs it back unchanged, decrypts it on both devices, and scans every file of the store for the plain text.
+
+**Verify screen.** In encrypted direct chats the shared view (every UI library and OPORTAL) shows a Verify button. It
+lists one safety number per device of the other person; "mark as verified" records those keys, and a later key change
+is flagged.
+
+**Limits.** The key directory is trusted unless people compare safety numbers; a new device cannot read older messages; the browser engine keeps its private key beside the local history;
 Unity's runtime may not provide AES-GCM, which has not been verified.

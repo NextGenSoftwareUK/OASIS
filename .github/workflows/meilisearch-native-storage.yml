@@ -63,7 +63,7 @@ jobs:
           dotnet-version: '10.0.x'
 
       - name: Run the Meilisearch unit tests
-        run: dotnet test "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MeilisearchOASIS.UnitTests" -m:2 -nr:false -p:UseSharedCompilation=false
+        run: dotnet test "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MeilisearchOASIS.UnitTests" --logger "console;verbosity=detailed" -m:2 -nr:false -p:UseSharedCompilation=false
 
       - name: Verify shared storage against Meilisearch
         shell: bash
