@@ -149,7 +149,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS
         // Nearby lookups read the avatars/holons held on the shared EVM storage, filtered by their Latitude/Longitude metadata.
         public NextGenSoftware.OASIS.Common.OASISResult<System.Collections.Generic.IEnumerable<NextGenSoftware.OASIS.API.Core.Interfaces.IAvatar>> GetAvatarsNearMe(long geoLat, long geoLong, int radiusInMeters)
         {
-            if (_evm != null) return _evm.GetAvatarsNearMe(geoLat, geoLong, radiusInMeters);
+            if (_store != null) return _store.GetAvatarsNearMe(geoLat, geoLong, radiusInMeters);
             var result = new NextGenSoftware.OASIS.Common.OASISResult<System.Collections.Generic.IEnumerable<NextGenSoftware.OASIS.API.Core.Interfaces.IAvatar>>();
             NextGenSoftware.OASIS.Common.OASISErrorHandling.HandleError(ref result, "ChainLinkOASIS has no OASIS record store configured, so there is nothing to search near a location.");
             return result;
@@ -157,7 +157,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS
 
         public NextGenSoftware.OASIS.Common.OASISResult<System.Collections.Generic.IEnumerable<NextGenSoftware.OASIS.API.Core.Interfaces.IHolon>> GetHolonsNearMe(long geoLat, long geoLong, int radiusInMeters, NextGenSoftware.OASIS.API.Core.Enums.HolonType holonType = NextGenSoftware.OASIS.API.Core.Enums.HolonType.All)
         {
-            if (_evm != null) return _evm.GetHolonsNearMe(geoLat, geoLong, radiusInMeters, holonType);
+            if (_store != null) return _store.GetHolonsNearMe(geoLat, geoLong, radiusInMeters, holonType);
             var result = new NextGenSoftware.OASIS.Common.OASISResult<System.Collections.Generic.IEnumerable<NextGenSoftware.OASIS.API.Core.Interfaces.IHolon>>();
             NextGenSoftware.OASIS.Common.OASISErrorHandling.HandleError(ref result, "ChainLinkOASIS has no OASIS record store configured, so there is nothing to search near a location.");
             return result;
