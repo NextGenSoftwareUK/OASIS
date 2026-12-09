@@ -70,10 +70,10 @@ public static class DruidSqlCqlCompiler
                 return Quote("$." + string.Join(".", segments));
             }
             int Length(CosmicQueryPath path) => path.IsMetadata ? 1 + path.Segments.Count : path.Segments.Count;
-            string Raw(CosmicQueryPath path) => "JSON_QUERY(" + Doc + "," + PathOf(path, Length(path)) + ")";
+            string Raw(CosmicQueryPath path) => "CAST(JSON_QUERY(" + Doc + "," + PathOf(path, Length(path)) + ") AS VARCHAR)";
             string Value(CosmicQueryPath path) => "JSON_VALUE(" + Doc + "," + PathOf(path, Length(path)) + ")";
             string Parents(CosmicQueryPath path)
-                => string.Join(" AND ", Enumerable.Range(1, Length(path) - 1).Select(length => "JSON_QUERY(" + Doc + "," + PathOf(path, length) + ") LIKE '{%'").DefaultIfEmpty("1=1"));
+                => string.Join(" AND ", Enumerable.Range(1, Length(path) - 1).Select(length => "CAST(JSON_QUERY(" + Doc + "," + PathOf(path, length) + ") AS VARCHAR) LIKE '{%'").DefaultIfEmpty("1=1"));
             string IsString(CosmicQueryPath path) => "(" + Parents(path) + " AND " + Raw(path) + " LIKE '\"%')";
             string Safe(string expression) => "(CASE WHEN " + expression + " THEN 1 ELSE 0 END)=1";
             string Symbol(CosmicQueryComparisonOperator operation) => operation switch {
