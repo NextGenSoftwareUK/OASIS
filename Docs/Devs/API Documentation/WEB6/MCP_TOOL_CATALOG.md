@@ -532,9 +532,9 @@ All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISRes
 | `web6_orchestrate_autogen` | WEB6 Orchestrators: runs an AutoGen conversation initiation (initialMessage plus optional systemMessage) through WEB6 completions and returns the assistant reply in AutoGen's message shape. |
 | `web6_orchestrate_crewai` | WEB6 Orchestrators: runs a CrewAI-style task list as WEB6 completions. Each task has Id, Agent, Description, ExpectedOutput. process 'sequential' feeds each task the earlier outputs; 'hierarchical' adds a final manager synthesis. |
 | `web6_orchestrate_langgraph` | WEB6 Orchestrators: executes one LangGraph node's LLM step. Supply NodeName, optional Instruction, the current State and Messages; returns the updated state (State["<node>_output"]), NextNode and messages. |
-| `web6_orchestrator_invoke` | WEB6: invokes a registered orchestrator adapter with a normalised request, translating to/from its native protocol wire format (MCP, A2A, ACP, ANP, LangGraph, OpenAI Agents SDK, Nostr NIP-90, LangChain, AutoGen, CrewAI, SemanticKernel, BeeAgent, Temporal, Dapr, NATSJetStream, gRPC, GraphQL, Kafka, AMQP, MQTT, Webhook — 22 protocols) under the hood. |
-| `web6_orchestrator_list` | WEB6: lists every registered orchestrator adapter. |
-| `web6_orchestrator_register` | WEB6: registers an external agent/orchestrator endpoint (MCP server, A2A agent, LangChain/AutoGen/CrewAI/Semantic Kernel deployment, or generic webhook). |
+| `web6_orchestrator_invoke` | WEB6: invokes one of your own registered orchestrator adapters with a normalised request, translating to/from its native protocol wire format (MCP, A2A, ACP, ANP, LangGraph, OpenAI Agents SDK, Nostr NIP-90, LangChain, AutoGen, CrewAI, SemanticKernel, BeeAgent, Temporal, Dapr, NATSJetStream, gRPC, GraphQL, Kafka, AMQP, MQTT, Webhook — 21 protocols) under the hood. |
+| `web6_orchestrator_list` | WEB6: lists your own registered orchestrator adapters. |
+| `web6_orchestrator_register` | WEB6: registers an external agent/orchestrator endpoint, owned by you (MCP server, A2A agent, LangChain/AutoGen/CrewAI/Semantic Kernel deployment, or generic webhook). |
 
 ## WEB7 commands (9)
 

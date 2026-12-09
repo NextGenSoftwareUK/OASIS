@@ -18,6 +18,7 @@ namespace NextGenSoftware.OASIS.API.Providers.EASOASIS.UnitTests
         // The retained catalogue is mandatory: a missing variable fails the test instead of skipping it.
         [TestMethod]
         [TestCategory("NativeEasPublic")]
+        [TestCategory("RequiresSetting")]
         public async Task RetainedNativeCatalogueReturnsThreeAndFilteredTwo()
         {
             string path = Environment.GetEnvironmentVariable("COSMIC_EAS_PUBLIC_SOURCE")

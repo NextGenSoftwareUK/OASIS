@@ -15,6 +15,7 @@ public sealed class SuiZkLoginPublicNativeTests
     // The retained catalogue is mandatory: a missing variable fails the test instead of skipping it.
     [TestMethod]
     [TestCategory("NativeSuiZkLoginPublic")]
+    [TestCategory("RequiresSetting")]
     public async Task RetainedNativeCatalogueRunsIdentityLookupThreeAndTwo()
     {
         string path = Environment.GetEnvironmentVariable("COSMIC_SUIZKLOGIN_PUBLIC_SOURCE")
