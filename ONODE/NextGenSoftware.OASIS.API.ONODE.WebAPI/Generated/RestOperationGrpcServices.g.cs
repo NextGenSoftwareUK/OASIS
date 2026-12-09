@@ -605,6 +605,34 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/OLand/quotes") }, request, context);
     }
 
+    public sealed class RestHoloNETSandboxGrpcService : RestHoloNETSandboxService.RestHoloNETSandboxServiceBase
+    {
+        private readonly RestOperationDispatcher _dispatcher;
+        public RestHoloNETSandboxGrpcService(RestOperationDispatcher dispatcher) => _dispatcher = dispatcher;
+        public override Task<RestResponse> DeleteData(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("DELETE", "/api/sandbox/holonet/data/{key}") }, request, context);
+        public override Task<RestResponse> GetBoard(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/sandbox/holonet/board") }, request, context);
+        public override Task<RestResponse> GetData(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/sandbox/holonet/data") }, request, context);
+        public override Task<RestResponse> GetHyperNET(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/sandbox/holonet/hypernet/{id}") }, request, context);
+        public override Task<RestResponse> GetStatus(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/sandbox/holonet/status") }, request, context);
+        public override Task<RestResponse> PostToBoard(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/sandbox/holonet/board") }, request, context);
+        public override Task<RestResponse> Compare(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/sandbox/holonet/compare") }, request, context);
+        public override Task<RestResponse> RunDemo(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/sandbox/holonet/demos/{name}") }, request, context);
+        public override Task<RestResponse> StartHyperNET(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/sandbox/holonet/hypernet") }, request, context);
+        public override Task<RestResponse> SaveAndReadRecord(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/sandbox/holonet/records") }, request, context);
+        public override Task<RestResponse> SaveData(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("PUT", "/api/sandbox/holonet/data/{key}") }, request, context);
+    }
+
     public sealed class RestSandboxGrpcService : RestSandboxService.RestSandboxServiceBase
     {
         private readonly RestOperationDispatcher _dispatcher;
@@ -1570,6 +1598,7 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
             endpoints.MapGrpcService<RestMessagingGrpcService>();
             endpoints.MapGrpcService<RestNativeDataGrpcService>();
             endpoints.MapGrpcService<RestOLandGrpcService>();
+            endpoints.MapGrpcService<RestHoloNETSandboxGrpcService>();
             endpoints.MapGrpcService<RestSandboxGrpcService>();
             endpoints.MapGrpcService<RestSettingsGrpcService>();
             endpoints.MapGrpcService<RestCqlSidecarsGrpcService>();

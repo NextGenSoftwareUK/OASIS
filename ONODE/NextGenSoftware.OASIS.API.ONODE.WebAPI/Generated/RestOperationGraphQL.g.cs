@@ -1249,6 +1249,31 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
     }
 
     [ExtendObjectType(OperationTypeNames.Query)]
+    public sealed class RestHoloNETSandboxQuery
+    {
+        [GraphQLName("holoNETSandboxGetBoard")]
+        public Task<RestOperationResult> HoloNETSandboxGetBoard([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("GET", "/api/sandbox/holonet/board") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("holoNETSandboxGetData")]
+        public Task<RestOperationResult> HoloNETSandboxGetData([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("GET", "/api/sandbox/holonet/data") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("holoNETSandboxGetHyperNET")]
+        public Task<RestOperationResult> HoloNETSandboxGetHyperNET([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("GET", "/api/sandbox/holonet/hypernet/{id}") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("holoNETSandboxGetStatus")]
+        public Task<RestOperationResult> HoloNETSandboxGetStatus([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("GET", "/api/sandbox/holonet/status") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+    }
+
+    [ExtendObjectType(OperationTypeNames.Query)]
     public sealed class RestSearchQuery
     {
         [GraphQLName("searchGet")]
@@ -2456,6 +2481,46 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
     }
 
     [ExtendObjectType(OperationTypeNames.Mutation)]
+    public sealed class RestHoloNETSandboxMutation
+    {
+        [GraphQLName("holoNETSandboxDeleteData")]
+        public Task<RestOperationResult> HoloNETSandboxDeleteData([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("DELETE", "/api/sandbox/holonet/data/{key}") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("holoNETSandboxPostToBoard")]
+        public Task<RestOperationResult> HoloNETSandboxPostToBoard([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/sandbox/holonet/board") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("holoNETSandboxCompare")]
+        public Task<RestOperationResult> HoloNETSandboxCompare([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/sandbox/holonet/compare") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("holoNETSandboxRunDemo")]
+        public Task<RestOperationResult> HoloNETSandboxRunDemo([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/sandbox/holonet/demos/{name}") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("holoNETSandboxStartHyperNET")]
+        public Task<RestOperationResult> HoloNETSandboxStartHyperNET([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/sandbox/holonet/hypernet") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("holoNETSandboxSaveAndReadRecord")]
+        public Task<RestOperationResult> HoloNETSandboxSaveAndReadRecord([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/sandbox/holonet/records") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("holoNETSandboxSaveData")]
+        public Task<RestOperationResult> HoloNETSandboxSaveData([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("PUT", "/api/sandbox/holonet/data/{key}") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+    }
+
+    [ExtendObjectType(OperationTypeNames.Mutation)]
     public sealed class RestSandboxMutation
     {
         [GraphQLName("sandboxDeleteSession")]
@@ -3646,6 +3711,7 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
                 .AddTypeExtension<RestOLandQuery>()
                 .AddTypeExtension<RestProviderQuery>()
                 .AddTypeExtension<RestSandboxQuery>()
+                .AddTypeExtension<RestHoloNETSandboxQuery>()
                 .AddTypeExtension<RestSearchQuery>()
                 .AddTypeExtension<RestSeedsQuery>()
                 .AddTypeExtension<RestSettingsQuery>()
@@ -3671,6 +3737,7 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
                 .AddTypeExtension<RestMessagingMutation>()
                 .AddTypeExtension<RestNativeDataMutation>()
                 .AddTypeExtension<RestOLandMutation>()
+                .AddTypeExtension<RestHoloNETSandboxMutation>()
                 .AddTypeExtension<RestSandboxMutation>()
                 .AddTypeExtension<RestSettingsMutation>()
                 .AddTypeExtension<RestSelfAvatarProfileMutation>()
