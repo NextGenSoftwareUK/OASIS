@@ -436,3 +436,8 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 
 - Failover run 48261120452 (per-avatar email fix): Arbitrum wrapper now passes; 3 of 5 pass. Remaining failure was the history response-loss capacity check: the node refuses to estimate gas for a payload that would revert, so my always-estimate change hid the transaction hash the test (and reconciliation) rely on. A node-rejected estimate now submits at the 3,000,000 ceiling so the chain records the failed outcome; other estimate faults keep their cause. The V2 factory failure was a leftover journal from that failure. Re-dispatched; not yet proven.
 - Nearby lookups on 18 EVM providers proven (PR 601, matrix 11906/12148).
+
+## 2026-12-09 - Atlas (Claude): no submit after a rejected gas estimate (Tech Lead review)
+
+- Removed the 3,000,000 ceiling submit. When the node rejects the gas estimate (the call would revert) nothing is sent: the decoded revert reason is the error (Web3MutationReconciliationException, empty hash, no receipt). Any other estimate fault keeps its cause, never a guessed limit.
+- History response-loss test now asserts that error and that no intent reached submission, instead of a failed on-chain receipt. Failover re-run pending.
