@@ -324,6 +324,21 @@
     {
       "reason": "ActivityPub federates actors and activities over HTTP inboxes/outboxes; it has no avatar-detail, email lookup, geolocation, bulk export/import, metadata-query or key-value store.",
       "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
+    },
+    {
+      "reason": "Mastodon (the ActivityPub server this provider talks to) exposes accounts by explicit id, lookup by handle and search; there is no endpoint that returns a complete collection of an instance's accounts, so LoadAllAvatars cannot be answered. Explicit-id alternatives are LoadAccountBatch and LoadAccountDetailBatch.",
+      "pattern": "^LoadAllAvatars(Async)?$",
+      "source": "https://docs.joinmastodon.org/methods/accounts/"
+    },
+    {
+      "reason": "Mastodon identifies accounts and statuses by opaque server-assigned string ids and by URI; an OASIS GUID has no reversible native id, so loading by GUID cannot be answered. Native-id reads are LoadAccountBatch, LoadStatusBatch and the reply-graph reads.",
+      "pattern": "^(LoadAvatar|LoadHolon|LoadHolonsForParent)(Async)?$",
+      "source": "https://docs.joinmastodon.org/entities/Status/"
+    },
+    {
+      "reason": "ActivityPub client-to-server defines posting activities (Create, Update, Delete) to an actor's outbox for public federation; it has no private generic record storage, so saving or deleting an OASIS avatar or holon as a record cannot be answered. Account registration and status publication are separate consented operations.",
+      "pattern": "^(SaveAvatar|SaveHolon|SaveHolons|DeleteHolon)(Async)?$",
+      "source": "https://www.w3.org/TR/activitypub/#client-to-server-interactions"
     }
   ],
   "LoomOASIS": [

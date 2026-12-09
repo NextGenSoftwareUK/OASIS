@@ -15,6 +15,7 @@ public sealed class SafePublicNativeTests
     // The retained catalogue is mandatory: a missing variable fails the test instead of skipping it.
     [TestMethod]
     [TestCategory("NativeSafePublic")]
+    [TestCategory("RequiresSetting")]
     public async Task RetainedNativeCatalogueRunsIdentityLookupThreeAndTwo()
     {
         string path = Environment.GetEnvironmentVariable("COSMIC_SAFE_PUBLIC_SOURCE")

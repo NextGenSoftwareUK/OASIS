@@ -841,13 +841,13 @@ Delete a specific memory from an external provider.
 
 ### GET `/v1/orchestrators`
 
-List all registered orchestrator adapters.
+List your own registered orchestrator adapters.
 
 ---
 
 ### POST `/v1/orchestrators`
 
-Register an orchestrator adapter.
+Register an orchestrator adapter, owned by you.
 
 **Request body:**
 ```json
@@ -865,7 +865,7 @@ Register an orchestrator adapter.
 
 ### POST `/v1/orchestrators/invoke`
 
-Invoke a registered orchestrator adapter.
+Invoke one of your own registered orchestrator adapters. Any other id is refused before a request is made.
 
 **Request body:**
 ```json
@@ -1003,7 +1003,7 @@ WEB6 exposes a HotChocolate GraphQL endpoint at `POST /graphql`. The schema cove
 | `storedKeyProviders(avatarId)` | List providers that have a stored key |
 | `classifyTask(text)` | ML.NET in-process task classification |
 | `analyseSentiment(text)` | ML.NET sentiment analysis |
-| `orchestratorAdapters` | List registered orchestrator adapters |
+| `orchestratorAdapters` | List your own registered orchestrator adapters |
 | `agentSkill(agentId, category)` | Get a FAHRN agent's skill document |
 | `providerStatus(refresh)` | Live health + latency for all AI providers |
 | `usageSummary(avatarId)` | Token and spend summary for an avatar |
