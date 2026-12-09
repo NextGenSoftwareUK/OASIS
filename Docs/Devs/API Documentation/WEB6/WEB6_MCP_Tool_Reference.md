@@ -713,7 +713,7 @@ Chunk a document, embed each chunk, and store only semantically unique chunks in
 ### Orchestrator Tools
 
 #### `web6_orchestrator_register`
-Register an external agent/orchestrator endpoint.
+Register an external agent/orchestrator endpoint, owned by you.
 
 **Parameters:** `config` (OrchestratorAdapterConfig), `avatarId` (string, optional)
 
@@ -722,14 +722,14 @@ Register an external agent/orchestrator endpoint.
 ---
 
 #### `web6_orchestrator_list`
-List all registered orchestrator adapters.
+List your own registered orchestrator adapters.
 
 **Parameters:** `avatarId` (string, optional)
 
 ---
 
 #### `web6_orchestrator_invoke`
-Invoke a registered adapter with a problem.
+Invoke one of your own registered adapters with a problem.
 
 **Parameters:** `request` (OrchestratorInvokeRequest — `adapterId`, `problem`, `avatarId`), `avatarId` (string, optional)
 
