@@ -680,7 +680,13 @@
       "DecentralandOASIS": [
         "ExportAllDataForAvatarByIdAsync",
         "LoadAvatarAsync",
-        "LoadAvatarDetailAsync"
+        "LoadAvatarDetailAsync",
+        "SaveAvatar",
+        "SaveAvatarAsync",
+        "SaveHolon",
+        "SaveHolonAsync",
+        "SaveHolons",
+        "SaveHolonsAsync"
       ],
       "SuiZkLoginOASIS": [
         "ExportAllDataForAvatarByIdAsync",
