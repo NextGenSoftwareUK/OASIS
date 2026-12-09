@@ -84,7 +84,12 @@ jobs:
             [[ "$attempt" != 90 ]]; sleep 2
           done
           python3 Scripts/Sandbox/build_isolated_x10_dna.py "$RUNNER_TEMP/web4/OASIS_DNA.json" "$RUNNER_TEMP/x10.db"
-          (cd "$RUNNER_TEMP/web4" && ASPNETCORE_URLS=http://127.0.0.1:5080 exec dotnet NextGenSoftware.OASIS.API.ONODE.WebAPI.dll > "$RUNNER_TEMP/web4.log" 2>&1) &
+          # The hosted sandbox's zero-price admission profile: without it WEB4 refuses CQL with CQL_ADMISSION_REQUIRED.
+          export SUBSCRIPTION_USAGE_ENABLED=true  # the profile is refused unless usage metering is on
+          # A throwaway empty Mongo: the supported empty-installation mode (refused if any ledger collection has data).
+          export SUBSCRIPTION_LEDGER_INITIAL_STATE=empty-new-installation
+          export PREPARED_STORAGE_ADMISSION_JSON="$(cat Scripts/Sandbox/cql-free-admission.json)"
+          (cd "$RUNNER_TEMP/web4" && PORT=5080 exec dotnet NextGenSoftware.OASIS.API.ONODE.WebAPI.dll > "$RUNNER_TEMP/web4.log" 2>&1) &
           api=$!
           for attempt in $(seq 1 90); do
             curl -s -o /dev/null http://127.0.0.1:5080/api/sandbox/faults && break

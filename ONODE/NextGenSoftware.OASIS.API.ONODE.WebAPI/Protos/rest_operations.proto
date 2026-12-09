@@ -275,6 +275,26 @@ service RestKeysService {
   rpc UpdateKey (RestRequest) returns (RestResponse);
 }
 
+service RestMessagingService {
+  rpc DeletePushSubscription (RestRequest) returns (RestResponse);
+  rpc Conversations (RestRequest) returns (RestResponse);
+  rpc GetCurrentAvatarMessageSummary (RestRequest) returns (RestResponse);
+  rpc Groups (RestRequest) returns (RestResponse);
+  rpc GroupMessages (RestRequest) returns (RestResponse);
+  rpc Presence (RestRequest) returns (RestResponse);
+  rpc GetPushSubscriptions (RestRequest) returns (RestResponse);
+  rpc GetPushVapidPublicKey (RestRequest) returns (RestResponse);
+  rpc Sync (RestRequest) returns (RestResponse);
+  rpc CreateGroup (RestRequest) returns (RestResponse);
+  rpc LeaveGroup (RestRequest) returns (RestResponse);
+  rpc AddGroupMembers (RestRequest) returns (RestResponse);
+  rpc MarkMessagesDelivered (RestRequest) returns (RestResponse);
+  rpc RegisterPushSubscription (RestRequest) returns (RestResponse);
+  rpc RealtimeTicket (RestRequest) returns (RestResponse);
+  rpc Send (RestRequest) returns (RestResponse);
+  rpc SendMessageToAvatar (RestRequest) returns (RestResponse);
+}
+
 service RestNativeDataService {
   rpc DeleteConnection (RestRequest) returns (RestResponse);
   rpc DeleteMapping (RestRequest) returns (RestResponse);
@@ -536,22 +556,6 @@ service RestMapService {
   rpc Search (RestRequest) returns (RestResponse);
 }
 
-service RestMessagingService {
-  rpc Conversations (RestRequest) returns (RestResponse);
-  rpc GetCurrentAvatarMessageSummary (RestRequest) returns (RestResponse);
-  rpc Groups (RestRequest) returns (RestResponse);
-  rpc GroupMessages (RestRequest) returns (RestResponse);
-  rpc Presence (RestRequest) returns (RestResponse);
-  rpc Sync (RestRequest) returns (RestResponse);
-  rpc CreateGroup (RestRequest) returns (RestResponse);
-  rpc LeaveGroup (RestRequest) returns (RestResponse);
-  rpc AddGroupMembers (RestRequest) returns (RestResponse);
-  rpc MarkMessagesDelivered (RestRequest) returns (RestResponse);
-  rpc RealtimeTicket (RestRequest) returns (RestResponse);
-  rpc Send (RestRequest) returns (RestResponse);
-  rpc SendMessageToAvatar (RestRequest) returns (RestResponse);
-}
-
 service RestNftService {
   rpc GetNFTProviderFromProviderType (RestRequest) returns (RestResponse);
   rpc LoadAllWeb4GeoNFTsAsync (RestRequest) returns (RestResponse);
@@ -671,6 +675,7 @@ service RestSubscriptionService {
   rpc GetPaidOveragePrices (RestRequest) returns (RestResponse);
   rpc GetOverageStatements (RestRequest) returns (RestResponse);
   rpc GetUsageMigrationInventory (RestRequest) returns (RestResponse);
+  rpc GetPlatformExposure (RestRequest) returns (RestResponse);
   rpc GetUsageAudit (RestRequest) returns (RestResponse);
   rpc GetAuthoritativeUsage (RestRequest) returns (RestResponse);
   rpc GetUsageEvents (RestRequest) returns (RestResponse);

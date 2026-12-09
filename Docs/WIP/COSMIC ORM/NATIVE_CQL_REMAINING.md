@@ -1,12 +1,12 @@
-# Native CQL: the 63 providers not yet CI-verified (2026-12-07, Cosmo (Claude))
+# Native CQL: the 34 providers not yet CI-verified (2026-12-07, Cosmo (Claude))
 
-177/240 are verified (NATIVE_CQL_VERIFIED.txt). A provider moves to that list only when its CI job is green.
+201/233 are verified (240 listed, less 2 that are not storage providers and 5 confirmed retired) (NATIVE_CQL_VERIFIED.txt). A provider moves to that list only when its CI job is green.
 
-## Written, waiting for CI (23)
+## Written, not yet green (0)
 
-AWSS3, MinIO, Upstash, VercelKV, CloudflareD1, Ceramic, Appwrite, Tableland, Urbit, Fastly, ONION-Protocol, Nostr, Arweave (its gateway has returned 500 to GitHub runners), Ankr, QuickNode, Infura, Web3Core, Zcash, HoloOASIS.Desktop, HoloOASIS.Unity, Temporal, Basechain, TRON (now read through the keyless PublicNode SolidityNode; passes locally).
+None.
 
-## Needs an account or key from David (23)
+## Needs an account or key from David (24)
 
 | Provider | What is needed |
 |---|---|
@@ -19,23 +19,33 @@ AWSS3, MinIO, Upstash, VercelKV, CloudflareD1, Ceramic, Appwrite, Tableland, Urb
 | OracleObjectStorage | Oracle Cloud bucket and keys |
 | Privy, PrivyServerWallets | Privy app id and secret |
 | Telegram | bot token and test chat |
+| Upstash | REST URL and token of an empty database |
 | Xata | database URL and key |
 | ZeroDev | project id |
 | Zilliz | Zilliz Cloud cluster (its query source only accepts that host) |
 
 Most of these still need CQL written (Algolia, BigQuery, Databricks, MotherDuck, Redshift, Snowflake, Telegram, OracleObjectStorage and Zilliz already have it).
 
-## Retired or unreachable (13)
+## Retired (5, out of the total, confirmed by Atlas on 2026-12-08)
 
-None of these has an official shutdown source recorded here yet, so none is proved impossible. Atlas owns retirement; Galadriel and Zapper are already being retired.
+ReadyPlayerMe (shut down 31 Jan 2026 after Netflix bought it), Zapper (all services stopped 3 Aug 2026, per Zerion's migration guide), Reservoir (NFT API shut down 15 Oct 2025), OpenZeppelinDefender (retired by decision on PR 561, approved by David), ProviderName (a template, not a provider). Sources are in Atlas's work log and ACTIONS-FOR-DAVID.
 
-Galadriel, Zapper, Fauna, Polybase, Reservoir, OpenZeppelinDefender, Loom, Cargo, ProviderName (a template, not a provider), ReadyPlayerMe, GelatoNetwork, OrionProtocol, PLAN. Observed on 2026-12-07: the API hosts of ReadyPlayerMe, GelatoNetwork and PLAN did not answer.
+## Unreachable or unresolved, still counted (8)
 
-## No query surface as built, or no data (4: Synapse and XMTP are workable; the other two are not storage providers)
+| Provider | State |
+|---|---|
+| Fauna | Atlas believes it shut down in 2025; no citation saved yet |
+| Polybase | testnet unreachable; no official notice; David has not confirmed |
+| Galadriel | devnet gave no answer; not a shutdown notice |
+| GelatoNetwork | relay host has no DNS answer, but the network is live; keep |
+| Loom | this is loom.com video, not Loom Network, so it is alive; needs its own account |
+| OrionProtocol | endpoint unresolved; David must identify one or approve a correction |
+| PLAN | plan-core deleted and hosts do not resolve; retirement waits on David (PLANOASIS-RETIRE-OR-REWRITE-2026-12-05) |
+| Cargo | no record of it |
+
+## No query surface as built, or no data (2, not storage providers)
 
 | Provider | Why |
 |---|---|
-| XMTP | holon save and load are not implemented in the provider; it needs a storage design first |
 | EdgeSQLite | a HyperDrive sync state store, not a storage provider |
 | HoloOASIS.Edge | a replication target, not a storage provider |
-| Synapse | CQL is written; its test needs three real RFQ transaction ids |

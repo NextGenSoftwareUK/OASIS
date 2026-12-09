@@ -278,3 +278,49 @@ Pinecone, MinIO, AWSS3, Dapr, Scuttlebutt, Marqo and Pinot. All nine build local
   unreachable without a recorded official source, 2 not storage providers. Basechain was wrongly listed as unreachable:
   it uses the Web3Core store, so the EVM job now runs its CQL (builds, not yet run). TRON's public source also admits the
   PublicNode SolidityNode (never sent a TronGrid key); 35/35 unit tests including the live one pass locally.
+
+## 7 December 2026 - stopped for the PC reboot - Cosmo (Claude)
+
+Resume here (start nothing until the Tech Lead messages):
+- 177/240. Nothing uncommitted; Development 7ecdc8d72c, master d57ebc03c2. No local processes or containers of mine.
+- Check one run each, then add green providers to NATIVE_CQL_VERIFIED.txt and the two headlines: awss3-minio, d1-native-storage,
+  minio-native-storage, popular-providers (Nostr, Arweave and others), evm (47776035597, Basechain), public-chain
+  (47776035538, TRON), storage-native-cql, Holo, Temporal, Zcash, x10 isolated (47766462613), sandbox tooling (47766462701).
+- Then Synapse (needs real RFQ transaction ids); XMTP storage overlaps Atlas.
+
+## 7 December 2026 (evening) - queued runs counted - Cosmo (Claude)
+
+- 195/240: 18 of the 23 written providers passed their CQL on the real engine or service (AWSS3, CloudflareD1, MinIO,
+  Appwrite, Ceramic, ONION-Protocol, Urbit, Fastly, Tableland, Arweave, Web3Core, Basechain, Infura, Ankr, QuickNode,
+  TRON, Zcash, Temporal). The EVM job itself failed later on ConnextOASIS storage delete, after those CQL checks passed.
+- Not green yet: Upstash, VercelKV, Nostr, HoloOASIS.Desktop, HoloOASIS.Unity.
+- Fixed, awaiting CI: VercelKV sent "application/json; charset=utf-8", which the Redis REST server rejects; HoloOASIS
+  Desktop and Unity CQL tests never enrolled the reviewed catalogue the provider requires; Nostr's CQL test now has its
+  own job instead of running only after the storage suite. Upstash needs the hosted service (writes require a sync token
+  no emulator returns), so it left the storage CQL matrix and moves to the account list.
+- ACTIONS-FOR-DAVID: the 24 account-only providers are listed with the concrete step, merged into the existing account entries.
+- Synapse: real RFQ ids come from /pending-transactions/missing-claim. SynapsePublicNativeTests passes locally (9/9) and
+  joined public-chain-native-cql.yml; not counted until CI is green.
+
+## 2026-12-07 - Cosmo (Claude): CI failures after the reboot
+
+- Nostr storage (run 47772452439): not the same cause as the CQL work; the CQL step never ran because the storage step failed first. The collection read after a delete failed once (Nostr storage passed the 7 runs before); the provider's message was not recorded, so the root cause is still open. The two storage modes now use separate Nostr authors (the second mode's failure was only leftovers of the first), and the test prints the provider's errors so the next failure names its cause.
+- X10 isolated acceptance (run 47766462613): WEB4 takes its port from `PORT`, so the flow was calling a port nothing served. Workflow fixed.
+- Sandbox tooling tests (run 47766462701): the dead proxy also applied to checkout. Now only the test steps get it.
+- Public-chain CQL: Arweave `/info` HTTP 500 and Ritual HTTP 429 from public endpoints. The job now makes three spaced attempts (test re-run only on a reported rate limit, never Bittensor).
+- Open: all new runs are queued on GitHub; native CQL count stays 195/240 until they pass.
+- Nostr storage defect found by reading the backend (not shown to be the CI failure): writes were dated from a per-process counter that ran ahead of the clock, so a later write from another instance could be older than the stored event and be ignored. Each write is now dated after what the relays hold for that key. A two-instance check was added to the storage test; compiles, waiting on CI.
+- Cancelled three of my superseded queued runs to shorten the queue.
+- HoloOASIS.Desktop native CQL passed on a real conductor (run 47916040850, 4/4 tests on ded220223): 196/240.
+- VercelKV (run 47916040937, all storage-native-cql jobs green) and HoloOASIS.Unity (run 47916040869) native CQL passed: 198/240.
+- Tess found that no workflow ran the two live Solana public tests (SolanaPublicAccountsNative, SolanaPublicCSharpDemoNative): added a solana job to public-chain-native-cql; waiting on CI.
+- XMTP native CQL added (XMTPOASIS.Cql.cs, over Atlas's EVM storage from PR 573) with a check in the EVM storage conformance; builds, waiting on evm-native-storage.
+- X10 isolated (run 47917703771) now reaches the CQL isolation check and stopped on CQL_ADMISSION_REQUIRED: the isolated WEB4 now gets the sandbox's zero-price admission profile. Tooling tests (run 47917703821): 633 ran, one module could not import `yaml`; the job installs it. Both waiting on CI.
+- Nostr (social run 47935106247, 1/1 passed) and XMTP (EVM storage run 47935642976, 78/78 incl. XMTP async with CQL) native CQL passed: 200/240.
+- X10 isolated run 47944541216: WEB4 refused the admission profile without SUBSCRIPTION_USAGE_ENABLED; now set. Tooling tests (run 47944541221) pass.
+- Synapse native CQL passed (public-chain run 47935106861; Solana's two live tests passed in the same run): 201/240. Nostr storage run 47935106645: the shared suite passed; only my new two-instance check failed (it saved with children, which the provider refuses) - fixed. In that run Arweave's job failed on the public gateway, and the Dapr, GUN, Marqo, Pinot, OrbitDB, Pinecone and Scuttlebutt storage jobs failed and are being diagnosed.
+- X10 isolated run 47978914778 failed to compile WEB4 (Core gitlink had Warp's avatar-name code before its DNA/Common definitions reached Development); Development has both now, so the workflow was dispatched again.
+- Nostr storage failure root cause (Tech Lead asked): reproduced on a local nostr-rs-relay container (1 run in 6 failed: "Error loading holons: The operation was canceled"). The relay logged one connection open for 30.0 s with nothing sent: it accepted the connection and never answered. The backend opens a new connection per exchange (about 5,400 in the six runs) and waited 30 s for a reply, then failed. Fix: each relay exchange is tried up to three times on a new connection with a 10 s reply deadline (queries and signed-event publishes are idempotent; refusals, bad signatures and caller cancellation are not retried). After the fix 12 of 12 local runs passed (one took 10 s longer, a retried stall). The container and temp files were removed. CI to confirm on the next popular-providers run.
+- X10 isolated run 48016595565: WEB4 now builds and starts, but sandbox/session answers 400 with no code. The acceptance script now prints the server's message so the next run names the cause. Popular providers run 47984094316 passed (Nostr storage green, other storage jobs green). Public-chain run 47980906441: only Arweave failed (public gateway).
+- Nostr relay-client contract written down (Docs/Devs/NOSTR_STORAGE_RELAY_CLIENT.md) and covered by NostrRelayClientContractTests: a real WebSocket relay that goes silent (87/87 unit tests pass locally). The reply deadline is now an internal constructor argument so the tests run in under a second.
+- Denominator (Tech Lead 2026-12-08): EdgeSQLite and HoloOASIS.Edge are not storage providers, so native CQL is 201/238. The 13 retired or unreachable providers leave once Atlas confirms each (asked); then 201/225. The 24 needing David's accounts stay in ACTIONS-FOR-DAVID, sent to the Tech Lead grouped by service (21 accounts).

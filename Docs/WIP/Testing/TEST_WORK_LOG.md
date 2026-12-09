@@ -282,3 +282,74 @@ Correction, same day, from the build output before it was stopped:
   run. 556's coverage run passed on 6 December. The earlier explanation (engine-only code) was incomplete.
 - So merging 556 should clear most drops. Engine-report rollout is held until 556's coverage run
   (47772457334, queued) shows which assemblies are still below. Progress stays 0/47 until measured.
+
+### 2026-12-07 - Paused for a PC reboot - Tess (Claude)
+
+Resume here when the Tech Lead says so:
+
+1. Engine-report proof: `storage-native-cql` run 47775503614 (Pinecone, Tigris, VercelKV) on `work/tess-engine-coverage`.
+   If green, check the three `engine-coverage-*` artifacts exist.
+2. The measurement of the 47 assemblies with their own unit tests was stopped after 4; rerun it for all (each
+   `<assembly>.UnitTests` with `--collect:"XPlat Code Coverage"` on `work/tess-engine-coverage`, then compare with
+   Development's and 556's floors) and write engine-free tests only for those still below.
+3. 556: merge only when its checks, the MinIO job included, are green (coverage run 47772457334). Then watch 560.
+4. `work/tess-next` still waits for STAR-ODK PR 27 and OGEngineClient PR 12.
+
+### 2026-12-07 - Checks failing on every pull request - Tess (Claude)
+
+- Causes: the Moralis test harness was in no solution (fixed, PR 572); Qdrant and Weaviate jobs pointed at a folder that
+  does not exist (fixed in Atlas's PR 569); Development's coverage run leaves out the providers' own unit tests.
+- Coverage fix on `work/tess-green-gate` (df1484ab94, not yet a pull request). Measured with each provider's own unit
+  tests only: **36/46 at or over floor**. Below: AWSS3, ArcadeDB, Blockscout, CockroachDB, DenoDeploy, MinIO (branch
+  rate), PlanetScale, Tigris, Turso, VercelKV. Cosmos, SOLANA and KeyValueStorage unit tests fail in that run; Cosmos
+  needs the npm step the coverage job has.
+- 556's own failures: a bad Weaviate project path in its `coverage.yml` (open, Tess); MinIO unit tests (fixed in 569 by
+  Atlas); SOLANA and KeyValueStorage (open, Tess).
+- Engine-report proof run 47775503614: Pinecone and Tigris published reports; VercelKV failed (Cosmo has fixed it).
+- Next: fix the SOLANA and KeyValueStorage failures, cover the ten still below, then open the coverage pull request;
+  merge Development into 556 after 569 lands.
+- Cleaned build output; the worktree is 738 MB.
+
+### 2026-12-07 - KeyValueStorage and SOLANA failures - Tess (Claude)
+
+- KeyValueStorage: 16 failures came from Warp's 7b5290fc2d putting the exception message into the conformance report's
+  failure type; restored to the type name (519c9112f7 on `work/tess-green-gate`). The 17th needs Mongo on 27017, which the
+  coverage job now publishes. Locally 1671/1672 (no Mongo here).
+- SOLANA, 13 of 831: two native tests need public source settings (`SolanaPublicAccountsNative`,
+  `SolanaPublicCSharpDemoNative`), 8 billing tests need the job's Mongo, and 3 are real mismatches
+  (historical-version exception type, avatar tombstone send count), handed to Atlas.
+- Open before the coverage pull request: those 3; leave the two native categories to their own jobs; the ten providers
+  below floor.
+- Build output cleaned.
+
+### 2026-12-07 - Coverage pull request opened - Tess (Claude)
+
+- Draft PR 576 (`work/tess-green-gate`, fa08454251): provider unit tests in the coverage run, no floor lowered. Its CI
+  run is the measure of what is still below floor.
+- The two public-network SOLANA tests are left out of that offline run. **No workflow runs them**; Cosmo has been asked.
+- Open: the two SOLANA mismatches (Atlas, own pull request); any provider still below floor in 576's run.
+
+### 2026-12-07 - SOLANA failures, where they stand - Tess (Claude)
+
+- Atlas fixed the two mismatches in PR 575 (stale test expectations). Cosmo added a real-network `solana` job for the two
+  public tests (queued, not yet proven).
+- **Open, Tess:** the 8 `SolanaChainIndexedBillingTests.RealSqlAndCanonicalSolanaReads...` (http-* modes) get
+  `USAGE_PROTOCOL_UNAVAILABLE`; they use an in-memory outbox (`EvidenceProxy`), so look for a ledger operation the HTTP
+  usage path now calls that the test does not answer, or a real break in that path. They keep PR 576 red.
+- Next after that: read 576's coverage run for providers still below floor; merge Development into 556 once 569 lands.
+
+## 7 December 2026, later - Tess (Claude)
+
+- SOLANA billing tests: cause was the test ledger stand-in missing EnqueueAndClaimAsync (not a product break, correcting the earlier entry). Fixed, 15/15 pass, on PR 576 (f5d690024b).
+- PR 572 merged. Development merged into PRs 556, 560 and 576 (solution entries from both sides); CI not yet read for the merges.
+- STAR-ODK PR 27 and OGEngineClient PR 12: gitleaks never started (Actions billing), noted on David's existing entry.
+- Split with Atlas: Tess keeps SOLANA unit tests (open: 2 retained-source tests); Atlas takes the other provider unit projects.
+- Next: read 556 and 576 CI, then the 2 retained-source tests, then providers still below coverage floor.
+- PR 556 (7053758d26): merged Development again, took Development's copy of Atlas's WORK_LOG (no edits of mine there), added EdgeSQLite integration and harness to the solution (Solution Integrity listed them as in no solution). CI for 556 and 576 queued, not yet read.
+
+## 8 December 2026 - Tess (Claude)
+
+- PR 556 (ci-cd.yml): Qdrant, Weaviate and MongoDB matrix entries now filter out the CQL-native, Linux Mongo demo and avatar-name-claim tests, which need environments their own workflows provide.
+- PR 576: PsyberManager and the ARC.Membrane harness fix (5d05866818); map-platforms workflow now checks out the pinned holochain-client-csharp (25c21a255f), which cleared the map job; merged current Development again (0ed23638cd, solution entries from both sides). CI re-running; Tech Lead merges 576 first, then I bring 556 up to date.
+- PR 598 (flaky tests): eight WebAPI unit test classes that touch the global ProviderManager now share one non-parallel xUnit collection. Full ONODE.WebAPI suite (excluding Category LocalMongoSoak, operator-only) passed 3 runs in a row, 1492 passed. The four named tests also passed before the change here, so the leaked-SQLite-registration theory from the security audit session is not ruled out; bisect if CI still flakes.
+- Open: read 576 and 598 CI (once per 10 min); 556 conflicts with Development until 576 merges; coverage gaps wait for the CI report.

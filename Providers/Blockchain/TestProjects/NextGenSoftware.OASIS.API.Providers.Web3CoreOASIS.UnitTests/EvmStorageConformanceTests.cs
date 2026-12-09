@@ -29,7 +29,8 @@ public class EvmStorageConformanceTests
     [DataRow("RootstockOASIS",false)] [DataRow("RootstockOASIS",true)]
     [DataRow("SeiOASIS",false)] [DataRow("SeiOASIS",true)] [DataRow("FhenixOASIS",false)] [DataRow("FhenixOASIS",true)] [DataRow("BasechainOASIS",false)] [DataRow("BasechainOASIS",true)]
     [DataRow("RoninOASIS",false)] [DataRow("RoninOASIS",true)] [DataRow("ImmutableZkEVMOASIS",false)] [DataRow("ImmutableZkEVMOASIS",true)]
-    [DataRow("InfuraOASIS",false)] [DataRow("InfuraOASIS",true)] [DataRow("AnkrOASIS",false)] [DataRow("AnkrOASIS",true)] [DataRow("QuickNodeOASIS",false)] [DataRow("QuickNodeOASIS",true)] [DataRow("EigenLayerOASIS",false)] [DataRow("EigenLayerOASIS",true)] [DataRow("ConnextOASIS",false)] [DataRow("ConnextOASIS",true)] [DataRow("ZkSyncSSOOASIS",false)] [DataRow("ZkSyncSSOOASIS",true)]
+    [DataRow("StoryProtocolOASIS",false)] [DataRow("StoryProtocolOASIS",true)] [DataRow("LitProtocolOASIS",false)] [DataRow("LitProtocolOASIS",true)] [DataRow("BittensorOASIS",false)] [DataRow("BittensorOASIS",true)] [DataRow("EASOASIS",false)] [DataRow("EASOASIS",true)] [DataRow("ChainLinkOASIS",false)] [DataRow("ChainLinkOASIS",true)] [DataRow("ZeroDevOASIS",false)] [DataRow("ZeroDevOASIS",true)] [DataRow("PimlicoOASIS",false)] [DataRow("PimlicoOASIS",true)] [DataRow("BiconomyOASIS",false)] [DataRow("BiconomyOASIS",true)] [DataRow("PolygonIDOASIS",false)] [DataRow("PolygonIDOASIS",true)] [DataRow("XMTPOASIS",false)] [DataRow("XMTPOASIS",true)] [DataRow("OrionProtocolOASIS",false)] [DataRow("OrionProtocolOASIS",true)] [DataRow("GelatoNetworkOASIS",false)] [DataRow("GelatoNetworkOASIS",true)] [DataRow("RitualOASIS",false)] [DataRow("RitualOASIS",true)] [DataRow("ChainlinkFunctionsOASIS",false)] [DataRow("ChainlinkFunctionsOASIS",true)] [DataRow("AnkrOASIS",false)] [DataRow("AnkrOASIS",true)] [DataRow("QuickNodeOASIS",false)] [DataRow("QuickNodeOASIS",true)] [DataRow("EigenLayerOASIS",false)] [DataRow("EigenLayerOASIS",true)] [DataRow("ConnextOASIS",false)] [DataRow("ConnextOASIS",true)] [DataRow("ZkSyncSSOOASIS",false)] [DataRow("ZkSyncSSOOASIS",true)]
+    [DataRow("InfuraOASIS",false)] [DataRow("InfuraOASIS",true)]
     public async Task SharedStorageInterfaceAgainstConfiguredLocalEvm(string name,bool sync)
     {
         var root=new DirectoryInfo(AppContext.BaseDirectory);
@@ -86,6 +87,20 @@ public class EvmStorageConformanceTests
                 "InfuraOASIS"=>new NextGenSoftware.OASIS.API.Providers.InfuraOASIS.InfuraOASIS().ConfigureEvm(endpoint.AbsoluteUri,key,contract,chain),
                 "ConnextOASIS"=>new NextGenSoftware.OASIS.API.Providers.ConnextOASIS.ConnextOASIS().ConfigureEvm(endpoint.AbsoluteUri,key,contract,chain),
                 "ZkSyncSSOOASIS"=>new NextGenSoftware.OASIS.API.Providers.ZkSyncSSOOASIS.ZkSyncSSOOASIS().ConfigureEvm(endpoint.AbsoluteUri,key,contract,chain),
+                "StoryProtocolOASIS"=>new NextGenSoftware.OASIS.API.Providers.StoryProtocolOASIS.StoryProtocolOASIS().ConfigureEvm(endpoint.AbsoluteUri,key,contract,chain),
+                "LitProtocolOASIS"=>new NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS.LitProtocolOASIS().ConfigureEvm(endpoint.AbsoluteUri,key,contract,chain),
+                "BittensorOASIS"=>new NextGenSoftware.OASIS.API.Providers.BittensorOASIS.BittensorOASIS().ConfigureEvm(endpoint.AbsoluteUri,key,contract,chain),
+                "EASOASIS"=>new NextGenSoftware.OASIS.API.Providers.EASOASIS.EASOASIS().ConfigureEvm(endpoint.AbsoluteUri,key,contract,chain),
+                "ChainLinkOASIS"=>new NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS.ChainLinkOASIS().ConfigureEvm(endpoint.AbsoluteUri,key,contract,chain),
+                "OrionProtocolOASIS"=>new NextGenSoftware.OASIS.API.Providers.OrionProtocolOASIS.OrionProtocolOASIS().ConfigureEvm(endpoint.AbsoluteUri,key,contract,chain),
+                "XMTPOASIS"=>new NextGenSoftware.OASIS.API.Providers.XMTPOASIS.XMTPOASIS().ConfigureEvm(endpoint.AbsoluteUri,key,contract,chain),
+                "PolygonIDOASIS"=>new NextGenSoftware.OASIS.API.Providers.PolygonIDOASIS.PolygonIDOASIS().ConfigureEvm(endpoint.AbsoluteUri,key,contract,chain),
+                "BiconomyOASIS"=>new NextGenSoftware.OASIS.API.Providers.BiconomyOASIS.BiconomyOASIS().ConfigureEvm(endpoint.AbsoluteUri,key,contract,chain),
+                "PimlicoOASIS"=>new NextGenSoftware.OASIS.API.Providers.PimlicoOASIS.PimlicoOASIS().ConfigureEvm(endpoint.AbsoluteUri,key,contract,chain),
+                "ZeroDevOASIS"=>new NextGenSoftware.OASIS.API.Providers.ZeroDevOASIS.ZeroDevOASIS().ConfigureEvm(endpoint.AbsoluteUri,key,contract,chain),
+                "GelatoNetworkOASIS"=>new NextGenSoftware.OASIS.API.Providers.GelatoNetworkOASIS.GelatoNetworkOASIS().ConfigureEvm(endpoint.AbsoluteUri,key,contract,chain),
+                "RitualOASIS"=>new NextGenSoftware.OASIS.API.Providers.RitualOASIS.RitualOASIS().ConfigureEvm(endpoint.AbsoluteUri,key,contract,chain),
+                "ChainlinkFunctionsOASIS"=>new NextGenSoftware.OASIS.API.Providers.ChainlinkFunctionsOASIS.ChainlinkFunctionsOASIS().ConfigureEvm(endpoint.AbsoluteUri,key,contract,chain),
                 "EigenLayerOASIS"=>new NextGenSoftware.OASIS.API.Providers.EigenLayerOASIS.EigenLayerOASIS().ConfigureEvm(endpoint.AbsoluteUri,key,contract,chain),
                 _=>(IOASISStorageProvider?)null
             } ?? (name=="EthereumOASIS"
@@ -99,8 +114,15 @@ public class EvmStorageConformanceTests
             await Checkpoint(new CoreStorageConformance.Report{Provider=name,Mode="native",Synchronous=sync,CurrentCase="configuration",FailureType=failure.GetType().FullName!});
             Assert.Fail("Local EVM configuration blocked this binding; no native storage operation was dispatched. See the matrix report.");return;
         }
+        // A provider that delegates to the shared EVM client must still report its own activation state.
+        var activation=await provider.ActivateProviderAsync();
+        Assert.IsFalse(activation.IsError,activation.Message);
+        Assert.IsTrue(provider.IsProviderActivated,name+" did not report itself activated.");
+        Assert.IsFalse((await provider.DeActivateProviderAsync()).IsError);
+        Assert.IsFalse(provider.IsProviderActivated,name+" did not report itself deactivated.");
         var result=await CoreStorageConformance.RunAsync(provider,name,"native",sync,Checkpoint);
         Assert.IsTrue(result.Succeeded,result.CurrentCase+": "+result.FailureType);
+        if (EvmHeldOperationsConformance.Providers.Contains(name)) await EvmHeldOperationsConformance.RunAsync(provider, name, sync);
         // These providers reach CQL only through ConfigureEvm, so the same local chain verifies it.
         if (!sync && provider is NextGenSoftware.OASIS.API.Providers.AnkrOASIS.AnkrOASIS ankr)
             await NativeStorageCqlConformance.RunAsync(ankr, Console.Out, CancellationToken.None);
@@ -108,6 +130,8 @@ public class EvmStorageConformanceTests
             await NativeStorageCqlConformance.RunAsync(quickNode, Console.Out, CancellationToken.None);
         if (!sync && provider is NextGenSoftware.OASIS.API.Providers.InfuraOASIS.InfuraOASIS infura)
             await NativeStorageCqlConformance.RunAsync(infura, Console.Out, CancellationToken.None);
+        if (!sync && provider is NextGenSoftware.OASIS.API.Providers.XMTPOASIS.XMTPOASIS xmtp)
+            await NativeStorageCqlConformance.RunAsync(xmtp, Console.Out, CancellationToken.None);
         if (!sync && name == "Web3CoreOASIS" && provider is NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS.Web3CoreOASISBaseProvider web3)
             await NativeStorageCqlConformance.RunAsync(web3, Console.Out, CancellationToken.None);
         if (!sync && name == "BasechainOASIS" && provider is NextGenSoftware.OASIS.API.Providers.BasechainOASIS.BasechainOASIS basechain)

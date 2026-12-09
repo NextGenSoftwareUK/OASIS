@@ -501,6 +501,46 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("PUT", "/api/Keys/{keyId}") }, request, context);
     }
 
+    public sealed class RestMessagingGrpcService : RestMessagingService.RestMessagingServiceBase
+    {
+        private readonly RestOperationDispatcher _dispatcher;
+        public RestMessagingGrpcService(RestOperationDispatcher dispatcher) => _dispatcher = dispatcher;
+        public override Task<RestResponse> DeletePushSubscription(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("DELETE", "/api/messaging/push-subscriptions/{subscriptionId}") }, request, context);
+        public override Task<RestResponse> Conversations(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/messaging/conversations") }, request, context);
+        public override Task<RestResponse> GetCurrentAvatarMessageSummary(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/messaging/current-avatar/summary") }, request, context);
+        public override Task<RestResponse> Groups(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/messaging/groups") }, request, context);
+        public override Task<RestResponse> GroupMessages(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/messaging/groups/{conversationId}/messages") }, request, context);
+        public override Task<RestResponse> Presence(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/messaging/presence") }, request, context);
+        public override Task<RestResponse> GetPushSubscriptions(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/messaging/push-subscriptions") }, request, context);
+        public override Task<RestResponse> GetPushVapidPublicKey(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/messaging/push-subscriptions/vapid-public-key") }, request, context);
+        public override Task<RestResponse> Sync(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/messaging/sync") }, request, context);
+        public override Task<RestResponse> CreateGroup(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/messaging/groups") }, request, context);
+        public override Task<RestResponse> LeaveGroup(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/messaging/groups/{conversationId}/leave") }, request, context);
+        public override Task<RestResponse> AddGroupMembers(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/messaging/groups/{conversationId}/members") }, request, context);
+        public override Task<RestResponse> MarkMessagesDelivered(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/messaging/mark-messages-delivered") }, request, context);
+        public override Task<RestResponse> RegisterPushSubscription(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/messaging/push-subscriptions") }, request, context);
+        public override Task<RestResponse> RealtimeTicket(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/messaging/realtime-ticket") }, request, context);
+        public override Task<RestResponse> Send(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/messaging/send") }, request, context);
+        public override Task<RestResponse> SendMessageToAvatar(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/messaging/send-message-to-avatar/{toAvatarId}") }, request, context);
+    }
+
     public sealed class RestNativeDataGrpcService : RestNativeDataService.RestNativeDataServiceBase
     {
         private readonly RestOperationDispatcher _dispatcher;
@@ -1023,38 +1063,6 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/map/search") }, request, context);
     }
 
-    public sealed class RestMessagingGrpcService : RestMessagingService.RestMessagingServiceBase
-    {
-        private readonly RestOperationDispatcher _dispatcher;
-        public RestMessagingGrpcService(RestOperationDispatcher dispatcher) => _dispatcher = dispatcher;
-        public override Task<RestResponse> Conversations(RestRequest request, ServerCallContext context)
-            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/messaging/conversations") }, request, context);
-        public override Task<RestResponse> GetCurrentAvatarMessageSummary(RestRequest request, ServerCallContext context)
-            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/messaging/current-avatar/summary") }, request, context);
-        public override Task<RestResponse> Groups(RestRequest request, ServerCallContext context)
-            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/messaging/groups") }, request, context);
-        public override Task<RestResponse> GroupMessages(RestRequest request, ServerCallContext context)
-            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/messaging/groups/{conversationId}/messages") }, request, context);
-        public override Task<RestResponse> Presence(RestRequest request, ServerCallContext context)
-            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/messaging/presence") }, request, context);
-        public override Task<RestResponse> Sync(RestRequest request, ServerCallContext context)
-            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/messaging/sync") }, request, context);
-        public override Task<RestResponse> CreateGroup(RestRequest request, ServerCallContext context)
-            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/messaging/groups") }, request, context);
-        public override Task<RestResponse> LeaveGroup(RestRequest request, ServerCallContext context)
-            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/messaging/groups/{conversationId}/leave") }, request, context);
-        public override Task<RestResponse> AddGroupMembers(RestRequest request, ServerCallContext context)
-            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/messaging/groups/{conversationId}/members") }, request, context);
-        public override Task<RestResponse> MarkMessagesDelivered(RestRequest request, ServerCallContext context)
-            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/messaging/mark-messages-delivered") }, request, context);
-        public override Task<RestResponse> RealtimeTicket(RestRequest request, ServerCallContext context)
-            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/messaging/realtime-ticket") }, request, context);
-        public override Task<RestResponse> Send(RestRequest request, ServerCallContext context)
-            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/messaging/send") }, request, context);
-        public override Task<RestResponse> SendMessageToAvatar(RestRequest request, ServerCallContext context)
-            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/messaging/send-message-to-avatar/{toAvatarId}") }, request, context);
-    }
-
     public sealed class RestNftGrpcService : RestNftService.RestNftServiceBase
     {
         private readonly RestOperationDispatcher _dispatcher;
@@ -1295,6 +1303,8 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/Subscription/overages/statements") }, request, context);
         public override Task<RestResponse> GetUsageMigrationInventory(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/Subscription/usage/admin/migration/inventory") }, request, context);
+        public override Task<RestResponse> GetPlatformExposure(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/Subscription/usage/admin/platform-exposure") }, request, context);
         public override Task<RestResponse> GetUsageAudit(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/Subscription/usage/audit") }, request, context);
         public override Task<RestResponse> GetAuthoritativeUsage(RestRequest request, ServerCallContext context)
@@ -1585,6 +1595,7 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
             endpoints.MapGrpcService<RestDataGrpcService>();
             endpoints.MapGrpcService<RestHyperDriveGrpcService>();
             endpoints.MapGrpcService<RestKeysGrpcService>();
+            endpoints.MapGrpcService<RestMessagingGrpcService>();
             endpoints.MapGrpcService<RestNativeDataGrpcService>();
             endpoints.MapGrpcService<RestOLandGrpcService>();
             endpoints.MapGrpcService<RestHoloNETSandboxGrpcService>();
@@ -1613,7 +1624,6 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
             endpoints.MapGrpcService<RestLevelGrpcService>();
             endpoints.MapGrpcService<RestMapRoutesGrpcService>();
             endpoints.MapGrpcService<RestMapGrpcService>();
-            endpoints.MapGrpcService<RestMessagingGrpcService>();
             endpoints.MapGrpcService<RestNftGrpcService>();
             endpoints.MapGrpcService<RestProviderGrpcService>();
             endpoints.MapGrpcService<RestSearchGrpcService>();
