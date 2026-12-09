@@ -22,6 +22,8 @@ namespace NextGenSoftware.OASIS.API.DNA
         //public string CurrentLiveVersion { get; set; }
         //public string CurrentStagingVersion { get; set; }
         //public string OASISVersion { get; set; }
+        /// <summary>True in the production deployment's DNA (Railway production sets it). Informational: no code branches on it yet.</summary>
+        public bool IsProduction { get; set; } = false;
         public string Terms { get; set; }
         public LoggingSettings Logging { get; set; }
         public ErrorHandlingSettings ErrorHandling { get; set; }
@@ -58,6 +60,7 @@ namespace NextGenSoftware.OASIS.API.DNA
         
         public ONETConfig ONET { get; set; } = new ONETConfig();
         public OfflineSessionGrantSettings OfflineSessionGrants { get; set; } = new OfflineSessionGrantSettings();
+        public MessagingPushSettings MessagingPush { get; set; } = new MessagingPushSettings();
 
         /// <summary>The id of the OASIS system account. Boot finds that account by its email and sets this every boot, discarding any
         /// value configured here, so leave it empty: a copied id that matches no record is never used.</summary>

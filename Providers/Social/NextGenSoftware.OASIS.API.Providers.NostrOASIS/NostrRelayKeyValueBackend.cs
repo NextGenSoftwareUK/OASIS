@@ -27,8 +27,12 @@ internal sealed class NostrRelayKeyValueBackend : IKeyValueBackend
     private readonly NostrEventSigner _signer;
     private readonly SemaphoreSlim _writes = new(1, 1);
 
-    public NostrRelayKeyValueBackend(string[] relays, string secretKeyHex)
+    public NostrRelayKeyValueBackend(string[] relays, string secretKeyHex) : this(relays, secretKeyHex, DefaultRelayReplyDeadline) { }
+
+    /// <summary>The reply deadline is part of the relay-client contract; only tests shorten it.</summary>
+    internal NostrRelayKeyValueBackend(string[] relays, string secretKeyHex, TimeSpan replyDeadline)
     {
+        RelayReplyDeadline = replyDeadline;
         if (relays == null || relays.Length == 0) throw new ArgumentException("At least one Nostr relay is required.", nameof(relays));
         _relays = relays;
         _signer = new NostrEventSigner(secretKeyHex);
@@ -111,19 +115,20 @@ internal sealed class NostrRelayKeyValueBackend : IKeyValueBackend
         var id = evt["id"]!.GetValue<string>();
         var message = new JsonArray("EVENT", evt).ToJsonString();
         foreach (var relay in _relays)
-        {
-            using var socket = await ConnectAsync(relay, cancellationToken);
-            await SendAsync(socket, message, cancellationToken);
-            while (true)
+            await WithRelayAttemptsAsync(relay, async () =>
             {
-                using var frame = JsonDocument.Parse(await ReceiveAsync(socket, cancellationToken));
-                var root = frame.RootElement;
-                if (root[0].GetString() != "OK" || root[1].GetString() != id) continue;
-                if (!root[2].GetBoolean())
-                    throw new InvalidOperationException($"Nostr relay {relay} rejected the storage event: {root[3].GetString()}");
-                break;
-            }
-        }
+                using var socket = await ConnectAsync(relay, cancellationToken);
+                await SendAsync(socket, message, cancellationToken);
+                while (true)
+                {
+                    using var frame = JsonDocument.Parse(await ReceiveAsync(socket, cancellationToken));
+                    var root = frame.RootElement;
+                    if (root[0].GetString() != "OK" || root[1].GetString() != id) continue;
+                    if (!root[2].GetBoolean())
+                        throw new InvalidOperationException($"Nostr relay {relay} rejected the storage event: {root[3].GetString()}");
+                    return 0;
+                }
+            }, cancellationToken);
     }
 
     private async Task<Dictionary<string, string>> LatestByKeyAsync(JsonObject filter, CancellationToken cancellationToken)
@@ -152,23 +157,50 @@ internal sealed class NostrRelayKeyValueBackend : IKeyValueBackend
     {
         var events = new List<JsonElement>();
         foreach (var relay in _relays)
-        {
-            var subscription = Guid.NewGuid().ToString("N");
-            using var socket = await ConnectAsync(relay, cancellationToken);
-            await SendAsync(socket, new JsonArray("REQ", subscription, filter.DeepClone()).ToJsonString(), cancellationToken);
-            while (true)
+            events.AddRange(await WithRelayAttemptsAsync(relay, async () =>
             {
-                using var frame = JsonDocument.Parse(await ReceiveAsync(socket, cancellationToken));
-                var root = frame.RootElement;
-                var type = root[0].GetString();
-                if (type == "EVENT" && root[1].GetString() == subscription) events.Add(root[2].Clone());
-                else if (type == "EOSE" && root[1].GetString() == subscription) break;
-                else if (type == "CLOSED" && root[1].GetString() == subscription)
-                    throw new InvalidOperationException($"Nostr relay {relay} closed the storage query: {root[2].GetString()}");
-            }
-            await SendAsync(socket, new JsonArray("CLOSE", subscription).ToJsonString(), cancellationToken);
-        }
+                // Rows from a failed attempt are discarded: only a complete answer (EOSE) is used.
+                var received = new List<JsonElement>();
+                var subscription = Guid.NewGuid().ToString("N");
+                using var socket = await ConnectAsync(relay, cancellationToken);
+                await SendAsync(socket, new JsonArray("REQ", subscription, filter.DeepClone()).ToJsonString(), cancellationToken);
+                while (true)
+                {
+                    using var frame = JsonDocument.Parse(await ReceiveAsync(socket, cancellationToken));
+                    var root = frame.RootElement;
+                    var type = root[0].GetString();
+                    if (type == "EVENT" && root[1].GetString() == subscription) received.Add(root[2].Clone());
+                    else if (type == "EOSE" && root[1].GetString() == subscription) break;
+                    else if (type == "CLOSED" && root[1].GetString() == subscription)
+                        throw new InvalidOperationException($"Nostr relay {relay} closed the storage query: {root[2].GetString()}");
+                }
+                await SendAsync(socket, new JsonArray("CLOSE", subscription).ToJsonString(), cancellationToken);
+                return received;
+            }, cancellationToken));
         return events;
+    }
+
+    private const int RelayAttempts = 3;
+    private static readonly TimeSpan DefaultRelayReplyDeadline = TimeSpan.FromSeconds(10);
+    private readonly TimeSpan RelayReplyDeadline;
+
+    /// <summary>
+    /// A relay can accept a connection and then never answer (seen with nostr-rs-relay under a burst of short connections).
+    /// Each exchange is therefore tried up to three times on a new connection, with a ten-second reply deadline per frame.
+    /// Both exchanges are idempotent: a query changes nothing and a signed event has a fixed id, which a relay accepts
+    /// again as a duplicate. A relay's explicit refusal, a bad signature and caller cancellation are never retried.
+    /// </summary>
+    private static async Task<T> WithRelayAttemptsAsync<T>(string relay, Func<Task<T>> exchange, CancellationToken cancellationToken)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try { return await exchange(); }
+            catch (Exception ex) when (attempt < RelayAttempts && !cancellationToken.IsCancellationRequested
+                && ex is TimeoutException or IOException or WebSocketException)
+            {
+                await Task.Delay(TimeSpan.FromMilliseconds(250 * attempt), cancellationToken);
+            }
+        }
     }
 
     private static async Task<ClientWebSocket> ConnectAsync(string relay, CancellationToken cancellationToken)
@@ -178,7 +210,9 @@ internal sealed class NostrRelayKeyValueBackend : IKeyValueBackend
         {
             using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             deadline.CancelAfter(TimeSpan.FromSeconds(15));
-            await socket.ConnectAsync(new Uri(relay), deadline.Token);
+            try { await socket.ConnectAsync(new Uri(relay), deadline.Token); }
+            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+            { throw new TimeoutException($"The Nostr relay {relay} did not accept the connection within 15 seconds."); }
             return socket;
         }
         catch { socket.Dispose(); throw; }
@@ -187,15 +221,18 @@ internal sealed class NostrRelayKeyValueBackend : IKeyValueBackend
     private static Task SendAsync(ClientWebSocket socket, string message, CancellationToken cancellationToken)
         => socket.SendAsync(Encoding.UTF8.GetBytes(message), WebSocketMessageType.Text, true, cancellationToken);
 
-    private static async Task<string> ReceiveAsync(ClientWebSocket socket, CancellationToken cancellationToken)
+    private async Task<string> ReceiveAsync(ClientWebSocket socket, CancellationToken cancellationToken)
     {
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        deadline.CancelAfter(TimeSpan.FromSeconds(30));
+        deadline.CancelAfter(RelayReplyDeadline);
         var buffer = new byte[64 * 1024];
         using var message = new MemoryStream();
         while (true)
         {
-            var result = await socket.ReceiveAsync(buffer, deadline.Token);
+            WebSocketReceiveResult result;
+            try { result = await socket.ReceiveAsync(buffer, deadline.Token); }
+            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+            { throw new TimeoutException($"The Nostr relay did not answer within {RelayReplyDeadline.TotalSeconds:0} seconds."); }
             if (result.MessageType == WebSocketMessageType.Close) throw new IOException("The Nostr relay closed the connection.");
             message.Write(buffer, 0, result.Count);
             if (message.Length > 16 * 1024 * 1024) throw new InvalidDataException("A Nostr relay frame exceeds 16 MiB.");

@@ -199,3 +199,4 @@ TemporalOASIS
 VercelKVOASIS
 NostrOASIS
 XMTPOASIS
+SynapseOASIS

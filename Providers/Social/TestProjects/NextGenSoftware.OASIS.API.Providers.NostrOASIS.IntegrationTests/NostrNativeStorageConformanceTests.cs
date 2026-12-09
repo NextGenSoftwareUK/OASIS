@@ -47,12 +47,12 @@ public sealed class NostrNativeStorageConformanceTests
         for (var i = 0; i < 4; i++)
         {
             holon.Name = "first-" + i;
-            Assert.IsFalse((await provider.SaveHolonAsync(holon)).IsError);
+            Assert.IsFalse((await provider.SaveHolonAsync(holon, saveChildren: false)).IsError);
         }
-        var held = (await other.LoadHolonAsync(holon.Id)).Result;
+        var held = (await other.LoadHolonAsync(holon.Id, loadChildren: false)).Result;
         held.Name = "second";
-        Assert.IsFalse((await other.SaveHolonAsync(held)).IsError);
-        Assert.AreEqual("second", (await provider.LoadHolonAsync(holon.Id)).Result.Name);
+        Assert.IsFalse((await other.SaveHolonAsync(held, saveChildren: false)).IsError);
+        Assert.AreEqual("second", (await provider.LoadHolonAsync(holon.Id, loadChildren: false)).Result.Name);
         Assert.IsFalse((await provider.DeleteHolonAsync(holon.Id)).IsError);
         // HyperDrive end to end on this provider: replication, load balancing and failover against a SQLite peer.
         var hyperDrive = await NextGenSoftware.OASIS.Providers.TestSupport.HyperDriveFeatureConformance.RunAsync(provider, provider.ProviderType.Value, "native");
