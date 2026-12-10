@@ -176,6 +176,25 @@
           "commit": "a42dc9d4ee21dd0ed7ab6d2ec7f0019298dcc606"
         }
       }
+    },
+    {
+      "kind": "standalone",
+      "ownerParent": "holochain-client-csharp",
+      "packageId": "NextGenSoftware.Holochain.HoloNET.ORM",
+      "version": "4.6.5",
+      "run": 48416295501,
+      "ownerUrl": "https://github.com/NextGenSoftwareUK/HoloNET-ORM",
+      "ownerCommit": "080923c8d84417f5463400f207babbc028c65f7b",
+      "dependencies": {
+        "holochain-client-csharp": {
+          "url": "https://github.com/holochain-open-dev/holochain-client-csharp",
+          "commit": "598eff060c6d9196fc8f5248fcc8af1fff238690"
+        },
+        "NextGenSoftware-Libraries": {
+          "url": "https://github.com/NextGenSoftwareUK/NextGenSoftware-Libraries",
+          "commit": "a42dc9d4ee21dd0ed7ab6d2ec7f0019298dcc606"
+        }
+      }
     }
   ],
   "metadataCorrections": [
