@@ -224,13 +224,23 @@ public sealed partial class SolanaService
             ArgumentNullException.ThrowIfNull(mintNftRequest);
             if(mintNftRequest.Amount!=1) throw new ArgumentException("An NFT transfer must send exactly one token.");
             var sender=new PublicKey(mintNftRequest.FromWalletAddress);var recipient=new PublicKey(mintNftRequest.ToWalletAddress);
-            var mint=new PublicKey(mintNftRequest.TokenAddress);
+            var mintAddress = mintNftRequest.TokenAddress;
+            var sourceAddress = mintNftRequest.FromNFTTokenAddress;
+            if (string.IsNullOrWhiteSpace(mintAddress) && sender.Key == oasisAccount.PublicKey.Key)
+            {
+                // The platform mint delivery request historically put the mint in the source-address field.
+                mintAddress = sourceAddress;
+                sourceAddress = null;
+            }
+            if (string.IsNullOrWhiteSpace(mintAddress))
+                throw new ArgumentException("A native NFT mint address is required.");
+            var mint = new PublicKey(mintAddress);
             if(sender.KeyBytes.Length!=32 || recipient.KeyBytes.Length!=32 || mint.KeyBytes.Length!=32) throw new ArgumentException("Valid native transfer addresses are required.");
             var signer=Infrastructure.SolanaSigningIdentity.ResolveNftOwner(mintNftRequest.OwnerPrivateKey,
                 string.IsNullOrWhiteSpace(mintNftRequest.OwnerPublicKey) ? sender.Key:mintNftRequest.OwnerPublicKey,mintNftRequest.OwnerSeedPhrase,oasisAccount);
             if(signer.PublicKey.Key!=sender.Key) throw new ArgumentException("NFT transfer signer does not match sender.");
             var source=AssociatedTokenAccountProgram.DeriveAssociatedTokenAccount(sender,mint);
-            if(!string.IsNullOrWhiteSpace(mintNftRequest.FromNFTTokenAddress) && mintNftRequest.FromNFTTokenAddress!=source.Key)
+            if (!string.IsNullOrWhiteSpace(sourceAddress) && sourceAddress != source.Key)
                 throw new ArgumentException("Requested NFT source token account does not match sender and mint.");
             var signature=await new SolanaLegacyTokenClient(rpcClient).SendLegacySplAsync(signer,recipient,mint,1,mintNftRequest.MemoText,requireNft:true);
             response.Result=new SendTransactionResult {TransactionHash=signature};response.IsSaved=true;

@@ -70,9 +70,14 @@ MATRIX_ROW = re.compile(r'^\| \[([^\]]+)\]\([^)]*\) \| ([^|]+?) \|', re.M)
 NOT_PROVIDERS = ('AllProviders', 'NextGenSoftware.OASIS.API.Core.ARC.Membrane', 'NextGenSoftware.OASIS.API.Core.Apollo.Server')
 
 
+# Providers whose service no longer exists are marked "Retired <date>: <reason>" in the matrix; nothing remains to test against.
+RETIRED_ROW = re.compile(r'^\| \[([^\]]+)\]\([^)]*\) \|.*\| Retired \d{4}-\d{2}-\d{2}:', re.M)
+
+
 def not_applicable(matrix_text):
     roles = MATRIX_ROW.findall(matrix_text)
-    return set(NOT_PROVIDERS) | {name for name, role in roles if role.startswith('Non-storage')}
+    return (set(NOT_PROVIDERS) | {name for name, role in roles if role.startswith('Non-storage')}
+            | set(RETIRED_ROW.findall(matrix_text)))
 
 
 def round_trip(output):

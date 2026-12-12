@@ -30,6 +30,10 @@ public partial class HolonRepository
             var translator = new CqlSqlTranslator(source.ReadAccess);
             var predicate = translator.TranslateSource(source.Predicates);
             cancellationToken.ThrowIfCancellationRequested();
+            if (source.Limit == 0 && !translator.HasRelationship && !typeFragments && !source.ConcreteTypeManifests.Any()
+                && IsStoreUncreated())
+                return plan.Query.Selector != null ? CosmicSelectedScalarResults.FromValue(plan.Query, null, false)
+                    : CosmicScalarResults.FromCount(plan.Query, 0);
             using var concrete=OpenConcreteReadScope(token:cancellationToken,querySource:true,deferSourceProof:true);
             concrete.AdmitManifests(source.ConcreteTypeManifests);
             concrete.RequireSourceProof();
@@ -171,6 +175,7 @@ public partial class HolonRepository
         catch (SqliteException cause) when (cause.SqliteErrorCode == 18) { return ScalarCqlError<TResult>("CQL_QUERY_LIMIT", "SQLite scalar query exceeds its native record-size budget.", cause); }
         catch (CqlTranslationLimitException cause) { return ScalarCqlError<TResult>("CQL_QUERY_LIMIT", cause.Message, cause); }
         catch (SqliteCqlNumericException cause) { return ScalarCqlError<TResult>(cause.Code,cause.Message,cause); }
+        catch (SqliteCqlConsistencyException cause) { return ScalarCqlError<TResult>("CQL_CONSISTENCY_UNSUPPORTED", cause.Message, cause); }
         catch (NotSupportedException cause) { return ScalarCqlError<TResult>("CQL_CAPABILITY_UNSUPPORTED", cause.Message, cause); }
         catch (OperationCanceledException cause) { return ScalarCqlError<TResult>("CQL_QUERY_CANCELLED", cause.Message, cause); }
         catch (Exception cause) { return ScalarCqlError<TResult>("CQL_QUERY_FAILED", "SQLite scalar execution failed: " + cause.Message, cause); }
