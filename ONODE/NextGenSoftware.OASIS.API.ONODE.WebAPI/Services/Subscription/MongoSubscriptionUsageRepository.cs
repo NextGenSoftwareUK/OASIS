@@ -57,6 +57,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
             _database = database;
             InitializeBillingIndexes();
             InitializeGrantIndexes();
+            InitializePlatformExposureIndexes();
             _events = database.GetCollection<UsageEventDocument>("subscription_usage_events");
             _buckets = database.GetCollection<SubscriptionUsageBucket>("subscription_usage_buckets");
             _audit = database.GetCollection<SubscriptionUsageAuditEntry>("subscription_usage_audit");
@@ -169,18 +170,22 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
                 var operation = await _events.Find(session, x => x.OperationId == request.OperationId).FirstOrDefaultAsync(ct)
                     ?? throw new KeyNotFoundException("The usage authorization operation was not found.");
                 EnsureOwner(operation, userId, request.ConsumingService);
-                if (operation.Status == "settled")
+                if (operation.Status is "settled" or PlatformSettled)
                 {
                     if (operation.SettlementFingerprint != fingerprint)
                         throw new SubscriptionUsageConflictException("The operation id was already settled with a different payload.");
                     SubscriptionLedgerMetrics.Duplicates.Add(1, new KeyValuePair<string, object>("operation", "settle"), new KeyValuePair<string, object>("service", request.ConsumingService));
                     return ((SubscriptionUsageEvent)operation, await LoadAggregateAsync(session, userId, operation.AuthorizedAtUtc, ct), true);
                 }
-                if (operation.Status is not ("executing" or "recovery-required"))
+                if (operation.Status is not ("executing" or "recovery-required" or PlatformExposed))
                     throw new SubscriptionUsageConflictException("The operation is not eligible for settlement.");
+                // The hold already left the user's budget, so late evidence is recorded against the platform only.
+                bool platform = operation.Status == PlatformExposed;
 
                 var now = _time.GetUtcNow().UtcDateTime;
-                var entry = Audit(operation, "settled", now, request.ConsumingService);
+                var entry = Audit(operation, platform ? PlatformSettled : "settled", now, request.ConsumingService);
+                if (!platform)
+                {
                 entry.ReservedUnitsDelta = operation.MeterCategory == "ai.tokens" ? -operation.RequestedUnits : 0;
                 entry.ReservedCostDeltaUsd = -operation.ReservedCostUsd;
                 // Token meters reserve and settle tokens; request meters count Units separately.
@@ -197,7 +202,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
                         Math.Max(0,operation.ReservedOverageUsd-operation.SettledRequestOverageUsd));
                     entry.SettledOverageDeltaUsd=checked(operation.SettledRequestOverageUsd+operation.SettledAiOverageUsd);
                 }
-                if (entry.SettledCostDeltaUsd > operation.ReservedCostUsd || (operation.MeterCategory == "ai.tokens" && entry.SettledUnitsDelta > operation.RequestedUnits))
+                }
+                if (request.ActualCostUsd.Value > operation.ReservedCostUsd || (operation.MeterCategory == "ai.tokens" && entry.SettledUnitsDelta > operation.RequestedUnits))
                     SubscriptionLedgerMetrics.ReservationOverruns.Add(1, new KeyValuePair<string, object>("service", request.ConsumingService));
                 entry.PayloadJson = JsonSerializer.Serialize(request);
                 foreach (var receipt in request.ProviderReceipts)
@@ -212,7 +218,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
                         { "ProviderRequestId", receipt.ProviderRequestId }, { "OccurredAtUtc", now }
                     }, cancellationToken: ct);
                 }
-                operation.Status = "settled";
+                operation.Status = platform ? PlatformSettled : "settled";
                 operation.Outcome = request.Outcome;
                 operation.Provider = request.Provider;
                 operation.ProviderRequestId = request.ProviderRequestId;
@@ -226,9 +232,14 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
                 operation.SettlementFingerprint = fingerprint;
                 operation.SettledAtUtc = now;
                 operation.ProviderReceiptsJson = JsonSerializer.Serialize(request.ProviderReceipts);
-                if (operation.GrantId != null)
-                    await ApplyGrantDeltaAsync(session, operation, -operation.ReservedCostUsd, request.ActualCostUsd.Value, now, ct);
-                await ApplyDeltaAsync(session, operation, entry, ct);
+                if (platform)
+                    await ResolvePlatformExposureAsync(session, operation, request, now, ct);
+                else
+                {
+                    if (operation.GrantId != null)
+                        await ApplyGrantDeltaAsync(session, operation, -operation.ReservedCostUsd, request.ActualCostUsd.Value, now, ct);
+                    await ApplyDeltaAsync(session, operation, entry, ct);
+                }
                 await _events.ReplaceOneAsync(session, x => x.OperationId == operation.OperationId, operation, cancellationToken: ct);
                 await _audit.InsertOneAsync(session, entry, cancellationToken: ct);
                 return ((SubscriptionUsageEvent)operation, await LoadAggregateAsync(session, userId, operation.AuthorizedAtUtc, ct), false);

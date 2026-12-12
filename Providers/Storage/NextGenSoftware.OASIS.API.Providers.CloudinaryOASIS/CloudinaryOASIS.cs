@@ -133,7 +133,8 @@ namespace NextGenSoftware.OASIS.API.Providers.CloudinaryOASIS
             var signParams = new Dictionary<string, string> { { "public_id", publicId }, { "resource_type", "raw" }, { "timestamp", timestamp } };
             var signature = Sign(signParams);
             var url = AdminUrl($"resources/raw/upload?public_ids[]={HttpUtility.UrlEncode(publicId)}");
-            await _http.DeleteAsync(url);
+            using var deleted = await _http.DeleteAsync(url);
+            deleted.EnsureSuccessStatusCode();
         }
 
         private async Task<List<string>> ListPublicIdsAsync(string folder)
@@ -144,7 +145,7 @@ namespace NextGenSoftware.OASIS.API.Providers.CloudinaryOASIS
             {
                 var url = AdminUrl($"resources/raw/upload?prefix={HttpUtility.UrlEncode(folder)}&max_results=500{(nextCursor != null ? $"&next_cursor={nextCursor}" : "")}");
                 var resp = await _http.GetAsync(url);
-                if (!resp.IsSuccessStatusCode) break;
+                resp.EnsureSuccessStatusCode();
                 var json = await resp.Content.ReadAsStringAsync();
                 using var doc = JsonDocument.Parse(json);
                 if (doc.RootElement.TryGetProperty("resources", out var resources))
