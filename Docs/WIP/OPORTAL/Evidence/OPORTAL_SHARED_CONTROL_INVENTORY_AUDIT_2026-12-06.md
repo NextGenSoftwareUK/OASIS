@@ -1,0 +1,5 @@
+# OPORTAL shared control inventory audit — 6 December 2026
+
+The first [hosted inventory](OPORTAL_HOSTED_ACTION_INDEX_2026-12-04.md) credited Escape, Back and Forward. Subsequent hosted runs credited the [mobile drawer](OPORTAL_HOSTED_TOUCH_NAVIGATION_2026-12-05.md) and [backdrop](OPORTAL_HOSTED_BACKDROP_DISMISSAL_2026-12-05.md). Native WEB4 CI now credits the [signed-in account menu](OPORTAL_ISOLATED_SHARED_RESPONSIVE_CONTROLS_2026-12-06.md).
+
+The shipping header contains Beam Out and the guest beta dismiss button. OPORTAL also renders a distinct signed-in warning from native Usage alerts. That banner has its own Dismiss control and its own inventory entry. The appearance control Use Old Menu Style sits in Settings Preferences. Each is already listed with its actual panel. There is no additional generic shared confirm or cancel control mounted in the portal. Feature-specific browser dialogs, including [Files deletion](OPORTAL_ISOLATED_FILES_CONTROLS_2026-12-05.md), stay in their own rows.

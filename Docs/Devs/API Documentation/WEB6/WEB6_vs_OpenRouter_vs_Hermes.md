@@ -77,19 +77,19 @@
 | Markup on code sandboxes | n/a | n/a (no isolation) | **None (see below)** |
 | Markup on speech-to-text | n/a | Your own keys | **None (see below)** |
 
-At scale a percentage fee grows with every dollar you spend, while a WEB6 plan stays flat. For example, a team spending $2,000 a month on models pays OpenRouter about $110 a month in fees; on WEB6 Gold it pays $99, and that also includes memory, agents, channels and billing.
+A percentage fee grows with every dollar you spend, while the WEB6 plan fee stays flat. The plan fee also covers memory, agents, channels and billing, and includes the monthly AI budget shown below. Model usage beyond that budget is not included in the plan fee.
 
 ### WEB6 plans
 
 | Plan | Price | Monthly requests | Daily calls | Daily tokens | Monthly AI budget |
 |---|---|---:|---:|---:|---:|
-| Free | $0 | 1,000 | 20 | 50,000 | $1 |
-| Bronze | $9/mo | 10,000 | 100 | 250,000 | $10 |
-| Silver | $29/mo | 100,000 | 500 | 1,000,000 | $50 |
-| Gold | $99/mo | 1,000,000 | 2,000 | 5,000,000 | $250 |
+| Free | $0 | 30,000 | 1,000 | 50,000 | $1 |
+| Bronze | $9/mo | 300,000 | 10,000 | 250,000 | $4 |
+| Silver | $29/mo | 3,000,000 | 100,000 | 1,000,000 | $14 |
+| Gold | $99/mo | 30,000,000 | 1,000,000 | 5,000,000 | $50 |
 | Enterprise | Custom | Unlimited | Unlimited | Unlimited | Unlimited |
 
-Karma raises daily call limits by up to 5×. Full details are in [WEB6_Quotas_and_Tiers.md](WEB6_Quotas_and_Tiers.md).
+Karma raises daily call limits by up to 3×. Full details are in [WEB6_Quotas_and_Tiers.md](WEB6_Quotas_and_Tiers.md).
 
 ### Usage-based prices (provider cost, no markup)
 

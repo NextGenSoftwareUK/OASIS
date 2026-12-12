@@ -75,8 +75,8 @@ jobs:
             dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests /m:2 /nr:false /p:UseSharedCompilation=false --filter 'FullyQualifiedName~CqlPublicReadCatalogueTests|FullyQualifiedName~CqlDuckDbHostedAdmissionTests|FullyQualifiedName~CqlNativeFailureDiagnosticsTests' --results-directory TestResults/CqlPublicReadCatalogueCurrent --logger 'trx;LogFileName=catalogue.trx'
             if ($LASTEXITCODE) { throw 'Public catalogue and diagnostic regression failed' }
             [xml]$report = Get-Content TestResults/CqlPublicReadCatalogueCurrent/catalogue.trx
-            if ($report.TestRun.ResultSummary.Counters.passed -ne '13' -or $report.TestRun.ResultSummary.Counters.total -ne '13') {
-              throw 'All 13 catalogue, admission and diagnostic cases must pass'
+            if ($report.TestRun.ResultSummary.Counters.passed -ne '15' -or $report.TestRun.ResultSummary.Counters.total -ne '15') {
+              throw 'All 15 catalogue, admission and diagnostic cases must pass'
             }
           }
       - name: Verify shipping Solana CQL on public mainnet

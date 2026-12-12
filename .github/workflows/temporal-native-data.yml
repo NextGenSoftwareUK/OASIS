@@ -55,5 +55,5 @@ jobs:
           export OASIS_TRACK4_TEMPORAL_DOWNLOADS="$fixture/runtime"
           mkdir -p "$OASIS_TRACK4_TEMPORAL_DOWNLOADS"
           dotnet test "Providers/Other/TestProjects/NextGenSoftware.OASIS.API.Providers.TemporalOASIS.IntegrationTests" \
-            --artifacts-path "$fixture/build" --filter "FullyQualifiedName~ImportsExactRunHistoryAndVirtuallyProjectsSignalEvents" \
+            --artifacts-path "$fixture/build" --filter "FullyQualifiedName~ImportsExactRunHistoryAndVirtuallyProjectsSignalEvents|FullyQualifiedName~NativeCqlReturnsEventsOfARealRun" \
             -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=normal"
