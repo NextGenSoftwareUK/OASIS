@@ -67,6 +67,7 @@ namespace NextGenSoftware.OASIS.API.Providers.QuickNodeOASIS.UnitTests
         }
 
         [TestMethod, TestCategory("Live")]
+        [TestCategory("RequiresSetting")]
         public async Task Live_quicknode_endpoint_activates_and_reads_a_balance()
         {
             var url = Environment.GetEnvironmentVariable("QUICKNODE_ENDPOINT_URL");

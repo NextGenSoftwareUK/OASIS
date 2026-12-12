@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Net.Http;
 using System.Net.Http.Json;
@@ -22,10 +22,10 @@ namespace NextGenSoftware.OASIS.API.Providers.PushProtocolOASIS
     /// Wallet addresses → Avatars. Notifications → Holons.
     /// API: https://backend.epns.io/apis/v1
     /// </summary>
-    public class PushProtocolOASIS : OASISStorageProviderBase, IOASISStorageProvider, IOASISNETProvider
+    public partial class PushProtocolOASIS : OASISStorageProviderBase, IOASISStorageProvider, IOASISNETProvider
     {
         private readonly HttpClient _httpClient;
-        private bool _isActivated;
+        private bool _isActivated { get => IsProviderActivated; set => IsProviderActivated = value; }
 
         public PushProtocolOASIS(string apiBase = "https://backend.epns.io") : this(apiBase, null) { }
 
@@ -167,14 +167,10 @@ namespace NextGenSoftware.OASIS.API.Providers.PushProtocolOASIS
         public override async Task<OASISResult<IEnumerable<IAvatar>>> LoadAllAvatarsAsync(int version = 0)
         { var r = new OASISResult<IEnumerable<IAvatar>>(); OASISErrorHandling.HandleError(ref r, "PushProtocolOASIS: Enumerating all users not supported."); return await Task.FromResult(r); }
         public override OASISResult<IEnumerable<IAvatar>> LoadAllAvatars(int version = 0) => LoadAllAvatarsAsync(version).Result;
-        public override async Task<OASISResult<IAvatarDetail>> LoadAvatarDetailAsync(Guid id, int version = 0)
-        { var r = new OASISResult<IAvatarDetail>(); OASISErrorHandling.HandleError(ref r, "PushProtocolOASIS: Not supported."); return await Task.FromResult(r); }
         public override OASISResult<IAvatarDetail> LoadAvatarDetail(Guid id, int version = 0) => LoadAvatarDetailAsync(id, version).Result;
         public override async Task<OASISResult<IAvatarDetail>> LoadAvatarDetailByEmailAsync(string avatarEmail, int version = 0)
         { var r = new OASISResult<IAvatarDetail>(); OASISErrorHandling.HandleError(ref r, "PushProtocolOASIS: Not supported."); return await Task.FromResult(r); }
         public override OASISResult<IAvatarDetail> LoadAvatarDetailByEmail(string avatarEmail, int version = 0) => LoadAvatarDetailByEmailAsync(avatarEmail, version).Result;
-        public override async Task<OASISResult<IAvatarDetail>> LoadAvatarDetailByUsernameAsync(string avatarUsername, int version = 0)
-        { var r = new OASISResult<IAvatarDetail>(); OASISErrorHandling.HandleError(ref r, "PushProtocolOASIS: Not supported."); return await Task.FromResult(r); }
         public override OASISResult<IAvatarDetail> LoadAvatarDetailByUsername(string avatarUsername, int version = 0) => LoadAvatarDetailByUsernameAsync(avatarUsername, version).Result;
         public override async Task<OASISResult<IEnumerable<IAvatarDetail>>> LoadAllAvatarDetailsAsync(int version = 0)
         { var r = new OASISResult<IEnumerable<IAvatarDetail>>(); OASISErrorHandling.HandleError(ref r, "PushProtocolOASIS: Not supported."); return await Task.FromResult(r); }
