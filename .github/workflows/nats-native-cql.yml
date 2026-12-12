@@ -7,10 +7,11 @@ on:
       PRIVATE_SUBMODULE_PAT:
         required: true
   push:
-    branches: [Development]
+    branches: [Development, work/mira-track4]
     paths:
       - "Providers/Network/NextGenSoftware.OASIS.API.Providers.NATSJetStreamOASIS/**"
       - "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.NATSJetStreamOASIS.IntegrationTests/NatsCqlNativeTests.cs"
+      - "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.NATSJetStreamOASIS.IntegrationTests/NatsNativeDataTests.cs"
       - ".github/workflows/nats-native-cql.yml"
 
 permissions:
@@ -66,13 +67,13 @@ jobs:
           for phase in seed restart; do
             docker start "$container" >/dev/null
             curl -sS --retry 30 --retry-all-errors --retry-delay 1 --max-time 3 -f http://127.0.0.1:18222/healthz?js-enabled-only=true >/dev/null
-            dotnet test "$project" --filter 'FullyQualifiedName~NatsCqlNativeTests' \
+            dotnet test "$project" --filter 'FullyQualifiedName~NatsCqlNativeTests|FullyQualifiedName~NatsNativeDataTests' \
               --results-directory "$state/results" --logger "trx;LogFileName=$phase.trx"
             python3 - "$state/results/$phase.trx" <<'PY'
           import sys, xml.etree.ElementTree as ET
           c = ET.parse(sys.argv[1]).find(".//{*}Counters").attrib
-          if c["total"] != "1" or c["passed"] != "1":
-              raise SystemExit(f"Expected one passing native NATS CQL test: {c}")
+          if c["total"] != "2" or c["passed"] != "2":
+              raise SystemExit(f"Expected both native NATS tests to pass: {c}")
           print("native NATS CQL passed")
           PY
             docker stop "$container" >/dev/null

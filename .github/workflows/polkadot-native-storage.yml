@@ -2,7 +2,7 @@ name: Polkadot native storage
 
 on:
   push:
-    branches: [work/hyperdrive-provider-completion]
+    branches: [Development, work/hd-matrix-wiring]
     paths:
       - 'Scripts/TestHosts/Build-ReusablePolkadotRecords.sh'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.PolkadotOASIS/**'

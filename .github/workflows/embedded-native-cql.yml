@@ -7,7 +7,7 @@ on:
       PRIVATE_SUBMODULE_PAT:
         required: true
   push:
-    branches: [Development]
+    branches: [Development, work/mira-track4]
     paths:
       - "Providers/Storage/NextGenSoftware.OASIS.API.Providers.DuckDBOASIS/**"
       - "Providers/Storage/NextGenSoftware.OASIS.API.Providers.LocalFileOASIS/**"
@@ -72,6 +72,11 @@ jobs:
           print(sys.argv[1], c["passed"], "passed")
           PY
           }
+          if [[ "$GITHUB_REF_NAME" == work/mira-track4 ]]; then
+            dotnet test "$local" --filter "FullyQualifiedName~LocalFileNativeDataTests" -m:2 -nr:false -p:UseSharedCompilation=false --results-directory "$state/results" --logger "trx;LogFileName=local-native-data.trx"
+            check "local-native-data" 3
+            exit 0
+          fi
           export OASIS_DUCKDB_CQL_STATE="$state/duckdb"
           export OASIS_DUCKDB_CQL_CONNECTION="Data Source=$state/duckdb/source.duckdb"
           export OASIS_LOCALFILE_CQL_STATE="$state/localfile"
@@ -99,4 +104,4 @@ jobs:
           print("LocalFile CQL", c["passed"], "passed")
           PY
           dotnet test "$local" --no-build --filter 'FullyQualifiedName~LocalFileNativeDataTests' --results-directory "$state/results" --logger "trx;LogFileName=local-native-data.trx"
-          check "local-native-data" 2
+          check "local-native-data" 3

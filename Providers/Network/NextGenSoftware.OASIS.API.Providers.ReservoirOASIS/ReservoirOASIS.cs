@@ -49,7 +49,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ReservoirOASIS
         public override async Task<OASISResult<bool>> ActivateProviderAsync()
         {
             var r = new OASISResult<bool>();
-            try { var res = await GetAsync("tokens/v7?limit=1"); r.Result = res["tokens"] != null; r.Message = "ReservoirOASIS activated"; }
+            try { var res = await GetAsync("tokens/v7?limit=1"); if (res["tokens"] is JArray) { r.Result = true; IsProviderActivated = true; r.Message = "ReservoirOASIS activated"; } else OASISErrorHandling.HandleError(ref r, "ReservoirOASIS: the tokens endpoint did not return a tokens array."); }
             catch (Exception ex) { OASISErrorHandling.HandleError(ref r, $"Reservoir activation failed: {ex.Message}", ex); }
             return r;
         }
@@ -83,6 +83,11 @@ namespace NextGenSoftware.OASIS.API.Providers.ReservoirOASIS
             {
                 var result = await GetAsync($"tokens/v7?tokens={Uri.EscapeDataString(key)}");
                 var token = result["tokens"]?.First?["token"];
+                if (token == null || token.Type == JTokenType.Null)
+                {
+                    OASISErrorHandling.HandleError(ref r, $"Reservoir LoadHolon: no token found for {key}.");
+                    return r;
+                }
                 var holon = new Holon { Name = token?["name"]?.ToString() ?? key };
                 holon.ProviderUniqueStorageKey[Core.Enums.ProviderType.ReservoirOASIS] = key;
                 holon.MetaData["collection"] = token?["collection"]?["name"]?.ToString() ?? "";
@@ -197,7 +202,15 @@ namespace NextGenSoftware.OASIS.API.Providers.ReservoirOASIS
         public override async Task<OASISResult<bool>> ImportAsync(IEnumerable<IHolon> holons)
         {
             var r = new OASISResult<bool>();
-            try { foreach (var h in holons) await SaveHolonAsync(h); r.Result = true; }
+            try
+            {
+                foreach (var h in holons)
+                {
+                    var saved = await SaveHolonAsync(h);
+                    if (saved.IsError) { OASISErrorHandling.HandleError(ref r, $"Reservoir ImportAsync failed for holon {h.Id}: {saved.Message}"); return r; }
+                }
+                r.Result = true;
+            }
             catch (Exception ex) { OASISErrorHandling.HandleError(ref r, $"Reservoir ImportAsync failed: {ex.Message}", ex); }
             return r;
         }
@@ -219,7 +232,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ReservoirOASIS
         public override async Task<OASISResult<IEnumerable<IAvatarDetail>>> LoadAllAvatarDetailsAsync(int v = 0) { var r = new OASISResult<IEnumerable<IAvatarDetail>>(); OASISErrorHandling.HandleError(ref r, "ReservoirOASIS is an NFT market data and trading API; it has no OASIS avatar index to list."); return r; }
         public override async Task<OASISResult<IEnumerable<IHolon>>> SaveHolonsAsync(IEnumerable<IHolon> holons, bool sc = true, bool rec = true, int md = 0, int cd = 0, bool coe = true, bool scop = false) { var r = new OASISResult<IEnumerable<IHolon>>(); var l = new List<IHolon>(); foreach (var h in holons) { var sr = await SaveHolonAsync(h, sc, rec, md, coe, scop); if (sr.IsError) { OASISErrorHandling.HandleError(ref r, $"Error saving holon {h.Id}: {sr.Message}"); if (!coe) return r; } else l.Add(sr.Result); } r.Result = l; return r; }
         public override async Task<OASISResult<IEnumerable<IHolon>>> LoadHolonsForParentAsync(Guid id, HolonType t = HolonType.All, bool lc = true, bool rec = true, int md = 0, int cd = 0, bool coe = true, bool lcfp = false, int v = 0) { var r = new OASISResult<IEnumerable<IHolon>>(); OASISErrorHandling.HandleError(ref r, "ReservoirOASIS is an NFT market data and trading API; holons cannot be looked up by OASIS parent Guid. Use LoadHolonsForParentAsync with a provider key."); return r; }
-        public override async Task<OASISResult<IEnumerable<IHolon>>> LoadHolonsByMetaDataAsync(string mk, string mv, HolonType t = HolonType.All, bool lc = true, bool rec = true, int md = 0, int cd = 0, bool coe = true, bool lcfp = false, int v = 0) { if (mk == "owner") return await LoadHolonsForParentAsync(mv, t, lc, rec, md, cd, coe, lcfp, v); return new OASISResult<IEnumerable<IHolon>> { Result = new List<IHolon>() }; }
+        public override async Task<OASISResult<IEnumerable<IHolon>>> LoadHolonsByMetaDataAsync(string mk, string mv, HolonType t = HolonType.All, bool lc = true, bool rec = true, int md = 0, int cd = 0, bool coe = true, bool lcfp = false, int v = 0) { if (mk == "owner") return await LoadHolonsForParentAsync(mv, t, lc, rec, md, cd, coe, lcfp, v); var r = new OASISResult<IEnumerable<IHolon>>(); OASISErrorHandling.HandleError(ref r, $"ReservoirOASIS can only load holons by the 'owner' metadata key, not '{mk}'."); return r; }
         public override async Task<OASISResult<IEnumerable<IHolon>>> LoadHolonsByMetaDataAsync(Dictionary<string, string> m, MetaKeyValuePairMatchMode mm, HolonType t = HolonType.All, bool lc = true, bool rec = true, int md = 0, int cd = 0, bool coe = true, bool lcfp = false, int v = 0) { var r = new OASISResult<IEnumerable<IHolon>>(); OASISErrorHandling.HandleError(ref r, "ReservoirOASIS is an NFT market data and trading API; it has no holon metadata index."); return r; }
         public override async Task<OASISResult<IHolon>> DeleteHolonAsync(Guid id) { var r = new OASISResult<IHolon>(); OASISErrorHandling.HandleError(ref r, "ReservoirOASIS is an NFT market data and trading API; it cannot delete holons."); return r; }
         public override async Task<OASISResult<IHolon>> DeleteHolonAsync(string k) { var r = new OASISResult<IHolon>(); OASISErrorHandling.HandleError(ref r, "Reservoir: NFT listings are cancelled via execute/cancel API, not direct deletion."); return r; }

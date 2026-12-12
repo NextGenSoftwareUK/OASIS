@@ -159,3 +159,6 @@ new environment or accepted cohort replay. Browser interaction remains open.
 Development 5edad43e: after startup, Hyperlane became available in authenticated discovery and all four public browser presets rendered 3/2 native and 3/2 paired rows. Earlier 503 preserved. Hedera remained unavailable after logged activation cancellation. Private paired browser remains open. No local files generated.
 
 11 November UTC: HyperlaneOASIS indexed message observation presets returned 3 full and 2 filtered rows in the live Development WEB4 CQL Playground. Original-owner paired browser verification remains open.
+
+
+5 December 2026. Hyperlane, QuestDB and Wormhole passed all four gates in [real shipping-browser CI 47505387174](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47505387174). Pinned shipping API and Web4Site passed native full/subset 3/2 and original-owner private browser pairing 5/4. Two exact copies were verified in each of SQLite and Neo4j. The foreign visitor saw zero private rows, both sandbox sessions revoked, and owned runner resources were removed. Sandy (GPT)

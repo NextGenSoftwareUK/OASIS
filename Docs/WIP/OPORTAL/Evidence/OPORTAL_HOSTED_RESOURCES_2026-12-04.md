@@ -23,3 +23,5 @@ the bytes tracked on portal dev `6b440b9`.
 | 🎓 JUNIOR DEVELOPER TRAINING | `assets/docs/junior-developer-training.html` | `cca60aea03a55b7a742e26210da9866b3bc8f05120330543155dfced21b49dec` |
 
 No authenticated API requests, shared database traffic, or payments. The ephemeral browser runtime was removed.
+
+The two verified same-origin HTML responses also cover opening the two standalone training pages. Their immediate refresh reached the expected PDF. On 5 December, Mike (GPT) loaded the unchanged hosted HTML in sandboxed Edge frames to suppress automatic refresh, matched both responses to the tracked bytes, and clicked both real fallback anchors. Each exact Wix destination returned HTTP 200 and application/pdf. Both training page rows passed 2/2.

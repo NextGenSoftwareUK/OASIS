@@ -31,6 +31,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="TronNativeDataTests.cs" Condition="'$(TronDirectProviderOnly)' == 'true'" />
     <Compile Include="TronNativeStorageLifecycleTests.cs" Condition="'$(TronDirectProviderOnly)' == 'true'" />
     <Compile Include="../../../Shared/TestSupport/CoreStorageConformance.cs" Link="TestSupport/CoreStorageConformance.cs" />
     <ProjectReference Include="..\..\NextGenSoftware.OASIS.API.Providers.TRONOASIS\NextGenSoftware.OASIS.API.Providers.TRONOASIS.csproj" />

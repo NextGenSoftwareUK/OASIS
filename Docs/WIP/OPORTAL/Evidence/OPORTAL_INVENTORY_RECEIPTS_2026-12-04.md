@@ -5,10 +5,12 @@ The mappings below credit individual documented actions. Hosted and device credi
 
 | Popup | Verified actions | Isolated run |
 | --- | --- | --- |
-| files | Open files · Upload selected file · Download selected file · Delete file · Dismiss popup | [46435568875](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46435568875) |
+| files | Open files · Upload File · Download selected file · Delete file · Dismiss popup | [46435568875](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46435568875) |
+| files | Upload tab · input files-upload-input · textarea Brief description of this file… · Confirm deletion | [46536536006](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46536536006) |
 | global-search | Open with keyboard | [46447003014](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46447003014) |
 | chain-explorer | Open chain-explorer · Load older activity · Filter activity · Dismiss popup | [46434032211](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46434032211) |
-| inventory | Open inventory · Dismiss popup | [46328721463](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46328721463) |
+| inventory | Open inventory · Open inventory item · Dismiss popup | [46328721463](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46328721463) |
+| karma-ledger | Open karma-ledger · Load older events · ✕ | [46525905498](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46525905498) |
 | oapp-launcher | Open oapp-launcher · Launch published URL · Dismiss popup | [46436642852](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46436642852) |
 | login | Submit recovery code | [46419428676](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46419428676) |
 | login | Submit credentials · Submit MFA challenge | [46352422705](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46352422705) |
@@ -17,7 +19,10 @@ The mappings below credit individual documented actions. Hosted and device credi
 | subscription-admin | Grant plan | [46586267114](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46586267114) |
 | subscription-admin | Create app account · Read app accounts · Disable app account | [46586642047](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46586642047) |
 | ai | Open ai · Load model catalogue | [46558512490](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46558512490) |
-| reset | Submit replacement password | [46123580498](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46123580498) |
+| ai | Holonic Braid · input ai-braid-task-type · textarea ai-braid-graph · input ai-braid-model · Save Graph · Load Graph · ✕ | [47475655117](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47475655117) |
+| ai | Holonic Memory · Refresh Earth holon · textarea ai-memory-input · select ai-memory-type · Record Memory | [47475927662](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47475927662) |
+| reset-password.html | input At least 8 characters · input Repeat your password · Set New Password | [46123580498](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46123580498) |
+| forgot | Open forgot · input name@example.com · Send reset link | [46123580498](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46123580498) |
 | quests | Open quests · Load owned quests · Open quest detail · Back to results · Dismiss popup | [46493337871](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46493337871) |
 | missions | Open missions · Load owned missions · Open mission detail · Back to results · Dismiss popup | [46497644307](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46497644307) |
 | data | Open owned record · Copy ID · Download JSON · Dismiss popup | [46253647827](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46253647827) |
@@ -51,7 +56,8 @@ The mappings below credit individual documented actions. Hosted and device credi
 | hyperdrive | Save storage policy · Dismiss popup | [46534474934](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46534474934) |
 | hyperdrive | Refresh deliveries | [46426378557](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46426378557) |
 | hyperdrive | Refresh (My routing) | [47464206339](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47464206339) |
-| avatar | Open avatar · Load avatar profile · Save Changes · Dismiss popup | [45210041080](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/45210041080) |
+| avatar | Open avatar · Load avatar profile · input First name · input Optional (address) · Save Changes · Dismiss popup | [45210041080](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/45210041080) |
+| dashboard | Edit avatar | [45210041080](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/45210041080) |
 | data | Open data · Create record · Edit record · Delete record | [45149458665](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/45149458665) |
 | messaging | Send message · Open conversation | [45136761604](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/45136761604) |
 | nft | Open nft · NFTs · Geo-NFTs · OLAND · input nft-group-by-collection · Dismiss popup | [45140498072](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/45140498072) |
@@ -72,7 +78,7 @@ The mappings below credit individual documented actions. Hosted and device credi
 | subscription | Orders | [46295585817](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46295585817) |
 | subscription | MCP Server · Copy | [46296139315](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46296139315) |
 | subscription | My Subscription · Read subscription | [46478322683](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46478322683) |
-| subscription | Plans · Read plans | [46553972569](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46553972569) |
+| subscription | Plans authenticated opening | [46553972569](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46553972569) |
 | subscription | Activate Free | [46502374413](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46502374413) |
 | subscription-admin | Open subscription-admin · App accounts · Rotate app key · Dismiss popup | [46587710364](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46587710364) |
 | oapp-map | Open oapp-map · Open in OAPP Launcher · Dismiss popup | [46547434904](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46547434904) |
@@ -83,6 +89,22 @@ The mappings below credit individual documented actions. Hosted and device credi
 | Deep links | `/subscription` | [46420567725](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46420567725) |
 | Deep links | `/hyperdrive` | [46549150903](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46549150903) |
 | Deep links | `/oapp-launcher` | [46547434904](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46547434904) |
+| dashboard | Open dashboard · Files card · Wallets card · Karma Points card | [47473860096](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47473860096) |
 | files | My Files | [47473860096](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47473860096) |
 | wallet | Read wallet list | [47473860096](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47473860096) |
 | karma | Open karma · Akashic Records · Stats · Dismiss popup | [47473860096](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47473860096) |
+
+| karma-ledger | input Filter events… · ⟳ Refresh | [47477546795](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47477546795) |
+| inventory | STARNET catalog · My Items · ⟳ Refresh · input Search items… · Refresh (My Items) · Close details | [47478307635](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47478307635) |
+| Deep links | /karma-ledger | [47477546795](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47477546795) |
+| Deep links | /inventory | [47478307635](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47478307635) |
+
+## Data controls reconciled on 5 December
+
+| Inventory row | Controls exercised | Isolated browser CI |
+| --- | --- | --- |
+| Data | Browse Holons tab · Load by ID tab · Save Holon tab · Enter holon UUID · Load Holon · Holon name · Optional description · Delete confirmation | [45149458665](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/45149458665) |
+| Data | Search tab · Enter search term · Metadata checkbox · Metadata key · Exact metadata value · Search Holons | [46252470358](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46252470358) |
+| Data | Back from owned record detail | [46253647827](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46253647827) |
+
+The CRUD run used the entered name, description and UUID against real owned Mongo records. The search run also performed a search with the metadata checkbox cleared. The export run clicked Back and checked that detail actions cleared. The mapped controls retain their IDs on portal dev. Provider selections, unchecked search fields, and additional routes remain open.

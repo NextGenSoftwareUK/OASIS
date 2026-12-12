@@ -1,6 +1,7 @@
 """One real Fauna container on an owned GitHub runner; secrets stay in process memory."""
 import argparse,json,os,platform,re,shutil,subprocess,sys,time,urllib.request,urllib.error
 from pathlib import Path
+from xml.etree import ElementTree
 IMAGE='docker.io/fauna/faunadb@sha256:9de237ee088382be20fe9a740f447ddae4632fb5c5b031035d923b14b11a31c3'
 PHASE='scope'
 ROOT=Path(__file__).resolve().parents[2]
@@ -27,7 +28,7 @@ def query(endpoint,key,text,timeout=5):
     if 'error' in body:raise RuntimeError('Owned Fauna query rejected.')
     return body['data']
 
-def run():
+def run(native_data=False):
     global PHASE
     owned,output,owner=scope()
     if owned.exists() or owned.is_symlink() or output.exists():raise ValueError('Owned fixture and report paths must be new.')
@@ -61,12 +62,22 @@ def run():
         DOTNET_CLI_HOME=str(owned/'dotnet-home'),NUGET_PACKAGES=str(owned/'nuget'),NUGET_HTTP_CACHE_PATH=str(owned/'nuget-http'),DOTNET_CLI_TELEMETRY_OPTOUT='1',DOTNET_SKIP_FIRST_TIME_EXPERIENCE='1',DOTNET_GENERATE_ASPNET_CERTIFICATE='false')
     project=ROOT/'Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.FaunaOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.FaunaOASIS.IntegrationTests.csproj'
     PHASE='native-tests'
-    result=cmd(['dotnet','test',str(project),'--logger','console;verbosity=detailed','-c','Release','--filter','FullyQualifiedName~FaunaNativeCoreStorageConformanceTests','-m:2','-nr:false','-p:UseSharedCompilation=false','--results-directory',str(owned/'test-results'),'--logger','console;verbosity=normal'],env=env,timeout=600)
+    suite = 'FaunaNativeDataTests' if native_data else 'FaunaNativeCoreStorageConformanceTests'
+    extra_logger = 'trx;LogFileName=engine.trx' if native_data else 'console;verbosity=detailed'
+    result=cmd(['dotnet','test',str(project),'--logger',extra_logger,'-c','Release','--filter','FullyQualifiedName~'+suite,'-m:2','-nr:false','-p:UseSharedCompilation=false','--results-directory',str(owned/'test-results'),'--logger','console;verbosity=normal'],env=env,timeout=600)
     for line in (result.stdout+'\n'+result.stderr).splitlines():
         if re.search(r'FAUNA_NATIVE_OUTCOME:|HYPERDRIVE_|FaunaOASIS:|error [A-Z]+[0-9]+|Test Run |Total tests:|Passed:|Failed:|Skipped:',line) and not re.search(r'password|credential|authorization|refresh.?token',line,re.I):
             print(line.replace(key,'[REDACTED]')[:1200],flush=True)
     if result.returncode:return result.returncode
     PHASE='native-receipts'
+    if native_data:
+        counters = ElementTree.parse(owned/'test-results'/'engine.trx').find('.//{*}Counters')
+        if counters is None or any(counters.get(field) != expected for field, expected in
+                                   {'total':'1', 'executed':'1', 'passed':'1', 'failed':'0'}.items()):
+            raise RuntimeError('Native import qualification did not execute its exact real-engine test.')
+        (owned/'independent.json').write_text(json.dumps({'source':check(['git','-C',str(ROOT),'rev-parse','HEAD']),
+            'image':IMAGE,'nativeImport':1,'virtualMappings':1,'skipped':0},indent=2))
+        return 0
     for mode in ('async','sync'):
         report=json.loads((owned/(mode+'.json')).read_text())
         if report['Mode']!='native' or not report['Succeeded'] or not report['FixtureCleanupComplete'] or len(report['Passed'])!=26:raise RuntimeError('Native suite receipt incomplete.')
@@ -104,7 +115,7 @@ def cleanup():
     (output/'cleanup.json').write_text(json.dumps({'ownedContainerAbsent':True,'ownedVolumeRemoved':True,'ownedFixtureAndCachesAbsent':True,'ownedIgnoredBuildOutputsCleaned':True,'imageRemovedIfOwned':True,'localLaptopRuntimeCreated':False},indent=2))
 
 if __name__=='__main__':
-    parser=argparse.ArgumentParser();parser.add_argument('--cleanup',action='store_true');args=parser.parse_args()
-    try:sys.exit(cleanup() if args.cleanup else run())
+    parser=argparse.ArgumentParser();parser.add_argument('--cleanup',action='store_true');parser.add_argument('--native-data',action='store_true');args=parser.parse_args()
+    try:sys.exit(cleanup() if args.cleanup else run(args.native_data))
     except Exception as error:
         print('FAUNA_NATIVE_RUNNER_FAILURE:'+json.dumps({'phase':PHASE,'type':type(error).__name__}),file=sys.stderr);sys.exit(1)
