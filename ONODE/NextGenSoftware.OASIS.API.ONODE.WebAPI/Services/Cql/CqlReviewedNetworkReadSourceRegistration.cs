@@ -94,21 +94,6 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 NextGenSoftware.OASIS.API.Providers.CassandraOASIS.CassandraOASIS.ForOwnedSandboxQueries(cassandraSecret, cassandraProbe)));
         }
 
-        if (configuration["CQL_APPWRITE_LOCAL_DOCUMENT_READER"] is string appwriteReader)
-        {
-            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(appwriteReader, @"\A[A-Za-z0-9_-]{32,256}\z") ||
-                !Guid.TryParseExact(configuration["CQL_APPWRITE_LOCAL_PROBE"], "D", out var appwriteProbe) ||
-                appwriteProbe == Guid.Empty)
-                throw new InvalidOperationException("Explicit sandbox mode and an owned Appwrite reader and probe are required.");
-            const string appwriteClientKey = "cql-appwrite-owned-reader";
-            services.AddKeyedSingleton<System.Net.Http.HttpClient>(appwriteClientKey, (_, _) =>
-                new System.Net.Http.HttpClient(new System.Net.Http.HttpClientHandler
-                    { AllowAutoRedirect = false, UseProxy = false, UseCookies = false }));
-            services.AddSingleton<CqlReadSourceProfile>(provider => new CqlReadSourceProfile(
-                NextGenSoftware.OASIS.API.Providers.AppwriteOASIS.AppwriteOASIS.ForOwnedSandboxQueries(
-                    provider.GetRequiredKeyedService<System.Net.Http.HttpClient>(appwriteClientKey), appwriteReader, appwriteProbe)));
-        }
-
         if (configuration["CQL_POSTGRESQL_LOCAL_READER_PASSWORD"] is string postgresSecret)
         {
             if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(postgresSecret, @"\A[0-9a-f]{64}\z"))
