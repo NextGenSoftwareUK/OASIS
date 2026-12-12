@@ -175,6 +175,16 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 NextGenSoftware.OASIS.API.Providers.SolrOASIS.SolrOASIS.ForOwnedSandboxQueries(solrKey, solrProbe)));
         }
 
+        if (configuration["CQL_GARNET_LOCAL_READER_PASSWORD"] is string garnetSecret)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(garnetSecret, @"\A[0-9a-f]{64}\z") ||
+                !Guid.TryParseExact(configuration["CQL_GARNET_LOCAL_PROBE_ID"], "D", out var garnetProbe) ||
+                garnetProbe == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an owned Garnet reader and probe are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.GarnetOASIS.GarnetOASIS.ForOwnedSandboxQueries(garnetSecret, garnetProbe)));
+        }
+
         if (configuration["CQL_DYNAMODB_LOCAL_QUERY_SOURCE"] is string dynamoLocal)
         {
             if (!sandboxEnabled || dynamoLocal != "true")
