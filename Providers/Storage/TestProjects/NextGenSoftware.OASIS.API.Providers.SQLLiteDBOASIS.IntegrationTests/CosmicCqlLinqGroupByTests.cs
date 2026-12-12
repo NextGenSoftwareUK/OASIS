@@ -54,8 +54,10 @@ public partial class SQLLiteDBOASISIntegrationTests
             if(windowed.IsError || windowed.Result.Count!=1 || windowed.Result[0].Count!=2)
                 throw new System.InvalidOperationException("Grouping lost its preceding source window: "+windowed.Message);
             var raw=await grouped.ToCosmicListAsync();
-            if(!raw.IsError || raw.ErrorCode!="CQL_GROUPING_UNSUPPORTED")
-                throw new System.InvalidOperationException("Unimplemented entity-group materialization must be explicit.");
+            if(raw.IsError || raw.Result.Count!=2
+                || raw.Result.Single(g=>g.Key=="coffee").Select(h=>h.Name).OrderBy(n=>n).SequenceEqual(new[]{"L-A","L-B"})==false
+                || raw.Result.Single(g=>g.Key=="tea").Single().Name!="L-C")
+                throw new System.InvalidOperationException("Whole-entity groups differ from source groups: "+raw.Message);
             var refused=false;
             try{query.Where(row=>row.Count>1).Select(row=>new{row.Key});}
             catch(CosmicLinqException cause){refused=cause.Code=="CQL_GROUPING_UNSUPPORTED";}

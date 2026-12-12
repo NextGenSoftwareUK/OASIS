@@ -2,10 +2,12 @@ name: Netlify Blobs official development server native storage
 on:
   # Standalone runs publish the HYPERDRIVE_MATRIX line under this workflow's own name (track 5 matrix).
   push:
-    branches: [Development, work/hd-matrix-wiring]
+    branches: [Development, work/hd-matrix-wiring, work/cosmic-cql-ton-public]
     paths:
       - '.github/workflows/netlify-native-storage.yml'
       - 'Scripts/TestHosts/run_netlify_native.py'
+      - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.NetlifyBlobsOASIS/**'
+      - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.NetlifyBlobsOASIS.IntegrationTests/**'
       - 'Providers/Shared/TestSupport/HyperDriveFeatureConformance.cs'
   workflow_dispatch:
   workflow_call:
