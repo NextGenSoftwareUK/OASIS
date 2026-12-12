@@ -23,8 +23,8 @@ SERVICES = [
     (6, "WEB6 sandbox page", "https://sandbox.web6.oasisomniverse.one"),
     (6, "WEB6 API", "https://dev.api.web6.oasisomniverse.one/v1/health"),
     (7, "HoloNET sandbox page", "https://sandbox.holonet.oasisomniverse.one"),
-    # The page above is static; its sessions and code runs come from this separate service.
-    (7, "HoloNET sandbox service", "https://api.sandbox.holonet.oasisomniverse.one/"),
+    # The page above is static; dev WEB4 runs the sandbox behind it. Asking for the status does not start the conductor.
+    (7, "HoloNET sandbox on WEB4", "https://dev.api.web4.oasisomniverse.one/api/sandbox/holonet/status"),
     # Listing tools is anonymous and unbilled; the AI layer of the demo is driven through these.
     (6, "WEB6 MCP tools/list", "https://dev.api.web6.oasisomniverse.one/mcp", {"jsonrpc": "2.0", "id": 1, "method": "tools/list"}),
 ] + [(5, f"WEB{n} API", f"https://dev.api.web{n}.oasisomniverse.one/health") for n in range(7, 11)]

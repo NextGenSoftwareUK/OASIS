@@ -50,8 +50,8 @@ public partial class SQLLiteDBOASISIntegrationTests
         (await freshProvider.ActivateProviderAsync()).IsError.Should().BeFalse();
         var reader=CosmicManager(freshProvider,true); var readerKeys=new NativeMetadataResolver();
         reader.MetadataEncryptionPolicy=NativeMetadataPolicy(readerKeys,"key-b");
-        var read=synchronous ? reader.LoadHolon<NativeDecimalRow>(source.Id,maxChildDepth:1,providerType:ProviderType.SQLLiteDBOASIS)
-            :await reader.LoadHolonAsync<NativeDecimalRow>(source.Id,maxChildDepth:1,providerType:ProviderType.SQLLiteDBOASIS);
+        var read=synchronous ? reader.LoadHolon<NativeDecimalRow>(source.Id,loadChildren:true,maxChildDepth:1,providerType:ProviderType.SQLLiteDBOASIS)
+            :await reader.LoadHolonAsync<NativeDecimalRow>(source.Id,loadChildren:true,maxChildDepth:1,providerType:ProviderType.SQLLiteDBOASIS);
         read.IsError.Should().BeFalse(read.Message+read.Exception); read.Result.Price.Should().Be(price);
         read.Result.Children.Single().MetaData["private-note"].ToString().Should().Be("child private");
         HolonChangeTracking.HasChanges(read.Result).Should().BeFalse();

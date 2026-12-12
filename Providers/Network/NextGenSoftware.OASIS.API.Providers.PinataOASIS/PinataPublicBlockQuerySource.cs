@@ -97,7 +97,6 @@ public sealed class PinataPublicBlockQuerySource : KeyValueStorageProviderBase, 
             {
                 var transport = (SocketsHttpHandler)NativeConnectionGuard.CreateGuardedHttpHandler();
                 transport.UseCookies = false;
-                transport.UseProxy = false;
                 handler = transport;
             }
             client = new HttpClient(handler);
