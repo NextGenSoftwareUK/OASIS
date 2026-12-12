@@ -915,21 +915,32 @@ namespace NextGenSoftware.OASIS.API.Providers.AlgorandOASIS
         public override OASISResult<IEnumerable<IHolon>> ExportAllDataForAvatarByUsername(string avatarUsername, int version = 0) =>
             ExportAllDataForAvatarByUsernameAsync(avatarUsername, version).Result;
 
+        /// <summary>Resolves the enrolled avatar by its email alias, then exports the holons it created.</summary>
         public override async Task<OASISResult<IEnumerable<IHolon>>> ExportAllDataForAvatarByEmailAsync(string avatarEmailAddress, int version = 0)
         {
             var result = new OASISResult<IEnumerable<IHolon>>();
-            OASISErrorHandling.HandleError(ref result, "AlgorandOASIS: Email not supported — use ExportAllDataForAvatarByUsernameAsync(address).");
-            return await Task.FromResult(result);
+            var avatar = await LoadAvatarByEmailAsync(avatarEmailAddress, version).ConfigureAwait(false);
+            if (avatar.IsError || avatar.Result == null)
+            {
+                OASISErrorHandling.HandleError(ref result, $"AlgorandOASIS: no enrolled avatar for that email: {avatar.Message}");
+                return result;
+            }
+            return await ExportAllDataForAvatarByIdAsync(avatar.Result.Id, version).ConfigureAwait(false);
         }
 
         public override OASISResult<IEnumerable<IHolon>> ExportAllDataForAvatarByEmail(string avatarEmailAddress, int version = 0) =>
             ExportAllDataForAvatarByEmailAsync(avatarEmailAddress, version).Result;
 
+        /// <summary>Exports every holon in the enrolled record boxes.</summary>
         public override async Task<OASISResult<IEnumerable<IHolon>>> ExportAllAsync(int version = 0)
         {
-            var result = new OASISResult<IEnumerable<IHolon>>();
-            OASISErrorHandling.HandleError(ref result, "AlgorandOASIS: ExportAll not supported — use ExportAllDataForAvatarByUsernameAsync(address).");
-            return await Task.FromResult(result);
+            if (_recordBoxes == null)
+            {
+                var result = new OASISResult<IEnumerable<IHolon>>();
+                OASISErrorHandling.HandleError(ref result, "AlgorandOASIS: ExportAll needs the enrolled record-box application; use ExportAllDataForAvatarByUsernameAsync(address) otherwise.");
+                return result;
+            }
+            return await LoadAllHolonsAsync(loadChildren: false, continueOnError: false, version: version).ConfigureAwait(false);
         }
 
         public override OASISResult<IEnumerable<IHolon>> ExportAll(int version = 0) => ExportAllAsync(version).Result;

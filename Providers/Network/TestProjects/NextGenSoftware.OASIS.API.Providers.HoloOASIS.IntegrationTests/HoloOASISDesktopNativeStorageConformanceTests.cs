@@ -32,7 +32,15 @@ public class HoloOASISDesktopNativeStorageConformanceTests
         Assert.Equal(CoreStorageConformance.ChecksPerMode, report.Passed.Count);
         Assert.True(report.FixtureCleanupComplete);
         // HyperDrive end to end on this provider: replication, load balancing and failover against a SQLite peer.
-        var hyperDrive = await NextGenSoftware.OASIS.Providers.TestSupport.HyperDriveFeatureConformance.RunAsync(provider, provider.ProviderType.Value, "native");
+        // HoloOASIS answers CQL only for a reviewed catalogue, so the three saved identities are enrolled as one.
+        if (!sync) await NativeStorageCqlConformance.RunAsync(provider, ids =>
+        {
+            provider.ConfigurePublicQuery(ids[0], new System.Collections.Generic.HashSet<System.Guid>(ids));
+            var opened = System.Threading.Tasks.Task.Run(() => provider.ActivateQuerySourceAsync(CancellationToken.None)).GetAwaiter().GetResult();
+            if (opened.IsError) throw new System.InvalidOperationException(opened.Message, opened.Exception);
+            return provider;
+        }, Console.Out);
+        var hyperDrive = await NextGenSoftware.OASIS.Providers.TestSupport.HyperDriveFeatureConformance.RunAsync(provider, provider.ProviderType.Value, "native", reportAs: "HoloOASISDesktop");
         if (!hyperDrive.Succeeded && System.Environment.GetEnvironmentVariable("OASIS_HYPERDRIVE_STRICT") == "1") throw new System.InvalidOperationException($"HyperDrive features: {hyperDrive.CurrentCase}: {hyperDrive.FailureType} {hyperDrive.FailureContract}; {hyperDrive.Passed.Count} checks passed.");
     }
 }

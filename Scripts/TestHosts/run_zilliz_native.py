@@ -83,7 +83,7 @@ rootCoord: { dmlChannelNum: 4 }
         DOTNET_CLI_HOME=str(owned/'dotnet-home'),NUGET_PACKAGES=str(owned/'nuget'),NUGET_HTTP_CACHE_PATH=str(owned/'nuget-http'),DOTNET_CLI_TELEMETRY_OPTOUT='1',DOTNET_SKIP_FIRST_TIME_EXPERIENCE='1',DOTNET_GENERATE_ASPNET_CERTIFICATE='false')
     project=ROOT/'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.ZillizOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.ZillizOASIS.IntegrationTests.csproj'
     PHASE='native-tests'
-    result=cmd(['dotnet','test',str(project),'--logger','console;verbosity=detailed','-c','Release','--filter','FullyQualifiedName~ZillizNativeStorageConformanceTests','-m:2','-nr:false','-p:UseSharedCompilation=false','--results-directory',str(owned/'test-results'),'--logger','console;verbosity=normal'],env=env,timeout=600)
+    result=cmd(['dotnet','test',str(project),'--logger','console;verbosity=detailed','-c','Release','--filter','FullyQualifiedName~ZillizNativeStorageConformanceTests','-m:2','-nr:false','-p:UseSharedCompilation=false','--results-directory',str(owned/'test-results')],env=env,timeout=600)
     for line in (result.stdout+'\n'+result.stderr).splitlines():
         if re.search(r'ZILLIZ_NATIVE_OUTCOME:|HYPERDRIVE_|ZILLIZ_NATIVE_GRAPH:|error [A-Z]+[0-9]+|Test Run |Total tests:|Passed:|Failed:|Skipped:',line) and not re.search(r'password|credential|authorization|refresh.?token',line,re.I):
             print(line.replace(token,'[REDACTED]')[:1200],flush=True)

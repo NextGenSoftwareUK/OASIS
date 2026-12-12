@@ -6,7 +6,7 @@ settings="$1"
 dir="$RUNNER_TEMP/google"
 mkdir -p "$dir"
 docker run -d --name fake-gcs -p 127.0.0.1:4443:4443 fsouza/fake-gcs-server:1.53.1 -scheme http -port 4443 -public-host 127.0.0.1:4443 >/dev/null
-docker run -d --name bigquery -p 127.0.0.1:9050:9050 ghcr.io/goccy/bigquery-emulator:0.6.6 --project=demo --dataset=oasis_data >/dev/null
+docker run -d --name bigquery -p 127.0.0.1:9050:9050 ghcr.io/goccy/bigquery-emulator:0.8.1 --project=demo --dataset=oasis_data >/dev/null
 curl -fsSL 'https://storage.googleapis.com/firebase-preview-drop/emulator/cloud-firestore-emulator-v1.22.0.jar' -o "$dir/firestore.jar"
 echo '9b6498b7f62714d67f48f59b3818883cd682dbcd46b9f59511de81c97bb5166c  firestore.jar' | (cd "$dir" && sha256sum -c)
 (cd "$dir" && nohup java -Xms128m -Xmx1g -jar firestore.jar --host 127.0.0.1 --port 18080 --webchannel_port 18081 --websocket_port 18082 --project_id demo >"$dir/firestore.log" 2>&1 &)

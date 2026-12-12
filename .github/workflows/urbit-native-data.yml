@@ -1,0 +1,68 @@
+name: Urbit native Eyre scry import and virtual mapping
+on:
+  workflow_dispatch:
+  push:
+    branches: [Development, work/mira-track4]
+    paths:
+      - '.github/workflows/urbit-native-data.yml'
+      - 'Providers/Other/NextGenSoftware.OASIS.API.Providers.UrbitOASIS/**'
+      - 'Providers/Other/TestProjects/NextGenSoftware.OASIS.API.Providers.UrbitOASIS.IntegrationTests/**'
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: OASIS
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the recorded Libraries revision
+        id: dependencies
+        run: |
+          revision="$(sed -n 's/^LIBRARIES_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$revision" >> "$GITHUB_OUTPUT"
+          holochain="$(sed -n 's/^HOLOCHAIN_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$holochain" =~ ^[a-f0-9]{40}$ ]]
+          echo "holochain=$holochain" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.holochain }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Verify authenticated application scries on the pinned offline Urbit ship
+        run: |
+          set -euo pipefail
+          fixture="$(mktemp -d "$RUNNER_TEMP/oasis-urbit-native.XXXXXXXX")"
+          container=""
+          cleanup() {
+            if [[ -n "$container" ]]; then read -r -a containers <<<"$container"; docker rm -fv "${containers[@]}" >/dev/null; fi
+            rm -rf -- "$fixture"
+          }
+          trap cleanup EXIT
+          export OASIS_URBIT_CACHE="$fixture/cache"
+          launch="$(bash 'Providers/Other/TestProjects/NextGenSoftware.OASIS.API.Providers.UrbitOASIS.IntegrationTests/fixture/start-urbit-fixture.sh' "$fixture" 18081)"
+          eval "$launch"
+          : "${OASIS_URBIT_URL:?missing ship URL}" "${OASIS_URBIT_CODE:?missing ship login code}"
+          echo "::add-mask::$OASIS_URBIT_CODE"
+          dotnet test Providers/Other/TestProjects/NextGenSoftware.OASIS.API.Providers.UrbitOASIS.IntegrationTests \
+            --filter FullyQualifiedName~UrbitNativeDataTests --artifacts-path "$fixture/build" /m:2 /nr:false /p:UseSharedCompilation=false

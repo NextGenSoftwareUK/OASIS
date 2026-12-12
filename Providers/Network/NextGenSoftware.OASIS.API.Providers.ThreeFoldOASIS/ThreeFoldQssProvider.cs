@@ -14,7 +14,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ThreeFoldOASIS;
 /// </summary>
 public sealed class ThreeFoldOASIS : NextGenSoftware.OASIS.API.Providers.MinIOOASIS.MinIOOASIS
 {
-    private sealed record Settings(string Endpoint, string AccessKey, string SecretKey, string Bucket, bool UseSsl);
+    private sealed record Settings(string Endpoint, string AccessKey, string SecretKey, string Bucket, bool UseSsl, string? TfChainRpc);
 
     protected override NextGenSoftware.OASIS.API.Core.Enums.ProviderType StorageProviderType
         => NextGenSoftware.OASIS.API.Core.Enums.ProviderType.ThreeFoldOASIS;
@@ -38,6 +38,18 @@ public sealed class ThreeFoldOASIS : NextGenSoftware.OASIS.API.Providers.MinIOOA
         SetIdentity();
     }
 
+    /// <summary>TFChain JSON-RPC endpoint for twin (identity) reads; set with the <c>tfchainRpc</c> connection-string value.</summary>
+    public string? TfChainRpcUrl { get; set; }
+
+    /// <summary>Loads a TFChain twin (the ThreeFold identity) by twin id over Substrate RPC.</summary>
+    public async System.Threading.Tasks.Task<NextGenSoftware.OASIS.Common.OASISResult<TfChainTwin>> LoadTfChainTwinAsync(uint twinId)
+    {
+        if (string.IsNullOrWhiteSpace(TfChainRpcUrl))
+            return new NextGenSoftware.OASIS.Common.OASISResult<TfChainTwin> { IsError = true, Message = "ThreeFoldOASIS: TfChainRpcUrl is not configured." };
+        using var reader = new TfChainTwinReader(TfChainRpcUrl);
+        return await reader.LoadTwinAsync(twinId);
+    }
+
     private void SetIdentity()
     {
         ProviderName = "ThreeFoldOASIS";
@@ -49,6 +61,7 @@ public sealed class ThreeFoldOASIS : NextGenSoftware.OASIS.API.Providers.MinIOOA
     private ThreeFoldOASIS(Settings settings)
         : this(settings.Endpoint, settings.AccessKey, settings.SecretKey, settings.Bucket, settings.UseSsl)
     {
+        TfChainRpcUrl = settings.TfChainRpc;
     }
 
     private static Settings Parse(string connectionString)
@@ -65,11 +78,13 @@ public sealed class ThreeFoldOASIS : NextGenSoftware.OASIS.API.Providers.MinIOOA
         values.TryGetValue("secretKey", out string? secretKey);
         values.TryGetValue("bucket", out string? bucket);
         values.TryGetValue("useSSL", out string? useSslText);
+        values.TryGetValue("tfchainRpc", out string? tfchainRpc);
         if (string.IsNullOrWhiteSpace(accessKey) || string.IsNullOrWhiteSpace(secretKey))
             throw new ArgumentException("ThreeFold QSS accessKey and secretKey are required.", nameof(connectionString));
 
         return new Settings(uri.GetLeftPart(UriPartial.Authority), accessKey, secretKey,
             string.IsNullOrWhiteSpace(bucket) ? "oasis" : bucket,
-            !bool.TryParse(useSslText, out bool useSsl) || useSsl);
+            !bool.TryParse(useSslText, out bool useSsl) || useSsl,
+            string.IsNullOrWhiteSpace(tfchainRpc) ? null : tfchainRpc);
     }
 }

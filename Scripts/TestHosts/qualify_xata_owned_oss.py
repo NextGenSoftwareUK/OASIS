@@ -219,7 +219,7 @@ def accept_reader(credentials, branch, cluster):
             raise RuntimeError('The native Xata reader did not enforce restricted access.')
     if sql(select_public, reader=True).stdout.splitlines() != ids:
         raise RuntimeError('The native Xata catalogue changed after the denied SQL operations.')
-    Path(os.environ['XATA_RECEIPT']).write_text(json.dumps({'nativeBranchHealthy': True,
+    Path(os.environ['XATA_RECEIPT']).write_text(json.dumps({'nativeBranchHealthy': True, 'nativeCredentialRotationVerified': True,
         'nativeReadIdsMatched': len(ids), 'restrictedWriteRejected': True, 'privateTableDenied': True}))
 
 

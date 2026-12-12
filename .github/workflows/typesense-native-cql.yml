@@ -1,0 +1,101 @@
+name: Typesense native CQL over TLS across a restart
+
+on:
+  workflow_dispatch:
+  workflow_call:
+    secrets:
+      PRIVATE_SUBMODULE_PAT:
+        required: true
+  push:
+    branches: [Development, work/cosmic-cql-ton-public]
+    paths:
+      - "Providers/Storage/NextGenSoftware.OASIS.API.Providers.TypesenseOASIS/**"
+      - "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.TypesenseOASIS.IntegrationTests/TypesenseCqlNativeTests.cs"
+      - ".github/workflows/typesense-native-cql.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  native-cql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the pinned companion revisions
+        id: dependencies
+        run: |
+          libraries="$(sed -n 's/^LIBRARIES_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          holochain="$(sed -n 's/^HOLOCHAIN_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          [[ "$libraries" =~ ^[a-f0-9]{40}$ && "$holochain" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$libraries" >> "$GITHUB_OUTPUT"
+          echo "holochain=$holochain" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.holochain }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Admit a TLS Typesense 30.2 source, seed, restart, then reuse the same documents
+        working-directory: OASIS
+        shell: bash
+        run: |
+          set -euo pipefail
+          state="$(mktemp -d "$RUNNER_TEMP/oasis-typesense-cql.XXXXXXXX")"
+          volume="oasis-typesense-cql-$GITHUB_RUN_ID"
+          container=""
+          trap '[[ -n "$container" ]] && docker rm -f "$container" >/dev/null; docker volume rm -f "$volume" >/dev/null; rm -rf -- "$state"' EXIT
+          export OASIS_TYPESENSE_CQL_STATE="$state/source"
+          src="$OASIS_TYPESENSE_CQL_STATE"; mkdir -m 700 "$src"; mkdir -m 755 "$state/tls"
+          # A private CA for this run only; the test requires it process-scoped through SSL_CERT_FILE.
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=oasis-test-ca" -keyout "$state/tls/ca.key" -out "$src/ca.pem" 2>/dev/null
+          openssl req -newkey rsa:2048 -nodes -subj "/CN=localhost" -keyout "$state/tls/server.key" -out "$state/tls/server.csr" 2>/dev/null
+          printf 'subjectAltName=DNS:localhost,IP:127.0.0.1\n' > "$state/tls/ext.cnf"
+          openssl x509 -req -in "$state/tls/server.csr" -CA "$src/ca.pem" -CAkey "$state/tls/ca.key" -CAcreateserial -days 1 -extfile "$state/tls/ext.cnf" -out "$state/tls/server.crt" 2>/dev/null
+          chmod 644 "$state/tls/server.key" "$state/tls/server.crt"
+          key="$(openssl rand -hex 24)"; echo "::add-mask::$key"
+          printf '{"apiKey":"%s"}' "$key" > "$src/credentials.json"
+          image=typesense/typesense:30.2
+          container="$(docker run -d -p 127.0.0.1:18108:8108 -v "$volume:/data" -v "$state/tls:/tls:ro" "$image" \
+            --data-dir /data --api-key "$key" --api-port 8108 --ssl-certificate /tls/server.crt --ssl-certificate-key /tls/server.key)"
+          ready() {
+            for attempt in {1..60}; do
+              curl -fsS --cacert "$src/ca.pem" https://localhost:18108/health 2>/dev/null | grep -q '"ok":true' && return 0
+              sleep 2
+            done
+            docker logs --tail 40 "$container"; return 1
+          }
+          ready
+          version="$(curl -fsS --cacert "$src/ca.pem" -H "X-TYPESENSE-API-KEY: $key" https://localhost:18108/debug | jq -er .version)"
+          jq -n --arg i "$image" --arg v "$version" '{image:$i,port:18108,tls:"private-ca",observations:[{phase:"initial",productVersion:$v}]}' > "$src/environment.json"
+          export SSL_CERT_FILE="$src/ca.pem"
+          project=Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.TypesenseOASIS.IntegrationTests
+          dotnet build "$project" -m:2 -nr:false -p:UseSharedCompilation=false
+          for phase in seed reuse; do
+            if [[ "$phase" == reuse ]]; then docker restart -t 30 "$container" >/dev/null; ready; fi
+            dotnet test "$project" --no-build --filter 'FullyQualifiedName~TypesenseCqlNativeTests' \
+              --results-directory "$state/results" --logger "trx;LogFileName=$phase.trx"
+            python3 - "$state/results/$phase.trx" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          c = ET.parse(sys.argv[1]).find(".//{*}Counters").attrib
+          if c["total"] != "1" or c["passed"] != "1":
+              raise SystemExit(f"Expected one passing native Typesense CQL test: {c}")
+          print("native Typesense CQL passed", sys.argv[1])
+          PY
+          done
+          test -f "$src/demo-seed.json" && test -f "$src/source-snapshot.json"
