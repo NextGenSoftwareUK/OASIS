@@ -1931,6 +1931,8 @@ Status: code work continues without these; only David can do them.
 
 ## Infura native WEB4 CQL access after the IPFS sunset
 
+**Credential setup.** In the Infura dashboard, create a dedicated test project enabled for Ethereum mainnet reads. Store its project key and API secret as `CQL_INFURA_API_KEY` and `CQL_INFURA_API_SECRET` in protected OASIS GitHub Actions settings for the Track 9 workflow. Keep both values out of the ledger and workflow inputs. Sandy (GPT)
+
 - Status (2026-12-06 UTC, Sandy (GPT)): open. The shipping unauthenticated Ethereum RPC returned HTTP 401 invalid project ID. The previous Infura IPFS hostnames did not resolve. MetaMask ended all Infura IPFS access on 15 August 2026. [Official sunset notice](https://support.metamask.com/develop/ipfs)
 - Owner step: supply a dedicated read-only Infura Ethereum RPC project key through the protected CI and WEB4 development settings. This enables exact public Ethereum records over Infura’s own service; the retired IPFS surface needs a separate product decision if it remains in scope.
 
@@ -1941,11 +1943,15 @@ Status: code work continues without these; only David can do them.
 
 ## Ankr native WEB4 CQL access
 
+**Credential setup.** In Ankr RPC, sign in to a dedicated test project, select the approved network, generate its API key, and save the key as the protected OASIS GitHub Actions secret `ANKR_API_KEY`. Include the network and an approved deployed teaching contract address in the handoff. The public-plan transition requires sign-in for the Ethereum and other common EVM networks checked here. Sandy (GPT) [Ankr public-tier changes](https://www.ankr.com/docs/changelog/public-tier-chains-2026-08-31/).
+
 **Owner action for David.** Supply an authorized, read-only Ankr RPC project as a CI secret or decide how AnkrOASIS should be represented in the historical sandbox roster. On 2026-12-06 UTC, the public Ethereum, Polygon, BNB Chain, Base, Arbitrum, Optimism, and Avalanche Ankr URLs all returned JSON-RPC `-32000` requiring an API key. The officially documented demo access is scoped to interactive API reference requests. A separate RPC operator would not verify Ankr. No acceptance row changed. — Sandy (GPT)
 
 Sources: [Ankr API reference](https://www.ankr.com/docs/api-reference/) and [Ankr public plan documentation](https://www.ankr.com/docs/rpc-service/getting-started/basics-public/).
 
 ## Nile restricted database credentials for WEB4 CQL
+
+**Credential setup.** In the approved Nile workspace, select the teaching database and provision a separate credential that can read the teaching relation and cannot write to it. Save its certificate-verified PostgreSQL connection string as the protected OASIS GitHub Actions secret `NILE_CI_CONNECTION_STRING`. The current local-container documentation exposes one configurable bootstrap database user. Sandy (GPT) [Nile local container configuration](https://thenile.cc/docs/getting-started/postgres_docker).
 
 **Owner action for David.** Provide an owned Nile workspace or a credential-provisioning route that can create a reader for the sandbox catalogue without giving the API the database owner credential. CI run [47616354541](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47616354541) started the pinned first-party testing engine and created the teaching relations. The native server rejected `CREATE ROLE` with SQLSTATE `0A000`. Nile documents credential provisioning through its console and management API. The local fixture currently exposes only its bootstrap credential. Sandy (GPT)
 
