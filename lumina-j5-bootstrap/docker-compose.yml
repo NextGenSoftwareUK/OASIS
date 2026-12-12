@@ -15,7 +15,7 @@ services:
       - VAULT_PATH_SECRETS=secret/data/j5
       - NATS_URL=nats://nats:4222
       - REDIS_URL=redis://redis:6379
-      - PG_CONN=Host=postgres;Database=lumina_j5;Username=lumina;Password=lumina123;Port=5432
+      - PG_CONN=Host=postgres;Database=lumina_j5;Username=lumina;Password=${LUMINA_PG_PASSWORD:?set LUMINA_PG_PASSWORD in lumina-j5-bootstrap/.env, see .env.example};Port=5432
       - S3_AUDIT_BUCKET=lumina-audit
       - OTLP_ENDPOINT=http://otel:4317
     depends_on:
@@ -34,7 +34,7 @@ services:
     environment:
       - POSTGRES_DB=lumina_j5
       - POSTGRES_USER=lumina
-      - POSTGRES_PASSWORD=lumina123
+      - POSTGRES_PASSWORD=${LUMINA_PG_PASSWORD:?set LUMINA_PG_PASSWORD in lumina-j5-bootstrap/.env, see .env.example}
     ports:
       - "5432:5432"
     volumes:
@@ -113,7 +113,7 @@ services:
     ports:
       - "3000:3000"
     environment:
-      - GF_SECURITY_ADMIN_PASSWORD=admin123
+      - GF_SECURITY_ADMIN_PASSWORD=${LUMINA_GRAFANA_ADMIN_PASSWORD:?set LUMINA_GRAFANA_ADMIN_PASSWORD in lumina-j5-bootstrap/.env, see .env.example}
     volumes:
       - grafana_data:/var/lib/grafana
       - ./grafana/dashboards:/etc/grafana/provisioning/dashboards:ro
@@ -130,7 +130,7 @@ services:
       - "9001:9001"
     environment:
       - MINIO_ROOT_USER=minioadmin
-      - MINIO_ROOT_PASSWORD=minioadmin123
+      - MINIO_ROOT_PASSWORD=${LUMINA_MINIO_ROOT_PASSWORD:?set LUMINA_MINIO_ROOT_PASSWORD in lumina-j5-bootstrap/.env, see .env.example}
     volumes:
       - minio_data:/data
     networks:
@@ -144,7 +144,7 @@ services:
     ports:
       - "8200:8200"
     environment:
-      - VAULT_DEV_ROOT_TOKEN_ID=root
+      - VAULT_DEV_ROOT_TOKEN_ID=${LUMINA_VAULT_DEV_ROOT_TOKEN:?set LUMINA_VAULT_DEV_ROOT_TOKEN in lumina-j5-bootstrap/.env, see .env.example}
       - VAULT_DEV_LISTEN_ADDRESS=0.0.0.0:8200
     volumes:
       - vault_data:/vault/data

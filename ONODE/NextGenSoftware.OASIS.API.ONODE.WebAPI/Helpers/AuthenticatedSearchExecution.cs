@@ -55,8 +55,9 @@ internal static class AuthenticatedSearchExecution
                 manager = new SearchManager(selected, OASISBootLoader.OASISBootLoader.OASISDNA);
             }
 
-            var result = await manager.SearchAsync(parameters, providerType,
-                loadChildren: false, recursive: parameters.Recursive);
+            // Route every authenticated search through the caller-scoped projection so results are limited to
+            // holons the caller may read and other avatars are reduced to their public directory fields.
+            var result = await manager.SearchForCallerAsync(avatar.Id, parameters, providerType, parameters.Recursive);
             if (result == null || (!result.IsError && result.Result == null))
                 return Error("OASIS_SEARCH_NO_RESULT", "The search provider returned no search result.");
             return result;
