@@ -19,8 +19,12 @@ internal sealed class FhenixPublicTaskManagerReader : IDisposable
 
     internal sealed record Observation(string ChainId, string BlockHash, string BlockNumber, string TaskManager);
 
-    public FhenixPublicTaskManagerReader()
+    private readonly IReadOnlyDictionary<string, Uri> endpointOverrides;
+
+    /// <param name="endpoints">Optional per-chain HTTPS RPC endpoints replacing the built-in public defaults.</param>
+    public FhenixPublicTaskManagerReader(IReadOnlyDictionary<string, Uri> endpoints = null)
     {
+        endpointOverrides = endpoints ?? new Dictionary<string, Uri>();
         var handler = (SocketsHttpHandler)NativeConnectionGuard.CreateGuardedHttpHandler();
         handler.UseCookies = false;
         // Keep public deployments direct. Owned development environments may use their configured proxy.
@@ -30,7 +34,7 @@ internal sealed class FhenixPublicTaskManagerReader : IDisposable
 
     public async Task<Observation> ReadAsync(string chainId, CancellationToken cancellationToken)
     {
-        var (endpoint, expectedChainId) = chainId switch
+        var (defaultEndpoint, expectedChainId) = chainId switch
         {
             "1" => (new Uri("https://eth.drpc.org"), "0x1"),
             "11155111" => (new Uri("https://ethereum-sepolia-rpc.publicnode.com"), "0xaa36a7"),
@@ -38,6 +42,7 @@ internal sealed class FhenixPublicTaskManagerReader : IDisposable
             _ => throw new ArgumentException("An explicitly supported CoFHE chain ID is required.", nameof(chainId))
         };
 
+        var endpoint = endpointOverrides.TryGetValue(chainId, out var configured) ? configured : defaultEndpoint;
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         deadline.CancelAfter(TimeSpan.FromSeconds(15));
         var token = deadline.Token;

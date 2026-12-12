@@ -418,7 +418,7 @@ HyperDrive intelligently routes all data operations across providers (Web2/Web3)
   - AI Optimization & smart recommendations
   - Advanced analytics (performance, cost, predictive)
   - Subscription-aware quotas, alerts, notifications
-  - Full WebAPI + STAR WebUI configuration
+  - Full WebAPI + STAR WebUI configuration (the STAR WebUI was retired on 9 Dec 2026; STARNET replaces it)
   - Mode switch with safe fallback (v2 → v1)
 
 Mode Switch
@@ -436,7 +436,7 @@ Provider Management Refactor
 - Legacy `ProviderManager` remains with [Obsolete] note and facade helpers for gradual migration.
 
 UI
-- STAR WebUI HyperDrive page includes a Legacy vs v2 toggle and a comparison panel.
+- STAR WebUI (retired 9 Dec 2026, replaced by STARNET) HyperDrive page includes a Legacy vs v2 toggle and a comparison panel.
 
 ## 🌍 Our World - The Benevolent Pokemon Go and Beyond!
 
@@ -1248,18 +1248,12 @@ OASIS/
 │   ├── Services/              # Business logic
 │   └── Models/                # Data models
 ├── STAR ODK/                   # WEB5 STAR Web API (Gamification Layer)
-│   ├── NextGenSoftware.OASIS.STAR.WebAPI/
-│   │   ├── Controllers/        # API controllers including new metadata controllers
-│   │   │   ├── CelestialBodiesMetaDataController.cs
-│   │   │   ├── ZomesMetaDataController.cs
-│   │   │   └── HolonsMetaDataController.cs
-│   │   └── Models/             # Request/response models
-│   └── NextGenSoftware.OASIS.STAR.WebUI/
-│       ├── ClientApp/          # React-based Web UI
-│       │   ├── src/pages/      # Dashboard, OAPP Builder, MetaData pages
-│       │   ├── src/components/ # Reusable UI components
-│       │   └── src/services/   # API integration services
-│       └── wwwroot/           # Static assets
+│   └── NextGenSoftware.OASIS.STAR.WebAPI/
+│       ├── Controllers/        # API controllers including new metadata controllers
+│       │   ├── CelestialBodiesMetaDataController.cs
+│       │   ├── ZomesMetaDataController.cs
+│       │   └── HolonsMetaDataController.cs
+│       └── Models/             # Request/response models
 ├── Providers/                  # Provider implementations
 │   ├── Blockchain/            # Blockchain providers
 │   ├── Database/              # Database providers

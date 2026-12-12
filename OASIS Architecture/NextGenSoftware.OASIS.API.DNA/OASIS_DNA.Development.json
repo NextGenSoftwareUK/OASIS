@@ -1,12 +1,20 @@
 {
-  "Logging": {
-    "LogLevel": {
-      "Default": "Debug",
-      "System": "Information",
-      "Microsoft": "Information"
-    }
-  },
   "OASIS": {
+    "VersionPurge": {
+      "Enabled": false,
+      "ApplyToAll": false,
+      "PurgeAfterDays": 30,
+      "BatchSize": 25,
+      "CycleSeconds": 300,
+      "BackupRetentionDays": 0
+    },
+    "HolonSeal": {
+      "Enabled": false,
+      "Key": "",
+      "KeyId": "k1",
+      "RetiredKeys": {},
+      "RefreshIntervalSeconds": 30
+    },
     "UsageVisibility": {
       "OwnerViewEnabled": true,
       "WarningsEnabled": true,
@@ -16,25 +24,6 @@
         100
       ],
       "AppPayAsYouGoEnabled": true
-    },
-    "AccessLog": {
-      "Enabled": false,
-      "Apps": [],
-      "HolonTypes": [],
-      "Operations": [],
-      "CaptureIp": false,
-      "RetentionDays": 365,
-      "QueueCapacity": 10000,
-      "FlushIntervalSeconds": 5,
-      "BatchSize": 500,
-      "MaxHolonIdsPerEvent": 200
-    },
-    "VersionPurge": {"Enabled": false, "ApplyToAll": false, "PurgeAfterDays": 30, "BatchSize": 25, "CycleSeconds": 300, "BackupRetentionDays": 0}, "HolonSeal": {
-      "Enabled": false,
-      "Key": "",
-      "KeyId": "k1",
-      "RetiredKeys": {},
-      "RefreshIntervalSeconds": 30
     },
     "Terms": "Please be kind and respectful to everyone including animals and nature and work hard to co-create a better world for all! Enjoy your stay! :)",
     "Logging": {
@@ -67,23 +56,9 @@
       "WarningHandlingBehaviour": 1
     },
     "Security": {
-      "Mfa": {
-        "Enabled": false,
-        "Issuer": "OASIS",
-        "AvatarTypesThatCannotDisable": [],
-        "Apps": [],
-        "CodeDigits": 6,
-        "TimeStepSeconds": 30,
-        "AllowedDriftSteps": 1,
-        "ChallengeTtlSeconds": 300,
-        "MaxChallengeAttempts": 5,
-        "MaxFailedCodes": 5,
-        "CooldownSeconds": 60,
-        "MaxCooldownSeconds": 3600,
-        "RecoveryCodeCount": 10,
-        "EventRetentionDays": 730
-      },
       "HideVerificationToken": true,
+      "StrictAvatarAvailabilityCheck": false,
+      "UniqueAvatarNames": false,
       "HideRefreshTokens": true,
       "SecretKey": "",
       "RemoveOldRefreshTokensAfterXDays": 0,
@@ -154,6 +129,22 @@
         "WindowSeconds": 60,
         "WindowSegments": 6,
         "QueueLimit": 0
+      },
+      "Mfa": {
+        "Enabled": false,
+        "Issuer": "OASIS",
+        "AvatarTypesThatCannotDisable": [],
+        "Apps": [],
+        "CodeDigits": 6,
+        "TimeStepSeconds": 30,
+        "AllowedDriftSteps": 1,
+        "ChallengeTtlSeconds": 300,
+        "MaxChallengeAttempts": 5,
+        "MaxFailedCodes": 5,
+        "CooldownSeconds": 60,
+        "MaxCooldownSeconds": 3600,
+        "RecoveryCodeCount": 10,
+        "EventRetentionDays": 730
       }
     },
     "Email": {
@@ -167,7 +158,19 @@
       "OASISWebSiteURL": "https://oportal.oasisomniverse.one",
       "ResendKey": ""
     },
-    "ONODE": { "HostProfile": { "Name": "", "CanRunSidecars": true, "AllowedSidecars": [], "MaxMemoryMB": 0, "Architecture": "x64", "IdleSleep": { "Enabled": false, "IdleMinutes": 5 } } },
+    "ONODE": {
+      "HostProfile": {
+        "Name": "",
+        "CanRunSidecars": true,
+        "AllowedSidecars": [],
+        "MaxMemoryMB": 0,
+        "Architecture": "x64",
+        "IdleSleep": {
+          "Enabled": false,
+          "IdleMinutes": 5
+        }
+      }
+    },
     "StorageProviders": {
       "LogSwitchingProviders": true,
       "ProviderMethodCallTimeOutSeconds": 99,
@@ -190,7 +193,8 @@
       "AutoFailOverLocalProviders": "SQLLiteDBOASIS, MongoDBOASIS, LocalFileOASIS, HoloOASIS",
       "OASISProviderBootType": "Warm",
       "AzureCosmosDBOASIS": {
-        "ConnectionMode": "External", "LocalAddress": "",
+        "ConnectionMode": "External",
+        "LocalAddress": "",
         "ServiceEndpoint": "",
         "AuthKey": "",
         "DBName": "",
@@ -200,7 +204,8 @@
         "NativeImportContainers": ""
       },
       "HoloOASIS": {
-        "ConnectionMode": "External", "LocalAddress": "",
+        "ConnectionMode": "External",
+        "LocalAddress": "",
         "UseLocalNode": true,
         "UseHoloNetwork": true,
         "HoloNetworkURI": "https://holo.host/",
@@ -220,31 +225,37 @@
         "RustTemplateString": "types/string.rs",
         "RustTemplateBool": "types/bool.rs",
         "RustDNAHolochain07TemplateFolder": "DNATemplates/RustDNATemplates/Holochain07",
-        "HolochainVersion": "0.7.1"
+        "HolochainVersion": "0.7.1",
+        "BaseSTARPath": ""
       },
       "MongoDBOASIS": {
-        "ConnectionMode": "External", "LocalAddress": "",
+        "ConnectionMode": "External",
+        "LocalAddress": "",
         "DBName": "OASISAPI_DEV",
         "ConnectionString": "mongodb://localhost:27017",
         "NativeImportDBName": ""
       },
       "EOSIOOASIS": {
-        "ConnectionMode": "External", "LocalAddress": "",
+        "ConnectionMode": "External",
+        "LocalAddress": "",
         "AccountName": "oasis",
         "AccountPrivateKey": "",
         "ChainId": "",
         "ConnectionString": "http://localhost:8888"
       },
       "SEEDSOASIS": {
-        "ConnectionMode": "External", "LocalAddress": "",
+        "ConnectionMode": "External",
+        "LocalAddress": "",
         "ConnectionString": "https://node.hypha.earth"
       },
       "ThreeFoldOASIS": {
-        "ConnectionMode": "External", "LocalAddress": "",
+        "ConnectionMode": "External",
+        "LocalAddress": "",
         "ConnectionString": ""
       },
       "EthereumOASIS": {
-        "ConnectionMode": "External", "LocalAddress": "",
+        "ConnectionMode": "External",
+        "LocalAddress": "",
         "ChainPrivateKey": "",
         "ChainId": 0,
         "ContractAddress": "",
@@ -253,7 +264,8 @@
         "TokenEscrowContractAddress": ""
       },
       "ArbitrumOASIS": {
-        "ConnectionMode": "External", "LocalAddress": "",
+        "ConnectionMode": "External",
+        "LocalAddress": "",
         "ChainPrivateKey": "",
         "ChainId": 421614,
         "ContractAddress": "0xd56B495571Ea5793fC3960D6af86420dF161c50a",
@@ -262,7 +274,8 @@
         "TokenEscrowContractAddress": ""
       },
       "RootstockOASIS": {
-        "ConnectionMode": "External", "LocalAddress": "",
+        "ConnectionMode": "External",
+        "LocalAddress": "",
         "ChainPrivateKey": "",
         "ContractAddress": "",
         "Abi": null,
@@ -270,7 +283,8 @@
         "ChainId": 30
       },
       "PolygonOASIS": {
-        "ConnectionMode": "External", "LocalAddress": "",
+        "ConnectionMode": "External",
+        "LocalAddress": "",
         "ChainPrivateKey": "",
         "ContractAddress": "",
         "Abi": null,
@@ -280,12 +294,14 @@
         "TokenEscrowContractAddress": ""
       },
       "SQLLiteDBOASIS": {
-        "ConnectionMode": "External", "LocalAddress": "",
+        "ConnectionMode": "External",
+        "LocalAddress": "",
         "ConnectionString": "Data Source=OASISSQLLiteDB.db",
         "NativeImportConnectionString": ""
       },
       "IPFSOASIS": {
-        "ConnectionMode": "External", "LocalAddress": "",
+        "ConnectionMode": "External",
+        "LocalAddress": "",
         "LookUpIPFSAddress": "QmV7AwEXdAG8r7CTjXRYpDk55aaSbWuNR9kpyycLkjLFE9",
         "CatalogueRootPointerPath": "",
         "ConnectionString": "http://localhost:5001",
@@ -293,14 +309,16 @@
         "NativeImportPaths": ""
       },
       "Neo4jOASIS": {
-        "ConnectionMode": "External", "LocalAddress": "",
+        "ConnectionMode": "External",
+        "LocalAddress": "",
         "Username": "neo4j",
         "Password": "",
         "ConnectionString": "bolt://localhost:7687",
         "NativeImportLabels": ""
       },
       "SolanaOASIS": {
-        "ConnectionMode": "External", "LocalAddress": "",
+        "ConnectionMode": "External",
+        "LocalAddress": "",
         "WalletMnemonicWords": "",
         "PrivateKey": "",
         "PublicKey": "",
@@ -308,36 +326,42 @@
         "NativeImportPrograms": ""
       },
       "CargoOASIS": {
-        "ConnectionMode": "External", "LocalAddress": "",
+        "ConnectionMode": "External",
+        "LocalAddress": "",
         "SingingMessage": "",
         "PrivateKey": "",
         "HostUrl": "",
         "ConnectionString": ""
       },
       "LocalFileOASIS": {
-        "ConnectionMode": "External", "LocalAddress": "",
+        "ConnectionMode": "External",
+        "LocalAddress": "",
         "FilePath": "wallets.json",
         "StorageDirectory": ""
       },
       "PinataOASIS": {
-        "ConnectionMode": "External", "LocalAddress": "",
+        "ConnectionMode": "External",
+        "LocalAddress": "",
         "ConnectionString": "https://api.pinata.cloud?apiKey=YOUR_API_KEY&secretKey=YOUR_SECRET_KEY&jwt=YOUR_JWT&gateway=https://gateway.pinata.cloud"
       },
       "BitcoinOASIS": {
-        "ConnectionMode": "External", "LocalAddress": "",
+        "ConnectionMode": "External",
+        "LocalAddress": "",
         "RpcEndpoint": "https://api.blockcypher.com/v1/btc/main",
         "Network": "mainnet",
         "ConnectionString": ""
       },
       "CardanoOASIS": {
-        "ConnectionMode": "External", "LocalAddress": "",
+        "ConnectionMode": "External",
+        "LocalAddress": "",
         "RpcEndpoint": "https://cardano-mainnet.blockfrost.io/api/v0",
         "NetworkId": "mainnet",
         "ProjectId": "",
         "ConnectionString": ""
       },
       "PolkadotOASIS": {
-        "ConnectionMode": "External", "LocalAddress": "",
+        "ConnectionMode": "External",
+        "LocalAddress": "",
         "RpcEndpoint": "wss://rpc.polkadot.io",
         "Network": "mainnet",
         "ConnectionString": "",
@@ -348,7 +372,8 @@
         "StorageOwnerAccountId": ""
       },
       "BNBChainOASIS": {
-        "ConnectionMode": "External", "LocalAddress": "",
+        "ConnectionMode": "External",
+        "LocalAddress": "",
         "RpcEndpoint": "https://bsc-dataseed.binance.org",
         "NetworkId": "mainnet",
         "ChainId": "0x38",
@@ -357,35 +382,40 @@
         "ContractAddress": ""
       },
       "FantomOASIS": {
-        "ConnectionMode": "External", "LocalAddress": "",
+        "ConnectionMode": "External",
+        "LocalAddress": "",
         "RpcEndpoint": "https://rpc.ftm.tools",
         "NetworkId": "mainnet",
         "ChainId": "0xfa",
         "ConnectionString": ""
       },
       "OptimismOASIS": {
-        "ConnectionMode": "External", "LocalAddress": "",
+        "ConnectionMode": "External",
+        "LocalAddress": "",
         "RpcEndpoint": "https://mainnet.optimism.io",
         "NetworkId": "mainnet",
         "ChainId": "0xa",
         "ConnectionString": ""
       },
       "ChainLinkOASIS": {
-        "ConnectionMode": "External", "LocalAddress": "",
+        "ConnectionMode": "External",
+        "LocalAddress": "",
         "RpcEndpoint": "https://mainnet.infura.io/v3/YOUR_PROJECT_ID",
         "NetworkId": "mainnet",
         "ChainId": "0x1",
         "ConnectionString": ""
       },
       "ElrondOASIS": {
-        "ConnectionMode": "External", "LocalAddress": "",
+        "ConnectionMode": "External",
+        "LocalAddress": "",
         "RpcEndpoint": "https://api.elrond.com",
         "Network": "mainnet",
         "ChainId": "1",
         "ConnectionString": ""
       },
       "AptosOASIS": {
-        "ConnectionMode": "External", "LocalAddress": "",
+        "ConnectionMode": "External",
+        "LocalAddress": "",
         "RpcEndpoint": "https://fullnode.mainnet.aptoslabs.com",
         "Network": "mainnet",
         "ChainId": "1",
@@ -394,7 +424,8 @@
         "ConnectionString": ""
       },
       "TRONOASIS": {
-        "ConnectionMode": "External", "LocalAddress": "",
+        "ConnectionMode": "External",
+        "LocalAddress": "",
         "RpcEndpoint": "https://api.trongrid.io",
         "Network": "mainnet",
         "ChainId": "0x2b6653dc",
@@ -418,7 +449,8 @@
         "ApiKeyEnvironmentVariable": "OASIS_TRON_API_KEY"
       },
       "HashgraphOASIS": {
-        "ConnectionMode": "External", "LocalAddress": "",
+        "ConnectionMode": "External",
+        "LocalAddress": "",
         "RpcEndpoint": "https://mainnet-public.mirrornode.hedera.com",
         "Network": "mainnet",
         "ChainId": "0",
@@ -453,7 +485,8 @@
         "ConsensusNodes": {}
       },
       "AvalancheOASIS": {
-        "ConnectionMode": "External", "LocalAddress": "",
+        "ConnectionMode": "External",
+        "LocalAddress": "",
         "RpcEndpoint": "https://api.avax.network/ext/bc/C/rpc",
         "ChainPrivateKey": "",
         "ChainId": "0xa86a",
@@ -462,7 +495,8 @@
         "ConnectionString": ""
       },
       "CosmosBlockChainOASIS": {
-        "ConnectionMode": "External", "LocalAddress": "",
+        "ConnectionMode": "External",
+        "LocalAddress": "",
         "StorageEncryptionKeyEnvironmentVariable": "OASIS_COSMOS_STORAGE_ENCRYPTION_KEY",
         "RpcEndpoint": "https://cosmos-rpc.polkachu.com",
         "Network": "mainnet",
@@ -481,7 +515,8 @@
         "NativeDecimals": 6
       },
       "NEAROASIS": {
-        "ConnectionMode": "External", "LocalAddress": "",
+        "ConnectionMode": "External",
+        "LocalAddress": "",
         "RpcEndpoint": "https://rpc.mainnet.near.org",
         "Network": "mainnet",
         "ChainId": "mainnet",
@@ -491,7 +526,8 @@
         "PrivateKey": ""
       },
       "BaseOASIS": {
-        "ConnectionMode": "External", "LocalAddress": "",
+        "ConnectionMode": "External",
+        "LocalAddress": "",
         "RpcEndpoint": "https://mainnet.base.org",
         "NetworkId": "mainnet",
         "ChainId": "0x2105",
@@ -500,7 +536,8 @@
         "ConnectionString": ""
       },
       "SuiOASIS": {
-        "ConnectionMode": "External", "LocalAddress": "",
+        "ConnectionMode": "External",
+        "LocalAddress": "",
         "StorageEncryptionKeyEnvironmentVariable": "OASIS_SUI_STORAGE_ENCRYPTION_KEY",
         "RpcEndpoint": "https://fullnode.mainnet.sui.io:443",
         "Network": "mainnet",
@@ -516,14 +553,16 @@
         "CurrencyObjectId": ""
       },
       "MoralisOASIS": {
-        "ConnectionMode": "External", "LocalAddress": "",
+        "ConnectionMode": "External",
+        "LocalAddress": "",
         "ApiKey": "",
         "RpcEndpoint": "https://speedy-nodes-nyc.moralis.io/YOUR_API_KEY/eth/mainnet",
         "Network": "mainnet",
         "ConnectionString": ""
       },
       "TelosOASIS": {
-        "ConnectionMode": "External", "LocalAddress": "",
+        "ConnectionMode": "External",
+        "LocalAddress": "",
         "RpcEndpoint": "https://api.telos.net",
         "Network": "mainnet",
         "ChainId": "4667b205c6838ef70ff7988f6e8257e8be0e1284a2f59699054a018f743b1d11",
@@ -532,7 +571,8 @@
         "AccountPrivateKey": ""
       },
       "ActivityPubOASIS": {
-        "ConnectionMode": "External", "LocalAddress": "",
+        "ConnectionMode": "External",
+        "LocalAddress": "",
         "BaseUrl": "https://mastodon.social",
         "UserAgent": "OASIS/1.0",
         "AcceptHeader": "application/activity+json",
@@ -544,7 +584,8 @@
         "AccessTokenEnvironmentVariable": ""
       },
       "GoogleCloudOASIS": {
-        "ConnectionMode": "External", "LocalAddress": "",
+        "ConnectionMode": "External",
+        "LocalAddress": "",
         "ProjectId": "YOUR_PROJECT_ID",
         "BucketName": "oasis-storage",
         "CredentialsPath": "path/to/credentials.json",
@@ -557,7 +598,8 @@
         "IsVersionControlEnabled": false
       },
       "ZkSyncOASIS": {
-        "ConnectionMode": "External", "LocalAddress": "",
+        "ConnectionMode": "External",
+        "LocalAddress": "",
         "RpcEndpoint": "https://mainnet.era.zksync.io",
         "NetworkId": "mainnet",
         "ChainId": "0x144",
@@ -565,7 +607,8 @@
         "ContractAddress": ""
       },
       "LineaOASIS": {
-        "ConnectionMode": "External", "LocalAddress": "",
+        "ConnectionMode": "External",
+        "LocalAddress": "",
         "RpcEndpoint": "https://rpc.linea.build",
         "NetworkId": "mainnet",
         "ChainId": "0xe708",
@@ -573,7 +616,8 @@
         "ContractAddress": ""
       },
       "ScrollOASIS": {
-        "ConnectionMode": "External", "LocalAddress": "",
+        "ConnectionMode": "External",
+        "LocalAddress": "",
         "RpcEndpoint": "https://rpc.scroll.io",
         "NetworkId": "mainnet",
         "ChainId": "0x82750",
@@ -581,17 +625,20 @@
         "ContractAddress": ""
       },
       "XRPLOASIS": {
-        "ConnectionMode": "External", "LocalAddress": "",
+        "ConnectionMode": "External",
+        "LocalAddress": "",
         "RpcEndpoint": "https://s1.ripple.com:51234",
         "Network": "mainnet",
         "ArchiveAccount": "rXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
       },
       "ArweaveOASIS": {
-        "ConnectionMode": "External", "LocalAddress": "",
+        "ConnectionMode": "External",
+        "LocalAddress": "",
         "ConnectionString": ""
       },
       "AztecOASIS": {
-        "ConnectionMode": "External", "LocalAddress": "",
+        "ConnectionMode": "External",
+        "LocalAddress": "",
         "ApiBaseUrl": "http://localhost:8080",
         "ApiKey": "",
         "BridgeContractAddress": "",
@@ -600,7 +647,8 @@
         "ConnectionString": ""
       },
       "AWSOASIS": {
-        "ConnectionMode": "External", "LocalAddress": "",
+        "ConnectionMode": "External",
+        "LocalAddress": "",
         "IsVersionControlEnabled": false,
         "Region": "us-east-1",
         "AccessKey": "",
@@ -611,7 +659,8 @@
         "ConnectionString": ""
       },
       "AWSS3OASIS": {
-        "ConnectionMode": "External", "LocalAddress": "",
+        "ConnectionMode": "External",
+        "LocalAddress": "",
         "Region": "",
         "BucketName": "",
         "KeyPrefix": "oasis/",
@@ -627,7 +676,8 @@
         "ConnectionString": ""
       },
       "AzureStorageOASIS": {
-        "ConnectionMode": "External", "LocalAddress": "",
+        "ConnectionMode": "External",
+        "LocalAddress": "",
         "IsVersionControlEnabled": false,
         "HolonContainer": "oasis-holons",
         "AvatarContainer": "oasis-avatars",
@@ -635,16 +685,19 @@
         "ConnectionString": ""
       },
       "SQLServerDBOASIS": {
-        "ConnectionMode": "External", "LocalAddress": "",
+        "ConnectionMode": "External",
+        "LocalAddress": "",
         "ConnectionString": ""
       },
       "OracleDBOASIS": {
-        "ConnectionMode": "External", "LocalAddress": "",
+        "ConnectionMode": "External",
+        "LocalAddress": "",
         "IsVersionControlEnabled": false,
         "ConnectionString": ""
       },
       "OracleObjectStorageOASIS": {
-        "ConnectionMode": "External", "LocalAddress": "",
+        "ConnectionMode": "External",
+        "LocalAddress": "",
         "ConfigFilePath": "",
         "ProfileName": "DEFAULT",
         "RegionId": "",
@@ -656,7 +709,8 @@
         "ConnectionString": ""
       },
       "SOLIDOASIS": {
-        "ConnectionMode": "External", "LocalAddress": "",
+        "ConnectionMode": "External",
+        "LocalAddress": "",
         "EnableCqlRecordKeySets": false,
         "IsVersionControlEnabled": false,
         "PodRoot": "",
@@ -675,7 +729,7 @@
       "Mode": "Auto",
       "IsEnabled": true,
       "MaxReplicationsPerMonth": 1000,
-      "CostThreshold": 10.0,
+      "CostThreshold": 10,
       "FreeProvidersOnly": true,
       "GasFeeThreshold": 0.01,
       "ReplicationTriggers": [],
@@ -685,11 +739,11 @@
       "CostOptimization": {
         "IsEnabled": true,
         "MaxCostPerReplication": 0.01,
-        "MaxCostPerMonth": 10.0,
+        "MaxCostPerMonth": 10,
         "PreferredFreeProviders": [],
         "AvoidHighGasProviders": true,
         "GasFeeThreshold": 0.01,
-        "CostAlertThreshold": 5.0
+        "CostAlertThreshold": 5
       },
       "IntelligentSelection": {
         "IsEnabled": true,
@@ -711,7 +765,7 @@
       "Mode": "Auto",
       "IsEnabled": true,
       "MaxFailoversPerMonth": 100,
-      "CostThreshold": 5.0,
+      "CostThreshold": 5,
       "FreeProvidersOnly": true,
       "GasFeeThreshold": 0.01,
       "FailoverTriggers": [],
@@ -756,7 +810,14 @@
         "PriceGold": "",
         "PriceEnterprise": ""
       },
-      "EnforceLocalQuota": false
+      "EnforceLocalQuota": false,
+      "PlatformExposure": {
+        "UnknownOutcomeHoldHours": 24,
+        "MonthlyUserCapPercentOfAiBudget": 25,
+        "UnlimitedPlanMonthlyUserCapUsd": 50,
+        "MonthlyAlertThresholdUsd": 100,
+        "ApplyToExistingHolds": false
+      }
     },
     "DataPermissions": {
       "AvatarPermissions": {
@@ -851,7 +912,11 @@
       "GroupCacheSeconds": 15
     },
     "Sandbox": {
-      "Sidecars": { "OnDemand": false, "IdleMinutes": 10, "AlwaysOn": "" },
+      "Sidecars": {
+        "OnDemand": false,
+        "IdleMinutes": 10,
+        "AlwaysOn": ""
+      },
       "EnableDevelopmentWeb4Preview": false,
       "Enabled": false,
       "Providers": "MongoDBOASIS, SQLLiteDBOASIS, Neo4jOASIS",
@@ -867,6 +932,18 @@
       "DemoNeo4jLabel": "ShopLoyaltyMember",
       "MaximumSessionsPerAddressPerHour": 20,
       "MaximumSessionsPerDay": 1000
+    },
+    "AccessLog": {
+      "Enabled": false,
+      "Apps": [],
+      "HolonTypes": [],
+      "Operations": [],
+      "CaptureIp": false,
+      "RetentionDays": 365,
+      "QueueCapacity": 10000,
+      "FlushIntervalSeconds": 5,
+      "BatchSize": 500,
+      "MaxHolonIdsPerEvent": 200
     },
     "Web6": {
       "OllamaBaseUrl": "",
@@ -945,7 +1022,7 @@
       "Web5BaseUrl": "https://api.star.oasisomniverse.one",
       "InjectAvatarContext": false,
       "SelfRegisterAsOrchestrator": true,
-      "DefaultMonthlyBudgetUSD": 0.0,
+      "DefaultMonthlyBudgetUSD": 0,
       "DefaultDailyTokenLimit": 0,
       "Cache": {
         "DefaultTtlSeconds": 3600,
@@ -960,6 +1037,15 @@
       "SigningPublicKey": "",
       "MaximumLifetimeMinutes": 1440,
       "AllowedScopes": []
+    },
+    "MessagingPush": {
+      "Enabled": false,
+      "VapidSubject": "",
+      "VapidPublicKey": "",
+      "VapidPrivateKey": "",
+      "MaximumSubscriptionsPerAvatar": 20,
+      "TimeToLiveSeconds": 86400,
+      "AllowedEndpointHostSuffixes": ["fcm.googleapis.com", "push.services.mozilla.com", "push.apple.com", "notify.windows.com"]
     },
     "OASISHyperDriveConfig": {
       "IsEnabled": true,
@@ -985,40 +1071,187 @@
       "ReliabilityWeight": 0.2,
       "MaxLatencyThresholdMs": 200,
       "MaxErrorRateThreshold": 0.05,
-      "MinUptimeThreshold": 99.0,
+      "MinUptimeThreshold": 99,
       "EnabledProviders": [],
       "AutoFailoverProviders": [],
       "AutoReplicationProviders": [],
       "LoadBalancingProviders": [],
-      "ProviderConfigs": {},
+      "ProviderConfigs": {
+        "MongoDBOASIS": {
+          "ProviderType": "MongoDBOASIS",
+          "IsEnabled": true,
+          "Weight": 80,
+          "TimeoutMs": 5000,
+          "MaxConnections": 100,
+          "ErrorThreshold": 0.05,
+          "MinUptime": 99,
+          "MaxLatencyMs": 200,
+          "Endpoint": null,
+          "ApiKey": null,
+          "SecretKey": null,
+          "CustomSettings": {}
+        },
+        "SQLLiteDBOASIS": {
+          "ProviderType": "SQLLiteDBOASIS",
+          "IsEnabled": true,
+          "Weight": 90,
+          "TimeoutMs": 3000,
+          "MaxConnections": 50,
+          "ErrorThreshold": 0.02,
+          "MinUptime": 99.5,
+          "MaxLatencyMs": 100,
+          "Endpoint": null,
+          "ApiKey": null,
+          "SecretKey": null,
+          "CustomSettings": {}
+        },
+        "EthereumOASIS": {
+          "ProviderType": "EthereumOASIS",
+          "IsEnabled": true,
+          "Weight": 70,
+          "TimeoutMs": 10000,
+          "MaxConnections": 20,
+          "ErrorThreshold": 0.1,
+          "MinUptime": 95,
+          "MaxLatencyMs": 1000,
+          "Endpoint": null,
+          "ApiKey": null,
+          "SecretKey": null,
+          "CustomSettings": {}
+        },
+        "IPFSOASIS": {
+          "ProviderType": "IPFSOASIS",
+          "IsEnabled": true,
+          "Weight": 75,
+          "TimeoutMs": 8000,
+          "MaxConnections": 30,
+          "ErrorThreshold": 0.08,
+          "MinUptime": 97,
+          "MaxLatencyMs": 500,
+          "Endpoint": null,
+          "ApiKey": null,
+          "SecretKey": null,
+          "CustomSettings": {}
+        }
+      },
       "GeographicConfig": {
         "IsEnabled": true,
         "DefaultRegion": "Global",
         "UserLocation": "Unknown",
-        "MaxDistanceKm": 500.0,
+        "MaxDistanceKm": 500,
         "MaxNetworkHops": 10,
         "MaxLatencyMs": 200,
-        "Regions": {}
+        "Regions": {
+          "US-East": {
+            "Name": "US-East",
+            "Country": "United States",
+            "City": "New York",
+            "Latitude": 40.7128,
+            "Longitude": -74.006,
+            "TimeZone": "EST",
+            "MaxLatencyMs": 100,
+            "MaxNetworkHops": 5
+          },
+          "US-West": {
+            "Name": "US-West",
+            "Country": "United States",
+            "City": "San Francisco",
+            "Latitude": 37.7749,
+            "Longitude": -122.4194,
+            "TimeZone": "PST",
+            "MaxLatencyMs": 100,
+            "MaxNetworkHops": 5
+          },
+          "Europe": {
+            "Name": "Europe",
+            "Country": "United Kingdom",
+            "City": "London",
+            "Latitude": 51.5074,
+            "Longitude": -0.1278,
+            "TimeZone": "GMT",
+            "MaxLatencyMs": 150,
+            "MaxNetworkHops": 7
+          },
+          "Asia": {
+            "Name": "Asia",
+            "Country": "Japan",
+            "City": "Tokyo",
+            "Latitude": 35.6762,
+            "Longitude": 139.6503,
+            "TimeZone": "JST",
+            "MaxLatencyMs": 200,
+            "MaxNetworkHops": 10
+          }
+        }
       },
       "CostConfig": {
         "IsEnabled": true,
         "Currency": "USD",
-        "MaxCostPerOperation": 1.0,
+        "MaxCostPerOperation": 1,
         "MaxStorageCostPerGB": 0.1,
         "MaxComputeCostPerHour": 0.5,
         "MaxNetworkCostPerGB": 0.05,
-        "ProviderCosts": {}
+        "ProviderCosts": {
+          "MongoDBOASIS": {
+            "ProviderType": "MongoDBOASIS",
+            "StorageCostPerGB": 0.05,
+            "ComputeCostPerHour": 0.1,
+            "NetworkCostPerGB": 0.02,
+            "TransactionCost": 0.001,
+            "ApiCallCost": 0.0001,
+            "TotalCost": 0.15,
+            "Currency": "USD",
+            "LastUpdated": "2026-02-25T20:56:14.2892476Z",
+            "CostEfficiencyScore": 85
+          },
+          "SQLLiteDBOASIS": {
+            "ProviderType": "SQLLiteDBOASIS",
+            "StorageCostPerGB": 0.01,
+            "ComputeCostPerHour": 0.05,
+            "NetworkCostPerGB": 0,
+            "TransactionCost": 0.0001,
+            "ApiCallCost": 0.00001,
+            "TotalCost": 0.06,
+            "Currency": "USD",
+            "LastUpdated": "2026-02-25T20:56:14.2892886Z",
+            "CostEfficiencyScore": 95
+          },
+          "EthereumOASIS": {
+            "ProviderType": "EthereumOASIS",
+            "StorageCostPerGB": 0.2,
+            "ComputeCostPerHour": 0.5,
+            "NetworkCostPerGB": 0.1,
+            "TransactionCost": 0.01,
+            "ApiCallCost": 0.001,
+            "TotalCost": 0.81,
+            "Currency": "USD",
+            "LastUpdated": "2026-02-25T20:56:14.2892889Z",
+            "CostEfficiencyScore": 60
+          },
+          "IPFSOASIS": {
+            "ProviderType": "IPFSOASIS",
+            "StorageCostPerGB": 0.03,
+            "ComputeCostPerHour": 0.15,
+            "NetworkCostPerGB": 0.01,
+            "TransactionCost": 0.0005,
+            "ApiCallCost": 0.0001,
+            "TotalCost": 0.19,
+            "Currency": "USD",
+            "LastUpdated": "2026-02-25T20:56:14.2892892Z",
+            "CostEfficiencyScore": 80
+          }
+        }
       },
       "PerformanceConfig": {
         "IsEnabled": true,
         "MaxResponseTimeMs": 1000,
         "MaxErrorRate": 0.05,
-        "MinUptime": 99.0,
+        "MinUptime": 99,
         "MinThroughputMbps": 10,
         "MaxConcurrentConnections": 100,
         "QueueDepthThreshold": 50,
-        "MaxCpuUsage": 80.0,
-        "MaxMemoryUsage": 80.0
+        "MaxCpuUsage": 80,
+        "MaxMemoryUsage": 80
       },
       "SecurityConfig": {
         "IsEnabled": true,
@@ -1030,7 +1263,11 @@
         "MaxConcurrentSessions": 10,
         "AllowedIPs": [],
         "BlockedIPs": [],
-        "SecurityHeaders": {}
+        "SecurityHeaders": {
+          "X-Content-Type-Options": "nosniff",
+          "X-Frame-Options": "DENY",
+          "X-XSS-Protection": "1; mode=block"
+        }
       },
       "MonitoringConfig": {
         "IsEnabled": true,
@@ -1059,6 +1296,7 @@
       "CancelUrl": "",
       "CoinGeckoDemoApiKey": "",
       "Chains": {}
-    }
+    },
+    "IsProduction": false
   }
 }
