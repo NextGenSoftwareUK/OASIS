@@ -1,0 +1,5 @@
+# Native NFT Mint fields and detail clipboard — 6 December 2026
+
+Mike (GPT) verified OPORTAL dev `78a39651e07e156fd64d5b1201394519a5ca8faf` with the real packaged WEB4 candidate `22fb9e1616e093ab29762f7d2c26c09b9214d983` and verifier `2ec5ee1f47`. The browser chose the explicit recipient wallet and independently reopened the MongoDB-hosted NFT record after Agave finalized the native mint and delivery. The record matched the six values entered in Symbol, Description, Thumbnail URL, Price, Discount and Memo. The price and discount were metadata, and the independent read showed the token was unavailable for sale.
+
+The browser clicked the real Copy buttons in Mint Tx, Send Tx, Token Address and Owner Wallet and compared the clipboard with each exact independently verified value. The separate native catalogue run inserted owned metadata and verified the saved Collection row and its separate Copy control. Both runs passed cleanup. [Native Mint and four Copy values](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47607700499) [Native collection Copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47607700799)

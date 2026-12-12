@@ -17,6 +17,47 @@ namespace NextGenSoftware.OASIS.API.Providers.TypesenseOASIS;
 
 public partial class TypesenseOASIS : ICosmicQueryStorageProvider
 {
+    public static TypesenseOASIS ForOwnedSandboxQueries(string key, Guid probeId)
+        => new OwnedSandboxReadSource(key, probeId);
+
+    private sealed class OwnedSandboxReadSource(string key, Guid probeId) :
+        TypesenseOASIS(new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false }),
+            "http://typesense:8108", key), ICosmicReadOnlyQueryActivation, IDisposable
+    {
+        public async Task<OASISResult<bool>> ActivateQuerySourceAsync(CancellationToken cancellationToken)
+        {
+            IsProviderActivated = false;
+            try
+            {
+                using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                deadline.CancelAfter(TimeSpan.FromSeconds(8));
+                using var request = new HttpRequestMessage(HttpMethod.Get,
+                    $"{_host}/collections/oasis_holons/documents/{probeId:D}");
+                using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, deadline.Token);
+                response.EnsureSuccessStatusCode();
+                using var document = await ReadNativeResponseAsync(response, 65536, deadline.Token);
+                var row = JsonSerializer.Deserialize<Holon>(document.RootElement.GetRawText(), _jsonOpts);
+                if (row == null || row.Id != probeId || !row.IsPublic || row.IsDeleted)
+                    throw new InvalidDataException("The native Typesense teaching record did not match its exact public identity.");
+                IsProviderActivated = true;
+                return new(true);
+            }
+            catch (Exception error)
+            {
+                return new(false)
+                {
+                    IsError = true,
+                    ErrorCount = 1,
+                    Exception = error,
+                    ErrorCode = cancellationToken.IsCancellationRequested ? "CQL_QUERY_CANCELLED" : "CQL_SOURCE_UNAVAILABLE",
+                    Message = "The owned Typesense query source could not be activated."
+                };
+            }
+        }
+
+        public void Dispose() => _http.Dispose();
+    }
+
     public ProviderType QueryProviderType => Core.Enums.ProviderType.TypesenseOASIS;
     public CosmicQueryCapabilities QueryCapabilities => TypesenseCqlCompiler.Capabilities;
 

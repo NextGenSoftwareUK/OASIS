@@ -25,6 +25,7 @@ public sealed class HoloOasisConductorFactAttribute : FactAttribute
     }
 }
 
+[Collection("COSMIC hosted global state")]
 public sealed class CqlHoloOasisConductorTests
 {
     private const ProviderType Provider = ProviderType.HoloOASIS;

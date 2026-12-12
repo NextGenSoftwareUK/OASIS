@@ -7,6 +7,10 @@ on:
         description: 'Version to release (e.g. 1.0.0); planned by Global OASIS Release'
         required: true
         type: string
+      publish:
+        description: Publish Manager installers and standalone Service archives
+        type: boolean
+        default: false
   # Manual build-only run: builds and uploads all platform artifacts, never publishes a release.
   workflow_dispatch:
     inputs:
@@ -16,8 +20,9 @@ on:
         type: string
         default: '0.0.1'
 
+# Least privilege: only the release job (below) writes, to create the GitHub Release and upload its assets.
 permissions:
-  contents: write   # needed to create GitHub Releases and upload assets
+  contents: read
 
 env:
   DOTNET_VERSION: '10.0.x'
@@ -68,6 +73,7 @@ jobs:
           ref: ${{ steps.onode-manager-source.outputs.sha }}
           path: OASIS/ONODE/ONODEManager
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
       - name: Checkout NextGenSoftware-Libraries
         uses: actions/checkout@v7
         with:
@@ -76,7 +82,12 @@ jobs:
 
       - name: Read pinned holochain-client-csharp commit
         id: holochain-pin
-        run: echo "commit=$(sed -n 's/^HOLOCHAIN_COMMIT=//p' "$GITHUB_WORKSPACE/OASIS/Docker/oasis-dependency-versions.env")" >> "$GITHUB_OUTPUT"
+        shell: bash
+        run: |
+          set -euo pipefail
+          commit=$(sed -n 's/^HOLOCHAIN_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env | tr -d '\r')
+          [[ "$commit" =~ ^[0-9a-f]{40}$ ]]
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
 
       - name: Checkout holochain-client-csharp
         uses: actions/checkout@v7
@@ -118,6 +129,7 @@ jobs:
           ref: ${{ steps.onode-manager-source.outputs.sha }}
           path: OASIS/ONODE/ONODEManager
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
       - name: Checkout NextGenSoftware-Libraries
         uses: actions/checkout@v7
         with:
@@ -126,7 +138,12 @@ jobs:
 
       - name: Read pinned holochain-client-csharp commit
         id: holochain-pin
-        run: echo "commit=$(sed -n 's/^HOLOCHAIN_COMMIT=//p' "$GITHUB_WORKSPACE/OASIS/Docker/oasis-dependency-versions.env")" >> "$GITHUB_OUTPUT"
+        shell: bash
+        run: |
+          set -euo pipefail
+          commit=$(sed -n 's/^HOLOCHAIN_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env | tr -d '\r')
+          [[ "$commit" =~ ^[0-9a-f]{40}$ ]]
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
 
       - name: Checkout holochain-client-csharp
         uses: actions/checkout@v7
@@ -154,8 +171,15 @@ jobs:
         run: >
           dotnet publish OASIS/${{ env.SERVICE_PROJECT }}
           -c Release -r win-x64 --self-contained
-          -o publish/win-x64
+          -o publish/service-win-x64
           /p:PublishSingleFile=true /p:IncludeNativeLibrariesForSelfExtract=true
+
+      - name: Include Service in the Manager installer
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s publish/service-win-x64/NextGenSoftware.OASIS.ONODE.Service.exe
+          cp -a publish/service-win-x64/. publish/win-x64/
 
       # Signing runs only when WINDOWS_CERT_PFX_BASE64 + WINDOWS_CERT_PASSWORD secrets exist.
       - name: Pack with Velopack
@@ -178,6 +202,12 @@ jobs:
             echo "::warning::WINDOWS_CERT_PFX_BASE64 not set; Windows build is unsigned."
           fi
           vpk pack "${args[@]}"
+
+      - name: Archive standalone ONODE Service
+        shell: bash
+        env:
+          PACKAGE_VERSION: ${{ needs.prepare.outputs.package_version }}
+        run: python -m zipfile -c "release/win-x64/ONODE-Service-v$PACKAGE_VERSION-win-x64.zip" publish/service-win-x64
 
       - name: Upload Windows artifact
         uses: actions/upload-artifact@v7
@@ -207,6 +237,7 @@ jobs:
           ref: ${{ steps.onode-manager-source.outputs.sha }}
           path: OASIS/ONODE/ONODEManager
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
       - name: Checkout NextGenSoftware-Libraries
         uses: actions/checkout@v7
         with:
@@ -215,7 +246,12 @@ jobs:
 
       - name: Read pinned holochain-client-csharp commit
         id: holochain-pin
-        run: echo "commit=$(sed -n 's/^HOLOCHAIN_COMMIT=//p' "$GITHUB_WORKSPACE/OASIS/Docker/oasis-dependency-versions.env")" >> "$GITHUB_OUTPUT"
+        shell: bash
+        run: |
+          set -euo pipefail
+          commit=$(sed -n 's/^HOLOCHAIN_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env | tr -d '\r')
+          [[ "$commit" =~ ^[0-9a-f]{40}$ ]]
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
 
       - name: Checkout holochain-client-csharp
         uses: actions/checkout@v7
@@ -243,8 +279,15 @@ jobs:
         run: >
           dotnet publish OASIS/${{ env.SERVICE_PROJECT }}
           -c Release -r osx-x64 --self-contained
-          -o publish/osx-x64
+          -o publish/service-osx-x64
           /p:PublishSingleFile=true
+
+      - name: Include Service in the Manager installer
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s publish/service-osx-x64/NextGenSoftware.OASIS.ONODE.Service
+          cp -a publish/service-osx-x64/. publish/osx-x64/
 
       # Signing + notarization run only when the MACOS_* and APPLE_* secrets exist.
       - name: Pack with Velopack (DMG)
@@ -289,6 +332,12 @@ jobs:
           fi
           vpk pack "${args[@]}"
 
+      - name: Archive standalone ONODE Service
+        shell: bash
+        env:
+          PACKAGE_VERSION: ${{ needs.prepare.outputs.package_version }}
+        run: tar -C publish/service-osx-x64 -czf "release/osx-x64/ONODE-Service-v$PACKAGE_VERSION-osx-x64.tar.gz" .
+
       - name: Upload macOS artifact
         uses: actions/upload-artifact@v7
         with:
@@ -317,6 +366,7 @@ jobs:
           ref: ${{ steps.onode-manager-source.outputs.sha }}
           path: OASIS/ONODE/ONODEManager
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
       - name: Checkout NextGenSoftware-Libraries
         uses: actions/checkout@v7
         with:
@@ -325,7 +375,12 @@ jobs:
 
       - name: Read pinned holochain-client-csharp commit
         id: holochain-pin
-        run: echo "commit=$(sed -n 's/^HOLOCHAIN_COMMIT=//p' "$GITHUB_WORKSPACE/OASIS/Docker/oasis-dependency-versions.env")" >> "$GITHUB_OUTPUT"
+        shell: bash
+        run: |
+          set -euo pipefail
+          commit=$(sed -n 's/^HOLOCHAIN_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env | tr -d '\r')
+          [[ "$commit" =~ ^[0-9a-f]{40}$ ]]
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
 
       - name: Checkout holochain-client-csharp
         uses: actions/checkout@v7
@@ -353,8 +408,15 @@ jobs:
         run: >
           dotnet publish OASIS/${{ env.SERVICE_PROJECT }}
           -c Release -r linux-x64 --self-contained
-          -o publish/linux-x64
+          -o publish/service-linux-x64
           /p:PublishSingleFile=true
+
+      - name: Include Service in the Manager installer
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s publish/service-linux-x64/NextGenSoftware.OASIS.ONODE.Service
+          cp -a publish/service-linux-x64/. publish/linux-x64/
 
       - name: Pack with Velopack (AppImage)
         run: >
@@ -365,6 +427,12 @@ jobs:
           --mainExe  NextGenSoftware.OASIS.ONODE.Manager
           --outputDir release/linux-x64
 
+      - name: Archive standalone ONODE Service
+        shell: bash
+        env:
+          PACKAGE_VERSION: ${{ needs.prepare.outputs.package_version }}
+        run: tar -C publish/service-linux-x64 -czf "release/linux-x64/ONODE-Service-v$PACKAGE_VERSION-linux-x64.tar.gz" .
+
       - name: Upload Linux artifact
         uses: actions/upload-artifact@v7
         with:
@@ -373,42 +441,57 @@ jobs:
 
   # ── Create GitHub Release ─────────────────────────────────────────────────
   release:
-    if: github.event_name != 'workflow_dispatch'
+    if: inputs.publish
     needs: [prepare, build-windows, build-macos, build-linux]
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Download all artifacts
         uses: actions/download-artifact@v7
         with:
           path: artifacts/
 
+      - name: Verify the three standalone service archives
+        shell: bash
+        env:
+          VERSION: ${{ needs.prepare.outputs.package_version }}
+        run: |
+          set -euo pipefail
+          windows="release-windows/ONODE-Service-v$VERSION-win-x64.zip"
+          macos="release-macos/ONODE-Service-v$VERSION-osx-x64.tar.gz"
+          linux="release-linux/ONODE-Service-v$VERSION-linux-x64.tar.gz"
+          cd artifacts
+          test -s "$windows"
+          test -s "$macos"
+          test -s "$linux"
+          for file in "$windows" "$macos" "$linux"; do
+            (cd "${file%/*}" && sha256sum -- "${file##*/}")
+          done > ONODE-Service-SHA256SUMS
+
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
+          # The release is in this repository, so GITHUB_TOKEN (contents: write on this job) is enough; the
+          # private-repo PAT is never handed to this third-party action.
           tag_name: ${{ needs.prepare.outputs.release_tag }}
           name: "ONODE Manager v${{ needs.prepare.outputs.package_version }}"
           body: |
-            ## ONODE Manager Release
+            ## ONODE Manager and ONODE Service v${{ needs.prepare.outputs.package_version }}
 
-            Cross-platform desktop tray app for managing OASIS Web4–Web10 node services.
+            ONODE Manager is the desktop tray app for managing OASIS Web4–Web10 node processes. ONODE Service is the local supervisor that the Manager connects to. The Manager installers include the Service.
 
-            ### Downloads
-            | Platform | File |
-            |---|---|
-            | Windows | `ONODEManagerSetup.exe` (Velopack installer) |
-            | macOS | `ONODEManager.dmg` |
-            | Linux | `ONODEManager.AppImage` |
+            ### Desktop Manager
+            - **Windows x64:** Run the `ONODEManager-win-Setup.exe` installer.
+            - **macOS Intel:** Open the `ONODEManager-osx-Setup.pkg` installer.
+            - **Linux x64:** Make `ONODEManager.AppImage` executable and launch it.
 
-            ### Install
-            - **Windows**: run `ONODEManagerSetup.exe`
-            - **macOS**: open `ONODEManager.dmg` and drag to Applications
-            - **Linux**: `chmod +x ONODEManager.AppImage && ./ONODEManager.AppImage`
-
-            ### Requirements
-            ONODEService must be running (`onode service install && onode service start`).
+            ### Standalone Service
+            Choose the `ONODE-Service` ZIP or tar.gz for your operating system if you only need the supervisor. Extract it and run the included `NextGenSoftware.OASIS.ONODE.Service` executable. Pass `install` to register it as a system service. Check the archive against `ONODE-Service-SHA256SUMS` before use.
           files: |
             artifacts/release-windows/**
             artifacts/release-macos/**
             artifacts/release-linux/**
+            artifacts/ONODE-Service-SHA256SUMS
           draft: false
           prerelease: false
