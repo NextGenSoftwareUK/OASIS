@@ -1,0 +1,65 @@
+name: Shared S3 object backend against MinIO
+
+on:
+  pull_request:
+    branches: [ Development, master ]
+    paths: [ 'Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.S3*/**', '.github/workflows/shared-s3-native.yml' ]
+  push:
+    branches: [ Development, master ]
+    paths: [ 'Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.S3*/**', '.github/workflows/shared-s3-native.yml' ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  s3:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: OASIS
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the recorded Libraries revision
+        id: dependencies
+        run: |
+          revision="$(sed -n 's/^LIBRARIES_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$revision" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Integration test and harness against a real MinIO
+        shell: bash
+        run: |
+          set -euo pipefail
+          container=""
+          cleanup() {
+            status=$?
+            if [[ -n "$container" ]]; then
+              if (( status != 0 )); then docker logs --tail 35 "$container" || true; fi
+              docker rm -fv "$container" || status=1
+            fi
+            exit "$status"
+          }
+          trap cleanup EXIT
+          export OASIS_S3_TEST_ACCESS_KEY="oasis$(openssl rand -hex 6)" OASIS_S3_TEST_SECRET_KEY="$(openssl rand -hex 20)"
+          echo "::add-mask::$OASIS_S3_TEST_SECRET_KEY"
+          container="$(docker run -d -p 127.0.0.1:19000:9000 -e MINIO_ROOT_USER="$OASIS_S3_TEST_ACCESS_KEY" -e MINIO_ROOT_PASSWORD="$OASIS_S3_TEST_SECRET_KEY" ghcr.io/coollabsio/minio:RELEASE.2025-04-22T22-12-26Z server /data)"
+          curl -sS --retry 30 --retry-all-errors --retry-delay 1 --max-time 3 -f http://127.0.0.1:19000/minio/health/ready >/dev/null
+          export OASIS_S3_TEST_ENDPOINT=http://127.0.0.1:19000/
+          dotnet test Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.S3.IntegrationTests -m:2 -nr:false -p:UseSharedCompilation=false
+          dotnet run --project Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.S3.TestHarness -p:UseSharedCompilation=false

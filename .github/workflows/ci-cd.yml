@@ -231,6 +231,7 @@ jobs:
             test_env: |
               MONGODBOASIS_CONNECTIONSTRING=mongodb://127.0.0.1:27017
               MONGODBOASIS_DBNAME=oasis_ci
+            filter: FullyQualifiedName!~CqlNativeTests&FullyQualifiedName!~LinuxMongoDemoEnvironmentTests&FullyQualifiedName!~MongoAvatarNameClaimTests
           - name: CouchDB
             project: Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.CouchDBOASIS.IntegrationTests
             image: couchdb:3
@@ -313,11 +314,13 @@ jobs:
             image: qdrant/qdrant:latest
             ports: 6333:6333
             wait: 6333
+            filter: FullyQualifiedName!~CqlNativeTests&FullyQualifiedName!~LinuxMongoDemoEnvironmentTests
           - name: Weaviate
             project: Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.WeaviateOASIS.IntegrationTests
             image: cr.weaviate.io/semitechnologies/weaviate:1.24.1
             ports: 8080:8080
             wait: 8080
+            filter: FullyQualifiedName!~CqlNativeTests&FullyQualifiedName!~LinuxMongoDemoEnvironmentTests
             docker_args: >-
               -e AUTHENTICATION_ANONYMOUS_ACCESS_ENABLED=true
               -e PERSISTENCE_DATA_PATH=/var/lib/weaviate

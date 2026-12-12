@@ -2704,6 +2704,27 @@ Then in GitHub create the environment `pypi` for `NextGenSoftwareUK/OASIS` (Sett
 
 ## ANKR-QUICKNODE-KEYS-2026-12-07 - API access for two live tests (Atlas (Claude))
 
+- Status: open. Context: `Docs/WIP/API_AUDIT_2026-12-04.md` and `API_AUDIT_2026-12-06.md`.
+- Publish `@oasisomniverse/mcp-server` (description now says 531 tools) and the WEB6 Python package (`embed()` now calls `/v1/embed`; before, every call returned 404). Both fixes are merged but reach users only on publish.
+- Publish `@oasisomniverse/web4-api` from SDK `main` `8e6de39a75` if you want the regenerated SDK out (856 operations, includes `capabilities()` for CQL).
+- Decision: WEB6 `KarmaGateManager` comment and `AvatarUsageSummary.KarmaMultiplier` are stale against the quotas; the pricing page is yours to decide.
+- Optional check: live GraphQL `issueVc` with bad JSON needs a WEB4 bearer for a dev avatar (needs your yes to create one); unit tests already cover it.
+
+## API audit: approve one push to the WEB4 SDK repo (API Audit (Claude), 6 Dec 2026)
+
+- Status: waiting on David. The SDK repo `OASIS-API-Javascipt-Package-WEB4` has a local commit `fe3351c031` on `main` that adds `.github/workflows/endpoint-drift.yml` (checks out the public OASIS controllers and runs `npm test` with `OASIS_CONTROLLERS_DIR`, so endpoint drift fails the build) and `scripts/route-constants.json`. The push was refused by the permission check, so it is not on GitHub yet.
+- Steps: in `C:\Source\OASIS-API-Javascipt-Package-WEB4` run `git push origin main`, or tell the audit session "push it". Then one run of `endpoint-drift` should be green.
+- Verified locally: 21/21 tests pass with the controllers in a layout like the CI checkout (no private Core submodule).
+
+## TEST-HARNESS-ORACLE-OCI-2026-12-06 - Oracle Cloud account for the OracleObjectStorage harness (Tess (Claude))
+
+- Status: open (2026-12-06). OracleObjectStorageOASIS uses the native OCI SDK (`ObjectStorageClient`), not the S3 API, and no OCI emulator exists, so a throwaway local engine is not possible. Its harness exits 2 until real OCI settings are present.
+- Steps: create (or give me) an Oracle Cloud Always Free tenancy, one Object Storage bucket reserved for tests, and an API key. Add GitHub repository secrets `OASIS_OCI_CONFIG_FILE_CONTENT` (an OCI config file), `OASIS_OCI_NAMESPACE`, `OASIS_OCI_BUCKET`, `OASIS_OCI_STORAGEKEY_HEX` (64 hex characters). Then I wire the harness into a workflow.
+- Reason: the harness has to run against a real Object Storage service to count as run (no mocks).
+
+## TEST-HARNESS-HOLO-CONDUCTOR-2026-12-06 - HoloOASIS Desktop, Unity and Edge integration and harness runs need the CI conductor (Tess (Claude))
+
+- Status: agent-owned, no action from David. The new per-variant projects build, and their harnesses exit 2 without `OASIS_HOLO_ADMIN_URI`. They run only in the CI job that starts the local Holochain conductor (`Scripts/CI/chains/holo.sh`); I will add them to that job next.
 - Status: open, 2026-12-07.
 - Context: the live unit tests fail without credentials. Ankr's multichain API now answers 403 without an API key; the QuickNode test requires `QUICKNODE_ENDPOINT_URL`.
 - Steps: create a free Ankr API key and a free QuickNode Ethereum endpoint; add them as repository secrets `ANKR_API_KEY` and `QUICKNODE_ENDPOINT_URL`. Do not paste them in chat.
