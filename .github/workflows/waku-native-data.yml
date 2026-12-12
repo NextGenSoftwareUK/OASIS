@@ -4,6 +4,8 @@ on:
   push:
     branches: [Development, work/mira-track4]
     paths:
+      - 'Core'
+      - 'Docker/oasis-dependency-versions.env'
       - '.github/workflows/waku-native-data.yml'
       - 'Scripts/TestHosts/run_waku_native_data.py'
       - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.WakuOASIS/**'
