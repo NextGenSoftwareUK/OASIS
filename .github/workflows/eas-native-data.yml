@@ -4,6 +4,8 @@ on:
   push:
     branches: [Development, work/mira-track4]
     paths:
+      - 'Core'
+      - 'Docker/oasis-dependency-versions.env'
       - '.github/workflows/eas-native-data.yml'
       - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.EASOASIS/EasNativeAttestationReader.cs'
       - 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.EASOASIS.IntegrationTests/EasNativeAttestationTests.cs'

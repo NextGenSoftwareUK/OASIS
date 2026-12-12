@@ -4,6 +4,8 @@ on:
   push:
     branches: [Development, work/mira-track4]
     paths:
+      - 'Core'
+      - 'Docker/oasis-dependency-versions.env'
       - '.github/workflows/eclipse-native-data.yml'
       - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.EclipseOASIS/EclipseNativeTransactionReader.cs'
       - 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.EclipseOASIS.IntegrationTests/EclipseNativeTransactionTests.cs'

@@ -4,6 +4,8 @@ on:
   push:
     branches: [Development, work/mira-track4]
     paths:
+      - 'Core'
+      - 'Docker/oasis-dependency-versions.env'
       - '.github/workflows/decentraland-native-data.yml'
       - 'Providers/Maps/NextGenSoftware.OASIS.API.Providers.DecentralandOASIS/CatalystSceneNativeReader.cs'
       - 'Providers/Maps/TestProjects/NextGenSoftware.OASIS.API.Providers.DecentralandOASIS.IntegrationTests/CatalystSceneNativeTests.cs'
