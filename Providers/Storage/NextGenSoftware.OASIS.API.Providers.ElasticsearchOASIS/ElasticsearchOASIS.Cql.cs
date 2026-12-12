@@ -17,6 +17,54 @@ namespace NextGenSoftware.OASIS.API.Providers.ElasticsearchOASIS;
 
 public partial class ElasticsearchOASIS : ICosmicQueryStorageProvider
 {
+    public static ElasticsearchOASIS ForOwnedSandboxQueries(string key, Guid probeId)
+        => new OwnedSandboxReadSource(key, probeId);
+
+    private sealed class OwnedSandboxReadSource(string key, Guid probeId) :
+        ElasticsearchOASIS(new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false }),
+            "http://elasticsearch:9200", "oasisreader", key), ICosmicReadOnlyQueryActivation, IDisposable
+    {
+        public async Task<OASISResult<bool>> ActivateQuerySourceAsync(CancellationToken cancellationToken)
+        {
+            IsProviderActivated = false;
+            try
+            {
+                using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                deadline.CancelAfter(TimeSpan.FromSeconds(8));
+                using var request = new HttpRequestMessage(HttpMethod.Get,
+                    $"{_host}/oasis-holons/_doc/{probeId:D}");
+                using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, deadline.Token);
+                response.EnsureSuccessStatusCode();
+                using var document = await ReadNativeResponseAsync(response, 65536, deadline.Token);
+                var point = document.RootElement;
+                if (point.GetProperty("_id").GetString() != probeId.ToString("D") ||
+                    point.GetProperty("_index").GetString() != "oasis-holons" || !point.GetProperty("found").GetBoolean())
+                    throw new InvalidDataException("The native Elasticsearch document differed from the probe identity.");
+                var source = point.GetProperty("_source");
+                if (source.GetProperty("isDeleted").GetBoolean())
+                    throw new InvalidDataException("The native Elasticsearch probe is deleted.");
+                var row = Des<Holon>(source.GetProperty("dataJson").GetString());
+                if (row == null || row.Id != probeId || !row.IsPublic || row.IsDeleted)
+                    throw new InvalidDataException("The native Elasticsearch teaching record did not match its exact public identity.");
+                IsProviderActivated = true;
+                return new(true);
+            }
+            catch (Exception error)
+            {
+                return new(false)
+                {
+                    IsError = true,
+                    ErrorCount = 1,
+                    Exception = error,
+                    ErrorCode = cancellationToken.IsCancellationRequested ? "CQL_QUERY_CANCELLED" : "CQL_SOURCE_UNAVAILABLE",
+                    Message = "The owned Elasticsearch query source could not be activated."
+                };
+            }
+        }
+
+        public void Dispose() => _http.Dispose();
+    }
+
     public ProviderType QueryProviderType => Core.Enums.ProviderType.ElasticsearchOASIS;
     public CosmicQueryCapabilities QueryCapabilities => ElasticsearchCqlCompiler.Capabilities;
 
