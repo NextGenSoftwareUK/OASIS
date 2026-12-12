@@ -83,6 +83,7 @@ public partial class SQLLiteDBOASIS
             profileIdentity.Transaction=transaction.GetDbTransaction();
             profileIdentity.CommandText=RepairDuplicateAvatarIdentitiesSql+"CREATE UNIQUE INDEX IF NOT EXISTS oasis_avatar_username_unique ON Avatar(Username COLLATE BINARY) WHERE typeof(Username)='text' AND Username<>''; "
                 +"CREATE UNIQUE INDEX IF NOT EXISTS oasis_avatar_email_unique ON Avatar(Email COLLATE BINARY) WHERE typeof(Email)='text' AND Email<>'';";
+            profileIdentity.CommandText+=" "+Persistence.Repositories.AvatarRepository.CreateNameClaimTable+";";
             await profileIdentity.ExecuteNonQueryAsync().ConfigureAwait(false);
         }
         await transaction.CommitAsync().ConfigureAwait(false);
