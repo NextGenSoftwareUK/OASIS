@@ -27,7 +27,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PimlicoOASIS
     /// Pimlico OASIS provider. ERC-4337 bundler and paymaster infrastructure.
     /// Endpoint: https://api.pimlico.io
     /// </summary>
-    public class PimlicoOASIS : OASISStorageProviderBase, IOASISStorageProvider, IOASISNETProvider
+    public partial class PimlicoOASIS : OASISStorageProviderBase, IOASISStorageProvider, IOASISNETProvider
     {
         private static OASISResult<T> NoRecordStore<T>()
             => new OASISResult<T> { IsError = true, ErrorCount = 1, ErrorCode = "PIMLICOOASIS_NO_RECORD_STORE",
@@ -38,7 +38,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PimlicoOASIS
         private readonly string _rpcUrl;
         private readonly string _apiKey;
         private readonly long _chainId;
-        private bool _isActivated;
+        private bool _isActivated { get => IsProviderActivated; set => IsProviderActivated = value; }
 
         private static readonly JsonSerializerOptions _jsonOpts = new JsonSerializerOptions
         {
@@ -69,8 +69,10 @@ namespace NextGenSoftware.OASIS.API.Providers.PimlicoOASIS
 
         // ── Lifecycle ─────────────────────────────────────────────────────────
 
+        public override OASISResult<bool> ActivateProvider() => ActivateProviderAsync().GetAwaiter().GetResult();
+        public override OASISResult<bool> DeActivateProvider() => DeActivateProviderAsync().GetAwaiter().GetResult();
         public override async Task<OASISResult<bool>> ActivateProviderAsync()
-        {
+        { if (_evm != null) return await EvmLifecycleAsync(_evm.ActivateProviderAsync());
             var result = new OASISResult<bool>();
             try
             {
@@ -110,7 +112,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PimlicoOASIS
         }
 
         public override async Task<OASISResult<bool>> DeActivateProviderAsync()
-        {
+        { if (_evm != null) return await EvmLifecycleAsync(_evm.DeActivateProviderAsync());
             var result = new OASISResult<bool>();
             try
             {
@@ -128,48 +130,48 @@ namespace NextGenSoftware.OASIS.API.Providers.PimlicoOASIS
 
         // ── Avatar CRUD ───────────────────────────────────────────────────────
 
-        public override Task<OASISResult<IAvatar>> LoadAvatarAsync(Guid id, int version = 0) => Task.FromResult(NoRecordStore<IAvatar>());
+        public override Task<OASISResult<IAvatar>> LoadAvatarAsync(Guid id, int version = 0) => _evm != null ? _evm.LoadAvatarAsync(id, version) : Task.FromResult(NoRecordStore<IAvatar>());
 
-        public override Task<OASISResult<IAvatar>> SaveAvatarAsync(IAvatar avatar) => Task.FromResult(NoRecordStore<IAvatar>());
+        public override Task<OASISResult<IAvatar>> SaveAvatarAsync(IAvatar avatar) => _evm != null ? _evm.SaveAvatarAsync(avatar) : Task.FromResult(NoRecordStore<IAvatar>());
 
-        public override Task<OASISResult<bool>> DeleteAvatarAsync(Guid id, bool softDelete = true) => Task.FromResult(NoRecordStore<bool>());
+        public override Task<OASISResult<bool>> DeleteAvatarAsync(Guid id, bool softDelete = true) => _evm != null ? _evm.DeleteAvatarAsync(id, softDelete) : Task.FromResult(NoRecordStore<bool>());
 
-        public override Task<OASISResult<IEnumerable<IAvatar>>> LoadAllAvatarsAsync(int version = 0) => Task.FromResult(NoRecordStore<IEnumerable<IAvatar>>());
+        public override Task<OASISResult<IEnumerable<IAvatar>>> LoadAllAvatarsAsync(int version = 0) => _evm != null ? _evm.LoadAllAvatarsAsync(version) : Task.FromResult(NoRecordStore<IEnumerable<IAvatar>>());
 
         // ── Holon CRUD ────────────────────────────────────────────────────────
 
-        public override Task<OASISResult<IHolon>> LoadHolonAsync(Guid id, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0) => Task.FromResult(NoRecordStore<IHolon>());
+        public override Task<OASISResult<IHolon>> LoadHolonAsync(Guid id, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0) => _evm != null ? _evm.LoadHolonAsync(id, loadChildren, recursive, maxChildDepth, continueOnError, loadChildrenFromProvider, version) : Task.FromResult(NoRecordStore<IHolon>());
 
-        public override Task<OASISResult<IHolon>> SaveHolonAsync(IHolon holon, bool saveChildren = true, bool recursive = true, int maxChildDepth = 0, bool continueOnError = true, bool saveChildrenOnProvider = false) => Task.FromResult(NoRecordStore<IHolon>());
+        public override Task<OASISResult<IHolon>> SaveHolonAsync(IHolon holon, bool saveChildren = true, bool recursive = true, int maxChildDepth = 0, bool continueOnError = true, bool saveChildrenOnProvider = false) => _evm != null ? _evm.SaveHolonAsync(holon, saveChildren, recursive, maxChildDepth, continueOnError, saveChildrenOnProvider) : Task.FromResult(NoRecordStore<IHolon>());
 
-        public override Task<OASISResult<IEnumerable<IHolon>>> LoadAllHolonsAsync(HolonType holonType = HolonType.All, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0) => Task.FromResult(NoRecordStore<IEnumerable<IHolon>>());
+        public override Task<OASISResult<IEnumerable<IHolon>>> LoadAllHolonsAsync(HolonType holonType = HolonType.All, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0) => _evm != null ? _evm.LoadAllHolonsAsync(holonType, loadChildren, recursive, maxChildDepth, curentChildDepth, continueOnError, loadChildrenFromProvider, version) : Task.FromResult(NoRecordStore<IEnumerable<IHolon>>());
 
-        public override Task<OASISResult<IEnumerable<IHolon>>> SaveHolonsAsync(IEnumerable<IHolon> holons, bool saveChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool saveChildrenOnProvider = false) => Task.FromResult(NoRecordStore<IEnumerable<IHolon>>());
+        public override Task<OASISResult<IEnumerable<IHolon>>> SaveHolonsAsync(IEnumerable<IHolon> holons, bool saveChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool saveChildrenOnProvider = false) => _evm != null ? _evm.SaveHolonsAsync(holons, saveChildren, recursive, maxChildDepth, curentChildDepth, continueOnError, saveChildrenOnProvider) : Task.FromResult(NoRecordStore<IEnumerable<IHolon>>());
 
         // ── Search ────────────────────────────────────────────────────────────
 
-        public override Task<OASISResult<ISearchResults>> SearchAsync(ISearchParams searchParams, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, bool continueOnError = true, int version = 0) => Task.FromResult(NoRecordStore<ISearchResults>());
+        public override Task<OASISResult<ISearchResults>> SearchAsync(ISearchParams searchParams, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, bool continueOnError = true, int version = 0) => _evm != null ? _evm.SearchAsync(searchParams, loadChildren, recursive, maxChildDepth, continueOnError, version) : Task.FromResult(NoRecordStore<ISearchResults>());
 
         // ── Avatar Detail ─────────────────────────────────────────────────────
 
-        public override Task<OASISResult<IAvatarDetail>> LoadAvatarDetailAsync(Guid id, int version = 0) => Task.FromResult(NoRecordStore<IAvatarDetail>());
+        public override Task<OASISResult<IAvatarDetail>> LoadAvatarDetailAsync(Guid id, int version = 0) => _evm != null ? _evm.LoadAvatarDetailAsync(id, version) : Task.FromResult(NoRecordStore<IAvatarDetail>());
 
-        public override Task<OASISResult<IAvatarDetail>> SaveAvatarDetailAsync(IAvatarDetail avatarDetail) => Task.FromResult(NoRecordStore<IAvatarDetail>());
+        public override Task<OASISResult<IAvatarDetail>> SaveAvatarDetailAsync(IAvatarDetail avatarDetail) => _evm != null ? _evm.SaveAvatarDetailAsync(avatarDetail) : Task.FromResult(NoRecordStore<IAvatarDetail>());
 
-        public override Task<OASISResult<IEnumerable<IAvatarDetail>>> LoadAllAvatarDetailsAsync(int version = 0) => Task.FromResult(NoRecordStore<IEnumerable<IAvatarDetail>>());
+        public override Task<OASISResult<IEnumerable<IAvatarDetail>>> LoadAllAvatarDetailsAsync(int version = 0) => _evm != null ? _evm.LoadAllAvatarDetailsAsync(version) : Task.FromResult(NoRecordStore<IEnumerable<IAvatarDetail>>());
 
-        public override Task<OASISResult<IEnumerable<IHolon>>> ExportAllDataForAvatarByEmailAsync(string avatarEmailAddress, int version = 0) => Task.FromResult(NoRecordStore<IEnumerable<IHolon>>());
+        public override Task<OASISResult<IEnumerable<IHolon>>> ExportAllDataForAvatarByEmailAsync(string avatarEmailAddress, int version = 0) => _evm != null ? _evm.ExportAllDataForAvatarByEmailAsync(avatarEmailAddress, version) : Task.FromResult(NoRecordStore<IEnumerable<IHolon>>());
 
         // ── IOASISNETProvider ─────────────────────────────────────────────────
 
         public OASISResult<IEnumerable<IAvatar>> GetAvatarsNearMe(long lat, long lon, int radius)
-        {
+        { if (_evm != null) return _evm.GetAvatarsNearMe(lat, lon, radius);
             // No OASIS record store: an empty success would claim nothing is nearby.
             return NoRecordStore<IEnumerable<IAvatar>>();
         }
 
         public OASISResult<IEnumerable<IHolon>> GetHolonsNearMe(long lat, long lon, int radius, HolonType holonType = HolonType.All)
-        {
+        { if (_evm != null) return _evm.GetHolonsNearMe(lat, lon, radius, holonType);
             // No OASIS record store: an empty success would claim nothing is nearby.
             return NoRecordStore<IEnumerable<IHolon>>();
         }
@@ -201,8 +203,8 @@ namespace NextGenSoftware.OASIS.API.Providers.PimlicoOASIS
         public override OASISResult<IEnumerable<IHolon>> LoadAllHolons(HolonType type = HolonType.All, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0) => LoadAllHolonsAsync(type, loadChildren, recursive, maxChildDepth, version, continueOnError, loadChildrenFromProvider).Result;
         public override OASISResult<IHolon> SaveHolon(IHolon holon, bool saveChildren = true, bool recursive = true, int maxChildDepth = 0, bool continueOnError = true, bool saveChildrenOnProvider = false) => SaveHolonAsync(holon, saveChildren, recursive, maxChildDepth, continueOnError, saveChildrenOnProvider).Result;
         public override OASISResult<IEnumerable<IHolon>> SaveHolons(IEnumerable<IHolon> holons, bool saveChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool saveChildrenOnProvider = false) => SaveHolonsAsync(holons, saveChildren, recursive, maxChildDepth, curentChildDepth, continueOnError, saveChildrenOnProvider).Result;
-        public override OASISResult<IHolon> DeleteHolon(Guid id) => NoRecordStore<IHolon>();
-        public override OASISResult<IHolon> DeleteHolon(string providerKey) => NoRecordStore<IHolon>();
+        public override OASISResult<IHolon> DeleteHolon(Guid id) => _evm != null ? _evm.DeleteHolon(id) : NoRecordStore<IHolon>();
+        public override OASISResult<IHolon> DeleteHolon(string providerKey) => _evm != null ? _evm.DeleteHolon(providerKey) : NoRecordStore<IHolon>();
         public override OASISResult<bool> Import(IEnumerable<IHolon> holons) => ImportAsync(holons).Result;
         public override OASISResult<IEnumerable<IHolon>> ExportAllDataForAvatarById(Guid avatarId, int version = 0) => ExportAllDataForAvatarByIdAsync(avatarId, version).Result;
         public override OASISResult<IEnumerable<IHolon>> ExportAllDataForAvatarByUsername(string avatarUsername, int version = 0) => ExportAllDataForAvatarByUsernameAsync(avatarUsername, version).Result;
@@ -211,24 +213,24 @@ namespace NextGenSoftware.OASIS.API.Providers.PimlicoOASIS
 
         // ── Missing async stubs ───────────────────────────────────────────────
 
-        public override Task<OASISResult<IAvatar>> LoadAvatarByProviderKeyAsync(string providerKey, int version = 0) => Task.FromResult(NoRecordStore<IAvatar>());
-        public override Task<OASISResult<IAvatar>> LoadAvatarByUsernameAsync(string avatarUsername, int version = 0) => Task.FromResult(NoRecordStore<IAvatar>());
-        public override Task<OASISResult<IAvatar>> LoadAvatarByEmailAsync(string avatarEmail, int version = 0) => Task.FromResult(NoRecordStore<IAvatar>());
-        public override Task<OASISResult<IAvatarDetail>> LoadAvatarDetailByEmailAsync(string avatarEmail, int version = 0) => Task.FromResult(NoRecordStore<IAvatarDetail>());
-        public override Task<OASISResult<IAvatarDetail>> LoadAvatarDetailByUsernameAsync(string avatarUsername, int version = 0) => Task.FromResult(NoRecordStore<IAvatarDetail>());
-        public override Task<OASISResult<bool>> DeleteAvatarAsync(string providerKey, bool softDelete = true) => Task.FromResult(NoRecordStore<bool>());
-        public override Task<OASISResult<bool>> DeleteAvatarByEmailAsync(string avatarEmail, bool softDelete = true) => Task.FromResult(NoRecordStore<bool>());
-        public override Task<OASISResult<bool>> DeleteAvatarByUsernameAsync(string avatarUsername, bool softDelete = true) => Task.FromResult(NoRecordStore<bool>());
-        public override Task<OASISResult<IHolon>> DeleteHolonAsync(Guid id) => Task.FromResult(NoRecordStore<IHolon>());
-        public override Task<OASISResult<IHolon>> DeleteHolonAsync(string providerKey) => Task.FromResult(NoRecordStore<IHolon>());
-        public override Task<OASISResult<IHolon>> LoadHolonAsync(string providerKey, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0) => Task.FromResult(NoRecordStore<IHolon>());
-        public override Task<OASISResult<IEnumerable<IHolon>>> LoadHolonsByMetaDataAsync(string metaKey, string metaValue, HolonType type = HolonType.All, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0) => Task.FromResult(NoRecordStore<IEnumerable<IHolon>>());
-        public override Task<OASISResult<IEnumerable<IHolon>>> LoadHolonsByMetaDataAsync(Dictionary<string, string> metaKeyValuePairs, MetaKeyValuePairMatchMode metaKeyValuePairMatchMode, HolonType type = HolonType.All, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0) => Task.FromResult(NoRecordStore<IEnumerable<IHolon>>());
-        public override Task<OASISResult<IEnumerable<IHolon>>> LoadHolonsForParentAsync(Guid id, HolonType type = HolonType.All, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0) => Task.FromResult(NoRecordStore<IEnumerable<IHolon>>());
-        public override Task<OASISResult<IEnumerable<IHolon>>> LoadHolonsForParentAsync(string providerKey, HolonType type = HolonType.All, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0) => Task.FromResult(NoRecordStore<IEnumerable<IHolon>>());
-        public override Task<OASISResult<bool>> ImportAsync(IEnumerable<IHolon> holons) => Task.FromResult(NoRecordStore<bool>());
-        public override Task<OASISResult<IEnumerable<IHolon>>> ExportAllDataForAvatarByIdAsync(Guid avatarId, int version = 0) => Task.FromResult(NoRecordStore<IEnumerable<IHolon>>());
-        public override Task<OASISResult<IEnumerable<IHolon>>> ExportAllDataForAvatarByUsernameAsync(string avatarUsername, int version = 0) => Task.FromResult(NoRecordStore<IEnumerable<IHolon>>());
-        public override Task<OASISResult<IEnumerable<IHolon>>> ExportAllAsync(int version = 0) => Task.FromResult(NoRecordStore<IEnumerable<IHolon>>());
+        public override Task<OASISResult<IAvatar>> LoadAvatarByProviderKeyAsync(string providerKey, int version = 0) => _evm != null ? _evm.LoadAvatarByProviderKeyAsync(providerKey, version) : Task.FromResult(NoRecordStore<IAvatar>());
+        public override Task<OASISResult<IAvatar>> LoadAvatarByUsernameAsync(string avatarUsername, int version = 0) => _evm != null ? _evm.LoadAvatarByUsernameAsync(avatarUsername, version) : Task.FromResult(NoRecordStore<IAvatar>());
+        public override Task<OASISResult<IAvatar>> LoadAvatarByEmailAsync(string avatarEmail, int version = 0) => _evm != null ? _evm.LoadAvatarByEmailAsync(avatarEmail, version) : Task.FromResult(NoRecordStore<IAvatar>());
+        public override Task<OASISResult<IAvatarDetail>> LoadAvatarDetailByEmailAsync(string avatarEmail, int version = 0) => _evm != null ? _evm.LoadAvatarDetailByEmailAsync(avatarEmail, version) : Task.FromResult(NoRecordStore<IAvatarDetail>());
+        public override Task<OASISResult<IAvatarDetail>> LoadAvatarDetailByUsernameAsync(string avatarUsername, int version = 0) => _evm != null ? _evm.LoadAvatarDetailByUsernameAsync(avatarUsername, version) : Task.FromResult(NoRecordStore<IAvatarDetail>());
+        public override Task<OASISResult<bool>> DeleteAvatarAsync(string providerKey, bool softDelete = true) => _evm != null ? _evm.DeleteAvatarAsync(providerKey, softDelete) : Task.FromResult(NoRecordStore<bool>());
+        public override Task<OASISResult<bool>> DeleteAvatarByEmailAsync(string avatarEmail, bool softDelete = true) => _evm != null ? _evm.DeleteAvatarByEmailAsync(avatarEmail, softDelete) : Task.FromResult(NoRecordStore<bool>());
+        public override Task<OASISResult<bool>> DeleteAvatarByUsernameAsync(string avatarUsername, bool softDelete = true) => _evm != null ? _evm.DeleteAvatarByUsernameAsync(avatarUsername, softDelete) : Task.FromResult(NoRecordStore<bool>());
+        public override Task<OASISResult<IHolon>> DeleteHolonAsync(Guid id) => _evm != null ? _evm.DeleteHolonAsync(id) : Task.FromResult(NoRecordStore<IHolon>());
+        public override Task<OASISResult<IHolon>> DeleteHolonAsync(string providerKey) => _evm != null ? _evm.DeleteHolonAsync(providerKey) : Task.FromResult(NoRecordStore<IHolon>());
+        public override Task<OASISResult<IHolon>> LoadHolonAsync(string providerKey, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0) => _evm != null ? _evm.LoadHolonAsync(providerKey, loadChildren, recursive, maxChildDepth, continueOnError, loadChildrenFromProvider, version) : Task.FromResult(NoRecordStore<IHolon>());
+        public override Task<OASISResult<IEnumerable<IHolon>>> LoadHolonsByMetaDataAsync(string metaKey, string metaValue, HolonType type = HolonType.All, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0) => _evm != null ? _evm.LoadHolonsByMetaDataAsync(metaKey, metaValue, type, loadChildren, recursive, maxChildDepth, curentChildDepth, continueOnError, loadChildrenFromProvider, version) : Task.FromResult(NoRecordStore<IEnumerable<IHolon>>());
+        public override Task<OASISResult<IEnumerable<IHolon>>> LoadHolonsByMetaDataAsync(Dictionary<string, string> metaKeyValuePairs, MetaKeyValuePairMatchMode metaKeyValuePairMatchMode, HolonType type = HolonType.All, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0) => _evm != null ? _evm.LoadHolonsByMetaDataAsync(metaKeyValuePairs, metaKeyValuePairMatchMode, type, loadChildren, recursive, maxChildDepth, curentChildDepth, continueOnError, loadChildrenFromProvider, version) : Task.FromResult(NoRecordStore<IEnumerable<IHolon>>());
+        public override Task<OASISResult<IEnumerable<IHolon>>> LoadHolonsForParentAsync(Guid id, HolonType type = HolonType.All, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0) => _evm != null ? _evm.LoadHolonsForParentAsync(id, type, loadChildren, recursive, maxChildDepth, curentChildDepth, continueOnError, loadChildrenFromProvider, version) : Task.FromResult(NoRecordStore<IEnumerable<IHolon>>());
+        public override Task<OASISResult<IEnumerable<IHolon>>> LoadHolonsForParentAsync(string providerKey, HolonType type = HolonType.All, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0) => _evm != null ? _evm.LoadHolonsForParentAsync(providerKey, type, loadChildren, recursive, maxChildDepth, curentChildDepth, continueOnError, loadChildrenFromProvider, version) : Task.FromResult(NoRecordStore<IEnumerable<IHolon>>());
+        public override Task<OASISResult<bool>> ImportAsync(IEnumerable<IHolon> holons) => _evm != null ? _evm.ImportAsync(holons) : Task.FromResult(NoRecordStore<bool>());
+        public override Task<OASISResult<IEnumerable<IHolon>>> ExportAllDataForAvatarByIdAsync(Guid avatarId, int version = 0) => _evm != null ? _evm.ExportAllDataForAvatarByIdAsync(avatarId, version) : Task.FromResult(NoRecordStore<IEnumerable<IHolon>>());
+        public override Task<OASISResult<IEnumerable<IHolon>>> ExportAllDataForAvatarByUsernameAsync(string avatarUsername, int version = 0) => _evm != null ? _evm.ExportAllDataForAvatarByUsernameAsync(avatarUsername, version) : Task.FromResult(NoRecordStore<IEnumerable<IHolon>>());
+        public override Task<OASISResult<IEnumerable<IHolon>>> ExportAllAsync(int version = 0) => _evm != null ? _evm.ExportAllAsync(version) : Task.FromResult(NoRecordStore<IEnumerable<IHolon>>());
     }
 }

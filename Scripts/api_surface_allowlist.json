@@ -1,14 +1,20 @@
 {
  "intentional": {
-  "sdk": {},
+  "sdk": {
+   "WEB4 POST /api/subscription/usage/allowance-delegated": "internal: consuming services only, authenticated by service identity"
+  },
   "mcp": {
+   "WEB4 POST /api/subscription/usage/allowance-delegated": "internal: consuming services only, authenticated by service identity",
    "WEB4 * /api/stripe/webhook*": "payment provider callback",
    "WEB4 * /api/subscription/webhook*": "payment provider callback",
    "WEB6 * /v1/channels/webhooks/{provider}*": "inbound channel webhook",
    "WEB6 GET /.well-known/*": "discovery document"
   },
-  "postman": {},
+  "postman": {
+   "WEB4 POST /api/subscription/usage/allowance-delegated": "internal: consuming services only, authenticated by service identity"
+  },
   "grpc": {
+   "WEB4 Subscription.GetDelegatedAllowance": "internal: consuming services only, authenticated by service identity",
    "* *Webhook*.*": "inbound provider webhook: HTTP callback only",
    "* *.*Webhook": "inbound provider webhook: HTTP callback only",
    "WEB6 Discovery.*": "well-known discovery documents are HTTP by definition",
@@ -20,6 +26,7 @@
    "WEB4 Files.UploadFile": "the REST action binds a raw byte body and form values at once; send it over REST"
   },
   "graphql": {
+   "WEB4 Subscription.GetDelegatedAllowance": "internal: consuming services only, authenticated by service identity",
    "* *Webhook*.*": "inbound provider webhook: HTTP callback only",
    "* *.*Webhook": "inbound provider webhook: HTTP callback only",
    "WEB6 Discovery.*": "well-known discovery documents are HTTP by definition",
