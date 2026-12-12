@@ -45,13 +45,14 @@ public partial class CouchbaseOASIS : ICosmicQueryStorageProvider
             }
             catch (Exception error)
             {
+                Exception activationFailure = error;
                 try { await DeActivateProviderAsync(); }
-                catch (Exception cleanupError) { error = new AggregateException(error, cleanupError); }
+                catch (Exception cleanupError) { activationFailure = new AggregateException(error, cleanupError); }
                 return new(false)
                 {
                     IsError = true,
                     ErrorCount = 1,
-                    Exception = error,
+                    Exception = activationFailure,
                     ErrorCode = cancellationToken.IsCancellationRequested ? "CQL_QUERY_CANCELLED" : "CQL_SOURCE_UNAVAILABLE",
                     Message = "The owned Couchbase query source could not be activated."
                 };

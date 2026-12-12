@@ -12,6 +12,7 @@ using NextGenSoftware.OASIS.API.Core.Managers;
 using NextGenSoftware.OASIS.API.Core.Exceptions;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Helpers;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Models;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Security;
 using NextGenSoftware.OASIS.Common;
 using NextGenSoftware.Utilities;
 using Microsoft.Extensions.Configuration;
@@ -244,21 +245,33 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
 
         protected OASISResult<IOASISStorageProvider> GetAndActivateProvider(ProviderType providerType, bool setGlobally = false)
         {
+            NodeRoutingGuard.Demand(HttpContext, providerType, setGlobally);
+            if (!NodeRoutingGuard.IsWizard(HttpContext))
+                return GetAndActivateDefaultStorageProvider();
             return OASISBootLoader.OASISBootLoader.GetAndActivateStorageProvider(providerType, null, false, setGlobally);
         }
 
         protected async Task<OASISResult<IOASISStorageProvider>> GetAndActivateProviderAsync(ProviderType providerType, bool setGlobally = false)
         {
+            NodeRoutingGuard.Demand(HttpContext, providerType, setGlobally);
+            if (!NodeRoutingGuard.IsWizard(HttpContext))
+                return await GetAndActivateDefaultStorageProviderAsync();
             return await OASISBootLoader.OASISBootLoader.GetAndActivateStorageProviderAsync(providerType, null, false, setGlobally);
         }
 
         protected OASISResult<IOASISStorageProvider> GetAndActivateProvider(ProviderType providerType, string customConnectionString = null, bool forceRegister = false, bool setGlobally = false)
         {
+            NodeRoutingGuard.Demand(HttpContext, providerType, setGlobally);
+            if (!NodeRoutingGuard.IsWizard(HttpContext))
+                return GetAndActivateDefaultStorageProvider();
             return OASISBootLoader.OASISBootLoader.GetAndActivateStorageProvider(providerType, customConnectionString, forceRegister, setGlobally);
         }
 
         protected async Task<OASISResult<IOASISStorageProvider>> GetAndActivateProviderAsync(ProviderType providerType, string customConnectionString = null, bool forceRegister = false, bool setGlobally = false)
         {
+            NodeRoutingGuard.Demand(HttpContext, providerType, setGlobally);
+            if (!NodeRoutingGuard.IsWizard(HttpContext))
+                return await GetAndActivateDefaultStorageProviderAsync();
             return await OASISBootLoader.OASISBootLoader.GetAndActivateStorageProviderAsync(providerType, customConnectionString, forceRegister, setGlobally);
         }
 
