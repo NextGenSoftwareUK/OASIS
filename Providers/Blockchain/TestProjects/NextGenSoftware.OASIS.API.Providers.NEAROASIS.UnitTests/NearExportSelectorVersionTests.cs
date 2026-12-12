@@ -62,7 +62,7 @@ public class NearExportSelectorVersionTests
             var service=Activator.CreateInstance(serviceType,new object[]{"http://127.0.0.1:1","localnet","contract.local","sender.local","unused","node",Path.Combine(AppContext.BaseDirectory,"Fixtures","storage-snapshot.mjs")})!;
             var flags=BindingFlags.Instance|BindingFlags.NonPublic;
             typeof(NEAROASIS).GetField("_sdk",flags)!.SetValue(provider,service);
-            typeof(NEAROASIS).GetField("_isActivated",flags)!.SetValue(provider,true);
+            typeof(NEAROASIS).GetProperty("_isActivated",flags)!.SetValue(provider,true);
             var owner=Guid.NewGuid();var rows=new List<string[]>();
             using var codec=new EncryptedRecordCodec(bytes,compress:true);
             for(var index=0;index<3;index++)
