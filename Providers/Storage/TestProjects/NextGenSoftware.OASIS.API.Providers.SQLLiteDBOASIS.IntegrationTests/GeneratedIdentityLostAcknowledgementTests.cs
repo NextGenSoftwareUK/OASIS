@@ -21,11 +21,13 @@ public partial class SQLLiteDBOASISIntegrationTests
         {base.OnConfiguring(options);if(_explicitCommit)options.AddInterceptors(new LostOrdinaryCommit(this));}
         public override int SaveChanges() {var result=base.SaveChanges();if(!_explicitCommit){Commits++;throw Cause;}return result;}
         public override async Task<int> SaveChangesAsync(CancellationToken token=default)
-            {await base.SaveChangesAsync(token);Commits++;throw Cause;}
+            {var result=await base.SaveChangesAsync(token);if(!_explicitCommit){Commits++;throw Cause;}return result;}
     }
     private sealed class LostOrdinaryCommit(LostSaveReplyContext owner):DbTransactionInterceptor
     {
         public override void TransactionCommitted(DbTransaction transaction,TransactionEndEventData eventData)
+        {owner.Commits++;throw owner.Cause;}
+        public override Task TransactionCommittedAsync(DbTransaction transaction,TransactionEndEventData eventData,CancellationToken token=default)
         {owner.Commits++;throw owner.Cause;}
     }
 
@@ -50,7 +52,7 @@ public partial class SQLLiteDBOASISIntegrationTests
     public async Task CommittedGeneratedIdentityRemainsUnpublishedAndReconciliable(bool synchronous,int kind)
     {
         using(var setup=new SQLLiteDBOASIS(TestConnectionString)) (await setup.ActivateProviderAsync()).IsError.Should().BeFalse();
-        using var fault=new LostSaveReplyContext(TestConnectionString,kind==2);
+        using var fault=new LostSaveReplyContext(TestConnectionString,kind!=1);
         SqliteMutationReconciliationException marker;
         if(kind==0)
         {
