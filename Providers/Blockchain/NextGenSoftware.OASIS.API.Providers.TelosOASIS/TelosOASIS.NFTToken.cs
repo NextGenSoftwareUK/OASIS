@@ -346,6 +346,7 @@ namespace NextGenSoftware.OASIS.API.Providers.TelosOASIS
                     FromWalletAddress = request.FromWalletAddress,
                     ToWalletAddress = bridgePoolAccount,
                     FromTokenAddress = request.TokenAddress,
+                    OwnerPrivateKey = request.FromWalletPrivateKey, // the locker signs with their own key
                     Amount = 0 // ILockWeb3TokenRequest doesn't have Amount property
                 };
 

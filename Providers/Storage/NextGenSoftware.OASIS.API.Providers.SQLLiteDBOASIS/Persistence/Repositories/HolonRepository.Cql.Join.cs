@@ -159,6 +159,7 @@ public partial class HolonRepository
         catch (InvalidDataException cause) { return JoinCqlError("CQL_DATA_INVALID", cause.Message, cause); }
         catch (SqliteCqlDeadlineException cause) { return JoinCqlError("CQL_QUERY_TIMEOUT", cause.Message, cause); }
         catch (SqliteCqlResourceException cause) { return JoinCqlError("CQL_QUERY_LIMIT", cause.Message, cause); }
+        catch (SqliteCqlConsistencyException cause) { return JoinCqlError("CQL_CONSISTENCY_UNSUPPORTED", cause.Message, cause); }
         catch (NotSupportedException cause) { return JoinCqlError("CQL_CAPABILITY_UNSUPPORTED", cause.Message, cause); }
         catch (OperationCanceledException cause) { return JoinCqlError("CQL_QUERY_CANCELLED", cause.Message, cause); }
         catch (Exception cause) { return JoinCqlError("CQL_QUERY_FAILED", "SQLite native join did not complete.", cause); }

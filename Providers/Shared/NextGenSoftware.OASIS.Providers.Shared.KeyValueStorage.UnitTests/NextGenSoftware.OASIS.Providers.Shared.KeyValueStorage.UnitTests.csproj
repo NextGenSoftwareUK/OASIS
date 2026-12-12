@@ -14,6 +14,7 @@
     <PackageReference Include="MSTest.TestAdapter" Version="3.1.1" />
     <PackageReference Include="MSTest.TestFramework" Version="3.1.1" />
     <PackageReference Include="coverlet.collector" Version="6.0.0" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="9.0.6" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="../TestSupport/CoreStorageConformance.cs" Link="TestSupport/CoreStorageConformance.cs" />
