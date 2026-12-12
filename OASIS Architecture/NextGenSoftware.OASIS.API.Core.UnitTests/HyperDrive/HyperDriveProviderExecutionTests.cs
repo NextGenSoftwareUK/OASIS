@@ -1380,6 +1380,9 @@ public sealed partial class HyperDriveProviderExecutionTests
         replica.Setup(x => x.ActivateProvider()).Returns(new OASISResult<bool>(true));
         primary.Setup(x => x.DeleteHolon(holon.Id)).Returns(new OASISResult<IHolon>(holon));
         replica.Setup(x => x.DeleteHolon(holon.Id)).Returns(new OASISResult<IHolon>(holon));
+        // A legacy delete first reads the stored record to confirm it is not a system record.
+        primary.Setup(x => x.LoadHolon(holon.Id, It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>()))
+            .Returns(new OASISResult<IHolon>(holon) { IsLoaded = true });
         var dna = CreateDna(HyperDriveModes.Legacy);
         var providerManager = new ProviderManager(null, dna);
         providerManager.RegisterProvider(primary.Object).Should().BeTrue();
@@ -3313,6 +3316,44 @@ public sealed partial class HyperDriveProviderExecutionTests
     }
 
     [Fact]
+    public async Task ChatSendRefusesAMessageOverTheMessagingLimit()
+    {
+        var participantId = Guid.NewGuid();
+        var stored = new Dictionary<Guid, IHolon>();
+        var dna = CreateDna(HyperDriveModes.V2);
+        var providerManager = new ProviderManager(null, dna);
+        var provider = CreateActiveProvider(ProviderType.IPFSOASIS, "chat-size-limit");
+        provider.Setup(x => x.ActivateProvider()).Returns(new OASISResult<bool>(true));
+        provider.Setup(x => x.SaveHolonAsync(It.IsAny<IHolon>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>()))
+            .ReturnsAsync((IHolon holon, bool _, bool _, int _, bool _, bool _) =>
+            {
+                stored[holon.Id] = holon;
+                return new OASISResult<IHolon>(holon) { IsSaved = true };
+            });
+        provider.Setup(x => x.LoadHolonsByMetaDataAsync(It.IsAny<string>(), It.IsAny<string>(),
+                It.IsAny<HolonType>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(),
+                It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>()))
+            .ReturnsAsync((string key, string value, HolonType _, bool _, bool _, int _, int _, bool _, bool _, int _) =>
+                new OASISResult<IEnumerable<IHolon>>(stored.Values.Where(h => h.MetaData != null &&
+                    h.MetaData.TryGetValue(key, out var indexed) && indexed?.ToString() == value).ToList()));
+        ServeCurrentManagerReads(provider, stored);
+        providerManager.RegisterProvider(provider.Object).Should().BeTrue();
+        providerManager.SetAndActivateCurrentStorageProvider(provider.Object).IsError.Should().BeFalse();
+        var manager = new ChatManager(null, dna, providerManager);
+        var start = await manager.StartNewChatSessionAsync(new List<Guid> { participantId, Guid.NewGuid() }, "limits");
+        start.IsError.Should().BeFalse(start.Message);
+        var savedBefore = stored.Count;
+
+        var tooLarge = await manager.SendMessageAsync(start.Result, participantId, new string('x', MessagingManager.MaxContentLength + 1));
+        var atLimit = await manager.SendMessageAsync(start.Result, participantId, new string('x', MessagingManager.MaxContentLength));
+
+        tooLarge.IsError.Should().BeTrue();
+        tooLarge.ErrorCode.Should().Be(MessagingManager.MessageTooLargeErrorCode);
+        atLimit.IsError.Should().BeFalse(atLimit.Message);
+        stored.Count.Should().Be(savedBefore + 1, "only the message within the limit is stored");
+    }
+
+    [Fact]
     public async Task ChatSessionMessagesAndTerminationSurviveManagerRestart()
     {
         var participantId = Guid.NewGuid();
@@ -3819,12 +3860,16 @@ public sealed partial class HyperDriveProviderExecutionTests
             Username = $"isolated-{Guid.NewGuid():N}",
             Email = $"{Guid.NewGuid():N}@example.test"
         };
+        // The key resolves only to an avatar whose wallet store proves control of it (holds its private key).
+        avatar.ProviderWallets = ProvenWalletsFor(avatar.Id, publicKey);
         var dna = CreateDna(HyperDriveModes.V2);
         dna.OASIS.Security = new SecuritySettings();
         var providerManager = new ProviderManager(null, dna);
         var provider = CreateActiveProvider(ProviderType.IPFSOASIS, "isolated-public-key");
         provider.Setup(x => x.ActivateProvider()).Returns(new OASISResult<bool>(true));
         provider.Setup(x => x.LoadAvatarByPublicKey(publicKey))
+            .Returns(new OASISResult<IAvatar>(avatar));
+        provider.Setup(x => x.LoadAvatar(avatar.Id, It.IsAny<int>()))
             .Returns(new OASISResult<IAvatar>(avatar));
         providerManager.RegisterProvider(provider.Object);
         providerManager.SetAndActivateCurrentStorageProvider(provider.Object).IsError.Should().BeFalse();
@@ -5693,9 +5738,12 @@ public sealed partial class HyperDriveProviderExecutionTests
     {
         var publicKey = $"public-{Guid.NewGuid():N}";
         var avatar = new Avatar { Id = Guid.NewGuid(), Username = "legacy-key-avatar" };
+        avatar.ProviderWallets = ProvenWalletsFor(avatar.Id, publicKey);
         var provider = CreateActiveProvider(ProviderType.SQLLiteDBOASIS, "legacy-key-sqlite");
         provider.Setup(x => x.ActivateProvider()).Returns(new OASISResult<bool>(true));
         provider.Setup(x => x.LoadAvatarByPublicKey(publicKey, 0))
+            .Returns(new OASISResult<IAvatar>(avatar));
+        provider.Setup(x => x.LoadAvatar(avatar.Id, It.IsAny<int>()))
             .Returns(new OASISResult<IAvatar>(avatar));
         var dna = CreateDna(HyperDriveModes.Legacy);
         var providerManager = new ProviderManager(null, dna);
@@ -5708,7 +5756,24 @@ public sealed partial class HyperDriveProviderExecutionTests
         result.Result.Should().BeSameAs(avatar);
         provider.Verify(x => x.LoadAvatarByPublicKey(publicKey, 0), Times.Once);
         provider.Verify(x => x.LoadAvatarByPublicKeyAsync(It.IsAny<string>(), It.IsAny<int>()), Times.Never);
+        provider.Verify(x => x.LoadAvatarAsync(It.IsAny<Guid>(), It.IsAny<int>()), Times.Never);
     }
+
+    /// <summary>A wallet store that proves control of <paramref name="publicKey"/>: the wallet holds an (encrypted)
+    /// private key, which is what makes a public-key lookup resolve to its avatar.</summary>
+    private static Dictionary<ProviderType, List<IProviderWallet>> ProvenWalletsFor(Guid avatarId, string publicKey)
+        => new()
+        {
+            [ProviderType.EthereumOASIS] = new List<IProviderWallet>
+            {
+                new ProviderWallet
+                {
+                    WalletId = Guid.NewGuid(), AvatarId = avatarId, ProviderType = ProviderType.EthereumOASIS,
+                    PublicKey = publicKey, WalletAddress = $"address-{publicKey}", PrivateKey = "encrypted-test-only-key",
+                    IsDefaultWallet = true
+                }
+            }
+        };
 
     [Fact]
     public void LegacySynchronousAvatarAndDetailLoadsUseOnlySynchronousProviderContracts()

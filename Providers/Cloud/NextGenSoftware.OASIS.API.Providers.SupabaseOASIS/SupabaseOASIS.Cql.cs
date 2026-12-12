@@ -35,8 +35,23 @@ public partial class SupabaseOASIS : ICosmicQueryStorageProvider, ICosmicReadOnl
     public ProviderType QueryProviderType => ProviderType.Value;
     private static readonly CosmicQueryCapabilities UnsupportedAlias = new(CosmicQueryFeatures.None,
         Array.Empty<CosmicQueryFieldCapability>());
+    // Breadth (comparisons, string operators, NOT, metadata, ordering) is advertised only after activation proved the
+    // additive Migrations/001_cql_breadth.sql columns exist; an unmigrated table keeps its identity-only behaviour.
+    private bool _cqlBreadthAvailable;
+
     public CosmicQueryCapabilities QueryCapabilities => QueryProviderType == Core.Enums.ProviderType.SupabaseOASIS
-        ? BoundedIdentityCqlCompiler.Capabilities : UnsupportedAlias;
+        ? (_cqlBreadthAvailable ? SupabaseNativeCqlCompiler.Capabilities : BoundedIdentityCqlCompiler.Capabilities) : UnsupportedAlias;
+
+    private async Task<bool> ProbeCqlBreadthColumnsAsync()
+    {
+        using var request = CreatePostgrestRequest(HttpMethod.Get, "oasis_holons?select=cql_name,cql_description,cql_doc&limit=0");
+        using var response = await _http.SendAsync(request).ConfigureAwait(false);
+        if (response.IsSuccessStatusCode) return true;
+        // PostgREST answers 400 (undefined column) for an unmigrated table; anything else is a real failure.
+        if (response.StatusCode == System.Net.HttpStatusCode.BadRequest) return false;
+        response.EnsureSuccessStatusCode();
+        return false;
+    }
 
     private static string QueryFilter(IEnumerable<Guid> ids) =>
         "id=in.(" + string.Join(",", ids.Select(id => id.ToString("D")))
@@ -81,17 +96,34 @@ public partial class SupabaseOASIS : ICosmicQueryStorageProvider, ICosmicReadOnl
                 return Error("CQL_QUERY_LIMIT", "A result budget between 1 and 10,000 is required.");
             var admitted = QueryCapabilities.AdmitPlan(plan);
             if (admitted.IsError) return Error(admitted.ErrorCode, admitted.Message);
-            var selection = SupabaseCqlCompiler.Compile(plan.Query, QueryProviderType);
-            if (selection.IsError) return Error(selection.ErrorCode, selection.Message);
+            var nativeSelection = _cqlBreadthAvailable ? SupabaseNativeCqlCompiler.Compile(plan.Query, QueryProviderType) : null;
+            var selection = nativeSelection == null ? SupabaseCqlCompiler.Compile(plan.Query, QueryProviderType) : null;
+            if (selection != null && selection.IsError) return Error(selection.ErrorCode, selection.Message);
+            if (nativeSelection != null && nativeSelection.IsError) return Error(nativeSelection.ErrorCode, nativeSelection.Message);
             cancellationToken.ThrowIfCancellationRequested();
             if (!IsProviderActivated)
                 return Error("CQL_PROVIDER_INACTIVE", "Activate the configured Supabase provider before querying.");
             var rows = new List<IHolon>();
-            var ids = selection.Result.ToHashSet();
-            if (ids.Count > 0)
+            var ids = (nativeSelection != null ? nativeSelection.Result.Ids : selection!.Result).ToHashSet();
+            if (ids.Count > 0 && nativeSelection != null)
+            {
+                // Native filters and ordering run in PostgREST over the authorized catalogue.
+                var found = await ReadCompleteHolonRows(nativeSelection.Result.Filter, cancellationToken, nativeSelection.Result.Order);
+                if (found.Count > ids.Count) throw new InvalidDataException("Supabase exceeded the admitted selection.");
+                var seenNative = new HashSet<Guid>();
+                foreach (var record in found)
+                {
+                    var row = ParseHolon(record);
+                    if (row == null || !ids.Contains(row.Id) || !seenNative.Add(row.Id) || !plan.Query.ReadAccess.CanRead(row))
+                        throw new InvalidDataException("Supabase returned an unauthorized, deleted or duplicate native row.");
+                    row.Children = Array.Empty<IHolon>();
+                    rows.Add(row);
+                }
+            }
+            else if (ids.Count > 0)
             {
                 // Native primary-key selection, not a whole-table managed filter.
-                var native = await ReadCompleteHolonRows(QueryFilter(selection.Result), cancellationToken);
+                var native = await ReadCompleteHolonRows(QueryFilter(selection!.Result), cancellationToken);
                 if (native.Count > ids.Count) throw new InvalidDataException("Supabase exceeded the admitted selection.");
                 var seen = new HashSet<Guid>();
                 string? previous = null;
