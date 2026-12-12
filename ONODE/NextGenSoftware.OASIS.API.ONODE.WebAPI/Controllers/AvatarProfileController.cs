@@ -76,7 +76,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 lock (StarLogLock)
                     System.IO.File.AppendAllText(path, line + Environment.NewLine);
             }
-            catch { }
+            catch (Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException)
+            {
+                _logger.LogWarning(ex, "[STAR] Could not append to star_api.log; the entry above is in the main log only.");
+            }
         }
 
         // ── GET ──────────────────────────────────────────────────────────────
@@ -767,12 +770,16 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             if (!string.IsNullOrEmpty(avatar.Username) && !string.Equals(avatar.Username, existingAvatar.Username, StringComparison.OrdinalIgnoreCase))
             {
                 var usernameCheck = Program.AvatarManager.CheckIfUsernameIsAlreadyInUse(avatar.Username);
+                if (usernameCheck.IsError && !usernameCheck.Result)
+                    return HttpResponseHelper.FormatResponse(new OASISResult<IAvatar>() { IsError = true, Message = usernameCheck.Message }, HttpStatusCode.ServiceUnavailable);
                 if (usernameCheck.Result)
                     return HttpResponseHelper.FormatResponse(new OASISResult<IAvatar>() { IsError = true, Message = $"Username '{avatar.Username}' is already taken." }, HttpStatusCode.Conflict);
             }
             if (!string.IsNullOrEmpty(avatar.Email) && !string.Equals(avatar.Email, existingAvatar.Email, StringComparison.OrdinalIgnoreCase))
             {
                 var emailCheck = Program.AvatarManager.CheckIfEmailIsAlreadyInUse(avatar.Email, false);
+                if (emailCheck.IsError && !emailCheck.Result)
+                    return HttpResponseHelper.FormatResponse(new OASISResult<IAvatar>() { IsError = true, Message = emailCheck.Message }, HttpStatusCode.ServiceUnavailable);
                 if (emailCheck.Result)
                     return HttpResponseHelper.FormatResponse(new OASISResult<IAvatar>() { IsError = true, Message = $"Email '{avatar.Email}' is already registered to another account." }, HttpStatusCode.Conflict);
             }
@@ -823,12 +830,16 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             if (!string.IsNullOrEmpty(avatar.Username) && !string.Equals(avatar.Username, existingAvatar.Username, StringComparison.OrdinalIgnoreCase))
             {
                 var usernameCheck = Program.AvatarManager.CheckIfUsernameIsAlreadyInUse(avatar.Username);
+                if (usernameCheck.IsError && !usernameCheck.Result)
+                    return HttpResponseHelper.FormatResponse(new OASISResult<IAvatar>() { IsError = true, Message = usernameCheck.Message }, HttpStatusCode.ServiceUnavailable);
                 if (usernameCheck.Result)
                     return HttpResponseHelper.FormatResponse(new OASISResult<IAvatar>() { IsError = true, Message = $"Username '{avatar.Username}' is already taken." }, HttpStatusCode.Conflict);
             }
             if (!string.IsNullOrEmpty(avatar.Email) && !string.Equals(avatar.Email, existingAvatar.Email, StringComparison.OrdinalIgnoreCase))
             {
                 var emailCheck = Program.AvatarManager.CheckIfEmailIsAlreadyInUse(avatar.Email, false);
+                if (emailCheck.IsError && !emailCheck.Result)
+                    return HttpResponseHelper.FormatResponse(new OASISResult<IAvatar>() { IsError = true, Message = emailCheck.Message }, HttpStatusCode.ServiceUnavailable);
                 if (emailCheck.Result)
                     return HttpResponseHelper.FormatResponse(new OASISResult<IAvatar>() { IsError = true, Message = $"Email '{avatar.Email}' is already registered to another account." }, HttpStatusCode.Conflict);
             }
@@ -879,12 +890,16 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             if (!string.IsNullOrEmpty(avatar.Username) && !string.Equals(avatar.Username, existingAvatar.Username, StringComparison.OrdinalIgnoreCase))
             {
                 var usernameCheck = Program.AvatarManager.CheckIfUsernameIsAlreadyInUse(avatar.Username);
+                if (usernameCheck.IsError && !usernameCheck.Result)
+                    return HttpResponseHelper.FormatResponse(new OASISResult<IAvatar>() { IsError = true, Message = usernameCheck.Message }, HttpStatusCode.ServiceUnavailable);
                 if (usernameCheck.Result)
                     return HttpResponseHelper.FormatResponse(new OASISResult<IAvatar>() { IsError = true, Message = $"Username '{avatar.Username}' is already taken." }, HttpStatusCode.Conflict);
             }
             if (!string.IsNullOrEmpty(avatar.Email) && !string.Equals(avatar.Email, existingAvatar.Email, StringComparison.OrdinalIgnoreCase))
             {
                 var emailCheck = Program.AvatarManager.CheckIfEmailIsAlreadyInUse(avatar.Email, false);
+                if (emailCheck.IsError && !emailCheck.Result)
+                    return HttpResponseHelper.FormatResponse(new OASISResult<IAvatar>() { IsError = true, Message = emailCheck.Message }, HttpStatusCode.ServiceUnavailable);
                 if (emailCheck.Result)
                     return HttpResponseHelper.FormatResponse(new OASISResult<IAvatar>() { IsError = true, Message = $"Email '{avatar.Email}' is already registered to another account." }, HttpStatusCode.Conflict);
             }

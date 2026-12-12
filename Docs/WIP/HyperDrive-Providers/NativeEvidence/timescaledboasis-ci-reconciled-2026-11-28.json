@@ -1,0 +1,39 @@
+{
+  "provider": "TimescaleDBOASIS",
+  "suite": "core-storage-v2",
+  "mode": "native",
+  "run": 43061942830,
+  "url": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/43061942830",
+  "job": "storage",
+  "jobId": 130666553155,
+  "source": "49b6c88a17d22b2f62de2a3b94b9be77cc231e1f",
+  "providerPath": "Providers/Storage/NextGenSoftware.OASIS.API.Providers.TimescaleDBOASIS",
+  "providerTree": "a99e3f01367cc72952308f6be9c44dc64ae611cb",
+  "currentParent": "d9af99c5b86d119da6ed721a38c558ea6ddf12af",
+  "currentProviderTree": "a99e3f01367cc72952308f6be9c44dc64ae611cb",
+  "sync": 26,
+  "async": 26,
+  "conclusion": "success",
+  "workflow": ".github/workflows/timescale-native-storage.yml",
+  "workflowSha256": "8d35244e8fe64f252b88ab74c386841609fdf3976fb928ba277e4e5b6e9e6ab3",
+  "assertions": {
+    "syncChecks": 26,
+    "asyncChecks": 26,
+    "fixtureCleanupComplete": true,
+    "nativeTestCasesPassed": 2,
+    "skipped": 0,
+    "independentEmptyNativeStore": true
+  },
+  "evidence": "Original successful GitHub job, immutable source assertions and selected retained log facts; compact CI receipt, not a raw case report. No backend execution or new provider credit.",
+  "scope": "Historical scoped native baseline; current provider-tree comparison is recorded, and changed shared dependencies, retained data, hosted custody and full interfaces remain separate.",
+  "providerTreeUnchanged": true,
+  "logSha256": "1b7c4d0f2c1bd83b6f589641cbbe312b966d114df3b731727aad0a6ad1d9c97f",
+  "retainedLogFacts": [
+    "storage\tUNKNOWN STEP\t2026-11-11T16:50:21.1316305Z Test Run Successful.",
+    "storage\tUNKNOWN STEP\t2026-11-11T16:50:21.1316788Z Total tests: 2",
+    "storage\tUNKNOWN STEP\t2026-11-11T16:50:21.1317171Z      Passed: 2",
+    "storage\tUNKNOWN STEP\t2026-11-11T16:50:21.2569842Z Verified both TimescaleDB storage modes and exact native cleanup.",
+    "storage\tUNKNOWN STEP\t2026-11-11T16:50:22.3736933Z Removed the owned TimescaleDB container, volumes and fixture."
+  ],
+  "cleanup": "Original successful job enforces both native52-check logical cleanup and records owned runtime/fixture removal. Reconciliation only reads existing source/logs in RAM; no backend rerun or local install/output."
+}

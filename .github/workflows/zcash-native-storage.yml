@@ -107,7 +107,7 @@ jobs:
             OASIS_ZCASH_KUBO="http://127.0.0.1:15001" OASIS_ZCASH_STORAGE_KEY="$(openssl rand -base64 32)"
           dotnet test "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.ZcashOASIS.IntegrationTests" \
             -p:NativeStorageConformance=true --filter "FullyQualifiedName~ZcashNativeStorageConformanceTests" \
-            -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=normal"
+            -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=detailed"
           for mode in async sync; do
             jq -e '.Succeeded and .FixtureCleanupComplete and (.Passed | length == 26)' "$fixture/$mode.json" >/dev/null
           done

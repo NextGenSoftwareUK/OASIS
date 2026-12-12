@@ -1,0 +1,34 @@
+{
+  "date": "2026-11-28",
+  "run": 46180224492,
+  "done": 1,
+  "total": 1,
+  "source": "46f69418704a74a5c5212fca5277a9b9b5caeb5c",
+  "core": "17a22e33cd7bc76cc6d27d65b449a3cd16be27db",
+  "image": "sha256:6491bd5701b21e058d25941d0e170c0c6a05a0d5156ddb745c2db1186f008aad",
+  "portal": "5309f282259f4a56938637666b331ad82102aa37",
+  "checks": [
+    "Native public writers persist owner-scoped quests and leaderboard through real Holon settings",
+    "Fresh native manager reads persisted active quest and stored score",
+    "Actual UI/API returns one active quest, excludes stored inactive quest, shows persisted progress",
+    "Actual leaderboard API/UI matches real owner identity, stored rank one and score75",
+    "Normal close"
+  ],
+  "artifact": {
+    "id": 15277456076,
+    "bytes": 6064,
+    "sha256": "be0a3d3829b246307bca35939534a01016b2679fbfbb88172a1b605e108cc0f5"
+  },
+  "cleanup": {
+    "ownedContainersAbsent": true,
+    "ownedNetworkAbsent": true,
+    "ephemeralDatabaseVolumesRemoved": true,
+    "web5ProcessStopped": true,
+    "web5DnaAbsent": true
+  },
+  "apiGracefulExit": 0,
+  "hosted": false,
+  "questRewardIssuanceOrGameCallbacksAccepted": false,
+  "sharedAtlasOperations": 0,
+  "localOutputCreated": false
+}

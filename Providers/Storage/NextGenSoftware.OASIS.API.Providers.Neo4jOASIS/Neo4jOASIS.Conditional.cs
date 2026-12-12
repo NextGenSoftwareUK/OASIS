@@ -9,6 +9,7 @@ using INode = Neo4j.Driver.INode;
 using NextGenSoftware.OASIS.API.Core.Helpers;
 using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
+using NextGenSoftware.OASIS.API.Core.Queries;
 using NextGenSoftware.OASIS.Common;
 using NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
 
@@ -42,6 +43,7 @@ public partial class Neo4jOASIS : IConditionalHolonPropertyStorageProvider,IBoun
         internal CancellationToken Cancellation { get; } = cancellation;
         /// <summary>Set by a unit-of-work owner; this write then neither commits nor rolls back.</summary>
         internal IAsyncTransaction Ambient { get; set; }
+        internal NeoConcreteMutation ConcreteMutation { get; set; }
         internal bool AmbientReplayed { get; set; }
     }
     private sealed class NeoConditionalIntentException() : InvalidOperationException("Operation ID is bound to different write intent or actor.");
@@ -75,6 +77,9 @@ public partial class Neo4jOASIS : IConditionalHolonPropertyStorageProvider,IBoun
         try
         {
             cancellationToken.ThrowIfCancellationRequested();
+            if (IsConcreteConditionalRequest(request))
+                return await ExecuteConcreteConditionalAsync(request, enrollment, propertyWrite,
+                    expectedSource ?? enrollment?.SourceStorageIdentity, cancellationToken).ConfigureAwait(false);
             var plan=propertyWrite!=null ? ConditionalHolonPlan.CreatePropertyWrite(propertyWrite,Core.Enums.ProviderType.Neo4jOASIS)
                 :enrollment==null ? ConditionalHolonPlan.Create(request,Core.Enums.ProviderType.Neo4jOASIS)
                 :ConditionalHolonPlan.CreateReplicating(request,Core.Enums.ProviderType.Neo4jOASIS,enrollment);
@@ -146,7 +151,19 @@ public partial class Neo4jOASIS : IConditionalHolonPropertyStorageProvider,IBoun
                 new{id=item.Id.ToString(),claim=write.Claim}).ConfigureAwait(false)).SingleAsync().ConfigureAwait(false);
             var native=row["h"].As<INode>();
             var created=native.Properties.TryGetValue("__cosmicCreatedBy",out var claim) && (string)claim==write.Claim;
-            var current=created ? null:ReadHolonNode(native);
+            Holon current = null;
+            if (!created)
+            {
+                var hasLocator = native.Properties.ContainsKey("ConcreteRoute")
+                    || native.Properties.ContainsKey("ConcreteManifest")
+                    || native.Properties.ContainsKey("ConcretePartition")
+                    || native.Properties.ContainsKey("ConcreteContract");
+                if (hasLocator != (write.ConcreteMutation?.Contains(item.Id) == true))
+                    throw new InvalidDataException("The locked record layout differs from its native mutation capture.");
+                current = hasLocator
+                    ? await write.ConcreteMutation.ReadLockedBeforeImageAsync(transaction, item.Id).ConfigureAwait(false)
+                    : ReadHolonNode(native);
+            }
             observed.Add(item.Id,current);
             if(conditional==null)continue;
             var expected=conditional.ExpectedRevisions[item.Id];
@@ -156,14 +173,13 @@ public partial class Neo4jOASIS : IConditionalHolonPropertyStorageProvider,IBoun
                     ActualVersionId=current?.VersionId,ActualVersion=current?.Version});
         }
         if(conflicts.Count!=0)throw new CosmicConcurrencyException(conflicts);
+        write.PreviousRecords=observed.Values.Where(record=>record!=null).Cast<IHolon>().ToArray();
         if(write.Plan is CommittedHolonReplicaPlan replica)
             return await PrepareCommittedReplicaHolonsAsync(transaction,submitted,observed,write,replica,archive).ConfigureAwait(false);
         var effective=conditional?.PropertyWrite==null ? submitted
             :submitted.Select(item=>conditional.ApplySelectedValues(observed[item.Id],item)).ToList();
         if(write.Plan.Operation==ConditionalHolonOperation.Save)
             foreach(var item in effective)RequireSaveLifecycle(observed[item.Id],item);
-        // Keep the locked authoritative before-images; never recapture caller objects.
-        write.PreviousRecords=observed.Values.Where(record=>record!=null).Cast<IHolon>().ToArray();
         write.RetainDeltaValues=archive;
         var prepared=new List<Holon>();var now=DateTime.UtcNow;write.MutationUtc=now;
         foreach(var item in effective)
@@ -201,9 +217,10 @@ public partial class Neo4jOASIS : IConditionalHolonPropertyStorageProvider,IBoun
             json=ConditionalHolonReceipt.Write(roots,write.Plan);
             _=ConditionalHolonReceipt.Read(json,write.Plan);
         }
+        var concreteTypes = write.Plan is ConditionalHolonPlan ? write.ConcreteMutation?.Capture.ToJson() : null;
         var row=await(await transaction.RunAsync("MATCH (r:CosmicWriteReceipt {OperationId:$operation}) WHERE r.__cosmicClaim=$claim "
-            +"SET r.Fingerprint=$fingerprint,r.ResultJson=$json,r.CommittedAtUtc=$now REMOVE r.__cosmicClaim RETURN count(r) AS count",
-            new{operation=write.Plan.OperationId.ToString("D"),claim=write.Claim,fingerprint=write.Plan.Fingerprint,json,now=DateTime.UtcNow.ToString("O")})
+            +"SET r.Fingerprint=$fingerprint,r.ResultJson=$json,r.CommittedAtUtc=$now,r.ConcreteTypes=$concreteTypes REMOVE r.__cosmicClaim RETURN count(r) AS count",
+            new{operation=write.Plan.OperationId.ToString("D"),claim=write.Claim,fingerprint=write.Plan.Fingerprint,json,concreteTypes,now=DateTime.UtcNow.ToString("O")})
             .ConfigureAwait(false)).SingleAsync().ConfigureAwait(false);
         if(row["count"].As<long>()!=1)throw new InvalidDataException("Neo4j conditional receipt acknowledgement is incomplete.");
     }

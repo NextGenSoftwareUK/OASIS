@@ -37,6 +37,8 @@ public partial class Neo4jOASIS : IBoundCommittedHolonReplicaStorageProvider, IC
         CosmicStorageIdentity expectedStorage, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(expectedStorage);
+        if (request?.SourceConcreteTypes != null)
+            return await ApplyReplicaAsync(request, false, expectedStorage, cancellationToken).ConfigureAwait(false);
         await _lifecycleGate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
@@ -78,6 +80,22 @@ public partial class Neo4jOASIS : IBoundCommittedHolonReplicaStorageProvider, IC
 
     private sealed class NeoReplicaConflictException(IEnumerable<Guid> ids)
         :InvalidOperationException("Replica source lineage, local revision or enrollment differs for: "+string.Join(",",ids));
+    // Exactly {kind, save, delete} with the unit-of-work kind and two GUID part identities; anything
+    // else is audited (and refused when unreadable) as a holon receipt.
+    private static bool IsUnitOfWorkParentReceipt(string json)
+    {
+        try
+        {
+            using var document=System.Text.Json.JsonDocument.Parse(json);
+            var root=document.RootElement;
+            if(root.ValueKind!=System.Text.Json.JsonValueKind.Object || root.EnumerateObject().Count()!=3)return false;
+            return root.TryGetProperty("kind",out var kind) && kind.ValueKind==System.Text.Json.JsonValueKind.String
+                && kind.GetString()==ConditionalHolonUnitOfWorkRequest.ReceiptKind
+                && root.TryGetProperty("save",out var save) && save.ValueKind==System.Text.Json.JsonValueKind.String && Guid.TryParse(save.GetString(),out _)
+                && root.TryGetProperty("delete",out var delete) && delete.ValueKind==System.Text.Json.JsonValueKind.String && Guid.TryParse(delete.GetString(),out _);
+        }
+        catch(System.Text.Json.JsonException){return false;}
+    }
     private sealed class NeoReplicaBaselineAdmissionException(string message,Exception cause=null):IOException(message,cause);
 
     public OASISResult<IEnumerable<IHolon>> ApplyCommittedHolonReplica(CommittedHolonReplicaRequest request)
@@ -97,6 +115,13 @@ public partial class Neo4jOASIS : IBoundCommittedHolonReplicaStorageProvider, IC
         {
             cancellationToken.ThrowIfCancellationRequested();
             CommittedHolonReplicaPlan.ValidateNativeDestination(request,expectedStorage);
+            if (request.SourceConcreteTypes != null)
+            {
+                var frozen = CommittedHolonReplicaPayload.Read(CommittedHolonReplicaPayload.Capture(request));
+                return await RunConcreteWriteOwnerAsync(frozen.OperationId, frozen.Roots, frozen.SaveChildren, frozen.Recursive,
+                    frozen.MaxChildDepth, (transaction, endpoint, deadline) => PrepareConcreteReplicaWriteAsync(
+                        transaction, endpoint, frozen, initialize, expectedStorage, deadline), cancellationToken).ConfigureAwait(false);
+            }
             var plan=initialize ? CommittedHolonReplicaPlan.CreateInitialBaseline(request,ReplicaProviderType.Neo4jOASIS)
                 :CommittedHolonReplicaPlan.Create(request,ReplicaProviderType.Neo4jOASIS);
             return await SaveHolonSnapshotsAsync(request.Roots,request.SaveChildren,request.Recursive,request.MaxChildDepth,0,
@@ -189,8 +214,12 @@ public partial class Neo4jOASIS : IBoundCommittedHolonReplicaStorageProvider, IC
         {
             token.ThrowIfCancellationRequested();
             if(++count>10000)throw new NeoReplicaBaselineAdmissionException("Initialization requires an explicit receipt audit beyond 10000 acknowledgements.");
+            var json=cursor.Current["json"].As<string>();
+            // A unit-of-work parent receipt carries no holons: it only names its save and delete
+            // part receipts, which are ordinary conditional receipts audited by this same loop.
+            if(IsUnitOfWorkParentReceipt(json))continue;
             IReadOnlyList<IHolon> roots;
-            try{roots=ConditionalHolonReceipt.Read(cursor.Current["json"].As<string>());}
+            try{roots=ConditionalHolonReceipt.Read(json);}
             catch(Exception cause)when(cause is InvalidDataException or ArgumentException or InvalidCastException)
             {throw new NeoReplicaBaselineAdmissionException("A retained acknowledgement cannot establish target absence.",cause);}
             var graph=HolonGraphWritePlan.Create(roots,true,true,0,0);

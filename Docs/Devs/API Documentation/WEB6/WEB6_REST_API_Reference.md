@@ -385,6 +385,8 @@ Run a SkillOpt epoch — the optimiser model proposes bounded edits to the skill
 
 ### Publishing unit prices (audio, image, video, speech)
 
+On HyperDrive v2, WEB6 publishes the active catalogue and its immutable version together. New metered operations capture the active document from the publication authority and retain that version through model selection, reservation and receipts. If the authority cannot be read, the catalogue GET and pricing admission return HTTP 503 with code `PRICING_UNAVAILABLE`. Recovery reads the version recorded by the operation.
+
 Token prices come from each model entry. Every **unit-metered** call needs a contracted price in the catalogue's `unitPrices`, or WEB6 refuses it before anything is reserved: transcription (`audio_ms`), image generation (`image`), video (`video_generation`) and speech synthesis (`utf16_character`). Publish a new catalogue version with `POST /v1/admin/config/catalogue/publish` (admin):
 
 ```json
@@ -642,7 +644,7 @@ For `TimeLimited`, also pass `"expiresUtc": "2026-12-31T00:00:00Z"`.
 
 ### POST `/v1/holonic-memory/holons/{holonId}/documents`
 
-Bulk document ingestion with semantic deduplication. Chunks the document, embeds each chunk, compares against existing holon items (cosine similarity ≥ 0.98 = duplicate), and stores only genuinely new chunks in a single holon save. Every chunk is embedded, so ingestion is billed as metered embedding calls; if any chunk cannot be embedded the request fails and nothing is stored. Use this instead of looping `POST /memory` yourself.
+Bulk document ingestion with semantic deduplication. Chunks the document, embeds each chunk, compares against existing holon items (cosine similarity ≥ 0.98 = duplicate), and stores only genuinely new chunks in child shard holons of the target holon (at most 64 chunks each, so a corpus never outgrows a storage record). Ingesting an existing `documentName` replaces that document. One request may make two embedding calls on metered WEB6, so send documents larger than about 100 KB in parts. Every chunk is embedded, so ingestion is billed as metered embedding calls; if any chunk cannot be embedded the request fails and nothing is stored. Use this instead of looping `POST /memory` yourself.
 
 **Request body:**
 ```json
@@ -666,6 +668,7 @@ Bulk document ingestion with semantic deduplication. Chunks the document, embeds
 | `tags` | string[] | [] | Applied to every chunk; documentName is auto-added |
 | `retentionPolicy` | enum | `Persistent` | `Ephemeral` / `Session` / `Persistent` / `TimeLimited` |
 | `expiresUtc` | datetime? | null | Required for `TimeLimited` policy |
+| `embeddingProvider` | string | `auto` | Embedding provider for the chunks. Search with the same one. `openai` (`text-embedding-3-small`, Bronze and above) is the priced option on metered WEB6 |
 
 **Response:**
 ```json
@@ -682,6 +685,26 @@ Bulk document ingestion with semantic deduplication. Chunks the document, embeds
 ```
 
 `deduplicatedChunks` is the count of chunks skipped because a near-identical item already existed in the holon. `chunkFieldNames` includes the existing fieldName for those chunks (not a new entry).
+
+---
+
+### GET `/v1/holonic-memory/holons/{holonId}/documents`
+
+Lists the documents ingested into a holon.
+
+**Response:** array of `{ "documentName", "totalChunks", "shards" }`.
+
+---
+
+### DELETE `/v1/holonic-memory/holons/{holonId}/documents/{documentName}`
+
+Deletes one document and its shard holons. Chunks that other documents were deduplicated against are kept and handed to one of those documents.
+
+**Response:** boolean, `false` when there is no document of that name.
+
+Also available as GraphQL `holonMemoryDocuments` / `deleteHolonMemoryDocument`, gRPC `MemoryService.ListDocuments` / `DeleteDocument`, and the MCP tools `web6_memory_list_documents` / `web6_memory_delete_document`.
+
+**Access:** every holonic memory operation, on every protocol, only works on holons the signed-in avatar created (the Earth holon is readable by all). Another avatar's holon is reported as not found.
 
 ---
 
@@ -818,13 +841,13 @@ Delete a specific memory from an external provider.
 
 ### GET `/v1/orchestrators`
 
-List all registered orchestrator adapters.
+List your own registered orchestrator adapters.
 
 ---
 
 ### POST `/v1/orchestrators`
 
-Register an orchestrator adapter.
+Register an orchestrator adapter, owned by you.
 
 **Request body:**
 ```json
@@ -842,7 +865,7 @@ Register an orchestrator adapter.
 
 ### POST `/v1/orchestrators/invoke`
 
-Invoke a registered orchestrator adapter.
+Invoke one of your own registered orchestrator adapters. Any other id is refused before a request is made.
 
 **Request body:**
 ```json
@@ -980,7 +1003,7 @@ WEB6 exposes a HotChocolate GraphQL endpoint at `POST /graphql`. The schema cove
 | `storedKeyProviders(avatarId)` | List providers that have a stored key |
 | `classifyTask(text)` | ML.NET in-process task classification |
 | `analyseSentiment(text)` | ML.NET sentiment analysis |
-| `orchestratorAdapters` | List registered orchestrator adapters |
+| `orchestratorAdapters` | List your own registered orchestrator adapters |
 | `agentSkill(agentId, category)` | Get a FAHRN agent's skill document |
 | `providerStatus(refresh)` | Live health + latency for all AI providers |
 | `usageSummary(avatarId)` | Token and spend summary for an avatar |
@@ -1140,12 +1163,12 @@ Read-only projection of the authoritative WEB4 usage ledger for the caller. Requ
   "dailyTokens": 48000,
   "reservedTokens": 0,
   "monthlySpendUsd": 1.82,
-  "dailyCallLimit": 1000,
+  "dailyCallLimit": 125000,
   "dailyTokenLimit": 1000000,
-  "monthlyBudgetUsd": 50,
-  "dailyCallsRemaining": 963,
+  "monthlyBudgetUsd": 14,
+  "dailyCallsRemaining": 124963,
   "dailyTokensRemaining": 952000,
-  "monthlyBudgetRemainingUsd": 48.18,
+  "monthlyBudgetRemainingUsd": 12.18,
   "updatedAtUtc": "2026-09-28T10:00:00Z"
 }
 ```
@@ -1393,4 +1416,4 @@ Returns the same specification in YAML format.
 
 - [WEB6 MCP Tool Reference](WEB6_MCP_Tool_Reference.md)
 - [WEB6 User Guide](WEB6_User_Guide.md)
-- [WEB4 API Reference](../WEB4%20OASIS%20API/WEB4_OASIS_API_Documentation.md)
+- [WEB4 API Reference](../WEB4_OASIS_API_Documentation.md)

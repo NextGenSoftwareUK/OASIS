@@ -195,3 +195,60 @@ test('PouchDB runtime rejects missing listener ownership before source preparati
     runtimeRoot: directory, instance: undefined, signals }), /listener instance required/);
   assert.equal(fs.existsSync(directory), false); assert.equal(signals.listenerCount('SIGTERM'), 0);
 });
+
+test('on-demand WEB4 supervisor leases and closes the owned native PouchDB store', {
+  skip: process.env.CQL_NATIVE_SIDECAR_CI !== 'true',
+  timeout: 30000
+}, async () => {
+  const { spawn } = require('node:child_process');
+  const { once } = require('node:events');
+  const { setTimeout: delay } = require('node:timers/promises');
+  const { superviseOnDemand } = require('../../Docker/host-sandbox-ondemand.cjs');
+  const directory = fs.mkdtempSync(path.join(process.env.RUNNER_TEMP, 'cql-pouch-sidecar-'));
+  const config = serviceConfiguration({
+    OASIS_SANDBOX_POUCHDB: 'true',
+    OASIS_SANDBOX_POUCHDB_BOOTSTRAP_JSON: JSON.stringify(sample())
+  });
+  const signals = new EventEmitter();
+  const runtime = path.resolve(__dirname, '../../Docker/PouchDbRuntime');
+  const childScript = `
+    const { captureBundle, run } = require(process.argv[1]);
+    run({ bundle: captureBundle(process.env.OASIS_SANDBOX_POUCHDB_BOOTSTRAP_JSON),
+      directory: process.argv[2], runtimeRoot: process.argv[3],
+      instance: process.env.OASIS_SANDBOX_POUCHDB_INSTANCE })
+      .then(code => { process.exitCode = code; }, error => { console.error(error); process.exitCode = 1; });
+  `;
+  let control, nativeExit, clock = 0;
+  const done = superviseOnDemand({
+    groups: { PouchDBOASIS: [{ ...config, args: ['-e', childScript, config.args[0], path.join(directory, 'source'), runtime] }] },
+    idleMilliseconds: 1000, sweepMilliseconds: 10, stopMilliseconds: 2000, now: () => clock, signals,
+    api: { command: process.execPath, args: ['-e', 'setInterval(() => {}, 1000)'] },
+    launch(command, args, options) {
+      const child = spawn(command, args, options);
+      if (options.env?.OASIS_SIDECAR_CONTROL)
+        control = options.env.OASIS_SIDECAR_CONTROL;
+      else
+        nativeExit = once(child, 'exit');
+      return child;
+    }
+  });
+  const timeout = AbortSignal.timeout(22000);
+  const call = route => fetch(control + route, { method: 'POST', signal: timeout });
+  try {
+    while (!control) await delay(10, undefined, { signal: timeout });
+    assert.equal(nativeExit, undefined);
+    assert.equal((await call('ensure/PouchDBOASIS')).status, 204);
+    clock = 5000;
+    const [status] = await (await call('status')).json();
+    assert.equal(status.activeRequests, 1);
+    assert.equal(status.state, 'running');
+    assert.equal((await call('release/PouchDBOASIS')).status, 204);
+    clock = 10000;
+    assert.deepEqual(await nativeExit, [0, null]);
+    assert.equal((await (await call('status')).json())[0].state, 'stopped');
+  } finally {
+    signals.emit('SIGTERM');
+    try { assert.equal(await done, 0); }
+    finally { fs.rmSync(directory, { recursive: true }); }
+  }
+});

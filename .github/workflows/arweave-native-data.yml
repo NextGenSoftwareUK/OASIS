@@ -1,0 +1,92 @@
+name: Arweave native data import and virtual mapping
+on:
+  workflow_dispatch:
+  push:
+    branches: [Development, work/mira-track4]
+    paths:
+      - '.github/workflows/arweave-native-data.yml'
+      - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.ArweaveOASIS/**'
+      - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.ArweaveOASIS.IntegrationTests/**'
+permissions:
+  contents: read
+
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: OASIS
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the recorded Libraries revision
+        id: dependencies
+        run: |
+          revision="$(sed -n 's/^LIBRARIES_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$revision" >> "$GITHUB_OUTPUT"
+          holochain="$(sed -n 's/^HOLOCHAIN_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$holochain" =~ ^[a-f0-9]{40}$ ]]
+          echo "holochain=$holochain" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.holochain }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.12.0
+      - name: Verify wallet import and virtual mapping on an isolated arlocal gateway
+        run: |
+          set -euo pipefail
+          umask 077
+          state="$(mktemp -d "$RUNNER_TEMP/oasis-arweave-native.XXXXXXXX")"
+          relay=""
+          cleanup() {
+            if [[ -n "$relay" ]]; then kill "$relay" 2>/dev/null || true; wait "$relay" || true; fi
+            rm -rf -- "$state"
+          }
+          trap cleanup EXIT
+          provider=Providers/Storage/NextGenSoftware.OASIS.API.Providers.ArweaveOASIS
+          tests=Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.ArweaveOASIS.IntegrationTests
+          cp -R "$provider/SdkBridge" "$state/bridge"
+          cp -R "$tests/arlocal" "$state/engine"
+          npm ci --prefix "$state/bridge" --no-audit --no-fund
+          npm ci --prefix "$state/engine" --no-audit --no-fund
+          (cd "$state/engine" && exec ./node_modules/.bin/arlocal 1984) >"$state/arlocal.log" 2>&1 & relay=$!
+          export OASIS_TRACK4_ARWEAVE_GATEWAY=http://127.0.0.1:1984
+          curl -fsS --retry 30 --retry-all-errors --retry-delay 1 --max-time 4 "$OASIS_TRACK4_ARWEAVE_GATEWAY/info" >/dev/null
+          jq -cn --arg gateway "$OASIS_TRACK4_ARWEAVE_GATEWAY" '{operation:"generateWallet",$gateway}' |
+            node "$state/bridge/bridge.mjs" >"$state/generated.json"
+          jq -ec '.wallet' "$state/generated.json" >"$state/wallet.json"
+          OASIS_TRACK4_ARWEAVE_OWNER="$(jq -er '.address' "$state/generated.json")"
+          export OASIS_TRACK4_ARWEAVE_OWNER
+          curl -fsS "$OASIS_TRACK4_ARWEAVE_GATEWAY/mint/$OASIS_TRACK4_ARWEAVE_OWNER/1000000000000000" >/dev/null
+          curl -fsS "$OASIS_TRACK4_ARWEAVE_GATEWAY/mine" >/dev/null
+          post() {
+            jq -cn --arg gateway "$OASIS_TRACK4_ARWEAVE_GATEWAY" --arg text "$1" --slurpfile wallet "$state/wallet.json" \
+              '{operation:"post",$gateway,wallet:$wallet[0],dataBase64:($text|@base64),contentType:"text/plain",mineAfterPost:true}' |
+              node "$state/bridge/bridge.mjs" | jq -er 'select(.ok).id'
+          }
+          OASIS_TRACK4_ARWEAVE_FIRST="$(post apple)"
+          OASIS_TRACK4_ARWEAVE_SECOND="$(post bananas)"
+          export OASIS_TRACK4_ARWEAVE_FIRST OASIS_TRACK4_ARWEAVE_SECOND
+          dotnet test "$tests" -m:2 -nr:false -p:UseSharedCompilation=false --filter "FullyQualifiedName~ArweaveNativeDataTests" --logger "trx;LogFileName=arweave.trx" --results-directory "$state/results"
+          grep -q 'total="1"[^>]*passed="1"' "$state/results/arweave.trx"

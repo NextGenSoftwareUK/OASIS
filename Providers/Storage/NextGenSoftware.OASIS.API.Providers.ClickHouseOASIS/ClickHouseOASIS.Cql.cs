@@ -17,6 +17,42 @@ namespace NextGenSoftware.OASIS.API.Providers.ClickHouseOASIS;
 
 public partial class ClickHouseOASIS : ICosmicQueryStorageProvider
 {
+    public static ClickHouseOASIS ForOwnedSandboxQueries(string password, Guid probeId)
+        => new OwnedSandboxReadSource(password, probeId);
+
+    private sealed class OwnedSandboxReadSource(string password, Guid probeId)
+        : ClickHouseOASIS("Host=clickhouse;Port=8123;Database=oasis;Username=oasis_reader;Password=" + password),
+            ICosmicReadOnlyQueryActivation
+    {
+        public async Task<OASISResult<bool>> ActivateQuerySourceAsync(CancellationToken cancellationToken)
+        {
+            IsProviderActivated = false;
+            try
+            {
+                await foreach (var record in ReadNativeCqlAsync(new[] { probeId }, cancellationToken))
+                {
+                    if (!record.IsDeleted && record.Id == probeId.ToString("D"))
+                    {
+                        IsProviderActivated = true;
+                        return new(true);
+                    }
+                }
+                throw new InvalidOperationException("The owned ClickHouse probe record could not be read.");
+            }
+            catch (Exception error)
+            {
+                return new(false)
+                {
+                    IsError = true,
+                    ErrorCount = 1,
+                    Exception = error,
+                    ErrorCode = cancellationToken.IsCancellationRequested ? "CQL_QUERY_CANCELLED" : "CQL_SOURCE_UNAVAILABLE",
+                    Message = "The owned ClickHouse source could not be activated."
+                };
+            }
+        }
+    }
+
     public ProviderType QueryProviderType => Core.Enums.ProviderType.ClickHouseOASIS;
     public CosmicQueryCapabilities QueryCapabilities => ClickHouseCqlCompiler.Capabilities;
 
@@ -72,12 +108,21 @@ public partial class ClickHouseOASIS : ICosmicQueryStorageProvider
                 return Error("CQL_QUERY_LIMIT", "Result budget must be between 1 and 10,000.");
             var admission = QueryCapabilities.AdmitPlan(plan);
             if (admission.IsError) return Error(admission.ErrorCode, admission.Message);
+            // The authorized catalogue comes from scope and read access; content compiles to native SQL.
+            var scope = CosmicQuery<T>.Create(plan.Query.Scope).WithReadAccess(plan.Query.ReadAccess);
+            if (scope.IsError) return Error(scope.ErrorCode, scope.Message);
+            var catalogue = ClickHouseCqlCompiler.Compile(scope.Result, QueryProviderType);
+            if (catalogue.IsError) return Error(catalogue.ErrorCode, catalogue.Message);
+            var native = ClickHouseCqlCompiler.CompileNative(plan.Query, QueryProviderType);
+            if (native.IsError) return Error(native.ErrorCode, native.Message);
             var selected = ClickHouseCqlCompiler.Compile(plan.Query, QueryProviderType);
-            if (selected.IsError) return Error(selected.ErrorCode, selected.Message);
             if (IsVersionControlEnabled) return Error("CQL_CAPABILITY_UNSUPPORTED", "ClickHouse history is not implemented.");
             cancellationToken.ThrowIfCancellationRequested();
             if (!IsProviderActivated)
                 return Error("CQL_PROVIDER_INACTIVE", "Activate configured ClickHouse collections before querying.");
+            // Identity-only selections keep the bounded key read; anything else is one native content query.
+            if (selected.IsError)
+                return await ExecuteContentQueryAsync(plan, catalogue.Result, native.Result, maximumResults, cancellationToken);
             var rows = new Dictionary<Guid, IHolon>();
             var seen = new HashSet<Guid>();
             long bytes = 0;
@@ -111,5 +156,44 @@ public partial class ClickHouseOASIS : ICosmicQueryStorageProvider
         { return Error("CQL_QUERY_CANCELLED", "ClickHouse query cancelled; no partial rows published.", cause); }
         catch (Exception cause)
         { return Error("CQL_QUERY_FAILED", "Native ClickHouse query failed; no partial rows published.", cause); }
+    }
+
+    private async Task<OASISResult<IReadOnlyList<IHolon>>> ExecuteContentQueryAsync<T>(CosmicQueryPlan<T> plan, IReadOnlyList<Guid> catalogue,
+        ClickHouseCqlCompiler.NativeSelection native, int maximumResults, CancellationToken cancellationToken) where T : IHolon
+    {
+        OASISResult<IReadOnlyList<IHolon>> Error(string code, string message) => new() { IsError = true, ErrorCount = 1, ErrorCode = code, Message = message };
+        if (catalogue.Count == 0 || plan.Query.Limit == 0) return new(Array.AsReadOnly(Array.Empty<IHolon>())) { IsLoaded = true };
+        using var connection = new ClickHouseConnection(_connectionString);
+        await connection.OpenAsync(cancellationToken);
+        using var command = connection.CreateCommand();
+        void Add(string name, object value) { var parameter = command.CreateParameter(); parameter.ParameterName = name; parameter.Value = value; command.Parameters.Add(parameter); }
+        var names = new List<string>();
+        for (var i = 0; i < catalogue.Count; i++) { Add("id" + i, catalogue[i]); names.Add("{id" + i + ":UUID}"); }
+        foreach (var (name, value) in native.Parameters) Add(name, value);
+        Add("take", (ulong)(plan.Query.Limit ?? catalogue.Count)); Add("skip", (ulong)plan.Query.Offset);
+        // FINAL resolves ReplacingMergeTree versions before filtering, ordering and the window.
+        command.CommandText = "SELECT id, is_deleted, data_json FROM oasis.holons FINAL WHERE id IN (" + string.Join(",", names) +
+            ") AND is_deleted=0 AND (" + native.Where + ") ORDER BY " + native.OrderBy + " LIMIT {take:UInt64} OFFSET {skip:UInt64}" +
+            " SETTINGS max_execution_time=15, max_result_bytes=8388608";
+        command.CommandTimeout = 20;
+        var admitted = new HashSet<Guid>(catalogue);
+        var rows = new List<IHolon>();
+        long bytes = 0;
+        using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            var id = reader.GetGuid(0);
+            var json = reader.GetString(2);
+            bytes = checked(bytes + Encoding.UTF8.GetByteCount(json));
+            if (bytes > 4 * 1024 * 1024) return Error("CQL_QUERY_LIMIT", "Complete decoded payload exceeds 4 MiB.");
+            var row = Des<Holon>(json);
+            if (!admitted.Contains(id) || row == null || row.Id != id || reader.GetByte(1) != 0 || row.IsDeleted || !plan.Query.ReadAccess.CanRead(row))
+                throw new InvalidDataException("Native holon differs from read authority.");
+            row.Children = Array.Empty<IHolon>();
+            rows.Add(row);
+            if (rows.Count > maximumResults) return Error("CQL_QUERY_LIMIT", "Complete page exceeds result budget.");
+        }
+        var page = rows.ToArray();
+        return new(Array.AsReadOnly<IHolon>(page)) { IsLoaded = true, LoadedCount = page.Length };
     }
 }

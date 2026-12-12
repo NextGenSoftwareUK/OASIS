@@ -38,4 +38,7 @@
     <ProjectReference Include="../../Shared/NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage/NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.csproj" />
     <InternalsVisibleTo Include="NextGenSoftware.OASIS.API.Providers.SelfProtocolOASIS.UnitTests" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="NextGenSoftware.OASIS.Providers.CrossChainTrackers.CapabilityTests" />
+  </ItemGroup>
 </Project>

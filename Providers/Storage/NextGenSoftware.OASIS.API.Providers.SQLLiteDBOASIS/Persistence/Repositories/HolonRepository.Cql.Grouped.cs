@@ -28,6 +28,7 @@ public partial class HolonRepository
             var admission = CosmicGroupedPlanner.Admit(plan, ProviderType.SQLLiteDBOASIS, SqliteCqlContract.Capabilities, SQLLiteDBOASIS.CqlGroupedCapabilities);
             if (admission.IsError) return OASISResultHelper.CopyOASISResultOnlyWithNoInnerResult<bool, IReadOnlyList<CosmicGroupedRow>>(admission);
             var query = plan.Query; var source = query.Source;
+            var typeFragments=RequireTypeFragmentSource(source);
             if (maximumGroups < 0 || maximumGroups > query.Grouping.Options.MaximumGroups
                 || maximumPayloadBytes < 0 || maximumPayloadBytes > query.Grouping.Options.MaximumPayloadBytes)
                 return GroupedCqlError("CQL_EXECUTION_INVALID", "Grouped remaining output bounds are invalid.");
@@ -42,6 +43,9 @@ public partial class HolonRepository
             translator.Parameters.Add(new SqliteParameter("$resultTake", (object)query.ResultLimit ?? DBNull.Value));
             var sql = translator.TranslateGroups(query, predicate, ordering);
             cancellationToken.ThrowIfCancellationRequested();
+            using var concrete=OpenConcreteReadScope(token:cancellationToken,querySource:true,deferSourceProof:true);
+            concrete.AdmitManifests(source.ConcreteTypeManifests);
+            concrete.RequireSourceProof();
             using var exclusive = _dbContext.GetService<IConcurrencyDetector>().EnterCriticalSection();
             var connection = (SqliteConnection)_dbContext.Database.GetDbConnection();
             var opened = connection.State != ConnectionState.Open;
@@ -53,7 +57,7 @@ public partial class HolonRepository
                 using var floating = query.Columns.Any(c => (c.Operation is CosmicScalarOperation.Sum or CosmicScalarOperation.Average) && FloatingNumeric(c.Selector?.ValueType))
                     ? new SqliteCqlFloatingAggregates(connection, budget.Check) : null;
                 using var traversal = translator.HasRelationship ? new SqliteCqlTraversalGuard(connection, budget.Check) : null;
-                var snapshot = source.GraphOptions != null || translator.HasRelationship;
+                var snapshot = typeFragments || source.GraphOptions != null || translator.HasRelationship;
                 if (snapshot && _dbContext.Database.CurrentTransaction != null
                     && _dbContext.Database.CurrentTransaction.GetDbTransaction().IsolationLevel != IsolationLevel.Serializable)
                     return GroupedCqlError("CQL_CONSISTENCY_UNSUPPORTED", "SQLite grouped graph/traversal intent requires a serializable read owner.");
@@ -63,11 +67,12 @@ public partial class HolonRepository
                 try
                 {
                     budget.Check();
+                    await ValidateTypeFragmentSourceAsync(source,budget.Check,cancellationToken).ConfigureAwait(false);
                     // Mandatory protected scope validation precedes source paging.
                     await ValidateCqlRelationshipScopeAsync(translator, predicate, budget, traversal, cancellationToken).ConfigureAwait(false);
                     using var command = connection.CreateCommand();
                     command.Transaction = _dbContext.Database.CurrentTransaction?.GetDbTransaction() as SqliteTransaction;
-                    command.CommandText = sql;
+                    command.CommandText=ConcreteSql(sql);
                     foreach (var parameter in translator.Parameters)
                         command.Parameters.Add(new SqliteParameter(parameter.ParameterName, parameter.SqliteType) { Value = parameter.Value });
                     var rows = new List<CosmicGroupedRow>(); long bytes = 0;
@@ -163,6 +168,7 @@ public partial class HolonRepository
         catch (SqliteCqlResourceException cause) { return GroupedCqlError("CQL_QUERY_LIMIT", cause.Message, cause); }
         catch (SqliteException cause) when (cause.SqliteErrorCode == 18) { return GroupedCqlError("CQL_QUERY_LIMIT", "SQLite grouped record exceeds its native size budget.", cause); }
         catch (CqlTranslationLimitException cause) { return GroupedCqlError("CQL_QUERY_LIMIT", cause.Message, cause); }
+        catch (SqliteCqlConsistencyException cause) { return GroupedCqlError("CQL_CONSISTENCY_UNSUPPORTED", cause.Message, cause); }
         catch (NotSupportedException cause) { return GroupedCqlError("CQL_CAPABILITY_UNSUPPORTED", cause.Message, cause); }
         catch (OperationCanceledException cause) { return GroupedCqlError("CQL_QUERY_CANCELLED", cause.Message, cause); }
         catch (Exception cause) { return GroupedCqlError("CQL_QUERY_FAILED", "SQLite grouped query failed: " + cause.Message, cause); }

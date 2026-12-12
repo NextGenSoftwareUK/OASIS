@@ -20,7 +20,7 @@ public sealed partial class CqlEntityCompositionSqlTests
             new CosmicQueryTarget(ProviderType.SQLLiteDBOASIS, SQLLiteDBOASIS.CqlCapabilities), capabilities);
         Assert.IsFalse(planned.IsError, planned.Message);
         return typeof(HolonRepository).GetMethod("CompileEntityCompositionSql", BindingFlags.Static | BindingFlags.NonPublic)!
-            .MakeGenericMethod(typeof(Holon)).Invoke(null, new object[] { planned.Result })!;
+            .MakeGenericMethod(typeof(Holon)).Invoke(null, new object[] { planned.Result, null! })!;
     }
     private static object Field(object value, string name) => value.GetType()
         .GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(value)!;

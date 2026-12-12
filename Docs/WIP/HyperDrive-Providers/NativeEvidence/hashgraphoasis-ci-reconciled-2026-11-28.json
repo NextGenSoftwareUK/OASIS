@@ -1,0 +1,59 @@
+{
+  "provider": "HashgraphOASIS",
+  "suite": "core-storage-v2",
+  "mode": "native",
+  "run": 43056077700,
+  "url": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/43056077700",
+  "job": "deployment (async)",
+  "jobId": 130645774185,
+  "source": "9ce880db9a2a21a4252eb15df7cbc650ab2cca00",
+  "providerPath": "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.HashgraphOASIS",
+  "providerTree": "d2d36694b261af7c6c6316ecffb7c502069579e2",
+  "currentParent": "1fd90cbdf7869123a496ce8adbcee42d3b83b975",
+  "currentProviderTree": "82274871629da143e887de8dda88739989006e80",
+  "sync": 26,
+  "async": 26,
+  "conclusion": "success",
+  "workflow": ".github/workflows/hedera-native-storage.yml",
+  "workflowSha256": "c9c881db8475febdfd82eaae1a0a39bb2057aa75f24327e46d5f63d884eac41b",
+  "assertions": {
+    "syncChecks": 26,
+    "asyncChecks": 26,
+    "fixtureCleanupComplete": true,
+    "testCasesPassed": 2,
+    "skipped": 0,
+    "independentEmptyNativeStore": true,
+    "separateLedgerPerMode": true
+  },
+  "evidence": "Original successful GitHub job, immutable source assertions and selected retained log facts; compact CI receipt, not a raw case report. No backend execution or new provider credit.",
+  "scope": "Historical scoped native baseline; current provider-tree comparison is recorded, and changed shared dependencies, retained data, hosted custody and full interfaces remain separate.",
+  "jobs": [
+    {
+      "conclusion": "success",
+      "id": 130645774185,
+      "name": "deployment (async)"
+    },
+    {
+      "conclusion": "success",
+      "id": 130645774551,
+      "name": "deployment (sync)"
+    }
+  ],
+  "logSha256": "4ffa68c85468a6836e86bf98a6ba1a83918523f2bb35bf056399791e37c26c9b",
+  "retainedLogFacts": [
+    "deployment (async)\tUNKNOWN STEP\t2026-11-11T16:18:19.3370459Z   Passed CoreStorageSuiteAgainstHieroConsensus [1 m 25 s]",
+    "deployment (async)\tUNKNOWN STEP\t2026-11-11T16:18:19.3392617Z Test Run Successful.",
+    "deployment (async)\tUNKNOWN STEP\t2026-11-11T16:18:19.3392980Z Total tests: 1",
+    "deployment (async)\tUNKNOWN STEP\t2026-11-11T16:18:19.3393472Z      Passed: 1",
+    "deployment (async)\tUNKNOWN STEP\t2026-11-11T16:18:19.5546682Z Verified native Hedera async storage and independently empty contract keys.",
+    "deployment (async)\tUNKNOWN STEP\t2026-11-11T16:18:27.3862965Z Removed the owned Hiero fixture and SDK dependencies.",
+    "deployment (sync)\tUNKNOWN STEP\t2026-11-11T16:18:40.1618799Z   Passed CoreStorageSuiteAgainstHieroConsensus [1 m 36 s]",
+    "deployment (sync)\tUNKNOWN STEP\t2026-11-11T16:18:40.1656364Z Test Run Successful.",
+    "deployment (sync)\tUNKNOWN STEP\t2026-11-11T16:18:40.1656712Z Total tests: 1",
+    "deployment (sync)\tUNKNOWN STEP\t2026-11-11T16:18:40.1659818Z      Passed: 1",
+    "deployment (sync)\tUNKNOWN STEP\t2026-11-11T16:18:40.3739455Z Verified native Hedera sync storage and independently empty contract keys.",
+    "deployment (sync)\tUNKNOWN STEP\t2026-11-11T16:18:48.6821324Z Removed the owned Hiero fixture and SDK dependencies."
+  ],
+  "providerTreeUnchanged": false,
+  "cleanup": "Original successful runner verifies logical native fixture cleanup and emits owned fixture/container removal. Reconciliation only reads existing source/logs in RAM; no current backend call, key access, SDK installation or download."
+}

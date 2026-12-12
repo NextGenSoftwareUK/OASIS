@@ -80,7 +80,7 @@ WebAPI and run with Jint, are the single source of truth. Do not extend the brow
 With `"execute": false` both routes only compile and return `{ sql, path, body, scalarAlias }`. `ask` also takes
 `provider` with `virtualMappingId` (the draft must use that saved mapping) or `publicExample: true`. The providers
 catalogue (`GET /api/data/query-cql/providers`) gives each public row example its SQL-like form in `text`. The
-WEB4 sandbox page uses only these server routes; it has no parser or prompt of its own.
+WEB4 sandbox page uses these server routes. For reviewed public examples, WEB4 checks the draft against the selected provider and the published example keys before execution.
 
 `X-OASIS-CQL-Parse-Ms` is the server time spent compiling the text. The scripts are parsed once per process.
 
@@ -93,6 +93,45 @@ WEB4 sandbox page uses only these server routes; it has no parser or prompt of i
 
 `CqlTextMiddleware` compiles before usage admission and gives the request the compiled query's path, so the existing
 admission routes and tariffs apply and no new `PREPARED_STORAGE_ADMISSION_JSON` entries are needed.
+
+On releases with native computed projections, ordinary stored MongoDB, SQLite and Neo4j row queries can select multiple CASE branches and nested COALESCE. Use LIKE for ordinal case-sensitive matching and ILIKE for ordinal ignore-case matching. Both support escaped wildcards. To name the comparison explicitly, use `Name COLLATE Ordinal LIKE 'ab%'` or `Name COLLATE OrdinalIgnoreCase NOT LIKE 'ab%'`. Named collations apply to string LIKE predicates.
+
+### Query stored and virtual Holons together
+
+In the WEB4 sandbox's virtual mapping flow, save a mapping that exposes a field named `rank` as Int32. Keep some records virtual and import a separate sample as full Holons with the same typed metadata field. Use the mapping ID shown by the sandbox in place of the example UUID, and select the provider that owns the mapping.
+
+```sql
+SELECT Id, CAST(metadata.rank AS INT32) AS Rank
+FROM MongoDBOASIS WITH VIRTUAL MAPPING '6b0e8628-6791-41fd-806a-3aa152ff4d15'
+ORDER BY Id LIMIT 10
+```
+
+Compare the returned IDs against your full import and virtual sample. The SQL endpoint routes the request to the mixed projection. To count present rank values, use the same mapping with this query.
+
+```sql
+SELECT COUNT(CAST(metadata.rank AS INT32)) AS Ranked
+FROM MongoDBOASIS WITH VIRTUAL MAPPING '6b0e8628-6791-41fd-806a-3aa152ff4d15'
+```
+
+In Ask Your Data, select the same provider and saved mapping. Ask “Count the stored and virtual records with a present integer rank and call the result Ranked.” For API clients, send the question with `provider`, `virtualMappingId` and `execute: false` to review the drafted SQL and its compiled request before deciding whether to execute it.
+
+### Aggregate computed mapped values
+
+On releases with mixed computed aggregates, keep the saved mapping ID and use known field types for both the stored and virtual records. These examples use a text field named `region` and the Int32 `rank` field from the preceding example.
+
+```sql
+SELECT MIN(COALESCE(CAST(metadata.region AS STRING), 'unknown')) AS FirstRegion
+FROM MongoDBOASIS WITH VIRTUAL MAPPING '6b0e8628-6791-41fd-806a-3aa152ff4d15'
+```
+
+```sql
+SELECT AVG(COALESCE(CAST(metadata.rank AS INT32), 0)) AS MeanRank
+FROM MongoDBOASIS WITH VIRTUAL MAPPING '6b0e8628-6791-41fd-806a-3aa152ff4d15'
+```
+
+`MIN` and `MAX` accept text COALESCE or a Boolean CASE with literal text branches. `SUM` and `AVG` accept Int32 COALESCE. The reducer uses one winning row per logical identity. In the average example, missing ranks contribute zero and the result uses the decimal domain.
+
+For Ask Your Data, select the same provider and mapping. Ask “Average the integer rank across stored and virtual records, treating missing ranks as zero.” Review the drafted SQL before running it.
 
 ## From the STAR CLI
 
@@ -110,6 +149,7 @@ cql run query --file query.json --idempotency-key my-intent-1
 - `--web4` (or the `OASIS_WEB4_URL` environment variable) picks the WEB4 node. It must be `https`, or loopback `http`.
 - A fresh `Idempotency-Key` is generated for every run unless you pass `--idempotency-key`. Re-running a query therefore
   works; re-sending a fixed key returns the endpoint's 409.
+- Use `cql run projection --file projection.json` with an ordinary stored-row computed-column request. Use `cql run query --file query.json` with a Like filter and the optional `value.comparison` for explicit matching.
 - The CLI checks only that the query is a JSON object within the 32 KiB limit. The server validates everything else and its
   error is shown as returned, with the HTTP status.
 - With `--json` the response is machine-readable: `{ "success": true, "message": ..., "data": <server response> }`.

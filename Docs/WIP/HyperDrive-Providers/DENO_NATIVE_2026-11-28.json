@@ -1,0 +1,23 @@
+{
+  "provider": "DenoDeployOASIS",
+  "acceptedNativeBaseline": true,
+  "passed": 52,
+  "total": 52,
+  "providerKeyModes": 2,
+  "run": 46198707620,
+  "source": "ef5a70ae48ed9155afe65cb5d22e59cfbd491416",
+  "artifact": {
+    "id": 15284801116,
+    "bytes": 2545,
+    "sha256": "94011861dca61aef632b9cb94be34ce2df786e3d6babc734190bb737787c0b11"
+  },
+  "cleanup": {
+    "ownedContainerAbsent": true,
+    "ownedVolumeRemoved": true,
+    "ownedFixtureAndCachesAbsent": true,
+    "ownedIgnoredBuildOutputsCleaned": true,
+    "imageRemovedIfOwned": true,
+    "localLaptopRuntimeCreated": false
+  },
+  "hostedAccepted": false
+}

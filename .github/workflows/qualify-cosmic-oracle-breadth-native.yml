@@ -1,0 +1,84 @@
+name: Qualify COSMIC Oracle CQL breadth (phase 2b)
+
+on:
+  push:
+    branches: [work/cosmic-cql-ton-public, Development]
+    paths:
+      - "Providers/Storage/NextGenSoftware.OASIS.API.Providers.OracleDBOASIS/OracleCql*.cs"
+      - "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.OracleDBOASIS.IntegrationTests/OracleCqlBreadthNativeTests.cs"
+      - "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.OracleDBOASIS.IntegrationTests/OracleReplicationStatusNativeTests.cs"
+      - "Providers/Storage/NextGenSoftware.OASIS.API.Providers.OracleDBOASIS/OracleOutbound*.cs"
+      - ".github/workflows/qualify-cosmic-oracle-breadth-native.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  oracle-breadth:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          path: OASIS
+          submodules: true
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - name: Read reviewed dependency pins
+        id: dependency
+        working-directory: OASIS
+        run: |
+          python3 -B Scripts/validate_railway_dependency_manifest.py --require-gitlinks
+          grep -E '^(LIBRARIES_COMMIT|HOLOCHAIN_COMMIT)=[0-9a-f]{40}$' Docker/oasis-dependency-versions.env >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependency.outputs.LIBRARIES_COMMIT }}
+          path: NextGenSoftware-Libraries
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependency.outputs.HOLOCHAIN_COMMIT }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Verify Oracle CQL breadth natively
+        working-directory: OASIS
+        shell: bash
+        run: |
+          set -euo pipefail
+          export ORACLE_PASSWORD="Aa9$(openssl rand -hex 10)"
+          export APP_USER_PASSWORD="Bb9$(openssl rand -hex 10)"
+          echo "::add-mask::$ORACLE_PASSWORD"
+          echo "::add-mask::$APP_USER_PASSWORD"
+          image=docker.io/gvenzl/oracle-free@sha256:d86d09794ae138a8951e97d7ee010778dcd43088e8d0f83a51002abab8c6d7fd
+          docker run --detach --name cosmic-oracle-breadth --publish 127.0.0.1:11522:1521 -e ORACLE_PASSWORD -e APP_USER=OASIS_CQL -e APP_USER_PASSWORD "$image"
+          for attempt in {1..80}; do
+            if docker exec cosmic-oracle-breadth healthcheck.sh >/dev/null 2>&1; then break; fi
+            if [[ "$attempt" == 80 ]]; then docker logs --tail 20 cosmic-oracle-breadth; exit 1; fi
+            sleep 3
+          done
+          export OASIS_ORACLE_CQL_BREADTH_CONNECTION="Data Source=127.0.0.1:11522/FREEPDB1;User Id=OASIS_CQL;Password=$APP_USER_PASSWORD;Pooling=False"
+          mkdir -p TestResults/OracleBreadth
+          dotnet test Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.OracleDBOASIS.IntegrationTests -m:2 -nr:false -p:UseSharedCompilation=false -p:OracleRoutingTests=true --filter 'FullyQualifiedName~OracleCqlBreadthNativeTests|FullyQualifiedName~OracleReplicationStatusNativeTests' --results-directory TestResults/OracleBreadth --logger 'trx;LogFileName=oracle-breadth.trx'
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          ns={'t':'http://microsoft.com/schemas/VisualStudio/TeamTest/2010'}
+          c=ET.parse('TestResults/OracleBreadth/oracle-breadth.trx').getroot().find('.//t:Counters',ns)
+          assert c.get('passed')=='2' and c.get('total')=='2' and c.get('inconclusive') in (None,'0'), 'The native breadth journey must pass'
+          PY
+      - name: Remove owned Oracle
+        if: always()
+        run: docker rm -f -v cosmic-oracle-breadth || true
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: cosmic-oracle-breadth-native
+          path: OASIS/TestResults/OracleBreadth/oracle-breadth.trx
+          if-no-files-found: ignore
+          retention-days: 2

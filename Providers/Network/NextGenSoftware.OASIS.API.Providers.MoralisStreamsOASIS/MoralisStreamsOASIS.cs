@@ -56,11 +56,11 @@ namespace NextGenSoftware.OASIS.API.Providers.MoralisStreamsOASIS
         public override async Task<OASISResult<bool>> ActivateProviderAsync()
         {
             var r = new OASISResult<bool>();
-            try { var res = await GetAsync("beta/streams?limit=1"); r.Result = res["result"] != null; r.Message = "MoralisStreamsOASIS activated"; }
+            try { var res = await GetAsync("beta/streams?limit=1"); r.Result = res["error"] == null && res["errors"] == null && res["result"] != null && res["result"].Type != Newtonsoft.Json.Linq.JTokenType.Null; if (r.Result) { IsProviderActivated = true; r.Message = "MoralisStreamsOASIS activated"; } else OASISErrorHandling.HandleError(ref r, "MoralisStreamsOASIS: the service returned an error instead of the activation data."); }
             catch (Exception ex) { OASISErrorHandling.HandleError(ref r, $"MoralisStreams activation failed: {ex.Message}", ex); }
             return r;
         }
-        public override async Task<OASISResult<bool>> DeActivateProviderAsync() { _http.Dispose(); return new OASISResult<bool> { Result = true }; }
+        public override async Task<OASISResult<bool>> DeActivateProviderAsync() { IsProviderActivated = false; return new OASISResult<bool> { Result = true }; }
         public override OASISResult<bool> ActivateProvider() => ActivateProviderAsync().Result;
         public override OASISResult<bool> DeActivateProvider() => DeActivateProviderAsync().Result;
 
@@ -207,7 +207,15 @@ namespace NextGenSoftware.OASIS.API.Providers.MoralisStreamsOASIS
         public override async Task<OASISResult<bool>> ImportAsync(IEnumerable<IHolon> holons)
         {
             var r = new OASISResult<bool>();
-            try { foreach (var h in holons) await SaveHolonAsync(h); r.Result = true; }
+            try
+            {
+                foreach (var h in holons)
+                {
+                    var saved = await SaveHolonAsync(h);
+                    if (saved.IsError) { OASISErrorHandling.HandleError(ref r, $"MoralisStreams ImportAsync failed for holon {h.Id}: {saved.Message}"); return r; }
+                }
+                r.Result = true;
+            }
             catch (Exception ex) { OASISErrorHandling.HandleError(ref r, $"MoralisStreams ImportAsync failed: {ex.Message}", ex); }
             return r;
         }

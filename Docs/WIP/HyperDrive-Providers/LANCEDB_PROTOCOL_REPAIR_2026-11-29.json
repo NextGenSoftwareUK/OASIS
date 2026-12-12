@@ -1,0 +1,13 @@
+{
+  "run": 46230932238,
+  "source": "8e32718f6a10ddb2f87fd196c4a3ca33a7d5b736",
+  "result": "failure",
+  "repairs": [
+    "Pre-cancelled requests return CQL_QUERY_CANCELLED before inactive-provider validation.",
+    "Controlled Arrow fixtures serialize the IHolon declared contract, matching actual storage; concrete-only serialization lacks interface type metadata.",
+    "Ownership assertions decode canonical typed metadata rather than assuming flat JSON primitive cells."
+  ],
+  "retainedNativeChecks": 52,
+  "rerunScope": "Only affected query/ownership classes and pre-cancellation case; preserve passed schema/compiler/provider identity and native evidence.",
+  "newOwnerActions": 0
+}

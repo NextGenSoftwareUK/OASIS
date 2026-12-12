@@ -12,6 +12,12 @@
 
 The CelestialBodies API provides celestial body management for the STAR ecosystem. It handles planets, stars, moons, and other celestial objects.
 
+## Persisted identity and returned relationships
+
+The `STARCelestialBody` wrapper persists `celestialBodyType` and `celestialBodyId` through the normal Holon metadata path. `celestialBodyId` identifies the underlying body; `starnetdna.id` is the stable STARNET resource identity and `id` is the stored record/version identity. `parentCelestialSpaceId` refers to the underlying parent space and can be matched against a returned wrapper’s `celestialSpaceId`. A consumer must use returned relationships rather than list order. Existing rows without these fields are not silently repaired.
+
+Reads preserve actual provider errors even when the legacy test-data setting is enabled. A successful empty list means no returned records; it is not a replacement for a failed backend read. Routes and declared response fields are unchanged.
+
 ## CelestialBody Management
 
 ### Get All CelestialBodies

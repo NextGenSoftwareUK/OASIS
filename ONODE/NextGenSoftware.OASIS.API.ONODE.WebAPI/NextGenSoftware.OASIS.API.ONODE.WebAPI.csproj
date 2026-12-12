@@ -58,6 +58,7 @@
     <Compile Remove="Helpers\OASISSettings.cs" />
   
     <None Include="..\..\Logos\OASIS.jpg" Pack="true" PackagePath="\" />
+    <ProjectReference Include="../../Providers/Network/NextGenSoftware.OASIS.API.Providers.SuiZkLoginOASIS/NextGenSoftware.OASIS.API.Providers.SuiZkLoginOASIS.csproj" />
     <ProjectReference Include="../../Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.RoninOASIS/NextGenSoftware.OASIS.API.Providers.RoninOASIS.csproj" />
     <ProjectReference Include="../../Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.ImmutableZkEVMOASIS/NextGenSoftware.OASIS.API.Providers.ImmutableZkEVMOASIS.csproj" />
     <ProjectReference Include="../../Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.FlowOASIS/NextGenSoftware.OASIS.API.Providers.FlowOASIS.csproj" />
@@ -108,6 +109,7 @@
     <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.19.1" />
     <PackageReference Include="Stripe.net" Version="47.0.0" />
     <PackageReference Include="Telegram.Bot" Version="22.4.0" />
+    <PackageReference Include="Lib.Net.Http.WebPush" Version="3.3.1" />
   </ItemGroup>
 
   <ItemGroup>
@@ -124,6 +126,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Protobuf Include="Protos\rest_operations.proto" GrpcServices="Server" />
+    <Compile Include="..\..\OASIS Architecture\RestTransport\*.cs" LinkBase="RestTransport" />
     <Protobuf Include="Protos\common.proto" GrpcServices="None" />
     <Protobuf Include="Protos\avatar.proto" GrpcServices="Server" />
     <Protobuf Include="Protos\karma.proto" GrpcServices="Server" />
@@ -151,6 +155,7 @@
     <Protobuf Include="Protos\eosio.proto" GrpcServices="Server" />
     <Protobuf Include="Protos\holochain.proto" GrpcServices="Server" />
     <Protobuf Include="Protos\map.proto" GrpcServices="Server" />
+    <Protobuf Include="Protos\places.proto" GrpcServices="Server" />
     <Protobuf Include="Protos\oland.proto" GrpcServices="Server" />
     <Protobuf Include="Protos\share.proto" GrpcServices="Server" />
     <Protobuf Include="Protos\solana.proto" GrpcServices="Server" />
@@ -285,16 +290,31 @@
 <ItemGroup><ProjectReference Include="../../Providers/Identity/NextGenSoftware.OASIS.API.Providers.HolonymOASIS/NextGenSoftware.OASIS.API.Providers.HolonymOASIS.csproj" /></ItemGroup>
 <ItemGroup><ProjectReference Include="../../Providers/Network/NextGenSoftware.OASIS.API.Providers.CivicOASIS/NextGenSoftware.OASIS.API.Providers.CivicOASIS.csproj" /></ItemGroup>
 <ItemGroup><ProjectReference Include="../../Providers/Maps/NextGenSoftware.OASIS.API.Providers.MapLibreOASIS/NextGenSoftware.OASIS.API.Providers.MapLibreOASIS.csproj" /></ItemGroup>
+<ItemGroup><ProjectReference Include="../../Providers/Network/NextGenSoftware.OASIS.API.Providers.ScuttlebuttOASIS/NextGenSoftware.OASIS.API.Providers.ScuttlebuttOASIS.csproj" /></ItemGroup>
+<ItemGroup><ProjectReference Include="../../Providers/Storage/NextGenSoftware.OASIS.API.Providers.MemcachedOASIS/NextGenSoftware.OASIS.API.Providers.MemcachedOASIS.csproj" /></ItemGroup>
 <ItemGroup><ProjectReference Include="../../Providers/Maps/NextGenSoftware.OASIS.API.Providers.GOMapOASIS/NextGenSoftware.OASIS.API.Providers.GOMapOASIS.csproj" /></ItemGroup>
 <ItemGroup><ProjectReference Include="../../Providers/Maps/NextGenSoftware.OASIS.API.Providers.TheSandboxOASIS/NextGenSoftware.OASIS.API.Providers.TheSandboxOASIS.csproj" /></ItemGroup>
 <ItemGroup><ProjectReference Include="../../Providers/Identity/NextGenSoftware.OASIS.API.Providers.PolygonIDOASIS/NextGenSoftware.OASIS.API.Providers.PolygonIDOASIS.csproj" /></ItemGroup>
 <ItemGroup><ProjectReference Include="../../Providers/Other/NextGenSoftware.OASIS.API.Providers.SEEDSOASIS/NextGenSoftware.OASIS.API.Providers.SEEDSOASIS.csproj" /></ItemGroup>
 <ItemGroup><ProjectReference Include="../../Providers/Other/NextGenSoftware.OASIS.API.Providers.IntelOpenVINOOASIS/NextGenSoftware.OASIS.API.Providers.IntelOpenVINOOASIS.csproj" /></ItemGroup>
 <ItemGroup><ProjectReference Include="../../Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.TRONOASIS/NextGenSoftware.OASIS.API.Providers.TRONOASIS.csproj" /></ItemGroup>
+<ItemGroup><ProjectReference Include="../../Providers/Network/NextGenSoftware.OASIS.API.Providers.TablelandOASIS/NextGenSoftware.OASIS.API.Providers.TablelandOASIS.csproj" /></ItemGroup>
+<ItemGroup><ProjectReference Include="../../Providers/Network/NextGenSoftware.OASIS.API.Providers.PolybaseOASIS/NextGenSoftware.OASIS.API.Providers.PolybaseOASIS.csproj" /></ItemGroup>
+<ItemGroup><ProjectReference Include="../../Providers/Identity/NextGenSoftware.OASIS.API.Providers.zkPassOASIS/NextGenSoftware.OASIS.API.Providers.zkPassOASIS.csproj" /></ItemGroup>
+<ItemGroup><ProjectReference Include="../../Providers/Network/NextGenSoftware.OASIS.API.Providers.GitcoinPassportOASIS/NextGenSoftware.OASIS.API.Providers.GitcoinPassportOASIS.csproj" /></ItemGroup>
+<ItemGroup><ProjectReference Include="../../Providers/Network/NextGenSoftware.OASIS.API.Providers.AlchemyOASIS/NextGenSoftware.OASIS.API.Providers.AlchemyOASIS.csproj" /></ItemGroup>
+<ItemGroup><ProjectReference Include="../../Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.ChainlinkFunctionsOASIS/NextGenSoftware.OASIS.API.Providers.ChainlinkFunctionsOASIS.csproj" /></ItemGroup>
+<ItemGroup><ProjectReference Include="../../Providers/Other/NextGenSoftware.OASIS.API.Providers.ONION-Protocol/NextGenSoftware.OASIS.API.Providers.ONION-Protocol.csproj" /></ItemGroup>
+<ItemGroup><ProjectReference Include="../../Providers/Social/NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS/NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS.csproj" /></ItemGroup>
+<ItemGroup><ProjectReference Include="../../Providers/Social/NextGenSoftware.OASIS.API.Providers.LensV2OASIS/NextGenSoftware.OASIS.API.Providers.LensV2OASIS.csproj" /></ItemGroup>
+<ItemGroup><ProjectReference Include="../../Providers/Network/NextGenSoftware.OASIS.API.Providers.ZkSyncSSOOASIS/NextGenSoftware.OASIS.API.Providers.ZkSyncSSOOASIS.csproj" /></ItemGroup>
+<ItemGroup><ProjectReference Include="../../Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.CeramicOASIS/NextGenSoftware.OASIS.API.Providers.CeramicOASIS.csproj" /></ItemGroup>
+<ItemGroup><ProjectReference Include="../../Providers/Social/NextGenSoftware.OASIS.API.Providers.FarcasterOASIS/NextGenSoftware.OASIS.API.Providers.FarcasterOASIS.csproj" /></ItemGroup>
 <ItemGroup><ProjectReference Include="../../Providers/Other/NextGenSoftware.OASIS.API.Providers.UrbitOASIS/NextGenSoftware.OASIS.API.Providers.UrbitOASIS.csproj" /></ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="Services\Cql\Text\cql-text.js" LogicalName="OASIS.Cql.Text.cql-text.js" />
     <EmbeddedResource Include="Services\Cql\Text\cql-ask.js" LogicalName="OASIS.Cql.Text.cql-ask.js" />
+    <EmbeddedResource Include="Services\Cql\CqlCertifiedCapabilities.json" LogicalName="OASIS.Cql.CqlCertifiedCapabilities.json" />
   </ItemGroup>
 
 </Project>

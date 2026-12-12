@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using MongoDB.Bson;
+using MongoDB.Driver;
 using NextGenSoftware.OASIS.API.Core.Queries;
 
 namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories;
@@ -28,13 +29,16 @@ internal sealed class MongoCqlNumericValue
 
 public partial class HolonRepository
 {
-    internal Task<MongoCqlNumericValue> ExecuteNativeCqlNumericAsync(MongoCqlScalarCommand command, Type inputType, CancellationToken cancellationToken)
-        => ExecuteNumericCore(command,inputType,false,cancellationToken);
+    internal Task<MongoCqlNumericValue> ExecuteNativeCqlNumericAsync(MongoCqlScalarCommand command, Type inputType, CancellationToken cancellationToken,
+        IClientSessionHandle held=null,TimeSpan? duration=null)
+        => ExecuteNumericCore(command,inputType,false,cancellationToken,held,duration);
 
-    internal Task<MongoCqlNumericValue> ExecuteNativeCqlCheckedNumericAsync(MongoCqlScalarCommand command,Type inputType,CancellationToken cancellationToken)
-        => ExecuteNumericCore(command,inputType,true,cancellationToken);
+    internal Task<MongoCqlNumericValue> ExecuteNativeCqlCheckedNumericAsync(MongoCqlScalarCommand command,Type inputType,CancellationToken cancellationToken,
+        IClientSessionHandle held=null,TimeSpan? duration=null)
+        => ExecuteNumericCore(command,inputType,true,cancellationToken,held,duration);
 
-    private Task<MongoCqlNumericValue> ExecuteNumericCore(MongoCqlScalarCommand command,Type inputType,bool checkedPrefix,CancellationToken cancellationToken)
+    private Task<MongoCqlNumericValue> ExecuteNumericCore(MongoCqlScalarCommand command,Type inputType,bool checkedPrefix,CancellationToken cancellationToken,
+        IClientSessionHandle held=null,TimeSpan? duration=null)
     {
         var type = Nullable.GetUnderlyingType(inputType) ?? inputType;
         var decimalInput = type == typeof(decimal);
@@ -44,7 +48,7 @@ public partial class HolonRepository
             : decimalInput ? new MongoCqlNumericValue(new long[CosmicDecimalScalarResults.LimbCount], 0) : new MongoCqlNumericValue(0, 0, 0, checkedPrefix ? false : null);
         return ExecuteNativeCqlScalarAsync(command, doc => checkedPrefix
             ? ReadNativeCqlCheckedNumeric(doc, command.HasTraversalEnvelope, Nullable.GetUnderlyingType(inputType) == null)
-            : ReadNativeCqlNumeric(doc, command.HasTraversalEnvelope, decimalInput, Nullable.GetUnderlyingType(inputType) == null, floatingWidth), empty, cancellationToken);
+            : ReadNativeCqlNumeric(doc, command.HasTraversalEnvelope, decimalInput, Nullable.GetUnderlyingType(inputType) == null, floatingWidth), empty, cancellationToken,held,duration);
     }
 
     internal static MongoCqlNumericValue ReadNativeCqlNumeric(BsonDocument document, bool traverses, bool decimalInput = false, bool required = false, int floatingWidth = 0)

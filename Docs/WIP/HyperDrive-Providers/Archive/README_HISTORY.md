@@ -7,7 +7,7 @@ Deletion conformance now requires an acknowledged count, then either point-read 
 `Run-CoreStorageConformance.ps1 -ControlledOnly` runs 18 controlled cases (soft/hard happy paths and 14 negative modes); these are not provider-native passes. The native LocalFile method and project reference now compile only with `IncludeNativeStorageConformance=true`, enabled by the explicit native runner. Ordinary unit discovery was checked to contain no native LocalFile case. `test_conformance_reports.py` validates version, totals, lifecycle/cleanup scope and declared policy; report registration rejects old versions or fabricated success. Existing native Redis/Oracle runners still reuse the same environments and refuse unreconciled prior reports. Do not delete a report to bypass fixture review.
 
 
-Current execution strategy: **breadth before depth**. Non-storage maps/AI/indexers/identity services are classified explicitly and use the lighter canonical `NonStorageConformance.cs` (`capability-v1`): identity, honest non-storage capabilities, activation, one acknowledged read-only service probe, deactivation. Legacy map interfaces need explicit factory adaptation; reclassification alone is not a pass. Probe identity is validated before report publication so URL query credentials cannot be logged. [Provider matrix](PROVIDER_MATRIX.md) is the single per-provider status table; regenerate with `python Scripts/Providers/update_provider_matrix.py` (`--check` detects drift). One canonical `Providers/Shared/TestSupport/CoreStorageConformance.cs` exercises the core interface for every family through registered provider factories; existing family test hosts link this exact source rather than copying cases. Initial reusable host: `Scripts/Providers/Run-CoreStorageConformance.ps1` (model controls +native LocalFile; SQL family identity controls use the existing PostgreSQL host). This is the initial host binding, not a claim all229 provider factories are already configured. Register remaining family factories against the SAME suite and record blocked access explicitly. `CONFORMANCE_RESULTS.json` counts only hash-bound actual shared-suite reports, not older isolated unit totals.
+Current execution strategy: **breadth before depth**. Non-storage maps/AI/indexers/identity services are classified explicitly and use the lighter canonical `NonStorageConformance.cs` (`capability-v1`): identity, honest non-storage capabilities, activation, one acknowledged read-only service probe, deactivation. Legacy map interfaces need explicit factory adaptation; reclassification alone is not a pass. Probe identity is validated before report publication so URL query credentials cannot be logged. [Provider matrix](../PROVIDER_MATRIX.md) is the single per-provider status table; regenerate with `python Scripts/Providers/update_provider_matrix.py` (`--check` detects drift). One canonical `Providers/Shared/TestSupport/CoreStorageConformance.cs` exercises the core interface for every family through registered provider factories; existing family test hosts link this exact source rather than copying cases. Initial reusable host: `Scripts/Providers/Run-CoreStorageConformance.ps1` (model controls +native LocalFile; SQL family identity controls use the existing PostgreSQL host). This is the initial host binding, not a claim all229 provider factories are already configured. Register remaining family factories against the SAME suite and record blocked access explicitly. `CONFORMANCE_RESULTS.json` counts only hash-bound actual shared-suite reports, not older isolated unit totals.
 
 Approximately one working day per family; record blockers and move on. Reuse existing EVM Nethereum and key-value bases; consolidate compatible SQL/document/IPFS/non-EVM policy without inventing empty base classes or forcing incompatible service protocols together. No more Polkadot/NEAR/SQLite depth in this phase. Global HyperDrive routing follows every applicable provider passing baseline; custom contracts, fee ledgers and crash recovery come afterward, priority providers first. Existing resources/cleanup ledger remains authoritative; no fresh runtimes or worktrees for this reorganization.
 
@@ -17,12 +17,12 @@ This folder contains this workstream's transient reports, audits, evidence inven
 ## Start here
 
 - [Current release gates and pending user actions](HYPERDRIVE_V2_CURRENT_RELEASE_GATES.md)
-- [Provider implementation audit](PROVIDER_IMPLEMENTATION_AUDIT_2026-10.md)
+- [Provider implementation audit](../PROVIDER_IMPLEMENTATION_AUDIT_2026-10.md)
 - [Provider I/O evidence and gaps](HYPERDRIVE_V2_PROVIDER_IO_COVERAGE.md)
-- [Oracle client priority](ORACLE_CLIENT_PRIORITY.md)
-- [Firestore implementation and native evidence](FIRESTORE_RECORD_HISTORY.md)
-- [Native fees, rebates and recovery](HYPERDRIVE_V2_NATIVE_FEE_ACCOUNTING.md)
-- [Encryption comparison](OASIS_ENCRYPTION_ARCHITECTURE_COMPARISON.md)
+- [Oracle client priority](../ORACLE_CLIENT_PRIORITY.md)
+- [Firestore implementation and native evidence](../FIRESTORE_RECORD_HISTORY.md)
+- [Native fees, rebates and recovery](../HYPERDRIVE_V2_NATIVE_FEE_ACCOUNTING.md)
+- [Encryption comparison](../OASIS_ENCRYPTION_ARCHITECTURE_COMPARISON.md)
 - [Environment reuse and cleanup ledger](WORKSPACE_CLEANUP_LEDGER.md)
 - [Measured existing environment/runtime inventory](ENVIRONMENT_INVENTORY.md)
 

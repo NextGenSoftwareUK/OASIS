@@ -8,6 +8,16 @@ namespace NextGenSoftware.OASIS.API.Providers.ScuttlebuttOASIS.TestHarness
     {
         static async Task Main(string[] args)
         {
+            if (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("OASIS_SSB_SERVICE")))
+            {
+                // The Scuttlebutt storage service (Scripts/CI/chains/scuttlebutt.sh): one real save and load round trip.
+                await global::NextGenSoftware.OASIS.Providers.TestHarnessSupport.LocalChainRoundTrip.RoundTripAsync(new ScuttlebuttOASIS(
+                    Environment.GetEnvironmentVariable("OASIS_SSB_SERVICE")!,
+                    Environment.GetEnvironmentVariable("OASIS_SSB_STORAGE_TOKEN") ?? throw new InvalidOperationException("Set OASIS_SSB_STORAGE_TOKEN."),
+                    System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)));
+                return;
+            }
+
             Console.WriteLine("🚀 Scuttlebutt OASIS Provider Test Harness");
             Console.WriteLine("==========================================");
             Console.WriteLine();

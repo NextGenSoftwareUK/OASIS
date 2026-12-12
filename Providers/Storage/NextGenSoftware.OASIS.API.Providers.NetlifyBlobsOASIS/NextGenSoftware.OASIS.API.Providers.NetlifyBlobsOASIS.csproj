@@ -13,7 +13,8 @@
     <Authors>David Ellams (NextGen Software Ltd)</Authors>
     <PackageTags>OASIS API; Native; WEB4; Provider; Netlify; Blobs; EdgeStorage; Cloud</PackageTags>
     <PackageReleaseNotes>- Initial release as part of OASIS Omniverse ecosystem expansion.
-- Implements OASISStorageProviderBase + IOASISBlockchainStorageProvider for Netlify Blobs.
+- Implements the shared encrypted OASIS core-storage policy through Netlify API and explicit runtime transports.
+- Adds FromRuntime with a platform-provided uncached endpoint; disposes owned clients.
 - Upgraded to .NET 10.</PackageReleaseNotes>
     <RepositoryType>git</RepositoryType>
     <RepositoryUrl>https://github.com/NextGenSoftwareUK/OASIS</RepositoryUrl>
@@ -43,4 +44,7 @@
     </None>
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="../../Shared/NativeImport/NativeScanQuery.cs" Link="Shared/NativeScanQuery.cs" />
+  </ItemGroup>
 </Project>

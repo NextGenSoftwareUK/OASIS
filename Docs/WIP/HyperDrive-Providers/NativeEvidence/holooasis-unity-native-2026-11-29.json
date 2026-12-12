@@ -1,0 +1,182 @@
+{
+  "date": "2026-11-29",
+  "provider": "HoloOASIS.Unity",
+  "suite": "core-storage-v2",
+  "mode": "native",
+  "passed": 52,
+  "total": 52,
+  "providerKeyModes": 2,
+  "source": "68ea2f573235371c2d870a20e094f08cd4460389",
+  "core": "2d0765b35425210626e05b822b8fc87de568231b",
+  "run": 46209140460,
+  "artifact": {
+    "id": 15289031582,
+    "bytes": 3415,
+    "sha256": "d72c57f8129c90cff93256019ac19a78d48c290bf1948abadc809d9d025e12eb"
+  },
+  "scope": "Actual portable Unity wrapper/admin-discovery constructor on official Holochain0.7.1 and the verified shipped hApp. Same canonical HoloOASIS identity; no new HyperDrive admission, Android/player/device or multi-device certification.",
+  "receipt": {
+    "accepted.json": {
+      "done": 52,
+      "total": 52,
+      "providerKeyModes": 2,
+      "nativeFixtureCleanupComplete": true,
+      "conductorVersion": "0.7.1",
+      "hosted": false,
+      "androidDeviceAccepted": false,
+      "newHyperDriveIdentity": false,
+      "scope": "Portable Unity constructor on real official conductor; native source-chain history removed only with the owned disposable conductor, no physical-device/mobile certification."
+    },
+    "async.json": {
+      "SuiteVersion": "core-storage-v2",
+      "Provider": "HoloOASIS.Unity",
+      "Mode": "native",
+      "Synchronous": false,
+      "OwnerId": "fabbae56-8a36-482d-abf9-67b726abf3b3",
+      "RootId": "95220991-85ca-49b6-b2f2-22c9f367a965",
+      "ChildId": "cc5a51de-2155-4e80-94b6-39506289366e",
+      "BatchIds": [
+        "a049a22b-519c-4da7-bb15-4d0fb7943c34",
+        "db3e531a-54e4-4469-ae2f-668ef45d4111"
+      ],
+      "ImportId": "bc5f7c0f-7982-4fc4-9b05-c9fa532f0eaa",
+      "Passed": [
+        "activate",
+        "avatar-save",
+        "avatar-id",
+        "avatar-username",
+        "avatar-email",
+        "detail-save",
+        "detail-id",
+        "detail-username",
+        "detail-email",
+        "graph-save",
+        "holon-id",
+        "holon-update",
+        "holon-update-read",
+        "parent-query",
+        "metadata-query",
+        "batch-save-null-metadata",
+        "import",
+        "owner-export",
+        "holon-delete-cc5a51de21554e8094b639506289366e",
+        "holon-delete-9522099185ca49b6b2f222c9f367a965",
+        "holon-delete-bc5f7c0f79824fc49b05c9fa532f0eaa",
+        "holon-delete-a049a22b519c4da7bb154d0fb7943c34",
+        "holon-delete-db3e531a54e44469ae2f668ef45d4111",
+        "avatar-delete",
+        "avatar-detail-absence",
+        "deactivate"
+      ],
+      "CurrentCase": "complete",
+      "FailureType": "",
+      "FailureContract": "",
+      "DeletionKinds": {
+        "cc5a51de-2155-4e80-94b6-39506289366e": "absent",
+        "95220991-85ca-49b6-b2f2-22c9f367a965": "absent",
+        "bc5f7c0f-7982-4fc4-9b05-c9fa532f0eaa": "absent",
+        "a049a22b-519c-4da7-bb15-4d0fb7943c34": "absent",
+        "db3e531a-54e4-4469-ae2f-668ef45d4111": "absent"
+      },
+      "HardCleanedFixtures": [],
+      "ExpectedDefaultDeletion": null,
+      "CleanupScope": "point-and-raw-collection-interface-absence",
+      "FixtureCleanupComplete": true,
+      "Succeeded": true
+    },
+    "cleanup.json": {
+      "nativeAdminPortAbsent": true,
+      "ownedFixtureAndCachesAbsent": true,
+      "ownedIgnoredBuildOutputsCleaned": true,
+      "localLaptopRuntimeCreated": false,
+      "conductorStopReceiptPresent": true,
+      "bundledTrackedExecutables": "Source checkout retained until hosted runner disposal; no laptop copy."
+    },
+    "conductor-stop.json": {
+      "conductorVersion": "0.7.1",
+      "ownedProcessTreeStopped": true,
+      "nativeAdminPortAbsent": true
+    },
+    "identity-async.json": {
+      "provider": "HoloOASIS.Unity",
+      "canonicalIdentity": "HoloOASIS",
+      "providerKeyRoundTrip": true,
+      "newProviderIdentity": false,
+      "androidDeviceAccepted": false
+    },
+    "identity-sync.json": {
+      "provider": "HoloOASIS.Unity",
+      "canonicalIdentity": "HoloOASIS",
+      "providerKeyRoundTrip": true,
+      "newProviderIdentity": false,
+      "androidDeviceAccepted": false
+    },
+    "provenance.json": {
+      "source": "68ea2f573235371c2d870a20e094f08cd4460389",
+      "happSha256": "ce6d1c1665f5fb489f18f672608c2dbc11840ec6497d9cf406df630c378f0b60",
+      "producerSource": "7e7051bc77e49b8fde8143ac3097232644c8ab24",
+      "producerRun": 43908315482,
+      "producerArtifact": 14248295747,
+      "conductorVersion": "0.7.1",
+      "selectedUnityConstructor": true,
+      "androidDeviceAccepted": false
+    },
+    "sync.json": {
+      "SuiteVersion": "core-storage-v2",
+      "Provider": "HoloOASIS.Unity",
+      "Mode": "native",
+      "Synchronous": true,
+      "OwnerId": "83442274-7563-4071-b48e-1a6b9c0b47a3",
+      "RootId": "f43d1c89-3cdc-4d6c-bf07-8bddbfc029c0",
+      "ChildId": "d9998a2b-23ea-43dc-8c3c-c201443c6d88",
+      "BatchIds": [
+        "02f05138-888b-43c6-b07e-d970ad9c5849",
+        "d284973b-2e37-485d-88c4-9f7bcfbfd36e"
+      ],
+      "ImportId": "5ed30d5b-ef21-45c8-814e-53e54bfeff1b",
+      "Passed": [
+        "activate",
+        "avatar-save",
+        "avatar-id",
+        "avatar-username",
+        "avatar-email",
+        "detail-save",
+        "detail-id",
+        "detail-username",
+        "detail-email",
+        "graph-save",
+        "holon-id",
+        "holon-update",
+        "holon-update-read",
+        "parent-query",
+        "metadata-query",
+        "batch-save-null-metadata",
+        "import",
+        "owner-export",
+        "holon-delete-d9998a2b23ea43dc8c3cc201443c6d88",
+        "holon-delete-f43d1c893cdc4d6cbf078bddbfc029c0",
+        "holon-delete-5ed30d5bef2145c8814e53e54bfeff1b",
+        "holon-delete-02f05138888b43c6b07ed970ad9c5849",
+        "holon-delete-d284973b2e37485d88c49f7bcfbfd36e",
+        "avatar-delete",
+        "avatar-detail-absence",
+        "deactivate"
+      ],
+      "CurrentCase": "complete",
+      "FailureType": "",
+      "FailureContract": "",
+      "DeletionKinds": {
+        "d9998a2b-23ea-43dc-8c3c-c201443c6d88": "absent",
+        "f43d1c89-3cdc-4d6c-bf07-8bddbfc029c0": "absent",
+        "5ed30d5b-ef21-45c8-814e-53e54bfeff1b": "absent",
+        "02f05138-888b-43c6-b07e-d970ad9c5849": "absent",
+        "d284973b-2e37-485d-88c4-9f7bcfbfd36e": "absent"
+      },
+      "HardCleanedFixtures": [],
+      "ExpectedDefaultDeletion": null,
+      "CleanupScope": "point-and-raw-collection-interface-absence",
+      "FixtureCleanupComplete": true,
+      "Succeeded": true
+    }
+  }
+}

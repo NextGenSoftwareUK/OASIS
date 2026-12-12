@@ -71,7 +71,9 @@ public class AwsS3LiveDriverTests
         Assert.AreEqual(outcome == "success" ? "verified" : "before-create", data.GetProperty("state").GetString());
         if (outcome == "success")
         {
-            Assert.AreEqual(12, store.Requests); Assert.AreEqual(0, store.Objects.Count); Assert.AreEqual(1, store.Deletes);
+            // The delete is a conditional PUT of a tombstone; the listing reads it once to see that it is gone.
+            Assert.AreEqual(13, store.Requests); Assert.AreEqual(0, store.Deletes);
+            Assert.IsTrue(NextGenSoftware.OASIS.Providers.Shared.S3.S3ObjectBackend.IsTombstone(System.Linq.Enumerable.Single(store.Objects.Values)));
             Assert.IsFalse(File.Exists(pending)); Assert.IsFalse(data.GetProperty("fullProviderVerified").GetBoolean());
         }
         else

@@ -1,0 +1,130 @@
+name: Milvus native data import
+
+on:
+  push:
+    branches: [work/native-import-milvus, Development]
+    paths:
+      - 'Providers/Shared/NativeImport/NativeScanQuery.cs'
+      - '.github/workflows/native-import-milvus.yml'
+      - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.MilvusOASIS/Milvus*NativeImportReader.cs'
+      - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.MilvusOASIS/*.NativeDataImport.cs'
+      - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.ZillizOASIS/*.NativeDataImport.cs'
+      - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MilvusOASIS.IntegrationTests/MilvusNativeDataImportTests.cs'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  import:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: OASIS
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the recorded Libraries revision
+        id: dependencies
+        run: |
+          revision="$(sed -n 's/^LIBRARIES_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$revision" >> "$GITHUB_OUTPUT"
+          holochain="$(sed -n 's/^HOLOCHAIN_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$holochain" =~ ^[a-f0-9]{40}$ ]]
+          echo "holochain=$holochain" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.holochain }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Import from a disposable Milvus
+        run: |
+          image=docker.io/milvusdb/milvus@sha256:e6066d0afc4eeab69b7c9269e49be2b9ae54c740a21c05f230c4e5743c646ee3
+          fixture="$(mktemp -d "$RUNNER_TEMP/oasis-milvus.XXXXXXXX")"
+          container=""
+          image_owned=false
+          cleanup() {
+            status=$?
+            cleanup_status=0
+            if [[ -n "$container" ]]; then
+              if (( status != 0 )); then docker logs --tail 35 "$container" || true; fi
+              docker rm -fv "$container" || cleanup_status=1
+            fi
+            if [[ "$image_owned" == true ]] && docker image inspect "$image" >/dev/null 2>&1; then
+              docker image rm "$image" || cleanup_status=1
+            fi
+            if [[ "$fixture" == "$RUNNER_TEMP"/oasis-milvus.* ]]; then rm -rf -- "$fixture"; fi
+            [[ ! -e "$fixture" ]] || cleanup_status=1
+            if (( cleanup_status == 0 )); then echo "Removed the owned Milvus container, volumes and fixture."; else status=1; fi
+            exit "$status"
+          }
+          trap cleanup EXIT
+          if ! docker image inspect "$image" >/dev/null 2>&1; then image_owned=true; fi
+          cat >"$fixture/user.yaml" <<'YAML'
+          etcd:
+            use: { embed: true }
+            data: { dir: /var/lib/milvus/etcd }
+            endpoints: 127.0.0.1:2379
+          common:
+            storageType: local
+          mq:
+            type: rocksmq
+          rocksmq:
+            path: /var/lib/milvus/rdb_data
+          localStorage:
+            path: /var/lib/milvus/data
+          proxy:
+            port: 19532
+            http: { port: 19530, enabled: true }
+          rootCoord:
+            dmlChannelNum: 4
+          YAML
+          cat >"$fixture/embedEtcd.yaml" <<'YAML'
+          listen-client-urls: http://127.0.0.1:2379
+          advertise-client-urls: http://127.0.0.1:2379
+          quota-backend-bytes: 134217728
+          YAML
+          container="$(docker run -d --cpus 2 --memory 4g -p 127.0.0.1:19531:19530 \
+            -e ETCD_USE_EMBED=true -e ETCD_DATA_DIR=/var/lib/milvus/etcd \
+            -e ETCD_CONFIG_PATH=/etc/oasis-etcd.yaml -e COMMON_STORAGETYPE=local \
+            -e DEPLOY_MODE=STANDALONE -e GOMAXPROCS=2 -e OMP_NUM_THREADS=2 \
+            -v "$fixture/user.yaml:/milvus/configs/user.yaml:ro" \
+            -v "$fixture/embedEtcd.yaml:/etc/oasis-etcd.yaml:ro" "$image" milvus run standalone)"
+          post() {
+            curl --fail-with-body --silent --show-error --max-time 10 -H 'Content-Type: application/json' \
+              -d "$2" "http://127.0.0.1:19531/v2/vectordb/collections/$1"
+          }
+          for attempt in {1..60}; do
+            if post list '{}' >"$fixture/readiness.json" 2>"$fixture/readiness.log" && jq -e '.code == 0 and .data == []' "$fixture/readiness.json" >/dev/null; then break; fi
+            if [[ "$attempt" == 60 ]]; then cat "$fixture/readiness.log" "$fixture/readiness.json"; exit 1; fi
+            sleep 2
+          done
+          for product in Milvus Zilliz; do
+            OASIS_MILVUS_NATIVE_IMPORT=1 OASIS_MILVUS_NATIVE_IMPORT_PRODUCT="$product" dotnet test \
+              "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MilvusOASIS.IntegrationTests" \
+              --filter "FullyQualifiedName~MilvusNativeDataImportTests" \
+              -m:2 -nr:false -p:UseSharedCompilation=false --logger "trx;LogFileName=import-$product.trx" --results-directory "$RUNNER_TEMP/trx"
+            grep -q 'passed="1"' "$RUNNER_TEMP/trx/import-$product.trx"
+          done
+      - name: The WEB4 reader registry offers Milvus
+        run: |
+          dotnet test "OASIS Architecture/NextGenSoftware.OASIS.OASISBootLoader.UnitTests" \
+            --filter "FullyQualifiedName~NativeImportReadersTests" -m:2 -nr:false -p:UseSharedCompilation=false
