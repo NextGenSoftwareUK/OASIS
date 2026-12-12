@@ -43,7 +43,7 @@ public class PolkadotNativeBalanceTests
         var missing=Path.Combine(AppContext.BaseDirectory,"missing-polkadot-sdk-fixture","bridge.mjs");
         Assert.IsFalse(File.Exists(missing));
         using var provider=new PolkadotOASIS("https://owned.invalid");
-        typeof(PolkadotOASIS).GetField("_isActivated",BindingFlags.Instance|BindingFlags.NonPublic)!.SetValue(provider,true);
+        typeof(PolkadotOASIS).GetProperty("_isActivated",BindingFlags.Instance|BindingFlags.NonPublic)!.SetValue(provider,true);
         try
         {
             Environment.SetEnvironmentVariable("OASIS_POLKADOT_SDK_BRIDGE",missing);

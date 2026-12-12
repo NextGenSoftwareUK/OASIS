@@ -1,5 +1,7 @@
 ﻿# STAR OAPP Builder - Complete Documentation
 
+> The STAR Web UI was retired on 9 Dec 2026 and replaced by STARNET; references to it below are historical.
+
 ## 📋 **Overview**
 
 The STAR OAPP Builder is a revolutionary drag-and-drop interface that enables users to create unique OASIS Applications (OAPPs) by mixing and matching various components including Runtimes, Libraries, NFTs, GeoNFTs, Celestial Bodies, Spaces, Inventory Items, and metadata. This visual builder provides an intuitive way to create complex applications without traditional coding.

@@ -61,7 +61,7 @@ public static class CoreStorageConformance
         }
         try
         {
-            await Step("activate",async()=> { var x=sync?p.ActivateProvider():await p.ActivateProviderAsync();Require(!x.IsError&&x.Result,"activation"); });
+            await Step("activate",async()=> { var x=sync?p.ActivateProvider():await p.ActivateProviderAsync();Require(!x.IsError&&x.Result,"activation: "+x.Message); });
             await Step("avatar-save",async()=>Saved(sync?p.SaveAvatar(avatar):await p.SaveAvatarAsync(avatar),1));
             await Step("avatar-id",async()=>Require(Loaded(sync?p.LoadAvatar(r.OwnerId):await p.LoadAvatarAsync(r.OwnerId)).Id==r.OwnerId,"avatar ID"));
             await Step("avatar-username",async()=>Require(Loaded(sync?p.LoadAvatarByUsername(marker):await p.LoadAvatarByUsernameAsync(marker)).Id==r.OwnerId,"avatar username"));
@@ -126,14 +126,18 @@ public static class CoreStorageConformance
                     }
                 });
             await Step("avatar-delete",async()=> { var x=sync?p.DeleteAvatar(r.OwnerId,softDelete:false):await p.DeleteAvatarAsync(r.OwnerId,softDelete:false);Require(!x.IsError&&x.Result&&x.IsDeleted,"avatar delete"); });
-            await Step("avatar-detail-absence",async()=> {var a=sync?p.LoadAvatar(r.OwnerId):await p.LoadAvatarAsync(r.OwnerId);var d=sync?p.LoadAvatarDetail(r.OwnerId):await p.LoadAvatarDetailAsync(r.OwnerId);Absent(a);Absent(d); });
+            await Step("avatar-detail-absence",async()=> {var a=sync?p.LoadAvatar(r.OwnerId):await p.LoadAvatarAsync(r.OwnerId);var d=sync?p.LoadAvatarDetail(r.OwnerId):await p.LoadAvatarDetailAsync(r.OwnerId);Absent(a);Absent(d);
+                // Sign-up treats a name as free only on this answer; anything else stops it.
+                var nobody="nobody-"+Guid.NewGuid().ToString("N");
+                Absent(sync?p.LoadAvatarByUsername(nobody):await p.LoadAvatarByUsernameAsync(nobody));
+                Absent(sync?p.LoadAvatarByEmail(nobody+"@example.invalid"):await p.LoadAvatarByEmailAsync(nobody+"@example.invalid")); });
             await Step("deactivate",async()=> {var x=sync?p.DeActivateProvider():await p.DeActivateProviderAsync();Require(!x.IsError&&x.Result,"deactivation"); });
             r.FixtureCleanupComplete=true;r.CurrentCase="complete";r.Succeeded=true;await checkpoint(r);
         }
         catch(Exception error)
         {
             // No fabricated success, retries, raw-prefix sweeps or error-message/credential dumping.
-            r.FailureType=error.GetType().FullName??error.GetType().Name;
+            r.FailureType=error.GetType().FullName??error.GetType().Name; // The suite's own reason is in FailureContract.
             if(error.GetType()==typeof(InvalidOperationException))
                 r.FailureContract=error.Data[ContractDiagnosticKey] as string ?? "";
             await checkpoint(r);
@@ -148,7 +152,16 @@ public static class CoreStorageConformance
         error.Data[ContractDiagnosticKey]=contract;
         throw error;
     }
-    private static void Saved<T>(OASISResult<T> x,int count)=>Require(x!=null&&!x.IsError&&x.IsSaved&&x.SavedCount==count,"save acknowledgement/count");
+    // The provider's own message can carry connection details, so it is reported only where a workflow opts in
+    // because every backend and credential in the job is disposable.
+    private static void Saved<T>(OASISResult<T> x,int count)
+    {
+        var saved=x!=null&&!x.IsError&&x.IsSaved&&x.SavedCount==count;
+        var contract="save acknowledgement/count";
+        if(!saved&&System.Environment.GetEnvironmentVariable("OASIS_CONFORMANCE_DIAGNOSTICS")=="1")
+            contract+=$" (error={x?.IsError}, saved={x?.IsSaved}, count={x?.SavedCount}: {x?.Message})";
+        Require(saved,contract);
+    }
     private static T Loaded<T>(OASISResult<T> x) where T:class {Require(x!=null&&!x.IsError&&x.IsLoaded&&x.LoadedCount==1&&x.Result!=null,"single read acknowledgement/count");return x.Result;}
     private static List<IHolon> Collection(OASISResult<IEnumerable<IHolon>> x) {Require(x!=null&&!x.IsError&&x.IsLoaded&&x.Result!=null,"collection acknowledgement");var rows=x.Result.ToList();Require(x.LoadedCount==rows.Count,"collection count");return rows;}
     private static void Detail(IAvatarDetail d,Guid id)=>Require(d.Id==id&&d.Karma==17&&d.XP==31,"avatar detail payload");

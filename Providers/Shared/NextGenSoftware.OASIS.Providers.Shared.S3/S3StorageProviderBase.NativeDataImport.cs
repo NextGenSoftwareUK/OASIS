@@ -76,6 +76,8 @@ namespace NextGenSoftware.OASIS.Providers.Shared.S3
                 var records = new List<NativeRecord>();
                 foreach (var item in listed.S3Objects ?? new List<S3Object>())
                 {
+                    if (item.Size == S3ObjectBackend.TombstoneLength && await IsDeletedAsync(client, sourceName, item.Key, cancellationToken).ConfigureAwait(false))
+                        continue;
                     var fields = new Dictionary<string, object>(StringComparer.Ordinal)
                     {
                         ["key"] = item.Key, ["size"] = (long)item.Size, ["etag"] = item.ETag?.Trim('"')!,
@@ -85,14 +87,22 @@ namespace NextGenSoftware.OASIS.Providers.Shared.S3
                         await AddJsonFieldsAsync(client, sourceName, item.Key, fields, cancellationToken).ConfigureAwait(false);
                     records.Add(new NativeRecord(sourceName, item.Key, fields));
                 }
-                var more = listed.IsTruncated == true && records.Count > 0;
-                result.Result = new NativeRecordPage(records, more ? records[^1].NativeKey : null!);
+                // Continue from the last key S3 returned, which may be a skipped tombstone.
+                var more = listed.IsTruncated == true && listed.S3Objects is { Count: > 0 };
+                result.Result = new NativeRecordPage(records, more ? listed.S3Objects![^1].Key : null!);
             }
             catch (Exception cause) when (IsNativeFailure(cause, cancellationToken))
             {
                 NativeFailure(result, connection, cause, $"Reading bucket '{sourceName}' failed", "NATIVE_IMPORT_READ_FAILED");
             }
             return result;
+        }
+
+        private static async Task<bool> IsDeletedAsync(AmazonS3Client client, string bucket, string key, CancellationToken cancellationToken)
+        {
+            using var found = await client.GetObjectAsync(bucket, key, cancellationToken).ConfigureAwait(false);
+            using var reader = new System.IO.StreamReader(found.ResponseStream);
+            return S3ObjectBackend.IsTombstone(await reader.ReadToEndAsync(cancellationToken).ConfigureAwait(false));
         }
 
         /// <summary>Adds the top-level properties of a JSON object; anything else keeps only the object's metadata.</summary>

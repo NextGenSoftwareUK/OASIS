@@ -43,4 +43,8 @@
     <ProjectReference Include="../../../Storage/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.csproj" Condition="'$(HoloRoutingTests)' != 'true'" />
     <ProjectReference Include="../../../Storage/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.csproj" Condition="'$(HoloRoutingTests)' != 'true'" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../../Shared/TestSupport/NativeStorageCqlConformance.cs" Link="TestSupport/NativeStorageCqlConformance.cs" />
+    <Compile Include="../../../../Examples/CosmicCqlDemo/NativeIdentityWalkthrough.cs" Link="Demo/NativeIdentityWalkthrough.cs" />
+  </ItemGroup>
 </Project>

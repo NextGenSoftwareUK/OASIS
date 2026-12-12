@@ -417,6 +417,23 @@
           ]
         },
         {
+          "name": "Delete your own demo avatar and its holons",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearerToken}}"
+              }
+            ],
+            "url": "{{web4BaseUrl}}/api/sandbox/session"
+          }
+        },
+        {
           "name": "Providers this avatar has taken offline",
           "request": {
             "method": "GET",

@@ -3,5 +3,8 @@
   "type": "module",
   "dependencies": {
     "convex": "1.48.0"
+  },
+  "overrides": {
+    "ws": "^8.23.1"
   }
 }
