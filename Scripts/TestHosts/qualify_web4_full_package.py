@@ -1,5 +1,6 @@
 """Inspect an immutable full WEB4 image in an owned cloud container; no API acceptance claim."""
 import argparse, hashlib, json, os, re, subprocess
+import time
 from pathlib import Path
 from owned_docker_resources import missing_resource
 
@@ -49,8 +50,22 @@ def main():
         return False
 
     assert absent(), 'Never adopt existing containers.'
-    docker('pull', image, timeout=600)
-    docker('pull', tag, timeout=600)
+    def pull(reference):
+        deadline = time.monotonic() + 600
+        transfer_errors = ('connection reset by peer', 'unexpected eof', 'tls handshake timeout')
+        for attempt in range(2):
+            result = docker('pull', reference, check=False, timeout=max(1, deadline - time.monotonic()))
+            if result.returncode == 0:
+                return
+            if attempt or time.monotonic() + 2 >= deadline or not any(
+                message in result.stderr.lower() for message in transfer_errors
+            ):
+                raise RuntimeError('Package image pull failed: ' + result.stderr[-2000:])
+            print('Registry transfer interrupted. Retrying the same image reference once.', flush=True)
+            time.sleep(2)
+
+    pull(image)
+    pull(tag)
     metadata = json.loads(docker('image', 'inspect', image).stdout)[0]
     tagged = json.loads(docker('image', 'inspect', tag).stdout)[0]
     assert image in metadata['RepoDigests'] and tagged['Id'] == metadata['Id']

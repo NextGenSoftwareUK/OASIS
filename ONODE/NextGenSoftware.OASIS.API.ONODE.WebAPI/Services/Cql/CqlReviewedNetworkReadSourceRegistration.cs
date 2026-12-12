@@ -102,6 +102,89 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS.PostgreSQLOASIS.ForOwnedSandboxQueries(postgresSecret)));
         }
 
+        if (configuration["CQL_OPENSEARCH_LOCAL_READER_PASSWORD"] is string openSearchKey)
+        {
+            var certificate = configuration["CQL_OPENSEARCH_LOCAL_CERT_SHA256"];
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(certificate ?? string.Empty, @"\A[0-9a-f]{64}\z") || !System.Text.RegularExpressions.Regex.IsMatch(openSearchKey, @"\A[0-9a-f]{64}\z") ||
+                !Guid.TryParseExact(configuration["CQL_OPENSEARCH_LOCAL_PROBE_ID"], "D", out var openSearchProbe) ||
+                openSearchProbe == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an owned OpenSearch reader and probe are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.OpenSearchOASIS.OpenSearchOASIS.ForOwnedSandboxQueries(openSearchKey, certificate, openSearchProbe)));
+        }
+
+        if (configuration["CQL_ELASTICSEARCH_LOCAL_READER_PASSWORD"] is string elasticsearchKey)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(elasticsearchKey, @"\A[0-9a-f]{64}\z") ||
+                !Guid.TryParseExact(configuration["CQL_ELASTICSEARCH_LOCAL_PROBE_ID"], "D", out var elasticsearchProbe) ||
+                elasticsearchProbe == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an owned Elasticsearch reader and probe are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.ElasticsearchOASIS.ElasticsearchOASIS.ForOwnedSandboxQueries(elasticsearchKey, elasticsearchProbe)));
+        }
+
+        if (configuration["CQL_TIMESCALE_LOCAL_READER_PASSWORD"] is string timescaleSecret)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(timescaleSecret, @"\A[0-9a-f]{64}\z"))
+                throw new InvalidOperationException("Explicit sandbox mode and an owned TimescaleDB reader are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.TimescaleDBOASIS.TimescaleDBOASIS.ForOwnedTimescaleSandboxQueries(timescaleSecret)));
+        }
+
+        if (configuration["CQL_RAVENDB_LOCAL_PROBE_ID"] is string ravenProbe)
+        {
+            if (!sandboxEnabled || !Guid.TryParseExact(ravenProbe, "D", out var ravenProbeId) || ravenProbeId == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an owned RavenDB probe are required.");
+            const string ravenReaderKey = "cql-ravendb-owned-reader";
+            services.AddKeyedSingleton<System.Security.Cryptography.X509Certificates.X509Certificate2>(ravenReaderKey, (_, _) =>
+                System.Security.Cryptography.X509Certificates.X509CertificateLoader.LoadPkcs12FromFile(
+                    "/run/oasis-ravendb-reader.pfx", "", System.Security.Cryptography.X509Certificates.X509KeyStorageFlags.EphemeralKeySet));
+            services.AddSingleton<CqlReadSourceProfile>(provider => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.RavenDBOASIS.RavenDBOASIS.ForOwnedSandboxQueries(
+                    provider.GetRequiredKeyedService<System.Security.Cryptography.X509Certificates.X509Certificate2>(ravenReaderKey),
+                    ravenProbeId)));
+        }
+
+        if (configuration["CQL_COCKROACHDB_LOCAL_READER_PASSWORD"] is string cockroachPassword)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(cockroachPassword, @"\A[0-9a-f]{64}\z") ||
+                !Guid.TryParseExact(configuration["CQL_COCKROACHDB_LOCAL_PROBE_ID"], "D", out var cockroachProbe) ||
+                cockroachProbe == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an owned CockroachDB reader and probe are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.CockroachDBOASIS.CockroachDBOASIS.ForOwnedSandboxQueries(cockroachPassword, cockroachProbe)));
+        }
+
+        if (configuration["CQL_SURREALDB_LOCAL_READER_PASSWORD"] is string surrealDbKey)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(surrealDbKey, @"\A[0-9a-f]{64}\z") ||
+                !Guid.TryParseExact(configuration["CQL_SURREALDB_LOCAL_PROBE_ID"], "D", out var surrealDbProbe) ||
+                surrealDbProbe == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an owned SurrealDB reader and probe are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.SurrealDBOASIS.SurrealDBOASIS.ForOwnedSandboxQueries(surrealDbKey, surrealDbProbe)));
+        }
+
+        if (configuration["CQL_SOLR_LOCAL_READER_PASSWORD"] is string solrKey)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(solrKey, @"\A[0-9a-f]{64}\z") ||
+                !Guid.TryParseExact(configuration["CQL_SOLR_LOCAL_PROBE_ID"], "D", out var solrProbe) ||
+                solrProbe == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an owned Solr reader and probe are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.SolrOASIS.SolrOASIS.ForOwnedSandboxQueries(solrKey, solrProbe)));
+        }
+
+        if (configuration["CQL_GARNET_LOCAL_READER_PASSWORD"] is string garnetSecret)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(garnetSecret, @"\A[0-9a-f]{64}\z") ||
+                !Guid.TryParseExact(configuration["CQL_GARNET_LOCAL_PROBE_ID"], "D", out var garnetProbe) ||
+                garnetProbe == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an owned Garnet reader and probe are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.GarnetOASIS.GarnetOASIS.ForOwnedSandboxQueries(garnetSecret, garnetProbe)));
+        }
+
         if (configuration["CQL_DYNAMODB_LOCAL_QUERY_SOURCE"] is string dynamoLocal)
         {
             if (!sandboxEnabled || dynamoLocal != "true")
