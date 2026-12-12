@@ -24,15 +24,20 @@ namespace NextGenSoftware.OASIS.API.Providers.DecentralandOASIS
         private readonly HttpClient _content;
         private bool _isActivated { get => IsProviderActivated; set => IsProviderActivated = value; }
 
-        public DecentralandOASIS(string catalystUrl = "https://peer.decentraland.org") : this(catalystUrl, null) { }
+        public DecentralandOASIS(string catalystUrl = "https://peer.decentraland.org") : this(catalystUrl, (HttpMessageHandler)null) { }
 
         /// <summary>Test seam: the catalyst behind a caller-supplied handler (for example a request guard).</summary>
-        internal DecentralandOASIS(string catalystUrl, HttpMessageHandler handler)
+        internal DecentralandOASIS(string catalystUrl, HttpMessageHandler handler) : this(catalystUrl, handler, null) { }
+
+        /// <summary>A catalyst whose content server is served from its own root URL (a standalone content server) rather than under <c>/content/</c> on the catalyst host.</summary>
+        public DecentralandOASIS(string catalystUrl, string contentServerUrl) : this(catalystUrl, null, contentServerUrl) { }
+
+        private DecentralandOASIS(string catalystUrl, HttpMessageHandler handler, string contentServerUrl)
         {
             _catalyst = (handler == null ? new HttpClient() : new HttpClient(handler, disposeHandler: false));
             _catalyst.BaseAddress = new Uri(catalystUrl.TrimEnd('/') + "/");
             _content = (handler == null ? new HttpClient() : new HttpClient(handler, disposeHandler: false));
-            _content.BaseAddress = new Uri(catalystUrl.TrimEnd('/') + "/content/");
+            _content.BaseAddress = new Uri(string.IsNullOrWhiteSpace(contentServerUrl) ? catalystUrl.TrimEnd('/') + "/content/" : contentServerUrl.TrimEnd('/') + "/");
             ProviderName = "DecentralandOASIS";
             ProviderDescription = "Decentraland Catalyst API: avatar profiles and world scene content provider.";
             ProviderType = new EnumValue<ProviderType>(Core.Enums.ProviderType.DecentralandOASIS);
@@ -188,11 +193,32 @@ namespace NextGenSoftware.OASIS.API.Providers.DecentralandOASIS
             try
             {
                 if (!TryGetSigner(out var signer, out var why)) { OASISErrorHandling.HandleError(ref r, why); return r; }
-                var metadata = new JObject { ["avatars"] = new JArray(new JObject { ["name"] = a.Username, ["description"] = a.Description ?? string.Empty, ["ethAddress"] = signer.Address, ["version"] = 1, ["tutorialStep"] = 0 }) };
-                if (a.MetaData != null && a.MetaData.TryGetValue("DecentralandProfileMetadata", out var supplied) && supplied != null)
+                // A profile must reference its face256 and body snapshots as content files of the same deployment.
+                if (a.MetaData == null || !a.MetaData.TryGetValue("SnapshotsBase64", out var snapshotsValue) || string.IsNullOrWhiteSpace(snapshotsValue?.ToString()))
+                { OASISErrorHandling.HandleError(ref r, "A Decentraland profile needs MetaData[\"SnapshotsBase64\"] with \"face256\" and \"body\" images (base64)."); return r; }
+                var snapshots = JObject.Parse(snapshotsValue.ToString());
+                if (snapshots["face256"] == null || snapshots["body"] == null)
+                { OASISErrorHandling.HandleError(ref r, "MetaData[\"SnapshotsBase64\"] must contain both \"face256\" and \"body\"."); return r; }
+                var files = new Dictionary<string, byte[]> { ["face256.png"] = Convert.FromBase64String((string)snapshots["face256"]), ["body.png"] = Convert.FromBase64String((string)snapshots["body"]) };
+                var color = new JObject { ["color"] = new JObject { ["r"] = 0.2, ["g"] = 0.2, ["b"] = 0.2 } };
+                var metadata = new JObject
+                {
+                    ["avatars"] = new JArray(new JObject
+                    {
+                        ["name"] = a.Username, ["description"] = a.Description ?? string.Empty, ["ethAddress"] = signer.Address, ["version"] = 1, ["tutorialStep"] = 0,
+                        ["hasClaimedName"] = false, ["hasConnectedWeb3"] = true,
+                        ["avatar"] = new JObject
+                        {
+                            ["bodyShape"] = "urn:decentraland:off-chain:base-avatars:BaseMale", ["wearables"] = new JArray(),
+                            ["snapshots"] = new JObject { ["face256"] = DecentralandContentId.Compute(files["face256.png"]), ["body"] = DecentralandContentId.Compute(files["body.png"]) },
+                            ["eyes"] = color, ["hair"] = color, ["skin"] = new JObject { ["color"] = new JObject { ["r"] = 0.8, ["g"] = 0.6, ["b"] = 0.5 } }
+                        }
+                    })
+                };
+                if (a.MetaData.TryGetValue("DecentralandProfileMetadata", out var supplied) && supplied != null)
                     metadata = JObject.Parse(supplied.ToString());
                 // A profile entity's pointer is the owner address, so only the key holder can write it.
-                var deployed = await DeployAsync(signer, DecentralandEntity.Build("profile", new[] { signer.Address }, metadata, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()));
+                var deployed = await DeployAsync(signer, DecentralandEntity.Build("profile", new[] { signer.Address }, metadata, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), files));
                 if (deployed.error != null) { OASISErrorHandling.HandleError(ref r, deployed.error); return r; }
                 a.ProviderUniqueStorageKey[Core.Enums.ProviderType.DecentralandOASIS] = deployed.entityId;
                 r.Result = a; r.IsSaved = true;
