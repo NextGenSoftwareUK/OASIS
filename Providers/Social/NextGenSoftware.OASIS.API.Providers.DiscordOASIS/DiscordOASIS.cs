@@ -25,15 +25,17 @@ namespace NextGenSoftware.OASIS.API.Providers.DiscordOASIS
     /// Guild members → Avatars; channel messages → Holons.
     /// Set DISCORD_BOT_TOKEN and DISCORD_GUILD_ID env vars.
     /// </summary>
-    public class DiscordOASIS : OASISStorageProviderBase, IOASISStorageProvider, IOASISNETProvider
+    public partial class DiscordOASIS : OASISStorageProviderBase, IOASISStorageProvider, IOASISNETProvider
     {
         private readonly HttpClient _http;
         private const string ApiBase = "https://discord.com/api/v10";
         private string _guildId;
 
-        public DiscordOASIS(string botToken = null, string guildId = null)
+        public DiscordOASIS(string botToken = null, string guildId = null) : this(botToken, guildId, new HttpClientHandler()) { }
+
+        public DiscordOASIS(string botToken, string guildId, HttpMessageHandler handler)
         {
-            _http = new HttpClient();
+            _http = new HttpClient(handler);
             var token = botToken ?? Environment.GetEnvironmentVariable("DISCORD_BOT_TOKEN") ?? string.Empty;
             _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bot", token);
             _guildId = guildId ?? Environment.GetEnvironmentVariable("DISCORD_GUILD_ID") ?? string.Empty;
@@ -183,7 +185,7 @@ namespace NextGenSoftware.OASIS.API.Providers.DiscordOASIS
                 while (true)
                 {
                     var resp = await _http.GetAsync($"{ApiBase}/guilds/{_guildId}/members?limit=1000&after={after}");
-                    if (!resp.IsSuccessStatusCode) break;
+                    resp.EnsureSuccessStatusCode();
                     using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync());
                     var members = doc.RootElement;
                     if (members.GetArrayLength() == 0) break;
@@ -368,15 +370,6 @@ namespace NextGenSoftware.OASIS.API.Providers.DiscordOASIS
             int maxChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
             => LoadHolonAsync(providerKey, loadChildren, recursive, maxChildDepth, continueOnError, loadChildrenFromProvider, version).Result;
 
-        public override async Task<OASISResult<IEnumerable<IHolon>>> LoadAllHolonsAsync(HolonType type = HolonType.All,
-            bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0,
-            bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
-        {
-            var result = new OASISResult<IEnumerable<IHolon>>();
-            OASISErrorHandling.HandleError(ref result, "DiscordOASIS: LoadAllHolons not supported — use LoadHolonsForParent(channelId) to load messages from a specific channel.");
-            return await Task.FromResult(result);
-        }
-
         public override OASISResult<IEnumerable<IHolon>> LoadAllHolons(HolonType type = HolonType.All,
             bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0,
             bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
@@ -411,7 +404,7 @@ namespace NextGenSoftware.OASIS.API.Providers.DiscordOASIS
                     var url = $"{ApiBase}/channels/{providerKey}/messages?limit=100";
                     if (before != null) url += $"&before={before}";
                     var resp = await _http.GetAsync(url);
-                    if (!resp.IsSuccessStatusCode) break;
+                    resp.EnsureSuccessStatusCode();
                     using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync());
                     var msgs = doc.RootElement;
                     if (msgs.GetArrayLength() == 0) break;
@@ -571,27 +564,11 @@ namespace NextGenSoftware.OASIS.API.Providers.DiscordOASIS
 
         // ─── Search ───────────────────────────────────────────────────────────────
 
-        public override async Task<OASISResult<ISearchResults>> SearchAsync(ISearchParams searchParams,
-            bool loadChildren = true, bool recursive = true, int maxChildDepth = 0,
-            bool continueOnError = true, int version = 0)
-        {
-            var result = new OASISResult<ISearchResults>();
-            OASISErrorHandling.HandleError(ref result, "DiscordOASIS: Search not yet implemented. Use LoadHolonsForParent(channelId) to load messages from a channel.");
-            return await Task.FromResult(result);
-        }
-
         public override OASISResult<ISearchResults> Search(ISearchParams searchParams, bool loadChildren = true,
             bool recursive = true, int maxChildDepth = 0, bool continueOnError = true, int version = 0)
             => SearchAsync(searchParams, loadChildren, recursive, maxChildDepth, continueOnError, version).Result;
 
         // ─── Import / Export ──────────────────────────────────────────────────────
-
-        public override async Task<OASISResult<bool>> ImportAsync(IEnumerable<IHolon> holons)
-        {
-            var result = new OASISResult<bool>();
-            OASISErrorHandling.HandleError(ref result, "DiscordOASIS: Import not supported.");
-            return await Task.FromResult(result);
-        }
 
         public override OASISResult<bool> Import(IEnumerable<IHolon> holons) => ImportAsync(holons).Result;
 
@@ -604,13 +581,6 @@ namespace NextGenSoftware.OASIS.API.Providers.DiscordOASIS
 
         public override OASISResult<IEnumerable<IHolon>> ExportAllDataForAvatarById(Guid avatarId, int version = 0) => ExportAllDataForAvatarByIdAsync(avatarId, version).Result;
 
-        public override async Task<OASISResult<IEnumerable<IHolon>>> ExportAllDataForAvatarByUsernameAsync(string avatarUsername, int version = 0)
-        {
-            var result = new OASISResult<IEnumerable<IHolon>>();
-            OASISErrorHandling.HandleError(ref result, "DiscordOASIS: Export not supported.");
-            return await Task.FromResult(result);
-        }
-
         public override OASISResult<IEnumerable<IHolon>> ExportAllDataForAvatarByUsername(string avatarUsername, int version = 0) => ExportAllDataForAvatarByUsernameAsync(avatarUsername, version).Result;
 
         public override async Task<OASISResult<IEnumerable<IHolon>>> ExportAllDataForAvatarByEmailAsync(string avatarEmailAddress, int version = 0)
@@ -621,13 +591,6 @@ namespace NextGenSoftware.OASIS.API.Providers.DiscordOASIS
         }
 
         public override OASISResult<IEnumerable<IHolon>> ExportAllDataForAvatarByEmail(string avatarEmailAddress, int version = 0) => ExportAllDataForAvatarByEmailAsync(avatarEmailAddress, version).Result;
-
-        public override async Task<OASISResult<IEnumerable<IHolon>>> ExportAllAsync(int version = 0)
-        {
-            var result = new OASISResult<IEnumerable<IHolon>>();
-            OASISErrorHandling.HandleError(ref result, "DiscordOASIS: Export not supported.");
-            return await Task.FromResult(result);
-        }
 
         public override OASISResult<IEnumerable<IHolon>> ExportAll(int version = 0) => ExportAllAsync(version).Result;
 

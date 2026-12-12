@@ -27,6 +27,37 @@ namespace NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS.IntegrationTests
             return (rpc, funded);
         }
 
+        private const string AnvilKey0 = "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80";
+        private const string AnvilAccount1 = "0x70997970C51812dc3A010C7d01b50e0d17dc79C8";
+
+        [Fact]
+        public async Task BridgeDepositAndWithdrawMoveNativeCoinThroughSharedEvmCore()
+        {
+            if (Fixture() is not var (rpc, funded)) return;
+            var unconfigured = new ChainLinkOASIS(rpc, "31337", "0x7a69");
+            var refused = await unconfigured.DepositAsync(1m, AnvilAccount1);
+            Assert.True(refused.IsError);
+            Assert.Contains("ConfigureEvm", refused.Message);
+
+            var deployer = new Nethereum.Web3.Web3(new Nethereum.Web3.Accounts.Account(AnvilKey0, 31337), rpc);
+            var receipt = await NextGenSoftware.OASIS.API.Providers.EthereumOASIS.NextGenSoftwareOASISService
+                .DeployContractAndWaitForReceiptAsync(deployer, new NextGenSoftware.OASIS.API.Providers.EthereumOASIS.ContractDefinition.NextGenSoftwareOASISDeployment());
+            Assert.False(receipt.HasErrors(), "The storage contract deployment failed.");
+
+            var provider = new ChainLinkOASIS(rpc, "31337", "0x7a69");
+            provider.ConfigureEvm(AnvilKey0, receipt.ContractAddress);
+            var reader = new Nethereum.Web3.Web3(rpc);
+            var before = (await reader.Eth.GetBalance.SendRequestAsync(AnvilAccount1)).Value;
+
+            var deposit = await provider.DepositAsync(0.5m, AnvilAccount1);
+            Assert.False(deposit.IsError, deposit.Message);
+            var afterDeposit = (await reader.Eth.GetBalance.SendRequestAsync(AnvilAccount1)).Value;
+            Assert.Equal(before + System.Numerics.BigInteger.Parse("500000000000000000"), afterDeposit);
+
+            var withdraw = await provider.WithdrawAsync(0.25m, funded, AnvilKey0);
+            Assert.False(withdraw.IsError, withdraw.Message);
+        }
+
         [Fact]
         public async Task GetBalanceReadsFundedAccount()
         {
