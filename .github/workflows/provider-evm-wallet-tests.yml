@@ -17,6 +17,10 @@ on:
       - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.ThreeFoldOASIS/**'
       - 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.ThreeFoldOASIS.IntegrationTests/**'
       - 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.ThreeFoldOASIS.UnitTests/**'
+      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.SuiZkLoginOASIS/**'
+      - 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.SuiZkLoginOASIS.IntegrationTests/**'
+      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.PushProtocolOASIS/**'
+      - 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.PushProtocolOASIS.IntegrationTests/**'
       - 'Scripts/TestHosts/tfchain/**'
       - '.github/workflows/provider-evm-wallet-tests.yml'
 
@@ -33,6 +37,10 @@ on:
       - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.ThreeFoldOASIS/**'
       - 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.ThreeFoldOASIS.IntegrationTests/**'
       - 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.ThreeFoldOASIS.UnitTests/**'
+      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.SuiZkLoginOASIS/**'
+      - 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.SuiZkLoginOASIS.IntegrationTests/**'
+      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.PushProtocolOASIS/**'
+      - 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.PushProtocolOASIS.IntegrationTests/**'
       - 'Scripts/TestHosts/tfchain/**'
       - '.github/workflows/provider-evm-wallet-tests.yml'
 
@@ -70,7 +78,7 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
-      - uses: foundry-rs/foundry-toolchain@v1
+      - uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1.9.2
       - name: Start anvil
         run: |
           anvil --host 127.0.0.1 --port 8545 > "$RUNNER_TEMP/anvil.log" 2>&1 &
@@ -139,7 +147,7 @@ jobs:
             -e PGRST_DB_SCHEMAS=public -e PGRST_DB_ANON_ROLE=web_anon -e PGRST_SERVER_PORT=3000 \
             postgrest/postgrest:v12.2.3
           for i in $(seq 1 30); do curl -sf "http://127.0.0.1:3000/transfers?limit=1" && break; sleep 1; done
-      - uses: foundry-rs/foundry-toolchain@v1
+      - uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1.9.2
       - name: Start anvil for the balance test
         run: |
           anvil --host 127.0.0.1 --port 8545 > "$RUNNER_TEMP/anvil.log" 2>&1 &
@@ -183,7 +191,7 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
-      - uses: foundry-rs/foundry-toolchain@v1
+      - uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1.9.2
       - name: Start anvil and deploy the test NFT
         env:
           # anvil's published default dev account 0 key (public test key, funded only on the disposable node)
@@ -201,6 +209,41 @@ jobs:
           OASIS_EVM_RPC: http://127.0.0.1:8545
           OASIS_EVM_FUNDED_KEY: '0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80'
         run: dotnet test Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.MoralisOASIS.IntegrationTests --filter FullyQualifiedName~MoralisNftWriteTests
+
+  sui-public-reads:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: OASIS
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the recorded Libraries revision
+        id: dependencies
+        run: |
+          revision="$(sed -n 's/^LIBRARIES_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$revision" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Read Sui mainnet through GraphQL RPC (public, no key)
+        run: dotnet test Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.SuiZkLoginOASIS.IntegrationTests --filter FullyQualifiedName~SuiZkLoginMainnetReadTests
+      - name: Read a Push profile (public, no key)
+        run: dotnet test Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.PushProtocolOASIS.IntegrationTests --filter FullyQualifiedName~PushLiveProfileTests
 
   waku-publish:
     runs-on: ubuntu-latest
@@ -235,7 +278,7 @@ jobs:
       - name: Start a local nwaku node
         run: |
           docker run -d --name nwaku --network host wakuorg/nwaku:v0.34.0 \
-            --rest=true --rest-address=127.0.0.1 --rest-port=8645 --relay=true \
+            --rest=true --rest-address=127.0.0.1 --rest-port=8645 --relay=true --store=true \
             --cluster-id=0 --num-shards-in-network=1 --shard=0 --tcp-port=60123 --metrics-server=false --nat=extip:127.0.0.1 --rln-relay=false --discv5-discovery=false --max-connections=5
           for i in $(seq 1 60); do curl -sf http://127.0.0.1:8645/debug/v1/info && break; sleep 2; done
           docker logs nwaku | tail -5

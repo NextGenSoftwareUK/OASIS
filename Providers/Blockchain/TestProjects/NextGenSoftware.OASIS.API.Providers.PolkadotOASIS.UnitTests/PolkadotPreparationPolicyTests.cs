@@ -16,7 +16,7 @@ public class PolkadotPreparationPolicyTests
         var operation=new UsageOutboxOperation{Policy=new UsageEndpointPolicy{MaximumNativeFeeCostUsd=budget}};
         var execution=(UsageExecutionHandle)constructor.Invoke(new object?[]{operation,null,null,null,null});
         using var provider=new PolkadotOASIS("http://127.0.0.1:1");
-        typeof(PolkadotOASIS).GetField("_isActivated",BindingFlags.Instance|BindingFlags.NonPublic)!.SetValue(provider,true);
+        typeof(PolkadotOASIS).GetProperty("_isActivated",BindingFlags.Instance|BindingFlags.NonPublic)!.SetValue(provider,true);
         typeof(PolkadotOASIS).GetProperty("ReportedGenesisHash")!.SetValue(provider,"0x"+new string('a',64));
         var rejected=Assert.ThrowsException<UsageProtocolException>(()=>provider.CreateNativePreparationServer(execution,"owned-original","owned-sender","0x"+new string('b',64)));
         Assert.AreEqual("POLKADOT_VERIFIED_FEE_MAXIMUM_REQUIRED",rejected.Code);

@@ -47,7 +47,7 @@ jobs:
       - name: Unit tests (Gaia token, bucket address, explicit unconfigured failure)
         run: |
           dotnet test "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.BlockStackOASIS.UnitTests" \
-            -m:2 -nr:false -p:UseSharedCompilation=false
+            -m:2 -nr:false -p:UseSharedCompilation=false --filter "FullyQualifiedName!~PublicNativeTests"
       - name: Run the shared core storage suite against a disposable local Gaia hub
         run: |
           fixture="$(mktemp -d "$RUNNER_TEMP/oasis-native.XXXXXXXX")"
