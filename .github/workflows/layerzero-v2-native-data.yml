@@ -1,9 +1,10 @@
-name: LayerZero V2 native mainnet messages and virtual mapping
+name: LayerZero Endpoint V1 and V2 native mainnet messages and virtual mapping
 on:
   workflow_dispatch:
   push:
     branches: [Development, work/mira-track4]
     paths:
+      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core'
       - '.github/workflows/layerzero-v2-native-data.yml'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.LayerZeroV2OASIS/LayerZeroNativeMessageReader.cs'
       - 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.LayerZeroV2OASIS.IntegrationTests/LayerZeroNativeMessageTests.cs'
@@ -50,7 +51,7 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
-      - name: Verify real Ethereum to BNB Chain and TRON message records on LayerZero Scan
+      - name: Verify real V1 and V2 messages and pathway fields on LayerZero Scan
         run: |
           fixture="$(mktemp -d "$RUNNER_TEMP/layerzero-track4.XXXXXXXX")"
           cleanup() {
@@ -62,4 +63,4 @@ jobs:
           dotnet test Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.LayerZeroV2OASIS.IntegrationTests \
             --artifacts-path "$fixture/build" --filter "FullyQualifiedName~LayerZeroNativeMessageTests" --results-directory "$fixture/results" \
             -m:2 -nr:false -p:UseSharedCompilation=false --logger "trx;LogFileName=layerzero.trx"
-          grep -q 'total="1"[^>]*passed="1"' "$fixture/results/layerzero.trx"
+          grep -q 'total="2"[^>]*passed="2"' "$fixture/results/layerzero.trx"

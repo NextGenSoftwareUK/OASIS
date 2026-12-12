@@ -58,6 +58,7 @@
     <Compile Remove="Helpers\OASISSettings.cs" />
   
     <None Include="..\..\Logos\OASIS.jpg" Pack="true" PackagePath="\" />
+    <ProjectReference Include="../../Providers/Network/NextGenSoftware.OASIS.API.Providers.SuiZkLoginOASIS/NextGenSoftware.OASIS.API.Providers.SuiZkLoginOASIS.csproj" />
     <ProjectReference Include="../../Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.RoninOASIS/NextGenSoftware.OASIS.API.Providers.RoninOASIS.csproj" />
     <ProjectReference Include="../../Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.ImmutableZkEVMOASIS/NextGenSoftware.OASIS.API.Providers.ImmutableZkEVMOASIS.csproj" />
     <ProjectReference Include="../../Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.FlowOASIS/NextGenSoftware.OASIS.API.Providers.FlowOASIS.csproj" />
@@ -108,6 +109,7 @@
     <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.19.1" />
     <PackageReference Include="Stripe.net" Version="47.0.0" />
     <PackageReference Include="Telegram.Bot" Version="22.4.0" />
+    <PackageReference Include="Lib.Net.Http.WebPush" Version="3.3.1" />
   </ItemGroup>
 
   <ItemGroup>

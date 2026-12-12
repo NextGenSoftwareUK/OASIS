@@ -24,7 +24,7 @@ namespace NextGenSoftware.OASIS.API.Providers.AppwriteOASIS
     ///      plus a key index on "key" for prefix listing.
     ///   3. An API key with documents.read, documents.write and collections.read scopes.
     /// </summary>
-    public class AppwriteOASIS : KeyValueStorageProviderBase, IOASISDBStorageProvider
+    public partial class AppwriteOASIS : KeyValueStorageProviderBase, IOASISDBStorageProvider
     {
         public static AppwriteOASIS ForOwnedSandboxQueries(HttpClient http, string readerKey, Guid probeId)
             => new OwnedSandboxReadSource(http, readerKey, probeId);

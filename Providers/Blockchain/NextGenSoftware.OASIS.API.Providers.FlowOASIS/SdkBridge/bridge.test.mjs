@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import elliptic from 'elliptic';
 import { SHA3 } from 'sha3';
-import { normalizeAddress, signMessage, validateEndpoint } from './bridge.mjs';
+import { normalizeAddress, run, signMessage, validateEndpoint } from './bridge.mjs';
 
 test('Flow addresses are 8 bytes, normalized with a 0x prefix', () => {
   assert.equal(normalizeAddress('F8D6E0586B0A20C7'), '0xf8d6e0586b0a20c7');
@@ -32,4 +32,12 @@ for (const [algorithm, curveName] of [['ECDSA_P256', 'p256'], ['ECDSA_secp256k1'
 test('Malformed signer keys are refused', () => {
   assert.throws(() => signMessage('abcd', '00'));
   assert.throws(() => signMessage('11'.repeat(32), '00', 'RSA'));
+});
+
+test('burnFlow refuses a bad amount or an unknown network before contacting the node', async () => {
+  const endpoint = 'http://127.0.0.1:8888';
+  for (const amount of [undefined, '', '0', '-1', '1.123456789', 'abc']) {
+    await assert.rejects(run({ operation: 'burnFlow', endpoint, amount }), /positive UFix64/);
+  }
+  await assert.rejects(run({ operation: 'burnFlow', endpoint, amount: '1', network: 'nope' }), /Unknown Flow network/);
 });

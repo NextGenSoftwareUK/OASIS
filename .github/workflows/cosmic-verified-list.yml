@@ -1,0 +1,28 @@
+name: COSMIC verified provider list
+
+on:
+  push:
+    paths:
+      - "Docs/WIP/COSMIC ORM/NATIVE_CQL_VERIFIED.txt"
+      - "Docs/WIP/COSMIC ORM/PHASE2_PROVIDER_MATRIX.md"
+      - "Docs/MASTER_ROADMAP.md"
+      - "Scripts/check_cosmic_verified.py"
+      - "Scripts/tests/test_check_cosmic_verified.py"
+      - "Scripts/push_checked.py"
+      - "Scripts/tests/test_push_checked.py"
+      - ".github/workflows/cosmic-verified-list.yml"
+  pull_request:
+    paths:
+      - "Docs/WIP/COSMIC ORM/NATIVE_CQL_VERIFIED.txt"
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 -B -m unittest discover -s Scripts/tests -p "test_*c*ed*.py"
+      - run: python3 -B Scripts/check_cosmic_verified.py
