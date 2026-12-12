@@ -21,7 +21,7 @@ namespace NextGenSoftware.OASIS.API.Providers.TheSandboxOASIS
     public class TheSandboxOASIS : OASISStorageProviderBase, IOASISStorageProvider
     {
         private readonly HttpClient _http;
-        private bool _isActivated;
+        private bool _isActivated { get => IsProviderActivated; set => IsProviderActivated = value; }
 
         public TheSandboxOASIS(string baseUrl = "https://api.sandbox.game/v1")
         {

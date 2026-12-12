@@ -81,6 +81,9 @@ public partial class HolonRepository
             translator.Parameters.Add(new SqliteParameter("$projectionLimit", fetch));
             translator.Parameters.Add(new SqliteParameter("$projectionOffset", source.Offset));
             cancellationToken.ThrowIfCancellationRequested();
+            if (entitySql == null && fetch == 0 && !translator.HasRelationship && !typeFragments && !source.ConcreteTypeManifests.Any()
+                && IsStoreUncreated())
+                return new OASISResult<IReadOnlyList<CosmicProjectionRow>>(Array.Empty<CosmicProjectionRow>()) { IsLoaded = true };
             using var concrete=OpenConcreteReadScope(token:cancellationToken,querySource:true,deferSourceProof:true);
             concrete.AdmitManifests(source.ConcreteTypeManifests);concrete.AdmitSet(setProjection?.Source);
             concrete.RequireSourceProof();
@@ -149,6 +152,7 @@ public partial class HolonRepository
         catch (SqliteCqlResourceException cause) { return ProjectionCqlError("CQL_QUERY_LIMIT", cause.Message, cause); }
         catch (SqliteException cause) when (cause.SqliteErrorCode == 18) { return ProjectionCqlError("CQL_QUERY_LIMIT", "Projection exceeds native record-size budget.", cause); }
         catch (CqlTranslationLimitException cause) { return ProjectionCqlError("CQL_QUERY_LIMIT", cause.Message, cause); }
+        catch (SqliteCqlConsistencyException cause) { return ProjectionCqlError("CQL_CONSISTENCY_UNSUPPORTED", cause.Message, cause); }
         catch (NotSupportedException cause) { return ProjectionCqlError("CQL_CAPABILITY_UNSUPPORTED", cause.Message, cause); }
         catch (OperationCanceledException cause) { return ProjectionCqlError("CQL_QUERY_CANCELLED", cause.Message, cause); }
         catch (Exception cause) { return ProjectionCqlError("CQL_QUERY_FAILED", "SQLite projection did not complete.", cause); }

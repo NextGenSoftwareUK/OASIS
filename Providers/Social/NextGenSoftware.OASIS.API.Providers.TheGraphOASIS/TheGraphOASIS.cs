@@ -29,9 +29,11 @@ namespace NextGenSoftware.OASIS.API.Providers.TheGraphOASIS
         private readonly HttpClient _http;
         private readonly string _subgraphUrl;
 
-        public TheGraphOASIS(string subgraphUrl = null, string apiKey = null)
+        public TheGraphOASIS(string subgraphUrl = null, string apiKey = null) : this(subgraphUrl, apiKey, new HttpClientHandler()) { }
+
+        public TheGraphOASIS(string subgraphUrl, string apiKey, HttpMessageHandler handler)
         {
-            _http = new HttpClient();
+            _http = new HttpClient(handler);
             _subgraphUrl = subgraphUrl ?? Environment.GetEnvironmentVariable("THEGRAPH_SUBGRAPH_URL") ?? string.Empty;
             var key = apiKey ?? Environment.GetEnvironmentVariable("THEGRAPH_API_KEY") ?? string.Empty;
             if (!string.IsNullOrEmpty(key)) _http.DefaultRequestHeaders.Add("Authorization", $"Bearer {key}");
@@ -208,8 +210,11 @@ namespace NextGenSoftware.OASIS.API.Providers.TheGraphOASIS
         public override async Task<OASISResult<IEnumerable<IAvatarDetail>>> LoadAllAvatarDetailsAsync(int version = 0)
         {
             var result = new OASISResult<IEnumerable<IAvatarDetail>>();
-            OASISErrorHandling.HandleError(ref result, "TheGraphOASIS: Avatar detail not supported.");
-            return await Task.FromResult(result);
+            var avatars = await LoadAllAvatarsAsync(version);
+            if (avatars.IsError || avatars.Result == null) { OASISErrorHandling.HandleError(ref result, avatars.Message, avatars.Exception); return result; }
+            result.Result = avatars.Result.Select(ToAvatarDetailFromAvatar).ToList();
+            result.Message = "Avatar details mapped from the indexer avatar records.";
+            return result;
         }
 
         public override OASISResult<IEnumerable<IAvatarDetail>> LoadAllAvatarDetails(int version = 0) => LoadAllAvatarDetailsAsync(version).Result;
