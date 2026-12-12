@@ -97,3 +97,230 @@ Checklist parity is 168/168 (was 158/168 at the start of the takeover).
 - For Sandy (GPT), track 9: `Scripts/Sandbox/test_hosted_exact_key_configuration.py` fails 62 tests with NameError `unique_catalogue_properties` (not defined in the module) and one FileNotFoundError for `Probe-ChromaHostedReadiness.py`; unrelated to the Graph change.
 - STOPPED 2026-12-05 ~07:15 UTC at 96% weekly usage (Tech Lead hold; resumes after 6 December 14:59 UTC). Native CQL CI-verified 95/240. Unread runs to check first on resume: SOLID (Content-Type fix), public-service (Connext pinning, The Graph klerosboard-mainnet), public-chain (Arweave GraphQL pins; TRON blocked on TRONGRID-READER-KEY-2026-12-05), `evm-public-account-native-cql.yml` (Abstract, Berachain, Filecoin, Sei, Telos, zkSync: 101/240 if all six pass). Then: wire `TRONGRID_API_KEY` into the TRON job once David adds it; restore the per-provider WEB4 HTTP tests listed above with their workflows; continue the gap queue in PHASE2_PROVIDER_MATRIX.md. Signed Cosmo (Claude).
 - 2026-12-06 (Cosmo (Claude)), resumed on David's go-ahead to use the rest of the week: EVM public-account workflow green (47489294147): Abstract, Berachain, Filecoin, Sei, Telos, zkSync, so native CQL CI-verified 101/240. The Graph (klerosboard-mainnet) green in the public-service matrix; NEAR and Sui re-runs green. SOLID now reaches its four tests; the last check after deletion expected an HttpRequestException but the provider returns a RecordNotFound error code, so the test now checks the code. Connext pinning pages through the contract logs (first page held fewer than three complete XCalled events). Open: SOLID and Connext re-runs, Arweave, TRON key.
+- 2026-12-06 (Cosmo (Claude)): public-chain run 47621844502 green for Radix and EOSIO (new `EosioPublicAccountNativeTests`, retained catalogue of eosio, eosio.token, eosio.msig on EOS mainnet; the job fails on a skip because the TRX must show exactly one Passed test), so native CQL CI-verified 103/240. Open: Arweave still 500 from CI (pinning now prints the failing URL and body), TRON needs the TronGrid key, SOLID and Connext re-runs unread.
+- 2026-12-06 (Cosmo (Claude)): SOLID run 47620052038 green, so native CQL CI-verified 104/240. Written, CI queued: TON in the public-chain matrix, gcs-public-native-cql.yml, azure-blob-public-native-cql.yml; Connext pinning now reads the transaction hash via Blockscout module=logs (address-log rows return an empty hash). Open: Arweave 500 (pinning prints the URL now), TRON key.
+- 2026-12-06 (Cosmo (Claude)): TON (public-chain run 47626375469), Google Cloud Storage (47626410972) and Azure Blob (47626583943) green, so native CQL CI-verified 107/240. Arweave: https://arweave.net/info itself answers HTTP 500 to GitHub runner IPs and the source only accepts that host, so it is blocked by the gateway, not by our code; retry later. LayerZero v1 and Connext runs still queued.
+- 2026-12-06 (Cosmo (Claude)): LayerZero v1 (run 47626759173) and Connext (public-service run 47626529802) green, so native CQL CI-verified 109/240. Development 2cd34c46d6 and master 80bb3a692a carry the 107/240 batch; this entry follows.
+- 2026-12-06 (Cosmo (Claude)): new native CQL tests written and passing locally against live public endpoints (Core submodule initialised here for local builds): Espresso, Ritual (new RitualOASIS.UnitTests project, added to The OASIS.sln), Axelar, EigenLayer; Fhenix written (its public RPC answered 429 locally). All five are in the public-chain matrix (run 47665926599 queued, commit c0cb76b7a7); counts stay 109/240 until CI is green.
+- 2026-12-06 (Cosmo (Claude)): more native CQL tests written, each passing locally against live public endpoints, all in the public-chain matrix (run for 71ee322b18 queued): deBridge (order ids from the DLN stats API), ChainLink (three USD price feeds; xUnit; RPC https://eth-mainnet.public.blastapi.io/ because publicnode prunes the genesis block the source checks), EAS (three live attestations from easscan, authoritative-record CQL). Skipped for now: Synapse (explorer API down), Wormhole (needs VAA body fingerprints), ProofOfHumanity (probe plus registry deployment). Counts stay 109/240 until CI is green.
+- 2026-12-06 (Cosmo (Claude)): Blockscout (three Ethereum contracts via eth.blockscout.com/api/v2/) and Wormhole (three recent operations; the pin step hashes each VAA body with SHA-256 as the source requires) native CQL tests pass locally and are in the public-chain matrix (commit e8b8d27caa, run queued). Local build outputs removed afterwards. Counts stay 109/240 until CI is green; if all 10 new chain entries go green the total is 119/240.
+- 2026-12-06 (Cosmo (Claude)): public-chain run 47667796368 (commit e8b8d27caa): green for Axelar, Blockscout, ChainLink, deBridge, EAS, EigenLayer, Espresso, Ritual and Wormhole, so native CQL CI-verified 118/240 (109 + 9). Also green again: TON and the older chains. Fhenix fails with HTTP 429 from its built-in public RPCs (eth.drpc.org for chain 1; the source accepts no other endpoint), so it stays uncounted until the rate limit eases or the source takes a configurable RPC. Arweave (gateway 500) and TRON (key) unchanged. Miden added to the matrix (passes locally), EVM account run with Rootstock, Story, Lens, Ronin and Immutable zkEVM still queued. Zcash skipped: its public indexer host is not recorded anywhere in the repo.
+- 2026-12-06 (Cosmo (Claude)): EVM public-account run 47669898920 (commit d4f17febe6) green for Rootstock, Story, Lens, Ronin and Immutable zkEVM, so native CQL CI-verified 123/240. Fhenix now takes optional per-chain HTTPS endpoints in its source JSON (CI pins publicnode for mainnet; run pending). BlueSky and Matrix tests and social-public-native-cql.yml pushed (run 47673328576 pending). Flow, Stargate, SignProtocol and Gitcoin Passport are identity-lookup sources: a shared identity walkthrough is next. Miden run pending.
+- 2026-12-06 (Cosmo (Claude)): new shared Examples/CosmicCqlDemo/NativeIdentityWalkthrough.cs for sources that only support lookup by identity; written and passing locally against live endpoints: Flow (sealed headers), SignProtocol (also fixed a stale GetHolonsNearMe call that stopped its test project compiling), Stargate (LayerZero Scan messages to TokenMessaging, key-set walkthrough) and Gitcoin Passport (Human Passport contracts on Base, key-set walkthrough). All four are in the public-chain matrix as flow, sign, stargate and gitcoin (latest commit 07f868debc; run pending, not counted). Superseded queued public-chain runs cancelled. CI-verified count stays 123/240 until these runs report.
+- 2026-12-06 (Cosmo (Claude)): public-chain run 47674729458 green for Miden, Fhenix and Flow; social-public run 47673328576 green for BlueSky and Matrix: native CQL CI-verified 128/240. Same run: Lit, Gitcoin and Sign failed because their tests read a different env var from the one CI exports, and the Stargate pin found no messages (both fixed); Ritual hit a 429 (already counted). New and passing locally, awaiting CI: LayerZero V2, Lens V2, zkSync SSO, ENS Offchain, ThreeFold, Stacks, plus Stargate, SignProtocol, Gitcoin Passport and Lit.
+- 2026-12-06 (Cosmo (Claude)): batch merged to Development 1d8fec7e50 and docs to master 2f61696176. qualify-cql-public-catalogues.yml had been failing only on a stale expected count (13, now 15): fixed and dispatched with solana_native to verify Solana (not counted until green). Public-chain run for 3bf425c17a pending.
+- 2026-12-06 (Cosmo (Claude)): eight more identity-lookup native CQL tests written and passing locally against live public endpoints, in the new identity-public-native-cql.yml: Chainlink Functions, Sui zkLogin, zkPass, Livepeer, Reclaim, Safe, World ID, Push Protocol (not counted until CI is green). Still open: OpenVINO and Oracle Object Storage identity sources need a configured server or bucket; Zcash, Self Protocol, Cloudflare D1, Tenderly, Synapse, Proof of Humanity.
+- 2026-12-06 (Cosmo (Claude)): Alchemy, Cloudinary, Discord, Pinata, Self Protocol (identity workflow, now 13 jobs) and Tenderly (public-chain) written and passing locally; all keyless. Account-blocked providers grouped in ACTIONS-FOR-DAVID (COSMIC-NATIVE-CQL-ACCOUNTS-2026-12-06). Runs 47728665750, identity and Solana still queued/in progress at last check; count stays 128/240.
+- 2026-12-06 (Cosmo (Claude)): STOPPED for the PC restart (memory test). Everything is committed and pushed; no local build or temp worktree is running. State: native CQL CI-verified 128/240; 25 written and awaiting CI (identity-public-native-cql.yml 13 jobs, public-chain-native-cql.yml, qualify-cql-public-catalogues.yml run 47728810062 for Solana; public-chain run 47728665750 plus the newer one for e2880d50f9). Resume: check those runs once, fix reds, count greens in MASTER_ROADMAP row 3 and summary, PHASE2_PROVIDER_MATRIX header and this log; then Zcash, Synapse, Proof of Humanity, OpenVINO, Cloudflare D1, Arweave. No local builds until the Tech Lead says.
+- 2026-12-06 (Cosmo (Claude)): resumed after the PC restart. Identity run 47729714990 green on all 13 (Chainlink Functions, Sui zkLogin, zkPass, Livepeer, Reclaim, Safe, World ID, Push, Alchemy, Cloudinary, Discord, Pinata, Self Protocol); public-chain run 47728665750 green for LayerZero V2, Lens V2, zkSync SSO, ENS Offchain, ThreeFold, Stacks, Stargate, SignProtocol and Lit: native CQL CI-verified 150/240. Gitcoin hit a 429 from mainnet.base.org (failed jobs rerun). Solana workflow was blocked by two stale Moralis burn tests (burn became real on 5 December): updated, dispatched again.
+- 2026-12-06 (Cosmo (Claude)): Proof of Humanity native CQL written and passing locally (identity workflow, 14th job; not counted until CI). Pending CI: Proof of Humanity, Solana (run 47734875737), Gitcoin rerun (47728665750), Tenderly (public-chain). Remaining with a query source: Zcash (no indexer host recorded), Synapse (explorer down), OpenVINO and Cloudflare D1 (need an owned sandbox job in CI), Arweave and TRON, and the account-only group. The other uncounted providers need a query source written first; new provider code ships with unit tests.
+- 2026-12-06 (Cosmo (Claude)): OpenVINO already has qualify-openvino-query.yml (real owned model server + CQL case) whose last runs were cancelled: dispatched. Not counted until green.
+- 2026-12-06 (Cosmo (Claude)): Solana (run 47734875737) and Tenderly (47729845222) green: native CQL CI-verified 152/240. Gitcoin failed again on the official Base RPC's rate limit; its source now also accepts base.gateway.tenderly.co (chain and bytecode are still verified), with host unit tests; CI pins that host.
+
+
+## 2026-12-06: count corrected to 149/240, and the remaining 91 sorted - Cosmo (Claude)
+
+The 152/240 reported earlier was wrong: a few providers were counted twice. A name-by-name reconciliation against green
+workflows gives **149/240** (it includes OpenVINO, and Waku, whose `qualify-waku-store-native.yml` was green but uncounted).
+
+| Group | Count | Providers |
+|---|---|---|
+| A: container, emulator or local node in CI | 42 | Aztec, Ceramic, Web3Core, AWSS3, Appwrite, CloudflareD1, Cloudflare, Convex, Neon, Turso, Upstash, HoloOASIS.Desktop, HoloOASIS.Edge, HoloOASIS.Unity, Scuttlebutt, Tableland, XMTP, Dapr, GUN, ONION-Protocol, OrbitDB, PLAN, Temporal, Urbit, Nostr, BigQuery, DenoDeploy, Druid, EdgeSQLite, Fastly, LanceDB, Marqo, Milvus, MinIO, Neo4jOASIS.Aura, Neo4jOASIS2, NetlifyBlobs, Pinecone, Pinot, Tigris, VercelKV, Zilliz |
+| B: keyless public endpoint | 15 | Basechain, GelatoNetwork, Synapse, Decentraland, ReadyPlayerMe, ProofOfHumanity, GitcoinPassport, Goldsky, Pimlico, Biconomy, Farcaster, Arweave, ActivityPub, Zcash, OrionProtocol |
+| C: needs an account | 24 | Moralis, MoralisStreams, TRON, OracleObjectStorage, PrivyServerWallets, Privy, GoogleMaps, HEREMaps, Mapbox, NianticLightship, WRLD3D, Ankr, Covalent, DuneAnalytics, Infura, Nansen, QuickNode, Telegram, ZeroDev, Algolia, Databricks, MotherDuck, Redshift, Snowflake |
+| D: dead or retired (Atlas confirming; Zapper and Galadriel already retiring) | 10 | Galadriel, Zapper, ProviderName, Fauna, Reservoir, Polybase, Cargo, OpenZeppelinDefender, Loom, Xata |
+
+Most A providers already have an `ICosmicQueryStorageProvider`; what they lack is a CI job against a real engine, not a
+query source. No source was found yet for EdgeSQLite, GUN, Neon, OrbitDB, PLAN, Tigris, VercelKV, XMTP or Aztec.
+
+Started, counted only when green: LanceDB, Milvus and Pinecone (`storage-native-cql.yml`, shared save-then-query check),
+ActivityPub (`social-public-native-cql.yml`). ProofOfHumanity and GitcoinPassport are waiting on queued runs.
+Also fixed: the Self Protocol qualification (red) and BlockStack storage workflows ran the live test in their offline step.
+
+Verified names (so the count can be rebuilt): BittensorOASIS, RitualOASIS, AbstractOASIS, AlgorandOASIS, AptosOASIS, ArbitrumOASIS, AvalancheOASIS, AxelarOASIS, BNBChainOASIS, BaseOASIS, BerachainOASIS, BitcoinOASIS, BlockStackOASIS, CardanoOASIS, ChainLinkOASIS, ChainflipOASIS, ChainlinkFunctionsOASIS, ConnextOASIS, CosmosBlockChainOASIS, EOSIOOASIS, EigenLayerOASIS, ElrondOASIS, EspressoSystemsOASIS, EthereumOASIS, FantomOASIS, FhenixOASIS, FilecoinOASIS, FlowOASIS, HashgraphOASIS, HyperlaneOASIS, ImmutableZkEVMOASIS, LayerZeroV2OASIS, LineaOASIS, MidenOASIS, MonadOASIS, NEAROASIS, OptimismOASIS, PolkadotOASIS, PolygonOASIS, RadixOASIS, RoninOASIS, RootstockOASIS, SOLANAOASIS, ScrollOASIS, SeiOASIS, StargateOASIS, StarknetOASIS, StellarOASIS, SuiOASIS, TONOASIS, TelosOASIS, WormholeOASIS, XRPLOASIS, ZkSyncOASIS, deBridgeOASIS, AWSOASIS, AzureCosmosDBOASIS, AzureStorageOASIS, DynamoDBOASIS, FirebaseOASIS, GoogleCloudOASIS, PocketBaseOASIS, SupabaseOASIS, ENSOffchainOASIS, HolonymOASIS, PolygonIDOASIS, SelfProtocolOASIS, zkPassOASIS, GOMapOASIS, MapLibreOASIS, TheSandboxOASIS, AkashOASIS, AlchemyOASIS, BlockscoutOASIS, CelestiaOASIS, CivicOASIS, EASOASIS, ENSOASIS, EclipseOASIS, HoloOASIS, IPFSOASIS, LayerZeroOASIS, LivepeerOASIS, NATSJetStreamOASIS, PinataOASIS, PushProtocolOASIS, ReclaimProtocolOASIS, SOLIDOASIS, SafeOASIS, SignProtocolOASIS, SubqueryOASIS, SuiZkLoginOASIS, TenderlyOASIS, ThreeFoldOASIS, WakuOASIS, ZkSyncSSOOASIS, IntelOpenVINOOASIS, SEEDSOASIS, BlueSkyOASIS, DiscordOASIS, LensOASIS, LensV2OASIS, LitProtocolOASIS, MatrixOASIS, StoryProtocolOASIS, TheGraphOASIS, WorldIDOASIS, ArangoDBOASIS, ArcadeDBOASIS, CassandraOASIS, ChromaOASIS, ClickHouseOASIS, CloudinaryOASIS, CockroachDBOASIS, CouchDBOASIS, CouchbaseOASIS, DragonflyOASIS, DuckDBOASIS, ElasticsearchOASIS, FlyIOOASIS, GarnetOASIS, InfluxDBOASIS, KeyDBOASIS, LitestreamOASIS, LocalFileOASIS, MeilisearchOASIS, MemcachedOASIS, MongoOASIS, Neo4jOASIS, NileOASIS, OpenSearchOASIS, OracleDBOASIS, PgVectorOASIS, PlanetScaleOASIS, PostgreSQLOASIS, PouchDBOASIS, QdrantOASIS, QuestDBOASIS, RavenDBOASIS, RedisOASIS, SQLLiteDBOASIS, SQLServerDBOASIS, ScyllaDBOASIS, SolrOASIS, SurrealDBOASIS, TimescaleDBOASIS, TypesenseOASIS, ValKeyOASIS, WeaviateOASIS.
+
+Update: identity run 47735125642 is green, so ProofOfHumanity is verified: **150/240** (B is now 14, 90 remain).
+
+Atlas confirmed group D (2026-12-06): Fauna, Reservoir, OpenZeppelinDefender, Loom and Basechain are dead (hosts gone or
+service retired), Polybase is unreachable, Cargo has no provider project, ProviderName is the template, Zapper and Galadriel
+are being removed. David's decision is open for Reservoir, Polybase and Loom/Basechain. Xata is not confirmed dead and moves to C.
+Groups of the 90 remaining are now: A 42, B 13, C 25, D 10.
+
+## 2026-12-06: why 152 became 150, and the first group A batch - Cosmo (Claude)
+
+The net change of -2 is six over-counts offset by four additions: 152 - 6 + 4 = 150.
+- Over-counted: Self Protocol (counted in the public-service batch to 95, again in the identity batch to 150) and Rootstock
+  (counted with the anvil EVM work, again in the EVM public-account batch to 123). The other four cannot be pinned to a
+  provider: counts before 61 were added as batch sizes without a name list. The name list above now prevents this.
+- Added: The Graph (green but never counted), OpenVINO, Waku and ProofOfHumanity.
+
+Group A batch: the shared check `NativeStorageCqlConformance` (save three holons, query by identity, then two) now also
+takes a provider's separate read-only source. `storage-native-cql.yml` runs it on real engines for LanceDB, Milvus,
+Pinecone, MinIO, AWSS3, Dapr, Scuttlebutt, Marqo and Pinot. All nine build locally; none is counted until CI is green.
+
+## 2026-12-06/07: 151/240 and the second group A batch - Cosmo (Claude)
+
+- Gitcoin Passport green in public-chain run 47729925078: **151/240**. That run's only failures are the known TRON (key),
+  Arweave (gateway 500 to runners) and Ritual (429 from its one public RPC).
+- `storage-native-cql.yml` now covers 20 providers: the first nine plus Turso, Neo4jOASIS2, Neo4jOASIS.Aura, VercelKV,
+  Upstash, Tigris (against an S3 server), GUN and OrbitDB. None is counted until its job is green.
+- VercelKV, Tigris, GUN and OrbitDB had no query source. The key-value provider base now has
+  `ExecutePublicIdentityQueryAsync` (unit tests `PublicIdentityQueryTests`, 3/3) and each implements the CQL interface.
+- Regrouped: Zilliz is C (its query source only accepts a managed Zilliz Cloud host). BigQuery stays in A but blocked: the
+  emulator rejects the provider's MERGE save. Remaining 89: A 41, B 12, C 26, D 10.
+
+- Neon (against PostgreSQL) and Druid added to `storage-native-cql.yml` (22 providers); not counted until green.
+
+- Decentraland native CQL passes locally against the live public catalyst and joins `identity-public-native-cql.yml`; not counted until CI is green. Local Docker was not running, so the 22 storage jobs rest on CI, whose queue is backed up.
+## 2026-12-06 (later): correction and next group A batch - Cosmo (Claude)
+
+- Correction: the storage native CQL matrix has **19** providers, not the 22 reported above (and the second batch made it 17, not 20). No count was affected: nothing from that matrix is counted until it is green.
+- Added native CQL for 8 more group A providers inside their existing real-engine jobs: Appwrite, Tableland, Ceramic, Urbit, ONION and Fastly (popular-providers-native-storage), Aztec (aztec-native-storage) and Convex (convex-native-storage). All 8 test projects compile locally; none is counted until CI is green (still 151/240).
+- Open in group A: Cloudflare, CloudflareD1, DenoDeploy, NetlifyBlobs and the rest of the list above; then group B.
+- DenoDeploy and NetlifyBlobs added to their real-runtime runners (10 providers added this session, all awaiting CI; still 151/240). Open group A: Cloudflare, CloudflareD1, Temporal, XMTP, PLAN, EdgeSQLite, Web3Core, BigQuery (emulator rejects MERGE), HoloOASIS Desktop/Edge/Unity, Nostr (needs published events); then group B.
+
+## 2026-12-06: duplicate check and group B sources - Cosmo (Claude)
+
+- `NATIVE_CQL_VERIFIED.txt` (151 names) is now the list behind the count; `Scripts/check_cosmic_verified.py` fails CI if a name repeats, has no provider project, or the headline count differs (4 unit tests).
+- Shared `PublicRecordQuerySource` (read-only identity lookup over a keyless HTTPS API) with Pimlico (entry points by chain), Biconomy (MEE node chains) and Farcaster (profiles by FID). Offline tests and a live three-then-two test pass locally for all three; added to `identity-public-native-cql.yml`. Not counted until CI is green.
+- Group B that cannot be done keylessly (checked 2026-12-06): api.gelato.digital, readyplayer.me and api.readyplayer.me do not resolve; trade.orionprotocol.io returns 521. Goldsky's community block subgraphs are retired and throttled, so it needs a deployment of our own.
+- ENSOffchain went red on HTTP 429 from the shared runner; it passes locally and the job was re-run.
+- Open: Pimlico's older `Live_configured_pimlico_rpc_activates` unit test needs PIMLICO_API_KEY.
+- Zcash: live three-then-two public block test through api.zecblock.com passes locally; added to `public-chain-native-cql.yml`. Synapse's API answers again but no recent RFQ transaction ids were found to pin.
+- Removed the keyed live test from the Pimlico unit project (the integration test covers it): 11/11 unit tests pass. Handover refreshed; Fhenix `endpoints` key documented.
+- Social run 47738772846 is green, so ActivityPub is verified: **152/240**.
+
+## 2026-12-06: group B result, duplicate runs, local engine runs and the master deletion - Cosmo (Claude)
+
+- Group B sources with unit and live tests: Pimlico, Biconomy, Farcaster, Zcash, Goldsky (public Delphi subgraph), Decentraland; ActivityPub is verified.
+- Group B blocked, by name: **GelatoNetwork** needs a reachable host (api.gelato.digital and relay.gelato.cloud do not resolve); **ReadyPlayerMe** needs a host (readyplayer.me does not resolve); **OrionProtocol** needs a host (trade.orionprotocol.io returns 521); **Synapse** needs three real RFQ transaction ids; **Arweave** needs a gateway that answers GitHub runners.
+- Cancelled 11 of my duplicate or superseded CI runs; while CI is backed up I push to Development only. Re-dispatching or merging my matrices would not reduce the job count and would lose their place in the queue.
+- My master commit 4d2178fba4 deleted 2,739 Docs files (`git add Docs` in a worktree holding only the edited files); the Tech Lead restored them in 52756e7083. Docs pushes now go through `Scripts/push_checked.py`, which refuses unnamed files and deletions (3 tests).
+- Local engine runs (throwaway labelled containers): Tigris passes; MinIO and AWSS3 failed because their tests left the SDK retry on (`MaxErrorRetry=0` required), fixed.
+
+### 2026-12-06: Cloudflare D1 and Workers KV native CQL, S3 test fix (Cosmo (Claude))
+
+- Added native CQL and live tests for CloudflareD1OASIS (d1-native-storage workflow) and CloudflareOASIS Workers KV (cloudflare-workers-kv-native-data workflow). Both build locally; not counted until CI is green.
+- MinIO and AWSS3 tests failed locally with "S3 storage requires MaxErrorRetry=0"; fixed. Not rerun: Docker Desktop stopped responding, so CI is the evidence. The Neo4j2 and Neo4jAura local runs did not finish for the same reason.
+- Of the unverified providers, the rest need an account, are dead, or are blocked by name (above); no further keyless one is open.
+- Added Scripts/push_checked.py (and tests), which refuses a push that changes unnamed files or deletes files.
+
+### 2026-12-06: Algolia, Ankr and QuickNode native CQL (Cosmo (Claude))
+
+- AlgoliaOASIS: native CQL over its holon index. Fixed a real defect found there: writes ignored HTTP failures and indexing tasks, and reads treated errors as "not found". Unit tests 7/7 locally. The live test needs an Algolia application and key (see ACTIONS-FOR-DAVID); not counted.
+- AnkrOASIS and QuickNodeOASIS: native CQL over the records ConfigureEvm stores on chain; evm-native-storage now runs the CQL suite for both against its local chain (no account needed). Builds locally; counted only when that run is green.
+
+### 2026-12-07: Infura on the shared EVM storage with native CQL (Cosmo (Claude))
+
+- InfuraOASIS gained ConfigureEvm (as Ankr and QuickNode have): storage and native CQL run on the OASIS storage contract through Infura's JSON-RPC. Added to evm-native-storage, which needs no account. Builds locally; counted only when that run is green. Without ConfigureEvm behaviour is unchanged.
+
+### 2026-12-07: 171/240 native CQL CI-verified (Cosmo (Claude))
+
+- Green: 15 jobs of storage-native-cql run 47741417671 (Neo4j2, Neo4jAura, Milvus, Scuttlebutt, OrbitDB, Pinecone, Pinot, Tigris, LanceDB, Neon, Druid, Marqo, Dapr, GUN, Turso), DenoDeploy, NetlifyBlobs, Convex and Aztec.
+- Red in that run: MinIO and AWSS3 (fixed earlier, rerun queued); Upstash and VercelKV waited on a /ping route serverless-redis-http does not have (fixed now).
+- check_cosmic_verified.py now keeps the full project name, so Neo4jOASIS.Aura counts separately from Neo4jOASIS.
+
+### 2026-12-07: the 69 remaining, and Holo, Temporal and Web3Core tests (Cosmo (Claude))
+
+- Split in NATIVE_CQL_REMAINING.md: 27 written and waiting for CI, 24 need an account or key, 14 retired or unreachable, 4 other.
+- Written this turn: Temporal workflow-history CQL source, CQL runs on the Holo Desktop and Unity conductor tests and for Web3Core on the EVM chain. All build locally; counted only when green.
+- Synapse: no FastBridge events found in recent blocks on Arbitrum or Base at the two addresses tried, so it still needs real transaction ids.
+
+### 2026-12-07: open defects in on-demand HoloOASIS (Cosmo (Claude), from code reading for the HoloNET sandbox session)
+
+- OPEN: the CQL Playground (Web4Site cql-playground.js) aborts a query after 15 to 35 s and never reads sidecar status, so a HoloOASIS first start (about 115 s on dev) shows as a timeout. Fix once the sandbox session lands the new status fields.
+- OPEN: replication delivery and sandbox cleanup use an activated HoloOASIS without a lease, and ActivateReadSourceAsync can cancel a half-done start. Sent to the HoloNET sandbox session, which is changing that code.
+
+### 2026-12-07: X10 runner limits and tooling repairs (Cosmo (Claude))
+
+- Added routing-v3 cohort and enforced call limits to the three X10 runners, with tests. Nothing hosted was run.
+- Fixed in Scripts/Sandbox: undefined unique_catalogue_properties, unbound `error` in reviewed_exact_key_source, stale session-credential test token (Dapr 3/3, credentials 9/9 now pass).
+- OPEN: test_hosted_exact_key_configuration still fails: Probe-ChromaHostedReadiness.py was lost in merge 7b3c52e29a and several candidate validations no longer raise.
+- X10a and X10b recorded as not built.
+
+## 2026-12-07 - X10 write trace - Cosmo (Claude)
+
+- Done: static trace of every server-side write the X10 runners cause; exact scope added to ACTIONS-FOR-DAVID. Nothing hosted was run.
+- OPEN (inferred, not reproduced): SandboxAvatarCleanup deletes the avatar from MongoDB first, so a later SQLite or Neo4j failure probably orphans those copies; it also never purges Cosmic* replication rows.
+- OPEN: test_hosted_exact_key_configuration still fails (Probe-ChromaHostedReadiness.py lost in merge 7b3c52e29a, plus validation cases).
+
+## 2026-12-07 - X10 hold work - Cosmo (Claude)
+
+- Fixed (failing test first): a demo avatar copy left in SQLite or Neo4j after a part-way failure is now found and removed; the primary copy is deleted last. Core Development a8d06af006.
+- Added DELETE api/sandbox/session and Scripts/Sandbox/Cleanup-HostedHyperdriveRouting.py (exact recorded ids only). SDK, MCP catalogue, Postman, gRPC/GraphQL and both sites updated.
+- Added .github/workflows/x10-isolated-acceptance.yml (isolated acceptance, not hosted). OPEN until its run is green.
+- OPEN: WEB6 Development holds the new MCP catalogue entry but the parent pin is not advanced, because it also holds unpinned API Audit reservation-sizing work.
+
+## 2026-12-07 - CI backlog and hosted tooling tests - Cosmo (Claude)
+
+- Every Development CI run queued since 03:49 UTC; 171/240 unchanged. Docker Desktop not running, so no local fallback.
+- OPEN: 8 of 42 test_hosted_exact_key_configuration tests fail. The Chroma probe was dropped by merges of 2026-11-19 and the test also needs reviewed_record_presets, which that script no longer has; six validation cases no longer raise. Needs reconstructing from the merged branches.
+
+## 2026-12-07 - Hosted tooling tests repaired - Cosmo (Claude)
+
+- Fixed: restored the Chroma probe and the tooling code the 19 November merges discarded (from 7b3c52e29a^1); restored the Sign Protocol descriptor review and the probe-record check for Weaviate, Upstash, InfluxDB, Couchbase and ArangoDB. 635/635 Python tooling tests pass locally. No test was deleted.
+- Added .github/workflows/sandbox-tooling-tests.yml (Python on Windows, Node on Ubuntu, no hosted calls). OPEN until its first run is green.
+
+## 7 December 2026 - native CQL runs counted and repaired - Cosmo (Claude)
+
+- 177/240. Added Farcaster, Pimlico, Biconomy, Goldsky and Decentraland (run 47751001451) and Cloudflare Workers KV (run 47752244127).
+- Fixed, awaiting CI: AWSS3 on MinIO never set COSMIC_AWSS3_NATIVE_URL or made its bucket; D1 soft-deleted its fixtures so the
+  independent observation found records; the MinIO storage workflow passed without running MinIONativeCqlTests.
+- Nostr had CQL code but no test any workflow ran. Added NostrNativeCqlTests (three signed public notes, then two); passes
+  locally against wss://nos.lol/, not counted until the popular-providers job is green. Checked that the other providers
+  listed as waiting have a workflow that runs their CQL. Cancelled my superseded queued X10 run 47763136671.
+- Run 47744963427 failures: Arweave's public gateway returns HTTP 500 to runners; TRON and ENS off-chain got HTTP 429
+  (ENS was already verified). Arweave now has ArweaveNativeCqlTests against the disposable arlocal gateway; builds,
+  not yet run in CI.
+- 07:50 UTC: my MinIO workflow edit had written a literal backspace into the YAML, so GitHub rejected the file
+  (run 47772455450). Fixed; all 494 workflow files now parse.
+- Remaining 63 re-split: 23 written and waiting for CI, 2 workable (Synapse, XMTP), 23 need David, 13 retired or
+  unreachable without a recorded official source, 2 not storage providers. Basechain was wrongly listed as unreachable:
+  it uses the Web3Core store, so the EVM job now runs its CQL (builds, not yet run). TRON's public source also admits the
+  PublicNode SolidityNode (never sent a TronGrid key); 35/35 unit tests including the live one pass locally.
+
+## 7 December 2026 - stopped for the PC reboot - Cosmo (Claude)
+
+Resume here (start nothing until the Tech Lead messages):
+- 177/240. Nothing uncommitted; Development 7ecdc8d72c, master d57ebc03c2. No local processes or containers of mine.
+- Check one run each, then add green providers to NATIVE_CQL_VERIFIED.txt and the two headlines: awss3-minio, d1-native-storage,
+  minio-native-storage, popular-providers (Nostr, Arweave and others), evm (47776035597, Basechain), public-chain
+  (47776035538, TRON), storage-native-cql, Holo, Temporal, Zcash, x10 isolated (47766462613), sandbox tooling (47766462701).
+- Then Synapse (needs real RFQ transaction ids); XMTP storage overlaps Atlas.
+
+## 7 December 2026 (evening) - queued runs counted - Cosmo (Claude)
+
+- 195/240: 18 of the 23 written providers passed their CQL on the real engine or service (AWSS3, CloudflareD1, MinIO,
+  Appwrite, Ceramic, ONION-Protocol, Urbit, Fastly, Tableland, Arweave, Web3Core, Basechain, Infura, Ankr, QuickNode,
+  TRON, Zcash, Temporal). The EVM job itself failed later on ConnextOASIS storage delete, after those CQL checks passed.
+- Not green yet: Upstash, VercelKV, Nostr, HoloOASIS.Desktop, HoloOASIS.Unity.
+- Fixed, awaiting CI: VercelKV sent "application/json; charset=utf-8", which the Redis REST server rejects; HoloOASIS
+  Desktop and Unity CQL tests never enrolled the reviewed catalogue the provider requires; Nostr's CQL test now has its
+  own job instead of running only after the storage suite. Upstash needs the hosted service (writes require a sync token
+  no emulator returns), so it left the storage CQL matrix and moves to the account list.
+- ACTIONS-FOR-DAVID: the 24 account-only providers are listed with the concrete step, merged into the existing account entries.
+- Synapse: real RFQ ids come from /pending-transactions/missing-claim. SynapsePublicNativeTests passes locally (9/9) and
+  joined public-chain-native-cql.yml; not counted until CI is green.
+
+## 2026-12-07 - Cosmo (Claude): CI failures after the reboot
+
+- Nostr storage (run 47772452439): not the same cause as the CQL work; the CQL step never ran because the storage step failed first. The collection read after a delete failed once (Nostr storage passed the 7 runs before); the provider's message was not recorded, so the root cause is still open. The two storage modes now use separate Nostr authors (the second mode's failure was only leftovers of the first), and the test prints the provider's errors so the next failure names its cause.
+- X10 isolated acceptance (run 47766462613): WEB4 takes its port from `PORT`, so the flow was calling a port nothing served. Workflow fixed.
+- Sandbox tooling tests (run 47766462701): the dead proxy also applied to checkout. Now only the test steps get it.
+- Public-chain CQL: Arweave `/info` HTTP 500 and Ritual HTTP 429 from public endpoints. The job now makes three spaced attempts (test re-run only on a reported rate limit, never Bittensor).
+- Open: all new runs are queued on GitHub; native CQL count stays 195/240 until they pass.
+- Nostr storage defect found by reading the backend (not shown to be the CI failure): writes were dated from a per-process counter that ran ahead of the clock, so a later write from another instance could be older than the stored event and be ignored. Each write is now dated after what the relays hold for that key. A two-instance check was added to the storage test; compiles, waiting on CI.
+- Cancelled three of my superseded queued runs to shorten the queue.
+- HoloOASIS.Desktop native CQL passed on a real conductor (run 47916040850, 4/4 tests on ded220223): 196/240.
+- VercelKV (run 47916040937, all storage-native-cql jobs green) and HoloOASIS.Unity (run 47916040869) native CQL passed: 198/240.
+- Tess found that no workflow ran the two live Solana public tests (SolanaPublicAccountsNative, SolanaPublicCSharpDemoNative): added a solana job to public-chain-native-cql; waiting on CI.
+- XMTP native CQL added (XMTPOASIS.Cql.cs, over Atlas's EVM storage from PR 573) with a check in the EVM storage conformance; builds, waiting on evm-native-storage.
+- X10 isolated (run 47917703771) now reaches the CQL isolation check and stopped on CQL_ADMISSION_REQUIRED: the isolated WEB4 now gets the sandbox's zero-price admission profile. Tooling tests (run 47917703821): 633 ran, one module could not import `yaml`; the job installs it. Both waiting on CI.
+- Nostr (social run 47935106247, 1/1 passed) and XMTP (EVM storage run 47935642976, 78/78 incl. XMTP async with CQL) native CQL passed: 200/240.
+- X10 isolated run 47944541216: WEB4 refused the admission profile without SUBSCRIPTION_USAGE_ENABLED; now set. Tooling tests (run 47944541221) pass.
+- Synapse native CQL passed (public-chain run 47935106861; Solana's two live tests passed in the same run): 201/240. Nostr storage run 47935106645: the shared suite passed; only my new two-instance check failed (it saved with children, which the provider refuses) - fixed. In that run Arweave's job failed on the public gateway, and the Dapr, GUN, Marqo, Pinot, OrbitDB, Pinecone and Scuttlebutt storage jobs failed and are being diagnosed.
+- X10 isolated run 47978914778 failed to compile WEB4 (Core gitlink had Warp's avatar-name code before its DNA/Common definitions reached Development); Development has both now, so the workflow was dispatched again.
+- Nostr storage failure root cause (Tech Lead asked): reproduced on a local nostr-rs-relay container (1 run in 6 failed: "Error loading holons: The operation was canceled"). The relay logged one connection open for 30.0 s with nothing sent: it accepted the connection and never answered. The backend opens a new connection per exchange (about 5,400 in the six runs) and waited 30 s for a reply, then failed. Fix: each relay exchange is tried up to three times on a new connection with a 10 s reply deadline (queries and signed-event publishes are idempotent; refusals, bad signatures and caller cancellation are not retried). After the fix 12 of 12 local runs passed (one took 10 s longer, a retried stall). The container and temp files were removed. CI to confirm on the next popular-providers run.
+- X10 isolated run 48016595565: WEB4 now builds and starts, but sandbox/session answers 400 with no code. The acceptance script now prints the server's message so the next run names the cause. Popular providers run 47984094316 passed (Nostr storage green, other storage jobs green). Public-chain run 47980906441: only Arweave failed (public gateway).
+- Nostr relay-client contract written down (Docs/Devs/NOSTR_STORAGE_RELAY_CLIENT.md) and covered by NostrRelayClientContractTests: a real WebSocket relay that goes silent (87/87 unit tests pass locally). The reply deadline is now an internal constructor argument so the tests run in under a second.
+- Denominator (Tech Lead 2026-12-08): EdgeSQLite and HoloOASIS.Edge are not storage providers, so native CQL is 201/238. The 13 retired or unreachable providers leave once Atlas confirms each (asked); then 201/225. The 24 needing David's accounts stay in ACTIONS-FOR-DAVID, sent to the Tech Lead grouped by service (21 accounts).
