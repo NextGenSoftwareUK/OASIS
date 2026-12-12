@@ -91,7 +91,7 @@ namespace NextGenSoftware.OASIS.API.Providers.EOSIOOASIS
                 if (_transferRepository != null && !string.IsNullOrWhiteSpace(transation.SendToAddressAfterMinting))
                 {
                     // Mint NFT by transferring from zero address (minting)
-                    var mintResult = await _transferRepository.TransferEosNft(walletResult.Result, transation.SendToAddressAfterMinting, 0, transation.Symbol ?? "SYS");
+                    var mintResult = await _transferRepository.TransferEosNft(walletResult.Result, null /* no caller key on this path: refused */, transation.SendToAddressAfterMinting, 0, transation.Symbol ?? "SYS");
 
                     if (mintResult != null && !mintResult.IsError && mintResult.Result != null)
                     {
