@@ -1,0 +1,80 @@
+name: Qualify owned Xata native platform
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [work/sandy-track9]
+    paths:
+      - '.github/workflows/qualify-web4-xata-native.yml'
+      - 'Scripts/TestHosts/qualify_xata_owned_oss.py'
+
+permissions:
+  contents: read
+
+jobs:
+  xata-native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 85
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: xataio/xata
+          ref: 2fb9de3c60b59fc02577b091bb7889b2be292a24
+          path: sandy-xata-reference
+          persist-credentials: false
+      - name: Start the upstream Xata platform and prove its native SQL branch
+        shell: bash
+        env:
+          XATA_RECEIPT: ${{ runner.temp }}/sandy-xata-receipt.json
+        run: |
+          set -euo pipefail
+          fixture_dir=$(mktemp -d "$RUNNER_TEMP/sandy-xata.XXXXXXXX")
+          cluster="sandy-xata-$GITHUB_RUN_ID"
+          export KUBECONFIG="$fixture_dir/kubeconfig"
+          export PATH="$fixture_dir:$PATH"
+          cleanup() {
+            if [[ -n "${tilt_pid:-}" ]]; then
+              kill -- "-$tilt_pid" 2>/dev/null || true
+              wait "$tilt_pid" 2>/dev/null || true
+            fi
+            if command -v kind >/dev/null; then kind delete cluster --name "$cluster"; fi
+            rm -rf -- "$fixture_dir"
+          }
+          trap cleanup EXIT
+          curl --fail --silent --show-error --location --proto '=https' \
+            https://kind.sigs.k8s.io/dl/v0.31.0/kind-linux-amd64 -o "$fixture_dir/kind"
+          echo 'eb244cbafcc157dff60cf68693c14c9a75c4e6e6fedaf9cd71c58117cb93e3fa  kind' | (cd "$fixture_dir" && sha256sum --check --status)
+          chmod 0755 "$fixture_dir/kind"
+          curl --fail --silent --show-error --location --proto '=https' \
+            https://github.com/tilt-dev/tilt/releases/download/v0.35.1/tilt.0.35.1.linux.x86_64.tar.gz -o "$fixture_dir/tilt.tar.gz"
+          echo '065fd7ced548e30e2959f4b46273e987b9a46c5b78cf94da6946b84e7e3b3396  tilt.tar.gz' | (cd "$fixture_dir" && sha256sum --check --status)
+          tar -xzf "$fixture_dir/tilt.tar.gz" -C "$fixture_dir" tilt
+          kind create cluster --name "$cluster" --wait 8m
+          test "$(kubectl config current-context)" = "kind-$cluster"
+          (
+            cd sandy-xata-reference
+            exec setsid tilt up --stream -- core envoy-auth
+          ) > "$fixture_dir/tilt.log" 2>&1 &
+          tilt_pid=$!
+          deadline=$((SECONDS + 2500))
+          while true; do
+            status=$(curl --silent --max-time 3 -H 'Host: localhost' --output /dev/null --write-out '%{http_code}' http://127.0.0.1:5081/organizations || true)
+            if [[ "$status" = 401 || "$status" = 403 ]] && kubectl -n xata rollout status deployment/auth --timeout=3s; then break; fi
+            if (( SECONDS >= deadline )) || ! kill -0 "$tilt_pid" 2>/dev/null; then
+              kubectl get deployments,pods -A
+              printf 'Xata gateway readiness failed with HTTP %s.\n' "$status"
+              exit 1
+            fi
+            sleep 10
+          done
+          python3 -B Scripts/TestHosts/qualify_xata_owned_oss.py
+      - name: Upload native Xata SQL and restriction evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: sandy-xata-native-proof
+          path: ${{ runner.temp }}/sandy-xata-receipt.json
+          if-no-files-found: error
+          retention-days: 7

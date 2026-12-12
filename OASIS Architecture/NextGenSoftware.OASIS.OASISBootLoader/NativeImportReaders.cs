@@ -1,4 +1,7 @@
 using NextGenSoftware.OASIS.API.Providers.SynapseOASIS;
+using NextGenSoftware.OASIS.API.Providers.ENSOASIS;
+using NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS;
+using NextGenSoftware.OASIS.API.Providers.EOSIOOASIS;
 using NextGenSoftware.OASIS.API.Providers.deBridgeOASIS;
 using NextGenSoftware.OASIS.API.Providers.HyperlaneOASIS;
 using NextGenSoftware.OASIS.API.Providers.CardanoOASIS;
@@ -158,7 +161,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.TigrisOASIS, ProviderType.UpstashOASIS, ProviderType.PineconeOASIS, ProviderType.PgVectorOASIS,
             ProviderType.VercelKVOASIS, ProviderType.LitestreamOASIS, ProviderType.QuestDBOASIS, ProviderType.BigQueryOASIS,
             ProviderType.RavenDBOASIS, ProviderType.OracleDBOASIS, ProviderType.CouchbaseOASIS,
-            ProviderType.HashgraphOASIS, ProviderType.SuiOASIS, ProviderType.ScrollOASIS, ProviderType.MonadOASIS, ProviderType.RoninOASIS, ProviderType.ArbitrumOASIS, ProviderType.AvalancheOASIS, ProviderType.FantomOASIS, ProviderType.BNBChainOASIS, ProviderType.BasechainOASIS, ProviderType.MarqoOASIS, ProviderType.ConvexOASIS, ProviderType.CosmosBlockChainOASIS, ProviderType.CelestiaOASIS, ProviderType.AkashOASIS, ProviderType.LayerZeroOASIS, ProviderType.HyperlaneOASIS, ProviderType.deBridgeOASIS, ProviderType.SynapseOASIS, ProviderType.BlockStackOASIS, ProviderType.ChainflipOASIS, ProviderType.SignProtocolOASIS, ProviderType.FilecoinOASIS, ProviderType.LayerZeroV2OASIS, ProviderType.GUNOASIS, ProviderType.FarcasterOASIS, ProviderType.BlockscoutOASIS, ProviderType.WormholeOASIS, ProviderType.PolybaseOASIS, ProviderType.EASOASIS, ProviderType.LineaOASIS, ProviderType.PolygonOASIS,
+            ProviderType.HashgraphOASIS, ProviderType.SuiOASIS, ProviderType.ScrollOASIS, ProviderType.MonadOASIS, ProviderType.RoninOASIS, ProviderType.ArbitrumOASIS, ProviderType.AvalancheOASIS, ProviderType.FantomOASIS, ProviderType.BNBChainOASIS, ProviderType.BasechainOASIS, ProviderType.MarqoOASIS, ProviderType.ConvexOASIS, ProviderType.CosmosBlockChainOASIS, ProviderType.CelestiaOASIS, ProviderType.AkashOASIS, ProviderType.LayerZeroOASIS, ProviderType.HyperlaneOASIS, ProviderType.deBridgeOASIS, ProviderType.SynapseOASIS, ProviderType.ChainLinkOASIS, ProviderType.ENSOASIS, ProviderType.EOSIOOASIS, ProviderType.TelosOASIS, ProviderType.BlockStackOASIS, ProviderType.ChainflipOASIS, ProviderType.SignProtocolOASIS, ProviderType.FilecoinOASIS, ProviderType.LayerZeroV2OASIS, ProviderType.GUNOASIS, ProviderType.FarcasterOASIS, ProviderType.BlockscoutOASIS, ProviderType.WormholeOASIS, ProviderType.PolybaseOASIS, ProviderType.EASOASIS, ProviderType.LineaOASIS, ProviderType.PolygonOASIS,
             ProviderType.AbstractOASIS, ProviderType.BerachainOASIS, ProviderType.SeiOASIS, ProviderType.ZkSyncOASIS, ProviderType.ImmutableZkEVMOASIS, ProviderType.TONOASIS, ProviderType.RadixOASIS, ProviderType.AlgorandOASIS,
             ProviderType.StarknetOASIS, ProviderType.PolkadotOASIS, ProviderType.BittensorOASIS, ProviderType.CardanoOASIS, ProviderType.StoryProtocolOASIS, ProviderType.RootstockOASIS, ProviderType.ElrondOASIS, ProviderType.ZcashOASIS
         };
@@ -227,6 +230,10 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.HyperlaneOASIS => new HyperlaneNativeMessageReader(),
             ProviderType.deBridgeOASIS => new DeBridgeNativeOrderReader(),
             ProviderType.SynapseOASIS => new SynapseNativeRfqReader(),
+            ProviderType.EOSIOOASIS => new AntelopeNativeBlockReader(ProviderType.EOSIOOASIS),
+            ProviderType.TelosOASIS => new AntelopeNativeBlockReader(ProviderType.TelosOASIS),
+            ProviderType.ChainLinkOASIS => new ChainLinkNativeRoundReader(),
+            ProviderType.ENSOASIS => new EnsNativeRegistryReader(),
             ProviderType.AkashOASIS => new CometBftNativeTransactionReader(ProviderType.AkashOASIS),
             ProviderType.AbstractOASIS => new EvmNativeLogReader(ProviderType.AbstractOASIS),
             ProviderType.BerachainOASIS => new EvmNativeLogReader(ProviderType.BerachainOASIS),
