@@ -57,7 +57,7 @@ namespace NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS
                 return await ActivateQuerySourceAsync(default);
 
             var r = new OASISResult<bool>();
-            try { var res = await GetAsync("stats"); r.Result = res != null; r.Message = "BlockscoutOASIS activated"; }
+            try { var res = await GetAsync("stats"); IsProviderActivated = true; r.Result = true; r.Message = "BlockscoutOASIS activated"; }
             catch (Exception ex) { OASISErrorHandling.HandleError(ref r, $"Blockscout activation failed: {ex.Message}", ex); }
             return r;
         }
@@ -133,7 +133,7 @@ namespace NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS
             var r = new OASISResult<IEnumerable<IHolon>>();
             try
             {
-                var result = await GetAsync($"addresses/{k}/transactions?limit=50&filter=to%7Cfrom");
+                var result = await GetAsync($"addresses/{k}/transactions");
                 var items = result["items"] as JArray ?? new JArray();
                 var holons = new List<IHolon>();
                 foreach (var tx in items)
@@ -157,7 +157,7 @@ namespace NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS
             var r = new OASISResult<IEnumerable<IHolon>>();
             try
             {
-                var result = await GetAsync("blocks?limit=20");
+                var result = await GetAsync("blocks");
                 var items = result["items"] as JArray ?? new JArray();
                 var holons = new List<IHolon>();
                 foreach (var block in items)
@@ -239,9 +239,9 @@ namespace NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS
         public override async Task<OASISResult<IAvatarDetail>> LoadAvatarDetailByUsernameAsync(string u, int v = 0) { var r = new OASISResult<IAvatarDetail>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
         public override async Task<OASISResult<IAvatarDetail>> SaveAvatarDetailAsync(IAvatarDetail ad) { var r = new OASISResult<IAvatarDetail>(); OASISErrorHandling.HandleError(ref r, "BlockscoutOASIS is a read-only block explorer API; it cannot save or update avatar details."); return r; }
         public override async Task<OASISResult<IEnumerable<IAvatarDetail>>> LoadAllAvatarDetailsAsync(int v = 0) { var r = new OASISResult<IEnumerable<IAvatarDetail>>(); OASISErrorHandling.HandleError(ref r, "BlockscoutOASIS is a read-only block explorer API; it has no OASIS avatar index to list."); return r; }
-        public override async Task<OASISResult<IEnumerable<IHolon>>> SaveHolonsAsync(IEnumerable<IHolon> holons, bool sc = true, bool rec = true, int md = 0, int cd = 0, bool coe = true, bool scop = false) { var r = new OASISResult<IEnumerable<IHolon>>(); var l = new List<IHolon>(); foreach (var h in holons) { var sr = await SaveHolonAsync(h, sc, rec, md, coe, scop); if (sr.IsError) { OASISErrorHandling.HandleError(ref r, $"Error saving holon {h.Id}: {sr.Message}"); if (!coe) return r; } else l.Add(sr.Result); } r.Result = l; return r; }
+        public override async Task<OASISResult<IEnumerable<IHolon>>> SaveHolonsAsync(IEnumerable<IHolon> holons, bool sc = true, bool rec = true, int md = 0, int cd = 0, bool coe = true, bool scop = false) { var r = new OASISResult<IEnumerable<IHolon>>(); if (holons is null) { OASISErrorHandling.HandleError(ref r, "No holons were supplied to save."); return r; } var l = new List<IHolon>(); foreach (var h in holons) { var sr = await SaveHolonAsync(h, sc, rec, md, coe, scop); if (sr.IsError) { OASISErrorHandling.HandleError(ref r, $"Error saving holon {h.Id}: {sr.Message}"); if (!coe) return r; } else l.Add(sr.Result); } r.Result = l; return r; }
         public override async Task<OASISResult<IEnumerable<IHolon>>> LoadHolonsForParentAsync(Guid id, HolonType t = HolonType.All, bool lc = true, bool rec = true, int md = 0, int cd = 0, bool coe = true, bool lcfp = false, int v = 0) { var r = new OASISResult<IEnumerable<IHolon>>(); OASISErrorHandling.HandleError(ref r, "BlockscoutOASIS is a read-only block explorer API; holons cannot be looked up by OASIS parent Guid. Use LoadHolonsForParentAsync with a provider key."); return r; }
-        public override async Task<OASISResult<IEnumerable<IHolon>>> LoadHolonsByMetaDataAsync(string mk, string mv, HolonType t = HolonType.All, bool lc = true, bool rec = true, int md = 0, int cd = 0, bool coe = true, bool lcfp = false, int v = 0) { if (mk == "address") return await LoadHolonsForParentAsync(mv, t, lc, rec, md, cd, coe, lcfp, v); return new OASISResult<IEnumerable<IHolon>> { Result = new List<IHolon>() }; }
+        public override async Task<OASISResult<IEnumerable<IHolon>>> LoadHolonsByMetaDataAsync(string mk, string mv, HolonType t = HolonType.All, bool lc = true, bool rec = true, int md = 0, int cd = 0, bool coe = true, bool lcfp = false, int v = 0) { if (mk == "address") return await LoadHolonsForParentAsync(mv, t, lc, rec, md, cd, coe, lcfp, v); var r = new OASISResult<IEnumerable<IHolon>>(); OASISErrorHandling.HandleError(ref r, "BlockscoutOASIS can only look up holons by the \"address\" metadata key."); return r; }
         public override async Task<OASISResult<IEnumerable<IHolon>>> LoadHolonsByMetaDataAsync(Dictionary<string, string> m, MetaKeyValuePairMatchMode mm, HolonType t = HolonType.All, bool lc = true, bool rec = true, int md = 0, int cd = 0, bool coe = true, bool lcfp = false, int v = 0) { var r = new OASISResult<IEnumerable<IHolon>>(); OASISErrorHandling.HandleError(ref r, "BlockscoutOASIS is a read-only block explorer API; it has no holon metadata index."); return r; }
         public override async Task<OASISResult<IHolon>> DeleteHolonAsync(Guid id) { var r = new OASISResult<IHolon>(); OASISErrorHandling.HandleError(ref r, "BlockscoutOASIS is a read-only block explorer API; it cannot delete holons."); return r; }
         public override async Task<OASISResult<IHolon>> DeleteHolonAsync(string k) { var r = new OASISResult<IHolon>(); OASISErrorHandling.HandleError(ref r, "Blockscout is read-only; deletion not supported."); return r; }
