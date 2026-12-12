@@ -1,0 +1,9 @@
+# Hosted app-owner USD overage consent
+
+6 December 2026, Mike (GPT). The dev WEB4 administrator provisioned one disposable Bronze pooled app account and assigned the authorized sandbox payer as owner. The account had available app overage pricing, disabled overages and zero statements. Background Edge opened the shipping Subscription Usage route on portal a9a19db81c, selected the exact disposable app settings, entered the minimum USD 0.50 cap, checked the consent control and clicked Turn on. The panel rendered Saved. Independent WEB4 readback confirmed the enabled state, current bound consent and USD 0.50 cap.
+
+The exact Turn off control restored disabled app overages with zero statements and estimated charges. The administrator then disabled the app account and removed its assigned owner. Independent admin and owner reads confirmed the disabled record was absent from the owner’s list. No app key was used or retained, and no invoice, metered usage or payment was submitted. The browser profile was removed. Existing isolated draft and disable receipts already cover those controls. One additional hosted action passed.
+
+## Invoice fixture availability
+
+The four remaining invoice controls need real sandbox statements in the applicable personal and app owner scopes, including recoverable statements for Retry. The selected dev payer passed both consent paths, but both statement lists were empty. GitHub Actions secret metadata for OASIS and its `OASIS / dev` environment contained no Stripe or overage fixture names. Organization secret metadata was outside this connection’s permissions. No secret values were read. The existing native Stripe sandbox test expects an owned test key, customer, subscription and isolated ledger fixture, so it cannot substitute for the portal’s app and personal invoice actions.

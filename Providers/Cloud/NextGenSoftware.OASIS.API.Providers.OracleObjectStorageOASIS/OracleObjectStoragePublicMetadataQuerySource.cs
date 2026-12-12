@@ -64,7 +64,7 @@ public sealed class OracleObjectStoragePublicMetadataQuerySource : KeyValueStora
         {
             var transport = (SocketsHttpHandler)NativeConnectionGuard.CreateGuardedHttpHandler();
             transport.UseCookies = false;
-            transport.UseProxy = false;
+            transport.UseProxy = NativeConnectionGuard.AllowPrivate;
             handler = transport;
         }
         return new ObjectMetadataBackend(owner, catalogue, new HttpClient(handler));

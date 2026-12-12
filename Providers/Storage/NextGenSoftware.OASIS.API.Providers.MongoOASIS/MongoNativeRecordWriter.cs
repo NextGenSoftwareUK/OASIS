@@ -17,7 +17,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS;
 
 internal static partial class MongoNativeRecordWriter
 {
-    internal static async Task<OASISResult<T>> SaveAsync<T>(IMongoCollection<T> records,T holon,bool updating,bool synchronous,bool preserveChildren=false,bool retainAccountHistory=false,PlannedHolonWrite childRoleWrite=null) where T:HolonBase
+    internal static async Task<OASISResult<T>> SaveAsync<T>(IMongoCollection<T> records,T holon,bool updating,bool synchronous,bool preserveChildren=false,bool retainAccountHistory=false,PlannedHolonWrite childRoleWrite=null,IClientSessionHandle session=null) where T:HolonBase
     {
         var entered=false;var validatingPayload=false;
         try
@@ -37,7 +37,7 @@ internal static partial class MongoNativeRecordWriter
                 // avatar state can normalize during mapping and cause a false CAS conflict.
                 var lookup=Builders<T>.Filter.Where(row=>row.HolonId==holon.HolonId && row.DeletedDate==DateTime.MinValue);
                 var rendered=lookup.Render(new RenderArgs<T>(records.DocumentSerializer,records.Settings.SerializerRegistry));
-                var query=raw.Find(rendered).Limit(2);
+                var query=(session==null?raw.Find(rendered):raw.Find(session,rendered)).Limit(2);
                 var originals=synchronous ? query.ToList():await query.ToListAsync().ConfigureAwait(false);
                 if(originals.Count>1) throw new StorageIdentityAmbiguousException();
                 var original=originals.SingleOrDefault();
@@ -108,7 +108,8 @@ internal static partial class MongoNativeRecordWriter
             entered=true;
             if(updating)
             {
-                var replaced=synchronous ? writer.ReplaceOne(expected,replacement):await writer.ReplaceOneAsync(expected,replacement).ConfigureAwait(false);
+                var replaced=session!=null ? await writer.ReplaceOneAsync(session,expected,replacement).ConfigureAwait(false)
+                    :synchronous ? writer.ReplaceOne(expected,replacement):await writer.ReplaceOneAsync(expected,replacement).ConfigureAwait(false);
                 if(!replaced.IsAcknowledged) throw new InvalidDataException("Mongo record update was not acknowledged.");
                 if(replaced.MatchedCount==0)
                 {
@@ -116,6 +117,7 @@ internal static partial class MongoNativeRecordWriter
                     return new OASISResult<T> {IsError=true,ErrorCode=StorageLifecycleConflictException.ErrorCode,Exception=conflict,Message=conflict.Message};
                 }
             }
+            else if(session!=null) await writer.InsertOneAsync(session,replacement).ConfigureAwait(false);
             else if(synchronous) writer.InsertOne(replacement);
             else await writer.InsertOneAsync(replacement).ConfigureAwait(false);
             return new OASISResult<T> {Result=holon,IsSaved=true,SavedCount=1};

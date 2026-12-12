@@ -120,7 +120,9 @@ public sealed class PolygonIdSchemaQuerySource : KeyValueStorageProviderBase,
             if (handler is null)
             {
                 var guarded = (SocketsHttpHandler)NativeConnectionGuard.CreateGuardedHttpHandler();
-                guarded.AllowAutoRedirect = false; guarded.UseProxy = false; guarded.UseCookies = false;
+                guarded.AllowAutoRedirect = false;
+                guarded.UseProxy = NativeConnectionGuard.AllowPrivate;
+                guarded.UseCookies = false;
                 handler = guarded;
             }
             client = new HttpClient(handler);
