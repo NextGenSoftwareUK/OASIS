@@ -83,6 +83,9 @@ namespace NextGenSoftware.OASIS.API.Providers.PgVectorOASIS
                     await cmd.ExecuteNonQueryAsync();
                 }
 
+                await using (var engineTables = new NpgsqlCommand(NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS.PostgresConditionalEngine.SchemaSql, conn))
+                    await engineTables.ExecuteNonQueryAsync();
+
                 IsProviderActivated = true;
                 result.Result = true;
             }

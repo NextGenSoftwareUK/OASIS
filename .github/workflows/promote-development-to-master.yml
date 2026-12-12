@@ -16,9 +16,10 @@ on:
         type: string
         default: Development
 
+# Every write (private submodule fetches, pushes and pull requests) uses PRIVATE_SUBMODULE_PAT, so the
+# workflow's own GITHUB_TOKEN only needs to read.
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 concurrency:
   group: promote-development-to-master
@@ -36,14 +37,30 @@ jobs:
           submodules: recursive
           fetch-depth: 0
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
 
       - name: Fetch Development
-        run: git fetch origin "$SOURCE_REF"
+        env:
+          # The private-repo token reaches git only in this step, through a credential helper that reads
+          # it from the environment. Checkout does not persist it in .git/config.
+          GIT_TERMINAL_PROMPT: '0'
+          GIT_CONFIG_COUNT: '1'
+          GIT_CONFIG_KEY_0: credential.https://github.com.helper
+          GIT_CONFIG_VALUE_0: '!f() { if [ "$1" = get ]; then echo username=x-access-token; echo "password=$GIT_HTTPS_TOKEN"; fi; }; f'
+          GIT_HTTPS_TOKEN: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+        run: |
+          git check-ref-format --branch "$SOURCE_REF" > /dev/null
+          git fetch origin "$SOURCE_REF"
 
       - name: Open missing submodule promotion pull requests
         id: submodules
         env:
           GH_TOKEN: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          GIT_TERMINAL_PROMPT: '0'
+          GIT_CONFIG_COUNT: '1'
+          GIT_CONFIG_KEY_0: credential.https://github.com.helper
+          GIT_CONFIG_VALUE_0: '!f() { if [ "$1" = get ]; then echo username=x-access-token; echo "password=$GIT_HTTPS_TOKEN"; fi; }; f'
+          GIT_HTTPS_TOKEN: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
         run: |
           set -euo pipefail
           : > /tmp/submodule-promotions.md
@@ -94,6 +111,11 @@ jobs:
         if: steps.submodules.outputs.pending == 'false'
         env:
           TARGET_BRANCH: promotion/development-to-master
+          GIT_TERMINAL_PROMPT: '0'
+          GIT_CONFIG_COUNT: '1'
+          GIT_CONFIG_KEY_0: credential.https://github.com.helper
+          GIT_CONFIG_VALUE_0: '!f() { if [ "$1" = get ]; then echo username=x-access-token; echo "password=$GIT_HTTPS_TOKEN"; fi; }; f'
+          GIT_HTTPS_TOKEN: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
         run: |
           set -euo pipefail
           git config user.name 'github-actions[bot]'

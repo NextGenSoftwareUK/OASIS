@@ -45,7 +45,7 @@ public class PolkadotVerificationCancellationTests
             Environment.SetEnvironmentVariable(names[1], "cancel-verification");
             Environment.SetEnvironmentVariable(names[2], OperatingSystem.IsWindows() ? @"\\.\pipe\" + pipeName : Path.Combine(Path.GetTempPath(), "CoreFxPipe_" + pipeName));
             using var provider = new PolkadotOASIS("http://127.0.0.1:1");
-            typeof(PolkadotOASIS).GetField("_isActivated", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(provider, true);
+            typeof(PolkadotOASIS).GetProperty("_isActivated", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(provider, true);
             typeof(PolkadotOASIS).GetProperty("ReportedGenesisHash")!.SetValue(provider, "0x" + new string('a', 64));
             var constructor = typeof(UsageExecutionHandle).GetConstructors(BindingFlags.Instance | BindingFlags.NonPublic)
                 .Single(value => value.GetParameters().Length == 5);
