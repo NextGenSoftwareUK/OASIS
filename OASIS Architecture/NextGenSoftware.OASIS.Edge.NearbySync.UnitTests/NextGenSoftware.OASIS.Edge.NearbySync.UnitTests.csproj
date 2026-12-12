@@ -9,4 +9,7 @@
   <ItemGroup>
     <ProjectReference Include="../NextGenSoftware.OASIS.Edge.NearbySync/NextGenSoftware.OASIS.Edge.NearbySync.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <None Include="Vectors/*.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

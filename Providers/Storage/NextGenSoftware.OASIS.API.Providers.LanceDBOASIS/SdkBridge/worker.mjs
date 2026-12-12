@@ -175,7 +175,13 @@ try {
       result = { id: request.id, ok: true, result: value };
       if (Buffer.byteLength(JSON.stringify(result)) > 8 * 1024 * 1024) fail('LANCE_RESPONSE_BUDGET');
     } catch (error) {
-      const candidate = error?.code ?? error?.name ?? 'LanceError';
+      let candidate = error?.code ?? error?.name ?? 'LanceError';
+      if ((readOnly || request?.args?.readOnly === true) && !error?.code) {
+        const message = typeof error?.message === 'string' ? error.message : '';
+        if (/permission denied|access denied/i.test(message)) candidate = 'LANCE_READ_ONLY_PERMISSION';
+        else if (/read.only file system/i.test(message)) candidate = 'LANCE_READ_ONLY_FILESYSTEM';
+        else if (/no such file|table not found|does not exist/i.test(message)) candidate = 'LANCE_READ_ONLY_DATASET_MISSING';
+      }
       const errorType = /^[A-Za-z0-9_]+$/.test(candidate) ? candidate : 'LanceError';
       result = { id: request?.id ?? 0, ok: false, errorType };
     }

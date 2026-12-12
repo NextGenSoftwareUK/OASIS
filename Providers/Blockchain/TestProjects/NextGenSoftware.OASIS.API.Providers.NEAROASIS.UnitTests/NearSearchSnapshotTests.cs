@@ -35,7 +35,7 @@ public class NearSearchSnapshotTests
         var service=Activator.CreateInstance(serviceType,new object[]{"http://127.0.0.1:1","localnet","contract.local","sender.local","unused","node",Path.Combine(AppContext.BaseDirectory,"Fixtures","storage-snapshot.mjs")})!;
         var flags=BindingFlags.Instance|BindingFlags.NonPublic;
         typeof(NEAROASIS).GetField("_sdk",flags)!.SetValue(provider,service);
-        typeof(NEAROASIS).GetField("_isActivated",flags)!.SetValue(provider,true);
+        typeof(NEAROASIS).GetProperty("_isActivated",flags)!.SetValue(provider,true);
         const string setting="OASIS_NEAR_STORAGE_ENCRYPTION_KEY";var previous=Environment.GetEnvironmentVariable(setting);
         var key=RandomNumberGenerator.GetBytes(32);
         try{
