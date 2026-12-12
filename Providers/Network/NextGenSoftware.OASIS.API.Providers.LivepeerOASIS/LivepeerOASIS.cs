@@ -25,7 +25,7 @@ namespace NextGenSoftware.OASIS.API.Providers.LivepeerOASIS
     public class LivepeerOASIS : OASISStorageProviderBase, IOASISStorageProvider, IOASISNETProvider
     {
         private readonly HttpClient _httpClient;
-        private bool _isActivated;
+        private bool _isActivated { get => IsProviderActivated; set => IsProviderActivated = value; }
 
         public LivepeerOASIS(string apiKey = "")
         {

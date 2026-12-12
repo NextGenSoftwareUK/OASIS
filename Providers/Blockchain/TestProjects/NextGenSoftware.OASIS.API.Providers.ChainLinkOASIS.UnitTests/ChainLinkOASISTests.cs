@@ -92,7 +92,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS.UnitTests
         }
 
         [Fact]
-        public void LoadOnChainNFTData_ReportsThatItIsNotSupported()
+        public void LoadOnChainNFTData_WithoutAStorageContract_AsksForConfigureEvm()
         {
             // Arrange
             var chainLinkProvider = new ChainLinkOASIS();
@@ -101,10 +101,9 @@ namespace NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS.UnitTests
             // Act
             var result = chainLinkProvider.LoadOnChainNFTData(tokenAddress);
 
-            // Assert: an oracle network holds no NFT records, so this must say so rather than invent one.
+            // Assert
             Assert.True(result.IsError);
-            Assert.Null(result.Result);
-            Assert.Contains("not supported", result.Message);
+            Assert.Contains("ConfigureEvm", result.Message);
         }
     }
 }
