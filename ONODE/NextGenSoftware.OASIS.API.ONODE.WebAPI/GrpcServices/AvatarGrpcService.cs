@@ -21,7 +21,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
             {
                 await ActivateProviderIfSpecifiedAsync(request.ProviderType, request.SetGlobally);
 
-                var avatarType = ParseEnum(request.AvatarType, AvatarType.User);
+                // Only a Wizard may choose the type of a new avatar, as in the REST route.
+                var avatarType = Security.NodeRoutingGuard.IsWizard(context.GetHttpContext())
+                    ? ParseEnum(request.AvatarType, AvatarType.User) : AvatarType.User;
 
                 var result = await AvatarManager.RegisterAsync(
                     request.Title,
@@ -305,6 +307,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
             if (string.IsNullOrWhiteSpace(providerType)) return;
             if (!System.Enum.TryParse<ProviderType>(providerType, true, out var pt)) return;
             if (pt == ProviderType.Default || pt == ProviderType.None) return;
+            // The interceptor lets a non-Wizard through only when this is already the active provider.
+            if (!setGlobally && pt == ProviderManager.Instance.CurrentStorageProviderType?.Value) return;
 
             await OASISBootLoader.OASISBootLoader.GetAndActivateStorageProviderAsync(pt, null, false, setGlobally);
         }
