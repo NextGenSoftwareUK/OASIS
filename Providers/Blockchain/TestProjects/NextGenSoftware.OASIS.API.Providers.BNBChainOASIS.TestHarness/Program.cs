@@ -16,6 +16,11 @@ namespace NextGenSoftware.OASIS.API.Providers.BNBChainOASIS.TestHarness
     {
         static async Task Main(string[] args)
         {
+            // A local Anvil chain with the OASIS storage contract deployed (Scripts/CI/deploy_harness_evm.cjs): one real round trip.
+            if (await global::NextGenSoftware.OASIS.Providers.TestHarnessSupport.LocalChainRoundTrip.RunAsync("BNBChainOASIS",
+                    (rpc, key, contract, chainId) => new BNBChainOASIS(rpc, key, contract, chainId)))
+                return;
+
             Console.WriteLine("🚀 BNB Chain OASIS Provider Test Harness");
             Console.WriteLine("==========================================");
             Console.WriteLine();

@@ -17,6 +17,10 @@ namespace NextGenSoftware.OASIS.API.Providers.OptimismOASIS.TestHarness
 
         public static async Task Main(string[] args)
         {
+            if (await global::NextGenSoftware.OASIS.Providers.TestHarnessSupport.LocalChainRoundTrip.RunAsync("OptimismOASIS",
+                    (rpc, key, contract, chain) => new global::NextGenSoftware.OASIS.API.Providers.OptimismOASIS.OptimismOASIS(rpc, key, contract, chain)))
+                return;
+
             Console.WriteLine("=== OptimismOASIS Test Harness ===");
             Console.WriteLine("Testing OptimismOASIS integration with OASIS...\n");
 

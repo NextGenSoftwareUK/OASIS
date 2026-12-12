@@ -15,6 +15,7 @@
       "SmtpUser": "",
       "SmtpPass": ""
     },
+    "ONODE": { "HostProfile": { "Name": "", "CanRunSidecars": true, "AllowedSidecars": [], "MaxMemoryMB": 0, "Architecture": "x64", "IdleSleep": { "Enabled": false, "IdleMinutes": 5 } } },
     "StorageProviders": {
       //"DefaultProviders": "MongoDBOASIS, SQLLiteDBOASIS, Neo4JOASIS, IPFSOASIS, HoloOASIS, EOSIOOASIS, EthereumOASIS, ThreeFoldOASIS",
       "AutoReplicationProviders": "MongoDBOASIS, SQLLiteDBOASIS, Neo4jOASIS, IPFSOASIS, HoloOASIS, EOSIOOASIS, EthereumOASIS, ThreeFoldOASIS",
@@ -22,34 +23,43 @@
       "AutoLoadBalanceProviders": "MongoDBOASIS, SQLLiteDBOASIS, Neo4jOASIS, IPFSOASIS, HoloOASIS, EOSIOOASIS, EthereumOASIS, ThreeFoldOASIS",
 
       "HoloOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "ConnectionString": "ws://localhost:8888",
         "HolochainVersion": "Redux" //Can be Redux or RSM.
       },
       "MongoDBOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "ConnectionString": "444",
         "DBName": "OASISAPI"
       },
       "SQLLiteDBOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "ConnectionString": "Data Source=OASISSQLLiteDB.db"
       },
       "EOSIOOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "ConnectionString": ""
       },
       "SEEDSOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "ConnectionString": "https://node.hypha.earth"
       },
       "ThreeFoldOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "ConnectionString": ""
       },
       "EthereumOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "ConnectionString": ""
       },
       "Neo4jOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "ConnectionString": "http://localhost:7474",
         "Username": "",
         "Password": ""
       },
       "IPFSOASIS": {
+        "ConnectionMode": "External", "LocalAddress": "",
         "ConnectionString": "http://localhost:5001",
         "CatalogueRootPointerPath": "/data/IPFS/catalogue-root"
       }

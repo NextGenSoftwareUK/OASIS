@@ -22,7 +22,8 @@ internal sealed class RitualPublicBlockReader : IDisposable
     {
         var handler = (SocketsHttpHandler)NativeConnectionGuard.CreateGuardedHttpHandler();
         handler.UseCookies = false;
-        handler.UseProxy = false;
+        // Keep public deployments direct. Owned development environments may use their configured proxy.
+        handler.UseProxy = NativeConnectionGuard.AllowPrivate;
         client = new HttpClient(handler);
     }
 

@@ -1,3 +1,4 @@
+using NextGenSoftware.OASIS.API.Core.Queries;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -38,7 +39,7 @@ public partial class HolonRepository
             :ExecuteAtomicHolonWrite(null,request,token,initialReplicaBaseline:true,expectedStorage:expectedStorage);
 
     private void PrepareReplicaModels(SqliteConnection connection,SqliteTransaction native,PreparedGraph graph,
-        Dictionary<string,HolonModel> persisted,CommittedHolonReplicaPlan plan)
+        Dictionary<string,HolonModel> persisted,CommittedHolonReplicaPlan plan,CosmicConcreteTypeWriteCapture concrete)
     {
         var prior=new Dictionary<string,IHolon>();var conflicts=new List<string>();
         if(plan.IsInitialBaseline)
@@ -101,6 +102,8 @@ public partial class HolonRepository
             record.ProviderUniqueStorageKey[ProviderType.SQLLiteDBOASIS]=previous?.ProviderUniqueStorageKey!=null
                 && previous.ProviderUniqueStorageKey.TryGetValue(ProviderType.SQLLiteDBOASIS,out var key) ? key:model.Id;
             var prepared=CreateHolonModel(record,record.Id);prepared.ProviderRevisionId=Guid.NewGuid();
+            if (concrete?.Routes.TryGetValue(record.Id, out var route) == true)
+                StampCapturedConcreteValues(record, prepared, route, concrete.Catalog);
             graph.Models[index]=prepared;
         }
     }

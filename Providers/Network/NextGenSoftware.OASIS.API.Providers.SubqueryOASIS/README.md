@@ -49,8 +49,6 @@ the source. Task integration is undergoing cloud qualification; hosted acceptanc
 and browser verification remain open. Do not apply task settings to a release
 that has not passed its exact source/image gates.
 
-[Current evidence and remaining gates](../../../Docs/WIP/COSMIC%20ORM/SUBQUERY_PUBLIC_SOURCE_STATUS.md).
-
 ## Usage
 
 Register in your `OASIS_DNA.json`:

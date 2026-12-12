@@ -18,6 +18,7 @@ public sealed class OLandFulfilmentWorker(IServiceProvider services, ILogger<OLa
         using var timer = new PeriodicTimer(TimeSpan.FromSeconds(settings.FulfilmentPollSeconds));
         while (!stoppingToken.IsCancellationRequested)
         {
+            await NextGenSoftware.OASIS.API.Core.Services.Hosting.IdleSleep.WaitUntilAwakeAsync(stoppingToken);
             if (settings.Enabled)
             {
                 try

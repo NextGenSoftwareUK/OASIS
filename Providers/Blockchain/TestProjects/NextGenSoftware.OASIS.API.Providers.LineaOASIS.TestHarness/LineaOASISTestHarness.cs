@@ -17,6 +17,10 @@ namespace NextGenSoftware.OASIS.API.Providers.LineaOASIS.TestHarness
 
         public static async Task Main(string[] args)
         {
+            if (await global::NextGenSoftware.OASIS.Providers.TestHarnessSupport.LocalChainRoundTrip.RunAsync("LineaOASIS",
+                    (rpc, key, contract, chain) => new global::NextGenSoftware.OASIS.API.Providers.LineaOASIS.LineaOASIS(rpc, key, contract, chain)))
+                return;
+
             Console.WriteLine("=== LineaOASIS Test Harness ===");
             Console.WriteLine("Testing LineaOASIS integration with OASIS...\n");
 

@@ -61,7 +61,7 @@ public sealed class HolonReplicaInitializationIntent
     public string BaselineFingerprint {get;}
     public string Fingerprint {get;}
     public IReadOnlyList<Guid> RootIds {get;}
-    internal HolonReplicaInitializationIntent(Guid actor,Guid operation,HolonReplicationObligation source,string route,string policy,CommittedHolonReplicaPlan plan)
+    internal HolonReplicaInitializationIntent(Guid actor,Guid operation,HolonReplicationObligation source,string route,string policy,(string Fingerprint, IReadOnlyList<Guid> RootIds) plan)
     {
         OperatorId=actor;InitializationOperationId=operation;SourceOperationId=source.Inspection.OperationId;
         Sequence=source.Inspection.Sequence;AttemptCount=source.Inspection.AttemptCount;SourcePayloadDigest=source.PayloadDigest;
@@ -134,8 +134,7 @@ public sealed class HolonReplicaInitializationPreparation
             || Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(source.Result.PayloadJson)))!=intent.SourcePayloadDigest)
             return Failed("COSMIC_REPLICA_INITIALIZATION_SOURCE_CHANGED","The source obligation changed after the repair was authorized.",source?.Exception);
         var original=CommittedHolonReplicaPayload.Read(source.Result.PayloadJson);
-        return new(new CommittedHolonReplicaRequest(intent.InitializationOperationId,original.SourceId,original.SourceAuthority,
-            original.ActorId,original.Operation,original.Roots,original.SaveChildren,original.Recursive,original.MaxChildDepth));
+        return new(CommittedHolonReplicaPlan.CreateInitialBaselineRequest(original,intent.InitializationOperationId,_targetId));
     }
 
     private async Task<OASISResult<HolonReplicaInitializationIntent>> PrepareCoreAsync(Guid operatorId,long sequence,Guid initializationOperationId,bool allowCompleted,CancellationToken token)
@@ -170,9 +169,8 @@ public sealed class HolonReplicaInitializationPreparation
                 || head.Result.State!=inspection.State || head.Result.AttemptCount!=inspection.AttemptCount || head.Result.ErrorCode!=inspection.ErrorCode
                 || head.Result.RecoveryEvidence==null || head.Result.RecoveryEvidence.RequiresNativeReconciliation)
                 return Error("COSMIC_REPLICA_INITIALIZATION_NOT_HEAD","Initialization must bind the current held target queue head.",head?.Exception);
-            var baseline=new CommittedHolonReplicaRequest(initializationOperationId,original.SourceId,original.SourceAuthority,original.ActorId,
-                original.Operation,original.Roots,original.SaveChildren,original.Recursive,original.MaxChildDepth);
-            var plan=CommittedHolonReplicaPlan.CreateInitialBaseline(baseline,_targetAuthority);
+            var baseline=CommittedHolonReplicaPlan.CreateInitialBaselineRequest(original,initializationOperationId,_targetId);
+            var plan=CommittedHolonReplicaPlan.ReviewInitialBaseline(baseline,_targetAuthority);
             var beforePolicy=CommittedHolonReplicaPayload.Capture(baseline);
             var approval=await Authorized(Context(HolonReplicaInitializationAuthorizationStage.ApproveInitialization,operatorId,sequence,initializationOperationId,baseline,frozen),token).ConfigureAwait(false);
             if(approval.IsError)return Error(approval.ErrorCode,approval.Message,approval.Exception);

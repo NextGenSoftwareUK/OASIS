@@ -17,6 +17,64 @@ namespace NextGenSoftware.OASIS.API.Providers.OpenSearchOASIS;
 
 public partial class OpenSearchOASIS : ICosmicQueryStorageProvider
 {
+    public static OpenSearchOASIS ForOwnedSandboxQueries(string key, string certificateHash, Guid probeId)
+        => new OwnedSandboxReadSource(key, certificateHash, probeId);
+
+    private sealed class OwnedSandboxReadSource(string key, string certificateHash, Guid probeId) :
+        OpenSearchOASIS(CreateClient(certificateHash), "https://opensearch:9200", "oasisreader", key), ICosmicReadOnlyQueryActivation, IDisposable
+    {
+        public async Task<OASISResult<bool>> ActivateQuerySourceAsync(CancellationToken cancellationToken)
+        {
+            IsProviderActivated = false;
+            try
+            {
+                using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                deadline.CancelAfter(TimeSpan.FromSeconds(8));
+                using var request = new HttpRequestMessage(HttpMethod.Get,
+                    $"{_baseUrl}/oasis_holons/_doc/{probeId:D}");
+                using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, deadline.Token);
+                response.EnsureSuccessStatusCode();
+                using var document = await ReadNativeResponseAsync(response, 65536, deadline.Token);
+                var point = document.RootElement;
+                if (point.GetProperty("_id").GetString() != probeId.ToString("D") ||
+                    point.GetProperty("_index").GetString() != "oasis_holons" || !point.GetProperty("found").GetBoolean())
+                    throw new InvalidDataException("The native OpenSearch document differed from the probe identity.");
+                var source = point.GetProperty("_source");
+                var row = JsonSerializer.Deserialize<Holon>(source.GetRawText(), _jsonOpts);
+                if (row == null || row.Id != probeId || !row.IsPublic || row.IsDeleted)
+                    throw new InvalidDataException("The native OpenSearch teaching record did not match its exact public identity.");
+                IsProviderActivated = true;
+                return new(true);
+            }
+            catch (Exception error)
+            {
+                return new(false)
+                {
+                    IsError = true,
+                    ErrorCount = 1,
+                    Exception = error,
+                    ErrorCode = cancellationToken.IsCancellationRequested ? "CQL_QUERY_CANCELLED" : "CQL_SOURCE_UNAVAILABLE",
+                    Message = "The owned OpenSearch query source could not be activated."
+                };
+            }
+        }
+
+        private static HttpClient CreateClient(string certificateHash)
+        {
+            var expected = Convert.FromHexString(certificateHash);
+            return new HttpClient(new HttpClientHandler
+            {
+                AllowAutoRedirect = false, UseProxy = false,
+                ServerCertificateCustomValidationCallback = (request, certificate, _, _) =>
+                    request.RequestUri is { Host: "opensearch", Port: 9200 } && certificate != null &&
+                    System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(expected,
+                        certificate.GetCertHash(System.Security.Cryptography.HashAlgorithmName.SHA256))
+            });
+        }
+
+        public void Dispose() => _http.Dispose();
+    }
+
     public ProviderType QueryProviderType => Core.Enums.ProviderType.OpenSearchOASIS;
     public CosmicQueryCapabilities QueryCapabilities => OpenSearchCqlCompiler.Capabilities;
 
@@ -52,10 +110,22 @@ public partial class OpenSearchOASIS : ICosmicQueryStorageProvider
                 return Error("CQL_QUERY_LIMIT", "Result budget must be between 1 and 10,000.");
             var admission = QueryCapabilities.AdmitPlan(plan);
             if (admission.IsError) return Error(admission.ErrorCode, admission.Message);
+            // The authorized catalogue comes from scope and read access; content compiles to the search body.
+            var scope = CosmicQuery<T>.Create(plan.Query.Scope).WithReadAccess(plan.Query.ReadAccess);
+            if (scope.IsError) return Error(scope.ErrorCode, scope.Message);
+            var shape = OpenSearchCqlCompiler.CompileSearch(plan.Query, QueryProviderType, Array.Empty<Guid>());
+            if (shape.IsError) return Error(shape.ErrorCode, shape.Message);
+            var catalogue = OpenSearchCqlCompiler.Compile(scope.Result, QueryProviderType);
+            if (catalogue.IsError) return Error(catalogue.ErrorCode, catalogue.Message);
+            // Identity-only selections keep the real-time multi-get (it also serves pre-content documents).
             var selected = OpenSearchCqlCompiler.Compile(plan.Query, QueryProviderType);
-            if (selected.IsError) return Error(selected.ErrorCode, selected.Message);
             if (IsVersionControlEnabled) return Error("CQL_CAPABILITY_UNSUPPORTED", "Version-control mode needs a verified revision query policy.");
             cancellationToken.ThrowIfCancellationRequested();
+            if (selected.IsError)
+            {
+                if (!IsProviderActivated) return Error("CQL_PROVIDER_INACTIVE", "Activate the configured OpenSearch indices before querying.");
+                return await ExecuteContentQueryAsync(plan, catalogue.Result, maximumResults, cancellationToken);
+            }
             if (!IsProviderActivated)
                 return Error("CQL_PROVIDER_INACTIVE", "Activate the configured OpenSearch indices before querying.");
 
@@ -109,5 +179,49 @@ public partial class OpenSearchOASIS : ICosmicQueryStorageProvider
         { return Error("CQL_QUERY_LIMIT", "Complete native response exceeds 4 MiB.", cause); }
         catch (Exception cause)
         { return Error("CQL_QUERY_FAILED", "Native OpenSearch query failed; no partial rows published.", cause); }
+    }
+
+    private async Task<OASISResult<IReadOnlyList<IHolon>>> ExecuteContentQueryAsync<T>(CosmicQueryPlan<T> plan,
+        IReadOnlyList<Guid> catalogue, int maximumResults, CancellationToken cancellationToken) where T : IHolon
+    {
+        OASISResult<IReadOnlyList<IHolon>> Error(string code, string message) => new() { IsError = true, ErrorCount = 1, ErrorCode = code, Message = message };
+        if (catalogue.Count == 0) return new(Array.AsReadOnly(Array.Empty<IHolon>())) { IsLoaded = true };
+        // Documents written before the CQL content fields (or with unindexed text) would be silently missed: refuse.
+        using (var count = new HttpRequestMessage(HttpMethod.Post, $"{_baseUrl}/{IdxHolons}/_count")
+            { Content = new StringContent(OpenSearchCqlCompiler.CompileReadinessCount(catalogue).ToJsonString(), Encoding.UTF8, "application/json") })
+        {
+            using var counted = await _http.SendAsync(count, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+            counted.EnsureSuccessStatusCode();
+            using var total = await ReadNativeResponseAsync(counted, 64 * 1024, cancellationToken);
+            if (total.RootElement.GetProperty("count").GetInt64() != 0)
+                return Error("CQL_CONTENT_INDEX_INCOMPLETE", "Some authorized holons predate the OpenSearch CQL content fields or exceed the indexed text length; re-save them before content queries.");
+        }
+        var body = OpenSearchCqlCompiler.CompileSearch(plan.Query, QueryProviderType, catalogue);
+        if (body.IsError) return Error(body.ErrorCode, body.Message);
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"{_baseUrl}/{IdxHolons}/_search")
+            { Content = new StringContent(body.Result.ToJsonString(), Encoding.UTF8, "application/json") };
+        using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+        response.EnsureSuccessStatusCode();
+        using var document = await ReadNativeResponseAsync(response, 4 * 1024 * 1024, cancellationToken);
+        var admitted = new HashSet<Guid>(catalogue);
+        var rows = new List<IHolon>();
+        foreach (var hit in document.RootElement.GetProperty("hits").GetProperty("hits").EnumerateArray())
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var key = hit.GetProperty("_id").GetString();
+            if (!Guid.TryParseExact(key, "D", out var id) || key != id.ToString("D") || !admitted.Contains(id)
+                || hit.GetProperty("_index").GetString() != IdxHolons)
+                throw new InvalidDataException("Native search returned a document outside the authorized catalogue.");
+            var source = hit.GetProperty("_source");
+            var row = DecodeDocument<Holon>(source);
+            if (row == null || row.Id != id || source.TryGetProperty("isDeleted", out var deleted) && deleted.ValueKind == JsonValueKind.True
+                || row.IsDeleted || !plan.Query.ReadAccess.CanRead(row))
+                throw new InvalidDataException("Native holon differs from read authority.");
+            row.Children = Array.Empty<IHolon>();
+            rows.Add(row);
+        }
+        if (rows.Count > maximumResults) return Error("CQL_QUERY_LIMIT", "Complete page exceeds result budget.");
+        var page = rows.ToArray();
+        return new(Array.AsReadOnly<IHolon>(page)) { IsLoaded = true, LoadedCount = page.Length };
     }
 }

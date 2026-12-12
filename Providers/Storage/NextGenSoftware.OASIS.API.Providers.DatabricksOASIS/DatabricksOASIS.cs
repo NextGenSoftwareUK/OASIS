@@ -46,6 +46,8 @@ namespace NextGenSoftware.OASIS.API.Providers.DatabricksOASIS
         {
             _baseUrl = workspaceUrl.TrimEnd('/');
             _warehouseId = warehouseId;
+            ProviderName = "DatabricksOASIS";
+            ProviderDescription = "Databricks SQL warehouse storage over Delta tables.";
             ProviderType = new EnumValue<ProviderType>(Core.Enums.ProviderType.DatabricksOASIS);
             ProviderCategory = new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.StorageLocalAndNetwork);
 

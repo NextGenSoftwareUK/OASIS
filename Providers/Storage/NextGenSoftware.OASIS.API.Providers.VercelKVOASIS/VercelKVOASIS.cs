@@ -20,8 +20,10 @@ namespace NextGenSoftware.OASIS.API.Providers.VercelKVOASIS
     /// Stores OASIS avatars and holons in Vercel KV. Vercel KV is Upstash Redis, reached over the Upstash REST API with the
     /// KV_REST_API_URL and KV_REST_API_TOKEN values from the Vercel project.
     /// </summary>
-    public class VercelKVOASIS : KeyValueStorageProviderBase, IOASISDBStorageProvider
+    public partial class VercelKVOASIS : KeyValueStorageProviderBase, IOASISDBStorageProvider, IDisposable
     {
+        private readonly UpstashRestBackend _backend;
+
         public VercelKVOASIS(string restApiUrl, string restApiToken)
             : this(new UpstashRestBackend(restApiUrl, restApiToken, null))
         {
@@ -29,15 +31,17 @@ namespace NextGenSoftware.OASIS.API.Providers.VercelKVOASIS
 
         internal VercelKVOASIS(UpstashRestBackend backend) : base(backend)
         {
+            _backend = backend;
             ProviderName = "VercelKVOASIS";
             ProviderDescription = "Vercel KV provider: OASIS avatars and holons in Vercel KV (Upstash Redis REST).";
             ProviderType = new EnumValue<ProviderType>(Core.Enums.ProviderType.VercelKVOASIS);
             ProviderCategory = new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.Storage);
             ProviderCapabilities.Add(new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.Network));
         }
+        public void Dispose() => _backend.Dispose();
     }
 
-    internal sealed class UpstashRestBackend : IKeyValueBackend
+    internal sealed class UpstashRestBackend : IKeyValueBackend, IDisposable
     {
         private readonly HttpClient _http;
 
@@ -52,7 +56,9 @@ namespace NextGenSoftware.OASIS.API.Providers.VercelKVOASIS
 
         private async Task<JsonElement> CommandAsync(CancellationToken ct, params string[] command)
         {
-            using var content = new StringContent(JsonSerializer.Serialize(command), Encoding.UTF8, "application/json");
+            using var content = new StringContent(JsonSerializer.Serialize(command), Encoding.UTF8);
+            // Redis REST servers match the media type exactly; JSON takes no charset parameter.
+            content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/json");
             using var response = await _http.PostAsync(string.Empty, content, ct);
             var body = await response.Content.ReadAsStringAsync(ct);
             using var doc = JsonDocument.Parse(string.IsNullOrWhiteSpace(body) ? "{}" : body);
@@ -96,6 +102,8 @@ namespace NextGenSoftware.OASIS.API.Providers.VercelKVOASIS
             var pong = await CommandAsync(cancellationToken, "PING");
             if (pong.GetString() != "PONG") throw new HttpRequestException($"Vercel KV PING returned '{pong}'.");
         }
+
+        public void Dispose() => _http.Dispose();
 
         private static string EscapeGlob(string value)
         {

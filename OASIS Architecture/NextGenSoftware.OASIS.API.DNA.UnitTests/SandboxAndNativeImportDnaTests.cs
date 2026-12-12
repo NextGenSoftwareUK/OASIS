@@ -50,6 +50,8 @@ namespace NextGenSoftware.OASIS.API.DNA.UnitTests
             dna.OASIS.Sandbox.DemoAvatarUsernamePrefix.Should().Be("sandbox-");
         }
 
+        private static JToken Serialized(object? value) => value == null ? JValue.CreateNull() : JToken.FromObject(value);
+
         private static void AssertMatches(JToken? section, object defaults)
         {
             section.Should().NotBeNull("the default DNA file must list this section");
@@ -58,7 +60,11 @@ namespace NextGenSoftware.OASIS.API.DNA.UnitTests
             {
                 var listed = ((JObject)section!)[property.Name];
                 listed.Should().NotBeNull($"{property.Name} must be listed in the default DNA file");
-                listed!.ToObject(property.PropertyType).Should().Be(property.GetValue(defaults), $"{property.Name} in the default DNA file must equal its default");
+                // Compare serialized values: nested settings objects have no value equality of their own.
+                var expected = property.GetValue(defaults);
+                var actual = listed!.ToObject(property.PropertyType);
+                JToken.DeepEquals(Serialized(actual), Serialized(expected)).Should().BeTrue(
+                    $"{property.Name} in the default DNA file must equal its default (file {Serialized(actual)}, code {Serialized(expected)})");
             }
             ((JObject)section!).Properties().Select(p => p.Name).Should().BeEquivalentTo(properties.Select(p => p.Name),
                 "the default DNA file must not list a setting the code does not have");

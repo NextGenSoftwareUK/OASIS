@@ -20,7 +20,13 @@ namespace NextGenSoftware.OASIS.API.Providers.SuiOASIS.TestHarness
             Console.WriteLine("=== SuiOASIS Test Harness ===");
             Console.WriteLine("Testing SuiOASIS integration with OASIS...\n");
 
-            _provider = new SuiOASIS();
+            var rpc = Environment.GetEnvironmentVariable("OASIS_LOCAL_SUI_RPC");
+            _provider = string.IsNullOrWhiteSpace(rpc)
+                ? new SuiOASIS()
+                : new SuiOASIS(rpc, "localnet", Environment.GetEnvironmentVariable("OASIS_LOCAL_SUI_CHAIN_ID"),
+                    Environment.GetEnvironmentVariable("OASIS_LOCAL_SUI_PACKAGE"),
+                    Environment.GetEnvironmentVariable("OASIS_LOCAL_SUI_PRIVATE_KEY"),
+                    Environment.GetEnvironmentVariable("OASIS_LOCAL_SUI_STORAGE_OBJECT"));
 
             try
             {

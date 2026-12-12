@@ -1,0 +1,12 @@
+{
+  "date": "2026-11-28",
+  "run": 46166889254,
+  "digest": "sha256:29ded2ab7f82adbfec0400bb7caa16050524f507f254fe4ac84d7518e732aeaa",
+  "onlyTag": "04af18bc9e30169cfd60bfc7237df76069fc59e0",
+  "versionId": 1654558264,
+  "removed": true,
+  "absenceVerified": true,
+  "acceptedImagesTouched": false,
+  "laptopReclaimedBytesClaimed": 0,
+  "credentialNote": "Local metadata request403; existing repository package-write job token completed exact deletion. No new credential or owner action."
+}

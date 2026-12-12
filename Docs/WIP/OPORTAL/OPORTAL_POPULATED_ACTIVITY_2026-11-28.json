@@ -1,0 +1,62 @@
+{
+  "date": "2026-11-28",
+  "run": 46187144962,
+  "done": 2,
+  "total": 2,
+  "source": "bf5dd313a517e02454b2b9867bd9f147c472a46c",
+  "portal": "1ba3b45b4a31b03baa9152ede0a7b4a5f620019e",
+  "image": "sha256:91b7c3c0532af08abe3dc385c0f426187407ab26fde57bf733270f1ca5ab0787",
+  "artifact": {
+    "id": 15279958449,
+    "bytes": 4341,
+    "sha256": "1e7c95548145d3eacbcb2b439e685e4f6154fec779e2384b2d14b09a646dadbf"
+  },
+  "checks": {
+    "realKarmaApiWrites": 3,
+    "positiveAwards": [
+      200,
+      225
+    ],
+    "negativeDebit": 50,
+    "independentStoredFeedReadback": true,
+    "ownerIdentityMatched": true,
+    "providerContext": "MongoDBOASIS",
+    "typeAndSourceFilters": true,
+    "noMatchState": true,
+    "signedAmounts": true,
+    "dateRendering": true,
+    "manualRefresh": true,
+    "explicitLiveStart": true,
+    "normalCloseStopsLive": true,
+    "providerActivityFilter": true
+  },
+  "cleanup": {
+    "ownedContainersAbsent": true,
+    "ownedNetworkAbsent": true,
+    "ephemeralDatabaseVolumesRemoved": true,
+    "web5ProcessStopped": true,
+    "web5DnaAbsent": true
+  },
+  "apiGracefulExit": 0,
+  "packageContainerAbsent": true,
+  "sharedAtlasOperations": 0,
+  "hosted": false,
+  "allChainTransactionsAccepted": false,
+  "localOutputCreated": false,
+  "failedAttempt": {
+    "run": 46186093299,
+    "reason": "A500karma debit exceeded425earned; durable ledger correctly rejected it. Fixture now uses canonical50debit, no product guard bypass.",
+    "artifact": {
+      "id": 15280215409,
+      "bytes": 3323,
+      "sha256": "70fb50a54c63bf92b9c7a9e373fb912cd762993eceac5efda9ccf22a56337a1e"
+    },
+    "cleanup": {
+      "ownedContainersAbsent": true,
+      "ownedNetworkAbsent": true,
+      "ephemeralDatabaseVolumesRemoved": true,
+      "web5ProcessStopped": true,
+      "web5DnaAbsent": true
+    }
+  }
+}

@@ -13,26 +13,44 @@ namespace NextGenSoftware.OASIS.API.Providers.CouchDBOASIS.UnitTests;
 [TestClass]
 public class CouchDbCqlExecutionTests
 {
+    // Emulates CouchDB Mango _find for identity selections: intersects every _id $in, honours IsDeleted,
+    // _id order, skip and limit. Content operators are verified natively in CI.
     private sealed class Handler:HttpMessageHandler
     {
-        public string Mode="valid"; public List<Guid> Reads=new();
+        public string Mode="valid"; public List<Guid> Reads=new(); public List<JsonObject> Finds=new();
         public TaskCompletionSource Started=new(TaskCreationOptions.RunContinuationsAsynchronously);
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,CancellationToken token)
         {
-            Assert.AreEqual(HttpMethod.Get,request.Method,"CQL cannot write or scan");
-            Assert.AreEqual("?conflicts=true",request.RequestUri!.Query);
-            var id=Guid.Parse(request.RequestUri.Segments.Last());Reads.Add(id);
+            Assert.AreEqual(HttpMethod.Post,request.Method,"CQL issues one read-only Mango _find");
+            Assert.IsTrue(request.RequestUri!.AbsolutePath.EndsWith("/_find"));
+            var find=JsonNode.Parse(await request.Content!.ReadAsStringAsync(token))!.AsObject();Finds.Add(find);
+            Assert.AreEqual(true,find["conflicts"]!.GetValue<bool>());
             if(Mode=="cancel"){Started.SetResult();await Task.Delay(Timeout.Infinite,token);}
-            if(Mode=="missing")return new(HttpStatusCode.NotFound);
-            if(Mode=="http" || Mode=="lateHttp" && Reads.Count==2)return new(HttpStatusCode.ServiceUnavailable);
-            var row=new Holon{Id=Mode=="wrongHolon"?Guid.NewGuid():id,Name="coffee"};
-            if(Mode=="deleted")row.DeletedDate=DateTime.UtcNow;
-            var body=JsonNode.Parse(JsonSerializer.Serialize(row))!.AsObject();
-            body["_id"]=Mode=="wrongNative"?Guid.NewGuid().ToString("D"):id.ToString("D");
-            body["_rev"]=Mode=="missingRevision"?"":"1-a";
-            if(Mode=="conflict")body["_conflicts"]=new JsonArray("2-other");
-            if(Mode=="oversized")body["padding"]=new string('x',4*1024*1024);
-            return new(HttpStatusCode.OK){Content=new StringContent(Mode=="malformed"?"!":body.ToJsonString(),Encoding.UTF8,"application/json")};
+            if(Mode=="http" || Mode=="lateHttp")return new(HttpStatusCode.ServiceUnavailable);
+            IEnumerable<Guid>? selected=null;
+            foreach(var condition in find["selector"]!["$and"]!.AsArray())
+                if(condition!["_id"]?["$in"] is JsonArray ids)
+                {
+                    var set=ids.Select(id=>Guid.Parse(id!.GetValue<string>())).ToArray();
+                    selected=selected==null?set:selected.Intersect(set).ToArray();
+                }
+            var rows=(selected??Array.Empty<Guid>()).OrderBy(id=>id.ToString("D"),StringComparer.Ordinal).ToList();
+            if(Mode=="missing" || Mode=="deleted")rows.Clear(); // CouchDB filters deleted rows natively.
+            rows=rows.Skip(find["skip"]!.GetValue<int>()).Take(find["limit"]!.GetValue<int>()).ToList();
+            var docs=new JsonArray();
+            foreach(var id in rows)
+            {
+                Reads.Add(id);
+                var row=new Holon{Id=Mode=="wrongHolon"?Guid.NewGuid():id,Name="coffee"};
+                var body=JsonNode.Parse(JsonSerializer.Serialize(row))!.AsObject();
+                body["_id"]=Mode=="wrongNative"?Guid.NewGuid().ToString("D"):id.ToString("D");
+                body["_rev"]=Mode=="missingRevision"?"":"1-a";
+                if(Mode=="conflict")body["_conflicts"]=new JsonArray("2-other");
+                if(Mode=="oversized")body["padding"]=new string('x',4*1024*1024);
+                docs.Add(body);
+            }
+            var payload=new JsonObject{["docs"]=docs};
+            return new(HttpStatusCode.OK){Content=new StringContent(Mode=="malformed"?"!":payload.ToJsonString(),Encoding.UTF8,"application/json")};
         }
     }
     private static (CouchDBOASIS P,Handler H,CosmicQuery<Holon> Q,Guid[] Ids) Setup(int count=1)
@@ -48,7 +66,7 @@ public class CouchDbCqlExecutionTests
     private static CosmicQueryPlan<Holon> Plan(CouchDBOASIS p,CosmicQuery<Holon> q)
         => CosmicQueryPlanner.Plan(q,ProviderType.CouchDBOASIS,new[]{new CosmicQueryTarget(ProviderType.CouchDBOASIS,p.QueryCapabilities)}).Result;
     [TestMethod]
-    public async Task ThreeRecordCatalogueSelectsTwoNativeReads()
+    public async Task ThreeRecordCatalogueSelectsTwoNativeRows()
     {
         var(p,h,q,ids)=Setup(3);var chosen=ids.Take(2).ToArray();
         var result=await p.ExecuteCosmicQueryAsync(Plan(p,q.Where(r=>chosen.Contains(r.Id)).Result));
@@ -67,6 +85,17 @@ public class CouchDbCqlExecutionTests
     {
         var(p,h,q,_)=Setup(2);h.Mode=mode;var result=await p.ExecuteCosmicQueryAsync(Plan(p,q));
         Assert.AreEqual("CQL_QUERY_FAILED",result.ErrorCode);Assert.IsNull(result.Result);
+    }
+    [TestMethod]
+    public async Task ContentPredicatesCompileIntoTheFindSelector()
+    {
+        var(p,h,q,_)=Setup(2);
+        var result=await p.ExecuteCosmicQueryAsync(Plan(p,q.Where(r=>r.Name.StartsWith("co.f",StringComparison.Ordinal) && r.Name!="tea").Result));
+        Assert.IsFalse(result.IsError,result.Message);
+        var selector=h.Finds.Single()["selector"]!.ToJsonString();
+        StringAssert.Contains(selector,"\"$regex\":\"^co" + "\\\\" + ".f\"");
+        StringAssert.Contains(selector,"\"$exists\":false");
+        StringAssert.Contains(selector,"\"IsDeleted\":{\"$ne\":true}");
     }
     [TestMethod]
     public async Task ConflictingRevisionsReject()
@@ -98,12 +127,13 @@ public class CouchDbCqlExecutionTests
     public async Task UnsupportedVersionModeRejectsBeforeHttp()
     {
         var(p,h,q,_)=Setup();p.IsVersionControlEnabled=true;var result=await p.ExecuteCosmicQueryAsync(Plan(p,q));
-        Assert.AreEqual("CQL_CAPABILITY_UNSUPPORTED",result.ErrorCode);Assert.AreEqual(0,h.Reads.Count);
+        Assert.AreEqual("CQL_CAPABILITY_UNSUPPORTED",result.ErrorCode);Assert.AreEqual(0,h.Finds.Count);
     }
     [TestMethod]
-    public async Task PagingAppliesAfterCompleteNativeSelection()
+    public async Task PagingIsAppliedNativelyInOneFind()
     {
         var(p,h,q,_)=Setup(3);var result=await p.ExecuteCosmicQueryAsync(Plan(p,q.Skip(1).Take(1).Result));
-        Assert.IsFalse(result.IsError,result.Message);Assert.AreEqual(1,result.Result.Count);Assert.AreEqual(3,h.Reads.Count);
+        Assert.IsFalse(result.IsError,result.Message);Assert.AreEqual(1,result.Result.Count);
+        var find=h.Finds.Single();Assert.AreEqual(1,find["skip"]!.GetValue<int>());Assert.AreEqual(1,find["limit"]!.GetValue<int>());
     }
 }

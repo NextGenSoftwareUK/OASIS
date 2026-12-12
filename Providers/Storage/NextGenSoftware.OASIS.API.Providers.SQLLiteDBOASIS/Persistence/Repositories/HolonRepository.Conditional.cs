@@ -10,6 +10,7 @@ using Newtonsoft.Json.Linq;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
+using NextGenSoftware.OASIS.API.Core.Queries;
 using NextGenSoftware.OASIS.API.Core.Serialization;
 using NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
 using NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.Entities;
@@ -48,7 +49,7 @@ public partial class HolonRepository
         =>ExecuteAtomicHolonWrite(request,null,CancellationToken.None);
 
     private OASISResult<IEnumerable<IHolon>> ExecuteAtomicHolonWrite(ConditionalHolonWriteRequest request,
-        CommittedHolonReplicaRequest replicaRequest,CancellationToken token,HolonReplicationEnrollment enrollment=null,bool initialReplicaBaseline=false, CosmicStorageIdentity expectedStorage=null,ConditionalHolonPropertyWriteRequest propertyWrite=null,SqliteTransaction ambient=null)
+        CommittedHolonReplicaRequest replicaRequest,CancellationToken token,HolonReplicationEnrollment enrollment=null,bool initialReplicaBaseline=false, CosmicStorageIdentity expectedStorage=null,ConditionalHolonPropertyWriteRequest propertyWrite=null,SqliteTransaction ambient=null,ConcreteConditionalObservation concreteObservation=null)
     {
         // An ambient transaction belongs to a unit-of-work owner: it opens, enlists, commits or rolls back.
         var owned=ambient==null;
@@ -114,12 +115,14 @@ public partial class HolonRepository
         OASISResult<IEnumerable<IHolon>> ApplyInTransaction()
         {
             token.ThrowIfCancellationRequested();
-            if(replicaRequest!=null)replica=initialReplicaBaseline
+            if(replicaRequest!=null&&replicaRequest.SourceConcreteTypes==null)replica=initialReplicaBaseline
                 ? CommittedHolonReplicaPlan.CreateInitialBaseline(replicaRequest,Core.Enums.ProviderType.SQLLiteDBOASIS,
                     source=>Context.DataContext.ValidateDeletionUtc(source.DeletedDate))
                 : CommittedHolonReplicaPlan.Create(replicaRequest,Core.Enums.ProviderType.SQLLiteDBOASIS,
                     source=>Context.DataContext.ValidateDeletionUtc(source.DeletedDate));
-            if (request == null && replica == null) throw new ArgumentNullException(nameof(request));
+            if (request == null && replicaRequest == null) throw new ArgumentNullException(nameof(request));
+            if(replicaRequest?.SourceConcreteTypes!=null&&expectedStorage==null)
+                return ConditionalError("COSMIC_CONCRETE_REPLICA_BOUND_TARGET_REQUIRED","A tagged replica requires its explicit actual target binding before any native write.");
             if(propertyWrite!=null && !ReferenceEquals(propertyWrite.WriteRequest,request))
                 throw new ArgumentException("Selected fields belong to another conditional request.");
             if (request != null && request.Write.Authority != Core.Enums.ProviderType.SQLLiteDBOASIS)
@@ -128,16 +131,20 @@ public partial class HolonRepository
                 return ConditionalError("COSMIC_DELETE_REQUIRES_REVISION", "Conditional deletion requires an existing revision for every selected record.");
             if (_dbContext.ChangeTracker.HasChanges())
                 return ConditionalError("COSMIC_CONTEXT_HAS_PENDING_CHANGES", "A conditional transaction cannot commit unrelated pending context changes.");
-            graph = replica==null ? PrepareGraph(request.Roots, request.SaveChildren, request.Recursive, request.MaxChildDepth)
+            if(concreteObservation!=null&&(replica!=null||!ReferenceEquals(request,concreteObservation.Request)
+                ||ambient==null||!ReferenceEquals(ambient,concreteObservation.Owner)))
+                throw new InvalidOperationException("A frozen concrete observation belongs only to its exact native part request and owner.");
+            graph = replicaRequest?.SourceConcreteTypes!=null
+                ?PrepareGraph(replicaRequest.Roots,replicaRequest.SaveChildren,replicaRequest.Recursive,replicaRequest.MaxChildDepth)
+                :replica==null ? concreteObservation?.Graph??PrepareGraph(request.Roots, request.SaveChildren, request.Recursive, request.MaxChildDepth)
                 : new PreparedGraph(replica.Nodes.Select(node=>CreateHolonModel(node.Snapshot,node.Snapshot.Id)).ToList(),replica.Nodes.ToList(),
                     replica.RootIds.Select(id=>id.ToString()).ToHashSet(),replica.ChildIds);
-            operation=replica?.Operation ?? request.Operation;
-            operationId=replica?.OperationId ?? request.Write.OperationId;
+            operation=replica?.Operation ?? replicaRequest?.Operation ?? request.Operation;
+            operationId=replica?.OperationId ?? replicaRequest?.OperationId ?? request.Write.OperationId;
             var conditions = request?.Write.Conditions.ToDictionary(condition => condition.HolonId.ToString());
             if (conditions!=null && !graph.Models.Select(model => model.Id).ToHashSet().SetEquals(conditions.Keys))
                 return ConditionalError("COSMIC_CONDITIONS_INCOMPLETE", "Exactly one condition is required for every selected record.");
-            var fingerprint = replica?.Fingerprint ?? ConditionalFingerprint(request, graph,propertyWrite);
-            if(enrollment!=null)fingerprint=ReplicationFingerprint(fingerprint,enrollment);
+            string fingerprint=null;
             var ids=graph.Models.Select(model=>model.Id).ToArray();
             foreach (var entry in _dbContext.ChangeTracker.Entries<HolonModel>().ToArray())
                 if (ids.Contains(entry.Entity.Id)) entry.State = EntityState.Detached;
@@ -177,41 +184,84 @@ public partial class HolonRepository
                         "The native receiver does not match the enrolled storage identity.");
             }
             if(owned)enlisted = _dbContext.Database.UseTransaction(native);
+            using var ownedConcrete=concreteObservation==null?OpenConcreteReadScope(pointOnly:true,token:token):null;
+            var concrete=concreteObservation?.Scope??ownedConcrete;
+            CosmicConcreteTypeWriteCapture replicaConcrete=null;
+            if(replicaRequest?.SourceConcreteTypes!=null)
+            {
+                CommittedHolonReplicaPlan.ValidateNativeDestination(replicaRequest,expectedStorage);
+                // The source wire binding is logical provenance, not this
+                // receiver's identity. Capture the actual already-held target.
+                var target=replicaRequest.SourceConcreteTypes.CaptureReceiver(concrete.RequireConcreteCatalog(),
+                    graph.Nodes.Select(node=>node.Snapshot));
+                if(target.IsError||!target.IsLoaded||target.Result==null)
+                    throw new System.IO.InvalidDataException("The tagged source has no admitted actual concrete target.",target.Exception);
+                replicaConcrete=target.Result;
+                replica=initialReplicaBaseline
+                    ?CommittedHolonReplicaPlan.CreateInitialBaseline(replicaRequest,ProviderType.SQLLiteDBOASIS,
+                        source=>Context.DataContext.ValidateDeletionUtc(source.DeletedDate),replicaConcrete)
+                    :CommittedHolonReplicaPlan.Create(replicaRequest,ProviderType.SQLLiteDBOASIS,
+                        source=>Context.DataContext.ValidateDeletionUtc(source.DeletedDate),replicaConcrete);
+                var admitted=new PreparedGraph(replica.Nodes.Select(node=>CreateHolonModel(node.Snapshot,node.Snapshot.Id)).ToList(),
+                    replica.Nodes.ToList(),replica.RootIds.Select(id=>id.ToString()).ToHashSet(),replica.ChildIds);
+                if(!admitted.Models.Select(model=>model.Id).ToHashSet().SetEquals(ids))
+                    throw new System.IO.InvalidDataException("Concrete receiver admission changed selected source identities.");
+                graph=admitted;
+            }
             SqliteHolonMigrationFence.AssertUnfenced(connection, native, ids.Select(Guid.Parse));
             token.ThrowIfCancellationRequested();
-            using (var receipt = connection.CreateCommand())
+            string storedHash=null,storedJson=null;
+            if(concreteObservation!=null)
+            {storedHash=concreteObservation.ReceiptHash;storedJson=concreteObservation.ReceiptJson;}
+            else using(var receipt=connection.CreateCommand())
             {
-                receipt.Transaction = native;
-                receipt.CommandText = "SELECT RequestHash, ResultJson FROM CosmicWriteReceipt WHERE OperationId = $id";
-                receipt.Parameters.AddWithValue("$id", operationId.ToString("D"));
-                using var reader = receipt.ExecuteReader();
-                if (reader.Read())
-                {
-                    if (replica == null)
-                    {
-                        var storedReceipt = JObject.Parse(reader.GetString(1));
-                        if (storedReceipt["fingerprintFormat"]?.Type != JTokenType.Integer || storedReceipt.Value<int>("fingerprintFormat") is not (3 or 4 or 5 or 6))
-                            return ConditionalError("COSMIC_RECEIPT_FINGERPRINT_RECONCILIATION_REQUIRED",
-                                "This receipt predates the exact intent fingerprint contract. Reconcile its original operation before another mutation.");
-                        if (propertyWrite != null && storedReceipt.Value<int>("fingerprintFormat") == 5)
-                            return ConditionalError("COSMIC_RECEIPT_FINGERPRINT_RECONCILIATION_REQUIRED",
-                                "This selected receipt binds the historical whole-record domain. Reconcile its original operation before another mutation.");
-                        if (storedReceipt["format"]?.Type != JTokenType.Integer || storedReceipt.Value<int>("format") is not (2 or 3))
-                            return ConditionalError("COSMIC_RECEIPT_ENVELOPE_RECONCILIATION_REQUIRED",
-                                "This receipt predates the integrity-bound envelope. Reconcile its original acknowledgement before another mutation.");
-                    }
-                    if (reader.GetString(0) != fingerprint)
-                        return ConditionalError("COSMIC_OPERATION_ID_REUSED", "This operation ID is already bound to different write content or actor.");
-                    HolonCommittedDelta replayDelta=null;
-                    var replay=replica==null ? ReadConditionalReceipt(reader.GetString(1),request,graph,fingerprint,out replayDelta,propertyWrite)
-                        : NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.ConditionalHolonReceipt.Read(reader.GetString(1),replica);
-                    result=ConditionalSuccess(replay,operation);
-                    if(replica==null)PublishCommittedDelta(result,replayDelta);
-                    knownAcknowledgement=true;return result;
-                }
+                receipt.Transaction=native;
+                receipt.CommandText="SELECT RequestHash, ResultJson FROM CosmicWriteReceipt WHERE OperationId = $id";
+                receipt.Parameters.AddWithValue("$id",operationId.ToString("D"));
+                using var reader=receipt.ExecuteReader();
+                if(reader.Read()){storedHash=reader.GetString(0);storedJson=reader.GetString(1);}
             }
+
+            Dictionary<string,HolonModel> persisted;
+            if(storedJson!=null)
+            {
+                // A receipt replay never rereads current business rows. Its
+                // protected recovery capture survives hard deletion and is
+                // admitted only for returning this already committed receipt.
+                if(replica==null)
+                {
+                    var storedReceipt=JObject.Parse(storedJson,new JsonLoadSettings{DuplicatePropertyNameHandling=DuplicatePropertyNameHandling.Error});
+                    if(storedReceipt["fingerprintFormat"]?.Type!=JTokenType.Integer
+                        ||storedReceipt.Value<int>("fingerprintFormat") is not (3 or 4 or 5 or 6 or 13 or 14 or 16))
+                        return ConditionalError("COSMIC_RECEIPT_FINGERPRINT_RECONCILIATION_REQUIRED","The receipt needs original-intent reconciliation.");
+                    if(propertyWrite!=null&&storedReceipt.Value<int>("fingerprintFormat")==5)
+                        return ConditionalError("COSMIC_RECEIPT_FINGERPRINT_RECONCILIATION_REQUIRED","The selected receipt binds a historical whole-record domain.");
+                    if(storedReceipt["format"]?.Type!=JTokenType.Integer||storedReceipt.Value<int>("format") is not (2 or 3 or 4))
+                        return ConditionalError("COSMIC_RECEIPT_ENVELOPE_RECONCILIATION_REQUIRED","The receipt needs integrity-bound acknowledgement reconciliation.");
+                    var recovery=ReadConcreteReceiptCapture(storedJson,request);
+                    if(recovery!=null&&concreteObservation==null)request=CaptureConcreteConditionalIntent(request,graph,concrete,null,recovery);
+                }
+                fingerprint=replica?.Fingerprint??ConditionalFingerprint(request,graph,propertyWrite);
+                if(enrollment!=null)fingerprint=ReplicationFingerprint(fingerprint,enrollment);
+                if(storedHash!=fingerprint)return ConditionalError("COSMIC_OPERATION_ID_REUSED","This operation is bound to different write content or actor.");
+                HolonCommittedDelta replayDelta=null;
+                var replay=replica==null?ReadConditionalReceipt(storedJson,request,graph,fingerprint,out replayDelta,propertyWrite)
+                    :NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.ConditionalHolonReceipt.Read(storedJson,replica);
+                result=ConditionalSuccess(replay,operation);
+                if(replica==null)PublishCommittedDelta(result,replayDelta);
+                knownAcknowledgement=true;return result;
+            }
+            // Same Immediate owner: inspect global locators and full prior
+            // native payload before intent hashing, permissions/lifecycle,
+            // archives, role preservation and all acknowledged mutations.
+            persisted=concreteObservation!=null?concreteObservation.Before.ToDictionary(pair=>pair.Key,pair=>pair.Value)
+                :concrete.PointRows.AsNoTracking().Where(row=>ids.Contains(row.Id)).ToArray()
+                    .Select(concrete.HydratePoint).ToDictionary(row=>row.Id);
+            if(replica==null&&concreteObservation==null)request=CaptureConcreteConditionalIntent(request,graph,concrete,persisted);
+            else if(replica!=null)ValidateConcreteReplicaBeforeImages(replicaConcrete,graph.Models,persisted);
+            fingerprint=replica?.Fingerprint??ConditionalFingerprint(request,graph,propertyWrite);
+            if(enrollment!=null)fingerprint=ReplicationFingerprint(fingerprint,enrollment);
             SqliteDestinationBindings.Approve(connection,native,enrollment,operationId);
-            var persisted = _dbContext.Holons.AsNoTracking().Where(row => ids.Contains(row.Id)).ToDictionary(row => row.Id);
             var conflicts = (conditions ?? new Dictionary<string,HolonWriteCondition>()).Select(pair => {
                 persisted.TryGetValue(pair.Key, out var actual);
                 return (Condition: pair.Value, Actual: actual);
@@ -233,10 +283,12 @@ public partial class HolonRepository
                     var authoritative=prior==null ? null:StoredRecordJson.Project<Holon>(GetHolonFromEntity(prior));
                     var merged=ConditionalHolonPlan.ApplyPropertyWriteSelection(propertyWrite,authoritative,graph.Nodes[index].Snapshot);
                     graph.Models[index]=CreateHolonModel(merged,id);
+                    if(request.Write.ConcreteTypes?.Routes.TryGetValue(id,out var route)==true)
+                        StampCapturedConcreteValues(graph.Nodes[index].Snapshot,graph.Models[index],route,request.Write.ConcreteTypes.Catalog);
                 }
             }
             if(replica==null&&operation==ConditionalHolonOperation.Save)ValidateSaveLifecycle(graph.Models,persisted);
-            if(replica!=null)PrepareReplicaModels(connection,native,graph,persisted,replica);
+            if(replica!=null)PrepareReplicaModels(connection,native,graph,persisted,replica,replicaConcrete);
             var now = DateTime.UtcNow;
             var archiveRevisions=_versionControlEnabled();
             // Detach authoritative prior values before any model, history or native write changes.
@@ -279,12 +331,15 @@ public partial class HolonRepository
                 }
                 if (operation == ConditionalHolonOperation.HardDelete)
                 {
-                    if(previous!=null)_dbContext.Holons.Remove(previous);
+                    if(previous!=null){concrete.DeleteCapturedPayload(previous);_dbContext.Holons.Remove(previous);}
                     graph.Models[index] = model;
                 }
-                else graph.Models[index] = AddOrUpdateHolon(model,replica!=null);
+                else graph.Models[index] = AddOrUpdateHolon(model,replica!=null,null,previous!=null&&HasConcreteRoute(previous)?previous:null);
             }
             _dbContext.SaveChanges();
+            if(operation!=ConditionalHolonOperation.HardDelete)
+                foreach(var model in graph.Models)concrete.MoveCapturedWrittenPayload(model);
+            concrete.ValidateWrittenPayloads(graph.Models);
             // Materialize and encode the exact acknowledgement before COMMIT. Replay never re-reads a newer record.
             var acknowledged = CommittedGraph(graph);
             var acknowledgement=ConditionalSuccess(acknowledged,operation);
@@ -334,7 +389,7 @@ public partial class HolonRepository
     }
 
     private static int ConditionalFingerprintFormat(ConditionalHolonWriteRequest request,ConditionalHolonPropertyWriteRequest propertyWrite=null)
-        => propertyWrite!=null ? 6 : request.SubmittedRelationships.Count == 0 ? 3 : 4;
+        => (request.Write.ConcreteTypes==null?0:10)+(propertyWrite!=null ? 6 : request.SubmittedRelationships.Count == 0 ? 3 : 4);
 
     private static string ConditionalFingerprint(ConditionalHolonWriteRequest request, PreparedGraph graph,ConditionalHolonPropertyWriteRequest propertyWrite=null)
     {
@@ -378,6 +433,7 @@ public partial class HolonRepository
                 .Select(pair=>JObject.Parse(HolonChildRoleManifestJson.Serialize(pair.Value))));
         }
         if(propertyWrite!=null)content["propertyWrites"]=JObject.Parse(propertyWrite.CanonicalSelectionJson);
+        if(request.Write.ConcreteTypes!=null)content["concreteCapture"]=request.Write.ConcreteTypes.Fingerprint;
         return NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.ConditionalHolonPlan.ComputeFingerprint(content);
     }
 

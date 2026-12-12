@@ -151,34 +151,20 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 OASISResult<Dictionary<ProviderType, List<IProviderWallet>>> result =
                     await WalletManager.LoadProviderWalletsForAvatarByIdAsync(id, showOnlyDefault, decryptPrivateKeys, false, ProviderType.All, providerType);
 
-                // Return test data if setting is enabled and result is null, has error, or result is null
-                if (UseTestDataWhenLiveDataNotAvailable && (result == null || result.IsError || result.Result == null))
-                {
+                if (result == null || (!result.IsError && result.Result == null))
                     return new OASISResult<Dictionary<ProviderType, List<IProviderWallet>>>
                     {
-                        Result = new Dictionary<ProviderType, List<IProviderWallet>>(),
-                        IsError = false,
-                        Message = "Wallets loaded successfully (using test data)"
+                        IsError = true, ErrorCount = 1, ErrorCode = "WALLET_READ_NO_RESULT",
+                        Message = "The wallet storage provider returned no wallet catalogue."
                     };
-                }
 
                 return result;
             }
             catch (Exception ex)
             {
-                // Return test data if setting is enabled, otherwise return error
-                if (UseTestDataWhenLiveDataNotAvailable)
-                {
-                    return new OASISResult<Dictionary<ProviderType, List<IProviderWallet>>>
-                    {
-                        Result = new Dictionary<ProviderType, List<IProviderWallet>>(),
-                        IsError = false,
-                        Message = "Wallets loaded successfully (using test data)"
-                    };
-                }
                 return new OASISResult<Dictionary<ProviderType, List<IProviderWallet>>>
                 {
-                    IsError = true,
+                    IsError = true, ErrorCount = 1, ErrorCode = "WALLET_READ_FAILED",
                     Message = $"Error loading wallets: {ex.Message}",
                     Exception = ex
                 };
@@ -256,7 +242,11 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         }
 
         /// <summary>
-        ///     Save provider wallets for an avatar by ID.
+        ///     Save provider wallets for an avatar by ID. The list replaces the stored list.
+        ///     Private keys and recovery phrases of existing wallets are always kept from the stored copy (the request
+        ///     cannot set or replace them); a wallet OASIS holds the private key for keeps its address, public key and
+        ///     chain (a change is refused with ErrorCode WALLET_REWRITE_REFUSED); a new wallet in the list is
+        ///     watch-only and may not carry a private key. Use the keys API to link a private key.
         /// </summary>
         /// <param name="id">The avatar ID.</param>
         /// <param name="wallets">The wallets to save.</param>
@@ -275,11 +265,15 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             if (!OwnsWalletAvatar(id))
                 return RejectWalletAccess<bool>("Only the authenticated wallet owner can change wallet settings.");
 
-            return await WalletManager.SaveProviderWalletsForAvatarByIdAsync(id, wallets, providerType);
+            return await WalletManager.SaveCallerProviderWalletsForAvatarByIdAsync(id, wallets, providerType);
         }
 
         /// <summary>
-        ///     Save provider wallets for an avatar by username.
+        ///     Save provider wallets for an avatar by username. The list replaces the stored list.
+        ///     Private keys and recovery phrases of existing wallets are always kept from the stored copy (the request
+        ///     cannot set or replace them); a wallet OASIS holds the private key for keeps its address, public key and
+        ///     chain (a change is refused with ErrorCode WALLET_REWRITE_REFUSED); a new wallet in the list is
+        ///     watch-only and may not carry a private key. Use the keys API to link a private key.
         /// </summary>
         /// <param name="username">The avatar username.</param>
         /// <param name="wallets">The wallets to save.</param>
@@ -298,11 +292,15 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             if (!OwnsWalletIdentity(username, Avatar?.Username))
                 return RejectWalletAccess<bool>("Only the authenticated wallet owner can change wallet settings.");
 
-            return await WalletManager.SaveProviderWalletsForAvatarByIdAsync(AvatarId, wallets, providerType);
+            return await WalletManager.SaveCallerProviderWalletsForAvatarByIdAsync(AvatarId, wallets, providerType);
         }
 
         /// <summary>
-        ///     Save provider wallets for an avatar by email.
+        ///     Save provider wallets for an avatar by email. The list replaces the stored list.
+        ///     Private keys and recovery phrases of existing wallets are always kept from the stored copy (the request
+        ///     cannot set or replace them); a wallet OASIS holds the private key for keeps its address, public key and
+        ///     chain (a change is refused with ErrorCode WALLET_REWRITE_REFUSED); a new wallet in the list is
+        ///     watch-only and may not carry a private key. Use the keys API to link a private key.
         /// </summary>
         /// <param name="email">The avatar email.</param>
         /// <param name="wallets">The wallets to save.</param>
@@ -321,7 +319,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             if (!OwnsWalletIdentity(email, Avatar?.Email))
                 return RejectWalletAccess<bool>("Only the authenticated wallet owner can change wallet settings.");
 
-            return await WalletManager.SaveProviderWalletsForAvatarByIdAsync(AvatarId, wallets, providerType);
+            return await WalletManager.SaveCallerProviderWalletsForAvatarByIdAsync(AvatarId, wallets, providerType);
         }
 
         /// <summary>
@@ -667,7 +665,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 var assets = new List<SolanaWalletAsset>();
                 if (addresses.Length > 0)
                 {
-                    var provider = await GetAndActivateProviderAsync(ProviderType.SolanaOASIS, false).WaitAsync(deadline.Token);
+                    var provider = await ResolveSolanaWalletProviderAsync().WaitAsync(deadline.Token);
                     if (provider.IsError || provider.Result is not SolanaOASIS solana)
                         return new OASISResult<object> { IsError = true, Message = "The Solana wallet provider is unavailable." };
 
@@ -879,6 +877,21 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             return result;
         }
 
+        private static async Task<OASISResult<IOASISStorageProvider>> ResolveSolanaWalletProviderAsync()
+        {
+            var manager = ProviderManager.Instance;
+            if (!manager.IsProviderRegistered(ProviderType.SolanaOASIS))
+            {
+                var registration = await OASISBootLoader.OASISBootLoader.RegisterProviderAsync(ProviderType.SolanaOASIS,
+                    activateProviderIfOASISProviderBootTypeIsHot: false);
+                if (registration.IsError)
+                    return registration;
+            }
+
+            // Resolve the chain provider without adopting it as the wallet records' storage provider.
+            return await manager.ResolveStorageProviderAsync(ProviderType.SolanaOASIS);
+        }
+
         private async Task<(SolanaOASIS Provider, string Address, OASISResult<T> Error)> ResolveOwnedSolanaWalletAsync<T>(
             Guid avatarId, Guid walletId, string operation)
         {
@@ -905,7 +918,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             if (wallet.ProviderType != ProviderType.SolanaOASIS)
                 return (null, null, NotImplementedResult<T>(operation + " for this wallet network"));
 
-            var provider = await GetAndActivateProviderAsync(wallet.ProviderType, false);
+            var provider = await ResolveSolanaWalletProviderAsync();
             if (provider.IsError || provider.Result is not SolanaOASIS solana)
             {
                 Response.StatusCode = StatusCodes.Status503ServiceUnavailable;

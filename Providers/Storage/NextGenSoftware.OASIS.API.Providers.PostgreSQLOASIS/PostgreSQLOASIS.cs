@@ -66,7 +66,22 @@ CREATE TABLE IF NOT EXISTS oasis_holons (
     data_json        TEXT        NOT NULL
 );
 CREATE INDEX IF NOT EXISTS ix_oasis_holons_parent ON oasis_holons(parent_holon_id);
-CREATE INDEX IF NOT EXISTS ix_oasis_holons_type   ON oasis_holons(holon_type);";
+CREATE INDEX IF NOT EXISTS ix_oasis_holons_type   ON oasis_holons(holon_type);
+-- Additive: idempotency receipts for conditional (optimistic-concurrency) writes.
+CREATE TABLE IF NOT EXISTS oasis_write_receipts (
+    operation_id UUID        NOT NULL PRIMARY KEY,
+    request_hash TEXT        NOT NULL,
+    result_json  TEXT        NOT NULL,
+    created_date TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+-- Additive: alternate-key claims held by a unit of work.
+CREATE TABLE IF NOT EXISTS oasis_unique_keys (
+    scope     TEXT NOT NULL,
+    key_value TEXT NOT NULL,
+    holon_id  UUID NOT NULL,
+    PRIMARY KEY (scope, key_value)
+);
+CREATE INDEX IF NOT EXISTS ix_oasis_unique_keys_holon ON oasis_unique_keys(holon_id);";
 
         public PostgreSQLOASIS(string connectionString)
         {
@@ -77,6 +92,9 @@ CREATE INDEX IF NOT EXISTS ix_oasis_holons_type   ON oasis_holons(holon_type);";
             ProviderCategory = new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.StorageLocalAndNetwork);
         }
 
+        /// <summary>One connection acquisition boundary for PostgreSQL-compatible provider profiles.</summary>
+        protected virtual NpgsqlConnection CreateConnection() => new NpgsqlConnection(_connectionString);
+
         // ─── Activation ───────────────────────────────────────────────────────────
 
         public override async Task<OASISResult<bool>> ActivateProviderAsync()
@@ -84,7 +102,7 @@ CREATE INDEX IF NOT EXISTS ix_oasis_holons_type   ON oasis_holons(holon_type);";
             var result = new OASISResult<bool>();
             try
             {
-                await using var conn = new NpgsqlConnection(_connectionString);
+                await using var conn = CreateConnection();
                 await conn.OpenAsync();
                 foreach (string ddl in new[] { CreateAvatarsTable, CreateAvatarDetailsTable, CreateHolonsTable })
                 {
@@ -145,7 +163,7 @@ ON CONFLICT (id) DO UPDATE SET
     modified_date = NOW(),
     data_json = EXCLUDED.data_json";
 
-                await using var conn = new NpgsqlConnection(_connectionString);
+                await using var conn = CreateConnection();
                 await conn.OpenAsync();
                 await using var cmd = new NpgsqlCommand(sql, conn);
                 cmd.Parameters.AddWithValue("@id", avatar.Id);
@@ -179,7 +197,7 @@ ON CONFLICT (id) DO UPDATE SET
             if(version<0)throw new ArgumentOutOfRangeException(nameof(version));
             if(id==Guid.Empty)throw new ArgumentException("A nonempty avatar identity is required.",nameof(id));
             const string sql = "SELECT data_json FROM oasis_avatars WHERE id=@val AND is_deleted=FALSE LIMIT 1";
-            await using var conn = new NpgsqlConnection(_connectionString);
+            await using var conn = CreateConnection();
             await conn.OpenAsync();
             await using var cmd = new NpgsqlCommand(sql, conn);
             cmd.Parameters.AddWithValue("@val", id);
@@ -230,7 +248,7 @@ ON CONFLICT (id) DO UPDATE SET
             {
                 if(version<0)throw new ArgumentOutOfRangeException(nameof(version));
                 var avatars = new List<IAvatar>();
-                await using var conn = new NpgsqlConnection(_connectionString);
+                await using var conn = CreateConnection();
                 await conn.OpenAsync();
                 await using var cmd = new NpgsqlCommand("SELECT id,data_json FROM oasis_avatars WHERE is_deleted=FALSE", conn);
                 await using var reader = await cmd.ExecuteReaderAsync();
@@ -293,7 +311,7 @@ ON CONFLICT (id) DO UPDATE SET
     username = EXCLUDED.username,
     email = EXCLUDED.email,
     data_json = EXCLUDED.data_json";
-                await using var conn = new NpgsqlConnection(_connectionString);
+                await using var conn = CreateConnection();
                 await conn.OpenAsync();
                 await using var cmd = new NpgsqlCommand(sql, conn);
                 cmd.Parameters.AddWithValue("@id", avatarDetail.Id);
@@ -317,7 +335,7 @@ ON CONFLICT (id) DO UPDATE SET
             try
             {
                 if(version<0)throw new ArgumentOutOfRangeException(nameof(version));
-                await using var conn = new NpgsqlConnection(_connectionString);
+                await using var conn = CreateConnection();
                 await conn.OpenAsync();
                 await using var cmd = new NpgsqlCommand("SELECT data_json FROM oasis_avatar_details WHERE id=@id LIMIT 1", conn);
                 cmd.Parameters.AddWithValue("@id", id);
@@ -351,7 +369,7 @@ ON CONFLICT (id) DO UPDATE SET
             {
                 if(version<0)throw new ArgumentOutOfRangeException(nameof(version));
                 var details = new List<IAvatarDetail>();
-                await using var conn = new NpgsqlConnection(_connectionString);
+                await using var conn = CreateConnection();
                 await conn.OpenAsync();
                 await using var cmd = new NpgsqlCommand("SELECT id,data_json FROM oasis_avatar_details", conn);
                 await using var reader = await cmd.ExecuteReaderAsync();
@@ -392,7 +410,7 @@ ON CONFLICT (id) DO UPDATE SET
         private async Task<Holon?> LoadHolonByIdAsync(Guid id,int version=0)
         {
             if(version<0)throw new ArgumentOutOfRangeException(nameof(version));
-            await using var conn = new NpgsqlConnection(_connectionString);
+            await using var conn = CreateConnection();
             await conn.OpenAsync();
             await using var cmd = new NpgsqlCommand("SELECT data_json FROM oasis_holons WHERE id=@id AND is_deleted=FALSE LIMIT 1", conn);
             cmd.Parameters.AddWithValue("@id", id);

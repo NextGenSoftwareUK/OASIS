@@ -22,7 +22,7 @@ Updated: 27 October 2026. Read this first after compaction; update it at every m
 | Shipping source/projected-All C# demo | 24 examples passed,8/store through V2 HolonManager; one test, no skips | `TestResults/Neo4jCurrent/neo4j-source-demo-current.trx` and `cql-source-demo-result.json` |
 | Native source-composition matrix | 216 checks passed,72/store; one test, zero skips, across row/count/projection consumers | `TestResults/Neo4jCurrent/neo4j-source-matrix-current.trx` and `cql-source-composition-result.json` |
 | Combined native projected-All acceptance | 168 checks passed:50/store plus18 rotated shared-budget cases; one test, no skips | `TestResults/Neo4jCurrent/neo4j-native-current.trx` and `cql-projected-all-acceptance-result.json` |
-| Core source capture/admission | 3,851 passed, zero skips; net10.0/netstandard2.1 builds passed | Historical [Core TRX](Evidence/Verification/source-relationships-core.trx.gz) |
+| Core source capture/admission | 3,851 passed, zero skips; net10.0/netstandard2.1 builds passed | Historical [Core TRX](../Evidence/Verification/source-relationships-core.trx.gz) |
 | SQLite projected All | 47 native + 9 compiler passed | Historical Evidence/Verification/projected-all-sqlite*.trx.gz |
 | MongoDB projected All | 49 native passed | Historical Evidence/Verification/projected-all-mongo.trx.gz |
 | Neo4j projected All | 18 native passed; retained graph fingerprints matched | Historical Evidence/Verification/projected-all-neo4j.trx.gz |
@@ -83,13 +83,13 @@ Build with `/m:2 /nr:false /p:UseSharedCompilation=false`; reuse one local envir
 No routine Providers-agent messages; contact only for overlapping Core/Shared public API work.
 Merge verified work to Development once/twice daily; merge Development back daily. Verify submodule pushes with `git ls-remote`.
 Logs/TRX/seed output go only in this worktree's `TestResults/`. Do not commit new raw evidence; record counts, SHA256 and paths in reports.
-[Parity checklist](CQL_PARITY_CHECKLIST.md) controls scope. [Resource ledger](ENVIRONMENT_AND_CLEANUP_LEDGER.md) controls state/cleanup. [Archive](Archive/README.md) holds history.
+[Parity checklist](../CQL_PARITY_CHECKLIST.md) controls scope. [Resource ledger](../ENVIRONMENT_AND_CLEANUP_LEDGER.md) controls state/cleanup. [Archive](README.md) holds history.
 
 
-[Earlier selected-numeric checkpoint evidence](Archive/CQL_SELECTED_NUMERIC_CHECKPOINTS_2026-10-27.md) is archived.
+[Earlier selected-numeric checkpoint evidence](CQL_SELECTED_NUMERIC_CHECKPOINTS_2026-10-27.md) is archived.
 
 
-[Earlier selected-extrema/shared-binding checkpoints](Archive/CQL_SELECTED_EXTREMA_CHECKPOINTS_2026-10-27.md) are archived.
+[Earlier selected-extrema/shared-binding checkpoints](CQL_SELECTED_EXTREMA_CHECKPOINTS_2026-10-27.md) are archived.
 
 Q01d all3:26 native repeated-selection cases/store;1,365 native checks (455/store), no skips. Exact6-ID cleanup/store, unchanged original journal, completed pending fixture removed; owned services stopped. Core06a2cda remains current. Evidence SHA256: `TestResults\Neo4jCurrent\neo4j-linq-rows-current.trx` `D4515567874937A6B0015F5DEEEF3829481E1A8D9F530DFBF0E2826032612A56`; `TestResults\Neo4jCurrent\cql-linq-rows-result.json` `4F34E7DE8D12BC6FEE1969FDDC17F66AD265F5C7FCA5B9CCEA9516D072FA3E5F`. Shared regression proof:2,536 pass, `TestResults/CoreCurrent/repeated-select-regression.trx`. Next Q01e; Q01f remains red.
 

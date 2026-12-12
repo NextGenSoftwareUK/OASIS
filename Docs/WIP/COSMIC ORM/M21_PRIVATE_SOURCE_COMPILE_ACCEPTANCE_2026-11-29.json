@@ -1,0 +1,90 @@
+{
+  "source": "a0d299035e29e8dc5a8c6f655442766bd032fe71",
+  "core": "5a14de6c879159375921217f9acc134b13f84729",
+  "actualWeb4": {
+    "source": "a0d299035e29e8dc5a8c6f655442766bd032fe71",
+    "core": "5a14de6c879159375921217f9acc134b13f84729",
+    "run": 46249975934,
+    "artifact": 15305761346,
+    "bytes": 861,
+    "sha256": "7be39bb9d7cdfab1de4c7b361bba804d1443f99f0662448f8aa6fd0b89da296d",
+    "receipt": {
+      "source": "a0d299035e29e8dc5a8c6f655442766bd032fe71",
+      "core": "5a14de6c879159375921217f9acc134b13f84729",
+      "actualWeb4Compiled": true,
+      "actualProviderAndSharedAssembliesCompiled": true,
+      "assemblySha256": {
+        "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/bin/Debug/net10.0/NextGenSoftware.OASIS.API.ONODE.WebAPI.dll": "cc37873df6956bcd4aa30fe7302d2471ace5dbde8ba53042eb1192b131d038b7",
+        "OASIS Architecture/NextGenSoftware.OASIS.API.Core/bin/Debug/net10.0/NextGenSoftware.OASIS.API.Core.dll": "f29f85bc06366d67fdef0f3f4ed681117d9ebc915d35f9eda80b710383642886",
+        "Providers/Storage/NextGenSoftware.OASIS.API.Providers.MongoOASIS/bin/Debug/net10.0/NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.dll": "971113e23cc5fe3fe04df94d0f2322b86518bee41a18f981b9983ee03154eeab",
+        "Providers/Storage/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS/bin/Debug/net10.0/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.dll": "220c1342f09d47e1fce2ea8a9fa2a359384331471ce464abbcde22f6a600d341",
+        "Providers/Storage/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS/bin/Debug/net10.0/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.dll": "9d613230706a74f45a6f325a67f0b2a0211a207a128e1524845f541ed7d0a919",
+        "Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage/bin/Debug/net10.0/NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.dll": "db18cb797515d8dff7aa1681a90c9670f08ee113f52ea65c35bd57063fd1f0c3"
+      },
+      "nativeQualified": false,
+      "nativeProvidersDone": 0,
+      "nativeProvidersTotal": 3,
+      "managedTestsRun": 0,
+      "nativeTestsRun": 0,
+      "databaseProcessesStarted": 0,
+      "sharedDatabaseCalls": 0,
+      "providerCapabilityEnrolled": false,
+      "providerRegistrationSpiEnrolled": false,
+      "deployed": false
+    },
+    "actualWeb4CompileAccepted": true,
+    "nativeAcceptance": false,
+    "inspectedInMemory": true,
+    "archiveRetainedLocally": false
+  },
+  "portable": {
+    "run": 46249977883,
+    "source": "a0d299035e29e8dc5a8c6f655442766bd032fe71",
+    "core": "5a14de6c879159375921217f9acc134b13f84729",
+    "artifact": 15305557438,
+    "bytes": 925,
+    "sha256": "e9aa5fffae8205262c7a4eb62ba97b0ed0cb328ddcf515702544687a0f18d63b",
+    "receipts": {
+      "cleanup.json": {
+        "ownedIgnoredOutputsCleaned": true,
+        "ownedFixtureAndCachesAbsent": true,
+        "backendCalls": 0,
+        "localLaptopRuntimeCreated": false
+      },
+      "compiler.json": {
+        "source": "a0d299035e29e8dc5a8c6f655442766bd032fe71",
+        "core": "5a14de6c879159375921217f9acc134b13f84729",
+        "compiled": true,
+        "backendCalls": 0,
+        "nativeTestsRun": 0,
+        "conductorStarted": false,
+        "errors": [],
+        "frameworkOutputs": [
+          {
+            "path": "OASIS Architecture/NextGenSoftware.OASIS.API.Core/bin/Release/net10.0/NextGenSoftware.OASIS.API.Core.dll",
+            "bytes": 5395968,
+            "sha256": "a79d1704a19fda4150db5b3a433bc2acdcdb528fce366ca06b71db8503caec79"
+          },
+          {
+            "path": "OASIS Architecture/NextGenSoftware.OASIS.API.Core/bin/Release/netstandard2.1/NextGenSoftware.OASIS.API.Core.dll",
+            "bytes": 4956672,
+            "sha256": "9951a14908b972170ac97b876f0efc39983ccd1458329067652790100902728e"
+          },
+          {
+            "path": "Providers/Network/NextGenSoftware.OASIS.API.Providers.HoloOASIS.Unity/bin/Release/netstandard2.1/NextGenSoftware.OASIS.API.Providers.HoloOASIS.Unity.dll",
+            "bytes": 26112,
+            "sha256": "49f2579d7b3b99d2a694c0944d6a131128c53673ebe8861f43a51cc620193d71"
+          }
+        ],
+        "scope": "Combined-source compiler gate only; retained native Unity receipt is separate, no native/provider/current CQL functional replay."
+      }
+    },
+    "archiveRetainedLocally": false,
+    "inspectedInMemory": true,
+    "nativeAcceptance": false
+  },
+  "nativeProvidersDone": 0,
+  "nativeProvidersTotal": 3,
+  "providerEnrollment": false,
+  "developmentPromotion": false
+}

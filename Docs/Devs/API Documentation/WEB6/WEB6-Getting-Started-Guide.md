@@ -22,7 +22,7 @@ On top of routing, WEB6 adds:
 - **Holonic Memory** — a fractal hierarchy (session → agent → user → group → city → Earth) that compounds intelligence across every interaction
 - **Semantic caching** — returns cached results for 95%+ similar prompts at zero provider cost
 - **MCP server** — every FAHRN agent, memory provider and protocol adapter exposed as an MCP tool, auto-discovered by Claude Code, Cursor and any MCP-compatible host
-- **22 orchestrator protocols** — MCP, A2A, ACP, ANP, LangGraph, OpenAI Agents SDK / Swarm, Nostr NIP-90, LangChain, AutoGen, CrewAI, SemanticKernel, BeeAgent, Temporal, Dapr, NATSJetStream, gRPC, GraphQL, Kafka, AMQP, MQTT, Webhook — all via `POST /v1/orchestrators/invoke`
+- **21 orchestrator protocols** — MCP, A2A, ACP, ANP, LangGraph, OpenAI Agents SDK / Swarm, Nostr NIP-90, LangChain, AutoGen, CrewAI, SemanticKernel, BeeAgent, Temporal, Dapr, NATSJetStream, gRPC, GraphQL, Kafka, AMQP, MQTT, Webhook — all via `POST /v1/orchestrators/invoke`
 
 ---
 
@@ -490,7 +490,7 @@ ws.on('message', (data) => {
 
 WEB6 self-registers as an MCP orchestrator on startup. Every FAHRN agent, memory provider and protocol adapter is exposed as an MCP tool — auto-discovered by Claude Code, Cursor, Continue and any MCP-compatible host.
 
-**Hosted MCP endpoint (all 512 tools, for cloud agents and claude.ai connectors):**
+**Hosted MCP endpoint (all 531 tools, for cloud agents and claude.ai connectors):**
 
 ```
 POST https://api.web6.oasisomniverse.one/mcp                    — MCP JSON-RPC (Streamable HTTP, stateless)
@@ -794,14 +794,14 @@ The `StorageProviders` section (separate from `Web6`) controls which of the 40+ 
 
 | Plan | Price | Requests/month | Daily calls | Daily tokens | Monthly AI budget |
 |------|-------|----------------|-------------|--------------|-------------------|
-| Free | $0 | 1,000 | 20 | 50,000 | $1 |
-| Bronze | $9/mo | 10,000 | 100 | 250,000 | $10 |
-| Silver | $29/mo | 100,000 | 500 | 1,000,000 | $50 |
-| Gold | $99/mo | 1,000,000 | 2,000 | 5,000,000 | $250 |
+| Free | $0 | 30,000 | 1,000 | 50,000 | $1 |
+| Bronze | $9/mo | 300,000 | 10,000 | 250,000 | $4 |
+| Silver | $29/mo | 3,000,000 | 100,000 | 1,000,000 | $14 |
+| Gold | $99/mo | 30,000,000 | 1,000,000 | 5,000,000 | $50 |
 | Enterprise | Custom | Unlimited | Unlimited | Unlimited | Unlimited |
 | ONODE (self-hosted) | — | Unlimited | — | — | See below |
 
-Plans are tied to your OASIS avatar and enforced by WEB4. Karma multiplies your daily call limit within your plan (up to 10×); it does not unlock other plans' features. See [Quotas & Tiers](WEB6_Quotas_and_Tiers.md).
+Plans are tied to your OASIS avatar and enforced by WEB4. Karma multiplies your daily call limit within your plan (up to 3×); it does not unlock other plans' features. See [Quotas & Tiers](WEB6_Quotas_and_Tiers.md).
 
 ---
 
@@ -1016,7 +1016,7 @@ See [Section 12](#12-spinning-up-your-own-onode) for the full ONODE configuratio
 | Resource | Description |
 |----------|-------------|
 | [WEB6 REST API Reference](WEB6_REST_API_Reference.md) | Full endpoint docs — request/response shapes, auth, gRPC and GraphQL |
-| [WEB6 MCP Tool Reference](WEB6_MCP_Tool_Reference.md) | All 508 MCP tools — parameters and return values |
+| [WEB6 MCP Tool Reference](WEB6_MCP_Tool_Reference.md) | All 531 MCP tools — parameters and return values |
 | [WEB6 User Guide](WEB6_User_Guide.md) | Common workflows, environment setup, recipes |
 | [WEB6 for Leela AI](WEB6-Leela-AI-Integration-Guide.md) | Cost reduction playbook — Bedrock swap, BRAID/caching, holonic document storage |
 | [Holonic Braid Whitepaper](https://web6.oasisomniverse.one/holonic-braid-whitepaper.html) | Deep technical detail on BRAID, FAHRN, holonic memory |

@@ -1,0 +1,15 @@
+{
+  "date": "2026-11-29",
+  "checkout": "C:/Source/OASIS2-hyperdrive",
+  "head": "7d6f951c3d62b305a6fa7d166002196b4a243cfb",
+  "branch": "work/testharness-build-fix",
+  "comparedDevelopment": "475f224d5596e3f80cbdba53a7484e3c1be58ecd",
+  "uncommittedStatusRows": 150,
+  "identicalFiles": 119,
+  "deletionsAlreadyPresent": 5,
+  "differingFiles": 19,
+  "privateGitlinks": 7,
+  "sourceModifiedByThisAudit": false,
+  "disposition": "Retain the designated HyperDrive task checkout. Do not delete, reset, switch or sweep its remaining unrelated source into deployment. Main COSMIC/CQL checkout also remains protected.",
+  "fullPrivateMetadataReceipt": "C:/Source/.cleanup-preserved-worktrees/2026-11-29/OASIS2-hyperdrive/source-status-audit.json"
+}
