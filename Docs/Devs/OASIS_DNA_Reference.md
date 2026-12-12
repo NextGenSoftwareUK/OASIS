@@ -65,6 +65,8 @@ Complete documentation for every setting in `OASIS_DNA.json`. Status column indi
 | Setting | Current Value | Status | Description |
 |---|---|---|---|
 | `HideVerificationToken` | `true` | ✅ | Strips email verification token from API responses. Token is sent by email only. |
+| `StrictAvatarAvailabilityCheck` | `false` | ⚠️ | Off: sign-up and username/email changes ask the current provider only, and a failed lookup counts as free. On: the current provider and every provider in `AutoFailOverProvidersForCheckIfEmailAlreadyInUse` / `...UsernameAlreadyInUse` must answer; if one cannot, the request is refused with "please try again" and nothing is created. Turn on only when each of those providers reports a missing avatar as not found. |
+| `UniqueAvatarNames` | `false` | ⚠️ | On: MongoDB and SQLite let only one avatar hold a username or email (trimmed, Unicode form C, lower-cased), claimed in the same transaction as the write. New accounts and name changes do not fail over. MongoDB must be a replica set and have `{Username:1}` and `{Email:1}` indexes with collation `{locale:"en",strength:2}`, or new accounts and name changes fail with `AVATAR_NAME_STORE_MISCONFIGURED` (other saves work; the problem is logged at startup). No guarantee on other providers. See `Docs/WIP/HyperDrive-Providers/SIGNUP_AVAILABILITY_2026-12-07.md`. |
 | `HideRefreshTokens` | `true` | ✅ | Strips refresh token from most responses. Prevents token leakage in logs/responses. |
 | `SecretKey` | `7B6A835F-...` | ✅ | JWT signing secret. **Never share or commit the live value.** Rotate if compromised. |
 | `RemoveOldRefreshTokensAfterXDays` | `0` | ⚠️ | Purge expired refresh tokens from storage after N days. `0` = never purge automatically. Should be set (e.g. `7`). |
@@ -286,6 +288,18 @@ Controls billing tiers, quotas, and payment integration for OPORTAL subscribers.
 | Gold | 30,000,000 | 1,000,000 | 5,000,000 | $250 |
 | Enterprise | Unlimited | Unlimited | Unlimited | Unlimited |
 
+### SubscriptionConfig.PlatformExposure
+
+What happens when a metered call's provider outcome stays unknown. After the hold period the reservation leaves the user's budget and delegated grant and becomes a platform-exposure record: never recorded as zero cost, and later provider evidence settles it against the platform, not the user. Administrators read `GET /api/subscription/usage/admin/platform-exposure`.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `UnknownOutcomeHoldHours` | `24` | Hours after the execution lease expired before the hold moves. At least 1. |
+| `MonthlyUserCapPercentOfAiBudget` | `25` | Most that can move per user per month, as a percentage of the plan's monthly AI budget. Above it the hold stays and is flagged for an administrator. |
+| `UnlimitedPlanMonthlyUserCapUsd` | `50` | The cap for plans without a monthly AI budget (Enterprise), where a percentage of 0 would mean nothing. |
+| `MonthlyAlertThresholdUsd` | `100` | WEB4 logs a warning when one month's total platform exposure passes this. |
+| `ApplyToExistingHolds` | `false` | When false, holds authorized before this policy first ran are only reported (dry run), never changed. |
+
 ---
 
 ## DataPermissions
@@ -336,7 +350,37 @@ Cross-cutting AI/ML optimisation layer that learns from usage patterns to improv
 
 ## Keeping the DNA copies in sync
 
-There is one schema (`OASIS Architecture/NextGenSoftware.OASIS.API.DNA/Default/OASIS_DNA.json`, kept equal to the code defaults by a test) and several real copies: the dev and live backups (`C:SourceBACKUPBACKUPDEV|LIVE`), the local WEB4/WEB5 files, and the `OASIS_DNA_JSON` variable of each Railway dev service (WEB4-WEB10). When the schema gains sections, run `node Scripts/DnaSync/sync-dna-copies.js` (dry run) and then `--apply`: it inserts what is missing in every copy, never changes an existing value, keeps comments, writes Railway with `--skip-deploys`, and leaves dated `.bak` copies of the backups. Railway limits a variable to 32,768 characters, so Railway copies are sent as compact JSON. Dev and live must use different `NativeImport.ConnectionEncryptionKey` values. Nothing is applied to the production Railway environment by this tool: paste the live backup there by hand when promoting.
+There is one key set: `OASIS Architecture/NextGenSoftware.OASIS.API.DNA/Default/OASIS_DNA.json`. Every key in it binds to a
+typed property of the DNA classes (`DnaKeySetTests`), and the generated key index at the end of this page lists every key.
+Every other copy carries exactly the same setting names (values differ per environment):
+
+| Copy | Rule |
+|---|---|
+| `OASIS_DNA.Development.json`, the Native EndPoint and ONODE.Core test harness copies | exact key set |
+| STAR ODK `STARDNA/DNA/Default/OASIS_DNA.json` and the NuGet OAPP template `OASIS_DNA.json` (STAR ODK submodule) | exact key set |
+| Provider test projects under `Providers/` (`OASIS_DNA.json`, `OASIS_DNA.Development.json`) | every key, plus settings of their own that their tests read |
+| Railway `OASIS_DNA_JSON` of WEB4-WEB10 in dev, staging and production | exact key set |
+| The local backups `C:\Source\BACKUP\DEV` and `LIVE` (JSON with `//` comments) | exact key set |
+| `OASIS_DNA_SYSTEM.json` | not compared: it is the encrypted system DNA |
+| `Core.TestHarness/OASIS_DNA_Override.json` | not compared: a partial override by design |
+
+Check (names only, never values): `python3 Scripts/check_dna_key_sync.py` (the repo copies; CI runs it in
+`.github/workflows/dna-key-sync.yml`), with `--railway` for the Railway copies and `--backups C:/Source/BACKUP` for the
+backups, `--list` to see the key names that differ, and `--write-doc` to regenerate the key index after changing the template.
+
+When the template gains keys: add the typed property and its default in the DNA classes, add the key to the template, run
+`--write-doc`, then bring the copies up to date without touching existing values. `node Scripts/DnaSync/sync-dna-copies.js`
+does the file copies (it keeps comments). `node Scripts/DnaSync/railway-dna-sync.js --env dev` does Railway: a dry run by
+default; `--apply` inserts only the missing keys as compact JSON beside the existing text (every existing value stays
+byte-for-byte the same, secret-named keys are inserted empty), reads the result back and compares it, and `--redeploy`
+redeploys each service. Go dev, then staging, then production.
+
+Railway refuses a variable longer than 32,768 characters, and the full key set is about 34,000 characters. So the DNA may be
+split into `OASIS_DNA_JSON`, `OASIS_DNA_JSON_2`, `OASIS_DNA_JSON_3` ...: the Docker entrypoints (`Docker/entrypoint*.sh`) join
+them in order into `/app/OASIS_DNA.json` and log `OASIS_DNA.json written (N bytes from M part(s))`. The sync script splits
+only when given `--image-joins-parts`, which must be true for the environment: an image without the joining entrypoint would
+read the first part alone and fail to start. When editing the DNA by hand in the Railway UI, edit the part that holds the key
+and keep the parts in order.
 
 ## NativeImport
 
@@ -479,12 +523,12 @@ Karma multiplies the daily call limit:
 
 | Karma | Multiplier |
 |---|---|
-| 0 – 499 | 1.0× |
-| 500 – 999 | 1.5× |
-| 1,000 – 4,999 | 2.0× |
-| 5,000 – 19,999 | 3.0× |
-| 20,000 – 99,999 | 5.0× |
-| 100,000+ | 10.0× |
+| 0 – 499 | 1× |
+| 500 – 999 | 1.1× |
+| 1,000 – 4,999 | 1.25× |
+| 5,000 – 19,999 | 1.5× |
+| 20,000 – 99,999 | 2× |
+| 100,000+ | 3× |
 
 A request over a limit returns HTTP 429 with `MONTHLY_REQUEST_LIMIT_EXCEEDED`, `DAILY_CALL_LIMIT_EXCEEDED`, `DAILY_TOKEN_LIMIT_EXCEEDED` or `MONTHLY_BUDGET_EXCEEDED`. Full details: [WEB6 Quotas and Tiers](API%20Documentation/WEB6/WEB6_Quotas_and_Tiers.md).
 
@@ -533,3 +577,1174 @@ private keys do not match, the lifetime is invalid, or the scope allow-list is e
 Include `hyperdrive.sync` only for clients that must automatically synchronize after an offline restart. The scope is
 accepted solely by the HyperDrive exchange endpoint and remains bound to the signed avatar/device pair; it does not
 authorize any general REST API.
+
+### `OASIS.MessagingPush`
+
+Web Push for `api/messaging`, so an installed OChat (PWA or desktop) is prompted while it is closed. Message text is
+never in the push: the payload only says a message arrived and for which conversation.
+
+| Key | Meaning |
+|---|---|
+| `Enabled` | `false` by default. When off, registering subscriptions and sending are refused. |
+| `VapidSubject` | VAPID contact for the push services: a `mailto:` or https URL. Required when enabled. |
+| `VapidPublicKey` | VAPID public key (base64url, 65-byte uncompressed P-256 point). Served by `GET api/messaging/push-subscriptions/vapid-public-key`. |
+| `VapidPrivateKey` | VAPID private key (base64url, 32 bytes). Set it only in the live DNA (Railway `OASIS_DNA_JSON`); keep it empty in every file in Git. |
+| `MaximumSubscriptionsPerAvatar` | Most browsers or devices per avatar (default 20). |
+| `TimeToLiveSeconds` | How long a push service holds an undelivered push (default 86400). |
+| `AllowedEndpointHostSuffixes` | Push services the server may call. A subscription endpoint must be https and its host must equal, or be under, one of these names (defaults: Chrome/Edge via `fcm.googleapis.com`, Firefox `push.services.mozilla.com`, Safari `push.apple.com`, Windows `notify.windows.com`). This stops a registered endpoint being used to make the server call internal addresses. |
+
+Create a key pair once with `npx web-push generate-vapid-keys` and put the three values in the live DNA. Rotating the
+keys invalidates every existing subscription (browsers re-subscribe on their next sign-in).
+
+## Full key index
+
+<!-- dna-key-index:begin (generated by Scripts/check_dna_key_sync.py --write-doc; do not edit by hand) -->
+
+1142 keys. Type `section` is an object holding the keys below it.
+
+| Key | Type | Default |
+|---|---|---|
+| `OASIS` | section |  |
+| `OASIS.VersionPurge` | section |  |
+| `OASIS.VersionPurge.Enabled` | bool | `false` |
+| `OASIS.VersionPurge.ApplyToAll` | bool | `false` |
+| `OASIS.VersionPurge.PurgeAfterDays` | number | `30` |
+| `OASIS.VersionPurge.BatchSize` | number | `25` |
+| `OASIS.VersionPurge.CycleSeconds` | number | `300` |
+| `OASIS.VersionPurge.BackupRetentionDays` | number | `0` |
+| `OASIS.HolonSeal` | section |  |
+| `OASIS.HolonSeal.Enabled` | bool | `false` |
+| `OASIS.HolonSeal.Key` | string | `""` |
+| `OASIS.HolonSeal.KeyId` | string | `"k1"` |
+| `OASIS.HolonSeal.RetiredKeys` | section |  |
+| `OASIS.HolonSeal.RefreshIntervalSeconds` | number | `30` |
+| `OASIS.UsageVisibility` | section |  |
+| `OASIS.UsageVisibility.OwnerViewEnabled` | bool | `true` |
+| `OASIS.UsageVisibility.WarningsEnabled` | bool | `true` |
+| `OASIS.UsageVisibility.EmailEnabled` | bool | `true` |
+| `OASIS.UsageVisibility.DefaultWarningPercents` | list | `[80, 100]` |
+| `OASIS.UsageVisibility.AppPayAsYouGoEnabled` | bool | `true` |
+| `OASIS.Terms` | string | `"Please be kind and respectful to everyone including anim...` |
+| `OASIS.Logging` | section |  |
+| `OASIS.Logging.LoggingFramework` | string | `"Default"` |
+| `OASIS.Logging.AlsoUseDefaultLogProvider` | bool | `false` |
+| `OASIS.Logging.FileLoggingMode` | number | `0` |
+| `OASIS.Logging.ConsoleLoggingMode` | number | `1` |
+| `OASIS.Logging.LogToConsole` | bool | `true` |
+| `OASIS.Logging.ShowColouredLogs` | bool | `true` |
+| `OASIS.Logging.DebugColour` | number | `15` |
+| `OASIS.Logging.InfoColour` | number | `10` |
+| `OASIS.Logging.WarningColour` | number | `14` |
+| `OASIS.Logging.ErrorColour` | number | `12` |
+| `OASIS.Logging.LogToFile` | bool | `false` |
+| `OASIS.Logging.LogPath` | string | `"C:\\Users\\USER\\AppData\\Roaming\\NextGenSoftware\\OASIS"` |
+| `OASIS.Logging.LogFileName` | string | `"C:\\Users\\USER\\AppData\\Roaming\\NextGenSoftware\\OASIS"` |
+| `OASIS.Logging.MaxLogFileSize` | number | `1000000` |
+| `OASIS.Logging.NumberOfRetriesToLogToFile` | number | `3` |
+| `OASIS.Logging.RetryLoggingToFileEverySeconds` | number | `1` |
+| `OASIS.Logging.InsertExtraNewLineAfterLogMessage` | bool | `false` |
+| `OASIS.Logging.IndentLogMessagesBy` | number | `1` |
+| `OASIS.ErrorHandling` | section |  |
+| `OASIS.ErrorHandling.ShowStackTrace` | bool | `false` |
+| `OASIS.ErrorHandling.ThrowExceptionsOnErrors` | bool | `false` |
+| `OASIS.ErrorHandling.ThrowExceptionsOnWarnings` | bool | `false` |
+| `OASIS.ErrorHandling.LogAllErrors` | bool | `true` |
+| `OASIS.ErrorHandling.LogAllWarnings` | bool | `true` |
+| `OASIS.ErrorHandling.ErrorHandlingBehaviour` | number | `1` |
+| `OASIS.ErrorHandling.WarningHandlingBehaviour` | number | `1` |
+| `OASIS.Security` | section |  |
+| `OASIS.Security.HideVerificationToken` | bool | `true` |
+| `OASIS.Security.StrictAvatarAvailabilityCheck` | bool | `false` |
+| `OASIS.Security.UniqueAvatarNames` | bool | `false` |
+| `OASIS.Security.HideRefreshTokens` | bool | `true` |
+| `OASIS.Security.SecretKey` | string | `""` |
+| `OASIS.Security.RemoveOldRefreshTokensAfterXDays` | number | `0` |
+| `OASIS.Security.JwtTokenExpirationMinutes` | number | `15` |
+| `OASIS.Security.RefreshTokenExpirationDays` | number | `7` |
+| `OASIS.Security.DIDEnabled` | bool | `false` |
+| `OASIS.Security.DIDChallengeStore` | section |  |
+| `OASIS.Security.DIDChallengeStore.Provider` | string | `"InMemory"` |
+| `OASIS.Security.DIDChallengeStore.RedisConnectionString` | string | `""` |
+| `OASIS.Security.DIDChallengeStore.RedisKeyPrefix` | string | `"oasis:did:challenge:"` |
+| `OASIS.Security.DIDChallengeStore.NonceTtlSeconds` | number | `300` |
+| `OASIS.Security.AvatarPassword` | section |  |
+| `OASIS.Security.AvatarPassword.BCryptEncryptionEnabled` | bool | `true` |
+| `OASIS.Security.AvatarPassword.Rijndael256EncryptionEnabled` | bool | `false` |
+| `OASIS.Security.AvatarPassword.Rijndael256Key` | string | `""` |
+| `OASIS.Security.AvatarPassword.QuantumEncryptionEnabled` | bool | `false` |
+| `OASIS.Security.AvatarPassword.QuantumEncryptionKey` | string | `""` |
+| `OASIS.Security.AvatarPassword.AdditionalQueryableKeys` | list | `[]` |
+| `OASIS.Security.OASISProviderPrivateKeys` | section |  |
+| `OASIS.Security.OASISProviderPrivateKeys.BCryptEncryptionEnabled` | bool | `true` |
+| `OASIS.Security.OASISProviderPrivateKeys.Rijndael256EncryptionEnabled` | bool | `false` |
+| `OASIS.Security.OASISProviderPrivateKeys.Rijndael256Key` | string | `""` |
+| `OASIS.Security.OASISProviderPrivateKeys.QuantumEncryptionEnabled` | bool | `false` |
+| `OASIS.Security.OASISProviderPrivateKeys.QuantumEncryptionKey` | string | `""` |
+| `OASIS.Security.OASISProviderPrivateKeys.AdditionalQueryableKeys` | list | `[]` |
+| `OASIS.Security.HolonDataEncryption` | section |  |
+| `OASIS.Security.HolonDataEncryption.BCryptEncryptionEnabled` | bool | `false` |
+| `OASIS.Security.HolonDataEncryption.Rijndael256EncryptionEnabled` | bool | `false` |
+| `OASIS.Security.HolonDataEncryption.Rijndael256Key` | string | `""` |
+| `OASIS.Security.HolonDataEncryption.QuantumEncryptionEnabled` | bool | `false` |
+| `OASIS.Security.HolonDataEncryption.QuantumEncryptionKey` | string | `""` |
+| `OASIS.Security.HolonDataEncryption.AdditionalQueryableKeys` | list | `[]` |
+| `OASIS.Security.Oidc` | section |  |
+| `OASIS.Security.Oidc.Enabled` | bool | `false` |
+| `OASIS.Security.Oidc.Issuer` | string | `""` |
+| `OASIS.Security.Oidc.ProviderName` | string | `"OASIS"` |
+| `OASIS.Security.Oidc.AccessTokenLifetimeSeconds` | number | `0` |
+| `OASIS.Security.HerzId` | section |  |
+| `OASIS.Security.HerzId.Enabled` | bool | `false` |
+| `OASIS.Security.HerzId.QeaPrivateSeed` | string | (secret: set per environment) |
+| `OASIS.Security.HerzId.WiccianRegistryUrl` | string | `""` |
+| `OASIS.Security.HerzId.WiccianApiKey` | string | `""` |
+| `OASIS.Security.HerzId.AzureSpeakerRecognitionEndpoint` | string | `""` |
+| `OASIS.Security.HerzId.AzureSpeakerRecognitionKey` | string | `""` |
+| `OASIS.Security.HerzId.NewMemberVouches` | number | `12` |
+| `OASIS.Security.HerzId.SequentialDigits` | number | `10` |
+| `OASIS.Security.HerzId.QeaSealDisplayGlyph` | string | `"\u2726"` |
+| `OASIS.Security.Biometric` | section |  |
+| `OASIS.Security.Biometric.Enabled` | bool | `false` |
+| `OASIS.Security.Biometric.VoiceEnabled` | bool | `false` |
+| `OASIS.Security.Biometric.RequireForLogin` | bool | `false` |
+| `OASIS.Security.Biometric.RequireForSensitiveOps` | bool | `false` |
+| `OASIS.Security.Biometric.AzureSpeakerRecognitionEndpoint` | string | `""` |
+| `OASIS.Security.Biometric.AzureSpeakerRecognitionKey` | string | `""` |
+| `OASIS.Security.Biometric.VoiceVerificationMinScore` | number | `0.5` |
+| `OASIS.Security.RequireApiKey` | bool | `false` |
+| `OASIS.Security.ApiKey` | string | `""` |
+| `OASIS.Security.RateLimiting` | section |  |
+| `OASIS.Security.RateLimiting.Enabled` | bool | `true` |
+| `OASIS.Security.RateLimiting.RequestsPerWindow` | number | `100` |
+| `OASIS.Security.RateLimiting.WindowSeconds` | number | `60` |
+| `OASIS.Security.RateLimiting.WindowSegments` | number | `6` |
+| `OASIS.Security.RateLimiting.QueueLimit` | number | `0` |
+| `OASIS.Security.Mfa` | section |  |
+| `OASIS.Security.Mfa.Enabled` | bool | `false` |
+| `OASIS.Security.Mfa.Issuer` | string | `"OASIS"` |
+| `OASIS.Security.Mfa.AvatarTypesThatCannotDisable` | list | `[]` |
+| `OASIS.Security.Mfa.Apps` | list | `[]` |
+| `OASIS.Security.Mfa.CodeDigits` | number | `6` |
+| `OASIS.Security.Mfa.TimeStepSeconds` | number | `30` |
+| `OASIS.Security.Mfa.AllowedDriftSteps` | number | `1` |
+| `OASIS.Security.Mfa.ChallengeTtlSeconds` | number | `300` |
+| `OASIS.Security.Mfa.MaxChallengeAttempts` | number | `5` |
+| `OASIS.Security.Mfa.MaxFailedCodes` | number | `5` |
+| `OASIS.Security.Mfa.CooldownSeconds` | number | `60` |
+| `OASIS.Security.Mfa.MaxCooldownSeconds` | number | `3600` |
+| `OASIS.Security.Mfa.RecoveryCodeCount` | number | `10` |
+| `OASIS.Security.Mfa.EventRetentionDays` | number | `730` |
+| `OASIS.Email` | section |  |
+| `OASIS.Email.EmailFrom` | string | `""` |
+| `OASIS.Email.SmtpHost` | string | `""` |
+| `OASIS.Email.SmtpPort` | number | `25` |
+| `OASIS.Email.SmtpUser` | string | `""` |
+| `OASIS.Email.SmtpPass` | string | `""` |
+| `OASIS.Email.DisableAllEmails` | bool | `true` |
+| `OASIS.Email.SendVerificationEmail` | bool | `true` |
+| `OASIS.Email.OASISWebSiteURL` | string | `"https://oportal.oasisomniverse.one"` |
+| `OASIS.Email.ResendKey` | string | `""` |
+| `OASIS.ONODE` | section |  |
+| `OASIS.ONODE.HostProfile` | section |  |
+| `OASIS.ONODE.HostProfile.Name` | string | `""` |
+| `OASIS.ONODE.HostProfile.CanRunSidecars` | bool | `true` |
+| `OASIS.ONODE.HostProfile.AllowedSidecars` | list | `[]` |
+| `OASIS.ONODE.HostProfile.MaxMemoryMB` | number | `0` |
+| `OASIS.ONODE.HostProfile.Architecture` | string | `"x64"` |
+| `OASIS.ONODE.HostProfile.IdleSleep` | section |  |
+| `OASIS.ONODE.HostProfile.IdleSleep.Enabled` | bool | `false` |
+| `OASIS.ONODE.HostProfile.IdleSleep.IdleMinutes` | number | `5` |
+| `OASIS.StorageProviders` | section |  |
+| `OASIS.StorageProviders.LogSwitchingProviders` | bool | `true` |
+| `OASIS.StorageProviders.ProviderMethodCallTimeOutSeconds` | number | `99` |
+| `OASIS.StorageProviders.AvatarLoginTimeoutSeconds` | number | `10` |
+| `OASIS.StorageProviders.ActivateProviderTimeOutSeconds` | number | `10` |
+| `OASIS.StorageProviders.DectivateProviderTimeOutSeconds` | number | `10` |
+| `OASIS.StorageProviders.AutoReplicationEnabled` | bool | `false` |
+| `OASIS.StorageProviders.AutoFailOverEnabled` | bool | `true` |
+| `OASIS.StorageProviders.AutoLoadBalanceEnabled` | bool | `false` |
+| `OASIS.StorageProviders.AutoLoadBalanceReadPollIntervalMins` | number | `10` |
+| `OASIS.StorageProviders.AutoLoadBalanceWritePollIntervalMins` | number | `10` |
+| `OASIS.StorageProviders.AutoReplicationProviders` | string | `"MongoDBOASIS, ArbitrumOASIS, PolygonOASIS, RootstockOASI...` |
+| `OASIS.StorageProviders.AutoLoadBalanceProviders` | string | `"MongoDBOASIS, ArbitrumOASIS, PolygonOASIS, RootstockOASI...` |
+| `OASIS.StorageProviders.AutoFailOverProviders` | string | `"MongoDBOASIS, ArbitrumOASIS, LocalFileOASIS, SQLLiteDBOA...` |
+| `OASIS.StorageProviders.AutoFailOverProvidersForAvatarLogin` | string | `"MongoDBOASIS"` |
+| `OASIS.StorageProviders.AutoFailOverProvidersForCheckIfEmailAlreadyInUse` | string | `"MongoDBOASIS"` |
+| `OASIS.StorageProviders.AutoFailOverProvidersForCheckIfUsernameAlreadyInUse` | string | `"MongoDBOASIS"` |
+| `OASIS.StorageProviders.AutoFailOverProvidersForCheckIfOASISSystemAccountExists` | string | `"MongoDBOASIS"` |
+| `OASIS.StorageProviders.AutoFailOverLocalProvidersEnabled` | bool | `true` |
+| `OASIS.StorageProviders.AutoFailOverLocalProviders` | string | `"SQLLiteDBOASIS, MongoDBOASIS, LocalFileOASIS, HoloOASIS"` |
+| `OASIS.StorageProviders.OASISProviderBootType` | string | `"Warm"` |
+| `OASIS.StorageProviders.AzureCosmosDBOASIS` | section |  |
+| `OASIS.StorageProviders.AzureCosmosDBOASIS.ConnectionMode` | string | `"External"` |
+| `OASIS.StorageProviders.AzureCosmosDBOASIS.LocalAddress` | string | `""` |
+| `OASIS.StorageProviders.AzureCosmosDBOASIS.ServiceEndpoint` | string | `""` |
+| `OASIS.StorageProviders.AzureCosmosDBOASIS.AuthKey` | string | `""` |
+| `OASIS.StorageProviders.AzureCosmosDBOASIS.DBName` | string | `""` |
+| `OASIS.StorageProviders.AzureCosmosDBOASIS.CollectionNames` | string | `"avatars, avatarDetails, holons"` |
+| `OASIS.StorageProviders.AzureCosmosDBOASIS.IsVersionControlEnabled` | bool | `false` |
+| `OASIS.StorageProviders.AzureCosmosDBOASIS.NativeImportDatabaseName` | string | `""` |
+| `OASIS.StorageProviders.AzureCosmosDBOASIS.NativeImportContainers` | string | `""` |
+| `OASIS.StorageProviders.HoloOASIS` | section |  |
+| `OASIS.StorageProviders.HoloOASIS.ConnectionMode` | string | `"External"` |
+| `OASIS.StorageProviders.HoloOASIS.LocalAddress` | string | `""` |
+| `OASIS.StorageProviders.HoloOASIS.UseLocalNode` | bool | `true` |
+| `OASIS.StorageProviders.HoloOASIS.UseHoloNetwork` | bool | `true` |
+| `OASIS.StorageProviders.HoloOASIS.HoloNetworkURI` | string | `"https://holo.host/"` |
+| `OASIS.StorageProviders.HoloOASIS.LocalNodeURI` | string | `"ws://localhost:8888"` |
+| `OASIS.StorageProviders.HoloOASIS.HoloNETORMUseReflection` | bool | `false` |
+| `OASIS.StorageProviders.HoloOASIS.STARBasePath` | string | `""` |
+| `OASIS.StorageProviders.HoloOASIS.RustDNARSMTemplateFolder` | string | `"DNATemplates/RustDNATemplates/RSM"` |
+| `OASIS.StorageProviders.HoloOASIS.RustTemplateLib` | string | `"core/lib.rs"` |
+| `OASIS.StorageProviders.HoloOASIS.RustTemplateHolon` | string | `"core/holon.rs"` |
+| `OASIS.StorageProviders.HoloOASIS.RustTemplateValidation` | string | `"core/validation.rs"` |
+| `OASIS.StorageProviders.HoloOASIS.RustTemplateCreate` | string | `"crud/create.rs"` |
+| `OASIS.StorageProviders.HoloOASIS.RustTemplateRead` | string | `"crud/read.rs"` |
+| `OASIS.StorageProviders.HoloOASIS.RustTemplateUpdate` | string | `"crud/update.rs"` |
+| `OASIS.StorageProviders.HoloOASIS.RustTemplateDelete` | string | `"crud/delete.rs"` |
+| `OASIS.StorageProviders.HoloOASIS.RustTemplateList` | string | `"crud/list.rs"` |
+| `OASIS.StorageProviders.HoloOASIS.RustTemplateInt` | string | `"types/int.rs"` |
+| `OASIS.StorageProviders.HoloOASIS.RustTemplateString` | string | `"types/string.rs"` |
+| `OASIS.StorageProviders.HoloOASIS.RustTemplateBool` | string | `"types/bool.rs"` |
+| `OASIS.StorageProviders.HoloOASIS.RustDNAHolochain07TemplateFolder` | string | `"DNATemplates/RustDNATemplates/Holochain07"` |
+| `OASIS.StorageProviders.HoloOASIS.HolochainVersion` | string | `"0.7.1"` |
+| `OASIS.StorageProviders.HoloOASIS.BaseSTARPath` | string | `""` |
+| `OASIS.StorageProviders.MongoDBOASIS` | section |  |
+| `OASIS.StorageProviders.MongoDBOASIS.ConnectionMode` | string | `"External"` |
+| `OASIS.StorageProviders.MongoDBOASIS.LocalAddress` | string | `""` |
+| `OASIS.StorageProviders.MongoDBOASIS.DBName` | string | `"OASISAPI_DEV"` |
+| `OASIS.StorageProviders.MongoDBOASIS.ConnectionString` | string | (secret: set per environment) |
+| `OASIS.StorageProviders.MongoDBOASIS.NativeImportDBName` | string | `""` |
+| `OASIS.StorageProviders.EOSIOOASIS` | section |  |
+| `OASIS.StorageProviders.EOSIOOASIS.ConnectionMode` | string | `"External"` |
+| `OASIS.StorageProviders.EOSIOOASIS.LocalAddress` | string | `""` |
+| `OASIS.StorageProviders.EOSIOOASIS.AccountName` | string | `"oasis"` |
+| `OASIS.StorageProviders.EOSIOOASIS.AccountPrivateKey` | string | `""` |
+| `OASIS.StorageProviders.EOSIOOASIS.ChainId` | string | `""` |
+| `OASIS.StorageProviders.EOSIOOASIS.ConnectionString` | string | (secret: set per environment) |
+| `OASIS.StorageProviders.SEEDSOASIS` | section |  |
+| `OASIS.StorageProviders.SEEDSOASIS.ConnectionMode` | string | `"External"` |
+| `OASIS.StorageProviders.SEEDSOASIS.LocalAddress` | string | `""` |
+| `OASIS.StorageProviders.SEEDSOASIS.ConnectionString` | string | (secret: set per environment) |
+| `OASIS.StorageProviders.ThreeFoldOASIS` | section |  |
+| `OASIS.StorageProviders.ThreeFoldOASIS.ConnectionMode` | string | `"External"` |
+| `OASIS.StorageProviders.ThreeFoldOASIS.LocalAddress` | string | `""` |
+| `OASIS.StorageProviders.ThreeFoldOASIS.ConnectionString` | string | `""` |
+| `OASIS.StorageProviders.EthereumOASIS` | section |  |
+| `OASIS.StorageProviders.EthereumOASIS.ConnectionMode` | string | `"External"` |
+| `OASIS.StorageProviders.EthereumOASIS.LocalAddress` | string | `""` |
+| `OASIS.StorageProviders.EthereumOASIS.ChainPrivateKey` | string | `""` |
+| `OASIS.StorageProviders.EthereumOASIS.ChainId` | number | `0` |
+| `OASIS.StorageProviders.EthereumOASIS.ContractAddress` | string | `""` |
+| `OASIS.StorageProviders.EthereumOASIS.ConnectionString` | string | (secret: set per environment) |
+| `OASIS.StorageProviders.EthereumOASIS.IsVersionControlEnabled` | bool | `false` |
+| `OASIS.StorageProviders.EthereumOASIS.TokenEscrowContractAddress` | string | `""` |
+| `OASIS.StorageProviders.ArbitrumOASIS` | section |  |
+| `OASIS.StorageProviders.ArbitrumOASIS.ConnectionMode` | string | `"External"` |
+| `OASIS.StorageProviders.ArbitrumOASIS.LocalAddress` | string | `""` |
+| `OASIS.StorageProviders.ArbitrumOASIS.ChainPrivateKey` | string | `""` |
+| `OASIS.StorageProviders.ArbitrumOASIS.ChainId` | number | `421614` |
+| `OASIS.StorageProviders.ArbitrumOASIS.ContractAddress` | string | `"0xd56B495571Ea5793fC3960D6af86420dF161c50a"` |
+| `OASIS.StorageProviders.ArbitrumOASIS.ConnectionString` | string | (secret: set per environment) |
+| `OASIS.StorageProviders.ArbitrumOASIS.IsVersionControlEnabled` | bool | `false` |
+| `OASIS.StorageProviders.ArbitrumOASIS.TokenEscrowContractAddress` | string | `""` |
+| `OASIS.StorageProviders.RootstockOASIS` | section |  |
+| `OASIS.StorageProviders.RootstockOASIS.ConnectionMode` | string | `"External"` |
+| `OASIS.StorageProviders.RootstockOASIS.LocalAddress` | string | `""` |
+| `OASIS.StorageProviders.RootstockOASIS.ChainPrivateKey` | string | `""` |
+| `OASIS.StorageProviders.RootstockOASIS.ContractAddress` | string | `""` |
+| `OASIS.StorageProviders.RootstockOASIS.Abi` | null | `null` |
+| `OASIS.StorageProviders.RootstockOASIS.ConnectionString` | string | (secret: set per environment) |
+| `OASIS.StorageProviders.RootstockOASIS.ChainId` | number | `30` |
+| `OASIS.StorageProviders.PolygonOASIS` | section |  |
+| `OASIS.StorageProviders.PolygonOASIS.ConnectionMode` | string | `"External"` |
+| `OASIS.StorageProviders.PolygonOASIS.LocalAddress` | string | `""` |
+| `OASIS.StorageProviders.PolygonOASIS.ChainPrivateKey` | string | `""` |
+| `OASIS.StorageProviders.PolygonOASIS.ContractAddress` | string | `""` |
+| `OASIS.StorageProviders.PolygonOASIS.Abi` | null | `null` |
+| `OASIS.StorageProviders.PolygonOASIS.ConnectionString` | string | (secret: set per environment) |
+| `OASIS.StorageProviders.PolygonOASIS.IsVersionControlEnabled` | bool | `false` |
+| `OASIS.StorageProviders.PolygonOASIS.ChainId` | number | `137` |
+| `OASIS.StorageProviders.PolygonOASIS.TokenEscrowContractAddress` | string | `""` |
+| `OASIS.StorageProviders.SQLLiteDBOASIS` | section |  |
+| `OASIS.StorageProviders.SQLLiteDBOASIS.ConnectionMode` | string | `"External"` |
+| `OASIS.StorageProviders.SQLLiteDBOASIS.LocalAddress` | string | `""` |
+| `OASIS.StorageProviders.SQLLiteDBOASIS.ConnectionString` | string | (secret: set per environment) |
+| `OASIS.StorageProviders.SQLLiteDBOASIS.NativeImportConnectionString` | string | `""` |
+| `OASIS.StorageProviders.IPFSOASIS` | section |  |
+| `OASIS.StorageProviders.IPFSOASIS.ConnectionMode` | string | `"External"` |
+| `OASIS.StorageProviders.IPFSOASIS.LocalAddress` | string | `""` |
+| `OASIS.StorageProviders.IPFSOASIS.LookUpIPFSAddress` | string | `"QmV7AwEXdAG8r7CTjXRYpDk55aaSbWuNR9kpyycLkjLFE9"` |
+| `OASIS.StorageProviders.IPFSOASIS.CatalogueRootPointerPath` | string | `""` |
+| `OASIS.StorageProviders.IPFSOASIS.ConnectionString` | string | (secret: set per environment) |
+| `OASIS.StorageProviders.IPFSOASIS.EnableCqlCidKeySets` | bool | `false` |
+| `OASIS.StorageProviders.IPFSOASIS.NativeImportPaths` | string | `""` |
+| `OASIS.StorageProviders.Neo4jOASIS` | section |  |
+| `OASIS.StorageProviders.Neo4jOASIS.ConnectionMode` | string | `"External"` |
+| `OASIS.StorageProviders.Neo4jOASIS.LocalAddress` | string | `""` |
+| `OASIS.StorageProviders.Neo4jOASIS.Username` | string | `"neo4j"` |
+| `OASIS.StorageProviders.Neo4jOASIS.Password` | string | `""` |
+| `OASIS.StorageProviders.Neo4jOASIS.ConnectionString` | string | (secret: set per environment) |
+| `OASIS.StorageProviders.Neo4jOASIS.NativeImportLabels` | string | `""` |
+| `OASIS.StorageProviders.SolanaOASIS` | section |  |
+| `OASIS.StorageProviders.SolanaOASIS.ConnectionMode` | string | `"External"` |
+| `OASIS.StorageProviders.SolanaOASIS.LocalAddress` | string | `""` |
+| `OASIS.StorageProviders.SolanaOASIS.WalletMnemonicWords` | string | `""` |
+| `OASIS.StorageProviders.SolanaOASIS.PrivateKey` | string | `""` |
+| `OASIS.StorageProviders.SolanaOASIS.PublicKey` | string | `""` |
+| `OASIS.StorageProviders.SolanaOASIS.ConnectionString` | string | (secret: set per environment) |
+| `OASIS.StorageProviders.SolanaOASIS.NativeImportPrograms` | string | `""` |
+| `OASIS.StorageProviders.CargoOASIS` | section |  |
+| `OASIS.StorageProviders.CargoOASIS.ConnectionMode` | string | `"External"` |
+| `OASIS.StorageProviders.CargoOASIS.LocalAddress` | string | `""` |
+| `OASIS.StorageProviders.CargoOASIS.SingingMessage` | string | `""` |
+| `OASIS.StorageProviders.CargoOASIS.PrivateKey` | string | `""` |
+| `OASIS.StorageProviders.CargoOASIS.HostUrl` | string | `""` |
+| `OASIS.StorageProviders.CargoOASIS.ConnectionString` | string | `""` |
+| `OASIS.StorageProviders.LocalFileOASIS` | section |  |
+| `OASIS.StorageProviders.LocalFileOASIS.ConnectionMode` | string | `"External"` |
+| `OASIS.StorageProviders.LocalFileOASIS.LocalAddress` | string | `""` |
+| `OASIS.StorageProviders.LocalFileOASIS.FilePath` | string | `"wallets.json"` |
+| `OASIS.StorageProviders.LocalFileOASIS.StorageDirectory` | string | `""` |
+| `OASIS.StorageProviders.PinataOASIS` | section |  |
+| `OASIS.StorageProviders.PinataOASIS.ConnectionMode` | string | `"External"` |
+| `OASIS.StorageProviders.PinataOASIS.LocalAddress` | string | `""` |
+| `OASIS.StorageProviders.PinataOASIS.ConnectionString` | string | (secret: set per environment) |
+| `OASIS.StorageProviders.BitcoinOASIS` | section |  |
+| `OASIS.StorageProviders.BitcoinOASIS.ConnectionMode` | string | `"External"` |
+| `OASIS.StorageProviders.BitcoinOASIS.LocalAddress` | string | `""` |
+| `OASIS.StorageProviders.BitcoinOASIS.RpcEndpoint` | string | `"https://api.blockcypher.com/v1/btc/main"` |
+| `OASIS.StorageProviders.BitcoinOASIS.Network` | string | `"mainnet"` |
+| `OASIS.StorageProviders.BitcoinOASIS.ConnectionString` | string | `""` |
+| `OASIS.StorageProviders.CardanoOASIS` | section |  |
+| `OASIS.StorageProviders.CardanoOASIS.ConnectionMode` | string | `"External"` |
+| `OASIS.StorageProviders.CardanoOASIS.LocalAddress` | string | `""` |
+| `OASIS.StorageProviders.CardanoOASIS.RpcEndpoint` | string | `"https://cardano-mainnet.blockfrost.io/api/v0"` |
+| `OASIS.StorageProviders.CardanoOASIS.NetworkId` | string | `"mainnet"` |
+| `OASIS.StorageProviders.CardanoOASIS.ProjectId` | string | `""` |
+| `OASIS.StorageProviders.CardanoOASIS.ConnectionString` | string | `""` |
+| `OASIS.StorageProviders.PolkadotOASIS` | section |  |
+| `OASIS.StorageProviders.PolkadotOASIS.ConnectionMode` | string | `"External"` |
+| `OASIS.StorageProviders.PolkadotOASIS.LocalAddress` | string | `""` |
+| `OASIS.StorageProviders.PolkadotOASIS.RpcEndpoint` | string | `"wss://rpc.polkadot.io"` |
+| `OASIS.StorageProviders.PolkadotOASIS.Network` | string | `"mainnet"` |
+| `OASIS.StorageProviders.PolkadotOASIS.ConnectionString` | string | `""` |
+| `OASIS.StorageProviders.PolkadotOASIS.GenesisHash` | string | `""` |
+| `OASIS.StorageProviders.PolkadotOASIS.ChainPrivateKey` | string | `""` |
+| `OASIS.StorageProviders.PolkadotOASIS.StorageContractAccountId` | string | `""` |
+| `OASIS.StorageProviders.PolkadotOASIS.StorageCodeHash` | string | `""` |
+| `OASIS.StorageProviders.PolkadotOASIS.StorageOwnerAccountId` | string | `""` |
+| `OASIS.StorageProviders.BNBChainOASIS` | section |  |
+| `OASIS.StorageProviders.BNBChainOASIS.ConnectionMode` | string | `"External"` |
+| `OASIS.StorageProviders.BNBChainOASIS.LocalAddress` | string | `""` |
+| `OASIS.StorageProviders.BNBChainOASIS.RpcEndpoint` | string | `"https://bsc-dataseed.binance.org"` |
+| `OASIS.StorageProviders.BNBChainOASIS.NetworkId` | string | `"mainnet"` |
+| `OASIS.StorageProviders.BNBChainOASIS.ChainId` | string | `"0x38"` |
+| `OASIS.StorageProviders.BNBChainOASIS.ConnectionString` | string | `""` |
+| `OASIS.StorageProviders.BNBChainOASIS.ChainPrivateKey` | string | `""` |
+| `OASIS.StorageProviders.BNBChainOASIS.ContractAddress` | string | `""` |
+| `OASIS.StorageProviders.FantomOASIS` | section |  |
+| `OASIS.StorageProviders.FantomOASIS.ConnectionMode` | string | `"External"` |
+| `OASIS.StorageProviders.FantomOASIS.LocalAddress` | string | `""` |
+| `OASIS.StorageProviders.FantomOASIS.RpcEndpoint` | string | `"https://rpc.ftm.tools"` |
+| `OASIS.StorageProviders.FantomOASIS.NetworkId` | string | `"mainnet"` |
+| `OASIS.StorageProviders.FantomOASIS.ChainId` | string | `"0xfa"` |
+| `OASIS.StorageProviders.FantomOASIS.ConnectionString` | string | `""` |
+| `OASIS.StorageProviders.OptimismOASIS` | section |  |
+| `OASIS.StorageProviders.OptimismOASIS.ConnectionMode` | string | `"External"` |
+| `OASIS.StorageProviders.OptimismOASIS.LocalAddress` | string | `""` |
+| `OASIS.StorageProviders.OptimismOASIS.RpcEndpoint` | string | `"https://mainnet.optimism.io"` |
+| `OASIS.StorageProviders.OptimismOASIS.NetworkId` | string | `"mainnet"` |
+| `OASIS.StorageProviders.OptimismOASIS.ChainId` | string | `"0xa"` |
+| `OASIS.StorageProviders.OptimismOASIS.ConnectionString` | string | `""` |
+| `OASIS.StorageProviders.ChainLinkOASIS` | section |  |
+| `OASIS.StorageProviders.ChainLinkOASIS.ConnectionMode` | string | `"External"` |
+| `OASIS.StorageProviders.ChainLinkOASIS.LocalAddress` | string | `""` |
+| `OASIS.StorageProviders.ChainLinkOASIS.RpcEndpoint` | string | `"https://mainnet.infura.io/v3/YOUR_PROJECT_ID"` |
+| `OASIS.StorageProviders.ChainLinkOASIS.NetworkId` | string | `"mainnet"` |
+| `OASIS.StorageProviders.ChainLinkOASIS.ChainId` | string | `"0x1"` |
+| `OASIS.StorageProviders.ChainLinkOASIS.ConnectionString` | string | `""` |
+| `OASIS.StorageProviders.ElrondOASIS` | section |  |
+| `OASIS.StorageProviders.ElrondOASIS.ConnectionMode` | string | `"External"` |
+| `OASIS.StorageProviders.ElrondOASIS.LocalAddress` | string | `""` |
+| `OASIS.StorageProviders.ElrondOASIS.RpcEndpoint` | string | `"https://api.elrond.com"` |
+| `OASIS.StorageProviders.ElrondOASIS.Network` | string | `"mainnet"` |
+| `OASIS.StorageProviders.ElrondOASIS.ChainId` | string | `"1"` |
+| `OASIS.StorageProviders.ElrondOASIS.ConnectionString` | string | `""` |
+| `OASIS.StorageProviders.AptosOASIS` | section |  |
+| `OASIS.StorageProviders.AptosOASIS.ConnectionMode` | string | `"External"` |
+| `OASIS.StorageProviders.AptosOASIS.LocalAddress` | string | `""` |
+| `OASIS.StorageProviders.AptosOASIS.RpcEndpoint` | string | `"https://fullnode.mainnet.aptoslabs.com"` |
+| `OASIS.StorageProviders.AptosOASIS.Network` | string | `"mainnet"` |
+| `OASIS.StorageProviders.AptosOASIS.ChainId` | string | `"1"` |
+| `OASIS.StorageProviders.AptosOASIS.PrivateKey` | string | `""` |
+| `OASIS.StorageProviders.AptosOASIS.ContractAddress` | string | `"0x1"` |
+| `OASIS.StorageProviders.AptosOASIS.ConnectionString` | string | `""` |
+| `OASIS.StorageProviders.TRONOASIS` | section |  |
+| `OASIS.StorageProviders.TRONOASIS.ConnectionMode` | string | `"External"` |
+| `OASIS.StorageProviders.TRONOASIS.LocalAddress` | string | `""` |
+| `OASIS.StorageProviders.TRONOASIS.RpcEndpoint` | string | `"https://api.trongrid.io"` |
+| `OASIS.StorageProviders.TRONOASIS.Network` | string | `"mainnet"` |
+| `OASIS.StorageProviders.TRONOASIS.ChainId` | string | `"0x2b6653dc"` |
+| `OASIS.StorageProviders.TRONOASIS.ConnectionString` | string | `""` |
+| `OASIS.StorageProviders.TRONOASIS.StorageContractAddress` | string | `""` |
+| `OASIS.StorageProviders.TRONOASIS.StorageOwnerAddress` | string | `""` |
+| `OASIS.StorageProviders.TRONOASIS.StorageSigningKeyEnvironmentVariable` | string | `"OASIS_TRON_STORAGE_PRIVATE_KEY"` |
+| `OASIS.StorageProviders.TRONOASIS.StorageEncryptionKeyEnvironmentVariable` | string | `"OASIS_TRON_STORAGE_ENCRYPTION_KEY"` |
+| `OASIS.StorageProviders.TRONOASIS.ContractFeeLimitSun` | number | `100000000` |
+| `OASIS.StorageProviders.TRONOASIS.ContractAddress` | string | `""` |
+| `OASIS.StorageProviders.TRONOASIS.BridgePoolWalletAddress` | string | `""` |
+| `OASIS.StorageProviders.TRONOASIS.EscrowContractAddress` | string | `""` |
+| `OASIS.StorageProviders.TRONOASIS.IdBoundTokenEscrow` | section |  |
+| `OASIS.StorageProviders.TRONOASIS.IdBoundTokenEscrow.ContractAddress` | string | `""` |
+| `OASIS.StorageProviders.TRONOASIS.IdBoundTokenEscrow.RuntimeSha256` | string | `""` |
+| `OASIS.StorageProviders.TRONOASIS.FullNodeGrpcEndpoint` | string | `""` |
+| `OASIS.StorageProviders.TRONOASIS.SolidityNodeGrpcEndpoint` | string | `""` |
+| `OASIS.StorageProviders.TRONOASIS.GenesisBlockId` | string | `""` |
+| `OASIS.StorageProviders.TRONOASIS.SigningKeyEnvironmentVariable` | string | `"OASIS_TRON_PRIVATE_KEY"` |
+| `OASIS.StorageProviders.TRONOASIS.ApiKeyEnvironmentVariable` | string | `"OASIS_TRON_API_KEY"` |
+| `OASIS.StorageProviders.HashgraphOASIS` | section |  |
+| `OASIS.StorageProviders.HashgraphOASIS.ConnectionMode` | string | `"External"` |
+| `OASIS.StorageProviders.HashgraphOASIS.LocalAddress` | string | `""` |
+| `OASIS.StorageProviders.HashgraphOASIS.RpcEndpoint` | string | `"https://mainnet-public.mirrornode.hedera.com"` |
+| `OASIS.StorageProviders.HashgraphOASIS.Network` | string | `"mainnet"` |
+| `OASIS.StorageProviders.HashgraphOASIS.ChainId` | string | `"0"` |
+| `OASIS.StorageProviders.HashgraphOASIS.ConnectionString` | string | `""` |
+| `OASIS.StorageProviders.HashgraphOASIS.BridgePoolAccountId` | string | `""` |
+| `OASIS.StorageProviders.HashgraphOASIS.BridgePoolSigningKeyEnvironmentVariable` | string | `"OASIS_HEDERA_BRIDGE_POOL_PRIVATE_KEY"` |
+| `OASIS.StorageProviders.HashgraphOASIS.RawTransferAccountId` | string | `""` |
+| `OASIS.StorageProviders.HashgraphOASIS.RawTransferSigningKeyEnvironmentVariable` | string | `"OASIS_HEDERA_RAW_TRANSFER_PRIVATE_KEY"` |
+| `OASIS.StorageProviders.HashgraphOASIS.NftEscrowContractId` | string | `""` |
+| `OASIS.StorageProviders.HashgraphOASIS.NftEscrowRuntimeCodeHash` | string | `""` |
+| `OASIS.StorageProviders.HashgraphOASIS.NftEscrowGasLimit` | number | `0` |
+| `OASIS.StorageProviders.HashgraphOASIS.NftEscrowMaxFeeTinybars` | number | `0` |
+| `OASIS.StorageProviders.HashgraphOASIS.TokenEscrowContractId` | string | `""` |
+| `OASIS.StorageProviders.HashgraphOASIS.TokenEscrowProtocol` | string | `"aggregate-v1"` |
+| `OASIS.StorageProviders.HashgraphOASIS.TokenEscrowRuntimeCodeHash` | string | `""` |
+| `OASIS.StorageProviders.HashgraphOASIS.TokenEscrowGasLimit` | number | `0` |
+| `OASIS.StorageProviders.HashgraphOASIS.TokenEscrowMaxFeeTinybars` | number | `0` |
+| `OASIS.StorageProviders.HashgraphOASIS.StorageContractId` | string | `""` |
+| `OASIS.StorageProviders.HashgraphOASIS.StorageOperatorAccountId` | string | `""` |
+| `OASIS.StorageProviders.HashgraphOASIS.StorageSigningKeyType` | string | `"der"` |
+| `OASIS.StorageProviders.HashgraphOASIS.StorageSigningKeyEnvironmentVariable` | string | `"OASIS_HEDERA_STORAGE_PRIVATE_KEY"` |
+| `OASIS.StorageProviders.HashgraphOASIS.StorageEncryptionKeyEnvironmentVariable` | string | `"OASIS_HEDERA_STORAGE_ENCRYPTION_KEY"` |
+| `OASIS.StorageProviders.HashgraphOASIS.StorageGasLimit` | number | `0` |
+| `OASIS.StorageProviders.HashgraphOASIS.StorageMaxFeeTinybars` | number | `0` |
+| `OASIS.StorageProviders.HashgraphOASIS.StorageQueryPreparation` | section |  |
+| `OASIS.StorageProviders.HashgraphOASIS.StorageQueryPreparation.AuthorizedNodeAccountIds` | null | `null` |
+| `OASIS.StorageProviders.HashgraphOASIS.StorageQueryPreparation.MaxPaymentTinybars` | number | `0` |
+| `OASIS.StorageProviders.HashgraphOASIS.StorageQueryPreparation.MaxTransactionFeeTinybars` | number | `0` |
+| `OASIS.StorageProviders.HashgraphOASIS.StorageQueryPreparation.MaximumRequestsPerInvocation` | number | `64` |
+| `OASIS.StorageProviders.HashgraphOASIS.StorageQueryPreparation.PersistenceTimeoutMs` | number | `10000` |
+| `OASIS.StorageProviders.HashgraphOASIS.ConsensusNodes` | section |  |
+| `OASIS.StorageProviders.AvalancheOASIS` | section |  |
+| `OASIS.StorageProviders.AvalancheOASIS.ConnectionMode` | string | `"External"` |
+| `OASIS.StorageProviders.AvalancheOASIS.LocalAddress` | string | `""` |
+| `OASIS.StorageProviders.AvalancheOASIS.RpcEndpoint` | string | `"https://api.avax.network/ext/bc/C/rpc"` |
+| `OASIS.StorageProviders.AvalancheOASIS.ChainPrivateKey` | string | `""` |
+| `OASIS.StorageProviders.AvalancheOASIS.ChainId` | string | `"0xa86a"` |
+| `OASIS.StorageProviders.AvalancheOASIS.ContractAddress` | string | `""` |
+| `OASIS.StorageProviders.AvalancheOASIS.NetworkId` | string | `"43114"` |
+| `OASIS.StorageProviders.AvalancheOASIS.ConnectionString` | string | `""` |
+| `OASIS.StorageProviders.CosmosBlockChainOASIS` | section |  |
+| `OASIS.StorageProviders.CosmosBlockChainOASIS.ConnectionMode` | string | `"External"` |
+| `OASIS.StorageProviders.CosmosBlockChainOASIS.LocalAddress` | string | `""` |
+| `OASIS.StorageProviders.CosmosBlockChainOASIS.StorageEncryptionKeyEnvironmentVariable` | string | `"OASIS_COSMOS_STORAGE_ENCRYPTION_KEY"` |
+| `OASIS.StorageProviders.CosmosBlockChainOASIS.RpcEndpoint` | string | `"https://cosmos-rpc.polkachu.com"` |
+| `OASIS.StorageProviders.CosmosBlockChainOASIS.Network` | string | `"mainnet"` |
+| `OASIS.StorageProviders.CosmosBlockChainOASIS.ChainId` | string | `"cosmoshub-4"` |
+| `OASIS.StorageProviders.CosmosBlockChainOASIS.ConnectionString` | string | `""` |
+| `OASIS.StorageProviders.CosmosBlockChainOASIS.MaximumFeeUnitsByDenomination` | section |  |
+| `OASIS.StorageProviders.CosmosBlockChainOASIS.IdBoundTokenEscrow` | section |  |
+| `OASIS.StorageProviders.CosmosBlockChainOASIS.IdBoundTokenEscrow.ContractAddress` | string | `""` |
+| `OASIS.StorageProviders.CosmosBlockChainOASIS.IdBoundTokenEscrow.CodeSha256` | string | `""` |
+| `OASIS.StorageProviders.CosmosBlockChainOASIS.PrivateKey` | string | `""` |
+| `OASIS.StorageProviders.CosmosBlockChainOASIS.ContractAddress` | string | `""` |
+| `OASIS.StorageProviders.CosmosBlockChainOASIS.AddressPrefix` | string | `"cosmos"` |
+| `OASIS.StorageProviders.CosmosBlockChainOASIS.GasPrice` | string | `"0.025uatom"` |
+| `OASIS.StorageProviders.CosmosBlockChainOASIS.NativeDenom` | string | `"uatom"` |
+| `OASIS.StorageProviders.CosmosBlockChainOASIS.NativeDecimals` | number | `6` |
+| `OASIS.StorageProviders.NEAROASIS` | section |  |
+| `OASIS.StorageProviders.NEAROASIS.ConnectionMode` | string | `"External"` |
+| `OASIS.StorageProviders.NEAROASIS.LocalAddress` | string | `""` |
+| `OASIS.StorageProviders.NEAROASIS.RpcEndpoint` | string | `"https://rpc.mainnet.near.org"` |
+| `OASIS.StorageProviders.NEAROASIS.Network` | string | `"mainnet"` |
+| `OASIS.StorageProviders.NEAROASIS.ChainId` | string | `"mainnet"` |
+| `OASIS.StorageProviders.NEAROASIS.ConnectionString` | string | `""` |
+| `OASIS.StorageProviders.NEAROASIS.ContractAddress` | string | `"oasis.near"` |
+| `OASIS.StorageProviders.NEAROASIS.AccountId` | string | `""` |
+| `OASIS.StorageProviders.NEAROASIS.PrivateKey` | string | `""` |
+| `OASIS.StorageProviders.BaseOASIS` | section |  |
+| `OASIS.StorageProviders.BaseOASIS.ConnectionMode` | string | `"External"` |
+| `OASIS.StorageProviders.BaseOASIS.LocalAddress` | string | `""` |
+| `OASIS.StorageProviders.BaseOASIS.RpcEndpoint` | string | `"https://mainnet.base.org"` |
+| `OASIS.StorageProviders.BaseOASIS.NetworkId` | string | `"mainnet"` |
+| `OASIS.StorageProviders.BaseOASIS.ChainId` | string | `"0x2105"` |
+| `OASIS.StorageProviders.BaseOASIS.ChainPrivateKey` | string | `""` |
+| `OASIS.StorageProviders.BaseOASIS.ContractAddress` | string | `""` |
+| `OASIS.StorageProviders.BaseOASIS.ConnectionString` | string | `""` |
+| `OASIS.StorageProviders.SuiOASIS` | section |  |
+| `OASIS.StorageProviders.SuiOASIS.ConnectionMode` | string | `"External"` |
+| `OASIS.StorageProviders.SuiOASIS.LocalAddress` | string | `""` |
+| `OASIS.StorageProviders.SuiOASIS.StorageEncryptionKeyEnvironmentVariable` | string | `"OASIS_SUI_STORAGE_ENCRYPTION_KEY"` |
+| `OASIS.StorageProviders.SuiOASIS.RpcEndpoint` | string | `"https://fullnode.mainnet.sui.io:443"` |
+| `OASIS.StorageProviders.SuiOASIS.Network` | string | `"mainnet"` |
+| `OASIS.StorageProviders.SuiOASIS.ChainId` | string | `"mainnet"` |
+| `OASIS.StorageProviders.SuiOASIS.ContractAddress` | string | `""` |
+| `OASIS.StorageProviders.SuiOASIS.ConnectionString` | string | `""` |
+| `OASIS.StorageProviders.SuiOASIS.MaximumGasBudgetMist` | string | `""` |
+| `OASIS.StorageProviders.SuiOASIS.IdBoundTokenEscrow` | section |  |
+| `OASIS.StorageProviders.SuiOASIS.IdBoundTokenEscrow.EscrowObjectId` | string | `""` |
+| `OASIS.StorageProviders.SuiOASIS.PrivateKey` | string | `""` |
+| `OASIS.StorageProviders.SuiOASIS.StorageObjectId` | string | `""` |
+| `OASIS.StorageProviders.SuiOASIS.CurrencyObjectId` | string | `""` |
+| `OASIS.StorageProviders.MoralisOASIS` | section |  |
+| `OASIS.StorageProviders.MoralisOASIS.ConnectionMode` | string | `"External"` |
+| `OASIS.StorageProviders.MoralisOASIS.LocalAddress` | string | `""` |
+| `OASIS.StorageProviders.MoralisOASIS.ApiKey` | string | `""` |
+| `OASIS.StorageProviders.MoralisOASIS.RpcEndpoint` | string | `"https://speedy-nodes-nyc.moralis.io/YOUR_API_KEY/eth/mai...` |
+| `OASIS.StorageProviders.MoralisOASIS.Network` | string | `"mainnet"` |
+| `OASIS.StorageProviders.MoralisOASIS.ConnectionString` | string | `""` |
+| `OASIS.StorageProviders.TelosOASIS` | section |  |
+| `OASIS.StorageProviders.TelosOASIS.ConnectionMode` | string | `"External"` |
+| `OASIS.StorageProviders.TelosOASIS.LocalAddress` | string | `""` |
+| `OASIS.StorageProviders.TelosOASIS.RpcEndpoint` | string | `"https://api.telos.net"` |
+| `OASIS.StorageProviders.TelosOASIS.Network` | string | `"mainnet"` |
+| `OASIS.StorageProviders.TelosOASIS.ChainId` | string | `"4667b205c6838ef70ff7988f6e8257e8be0e1284a2f59699054a018f...` |
+| `OASIS.StorageProviders.TelosOASIS.ConnectionString` | string | `""` |
+| `OASIS.StorageProviders.TelosOASIS.AccountName` | string | `""` |
+| `OASIS.StorageProviders.TelosOASIS.AccountPrivateKey` | string | `""` |
+| `OASIS.StorageProviders.ActivityPubOASIS` | section |  |
+| `OASIS.StorageProviders.ActivityPubOASIS.ConnectionMode` | string | `"External"` |
+| `OASIS.StorageProviders.ActivityPubOASIS.LocalAddress` | string | `""` |
+| `OASIS.StorageProviders.ActivityPubOASIS.BaseUrl` | string | `"https://mastodon.social"` |
+| `OASIS.StorageProviders.ActivityPubOASIS.UserAgent` | string | `"OASIS/1.0"` |
+| `OASIS.StorageProviders.ActivityPubOASIS.AcceptHeader` | string | `"application/activity+json"` |
+| `OASIS.StorageProviders.ActivityPubOASIS.TimeoutSeconds` | number | `30` |
+| `OASIS.StorageProviders.ActivityPubOASIS.EnableCaching` | bool | `true` |
+| `OASIS.StorageProviders.ActivityPubOASIS.CacheExpirationMinutes` | number | `15` |
+| `OASIS.StorageProviders.ActivityPubOASIS.ConnectionString` | string | `""` |
+| `OASIS.StorageProviders.ActivityPubOASIS.EnableCqlStatusKeySets` | bool | `false` |
+| `OASIS.StorageProviders.ActivityPubOASIS.AccessTokenEnvironmentVariable` | string | `""` |
+| `OASIS.StorageProviders.GoogleCloudOASIS` | section |  |
+| `OASIS.StorageProviders.GoogleCloudOASIS.ConnectionMode` | string | `"External"` |
+| `OASIS.StorageProviders.GoogleCloudOASIS.LocalAddress` | string | `""` |
+| `OASIS.StorageProviders.GoogleCloudOASIS.ProjectId` | string | `"YOUR_PROJECT_ID"` |
+| `OASIS.StorageProviders.GoogleCloudOASIS.BucketName` | string | `"oasis-storage"` |
+| `OASIS.StorageProviders.GoogleCloudOASIS.CredentialsPath` | string | `"path/to/credentials.json"` |
+| `OASIS.StorageProviders.GoogleCloudOASIS.FirestoreDatabaseId` | string | `"oasis-db"` |
+| `OASIS.StorageProviders.GoogleCloudOASIS.BigQueryDatasetId` | string | `"oasis_data"` |
+| `OASIS.StorageProviders.GoogleCloudOASIS.EnableStorage` | bool | `true` |
+| `OASIS.StorageProviders.GoogleCloudOASIS.EnableFirestore` | bool | `true` |
+| `OASIS.StorageProviders.GoogleCloudOASIS.EnableBigQuery` | bool | `true` |
+| `OASIS.StorageProviders.GoogleCloudOASIS.ConnectionString` | string | `""` |
+| `OASIS.StorageProviders.GoogleCloudOASIS.IsVersionControlEnabled` | bool | `false` |
+| `OASIS.StorageProviders.ZkSyncOASIS` | section |  |
+| `OASIS.StorageProviders.ZkSyncOASIS.ConnectionMode` | string | `"External"` |
+| `OASIS.StorageProviders.ZkSyncOASIS.LocalAddress` | string | `""` |
+| `OASIS.StorageProviders.ZkSyncOASIS.RpcEndpoint` | string | `"https://mainnet.era.zksync.io"` |
+| `OASIS.StorageProviders.ZkSyncOASIS.NetworkId` | string | `"mainnet"` |
+| `OASIS.StorageProviders.ZkSyncOASIS.ChainId` | string | `"0x144"` |
+| `OASIS.StorageProviders.ZkSyncOASIS.ChainPrivateKey` | string | `""` |
+| `OASIS.StorageProviders.ZkSyncOASIS.ContractAddress` | string | `""` |
+| `OASIS.StorageProviders.LineaOASIS` | section |  |
+| `OASIS.StorageProviders.LineaOASIS.ConnectionMode` | string | `"External"` |
+| `OASIS.StorageProviders.LineaOASIS.LocalAddress` | string | `""` |
+| `OASIS.StorageProviders.LineaOASIS.RpcEndpoint` | string | `"https://rpc.linea.build"` |
+| `OASIS.StorageProviders.LineaOASIS.NetworkId` | string | `"mainnet"` |
+| `OASIS.StorageProviders.LineaOASIS.ChainId` | string | `"0xe708"` |
+| `OASIS.StorageProviders.LineaOASIS.ChainPrivateKey` | string | `""` |
+| `OASIS.StorageProviders.LineaOASIS.ContractAddress` | string | `""` |
+| `OASIS.StorageProviders.ScrollOASIS` | section |  |
+| `OASIS.StorageProviders.ScrollOASIS.ConnectionMode` | string | `"External"` |
+| `OASIS.StorageProviders.ScrollOASIS.LocalAddress` | string | `""` |
+| `OASIS.StorageProviders.ScrollOASIS.RpcEndpoint` | string | `"https://rpc.scroll.io"` |
+| `OASIS.StorageProviders.ScrollOASIS.NetworkId` | string | `"mainnet"` |
+| `OASIS.StorageProviders.ScrollOASIS.ChainId` | string | `"0x82750"` |
+| `OASIS.StorageProviders.ScrollOASIS.ChainPrivateKey` | string | `""` |
+| `OASIS.StorageProviders.ScrollOASIS.ContractAddress` | string | `""` |
+| `OASIS.StorageProviders.XRPLOASIS` | section |  |
+| `OASIS.StorageProviders.XRPLOASIS.ConnectionMode` | string | `"External"` |
+| `OASIS.StorageProviders.XRPLOASIS.LocalAddress` | string | `""` |
+| `OASIS.StorageProviders.XRPLOASIS.RpcEndpoint` | string | `"https://s1.ripple.com:51234"` |
+| `OASIS.StorageProviders.XRPLOASIS.Network` | string | `"mainnet"` |
+| `OASIS.StorageProviders.XRPLOASIS.ArchiveAccount` | string | `"rXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"` |
+| `OASIS.StorageProviders.ArweaveOASIS` | section |  |
+| `OASIS.StorageProviders.ArweaveOASIS.ConnectionMode` | string | `"External"` |
+| `OASIS.StorageProviders.ArweaveOASIS.LocalAddress` | string | `""` |
+| `OASIS.StorageProviders.ArweaveOASIS.ConnectionString` | string | `""` |
+| `OASIS.StorageProviders.AztecOASIS` | section |  |
+| `OASIS.StorageProviders.AztecOASIS.ConnectionMode` | string | `"External"` |
+| `OASIS.StorageProviders.AztecOASIS.LocalAddress` | string | `""` |
+| `OASIS.StorageProviders.AztecOASIS.ApiBaseUrl` | string | `"http://localhost:8080"` |
+| `OASIS.StorageProviders.AztecOASIS.ApiKey` | string | `""` |
+| `OASIS.StorageProviders.AztecOASIS.BridgeContractAddress` | string | `""` |
+| `OASIS.StorageProviders.AztecOASIS.OperatorAccountAlias` | string | `"oasis_operator"` |
+| `OASIS.StorageProviders.AztecOASIS.Network` | string | `"sandbox"` |
+| `OASIS.StorageProviders.AztecOASIS.ConnectionString` | string | `""` |
+| `OASIS.StorageProviders.AWSOASIS` | section |  |
+| `OASIS.StorageProviders.AWSOASIS.ConnectionMode` | string | `"External"` |
+| `OASIS.StorageProviders.AWSOASIS.LocalAddress` | string | `""` |
+| `OASIS.StorageProviders.AWSOASIS.IsVersionControlEnabled` | bool | `false` |
+| `OASIS.StorageProviders.AWSOASIS.Region` | string | `"us-east-1"` |
+| `OASIS.StorageProviders.AWSOASIS.AccessKey` | string | `""` |
+| `OASIS.StorageProviders.AWSOASIS.SecretKey` | string | `""` |
+| `OASIS.StorageProviders.AWSOASIS.SessionToken` | string | `""` |
+| `OASIS.StorageProviders.AWSOASIS.UseDefaultCredentials` | bool | `false` |
+| `OASIS.StorageProviders.AWSOASIS.ServiceUrl` | string | `""` |
+| `OASIS.StorageProviders.AWSOASIS.ConnectionString` | string | `""` |
+| `OASIS.StorageProviders.AWSS3OASIS` | section |  |
+| `OASIS.StorageProviders.AWSS3OASIS.ConnectionMode` | string | `"External"` |
+| `OASIS.StorageProviders.AWSS3OASIS.LocalAddress` | string | `""` |
+| `OASIS.StorageProviders.AWSS3OASIS.Region` | string | `""` |
+| `OASIS.StorageProviders.AWSS3OASIS.BucketName` | string | `""` |
+| `OASIS.StorageProviders.AWSS3OASIS.KeyPrefix` | string | `"oasis/"` |
+| `OASIS.StorageProviders.AWSS3OASIS.AccessKey` | string | `""` |
+| `OASIS.StorageProviders.AWSS3OASIS.SecretKey` | string | `""` |
+| `OASIS.StorageProviders.AWSS3OASIS.SessionToken` | string | `""` |
+| `OASIS.StorageProviders.AWSS3OASIS.UseDefaultCredentials` | bool | `false` |
+| `OASIS.StorageProviders.AWSS3OASIS.StorageEncryptionKeyEnvironmentVariable` | string | `"OASIS_AWS_S3_STORAGE_ENCRYPTION_KEY"` |
+| `OASIS.StorageProviders.AWSS3OASIS.IsVersionControlEnabled` | bool | `false` |
+| `OASIS.StorageProviders.AWSS3OASIS.PublicObjectMetadataOnly` | bool | `false` |
+| `OASIS.StorageProviders.AWSS3OASIS.PublicObjectMetadataKeys` | list | `[]` |
+| `OASIS.StorageProviders.AWSS3OASIS.PublicObjectMetadataOwner` | string | `"00000000-0000-0000-0000-000000000000"` |
+| `OASIS.StorageProviders.AWSS3OASIS.ConnectionString` | string | `""` |
+| `OASIS.StorageProviders.AzureStorageOASIS` | section |  |
+| `OASIS.StorageProviders.AzureStorageOASIS.ConnectionMode` | string | `"External"` |
+| `OASIS.StorageProviders.AzureStorageOASIS.LocalAddress` | string | `""` |
+| `OASIS.StorageProviders.AzureStorageOASIS.IsVersionControlEnabled` | bool | `false` |
+| `OASIS.StorageProviders.AzureStorageOASIS.HolonContainer` | string | `"oasis-holons"` |
+| `OASIS.StorageProviders.AzureStorageOASIS.AvatarContainer` | string | `"oasis-avatars"` |
+| `OASIS.StorageProviders.AzureStorageOASIS.AvatarDetailContainer` | string | `"oasis-avatar-details"` |
+| `OASIS.StorageProviders.AzureStorageOASIS.ConnectionString` | string | `""` |
+| `OASIS.StorageProviders.SQLServerDBOASIS` | section |  |
+| `OASIS.StorageProviders.SQLServerDBOASIS.ConnectionMode` | string | `"External"` |
+| `OASIS.StorageProviders.SQLServerDBOASIS.LocalAddress` | string | `""` |
+| `OASIS.StorageProviders.SQLServerDBOASIS.ConnectionString` | string | `""` |
+| `OASIS.StorageProviders.OracleDBOASIS` | section |  |
+| `OASIS.StorageProviders.OracleDBOASIS.ConnectionMode` | string | `"External"` |
+| `OASIS.StorageProviders.OracleDBOASIS.LocalAddress` | string | `""` |
+| `OASIS.StorageProviders.OracleDBOASIS.IsVersionControlEnabled` | bool | `false` |
+| `OASIS.StorageProviders.OracleDBOASIS.ConnectionString` | string | `""` |
+| `OASIS.StorageProviders.OracleObjectStorageOASIS` | section |  |
+| `OASIS.StorageProviders.OracleObjectStorageOASIS.ConnectionMode` | string | `"External"` |
+| `OASIS.StorageProviders.OracleObjectStorageOASIS.LocalAddress` | string | `""` |
+| `OASIS.StorageProviders.OracleObjectStorageOASIS.ConfigFilePath` | string | `""` |
+| `OASIS.StorageProviders.OracleObjectStorageOASIS.ProfileName` | string | `"DEFAULT"` |
+| `OASIS.StorageProviders.OracleObjectStorageOASIS.RegionId` | string | `""` |
+| `OASIS.StorageProviders.OracleObjectStorageOASIS.NamespaceName` | string | `""` |
+| `OASIS.StorageProviders.OracleObjectStorageOASIS.BucketName` | string | `""` |
+| `OASIS.StorageProviders.OracleObjectStorageOASIS.KeyPrefix` | string | `"oasis/"` |
+| `OASIS.StorageProviders.OracleObjectStorageOASIS.StorageEncryptionKeyEnvironmentVariable` | string | `"OASIS_ORACLE_OBJECT_STORAGE_ENCRYPTION_KEY"` |
+| `OASIS.StorageProviders.OracleObjectStorageOASIS.IsVersionControlEnabled` | bool | `false` |
+| `OASIS.StorageProviders.OracleObjectStorageOASIS.ConnectionString` | string | `""` |
+| `OASIS.StorageProviders.SOLIDOASIS` | section |  |
+| `OASIS.StorageProviders.SOLIDOASIS.ConnectionMode` | string | `"External"` |
+| `OASIS.StorageProviders.SOLIDOASIS.LocalAddress` | string | `""` |
+| `OASIS.StorageProviders.SOLIDOASIS.EnableCqlRecordKeySets` | bool | `false` |
+| `OASIS.StorageProviders.SOLIDOASIS.IsVersionControlEnabled` | bool | `false` |
+| `OASIS.StorageProviders.SOLIDOASIS.PodRoot` | string | `""` |
+| `OASIS.StorageProviders.SOLIDOASIS.NativeImportContainers` | string | `""` |
+| `OASIS.StorageProviders.SOLIDOASIS.AuthenticationMode` | string | `"DpopClientCredentials"` |
+| `OASIS.StorageProviders.SOLIDOASIS.TokenEndpoint` | string | `""` |
+| `OASIS.StorageProviders.SOLIDOASIS.ClientId` | string | `""` |
+| `OASIS.StorageProviders.SOLIDOASIS.StorageKeyEnvironmentVariable` | string | `"OASIS_SOLID_STORAGE_KEY"` |
+| `OASIS.StorageProviders.SOLIDOASIS.ClientSecretEnvironmentVariable` | string | `"OASIS_SOLID_CLIENT_SECRET"` |
+| `OASIS.StorageProviders.SOLIDOASIS.BearerTokenEnvironmentVariable` | string | `"OASIS_SOLID_BEARER_TOKEN"` |
+| `OASIS.StorageProviders.SOLIDOASIS.ConnectionString` | string | `""` |
+| `OASIS.HyperDriveMode` | string | `"Legacy"` |
+| `OASIS.ReplicationRules` | section |  |
+| `OASIS.ReplicationRules.Mode` | string | `"Auto"` |
+| `OASIS.ReplicationRules.IsEnabled` | bool | `true` |
+| `OASIS.ReplicationRules.MaxReplicationsPerMonth` | number | `1000` |
+| `OASIS.ReplicationRules.CostThreshold` | number | `10.0` |
+| `OASIS.ReplicationRules.FreeProvidersOnly` | bool | `true` |
+| `OASIS.ReplicationRules.GasFeeThreshold` | number | `0.01` |
+| `OASIS.ReplicationRules.ReplicationTriggers` | list | `[]` |
+| `OASIS.ReplicationRules.ProviderRules` | list | `[]` |
+| `OASIS.ReplicationRules.DataTypeRules` | list | `[]` |
+| `OASIS.ReplicationRules.ScheduleRules` | list | `[]` |
+| `OASIS.ReplicationRules.CostOptimization` | section |  |
+| `OASIS.ReplicationRules.CostOptimization.IsEnabled` | bool | `true` |
+| `OASIS.ReplicationRules.CostOptimization.MaxCostPerReplication` | number | `0.01` |
+| `OASIS.ReplicationRules.CostOptimization.MaxCostPerMonth` | number | `10.0` |
+| `OASIS.ReplicationRules.CostOptimization.PreferredFreeProviders` | list | `[]` |
+| `OASIS.ReplicationRules.CostOptimization.AvoidHighGasProviders` | bool | `true` |
+| `OASIS.ReplicationRules.CostOptimization.GasFeeThreshold` | number | `0.01` |
+| `OASIS.ReplicationRules.CostOptimization.CostAlertThreshold` | number | `5.0` |
+| `OASIS.ReplicationRules.IntelligentSelection` | section |  |
+| `OASIS.ReplicationRules.IntelligentSelection.IsEnabled` | bool | `true` |
+| `OASIS.ReplicationRules.IntelligentSelection.Algorithm` | string | `"Intelligent"` |
+| `OASIS.ReplicationRules.IntelligentSelection.Weights` | section |  |
+| `OASIS.ReplicationRules.IntelligentSelection.Weights.Cost` | number | `0.3` |
+| `OASIS.ReplicationRules.IntelligentSelection.Weights.Performance` | number | `0.3` |
+| `OASIS.ReplicationRules.IntelligentSelection.Weights.Reliability` | number | `0.2` |
+| `OASIS.ReplicationRules.IntelligentSelection.Weights.Security` | number | `0.1` |
+| `OASIS.ReplicationRules.IntelligentSelection.Weights.Geographic` | number | `0.05` |
+| `OASIS.ReplicationRules.IntelligentSelection.Weights.Availability` | number | `0.05` |
+| `OASIS.ReplicationRules.IntelligentSelection.LearningEnabled` | bool | `true` |
+| `OASIS.ReplicationRules.IntelligentSelection.AdaptationSpeed` | string | `"Medium"` |
+| `OASIS.ReplicationRules.IntelligentSelection.OptimizationGoals` | list | `[]` |
+| `OASIS.FailoverRules` | section |  |
+| `OASIS.FailoverRules.Mode` | string | `"Auto"` |
+| `OASIS.FailoverRules.IsEnabled` | bool | `true` |
+| `OASIS.FailoverRules.MaxFailoversPerMonth` | number | `100` |
+| `OASIS.FailoverRules.CostThreshold` | number | `5.0` |
+| `OASIS.FailoverRules.FreeProvidersOnly` | bool | `true` |
+| `OASIS.FailoverRules.GasFeeThreshold` | number | `0.01` |
+| `OASIS.FailoverRules.FailoverTriggers` | list | `[]` |
+| `OASIS.FailoverRules.ProviderRules` | list | `[]` |
+| `OASIS.FailoverRules.IntelligentSelection` | section |  |
+| `OASIS.FailoverRules.IntelligentSelection.IsEnabled` | bool | `true` |
+| `OASIS.FailoverRules.IntelligentSelection.Algorithm` | string | `"Intelligent"` |
+| `OASIS.FailoverRules.IntelligentSelection.Weights` | section |  |
+| `OASIS.FailoverRules.IntelligentSelection.Weights.Cost` | number | `0.3` |
+| `OASIS.FailoverRules.IntelligentSelection.Weights.Performance` | number | `0.3` |
+| `OASIS.FailoverRules.IntelligentSelection.Weights.Reliability` | number | `0.2` |
+| `OASIS.FailoverRules.IntelligentSelection.Weights.Security` | number | `0.1` |
+| `OASIS.FailoverRules.IntelligentSelection.Weights.Geographic` | number | `0.05` |
+| `OASIS.FailoverRules.IntelligentSelection.Weights.Availability` | number | `0.05` |
+| `OASIS.FailoverRules.IntelligentSelection.LearningEnabled` | bool | `true` |
+| `OASIS.FailoverRules.IntelligentSelection.AdaptationSpeed` | string | `"Medium"` |
+| `OASIS.FailoverRules.IntelligentSelection.OptimizationGoals` | list | `[]` |
+| `OASIS.FailoverRules.EscalationRules` | list | `[]` |
+| `OASIS.SubscriptionConfig` | section |  |
+| `OASIS.SubscriptionConfig.PlanType` | string | `"Free"` |
+| `OASIS.SubscriptionConfig.MaxReplicationsPerMonth` | number | `100` |
+| `OASIS.SubscriptionConfig.MaxFailoversPerMonth` | number | `10` |
+| `OASIS.SubscriptionConfig.MaxRequestsPerMonth` | number | `1000` |
+| `OASIS.SubscriptionConfig.MaxStorageGB` | number | `1` |
+| `OASIS.SubscriptionConfig.PayAsYouGoEnabled` | bool | `false` |
+| `OASIS.SubscriptionConfig.CostPerReplication` | number | `0.01` |
+| `OASIS.SubscriptionConfig.CostPerFailover` | number | `0.05` |
+| `OASIS.SubscriptionConfig.CostPerGB` | number | `0.1` |
+| `OASIS.SubscriptionConfig.Currency` | string | `"USD"` |
+| `OASIS.SubscriptionConfig.BillingCycle` | string | `"Monthly"` |
+| `OASIS.SubscriptionConfig.UsageAlerts` | list | `[]` |
+| `OASIS.SubscriptionConfig.QuotaNotifications` | list | `[]` |
+| `OASIS.SubscriptionConfig.Stripe` | section |  |
+| `OASIS.SubscriptionConfig.Stripe.SecretKey` | string | `""` |
+| `OASIS.SubscriptionConfig.Stripe.PublishableKey` | string | `""` |
+| `OASIS.SubscriptionConfig.Stripe.WebhookSecret` | string | `""` |
+| `OASIS.SubscriptionConfig.Stripe.PriceBronze` | string | `""` |
+| `OASIS.SubscriptionConfig.Stripe.PriceSilver` | string | `""` |
+| `OASIS.SubscriptionConfig.Stripe.PriceGold` | string | `""` |
+| `OASIS.SubscriptionConfig.Stripe.PriceEnterprise` | string | `""` |
+| `OASIS.SubscriptionConfig.EnforceLocalQuota` | bool | `false` |
+| `OASIS.SubscriptionConfig.PlatformExposure` | section |  |
+| `OASIS.SubscriptionConfig.PlatformExposure.UnknownOutcomeHoldHours` | number | `24` |
+| `OASIS.SubscriptionConfig.PlatformExposure.MonthlyUserCapPercentOfAiBudget` | number | `25` |
+| `OASIS.SubscriptionConfig.PlatformExposure.UnlimitedPlanMonthlyUserCapUsd` | number | `50` |
+| `OASIS.SubscriptionConfig.PlatformExposure.MonthlyAlertThresholdUsd` | number | `100` |
+| `OASIS.SubscriptionConfig.PlatformExposure.ApplyToExistingHolds` | bool | `false` |
+| `OASIS.DataPermissions` | section |  |
+| `OASIS.DataPermissions.AvatarPermissions` | section |  |
+| `OASIS.DataPermissions.AvatarPermissions.IsEnabled` | bool | `true` |
+| `OASIS.DataPermissions.AvatarPermissions.Fields` | list | `[]` |
+| `OASIS.DataPermissions.AvatarPermissions.DefaultPermission` | string | `"Read"` |
+| `OASIS.DataPermissions.AvatarPermissions.ProviderOverrides` | section |  |
+| `OASIS.DataPermissions.HolonPermissions` | section |  |
+| `OASIS.DataPermissions.HolonPermissions.IsEnabled` | bool | `true` |
+| `OASIS.DataPermissions.HolonPermissions.HolonTypes` | list | `[]` |
+| `OASIS.DataPermissions.HolonPermissions.DefaultPermission` | string | `"Read"` |
+| `OASIS.DataPermissions.HolonPermissions.ProviderOverrides` | section |  |
+| `OASIS.DataPermissions.ProviderPermissions` | section |  |
+| `OASIS.DataPermissions.ProviderPermissions.IsEnabled` | bool | `true` |
+| `OASIS.DataPermissions.ProviderPermissions.Providers` | list | `[]` |
+| `OASIS.DataPermissions.FieldLevelPermissions` | section |  |
+| `OASIS.DataPermissions.FieldLevelPermissions.IsEnabled` | bool | `true` |
+| `OASIS.DataPermissions.FieldLevelPermissions.Rules` | list | `[]` |
+| `OASIS.DataPermissions.AccessControl` | section |  |
+| `OASIS.DataPermissions.AccessControl.IsEnabled` | bool | `true` |
+| `OASIS.DataPermissions.AccessControl.AuthenticationRequired` | bool | `true` |
+| `OASIS.DataPermissions.AccessControl.AuthorizationLevel` | string | `"Authenticated"` |
+| `OASIS.DataPermissions.AccessControl.EncryptionLevel` | string | `"Standard"` |
+| `OASIS.DataPermissions.AccessControl.AuditLogging` | bool | `true` |
+| `OASIS.DataPermissions.AccessControl.AccessPolicies` | list | `[]` |
+| `OASIS.IntelligentMode` | section |  |
+| `OASIS.IntelligentMode.IsEnabled` | bool | `true` |
+| `OASIS.IntelligentMode.AutoOptimization` | bool | `true` |
+| `OASIS.IntelligentMode.CostAwareness` | bool | `true` |
+| `OASIS.IntelligentMode.PerformanceOptimization` | bool | `true` |
+| `OASIS.IntelligentMode.SecurityOptimization` | bool | `true` |
+| `OASIS.IntelligentMode.LearningEnabled` | bool | `true` |
+| `OASIS.IntelligentMode.AdaptationSpeed` | string | `"Medium"` |
+| `OASIS.IntelligentMode.OptimizationGoals` | list | `[]` |
+| `OASIS.ONET` | section |  |
+| `OASIS.ONET.BootstrapServers` | list | `["https://api.web4.oasisomniverse.one"]` |
+| `OASIS.ONET.NetworkType` | string | `"Internal"` |
+| `OASIS.ONET.NodeId` | string | `""` |
+| `OASIS.ONET.NodePublicKey` | string | `""` |
+| `OASIS.ONET.NodePrivateKey` | string | `""` |
+| `OASIS.ONET.TcpPort` | number | `38470` |
+| `OASIS.ONET.EnableMDNS` | bool | `true` |
+| `OASIS.ONET.AutoRegisterOnBootstrap` | bool | `false` |
+| `OASIS.ONET.AdvertisedAddress` | string | `""` |
+| `OASIS.ONET.InstanceId` | string | `""` |
+| `OASIS.ONET.ONETApiKey` | string | `""` |
+| `OASIS.ONET.EnableHyperDriveSyncHost` | bool | `false` |
+| `OASIS.ONET.RemotelyAdvertisedProviderTypes` | list | `[]` |
+| `OASIS.ONET.CapabilityRegistryNodeIds` | list | `[]` |
+| `OASIS.ONET.CapabilityRegistryQuorum` | number | `1` |
+| `OASIS.ONET.CapabilityRegistryReconciliationSeconds` | number | `30` |
+| `OASIS.OASISSystemAccountId` | string | `""` |
+| `OASIS.OASISAPIURL` | string | `"https://api.web4.oasisomniverse.one"` |
+| `OASIS.NetworkId` | string | `"onet01"` |
+| `OASIS.SettingsLookupHolonId` | string | `"00000000-0000-0000-0000-000000000000"` |
+| `OASIS.StatsCacheEnabled` | bool | `false` |
+| `OASIS.StatsCacheTtlSeconds` | number | `45` |
+| `OASIS.NativeImport` | section |  |
+| `OASIS.NativeImport.AllowPrivateAddresses` | bool | `false` |
+| `OASIS.NativeImport.SandboxMaximumRecordsPerSource` | number | `500` |
+| `OASIS.NativeImport.UserMaximumRecordsPerSource` | number | `5000` |
+| `OASIS.NativeImport.DefaultPreviewRecords` | number | `5` |
+| `OASIS.NativeImport.MaximumPreviewRecords` | number | `20` |
+| `OASIS.NativeImport.DefaultPageSize` | number | `200` |
+| `OASIS.NativeImport.DefaultMaximumRecordsPerSource` | number | `10000` |
+| `OASIS.NativeImport.MaximumPageSize` | number | `1000` |
+| `OASIS.NativeImport.ConnectTimeoutSeconds` | number | `10` |
+| `OASIS.NativeImport.ReadTimeoutSeconds` | number | `30` |
+| `OASIS.NativeImport.DnsTimeoutSeconds` | number | `5` |
+| `OASIS.NativeImport.MaximumSqliteUploadMegabytes` | number | `8` |
+| `OASIS.NativeImport.MaximumSolanaAccountsPerProgram` | number | `10000` |
+| `OASIS.NativeImport.SolanaSnapshotSeconds` | number | `60` |
+| `OASIS.NativeImport.MaximumIpfsListingMegabytes` | number | `4` |
+| `OASIS.NativeImport.MaximumSolidResourceMegabytes` | number | `1` |
+| `OASIS.NativeImport.MaximumNeo4jDiscoveredLabels` | number | `200` |
+| `OASIS.NativeImport.ConnectionEncryptionKey` | string | `""` |
+| `OASIS.NativeImport.MaximumSavedConnectionsPerAvatar` | number | `10` |
+| `OASIS.Cql` | section |  |
+| `OASIS.Cql.SharedReads` | bool | `true` |
+| `OASIS.Cql.InheritedReads` | bool | `true` |
+| `OASIS.Cql.GroupCacheSeconds` | number | `15` |
+| `OASIS.Sandbox` | section |  |
+| `OASIS.Sandbox.Sidecars` | section |  |
+| `OASIS.Sandbox.Sidecars.OnDemand` | bool | `false` |
+| `OASIS.Sandbox.Sidecars.IdleMinutes` | number | `10` |
+| `OASIS.Sandbox.Sidecars.AlwaysOn` | string | `""` |
+| `OASIS.Sandbox.EnableDevelopmentWeb4Preview` | bool | `false` |
+| `OASIS.Sandbox.Enabled` | bool | `false` |
+| `OASIS.Sandbox.Providers` | string | `"MongoDBOASIS, SQLLiteDBOASIS, Neo4jOASIS"` |
+| `OASIS.Sandbox.DemoAvatarUsernamePrefix` | string | `"sandbox-"` |
+| `OASIS.Sandbox.DemoAvatarEmailDomain` | string | `"sandbox.oasisomniverse.one"` |
+| `OASIS.Sandbox.DemoAvatarRetentionMinutes` | number | `1440` |
+| `OASIS.Sandbox.CleanupIntervalMinutes` | number | `15` |
+| `OASIS.Sandbox.CleanupInitialDelayMinutes` | number | `1` |
+| `OASIS.Sandbox.MaximumAvatarsRemovedPerSweep` | number | `50` |
+| `OASIS.Sandbox.ProviderOfflineDefaultSeconds` | number | `60` |
+| `OASIS.Sandbox.ProviderOfflineMinimumSeconds` | number | `5` |
+| `OASIS.Sandbox.ProviderOfflineMaximumSeconds` | number | `120` |
+| `OASIS.Sandbox.DemoNeo4jLabel` | string | `"ShopLoyaltyMember"` |
+| `OASIS.Sandbox.MaximumSessionsPerAddressPerHour` | number | `20` |
+| `OASIS.Sandbox.MaximumSessionsPerDay` | number | `1000` |
+| `OASIS.AccessLog` | section |  |
+| `OASIS.AccessLog.Enabled` | bool | `false` |
+| `OASIS.AccessLog.Apps` | list | `[]` |
+| `OASIS.AccessLog.HolonTypes` | list | `[]` |
+| `OASIS.AccessLog.Operations` | list | `[]` |
+| `OASIS.AccessLog.CaptureIp` | bool | `false` |
+| `OASIS.AccessLog.RetentionDays` | number | `365` |
+| `OASIS.AccessLog.QueueCapacity` | number | `10000` |
+| `OASIS.AccessLog.FlushIntervalSeconds` | number | `5` |
+| `OASIS.AccessLog.BatchSize` | number | `500` |
+| `OASIS.AccessLog.MaxHolonIdsPerEvent` | number | `200` |
+| `OASIS.Web6` | section |  |
+| `OASIS.Web6.OllamaBaseUrl` | string | `""` |
+| `OASIS.Web6.OllamaFreeModel` | string | `""` |
+| `OASIS.Web6.DefaultProvider` | string | `"Auto"` |
+| `OASIS.Web6.DefaultOpenServModel` | string | `"gpt-5.4"` |
+| `OASIS.Web6.DefaultRoutingPriority` | string | `"cost"` |
+| `OASIS.Web6.DefaultRoutingFallbackEnabled` | bool | `true` |
+| `OASIS.Web6.OpenServ` | section |  |
+| `OASIS.Web6.OpenServ.BaseUrl` | string | `"https://inference-api.openserv.ai/v1/chat/completions"` |
+| `OASIS.Web6.OpenServ.DefaultModel` | string | `"gpt-5.4"` |
+| `OASIS.Web6.OpenServ.AvailableModels` | list | `["gpt-5.5", "gpt-5.4", "gpt-5.4-mini", "gpt-5.4-nano", "o...` |
+| `OASIS.Web6.FAHRN` | section |  |
+| `OASIS.Web6.FAHRN.EMAAlpha` | number | `0.2` |
+| `OASIS.Web6.FAHRN.DefaultDispatchMode` | string | `"Serial"` |
+| `OASIS.Web6.FAHRN.AutoSeedOpenServAgentsOnStartup` | bool | `true` |
+| `OASIS.Web6.FAHRN.MaxDecomposedSubProblems` | number | `3` |
+| `OASIS.Web6.FAHRN.DefaultMaxTotalTokens` | null | `null` |
+| `OASIS.Web6.FAHRN.DefaultMaxCostUsd` | null | `null` |
+| `OASIS.Web6.FAHRN.DefaultMaxTokensPerAgent` | null | `null` |
+| `OASIS.Web6.HolonicBraid` | section |  |
+| `OASIS.Web6.HolonicBraid.AutoPersistWinningPlan` | bool | `true` |
+| `OASIS.Web6.HolonicMemory` | section |  |
+| `OASIS.Web6.HolonicMemory.DefaultRetentionPolicy` | string | `"Default"` |
+| `OASIS.Web6.HolonicMemory.RecordDispatchOutcomes` | bool | `true` |
+| `OASIS.Web6.PreferOpenServ` | bool | `false` |
+| `OASIS.Web6.EnableFAHRN` | bool | `false` |
+| `OASIS.Web6.EnableHolonicBraid` | bool | `false` |
+| `OASIS.Web6.ApiKeys` | section |  |
+| `OASIS.Web6.ApiKeys.OpenAI` | string | `""` |
+| `OASIS.Web6.ApiKeys.Anthropic` | string | `""` |
+| `OASIS.Web6.ApiKeys.GeminiFree` | string | `""` |
+| `OASIS.Web6.ApiKeys.OpenRouter` | string | `""` |
+| `OASIS.Web6.ApiKeys.Gemini` | string | `""` |
+| `OASIS.Web6.ApiKeys.Groq` | string | `""` |
+| `OASIS.Web6.ApiKeys.Mistral` | string | `""` |
+| `OASIS.Web6.ApiKeys.Cohere` | string | `""` |
+| `OASIS.Web6.ApiKeys.XAI` | string | `""` |
+| `OASIS.Web6.ApiKeys.DeepSeek` | string | `""` |
+| `OASIS.Web6.ApiKeys.HuggingFace` | string | `""` |
+| `OASIS.Web6.ApiKeys.AzureOpenAI` | string | `""` |
+| `OASIS.Web6.ApiKeys.StabilityAI` | string | `""` |
+| `OASIS.Web6.ApiKeys.OpenServ` | string | `""` |
+| `OASIS.Web6.ApiKeys.LeelaAI` | string | `""` |
+| `OASIS.Web6.LeelaAI` | section |  |
+| `OASIS.Web6.LeelaAI.BaseUrl` | string | `"https://namozyqyvwf62hqxpzujt7e5hq0njhge.lambda-url.eu-w...` |
+| `OASIS.Web6.Web4BaseUrl` | string | `"https://api.oasisomniverse.one"` |
+| `OASIS.Web6.Web5BaseUrl` | string | `"https://api.star.oasisomniverse.one"` |
+| `OASIS.Web6.InjectAvatarContext` | bool | `false` |
+| `OASIS.Web6.SelfRegisterAsOrchestrator` | bool | `true` |
+| `OASIS.Web6.DefaultMonthlyBudgetUSD` | number | `0.0` |
+| `OASIS.Web6.DefaultDailyTokenLimit` | number | `0` |
+| `OASIS.Web6.Cache` | section |  |
+| `OASIS.Web6.Cache.DefaultTtlSeconds` | number | `3600` |
+| `OASIS.Web6.Cache.SimilarityThreshold` | number | `0.95` |
+| `OASIS.Web6.Cache.MaxEntries` | number | `1000` |
+| `OASIS.OfflineSessionGrants` | section |  |
+| `OASIS.OfflineSessionGrants.Enabled` | bool | `false` |
+| `OASIS.OfflineSessionGrants.SigningPrivateKeyEnvironmentVariable` | string | `"OASIS_OFFLINE_GRANT_SIGNING_PRIVATE_KEY"` |
+| `OASIS.OfflineSessionGrants.SigningPublicKeyEnvironmentVariable` | string | `""` |
+| `OASIS.OfflineSessionGrants.SigningPublicKey` | string | `""` |
+| `OASIS.OfflineSessionGrants.MaximumLifetimeMinutes` | number | `1440` |
+| `OASIS.OfflineSessionGrants.AllowedScopes` | list | `[]` |
+| `OASIS.MessagingPush` | section |  |
+| `OASIS.MessagingPush.Enabled` | bool | `false` |
+| `OASIS.MessagingPush.VapidSubject` | string | `""` |
+| `OASIS.MessagingPush.VapidPublicKey` | string | `""` |
+| `OASIS.MessagingPush.VapidPrivateKey` | string | `""` |
+| `OASIS.MessagingPush.MaximumSubscriptionsPerAvatar` | number | `20` |
+| `OASIS.MessagingPush.TimeToLiveSeconds` | number | `86400` |
+| `OASIS.MessagingPush.AllowedEndpointHostSuffixes` | list | `["fcm.googleapis.com", "push.services.mozilla.com", "push...` |
+| `OASIS.OASISHyperDriveConfig` | section |  |
+| `OASIS.OASISHyperDriveConfig.IsEnabled` | bool | `true` |
+| `OASIS.OASISHyperDriveConfig.OfflineSyncEnabled` | bool | `true` |
+| `OASIS.OASISHyperDriveConfig.EnableHostedSync` | bool | `false` |
+| `OASIS.OASISHyperDriveConfig.EnableSyncHistoryCompaction` | bool | `true` |
+| `OASIS.OASISHyperDriveConfig.SyncHistoryCompactionIntervalMinutes` | number | `60` |
+| `OASIS.OASISHyperDriveConfig.InactiveSyncDeviceRetentionDays` | number | `30` |
+| `OASIS.OASISHyperDriveConfig.DefaultStrategy` | string | `"Auto"` |
+| `OASIS.OASISHyperDriveConfig.AutoFailoverEnabled` | bool | `true` |
+| `OASIS.OASISHyperDriveConfig.AutoReplicationEnabled` | bool | `true` |
+| `OASIS.OASISHyperDriveConfig.AutoLoadBalancingEnabled` | bool | `true` |
+| `OASIS.OASISHyperDriveConfig.MaxRetryAttempts` | number | `3` |
+| `OASIS.OASISHyperDriveConfig.RequestTimeoutMs` | number | `5000` |
+| `OASIS.OASISHyperDriveConfig.HealthCheckIntervalMs` | number | `30000` |
+| `OASIS.OASISHyperDriveConfig.MaxConcurrentRequests` | number | `100` |
+| `OASIS.OASISHyperDriveConfig.PerformanceWeight` | number | `0.4` |
+| `OASIS.OASISHyperDriveConfig.CostWeight` | number | `0.3` |
+| `OASIS.OASISHyperDriveConfig.GeographicWeight` | number | `0.2` |
+| `OASIS.OASISHyperDriveConfig.AvailabilityWeight` | number | `0.1` |
+| `OASIS.OASISHyperDriveConfig.LatencyWeight` | number | `0.5` |
+| `OASIS.OASISHyperDriveConfig.ThroughputWeight` | number | `0.3` |
+| `OASIS.OASISHyperDriveConfig.ReliabilityWeight` | number | `0.2` |
+| `OASIS.OASISHyperDriveConfig.MaxLatencyThresholdMs` | number | `200` |
+| `OASIS.OASISHyperDriveConfig.MaxErrorRateThreshold` | number | `0.05` |
+| `OASIS.OASISHyperDriveConfig.MinUptimeThreshold` | number | `99.0` |
+| `OASIS.OASISHyperDriveConfig.EnabledProviders` | list | `[]` |
+| `OASIS.OASISHyperDriveConfig.AutoFailoverProviders` | list | `[]` |
+| `OASIS.OASISHyperDriveConfig.AutoReplicationProviders` | list | `[]` |
+| `OASIS.OASISHyperDriveConfig.LoadBalancingProviders` | list | `[]` |
+| `OASIS.OASISHyperDriveConfig.ProviderConfigs` | section |  |
+| `OASIS.OASISHyperDriveConfig.ProviderConfigs.MongoDBOASIS` | section |  |
+| `OASIS.OASISHyperDriveConfig.ProviderConfigs.MongoDBOASIS.ProviderType` | string | `"MongoDBOASIS"` |
+| `OASIS.OASISHyperDriveConfig.ProviderConfigs.MongoDBOASIS.IsEnabled` | bool | `true` |
+| `OASIS.OASISHyperDriveConfig.ProviderConfigs.MongoDBOASIS.Weight` | number | `80` |
+| `OASIS.OASISHyperDriveConfig.ProviderConfigs.MongoDBOASIS.TimeoutMs` | number | `5000` |
+| `OASIS.OASISHyperDriveConfig.ProviderConfigs.MongoDBOASIS.MaxConnections` | number | `100` |
+| `OASIS.OASISHyperDriveConfig.ProviderConfigs.MongoDBOASIS.ErrorThreshold` | number | `0.05` |
+| `OASIS.OASISHyperDriveConfig.ProviderConfigs.MongoDBOASIS.MinUptime` | number | `99` |
+| `OASIS.OASISHyperDriveConfig.ProviderConfigs.MongoDBOASIS.MaxLatencyMs` | number | `200` |
+| `OASIS.OASISHyperDriveConfig.ProviderConfigs.MongoDBOASIS.Endpoint` | null | `null` |
+| `OASIS.OASISHyperDriveConfig.ProviderConfigs.MongoDBOASIS.ApiKey` | null | `null` |
+| `OASIS.OASISHyperDriveConfig.ProviderConfigs.MongoDBOASIS.SecretKey` | null | `null` |
+| `OASIS.OASISHyperDriveConfig.ProviderConfigs.MongoDBOASIS.CustomSettings` | section |  |
+| `OASIS.OASISHyperDriveConfig.ProviderConfigs.SQLLiteDBOASIS` | section |  |
+| `OASIS.OASISHyperDriveConfig.ProviderConfigs.SQLLiteDBOASIS.ProviderType` | string | `"SQLLiteDBOASIS"` |
+| `OASIS.OASISHyperDriveConfig.ProviderConfigs.SQLLiteDBOASIS.IsEnabled` | bool | `true` |
+| `OASIS.OASISHyperDriveConfig.ProviderConfigs.SQLLiteDBOASIS.Weight` | number | `90` |
+| `OASIS.OASISHyperDriveConfig.ProviderConfigs.SQLLiteDBOASIS.TimeoutMs` | number | `3000` |
+| `OASIS.OASISHyperDriveConfig.ProviderConfigs.SQLLiteDBOASIS.MaxConnections` | number | `50` |
+| `OASIS.OASISHyperDriveConfig.ProviderConfigs.SQLLiteDBOASIS.ErrorThreshold` | number | `0.02` |
+| `OASIS.OASISHyperDriveConfig.ProviderConfigs.SQLLiteDBOASIS.MinUptime` | number | `99.5` |
+| `OASIS.OASISHyperDriveConfig.ProviderConfigs.SQLLiteDBOASIS.MaxLatencyMs` | number | `100` |
+| `OASIS.OASISHyperDriveConfig.ProviderConfigs.SQLLiteDBOASIS.Endpoint` | null | `null` |
+| `OASIS.OASISHyperDriveConfig.ProviderConfigs.SQLLiteDBOASIS.ApiKey` | null | `null` |
+| `OASIS.OASISHyperDriveConfig.ProviderConfigs.SQLLiteDBOASIS.SecretKey` | null | `null` |
+| `OASIS.OASISHyperDriveConfig.ProviderConfigs.SQLLiteDBOASIS.CustomSettings` | section |  |
+| `OASIS.OASISHyperDriveConfig.ProviderConfigs.EthereumOASIS` | section |  |
+| `OASIS.OASISHyperDriveConfig.ProviderConfigs.EthereumOASIS.ProviderType` | string | `"EthereumOASIS"` |
+| `OASIS.OASISHyperDriveConfig.ProviderConfigs.EthereumOASIS.IsEnabled` | bool | `true` |
+| `OASIS.OASISHyperDriveConfig.ProviderConfigs.EthereumOASIS.Weight` | number | `70` |
+| `OASIS.OASISHyperDriveConfig.ProviderConfigs.EthereumOASIS.TimeoutMs` | number | `10000` |
+| `OASIS.OASISHyperDriveConfig.ProviderConfigs.EthereumOASIS.MaxConnections` | number | `20` |
+| `OASIS.OASISHyperDriveConfig.ProviderConfigs.EthereumOASIS.ErrorThreshold` | number | `0.1` |
+| `OASIS.OASISHyperDriveConfig.ProviderConfigs.EthereumOASIS.MinUptime` | number | `95` |
+| `OASIS.OASISHyperDriveConfig.ProviderConfigs.EthereumOASIS.MaxLatencyMs` | number | `1000` |
+| `OASIS.OASISHyperDriveConfig.ProviderConfigs.EthereumOASIS.Endpoint` | null | `null` |
+| `OASIS.OASISHyperDriveConfig.ProviderConfigs.EthereumOASIS.ApiKey` | null | `null` |
+| `OASIS.OASISHyperDriveConfig.ProviderConfigs.EthereumOASIS.SecretKey` | null | `null` |
+| `OASIS.OASISHyperDriveConfig.ProviderConfigs.EthereumOASIS.CustomSettings` | section |  |
+| `OASIS.OASISHyperDriveConfig.ProviderConfigs.IPFSOASIS` | section |  |
+| `OASIS.OASISHyperDriveConfig.ProviderConfigs.IPFSOASIS.ProviderType` | string | `"IPFSOASIS"` |
+| `OASIS.OASISHyperDriveConfig.ProviderConfigs.IPFSOASIS.IsEnabled` | bool | `true` |
+| `OASIS.OASISHyperDriveConfig.ProviderConfigs.IPFSOASIS.Weight` | number | `75` |
+| `OASIS.OASISHyperDriveConfig.ProviderConfigs.IPFSOASIS.TimeoutMs` | number | `8000` |
+| `OASIS.OASISHyperDriveConfig.ProviderConfigs.IPFSOASIS.MaxConnections` | number | `30` |
+| `OASIS.OASISHyperDriveConfig.ProviderConfigs.IPFSOASIS.ErrorThreshold` | number | `0.08` |
+| `OASIS.OASISHyperDriveConfig.ProviderConfigs.IPFSOASIS.MinUptime` | number | `97` |
+| `OASIS.OASISHyperDriveConfig.ProviderConfigs.IPFSOASIS.MaxLatencyMs` | number | `500` |
+| `OASIS.OASISHyperDriveConfig.ProviderConfigs.IPFSOASIS.Endpoint` | null | `null` |
+| `OASIS.OASISHyperDriveConfig.ProviderConfigs.IPFSOASIS.ApiKey` | null | `null` |
+| `OASIS.OASISHyperDriveConfig.ProviderConfigs.IPFSOASIS.SecretKey` | null | `null` |
+| `OASIS.OASISHyperDriveConfig.ProviderConfigs.IPFSOASIS.CustomSettings` | section |  |
+| `OASIS.OASISHyperDriveConfig.GeographicConfig` | section |  |
+| `OASIS.OASISHyperDriveConfig.GeographicConfig.IsEnabled` | bool | `true` |
+| `OASIS.OASISHyperDriveConfig.GeographicConfig.DefaultRegion` | string | `"Global"` |
+| `OASIS.OASISHyperDriveConfig.GeographicConfig.UserLocation` | string | `"Unknown"` |
+| `OASIS.OASISHyperDriveConfig.GeographicConfig.MaxDistanceKm` | number | `500.0` |
+| `OASIS.OASISHyperDriveConfig.GeographicConfig.MaxNetworkHops` | number | `10` |
+| `OASIS.OASISHyperDriveConfig.GeographicConfig.MaxLatencyMs` | number | `200` |
+| `OASIS.OASISHyperDriveConfig.GeographicConfig.Regions` | section |  |
+| `OASIS.OASISHyperDriveConfig.GeographicConfig.Regions.US-East` | section |  |
+| `OASIS.OASISHyperDriveConfig.GeographicConfig.Regions.US-East.Name` | string | `"US-East"` |
+| `OASIS.OASISHyperDriveConfig.GeographicConfig.Regions.US-East.Country` | string | `"United States"` |
+| `OASIS.OASISHyperDriveConfig.GeographicConfig.Regions.US-East.City` | string | `"New York"` |
+| `OASIS.OASISHyperDriveConfig.GeographicConfig.Regions.US-East.Latitude` | number | `40.7128` |
+| `OASIS.OASISHyperDriveConfig.GeographicConfig.Regions.US-East.Longitude` | number | `-74.006` |
+| `OASIS.OASISHyperDriveConfig.GeographicConfig.Regions.US-East.TimeZone` | string | `"EST"` |
+| `OASIS.OASISHyperDriveConfig.GeographicConfig.Regions.US-East.MaxLatencyMs` | number | `100` |
+| `OASIS.OASISHyperDriveConfig.GeographicConfig.Regions.US-East.MaxNetworkHops` | number | `5` |
+| `OASIS.OASISHyperDriveConfig.GeographicConfig.Regions.US-West` | section |  |
+| `OASIS.OASISHyperDriveConfig.GeographicConfig.Regions.US-West.Name` | string | `"US-West"` |
+| `OASIS.OASISHyperDriveConfig.GeographicConfig.Regions.US-West.Country` | string | `"United States"` |
+| `OASIS.OASISHyperDriveConfig.GeographicConfig.Regions.US-West.City` | string | `"San Francisco"` |
+| `OASIS.OASISHyperDriveConfig.GeographicConfig.Regions.US-West.Latitude` | number | `37.7749` |
+| `OASIS.OASISHyperDriveConfig.GeographicConfig.Regions.US-West.Longitude` | number | `-122.4194` |
+| `OASIS.OASISHyperDriveConfig.GeographicConfig.Regions.US-West.TimeZone` | string | `"PST"` |
+| `OASIS.OASISHyperDriveConfig.GeographicConfig.Regions.US-West.MaxLatencyMs` | number | `100` |
+| `OASIS.OASISHyperDriveConfig.GeographicConfig.Regions.US-West.MaxNetworkHops` | number | `5` |
+| `OASIS.OASISHyperDriveConfig.GeographicConfig.Regions.Europe` | section |  |
+| `OASIS.OASISHyperDriveConfig.GeographicConfig.Regions.Europe.Name` | string | `"Europe"` |
+| `OASIS.OASISHyperDriveConfig.GeographicConfig.Regions.Europe.Country` | string | `"United Kingdom"` |
+| `OASIS.OASISHyperDriveConfig.GeographicConfig.Regions.Europe.City` | string | `"London"` |
+| `OASIS.OASISHyperDriveConfig.GeographicConfig.Regions.Europe.Latitude` | number | `51.5074` |
+| `OASIS.OASISHyperDriveConfig.GeographicConfig.Regions.Europe.Longitude` | number | `-0.1278` |
+| `OASIS.OASISHyperDriveConfig.GeographicConfig.Regions.Europe.TimeZone` | string | `"GMT"` |
+| `OASIS.OASISHyperDriveConfig.GeographicConfig.Regions.Europe.MaxLatencyMs` | number | `150` |
+| `OASIS.OASISHyperDriveConfig.GeographicConfig.Regions.Europe.MaxNetworkHops` | number | `7` |
+| `OASIS.OASISHyperDriveConfig.GeographicConfig.Regions.Asia` | section |  |
+| `OASIS.OASISHyperDriveConfig.GeographicConfig.Regions.Asia.Name` | string | `"Asia"` |
+| `OASIS.OASISHyperDriveConfig.GeographicConfig.Regions.Asia.Country` | string | `"Japan"` |
+| `OASIS.OASISHyperDriveConfig.GeographicConfig.Regions.Asia.City` | string | `"Tokyo"` |
+| `OASIS.OASISHyperDriveConfig.GeographicConfig.Regions.Asia.Latitude` | number | `35.6762` |
+| `OASIS.OASISHyperDriveConfig.GeographicConfig.Regions.Asia.Longitude` | number | `139.6503` |
+| `OASIS.OASISHyperDriveConfig.GeographicConfig.Regions.Asia.TimeZone` | string | `"JST"` |
+| `OASIS.OASISHyperDriveConfig.GeographicConfig.Regions.Asia.MaxLatencyMs` | number | `200` |
+| `OASIS.OASISHyperDriveConfig.GeographicConfig.Regions.Asia.MaxNetworkHops` | number | `10` |
+| `OASIS.OASISHyperDriveConfig.CostConfig` | section |  |
+| `OASIS.OASISHyperDriveConfig.CostConfig.IsEnabled` | bool | `true` |
+| `OASIS.OASISHyperDriveConfig.CostConfig.Currency` | string | `"USD"` |
+| `OASIS.OASISHyperDriveConfig.CostConfig.MaxCostPerOperation` | number | `1.0` |
+| `OASIS.OASISHyperDriveConfig.CostConfig.MaxStorageCostPerGB` | number | `0.1` |
+| `OASIS.OASISHyperDriveConfig.CostConfig.MaxComputeCostPerHour` | number | `0.5` |
+| `OASIS.OASISHyperDriveConfig.CostConfig.MaxNetworkCostPerGB` | number | `0.05` |
+| `OASIS.OASISHyperDriveConfig.CostConfig.ProviderCosts` | section |  |
+| `OASIS.OASISHyperDriveConfig.CostConfig.ProviderCosts.MongoDBOASIS` | section |  |
+| `OASIS.OASISHyperDriveConfig.CostConfig.ProviderCosts.MongoDBOASIS.ProviderType` | string | `"MongoDBOASIS"` |
+| `OASIS.OASISHyperDriveConfig.CostConfig.ProviderCosts.MongoDBOASIS.StorageCostPerGB` | number | `0.05` |
+| `OASIS.OASISHyperDriveConfig.CostConfig.ProviderCosts.MongoDBOASIS.ComputeCostPerHour` | number | `0.1` |
+| `OASIS.OASISHyperDriveConfig.CostConfig.ProviderCosts.MongoDBOASIS.NetworkCostPerGB` | number | `0.02` |
+| `OASIS.OASISHyperDriveConfig.CostConfig.ProviderCosts.MongoDBOASIS.TransactionCost` | number | `0.001` |
+| `OASIS.OASISHyperDriveConfig.CostConfig.ProviderCosts.MongoDBOASIS.ApiCallCost` | number | `0.0001` |
+| `OASIS.OASISHyperDriveConfig.CostConfig.ProviderCosts.MongoDBOASIS.TotalCost` | number | `0.15` |
+| `OASIS.OASISHyperDriveConfig.CostConfig.ProviderCosts.MongoDBOASIS.Currency` | string | `"USD"` |
+| `OASIS.OASISHyperDriveConfig.CostConfig.ProviderCosts.MongoDBOASIS.LastUpdated` | string | `"2026-02-25T20:56:14.2892476Z"` |
+| `OASIS.OASISHyperDriveConfig.CostConfig.ProviderCosts.MongoDBOASIS.CostEfficiencyScore` | number | `85` |
+| `OASIS.OASISHyperDriveConfig.CostConfig.ProviderCosts.SQLLiteDBOASIS` | section |  |
+| `OASIS.OASISHyperDriveConfig.CostConfig.ProviderCosts.SQLLiteDBOASIS.ProviderType` | string | `"SQLLiteDBOASIS"` |
+| `OASIS.OASISHyperDriveConfig.CostConfig.ProviderCosts.SQLLiteDBOASIS.StorageCostPerGB` | number | `0.01` |
+| `OASIS.OASISHyperDriveConfig.CostConfig.ProviderCosts.SQLLiteDBOASIS.ComputeCostPerHour` | number | `0.05` |
+| `OASIS.OASISHyperDriveConfig.CostConfig.ProviderCosts.SQLLiteDBOASIS.NetworkCostPerGB` | number | `0` |
+| `OASIS.OASISHyperDriveConfig.CostConfig.ProviderCosts.SQLLiteDBOASIS.TransactionCost` | number | `0.0001` |
+| `OASIS.OASISHyperDriveConfig.CostConfig.ProviderCosts.SQLLiteDBOASIS.ApiCallCost` | number | `1e-05` |
+| `OASIS.OASISHyperDriveConfig.CostConfig.ProviderCosts.SQLLiteDBOASIS.TotalCost` | number | `0.06` |
+| `OASIS.OASISHyperDriveConfig.CostConfig.ProviderCosts.SQLLiteDBOASIS.Currency` | string | `"USD"` |
+| `OASIS.OASISHyperDriveConfig.CostConfig.ProviderCosts.SQLLiteDBOASIS.LastUpdated` | string | `"2026-02-25T20:56:14.2892886Z"` |
+| `OASIS.OASISHyperDriveConfig.CostConfig.ProviderCosts.SQLLiteDBOASIS.CostEfficiencyScore` | number | `95` |
+| `OASIS.OASISHyperDriveConfig.CostConfig.ProviderCosts.EthereumOASIS` | section |  |
+| `OASIS.OASISHyperDriveConfig.CostConfig.ProviderCosts.EthereumOASIS.ProviderType` | string | `"EthereumOASIS"` |
+| `OASIS.OASISHyperDriveConfig.CostConfig.ProviderCosts.EthereumOASIS.StorageCostPerGB` | number | `0.2` |
+| `OASIS.OASISHyperDriveConfig.CostConfig.ProviderCosts.EthereumOASIS.ComputeCostPerHour` | number | `0.5` |
+| `OASIS.OASISHyperDriveConfig.CostConfig.ProviderCosts.EthereumOASIS.NetworkCostPerGB` | number | `0.1` |
+| `OASIS.OASISHyperDriveConfig.CostConfig.ProviderCosts.EthereumOASIS.TransactionCost` | number | `0.01` |
+| `OASIS.OASISHyperDriveConfig.CostConfig.ProviderCosts.EthereumOASIS.ApiCallCost` | number | `0.001` |
+| `OASIS.OASISHyperDriveConfig.CostConfig.ProviderCosts.EthereumOASIS.TotalCost` | number | `0.81` |
+| `OASIS.OASISHyperDriveConfig.CostConfig.ProviderCosts.EthereumOASIS.Currency` | string | `"USD"` |
+| `OASIS.OASISHyperDriveConfig.CostConfig.ProviderCosts.EthereumOASIS.LastUpdated` | string | `"2026-02-25T20:56:14.2892889Z"` |
+| `OASIS.OASISHyperDriveConfig.CostConfig.ProviderCosts.EthereumOASIS.CostEfficiencyScore` | number | `60` |
+| `OASIS.OASISHyperDriveConfig.CostConfig.ProviderCosts.IPFSOASIS` | section |  |
+| `OASIS.OASISHyperDriveConfig.CostConfig.ProviderCosts.IPFSOASIS.ProviderType` | string | `"IPFSOASIS"` |
+| `OASIS.OASISHyperDriveConfig.CostConfig.ProviderCosts.IPFSOASIS.StorageCostPerGB` | number | `0.03` |
+| `OASIS.OASISHyperDriveConfig.CostConfig.ProviderCosts.IPFSOASIS.ComputeCostPerHour` | number | `0.15` |
+| `OASIS.OASISHyperDriveConfig.CostConfig.ProviderCosts.IPFSOASIS.NetworkCostPerGB` | number | `0.01` |
+| `OASIS.OASISHyperDriveConfig.CostConfig.ProviderCosts.IPFSOASIS.TransactionCost` | number | `0.0005` |
+| `OASIS.OASISHyperDriveConfig.CostConfig.ProviderCosts.IPFSOASIS.ApiCallCost` | number | `0.0001` |
+| `OASIS.OASISHyperDriveConfig.CostConfig.ProviderCosts.IPFSOASIS.TotalCost` | number | `0.19` |
+| `OASIS.OASISHyperDriveConfig.CostConfig.ProviderCosts.IPFSOASIS.Currency` | string | `"USD"` |
+| `OASIS.OASISHyperDriveConfig.CostConfig.ProviderCosts.IPFSOASIS.LastUpdated` | string | `"2026-02-25T20:56:14.2892892Z"` |
+| `OASIS.OASISHyperDriveConfig.CostConfig.ProviderCosts.IPFSOASIS.CostEfficiencyScore` | number | `80` |
+| `OASIS.OASISHyperDriveConfig.PerformanceConfig` | section |  |
+| `OASIS.OASISHyperDriveConfig.PerformanceConfig.IsEnabled` | bool | `true` |
+| `OASIS.OASISHyperDriveConfig.PerformanceConfig.MaxResponseTimeMs` | number | `1000` |
+| `OASIS.OASISHyperDriveConfig.PerformanceConfig.MaxErrorRate` | number | `0.05` |
+| `OASIS.OASISHyperDriveConfig.PerformanceConfig.MinUptime` | number | `99.0` |
+| `OASIS.OASISHyperDriveConfig.PerformanceConfig.MinThroughputMbps` | number | `10` |
+| `OASIS.OASISHyperDriveConfig.PerformanceConfig.MaxConcurrentConnections` | number | `100` |
+| `OASIS.OASISHyperDriveConfig.PerformanceConfig.QueueDepthThreshold` | number | `50` |
+| `OASIS.OASISHyperDriveConfig.PerformanceConfig.MaxCpuUsage` | number | `80.0` |
+| `OASIS.OASISHyperDriveConfig.PerformanceConfig.MaxMemoryUsage` | number | `80.0` |
+| `OASIS.OASISHyperDriveConfig.SecurityConfig` | section |  |
+| `OASIS.OASISHyperDriveConfig.SecurityConfig.IsEnabled` | bool | `true` |
+| `OASIS.OASISHyperDriveConfig.SecurityConfig.RequireEncryption` | bool | `true` |
+| `OASIS.OASISHyperDriveConfig.SecurityConfig.RequireAuthentication` | bool | `true` |
+| `OASIS.OASISHyperDriveConfig.SecurityConfig.RequireAuthorization` | bool | `true` |
+| `OASIS.OASISHyperDriveConfig.SecurityConfig.MaxRetryAttempts` | number | `3` |
+| `OASIS.OASISHyperDriveConfig.SecurityConfig.SessionTimeoutMs` | number | `300000` |
+| `OASIS.OASISHyperDriveConfig.SecurityConfig.MaxConcurrentSessions` | number | `10` |
+| `OASIS.OASISHyperDriveConfig.SecurityConfig.AllowedIPs` | list | `[]` |
+| `OASIS.OASISHyperDriveConfig.SecurityConfig.BlockedIPs` | list | `[]` |
+| `OASIS.OASISHyperDriveConfig.SecurityConfig.SecurityHeaders` | section |  |
+| `OASIS.OASISHyperDriveConfig.SecurityConfig.SecurityHeaders.X-Content-Type-Options` | string | `"nosniff"` |
+| `OASIS.OASISHyperDriveConfig.SecurityConfig.SecurityHeaders.X-Frame-Options` | string | `"DENY"` |
+| `OASIS.OASISHyperDriveConfig.SecurityConfig.SecurityHeaders.X-XSS-Protection` | string | `"1; mode=block"` |
+| `OASIS.OASISHyperDriveConfig.MonitoringConfig` | section |  |
+| `OASIS.OASISHyperDriveConfig.MonitoringConfig.IsEnabled` | bool | `true` |
+| `OASIS.OASISHyperDriveConfig.MonitoringConfig.MetricsCollectionIntervalMs` | number | `30000` |
+| `OASIS.OASISHyperDriveConfig.MonitoringConfig.MaxMetricsHistory` | number | `100` |
+| `OASIS.OASISHyperDriveConfig.MonitoringConfig.AlertThreshold` | number | `5` |
+| `OASIS.OASISHyperDriveConfig.MonitoringConfig.EnableRealTimeMonitoring` | bool | `true` |
+| `OASIS.OASISHyperDriveConfig.MonitoringConfig.EnablePerformanceProfiling` | bool | `true` |
+| `OASIS.OASISHyperDriveConfig.MonitoringConfig.EnableCostTracking` | bool | `true` |
+| `OASIS.OASISHyperDriveConfig.MonitoringConfig.EnableGeographicTracking` | bool | `true` |
+| `OASIS.OASISHyperDriveConfig.MonitoringConfig.MonitoringEndpoints` | list | `[]` |
+| `OASIS.OASISHyperDriveConfig.MonitoringConfig.CustomMetrics` | section |  |
+| `OASIS.DataDirectory` | string | `"oasis-data"` |
+| `OASIS.OLand` | section |  |
+| `OASIS.OLand.Enabled` | bool | `false` |
+| `OASIS.OLand.MaximumParcelsPerOrder` | number | `1024` |
+| `OASIS.OLand.FulfilmentPollSeconds` | number | `10` |
+| `OASIS.OLand.QuoteMinutes` | number | `10` |
+| `OASIS.OLand.CheckoutMinutes` | number | `30` |
+| `OASIS.OLand.MongoDatabase` | string | `"oasis_oland"` |
+| `OASIS.OLand.StripeWebhookSecret` | string | `""` |
+| `OASIS.OLand.PublicApiBaseUrl` | string | `""` |
+| `OASIS.OLand.SuccessUrl` | string | `""` |
+| `OASIS.OLand.CancelUrl` | string | `""` |
+| `OASIS.OLand.CoinGeckoDemoApiKey` | string | `""` |
+| `OASIS.OLand.Chains` | section |  |
+| `OASIS.IsProduction` | bool | `false` |
+
+<!-- dna-key-index:end -->

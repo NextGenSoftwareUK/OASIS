@@ -63,13 +63,15 @@ internal sealed class AztecFinalizedBlockQuerySource : OASISProvider, ICosmicQue
         ProviderType = new EnumValue<ProviderType>(QueryProviderType);
         ProviderName = QueryProviderType.ToString();
         ProviderDescription = "Exact public Aztec finalized block metadata reported by the reviewed rollup node.";
-        ProviderCategory = new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.StorageAndNetwork);
+        ProviderCategory = new EnumValue<ProviderCategory>(global::NextGenSoftware.OASIS.API.Core.Enums.ProviderCategory.StorageAndNetwork);
         query = new BoundedPublicKeyValueQuery(QueryProviderType, ReadAsync, 1, Catalogue.Keys.ToHashSet());
     }
 
-    public ProviderType QueryProviderType => Core.Enums.ProviderType.AztecOASIS;
+    public ProviderType QueryProviderType => global::NextGenSoftware.OASIS.API.Core.Enums.ProviderType.AztecOASIS;
     public CosmicQueryCapabilities QueryCapabilities => BoundedIdentityCqlCompiler.Capabilities;
     public bool IsQuerySourceActivated => IsProviderActivated;
+    public bool AdmitsPublicIdentityLookup<T>(CosmicQuery<T> plan) where T : IHolon =>
+        query.AdmitsPublicIdentityLookup(plan);
 
     public async Task<OASISResult<bool>> ActivateQuerySourceAsync(CancellationToken cancellationToken)
     {

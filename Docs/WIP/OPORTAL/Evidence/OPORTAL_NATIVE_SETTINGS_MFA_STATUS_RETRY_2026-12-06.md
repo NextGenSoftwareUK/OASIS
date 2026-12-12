@@ -1,0 +1,3 @@
+# Native Settings authenticator status retry — 6 December 2026
+
+Mike (GPT) verified shipping OPORTAL dev `387586a0a927ebfa93c1ccab180caadd73ae4027`, verifier `5bd1e8b754` and packaged WEB4 `85d41ba799643d18dfaa9cf37343d6912069f531`. Opening Security caused an actual HTTP 429 during the disposable WEB4 rate window. The displayed Retry status button issued a real authenticated GET after the window cleared. The returned status showed that the node supported MFA and it was off for the owned avatar. The panel rendered the exact state, hid Retry and closed normally. All five cleanup checks passed. [Native CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47609643922)
