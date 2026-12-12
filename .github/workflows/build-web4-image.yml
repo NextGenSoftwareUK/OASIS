@@ -42,7 +42,6 @@ on:
 
 permissions:
   contents: read
-  packages: write
 
 concurrency:
   group: build-web4-image
@@ -52,6 +51,9 @@ jobs:
   image:
     if: ${{ !inputs.cleanup_unused_wallet_image && !inputs.diagnostic_only }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     timeout-minutes: 90
     steps:
       - name: Check out the parent repository (no submodules; the Dockerfile clones pinned ones)
@@ -63,9 +65,9 @@ jobs:
       - name: Verify provider SDK source publication contracts
         run: python3 -B Scripts/validate_all_provider_sdk_publish_manifests.py
 
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
 
-      - uses: docker/login-action@v3
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -111,7 +113,7 @@ jobs:
 
       - name: Build and push
         id: publish
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         with:
           context: .
           file: ${{ steps.names.outputs.dockerfile }}
@@ -145,7 +147,7 @@ jobs:
         with:
           ref: ${{ inputs.ref || github.sha }}
           submodules: false
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
       - name: Probe exact failed SDK and Node overlay inside BuildKit
         shell: bash
         run: |
@@ -166,6 +168,8 @@ jobs:
   cleanup-unused-wallet-image:
     if: inputs.cleanup_unused_wallet_image
     runs-on: ubuntu-latest
+    permissions:
+      packages: write
     timeout-minutes: 5
     steps:
       - name: Require owned task branch

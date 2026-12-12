@@ -39,7 +39,34 @@ public partial class RedisOASIS : ICosmicQueryStorageProvider
         where T : IHolon => RedisCqlCompiler.Compile(query, QueryProviderType);
 
     public CosmicQueryCapabilities QueryCapabilities => QueryProviderType == CqlAuthority
-        ? RedisCqlCompiler.Capabilities : UnsupportedAliasCapabilities;
+        ? (_search != null ? RediSearchCqlCompiler.Capabilities(_search.Value) : RedisCqlCompiler.Capabilities) : UnsupportedAliasCapabilities;
+
+    protected async Task<OASISResult<bool>> ActivateOwnedSandboxQueryAsync(Guid probeId, CancellationToken cancellationToken)
+    {
+        IsProviderActivated = false;
+        try
+        {
+            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            deadline.CancelAfter(TimeSpan.FromSeconds(15));
+            var stored = await Backend.GetAsync(RecordKey("holon", probeId), deadline.Token);
+            var row = stored == null ? null : OasisJson.DeserializeStored<Holon>(stored);
+            if (row == null || row.Id != probeId || !row.IsPublic || row.IsDeleted)
+                throw new InvalidDataException("The native teaching record did not match its exact public identity.");
+            IsProviderActivated = true;
+            return new(true);
+        }
+        catch (Exception error)
+        {
+            return new(false)
+            {
+                IsError = true,
+                ErrorCount = 1,
+                Exception = error,
+                ErrorCode = cancellationToken.IsCancellationRequested ? "CQL_QUERY_CANCELLED" : "CQL_SOURCE_UNAVAILABLE",
+                Message = "The owned native query source could not be activated."
+            };
+        }
+    }
 
     protected async Task<OASISResult<bool>> ActivateOwnedSandboxQueryAsync(Guid probeId, CancellationToken cancellationToken)
     {
@@ -83,7 +110,7 @@ public partial class RedisOASIS : ICosmicQueryStorageProvider
                 return Error("CQL_QUERY_LIMIT", "A result budget between 1 and 10,000 is required.");
             var admitted = QueryCapabilities.AdmitPlan(plan);
             if (admitted.IsError) return Error(admitted.ErrorCode, admitted.Message);
-            var selection = CompileCqlSelection(plan.Query);
+            var selection = _search != null ? await SearchIdsAsync(plan.Query, cancellationToken).ConfigureAwait(false) : CompileCqlSelection(plan.Query);
             if (selection.IsError) return Error(selection.ErrorCode, selection.Message);
             cancellationToken.ThrowIfCancellationRequested();
             if (!IsProviderActivated)
@@ -105,14 +132,28 @@ public partial class RedisOASIS : ICosmicQueryStorageProvider
                 var row = OasisJson.DeserializeStored<Holon>(json);
                 if (row == null || row.Id != id || !plan.Query.ReadAccess.CanRead(row))
                     throw new InvalidDataException("Native Redis record differs from the authorized identity.");
-                if (row.IsDeleted) continue;
+                if (row.IsDeleted || (_search != null && !row.IsPublic)) continue; // a stale mirror entry never leaks
                 row.Children = Array.Empty<IHolon>();
                 rows.Add(row);
             }
 
             // Key reads may observe different moments. No database-wide or
             // cross-provider snapshot is claimed by this bounded profile.
-            var page = rows.Skip(plan.Query.Offset).Take(plan.Query.Limit ?? rows.Count).ToArray();
+            IEnumerable<IHolon> ordered = rows;
+            if (_search != null && plan.Query.Orderings.Count > 0)
+            {
+                // Ordinal text, NULL smallest, id breaks ties: the same order every COSMIC provider returns.
+                IOrderedEnumerable<IHolon>? sorted = null;
+                foreach (var ordering in plan.Query.Orderings)
+                {
+                    Func<IHolon, string> key = ordering.Path.Segments.Single() == "Id" ? h => h.Id.ToString("D") : h => h.Name ?? "";
+                    sorted = sorted == null
+                        ? (ordering.Descending ? rows.OrderByDescending(key, StringComparer.Ordinal) : rows.OrderBy(key, StringComparer.Ordinal))
+                        : (ordering.Descending ? sorted.ThenByDescending(key, StringComparer.Ordinal) : sorted.ThenBy(key, StringComparer.Ordinal));
+                }
+                ordered = sorted!.ThenBy(h => h.Id.ToString("D"), StringComparer.Ordinal);
+            }
+            var page = ordered.Skip(plan.Query.Offset).Take(plan.Query.Limit ?? rows.Count).ToArray();
             if (page.Length > maximumResults)
                 return Error("CQL_QUERY_LIMIT", "The complete page exceeds the result budget.");
             cancellationToken.ThrowIfCancellationRequested();

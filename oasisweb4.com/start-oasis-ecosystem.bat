@@ -1,6 +1,6 @@
 @echo off
 REM OASIS Ecosystem Startup Script
-REM Starts the complete OASIS ecosystem including Web4 API, STAR Web UI, and new marketing site
+REM Starts the complete OASIS ecosystem including Web4 API and the new marketing site
 
 setlocal enabledelayedexpansion
 
@@ -39,17 +39,6 @@ if %errorlevel% neq 0 (
 )
 cd ..\..\oasisweb4.com
 
-REM Build STAR Web UI
-echo Building STAR Web UI...
-cd "..\STAR ODK\NextGenSoftware.OASIS.STAR.WebUI\ClientApp"
-call npm run build
-if %errorlevel% neq 0 (
-    echo ❌ Failed to build STAR Web UI
-    pause
-    exit /b 1
-)
-cd ..\..\..\oasisweb4.com
-
 REM Build OASIS Web4 Marketing Site
 echo Building OASIS Web4 Marketing Site...
 call npm run build
@@ -74,14 +63,6 @@ start "ONODE WebAPI" /min dotnet run --project "..\ONODE\NextGenSoftware.OASIS.A
 REM Wait a moment for the API to start
 timeout /t 5 /nobreak >nul
 
-REM Start STAR Web UI
-echo Starting STAR Web UI on port 3000...
-cd "..\STAR ODK\NextGenSoftware.OASIS.STAR.WebUI\ClientApp"
-start "STAR Web UI" /min npm start
-cd ..\..\..\oasisweb4.com
-
-REM Wait a moment for the Web UI to start
-timeout /t 5 /nobreak >nul
 
 REM Start OASIS Web4 Marketing Site
 echo Starting OASIS Web4 Marketing Site on port 5173...
@@ -96,7 +77,6 @@ echo =================================
 echo 📊 ONODE WebAPI (Web4 OASIS API): http://localhost:5000
 echo 📊 API Health Check: http://localhost:5000/api/health
 echo 📊 Subscription API: http://localhost:5000/api/subscription
-echo 🎮 STAR Web UI: http://localhost:3000
 echo 🌐 OASIS Web4 Marketing Site: http://localhost:5173
 echo.
 echo 📋 Available API Endpoints:

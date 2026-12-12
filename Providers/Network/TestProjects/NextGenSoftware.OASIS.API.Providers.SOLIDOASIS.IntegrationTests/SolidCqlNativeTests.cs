@@ -151,7 +151,7 @@ public class SolidCqlNativeTests
                 Assert.False(owned.IsError);Assert.Equal(owner,owned.Result.CreatedByAvatarId);
                 var removed=await provider.DeleteHolonAsync(item.Id);Assert.False(removed.IsError);Assert.True(removed.IsDeleted);Assert.Equal(1,removed.DeletedCount);
                 var absent=await provider.LoadHolonAsync(item.Id,loadChildren:false);Assert.True(absent.IsError);Assert.Null(absent.Result);
-                Assert.Equal(System.Net.HttpStatusCode.NotFound,Assert.IsType<HttpRequestException>(absent.Exception).StatusCode);
+                Assert.Equal(NextGenSoftware.OASIS.Common.OASISResultErrorCodes.RecordNotFound,absent.ErrorCode); // the provider reports a missing record by error code, not by an exception
                 }
                 phase="complete";await Checkpoint();File.Move(pending,closed);
             }

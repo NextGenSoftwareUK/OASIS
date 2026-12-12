@@ -7,9 +7,9 @@ public class SubscriptionUsagePolicyTests
 {
     [Theory]
     [InlineData("free", 30000, 1000, 50000, 1)]
-    [InlineData("bronze", 300000, 10000, 250000, 10)]
-    [InlineData("silver", 3000000, 100000, 1000000, 50)]
-    [InlineData("gold", 30000000, 1000000, 5000000, 250)]
+    [InlineData("bronze", 300000, 10000, 250000, 4)]
+    [InlineData("silver", 3000000, 100000, 1000000, 14)]
+    [InlineData("gold", 30000000, 1000000, 5000000, 50)]
     [InlineData("enterprise", -1, 0, 0, 0)]
     public void EveryPlanHasOneAuthoritativePolicy(string plan, int monthly, int daily, long tokens, decimal budget)
     {
@@ -21,26 +21,33 @@ public class SubscriptionUsagePolicyTests
     }
 
     [Theory]
+    [InlineData("bronze", 9)]
+    [InlineData("silver", 29)]
+    [InlineData("gold", 99)]
+    public void AiBudgetStaysAtAboutHalfThePlanPriceOrLess(string plan, decimal monthlyPrice) =>
+        SubscriptionService.GetUsagePolicy(plan, 100_000).MonthlyBudgetUsd.Should().BeLessThanOrEqualTo(monthlyPrice * 0.51m);
+
+    [Theory]
     [InlineData(-1, 1)]
     [InlineData(0, 1)]
     [InlineData(499, 1)]
-    [InlineData(500, 1.5)]
-    [InlineData(999, 1.5)]
-    [InlineData(1000, 2)]
-    [InlineData(4999, 2)]
-    [InlineData(5000, 3)]
-    [InlineData(19999, 3)]
-    [InlineData(20000, 5)]
-    [InlineData(99999, 5)]
-    [InlineData(100000, 10)]
+    [InlineData(500, 1.1)]
+    [InlineData(999, 1.1)]
+    [InlineData(1000, 1.25)]
+    [InlineData(4999, 1.25)]
+    [InlineData(5000, 1.5)]
+    [InlineData(19999, 1.5)]
+    [InlineData(20000, 2)]
+    [InlineData(99999, 2)]
+    [InlineData(100000, 3)]
     public void KarmaBoundaryMatrixIsStable(int karma, decimal multiplier) =>
         SubscriptionService.KarmaMultiplier(karma).Should().Be(multiplier);
 
     [Theory]
-    [InlineData("free", 500, 1500)]
-    [InlineData("bronze", 1000, 20000)]
-    [InlineData("silver", 5000, 300000)]
-    [InlineData("gold", 100000, 10000000)]
+    [InlineData("free", 500, 1100)]
+    [InlineData("bronze", 1000, 12500)]
+    [InlineData("silver", 5000, 150000)]
+    [InlineData("gold", 100000, 3000000)]
     public void KarmaOnlyScalesDailyCalls(string plan, int karma, int expectedDailyCalls)
     {
         var baseline = SubscriptionService.GetUsagePolicy(plan, 0);
