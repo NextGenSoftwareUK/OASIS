@@ -138,8 +138,14 @@ app.MapGet("/", () => Results.Redirect("/swagger"));
 // "/health" is already exempt from the API key middleware; no billing policy applies.
 app.MapGet("/health", () => Results.Ok(new { status = "healthy", service = "WEB10 OASIS Source Layer API", timestamp = DateTime.UtcNow }));
 
-if(builder.Configuration["PREPARED_STORAGE_ADMISSION_JSON"]!=null){
-    var admittedBoot=await OASISBootLoader.BootOASISForAdmittedStorageAsync(OASISBootLoader.OASISDNAPath??System.IO.Path.Combine(AppContext.BaseDirectory,"OASIS_DNA.json"));
-    if(admittedBoot.IsError||!admittedBoot.Result)throw new InvalidOperationException(admittedBoot.Message);
-}
+// Initialize the configured avatar-login authorities on ordinary hosts as WEB9 does.
+var dnaPath = OASISBootLoader.OASISDNAPath ?? System.IO.Path.Combine(AppContext.BaseDirectory, "OASIS_DNA.json");
+var preparedStorage = builder.Configuration["PREPARED_STORAGE_ADMISSION_JSON"] != null;
+var bootResult = preparedStorage
+    ? await OASISBootLoader.BootOASISForAdmittedStorageAsync(dnaPath)
+    : await OASISBootLoader.BootOASISAsync(dnaPath);
+if (preparedStorage && (bootResult.IsError || !bootResult.Result))
+    throw new InvalidOperationException(bootResult.Message);
+if (bootResult.IsError)
+    NextGenSoftware.OASIS.Common.OASISErrorHandling.HandleError($"Warning: WEB10 OASIS boot failed: {bootResult.Message}");
 app.Run();
