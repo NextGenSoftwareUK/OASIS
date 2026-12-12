@@ -26,7 +26,7 @@ namespace NextGenSoftware.OASIS.API.Providers.GitcoinPassportOASIS
     {
         private readonly HttpClient _http;
         private readonly string _scorerId;
-        private bool _isActivated;
+        private bool _isActivated { get => IsProviderActivated; set => IsProviderActivated = value; }
 
         public GitcoinPassportOASIS(string apiKey, string scorerId)
         {

@@ -16,6 +16,8 @@
     <ProjectReference Include="../../../Social/NextGenSoftware.OASIS.API.Providers.StoryProtocolOASIS/NextGenSoftware.OASIS.API.Providers.StoryProtocolOASIS.csproj" />
     <ProjectReference Include="../../../Social/NextGenSoftware.OASIS.API.Providers.LensOASIS/NextGenSoftware.OASIS.API.Providers.LensOASIS.csproj" />
     <ProjectReference Include="../../NextGenSoftware.OASIS.API.Providers.RootstockOASIS/NextGenSoftware.OASIS.API.Providers.RootstockOASIS.csproj" />
+    <ProjectReference Include="../../NextGenSoftware.OASIS.API.Providers.RoninOASIS/NextGenSoftware.OASIS.API.Providers.RoninOASIS.csproj" />
+    <ProjectReference Include="../../NextGenSoftware.OASIS.API.Providers.ImmutableZkEVMOASIS/NextGenSoftware.OASIS.API.Providers.ImmutableZkEVMOASIS.csproj" />
     <Compile Include="../../../../Examples/CosmicCqlDemo/FantomPublicWalkthrough.cs" Link="PublishedDemo/FantomPublicWalkthrough.cs" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.8.0" />
     <PackageReference Include="MSTest.TestAdapter" Version="3.1.1" />

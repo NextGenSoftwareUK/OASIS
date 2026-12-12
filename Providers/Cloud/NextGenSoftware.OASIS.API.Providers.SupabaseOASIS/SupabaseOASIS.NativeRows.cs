@@ -58,11 +58,11 @@ public partial class SupabaseOASIS
 
     // PostgREST can
     // return fewer rows than requested; HTTP success alone is not a complete read.
-    private Task<List<HolonRow>> ReadCompleteHolonRows(string filter, CancellationToken token) =>
-        ReadCompleteRows($"oasis_holons?{filter}", ReadNativeRows, row => ParseHolon(row).Id, token);
+    private Task<List<HolonRow>> ReadCompleteHolonRows(string filter, CancellationToken token, string order = "order=id.asc") =>
+        ReadCompleteRows($"oasis_holons?{filter}", ReadNativeRows, row => ParseHolon(row).Id, token, order: order);
 
     private async Task<List<TRow>> ReadCompleteRows<TRow>(
-        string query, Func<string, List<TRow>> readPage, Func<TRow, Guid> getId, CancellationToken token, bool singleIdentity = false)
+        string query, Func<string, List<TRow>> readPage, Func<TRow, Guid> getId, CancellationToken token, bool singleIdentity = false, string order = "order=id.asc")
     {
         var rows = new List<TRow>();
         var seen = new HashSet<Guid>();
@@ -70,7 +70,7 @@ public partial class SupabaseOASIS
         do
         {
             using var request = CreatePostgrestRequest(HttpMethod.Get,
-                $"{query}&order=id.asc&limit={(singleIdentity ? 1 : 100)}&offset={rows.Count}");
+                $"{query}&{order}&limit={(singleIdentity ? 1 : 100)}&offset={rows.Count}");
             request.Headers.Add("Prefer", "count=exact");
             using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token).ConfigureAwait(false);
             response.EnsureSuccessStatusCode();

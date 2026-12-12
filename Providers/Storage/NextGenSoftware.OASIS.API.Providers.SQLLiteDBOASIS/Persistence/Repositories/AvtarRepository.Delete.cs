@@ -120,6 +120,7 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.Persistence.Reposit
                             RemoveAvatarDetailDependents(detail, deletionEntities);
                         }
                         _dbContext.RemoveRange(dataDetail);
+                        _dbContext.Database.ExecuteSqlRaw("DELETE FROM AvatarNameClaim WHERE AvatarId={0}", data.Id);
                         result.Result = true;
                     }
                 }
