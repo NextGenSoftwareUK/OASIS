@@ -30,7 +30,9 @@ namespace NextGenSoftware.OASIS.API.Providers.EdgeStorage.ProtocolTests
         {
             var body = request.Content == null ? null : await request.Content.ReadAsStringAsync(cancellationToken);
             lock (Requests) Requests.Add((request, body));
-            return _route(request, body);
+            var response = _route(request, body);
+            response.RequestMessage ??= request; // as the real transport handler does
+            return response;
         }
 
         public static HttpResponseMessage Json(object value) => new(HttpStatusCode.OK) { Content = new StringContent(JsonSerializer.Serialize(value), Encoding.UTF8, "application/json") };
@@ -287,7 +289,7 @@ namespace NextGenSoftware.OASIS.API.Providers.EdgeStorage.ProtocolTests
                     StringAssert.Contains(body, "supportedVersions");
                     return FakeService.Json(new
                     {
-                        version = 2, uuid = "uuid-1", token = "data-token", expiresAt = DateTimeOffset.UtcNow.AddHours(1),
+                        version = 2, databaseId = "uuid-1", token = "data-token", expiresAt = DateTimeOffset.UtcNow.AddHours(1),
                         endpoints = new[] { new { url = "https://kv.example/eventual", consistency = "eventual" }, new { url = "https://kv.example/strong", consistency = "strong" } }
                     });
                 }
@@ -308,7 +310,7 @@ namespace NextGenSoftware.OASIS.API.Providers.EdgeStorage.ProtocolTests
                         if (m.MutationType == DenoDeployOASIS.Datapath.MutationType.MSet) _kv[m.Key.ToByteArray()] = (m.Value.Data.ToByteArray(), m.Value.Encoding);
                         else if (m.MutationType == DenoDeployOASIS.Datapath.MutationType.MDelete) _kv.Remove(m.Key.ToByteArray());
                     }
-                    return Proto(new DenoDeployOASIS.Datapath.AtomicWriteOutput { Status = DenoDeployOASIS.Datapath.AtomicWriteStatus.AwSuccess });
+                    return Proto(new DenoDeployOASIS.Datapath.AtomicWriteOutput { Status = DenoDeployOASIS.Datapath.AtomicWriteStatus.AwSuccess, Versionstamp = Google.Protobuf.ByteString.CopyFrom(new byte[10]) });
                 }
 
                 var read = DenoDeployOASIS.Datapath.SnapshotRead.Parser.ParseFrom(bytes);

@@ -69,6 +69,12 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
                 if (forceRegister && ProviderManager.Instance.IsProviderRegistered(providerType))
                     ProviderManager.Instance.UnRegisterProvider(providerType);
 
+                if (RetiredProviders.IsRetired(providerType, out string retired))
+                {
+                    OASISErrorHandling.HandleError(ref result, retired);
+                    return result;
+                }
+
                 if (!ProviderManager.Instance.IsProviderRegistered(providerType))
                 {
                     if (!ProviderHosting.CanHost(OASISDNA, providerType.ToString(), out string unavailable))
