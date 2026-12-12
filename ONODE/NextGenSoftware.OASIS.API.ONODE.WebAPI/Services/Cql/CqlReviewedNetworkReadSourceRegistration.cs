@@ -102,6 +102,35 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS.PostgreSQLOASIS.ForOwnedSandboxQueries(postgresSecret)));
         }
 
+        if (configuration["CQL_OPENSEARCH_LOCAL_READER_PASSWORD"] is string openSearchKey)
+        {
+            var certificate = configuration["CQL_OPENSEARCH_LOCAL_CERT_SHA256"];
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(certificate ?? string.Empty, @"\A[0-9a-f]{64}\z") || !System.Text.RegularExpressions.Regex.IsMatch(openSearchKey, @"\A[0-9a-f]{64}\z") ||
+                !Guid.TryParseExact(configuration["CQL_OPENSEARCH_LOCAL_PROBE_ID"], "D", out var openSearchProbe) ||
+                openSearchProbe == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an owned OpenSearch reader and probe are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.OpenSearchOASIS.OpenSearchOASIS.ForOwnedSandboxQueries(openSearchKey, certificate, openSearchProbe)));
+        }
+
+        if (configuration["CQL_ELASTICSEARCH_LOCAL_READER_PASSWORD"] is string elasticsearchKey)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(elasticsearchKey, @"\A[0-9a-f]{64}\z") ||
+                !Guid.TryParseExact(configuration["CQL_ELASTICSEARCH_LOCAL_PROBE_ID"], "D", out var elasticsearchProbe) ||
+                elasticsearchProbe == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an owned Elasticsearch reader and probe are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.ElasticsearchOASIS.ElasticsearchOASIS.ForOwnedSandboxQueries(elasticsearchKey, elasticsearchProbe)));
+        }
+
+        if (configuration["CQL_TIMESCALE_LOCAL_READER_PASSWORD"] is string timescaleSecret)
+        {
+            if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(timescaleSecret, @"\A[0-9a-f]{64}\z"))
+                throw new InvalidOperationException("Explicit sandbox mode and an owned TimescaleDB reader are required.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.TimescaleDBOASIS.TimescaleDBOASIS.ForOwnedTimescaleSandboxQueries(timescaleSecret)));
+        }
+
         if (configuration["CQL_DYNAMODB_LOCAL_QUERY_SOURCE"] is string dynamoLocal)
         {
             if (!sandboxEnabled || dynamoLocal != "true")
