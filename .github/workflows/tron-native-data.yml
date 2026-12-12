@@ -4,6 +4,8 @@ on:
   push:
     branches: [work/mira-track4, Development]
     paths:
+      - 'Core'
+      - 'Docker/oasis-dependency-versions.env'
       - '.github/workflows/tron-native-data.yml'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.TRONOASIS/**'
       - 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.TRONOASIS.IntegrationTests/TronNativeDataTests.cs'

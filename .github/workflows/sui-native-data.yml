@@ -4,6 +4,8 @@ on:
   push:
     branches: [work/mira-track4, Development]
     paths:
+      - 'Core'
+      - 'Docker/oasis-dependency-versions.env'
       - '.github/workflows/sui-native-data.yml'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.SuiOASIS/**'
       - 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.SuiOASIS.IntegrationTests/SuiNativeDataTests.cs'
