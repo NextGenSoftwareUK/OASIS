@@ -17,6 +17,43 @@ namespace NextGenSoftware.OASIS.API.Providers.ArangoDBOASIS;
 
 public partial class ArangoDBOASIS : ICosmicQueryStorageProvider
 {
+    public static ArangoDBOASIS ForOwnedSandboxQueries(string password, Guid probeId)
+        => new OwnedSandboxReadSource(password, probeId);
+
+    private sealed class OwnedSandboxReadSource(string password, Guid probeId) :
+        ArangoDBOASIS("http://arangodb:8529", "oasis_reader", password,
+            new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false })
+            { Timeout = TimeSpan.FromSeconds(8), MaxResponseContentBufferSize = 4 * 1024 * 1024 }),
+        ICosmicReadOnlyQueryActivation, IDisposable
+    {
+        public async Task<OASISResult<bool>> ActivateQuerySourceAsync(CancellationToken cancellationToken)
+        {
+            IsProviderActivated = false;
+            try
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var row = await GetDocAsync<Holon>(ColHolons, probeId.ToString("D")).WaitAsync(cancellationToken);
+                if (row == null || row.Id != probeId || !row.IsPublic || row.IsDeleted)
+                    throw new InvalidDataException("The native ArangoDB teaching record did not match its exact public identity.");
+                IsProviderActivated = true;
+                return new(true);
+            }
+            catch (Exception error)
+            {
+                return new(false)
+                {
+                    IsError = true,
+                    ErrorCount = 1,
+                    Exception = error,
+                    ErrorCode = cancellationToken.IsCancellationRequested ? "CQL_QUERY_CANCELLED" : "CQL_SOURCE_UNAVAILABLE",
+                    Message = "The owned ArangoDB query source could not be activated."
+                };
+            }
+        }
+
+        public void Dispose() => _http.Dispose();
+    }
+
     public ProviderType QueryProviderType => Core.Enums.ProviderType.ArangoDBOASIS;
     public CosmicQueryCapabilities QueryCapabilities => ArangoDbCqlCompiler.Capabilities;
     public async Task<OASISResult<IReadOnlyList<IHolon>>> ExecuteCosmicQueryAsync<T>(
