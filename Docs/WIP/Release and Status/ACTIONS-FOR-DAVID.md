@@ -1993,6 +1993,8 @@ Sources: [Mapbox access tokens](https://docs.mapbox.com/help/getting-started/acc
 
 ## Authorized native analytics and Privy teaching access for WEB4 CQL
 
+**Credential setup.** Save the approved credentials in the OASIS repository’s protected Actions secrets. Use `MORALIS_API_KEY` for Data API and Streams if the dedicated project key grants both scopes. Use `NANSEN_API_KEY` for Nansen, `COVALENT_API_KEY` for GoldRush, `DUNE_API_KEY` for the approved Dune saved queries, and `PRIVY_TEST_APP_ID` plus `PRIVY_TEST_APP_SECRET` for the dedicated Privy test app. Provide the stream identifiers, saved-query IDs, and the separate Privy identity and wallet fixture IDs in the scoped handoff. Sandy (GPT)
+
 **Owner action for David.** Identify the approved test projects and arrange their credentials through protected CI settings. Use fixed teaching records and reader scopes supported by each provider. Sandy (GPT)
 
 - Moralis Data API returned HTTP 401 for a public Ethereum block request without a key. Provide a test project key authorized for the bounded data catalogue. Sandy (GPT) [Moralis API setup](https://api-help.moralis.io/en/articles/19140-getting-started-with-moralis-api).
