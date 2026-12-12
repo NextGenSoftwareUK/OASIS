@@ -21,7 +21,9 @@ class AssetDownloadPolicyTests(unittest.TestCase):
         stages = list(re.finditer(r'^FROM\s+(\S+)\s+AS\s+(\w+)\s*$', source, re.M | re.I))
         blocks = {stage.group(2): source[stage.end():stages[index + 1].start() if index + 1 < len(stages) else len(source)]
                   for index, stage in enumerate(stages)}
-        bases = {stage.group(2): stage.group(1) for stage in stages}
+        defaults = dict(re.findall(r'^ARG\s+(\w+)=(\S+)\s*$', source[:stages[0].start()], re.M))
+        # The final stage may be selected by a global build argument; check the default (full) image.
+        bases = {stage.group(2): re.sub(r'\$\{(\w+)\}', lambda name: defaults[name.group(1)], stage.group(1)) for stage in stages}
         self.assertEqual(len(stages), len(blocks), 'Stage aliases must be unique.')
         reachable = set()
         pending = ['final']
@@ -57,7 +59,7 @@ class AssetDownloadPolicyTests(unittest.TestCase):
         expected = re.search(r"&& echo '([a-f0-9]{64})  [^']+' \| sha256sum --check", block).group(1)
         urls = [arg for arg in args if arg.startswith('https://')]
         self.assertEqual(len(urls), 1)
-        self.assertRegex(urls[0], r'^https://api\.github\.com/repos/[^/]+/[^/]+/releases/assets/[0-9]+$')
+        self.assertRegex(urls[0], r'^https://github\.com/[^/]+/[^/]+/releases/download/v[0-9][^/]*/[^/]+$')
         return args, urls[0], expected
 
     def transfer(self, stage, statuses, body=b'owned-control-asset'):

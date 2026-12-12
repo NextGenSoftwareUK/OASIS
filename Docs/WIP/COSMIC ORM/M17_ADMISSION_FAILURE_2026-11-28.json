@@ -1,0 +1,95 @@
+{
+  "date": "2026-11-28",
+  "source": "b8addbdfb88eb0a98e9f5376562f43a98ae689f9",
+  "core": "d96a9eeb5fabd146c2cd82f31b778c86dbc7582b",
+  "run": 46195901265,
+  "accepted": false,
+  "mainDone": 149,
+  "mainTotal": 168,
+  "reason": "Getter-only mapping refusal assertion failed in all three private-setter journeys before writes; exact reflection preflight running.",
+  "artifact": 15283862852,
+  "artifactSummary": {
+    "sha256": "8effca13c3b1620d3129a95b7b1f6bd3300f26f8464d44504a107fc8ea0abb12",
+    "bytes": 6668,
+    "entries": [
+      "MongoDBOASIS-backing-field-native.json",
+      "MongoDBOASIS-ordinary-class-native.json",
+      "Neo4jOASIS-backing-field-native.json",
+      "Neo4jOASIS-ordinary-class-native.json",
+      "SQLLiteDBOASIS-backing-field-native.json",
+      "SQLLiteDBOASIS-ordinary-class-native.json",
+      "materialization-native.trx"
+    ],
+    "reports": {
+      "MongoDBOASIS-backing-field-native.json": {
+        "checks": 8,
+        "ownedCleanupIds": 2,
+        "successfulHolonWrites": 4,
+        "nativeProviderVerified": true,
+        "exactCleanupVerified": true
+      },
+      "MongoDBOASIS-ordinary-class-native.json": {
+        "checks": 10,
+        "ownedCleanupIds": 4,
+        "successfulHolonWrites": 7,
+        "nativeProviderVerified": true,
+        "exactCleanupVerified": true
+      },
+      "Neo4jOASIS-backing-field-native.json": {
+        "checks": 8,
+        "ownedCleanupIds": 2,
+        "successfulHolonWrites": 4,
+        "nativeProviderVerified": true,
+        "exactCleanupVerified": true
+      },
+      "Neo4jOASIS-ordinary-class-native.json": {
+        "checks": 10,
+        "ownedCleanupIds": 4,
+        "successfulHolonWrites": 7,
+        "nativeProviderVerified": true,
+        "exactCleanupVerified": true
+      },
+      "SQLLiteDBOASIS-backing-field-native.json": {
+        "checks": 8,
+        "ownedCleanupIds": 2,
+        "successfulHolonWrites": 4,
+        "nativeProviderVerified": true,
+        "exactCleanupVerified": true
+      },
+      "SQLLiteDBOASIS-ordinary-class-native.json": {
+        "checks": 10,
+        "ownedCleanupIds": 4,
+        "successfulHolonWrites": 7,
+        "nativeProviderVerified": true,
+        "exactCleanupVerified": true
+      }
+    },
+    "counters": {
+      "total": "9",
+      "executed": "9",
+      "passed": "6",
+      "failed": "3",
+      "error": "0",
+      "timeout": "0",
+      "aborted": "0",
+      "inconclusive": "0",
+      "passedButRunAborted": "0",
+      "notRunnable": "0",
+      "notExecuted": "0",
+      "disconnected": "0",
+      "warning": "0",
+      "completed": "0",
+      "inProgress": "0",
+      "pending": "0"
+    },
+    "failedTests": [
+      "NativeExplicitPrivateSettersHydrateTrackAndQuery (SQLLiteDBOASIS)",
+      "NativeExplicitPrivateSettersHydrateTrackAndQuery (MongoDBOASIS)",
+      "NativeExplicitPrivateSettersHydrateTrackAndQuery (Neo4jOASIS)"
+    ]
+  },
+  "artifactBuffersReleased": true,
+  "ownedMongoStopAndAbsenceVerified": true,
+  "sharedDatabaseCalls": 0,
+  "deployed": false
+}

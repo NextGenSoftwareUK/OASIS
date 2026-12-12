@@ -30,4 +30,8 @@
   <ItemGroup Condition="'$(NativeStorageConformance)' != 'true'">
     <Compile Remove="ArangoDBNativeStorageConformanceTests.cs" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../../Shared/TestSupport/HyperDriveFeatureConformance.cs" Link="TestSupport/HyperDriveFeatureConformance.cs" />
+    <ProjectReference Include="../../NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.csproj" />
+  </ItemGroup>
 </Project>

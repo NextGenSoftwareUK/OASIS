@@ -31,6 +31,10 @@ public partial class HolonRepository
                 return OASISResultHelper.CopyOASISResultOnlyWithNoInnerResult<bool, CosmicJoinPacket>(admission);
             var compiled = CompileJoinSql(plan.Query, limits);
             cancellationToken.ThrowIfCancellationRequested();
+            using var concrete=OpenConcreteReadScope(token:cancellationToken,querySource:true,deferSourceProof:true);
+            concrete.AdmitManifests(plan.Query.Join.Left.ConcreteTypeManifests);
+            concrete.AdmitManifests(plan.Query.Join.Right.ConcreteTypeManifests);
+            concrete.RequireSourceProof();
             using var exclusive = _dbContext.GetService<IConcurrencyDetector>().EnterCriticalSection();
             var connection = (SqliteConnection)_dbContext.Database.GetDbConnection();
             var opened = connection.State != ConnectionState.Open;
@@ -124,7 +128,7 @@ public partial class HolonRepository
                     {
                         var command = connection.CreateCommand();
                         command.Transaction = _dbContext.Database.CurrentTransaction?.GetDbTransaction() as SqliteTransaction;
-                        command.CommandText = sql;
+                        command.CommandText=ConcreteSql(sql);
                         foreach (var parameter in compiled.Parameters)
                             command.Parameters.Add(new SqliteParameter(parameter.ParameterName, parameter.SqliteType) { Value = parameter.Value });
                         return command;
@@ -155,6 +159,7 @@ public partial class HolonRepository
         catch (InvalidDataException cause) { return JoinCqlError("CQL_DATA_INVALID", cause.Message, cause); }
         catch (SqliteCqlDeadlineException cause) { return JoinCqlError("CQL_QUERY_TIMEOUT", cause.Message, cause); }
         catch (SqliteCqlResourceException cause) { return JoinCqlError("CQL_QUERY_LIMIT", cause.Message, cause); }
+        catch (SqliteCqlConsistencyException cause) { return JoinCqlError("CQL_CONSISTENCY_UNSUPPORTED", cause.Message, cause); }
         catch (NotSupportedException cause) { return JoinCqlError("CQL_CAPABILITY_UNSUPPORTED", cause.Message, cause); }
         catch (OperationCanceledException cause) { return JoinCqlError("CQL_QUERY_CANCELLED", cause.Message, cause); }
         catch (Exception cause) { return JoinCqlError("CQL_QUERY_FAILED", "SQLite native join did not complete.", cause); }

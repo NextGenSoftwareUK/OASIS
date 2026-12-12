@@ -24,7 +24,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PrivyOASIS
     /// OASIS provider for Privy — embedded wallet SDK with email/social login -> Web3 wallet.
     /// Uses the Privy REST API v1 (https://auth.privy.io/api/v1/).
     /// </summary>
-    public class PrivyOASIS : OASISStorageProviderBase, IOASISStorageProvider, IOASISNETProvider
+    public partial class PrivyOASIS : OASISStorageProviderBase, IOASISStorageProvider, IOASISNETProvider
     {
         private static OASISResult<T> NoRecordStore<T>()
             => new OASISResult<T> { IsError = true, ErrorCount = 1, ErrorCode = "PRIVYOASIS_NO_RECORD_STORE",
@@ -33,13 +33,15 @@ namespace NextGenSoftware.OASIS.API.Providers.PrivyOASIS
 
         private readonly HttpClient _http;
         private readonly string _appId;
-        private bool _isActivated;
+        private bool _isActivated { get => IsProviderActivated; set => IsProviderActivated = value; }
 
-        public PrivyOASIS(string appId, string appSecret)
+        public PrivyOASIS(string appId, string appSecret) : this(appId, appSecret, new HttpClientHandler()) { }
+
+        public PrivyOASIS(string appId, string appSecret, HttpMessageHandler handler)
         {
             _appId = appId;
             var creds = Convert.ToBase64String(Encoding.ASCII.GetBytes($"{appId}:{appSecret}"));
-            _http = new HttpClient { BaseAddress = new Uri("https://auth.privy.io") };
+            _http = new HttpClient(handler) { BaseAddress = new Uri("https://auth.privy.io") };
             _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic", creds);
             _http.DefaultRequestHeaders.Add("privy-app-id", appId);
             _http.DefaultRequestHeaders.Add("Accept", "application/json");
@@ -69,42 +71,16 @@ namespace NextGenSoftware.OASIS.API.Providers.PrivyOASIS
 
         // ─── Avatars ──────────────────────────────────────────────────────────────
 
-        public override Task<OASISResult<IAvatar>> LoadAvatarByProviderKeyAsync(string providerKey, int version = 0) => Task.FromResult(NoRecordStore<IAvatar>());
-        public override OASISResult<IAvatar> LoadAvatarByProviderKey(string providerKey, int version = 0) => LoadAvatarByProviderKeyAsync(providerKey, version).Result;
 
-        public override Task<OASISResult<IAvatar>> LoadAvatarByUsernameAsync(string avatarUsername, int version = 0) => Task.FromResult(NoRecordStore<IAvatar>());
-        public override OASISResult<IAvatar> LoadAvatarByUsername(string avatarUsername, int version = 0) => LoadAvatarByUsernameAsync(avatarUsername, version).Result;
 
-        public override Task<OASISResult<IAvatar>> LoadAvatarAsync(Guid id, int version = 0) => Task.FromResult(NoRecordStore<IAvatar>());
-        public override OASISResult<IAvatar> LoadAvatar(Guid id, int version = 0) => LoadAvatarAsync(id, version).Result;
 
-        public override Task<OASISResult<IAvatar>> LoadAvatarByEmailAsync(string avatarEmail, int version = 0) => Task.FromResult(NoRecordStore<IAvatar>());
-        public override OASISResult<IAvatar> LoadAvatarByEmail(string avatarEmail, int version = 0) => LoadAvatarByEmailAsync(avatarEmail, version).Result;
 
-        public override Task<OASISResult<IEnumerable<IAvatar>>> LoadAllAvatarsAsync(int version = 0) => Task.FromResult(NoRecordStore<IEnumerable<IAvatar>>());
-        public override OASISResult<IEnumerable<IAvatar>> LoadAllAvatars(int version = 0) => LoadAllAvatarsAsync(version).Result;
 
-        public override Task<OASISResult<IAvatarDetail>> LoadAvatarDetailAsync(Guid id, int version = 0) => Task.FromResult(NoRecordStore<IAvatarDetail>());
-        public override OASISResult<IAvatarDetail> LoadAvatarDetail(Guid id, int version = 0) => LoadAvatarDetailAsync(id, version).Result;
-        public override Task<OASISResult<IAvatarDetail>> LoadAvatarDetailByEmailAsync(string avatarEmail, int version = 0) => Task.FromResult(NoRecordStore<IAvatarDetail>());
-        public override OASISResult<IAvatarDetail> LoadAvatarDetailByEmail(string avatarEmail, int version = 0) => LoadAvatarDetailByEmailAsync(avatarEmail, version).Result;
-        public override Task<OASISResult<IAvatarDetail>> LoadAvatarDetailByUsernameAsync(string avatarUsername, int version = 0) => Task.FromResult(NoRecordStore<IAvatarDetail>());
-        public override OASISResult<IAvatarDetail> LoadAvatarDetailByUsername(string avatarUsername, int version = 0) => LoadAvatarDetailByUsernameAsync(avatarUsername, version).Result;
-        public override Task<OASISResult<IEnumerable<IAvatarDetail>>> LoadAllAvatarDetailsAsync(int version = 0) => Task.FromResult(NoRecordStore<IEnumerable<IAvatarDetail>>());
-        public override OASISResult<IEnumerable<IAvatarDetail>> LoadAllAvatarDetails(int version = 0) => LoadAllAvatarDetailsAsync(version).Result;
 
         public override Task<OASISResult<IAvatar>> SaveAvatarAsync(IAvatar avatar) => Task.FromResult(NoRecordStore<IAvatar>());
         public override OASISResult<IAvatar> SaveAvatar(IAvatar avatar) => SaveAvatarAsync(avatar).Result;
         public override Task<OASISResult<IAvatarDetail>> SaveAvatarDetailAsync(IAvatarDetail avatar) => Task.FromResult(NoRecordStore<IAvatarDetail>());
         public override OASISResult<IAvatarDetail> SaveAvatarDetail(IAvatarDetail avatar) => SaveAvatarDetailAsync(avatar).Result;
-        public override Task<OASISResult<bool>> DeleteAvatarAsync(Guid id, bool softDelete = true) => Task.FromResult(NoRecordStore<bool>());
-        public override OASISResult<bool> DeleteAvatar(Guid id, bool softDelete = true) => DeleteAvatarAsync(id, softDelete).Result;
-        public override Task<OASISResult<bool>> DeleteAvatarAsync(string providerKey, bool softDelete = true) => Task.FromResult(NoRecordStore<bool>());
-        public override OASISResult<bool> DeleteAvatar(string providerKey, bool softDelete = true) => DeleteAvatarAsync(providerKey, softDelete).Result;
-        public override Task<OASISResult<bool>> DeleteAvatarByEmailAsync(string avatarEmail, bool softDelete = true) => Task.FromResult(NoRecordStore<bool>());
-        public override OASISResult<bool> DeleteAvatarByEmail(string avatarEmail, bool softDelete = true) => DeleteAvatarByEmailAsync(avatarEmail, softDelete).Result;
-        public override Task<OASISResult<bool>> DeleteAvatarByUsernameAsync(string avatarUsername, bool softDelete = true) => Task.FromResult(NoRecordStore<bool>());
-        public override OASISResult<bool> DeleteAvatarByUsername(string avatarUsername, bool softDelete = true) => DeleteAvatarByUsernameAsync(avatarUsername, softDelete).Result;
 
         // ─── Holons (app-scoped storage) ──────────────────────────────────────────
 
@@ -166,8 +142,34 @@ namespace NextGenSoftware.OASIS.API.Providers.PrivyOASIS
 
         // ─── IOASISNETProvider ────────────────────────────────────────────────────
         public OASISResult<IEnumerable<IAvatar>> GetAvatarsNearMe(long geoLat, long geoLong, int radiusInMeters)
-        { var r = new OASISResult<IEnumerable<IAvatar>>(); OASISErrorHandling.HandleError(ref r, "PrivyOASIS: Geolocation not supported."); return r; }
+        {
+            var result = new OASISResult<IEnumerable<IAvatar>>();
+        static bool Near(System.Collections.Generic.IDictionary<string, object> md, long la, long lo, int rad)
+            => md != null && md.TryGetValue("Latitude", out var x) && md.TryGetValue("Longitude", out var y)
+               && double.TryParse(x?.ToString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var a)
+               && double.TryParse(y?.ToString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var b)
+               && NextGenSoftware.OASIS.API.Core.Helpers.GeoHelper.CalculateDistance(la / 1e6d, lo / 1e6d, a, b) <= rad;
+            var all = LoadAllAvatars();
+            if (all.IsError || all.Result == null) { OASISErrorHandling.HandleError(ref result, $"Error loading avatars: {all.Message}", all.Exception); return result; }
+            var nearby = new List<IAvatar>();
+            foreach (var avatar in all.Result) if (Near(avatar?.MetaData, geoLat, geoLong, radiusInMeters)) nearby.Add(avatar);
+            result.Result = nearby;
+            return result;
+        }
         public OASISResult<IEnumerable<IHolon>> GetHolonsNearMe(long geoLat, long geoLong, int radiusInMeters, HolonType Type)
-        { var r = new OASISResult<IEnumerable<IHolon>>(); OASISErrorHandling.HandleError(ref r, "PrivyOASIS: Geolocation not supported."); return r; }
+        {
+            var result = new OASISResult<IEnumerable<IHolon>>();
+        static bool Near(System.Collections.Generic.IDictionary<string, object> md, long la, long lo, int rad)
+            => md != null && md.TryGetValue("Latitude", out var x) && md.TryGetValue("Longitude", out var y)
+               && double.TryParse(x?.ToString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var a)
+               && double.TryParse(y?.ToString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var b)
+               && NextGenSoftware.OASIS.API.Core.Helpers.GeoHelper.CalculateDistance(la / 1e6d, lo / 1e6d, a, b) <= rad;
+            var all = LoadAllHolons(Type);
+            if (all.IsError || all.Result == null) { OASISErrorHandling.HandleError(ref result, $"Error loading holons: {all.Message}", all.Exception); return result; }
+            var nearby = new List<IHolon>();
+            foreach (var holon in all.Result) if (Near(holon?.MetaData, geoLat, geoLong, radiusInMeters)) nearby.Add(holon);
+            result.Result = nearby;
+            return result;
+        }
     }
 }

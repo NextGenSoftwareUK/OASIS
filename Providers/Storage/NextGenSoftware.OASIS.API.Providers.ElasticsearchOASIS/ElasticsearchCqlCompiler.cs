@@ -1,5 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Text.Json.Nodes;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Queries;
@@ -8,11 +11,150 @@ using NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
 
 namespace NextGenSoftware.OASIS.API.Providers.ElasticsearchOASIS;
 
-/// <summary>Bind shared bounded-key algebra to this exact storage authority.</summary>
+/// <summary>Compile admitted CQL to one Elasticsearch bool query over the authorized catalogue.
+/// Name and Description are exact (byte-wise) keyword fields written with every holon; metadata stays refused
+/// because dynamic mappings cannot keep CQL's typed domains apart. Nothing is evaluated in managed code.</summary>
 public static class ElasticsearchCqlCompiler
 {
-    public static CosmicQueryCapabilities Capabilities => BoundedIdentityCqlCompiler.Capabilities;
+    /// <summary>Version of the CQL content fields written beside dataJson.</summary>
+    public const int ContentVersion = 1;
+    /// <summary>Longer text is not indexed by the keyword field, so such documents are refused for content queries.</summary>
+    public const int MaximumIndexedTextLength = 8191;
+
+    private static readonly CosmicQueryComparisonOperator[] Equality = { CosmicQueryComparisonOperator.Equal, CosmicQueryComparisonOperator.NotEqual };
+    private static readonly CosmicQueryStringOperator[] AllStringOperations =
+        { CosmicQueryStringOperator.Contains, CosmicQueryStringOperator.StartsWith, CosmicQueryStringOperator.EndsWith };
+
+    public static CosmicQueryCapabilities Capabilities { get; } = new(
+        CosmicQueryFeatures.BooleanConstant | CosmicQueryFeatures.Membership | CosmicQueryFeatures.And | CosmicQueryFeatures.Or |
+        CosmicQueryFeatures.Not | CosmicQueryFeatures.Paging | CosmicQueryFeatures.Ordering |
+        CosmicQueryFeatures.StringContains | CosmicQueryFeatures.StringStartsWith | CosmicQueryFeatures.StringEndsWith,
+        new[] {
+            new CosmicQueryFieldCapability("Id", typeof(Guid), Equality, Array.Empty<CosmicQueryStringOperator>(), supportsOrdering: true),
+            new CosmicQueryFieldCapability("Name", typeof(string), Equality, AllStringOperations, supportsOrdering: true),
+            new CosmicQueryFieldCapability("Description", typeof(string), Equality, AllStringOperations, supportsOrdering: true)
+        });
+
+    public static bool ExceedsIndexedText(string name, string description)
+        => (name?.Length ?? 0) > MaximumIndexedTextLength || (description?.Length ?? 0) > MaximumIndexedTextLength;
 
     public static OASISResult<IReadOnlyList<Guid>> Compile<T>(CosmicQuery<T> query, ProviderType authority) where T : IHolon
         => BoundedIdentityCqlCompiler.Compile(query, authority, ProviderType.ElasticsearchOASIS);
+
+    private static JsonArray Catalogue(IReadOnlyCollection<Guid> catalogue)
+        => new(catalogue.Select(id => (JsonNode)JsonValue.Create(id.ToString("D"))).ToArray());
+
+    /// <summary>Counts catalogue documents that were written before the content fields (or with unindexed text).</summary>
+    public static JsonObject CompileReadinessCount(IReadOnlyCollection<Guid> catalogue) => new()
+    {
+        ["query"] = new JsonObject { ["bool"] = new JsonObject {
+            ["filter"] = new JsonArray(new JsonObject { ["ids"] = new JsonObject { ["values"] = Catalogue(catalogue) } }),
+            ["should"] = new JsonArray(
+                new JsonObject { ["bool"] = new JsonObject { ["must_not"] = new JsonArray(new JsonObject { ["term"] = new JsonObject { ["cqlContentVersion"] = ContentVersion } }) } },
+                new JsonObject { ["term"] = new JsonObject { ["cqlTextTruncated"] = true } }),
+            ["minimum_should_match"] = 1 } }
+    };
+
+    /// <summary>The native _search body: catalogue, live rows, predicates, deterministic order and window.</summary>
+    public static OASISResult<JsonObject> CompileSearch<T>(CosmicQuery<T> query, ProviderType authority, IReadOnlyCollection<Guid> catalogue) where T : IHolon
+    {
+        OASISResult<JsonObject> Error(string code, string message) => new() { IsError = true, ErrorCount = 1, ErrorCode = code, Message = message };
+        if (query == null || catalogue == null) return Error("CQL_CAPABILITY_UNSUPPORTED", "A captured query and catalogue are required.");
+        var admitted = Capabilities.Admit(query);
+        if (admitted.IsError) return Error(admitted.ErrorCode, admitted.Message);
+        if (authority != ProviderType.ElasticsearchOASIS || query.ReadAccess?.Authority != authority)
+            return Error("CQL_ACCESS_INVALID", "An explicit Elasticsearch-authorized catalogue is required.");
+        try
+        {
+            var filter = new JsonArray(
+                new JsonObject { ["ids"] = new JsonObject { ["values"] = Catalogue(catalogue) } },
+                new JsonObject { ["term"] = new JsonObject { ["isDeleted"] = false } });
+            foreach (var predicate in query.BusinessPredicates) filter.Add(Predicate(predicate));
+            var sort = new JsonArray();
+            foreach (var ordering in query.Orderings)
+            {
+                if (ordering.Path.IsMetadata) throw new ArgumentException("Elasticsearch CQL orders by declared fields only.");
+                var field = Field(ordering.Path);
+                // NULL sorts first ascending (CLR/SQLite order); keyword order is byte-wise.
+                sort.Add(new JsonObject { [field] = new JsonObject { ["order"] = ordering.Descending ? "desc" : "asc",
+                    ["missing"] = ordering.Descending ? "_last" : "_first", ["unmapped_type"] = "keyword" } });
+            }
+            sort.Add(new JsonObject { ["holonId"] = new JsonObject { ["order"] = "asc", ["unmapped_type"] = "keyword" } });
+            return new(new JsonObject
+            {
+                ["query"] = new JsonObject { ["bool"] = new JsonObject { ["filter"] = filter } },
+                ["sort"] = sort,
+                ["from"] = query.Offset,
+                ["size"] = query.Limit ?? catalogue.Count,
+                ["track_total_hits"] = false
+            });
+        }
+        catch (ArgumentException error) { return Error("CQL_CAPABILITY_UNSUPPORTED", error.Message); }
+    }
+
+    private static string Field(CosmicQueryPath path)
+    {
+        if (path.IsMetadata) throw new ArgumentException("Elasticsearch CQL metadata semantics are not admitted.");
+        return path.Segments.Single() switch
+        {
+            "Id" => "holonId",
+            "Name" => "name",
+            "Description" => "description",
+            _ => throw new ArgumentException("Elasticsearch CQL field is not admitted.")
+        };
+    }
+
+    private static string Text(string value)
+    {
+        if (value.Contains('\0')) throw new ArgumentException("Elasticsearch strings cannot contain NUL.");
+        if (value.Length > MaximumIndexedTextLength) throw new ArgumentException("Elasticsearch CQL text operands are limited to the indexed length.");
+        return value;
+    }
+
+    // Wildcard patterns treat * ? and \ as syntax; escape them so the operand is literal.
+    private static string Wildcard(string value)
+    {
+        var builder = new StringBuilder(value.Length + 8);
+        foreach (var character in Text(value))
+        {
+            if (character is '*' or '?' or '\\') builder.Append('\\');
+            builder.Append(character);
+        }
+        return builder.ToString();
+    }
+
+    private static JsonObject Not(JsonNode inner) => new() { ["bool"] = new JsonObject { ["must_not"] = new JsonArray(inner) } };
+
+    // Elasticsearch must_not matches documents where the field is absent, which is the CLR complement.
+    private static JsonNode Predicate(CosmicQueryPredicate predicate)
+    {
+        switch (predicate)
+        {
+            case CosmicQueryBoolean boolean:
+                return boolean.Value ? new JsonObject { ["match_all"] = new JsonObject() } : new JsonObject { ["match_none"] = new JsonObject() };
+            case CosmicQueryLogical logical when logical.IsAnd:
+                return new JsonObject { ["bool"] = new JsonObject { ["filter"] = new JsonArray(Predicate(logical.Left), Predicate(logical.Right)) } };
+            case CosmicQueryLogical logical:
+                return new JsonObject { ["bool"] = new JsonObject { ["should"] = new JsonArray(Predicate(logical.Left), Predicate(logical.Right)), ["minimum_should_match"] = 1 } };
+            case CosmicQueryNot not:
+                return Not(Predicate(not.Operand));
+            case CosmicQueryComparison comparison when comparison.Literal.Kind == CosmicQueryScalarKind.Null:
+                throw new ArgumentException("Elasticsearch CQL null literals are not admitted.");
+            case CosmicQueryComparison comparison:
+                var field = Field(comparison.Path);
+                var literal = comparison.Path.ValueType == typeof(Guid) ? ((Guid)comparison.Literal.Value).ToString("D") : Text((string)comparison.Literal.Value);
+                var term = new JsonObject { ["term"] = new JsonObject { [field] = literal } };
+                return comparison.Operator == CosmicQueryComparisonOperator.NotEqual ? Not(term) : term;
+            case CosmicQueryStringMatch match:
+                var target = Field(match.Path);
+                if (match.Operator == CosmicQueryStringOperator.StartsWith)
+                    return new JsonObject { ["prefix"] = new JsonObject { [target] = new JsonObject { ["value"] = Text(match.Value), ["case_insensitive"] = false } } };
+                var pattern = match.Operator == CosmicQueryStringOperator.EndsWith ? "*" + Wildcard(match.Value) : "*" + Wildcard(match.Value) + "*";
+                return new JsonObject { ["wildcard"] = new JsonObject { [target] = new JsonObject { ["value"] = pattern, ["case_insensitive"] = false } } };
+            case CosmicQueryMembership membership when !membership.Path.IsMetadata && membership.Path.Segments.Single() == "Id":
+                return new JsonObject { ["terms"] = new JsonObject { ["holonId"] = new JsonArray(membership.Values.Select(v => (JsonNode)JsonValue.Create(((Guid)v.Value).ToString("D"))).ToArray()) } };
+            default:
+                throw new ArgumentException("Only admitted Elasticsearch native predicates are supported.");
+        }
+    }
 }

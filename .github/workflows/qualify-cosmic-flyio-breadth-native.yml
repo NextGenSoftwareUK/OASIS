@@ -1,0 +1,81 @@
+name: Qualify COSMIC Fly Postgres CQL breadth (phase 2b)
+
+on:
+  push:
+    branches: [work/cosmic-cql-ton-public, Development]
+    paths:
+      - "Providers/Storage/NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS/**"
+      - "Providers/Storage/NextGenSoftware.OASIS.API.Providers.FlyIOOASIS/**"
+      - "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.FlyIOOASIS.IntegrationTests/FlyIoCqlBreadthNativeTests.cs"
+      - ".github/workflows/qualify-cosmic-flyio-breadth-native.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  flyio-breadth:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: oasis-local-test-only
+          POSTGRES_DB: oasis_cql_breadth
+        ports:
+          - 15436:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d oasis_cql_breadth"
+          --health-interval 5s --health-timeout 5s --health-retries 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          path: OASIS
+          submodules: true
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - name: Read reviewed dependency pins
+        id: dependency
+        working-directory: OASIS
+        run: |
+          python3 -B Scripts/validate_railway_dependency_manifest.py --require-gitlinks
+          grep -E '^(LIBRARIES_COMMIT|HOLOCHAIN_COMMIT)=[0-9a-f]{40}$' Docker/oasis-dependency-versions.env >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependency.outputs.LIBRARIES_COMMIT }}
+          path: NextGenSoftware-Libraries
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependency.outputs.HOLOCHAIN_COMMIT }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Verify Fly Postgres CQL breadth natively
+        working-directory: OASIS
+        shell: bash
+        env:
+          OASIS_FLYIO_CQL_BREADTH_CONNECTION: Host=127.0.0.1;Port=15436;Database=oasis_cql_breadth;Username=postgres;Password=oasis-local-test-only
+        run: |
+          set -euo pipefail
+          mkdir -p TestResults/FlyIoBreadth
+          dotnet test Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.FlyIOOASIS.IntegrationTests -m:2 -nr:false -p:UseSharedCompilation=false --filter 'FullyQualifiedName~FlyIoCqlBreadthNativeTests' --results-directory TestResults/FlyIoBreadth --logger 'trx;LogFileName=flyio-breadth.trx'
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          ns={'t':'http://microsoft.com/schemas/VisualStudio/TeamTest/2010'}
+          c=ET.parse('TestResults/FlyIoBreadth/flyio-breadth.trx').getroot().find('.//t:Counters',ns)
+          assert c.get('passed')=='1' and c.get('total')=='1' and c.get('inconclusive') in (None,'0'), 'The native breadth journey must pass'
+          PY
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: cosmic-flyio-breadth-native
+          path: OASIS/TestResults/FlyIoBreadth/flyio-breadth.trx
+          if-no-files-found: ignore
+          retention-days: 2

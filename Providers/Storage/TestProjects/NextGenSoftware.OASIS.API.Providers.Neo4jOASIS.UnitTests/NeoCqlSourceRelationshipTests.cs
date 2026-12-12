@@ -22,7 +22,11 @@ public sealed class NeoCqlSourceRelationshipTests
         Assert.IsFalse(query.IsError, query.Message);
 
         var compile = typeof(Neo4jOASIS).GetMethod("CompileCqlSource", BindingFlags.NonPublic | BindingFlags.Static)!;
-        var compiled = compile.MakeGenericMethod(typeof(Holon)).Invoke(null, new object?[] { query.Result, null })!;
+        var generic = compile.MakeGenericMethod(typeof(Holon));
+        // Pass the query and each optional parameter's declared default, so new optional
+        // compiler switches keep the production defaults this test is about.
+        var arguments = generic.GetParameters().Select(parameter => parameter.Position == 0 ? query.Result : parameter.DefaultValue).ToArray();
+        var compiled = generic.Invoke(null, arguments)!;
         string Field(string name) => (string)compiled.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(compiled)!;
         var eligible = Field("EligibleSource");
         var filter = Field("DescendantPredicate");

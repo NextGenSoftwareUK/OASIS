@@ -33,6 +33,15 @@ namespace NextGenSoftware.OASIS.API.Providers.EOSIOOASIS.TestHarness
 
         public static async Task Main()
         {
+            var antelopeEndpoint = Environment.GetEnvironmentVariable("OASIS_ANTELOPE_ENDPOINT");
+
+            if (!string.IsNullOrWhiteSpace(antelopeEndpoint))
+            {
+                // A local Antelope chain with the OASIS contract deployed (Scripts/CI/chains/antelope.sh): one real save and load round trip.
+                await global::NextGenSoftware.OASIS.Providers.TestHarnessSupport.LocalChainRoundTrip.RoundTripAsync(new global::NextGenSoftware.OASIS.API.Providers.EOSIOOASIS.EOSIOOASIS(antelopeEndpoint, Environment.GetEnvironmentVariable("OASIS_ANTELOPE_ACCOUNT"), Environment.GetEnvironmentVariable("OASIS_ANTELOPE_CHAIN_ID"), Environment.GetEnvironmentVariable("OASIS_ANTELOPE_PRIVATE_KEY")));
+                return;
+            }
+
             // Transferring
             await Run_SendTransactionAsync();
             await Run_SendNftAsync();

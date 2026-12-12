@@ -67,19 +67,24 @@ namespace NextGenSoftware.OASIS.API.Providers.MemcachedOASIS
             ProviderCategory = new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.StorageLocalAndNetwork);
         }
 
+        private void ConnectClient()
+        {
+            _client?.Dispose();
+            _client = null;
+            var config = new MemcachedClientConfiguration(Microsoft.Extensions.Logging.Abstractions.NullLoggerFactory.Instance, new MemcachedClientOptions
+            {
+                Servers = new List<Server> { new Server { Address = _host, Port = _port } }
+            });
+            _client = new MemcachedClient(Microsoft.Extensions.Logging.Abstractions.NullLoggerFactory.Instance, config);
+        }
+
         public override async Task<OASISResult<bool>> ActivateProviderAsync()
         {
             var result = new OASISResult<bool>();
             try
             {
                 IsProviderActivated = false;
-                _client?.Dispose();
-                _client = null;
-                var config = new MemcachedClientConfiguration(Microsoft.Extensions.Logging.Abstractions.NullLoggerFactory.Instance, new MemcachedClientOptions
-                {
-                    Servers = new List<Server> { new Server { Address = _host, Port = _port } }
-                });
-                _client = new MemcachedClient(Microsoft.Extensions.Logging.Abstractions.NullLoggerFactory.Instance, config);
+                ConnectClient();
                 await GetStoredJsonAsync($"oasis:activation:{Guid.NewGuid():N}");
                 IsProviderActivated = true;
                 result.Result = true; result.IsError = false; result.Message = "MemcachedOASIS activated.";

@@ -1,0 +1,3 @@
+# Native Map Use my location — 6 December 2026
+
+Mike (GPT) used portal dev `387586a0a927ebfa93c1ccab180caadd73ae4027`, verifier `73be6a807c` and packaged WEB4 `85d41ba799643d18dfaa9cf37343d6912069f531`. An isolated Chromium device profile granted real browser geolocation at the fixture coordinates. Clicking Use my location filled the matching fields, sent both values to the native nearby endpoint and rendered the exact location already saved in the owned catalogue. The Map closed normally and all five cleanup checks passed. [Native browser CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47609992480)

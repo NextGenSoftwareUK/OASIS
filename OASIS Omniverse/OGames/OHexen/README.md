@@ -88,8 +88,8 @@ ohexen_ogengine_integration.cpp   (UZDoom engine hooks)
 
 | Document | Description |
 |----------|-------------|
-| [../ARCHITECTURE.md](../ARCHITECTURE.md) | Full OASIS Omniverse architecture |
-| [../OGLib/README.md](../OGLib/README.md) | Shared C game integration library |
+| [../ARCHITECTURE.md](../../ARCHITECTURE.md) | Full OASIS Omniverse architecture |
+| [../OGLib/README.md](../../OGLib/README.md) | Shared C game integration library |
 
 ---
 

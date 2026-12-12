@@ -184,3 +184,24 @@ stopped as idle (05:25 to 05:26 UTC). No sidecar was stuck. The earlier idle rea
 
 Before improvement 2: production serves the sidecar sources itself, so removing them from its image would stop
 those queries working there. Decide whether production keeps its sandbox sources first.
+
+## Three improvements done (29 November 2026): 3 of 3
+
+| WEB4 (Railway, idle) | Before | After | CPU after |
+|---|---|---|---|
+| Production | 1,561 MB | 726 MB | about 0.005 vCPU |
+| Development | 970 MB (about 0.5 vCPU) | 378 MB | about 0.01 vCPU |
+| Staging | 290 MB | 334 MB, read shortly after restart | about 0 |
+
+1. Holochain on demand: starts on first HoloOASIS use and stops after the idle period (verified on development:
+   `SIDECAR stop name=HoloOASIS reason=idle`, process gone). The first query after a stop waited about 115 s on
+   development and 10 s on production. Add `HoloOASIS` to `Sidecars.AlwaysOn` before a live demo.
+2. Image: `OASIS_SANDBOX_RUNTIMES=false` builds WEB4 without the sandbox runtimes; set on staging only. Production
+   serves those sources itself, so it keeps the full image. Image size and start time were not measured.
+3. `ONODE.HostProfile` and per-provider `ConnectionMode` are built, with C# defaults and 22 DNA copies. No source was
+   switched to External: the sidecar sources hold private teaching data with no no-account replacement.
+
+Commits: `Development` a6b733aa40, c6bf867978, 8f54c9bc9b, 3d50d3980c; `master` 07e9a89a25. CI run 46310366969
+(11 tests). Live Railway DNA holds only `"ONODE":{"HostProfile":{"Name":"Railway"}}`: variables are limited to
+32,768 characters, so per-provider keys use their defaults. Development's DNA has about 650 characters spare.
+Not covered: a CI test with a real sidecar or conductor; the image tests do not build the slim variant.

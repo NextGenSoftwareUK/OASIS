@@ -9,4 +9,7 @@
   <ItemGroup>
     <ProjectReference Include="../NextGenSoftware.OASIS.Edge.Messaging/NextGenSoftware.OASIS.Edge.Messaging.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <None Update="e2e-v1.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

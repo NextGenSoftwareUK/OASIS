@@ -5,6 +5,7 @@ using System.Net.Http;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Threading;
 using System.Threading.Tasks;
 using NextGenSoftware.OASIS.API.Core;
 using NextGenSoftware.OASIS.API.Core.Enums;
@@ -33,7 +34,7 @@ namespace NextGenSoftware.OASIS.API.Providers.TursoOASIS
     ///
     /// Tables are auto-created on first ActivateProvider call.
     /// </summary>
-    public class TursoOASIS : OASISStorageProviderBase, IOASISStorageProvider, IOASISDBStorageProvider
+    public partial class TursoOASIS : OASISStorageProviderBase, IOASISStorageProvider, IOASISDBStorageProvider
     {
         private readonly HttpClient _http;
         private readonly string _pipelineUrl;
@@ -46,9 +47,14 @@ namespace NextGenSoftware.OASIS.API.Providers.TursoOASIS
         };
 
         public TursoOASIS(string url, string authToken)
+            : this(url, authToken, ownedQuery: false) { }
+
+        private TursoOASIS(string url, string authToken, bool ownedQuery)
         {
             _pipelineUrl = url.TrimEnd('/') + "/v2/pipeline";
-            _http = new HttpClient();
+            _http = ownedQuery
+                ? new HttpClient(new HttpClientHandler { UseProxy = false }) { MaxResponseContentBufferSize = 4 * 1024 * 1024 }
+                : new HttpClient();
             _http.DefaultRequestHeaders.Add("Authorization", $"Bearer {authToken}");
             ProviderName = "TursoOASIS";
             ProviderDescription = "Turso (libSQL) provider via libSQL HTTP pipeline API";
@@ -82,16 +88,16 @@ namespace NextGenSoftware.OASIS.API.Providers.TursoOASIS
         private static LibSqlArg Arg(string? value) => new LibSqlArg { Type = value == null ? "null" : "text", Value = value };
         private static LibSqlArg ArgInt(long? value) => new LibSqlArg { Type = value == null ? "null" : "integer", Value = value?.ToString() };
 
-        private async Task<LibSqlResult> ExecuteSqlAsync(string sql, List<LibSqlArg>? args = null)
+        private async Task<LibSqlResult> ExecuteSqlAsync(string sql, List<LibSqlArg>? args = null, CancellationToken cancellationToken = default)
         {
             var response = await ExecutePipelineAsync(new PipelineStmt
             {
                 Stmt = new LibSqlStmt { Sql = sql, Args = args }
-            }).ConfigureAwait(false);
+            }, cancellationToken).ConfigureAwait(false);
             return response.Result ?? throw new InvalidOperationException("Turso did not return the SQL statement result.");
         }
 
-        private async Task<PipelineResultBody> ExecutePipelineAsync(PipelineStmt request)
+        private async Task<PipelineResultBody> ExecutePipelineAsync(PipelineStmt request, CancellationToken cancellationToken = default)
         {
             var payload = new PipelineRequest
             {
@@ -102,9 +108,9 @@ namespace NextGenSoftware.OASIS.API.Providers.TursoOASIS
                 }
             };
             using var content = new StringContent(JsonSerializer.Serialize(payload, _jsonOpts), Encoding.UTF8, "application/json");
-            using var response = await _http.PostAsync(_pipelineUrl, content).ConfigureAwait(false);
+            using var response = await _http.PostAsync(_pipelineUrl, content, cancellationToken).ConfigureAwait(false);
             response.EnsureSuccessStatusCode();
-            var json = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+            var json = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
             var results = JsonSerializer.Deserialize<PipelineResponse>(json, _jsonOpts)?.Results;
             if (results?.Count != 2)
                 throw new InvalidOperationException("Turso returned an incomplete SQL pipeline result.");

@@ -93,6 +93,9 @@ public class IPFSGraphAcknowledgementTests
                 var cid=Uri.UnescapeDataString(argument.Substring(4));
                 return new(HttpStatusCode.OK){Content=new StringContent(stored[cid])};
             }
+            // The provider asks the node for its version before it writes.
+            if(request.RequestUri!.AbsolutePath.EndsWith("/version"))
+                return new(HttpStatusCode.OK){Content=new StringContent("{\"Version\":\"0.33.2\"}")};
             Assert.EndsWith("/add",request.RequestUri.AbsolutePath);
             var parts=Assert.IsType<MultipartFormDataContent>(request.Content);
             var payload=await Assert.Single(parts).ReadAsStringAsync(token);

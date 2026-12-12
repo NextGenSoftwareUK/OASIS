@@ -1,0 +1,47 @@
+{
+  "provider": "TRONOASIS",
+  "suite": "core-storage-v2",
+  "mode": "native",
+  "run": 43035175165,
+  "url": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/43035175165",
+  "job": "storage",
+  "jobId": 130571986332,
+  "source": "8731518501ca026fb5d7cd6fd97f11d5e61c0355",
+  "providerPath": "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.TRONOASIS",
+  "providerTree": "f8d9f59274b58922a5a8708c1ed996010a0491d6",
+  "currentParent": "1fd90cbdf7869123a496ce8adbcee42d3b83b975",
+  "currentProviderTree": "72a3932082452e9621a2507f66f6b9d47d72e78d",
+  "sync": 26,
+  "async": 26,
+  "conclusion": "success",
+  "workflow": ".github/workflows/tron-native-storage.yml",
+  "workflowSha256": "f13cee5bd6f135362bc2e654100a00ee09c6e932947620965abe05adec64de0f",
+  "assertions": {
+    "syncChecks": 26,
+    "asyncChecks": 26,
+    "fixtureCleanupComplete": true,
+    "testCasesPassed": 2,
+    "skipped": 0,
+    "independentEmptyNativeStore": true
+  },
+  "evidence": "Original successful GitHub job, immutable source assertions and selected retained log facts; compact CI receipt, not a raw case report. No backend execution or new provider credit.",
+  "scope": "Historical scoped native baseline; current provider-tree comparison is recorded, and changed shared dependencies, retained data, hosted custody and full interfaces remain separate.",
+  "jobs": [
+    {
+      "conclusion": "success",
+      "id": 130571986332,
+      "name": "storage"
+    }
+  ],
+  "logSha256": "ffffa212b598ea246db921f3d711294a185153b8913ec3eaea9c0ffc9855f11f",
+  "retainedLogFacts": [
+    "storage\tUNKNOWN STEP\t2026-11-11T14:08:29.5490587Z Test Run Successful.",
+    "storage\tUNKNOWN STEP\t2026-11-11T14:08:29.5491046Z Total tests: 2",
+    "storage\tUNKNOWN STEP\t2026-11-11T14:08:29.5491610Z      Passed: 2",
+    "storage\tUNKNOWN STEP\t2026-11-11T14:08:29.7039481Z async: 26 native checks and empty contract verified.",
+    "storage\tUNKNOWN STEP\t2026-11-11T14:08:29.7245405Z sync: 26 native checks and empty contract verified.",
+    "storage\tUNKNOWN STEP\t2026-11-11T14:08:30.1665731Z Removed the owned TRON container and ledger."
+  ],
+  "providerTreeUnchanged": false,
+  "cleanup": "Original successful runner verifies logical native fixture cleanup and emits owned fixture/container removal. Reconciliation only reads existing source/logs in RAM; no current backend call, key access, SDK installation or download."
+}

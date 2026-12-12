@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Default for every provider UnitTests project (set in the root Directory.Build.targets).
+     Tests tagged RequiresSetting need a retained catalogue, a live endpoint or a local chain/database
+     that only their own workflow provides. They fail loudly (never skip) when run without it, so a plain
+     unit run leaves them out. A workflow that provides the setting runs them with
+     -p:RunRequiresSetting=true, which removes this filter. -->
+<RunSettings>
+  <RunConfiguration>
+    <TestCaseFilter>TestCategory!=RequiresSetting&amp;Category!=RequiresSetting</TestCaseFilter>
+  </RunConfiguration>
+</RunSettings>

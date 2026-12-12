@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-11-30",
+  "provider": "FastlyOASIS",
+  "suite": "core-storage-v2",
+  "mode": "native",
+  "source": "d1afe6d5f44fb7d1bdee5cbcf78a584d7e1b7b80",
+  "developmentMerge": "a7d5754aee84594d20c9551ec2f9d91e77e27077",
+  "ci": {
+    "run": 46383230051,
+    "job": 141727097620,
+    "conclusion": "success"
+  },
+  "runtime": "Fastly Viceroy 0.22.0 local Compute KV",
+  "checks": {
+    "asyncPassed": 26,
+    "syncPassed": 26,
+    "fixtureCleanupComplete": true
+  },
+  "evidence": "The exact Fastly CI matrix job requires success, complete cleanup and 26 passed shared contract checks in each mode. The existing native results were reconciled without a backend rerun.",
+  "limits": "Managed Fastly KV, restart durability, service deployment and the hosted management API constructor remain outside this proof."
+}

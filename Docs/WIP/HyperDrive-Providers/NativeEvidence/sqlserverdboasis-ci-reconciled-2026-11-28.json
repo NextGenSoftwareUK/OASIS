@@ -1,0 +1,32 @@
+{
+  "provider": "SQLServerDBOASIS",
+  "suite": "core-storage-v2",
+  "mode": "native",
+  "run": 43050650521,
+  "url": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/43050650521",
+  "job": "storage",
+  "jobId": 130626517614,
+  "source": "a407f4969074336182586c27e8bc16da1b6a4c4d",
+  "providerPath": "Providers/Storage/NextGenSoftware.OASIS.API.Providers.SQLServerDBOASIS",
+  "providerTree": "3b5d2150cd08366a3c301ded1d219d6e82631463",
+  "currentParent": "1fd90cbdf7869123a496ce8adbcee42d3b83b975",
+  "currentProviderTree": "221000aebabfa4afd4b6650f6d984116b711e82c",
+  "sync": 26,
+  "async": 26,
+  "conclusion": "success",
+  "workflow": ".github/workflows/sqlserver-native-storage.yml",
+  "workflowSha256": "3ffd52c7f7a6a0390d1f1160180b70c02f647a471db81f981be5dc17cdf12d63",
+  "assertions": {
+    "testCasesPassed": 2,
+    "skipped": 0,
+    "syncChecks": 26,
+    "asyncChecks": 26,
+    "fixtureCleanupComplete": true,
+    "independentEmptyTables": 6,
+    "ownedContainerRemoved": true,
+    "ownedReportsRemovedBySuccessfulTrap": true
+  },
+  "evidence": "Original successful GitHub job, immutable source assertions and selected retained log facts; compact CI receipt, not a raw case report. No backend execution or new provider credit.",
+  "scope": "Historical scoped native baseline; current provider-tree comparison is recorded, and changed shared dependencies, retained data, hosted custody and full interfaces remain separate.",
+  "providerTreeUnchanged": false
+}

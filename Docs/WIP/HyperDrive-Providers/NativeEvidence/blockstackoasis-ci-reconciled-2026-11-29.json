@@ -1,0 +1,45 @@
+{
+  "provider": "BlockStackOASIS",
+  "suite": "core-storage-v2",
+  "mode": "native",
+  "run": 45740673393,
+  "url": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/45740673393",
+  "source": "f5f1241036cdc573bc277a76cdd9a88da5675549",
+  "workflow": ".github/workflows/blockstack-native-storage.yml",
+  "workflowSha256": "fff87183259b434b8f370569d3d7c04414eddfd152f0f357864dd9d9dd125ab3",
+  "nativeTest": "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.BlockStackOASIS.IntegrationTests/BlockStackNativeStorageConformanceTests.cs",
+  "nativeTestSha256": "5c8cf3311cacf8455afc3cc73a8d6de4649b52d20f9faac6e55a85307c07f655",
+  "suiteSourceSha256": "ee8134ee92e23ce0b3f338ef0b3f0c573669f858aed112b6f71507c1c5815cb2",
+  "jobs": [
+    {
+      "id": 139644593643,
+      "name": "storage",
+      "conclusion": "success"
+    }
+  ],
+  "sync": 26,
+  "async": 26,
+  "conclusion": "success",
+  "providerPath": "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.BlockStackOASIS",
+  "providerTree": "73774e2c59260ee7271aab52a4ebaaf8bc6e2eb3",
+  "currentParent": "2bc4e300a187921554b9bef56629fbe6a2f5d032",
+  "currentProviderTree": "73774e2c59260ee7271aab52a4ebaaf8bc6e2eb3",
+  "providerTreeUnchanged": true,
+  "logSha256": "5deab0a546bb03c9af83ca9bcc47f9f7a447e818780dbc60eeb322d058dfd6f3",
+  "retainedLogFacts": [
+    "2026-11-26T02:13:31.7603696Z Passed!  - Failed:     0, Passed:    57, Skipped:     0, Total:    57, Duration: 218 ms - NextGenSoftware.OASIS.API.Providers.BlockStackOASIS.UnitTests.dll (net10.0)",
+    "2026-11-26T02:13:51.4065387Z Test Run Successful.",
+    "2026-11-26T02:13:51.4065901Z Total tests: 2",
+    "2026-11-26T02:13:51.4066133Z      Passed: 2"
+  ],
+  "assertions": {
+    "syncChecks": 26,
+    "asyncChecks": 26,
+    "fixtureCleanupComplete": true,
+    "nativeCases": 2,
+    "skipped": 0
+  },
+  "scope": "Real Gaia bucket/hub JWT transport; public hosted hub/legacy layout and other interfaces separate.",
+  "evidence": "Retained successful real shipping constructor both-mode native suite with exact26-per-mode and fixture cleanup assertions; compact CI metadata rather than original raw reports. No rerun or new baseline credit.",
+  "cleanup": "Original workflow owns and tears down its native fixture/processes/services. Exact original limitations remain in the hash-bound workflow; no claim of separately proven image/cache/build/path cleanup or current shared graph acceptance."
+}

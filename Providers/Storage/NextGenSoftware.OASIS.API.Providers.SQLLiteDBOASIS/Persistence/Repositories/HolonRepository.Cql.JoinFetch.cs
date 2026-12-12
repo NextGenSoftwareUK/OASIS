@@ -30,7 +30,9 @@ public partial class HolonRepository
     {
         if (plan?.Roots == null || plan.Children == null)
             return new OASISResult<CosmicJoinFetchPacket> { IsError = true, ErrorCount = 1, ErrorCode = "CQL_PLAN_INVALID", Message = "An admitted join-fetch plan is required." };
-        var request = new SqliteJoinFetch(plan.Children.ReadAccess, plan.Children.Predicates, plan.MaximumChildren, JoinFetchColumns());
+        if(plan.Roots.Query.Model?.UsesTypeFragments==true || plan.Children.Model?.UsesTypeFragments==true)
+            return new OASISResult<CosmicJoinFetchPacket>{IsError=true,ErrorCount=1,ErrorCode="CQL_CAPABILITY_UNSUPPORTED",Message="SQLite type fragments do not admit relationship join fetch."};
+        var request = new SqliteJoinFetch(plan.Children.ReadAccess, plan.Children.Predicates, plan.MaximumChildren, JoinFetchColumns(),plan.Children.ConcreteTypeManifests);
         var read = await ExecuteCqlReadAsync(plan.Roots, plan.MaximumRoots, cancellationToken, joinFetch: request).ConfigureAwait(false);
         var result = OASISResultHelper.CopyOASISResultOnlyWithNoInnerResult(read, new OASISResult<CosmicJoinFetchPacket>());
         if (!read.IsError)
@@ -50,6 +52,7 @@ public partial class HolonRepository
     private sealed class SqliteJoinFetch
     {
         internal readonly CosmicQueryReadAccess ReadAccess;
+        internal readonly IReadOnlyList<CosmicConcreteTypeManifest> ConcreteManifests;
         internal readonly IReadOnlyList<CosmicQueryPredicate> Predicates;
         internal readonly int MaximumChildren;
         internal readonly (IProperty Property, string Column)[] Columns;
@@ -57,8 +60,8 @@ public partial class HolonRepository
         internal string Command;
         internal int NativeCommands;
         internal SqliteJoinFetch(CosmicQueryReadAccess readAccess, IReadOnlyList<CosmicQueryPredicate> predicates,
-            int maximumChildren, (IProperty, string)[] columns)
-        { ReadAccess = readAccess; Predicates = predicates; MaximumChildren = maximumChildren; Columns = columns; }
+            int maximumChildren, (IProperty, string)[] columns,IReadOnlyList<CosmicConcreteTypeManifest> concreteManifests)
+        { ReadAccess = readAccess; Predicates = predicates; MaximumChildren = maximumChildren; Columns = columns; ConcreteManifests=concreteManifests; }
 
         /// <summary>One statement; parameters are shared with the root translator so names never collide.</summary>
         internal string Compile(CqlSqlTranslator roots, string rootPredicate, string rootOrdering)
@@ -85,11 +88,12 @@ public partial class HolonRepository
     {
         using var command = connection.CreateCommand();
         command.Transaction = _dbContext.Database.CurrentTransaction?.GetDbTransaction() as SqliteTransaction;
-        command.CommandText = sql;
+        command.CommandText = ConcreteSql(sql);
         foreach (var parameter in parameters)
             command.Parameters.Add(new SqliteParameter(parameter.ParameterName, parameter.SqliteType) { Value = parameter.Value });
         var roots = new List<IHolon>(); var children = new List<IHolon>(); long bytes = 0;
         budget.Check();
+        joinFetch.Command=command.CommandText;
         joinFetch.NativeCommands++;
         await using (var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false))
         {

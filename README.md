@@ -418,7 +418,7 @@ HyperDrive intelligently routes all data operations across providers (Web2/Web3)
   - AI Optimization & smart recommendations
   - Advanced analytics (performance, cost, predictive)
   - Subscription-aware quotas, alerts, notifications
-  - Full WebAPI + STAR WebUI configuration
+  - Full WebAPI + STAR WebUI configuration (the STAR WebUI was retired on 9 Dec 2026; STARNET replaces it)
   - Mode switch with safe fallback (v2 → v1)
 
 Mode Switch
@@ -436,7 +436,7 @@ Provider Management Refactor
 - Legacy `ProviderManager` remains with [Obsolete] note and facade helpers for gradual migration.
 
 UI
-- STAR WebUI HyperDrive page includes a Legacy vs v2 toggle and a comparison panel.
+- STAR WebUI (retired 9 Dec 2026, replaced by STARNET) HyperDrive page includes a Legacy vs v2 toggle and a comparison panel.
 
 ## 🌍 Our World - The Benevolent Pokemon Go and Beyond!
 
@@ -841,7 +841,7 @@ graph TB
     TELOS_NFT -.-> SEEDS_NFT
 ```
 
-*For detailed architecture diagrams, see [Architecture Diagrams](./Docs/OASIS_ARCHITECTURE_DIAGRAMS.md)*
+*For detailed architecture diagrams, see [Architecture Diagrams](Docs/Devs/OASIS_ARCHITECTURE_DIAGRAMS.md)*
 
 ## 🎯 Unique Selling Propositions
 
@@ -1029,56 +1029,32 @@ Sophisticated tokenomics with:
 
 ## 🛠️ Web Development Kits & SDKs
 
-### WEB4 OASIS Web Kits
-- **Angular**: [Download Angular Web Kit](https://oasisweb4.one/downloads/oasis-webui-devkit-angular.zip)
-- **React**: [Download React Web Kit](https://oasisweb4.one/downloads/oasis-webui-devkit-react.zip)
-- **Vue**: [Download Vue Web Kit](https://oasisweb4.one/downloads/oasis-webui-devkit-vue.zip)
-- **Next.js**: [Download Next.js Web Kit](https://oasisweb4.one/downloads/oasis-webui-devkit-nextjs.zip)
-- **Svelte**: [Download Svelte Web Kit](https://oasisweb4.one/downloads/oasis-webui-devkit-svelte.zip)
-- **Vanilla JS**: [Download Vanilla JS Web Kit](https://oasisweb4.one/downloads/oasis-webui-devkit-vanilla.zip)
+### Front-end kits (npm)
+Web kits with OASIS Avatar SSO built in, one package per framework:
 
-### WEB5 STAR Web Kits
-- **Angular**: [Download Angular STAR Web Kit](https://oasisweb4.one/downloads/oasis-web5-star-webkit-angular.zip)
-- **React**: [Download React STAR Web Kit](https://oasisweb4.one/downloads/oasis-web5-star-webkit-react.zip)
-- **Vue**: [Download Vue STAR Web Kit](https://oasisweb4.one/downloads/oasis-web5-star-webkit-vue.zip)
-- **Next.js**: [Download Next.js STAR Web Kit](https://oasisweb4.one/downloads/oasis-web5-star-webkit-nextjs.zip)
-- **Svelte**: [Download Svelte STAR Web Kit](https://oasisweb4.one/downloads/oasis-web5-star-webkit-svelte.zip)
-- **Vanilla JS**: [Download Vanilla JS STAR Web Kit](https://oasisweb4.one/downloads/oasis-web5-star-webkit-vanilla.zip)
+- [`@oasisomniverse/angular`](https://www.npmjs.com/package/@oasisomniverse/angular)
+- [`@oasisomniverse/react`](https://www.npmjs.com/package/@oasisomniverse/react)
+- [`@oasisomniverse/vue`](https://www.npmjs.com/package/@oasisomniverse/vue)
+- [`@oasisomniverse/nextjs`](https://www.npmjs.com/package/@oasisomniverse/nextjs)
+- [`@oasisomniverse/svelte`](https://www.npmjs.com/package/@oasisomniverse/svelte)
+- [`@oasisomniverse/js`](https://www.npmjs.com/package/@oasisomniverse/js)
 
-### NPM Packages
-- **WEB4 OASIS API**: [@nextgensoftware/oasis-web4-api-client](https://www.npmjs.com/package/@nextgensoftware/oasis-web4-api-client)
-- **WEB5 STAR API**: [@nextgensoftware/oasis-web5-star-api-client](https://www.npmjs.com/package/@nextgensoftware/oasis-web5-star-api-client)
+### API clients (npm)
+Typed clients for each API layer:
 
-### SDKs for Major Frameworks
+- [`@oasisomniverse/web4-api`](https://www.npmjs.com/package/@oasisomniverse/web4-api)
+- [`@oasisomniverse/web5-api`](https://www.npmjs.com/package/@oasisomniverse/web5-api)
+- [`@oasisomniverse/web6-api`](https://www.npmjs.com/package/@oasisomniverse/web6-api)
+- [`@oasisomniverse/web7-api`](https://www.npmjs.com/package/@oasisomniverse/web7-api)
+- [`@oasisomniverse/web8-api`](https://www.npmjs.com/package/@oasisomniverse/web8-api)
+- [`@oasisomniverse/web9-api`](https://www.npmjs.com/package/@oasisomniverse/web9-api)
+- [`@oasisomniverse/web10-api`](https://www.npmjs.com/package/@oasisomniverse/web10-api)
+- [`@oasisomniverse/mcp-server`](https://www.npmjs.com/package/@oasisomniverse/mcp-server): the OASIS MCP server (531 tools across WEB4–WEB10)
 
-#### WEB4 OASIS API SDKs
-- **Python**: [Download Python SDK](https://oasisweb4.one/downloads/oasis-web4-python-sdk.zip)
-- **Rust**: [Download Rust SDK](https://oasisweb4.one/downloads/oasis-web4-rust-sdk.zip)
-- **Unity**: [Download Unity SDK](https://oasisweb4.one/downloads/oasis-web4-unity-sdk.zip)
-- **Unreal Engine**: [Download Unreal SDK](https://oasisweb4.one/downloads/oasis-web4-unreal-sdk.zip)
-- **Java**: [Download Java SDK](https://oasisweb4.one/downloads/oasis-web4-java-sdk.zip)
-- **PHP**: [Download PHP SDK](https://oasisweb4.one/downloads/oasis-web4-php-sdk.zip)
-- **Go**: [Download Go SDK](https://oasisweb4.one/downloads/oasis-web4-go-sdk.zip)
-- **.NET**: [Download .NET SDK](https://oasisweb4.one/downloads/oasis-web4-dotnet-sdk.zip)
+### .NET packages (NuGet)
+All OASIS .NET packages (Core, providers, HoloNET, STAR and clients) are published under [nuget.org/profiles/OASISOmniverse](https://www.nuget.org/profiles/OASISOmniverse).
 
-#### WEB5 STAR API SDKs
-- **Python**: [Download Python STAR SDK](https://oasisweb4.one/downloads/oasis-web5-star-python-sdk.zip)
-- **Rust**: [Download Rust STAR SDK](https://oasisweb4.one/downloads/oasis-web5-star-rust-sdk.zip)
-- **Unity**: [Download Unity STAR SDK](https://oasisweb4.one/downloads/oasis-web5-star-unity-sdk.zip)
-- **Unreal Engine**: [Download Unreal STAR SDK](https://oasisweb4.one/downloads/oasis-web5-star-unreal-sdk.zip)
-- **Java**: [Download Java STAR SDK](https://oasisweb4.one/downloads/oasis-web5-star-java-sdk.zip)
-- **PHP**: [Download PHP STAR SDK](https://oasisweb4.one/downloads/oasis-web5-star-php-sdk.zip)
-- **Go**: [Download Go STAR SDK](https://oasisweb4.one/downloads/oasis-web5-star-go-sdk.zip)
-- **.NET**: [Download .NET STAR SDK](https://oasisweb4.one/downloads/oasis-web5-star-dotnet-sdk.zip)
-
-### OASIS Avatar SSO Kits
-- **Angular**: [Download Angular SSO Kit](https://oasisweb4.one/downloads/oasis-avatar-sso-sdk-angular.zip)
-- **React**: [Download React SSO Kit](https://oasisweb4.one/downloads/oasis-avatar-sso-sdk-react.zip)
-- **Vue**: [Download Vue SSO Kit](https://oasisweb4.one/downloads/oasis-avatar-sso-sdk-vue.zip)
-- **Next.js**: [Download Next.js SSO Kit](https://oasisweb4.one/downloads/oasis-avatar-sso-sdk-nextjs.zip)
-- **Svelte**: [Download Svelte SSO Kit](https://oasisweb4.one/downloads/oasis-avatar-sso-sdk-svelte.zip)
-- **Vanilla JS**: [Download Vanilla JS SSO Kit](https://oasisweb4.one/downloads/oasis-avatar-sso-sdk-vanilla.zip)
-- **Universal Pack**: [Download Universal SSO Pack](https://oasisweb4.one/downloads/oasis-avatar-sso-sdk-pack.zip)
+Download figures for every package are in [OASIS Package Downloads](Docs/OASIS-Package-Downloads.md).
 
 ## 📚 Documentation
 
@@ -1135,7 +1111,7 @@ Sophisticated tokenomics with:
 ### Testing & Quality
 - **[Test Coverage Summary](./Docs/Devs/TEST-COVERAGE-SUMMARY.md)** - Testing coverage and quality metrics
 - **[Test Harnesses Guide](./Docs/Devs/OASIS_Test_Harnesses_Guide.md)** - Testing tools and methodologies
-- **[Final Implementation Summary](./Docs/Devs/FINAL-IMPLEMENTATION-SUMMARY.md)** - Implementation status and roadmap
+- **[Final Implementation Summary](https://github.com/NextGenSoftwareUK/OASIS/blob/1013f3b5dc45/Docs/Devs/FINAL-IMPLEMENTATION-SUMMARY.md)** - Implementation status and roadmap
 
 ### Community & Contribution
 - **[Contributing Guide](./Docs/Devs/CONTRIBUTING.md)** - How to contribute to OASIS
@@ -1148,16 +1124,18 @@ Sophisticated tokenomics with:
 - **[Architecture Diagrams](./Docs/Devs/OASIS_ARCHITECTURE_DIAGRAMS.md)** - Visual architecture diagrams and system overviews
 
 ### Historical Documentation
-- **[Original README](./README_OLD.md)** - Historical documentation showing the evolution of OASIS from its early vision to current implementation. This comprehensive document contains the original vision, detailed feature descriptions, and the complete journey of OASIS development. Perfect for understanding the history, philosophy, and evolution of the OASIS project.
+- **[Original README](./Docs/README-OLD.md)** - Historical documentation showing the evolution of OASIS from its early vision to current implementation. This comprehensive document contains the original vision, detailed feature descriptions, and the complete journey of OASIS development. Perfect for understanding the history, philosophy, and evolution of the OASIS project.
 
 ## 🚀 The OASIS Journey
 
 OASIS represents the culmination of years of research, development, and vision. From its early conceptualization as a universal API to connect everything to everything, OASIS has evolved into a comprehensive Web4/Web5 infrastructure that revolutionizes how we interact with the internet.
 
 ### Key Milestones
-- **2017-2020**: Initial vision and architecture design
-- **2019-2022**: Core API development and provider integration
-- **2020-2023**: WEB4 OASIS API implementation and testing
+- **2011**: Our World research and development begins
+- **2018**: OASIS and HoloNET designed
+- **2019**: OASIS and HoloNET development starts
+- **October 2020**: First OASIS and HoloNET alpha
+- **May 2022**: OASIS and HoloNET v2.1 released
 - **2021-2025**: WEB5 STAR ODK development and metaverse integration
 - **2021-Present**: Full ecosystem deployment and community building
 
@@ -1167,7 +1145,7 @@ OASIS represents the culmination of years of research, development, and vision. 
 - **Community Growth**: Built a global community of developers, users, and contributors
 - **Innovation Leadership**: Pioneered auto-failover technology and universal data aggregation
 
-*For the complete story of OASIS development, philosophy, and vision, see the [Original README](./README_OLD.md).*
+*For the complete story of OASIS development, philosophy, and vision, see the [Original README](./Docs/README-OLD.md).*
 
 ## 🚀 Getting Started
 
@@ -1270,18 +1248,12 @@ OASIS/
 │   ├── Services/              # Business logic
 │   └── Models/                # Data models
 ├── STAR ODK/                   # WEB5 STAR Web API (Gamification Layer)
-│   ├── NextGenSoftware.OASIS.STAR.WebAPI/
-│   │   ├── Controllers/        # API controllers including new metadata controllers
-│   │   │   ├── CelestialBodiesMetaDataController.cs
-│   │   │   ├── ZomesMetaDataController.cs
-│   │   │   └── HolonsMetaDataController.cs
-│   │   └── Models/             # Request/response models
-│   └── NextGenSoftware.OASIS.STAR.WebUI/
-│       ├── ClientApp/          # React-based Web UI
-│       │   ├── src/pages/      # Dashboard, OAPP Builder, MetaData pages
-│       │   ├── src/components/ # Reusable UI components
-│       │   └── src/services/   # API integration services
-│       └── wwwroot/           # Static assets
+│   └── NextGenSoftware.OASIS.STAR.WebAPI/
+│       ├── Controllers/        # API controllers including new metadata controllers
+│       │   ├── CelestialBodiesMetaDataController.cs
+│       │   ├── ZomesMetaDataController.cs
+│       │   └── HolonsMetaDataController.cs
+│       └── Models/             # Request/response models
 ├── Providers/                  # Provider implementations
 │   ├── Blockchain/            # Blockchain providers
 │   ├── Database/              # Database providers
@@ -1292,7 +1264,7 @@ OASIS/
 
 ## 🤝 Contributing
 
-We welcome contributions! Please see our [Contributing Guide](./Docs/CONTRIBUTING.md) for details.
+We welcome contributions! Please see our [Contributing Guide](Docs/Devs/CONTRIBUTING.md) for details.
 
 ### Ways to Contribute
 - 🐛 Report bugs

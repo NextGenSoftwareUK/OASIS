@@ -12,6 +12,30 @@ namespace NextGenSoftware.OASIS.API.Providers.Neo4jOASIS;
 internal static class NeoCqlProjection
 {
     internal const long SchemaVersion = 3;
+
+    // A holon owns its CQL projection on its own Holon node, unless it was moved to a concrete
+    // partition: then the Holon node is a locator (ConcreteRoute set, SnapshotJson cleared) and the
+    // projection lives on the single HAS_CONCRETE_PAYLOAD node (NeoConcreteTypeStorage.MoveWrittenPayloadAsync).
+    // Both clauses end in WITH h so callers append RETURN; both take $schema.
+
+    /// <summary>Ordinary holons whose own projection is missing, duplicated, stale or for another revision.</summary>
+    internal const string InvalidOrdinaryProjection =
+        "MATCH (h:Holon) WHERE h.ConcreteRoute IS NULL OPTIONAL MATCH (h)-[p:HAS_CQL_PROJECTION]->(h) "
+        + "WITH h,collect(p) AS projections WHERE size(projections)<>1 "
+        + "OR any(p IN projections WHERE coalesce(p.SchemaVersion,0)<>$schema "
+        + "OR coalesce(p.ProviderRevisionId,'')<>coalesce(h.ProviderRevisionId,'')) WITH h ";
+
+    /// <summary>Concrete locators that own a projection themselves, or whose single payload node does not
+    /// carry exactly one current projection for the locator's revision.</summary>
+    internal const string InvalidConcreteLocator =
+        "MATCH (h:Holon) WHERE h.ConcreteRoute IS NOT NULL "
+        + "OPTIONAL MATCH (h)-[own:HAS_CQL_PROJECTION]->(h) "
+        + "OPTIONAL MATCH (h)-[:" + NeoConcreteTypeStorage.PayloadRelationship + "]->(v) "
+        + "OPTIONAL MATCH (v)-[p:HAS_CQL_PROJECTION]->(v) "
+        + "WITH h,collect(DISTINCT own) AS owned,collect(DISTINCT v) AS payloads,collect(DISTINCT p) AS projections "
+        + "WHERE size(owned)<>0 OR size(payloads)<>1 OR size(projections)<>1 "
+        + "OR any(p IN projections WHERE coalesce(p.SchemaVersion,0)<>$schema "
+        + "OR coalesce(p.ProviderRevisionId,'')<>coalesce(h.ProviderRevisionId,'')) WITH h ";
     internal const string GuidTextPattern = @"\A[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\z";
 
     internal static string PathKey(IReadOnlyList<string> segments)

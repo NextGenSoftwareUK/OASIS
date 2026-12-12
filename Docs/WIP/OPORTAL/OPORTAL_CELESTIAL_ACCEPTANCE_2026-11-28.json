@@ -1,0 +1,109 @@
+{
+  "date": "2026-11-28",
+  "run": 46187793831,
+  "done": 1,
+  "total": 1,
+  "source": "1b4a1ffad3bb197b74609c1f045b242c300c2301",
+  "core": "c0e8f2b8e0ffee1a3e8993db5b068ff26ed6c1d8",
+  "onodeCore": "1f6cb6f9e8ac9240188f2da7650ff6a150004712",
+  "star": "d304d67cd4183d402da07421cbce6255425b3e13",
+  "portal": "77f49696fef2e5e5a359f133870c0b49a7934a3d",
+  "image": "sha256:f5cca6cd4781834468545a5ec2e24e50e1d7a34e3f2511a5e7d8b1a8eda8cabb",
+  "artifact": {
+    "id": 15281025598,
+    "bytes": 3346,
+    "sha256": "239b44ccfbd5391d7060ed571884399cecf19cfd32f2c5991136368bdbfa8ebd"
+  },
+  "checks": {
+    "actualTypedSpaceAndBodyCreation": true,
+    "independentPersistedTypeAndIdentityReadback": true,
+    "explicitParentSpaceMatched": true,
+    "returnedMembershipGraph": true,
+    "decorativeLinesDoNotInterceptNodeCentre": true,
+    "mouseSpaceAndBodySelection": true,
+    "keyboardSelection": true,
+    "filterResetAndClose": true
+  },
+  "cleanup": {
+    "ownedContainersAbsent": true,
+    "ownedNetworkAbsent": true,
+    "ephemeralDatabaseVolumesRemoved": true,
+    "web5ProcessStopped": true,
+    "web5DnaAbsent": true
+  },
+  "apiGracefulExit": 0,
+  "web5GracefulExit": 0,
+  "sharedAtlasOperations": 0,
+  "hosted": false,
+  "currentSharedGraphAccepted": false,
+  "sourceChanges": {
+    "wrapperMetadataAnnotations": 4,
+    "controllerFakeDataBranchesRemoved": 14,
+    "declaredCategoryFieldsCorrected": 2,
+    "realSdkApiPaths": true
+  },
+  "failedAttempts": [
+    {
+      "run": 46184436543,
+      "artifact": 15279505808,
+      "bytes": 2442,
+      "sha256": "77706fcc18e60750b2d205dffdb41a9f233f5b043294188d5d2a4f3dcaeb690b",
+      "reason": "New popup result name absent from validator; underlying phase unavailable.",
+      "cleanup": {
+        "ownedContainersAbsent": true,
+        "ownedNetworkAbsent": true,
+        "ephemeralDatabaseVolumesRemoved": true,
+        "web5ProcessStopped": true,
+        "web5DnaAbsent": true
+      }
+    },
+    {
+      "run": 46185401430,
+      "artifact": 15279567061,
+      "bytes": 2928,
+      "sha256": "29ddf51127c525d8dbb6b1737682a1d417e18e6f473923144451b9aad0b9dd33",
+      "reason": "Persisted identity/type/parent reads pass; SVG node selection failed.",
+      "cleanup": {
+        "ownedContainersAbsent": true,
+        "ownedNetworkAbsent": true,
+        "ephemeralDatabaseVolumesRemoved": true,
+        "web5ProcessStopped": true,
+        "web5DnaAbsent": true
+      }
+    },
+    {
+      "run": 46186084316,
+      "artifact": 15279883888,
+      "bytes": 2932,
+      "sha256": "a2785155b0abd235bb63669ea7387049e309e212abb0b481d4be7d3639a85607",
+      "reason": "Decorative connector hit interception at space selection; normal close passes.",
+      "cleanup": {
+        "ownedContainersAbsent": true,
+        "ownedNetworkAbsent": true,
+        "ephemeralDatabaseVolumesRemoved": true,
+        "web5ProcessStopped": true,
+        "web5DnaAbsent": true
+      }
+    }
+  ],
+  "localOutputCreated": false,
+  "currentGraphCompiler": {
+    "run": 46188730840,
+    "source": "a264e9d623938a3d5ba21268129c75907f5b8502",
+    "artifact": 15280967477,
+    "bytes": 384,
+    "sha256": "00083fdc5c1d595a6b18a431728b4b22fcc368d95ddb57d643a3f9ca7d563afc",
+    "starApiCompilerPassed": true,
+    "ownedIgnoredOutputsCleaned": true,
+    "ownedCacheAbsent": true,
+    "backendCalls": 0,
+    "nativeTransportAcceptance": false,
+    "hostedAcceptance": false
+  },
+  "integrationGraph": {
+    "core": "26599390a1214504e97f3af4c2ff746c42509531",
+    "onodeCore": "1f6cb6f9e8ac9240188f2da7650ff6a150004712",
+    "star": "d304d67cd4183d402da07421cbce6255425b3e13",
+    "preservesPeer": "0aec884d7f6e7c5d8826562fda0eadc4cec8dc59"
+  }
+}

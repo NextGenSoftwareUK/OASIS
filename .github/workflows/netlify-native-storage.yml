@@ -1,0 +1,96 @@
+name: Netlify Blobs official development server native storage
+on:
+  # Standalone runs publish the HYPERDRIVE_MATRIX line under this workflow's own name (track 5 matrix).
+  push:
+    branches: [Development, work/hd-matrix-wiring, work/cosmic-cql-ton-public]
+    paths:
+      - '.github/workflows/netlify-native-storage.yml'
+      - 'Scripts/TestHosts/run_netlify_native.py'
+      - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.NetlifyBlobsOASIS/**'
+      - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.NetlifyBlobsOASIS.IntegrationTests/**'
+      - 'Providers/Shared/TestSupport/HyperDriveFeatureConformance.cs'
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      source:
+        required: true
+        type: string
+    secrets:
+      PRIVATE_SUBMODULE_PAT:
+        required: true
+permissions:
+  contents: read
+jobs:
+  storage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          ref: ${{ inputs.source || github.sha }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Verify paired source and read sibling pins
+        id: pins
+        working-directory: OASIS
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B Scripts/validate_railway_dependency_manifest.py --require-gitlinks
+          python3 -B Scripts/sync_railway_dependency_manifest.py --check-ref "$(git rev-parse HEAD)"
+          grep -E "^(LIBRARIES_COMMIT|HOLOCHAIN_COMMIT)=[0-9a-f]{40}$" Docker/oasis-dependency-versions.env >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.pins.outputs.LIBRARIES_COMMIT }}
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: NextGenSoftware-Libraries
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.pins.outputs.HOLOCHAIN_COMMIT }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22.12.0
+      - name: Run shipping Netlify Blobs provider through the real 52-check suite
+        working-directory: OASIS
+        shell: pwsh
+        run: |
+          & Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner netlify-native-ci -Operation {
+            python3 -B Scripts/TestHosts/run_netlify_native.py
+            if ($LASTEXITCODE) { throw 'Real Netlify Blobs native storage failed.' }
+          }
+      - name: Clean exact owned native runtime and build outputs
+        if: always()
+        working-directory: OASIS
+        shell: pwsh
+        run: |
+          & Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner netlify-native-cleanup-ci -Operation {
+            python3 -B Scripts/TestHosts/run_netlify_native.py --cleanup
+            if ($LASTEXITCODE) { throw 'Owned Netlify native cleanup failed.' }
+          }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: netlify-native-storage
+          path: netlify-native-receipt/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Remove uploaded compact receipt
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          target="$GITHUB_WORKSPACE/netlify-native-receipt"
+          test "$(realpath -m "$target")" = "$(realpath "$GITHUB_WORKSPACE")/netlify-native-receipt"
+          test ! -L "$target"
+          if test -d "$target"; then rm -r -- "$target"; fi
+          test ! -e "$target"

@@ -3,6 +3,7 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using MongoDB.Bson;
+using MongoDB.Driver;
 
 namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories;
 
@@ -16,9 +17,9 @@ internal sealed class MongoCqlExtremumValue
 public partial class HolonRepository
 {
     internal Task<MongoCqlExtremumValue> ExecuteNativeCqlExtremumAsync(MongoCqlScalarCommand command,
-        Type selectedType, CancellationToken cancellationToken)
+        Type selectedType, CancellationToken cancellationToken,IClientSessionHandle held=null,TimeSpan? duration=null)
         => ExecuteNativeCqlScalarAsync(command, document => ReadNativeCqlExtremum(document, selectedType, command.HasTraversalEnvelope),
-            new MongoCqlExtremumValue(false, null), cancellationToken);
+            new MongoCqlExtremumValue(false, null), cancellationToken,held,duration);
 
     private static MongoCqlExtremumValue ReadNativeCqlExtremum(BsonDocument document, Type selectedType, bool traverses)
     {

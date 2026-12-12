@@ -8,6 +8,7 @@ using Newtonsoft.Json.Linq;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
+using NextGenSoftware.OASIS.API.Core.Queries;
 using NextGenSoftware.OASIS.API.Core.Serialization;
 
 namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
@@ -30,12 +31,20 @@ public sealed class ConditionalHolonPlan : IAtomicHolonWritePlan
     public int MaxChildDepth {get;}
     public ConditionalHolonPropertyWriteRequest PropertyWrite {get;}
     private ConditionalHolonPlan(ConditionalHolonWriteRequest request,ProviderType authority,HolonReplicationEnrollment enrollment=null,
-        ConditionalHolonPropertyWriteRequest propertyWrite=null)
+        ConditionalHolonPropertyWriteRequest propertyWrite=null,CosmicConcreteTypeWriteCapture actualConcreteTypes=null,bool fingerprintOnly=false)
     {
         ArgumentNullException.ThrowIfNull(request);
         if(propertyWrite!=null && !ReferenceEquals(propertyWrite.WriteRequest,request))
             throw new ArgumentException("Selected fields belong to another conditional request.");
         PropertyWrite=propertyWrite;
+        if(request.Write.ConcreteTypes!=null)
+        {
+            if(actualConcreteTypes==null||actualConcreteTypes.Catalog.StorageIdentity.Authority!=authority
+                ||actualConcreteTypes.Fingerprint!=request.Write.ConcreteTypes.Fingerprint)
+                throw new ArgumentException("Concrete writes require the actual native transaction owner's routing capture; flat storage is unsupported.");
+        }
+        else if(actualConcreteTypes!=null)
+            throw new ArgumentException("An actual layout owner cannot silently introduce uncaptured conditional routing.");
         if(request.Write.ReplicationEnrollment!=null && enrollment==null)
             throw new ArgumentException("This conditional transaction owner does not support atomic replication enrollment.");
         if(enrollment!=null && request.Write.ReplicationEnrollment is { } embedded
@@ -73,6 +82,14 @@ public sealed class ConditionalHolonPlan : IAtomicHolonWritePlan
         // Validate the bound intent, not a recaptured transport-only role assignment.
         foreach(var node in graph.Nodes.Where(node=>node.SelectsChildren))
             HolonChangeTracking.ValidateChildSelectionForConditionalWrite(node.Source,node.RelationshipManifest);
+        foreach(var node in graph.Nodes)
+        {
+            var marker=CosmicConcreteTypeRoute.ReadFrom(node.Snapshot);
+            if(marker.IsError||marker.Result!=null&&actualConcreteTypes==null&&!fingerprintOnly)
+                throw new ArgumentException("Metadata alone cannot introduce a native concrete write route.",marker.Exception);
+            var valid=actualConcreteTypes?.ValidateSnapshot(node.Snapshot);
+            if(valid?.IsError==true)throw new ArgumentException(valid.Message,valid.Exception);
+        }
         Nodes=Array.AsReadOnly(graph.Nodes.ToArray());
         var rootSources=new HashSet<IHolon>(graph.Roots,ReferenceEqualityComparer.Instance);
         RootIds=Array.AsReadOnly(Nodes.Where(node=>rootSources.Contains(node.Source)).Select(node=>node.Snapshot.Id).ToArray());
@@ -117,6 +134,12 @@ public sealed class ConditionalHolonPlan : IAtomicHolonWritePlan
         {
             content["format"]=8; // Selected-value domain; old full-record bindings must not silently replay.
             content["propertyWrites"]=JObject.Parse(propertyWrite.CanonicalSelectionJson);
+        }
+        if(actualConcreteTypes!=null)
+        {
+            content["conditionalFormat"]=content["format"];
+            content["format"]=9;
+            content["concreteTypes"]=actualConcreteTypes.Fingerprint;
         }
         Fingerprint=ComputeFingerprint(content);
     }
@@ -188,7 +211,24 @@ public sealed class ConditionalHolonPlan : IAtomicHolonWritePlan
         ArgumentNullException.ThrowIfNull(content);
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Canonical(content).ToString(Formatting.None))));
     }
+    /// <summary>Hash the supplied logical observation input. This returns NO apply
+    /// plan and supplies no native storage, permission, receipt or replica proof.</summary>
+    public static string ObservationFingerprint(ConditionalHolonWriteRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return new ConditionalHolonPlan(request,request.Write.Authority,request.Write.ReplicationEnrollment,
+            actualConcreteTypes:request.Write.ConcreteTypes,fingerprintOnly:true).Fingerprint;
+    }
     public static ConditionalHolonPlan Create(ConditionalHolonWriteRequest request,ProviderType authority)=>new(request,authority);
+    public static ConditionalHolonPlan Create(ConditionalHolonWriteRequest request,ProviderType authority,CosmicConcreteTypeWriteCapture actualConcreteTypes)
+        =>new(request,authority,actualConcreteTypes:actualConcreteTypes);
+    public static ConditionalHolonPlan CreatePropertyWrite(ConditionalHolonPropertyWriteRequest request,ProviderType authority,CosmicConcreteTypeWriteCapture actualConcreteTypes)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return new(request.WriteRequest,authority,request.WriteRequest.Write.ReplicationEnrollment,request,actualConcreteTypes);
+    }
+    public static ConditionalHolonPlan CreateReplicating(ConditionalHolonWriteRequest request,ProviderType authority,HolonReplicationEnrollment enrollment,CosmicConcreteTypeWriteCapture actualConcreteTypes)
+        =>new(request,authority,enrollment??throw new ArgumentNullException(nameof(enrollment)),actualConcreteTypes:actualConcreteTypes);
     /// <summary>Bind explicit scalar selection to the same immutable graph, actor, authority, revisions and enrollment.
     /// Native owners must apply it to their authoritative before-images; normal Create never infers selection.</summary>
     public static ConditionalHolonPlan CreatePropertyWrite(ConditionalHolonPropertyWriteRequest request,ProviderType authority)

@@ -47,4 +47,8 @@
   <ItemGroup>
     <None Include="README.md" Pack="true" PackagePath="/" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../Shared/NativeImport/NativeScanQuery.cs" Link="Shared/NativeScanQuery.cs" />
+    <InternalsVisibleTo Include="NextGenSoftware.OASIS.API.Providers.CloudflareOASIS.IntegrationTests" />
+  </ItemGroup>
 </Project>

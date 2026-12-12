@@ -82,8 +82,8 @@ Hook sites in `neo/game/`:
 | Document | Description |
 |----------|-------------|
 | [Docs/](Docs/) | Integration instructions and Windows setup |
-| [../ARCHITECTURE.md](../ARCHITECTURE.md) | Full OASIS Omniverse architecture |
-| [../OGLib/README.md](../OGLib/README.md) | Shared C game integration library |
+| [../ARCHITECTURE.md](../../ARCHITECTURE.md) | Full OASIS Omniverse architecture |
+| [../OGLib/README.md](../../OGLib/README.md) | Shared C game integration library |
 
 ---
 

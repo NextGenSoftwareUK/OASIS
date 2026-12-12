@@ -410,12 +410,12 @@ You've successfully learned the basics of STARNET Web UI:
 ### **Continue Learning**
 - **[Your First OASIS App](./YOUR_FIRST_OASIS_APP.md)** - Build your first application
 - **[Creating Your First OAPP](./CREATING_YOUR_FIRST_OAPP.md)** - Advanced OAPP development
-- **[STARNET Dashboard Guide](./STARNET_DASHBOARD_GUIDE.md)** - Dashboard features
+- **[STARNET Dashboard Guide](../STARNET_DASHBOARD_GUIDE.md)** - Dashboard features
 
 ### **Explore Features**
-- **[OAPP Builder Guide](./STARNET_OAPP_BUILDER_UI_GUIDE.md)** - Visual builder interface
-- **[Asset Management Guide](./STARNET_ASSET_MANAGEMENT_GUIDE.md)** - Asset management
-- **[Version Control Guide](./STARNET_VERSION_CONTROL_GUIDE.md)** - Version control
+- **[OAPP Builder Guide](../STARNET_OAPP_BUILDER_UI_GUIDE.md)** - Visual builder interface
+- **[Asset Management Guide](../STARNET_ASSET_MANAGEMENT_GUIDE.md)** - Asset management
+- **[Version Control Guide](../STARNET_VERSION_CONTROL_GUIDE.md)** - Version control
 
 ### **Join Community**
 - **Discord**: Connect with other users

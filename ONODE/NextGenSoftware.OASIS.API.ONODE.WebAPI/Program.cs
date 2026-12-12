@@ -144,6 +144,36 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI
                 var builder = CreateHostBuilder(args);
                 if (conductor?.UsesBootLoader == true)
                 {
+                    var idle = Services.Cql.HoloOasisOnDemand.IdlePeriod(configuration["OASIS_DNA_JSON"]);
+                    if (idle != null)
+                    {
+                        var holo = new Services.Cql.HoloOasisOnDemand(
+                            token => conductor.StartAndProvisionAsync(configuration, token),
+                            async () =>
+                            {
+                                // Drop the provider bound to the stopped conductor and register a fresh, inactive one.
+                                var providers = NextGenSoftware.OASIS.API.Core.Managers.ProviderManager.Instance;
+                                var type = NextGenSoftware.OASIS.API.Core.Enums.ProviderType.HoloOASIS;
+                                if (providers.IsProviderRegistered(type))
+                                {
+                                    var current = providers.GetStorageProvider(type);
+                                    if (current?.IsProviderActivated == true) await current.DeActivateProviderAsync();
+                                    providers.UnRegisterProvider(type);
+                                }
+                                await conductor.StopAsync();
+                                var services = new ServiceCollection();
+                                Services.Cql.CqlPublicReadCatalogue.Enroll(services, configuration);
+                                using var catalogues = services.BuildServiceProvider();
+                                await new Services.Cql.CqlHostedSourceRegistry(null,
+                                    Microsoft.Extensions.Logging.Abstractions.NullLogger<Services.Cql.CqlHostedSourceRegistry>.Instance,
+                                    catalogues.GetServices<Services.Cql.CqlPublicReadCatalogue>())
+                                    .PrepareReadSourceAsync(type, default);
+                            },
+                            idle.Value, isAlive: () => conductor.IsAlive,
+                            isNeeded: () => Services.Cql.CqlSandboxSidecar.IsRunningAsync(Controllers.HoloNETSandboxController.Sidecar));
+                        holo.BeginSweeping();
+                        Services.Cql.HoloOasisOnDemand.Current = holo;
+                    }
                     builder.ConfigureServices((_, services) =>
                         services.AddSingleton<Services.Cql.HoloOasisProvisioning>(
                             _ => token => conductor.StartAndProvisionAsync(configuration, token)));
