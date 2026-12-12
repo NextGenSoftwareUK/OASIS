@@ -1335,7 +1335,10 @@ Managed verification is pending, and no paid resources were started.
 - BigQuery needs an existing approved teaching project and dataset with
   three reviewed public records in `oasis_holons`. The dedicated
   application identity needs read access to that table and permission to
-  create query jobs in the approved billing project. The reader caps
+  create query jobs in the approved execution project. A free BigQuery
+  sandbox can cover these bounded reads when the teaching table is loaded
+  without DML. Sandy (GPT) [BigQuery sandbox](https://docs.cloud.google.com/bigquery/docs/sandbox).
+  The reader caps
   billed bytes at 10 MiB per job. Keep the credential in protected
   application-default configuration.
 - Redshift needs an existing approved teaching warehouse with
