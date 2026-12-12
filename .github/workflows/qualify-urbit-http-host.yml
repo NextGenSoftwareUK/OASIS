@@ -3,6 +3,10 @@ name: Compile real Urbit native HTTP reader host
 on:
   workflow_dispatch:
     inputs:
+      api_source:
+        description: Exact commit SHA of a built WEB4 API image for browser qualification
+        required: false
+        type: string
       scope:
         type: choice
         options: [compile, native-http, transport, native-web4, native-federation, native-browser, mongo-transport]
@@ -21,6 +25,8 @@ jobs:
   native:
     runs-on: ubuntu-latest
     timeout-minutes: 35
+    env:
+      API_SOURCE: ${{ inputs.api_source || 'fbea95eb33b67bfa1dc11d6a2b6c15bc9a7d7717' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -139,10 +145,14 @@ jobs:
         env:
           URBIT_CLOUD_CACHE_ROOT: ${{ github.workspace }}/OASIS/LocalState/COSMIC
         run: python3 -B Scripts/TestHosts/qualify_urbit_web4_native.py
+      - name: Validate the exact WEB4 image source
+        if: inputs.scope == 'native-browser'
+        shell: bash
+        run: '[[ "$API_SOURCE" =~ ^[0-9a-f]{40}$ ]]'
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         if: inputs.scope == 'native-browser'
         with:
-          ref: fbea95eb33b67bfa1dc11d6a2b6c15bc9a7d7717
+          ref: ${{ env.API_SOURCE }}
           path: sandbox-api-source
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -163,12 +173,16 @@ jobs:
         if: inputs.scope == 'native-browser'
         working-directory: sandbox-api-source
         env:
-          API_SOURCE: fbea95eb33b67bfa1dc11d6a2b6c15bc9a7d7717
           API_DIGEST: sha256:f5cca6cd4781834468545a5ec2e24e50e1d7a34e3f2511a5e7d8b1a8eda8cabb
         run: |
           set -euo pipefail
           command -v google-chrome >/dev/null
           docker system df
+          if [[ "$API_SOURCE" != fbea95eb33b67bfa1dc11d6a2b6c15bc9a7d7717 ]]; then
+            image="ghcr.io/nextgensoftwareuk/oasis-web4:$API_SOURCE"
+            API_DIGEST="$(docker buildx imagetools inspect "$image" | awk '$1 == "Digest:" && !seen++ { print $2 }')"
+            [[ "$API_DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]]
+          fi
           runtime="$RUNNER_TEMP/oasis-urbit-browser-runtime"
           test ! -e "$runtime"
           pin="$GITHUB_WORKSPACE/OASIS/Scripts/TestHosts/Fixtures/profile-browser-runtime.json"
