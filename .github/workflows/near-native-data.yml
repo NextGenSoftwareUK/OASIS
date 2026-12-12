@@ -4,6 +4,8 @@ on:
   push:
     branches: [Development, work/mira-track4]
     paths:
+      - 'Core'
+      - 'Docker/oasis-dependency-versions.env'
       - '.github/workflows/near-native-data.yml'
       - 'Scripts/TestHosts/near-local/run-native-data.mjs'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.NEAROASIS/**'
