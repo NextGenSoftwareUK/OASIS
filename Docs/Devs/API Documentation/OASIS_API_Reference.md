@@ -449,10 +449,7 @@ API requests are subject to rate limiting:
 - **General endpoints**: 100 requests per minute
 - **NFT operations**: 10 requests per minute
 
-Rate limit headers are included in responses:
-- `X-RateLimit-Limit` - Request limit per window
-- `X-RateLimit-Remaining` - Remaining requests in current window
-- `X-RateLimit-Reset` - Time when rate limit resets
+WEB4 does not send `X-RateLimit-*` headers. Read your plan usage and limits with `GET api/subscription/usage` (see the WEB4 Subscription API); metered responses carry `X-OASIS-Operation-Id`, `X-OASIS-Subscription-Plan` and `X-OASIS-Usage-Settlement`.
 
 ---
 

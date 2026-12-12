@@ -1,0 +1,23 @@
+name: Provider completeness audit
+
+on:
+  push:
+    paths:
+      - 'Scripts/provider_completeness_audit.py'
+      - 'Scripts/test_provider_completeness_audit.py'
+      - '.github/workflows/provider-completeness-audit.yml'
+  pull_request:
+    paths:
+      - 'Scripts/provider_completeness_audit.py'
+      - 'Scripts/test_provider_completeness_audit.py'
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 -B Scripts/test_provider_completeness_audit.py

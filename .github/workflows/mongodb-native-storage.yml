@@ -5,7 +5,7 @@ name: MongoDB native storage
 
 on:
   push:
-    branches: [Development, work/hd-matrix-wiring]
+    branches: [Development, work/hd-matrix-wiring, work/warp-name-claim]
     paths:
       - '.github/workflows/mongodb-native-storage.yml'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.MongoOASIS/**'
@@ -78,3 +78,5 @@ jobs:
           export OASIS_MONGO_CONFORMANCE_URI="mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000"
           dotnet test "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.IntegrationTests.csproj"             --filter "FullyQualifiedName~SharedStorageInterfaceAgainstRetainedMongo"             -p:IncludeCoreStorageConformance=true -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=detailed" | tee "$RUNNER_TEMP/test.log"
           grep -q 'HYPERDRIVE_MATRIX|MongoDBOASIS|' "$RUNNER_TEMP/test.log"
+          dotnet test "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.IntegrationTests.csproj" \
+            --filter "FullyQualifiedName~MongoAvatarNameClaimTests" -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=detailed"
