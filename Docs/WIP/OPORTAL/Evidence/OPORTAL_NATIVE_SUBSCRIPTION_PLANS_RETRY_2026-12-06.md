@@ -1,0 +1,3 @@
+# Native subscriber Plans Try again
+
+Mike (GPT) used shipping OPORTAL dev `7ba59a1b3874d5e754327c2a10fdacf2f8761ffc` against real packaged WEB4 `85d41ba799643d18dfaa9cf37343d6912069f531`. The Plans catalogue returned HTTP 503 in the isolated fixture. The normal Try again button issued a second native GET, returned focus to its focusable Plans panel and restored the visible error controls. The app closed normally and all owned runner cleanup passed. The paid catalogue and test checkout require the separate approved Stripe fixture. [Native CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47618546900)
