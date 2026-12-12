@@ -35,7 +35,7 @@ The Developer Portal is **1154/1160** and Subscription is **61/66**. Their remai
 | HyperDrive | 3 | Read-cache selection, size, and age after the native capability is available |
 | NFT Wallet | 1 | On-chain metadata holon persistence |
 | Settings | 1 | Contact Support desktop draft |
-| Subscription Admin | 2 | Pricing publication and activation passed again in isolated Mongo after merging Development. Hosted verification needs the deployed Mongo admission failure resolved. [Merged-branch CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48945166787) |
+| Subscription Admin | 2 | Pricing publication and activation passed in scoped isolated Mongo CI. Hosted verification needs the Mongo admission failure resolved. [Scoped integration CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48965055870) |
 | Subscription | 5 | [Exact checkout, overage, invoice and sales controls](Evidence/OPORTAL_SUBSCRIBER_REMAINING_CONTROLS_2026-12-06.md) |
 | **Total** | **21** | [Owner actions](../Release%20and%20Status/ACTIONS-FOR-DAVID.md) |
 
