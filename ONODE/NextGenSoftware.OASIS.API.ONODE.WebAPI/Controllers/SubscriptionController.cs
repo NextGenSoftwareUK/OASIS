@@ -114,6 +114,45 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             catch (KeyNotFoundException ex) { return StatusCode(403, new { IsError = true, StatusCode = 403, Code = "GRANT_NOT_FOUND", ex.Message }); }
         }
 
+        public sealed class DelegatedAllowanceRequest
+        {
+            public string GrantId { get; set; }
+            public string ConsumingService { get; set; }
+        }
+
+        public sealed class DelegatedAllowanceResult
+        {
+            public string PlanId { get; set; }
+            /// <summary>The most one reservation under this grant can still take this month; null when nothing limits it.</summary>
+            public decimal? RemainingBudgetUsd { get; set; }
+        }
+
+        /// <summary>
+        /// Internal, service identity only: the plan and remaining budget of the avatar behind an active delegated grant, so the
+        /// consuming service can size a reservation before authorize-delegated. Nothing is reserved, and neither the avatar,
+        /// the plan nor the budget is taken from the caller.
+        /// </summary>
+        [HttpPost("usage/allowance-delegated")]
+        public async Task<ActionResult> GetDelegatedAllowance([FromBody] DelegatedAllowanceRequest request, [FromServices] OASISSub.IDelegatedUsageGrantRepository grants)
+        {
+            try
+            {
+                if (request == null || !Guid.TryParseExact(request.GrantId, "D", out _) || string.IsNullOrWhiteSpace(request.ConsumingService))
+                    return BadRequest(new { IsError = true, StatusCode = 400, Code = "INVALID_USAGE_AUTHORIZATION", Message = "A canonical GrantId and ConsumingService are required." });
+                string service = OASISSub.SubscriptionServiceIdentity.RequireService(HttpContext, _configuration, request.ConsumingService);
+                var grant = await grants.GetGrantAsync(request.GrantId, HttpContext.RequestAborted);
+                if (grant.ConsumingService != service || grant.RevokedAtUtc != null || grant.ExpiresAtUtc <= DateTime.UtcNow)
+                    return StatusCode(403, new { IsError = true, StatusCode = 403, Code = "GRANT_NOT_ACTIVE", Message = "No active delegated grant for this service." });
+                // Karma only raises the daily call limit, so it does not affect the plan or the budget returned here.
+                var usage = await _subscriptionService.GetUsageSummaryAsync(grant.UserId, 0, HttpContext.RequestAborted);
+                decimal remaining = Math.Min(grant.MaxOperationCostUsd, grant.MonthlyBudgetUsd - grant.MonthReservedCostUsd - grant.MonthSettledCostUsd);
+                if (usage.MonthlyBudgetUsd > 0) remaining = Math.Min(remaining, usage.MonthlyBudgetRemainingUsd);
+                return Ok(new DelegatedAllowanceResult { PlanId = usage.PlanId, RemainingBudgetUsd = Math.Max(0m, remaining) });
+            }
+            catch (UnauthorizedAccessException ex) { return Unauthorized(new { IsError = true, StatusCode = 401, Code = "SERVICE_IDENTITY_REQUIRED", ex.Message }); }
+            catch (KeyNotFoundException ex) { return StatusCode(403, new { IsError = true, StatusCode = 403, Code = "GRANT_NOT_FOUND", ex.Message }); }
+        }
+
         /// <summary>Issue a revocable, budget-capped delegated grant for one consuming service and an explicit endpoint list.</summary>
         [Microsoft.AspNetCore.Authorization.Authorize]
         [HttpPost("usage/grants")]
@@ -201,6 +240,18 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         }
 
         [Microsoft.AspNetCore.Authorization.Authorize]
+        /// <summary>Platform exposure by month, holds awaiting an administrator, and the dry run for older holds.</summary>
+        [HttpGet("usage/admin/platform-exposure")]
+        public async Task<ActionResult> GetPlatformExposure([FromServices] OASISSub.IPlatformExposureStore exposure, [FromQuery] int months = 12)
+        {
+            try
+            {
+                OASISSub.SubscriptionServiceIdentity.RequireAdministrator(HttpContext, _configuration);
+                return Ok(await exposure.GetPlatformExposureAsync(OASISSub.PlatformExposureRules.Current(), months, HttpContext.RequestAborted));
+            }
+            catch (UnauthorizedAccessException ex) { return StatusCode(403, new { IsError = true, Code = "ADMINISTRATOR_REQUIRED", ex.Message }); }
+        }
+
         [HttpGet("usage/admin/migration/inventory")]
         public async Task<ActionResult> GetUsageMigrationInventory()
         {

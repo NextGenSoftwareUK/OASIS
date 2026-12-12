@@ -28,6 +28,10 @@ on:
         description: Push to NuGet.org (off = build and pack only)
         type: boolean
         default: false
+      rehearse_version:
+        description: Build and test at this HoloNET version without committing it (e.g. 4.6.3; blank = the version in the source; never with publish)
+        type: string
+        default: ''
       release_tag:
         description: Also create/update this holochain-client-csharp GitHub release (e.g. v4.4.1) with every package + a zip of each attached (blank = skip; needs publish)
         type: string
@@ -36,6 +40,10 @@ on:
         description: Also attach the phone runtime libraries (Android .aar files and dependencies, iOS bridge, checksums) from this android-service-runtime release to the GitHub release (blank = skip; needs release_tag)
         type: string
         default: 'oasis-holochain-0.7-v1.1.0'
+
+# Jobs that publish or record a receipt ask for more below.
+permissions:
+  contents: read
 
 jobs:
   publish:
@@ -54,6 +62,7 @@ jobs:
           path: holochain-client-csharp
           submodules: recursive
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
 
       - name: Checkout NextGenSoftware-Libraries
         uses: actions/checkout@v4
@@ -96,9 +105,29 @@ jobs:
 
       # HoloNET's packages are listed once, in packages.json (holochain-client-csharp), and built, packed and verified by
       # scripts/holonet_packages.py, so a library or variant can never be left out of a publish. Nothing below names a project.
+      - name: Set the rehearsal version (this run only)
+        if: inputs.rehearse_version != ''
+        working-directory: holochain-client-csharp
+        shell: bash
+        env:
+          VERSION: ${{ inputs.rehearse_version }}
+          PUBLISH: ${{ inputs.publish }}
+        run: |
+          if [ "$PUBLISH" = true ]; then echo "A rehearsal version is never published: commit the version first."; exit 1; fi
+          python scripts/holonet_packages.py set-version "$VERSION"
+
       - name: Check the HoloNET package manifest
         working-directory: holochain-client-csharp
         run: python scripts/holonet_packages.py check
+
+      # Before anything is packed or published: a release can't go out without its description.
+      - name: Check the release description is in CHANGELOG.md
+        if: inputs.release_tag != ''
+        working-directory: holochain-client-csharp
+        shell: bash
+        env:
+          TAG: ${{ inputs.release_tag }}
+        run: python scripts/release_notes.py check "$TAG"
 
       - name: Build and pack HoloNET (every library x every variant, plus the dotnet new templates)
         working-directory: holochain-client-csharp
@@ -108,9 +137,16 @@ jobs:
         working-directory: holochain-client-csharp
         run: python scripts/holonet_packages.py verify-packed nupkgs
 
-      - name: Smoke test - install every HoloNET library package into a fresh app and build it
+      - name: Compare each library with its last published version (every target framework)
         working-directory: holochain-client-csharp
-        run: python scripts/holonet_packages.py smoke nupkgs
+        shell: bash
+        run: python scripts/holonet_packages.py compat nupkgs $(ls -d ../nupkgs-libraries 2>/dev/null)
+
+      # New libraries are not on nuget.org yet, so the fresh apps install them from their folder.
+      - name: Smoke test - install every HoloNET library package into a fresh app, build it and run it
+        working-directory: holochain-client-csharp
+        shell: bash
+        run: python scripts/holonet_packages.py smoke nupkgs $(ls -d ../nupkgs-libraries 2>/dev/null)
 
       - name: Record immutable standalone publication source graph
         shell: pwsh
@@ -143,7 +179,7 @@ jobs:
         id: nuget_login
         if: inputs.publish
         continue-on-error: true
-        uses: NuGet/login@v1
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
         with:
           user: dellams
 
@@ -180,7 +216,6 @@ jobs:
           RUNTIME_TAG: ${{ inputs.runtime_tag }}
         run: |
           $repo = 'holochain-open-dev/holochain-client-csharp'
-          $version = $env:TAG.TrimStart('v')
           New-Item -ItemType Directory -Force -Path release-assets | Out-Null
           $packages = @(Get-ChildItem holochain-client-csharp/nupkgs/*.nupkg)
           if (Test-Path nupkgs-libraries) { $packages += Get-ChildItem nupkgs-libraries/*.nupkg }
@@ -208,17 +243,18 @@ jobs:
               Copy-Item $f.FullName (Join-Path release-assets $name)
             }
           }
-          # Notes: this version's CHANGELOG section.
-          $log = Get-Content holochain-client-csharp/CHANGELOG.md -Raw
-          $m = [regex]::Match($log, "(?ms)^## v$([regex]::Escape($version))b.*?(?=^## v)")
-          $notes = if ($m.Success) { $m.Value } else { "HoloNET $version" }
-          $notes += "`n`nFull history: https://github.com/$repo/blob/main/CHANGELOG.md"
-          Set-Content release-notes.md $notes
+          # Title and description come from this version's CHANGELOG section (scripts/release_notes.py), for a new or an existing release.
+          python holochain-client-csharp/scripts/release_notes.py write $env:TAG holochain-client-csharp/nupkgs release-notes
+          if ($LASTEXITCODE -ne 0) { throw "No release description for $($env:TAG)" }
+          $title = (Get-Content release-notes/title.txt -Raw -Encoding utf8).Trim()
           gh release view $env:TAG --repo $repo 2>$null
           if ($LASTEXITCODE -ne 0) {
             git -C holochain-client-csharp tag $env:TAG 2>$null
-            gh release create $env:TAG --repo $repo --target (git -C holochain-client-csharp rev-parse HEAD) --title "HoloNET $version" --notes-file release-notes.md
+            gh release create $env:TAG --repo $repo --target (git -C holochain-client-csharp rev-parse HEAD) --title $title --notes-file release-notes/notes.md
+          } else {
+            gh release edit $env:TAG --repo $repo --notes-file release-notes/notes.md
           }
+          if ($LASTEXITCODE -ne 0) { throw "Cannot write the release $($env:TAG)" }
           gh release upload $env:TAG (Get-ChildItem release-assets/*).FullName --repo $repo --clobber
 
   # After a real publish, record what was published so the next global release plans cleanly. The global release's

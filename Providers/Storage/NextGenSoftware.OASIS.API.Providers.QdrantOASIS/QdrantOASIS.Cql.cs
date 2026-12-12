@@ -17,6 +17,55 @@ namespace NextGenSoftware.OASIS.API.Providers.QdrantOASIS;
 
 public partial class QdrantOASIS : ICosmicQueryStorageProvider
 {
+    public static QdrantOASIS ForOwnedSandboxQueries(string key, Guid probeId)
+        => new OwnedSandboxReadSource(key, probeId);
+
+    private sealed class OwnedSandboxReadSource(string key, Guid probeId) :
+        QdrantOASIS(new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false }),
+            "http://qdrant:6333", key), ICosmicReadOnlyQueryActivation, IDisposable
+    {
+        public async Task<OASISResult<bool>> ActivateQuerySourceAsync(CancellationToken cancellationToken)
+        {
+            IsProviderActivated = false;
+            try
+            {
+                using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                deadline.CancelAfter(TimeSpan.FromSeconds(8));
+                using var request = new HttpRequestMessage(HttpMethod.Get,
+                    $"{_host}/collections/oasis_holons/points/{probeId:D}");
+                using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, deadline.Token);
+                response.EnsureSuccessStatusCode();
+                using var document = await ReadNativeResponseAsync(response, 65536, deadline.Token);
+                if (!HasOkStatus(document.RootElement))
+                    throw new InvalidDataException("The native Qdrant probe did not succeed.");
+                var point = document.RootElement.GetProperty("result");
+                if (point.GetProperty("id").GetString() != probeId.ToString("D"))
+                    throw new InvalidDataException("The native Qdrant point differed from the probe identity.");
+                var payload = point.GetProperty("payload");
+                if (payload.GetProperty("is_deleted").GetBoolean())
+                    throw new InvalidDataException("The native Qdrant probe is deleted.");
+                var row = Des<Holon>(payload.GetProperty("data_json").GetString());
+                if (row == null || row.Id != probeId || !row.IsPublic || row.IsDeleted)
+                    throw new InvalidDataException("The native Qdrant teaching record did not match its exact public identity.");
+                IsProviderActivated = true;
+                return new(true);
+            }
+            catch (Exception error)
+            {
+                return new(false)
+                {
+                    IsError = true,
+                    ErrorCount = 1,
+                    Exception = error,
+                    ErrorCode = cancellationToken.IsCancellationRequested ? "CQL_QUERY_CANCELLED" : "CQL_SOURCE_UNAVAILABLE",
+                    Message = "The owned Qdrant query source could not be activated."
+                };
+            }
+        }
+
+        public void Dispose() => _http.Dispose();
+    }
+
     public ProviderType QueryProviderType => Core.Enums.ProviderType.QdrantOASIS;
     public CosmicQueryCapabilities QueryCapabilities => QdrantCqlCompiler.Capabilities;
 
