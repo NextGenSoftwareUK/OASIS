@@ -73,5 +73,5 @@ jobs:
           done
           export OASIS_REDIS_NATIVE_ENDPOINT=127.0.0.1:18679
           export OASIS_REDIS_STORAGE_ENCRYPTION_KEY="$(openssl rand -base64 32)"
-          dotnet test "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.RedisOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.RedisOASIS.IntegrationTests.csproj" --filter "FullyQualifiedName~RedisCoreStorageConformanceTests" -p:IncludeCoreStorageConformance=true -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=detailed" | tee "$RUNNER_TEMP/test.log"
+          dotnet test "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.RedisOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.RedisOASIS.IntegrationTests.csproj" --filter "FullyQualifiedName~RedisCoreStorageConformanceTests.CoreStorageSuiteAgainstRetainedRedis" -p:IncludeCoreStorageConformance=true -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=detailed" | tee "$RUNNER_TEMP/test.log"
           grep -q 'HYPERDRIVE_MATRIX|RedisOASIS|' "$RUNNER_TEMP/test.log"

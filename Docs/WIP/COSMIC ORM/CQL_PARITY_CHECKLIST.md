@@ -917,3 +917,5 @@ Native semantics are described in
 
 
 2026-11-28 M04 accepted increment:52110089/Corefa4ea2e2, XML46145616196 native12/admission2 and paired CQL46145616238 compiler18/native15, actualWEB4 and exactcleanup. All32artifact entries inspected; proof M04_POCO_CONVERSIONS_AND_SCALAR_COLLECTIONS_NATIVE_ACCEPTANCE_2026-11-28.json. Main144/168, extension4/13 unchanged. Published Development2026-11-28T12:48:01.532Z; rollout pending.
+
+2026-12-08 CASSANDRA/SCYLLADB BREADTH CLOSED AS ENGINE-LIMITED (Cosmo (Claude), Tech Lead agreed): the engines refuse every breadth predicate except single-partition equality without ALLOW FILTERING, which the providers forbid, so they stay identity-only. Evidence: Docs/WIP/COSMIC ORM/GPT_COSMIC_TAKEOVER_WORK_LOG_2026-12-08.md (section "Cassandra/ScyllaDB breadth: engine experiment, scope decision").

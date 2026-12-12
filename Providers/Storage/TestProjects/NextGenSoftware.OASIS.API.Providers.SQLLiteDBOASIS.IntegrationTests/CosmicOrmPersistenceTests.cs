@@ -26,8 +26,8 @@ public partial class SQLLiteDBOASISIntegrationTests
         foreach(var row in rows){row.Version.Should().Be(1);row.CreatedByAvatarId.Should().Be(actor);}
         for(var index=1;index<rows.Length;index++){rows[index].ParentHolon.Should().BeSameAs(rows[index-1]);rows[index].ParentHolonId.Should().Be(rows[index-1].Id);}
         rows[0].HasHolonChanged().Should().BeFalse();
-        var loaded=synchronous ? manager.LoadHolon(rows[0].Id,loadChildrenFromProvider:true,providerType:ProviderType.SQLLiteDBOASIS)
-            : await manager.LoadHolonAsync(rows[0].Id,loadChildrenFromProvider:true,providerType:ProviderType.SQLLiteDBOASIS);
+        var loaded=synchronous ? manager.LoadHolon(rows[0].Id,loadChildren:true,loadChildrenFromProvider:true,providerType:ProviderType.SQLLiteDBOASIS)
+            : await manager.LoadHolonAsync(rows[0].Id,loadChildren:true,loadChildrenFromProvider:true,providerType:ProviderType.SQLLiteDBOASIS);
         loaded.IsError.Should().BeFalse(loaded.Message+loaded.Exception);loaded.Result.HasHolonChanged().Should().BeFalse();
         var current=loaded.Result;
         for(var index=0;index<rows.Length;index++)
@@ -60,7 +60,7 @@ public partial class SQLLiteDBOASISIntegrationTests
         var revision = root.VersionId;
         var clean = await manager.SaveHolonAsync(root, actor, saveChildrenOnProvider: providerChildren, providerType: ProviderType.SQLLiteDBOASIS);
         clean.IsError.Should().BeFalse(clean.Message); clean.IsSaved.Should().BeFalse(); root.VersionId.Should().Be(revision);
-        var loaded = await manager.LoadHolonAsync(root.Id, loadChildrenFromProvider: true, providerType: ProviderType.SQLLiteDBOASIS);
+        var loaded = await manager.LoadHolonAsync(root.Id, loadChildren: true, loadChildrenFromProvider: true, providerType: ProviderType.SQLLiteDBOASIS);
         loaded.IsError.Should().BeFalse(loaded.Message); loaded.Result.HasHolonChanged().Should().BeFalse();
         loaded.Result.Children.Should().ContainSingle().Which.IsPublic.Should().BeTrue();
         loaded.Result.Name = "edited";

@@ -20,7 +20,7 @@ public class NearRejectedSaveTests
             Environment.SetEnvironmentVariable(setting,null);
             var provider=Unavailable();
             // Controlled activation state: test record preflight, NOT live authentication.
-            typeof(NEAROASIS).GetField("_isActivated",BindingFlags.Instance|BindingFlags.NonPublic)!.SetValue(provider,true);
+            typeof(NEAROASIS).GetProperty("_isActivated",BindingFlags.Instance|BindingFlags.NonPublic)!.SetValue(provider,true);
             var avatar=new Avatar{Version=7,VersionId=Guid.NewGuid()};
             avatar.ProviderUniqueStorageKey[ProviderType.NEAROASIS]="existing-avatar-link";
             var avatarStamp=avatar.VersionId;
