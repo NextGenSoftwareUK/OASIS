@@ -17,6 +17,62 @@ namespace NextGenSoftware.OASIS.API.Providers.ChromaOASIS;
 
 public partial class ChromaOASIS : ICosmicQueryStorageProvider
 {
+    public static ChromaOASIS ForOwnedSandboxQueries(string key, Guid collectionId, Guid probeId)
+        => new OwnedSandboxReadSource(key, collectionId, probeId);
+
+    private sealed class OwnedSandboxReadSource(string key, Guid collectionId, Guid probeId) :
+        ChromaOASIS(CreateClient(key), "http://chroma:8000", "default_tenant", "default_database", collectionId),
+        ICosmicReadOnlyQueryActivation, IDisposable
+    {
+        public async Task<OASISResult<bool>> ActivateQuerySourceAsync(CancellationToken cancellationToken)
+        {
+            IsProviderActivated = false;
+            _collectionIds.Clear();
+            try
+            {
+                using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                deadline.CancelAfter(TimeSpan.FromSeconds(8));
+                using var request = new HttpRequestMessage(HttpMethod.Post, $"{CollectionsUrl}/{collectionId:D}/get")
+                {
+                    Content = Json(new { ids = new[] { probeId.ToString("D") }, include = new[] { "documents" }, limit = 2, offset = 0 })
+                };
+                using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, deadline.Token);
+                response.EnsureSuccessStatusCode();
+                using var document = await ReadQueryResponseAsync(response, deadline.Token);
+                var ids = document.RootElement.GetProperty("ids");
+                var rows = document.RootElement.GetProperty("documents");
+                if (ids.GetArrayLength() != 1 || ids[0].GetString() != probeId.ToString("D") || rows.GetArrayLength() != 1)
+                    throw new InvalidDataException("The native Chroma teaching record did not match its identity.");
+                var row = JsonSerializer.Deserialize<Holon>(rows[0].GetString() ?? string.Empty);
+                if (row == null || row.Id != probeId || !row.IsPublic || row.IsDeleted)
+                    throw new InvalidDataException("The native Chroma teaching record did not match its public identity.");
+                _collectionIds[CollHolons] = collectionId.ToString("D");
+                IsProviderActivated = true;
+                return new(true);
+            }
+            catch (Exception error)
+            {
+                return new(false)
+                {
+                    IsError = true,
+                    ErrorCount = 1,
+                    Exception = error,
+                    ErrorCode = cancellationToken.IsCancellationRequested ? "CQL_QUERY_CANCELLED" : "CQL_SOURCE_UNAVAILABLE",
+                    Message = "The owned Chroma query source could not be activated."
+                };
+            }
+        }
+
+        public void Dispose() => _http.Dispose();
+
+        private static HttpClient CreateClient(string key)
+        {
+            var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false });
+            client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", key);
+            return client;
+        }
+    }
+
     public ProviderType QueryProviderType => Core.Enums.ProviderType.ChromaOASIS;
     public CosmicQueryCapabilities QueryCapabilities => ChromaCqlCompiler.Capabilities;
 

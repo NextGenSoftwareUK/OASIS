@@ -103,6 +103,7 @@ jobs:
           fetch-depth: 0
           submodules: recursive
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
 
       - name: Checkout exact sibling dependencies
         shell: bash
@@ -182,6 +183,7 @@ jobs:
           path: OASIS
           submodules: recursive
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: "24"
@@ -218,6 +220,7 @@ jobs:
           fetch-depth: 0
           submodules: recursive
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
       - name: Verify comprehensive release notes
         shell: bash
         run: |
@@ -237,7 +240,7 @@ jobs:
           pattern: oasis-mcp-*
           merge-multiple: true
       - name: Create GitHub release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           tag_name: mcp-v${{ inputs.version }}
           name: OASIS MCP Server v${{ inputs.version }}
@@ -263,6 +266,7 @@ jobs:
           path: OASIS
           submodules: recursive
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
       - name: Checkout exact sibling dependencies
         shell: bash
         working-directory: OASIS
@@ -284,7 +288,7 @@ jobs:
       - name: NuGet trusted publishing login (short-lived key, nothing stored)
         id: nuget_login
         continue-on-error: true
-        uses: NuGet/login@v1
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
         with:
           user: dellams
       - name: Push to NuGet.org
@@ -318,12 +322,15 @@ jobs:
           path: OASIS
           submodules: recursive
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: "24"
           registry-url: "https://registry.npmjs.org"
       - name: Set version
-        run: npm version ${{ inputs.version }} --no-git-tag-version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: npm version "$VERSION" --no-git-tag-version
         working-directory: OASIS/WEB6/npm
       - name: Publish to npm with trusted publishing
         run: npm publish --access public

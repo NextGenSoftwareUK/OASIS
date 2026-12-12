@@ -996,6 +996,16 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
             string? path = null, string? query = null, string? body = null)
             => dispatcher.InvokeAsync(new RestRoute[] { new("GET", "/api/messaging/presence") },
                 RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("messagingGetPushSubscriptions")]
+        public Task<RestOperationResult> MessagingGetPushSubscriptions([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("GET", "/api/messaging/push-subscriptions") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("messagingGetPushVapidPublicKey")]
+        public Task<RestOperationResult> MessagingGetPushVapidPublicKey([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("GET", "/api/messaging/push-subscriptions/vapid-public-key") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
         [GraphQLName("messagingSync")]
         public Task<RestOperationResult> MessagingSync([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
             string? path = null, string? query = null, string? body = null)
@@ -1239,6 +1249,31 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
     }
 
     [ExtendObjectType(OperationTypeNames.Query)]
+    public sealed class RestHoloNETSandboxQuery
+    {
+        [GraphQLName("holoNETSandboxGetBoard")]
+        public Task<RestOperationResult> HoloNETSandboxGetBoard([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("GET", "/api/sandbox/holonet/board") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("holoNETSandboxGetData")]
+        public Task<RestOperationResult> HoloNETSandboxGetData([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("GET", "/api/sandbox/holonet/data") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("holoNETSandboxGetHyperNET")]
+        public Task<RestOperationResult> HoloNETSandboxGetHyperNET([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("GET", "/api/sandbox/holonet/hypernet/{id}") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("holoNETSandboxGetStatus")]
+        public Task<RestOperationResult> HoloNETSandboxGetStatus([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("GET", "/api/sandbox/holonet/status") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+    }
+
+    [ExtendObjectType(OperationTypeNames.Query)]
     public sealed class RestSearchQuery
     {
         [GraphQLName("searchGet")]
@@ -1470,6 +1505,11 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
         public Task<RestOperationResult> SubscriptionGetUsageMigrationInventory([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
             string? path = null, string? query = null, string? body = null)
             => dispatcher.InvokeAsync(new RestRoute[] { new("GET", "/api/Subscription/usage/admin/migration/inventory") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("subscriptionGetPlatformExposure")]
+        public Task<RestOperationResult> SubscriptionGetPlatformExposure([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("GET", "/api/Subscription/usage/admin/platform-exposure") },
                 RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
         [GraphQLName("subscriptionGetUsageAudit")]
         public Task<RestOperationResult> SubscriptionGetUsageAudit([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
@@ -2296,6 +2336,56 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
     }
 
     [ExtendObjectType(OperationTypeNames.Mutation)]
+    public sealed class RestMessagingMutation
+    {
+        [GraphQLName("messagingDeletePushSubscription")]
+        public Task<RestOperationResult> MessagingDeletePushSubscription([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("DELETE", "/api/messaging/push-subscriptions/{subscriptionId}") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("messagingCreateGroup")]
+        public Task<RestOperationResult> MessagingCreateGroup([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/messaging/groups") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("messagingLeaveGroup")]
+        public Task<RestOperationResult> MessagingLeaveGroup([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/messaging/groups/{conversationId}/leave") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("messagingAddGroupMembers")]
+        public Task<RestOperationResult> MessagingAddGroupMembers([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/messaging/groups/{conversationId}/members") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("messagingMarkMessagesDelivered")]
+        public Task<RestOperationResult> MessagingMarkMessagesDelivered([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/messaging/mark-messages-delivered") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("messagingRegisterPushSubscription")]
+        public Task<RestOperationResult> MessagingRegisterPushSubscription([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/messaging/push-subscriptions") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("messagingRealtimeTicket")]
+        public Task<RestOperationResult> MessagingRealtimeTicket([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/messaging/realtime-ticket") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("messagingSend")]
+        public Task<RestOperationResult> MessagingSend([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/messaging/send") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("messagingSendMessageToAvatar")]
+        public Task<RestOperationResult> MessagingSendMessageToAvatar([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/messaging/send-message-to-avatar/{toAvatarId}") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+    }
+
+    [ExtendObjectType(OperationTypeNames.Mutation)]
     public sealed class RestNativeDataMutation
     {
         [GraphQLName("nativeDataDeleteConnection")]
@@ -2387,6 +2477,76 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
         public Task<RestOperationResult> OLandUpdateOlandAsync([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
             string? path = null, string? query = null, string? body = null)
             => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/OLand/update-oland") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+    }
+
+    [ExtendObjectType(OperationTypeNames.Mutation)]
+    public sealed class RestHoloNETSandboxMutation
+    {
+        [GraphQLName("holoNETSandboxDeleteData")]
+        public Task<RestOperationResult> HoloNETSandboxDeleteData([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("DELETE", "/api/sandbox/holonet/data/{key}") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("holoNETSandboxPostToBoard")]
+        public Task<RestOperationResult> HoloNETSandboxPostToBoard([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/sandbox/holonet/board") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("holoNETSandboxCompare")]
+        public Task<RestOperationResult> HoloNETSandboxCompare([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/sandbox/holonet/compare") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("holoNETSandboxRunDemo")]
+        public Task<RestOperationResult> HoloNETSandboxRunDemo([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/sandbox/holonet/demos/{name}") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("holoNETSandboxStartHyperNET")]
+        public Task<RestOperationResult> HoloNETSandboxStartHyperNET([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/sandbox/holonet/hypernet") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("holoNETSandboxSaveAndReadRecord")]
+        public Task<RestOperationResult> HoloNETSandboxSaveAndReadRecord([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/sandbox/holonet/records") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("holoNETSandboxSaveData")]
+        public Task<RestOperationResult> HoloNETSandboxSaveData([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("PUT", "/api/sandbox/holonet/data/{key}") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+    }
+
+    [ExtendObjectType(OperationTypeNames.Mutation)]
+    public sealed class RestSandboxMutation
+    {
+        [GraphQLName("sandboxDeleteSession")]
+        public Task<RestOperationResult> SandboxDeleteSession([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("DELETE", "/api/sandbox/session") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("sandboxSeedNativeDemo")]
+        public Task<RestOperationResult> SandboxSeedNativeDemo([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/sandbox/native-demo") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("sandboxTakeOffline")]
+        public Task<RestOperationResult> SandboxTakeOffline([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/sandbox/providers/{providerType}/offline") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("sandboxBringOnline")]
+        public Task<RestOperationResult> SandboxBringOnline([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/sandbox/providers/{providerType}/online") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("sandboxStartSession")]
+        public Task<RestOperationResult> SandboxStartSession([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/sandbox/session") },
                 RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
     }
 
@@ -2911,46 +3071,6 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
     }
 
     [ExtendObjectType(OperationTypeNames.Mutation)]
-    public sealed class RestMessagingMutation
-    {
-        [GraphQLName("messagingCreateGroup")]
-        public Task<RestOperationResult> MessagingCreateGroup([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
-            string? path = null, string? query = null, string? body = null)
-            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/messaging/groups") },
-                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
-        [GraphQLName("messagingLeaveGroup")]
-        public Task<RestOperationResult> MessagingLeaveGroup([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
-            string? path = null, string? query = null, string? body = null)
-            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/messaging/groups/{conversationId}/leave") },
-                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
-        [GraphQLName("messagingAddGroupMembers")]
-        public Task<RestOperationResult> MessagingAddGroupMembers([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
-            string? path = null, string? query = null, string? body = null)
-            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/messaging/groups/{conversationId}/members") },
-                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
-        [GraphQLName("messagingMarkMessagesDelivered")]
-        public Task<RestOperationResult> MessagingMarkMessagesDelivered([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
-            string? path = null, string? query = null, string? body = null)
-            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/messaging/mark-messages-delivered") },
-                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
-        [GraphQLName("messagingRealtimeTicket")]
-        public Task<RestOperationResult> MessagingRealtimeTicket([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
-            string? path = null, string? query = null, string? body = null)
-            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/messaging/realtime-ticket") },
-                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
-        [GraphQLName("messagingSend")]
-        public Task<RestOperationResult> MessagingSend([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
-            string? path = null, string? query = null, string? body = null)
-            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/messaging/send") },
-                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
-        [GraphQLName("messagingSendMessageToAvatar")]
-        public Task<RestOperationResult> MessagingSendMessageToAvatar([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
-            string? path = null, string? query = null, string? body = null)
-            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/messaging/send-message-to-avatar/{toAvatarId}") },
-                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
-    }
-
-    [ExtendObjectType(OperationTypeNames.Mutation)]
     public sealed class RestNftMutation
     {
         [GraphQLName("nftCollectGeoNFTAsync")]
@@ -3127,31 +3247,6 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
         public Task<RestOperationResult> ProviderUnRegisterProviders([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
             string? path = null, string? query = null, string? body = null)
             => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/provider/unregister-providers/{providers}") },
-                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
-    }
-
-    [ExtendObjectType(OperationTypeNames.Mutation)]
-    public sealed class RestSandboxMutation
-    {
-        [GraphQLName("sandboxSeedNativeDemo")]
-        public Task<RestOperationResult> SandboxSeedNativeDemo([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
-            string? path = null, string? query = null, string? body = null)
-            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/sandbox/native-demo") },
-                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
-        [GraphQLName("sandboxTakeOffline")]
-        public Task<RestOperationResult> SandboxTakeOffline([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
-            string? path = null, string? query = null, string? body = null)
-            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/sandbox/providers/{providerType}/offline") },
-                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
-        [GraphQLName("sandboxBringOnline")]
-        public Task<RestOperationResult> SandboxBringOnline([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
-            string? path = null, string? query = null, string? body = null)
-            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/sandbox/providers/{providerType}/online") },
-                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
-        [GraphQLName("sandboxStartSession")]
-        public Task<RestOperationResult> SandboxStartSession([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
-            string? path = null, string? query = null, string? body = null)
-            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/sandbox/session") },
                 RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
     }
 
@@ -3616,6 +3711,7 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
                 .AddTypeExtension<RestOLandQuery>()
                 .AddTypeExtension<RestProviderQuery>()
                 .AddTypeExtension<RestSandboxQuery>()
+                .AddTypeExtension<RestHoloNETSandboxQuery>()
                 .AddTypeExtension<RestSearchQuery>()
                 .AddTypeExtension<RestSeedsQuery>()
                 .AddTypeExtension<RestSettingsQuery>()
@@ -3638,8 +3734,11 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
                 .AddTypeExtension<RestDataMutation>()
                 .AddTypeExtension<RestHyperDriveMutation>()
                 .AddTypeExtension<RestKeysMutation>()
+                .AddTypeExtension<RestMessagingMutation>()
                 .AddTypeExtension<RestNativeDataMutation>()
                 .AddTypeExtension<RestOLandMutation>()
+                .AddTypeExtension<RestHoloNETSandboxMutation>()
+                .AddTypeExtension<RestSandboxMutation>()
                 .AddTypeExtension<RestSettingsMutation>()
                 .AddTypeExtension<RestSelfAvatarProfileMutation>()
                 .AddTypeExtension<RestONODEMutation>()
@@ -3659,11 +3758,9 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
                 .AddTypeExtension<RestKarmaMutation>()
                 .AddTypeExtension<RestMapMutation>()
                 .AddTypeExtension<RestMapRoutesMutation>()
-                .AddTypeExtension<RestMessagingMutation>()
                 .AddTypeExtension<RestNftMutation>()
                 .AddTypeExtension<RestPlacesMutation>()
                 .AddTypeExtension<RestProviderMutation>()
-                .AddTypeExtension<RestSandboxMutation>()
                 .AddTypeExtension<RestShareMutation>()
                 .AddTypeExtension<RestSolanaMutation>()
                 .AddTypeExtension<RestSubscriptionAdminMutation>()

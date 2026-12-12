@@ -17,17 +17,23 @@ internal static class DynamoCapacityUsage
     internal static IReadOnlyList<NativeResourceUsageObservation> CaptureTransaction(string provider,string logicalRequestId,string? nativeRequestId,
         string region,IReadOnlyList<string> requestedTables,IReadOnlyList<ConsumedCapacity>? capacities,DateTime observedAtUtc)
     {
+        return CaptureTableEntries(provider,logicalRequestId,nativeRequestId,region,requestedTables,capacities,observedAtUtc);
+    }
+
+    internal static IReadOnlyList<NativeResourceUsageObservation> CaptureTableEntries(string provider,string logicalRequestId,string? nativeRequestId,
+        string region,IReadOnlyList<string> requestedTables,IReadOnlyList<ConsumedCapacity>? capacities,DateTime observedAtUtc)
+    {
         ArgumentNullException.ThrowIfNull(requestedTables);
-        if(requestedTables.Count==0)throw new ArgumentException("Original transaction tables are required.",nameof(requestedTables));
+        if(requestedTables.Count==0)throw new ArgumentException("Original request tables are required.",nameof(requestedTables));
         var tables=new Dictionary<string,int>(StringComparer.Ordinal);
         foreach(var table in requestedTables){ArgumentException.ThrowIfNullOrWhiteSpace(table);tables.TryGetValue(table,out var count);tables[table]=count+1;}
         var returned=new Dictionary<string,List<(int Index,ConsumedCapacity Capacity)>>(StringComparer.Ordinal);
         if(capacities!=null)for(var index=0;index<capacities.Count;index++){
             var capacity=capacities[index];
             if(capacity==null||string.IsNullOrWhiteSpace(capacity.TableName)||!tables.TryGetValue(capacity.TableName,out var actions))
-                throw new InvalidDataException("Transaction capacity must identify original requested tables.");
+                throw new InvalidDataException("Capacity must identify the original requested tables.");
             if(!returned.TryGetValue(capacity.TableName,out var entries))returned[capacity.TableName]=entries=new();
-            if(entries.Count>=actions)throw new InvalidDataException("Transaction capacity exceeds the original table's action count.");
+            if(entries.Count>=actions)throw new InvalidDataException("Capacity exceeds the original table's requested entry count.");
             entries.Add((index,capacity));
         }
         var rows=new List<NativeResourceUsageObservation>();

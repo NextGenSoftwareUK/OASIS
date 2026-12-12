@@ -9,6 +9,22 @@ namespace NextGenSoftware.OASIS.API.Providers.OracleDBOASIS;
 
 public partial class OracleDBOASIS : ICosmicReadOnlyQueryActivation
 {
+    private readonly Guid ownedQueryProbe;
+
+    public static OracleDBOASIS ForOwnedSandboxQueries(string readerPassword, Guid probeId)
+        => new(new OracleConnectionStringBuilder
+        {
+            DataSource = "oracle:1521/FREEPDB1",
+            UserID = "OASIS_READER",
+            Password = readerPassword,
+            Pooling = false
+        }.ConnectionString, probeId);
+
+    private OracleDBOASIS(string connectionString, Guid ownedQueryProbe) : this(connectionString)
+    {
+        this.ownedQueryProbe = ownedQueryProbe;
+    }
+
     /// <summary>
     /// Verify the existing canonical provider schema without creating or repairing
     /// any objects. Hosted query enrollment must use this read-only contract.
@@ -23,7 +39,20 @@ public partial class OracleDBOASIS : ICosmicReadOnlyQueryActivation
 
             // Reuse the canonical schema validator. In particular, never call
             // ActivateProviderAsync: that explicit storage setup may provision DDL.
-            await ValidateStorageSchemaAsync(connection, cancellationToken);
+            if (ownedQueryProbe == Guid.Empty)
+            {
+                await ValidateStorageSchemaAsync(connection, cancellationToken);
+            }
+            else
+            {
+                await using var command = CreateCommand(
+                    "SELECT ID FROM OASIS_HOLONS WHERE ID = :probe AND IS_DELETED = 0", connection);
+                command.CommandTimeout = 5;
+                command.Parameters.Add("probe", OracleDbType.Raw).Value = ownedQueryProbe.ToByteArray();
+                if (await command.ExecuteScalarAsync(cancellationToken) is not byte[] observed ||
+                    !observed.AsSpan().SequenceEqual(ownedQueryProbe.ToByteArray()))
+                    throw new InvalidOperationException("The owned Oracle Database probe could not be read.");
+            }
             cancellationToken.ThrowIfCancellationRequested();
             IsProviderActivated = true;
             return new(true) { Message = "Existing Oracle query source verified without provisioning." };
