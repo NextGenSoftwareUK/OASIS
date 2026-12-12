@@ -23,7 +23,7 @@ namespace NextGenSoftware.OASIS.API.Providers.NetlifyBlobsOASIS
     /// Stores OASIS avatars and holons in a Netlify Blobs site store via the Netlify API, using the same protocol as
     /// the official @netlify/blobs client: reads and writes obtain a signed URL first, deletes and listings are direct.
     /// </summary>
-    public class NetlifyBlobsOASIS : KeyValueStorageProviderBase, IOASISDBStorageProvider, IDisposable
+    public partial class NetlifyBlobsOASIS : KeyValueStorageProviderBase, IOASISDBStorageProvider, IDisposable
     {
         public NetlifyBlobsOASIS(string siteId, string accessToken, string storeName = "oasis", string apiUrl = "https://api.netlify.com")
             : this(new NetlifyBlobsBackend(siteId, accessToken, storeName, apiUrl, null))

@@ -26,17 +26,19 @@ internal sealed class MarqoKeyValueBackend : IKeyValueBackend, IDisposable
     private const int MaximumOffset = 10_000;
     private readonly HttpClient _http;
     private readonly string _index;
+    private readonly bool _readOnly;
 
-    public MarqoKeyValueBackend(string baseUrl, string index)
+    public MarqoKeyValueBackend(string baseUrl, string index, bool readOnly = false)
     {
-        _http = new HttpClient { BaseAddress = new Uri((baseUrl ?? throw new ArgumentNullException(nameof(baseUrl))).TrimEnd('/') + "/"), Timeout = TimeSpan.FromSeconds(60) };
+        _readOnly = readOnly;
+        _http = new HttpClient(new HttpClientHandler { UseProxy = !readOnly }) { BaseAddress = new Uri((baseUrl ?? throw new ArgumentNullException(nameof(baseUrl))).TrimEnd('/') + "/"), Timeout = TimeSpan.FromSeconds(60) };
         _index = string.IsNullOrWhiteSpace(index) ? throw new ArgumentException("A Marqo index name is required.", nameof(index)) : index;
     }
 
     public async Task VerifyAsync(CancellationToken cancellationToken = default)
     {
         using var existing = await _http.GetAsync($"indexes/{_index}/stats", cancellationToken);
-        if (existing.StatusCode == HttpStatusCode.NotFound)
+        if (!_readOnly && existing.StatusCode == HttpStatusCode.NotFound)
         {
             var settings = new JsonObject
             {
@@ -70,6 +72,7 @@ internal sealed class MarqoKeyValueBackend : IKeyValueBackend, IDisposable
 
     public async Task PutAsync(string key, string value, CancellationToken cancellationToken = default)
     {
+        if (_readOnly) throw new NotSupportedException("The owned Marqo source admits only exact document reads.");
         ArgumentNullException.ThrowIfNull(key);
         ArgumentNullException.ThrowIfNull(value);
         var prefixes = new JsonArray();
@@ -93,6 +96,7 @@ internal sealed class MarqoKeyValueBackend : IKeyValueBackend, IDisposable
 
     public async Task DeleteAsync(string key, CancellationToken cancellationToken = default)
     {
+        if (_readOnly) throw new NotSupportedException("The owned Marqo source admits only exact document reads.");
         ArgumentNullException.ThrowIfNull(key);
         using var response = await _http.PostAsync($"indexes/{_index}/documents/delete-batch", Json(new JsonArray(DocumentId(key))), cancellationToken);
         var text = await response.Content.ReadAsStringAsync(cancellationToken);
@@ -101,6 +105,7 @@ internal sealed class MarqoKeyValueBackend : IKeyValueBackend, IDisposable
 
     public async Task<IReadOnlyList<string>> ListKeysAsync(string prefix, CancellationToken cancellationToken = default)
     {
+        if (_readOnly) throw new NotSupportedException("The owned Marqo source admits only exact document reads.");
         prefix ??= string.Empty;
         if (prefix.Length > 0 && !prefix.EndsWith('/'))
             throw new ArgumentException("Marqo prefix listing supports '/'-terminated prefixes only.", nameof(prefix));

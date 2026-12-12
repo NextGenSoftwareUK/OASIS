@@ -27,6 +27,11 @@ jobs:
           - { category: SeiPublicAccountsNative, chain: sei, rpc: "https://evm-rpc.sei-apis.com", id: "0x531" }
           - { category: TelosPublicAccountsNative, chain: telos, rpc: "https://rpc.telos.net", id: "0x28" }
           - { category: ZkSyncPublicAccountsNative, chain: zksync, rpc: "https://mainnet.era.zksync.io", id: "0x144" }
+          - { category: RootstockPublicAccountsNative, chain: rootstock, rpc: "https://public-node.rsk.co", id: "0x1e" }
+          - { category: StoryPublicAccountsNative, chain: story, rpc: "https://mainnet.storyrpc.io", id: "0x5ea" }
+          - { category: LensPublicAccountsNative, chain: lens, rpc: "https://rpc.lens.xyz", id: "0xe8" }
+          - { category: RoninPublicAccountsNative, chain: ronin, rpc: "https://api.roninchain.com/rpc/", id: "0x7e4" }
+          - { category: ImmutableZkEVMPublicAccountsNative, chain: immutablezkevm, rpc: "https://rpc.immutable.com", id: "0x343b" }
     name: native-cql (${{ matrix.chain }})
     runs-on: ubuntu-latest
     timeout-minutes: 30

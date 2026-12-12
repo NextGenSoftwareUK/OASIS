@@ -1,0 +1,3 @@
+# Isolated older Wallet activity — 2026-12-06
+
+The CI fixture finalized 51 distinct transactions for an owned wallet on its private Agave validator. The shipping portal displayed the first 50 in native chain order, sent the exact returned cursor to WEB4 when Load older transactions was clicked, and appended the exact 51st signature. The page hid the control at the end. The five owned cleanup fields passed and the validator stopped with its ledger removed. Used portal `a1ea2c615e8eae30227bd696c85c82f0faf434ec`, WEB4 `e6d3bbbe483aa70e76b5a5e0ede1d132c9f4ebbf` and verifier `3d9a33eeba`. [Private native browser CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47594137894)
