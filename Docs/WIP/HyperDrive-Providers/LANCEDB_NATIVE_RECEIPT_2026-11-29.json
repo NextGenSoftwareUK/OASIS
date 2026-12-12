@@ -1,0 +1,24 @@
+{
+  "source": "e865a6f05b643e83687c6e0a1fd911220fdfab72",
+  "run": 46230679032,
+  "job": 141245550375,
+  "artifact": 15297772216,
+  "sha256": "8db7126491a0f09d036ac176d22732b5dc462a23ce45f3e3694adfd721801e65",
+  "nativeChecks": {
+    "sync": 26,
+    "async": 26
+  },
+  "nativeTestCasesPassed": 2,
+  "persistedProviderKeyModes": 2,
+  "independentSdkTableEmptyModes": 2,
+  "nativeCql": true,
+  "ownedWorkerStopped": true,
+  "fixtureRemoved": true,
+  "cacheRemoved": true,
+  "buildOutputsRemoved": true,
+  "sharedAtlasCalls": 0,
+  "workflowConclusion": "failure",
+  "workflowFailure": "Four pre-existing unconfigured cloud example tests were also discovered; two attempted placeholder db.lancedb.com/APIKEY and failed. Both real SDK native cases passed. Remove obsolete cloud examples; retain genuine native evidence without replay.",
+  "cloudHostedAcceptance": false,
+  "programmeCountPendingProtocol": 129
+}

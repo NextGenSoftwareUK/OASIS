@@ -42,6 +42,8 @@ namespace NextGenSoftware.OASIS.API.Providers.SnowflakeOASIS
         public SnowflakeOASIS(string connectionString)
         {
             _connectionString = connectionString;
+            ProviderName = "SnowflakeOASIS";
+            ProviderDescription = "Snowflake storage over its SQL API.";
             ProviderType = new EnumValue<ProviderType>(Core.Enums.ProviderType.SnowflakeOASIS);
             ProviderCategory = new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.StorageLocalAndNetwork);
         }

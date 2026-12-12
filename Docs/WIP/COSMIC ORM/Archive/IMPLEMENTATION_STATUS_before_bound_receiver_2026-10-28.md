@@ -2,8 +2,8 @@ Superseded by [current implementation status](../IMPLEMENTATION_STATUS.md); hist
 
 # COSMIC ORM implementation status
 
-Updated 28 October 2026. [CURRENT_STATUS](CURRENT_STATUS.md) owns recovery/next steps;
-[checklist](CQL_PARITY_CHECKLIST.md) owns per-provider acceptance. Full programme incomplete.
+Updated 28 October 2026. [CURRENT_STATUS](../CURRENT_STATUS.md) owns recovery/next steps;
+[checklist](../CQL_PARITY_CHECKLIST.md) owns per-provider acceptance. Full programme incomplete.
 
 ## Verified scope
 
@@ -136,6 +136,6 @@ Only HyperDriveV2 implementation;legacy gaps documented. Green scopes/cursors fr
 absent reproducible bugs. No resumption of user-paused LINQ depth or deferred large
 POCO/schema-migration tooling. Work only C:/Source/OASIS-cosmic/work/cosmic-cql.
 
-[Resource/cleanup ledger](ENVIRONMENT_AND_CLEANUP_LEDGER.md) owns retained environments.
-[Earlier checkpoint details and hashes](Archive/IMPLEMENTATION_STATUS_before_replication_crash_acceptance_2026-10-28.md).
-[Original full scope](Archive/COSMIC_ORM_IMPLEMENTATION_ROADMAP_history_2026-10-27.md).
+[Resource/cleanup ledger](../ENVIRONMENT_AND_CLEANUP_LEDGER.md) owns retained environments.
+[Earlier checkpoint details and hashes](IMPLEMENTATION_STATUS_before_replication_crash_acceptance_2026-10-28.md).
+[Original full scope](COSMIC_ORM_IMPLEMENTATION_ROADMAP_history_2026-10-27.md).

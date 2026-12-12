@@ -22,12 +22,16 @@ namespace NextGenSoftware.OASIS.API.DNA
         //public string CurrentLiveVersion { get; set; }
         //public string CurrentStagingVersion { get; set; }
         //public string OASISVersion { get; set; }
+        /// <summary>True in the production deployment's DNA (Railway production sets it). Informational: no code branches on it yet.</summary>
+        public bool IsProduction { get; set; } = false;
         public string Terms { get; set; }
         public LoggingSettings Logging { get; set; }
         public ErrorHandlingSettings ErrorHandling { get; set; }
         public SecuritySettings Security { get; set; }
         public EmailSettings Email { get; set; }
         public StorageProviderSettings StorageProviders { get; set; }
+        /// <summary>The host this node runs on. Decides which providers it can use.</summary>
+        public ONODEHostingSettings ONODE { get; set; } = new ONODEHostingSettings();
         public OASISHyperDriveConfig OASISHyperDriveConfig { get; set; }
         public NativeImportSettings NativeImport { get; set; } = new NativeImportSettings();
         public SandboxSettings Sandbox { get; set; } = new SandboxSettings();
@@ -56,7 +60,10 @@ namespace NextGenSoftware.OASIS.API.DNA
         
         public ONETConfig ONET { get; set; } = new ONETConfig();
         public OfflineSessionGrantSettings OfflineSessionGrants { get; set; } = new OfflineSessionGrantSettings();
+        public MessagingPushSettings MessagingPush { get; set; } = new MessagingPushSettings();
 
+        /// <summary>The id of the OASIS system account. Boot finds that account by its email and sets this every boot, discarding any
+        /// value configured here, so leave it empty: a copied id that matches no record is never used.</summary>
         public string OASISSystemAccountId { get; set; }
         public string OASISAPIURL { get; set; }
         public string NetworkId { get; set; } = "onet-network";
@@ -347,6 +354,8 @@ namespace NextGenSoftware.OASIS.API.DNA
         public string DefaultModel { get; set; } = "gpt-5.4";
 
         /// <summary>The full list of model ids in the SERV catalog. Mirrors NextGenSoftware.OASIS.Web6.Core.Models.OpenServCatalog.Models and the OASIS IDE's OPENSERV_MODELS list - kept here too so the catalog is configurable/overridable per deployment without a code change.</summary>
+        // Replaced, not appended: a configured list is the list, otherwise it is added to these defaults.
+        [Newtonsoft.Json.JsonProperty(ObjectCreationHandling = Newtonsoft.Json.ObjectCreationHandling.Replace)]
         public List<string> AvailableModels { get; set; } = new List<string>
         {
             "gpt-5.5", "gpt-5.4", "gpt-5.4-mini", "gpt-5.4-nano",
@@ -408,6 +417,19 @@ namespace NextGenSoftware.OASIS.API.DNA
     public class SecuritySettings
     {
         public bool HideVerificationToken { get; set; }
+        /// <summary>
+        /// When true, a username or email counts as free only when the current provider and every provider named in
+        /// AutoFailOverProvidersForCheckIf...AlreadyInUse answered "not found"; any other answer refuses the sign-up or
+        /// change with "please try again". When false (default), only the current provider is asked and a failed lookup
+        /// counts as free. Turn it on only once each of those providers reports a missing avatar as not found.
+        /// </summary>
+        public bool StrictAvatarAvailabilityCheck { get; set; } = false;
+        /// <summary>
+        /// When true, MongoDB and SQLite claim the trimmed, lower-cased username and email in the same transaction as
+        /// the avatar write, so simultaneous sign-ups or renames cannot both succeed. Needs a MongoDB replica set.
+        /// Other providers give no such guarantee. Default false.
+        /// </summary>
+        public bool UniqueAvatarNames { get; set; } = false;
         public bool HideRefreshTokens { get; set; }
         public string SecretKey { get; set; }
         public int RemoveOldRefreshTokensAfterXDays { set; get; }

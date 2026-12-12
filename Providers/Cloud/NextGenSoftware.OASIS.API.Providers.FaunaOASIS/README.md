@@ -49,3 +49,9 @@ Target-framework compatibility is not proof that every native dependency or exte
 
 Published NuGet versions are immutable. Updated documentation ships with a new unpublished package version after checked promotion and publication. This metadata-backed guide does not replace product-specific API examples or claim unverified platform tests.
 
+
+## Native storage baseline
+
+Official local Fauna6.6.0 passed26sync+26async core-storage-v2 checks in [CI46195023225](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46195023225). Construct `new FaunaOASIS(databaseSecret, endpoint)` with the database-scoped secret held in protected configuration. The shipping client uses FQLv10 over HTTP, canonical `StoredRecordJson` entity encoding, acknowledged writes and ID-based graph rows. Default deletion persists a tombstone and excludes it from normal reads. Native CI independently verified zero remaining avatars, details and holons and removed the owned server/runtime/build caches.
+
+This is local native acceptance, not hosted endpoint availability, TLS/IAM, old stored-JSON migration, every provider interface or global HyperDrive certification. No credential belongs in source DNA or client code.

@@ -14,23 +14,27 @@ public partial class MongoDBOASIS : ICosmicSetCountQueryStorageProvider
 {
     public bool SupportsSetCount => true;
 
-    public async Task<OASISResult<long>> ExecuteCosmicSetCountAsync<T>(CosmicSetQueryPlan<T> plan,
+    public Task<OASISResult<long>> ExecuteCosmicSetCountAsync<T>(CosmicSetQueryPlan<T> plan,
         CancellationToken cancellationToken=default) where T:IHolon
+        =>ExecuteCqlSetCountAsync(plan,cancellationToken);
+    private async Task<OASISResult<long>> ExecuteCqlSetCountAsync<T>(CosmicSetQueryPlan<T> plan,
+        CancellationToken cancellationToken,MongoHeldTransactionCommands held=null) where T:IHolon
     {
         try
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (plan == null || plan.Left.Targets.Count != 1 || plan.Left.Targets[0].Provider != Core.Enums.ProviderType.MongoDBOASIS)
+            if (plan == null || plan.Anchor.Targets.Count != 1 || plan.Anchor.Targets[0].Provider != Core.Enums.ProviderType.MongoDBOASIS)
                 return ScalarCqlFailure<long>("CQL_PLAN_INVALID","One exclusively Mongo set-count plan is required.");
-            var source=CqlCapabilities.AdmitPlan(plan.Left);
+            var source=CqlCapabilities.AdmitPlan(plan.Anchor);
             if (source.IsError) return ScalarCqlFailure<long>(source.ErrorCode,source.Message,source.Exception);
             var stages=CosmicSetQueryPlanner.Plan(plan.Query,Core.Enums.ProviderType.MongoDBOASIS,
                 new CosmicQueryTarget(Core.Enums.ProviderType.MongoDBOASIS,CqlCapabilities),SetQueryCapabilities,plan.Options);
             if (stages.IsError) return ScalarCqlFailure<long>(stages.ErrorCode,stages.Message,stages.Exception);
-            var command=new MongoCqlTranslator().CompileSetCount(plan);
+            var command=new MongoCqlTranslator().CompileSetCount(stages.Result);
             if (!IsProviderActivated || _holonRepository is not HolonRepository repository)
                 return ScalarCqlFailure<long>("CQL_PROVIDER_NOT_READY","Activate MongoDB before native set count.");
-            var count=await repository.ExecuteNativeCqlCountAsync(command,cancellationToken).ConfigureAwait(false);
+            if(held!=null&&!ReferenceEquals(repository,held.Repository))return ScalarCqlFailure<long>("COSMIC_TRANSACTION_SOURCE_CHANGED","The captured MongoDB storage instance changed.");
+            var count=await repository.ExecuteNativeCqlCountAsync(command,cancellationToken,held?.Session,held?.Remaining()).ConfigureAwait(false);
             return new OASISResult<long>(count){IsLoaded=true};
         }
         catch(System.IO.InvalidDataException cause){return ScalarCqlFailure<long>("CQL_DATA_INVALID",cause.Message,cause);}

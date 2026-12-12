@@ -1,0 +1,245 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-11-29",
+  "source": "e35c30fc878723f969589c1c13d58828ffa7cc99",
+  "core": "7be9563b33cad547d7b60b6e9d146208c8b624b4",
+  "scope": "Current source/evidence reconciliation with individually bound native receipts; no new backend calls are made by this snapshot.",
+  "progress": {
+    "trackedProjects": 238,
+    "nonStorageFamilyRows": 75,
+    "storageSpecializedFamilyRows": 163,
+    "nativeAcceptedProjectRows": 134,
+    "nativeRegistryRows": 134,
+    "remainingFamilyRows": 29
+  },
+  "countPolicy": "Preserves historical family denominator. Nonstore/obsolete/covered rows below are not unimplemented storage backends and are not native passes. Compatibility rows do not create new canonical provider identities.",
+  "rows": [
+    {
+      "provider": "OracleObjectStorageOASIS",
+      "classification": "native-backend-and-record-contract-unverified",
+      "next": "Use existing isolated-account/service action where applicable; verify shipping constructor and complete native record semantics before acceptance. No compatible substitute or public CQL read earns storage credit."
+    },
+    {
+      "provider": "PinataOASIS",
+      "classification": "hosted-backend-and-native-record-contract-unverified",
+      "next": "Existing bot/pinning owner action. Mutable GUID index, encrypted records, acknowledgements and graph/version semantics require canonical binding; Kubo ownership is not Pinata."
+    },
+    {
+      "provider": "PolybaseOASIS",
+      "classification": "shipping-record-contract-explicitly-unavailable",
+      "next": "Current shipping methods return POLYBASEOASIS_NO_RECORD_STORE. Existing service/retirement decision remains; credentials alone cannot make storage complete."
+    },
+    {
+      "provider": "TelegramOASIS",
+      "classification": "native-backend-and-record-contract-unverified",
+      "next": "Use existing isolated-account/service action where applicable; verify shipping constructor and complete native record semantics before acceptance. No compatible substitute or public CQL read earns storage credit."
+    },
+    {
+      "provider": "PLANOASIS",
+      "classification": "backend-identity-unverified",
+      "next": "Existing owner action retained. Actual current constructor default is https://api.plan-systems.org/v1; old audit named api.plan.network. Neither is verified by this source audit; do not invent an API contract."
+    },
+    {
+      "provider": "DiscordOASIS",
+      "classification": "native-backend-and-record-contract-unverified",
+      "next": "Use existing isolated-account/service action where applicable; verify shipping constructor and complete native record semantics before acceptance. No compatible substitute or public CQL read earns storage credit."
+    },
+    {
+      "provider": "FarcasterOASIS",
+      "classification": "reviewed-non-record-store",
+      "next": "Existing FARCASTER_STORAGE_CLASSIFICATION_2026-11-25.md; social protocol lacks generic durable keyed record semantics. Capability/category correction remains engineering work; no native suite pass."
+    },
+    {
+      "provider": "LensOASIS",
+      "classification": "native-backend-and-record-contract-unverified",
+      "next": "Use existing isolated-account/service action where applicable; verify shipping constructor and complete native record semantics before acceptance. No compatible substitute or public CQL read earns storage credit."
+    },
+    {
+      "provider": "LensV2OASIS",
+      "classification": "social-publishing-not-record-store",
+      "next": "Existing matrix states hosted social publishing. Profile credentials do not establish replaceable/removable arbitrary record storage. Capability/service-version decision remains existing owner action."
+    },
+    {
+      "provider": "LoomOASIS",
+      "classification": "reviewed-non-record-store",
+      "next": "Existing PLAN_LOOM_CLASSIFICATION_2026-11-25.md; source targets Loom video REST, not Loomchain. Capability/category correction remains engineering work; no native suite pass."
+    },
+    {
+      "provider": "StoryProtocolOASIS",
+      "classification": "native-backend-and-record-contract-unverified",
+      "next": "Use existing isolated-account/service action where applicable; verify shipping constructor and complete native record semantics before acceptance. No compatible substitute or public CQL read earns storage credit."
+    },
+    {
+      "provider": "AlgoliaOASIS",
+      "classification": "native-backend-and-record-contract-unverified",
+      "next": "Use existing isolated-account/service action where applicable; verify shipping constructor and complete native record semantics before acceptance. No compatible substitute or public CQL read earns storage credit."
+    },
+    {
+      "provider": "BigQueryOASIS",
+      "classification": "native-backend-and-record-contract-unverified",
+      "next": "Use existing isolated-account/service action where applicable; verify shipping constructor and complete native record semantics before acceptance. No compatible substitute or public CQL read earns storage credit."
+    },
+    {
+      "provider": "CloudinaryOASIS",
+      "classification": "native-backend-and-record-contract-unverified",
+      "next": "Use existing isolated-account/service action where applicable; verify shipping constructor and complete native record semantics before acceptance. No compatible substitute or public CQL read earns storage credit."
+    },
+    {
+      "provider": "DatabricksOASIS",
+      "classification": "native-backend-and-record-contract-unverified",
+      "next": "Use existing isolated-account/service action where applicable; verify shipping constructor and complete native record semantics before acceptance. No compatible substitute or public CQL read earns storage credit."
+    },
+    {
+      "provider": "MotherDuckOASIS",
+      "classification": "managed-backend-unverified",
+      "next": "Local DuckDB52/52 and10configuration controls remain separate. Must use actual MotherDuck extension/catalog/token, never relabel local DuckDB."
+    },
+    {
+      "provider": "RedshiftOASIS",
+      "classification": "native-backend-and-record-contract-unverified",
+      "next": "Use existing isolated-account/service action where applicable; verify shipping constructor and complete native record semantics before acceptance. No compatible substitute or public CQL read earns storage credit."
+    },
+    {
+      "provider": "SnowflakeOASIS",
+      "classification": "native-backend-and-record-contract-unverified",
+      "next": "Use existing isolated-account/service action where applicable; verify shipping constructor and complete native record semantics before acceptance. No compatible substitute or public CQL read earns storage credit."
+    },
+    {
+      "provider": "TigrisOASIS",
+      "classification": "product-native-backend-unverified",
+      "next": "Existing Tigris owner action; MinIO/S3 compatibility is not Tigris-native evidence."
+    },
+    {
+      "provider": "VercelKVOASIS",
+      "classification": "native-backend-and-record-contract-unverified",
+      "next": "Use existing isolated-account/service action where applicable; verify shipping constructor and complete native record semantics before acceptance. No compatible substitute or public CQL read earns storage credit."
+    },
+    {
+      "provider": "XataOASIS",
+      "classification": "native-backend-and-record-contract-unverified",
+      "next": "Use existing isolated-account/service action where applicable; verify shipping constructor and complete native record semantics before acceptance. No compatible substitute or public CQL read earns storage credit."
+    },
+    {
+      "provider": "Web3CoreOASIS",
+      "classification": "contract-client-not-provider",
+      "next": "Preserve existing scoped matrix evidence; no additional native pass or new admitted identity. See current release gates."
+    },
+    {
+      "provider": "HoloOASIS.Desktop",
+      "classification": "obsolete-owner-instruction",
+      "next": "Preserve existing scoped matrix evidence; no additional native pass or new admitted identity. See current release gates."
+    },
+    {
+      "provider": "HoloOASIS.Edge",
+      "classification": "replication-target-not-storage-provider",
+      "next": "Preserve existing scoped matrix evidence; no additional native pass or new admitted identity. See current release gates."
+    },
+    {
+      "provider": "EdgeSQLiteOASIS",
+      "classification": "sync-journal-not-storage-provider",
+      "next": "Preserve existing scoped matrix evidence; no additional native pass or new admitted identity. See current release gates."
+    },
+    {
+      "provider": "EASOASIS",
+      "classification": "attestation-not-record-store",
+      "next": "Preserve existing scoped matrix evidence; no additional native pass or new admitted identity. See current release gates."
+    },
+    {
+      "provider": "Neo4jOASIS2",
+      "classification": "canonical-wrapper-covered-not-separate-native-run",
+      "next": "Preserve existing scoped matrix evidence; no additional native pass or new admitted identity. See current release gates."
+    },
+    {
+      "provider": "CloudflareOASIS",
+      "classification": "controlled-only-native-consistency-contract-open",
+      "next": "Preserve existing scoped matrix evidence; no additional native pass or new admitted identity. See current release gates."
+    },
+    {
+      "provider": "ThreeFoldOASIS",
+      "classification": "controlled-only-QSS-native-contract-open",
+      "next": "Preserve existing scoped matrix evidence; no additional native pass or new admitted identity. See current release gates."
+    }
+  ],
+  "globalGates": {
+    "retained": "Preserve real MongoDB/SQLite/SQLServer triad and scoped NativePriorityRouting proofs; no rerun.",
+    "controlPlane": "ProviderSwitcher canonical registry and activation-before-publication fixed; native46109531969SQLite/LocalFile2/2 and WEB4build46109274477 retained.",
+    "open": "Hosted WEB4 multi-provider behavior and broader eligible-provider fan-out; native baseline alone is not durability/identity/fee/lifecycle admission. Exclude explicit non-record-stores and controlled-only targets from native acceptance cohorts.",
+    "protected": "No shared Atlas operations or delivery535/543 mutation."
+  },
+  "ownerActions": "Existing ACTIONS-FOR-DAVID entries retained; corrected stale local-engine/constructor context without adding accounts/payments or competing decisions.",
+  "cleanup": {
+    "localRuntimeCreated": false,
+    "localBuildRun": false,
+    "localDownloadCreated": false,
+    "backendCalls": 0
+  },
+  "previousSnapshot": {
+    "source": "3a2326a5d51ccad1e024bc9db55c8de627daeaa7",
+    "core": "15ee147ff6b0a2c10c225b4a87afb61149290fd0",
+    "progress": {
+      "trackedProjects": 238,
+      "nonStorageFamilyRows": 75,
+      "storageSpecializedFamilyRows": 163,
+      "nativeAcceptedProjectRows": 129,
+      "nativeRegistryRows": 129,
+      "remainingFamilyRows": 34
+    }
+  },
+  "acceptedSincePreviousSnapshot": [
+    {
+      "provider": "CloudflareD1OASIS",
+      "previousClassification": {
+        "provider": "CloudflareD1OASIS",
+        "classification": "native-backend-and-record-contract-unverified",
+        "next": "Use existing isolated-account/service action where applicable; verify shipping constructor and complete native record semantics before acceptance. No compatible substitute or public CQL read earns storage credit."
+      },
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/cloudflared1oasis-native-2026-11-29.json",
+      "run": 46241178097,
+      "scope": "Official local Explorer native52+2fresh keys/SDK count0/cleanup; hosted API/legacy migration gates separate."
+    },
+    {
+      "provider": "LanceDBOASIS",
+      "previousClassification": {
+        "provider": "LanceDBOASIS",
+        "classification": "native-backend-and-record-contract-unverified",
+        "next": "Use existing isolated-account/service action where applicable; verify shipping constructor and complete native record semantics before acceptance. No compatible substitute or public CQL read earns storage credit."
+      },
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/lancedboasis-native-2026-11-29.json",
+      "run": 46230679032,
+      "scope": "Official embedded SDK native52; focused derived/ownership46231538878; managed cloud/legacy migration remain separate."
+    },
+    {
+      "provider": "NetlifyBlobsOASIS",
+      "previousClassification": {
+        "provider": "NetlifyBlobsOASIS",
+        "classification": "native-backend-and-record-contract-unverified",
+        "next": "Use existing isolated-account/service action where applicable; verify shipping constructor and complete native record semantics before acceptance. No compatible substitute or public CQL read earns storage credit."
+      },
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/netlifyblobsoasis-runtime-native-2026-11-29.json",
+      "run": 46238679086,
+      "scope": "Official explicit uncached runtime native52+2keys/independent files0/cleanup; original API prefix/managed gates separate."
+    },
+    {
+      "provider": "NileOASIS",
+      "previousClassification": {
+        "provider": "NileOASIS",
+        "classification": "first-party-native-protocol-blocked",
+        "next": "Real official engine/Npgsql9.0.3 fails ParseComplete/RowDescriptionMessage before suite in46204722388/46205454787. Existing hosted action separate; agent-owned protocol investigation, no backend rerun without changed hypothesis."
+      },
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/nileoasis-native-2026-11-29.json",
+      "run": 46234560520,
+      "scope": "Official testingcontainer native52+2Nile-key modes/independent raw tables0/cleanup; managed gates separate."
+    },
+    {
+      "provider": "FastlyOASIS",
+      "previousClassification": {
+        "provider": "FastlyOASIS",
+        "classification": "native-backend-and-record-contract-unverified",
+        "next": "Use existing isolated-account/service action where applicable; verify shipping constructor and complete native record semantics before acceptance. No compatible substitute or public CQL read earns storage credit."
+      },
+      "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/fastlyoasis-viceroy-native-2026-11-30.json",
+      "run": 46383230051,
+      "scope": "Official Viceroy Compute KV local-runtime only. Managed acceptance remains open."
+    }
+  ]
+}

@@ -67,7 +67,7 @@ virtual mapping end to end. Follow with mixed-source federation, explicit
 owned snapshot saves, and opt-in hybrid caching. Validate each provider's
 capabilities before extending the feature to it.
 7 November checkpoint: coverage is119scoped local/92liveHTTP/28functional browser.
-[Dapr's bounded live read/federation flow](DAPR_CQL_MVP.md) passes source durability,
+[Dapr's bounded live read/federation flow](https://github.com/NextGenSoftwareUK/OASIS/blob/cf68831a1f33/Docs/WIP/COSMIC%20ORM/DAPR_CQL_MVP.md) passes source durability,
 snapshot reuse/privacy and exact SQLite/Neo4j replicas. Its browser gate remains
 open. The dated counts below are retained historical checkpoints; CURRENT_STATUS
 owns current release state. Full provider implementation and EF/NHibernate parity remain incomplete.
@@ -206,3 +206,15 @@ Updated 2 November 2026. Full programme remains incomplete. [CURRENT_STATUS](CUR
 Only HyperDrive V2 receives implementation changes; document legacy gaps without fixing legacy code. Preserve root-cause-only policy and explicit capability errors. No overall completion percentage follows from focused demos.
 
 [Acceptance checklist](CQL_PARITY_CHECKLIST.md) · [Detailed backlog](AFTER_DEMO_BACKLOG.md) · [Original requirements/history](Archive/COSMIC_ORM_IMPLEMENTATION_ROADMAP_history_2026-10-27.md) · [Prior milestone history](Archive/COSMIC_ORM_IMPLEMENTATION_ROADMAP_before_hosted_reconciliation_2026-11-02.md).
+
+## Qualified model breadth checkpoint - 29 November 2026 UTC
+
+Native model batch [46228213165](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46228213165) passed17cases (5managed/12native) on Root159ad90a/Core6151355f: M04 fixed typed references4, M26 logical migrations4, canonical indexes5 and mapped scalar indexes4. All21artifact entries, four separate source receipts/TRX families, actual WEB4 compilation and exact owned cleanup were inspected in memory; ZIP not retained.
+
+Corrected M26 precision/changed-added-value guard [46230009891](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46230009891) passed4cases (1managed/3native) on frozen Root282d21be/Coref282f4fc. Each provider12groups/13timings/2owned IDs; successfulHolonWrites=6 counts acknowledged batches, not rows. Exact Decimal defaults/retired restoration and a one-unit-at-eight-decimal-places business edit are checked without extra cases, IDs or write batches.
+
+Exact282d [portable46230013418](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46230013418) compiled Core net10.0, Core netstandard2.1 and HoloOASIS.Unity netstandard2.1; three hashed outputs, no backend calls/native tests/conductor, owned ignored outputs/caches absent. This is compiler evidence, not native Unity/runtime acceptance.
+
+Read-only159ad90a→282d Git-object comparison found only M26 plan/fixture, its ledger, Core pin/gitlink changed. M04 and canonical/mapped-index shipping files are byte-identical, so their accepted native proofs are retained without replay. Image282d run46230417580 is still building at this receipt; package and hosted/deployment acceptance remain pending. Full M04/M25/M26 remain OPEN; main153/168 and extensions4/13 unchanged. No optimizer-use, native FK/target-existence, physical DDL/full-store migration, universal uniqueness or full parity credit.
+
+Next claimed source families are inverse typed collections, explicitly opted-in native stored-domain uniqueness, and M27 deterministic migration bundles/private history with actual generated C# compile+apply fixtures. These remain nonshipping/pending; full logical uniqueness and universal migrations remain part of the ultimate parity goal. Prior owner placement decisions, retained delivery obligations and accepted provider cohorts remain unchanged; no unrelated matrix replay. Compact proofs: [17-case native](GPT_MODEL_BATCH_159ad90a_NATIVE_ACCEPTANCE_2026-11-29.json), [corrected precision native](GPT_M26_282d21be_NATIVE_ACCEPTANCE_2026-11-29.json), [portable outputs](GPT_MODEL_BATCH_282d21be_PORTABLE_ACCEPTANCE_2026-11-29.json), [unchanged-scope identity](GPT_MODEL_BATCH_282d21be_UNCHANGED_SCOPE_2026-11-29.json).

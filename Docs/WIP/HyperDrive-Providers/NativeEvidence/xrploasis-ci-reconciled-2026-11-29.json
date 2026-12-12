@@ -1,0 +1,44 @@
+{
+  "provider": "XRPLOASIS",
+  "suite": "core-storage-v2",
+  "mode": "native",
+  "run": 45428788230,
+  "url": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/45428788230",
+  "source": "85339996de86ef0ab2920577268e597d97e1ebc8",
+  "workflow": ".github/workflows/xrpl-native-storage.yml",
+  "workflowSha256": "3e0a055a6f89b4bed547799561e4f3a88a80800265e5d194a7293efebbd3fe7e",
+  "nativeTest": "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.XRPLOASIS.IntegrationTests/XRPLNativeStorageConformanceTests.cs",
+  "nativeTestSha256": "a5c411bf9372c1c0805efecbe6e0c8f3c77f505fc0d123c9e82e3d0c48b84b86",
+  "jobs": [
+    {
+      "id": 138568009612,
+      "name": "storage",
+      "conclusion": "success"
+    }
+  ],
+  "sync": 26,
+  "async": 26,
+  "conclusion": "success",
+  "providerPath": "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.XRPLOASIS",
+  "providerTree": "0a5ac5f22e1d387f6a868b26d9c54c3a850c3ddf",
+  "currentParent": "2bc4e300a187921554b9bef56629fbe6a2f5d032",
+  "currentProviderTree": "0a5ac5f22e1d387f6a868b26d9c54c3a850c3ddf",
+  "providerTreeUnchanged": true,
+  "logSha256": "14f04f4b0eb3bb970e75468252c57235b76f30b9ed8557386f1f32a3ed37e999",
+  "retainedLogFacts": [
+    "2026-11-24T15:57:48.5562242Z Test Run Successful.",
+    "2026-11-24T15:57:48.5562533Z Total tests: 2",
+    "2026-11-24T15:57:48.5562790Z      Passed: 2",
+    "2026-11-24T15:57:48.6222518Z XRPL passed both storage modes against a standalone ledger."
+  ],
+  "assertions": {
+    "nativeCases": 2,
+    "syncChecks": 26,
+    "asyncChecks": 26,
+    "fixtureCleanupComplete": true,
+    "skipped": 0
+  },
+  "scope": "Original real isolated devnet/standalone/regtest native storage adapter only; public network consensus, hosted writes, remaining interfaces and current shared graph remain separate.",
+  "evidence": "Compact hash-bound original CI success and immutable actual constructor/26-per-mode cleanup assertions, not fabricated raw reports. No backend rerun or new provider credit.",
+  "cleanup": "Original successful workflow owns and tears down native ledger/services and temporary fixtures. No claim of independently asserted image/cache/build or every physical path absence beyond the frozen workflow."
+}

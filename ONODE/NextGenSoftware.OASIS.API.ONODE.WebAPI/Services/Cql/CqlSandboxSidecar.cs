@@ -30,6 +30,7 @@ internal static class CqlSandboxSidecar
     /// </summary>
     public static bool IsDeferred(ProviderType provider)
     {
+        if (IsHolo(provider)) return true;
         var status = Control("status");
         if (status == null) return false;
         lock (Sync)
@@ -51,6 +52,13 @@ internal static class CqlSandboxSidecar
     /// <summary>For the synchronous source resolver. Returns the action that releases the lease, or null if none was taken.</summary>
     public static Action Acquire(ProviderType provider)
     {
+        if (IsHolo(provider))
+        {
+            // ASP.NET Core has no synchronization context, so waiting here cannot deadlock.
+            var holo = HoloOasisOnDemand.Current;
+            holo.AcquireAsync(CancellationToken.None).GetAwaiter().GetResult();
+            return holo.Release;
+        }
         var ensure = Control("ensure/" + provider);
         if (ensure == null) return null;
         using (var response = Client.Send(new HttpRequestMessage(HttpMethod.Post, ensure))) Require(response);
@@ -60,12 +68,24 @@ internal static class CqlSandboxSidecar
     /// <summary>Holds a lease while an asynchronous operation, such as source activation, runs.</summary>
     public static async Task<IAsyncDisposable> AcquireAsync(ProviderType provider, CancellationToken cancellationToken)
     {
-        var ensure = Control("ensure/" + provider);
+        if (IsHolo(provider))
+        {
+            var holo = HoloOasisOnDemand.Current;
+            await holo.AcquireAsync(cancellationToken);
+            return new Lease(null, holo.Release);
+        }
+        return await AcquireAsync(provider.ToString(), cancellationToken);
+    }
+
+    /// <summary>As above, for a sidecar that is not a CQL source.</summary>
+    public static async Task<IAsyncDisposable> AcquireAsync(string name, CancellationToken cancellationToken)
+    {
+        var ensure = Control("ensure/" + name);
         if (ensure == null) return new Lease(null);
         // Not cancellable once sent: the supervisor counts the lease, so its answer is needed to release it.
         cancellationToken.ThrowIfCancellationRequested();
         using (var response = await Client.PostAsync(ensure, null, CancellationToken.None)) Require(response);
-        return new Lease(Control("release/" + provider));
+        return new Lease(Control("release/" + name));
     }
 
     /// <summary>The supervisor's JSON list of sidecar states, or null when sidecars do not run on demand.</summary>
@@ -74,6 +94,18 @@ internal static class CqlSandboxSidecar
         var status = Control("status");
         return status == null ? null : await Client.GetStringAsync(status, cancellationToken);
     }
+
+    /// <summary>Whether the supervisor is running this sidecar now. Asking does not start it.</summary>
+    public static async Task<bool> IsRunningAsync(string name)
+    {
+        using var sidecars = System.Text.Json.JsonDocument.Parse(await StatusAsync(CancellationToken.None) ?? "[]");
+        foreach (var item in sidecars.RootElement.EnumerateArray())
+            if (item.GetProperty("name").GetString() == name) return item.GetProperty("state").GetString() != "stopped";
+        return false;
+    }
+
+    private static bool IsHolo(ProviderType provider)
+        => HoloOasisOnDemand.Current != null && provider.ToString() == HoloOasisOnDemand.Name;
 
     private static void Require(HttpResponseMessage response)
     {
@@ -84,9 +116,11 @@ internal static class CqlSandboxSidecar
     private sealed class Lease : IAsyncDisposable
     {
         private readonly Uri release;
-        public Lease(Uri release) => this.release = release;
+        private readonly Action local;
+        public Lease(Uri release, Action local = null) { this.release = release; this.local = local; }
         public async ValueTask DisposeAsync()
         {
+            local?.Invoke();
             if (release != null) { using var released = await Client.PostAsync(release, null, CancellationToken.None); }
         }
     }

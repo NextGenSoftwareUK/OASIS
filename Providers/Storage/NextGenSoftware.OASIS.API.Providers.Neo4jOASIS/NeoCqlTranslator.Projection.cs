@@ -18,6 +18,8 @@ internal sealed partial class NeoCqlTranslator
     internal (string State, string Value) TranslateProjectionColumn(CosmicProjectionColumn column)
     {
         if (column == null) throw new System.ArgumentNullException(nameof(column));
+        if(column.Function==CosmicProjectionFunction.TypedExpression)
+            return TranslateTypedExpression(column.Expression);
         if (column.Function == CosmicProjectionFunction.None) return TranslateProjectionPath(column.Path);
         if(column.IsUtcDatePart)
         {
@@ -26,6 +28,14 @@ internal sealed partial class NeoCqlTranslator
             var utcSource=TranslateProjectionPath(column.Path);
             return (utcSource.State,"CASE WHEN ("+utcSource.State+")=2 THEN "+
                 NeoCqlUtcDateParts.Value(column.Function,"datetime("+utcSource.Value+")")+" ELSE null END");
+        }
+        if (column.Function == CosmicProjectionFunction.UserFunction)
+        {
+            if(column.UserFunction?.CypherTemplate == null)
+                throw new System.NotSupportedException("CQL_CAPABILITY_UNSUPPORTED: the user-defined function has no Cypher translation.");
+            var userSource=TranslateProjectionPath(column.Path);
+            var applied="("+CosmicQueryFunction.Substitute(column.UserFunction.CypherTemplate,userSource.Value,index=>Bind(column.UserFunctionArguments[index]))+")";
+            return (userSource.State,"CASE WHEN ("+userSource.State+")=2 THEN "+applied+" ELSE null END");
         }
         if (column.Function == CosmicProjectionFunction.Int32ToTextCase)
         {
@@ -119,7 +129,7 @@ internal sealed partial class NeoCqlTranslator
     internal (string State, string Value) TranslateProjectionPath(CosmicQueryPath path)
     {
         var operand = Operand(path);
-        var missing = path.IsMetadata ? _projection + "[" + Bind(NeoCqlProjection.PathKey(path.Segments) + "_kind") + "] IS NULL" : "false";
+        var missing = path.IsMetadata ? ProjectionFor(path) + "[" + Bind(NeoCqlProjection.PathKey(path.Segments) + "_kind") + "] IS NULL" : "false";
         var state = "CASE WHEN " + missing + " THEN 0 WHEN " + operand.Null + " THEN 1 WHEN "
             + Total(operand.Guard) + " THEN 2 ELSE 3 END";
         var value = "CASE WHEN " + Total(operand.Guard) + " THEN " + operand.Value + " ELSE null END";

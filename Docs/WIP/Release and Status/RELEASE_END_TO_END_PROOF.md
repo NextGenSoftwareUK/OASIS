@@ -44,4 +44,4 @@ The selected workflow must prove, in one run:
 - The staging gate implementation is now promoted through PR488 to master91684d3d, with disabled staging/production push autodeploys and required human reviewer dellams. Its first live run38681331496 correctly stopped before deployment because the scoped Railway credential was absent. This proves a fail-closed prerequisite, not accepted staging, approval or production rollout; owner setup remains required in [the checklist](ACTIONS-FOR-DAVID.md).
 - OurWorld Unity Cloud requires owner organization/project and scoped credentials. Physical-device, two-device and Unity IL2CPP acceptance remain unproved.
 
-See [release status](OASIS_RELEASE_STATUS.md), [operations](RELEASE_WORKFLOW_OPERATIONS.md), [promotion policy](../DEVELOPMENT_TO_MASTER_PROMOTION.md) and [Unity Cloud access](<../Our World/OURWORLD_UNITY_CLOUD_ACCESS.md>).
+See [release status](OASIS_RELEASE_STATUS.md), [operations](RELEASE_WORKFLOW_OPERATIONS.md), [promotion policy](../../Devs/DEVELOPMENT_TO_MASTER_PROMOTION.md) and [Unity Cloud access](<../Our World/OURWORLD_UNITY_CLOUD_ACCESS.md>).

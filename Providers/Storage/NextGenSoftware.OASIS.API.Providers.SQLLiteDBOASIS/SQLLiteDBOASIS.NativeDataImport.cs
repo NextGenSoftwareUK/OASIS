@@ -50,17 +50,18 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS
             try
             {
                 using var lease = await OpenNativeAsync(connection, cancellationToken);
+                var owned=await ConcreteOwnedNativeSourcesAsync(lease.Connection,lease.Transaction,cancellationToken).ConfigureAwait(false);
                 var tables = new List<string>();
-                using (var command = lease.Connection.CreateCommand())
+                using (var command = lease.CreateCommand())
                 {
                     command.CommandText = "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite\\_%' ESCAPE '\\' ORDER BY name";
                     using var reader = await command.ExecuteReaderAsync(cancellationToken);
-                    while (await reader.ReadAsync(cancellationToken)) tables.Add(reader.GetString(0));
+                    while (await reader.ReadAsync(cancellationToken)) {var name=reader.GetString(0);if(!owned.Contains(name))tables.Add(name);}
                 }
                 var sources = new List<NativeDataSource>();
                 foreach (var table in tables)
                 {
-                    using var count = lease.Connection.CreateCommand();
+                    using var count = lease.CreateCommand();
                     count.CommandText = $"SELECT COUNT(*) FROM {Quote(table)}";
                     sources.Add(new NativeDataSource(table, "table", Convert.ToInt64(await count.ExecuteScalarAsync(cancellationToken))));
                 }
@@ -88,10 +89,11 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS
             {
                 if (pageSize < 1) throw new ArgumentException("Page size must be at least 1.");
                 using var lease = await OpenNativeAsync(connection, cancellationToken);
-                var keyColumns = await PrimaryKeyAsync(lease.Connection, sourceName, cancellationToken);
+                await RequireExternalNativeSourceAsync(lease,sourceName,cancellationToken).ConfigureAwait(false);
+                var keyColumns = await PrimaryKeyAsync(lease.Connection, sourceName, cancellationToken,lease.Transaction);
                 long after = continuationToken == null ? long.MinValue : long.Parse(continuationToken, System.Globalization.CultureInfo.InvariantCulture);
 
-                using var command = lease.Connection.CreateCommand();
+                using var command = lease.CreateCommand();
                 command.CommandText = $"SELECT rowid AS __oasis_rowid, * FROM {Quote(sourceName)} WHERE rowid > $after ORDER BY rowid LIMIT $take";
                 command.Parameters.AddWithValue("$after", after);
                 command.Parameters.AddWithValue("$take", pageSize + 1);
@@ -187,7 +189,8 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS
             try
             {
                 using var lease = await OpenNativeAsync(null, cancellationToken);
-                var schema = await NativeTableColumnsAsync(lease.Connection, sourceName, cancellationToken);
+                await RequireExternalNativeSourceAsync(lease,sourceName,cancellationToken).ConfigureAwait(false);
+                var schema = await NativeTableColumnsAsync(lease.Connection, sourceName, cancellationToken,lease.Transaction);
                 var columns = schema.Select(column => column.Name).ToHashSet(StringComparer.Ordinal);
                 if (matches.Any(match => !columns.Contains(match.Field)) || fields.Any(field => !columns.Contains(field)))
                     return Error("NATIVE_QUERY_INVALID", "The filter and projection must select named table columns.");
@@ -197,7 +200,7 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS
                 var projected = fields.Concat(keyColumns).Distinct(StringComparer.Ordinal).ToArray();
                 using var budget = new SqliteCqlReadBudget(lease.Connection, cancellationToken,
                     deadline: TimeSpan.FromSeconds(Math.Min(30, NativeImportOptions.ReadTimeout.TotalSeconds)));
-                using var command = lease.Connection.CreateCommand();
+                using var command = lease.CreateCommand();
                 command.CommandTimeout = Math.Max(1, (int)Math.Ceiling(NativeImportOptions.ReadTimeout.TotalSeconds));
                 var predicateSql = matches.Count == 0 ? "1=1" : CompileNativePredicateSql(matches, command);
                 command.CommandText = $"SELECT rowid, {string.Join(", ", projected.Select(Quote))} FROM {Quote(sourceName)} " +
@@ -281,15 +284,16 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS
         }
 
         /// <summary>Declared primary-key columns in key order; empty when the table has none. Refuses unknown and WITHOUT ROWID tables.</summary>
-        private static async Task<IReadOnlyList<string>> PrimaryKeyAsync(SqliteConnection connection, string table, CancellationToken cancellationToken) =>
-            (await NativeTableColumnsAsync(connection, table, cancellationToken))
+        private static async Task<IReadOnlyList<string>> PrimaryKeyAsync(SqliteConnection connection, string table, CancellationToken cancellationToken,SqliteTransaction transaction=null) =>
+            (await NativeTableColumnsAsync(connection, table, cancellationToken,transaction))
                 .Where(column => column.Position > 0).OrderBy(column => column.Position).Select(column => column.Name).ToList();
 
         private static async Task<IReadOnlyList<(int Position, string Name)>> NativeTableColumnsAsync(
-            SqliteConnection connection, string table, CancellationToken cancellationToken)
+            SqliteConnection connection, string table, CancellationToken cancellationToken,SqliteTransaction transaction=null)
         {
             using (var exists = connection.CreateCommand())
             {
+                exists.Transaction=transaction;
                 exists.CommandText = "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = $name AND name NOT LIKE 'sqlite\\_%' ESCAPE '\\'";
                 exists.Parameters.AddWithValue("$name", table);
                 var sql = await exists.ExecuteScalarAsync(cancellationToken) as string
@@ -299,6 +303,7 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS
             }
             var columns = new List<(int Position, string Name)>();
             using var info = connection.CreateCommand();
+            info.Transaction=transaction;
             info.CommandText = $"PRAGMA table_info({Quote(table)})";
             using var reader = await info.ExecuteReaderAsync(cancellationToken);
             while (await reader.ReadAsync(cancellationToken))
@@ -311,14 +316,20 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS
         {
             private readonly string _temporaryFile;
             public SqliteConnection Connection { get; }
+            public SqliteTransaction Transaction {get;}
+            public SqliteCommand CreateCommand()
+            {var command=Connection.CreateCommand();command.Transaction=Transaction;return command;}
 
-            public NativeLease(SqliteConnection connection, string temporaryFile) { Connection = connection; _temporaryFile = temporaryFile; }
+            public NativeLease(SqliteConnection connection, string temporaryFile)
+            {
+                Connection=connection;_temporaryFile=temporaryFile;
+                try{Transaction=connection.BeginTransaction(deferred:true);}catch{connection.Dispose();throw;}
+            }
 
             public void Dispose()
             {
-                Connection.Dispose();
+                try{Transaction.Dispose();}finally{Connection.Dispose();}
                 if (_temporaryFile == null) return;
-                SqliteConnection.ClearAllPools();
                 try { File.Delete(_temporaryFile); } catch (IOException) { }
             }
         }
@@ -355,7 +366,7 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS
             File.WriteAllBytes(path, bytes);
             try
             {
-                var builder = new SqliteConnectionStringBuilder { DataSource = path, Mode = SqliteOpenMode.ReadOnly };
+                var builder = new SqliteConnectionStringBuilder { DataSource = path, Mode = SqliteOpenMode.ReadOnly,Pooling=false };
                 return new NativeLease(await OpenReadOnlyAsync(builder.ToString(), cancellationToken), path);
             }
             catch

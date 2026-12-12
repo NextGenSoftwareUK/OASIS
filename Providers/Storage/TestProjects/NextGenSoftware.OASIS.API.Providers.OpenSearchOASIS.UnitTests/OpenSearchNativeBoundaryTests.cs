@@ -200,13 +200,17 @@ public class OpenSearchNativeBoundaryTests
     [DataRow(false)]
     public async Task IndexCreationOrExistingIndicesAreExplicitlyAcknowledged(bool existing)
     {
-        var writes = 0; var heads = 0;
+        var writes = 0; var heads = 0; var mappings = 0;
         using var http = new HttpClient(new Handler { Respond = (request, _) => {
             if (request.Method == HttpMethod.Head)
             {
                 heads++; return Task.FromResult(new HttpResponseMessage(existing ? HttpStatusCode.OK : HttpStatusCode.NotFound));
             }
-            Assert.AreEqual(HttpMethod.Put, request.Method); writes++;
+            Assert.AreEqual(HttpMethod.Put, request.Method);
+            // The additive CQL content-field mapping is applied to the holon index on every activation.
+            if (request.RequestUri!.AbsolutePath == "/oasis_holons/_mapping")
+            { mappings++; return Task.FromResult(Response(new { acknowledged = true })); }
+            writes++;
             return Task.FromResult(Response(new { acknowledged = true, shards_acknowledged = true,
                 index = request.RequestUri!.AbsolutePath.TrimStart('/') }));
         }});
@@ -214,6 +218,7 @@ public class OpenSearchNativeBoundaryTests
         Assert.IsFalse((await provider.ActivateProviderAsync()).IsError);
         Assert.IsTrue(provider.IsProviderActivated); Assert.AreEqual(3, heads);
         Assert.AreEqual(existing ? 0 : 3, writes);
+        Assert.AreEqual(1, mappings);
     }
 
     [TestMethod]

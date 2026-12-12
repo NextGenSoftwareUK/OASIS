@@ -20,7 +20,7 @@ Valkey source stays and verified temporary Mongo data is removed.
 
 ## Execution and limits
 
-[Shared C# walkthrough](../../../Examples/CosmicCqlDemo/IdentityFederationWalkthrough.cs)
+[Shared C# walkthrough](../../../../Examples/CosmicCqlDemo/IdentityFederationWalkthrough.cs)
 freezes selected IDs, creates explicit scope and separate trusted catalogues, then
 calls HolonManager's federated executor. Both native providers evaluate
 `Where(row => selectedIds.Contains(row.Id))` with bounded input.
@@ -83,4 +83,4 @@ unchanged. Corrected actual hub -VerifyOnly and interactive restart/query/stop p
 Scripts under Scripts/TestHosts: prepare-cosmic-valkey-linux.py,
 run-cosmic-valkey-linux.py and Run-CosmicValKeyLinuxDemo.ps1. Runtime preparation
 reuses admitted hashes; do not recreate an existing source.
-[Full resource/cleanup ledger](ENVIRONMENT_AND_CLEANUP_LEDGER.md).
+[Full resource/cleanup ledger](../ENVIRONMENT_AND_CLEANUP_LEDGER.md).

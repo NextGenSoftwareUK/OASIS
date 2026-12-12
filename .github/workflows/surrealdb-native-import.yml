@@ -1,0 +1,65 @@
+name: SurrealDB native data import
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [work/surreal-v3, Development]
+    paths:
+      - '.github/workflows/surrealdb-native-import.yml'
+      - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.SurrealDBOASIS/SurrealDBOASIS.NativeDataImport.cs'
+      - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.SurrealDBOASIS.IntegrationTests/SurrealDBNativeImportAcceptanceTests.cs'
+      - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.SurrealDBOASIS.IntegrationTests/SurrealDBVirtualQueryTests.cs'
+      - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.SurrealDBOASIS/SurrealDBOASIS.NativeDataQuery.cs'
+
+permissions:
+  contents: read
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Read the recorded Libraries revision
+        id: libraries
+        run: |
+          revision="$(sed -n 's/^LIBRARIES_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.libraries.outputs.revision }}
+          path: NextGenSoftware-Libraries
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Import from a real SurrealDB server
+        working-directory: OASIS
+        shell: bash
+        run: |
+          export OASIS_SURREALDB_IMPORT_KEY="$(openssl rand -hex 32)"
+          echo "::add-mask::$OASIS_SURREALDB_IMPORT_KEY"
+          # Both supported major versions of the server.
+          for tag in v2 v3.3.5; do
+          image="docker.io/surrealdb/surrealdb:$tag"
+          container="$(docker run --detach --publish 127.0.0.1:18001:8000 "$image" \
+            start --user root --pass "$OASIS_SURREALDB_IMPORT_KEY" memory)"
+          curl --fail --silent --show-error --retry 35 --retry-delay 2 --retry-all-errors --max-time 5 http://127.0.0.1:18001/health
+          dotnet test Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.SurrealDBOASIS.IntegrationTests \
+            --filter "FullyQualifiedName~SurrealDBNativeImportAcceptanceTests|FullyQualifiedName~SurrealDBVirtualQueryTests" --logger "trx;LogFileName=import-${tag}.trx" \
+            --results-directory "$RUNNER_TEMP/results" -m:2 -nr:false -p:UseSharedCompilation=false
+          # A skipped or unmatched test must not count as a pass.
+          grep -q '<Counters total="2" executed="2" passed="2"' "$RUNNER_TEMP/results/import-${tag}.trx"
+          docker rm --force --volumes "$container"
+          done

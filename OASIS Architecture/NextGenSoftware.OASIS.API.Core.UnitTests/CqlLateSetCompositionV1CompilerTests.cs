@@ -56,8 +56,10 @@ public sealed class CqlLateSetCompositionV1CompilerTests
     {
         var actor=Guid.NewGuid();var request=Request();request.OutputColumns=null;
         Assert.Throws<ArgumentException>(()=>CqlV1Compiler.CompileSet(request,actor,ProviderType.MongoDBOASIS));
+        // Selected leaves with selected output stages are a supported projected set since a083e4f (backend
+        // recursive SQL sets); the stages bind to the projected output aliases instead of being ambiguous.
         request.Left.Columns=request.Right.Columns=new[]{new CqlProjectionV1Column{Field="Name",Alias="label"}};
-        Assert.Throws<ArgumentException>(()=>CqlV1Compiler.CompileProjectedSet(request,actor,ProviderType.MongoDBOASIS));
+        Assert.NotNull(CqlV1Compiler.CompileProjectedSet(request,actor,ProviderType.MongoDBOASIS));
         request=Request();request.SelectedStages=Array.Empty<CqlCompositionV1Stage>();
         Assert.Throws<ArgumentException>(()=>CqlV1Compiler.CompileSetProjection(request,actor,ProviderType.MongoDBOASIS));
         request=Request();request.SelectedStages![4].Columns![0].SourceAlias="hidden";

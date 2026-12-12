@@ -37,8 +37,13 @@ public partial class LitestreamOASIS : ICosmicQueryStorageProvider
                 return Error("CQL_QUERY_LIMIT", "A result budget between 1 and 10,000 is required.");
             var admitted = QueryCapabilities.AdmitPlan(plan);
             if (admitted.IsError) return Error(admitted.ErrorCode, admitted.Message);
-            var selection = LitestreamCqlCompiler.Compile(plan.Query, QueryProviderType);
+            // The authorized catalogue comes from scope and read access; content compiles to one SQLite statement.
+            var scope = CosmicQuery<T>.Create(plan.Query.Scope).WithReadAccess(plan.Query.ReadAccess);
+            if (scope.IsError) return Error(scope.ErrorCode, scope.Message);
+            var selection = LitestreamCqlCompiler.Compile(scope.Result, QueryProviderType);
             if (selection.IsError) return Error(selection.ErrorCode, selection.Message);
+            var native = LitestreamCqlCompiler.CompileNative(plan.Query, QueryProviderType);
+            if (native.IsError) return Error(native.ErrorCode, native.Message);
             cancellationToken.ThrowIfCancellationRequested();
             if (!IsProviderActivated)
                 return Error("CQL_PROVIDER_INACTIVE", "Activate the configured Litestream provider before querying.");
@@ -53,9 +58,12 @@ public partial class LitestreamOASIS : ICosmicQueryStorageProvider
             await using var command = connection.CreateCommand();
             var names = selection.Result.Select((id, index) => "$id" + index).ToArray();
             command.CommandText = "SELECT id,data_json,is_deleted FROM oasis_holons WHERE id IN (" +
-                string.Join(",", names) + ") AND is_deleted=0 ORDER BY id COLLATE BINARY LIMIT $take OFFSET $skip";
+                string.Join(",", names) + ") AND is_deleted=0 AND (" + native.Result.Where + ") ORDER BY " + native.Result.OrderBy +
+                " LIMIT $take OFFSET $skip";
             for (var i = 0; i < names.Length; i++)
                 command.Parameters.AddWithValue(names[i], selection.Result[i].ToString("D"));
+            foreach (var (name, value) in native.Result.Parameters)
+                command.Parameters.AddWithValue("$" + name, value);
             command.Parameters.AddWithValue("$take", plan.Query.Limit ?? selection.Result.Count);
             command.Parameters.AddWithValue("$skip", plan.Query.Offset);
             await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);

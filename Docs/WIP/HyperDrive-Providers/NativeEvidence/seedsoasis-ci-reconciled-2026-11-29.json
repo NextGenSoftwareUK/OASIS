@@ -1,0 +1,69 @@
+{
+  "provider": "SEEDSOASIS",
+  "suite": "core-storage-v2",
+  "mode": "native",
+  "run": 46101275004,
+  "url": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46101275004",
+  "source": "f750261ca4a1a70b41428f5836c46fc020cca921",
+  "workflow": ".github/workflows/antelope-family-native-storage.yml",
+  "workflowSha256": "0e60c7d55c0ba29547bff33d0d13be2b0d66e212be53577a0a3caa22422d0c4e",
+  "nativeTest": "Providers/Other/TestProjects/NextGenSoftware.OASIS.API.Providers.SEEDSOASIS.IntegrationTests/SEEDSOASISIntegrationTests.cs",
+  "nativeTestSha256": "f3c8650c3af2864ba0725be352a53676d3a5d4419eb91f17cd2cd4dbc33cc813",
+  "delegationHelper": "Providers/Shared/TestSupport/DelegatedStorageIdentityConformance.cs",
+  "delegationHelperSha256": "105b7185165d6dda499492ca7c18d22769d3ff3ffee6a8bb3da1d5819eb5b048",
+  "sync": 26,
+  "async": 26,
+  "providerKeyModes": 2,
+  "outerIdentity": "SEEDSOASIS",
+  "innerIdentity": "EOSIOOASIS",
+  "providerPath": "Providers/Other/NextGenSoftware.OASIS.API.Providers.SEEDSOASIS",
+  "providerTree": "3cfec52f37dd2a3db691ce9096c5d6d3e443bd5d",
+  "currentParent": "2bc4e300a187921554b9bef56629fbe6a2f5d032",
+  "currentProviderTree": "3cfec52f37dd2a3db691ce9096c5d6d3e443bd5d",
+  "providerTreeUnchanged": true,
+  "dependency": {
+    "path": "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.EOSIOOASIS",
+    "sourceTree": "f72102ed533bfeb53b7003b98936281c984ccd0b",
+    "currentTree": "f72102ed533bfeb53b7003b98936281c984ccd0b"
+  },
+  "jobs": [
+    {
+      "id": 140844041851,
+      "name": "storage (sync, Providers/Other/TestProjects/NextGenSoftware.OASIS.API.Providers.SEEDSOASIS.Integr...",
+      "conclusion": "success",
+      "logSha256": "1f85b840e7c454544ea4400df830d52532ff88697726d90c9db1cb393298f76a",
+      "retainedLogFacts": [
+        "2026-11-28T03:08:51.8386333Z Test Run Successful.",
+        "2026-11-28T03:08:51.8386763Z Total tests: 1",
+        "2026-11-28T03:08:51.8387112Z      Passed: 1",
+        "2026-11-28T03:08:51.9966629Z Verified 26 storage checks for Providers/Other/TestProjects/NextGenSoftware.OASIS.API.Providers.SEEDSOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.SEEDSOASIS.IntegrationTests.csproj in sync mode and independent native table cleanup.",
+        "2026-11-28T03:08:52.5080700Z Removed the owned Antelope fixture directory."
+      ]
+    },
+    {
+      "id": 140844042092,
+      "name": "storage (async, Providers/Other/TestProjects/NextGenSoftware.OASIS.API.Providers.SEEDSOASIS.Integ...",
+      "conclusion": "success",
+      "logSha256": "dd2646d0cefe4fc6e0e94ba002aa39090fd2e1e7db8c4d97c13323f0527df6ae",
+      "retainedLogFacts": [
+        "2026-11-28T03:08:31.1102021Z Test Run Successful.",
+        "2026-11-28T03:08:31.1102325Z Total tests: 1",
+        "2026-11-28T03:08:31.1102588Z      Passed: 1",
+        "2026-11-28T03:08:31.2316684Z Verified 26 storage checks for Providers/Other/TestProjects/NextGenSoftware.OASIS.API.Providers.SEEDSOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.SEEDSOASIS.IntegrationTests.csproj in async mode and independent native table cleanup.",
+        "2026-11-28T03:08:31.7589141Z Removed the owned Antelope fixture directory."
+      ]
+    }
+  ],
+  "assertions": {
+    "nativeCases": 2,
+    "syncChecks": 26,
+    "asyncChecks": 26,
+    "fixtureCleanupComplete": true,
+    "skipped": 0,
+    "avatarAndHolonOuterKeyRoundTrips": 2,
+    "innerIdentityRejected": true
+  },
+  "conclusion": "success",
+  "scope": "Retained real isolated SVM/Antelope native adapter and delegated-key update proof. No backend rerun, new provider credit or current shared graph/hosted/full-interface certification.",
+  "cleanup": "Original successful trap removes owned process/runtime/database/fixture and explicitly asserts fixture path absence. Antelope also independently asserts empty native tables. Ignored build and shared runner package-cache removal were not separately asserted; no fabricated cleanup claims."
+}

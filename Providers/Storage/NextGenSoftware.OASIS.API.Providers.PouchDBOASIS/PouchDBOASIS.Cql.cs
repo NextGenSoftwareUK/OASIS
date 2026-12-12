@@ -19,7 +19,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PouchDBOASIS;
 public partial class PouchDBOASIS : ICosmicQueryStorageProvider, ICosmicReadOnlyQueryActivation
 {
     public ProviderType QueryProviderType => Core.Enums.ProviderType.PouchDBOASIS;
-    public CosmicQueryCapabilities QueryCapabilities => BoundedIdentityCqlCompiler.Capabilities;
+    public CosmicQueryCapabilities QueryCapabilities => CouchDBOASIS.CouchDbCqlCompiler.Capabilities;
     private sealed class QueryPayloadLimitException : IOException { }
 
     private static void ValidateUniqueProperties(JsonElement document)
@@ -84,11 +84,20 @@ public partial class PouchDBOASIS : ICosmicQueryStorageProvider, ICosmicReadOnly
                 return Error("CQL_QUERY_LIMIT", "Result budget must be between 1 and 10,000.");
             var admission = QueryCapabilities.AdmitPlan(plan);
             if (admission.IsError) return Error(admission.ErrorCode, admission.Message);
+            // The authorized catalogue comes from scope and read access only; content predicates compile to Mango.
+            var source = CosmicQuery<T>.Create(plan.Query.Scope).WithReadAccess(plan.Query.ReadAccess);
+            if (source.IsError) return Error(source.ErrorCode, source.Message);
+            var shape = CouchDBOASIS.CouchDbCqlCompiler.CompileFind(plan.Query, QueryProviderType, Array.Empty<Guid>(), camelCaseTopLevel: true);
+            if (shape.IsError) return Error(shape.ErrorCode, shape.Message);
+            var catalogueKeys = BoundedIdentityCqlCompiler.Compile(source.Result, QueryProviderType, QueryProviderType);
+            if (catalogueKeys.IsError) return Error(catalogueKeys.ErrorCode, catalogueKeys.Message);
             var selected = BoundedIdentityCqlCompiler.Compile(plan.Query, QueryProviderType, QueryProviderType);
-            if (selected.IsError) return Error(selected.ErrorCode, selected.Message);
             if (IsVersionControlEnabled) return Error("CQL_CAPABILITY_UNSUPPORTED", "PouchDB historical CQL reads are not implemented.");
             cancellationToken.ThrowIfCancellationRequested();
             if (!IsProviderActivated) return Error("CQL_PROVIDER_INACTIVE", "Activate the existing PouchDB query database first.");
+            if (selected.IsError)
+                return await ExecuteContentQueryAsync(plan, catalogueKeys.Result.Where(id => plan.Query.ReadAccess.CanRead(id, false, Guid.Empty)).ToArray(),
+                    maximumResults, cancellationToken);
             using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             deadline.CancelAfter(TimeSpan.FromSeconds(15));
             var rows = new List<IHolon>();
@@ -155,5 +164,50 @@ public partial class PouchDBOASIS : ICosmicQueryStorageProvider, ICosmicReadOnly
         { return Error("CQL_QUERY_LIMIT", "PouchDB native payload exceeds its byte budget.", error); }
         catch (Exception error)
         { return Error("CQL_QUERY_FAILED", "Native PouchDB query failed; no partial rows published.", error); }
+    }
+
+    // One native Mango _find applies selection, deletion filtering and the window on the server.
+    private async Task<OASISResult<IReadOnlyList<IHolon>>> ExecuteContentQueryAsync<T>(CosmicQueryPlan<T> plan, Guid[] catalogue,
+        int maximumResults, CancellationToken cancellationToken) where T : IHolon
+    {
+        OASISResult<IReadOnlyList<IHolon>> Error(string code, string message) => new() { IsError = true, ErrorCount = 1, ErrorCode = code, Message = message };
+        var find = CouchDBOASIS.CouchDbCqlCompiler.CompileFind(plan.Query, QueryProviderType, catalogue, camelCaseTopLevel: true);
+        if (find.IsError) return Error(find.ErrorCode, find.Message);
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        deadline.CancelAfter(TimeSpan.FromSeconds(15));
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"{_base}/{DbHolons}/_find")
+        { Content = new StringContent(find.Result.ToJsonString(), System.Text.Encoding.UTF8, "application/json") };
+        using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, deadline.Token);
+        response.EnsureSuccessStatusCode();
+        using var document = JsonDocument.Parse(await ReadQueryBodyAsync(response, 4 * 1024 * 1024, deadline.Token));
+        var admitted = new HashSet<string>(catalogue.Select(id => id.ToString("D")), StringComparer.Ordinal);
+        var rows = new List<IHolon>();
+        foreach (var native in document.RootElement.GetProperty("docs").EnumerateArray())
+        {
+            deadline.Token.ThrowIfCancellationRequested();
+            ValidateUniqueProperties(native);
+            if (!native.TryGetProperty("_id", out var nativeId) || nativeId.ValueKind != JsonValueKind.String || !admitted.Contains(nativeId.GetString()!))
+                throw new InvalidDataException("PouchDB returned a document outside the authorized catalogue.");
+            if (!native.TryGetProperty("_rev", out var revision) || revision.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(revision.GetString()))
+                throw new InvalidDataException("Native PouchDB revision is missing.");
+            if (native.TryGetProperty("_conflicts", out var conflicts) && (conflicts.ValueKind != JsonValueKind.Array || conflicts.GetArrayLength() != 0))
+                return Error("CQL_REVISION_AMBIGUOUS", "Resolve native PouchDB conflicts before querying.");
+            using var projected = new MemoryStream();
+            using (var writer = new Utf8JsonWriter(projected))
+            {
+                writer.WriteStartObject();
+                foreach (var property in native.EnumerateObject())
+                    if (!property.Name.Equals("Children", StringComparison.OrdinalIgnoreCase)) property.WriteTo(writer);
+                writer.WriteEndObject();
+            }
+            var row = NextGenSoftware.OASIS.API.Core.Serialization.StoredRecordJson.DeserializeStored<Holon>(System.Text.Encoding.UTF8.GetString(projected.ToArray()));
+            if (row == null || row.Id.ToString("D") != nativeId.GetString() || row.IsDeleted || !plan.Query.ReadAccess.CanRead(row))
+                throw new InvalidDataException("Native PouchDB holon differs from read authority.");
+            row.Children = Array.Empty<IHolon>();
+            rows.Add(row);
+            if (rows.Count > maximumResults) return Error("CQL_QUERY_LIMIT", "Complete PouchDB page exceeds result budget.");
+        }
+        var page = rows.ToArray();
+        return new(Array.AsReadOnly<IHolon>(page)) { IsLoaded = true, LoadedCount = page.Length };
     }
 }

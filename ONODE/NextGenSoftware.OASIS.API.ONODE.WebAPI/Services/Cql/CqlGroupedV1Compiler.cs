@@ -53,17 +53,19 @@ public static partial class CqlV1Compiler
             MaximumGroups = description.MaximumGroups
         };
         ValidateGroupedDescription(request);
-        var selected = CompileGroupedSelection(request, projection.Source);
+        var selected = CompileGroupedSelection(request, projection.Source, projection);
         var prepared = CosmicMixedProjectionResults.PrepareGrouping(projection, selected);
         if (prepared.IsError) throw new ArgumentException(prepared.Message);
         return prepared.Result;
     }
 
     private static CosmicGroupedSelection<Holon, CosmicProjectionRecord, CosmicProjectionRecord> CompileGroupedSelection(
-        CqlGroupedV1Request request, CosmicQuery<Holon> source)
+        CqlGroupedV1Request request, CosmicQuery<Holon> source, CosmicProjectionQuery<Holon, CosmicProjectionRecord>? mixedProjection = null)
     {
         var options = CosmicGroupingOptions.Create(request.MaximumGroups, 1024 * 1024).Result;
-        var groupingResult = source.GroupByColumns(request.Keys.Select(ProjectionColumn).ToArray(), options);
+        var keys = request.Keys.Select(ProjectionColumn).ToArray();
+        var groupingResult = mixedProjection != null ? source.GroupByMixedProjectionColumns(keys, options)
+            : source.GroupByColumns(keys, options);
         if (groupingResult.IsError) throw new ArgumentException(groupingResult.Message);
         var grouping = groupingResult.Result;
         var bindings = request.Columns.Select(column =>
@@ -73,13 +75,13 @@ public static partial class CqlV1Compiler
             ValidateSelectionAlias(column.Alias);
             if (column.KeyAlias != null)
             {
-                if (column.Operation != null || column.Selection != null || column.Distinct) throw new ArgumentException("A key column cannot also aggregate.");
+                if (column.Operation != null || column.Selection != null || column.ProjectedInputAlias != null || column.Distinct) throw new ArgumentException("A key column cannot also aggregate.");
                 var index = grouping.Key.Columns.ToList().FindIndex(key => key.Alias == column.KeyAlias);
                 return RequiredBinding(CosmicGroupedBinding<Holon, CosmicProjectionRecord>.Key(grouping, column.Alias, index));
             }
-            if (column.Operation == "Count" || column.Operation == "LongCount" && column.Selection == null)
+            if (column.Operation == "Count" || column.Operation == "LongCount" && column.Selection == null && column.ProjectedInputAlias == null)
             {
-                if (column.Selection != null || column.Distinct) throw new ArgumentException("Grouped row counts do not select paths or distinct values.");
+                if (column.Selection != null || column.ProjectedInputAlias != null || column.Distinct) throw new ArgumentException("Grouped row counts do not select paths or distinct values.");
                 return column.Operation == "Count"
                     ? RequiredBinding(CosmicGroupedBinding<Holon, CosmicProjectionRecord>.Aggregate(grouping, column.Alias, source.Count().Result))
                     : RequiredBinding(CosmicGroupedBinding<Holon, CosmicProjectionRecord>.Aggregate(grouping, column.Alias, source.LongCount().Result));
@@ -93,6 +95,16 @@ public static partial class CqlV1Compiler
             };
             if (column.Distinct && operation != CosmicScalarOperation.LongCount)
                 throw new ArgumentException("Distinct grouped values require selected LongCount.");
+            if (column.ProjectedInputAlias != null)
+            {
+                if (mixedProjection == null || column.Selection != null)
+                    throw new ArgumentException("A projected aggregate input requires a mixed source and one selector.");
+                var input = mixedProjection.Columns.SingleOrDefault(candidate =>
+                    string.Equals(candidate.Alias, column.ProjectedInputAlias, StringComparison.Ordinal))
+                    ?? throw new ArgumentException("The grouped input alias must name an exact captured projection column.");
+                return RequiredBinding(CosmicGroupedBinding<Holon, CosmicProjectionRecord>.MixedAggregate(
+                    grouping, column.Alias, input, operation, column.Distinct));
+            }
             var selected = column.Selection ?? throw new ArgumentException("This aggregate requires a selection.");
             if (selected.Function.HasValue) throw new ArgumentException("Computed grouped selections require native function enrollment.");
             return CompileSelection(new CqlProjectionV1Column { Alias = column.Alias, Field = selected.Field,
