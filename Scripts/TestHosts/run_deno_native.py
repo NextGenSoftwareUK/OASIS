@@ -52,7 +52,7 @@ def run():
         DOTNET_CLI_HOME=str(owned/'dotnet-home'),NUGET_PACKAGES=str(owned/'nuget'),NUGET_HTTP_CACHE_PATH=str(owned/'nuget-http'),DOTNET_CLI_TELEMETRY_OPTOUT='1',DOTNET_SKIP_FIRST_TIME_EXPERIENCE='1',DOTNET_GENERATE_ASPNET_CERTIFICATE='false')
     project=ROOT/'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.DenoDeployOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.DenoDeployOASIS.IntegrationTests.csproj'
     PHASE='native-tests'
-    result=cmd(['dotnet','test',str(project),'--logger','console;verbosity=detailed','-c','Release','--filter','FullyQualifiedName~DenoNativeCoreStorageConformanceTests','-m:2','-nr:false','-p:UseSharedCompilation=false','--results-directory',str(owned/'test-results'),'--logger','console;verbosity=normal'],env=env,timeout=600)
+    result=cmd(['dotnet','test',str(project),'--logger','console;verbosity=detailed','-c','Release','--filter','FullyQualifiedName~DenoNativeCoreStorageConformanceTests','-m:2','-nr:false','-p:UseSharedCompilation=false','--results-directory',str(owned/'test-results')],env=env,timeout=600)
     for line in (result.stdout+'\n'+result.stderr).splitlines():
         if re.search(r'DENO_NATIVE_OUTCOME:|HYPERDRIVE_|error [A-Z]+[0-9]+|Test Run |Total tests:|Passed:|Failed:|Skipped:',line) and not re.search(r'password|credential|authorization|refresh.?token',line,re.I):
             print(line.replace(token,'[REDACTED]')[:1200],flush=True)
@@ -76,6 +76,16 @@ def run():
         count=db.execute('SELECT count(*) FROM kv').fetchone()[0]
     if count!=0:raise RuntimeError('Independent native Deno KV keys remain.')
     (owned/'independent.json').write_text(json.dumps({'source':check(['git','-C',str(ROOT),'rev-parse','HEAD']),'image':IMAGE,'nativeKvRows':count,'protocolVersion':metadata['version'],'nativeRelativeDataEndpoint':True,'done':52,'total':52,'providerKeyModes':2,'hosted':False,'snapshotTakenAfterOwnedServerStopped':True},indent=2))
+    PHASE='native-cql'
+    check(['docker','start',owner])
+    port=check(['docker','inspect','--format','{{(index (index .NetworkSettings.Ports "4512/tcp") 0).HostPort}}',owner])
+    if not re.fullmatch('[0-9]+',port):raise ValueError('Invalid owned port.')
+    env['OASIS_DENO_NATIVE_ENDPOINT']='http://127.0.0.1:'+port+'/'
+    time.sleep(5)
+    result=cmd(['dotnet','test',str(project),'-c','Release','--filter','FullyQualifiedName~DenoDeployNativeCqlTests','-m:2','-nr:false','-p:UseSharedCompilation=false','--logger','console;verbosity=normal'],env=env,timeout=600)
+    if result.returncode or not re.search(r'Total tests:\s+1\b',result.stdout) or not re.search(r'Passed:\s+1\b',result.stdout):
+        print(result.stdout[-3000:].replace(token,'[REDACTED]'));raise RuntimeError('Native CQL did not pass.')
+    print('NATIVE_CQL_PASSED')
     return 0
 
 def cleanup():

@@ -1,0 +1,3 @@
+# Isolated Data linked record — 5 December 2026
+
+Mike (GPT) verified the parent and linked-child journey in shipping OPORTAL `55e601bdbf588b06c923771adeaa21b06c7eba3a` against isolated WEB4 source `85d41ba799643d18dfaa9cf37343d6912069f531`. The test created two real records in owned Mongo. The browser clicked Load child holons, matched the native response to the exact stored child, opened it and displayed its name. An independent Mongo point read confirmed the child ID, parent ID and owner. Back returned to the parent list, the popup closed, and all five startup cleanup checks passed. Loading children had earlier evidence. This receipt adds the distinct linked-record navigation. [CI 47494445557](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47494445557).

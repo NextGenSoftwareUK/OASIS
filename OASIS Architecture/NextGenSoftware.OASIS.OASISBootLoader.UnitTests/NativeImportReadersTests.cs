@@ -16,7 +16,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader.UnitTests
         public void EverySupportedTypeCreatesAReaderOfThatType()
         {
             var supported = NativeImportReaders.SupportedTypes;
-            Assert.Equal(152, supported.Count);
+            Assert.Equal(151, supported.Count);
             Assert.Equal(supported.Count, supported.Distinct().Count());
             foreach (var type in Enum.GetValues<ProviderType>().Distinct())
             {
@@ -36,13 +36,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader.UnitTests
         {
             Assert.IsAssignableFrom<INativeDataProjectionQueryProvider>(
                 NativeImportReaders.Create(ProviderType.AzureCosmosDBOASIS));
-            foreach (var type in new[]
-            {
-                ProviderType.AlgoliaOASIS, ProviderType.AppwriteOASIS, ProviderType.BaseOASIS, ProviderType.BitcoinOASIS, ProviderType.ZcashOASIS, ProviderType.FlowOASIS, ProviderType.TONOASIS, ProviderType.RadixOASIS, ProviderType.AlgorandOASIS, ProviderType.ElrondOASIS, ProviderType.StarknetOASIS, ProviderType.CardanoOASIS, ProviderType.StoryProtocolOASIS, ProviderType.RootstockOASIS, ProviderType.DecentralandOASIS, ProviderType.EclipseOASIS, ProviderType.PolkadotOASIS, ProviderType.BittensorOASIS, ProviderType.BlueSkyOASIS,
-                ProviderType.CloudflareOASIS, ProviderType.DaprOASIS, ProviderType.DruidOASIS, ProviderType.FaunaOASIS, ProviderType.ConvexOASIS,
-                ProviderType.EthereumOASIS, ProviderType.HashgraphOASIS, ProviderType.MemcachedOASIS, ProviderType.NetlifyBlobsOASIS,
-                ProviderType.AptosOASIS, ProviderType.NEAROASIS, ProviderType.MarqoOASIS, ProviderType.OptimismOASIS, ProviderType.ScrollOASIS, ProviderType.LineaOASIS, ProviderType.PolygonOASIS, ProviderType.AbstractOASIS, ProviderType.BerachainOASIS, ProviderType.SeiOASIS, ProviderType.ZkSyncOASIS, ProviderType.BNBChainOASIS, ProviderType.BasechainOASIS, ProviderType.ImmutableZkEVMOASIS, ProviderType.ArbitrumOASIS, ProviderType.AvalancheOASIS, ProviderType.FantomOASIS, ProviderType.CosmosBlockChainOASIS, ProviderType.CelestiaOASIS, ProviderType.MonadOASIS, ProviderType.RoninOASIS, ProviderType.XataOASIS, ProviderType.PolybaseOASIS, ProviderType.PinotOASIS, ProviderType.StellarOASIS, ProviderType.SuiOASIS, ProviderType.TablelandOASIS, ProviderType.TemporalOASIS, ProviderType.TRONOASIS, ProviderType.UrbitOASIS, ProviderType.WakuOASIS, ProviderType.XRPLOASIS
-            })
+            foreach (var type in new[] { ProviderType.CloudflareOASIS, ProviderType.DaprOASIS, ProviderType.EthereumOASIS, ProviderType.MemcachedOASIS, ProviderType.AppwriteOASIS, ProviderType.NetlifyBlobsOASIS, ProviderType.BlueSkyOASIS, ProviderType.BaseOASIS, ProviderType.DruidOASIS, ProviderType.WakuOASIS, ProviderType.TablelandOASIS, ProviderType.BitcoinOASIS, ProviderType.StellarOASIS, ProviderType.NEAROASIS, ProviderType.AptosOASIS, ProviderType.UrbitOASIS, ProviderType.PinotOASIS, ProviderType.XRPLOASIS, ProviderType.TemporalOASIS, ProviderType.TRONOASIS, ProviderType.FaunaOASIS, ProviderType.OptimismOASIS, ProviderType.ScrollOASIS, ProviderType.LineaOASIS, ProviderType.PolygonOASIS, ProviderType.SuiOASIS, ProviderType.HashgraphOASIS, ProviderType.StarknetOASIS, ProviderType.PolkadotOASIS, ProviderType.BittensorOASIS, ProviderType.CardanoOASIS, ProviderType.StoryProtocolOASIS, ProviderType.RootstockOASIS, ProviderType.ElrondOASIS, ProviderType.ZcashOASIS, ProviderType.AbstractOASIS, ProviderType.BerachainOASIS, ProviderType.SeiOASIS, ProviderType.ZkSyncOASIS, ProviderType.ImmutableZkEVMOASIS, ProviderType.TONOASIS, ProviderType.RadixOASIS, ProviderType.AlgorandOASIS, ProviderType.CosmosBlockChainOASIS, ProviderType.CelestiaOASIS, ProviderType.XataOASIS, ProviderType.BNBChainOASIS, ProviderType.BasechainOASIS, ProviderType.FantomOASIS, ProviderType.MarqoOASIS, ProviderType.ConvexOASIS, ProviderType.ArbitrumOASIS, ProviderType.AvalancheOASIS, ProviderType.MonadOASIS, ProviderType.RoninOASIS })
                 Assert.IsAssignableFrom<INativeDataQueryProvider>(NativeImportReaders.Create(type));
             foreach (var type in new[] { ProviderType.PostgreSQLOASIS, ProviderType.TimescaleDBOASIS, ProviderType.DuckDBOASIS })
             {

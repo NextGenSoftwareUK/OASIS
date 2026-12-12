@@ -127,7 +127,7 @@ public sealed class NetlifyBlobsNativeDataReader : INativeDataQueryProvider
             return Error<T>("NATIVE_IMPORT_READ_FAILED", "The Netlify application blob read timed out.");
         }
         catch (Exception cause) when (cause is ArgumentException or InvalidOperationException or HttpRequestException
-            or JsonException or InvalidDataException or IOException or FormatException or KeyNotFoundException)
+            or JsonException or IOException or FormatException or KeyNotFoundException)
         {
             return Error<T>("NATIVE_IMPORT_READ_FAILED", "The Netlify application blob store could not be read.");
         }

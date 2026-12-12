@@ -141,7 +141,7 @@ public sealed class AppwriteNativeDataReader : INativeDataQueryProvider
             return Error<T>("NATIVE_IMPORT_READ_FAILED", "The Appwrite document read timed out.");
         }
         catch (Exception cause) when (cause is ArgumentException or InvalidOperationException or HttpRequestException
-            or JsonException or InvalidDataException or IOException or FormatException or KeyNotFoundException)
+            or JsonException or IOException or FormatException or KeyNotFoundException)
         {
             return Error<T>("NATIVE_IMPORT_READ_FAILED", "The Appwrite collection could not be read.");
         }

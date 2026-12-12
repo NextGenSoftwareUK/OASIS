@@ -1,10 +1,12 @@
+# hyperdrive-matrix: this workflow prints HYPERDRIVE_MATRIX lines read by Scripts/Providers/update_hyperdrive_matrix.py
 name: Bitcoin native regtest
 
 on:
   workflow_dispatch:
   push:
-    branches: [work/hyperdrive-provider-completion, work/hyperdrive-bitcoin-avatar-qualification, work/hyperdrive-triad]
+    branches: [Development, work/hd-matrix-wiring]
     paths:
+      - 'Providers/Shared/TestSupport/HyperDriveFeatureConformance.cs'
       - '.github/workflows/bitcoin-native-regtest.yml'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.BitcoinOASIS/**'
       - 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.BitcoinOASIS.IntegrationTests/BitcoinOASISIntegrationTests.cs'
@@ -115,7 +117,7 @@ jobs:
           # Shared core storage suite (both modes) in the same disposable regtest/Esplora/Kubo fixture.
           storage_fixture="$(mktemp -d "$RUNNER_TEMP/oasis-native.XXXXXXXX")"
           export OASIS_NATIVE_STORAGE_FIXTURE="$storage_fixture"
-          dotnet test 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.BitcoinOASIS.IntegrationTests' -p:NativeStorageConformance=true             --filter 'FullyQualifiedName~BitcoinNativeStorageConformanceTests' -m:2 -nr:false -p:UseSharedCompilation=false --logger 'console;verbosity=normal'
+          dotnet test 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.BitcoinOASIS.IntegrationTests' -p:NativeStorageConformance=true             --filter 'FullyQualifiedName~BitcoinNativeStorageConformanceTests' -m:2 -nr:false -p:UseSharedCompilation=false --logger 'console;verbosity=detailed'
           for mode in async sync; do
             jq -e '.Succeeded and .FixtureCleanupComplete and (.Passed | length == 26)' "$storage_fixture/$mode.json" >/dev/null
           done

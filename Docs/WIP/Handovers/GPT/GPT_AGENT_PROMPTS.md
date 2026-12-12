@@ -28,6 +28,7 @@ Rules:
 - Keep your GPT_ ledger in Docs/WIP/COSMIC ORM, the MASTER_ROADMAP row and every API surface in sync.
 - Anything only David can give (accounts, keys, decisions): log it in Docs/WIP/Release and Status/ACTIONS-FOR-DAVID.md and move on.
 - Clean up after yourself as you go (AGENTS.md, "Clean up after yourself"): after every build or test batch delete your own bin/obj, outputs and scratch files, stop and remove your containers and test databases, and remove your worktrees once their work lands. Disk is shared and watched.
+- Provider work runs CI first, Docker only (AGENTS.md, "Where provider work runs"): heavy end-to-end tests go to GitHub Actions on real engines; never install databases, chain nodes or provider SDK toolchains on Windows; any local engine runs in Docker and is removed after the test.
 - Never use PowerShell.
 - Report progress as done/total.
 ```
@@ -48,6 +49,7 @@ Rules:
 - Keep your GPT_ ledger in Docs/WIP/COSMIC ORM, the MASTER_ROADMAP row and every API surface in sync.
 - Anything only David can give (accounts, keys, decisions): log it in Docs/WIP/Release and Status/ACTIONS-FOR-DAVID.md and move on.
 - Clean up after yourself as you go (AGENTS.md, "Clean up after yourself"): after every build or test batch delete your own bin/obj, outputs and scratch files, stop and remove your containers and test databases, and remove your worktrees once their work lands. Disk is shared and watched.
+- Provider work runs CI first, Docker only (AGENTS.md, "Where provider work runs"): heavy end-to-end tests go to GitHub Actions on real engines; never install databases, chain nodes or provider SDK toolchains on Windows; any local engine runs in Docker and is removed after the test.
 - Never use PowerShell.
 - Report progress as done/total.
 ```
@@ -83,6 +85,7 @@ Rules:
 - Keep the roadmap, evidence files and every API surface in sync.
 - Anything only David can give (accounts, keys, decisions): log it in ACTIONS-FOR-DAVID.md and move on.
 - Clean up after yourself as you go (AGENTS.md, "Clean up after yourself"): after every build or test batch delete your own bin/obj, outputs and scratch files, stop and remove your containers and test databases, and remove your worktrees once their work lands. Disk is shared and watched.
+- Provider work runs CI first, Docker only (AGENTS.md, "Where provider work runs"): heavy end-to-end tests go to GitHub Actions on real engines; never install databases, chain nodes or provider SDK toolchains on Windows; any local engine runs in Docker and is removed after the test.
 - Never use PowerShell.
 - Report progress as done/total.
 ```

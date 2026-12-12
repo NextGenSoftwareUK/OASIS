@@ -2,34 +2,131 @@
 
 2026-11-18 — CLOUD ACTIONS SUPERSEDED / DEFERRED BY DAVID: cloud migration is abandoned and work resumes locally with isolated remote CI. This supersedes CLOUD-CQL-ACCESS-PREFLIGHT-2026-11-18 and CLOUD-CQL-HANDOFF-START-2026-11-18 for the current task; no cloud setup or repeated sign-in is requested. The latest named cloud chat reports Core read restored, startup still failed without a task ID. Historical access failures below are retained. Full roadmap and shared-cluster/deployment stand-down remain intact.
 
+## SECURITY-AUDIT-3-2026-12-08 - Account and settings steps from security audit 3 (Security audit 3 (Claude))
+
+Status: waiting on David, updated 9 December 2026.
+
+There are seven steps in all: one account password change, key revocations and rotations, GitHub repository settings, and (new, urgent) rotating a database credential and two API keys for the Founders site. They are listed with full context in the private audit notes, OASISDocs `Security/Audit-2026-12-08-v3/ACTIONS.md`, items D-1 to D-7. The details stay private, so they are not repeated here. D-7 (the Founders site credential and keys) and D-1 (an account password change) are the most urgent. Please tell the Tech Lead when D-7 is done, because the related code fix is pushed only after it.
+
+## LEELA-WEB6-2026-12-08 - Leela on OASIS WEB6: an avatar and one decision (Leela WEB6 (Claude))
+
+Status: waiting on David, 8 December 2026. All the Leela code is on `leela-si-backend` branch `oasis-web6`, off by default.
+The WEB6 fixes are in production and `@oasisomniverse/web6-api` 2.2.0 is published. Nothing can be tested live until step 1.
+
+Steps:
+1. Create a Leela OASIS avatar, Bronze plan or above, signed in as you (an agent may not create accounts or handle its password).
+2. Put its credentials in Leela's secrets (GitHub environment and local `.env`): `OASIS_USERNAME` and `OASIS_PASSWORD`, as listed in
+   `leela-si-backend/docs/oasis-web6.md`. Then tell the Leela session; it runs the live smoke test of each switch
+   (`LLM_UTILITY_PROVIDER=oasis`, `LLM_PROVIDER=oasis`, `KB_PROVIDER=oasis`) and compares retrieval quality and latency.
+3. Decide: may free models on WEB6 (`OASIS_FREE_ONLY`) see members' conversations? Free providers may log or train on prompts.
+   Yes or no is enough.
+
+Details: `leela-si-backend/docs/oasis-web6-worklog.md`.
+
+## SIGNUP-UNIQUE-NAMES-2026-12-07 - Approve the sign-up name checks on Atlas (Warp (Claude))
+
+Status: waiting on David, 7 December 2026. Nothing has been run on Atlas.
+
+Why: two sign-ups at the same moment can create two accounts with one name. The fix is built (OASIS 574) behind
+`OASIS.Security.UniqueAvatarNames`, off by default. Turning it on makes the shared cluster write a new
+`AvatarNameClaim` collection.
+
+Steps, after OASIS 566 and 574 are merged:
+1. Say yes, in the doing agent's session, to one read-only bounded report of usernames and emails that differ only in
+   letter case.
+2. Decide what to do with any it finds.
+3. Say yes to creating two non-unique, case-insensitive indexes on `Avatar` (`Username`, `Email`).
+4. Add `"UniqueAvatarNames": true` under `OASIS.Security` in `OASIS_DNA_JSON`: development first, then staging and production.
+5. Say yes to the paced backfill of claims for older accounts.
+
+Details: `Docs/WIP/HyperDrive-Providers/SIGNUP_AVAILABILITY_2026-12-07.md`.
+## USAGE-PLATFORM-EXPOSURE-2026-12-06 - Decide who pays for unknown-outcome AI calls
+
+Status: answered, 6 December 2026: "Yes, cover them" (asked by the Tech Lead: after 24 hours, capped at 25% of each plan's AI budget a month: Free $0.25, Bronze $1, Silver $3.50, Gold $12.50). This is the policy only; changing existing production holds and releasing to production are not approved by it. Those figures assume the new plan budgets in OASIS pull request 547, which must merge before 557. Enterprise has no budget, so it has its own cap, default $50 a month: change it if you want another. Raised by API Audit (Claude). Today a metered call whose provider outcome is unknown stays held in the user's budget until the month ends. The pull request moves such a hold off the user after 24 hours and records it as platform exposure, so OASIS absorbs that cost. It is capped per user per month at 25% of the plan's AI budget.
+
+Steps:
+1. Done: OASIS absorbs it, after 24 hours, up to 25%.
+2. Existing production holds are not changed. After deploy, read `GET /api/subscription/usage/admin/platform-exposure` (the `ExistingHolds` dry run) before deciding on `ApplyToExistingHolds`.
+3. Railway needs no change for the defaults. To change them, add to `OASIS_DNA_JSON` under `OASIS.SubscriptionConfig.PlatformExposure`: `UnknownOutcomeHoldHours`, `MonthlyUserCapPercentOfAiBudget`, `UnlimitedPlanMonthlyUserCapUsd`, `MonthlyAlertThresholdUsd`, `ApplyToExistingHolds`.
+
+## LAPTOP-CRASHES-2026-12-06 - Test the PC's memory
+
+Status: open, 6 December 2026. Windows logged four blue screens in two days: 4 December 20:58 (0xEF), 5 December 02:59 (0x0A) and 06:11 (0x4E), and 6 December 10:46 (0x1A). 0x4E and 0x1A are memory management errors. Faulty RAM is the first thing to rule out; a bad driver can cause the same codes.
+
+Why: the 6 December crash stopped every agent and zeroed the shared git config and about 810 files in one worktree.
+
+Steps:
+1. Save your work, press Windows+R, run `mdsched.exe` and choose "Restart now and check for problems". It takes from 20 minutes to over an hour, and no agent can work during it.
+2. After the restart, tell the Tech Lead. The result is in Event Viewer, Windows Logs, System, source MemoryDiagnostics-Results.
+3. If it finds errors, the RAM needs reseating or replacing. If it finds none, run MemTest86 overnight, then check for BIOS and driver updates. If the BIOS has a memory overclock (XMP/EXPO) on, turn it off first.
+
+Update, 6 December 2026 21:17: the Windows memory test ran from 20:38 to 21:12 and found no errors. There was a fifth blue screen at 17:39 (0xEF). Still open; the cause is not confirmed.
+
+Found since:
+- The CPU is an Intel i7-14700F, from the 13th/14th generation desktop range with the Vmin Shift instability. Microcode 0x12F, Intel's fix, is already loaded, but it cannot repair a chip that was damaged earlier.
+- Windows logged 10 corrected PCI Express errors in two weeks on the CPU root port 0:1:0, normally the graphics card slot.
+- No disk errors were logged in that time.
+
+Next steps:
+1. In the BIOS, turn XMP off if it is on, and choose Intel Default Settings if offered.
+2. Power off, unplug and reseat the graphics card and the RAM.
+3. Update the BIOS from 3801 to the newest for the exact board model (Pro H610M-CT2 D4) on the ASUS support site.
+4. If it still crashes, ask Intel or the PC seller about a warranty replacement for the CPU.
+
+## PLAN-LIMITS-2026-12-06 - New plan limits, before production
+
+Status: approved by David and merged to Development in [pull request 547](https://github.com/NextGenSoftwareUK/OASIS/pull/547). Nothing is needed from David at the moment. Karma multiplies daily calls by up to 3x (was 10x). Monthly AI budgets are Bronze $4, Silver $14 and Gold $50 (were $10, $50 and $250).
+
+Before production:
+- Engineering: merge the WEB6 cost reservation fixes (OASIS-WEB6 pull requests 52 and 53 and the related ones listed on 48). 48 was merged to Development on 7 December 2026.
+- The Stripe customer check is no longer a blocker. If David says there are paying customers, give them notice first, because this lowers what they get.
+- Then release the WEB4 code, WEB6, Web6Site and the master docs together. Until then master and the live site keep the old numbers on purpose.
+
+## SITE-NUGET-COUNT-2026-12-07 - Put the corrected NuGet package count live
+
+Status: open, 7 December 2026. The stats strip on oasisomniverse.one says "107+ NuGet Packages"; the real figure is 323, and the same page says 320+ further down. The fix is one line on the branch [work/nuget-package-count](https://github.com/NextGenSoftwareUK/OASISOmniverseSite/tree/work/nuget-package-count).
+
+Why: the weekly stats task is not allowed to deploy sites, and this repo has only a `main` branch.
+
+Step: approve merging the branch into `main`.
+
 ## Website audit: decisions needed (2026-12-04)
 
 - Status: open. Raised by the website audit session.
+- DONE 7 December 2026 (Tech Lead, on David's answers), on the live website repositories:
+  - Chain counts corrected from the code: the bridge pages now say 18 blockchains and NFT minting says 30+. These count chains with code behind them, not chains tested with real funds.
+  - The unpublished VS Code Marketplace link is removed from 12 site footers. OPORTAL dev already opens the public OIDE release.
+  - Links to private repositories are removed or replaced with public downloads on the Omniverse, WEB6 and Learn sites. OPORTAL dev already hides its own, and production follows its next release. OGEditor SDK, HyperDrive Client and OIDE now open their OASIS GitHub releases.
+  - GitBook links on 15 sites now open docs.oasisomniverse.one, or were removed where the page already linked there. OPORTAL still has three.
+  - Still open below: the GraphQL buttons, the framework demo addresses, the React portal and the NextGen Crosswords domain.
 - oasisweb4.com products/bridges.html and nfts.html say "20+ blockchains" for the Universal Asset Bridge and NFT Mint Studio, while the platform figure is 60+. These are product-specific claims; decide whether the bridge/mint really covers 60+ chains before we change them.
-- RESOLVED 4 December 2026: the WEB6 pricing, home and white paper pages now match the WEB4 code (Free 1,000 / Bronze 10,000 / Silver 100,000 / Gold 1,000,000 calls a day, karma 1x-10x), which David set on purpose on 9 November.
-- Links to things that do not exist publicly (publish them, or say to remove the links): the Avatar SSO SDK and WEB4/WEB5 SDK download links in the OPORTAL dev portal and on oasisomniverse.one point into the private STAR ODK submodule; github.com/NextGenSoftwareUK/HyperDrive, /IDE and /OASIS-IDE and OASIS-HyperDrive-Client releases return 404; the VS Code Marketplace item NextGenSoftware.oasis-ide returns 404 (linked from 13 sites).
+- RESOLVED 4 December 2026: the WEB6 pricing, home and white paper pages now match the WEB4 code (Free 1,000 / Bronze 10,000 / Silver 100,000 / Gold 1,000,000 calls a day, karma 1x-10x), which David set on purpose on 9 November. Superseded 6 December 2026, see PLAN-LIMITS-2026-12-06.
+- The website audit still needs public destinations for the legacy SDK links on oasisomniverse.one and the missing VS Code Marketplace item NextGenSoftware.oasis-ide. Public website references to the private HyperDrive, IDE, and OASIS-IDE source repositories also need a destination or access label. OPORTAL’s landing IDE link now opens the verified public desktop release. The separate main website Marketplace item remains open. OPORTAL dev now serves its legacy SDK ZIPs locally and opens the verified OIDE, HyperDrive Client, HoloNET Manager, OGEditor SDK, and ONODE Service public releases.
+  - 6 December follow-up from Mike (GPT). The fourteen Developer Portal SDK controls now download the republished legacy archives on hosted dev. [Hosted archive proof](../OPORTAL/Evidence/OPORTAL_HOSTED_LEGACY_SDK_DOWNLOADS_2026-12-06.md) The official WEB4 and WEB5 JavaScript npm links were corrected and verified on dev. [Browser evidence](../OPORTAL/Evidence/OPORTAL_DEVICE_PUBLIC_JAVASCRIPT_SDK_LINKS_2026-12-06.md) [Visible resource inventory](../OPORTAL/Evidence/OPORTAL_VISIBLE_DEVELOPER_RESOURCES_AUDIT_2026-12-06.md).
+  - 5 December follow-up from Mike (GPT). The OPORTAL-JS repository card returned HTTP 404 to a signed-out browser. Confirm whether this repository should remain access-controlled and provide a public source or documentation URL for guests, or authorize changing the card to identify its access requirement. [Browser evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_COMPANION_CARDS_2026-12-05.md).
+  - 5 December follow-up from Mike (GPT). The Developer Portal STARNET GitHub link returned HTTP 404 when signed out. Provide the canonical public repository URL or confirm the link should indicate restricted access. [Browser evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_PUBLIC_REPOSITORY_LINKS_2026-12-05.md).
+- OPORTAL X profiles verified on 6 December 2026. The interactive browser confirmed five exact visible controls. Portal dev 85f99d1 corrected the broken HoloNET landing URL to the confirmed public HoloNET profile. The corrected hosted landing control displayed the expected public HoloNET profile. All six profile controls passed. [Profile evidence](../OPORTAL/Evidence/OPORTAL_DEVICE_PUBLIC_X_PROFILES_2026-12-06.md)
+  - Earlier muted Edge navigation errors remain recorded in the original run.
 - OPORTAL /downloads/<product> now redirects to the GitHub release (commit 2c3120c). HyperDrive, OIDE, ONODEService and HoloNETManager have no release yet, so they land on the general OASIS releases page.
-  - 4 December follow-up from Mike (GPT). OGEditor SDK points to an ODOOM Editor release whose only listed asset is the editor ZIP. Provide the canonical public SDK release or decide whether to remove that download link. The existing publication decisions for OIDE, ONODE Service, HoloNET Manager and HyperDrive Client remain open. [Browser receipt](../OPORTAL/Evidence/OPORTAL_DOWNLOAD_ROUTES_2026-12-04.md).
-- DNS: ghnetwork, jla, react.oportal, sovereigntrust and staging.web4 (.oasisomniverse.one) do not resolve but are linked from the OPORTAL dev portal; ourworld.oasisomniverse.one/blog returns 404; akenheadcrosswordsolutions.com (NextGen Crosswords) does not resolve.
+  - 4 December follow-up from Mike (GPT). OGEditor SDK points to an ODOOM Editor release whose only listed asset is the editor ZIP. Provide the canonical public SDK release or decide whether to remove that download link. Both official product sites use the editor release, and its 544-entry binary ZIP contains neither the SDK library nor the SDK header. The native SDK project and C header are present in OASIS for packaging. [Publication trace](../OPORTAL/Evidence/OPORTAL_DOWNLOAD_ROUTES_2026-12-04.md) OIDE’s documented v1.0.0 Alpha tag exists in its protected product repository, but the public release assets return 404. ONODE Service, HoloNET Manager and HyperDrive Client still need product-specific public artifacts. [Browser receipt](../OPORTAL/Evidence/OPORTAL_DOWNLOAD_ROUTES_2026-12-04.md).
+- DNS: react.oportal and staging.web4 (.oasisomniverse.one) do not resolve but are linked from the OPORTAL dev portal; ourworld.oasisomniverse.one/blog returns 404; akenheadcrosswordsolutions.com (NextGen Crosswords) does not resolve. The three affected ecosystem aliases and the alternate Academy link were corrected on OPORTAL dev. [Browser evidence](../OPORTAL/Evidence/OPORTAL_DEVICE_CANONICAL_ECOSYSTEM_LINKS_2026-12-06.md)
+  - 5 December follow-up from Mike (GPT). Hosted Edge could not open the React Portal card, and DNS lookup returned NXDOMAIN. Restore the React portal DNS record or supply the canonical public deployment URL so both Developer Portal links can be verified. [Browser evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_COMPANION_CARDS_2026-12-05.md).
+  - Current verification found the three canonical ecosystem homepages, and those separate public navigation links now pass. The Angular GHN, Vue NoahsArk and Svelte JLA LIVE controls still open their GitHub source repositories. Provide the framework-specific public app URLs. The official React npm README continues to name the unresolved `react.oportal.oasisomniverse.one` address. [React SDK README](https://www.npmjs.com/package/%40oasisomniverse/react) [Open Developer controls](../OPORTAL/Evidence/OPORTAL_DEVELOPER_REMAINING_RESOURCE_AUDIT_2026-12-06.md)
+  - 6 December follow-up from Mike (GPT). The alternate Developer Portal Justice League Academy domain also needs replacement. Its public page is a domain-sale placeholder and does not identify the academy. Both declared academy destinations remain open. [Hosted browser run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47611858991).
+  - 6 December follow-up from Mike (GPT). The Framework Companion LIVE cards for Angular GHN, Vue Noah’s Ark and Svelte Justice League Academy currently open their source repositories. Supply the three intended app deployment URLs or confirm changes to the LIVE labels. The existing Vercel connector was denied read access to the OASIS team scope. A team project lookup with read access would also resolve the intended aliases. The separately linked Noah’s Ark site serves its public landing page. Its Vue repository declares no deployment website. [Vue repository](https://github.com/NextGenSoftwareUK/NoahsArkAnimalRescueNetwork-Vue)
 - The GraphQL buttons on the WEB6-WEB10 and STARNET sites open api.webN.oasisomniverse.one/graphql, which returns 401 to a browser. Decide whether to allow an unauthenticated GraphiQL page or point the buttons at the docs.
 - About 30 pages still link "Documentation" to the old GitBook (oasis-web4.gitbook.io). I moved its dead deep links to docs.oasisomniverse.one. Decide whether all GitBook links should move there.
+- HoloNET sandbox: the page calls api.sandbox.holonet.oasisomniverse.one, which does not resolve, so the live sandbox shows no status or demos. **Nothing for you to do:** this request is superseded by decision E3, which holds the current design and any approval it needs. (Website audit, 2026-12-04; corrected 2026-12-07.)
+- api.oasisweb4.com does not resolve. oasisweb4.com now calls api.web4.oasisomniverse.one (commit 2c6a14b), so sign-in, register and pricing work again. Add the DNS record only if you want the old host back.
 - I pushed the docs fixes straight to holochain-client-csharp main as the docs rule says, but its branch protection reported "Bypassed rule violations" (PR required). Tell me if you want docs to go through PRs there instead.
 
-## PYPI-WEB6-SDK-3.0.0-2026-12-04 - Upload the WEB6 Python SDK 3.0.0 to PyPI
+## PYPI-WEB6-SDK-3.0.0-2026-12-04 - Publish the WEB6 Python SDK 3.0.0 to PyPI
 
-Status: open, 4 December 2026. You approved the release. Engineering cannot upload it because this machine has no PyPI token and WEB6 has no publish workflow.
+Status: open, updated 8 December 2026. You approved automatic publishing. No token is needed any more: the workflow `publish-web6-python.yml` (on master and Development) publishes with PyPI trusted publishing, and the GitHub environment `pypi` now exists in NextGenSoftwareUK/OASIS (created 8 December 2026).
 
-Why: `get_usage()` no longer sends a plan or karma that the server ignores. The quota comes from WEB4's `SubscriptionUsagePolicyProvider`. The tests pass (5 of 5).
+Your one step (about two minutes, needs your PyPI login): at https://pypi.org/manage/account/publishing/ choose **Add a new pending publisher -> GitHub** and enter project `oasis-web6`, owner `NextGenSoftwareUK`, repository `OASIS`, workflow `publish-web6-python.yml`, environment `pypi`. Then tell the Tech Lead, who runs the workflow with publish ticked and checks https://pypi.org/project/oasis-web6/ shows 3.0.0.
 
-Steps, from `WEB6/sdk-python` at WEB6 Development commit `dd8a106` (see `sdk-python/PUBLISHING.md`):
-
-```bash
-python -m build
-twine check dist/*
-twine upload dist/*   # username __token__, your PyPI API token as the password
-```
-
-Then check that https://pypi.org/project/oasis-web6/ shows 3.0.0. Optional: add a trusted-publishing workflow so future releases publish from CI.
+Why: `get_usage()` no longer sends a plan or karma that the server ignores; the quota comes from WEB4's `SubscriptionUsagePolicyProvider`. Details in `WEB6/sdk-python/PUBLISHING.md`.
 
 ## RAILWAY-DNA-SIZE-2026-12-01 - OASIS_DNA_JSON size (engineering-owned)
 
@@ -105,9 +202,25 @@ What only you can do (changes the system and needs admin rights and a restart):
 
 Not blocking: CI verifies the same things, later.
 
+## GITHUB-ACTIONS-BILLING-WEB6-2026-12-06 - Private-repo CI jobs are not starting
+
+Status: open, 6 December 2026. Raised by API Audit (Claude). The secret scan on [OASIS-WEB6#48](https://github.com/NextGenSoftwareUK/OASIS-WEB6/pull/48) and [#51](https://github.com/NextGenSoftwareUK/OASIS-WEB6/pull/51) failed without running. GitHub's reason: "recent account payments have failed or your spending limit needs to be increased".
+
+Steps: in the NextGenSoftwareUK organisation settings, open Billing and plans, fix the failed payment or raise the Actions spending limit, then tell the Tech Lead so the checks can be re-run.
+
+Why: WEB6 pull requests cannot go green until it is fixed.
+
 ## GITHUB-ACTIONS-RUNNER-CAPACITY-2026-11-25
 
 Status: open, 25 November 2026. GitHub Actions in NextGenSoftwareUK/OASIS runs only 2-3 jobs at a time while 40-130 runs queue, so CI-verified items (native-storage suites, the provider TestHarness gate, CQL/COSMIC checks) wait hours. Agents now batch pushes and avoid new runs while more than about 20 are queued, which slows verification further.
+
+Update, 7 December 2026: GitHub refuses to start jobs on private repos (seen on OASIS-WEB6 and Core). The organisation is on the Free plan, which includes 2,000 Actions minutes a month for private repos, and GitHub's usage figures suggest December's are used up. Nothing has been charged. OPORTAL-JS used nearly all of them: 1,235 Linux minutes and 71 macOS minutes, which count about ten times. Public repos such as OASIS aren't affected.
+
+Update, 9 December 2026 (messaging session, Claude): every NextGenSoftwareUK run checked is queued with no runner. That includes OASIS itself (six workflows queued since 02:19 UTC, and the Edge BLE job since 8 December) and the new private OChat repo (all six jobs queued for over two hours). OChat's CI now runs its macOS jobs only on `main` and manual runs, and the stale run was cancelled, so it uses as few minutes as possible once runners are back.
+- Engineering, done: OPORTAL-JS `dev` no longer rebuilds the mobile apps on web-only changes (`88d9753`).
+- David, optional: to run private checks before the allowance resets, set a small Actions budget in the NextGenSoftwareUK organisation, Settings, Billing (Linux costs about $0.006 a minute, so $10 is roughly 1,600 minutes). Otherwise they wait for the monthly reset.
+
+Also blocked by this, 7 December 2026, Tess (Claude): the required gitleaks check on STAR-ODK PR 27 and OGEngineClient PR 12 never started for the same billing reason (not a leak). Both PRs must merge before the new tests that depend on them can land.
 
 What only you can do (GitHub organisation settings, may cost money):
 - Check Settings > Billing and plans for NextGenSoftwareUK: Actions minutes used vs included, and the Actions spending limit. Exhausted minutes or a zero spending limit throttle private-repo jobs.
@@ -189,7 +302,7 @@ Last updated 31 October 2026. This file replaces `OWNER_SETUP_CHECKLIST.md` (mer
 | 3 | PIPER: set `SESSION_PLAN_GITHUB_TOKEN` on piper-server, check the screens, tell Hailey it's ready for Gate 2 | A3 |
 | 4 | Release gate: Railway tokens, staging Mongo user, staging connection strings | B |
 | 5 | OurWorld Unity Cloud access | B |
-| 6 | Provider acceptance access: ActivityPub, EVM decision, AWS S3, Solana devnet funding, Oracle Cloud, CoinGecko key | C |
+| 6 | Provider acceptance access: ActivityPub, EVM decision, AWS S3, Solana devnet funding, Oracle Cloud, CoinGecko key; optional hosted test accounts for track 5 HyperDrive cells (15 hosted-only providers) | C |
 | 8 | **Add two DNS records so the new HoloNET docs and learn sites go live** (NameSilo) | E1 |
 | 9 | Rotate the Arbitrum testnet key and the block-explorer API key that were committed to git (removed from files, still in history) | E2 |
 | 7 | Older items: phone tests, WSL disk, Vercel branch check, oasisweb4 site decision, iOS runtime script, Git LFS budget, upstream Holochain PRs | D |
@@ -369,6 +482,28 @@ What only you can do: for any of these you want proven, create a free or test ac
 give the agent a read-only credential through GitHub repository secrets (never in chat or source).
 
 Unblocks: hosted verification of the readers above and the six missing readers. Nothing else waits on this.
+
+### HyperDrive failover/replication/load balancing on hosted-only providers (track 5) — added 5 December 2026
+
+Status: open, optional. Track 5 proves auto replication, load balancing and failover per provider in CI against a real
+backend. These providers have no local or open-source server CI can run, so their cells stay unproven until a hosted test
+account exists: Algolia, Cloudinary, Databricks, Redshift, Snowflake, Xata, MotherDuck, Oracle Object Storage (OCI),
+Pinata, Cloudflare Workers KV (see the Cloudflare entry below), Lens v2, Upstash and Vercel KV (the open-source
+Upstash proxy does not send the `upstash-sync-token` header the provider requires on every write, checked in CI run
+47477527934 on 5 December 2026, so only a real Upstash database can prove them; secrets `UPSTASH_CI_REST_URL`,
+`UPSTASH_CI_REST_TOKEN` for an empty test database). Discord uses the account already requested in HARNESS-PROVIDER-ACCOUNTS-2026-12-01 (`DISCORDOASIS_BOTTOKEN`,
+`DISCORDOASIS_GUILDID`); no separate ask. PLAN has no local server: its cells need a PLAN API test account
+(secrets `PLAN_CI_API_URL`, `PLAN_CI_API_KEY`). BigQuery: the provider saves with a MERGE whose source is a
+one-row subquery (valid BigQuery), and the only emulator, goccy/bigquery-emulator 0.8.1, refuses it ("MERGE: source
+must be a single-table reference", CI run 47491832995 on 5 December 2026), so only a real BigQuery test project can
+prove its cells (secret `BIGQUERY_CI_SERVICE_ACCOUNT_JSON` for a project with an empty test dataset).
+
+What only you can do: the same as the entry above. For any you want proven, create a free/test account with a small
+throwaway store and add a scoped credential as a GitHub repository secret (never in chat or source); say which provider it
+is for. One credential serves both the native import check and the track 5 check.
+
+Unblocks: up to 33 of the remaining track 5 cells (11 providers x 3). Every other provider is being proven on local servers
+or emulators meanwhile. Owner on the agent side: the HyperDrive track 5 session (Warp (Claude)).
 
 ### Approved retained SOLID init-wrapper change — 24 October 2026
 
@@ -617,12 +752,41 @@ block-explorer API key were committed. I removed them from every file on 16 Octo
 revoke/regenerate the block-explorer API key at the provider. Optionally purge history. Never paste the new values into chat.
 **Status:** open, 31 October 2026.
 
-### E3. HoloNET sandbox runs on the dev WEB4 API (decided 1 November 2026) - needs HoloOASIS working in dev
+### E3. HoloNET sandbox: with WEB4 and standalone, side by side (decided 1 November 2026, extended 7 December 2026)
 **Context:** sandbox.holonet.oasisomniverse.one should work like the web4 and web6 sandboxes: a Vercel page in front of https://dev.api.web4.oasisomniverse.one (throwaway avatar per visitor, `OASIS.Sandbox.Enabled`). The separate HoloNET sandbox service is no longer needed in production.
 **Why:** the WEB4 API image (`Docker/Dockerfile.web4`) has no Holochain conductor, so the HoloOASIS provider (`ws://localhost:8888`) has nothing to connect to in dev or live. See E5.
-**Action:** none for this entry beyond E5. **Status:** decided 1 November 2026; the DNS record for the sandbox host is still in E1.
+**Action:** none here. The current design, status and the one open decision (the standalone service) are in the 7 December parts below.
 
 30 November: the published page still calls the separate service at `https://api.sandbox.holonet.oasisomniverse.one`, which has no DNS record and no recorded target, so the page cannot run (demo step 7). No record is needed from you: under this decision the page moves to dev WEB4. That is engineering work (the page and a WEB4 equivalent of its session calls) and depends on E5.
+
+**7 December, David's decision (passed on by the Tech Lead):** "I think be good to have both so in the sandbox you can see HoloNET/HyperNET with web4 integration and also standalone and that includes the protoype too, be interesting to compare reuslts". This replaces "The separate HoloNET sandbox service is no longer needed in production" above. The two modes share one page:
+1. **With WEB4:** through dev WEB4 and the Holochain conductor it already runs (see E5). The "Why" above is out of date.
+2. **Standalone:** HoloNET and HyperNET on their own conductor, with no WEB4.
+
+The page will also compare the two, and say that the hosts differ.
+
+**Update, 8-9 December (HoloNET sandbox session):**
+- **HoloNET 4.6.3 and NextGenSoftware libraries 2.0.5: published.** You typed yes in the HoloNET sandbox session. All 77 HoloNET packages and 6 libraries are on nuget.org and install in a fresh app. GitHub releases: v4.6.3 (holochain-open-dev/holochain-client-csharp), v2.0.5 (NextGenSoftware-Libraries), and v4.6.2 now lists its known issues. Nothing more for you on 4.6.3.
+- **HoloNET 4.6.4 (the HyperNET fixes): action for you.** It passes every check (15/15, the live tests on 0.7.0 and 0.7.1, the Embedded variants, and a full rehearsal against 4.6.3), and the Tech Lead has approved the notes. Type your yes in the HoloNET sandbox session to publish it.
+- **The standalone sandbox service: created and working** (your yes, typed in that session). Railway project OASIS, dev environment only, service `holonet-sandbox`, at https://holonet-sandbox-dev.up.railway.app (Railway's own address, no DNS change). Measured on the live service: 67 MB before anyone uses it; 11.5 s from a stopped conductor to the first answer from Holochain; about 620 MB while in use; and after 10 minutes without use the conductor is stopped (no Holochain process left) and memory is back to 103 MB. Railway's sleep setting is on. No secrets were needed. Nothing for you to do.
+- **WEB4 mode:** the 1,500 MB conductor limit fits (CI run 47985721274: 2,223 of 3,072 MiB at peak). A CI test-setup fault in the out-of-memory step is fixed and being rerun. Then the branch is merged and the Tech Lead turns on `OASIS_SANDBOX_HOLONET` on dev WEB4. Nothing for you to do.
+
+**8 December, state today (corrects the parts above that say there is no separate service):**
+- **Your decision (passed on by the Tech Lead, 8 December):** the HoloNET sandbox is its own Railway service, separate from the WEB4 sandbox, with two modes: (1) WEB4 integration, showing HoloNET through WEB4's built-in HoloOASIS provider, and (2) standalone HoloNET. It sleeps after 10 minutes with no visitors and wakes on request, so it costs close to nothing when idle. You have approved it on that basis.
+- **Not created yet.** Creating it makes a new Railway resource, so the session doing it needs your yes typed in that session. After it is created: Railway sleep and the idle gate on, idle and awake memory measured, sleeping confirmed, both modes checked end to end, and the address reported here.
+- **With WEB4 mode:** two visitors now use everything in CI (a race between WEB4's read and a visitor's save is fixed). The conductor's 1,200 MB limit was too low after full use, so it is now 1,500 MB; CI run 47985721274 checks that this fits in WEB4's 3 GB with 512 MB to spare. If it doesn't, HyperNET stays in the standalone mode only and `OASIS_SANDBOX_HOLONET` stays off.
+
+**Standalone service (superseded on 8 December, see above: approved, not created yet).** It was **not approved and not created** on 7 December. Estimated Railway usage, on top of any plan fee and without traffic: about $2 a month at 1 hour of use a day, about $6 at 6 hours, about $21 if two visitors used it non-stop, and about $60 if it ran at its peak all month. It peaks at about 1.9 GB of memory (measured in CI), and uses about 60 MB when nobody uses it, because its conductor stops after 10 idle minutes. Railway's own address should be enough, so no DNS change. If no, the page works with WEB4 only, and people can run the standalone mode on their own computer. **Status:** the Tech Lead gave you the price on 7 December 2026; waiting for your answer. The With WEB4 mode does not depend on it. Nothing is deployed yet (branch `work/holonet-sandbox`).
+
+**Railway step: nothing for you to do.** You signed in to Railway on this PC on 7 December 2026, so the Tech Lead will set `OASIS_SANDBOX_HOLONET=true` on dev WEB4 (never production) once the branch is tested and merged. It is not a secret, and removing it turns the sandbox off again. The Tech Lead has read the dev settings it depends on: the HoloOASIS demo and on-demand sidecars are on, and the idle time is the default of 10 minutes.
+
+**Your rule for memory (passed on by the Tech Lead):** nothing Holochain runs until it is needed, and it stops after 10 minutes without use. Both modes are being built that way. **Status:** in testing on the branch, 7 December 2026.
+
+**HoloNET 4.6.3 release: you said yes on 8 December (passed on by the Tech Lead); waiting for your yes in the session that publishes.** The sandbox work found faults in the published HoloNET client, and the fixes reach users only through a new release: 83 NuGet packages (77 HoloNET at 4.6.3 and 6 NextGenSoftware libraries at 2.0.5).
+- **What it fixes:** calls made at the same time could fail, connecting to a new address could go to the old one, disconnecting could throw if the conductor had already cut the connection, and the packages for Holochain 0.7.0 only contained the OASIS hApp built for 0.7.1.
+- **Where it stands (8 December 2026):** the fixes are on branches and every check passes: the client tests on Holochain 0.7.0 and 0.7.1 (45/45 each), compatibility with the published versions, and a full packaging rehearsal of all 83 packages that published nothing (CI runs 47933926076 and 47965437791). The Tech Lead has the results to give you.
+- **Release notes (8 December):** written and approved by the Tech Lead. The 4.6.2 notes had three faults (library packages repeated the 4.6.1 notes, templates made projects on older HoloNET, the 0.7.0 hApp issue was not mentioned); the release script now writes every package's notes from the changelog and refuses a release whose packages differ.
+- **Action:** type your yes in the HoloNET sandbox session so it can merge and publish. A published NuGet version cannot be replaced, so nothing is merged to main or published before then.
 
 ### E4. Create a new NuGet API key for HoloNET 4.6.0 (the old one has expired)
 
@@ -634,7 +798,7 @@ depends on a package that does not exist; 4.6.0 fixes that.
 **Action:** at https://www.nuget.org/account/apikeys create a new API key (Push new packages and package versions; glob pattern `NextGenSoftware.*`), then
 put it in the `NUGET_API_KEY` secret of NextGenSoftwareUK/OASIS (Settings > Secrets and variables > Actions). Never paste the key into chat. Then tell Claude;
 it re-runs the publish (about 25 minutes), attaches the packages to the v4.6.0 GitHub release and checks every package is on nuget.org.
-**Status:** open, 1 November 2026. **Details:** failed run https://github.com/NextGenSoftwareUK/OASIS/actions/runs/41338513590 (the step "Push to NuGet.org").
+**Status:** superseded, nothing to do (corrected 7 December 2026): later versions, up to 4.6.2, have been published since. **Details:** failed run https://github.com/NextGenSoftwareUK/OASIS/actions/runs/41338513590 (the step "Push to NuGet.org").
 
 ---
 
@@ -686,10 +850,12 @@ OLAND clarification,1 November2026: David reported Vercel approval completed; pr
 ### E5. HoloOASIS in the WEB4 API: use HoloNET's auto-downloaded conductor (dev first, then live)
 **Context:** WEB4 API on Railway (`Docker/Dockerfile.web4`, `Docker/entrypoint.onode.sh`, `Docker/oasis-dependency-versions.env`); HoloNET `main` (commit 4daa7437 or later).
 **Why:** HoloNET now downloads and starts the official Holochain conductor itself on Linux (`HoloNETDNA.AutoDownloadConductor`, proven on Ubuntu, macOS and Windows runners), so the image needs no Holochain binary. The WEB4 image builds HoloNET from a pinned commit, which predates this.
-**Action:** (1) approve moving the HoloNET pin in `oasis-dependency-versions.env` to that commit (GPT owns the global release, so this goes through GPT); (2) in the Railway dev service make sure the HoloOASIS section of `OASIS_DNA_JSON` uses the local node with auto-start on; optionally mount a persistent volume for the conductor cache; (3) after dev is verified, approve live. Never paste secrets into chat.
-**Status:** open, 2 November 2026. **Details:** `docs/conductor.md` in the HoloNET repo.
+**Action:** only the decision about live (production) WEB4 is left, and it is not needed yet. Moving the HoloNET pin and setting up dev are done: the conductor runs on dev (see 7 December below). Never paste secrets into chat.
+**Status:** dev done; live open, corrected 7 December 2026. **Details:** `docs/conductor.md` in the HoloNET repo.
 
 12 November Cancun time: Development now pins HoloNET 9f897b7ace60, which includes 4daa7437 and AutoDownloadConductor. WEB4 Development already has UseLocalNode enabled. The CQL demo still requires engineering verification of the co-located conductor, provisioning the dedicated read grant and synthetic fixtures, and loading the protected read-only settings. This update records Development progress. The later live rollout decision remains open.
+
+7 December: the conductor is verified on Development, so "still requires engineering verification" above is out of date. WEB4 starts it itself (`Services/Cql/HoloOasisDevelopmentConductor.cs`), and the CQL Playground returns its three records in a real browser (`Docs/WIP/COSMIC ORM/CURRENT_STATUS.md`). Visitor writes and HyperNET through it are not verified yet. Today, one HoloOASIS query from a throwaway sandbox visitor returned 3 real rows. The first call took 195.7 seconds (cold start); the next two took 1.6 and 1.8 seconds. Production was not touched, and the live rollout decision remains open.
 
 ### E6. Decide the offline (Embedded) package matrix for Linux and macOS
 **Context:** HoloNET packages (`packages.json`). Embedded packages carry the conductor inside them for offline use; today they are Windows-only (Holochain 0.7.1 and 0.7.0).
@@ -789,6 +955,8 @@ and hosted federation and replication verification.
 
 ## RavenDB local demo runtime license review — 2026-11-05
 
+- **Track 9 isolated CI follow-up (2026-12-06).** Provide an approved development or CI license that enables native RavenDB read-only client certificates, or provide access to a dedicated nonproduction instance with that feature enabled. Store credentials in the repository secret store. Official RavenDB reached verified TLS administration, then returned HTTP 402 during native fixture provisioning ([CI 47604999725](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47604999725)). The qualification requires a database-restricted certificate that cannot write. [RavenDB read-only certificates](https://docs.ravendb.net/6.2/studio/server/certificates/read-only-access-level). Sandy (GPT)
+
 - Status: pending review before installation/use; bootstrap preparation remains agent-owned.
 - Context: RavenDB bounded CQL controls pass and native read fixture compiles.
   The pinned official RavenDB.Embedded 7.0.1 package declares
@@ -819,8 +987,6 @@ and hosted federation and replication verification.
 
 
 ## Algolia owned teaching source access - 2026-11-05
-
-- 2026-12-05 — Mira (GPT), Track 4 native import and virtual mapping. Use a dedicated test application index with exactly two records. Set the index in Actions variable `ALGOLIA_TRACK4_INDEX` and supply `ALGOLIA_CI_APP_ID` and `ALGOLIA_TRACK4_BROWSE_KEY` through protected secrets. Restrict the key to this index with the Browse ACL. Seed `track4-alpha` with label `application-alpha` and numeric score 7, and `track4-omega` with label `application-omega` and numeric score 9. Hosted verification remains pending. [Algolia browse API](https://www.algolia.com/doc/rest-api/search/browse)
 
 - Status: pending owned-source/account access; no native request or new account created.
 - Context: bounded canonical-Holons CQL implementation passes31controlled tests; the read-only native qualification fixture compiles. This is not native or hosted Algolia acceptance. No Algolia process-environment credentials/source descriptor have been supplied on this laptop.
@@ -925,6 +1091,8 @@ and hosted federation and replication verification.
 
 - Status: 36 provider and eight WEB4 admission checks passed. The native HTTPS qualifier compiled.
 Priority update. Supabase is in the top-priority WEB4 demo queue. A recovery-laptop preflight found none of the five reviewed source and reader settings in the process, user, or machine environment. No values were printed and no request was made.
+
+4 December 2026 (Cancun), track 9 pending. The isolated native engine CI passed on Development. None of the four WEB4 registration settings were present by name in the task process. The existing dedicated teaching project and restricted reader action remains open. [Native engine CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46967755037). Sandy (GPT)
 
 - Status: 36 provider and eight WEB4 admission checks passed. The native HTTPS qualifier compiled. The offline hosted verifier also passed its exact-catalogue grant check. Native hosted qualification still awaits the reviewed project and restricted reader access.
 - Owner step: identify an existing dedicated Supabase teaching project. Provide its HTTPS origin and public gateway key, and arrange a separate restricted authenticated reader JWT in protected settings. Review the token's expiry and row policies for the dedicated teaching principal.
@@ -1107,6 +1275,7 @@ submission is requested or authorized by this entry.
 ### TRON priority demo dedicated TronGrid reader access — 8 November 2026
 
 - Still open, re-checked 23 November 2026: TRON is the only priority chain with no live sandbox CQL demo. It is not enrolled on dev WEB4 because the reader key is missing. Steps: create a free TronGrid API key (trongrid.io, sign in, Create API key), then set it as Railway dev WEB4 variable `COSMIC_TRON_PUBLIC_READER_KEY` (and the Actions secret of the same name). Tell engineering once done; engineering then enrols the catalogue and verifies live. Never paste the key in chat.
+- 4 December 2026 (Cancun), track 9 pending. Repository secret-name listing did not include `COSMIC_TRON_PUBLIC_READER_KEY`. The latest [WEB4 CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/44630097689) verifies eleven controlled cases. The authenticated native test remains pending the existing restricted reader action. Sandy (GPT)
 
 - Remote qualification option (10 November 2026). The existing [TRON CI run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/42840387422) passed 38 controlled cases on matching TRON inputs. If the dedicated reader key is available for repository CI, configure it privately as the Actions secret `COSMIC_TRON_PUBLIC_READER_KEY` and let engineering dispatch the existing authenticated-native workflow. This avoids rebuilding the local test bundle.
 
@@ -1224,8 +1393,7 @@ probe binding, and the paired native and Mongo HTTP checks.
 
 ### Xata PostgreSQL teaching reader
 
-Deferred behind the priority WEB4 demo. The Xata provider and protected
-configuration checks passed. WEB4 verification is in progress.
+The owned first-party Xata sandbox passed the native API, browser, original-owner private pairing, and exact SQLite and Neo4j replica checks. Track 9 has no outstanding Xata owner action for that scope. Managed-service qualification remains a separate hosted action. [Xata sandbox CI 47636945825](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47636945825). Sandy (GPT)
 
 Managed qualification requires an existing approved Xata PostgreSQL
 teaching database and a dedicated SELECT-only role. Keep the verified
@@ -1367,7 +1535,7 @@ If the owner elects to re-enable the setting after verification, review these ex
 - `Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EthereumOASIS.TestHarness/OASIS_DNA.Development.json`
 - `Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.RadixOASIS.TestHarness/OASIS_DNA.json`
 - `Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.SOLANAOASIS.TestHarness/OASIS_DNA.json`
-- `Providers/Network/NextGenSoftware.OASIS.API.Providers.PinataOASIS.TestHarnes/OASIS_DNA.json`
+- `Providers/Network/NextGenSoftware.OASIS.API.Providers.PinataOASIS.TestHarness/OASIS_DNA.json`
 - `Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.ActivityPubOASIS.IntegrationTests/OASIS_DNA.Development.json`
 - `Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.ActivityPubOASIS.TestHarness/OASIS_DNA.Development.json`
 - `Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.IPFSOASIS.TestHarness/OASIS_DNA.json`
@@ -1516,7 +1684,7 @@ If the owner elects to re-enable the setting after verification, review these ex
 - `Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EthereumOASIS.TestHarness/OASIS_DNA.Development.json`
 - `Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.RadixOASIS.TestHarness/OASIS_DNA.json`
 - `Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.SOLANAOASIS.TestHarness/OASIS_DNA.json`
-- `Providers/Network/NextGenSoftware.OASIS.API.Providers.PinataOASIS.TestHarnes/OASIS_DNA.json`
+- `Providers/Network/NextGenSoftware.OASIS.API.Providers.PinataOASIS.TestHarness/OASIS_DNA.json`
 - `Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.ActivityPubOASIS.IntegrationTests/OASIS_DNA.Development.json`
 - `Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.ActivityPubOASIS.TestHarness/OASIS_DNA.Development.json`
 - `Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.IPFSOASIS.TestHarness/OASIS_DNA.json`
@@ -1590,16 +1758,30 @@ Still not enabled: router models such as `openrouter/auto` and per-request fees,
 
 ### G4. Our World Unity package and HerzApp wiring
 
-- **Status (2026-11-19)** Open. HerzApp does not exist as a repository yet; the integration is documented (HerzID login, then `OASISChatWidget`). The Our World integration is documented; the two new Edge assemblies are not yet in the Unity package build.
-- **David action** Decide where HerzApp lives so the wiring can be added; approve adding `Edge.NearbySync` and `Edge.Messaging` to the Edge release packaging (the global release takes about 2 hours, so it should ride the next real release, not a separate dry run).
-- **Reason** Needs your decision on the HerzApp repository and a release slot.
+- **Status (2026-12-08)** Open, narrowed. `Edge.NearbySync` and `Edge.Messaging` are in the Unity package build (`Scripts/build_edge_unity_package.ps1`) with the `OASISEdgeUnityMessaging` component, so nothing more is needed from you for packaging: they ship with the next real global release (about 2 hours; no separate dry run). Our World mounts the component once that release refreshes its vendored package (`Our-World/Packages/com.nextgensoftware.oasis.edge`, still the older build). HerzApp still has no repository; the integration is documented (HerzID login, then `OASISChatWidget`).
+- **David action** Tell us where HerzApp lives (a new `NextGenSoftwareUK/HerzApp` repository, or an existing one) so the wiring can be added. Nothing else is needed for G4.
+- **Reason** Needs your decision on the HerzApp repository.
 
 ### G2. Physical-device Bluetooth and mesh acceptance
 
-- **Status (2026-11-19)** Open once the Android/iOS GATT shims exist. The shared stack is verified only with an in-memory radio and real TCP sockets.
+- **Status (2026-12-08)** Open and ready for you. The Android and iOS GATT ports exist (`Edge.NearbySync.Ble`) and compile in CI (`edge-nearby-ble-compile.yml`, macOS runner with the .NET Android and iOS workloads). The shared stack is verified only with an in-memory radio and real TCP sockets; radio behaviour, MTU negotiation and background limits still need real phones. Also check that Unity's runtime on Android and iOS provides AES-GCM for encrypted messages.
 - **David action** Provide two Android phones (and one iPhone for cross-platform) for a test: send a message with Wi-Fi/mobile data off, relay through a third phone, then reconnect and confirm it converges on the server with no duplicate.
 - **Reason** Radios, MTU negotiation and background restrictions cannot be proven in software.
 - **Context** [Edge offline messaging](../../Devs/EDGE_OFFLINE_MESSAGING.md).
+
+### G5. OChat store accounts and signing
+
+- **Status (2026-12-08)** Open. OChat (private repo `NextGenSoftwareUK/OChat`, `Development` for work, `main` for release) is the OASIS messenger: one web codebase that ships as a PWA, iOS and Android apps (Capacitor) and Windows, macOS and Linux apps (Tauri). CI builds every target unsigned. Engineering needs nothing else from you to build or test it.
+- **David action** To publish it to the stores: an Apple Developer Program account (iOS App Store and macOS notarisation), a Google Play Console account (Android), and a Microsoft Partner Center account or Windows code-signing certificate (Windows). Then add the signing keys as OChat repository secrets (we will name them when you are ready). Push to a closed app also needs Firebase (FCM) and the APNs key from the Apple account.
+- **Reason** Needs your paid accounts and identity verification.
+- **Context** [Messaging ledger item 7](../MESSAGING_REMAINING_WORK.md).
+
+### G6. Switch on push for a closed app (OChat and any messaging client)
+
+- **Status (2026-12-09)** Open. The WEB4 code is in (`api/messaging/push-subscriptions`, PR to Development) and OChat subscribes with it, but push stays off until the live DNA has a VAPID key pair. It is off in every committed copy of the DNA.
+- **David action** 1) Generate a pair on any machine: `npx web-push generate-vapid-keys` (prints a public and a private key). 2) In the Railway WEB4 variable `OASIS_DNA_JSON`, inside the `OASIS` object, set `MessagingPush`: `Enabled` true, `VapidSubject` `mailto:<an address you read>`, `VapidPublicKey` the public key, `VapidPrivateKey` the private key. 3) Redeploy WEB4. Keep the private key out of Git and chat; if you would rather not edit the variable by hand, tell the Tech Lead and a hidden-input script will do it.
+- **Reason** The private key signs every push, so only you should hold it. Changing it later invalidates existing browser subscriptions (people re-subscribe the next time they open OChat).
+- **Context** [Messaging ledger item 7](../MESSAGING_REMAINING_WORK.md). Native iOS and Android push (FCM and APNs, `platform: fcm|apns` on the same routes) still waits on the accounts in G5.
 
 ## Google Maps and HERE API keys for the map providers
 
@@ -1726,6 +1908,91 @@ Status: code work continues without these; only David can do them.
 - All three rows pass their native MongoDB/SQLite/Neo4j journeys locally; they merge to Development as soon as their CI is green. Nothing is needed from you for the code.
 - Decision for you (optional): either raise the account's concurrent-runner limit, or approve adding `paths-ignore: ["Docs/**"]` (or a concurrency group with cancel-in-progress) to `ci-cd.yml` and `subscription-usage-protocol.yml` so documentation-only claim commits stop queuing full pipelines. Agents will not change these deployment workflows without your go-ahead.
 - Status: RESOLVED for these rows 2026-11-25 07:45 UTC: all four runs eventually ran and passed (O18 finished 02:20, M24 03:08, O17 03:15, M19 03:14; up to 1h40m queued) and were merged. The docs-only-push decision above remains open for you.
+
+## Loom Basechain hosted teaching reads
+
+- **Track 9 owner action (2026-12-06 UTC).** Supply a current HTTPS read-only Loom Basechain RPC and the known chain identity or authorize a dedicated hosted test node. The repository default `basechain-mainnet.dappchains.com` and the documented `basechain.dappchains.com/eth` did not resolve on the qualification host. The separately claimed CI fixture uses the official Loom image and remains on the isolated network. [Loom Basechain RPC documentation](https://loomx.io/developers/en/dapp-metrics-website-info.html). Sandy (GPT)
+
+## HoloWebOASIS roster identity for WEB4 CQL
+
+- Status (2026-12-06 UTC, Sandy (GPT)): open. The historical inventory lists a separate HoloWebOASIS row. The current Core enum and WEBAPI provider roster still contain that name. The provider tree has no HoloWebOASIS implementation or native source registration. HoloOASIS already has its own native sandbox receipt and its own row.
+- Owner decision: identify the HoloWeb service and repository or deployment that this row is intended to cover, or approve a correction to the historical inventory. If HoloWeb was an internal name, give its intended mapping and a reference. This keeps the published count at 157/226 until a named provider has fresh end-to-end evidence or the roster is formally corrected.
+
+## Galadriel devnet native state for WEB4 CQL
+
+- Status (2026-12-06 UTC, Sandy (GPT)): open. The shipping `devnet.galadriel.com` name did not resolve. The [public thirdweb relay](https://thirdweb.com/galadriel-devnet) returned chain ID 696969, then returned native JSON-RPC errors for genesis, finalized block, and current height. Galadriel marks its [L1 contracts repository](https://github.com/galadriel-ai/contracts) deprecated.
+- Owner decision: provide an approved Galadriel devnet RPC or a verifiable archival node and checkpoint for the original chain, or approve correcting the historical provider roster if the L1 is retired.
+
+## Infura native WEB4 CQL access after the IPFS sunset
+
+- Status (2026-12-06 UTC, Sandy (GPT)): open. The shipping unauthenticated Ethereum RPC returned HTTP 401 invalid project ID. The previous Infura IPFS hostnames did not resolve. MetaMask ended all Infura IPFS access on 15 August 2026. [Official sunset notice](https://support.metamask.com/develop/ipfs)
+- Owner step: supply a dedicated read-only Infura Ethereum RPC project key through the protected CI and WEB4 development settings. This enables exact public Ethereum records over Infura’s own service; the retired IPFS surface needs a separate product decision if it remains in scope.
+
+## Orion Protocol market-data endpoint for WEB4 CQL
+
+- Status (2026-12-06 UTC, Sandy (GPT)): open. The configured trade.orionprotocol.io info route returned HTTP 521. The successor endpoint published by the Orion SDK timed out on four bounded Ethereum mainnet order-book reads. [Official Lumia Stream SDK](https://github.com/orionprotocol/sdk/tree/9e3689bd1b7fafd57310475654bff49d35d92083)
+- Owner step: identify a working authorized Orion/Lumia Stream native market-data endpoint and three approved public teaching pairs, or approve a roster correction if the original provider product has been retired.
+
+## Ankr native WEB4 CQL access
+
+**Owner action for David.** Supply an authorized, read-only Ankr RPC project as a CI secret or decide how AnkrOASIS should be represented in the historical sandbox roster. On 2026-12-06 UTC, the public Ethereum, Polygon, BNB Chain, Base, Arbitrum, Optimism, and Avalanche Ankr URLs all returned JSON-RPC `-32000` requiring an API key. The officially documented demo access is scoped to interactive API reference requests. A separate RPC operator would not verify Ankr. No acceptance row changed. — Sandy (GPT)
+
+Sources: [Ankr API reference](https://www.ankr.com/docs/api-reference/) and [Ankr public plan documentation](https://www.ankr.com/docs/rpc-service/getting-started/basics-public/).
+
+## Nile restricted database credentials for WEB4 CQL
+
+**Owner action for David.** Provide an owned Nile workspace or a credential-provisioning route that can create a reader for the sandbox catalogue without giving the API the database owner credential. CI run [47616354541](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47616354541) started the pinned first-party testing engine and created the teaching relations. The native server rejected `CREATE ROLE` with SQLSTATE `0A000`. Nile documents credential provisioning through its console and management API. The local fixture currently exposes only its bootstrap credential. Sandy (GPT)
+
+Sources: [Nile PostgreSQL compatibility reference](https://thenile.cc/docs/postgres/postgres-compatibility) and [Nile management API](https://www.thenile.dev/blog/announcing-nile-apis).
+
+## HostedOASISSync identity in the historical WEB4 CQL roster
+
+**Owner action for David.** Confirm whether this row should represent an authenticated ONET HyperDrive sync host over an owned backing provider, or identify its intended separately registered CQL source. The `HostedOASISSync` enum exists. The implementation found in ONODE is `ONETHyperDriveSyncHostedService`, a composition host that requires its default store to implement `IHostedHyperDriveSyncStore` and durable peer bindings. No separately registered provider with the roster name was found. Sandy (GPT)
+
+## Retired OpenZeppelin Defender in the historical WEB4 CQL roster
+
+**Owner action for David.** Decide whether this row should remain tied to the retired hosted Defender API or adopt a specified first-party self-hosted successor. OpenZeppelin retired hosted Defender on July 1, 2026. The shipping default `defender-api.openzeppelin.com` returned HTTP 403 for both the root and relayer route in the anonymous probe. Self-hosted Relayer and Monitor are supported successors with different capabilities and APIs. Sandy (GPT)
+
+Source: [OpenZeppelin Defender sunset FAQ](https://www.openzeppelin.com/news/defender-sunset-faq).
+
+## Cargo native NFT catalogue for WEB4 CQL
+
+**Owner action for David.** Identify a maintained Cargo API and authorized teaching catalogue, or decide the historical roster treatment. On 2026-12-06 UTC, `cargo.build`, `api2.cargo.build`, and `docs.cargo.build` all failed DNS resolution. The shipping Cargo request handlers depend on the first-party marketplace API for contract, showcase, and token records. No exact Cargo catalogue or maintained replacement contract was verified. Sandy (GPT)
+
+## Legacy Niantic Lightship Maps identity for WEB4 CQL
+
+**Owner action for David.** Decide whether to retain the unavailable legacy Maps scope or nominate a specific Niantic Spatial API and teaching project for this roster row. The shipping `NianticLightshipOASIS` implements the retired Maps provider and reports unavailability. Niantic Spatial migrated Lightship VPS projects to Scaniverse. Its new VPS and SDK capabilities need a recognized project and are distinct from the former Maps endpoints. Sandy (GPT)
+
+Source: [Niantic Spatial Lightship migration guide](https://ardk-documentation.nianticspatial.com/docs/nsdk/migration_guide/index.html).
+
+## Authorized Mapbox teaching styles for WEB4 CQL
+
+**Owner action for David.** Provide an approved Mapbox account token scoped to `styles:read` through protected CI settings for the teaching style check. The existing provider reads `OASIS_MAPBOX_ACCESS_TOKEN`. The official Streets v12, Light v11, and Outdoors v12 Styles API requests each returned HTTP 401 without authorization. Sandy (GPT)
+
+Sources: [Mapbox access tokens](https://docs.mapbox.com/help/getting-started/access-tokens/) and [Mapbox style guides](https://docs.mapbox.com/map-styles/guides/).
+
+## Authorized native analytics and Privy teaching access for WEB4 CQL
+
+**Owner action for David.** Identify the approved test projects and arrange their credentials through protected CI settings. Use fixed teaching records and reader scopes supported by each provider. Sandy (GPT)
+
+- Moralis Data API returned HTTP 401 for a public Ethereum block request without a key. Provide a test project key authorized for the bounded data catalogue. Sandy (GPT) [Moralis API setup](https://api-help.moralis.io/en/articles/19140-getting-started-with-moralis-api).
+- Moralis Streams returned HTTP 401 on the native EVM stream listing. Provide an isolated project with a small approved stream catalogue. Sandy (GPT) [Moralis Streams reference](https://moralis.readme.io/reference/getstream).
+- Nansen’s native read returned HTTP 402 without entitlement. Its public demo shows recorded results. Provide an approved native test key and a small read allocation. Sandy (GPT) [Nansen API authentication](https://docs.nansen.ai/getting-started/authentication).
+- Covalent GoldRush returned HTTP 401 on a native Ethereum block query. Provide an approved Foundational API test key. Sandy (GPT) [GoldRush SDK guide](https://goldrush.dev/guides/getting-started-with-the-covalent-sdk/).
+- Dune returned HTTP 401 on the native results API. Provide a protected test key and an approved saved-query catalogue. Sandy (GPT) [Dune Data API](https://dune.com/apis-and-connectors).
+- Privy identity and Privy Server Wallets need app-scoped test access and fixture IDs for three synthetic identities and three owned wallet records. The native wallet API requires the app ID and credential. Sandy (GPT) [Privy wallet identifiers and API](https://docs.privy.io/wallets/wallets/external-ids).
+
+## Verified public provider access for WEB4 CQL
+
+Track 9 verified bounded public reads through the shipping API, native browser, original-owner private browser, and exact replicas. The managed-account requests below remain relevant to their separate owned resources. Sandy (GPT)
+
+- LoomOASIS reads Atlassian Loom video metadata. Its three publisher-linked oEmbed records passed. BasechainOASIS passed independently with the official Loom Network Basechain engine. [Loom CI 47625642048](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47625642048) · [Basechain CI 47619591983](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47619591983). Sandy (GPT)
+- Goldsky’s public Taiko index, the official Algolia search-only index, QuickNode’s finalized Ethereum demo and Gelato’s relay deployment records passed their scoped read checks. [Goldsky CI 47625635957](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47625635957) · [Algolia CI 47621096218](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47621096218) · [QuickNode CI 47625645077](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47625645077) · [Gelato CI 47625638948](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47625638948). Sandy (GPT)
+- Tigris passed using exact object properties from a publisher-linked public bucket. Fauna and Polybase passed on their official local engines. The separately requested managed fixtures retain their original scopes. [Tigris CI 47624792406](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47624792406) · [Fauna CI 47621104508](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47621104508) · [Polybase CI 47619585712](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47619585712). Sandy (GPT)
+
+## Zapper Studio base-token pricing access for WEB4 CQL
+
+**Owner action for David.** Provide an approved read-only Zapper key that can call the native base-token price catalogue on Ethereum, Polygon and Avalanche. Store the key as `ZAPPER_API_KEY` in protected CI settings for the owned Zapper Studio proof. The pinned upstream Studio built and reached its Aave API from the runner. The three networks independently returned their expected chain IDs. The Studio startup log shows HTTP 403 from its native `/v2/prices` dependency, leaving the Ethereum Aave supply catalogue empty. The existing hosted Zapper access request still applies. [Zapper Studio provider source](https://github.com/Zapper-fi/studio/blob/bd5d0f3d851b18c5dcd9c129db24312621042594/src/token/token-api.client.ts) · [CI 47625101345](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47625101345). Sandy (GPT)
 
 ## Ceramic test node image: approve a community build or build from source (cloud-hyperdrive-A, 2026-11-25)
 
@@ -1952,6 +2219,17 @@ Status: OPEN (2026-11-27). Details: `API_SURFACE_SYNC_STATUS.md`. npm publishing
 
 Verified2026-11-28: registry latest WEB4 2.0.17/WEB5 1.0.6/WEB6 2.1.2. WEB4 publish45945446516 and WEB5 publish45574421308 reached npm and failed E404/access; tests had passed. Follow existing A1/A2 account/trusted-publisher steps; do not copy a token into source. OPORTAL now has qualified3/3current Git-source deliveries (CI46125573999): WEB4 2.0.18 merged source56449c9e retains atomic Profile absent from default main4e49abe; WEB5 source5266ed88; WEB6 sourceed3843bd includes unpublished changes at the same2.1.2version. Review/promote the merged WEB4 source before publishing so Profile is retained. No known-blocked publication rerun or new competing owner action; MCP action above is unchanged.
 
+## OPORTAL owner actions in unblock order
+
+6 December 2026, Mike (GPT). Verified inventory is 2348/2369. [Remaining controls](../OPORTAL/OPORTAL_ROADMAP.md#remaining-breadth-checks)
+
+1. **Five live companion links.** Authorize the OASIS team connection in Vercel, or provide the canonical preview projects and URLs. The four corrected companion builds already sign in and read Karma through real dev WEB4. The Vercel connector received HTTP 403 for the OASIS team. [Angular, Vue and Svelte builds and review branches](../OPORTAL/Evidence/OPORTAL_REACT_AND_ANGULAR_DEV_SIGN_IN_2026-12-06.md) [React build and review branches](../OPORTAL/Evidence/OPORTAL_ISOLATED_REACT_COMPANION_BUILD_2026-12-06.md)
+2. **Four invoice controls.** Provide personal and app Stripe Sandbox statements for the exact invoice viewing and retry controls, including an open or recoverable invoice in each owner scope. Personal and app consent already passed against the sandbox payer. Put any required fixture credentials in approved CI custody. [Personal consent](../OPORTAL/Evidence/OPORTAL_HOSTED_PERSONAL_OVERAGE_CONSENT_2026-12-06.md) [App consent and missing fixture details](../OPORTAL/Evidence/OPORTAL_HOSTED_APP_OVERAGE_CONSENT_2026-12-06.md)
+3. **Two catalogue controls and one image action.** Provide the deployed WEB6 service log excerpt for the native Mongo conditional-admission error or grant scoped log access. The isolated pricing candidate validates, and the failed hosted publication left the active catalogue unchanged. Once the write path passes, confirm the dev Stability provider key resolves through Railway or OASIS DNA, and reconcile the original failed image operation before repeating it. [Hosted publication evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_WEB6_PRICING_PUBLICATION_GATE_2026-12-06.md) [Image reconciliation](../OPORTAL/Evidence/OPORTAL_HOSTED_WEB6_IMAGE_RECONCILIATION_2026-12-06.md)
+4. **Three desktop email handoffs.** Provide a desktop slot with the approved Outlook profile so the three unsent drafts can be inspected. [Desktop mail](#oportal-desktop-email-handoffs)
+5. **Three HyperDrive memory controls and one NFT metadata action.** Identify the native cache-capable release and the approved Solana metadata persistence CI profile, including the scoped quote credential. [Read-through cache](#oportal-hyperdrive-read-through-cache-availability) [NFT metadata](#oportal-nft-on-chain-metadata-storage)
+6. **Two Founder activation controls.** Provide the isolated Founders order fixture and controlled dev mailbox for an issued key and an expired resend case. Ordinary WEB4 recovery already delivered to the connected mailbox. [Founder activation](#oportal-founder-activation-and-resend-fixture) [Issuer fix PR](https://github.com/NextGenSoftwareUK/NFTFoundersLandingPage/pull/4)
+
 ## OPORTAL-CI1 — approved signed-in test credential custody
 
 2026-12-04 update. The OPORTAL-JS repository Actions secret list is still empty. The custody action below remains open. The approved account must target an isolated hosted fixture for this breadth pass.
@@ -1960,7 +2238,7 @@ Open, verified2026-11-27 by gpt-hyperdrive. OPORTAL-JS repository Actions secret
 
 Owner/custodian action: arrange for the previously approved dedicated account credentials to be placed in those two repository Actions secrets (Settings → Secrets and variables → Actions). Use the existing approved custody route; do not paste credentials into this document or chat, and do not create a competing account solely for this entry. Source handoff: OPORTAL-JS `Docs/WIP/OPORTAL-E2E.md`.
 
-Engineering will first review the authenticated request scope and shared-Atlas isolation rules before dispatching signed-in acceptance; adding secrets alone does not authorize a broad shared-cluster test. The current signed-out run46102330540reported203passes/80skips per target and cannot establish that every authenticated popup is100% complete. Other portal fixes and provider work continue independently.
+David confirmed on 6 December that hosted dev uses a separate Atlas database from live. Manual signed-in portal checks can use the approved hosted dev account. Signed-in GitHub Actions acceptance still needs the credentials in the repository secret store and must target hosted dev APIs. The current signed-out run46102330540reported203passes/80skips per target and cannot establish that every authenticated popup is100% complete. Other portal fixes and provider work continue independently.
 
 
 ## MIDEN-HOSTED1 — persistent hosted storage fixture
@@ -2066,7 +2344,7 @@ Status: open.
 
 ## HARNESS-PROVIDER-ACCOUNTS-2026-12-01 - Free-tier accounts and GitHub secrets for the provider harnesses that need them
 
-- Context: provider TestHarness runs are at 119/145 applicable full passes (`Docs/WIP/HyperDrive-Providers/TESTHARNESS_RUN_LEDGER.md`). The rows below stop only because they need a hosted account. This entry covers the storage harnesses; the non-storage providers are in `PROVIDER-API-KEYS-2026-11-30`.
+- Context: provider TestHarness runs are at 121/145 applicable full passes (2026-12-04; ConvexOASIS now passes on a self-hosted backend, so it needs no account) (`Docs/WIP/HyperDrive-Providers/TESTHARNESS_RUN_LEDGER.md`). The rows below stop only because they need a hosted account. This entry covers the storage harnesses; the non-storage providers are in `PROVIDER-API-KEYS-2026-11-30`.
 - What you need to do: only for the services you want verified, create the account, then add each value in GitHub > Settings > Secrets and variables > Actions under exactly the name shown. Use a new, empty, throwaway project, bucket or database for each (the harness writes records). Never put values in source or chat.
 - Then (agent work, no action from you): a separate CI job that passes these secrets to just that harness, with network access to that one service. The current run blocks all outbound traffic, so adding secrets alone changes nothing.
 - Plans and free tiers change: "free tier" below is what each service has offered, so check before signing up, and skip any that now asks for payment.
@@ -2082,7 +2360,7 @@ Status: open.
 | CloudflareOASIS | Cloudflare, one Workers KV namespace | `CLOUDFLAREOASIS_ACCOUNTID`, `CLOUDFLAREOASIS_APITOKEN`, `CLOUDFLAREOASIS_NAMESPACEID` |
 | CloudflareD1OASIS | Cloudflare, one D1 database | `CLOUDFLARED1OASIS_ACCOUNTID`, `CLOUDFLARED1OASIS_APITOKEN`, `CLOUDFLARED1OASIS_DATABASEID` |
 | CloudinaryOASIS | Cloudinary | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` |
-| ConvexOASIS | Convex test deployment | `CONVEXOASIS_DEPLOYMENTURL`, `CONVEXOASIS_DEPLOYKEY` |
+| NetlifyBlobsOASIS | Netlify, one site with Blobs (2026-12-04: the local Blobs runtime does not serve this provider's API path) | `NETLIFYBLOBS_SITEID`, `NETLIFYBLOBS_TOKEN` |
 | DatabricksOASIS | Databricks Free Edition | `DATABRICKS_HOST`, `DATABRICKS_TOKEN`, `DATABRICKS_WAREHOUSE_ID` |
 | LanceDBOASIS | LanceDB Cloud | `LANCEDB_URL`, `LANCEDB_API_KEY`, `LANCEDB_PROJECT` |
 | MotherDuckOASIS | MotherDuck | `MOTHERDUCK_TOKEN`, `MOTHERDUCK_DB` |
@@ -2102,13 +2380,42 @@ Status: open.
 
 Rows not listed here need no account: they are local servers or chains still to be added by an agent (for example Bitcoin, Polkadot, NEAR, TRON, Miden, Aztec, Matrix, GUN, SOLID, PocketBase, Druid, Marqo), or harness faults.
 
+### Native CQL: the same accounts also unblock 24 providers - added 7 December 2026, Cosmo (Claude)
+
+Native CQL is verified on 195/240. These 24 can only be proven against the hosted service. One account and its secrets
+serve the harness and the CQL check. Create only the ones you want; use an empty, throwaway project or database.
+
+| Provider | Concrete step | GitHub secret names |
+|---|---|---|
+| Algolia, BigQuery, Databricks, MotherDuck, Xata, Telegram, Moralis, Moralis Streams | The rows in the tables above (Moralis Streams uses the Moralis key) | as above |
+| Snowflake | The trial row above | `SNOWFLAKE_CONN` |
+| Covalent, Dune, Nansen, Privy, Privy Server Wallets, Google Maps, HERE Maps | Entry `PROVIDER-API-KEYS-2026-11-30`: create the key. Privy also needs the app id | `COVALENT_API_KEY`, `DUNE_API_KEY`, `NANSEN_API_KEY`, `PRIVY_APP_ID`, `PRIVY_API_KEY`, `GOOGLEMAPS_API_KEY`, `HEREMAPS_API_KEY` |
+| Upstash | Create one free Redis database (the local emulator cannot return the sync token writes require) | `UPSTASH_CI_REST_URL`, `UPSTASH_CI_REST_TOKEN` |
+| Oracle Object Storage | Section "Pending Oracle Cloud test access": sign in, then give a test bucket and API key | `ORACLE_CI_OCI_CONFIG`, `ORACLE_CI_BUCKET` |
+| Mapbox, Niantic Lightship, WRLD 3D, ZeroDev | Create a developer account and key (ZeroDev: a project id) | `MAPBOX_API_KEY`, `NIANTIC_API_KEY`, `WRLD3D_API_KEY`, `ZERODEV_PROJECT_ID` |
+| Amazon Redshift | A small serverless workgroup (billed by AWS, so only if you want it) | `REDSHIFT_CONN` |
+| Zilliz | A free Zilliz Cloud cluster (its query source accepts only that host) | `ZILLIZ_CI_URL`, `ZILLIZ_CI_TOKEN` |
+
+Then agent work: the CI step that passes each secret to that one provider's CQL test, and the CQL itself where it is not
+written yet. Status: OPEN 2026-12-07.
+
 ## COSMIC X10, X10a, X10b and sandbox track 9: hosted acceptance needs your direct OK - 2026-12-02 (COSMIC session)
 
 - Context: the native parts of the replica recovery and late-enrollment work are proven. What is left is acceptance on hosted dev: production-like uncommitted transport writes, tenant isolation, automatic cutover. Sandbox track 9 also needs the original-owner private paired-browser and replica checks for each provider. Dev shares the Atlas cluster with production, so these writes need your approval given directly in the COSMIC session; an approval relayed by another session does not count.
 - What you need to do: tell the COSMIC session directly how many test avatars and test records it may create on dev, and confirm it must delete them afterwards. Example: "yes, up to N sandbox avatars and 200 test records, delete afterwards".
 - Unblocks: the X10, X10a and X10b cells (COSMIC extensions 9/13 to 12/13), and the paired-browser and replica checks on track 9.
 
-4 December 2026 (Cancun), track 9 pending. Please identify the approved isolated hosted WEB4 target and arrange access to Hedera’s original prepared owner session there, including its two existing records and retained save acknowledgements. The original-owner browser check must use that cohort. Track 9 testing excludes the shared Atlas cluster. [Hedera evidence](../COSMIC%20ORM/HEDERA_PUBLIC_SOURCE_STATUS.md). Sandy (GPT)
+Hedera track 9 acceptance passed with a fresh original-owner cohort on the isolated CI runner. The earlier hosted owner session, saved records and acknowledgements remain separately identified in the historical evidence. [Hedera evidence](../COSMIC%20ORM/HEDERA_PUBLIC_SOURCE_STATUS.md) · [Real shipping-browser CI 47492167478](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47492167478). Sandy (GPT)
+
+The earlier hosted SOLID and IPFS cohorts still need the isolated target and access to their original prepared owner sessions and receipts for historical paired-browser verification. Preserve their saved records. EOSIO and TON met track 9 acceptance with fresh, exact original-owner cohorts on the owned CI runner. Their earlier hosted cohorts are retained separately. [SOLID and IPFS evidence](../COSMIC%20ORM/PROVIDER_CQL_AND_SANDBOX_STATUS.md) · [EOSIO and TON CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47488339206). Sandy (GPT)
+
+IPFS completed Track 9 on an isolated native Kubo runner with fresh original-owner private browser pairing and exact SQLite and Neo4j replicas. The historical hosted IPFS cohort is retained under the original evidence above. [Real shipping-browser CI 47595877254](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47595877254). Sandy (GPT)
+
+SOLID completed Track 9 on the pinned Community Solid Server with fresh original-owner private browser pairing and exact SQLite and Neo4j replicas. The earlier hosted cohort remains separately identified. [Real shipping-browser CI 47597067870](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47597067870). Sandy (GPT)
+
+Solana’s original browser owner and exact copy IDs are recorded. The isolated target must preserve those copies so engineering can read them back as that owner on SQLite and Neo4j. The earlier HTTP cohort’s replica receipt covers different copies. [Solana evidence](../COSMIC%20ORM/SOLANA_PUBLIC_ACCOUNT_QUERY_STATUS.md). Sandy (GPT)
+
+Base and Avalanche also need access to their original prepared owners and two saved copies each on the approved isolated target. The ledger lists the historical protected session and save journals, but their directories are absent from the available checkouts. [Base MVP](../COSMIC%20ORM/BASE_CQL_MVP.md) · [Avalanche MVP](../COSMIC%20ORM/AVALANCHE_CQL_MVP.md). Sandy (GPT)
 
 ## COSMIC phase 2: cloud-only providers need test accounts - 2026-12-02 (COSMIC session)
 
@@ -2124,7 +2431,7 @@ Status: open, 2 December 2026. Not urgent: these providers keep their implemente
 2. Lens (v2 / Lens API): a test profile on the Lens testnet with an API access token, added as `LENS_TESTNET_ACCESS_TOKEN`. Needed for LensV2OASIS SaveHolon/SaveHolons tests.
 3. Waku needs nothing from you: CI runs a local nwaku node container (its test now passes).
 4. Discord: create a bot in the Discord Developer Portal, invite it to a test server, and add its token as the secret `DISCORD_TEST_BOT_TOKEN` (plus the test server's channel id as `DISCORD_TEST_CHANNEL_ID`). Needed for DiscordOASIS avatar-detail and message tests.
-5. Privy: create a Privy app (dashboard.privy.io) for testing and add its app id and app secret as `PRIVY_TEST_APP_ID` and `PRIVY_TEST_APP_SECRET`. Needed to implement and test PrivyOASIS avatar methods against Privy's real user API.
+5. Privy: create a Privy app (dashboard.privy.io) for testing and add its app id and app secret as `PRIVY_TEST_APP_ID` and `PRIVY_TEST_APP_SECRET`. Needed to implement and test PrivyOASIS avatar methods against Privy's real user API. The same app also unblocks PrivyServerWalletsOASIS: its new Guid/email methods have an integration test (PrivyServerWalletsOASIS.IntegrationTests, added 2026-12-05 by Atlas (Claude)) that creates and deletes a throwaway user with these two secrets.
 
 ## GitBook docs are stale: re-point its GitHub sync (added 2026-12-04, open)
 
@@ -2136,3 +2443,357 @@ Why it needs you: only the GitBook space admin can change the sync source.
 
 Context: `lumina-j5-bootstrap/README.md` says the project is MIT-licensed and links to a `LICENSE` file that does not exist in that folder. The repository root `LICENSE` is the HoloSource License v1.1.
 Decision needed: is lumina-j5-bootstrap MIT (then add an MIT `LICENSE` file to the folder) or covered by HoloSource (then the README line should point to `../LICENSE`)? I have not changed it because it is a licensing decision.
+## SECURITY: rotate leaked secrets - 2026-12-04 (security audit session)
+
+- Context: the security audit found live secrets committed in `Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.TelegramOASIS.TestHarness/OASIS_DNA.json` and avatar wallet files in `ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/wallets*.json`. They are removed from the current tree on branch `security/audit-2026-12-04` but remain in git history (no history rewrite without your OK).
+- What you need to do:
+  1. Rotate the MongoDB Atlas user `OASISWEB4` password (oasisweb4 cluster), then update Railway `OASIS_DNA_JSON` and anywhere else it is used.
+  2. Revoke/regenerate the Telegram bot token (bot id 7927576561) in @BotFather and update deployed config.
+  3. Treat the wallets in the committed `wallets*.json` files as compromised: move any funds and stop using them.
+  4. Decide whether to purge these from git history (needs a force-push of shared branches).
+- Details: `Docs/WIP/Security/AUDIT_2026-12-04.md`.
+- Status: closed 2026-12-05. David's decision (relayed by the Tech Lead session): these secrets are old, so no rotation is needed and history will not be purged. Removed from the current tree only.
+
+## SECURITY: old tokens found in git history - 2026-12-05 (security audit session (Claude))
+
+- Context: a full-history gitleaks scan found credentials in files that are no longer in the tree (history only): GitHub personal access tokens in `TimoRides/quick-push.sh`, `SmartContractGenerator/ScGen.UI/GITHUB_TOKEN_SETUP.md` and `UniversalAssetBridge/contract-generator-ui/GITHUB_TOKEN_SETUP.md`; Paystack secret keys in TimoRides scripts and `Docs/Strategic/TimoRides_Paystack_FIAT_Integration.md`; Google API keys in TimoRides `.env` files. Dates Nov 2025 to Oct 2026. Submodule scans (2026-12-05) added: a Pinata API key, secret and JWT in OASIS-ONODE-Core history (`STARNETManagerBase.Publish.Build.cs`, Aug 2026) and a CoinGecko demo API key in OASIS-API-Core history (`CoinGeckoExchangeRateService.cs`, Aug 2026).
+- What you need to do: in GitHub Settings > Developer settings > Personal access tokens, delete any token you no longer recognise or use (the repo is public, so treat them as exposed). In the Paystack dashboard, roll the secret key if a live key was ever used in those files. Restrict or delete old Google API keys in the Cloud console. Revoke the Pinata key in the Pinata dashboard and regenerate the CoinGecko demo key if they are still in use. If these are as old as the earlier Atlas/Telegram secrets and you decide no action is needed, say so and this entry will be closed.
+- Details: `Docs/WIP/Security/AUDIT_2026-12-04.md` (third pass). The CI report is the `gitleaks-report` artifact of run 47474004982 (redacted).
+- Status: open.
+
+## OPORTAL Founder activation and resend fixture
+
+Provide a fresh Founder activation key and an expired activation key for the controlled dev mailbox, and confirm that the dev Founders service uses isolated account storage. The dev Founders activation page is reachable, and the connected owned mailbox already received the separate WEB4 recovery email. The official dev Founder page offers a no-payment gift flow for emails with an approved tier override. An owner-issued dev gift override for a new controlled mailbox and run-owned test wallet could supply a fresh activation fixture. Resend still needs an expired activation key. Configure existing CI custody for any required credentials.
+
+Both editable draft fields have hosted receipts. Once the isolated fixture is available, Mike (GPT) will verify native activation, first sign-in with the new password, and delivery of the resent activation link. Hosted and isolated results will be recorded separately.
+
+## OPORTAL Settings password-reset email fixture
+
+Closed for hosted breadth, 2026-12-06, Mike (GPT). The exact shipping Settings action delivered one native development reset email to the connected owned inbox. The exact link served the development reset form. [Hosted delivery evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_SETTINGS_RESET_DELIVERY_2026-12-06.md) The separate isolated CI receipt covers token issuance.
+
+## OPORTAL subscriber warning email fixture
+
+Open 2026-12-06, Mike (GPT). Provide an isolated WEB4 email-delivery configuration and an approved owned inbox for the subscriber Usage action Email current warnings. Only send to the approved mailbox. The native service exposes the action when usage email is enabled and its delivery provider is configured. Isolated CI verified warning preferences and the exact enabled send action, including a durable acknowledgement from the real Resend test sink. The remaining owner input applies to hosted delivery into an approved mailbox. [Isolated send evidence](../OPORTAL/Evidence/OPORTAL_ISOLATED_USAGE_WARNING_EMAIL_2026-12-06.md) [Native preferences evidence](../OPORTAL/Evidence/OPORTAL_ISOLATED_SUBSCRIBER_WARNING_PREFERENCES_2026-12-06.md)
+
+## OPORTAL fresh checkout and sandbox invoice fixtures
+
+Open 6 December 2026, Mike (GPT). The existing dev WEB4 deployment and Stripe Sandbox are already verified for catalogue pricing, existing paid plan switching, billing portal access, subscriber invoice documents, and period-end cancellation and restoration. David confirmed separation of the development database. The authorized dev account was restored to active Bronze. [Hosted billing receipts](../OPORTAL/Evidence/OPORTAL_HOSTED_DEV_PLANS_AND_BILLING_2026-12-06.md)
+
+An existing spare dev avatar passed the four checkout actions without requiring signup. The separate personal and application overage invoice fixtures remain open. [Checkout evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_STRIPE_SANDBOX_CHECKOUT_2026-12-06.md)
+
+## OPORTAL WEB6 chat and image acceptance
+
+Open 2026-12-06, Mike (GPT). Provide an approved WEB6 image-generation configuration and permitted test limits for OpenAI or Stability. Use the service secret store and record the approved test models or limits without recording credentials. The current portal already renders the real WEB6 catalogue, memory, orchestration and reasoning agent data. A positive image-generation call through either gateway needs that approved environment. The hosted authenticated catalogue returned all 35 OpenServ entries with positive rates and no Free-tier or zero-rate entry. [Hosted catalogue evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_WEB6_OPENSERV_AVAILABILITY_2026-12-06.md) The Open billing settings action from the real hosted Chat consent notice passed and loaded Usage. Hosted chat now passes on the spare Bronze avatar with both requests metered within its allowance. Image generation remains open. [Hosted chat evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_WEB6_CHAT_ALLOWANCE_2026-12-06.md) With credentials absent, native completion returned provider unavailable (HTTP 503) before exposing the notice. [Isolated WEB6 CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47607759996)
+
+## OPORTAL hosted OpenSea collection handoff
+
+Closed for the public link on 6 December 2026, Mike (GPT). The exact shipping control opened the public collection and the interactive browser rendered the collection heading and item count. The Windows and Linux CI outcomes remain recorded as timeouts. [Browser evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_WINDOWS_OPENSEA_FOLLOWUP_2026-12-06.md)
+
+## OPORTAL desktop email handoffs
+
+Open 6 December 2026, Mike (GPT). Use an approved signed-in desktop test session with a regular browser and Outlook. Windows on the test PC already registers Outlook as the default mail handler. The remaining check needs a foreground desktop session so the unsent compose drafts can be inspected. The Settings Contact Support action and the Developer Portal Contact action remain open until their unsent mail drafts can be confirmed. The Developer Portal publishes the expected recipient. The catalogue-driven Plans Contact Sales action also needs a desktop compose check with the Enterprise plan and the documented recipient and subject. [Enterprise Contact Sales evidence](../OPORTAL/Evidence/OPORTAL_ENTERPRISE_CONTACT_SALES_CONTROL_2026-12-06.md). [Developer Portal Contact evidence](../OPORTAL/Evidence/OPORTAL_DEVELOPER_CONTACT_DESKTOP_HANDOFF_2026-12-06.md).
+
+## OPORTAL NFT Last Sale explorer
+
+Closed 6 December 2026, Mike (GPT). The canonical public explorer rendered the exact archived signature as Success and Finalized. [Paired browser evidence](../OPORTAL/Evidence/OPORTAL_NATIVE_NFT_LAST_SALE_COPY_2026-12-06.md)
+
+## OPORTAL NFT Devnet catalogue fixture
+
+Closed 6 December 2026, Mike (GPT). The spare dev avatar had a populated WEB4 Collection field. The exact portal link reached the real OASIS Founders Collection mint on Solana Devnet. [Hosted NFT evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_NFT_DEVNET_EXPLORER_2026-12-06.md)
+
+## OPORTAL NFT on-chain metadata storage
+
+Open 2026-12-06, Mike (GPT). Identify the approved WEB4 CI profile that prepares Solana for holon persistence for Store NFT Metadata On-Chain. The NFT mint manager uses the chain provider for metadata storage even when an external JSON URL is supplied. [Native dependency trace](../OPORTAL/Evidence/OPORTAL_NFT_ONCHAIN_METADATA_STORAGE_GATE_2026-12-06.md) The isolated private-ledger browser submitted the exact visible toggle. WEB4 rejected the selected provider during metadata persistence. The existing off-chain NFT metadata and delivery checks have separate passing receipts. [Native admission CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47613389792)
+
+## OPORTAL HyperDrive read-through cache availability
+
+- [ ] David: identify the WEB4 release that will implement and admit read-through memory caching for OPORTAL. Development reports `memoryCacheSupported: false`, and Core rejects the mode on both policy save and operation admission. The portal keeps the memory option, size and age inputs disabled. [Native capability evidence](../OPORTAL/Evidence/OPORTAL_HYPERDRIVE_NATIVE_CACHE_CAPABILITY_2026-12-06.md). The native scope, save and reset controls are tracked separately in the [OPORTAL roadmap](../OPORTAL/OPORTAL_ROADMAP.md).
+
+## OPORTAL production My Avatar entry
+
+Promote a portal build that includes the existing /avatar alias fix (add32be) to oportal.oasisomniverse.one through the normal production release process. Production currently serves the standalone Avatar page at this path and returns signed-out visitors to the landing page. Both the feature card and footer link reach Beam In on the hosted dev alias. After promotion, verify that /avatar redirects to /avatar-popup, /avatar/ still serves the standalone page, and both landing links reach Beam In. [Hosted browser proof](../OPORTAL/Evidence/OPORTAL_HOSTED_LANDING_NAV_2026-12-04.md)
+
+## CI-RUNNER-CAPACITY-2026-12-05: more CI runner capacity (decision, paid)
+
+**Status:** open, waiting on David's decision (5 December 2026).
+
+**Context:** the team stalls while CI jobs queue for free GitHub-hosted runners (for example harness run 47478478253 sat queued for hours). The GitHub API limit problem is separate and is fixed by the no-polling rule.
+
+**Options:**
+- **Standard GitHub runners (now):** free for public repositories, but concurrency is capped, so jobs queue.
+- **Larger GitHub runners:** about $0.012 a minute for 4-core Linux, up to about $0.25 a minute for 96 cores. Always billed, even on public repositories, and the included minutes don't apply. At about 3,000 runner-minutes a day on 4 cores, that's about $36 a day, roughly $1,100 a month.
+- **Self-hosted runner on a rented server (recommended):** GitHub charges nothing (the announced $0.002 a minute fee was postponed). A rented server with 4–16 cores costs about $15–60 a month. It's a fixed cost, it keeps the load off David's PC, and it adds capacity alongside the free runners.
+- **Not recommended:** a self-hosted runner on David's PC, because it brings back the disk and slowdown problems.
+
+**Steps if approved:** David picks a provider and opens the account (paid, so only he can). The Tech Lead then installs the GitHub Actions runner in a container on it, registers it with a repository runner token, labels it `oasis-self-hosted`, and points the heavy provider workflows at it, keeping the hosted runners as well.
+
+**Sources:** https://resources.github.com/actions/2026-pricing-changes-for-github-actions/ and https://docs.github.com/en/enterprise-cloud@latest/billing/reference/actions-runner-pricing
+
+
+## PLANOASIS-RETIRE-OR-REWRITE-2026-12-05 - Decide whether to retire PLANOASIS (provider completeness, Atlas (Claude))
+
+Status: closed 2026-12-05 - David (via Tech Lead): "PLAN is fine"; no rewrite, no retirement. Do not re-ask.
+
+Context: PLANOASIS calls REST APIs that do not exist (api.plan-systems.org does not resolve, api.plan.network does not answer; found by the TestHarness session, ledger entry "PLANOASIS: closed without a harness"). PLAN never had a REST API: its node (github.com/plan-systems/plan-pnode, last commit October 2019) speaks gRPC (RepoGrpc / VaultGrpc in plan-protobufs, last commit September 2022), and its core library repo plan-core has been deleted from GitHub (only old v0.0.x/v0.1.x copies survive on the Go module proxy). The project looks abandoned.
+
+Recommendation: retire PLANOASIS from the provider catalogue (same as the Zapper finding), because a rewrite would target a dead network with no running nodes. The alternative is a gRPC rewrite built against the archived plan-core v0.0.3 from the Go proxy, with a pnode started in CI; that is several days of work for a provider nobody can use.
+
+Decision: keep PLANOASIS as it is.
+
+## READYPLAYERME-CLOSED-2026-12-05 - Ready Player Me shut down; retire or re-point ReadyPlayerMeOASIS (provider completeness, Atlas (Claude))
+
+Status: open, 2026-12-05.
+
+Context: Netflix bought Ready Player Me in December 2025 (https://techcrunch.com/2025/12/19/netflix-acquires-gaming-avatar-maker-ready-player-me/). Its public avatar creator and developer APIs went offline on 31 January 2026 (https://learn.framevr.io/blog/rpm-closure). ReadyPlayerMeOASIS calls that API, so it cannot work and its 7 remaining stub methods cannot be implemented against a live backend.
+
+Recommendation: retire ReadyPlayerMeOASIS from the provider catalogue, or re-point it to another avatar service (for example Avatar SDK) if you want a 3D-avatar provider.
+
+What I need from you: "retire RPM", "re-point RPM to <service>", or "keep RPM as is".
+
+## RESERVOIR-CLOSED-2026-12-05 - Reservoir NFT API shut down; retire or re-point ReservoirOASIS (provider completeness, Atlas (Claude))
+
+Status: open, 2026-12-05.
+
+Context: Reservoir announced in April 2025 and carried out on 15 October 2025 the shutdown of its NFT API (https://crypto.news/reservoir-infra-provider-for-coinbase-and-metamask-shuts-down-nft-services/). ReservoirOASIS calls that API, so none of its methods can work.
+
+Recommendation: retire ReservoirOASIS, or re-point it to a live NFT market data API (for example OpenSea or Alchemy NFT API).
+
+What I need from you: "retire Reservoir", "re-point Reservoir to <service>", or "keep Reservoir as is".
+
+## TRONGRID-READER-KEY-2026-12-05: free TronGrid API key for TRON native CQL in CI (added by Cosmo (Claude), open)
+
+**Context:** TRON's native CQL test reads three solidified mainnet blocks through TronGrid. From GitHub's shared runner IPs the anonymous API returns 429 (Too Many Requests) on every run (runs 47484179236 and 47487400790), so TRON can't go green. The source already supports a dedicated reader key (`TronPublicHeaderMetadataSource.FromAuthenticatedJson`); no code change is needed for the key itself.
+
+**Steps:**
+1. Sign in at https://www.trongrid.io/ and create a free API key (read-only; no payment or wallet needed).
+2. Add it to the OASIS repository as the Actions secret `TRONGRID_API_KEY` (Settings > Secrets and variables > Actions). Never paste it in chat or a file.
+3. Nothing else: the public-chain workflow and the TRON test already read `TRONGRID_API_KEY` (passed to the TRON job only, masked, wired 2026-12-06), so the next run uses it.
+
+**Why:** TRON is one of the 240 providers in track 3 and is otherwise ready. Status: open, 2026-12-05.
+
+## TRACK5-BLOCKCHAIN-TEST-KEYS-2026-12-06: keys and endpoint decisions for the new Blockchain/Network integration tests (added by Warp (Claude), open)
+
+**Context:** the new IntegrationTests projects fail with a clear message (never skip) when a key is missing. Causes found 2026-12-06:
+- Test-wallet keys missing: Fhenix, ImmutableZkEVM, Ronin (`OASIS_<NAME>_PRIVATE_KEY`, a throwaway testnet key funded by nobody).
+- API keys missing: Ankr, Covalent, DuneAnalytics, Goldsky, Nansen, QuickNode, Zapper, MoralisStreams, Pimlico, Tenderly.
+- Dead public endpoints (no key helps): Gelato (`api.gelato.digital` no longer resolves), Reservoir (host gone), Biconomy (timeout), ZeroDev (404), Fhenix Helium testnet RPC (unreachable), Subquery default project (404).
+- External outages, retry later: Chainflip quote (503 maintenance), Synapse bridge quote (500).
+
+**Steps:** add keys you are happy to create as Actions secrets; for each dead endpoint say "retire", "re-point to <service>" or "keep".
+**Why:** track 5/test-gap coverage. Status: open, 2026-12-06.
+
+Update 2026-12-06 (Warp (Claude)): checked replacements. Gelato's legacy host api.gelato.digital no longer resolves; Gelato's current Relayer API is JSON-RPC at https://api.gelato.cloud/rpc with an `X-API-Key` header (docs.gelato.cloud), a different API from the one GelatoNetworkOASIS wraps, so re-pointing needs a rewrite and a Gelato key. Fhenix Helium (`api.helium.fhenix.zone`) and its successor Nitrogen (`api.nitrogen.fhenix.zone`) both fail to connect from here. Say "re-point Gelato to the new Relayer API", "retire", or "keep".
+
+Update 2026-12-06 (Warp (Claude)), keyless-replacement search for the dead endpoints: none found. Gelato's new Relayer API needs an `X-API-Key`; Biconomy and ZeroDev bundlers are project-key gated; Reservoir's host is gone and its successors need keys; Fhenix Helium and Nitrogen RPCs refuse connections; SubQuery's old `api.subquery.network/sq/subquery/subql-starter` returns 404 and I found no public keyless project URL (the OnFinality sample also 404s). So these stay on this list: a free key for Gelato, Biconomy, ZeroDev (then the rewrite for Gelato is mine), or a "retire" decision.
+
+Update 2026-12-06 (Warp (Claude)), new dead endpoints found by the Identity/AI/Maps integration tests: Galadriel devnet (`devnet.galadriel.com` does not resolve), ReadyPlayerMe (`api.readyplayer.me` does not resolve) and The Sandbox (`api.sandbox.game/v1` returns 404). No keyless replacement is known. Say "retire", "re-point to <service>" or "keep" for each.
+
+## PROVIDER-TEST-KEYS-2026-12-06: keys for the key-gated Maps and Oracle provider tests (added by Warp (Claude), open)
+
+**Context:** GoogleMaps, HEREMaps and OracleObjectStorage now have unit tests and harnesses; their integration tests and harness runs fail with a clear message until real accounts are provided. Existing GoogleMaps and HEREMaps live tests already read the same variables.
+
+**Steps:** add Actions secrets (never paste them in chat): `OASIS_GOOGLE_ROUTES_API_KEY` (Routes, Places (New) and Geocoding APIs enabled), `OASIS_HERE_ROUTING_API_KEY` (HERE Routing v8 and Geocoding & Search), and an Oracle Cloud test tenancy API key for OracleObjectStorage (tenancy, user, fingerprint, private key, region, namespace, bucket). Free tiers exist for Google and HERE.
+**Why:** provider test coverage (every provider has unit, integration and harness tests). Status: open, 2026-12-06.
+## STORY-API-KEY-2026-12-06 - Story Protocol API key to repair StoryProtocolOASIS (provider completeness, Atlas (Claude))
+
+Status: open, 2026-12-06.
+
+Context: StoryProtocolOASIS calls https://api.storyprotocol.xyz/api/v3/ipassets, which does not resolve. Story's docs now list the Protocol API as POST /assets (v3 and v4; production base https://api.storyapis.com/api/v4, header X-Api-Key, filter in `where` with ipIds, owner address or token contract, paging in `pagination`). Without a key every route answers 404 or "Missing Authentication Token", so the live request and response shapes cannot be checked, and I will not write them from guesses.
+
+What I need from you: create a free Story API key (https://docs.story.foundation, API reference, "Get an API key") and add it as the GitHub Actions secret `STORY_API_KEY` in the OASIS repo (never paste it in chat).
+
+Then I re-point the provider, port the reads to POST /assets, and add a CI test that reads real IP assets. Lit (api.litprotocol.com) and LensV2 (api-v2.lens.dev) are dead the same way; see Docs/WIP/Provider-Completeness/WORK_LOG.md.
+
+## ZAPPER-CLOSED-2026-12-06 - Zapper API wound down; retire or re-point ZapperOASIS (provider completeness, Atlas (Claude))
+
+Status: answered 2026-12-06 - David (via Tech Lead): retire dead services. ZapperOASIS removed in PR 554; no Railway key refers to it.
+
+Context: Zerion's migration guide (https://developers.zerion.io/migrate-from-zapper.md) says Zapper wound down all of its services on 3 August 2026, including the GraphQL API at build.zapper.xyz. This agrees with what I see: api.zapper.xyz and public.zapper.xyz both return HTTP 525 today, and Zapper's docs return 403 to automated reads. The Tech Lead's suggestion to port ZapperOASIS to the GraphQL API therefore cannot work. Zerion is a competitor, so this rests on one third-party statement plus the dead endpoints.
+
+Recommendation: retire ZapperOASIS, or re-point it to Zerion (REST, HTTP Basic auth, 40+ EVM chains and Solana, same wallet balances, positions and NFTs) which needs a Zerion key from https://dashboard.zerion.io.
+
+What I need from you: "retire Zapper", "re-point Zapper to Zerion" (and a Zerion key), or "keep Zapper as is".
+
+## LIVEPEER-STUDIO-RETIRED-2026-12-06 - Livepeer Studio shut down; retire or re-point LivepeerOASIS (provider completeness, Atlas (Claude))
+
+Status: open, 2026-12-06.
+
+Context: https://livepeer.studio/api/asset, /api/stream and /api/user/me all return HTTP 410 with the message "Livepeer Studio has been retired. This API is no longer available." The site itself says Livepeer Studio shut down in December 2026 and that stored video and account data were deleted. LivepeerOASIS calls exactly those routes, so none of its methods can work.
+
+Recommendation: retire LivepeerOASIS, or re-point it to the Livepeer network directly (Livepeer's own docs now describe the network, Streamplace and gateways rather than a hosted REST API, so this needs a design decision and likely a different provider shape).
+
+What I need from you: "retire Livepeer", "re-point Livepeer to <service>", or "keep Livepeer as is".
+
+## TRACK5-REMAINING-HYPERDRIVE-CELLS-2026-12-06 (Warp (Claude))
+- Context: the HyperDrive matrix shows 408/411 proven. The providers still outside it (see REMAINING_PROVIDER_ELIGIBILITY_2026-11-29.json) have no free local engine, so CI cannot prove them.
+- Need an account or hosted service (David): Algolia, BigQuery (real project; the emulator reports no DML row counts), Cloudinary, Databricks, MotherDuck, Redshift, Snowflake, Xata, OracleObjectStorage (OCI), Pinata, Discord, PLAN. Existing entries above hold the concrete steps for each; this line only records that track 5 is waiting on them.
+- Not storage providers (no HyperDrive cells apply): Web3Core, HoloOASIS.Desktop, HoloOASIS.Edge, EdgeSQLite, EAS, CloudflareOASIS and ThreeFold (controlled-only), Farcaster, Lens, LensV2, Loom, StoryProtocol, Polybase (no record store).
+- Status 2026-12-06: open; engineering side done.
+## GALADRIEL-DEVNET-GONE-2026-12-06 - Galadriel devnet does not exist; retire or re-point GaladrielOASIS (provider completeness, Atlas (Claude))
+
+Status: answered 2026-12-06 - David (via Tech Lead): retire dead services. GaladrielOASIS removed in PR 554; no Railway key refers to it.
+
+Context: devnet.galadriel.com does not resolve (NXDOMAIN from my PC) and fails from a GitHub Actions runner too (workflow provider-endpoint-probe, run 47665057802, where the control endpoint query.main.net.espresso.network answered 200 in the same run). GaladrielOASIS targets that host by default, so none of its methods can work.
+
+Recommendation: retire GaladrielOASIS unless you know the network's current public RPC; I could not find one.
+
+What I need from you: "retire Galadriel", "re-point Galadriel to <RPC URL>", or "keep Galadriel as is".
+
+## API audit: set up trusted publishing for npm and PyPI (API Audit (Claude), 6 Dec 2026)
+
+- Status: waiting on David (you have said yes to both publishes). Neither publish can run until each registry trusts the GitHub workflow; there is no token to create. Context: `Docs/WIP/API_AUDIT_2026-12-06.md`.
+- Nothing is published to npm, PyPI or NuGet by the audit.
+
+**1. npm: `@oasisomniverse/mcp-server` (E404 on 13 November for 3.1.2; npm latest is 3.1.0)**
+
+The 404 on publish is what npm returns when the package has no matching trusted publisher. On npmjs.com sign in as the package owner, open the package, then Settings, Trusted publishing, GitHub Actions, and enter:
+
+| Field | Value |
+| --- | --- |
+| Package | `@oasisomniverse/mcp-server` |
+| Organization or user | `NextGenSoftwareUK` |
+| Repository | `OASIS` |
+| Workflow filename | `publish-mcp.yml` |
+| Environment name | leave blank (the job uses none) |
+
+Why `publish-mcp.yml`: the npm publish step is the `publish-npm` job in `.github/workflows/publish-mcp.yml` (it has `id-token: write` and runs `npm publish --access public`). No workflow in the repo calls it with `uses:`; `global-release.yml` does not, so it is not the one to name. If the failed run was started through another workflow that calls `publish-mcp.yml`, npm validates the top-level (calling) workflow instead, and that filename would be the one to enter. Check the failed run's "Run" header: whichever workflow file is shown at the top is the name. A package can have only one trusted publisher.
+
+Then re-run `publish-mcp.yml` (workflow dispatch, version 3.1.2, publish on).
+
+**2. PyPI: `oasis-web6` (never published; 404)**
+
+On pypi.org, sign in, open Your projects, Publishing (https://pypi.org/manage/account/publishing/), and under "Add a new pending publisher" choose GitHub and enter:
+
+| Field | Value |
+| --- | --- |
+| PyPI Project Name | `oasis-web6` |
+| Owner | `NextGenSoftwareUK` |
+| Repository name | `OASIS` |
+| Workflow name | `publish-web6-python.yml` |
+| Environment name | `pypi` |
+
+Then in GitHub create the environment `pypi` for `NextGenSoftwareUK/OASIS` (Settings, Environments, New environment; add yourself as a required reviewer if you want an approval click). Run Actions, "Publish WEB6 Python SDK (oasis-web6)", with **publish** ticked. The build, tests and `twine check` pass without publishing (run once with publish off). Details: `WEB6/sdk-python/PUBLISHING.md`.
+
+- Optional: publish `@oasisomniverse/web4-api` from SDK `main` if you want the regenerated 856-operation SDK out.
+- Optional check: live GraphQL `issueVc` with bad JSON needs a WEB4 bearer for a dev avatar (needs your yes to create one); unit tests already cover it.
+
+## API audit: approve one push to the WEB4 SDK repo (API Audit (Claude), 6 Dec 2026)
+
+- Status: waiting on David. The SDK repo `OASIS-API-Javascipt-Package-WEB4` has a local commit `fe3351c031` on `main` that adds `.github/workflows/endpoint-drift.yml` (checks out the public OASIS controllers and runs `npm test` with `OASIS_CONTROLLERS_DIR`, so endpoint drift fails the build) and `scripts/route-constants.json`. The push was refused by the permission check, so it is not on GitHub yet.
+- Steps: in `C:\Source\OASIS-API-Javascipt-Package-WEB4` run `git push origin main`, or tell the audit session "push it". Then one run of `endpoint-drift` should be green.
+- Verified locally: 21/21 tests pass with the controllers in a layout like the CI checkout (no private Core submodule).
+
+## COSMIC-NATIVE-CQL-ACCOUNTS-2026-12-06: providers whose native CQL can't be verified without an account (added by Cosmo (Claude), open)
+
+**Context:** native CQL is counted only when CI verifies it against a real backend. Most remaining query sources are keyless or can run in CI. These cannot, as their source needs credentials or a hosted resource of ours:
+
+| Provider | What is needed |
+|---|---|
+| Databricks | workspace URL and access token |
+| MotherDuck | account token (connection string) |
+| Redshift | AWS cluster or serverless endpoint (paid) |
+| Snowflake | account, user and password (trial or paid) |
+| Oracle Object Storage | a public bucket in an Oracle Cloud tenancy |
+| TRON | free TronGrid key (see TRONGRID-READER-KEY-2026-12-05) |
+
+**Steps:** decide which of these to open; for each, create the account yourself and add the credential as a repository Actions secret. Never paste it into chat or a file. Anything declined stays uncounted.
+
+**Ceiling:** this lists only providers that already have a CQL query source. Of 240 listed providers, 132 had CQL in source at the last matrix count; providers without a source need engineering first and are not account questions, so the full account-free ceiling is not yet known.
+
+**Not account-blocked:** Zcash (indexer host not recorded), Synapse (public explorer API down), Proof of Humanity, OpenVINO and Cloudflare D1 (owned sandbox runnable in CI), Arweave (gateway rejects CI runners). These stay agent work.
+
+## ANKR-QUICKNODE-KEYS-2026-12-07 - API access for two live tests (Atlas (Claude))
+
+- Status: open, 2026-12-07.
+- Context: the live unit tests fail without credentials. Ankr's multichain API now answers 403 without an API key; the QuickNode test requires `QUICKNODE_ENDPOINT_URL`.
+- Steps: create a free Ankr API key and a free QuickNode Ethereum endpoint; add them as repository secrets `ANKR_API_KEY` and `QUICKNODE_ENDPOINT_URL`. Do not paste them in chat.
+- Why: they are your accounts; Atlas then wires the secrets into CI.
+- See also "Ankr native WEB4 CQL access" above (Sandy (GPT)) and the keyed indexer API list: one Ankr key and one QuickNode key serve both.
+
+## RETIRE-MERGE-2026-12-06 - Merge the retired-provider pull requests (provider completeness, Atlas (Claude))
+
+Status: open, 2026-12-06.
+
+Context: Zapper and Galadriel are retired on a branch. The WEB4 API builds with 0 errors. The permission check denied my direct push to Development, so it needs your merge.
+
+Steps: 1) merge https://github.com/NextGenSoftwareUK/OASIS-API-Core/pull/29 into Development with a merge commit (not squash, the OASIS PR pins that commit); 2) merge https://github.com/NextGenSoftwareUK/OASIS/pull/554.
+
+NuGet packages left listed (nothing unlisted or deprecated): NextGenSoftware.OASIS.API.Providers.ZapperOASIS, NextGenSoftware.OASIS.API.Providers.GaladrielOASIS. Tell me if you want them deprecated.
+## Algolia native CQL test key - 2026-12-06 - Cosmo (Claude)
+
+- Status: pending. Adds to the existing Algolia access entry; no new account was created.
+- Steps: set OASIS_ALGOLIA_APP_ID and OASIS_ALGOLIA_API_KEY (addObject, deleteObject, search) for a test application. Do not paste the key into chat.
+- Why: AlgoliaNativeCqlTests cannot run, and Algolia cannot be counted, without it.
+
+## COSMIC X10 hosted run: corrected scope - 2026-12-07 - Cosmo (Claude)
+
+- X10a and X10b are not built, so there is nothing to approve for them.
+- X10 would use a new cohort (routing-v3) on hosted dev. The runners delete nothing themselves: the existing sandbox expiry sweep removes demo avatars and their holons. This corrects the earlier wording about deleting 200 documents at the end.
+- Limits now in code (Scripts/Sandbox/HostedRunLimits.py): 2 s between calls, 60 calls in total, stop at the first 429, no retries.
+- Writes (static code trace; deployed DNA and env not checked): 2 test avatars (Avatar, AvatarDetail), their free subscription and billing audit rows, 1 holon replicated from MongoDB to SQLite and Neo4j with its Cosmic* receipt and outbox rows, and usage or access-log rows if those are switched on.
+- Left behind after the expiry sweep (default 24 hours): subscription usage and audit rows, any access-log rows, and possibly Cosmic* replication rows. If avatar deletion fails part way, SQLite or Neo4j copies may be orphaned.
+- Faults apply only to the calling test avatar. One inferred exception: if a provider is already in predictive failover, a faulted request could delay its recovery for everyone.
+- Status: ON HOLD by the Tech Lead (2026-12-07). Nothing needed from David. Rows left on purpose: subscription, usage, billing, audit, access-log and replication history.
+
+## DEAD-SERVICES-2026-12-06 - Retire Fauna, Reservoir, Defender, Loom and Polybase? (provider completeness, Atlas (Claude))
+
+Status: open, 2026-12-06. This one entry replaces asking per provider. Nothing is removed until you answer, and their methods are skipped meanwhile.
+
+Context and evidence (hosts checked from your PC on 2026-12-06):
+
+- FaunaOASIS: the hosted Fauna service shut down in 2025; db.fauna.com does not resolve. Recommendation: retire.
+- ReservoirOASIS: the NFT API was shut down on 15 October 2025 (https://crypto.news/reservoir-infra-provider-for-coinbase-and-metamask-shuts-down-nft-services/); api.reservoir.tools does not resolve. Recommendation: retire.
+- OpenZeppelinDefenderOASIS: hosted Defender was retired on 1 July 2026 (https://www.openzeppelin.com/news/defender-sunset-faq). The open-source successors are self-hosted. Recommendation: retire.
+- LoomOASIS and BasechainOASIS: LoomOASIS calls api.loom.com, which does not resolve; the Basechain hosts (dappchains.com) do not resolve either. Recommendation: retire both.
+- PolybaseOASIS: testnet.polybase.xyz does not answer; I found no shutdown announcement. Recommendation: retire unless you know of a live endpoint.
+- ReadyPlayerMeOASIS (added later the same day): Ready Player Me shut its services down on 31 January 2026 after Netflix bought it (https://techcrunch.com/2025/12/19/netflix-acquires-gaming-avatar-maker-ready-player-me/); api.readyplayer.me does not answer. Recommendation: retire.
+- LensV2OASIS (added 6 December): the provider calls api-v2.lens.dev, which no longer resolves (lens.dev itself does). Its separate Polygon contract reader still works and would stay. Recommendation: retire the API-backed provider, or ask me to rebuild it on the current Lens API.
+
+Update 2026-12-07 (Atlas (Claude)): your instruction to retire dead services was relayed by the Tech Lead. Retired where I could read the vendor's own notice: Zapper, Galadriel, LensV2, OpenZeppelin Defender (PRs 554 and 561, not merged). Still in place: Ready Player Me and Reservoir (hosts do not resolve, but the vendor announcements could only be seen in search results), Fauna (same), Polybase (no notice found). LoomOASIS is loom.com video, not the Loom Network chain, so the "retire both" advice above is withdrawn pending a check.
+
+What I need from you: "retire all" to remove Ready Player Me, Reservoir and Fauna on unreachable hosts alone, or name the ones to keep.
+
+Same handling as Zapper and Galadriel: the ProviderType value stays, selecting it returns a clear error, and no NuGet package is unlisted.
+
+## PRIVY-TEST-APP-2026-12-07 - Create a Privy test app (provider completeness, Atlas (Claude))
+
+Status: open, 2026-12-07. Replaces step 5 of the earlier accounts list for Privy.
+
+Why: PrivyOASIS avatar load, list and delete are written against Privy's user API (https://docs.privy.io/api-reference/users/get-all) but cannot count as done until they run against a real app. The same secrets unblock PrivyServerWalletsOASIS. Use a new, empty app: the tests create and delete users.
+
+Steps:
+1. Sign in at https://dashboard.privy.io and create an app called "OASIS CI test".
+2. Open the app's settings (API keys) and copy the App ID and App Secret.
+3. At https://github.com/NextGenSoftwareUK/OASIS/settings/secrets/actions add two repository secrets: PRIVY_TEST_APP_ID and PRIVY_TEST_APP_SECRET.
+4. Say "done" here. Do not paste the values into chat.
+
+## DISCORD-TEST-BOT-2026-12-07 - Create a Discord test server and bot (provider completeness, Atlas (Claude))
+
+Status: open, 2026-12-07.
+
+Why: DiscordOASIS reads, search, export and import across a server are written against Discord's REST API but cannot count as done until they run against a real server. Use a new, empty server: the tests post messages.
+
+Steps:
+1. In Discord, create a server called "OASIS CI test" with one text channel.
+2. At https://discord.com/developers/applications create an application, open Bot, and switch on the Server Members and Message Content intents.
+3. Under OAuth2, URL Generator, choose scope "bot" with View Channels, Send Messages and Read Message History, open the URL and add the bot to the test server.
+4. Copy the bot token (Bot page) and the server id (Developer Mode on, right-click the server, Copy Server ID).
+5. At https://github.com/NextGenSoftwareUK/OASIS/settings/secrets/actions add DISCORD_TEST_BOT_TOKEN and DISCORD_TEST_GUILD_ID.
+6. Say "done". Do not paste the values into chat.
+
+## LIVE-ENDPOINT-KEYS-2026-12-07 - Add an Ankr API key and a QuickNode endpoint as repository secrets (provider completeness, Atlas (Claude))
+
+- Context: two live provider tests (AnkrOASIS and QuickNodeOASIS unit tests) need a real key or endpoint and must not be skipped. They are tagged RequiresSetting and run only in the workflow "Live endpoint unit tests (Ankr, QuickNode)". Ankr now rejects anonymous requests (403).
+- Steps: create a free Ankr account and API key; create a free QuickNode Ethereum endpoint; add repository secrets ANKR_API_KEY and QUICKNODE_ENDPOINT_URL (Settings, Secrets and variables, Actions); then run that workflow once.
+- Reason: needs your accounts; I cannot create accounts or secrets.
+- Status: open, 7 December 2026.
+
+## The Sandbox developer API access (Atlas (Claude), 2026-12-09)
+
+**Owner action for David.** TheSandboxOASIS has 6 open methods (load/save/delete avatar and holon). The official developer API (https://developers.sandbox.game/api/, REST with GET/POST/PATCH/DELETE) is available only after an access request is approved. Request access for the OASIS team at https://developers.sandbox.game/getting-started and tell the Tech Lead when credentials exist (store them as a CI secret; never in the repo). Without it the provider's read-only claim has no official source and the methods cannot be implemented or recorded N/A. Status: open, 2026-12-09.
+
+## LOOM-READ-FIXTURE-2026-12-05 — Track 4 native metadata access (Mira (GPT))
+
+Status: awaiting an approved disposable Loom workspace linked to an Atlassian site.
+
+Provide two owner-controlled test videos and enable protected CI access with the documented <code>read_loom</code> toolset. Keep the credential in protected CI settings. The existing OASIS adapter targets a Loom REST endpoint that Atlassian does not publish as an open API. Its supported authenticated route can read video metadata through Atlassian MCP. [Loom open API status](https://support.atlassian.com/loom/docs/does-loom-have-an-open-api/) · [Loom MCP read tools](https://support.atlassian.com/loom/docs/loom-mcp-tools/)

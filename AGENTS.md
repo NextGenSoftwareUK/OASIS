@@ -27,6 +27,33 @@ Every agent has a name plus its maker, so anyone can see who did what. Use "<Nam
 
 The Tech Lead (Claude) coordinates. A new agent gets a name and is added to this table.
 
+## Where provider work runs: CI first, Docker only (David, 5 December 2026)
+
+Keep David's Windows host clean. Provider dependencies filled and slowed his previous laptops.
+
+- **Local OASIS builds and unit tests are fine** (dotnet build/test of OASIS projects, npm builds of the SDKs and sites); this rule is about provider engines and their dependencies.
+- **Heavy end-to-end provider tests run in GitHub Actions** against real engines (the existing real-engine workflows), not on the PC. Locally, edit and compile; push to your branch and let CI run databases, chain nodes and SDK toolchains on throwaway runners. CI runs on real engines are the accepted evidence.
+- **Never install a database, chain node, emulator or provider SDK toolchain on Windows** (no Cassandra, Neo4j, Postgres, EVM or Solana nodes, Java or Rust toolchains for one provider). Docker is a last resort: use it only when CI is blocked (runner backlog, API limit, an outage) and you would otherwise sit idle. Then run the engine as a container, labelled with your name, and stop and remove it with its volumes when the test is done (`docker rm -f`, `docker volume rm`).
+- **Docker stays capped.** Check `docker system df` before pulling large images; run `docker system prune -f` (only your own stopped containers and dangling images) after a batch. Never prune other agents' running containers or named volumes.
+- **Shared toolchains only:** the .NET SDK, Node and Python installed once are fine; per-provider toolchains go in containers or CI.
+- **One worktree per agent**, reused; bin/obj and test outputs deleted after each batch (see "Clean up after yourself").
+- If a test truly cannot run in CI or Docker, log why in your work log and keep its footprint temporary.
+
+## Every project has unit, integration and harness tests (David, 5 December 2026)
+
+Standard OASIS policy for every project, provider and component, Claude and GPT agents alike:
+
+- **Three test projects each:** `<Project>.UnitTests`, `<Project>.IntegrationTests` and `<Project>.TestHarness`, next to the
+  project (providers: in their category's `TestProjects` folder). Add every new test project to `The OASIS.sln`.
+- **Real tests only:** unit tests exercise real code paths; integration tests and harnesses run against real engines in CI or
+  Docker (see "Where provider work runs"), never mocks of shipping providers, and never tests that skip or pass silently when a
+  backend or setting is missing. Mark something not applicable only with an official doc citation.
+- **New code ships with its tests** in the same change. A new project without all three is incomplete.
+- **Coverage goes to 100%:** CI measures line and branch coverage with coverlet and publishes a per-project report; a change
+  that lowers coverage fails. Raise coverage when you touch code, Core and ONODE first.
+- **Progress:** `Docs/WIP/Testing/TEST_COVERAGE_INVENTORY.md` holds the done/total for each kind and the per-project table;
+  keep it current when you add or remove a test project.
+
 ## Clean up after yourself — every agent (David, 4 December 2026)
 
 Disk space on David's PC is shared by every Claude session, GPT agent and subagent. Each agent cleans up its own mess as it goes, not only at the end:

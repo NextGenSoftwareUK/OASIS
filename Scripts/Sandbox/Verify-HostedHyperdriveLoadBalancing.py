@@ -12,6 +12,8 @@ from collections import Counter
 import subprocess
 import uuid
 
+from HostedRunLimits import RunLimits
+
 ROOT = Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location("flow", ROOT / "Scripts/Sandbox/Verify-HostedQuerySource.py")
 flow = importlib.util.module_from_spec(spec)
@@ -120,7 +122,7 @@ def verify_round_robin(state, revision, peer="SQLLiteDBOASIS"):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--cohort", choices=["original-solana", "routing-v1", "routing-v2"], default="original-solana")
+    parser.add_argument("--cohort", choices=["original-solana", "routing-v1", "routing-v2", "routing-v3"], default="original-solana")
     parser.add_argument("--round-robin-state", type=Path, help="Existing acknowledged owner and shared record.")
     parser.add_argument("--expected-web4-revision", help="Exact deployed WEB4 release SHA for RoundRobin.")
     parser.add_argument("--round-robin-peer", choices=["SQLLiteDBOASIS", "Neo4jOASIS"], default="SQLLiteDBOASIS")
@@ -133,7 +135,9 @@ def main():
     if options.expected_web4_revision:
         parser.error("--expected-web4-revision requires --round-robin-state")
     state = ROOT / "LocalState/COSMIC" / ("HostedQueryAcceptance-SolanaOASIS"
-        if options.cohort == "original-solana" else "HostedHyperdriveRoutingV2Current" if options.cohort == "routing-v2" else "HostedHyperdriveRoutingCurrent")
+        if options.cohort == "original-solana" else "HostedHyperdriveRoutingV2Current" if options.cohort == "routing-v2" else "HostedHyperdriveRoutingV3Current" if options.cohort == "routing-v3" else "HostedHyperdriveRoutingCurrent")
+    if options.cohort == "routing-v3":
+        flow.LIMITS = RunLimits(state)
     report = ROOT / "TestResults/HostedCqlIntegrationCurrent" / f"hyperdrive-auto-selection-{options.cohort}-http.json"
     acknowledgement = state / "hyperdrive-auto-selection.acknowledged.json"
     if acknowledgement.exists() or (state / "hyperdrive-load-balancing.acknowledged.json").exists():

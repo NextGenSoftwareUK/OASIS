@@ -207,7 +207,15 @@ namespace NextGenSoftware.OASIS.API.Providers.MoralisStreamsOASIS
         public override async Task<OASISResult<bool>> ImportAsync(IEnumerable<IHolon> holons)
         {
             var r = new OASISResult<bool>();
-            try { foreach (var h in holons) await SaveHolonAsync(h); r.Result = true; }
+            try
+            {
+                foreach (var h in holons)
+                {
+                    var saved = await SaveHolonAsync(h);
+                    if (saved.IsError) { OASISErrorHandling.HandleError(ref r, $"MoralisStreams ImportAsync failed for holon {h.Id}: {saved.Message}"); return r; }
+                }
+                r.Result = true;
+            }
             catch (Exception ex) { OASISErrorHandling.HandleError(ref r, $"MoralisStreams ImportAsync failed: {ex.Message}", ex); }
             return r;
         }
