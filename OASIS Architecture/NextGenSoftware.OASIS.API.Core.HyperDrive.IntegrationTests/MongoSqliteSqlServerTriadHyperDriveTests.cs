@@ -46,8 +46,13 @@ public sealed class MongoSqliteSqlServerTriadHyperDriveTests
         var run = Guid.NewGuid().ToString("N")[..12];
         var mongoDatabase = "oasis_triad_" + run;
         var sqlDatabase = "oasis_triad_" + run;
-        var master = new SqlConnectionStringBuilder { DataSource = sqlServer, InitialCatalog = "master",
-            IntegratedSecurity = true, TrustServerCertificate = true, ConnectTimeout = 60 }.ConnectionString;
+        // A Linux SQL Server container has no integrated security: an owned loopback fixture may supply its sa password.
+        var sqlPassword = Environment.GetEnvironmentVariable("OASIS_TRIAD_SQLSERVER_PASSWORD");
+        var masterBuilder = new SqlConnectionStringBuilder { DataSource = sqlServer, InitialCatalog = "master",
+            TrustServerCertificate = true, ConnectTimeout = 60 };
+        if (string.IsNullOrEmpty(sqlPassword)) masterBuilder.IntegratedSecurity = true;
+        else { masterBuilder.UserID = "sa"; masterBuilder.Password = sqlPassword; }
+        var master = masterBuilder.ConnectionString;
         await ExecuteSqlAsync(master, $"CREATE DATABASE [{sqlDatabase}];");
         var sqlConnection = new SqlConnectionStringBuilder(master) { InitialCatalog = sqlDatabase }.ConnectionString;
         var directory = Directory.CreateTempSubdirectory("oasis-triad-");

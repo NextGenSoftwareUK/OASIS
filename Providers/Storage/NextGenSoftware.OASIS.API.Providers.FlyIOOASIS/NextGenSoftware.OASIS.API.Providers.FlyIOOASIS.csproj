@@ -13,7 +13,7 @@
     <Authors>David Ellams (NextGen Software Ltd)</Authors>
     <PackageTags>OASIS API; Native; WEB4; Provider; FlyIO; DistributedCompute; EdgeCloud</PackageTags>
     <PackageReleaseNotes>- Initial release as part of OASIS Omniverse ecosystem expansion.
-- Implements OASISStorageProviderBase + IOASISBlockchainStorageProvider for Fly.io.
+- Uses the PostgreSQLOASIS Npgsql storage implementation for Fly Managed Postgres; no blockchain interface is declared.
 - Upgraded to .NET 10.</PackageReleaseNotes>
     <RepositoryType>git</RepositoryType>
     <RepositoryUrl>https://github.com/NextGenSoftwareUK/OASIS</RepositoryUrl>

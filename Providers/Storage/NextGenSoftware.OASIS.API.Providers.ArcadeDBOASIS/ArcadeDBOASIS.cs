@@ -32,7 +32,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ArcadeDBOASIS
     /// Command: POST {base}/api/v1/command/{db}  {{ language:"sql", command:"UPDATE ..." }}
     /// Auth:    HTTP Basic
     /// </summary>
-    public class ArcadeDBOASIS : OASISStorageProviderBase, IOASISDBStorageProvider
+    public partial class ArcadeDBOASIS : OASISStorageProviderBase, IOASISDBStorageProvider
     {
         /// <summary>
         /// When true this provider stores a new record per save and links to the previous
@@ -645,8 +645,18 @@ namespace NextGenSoftware.OASIS.API.Providers.ArcadeDBOASIS
                 if (d.RootElement.TryGetProperty("ParentHolonId", out var p) && p.ValueKind == JsonValueKind.String) parent = p.GetString() ?? "";
             }
 
-            var sql = $"UPDATE {type} SET oasisId = :id, doc = :doc, username = :username, email = :email, parentHolonId = :parent UPSERT WHERE oasisId = :id";
-            var resp = await CommandAsync(sql, new() { ["id"] = id, ["doc"] = json, ["username"] = username, ["email"] = email, ["parent"] = parent });
+            var parameters = new Dictionary<string, object> { ["id"] = id, ["doc"] = json, ["username"] = username, ["email"] = email, ["parent"] = parent };
+            var cql = "";
+            if (type == CollHolons)
+            {
+                // Typed CQL content fields beside the opaque doc string (see ArcadeDbCqlCompiler).
+                var content = ArcadeDbCqlCompiler.ContentFields(json);
+                foreach (var field in content) parameters[field.Key] = field.Value!;
+                cql = ", cqlName = :cqlName, cqlDescription = :cqlDescription, cqlNameOrder = :cqlNameOrder, " +
+                      "cqlDescriptionOrder = :cqlDescriptionOrder, cqlDeleted = :cqlDeleted, cqlVersion = :cqlVersion";
+            }
+            var sql = $"UPDATE {type} SET oasisId = :id, doc = :doc, username = :username, email = :email, parentHolonId = :parent{cql} UPSERT WHERE oasisId = :id";
+            var resp = await CommandAsync(sql, parameters);
             await EnsureSuccessAsync(resp);
         }
 

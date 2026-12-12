@@ -19,6 +19,9 @@ public class NeoReadCountTests
         private Task<bool> Fetch(){var more=++Index<Nodes.Length;if(!more)AfterRead?.Invoke();return Task.FromResult(more);}
         protected override object? Invoke(MethodInfo? method,object?[]? args)=>method!.Name switch{
             "AsyncSession"=>Make<IAsyncSession>(Nodes,AfterRead),"RunAsync"=>Task.FromResult(Make<IResultCursor>(Nodes,AfterRead)),
+            // Point reads run in one read transaction since 3591ff3c1d (concrete payload hydration).
+            "BeginTransactionAsync"=>Task.FromResult(Make<IAsyncTransaction>(Nodes,AfterRead)),
+            "CommitAsync" or "RollbackAsync" or "CloseAsync"=>Task.CompletedTask,"DisposeAsync"=>ValueTask.CompletedTask,
             "FetchAsync"=>Fetch(),"get_Current"=>Make<IRecord>([Nodes[Index]]),
             "get_Item"=>Nodes[0],"Dispose"=>null,_=>throw new InvalidOperationException(method.Name)};
     }

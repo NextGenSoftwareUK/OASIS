@@ -36,4 +36,11 @@
   <ItemGroup>
     <None Update="README.md"><PackagePath>\</PackagePath><Pack>True</Pack></None>
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="NextGenSoftware.OASIS.API.Providers.BittensorOASIS.UnitTests" />
+    <InternalsVisibleTo Include="NextGenSoftware.OASIS.Providers.CrossChainTrackers.CapabilityTests" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Blockchain\NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS\NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS.csproj" />
+  </ItemGroup>
 </Project>

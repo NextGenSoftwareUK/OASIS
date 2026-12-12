@@ -49,7 +49,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.AccessLog
                 var mongo = dna?.OASIS?.StorageProviders?.MongoDBOASIS;
                 if (mongo == null || string.IsNullOrWhiteSpace(mongo.ConnectionString) || string.IsNullOrWhiteSpace(mongo.DBName))
                     throw new InvalidOperationException("AccessLog needs StorageProviders.MongoDBOASIS (ConnectionString and DBName) in OASIS_DNA.json.");
-                var collection = new MongoClient(mongo.ConnectionString).GetDatabase(mongo.DBName).GetCollection<Doc>(CollectionName);
+                var collection = NextGenSoftware.OASIS.API.Core.Services.Hosting.IdleAwareMongo.Create(mongo.ConnectionString).GetDatabase(mongo.DBName).GetCollection<Doc>(CollectionName);
                 var retention = dna.OASIS.AccessLog?.RetentionDays ?? 365;
                 collection.Indexes.CreateMany(new[]
                 {
@@ -121,6 +121,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.AccessLog
             {
                 var seconds = Math.Max(1, _settings()?.FlushIntervalSeconds ?? 5);
                 try { await Task.Delay(TimeSpan.FromSeconds(seconds), stoppingToken).ConfigureAwait(false); } catch (OperationCanceledException) { break; }
+                await NextGenSoftware.OASIS.API.Core.Services.Hosting.IdleSleep.WaitUntilAwakeAsync(stoppingToken);
                 try { await RefreshOverridesAsync(stoppingToken).ConfigureAwait(false); }
                 catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { break; }
                 await _service.FlushAsync(_flushToken).ConfigureAwait(false);

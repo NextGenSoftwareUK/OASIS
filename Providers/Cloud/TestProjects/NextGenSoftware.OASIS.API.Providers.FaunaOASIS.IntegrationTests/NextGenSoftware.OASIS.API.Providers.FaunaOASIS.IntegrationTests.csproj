@@ -16,4 +16,11 @@
     <ProjectReference Include="..\..\NextGenSoftware.OASIS.API.Providers.FaunaOASIS\NextGenSoftware.OASIS.API.Providers.FaunaOASIS.csproj" />
     <ProjectReference Include="..\..\..\..\OASIS Architecture\NextGenSoftware.OASIS.API.Core\NextGenSoftware.OASIS.API.Core.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../../Shared/TestSupport/CoreStorageConformance.cs" Link="TestSupport/CoreStorageConformance.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../../Shared/TestSupport/HyperDriveFeatureConformance.cs" Link="TestSupport/HyperDriveFeatureConformance.cs" />
+    <ProjectReference Include="../../../Storage/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.csproj" />
+  </ItemGroup>
 </Project>

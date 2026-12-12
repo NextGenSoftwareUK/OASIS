@@ -2,7 +2,7 @@
 
 **ODOOM** is a fork of [UZDoom](https://github.com/UZDoom/UZDoom) with the **OASIS STAR API** integrated for cross-game features in the OASIS Omniverse. Keys collected in **OQuake**, **ODOOM3** (Doom 3 classic), **ODOOM3-BFG** (Doom 3 BFG), **ODuke3D** (Duke Nukem 3D, EDuke32 fork), **ODuke3D-RT** (Duke Nukem 3D ray-traced), or **OWolf3D** (Wolfenstein 3D, ECWolf fork) can open doors in ODOOM and vice versa (cross-game keys across all seven OASIS Omniverse games).
 
-**Engine checkout (`UZDOOM_SRC`):** use **[NextGenSoftwareUK/ODOOM](https://github.com/NextGenSoftwareUK/ODOOM)** (patched UZDoom fork). Vanilla UZDoom is possible but the Omniverse build copies integration from this repo; the fork reduces drift. See [Docs/DEVELOPER_ONBOARDING.md](../Docs/DEVELOPER_ONBOARDING.md).
+**Engine checkout (`UZDOOM_SRC`):** use **[NextGenSoftwareUK/ODOOM](https://github.com/NextGenSoftwareUK/ODOOM)** (patched UZDoom fork). Vanilla UZDoom is possible but the Omniverse build copies integration from this repo; the fork reduces drift. See [Docs/DEVELOPER_ONBOARDING.md](../../Docs/DEVELOPER_ONBOARDING.md).
 
 ODOOM uses a native Windows/SDL2 stack with proper sound, music, and mouse handling. By NextGen World Ltd.
 
@@ -50,8 +50,8 @@ uzdoom_ogengine_integration.cpp  (ODOOM engine hooks only)
   WEB4 / WEB5 OASIS APIs
 ```
 
-See **[OASIS Omniverse/ARCHITECTURE.md](../ARCHITECTURE.md)** for the full design.  
-See **[OGLib/README.md](../OGLib/README.md)** for the shared game integration library.
+See **[OASIS Omniverse/ARCHITECTURE.md](../../ARCHITECTURE.md)** for the full design.  
+See **[OGLib/README.md](../../OGLib/README.md)** for the shared game integration library.
 
 ## Documentation
 
@@ -63,8 +63,8 @@ See **[OGLib/README.md](../OGLib/README.md)** for the shared game integration li
 | [CONTRIBUTING.md](CONTRIBUTING.md) | How to contribute |
 | [LICENSE](LICENSE) | License summary and link to GPL-3.0 |
 | [FILES_AND_VERSIONS.md](FILES_AND_VERSIONS.md) | Full file list and why there are multiple version files |
-| [../ARCHITECTURE.md](../ARCHITECTURE.md) | Full OASIS Omniverse architecture |
-| [../OGLib/README.md](../OGLib/README.md) | Shared C game integration library |
+| [../ARCHITECTURE.md](../../ARCHITECTURE.md) | Full OASIS Omniverse architecture |
+| [../OGLib/README.md](../../OGLib/README.md) | Shared C game integration library |
 
 ## Version
 

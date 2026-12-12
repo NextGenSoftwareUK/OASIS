@@ -1,0 +1,39 @@
+{
+  "provider": "CockroachDBOASIS",
+  "suite": "core-storage-v2",
+  "mode": "native",
+  "run": 43060207358,
+  "url": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/43060207358",
+  "job": "storage",
+  "jobId": 130660383552,
+  "source": "8c630a82ae355fd598e5cfcfe2c1d33204f8d8bc",
+  "providerPath": "Providers/Storage/NextGenSoftware.OASIS.API.Providers.CockroachDBOASIS",
+  "providerTree": "c076eb06a53a307dd84882c895e50bc26b39dfce",
+  "currentParent": "d9af99c5b86d119da6ed721a38c558ea6ddf12af",
+  "currentProviderTree": "c076eb06a53a307dd84882c895e50bc26b39dfce",
+  "sync": 26,
+  "async": 26,
+  "conclusion": "success",
+  "workflow": ".github/workflows/cockroach-native-storage.yml",
+  "workflowSha256": "b4d3dbd462c67c6ca08f4f4e8869901370d7f342b21e9a76358cd492569a3b4b",
+  "assertions": {
+    "syncChecks": 26,
+    "asyncChecks": 26,
+    "fixtureCleanupComplete": true,
+    "nativeTestCasesPassed": 2,
+    "skipped": 0,
+    "independentEmptyNativeStore": true
+  },
+  "evidence": "Original successful GitHub job, immutable source assertions and selected retained log facts; compact CI receipt, not a raw case report. No backend execution or new provider credit.",
+  "scope": "Historical scoped native baseline; current provider-tree comparison is recorded, and changed shared dependencies, retained data, hosted custody and full interfaces remain separate.",
+  "providerTreeUnchanged": true,
+  "logSha256": "2430bca1973c8d78c627edf9ccd4d07e7521e6652e233a7ad62e3b4009bc05f3",
+  "retainedLogFacts": [
+    "storage\tUNKNOWN STEP\t2026-11-11T16:39:34.9687553Z Test Run Successful.",
+    "storage\tUNKNOWN STEP\t2026-11-11T16:39:34.9687860Z Total tests: 2",
+    "storage\tUNKNOWN STEP\t2026-11-11T16:39:34.9688138Z      Passed: 2",
+    "storage\tUNKNOWN STEP\t2026-11-11T16:39:35.0717089Z Verified both CockroachDB storage modes and exact native cleanup.",
+    "storage\tUNKNOWN STEP\t2026-11-11T16:39:35.6039243Z Removed the owned CockroachDB runtime and fixture."
+  ],
+  "cleanup": "Original successful job enforces both native52-check logical cleanup and records owned runtime/fixture removal. Reconciliation only reads existing source/logs in RAM; no backend rerun or local install/output."
+}

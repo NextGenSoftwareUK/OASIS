@@ -37,3 +37,77 @@ Branch `work/cql-sandbox-providers` (worktree `C:\Source\OASIS2-cql-sandbox`). T
   run exited 0. Re-inspection shows them Completed, with the installed roots present in SQLite. Requests are kept on the
   dev volume under /data/COSMIC/ReplicaRepair/legacy/. 535/543 untouched.
 - Paused 26 Nov 2026 (weekly usage 90%). Stopped after: Blockscout single read budget (Development 71232347), CQL query-phase elapsed diagnostics (19df1d4a) plus ONODEManager pin fix (4907a46a), and native payload in demo copies (Web4Site 4b6ed77). Next on resume: AFTER_DEMO_BACKLOG "Virtual Holons and hybrid import", or typed native scalars in demo copies.
+
+## Live check of the server-side text endpoints, 29 Nov 2026 (dev 2e1117ad)
+
+- `POST /api/data/query-cql/sql`: compiles and runs on SQLite (200); `execute:false` returns the statement; non-SELECT and
+  unknown providers are refused with clear messages. `FROM` takes provider names, for example `FROM SQLLiteDBOASIS`.
+- Sandbox page (public site, demo session): session starts, 105 sources load, SQL box runs SQLite.
+- BROKEN: every MongoDB CQL read (Rows, COUNT, Federation, typed and SQL) returns 503 with Mongo code 8000. Likely cause:
+  since the 29 Nov concrete-type change, every Mongo read opens a Snapshot session and captures the concrete catalogue,
+  even when nothing is enrolled; shared Atlas rejects it. Handed to gpt-cosmic through the Tech Lead.
+- Neo4j on dev is unavailable by design (Railway deployments stopped to cut cost). The page hides the three-store
+  federation preset while it is down.
+- `POST /ask`: reaches WEB6 but cannot draft (no free model route; daily-allowance refusal for a new demo avatar). Waits
+  on the WEB6 free-route key already in ACTIONS-FOR-DAVID.
+
+- RESOLVED 29 Nov: MongoDB CQL outage fixed by Development 8d287301 (unenrolled reads skip the concrete-catalogue
+  capture; profiler regression test on a local replica set, which fails without the fix). Verified on dev 4aa724d68: rows,
+  COUNT, projection and federation reads return 200, no Mongo errors in logs. Follow-up cb6f4a6d6b7: cancellation is reported
+  as cancelled again, and MongoDBOASIS unit tests are 647 passed, 1 skipped (were 18 failing).
+
+## 2026-11-29: DuckDB native data import
+
+- `DuckDBOASIS` implements native data import from an uploaded `.duckdb` file: read-only, external access and extension loading disabled, base tables only. DuckDB unit tests 19/19 and bootloader reader tests 3/3 passed locally. Not yet exercised against the deployed dev WEB4.
+- Native import: 9/238. Virtual holon mappings remain 3/238.
+- 2026-11-30: dev lists 9 import providers and `POST /api/native-data/DuckDBOASIS/sources` returned the table of a real uploaded file. The Playground's own-database form now offers DuckDB (Web4Site d75207d).
+
+## 2026-11-30: Arweave native data import
+
+- `ArweaveOASIS` imports a wallet's public transaction headers through a caller-supplied gateway. Arweave unit tests 71 passed, 1 skipped; bootloader reader tests 3/3; the public gateway's response shape was checked directly. Native import: 10/238.
+- Open: verify on deployed dev, then publish the Playground form entry.
+- 2026-11-30: Arweave import verified on deployed dev with a real wallet: sources, preview of 2 records and an import of 5 (5 created, 0 failed). `arweave.net` returns no transactions for some older wallets even when queried directly, and one first call on a wallet failed with NATIVE_IMPORT_READ_FAILED then returned 0 records on retry. The Playground option is published (Web4Site 09c951b).
+
+## 2026-11-30: CouchDB native data import
+
+- `CouchDBOASIS` imports from a caller's CouchDB. CouchDB unit tests 44/44 and bootloader reader tests 3/3 passed locally; the integration project builds. A real-server test runs in the `couchdb-native-cql.yml` workflow. Native import: 11/238.
+- Open: CI real-server result, deployed dev check, then the Playground form entry.
+- 2026-11-30: CouchDB real-server acceptance passed in CI run 46371917545 (a5aea96747); dev lists CouchDBOASIS (11 providers). No public CouchDB was available for a deployed import check. Playground option published (Web4Site 242d5b7).
+
+## 2026-11-30: Meilisearch and Solr native data import
+
+- Readers for a caller's Meilisearch and Solr. Local: import unit tests pass (Meilisearch 3/3; Solr project 51/51), bootloader reader tests 3/3. Real-server tests run in `meilisearch-native-import.yml` and `solr-native-import.yml`. Native import: 13/238.
+- Found: 11 of 42 Meilisearch unit tests (storage save paths, not import) fail on Development; handed to the HyperDrive session.
+- Open: both CI results, deployed dev check, then publish the Playground options.
+- 2026-11-30: Meilisearch (CI 46383798802) and Solr (CI 46383798267) real-server import acceptance passed; dev lists both (13 providers). No public server was available for a deployed import check. Playground options published (Web4Site 25a853c).
+
+## 2026-11-30: Typesense native data import
+
+- Reader for a caller's Typesense; its 3 import tests and bootloader reader tests 3/3 passed locally. Real-server test runs in `typesense-native-import.yml`. 20 readers are registered (including HyperDrive's PostgreSQL, TimescaleDB, Redis, ArangoDB, Elasticsearch and OpenSearch, verified by that session, not here).
+- Found: `BatchCountsOnlyAcknowledgedWritesAndHonoursStopContinue(True)` fails in Typesense storage (not import); handed to the HyperDrive session.
+- Open: CI result, deployed dev check, then publish the Playground option.
+- 2026-11-30: Typesense real-server import acceptance passed (CI 46398240871), 41/41 unit tests on d3dae744b5, dev lists it (20 providers). Playground option published (Web4Site c1e510c).
+- 2026-11-30: Playground own-database form now offers PostgreSQL, TimescaleDB, Redis, ArangoDB, Elasticsearch and OpenSearch (Web4Site 8f626ed). Live check: all 20 types listed; an OpenSearch request reached dev and refused localhost. No real import was run through these six forms.
+
+## 2026-11-30: Qdrant native data import
+
+- Reader for a caller's Qdrant. Qdrant unit tests 41/41 and bootloader reader tests 3/3 passed locally; real-server test runs in `qdrant-native-import.yml`.
+- Virtual mappings for PostgreSQL assessed, not started: needs `INativeDataQueryProvider` (typed predicates, projection, snapshot reads) plus the controller and Playground connection lists.
+- Open: CI result, deployed dev check, then publish the Playground option.
+
+## 2026-11-30: Weaviate and SQL Server native data import
+
+- Local: Weaviate unit 41/41, SQL Server unit 26/26, integration projects build, bootloader reader tests 4/4 on the merged list. Real-server tests run in `weaviate-native-import.yml` and `native-import-sqlserver.yml`. 29 readers registered.
+- SQL Server also implements the virtual mapping query contract (typed predicates before limit).
+- HyperDrive dropped its duplicate SQL Server reader.
+- Open: CI results, deployed dev check, publish Playground options.
+
+## 2026-11-30: SurrealDB, Chroma and ClickHouse native data import
+
+- Local: SurrealDB unit 23/23, Chroma 53/53, ClickHouse 56/56; integration projects build. Real-server tests run in their own workflows.
+- ClickHouse identity: unique sorting key (whole-table check, 10 s) else SHA-256 of the row.
+- ClickHouse virtual mappings: draft design only (`CLICKHOUSE_VIRTUAL_MAPPINGS_DESIGN.md`).
+- Open: CI results, deployed dev check, publish Playground options.
+- 2026-11-30: real-server import acceptance passed for Weaviate, SQL Server (46481081291), SurrealDB, Chroma and ClickHouse (46496361732) after two test-data/expectation fixes. Dev lists Weaviate and SQL Server; SurrealDB, Chroma and ClickHouse were not deployed yet. Playground options for the five (and PlanetScale) are still to publish.
+- 2026-11-30: dev lists SurrealDB, Chroma and ClickHouse (46 readers). Live Playground has 32 own-database types, adding Weaviate, SQL Server, SurrealDB, Chroma, ClickHouse and MySQL/MariaDB/PlanetScale; SQL Server, ClickHouse and SurrealDB requests reached dev and refused localhost. gpt-cosmic's saved-mapping controls for PostgreSQL, TimescaleDB and DuckDB (Web4Site bd21793) remain on work/cosmic-cql, not live. Newer HyperDrive readers have no option yet.
+- 2026-11-30: Playground own-database form now covers all 50 readers dev lists. Live check of the 18 newest: 16 refused localhost; the DynamoDB and Google Cloud Storage forms reached the services, which rejected dummy credentials. No real import was run through them.

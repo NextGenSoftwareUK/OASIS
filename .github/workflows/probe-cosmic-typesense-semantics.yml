@@ -1,0 +1,41 @@
+name: Probe Typesense filter semantics for COSMIC CQL (phase 2b)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [work/cosmic-cql-ton-public]
+    paths:
+      - ".github/workflows/probe-cosmic-typesense-semantics.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Probe exact-match case sensitivity, prefix and auto-typed metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          key="$(openssl rand -hex 24)"
+          echo "::add-mask::$key"
+          docker run -d --name cosmic-typesense-probe -p 127.0.0.1:18109:8108 typesense/typesense@sha256:610f2d34b1f93d00762869da2c67736775e5798d19a2c8b91b014b8a0cc1e110 --data-dir=/tmp --api-key="$key"
+          for attempt in $(seq 1 60); do curl -fsS http://127.0.0.1:18109/health >/dev/null 2>&1 && break; sleep 2; done
+          h=(-H "X-TYPESENSE-API-KEY: $key" -H 'Content-Type: application/json')
+          curl -fsS "${h[@]}" -X POST http://127.0.0.1:18109/collections -d '{"name":"probe","fields":[{"name":".*","type":"auto"}]}' >/dev/null
+          for doc in '{"id":"1","name":"Apple","rank":20}' '{"id":"2","name":"apple","rank":"20"}' '{"id":"3","name":"Apple pie","rank":2.5}'; do
+            curl -fsS "${h[@]}" -X POST http://127.0.0.1:18109/collections/probe/documents -d "$doc" >/dev/null || echo "REJECTED $doc"
+          done
+          q() { echo "== $1"; curl -sS "${h[@]}" -G http://127.0.0.1:18109/collections/probe/documents/search --data-urlencode "q=*" --data-urlencode "filter_by=$1" | python3 -c 'import sys,json; r=json.load(sys.stdin); print(sorted(h["document"]["id"] for h in r.get("hits",[])) if "hits" in r else r)'; }
+          q 'name:=Apple'
+          q 'name:=apple'
+          q 'name:=[Apple]'
+          q 'name:Ap*'
+          q 'rank:=20'
+          q 'rank:>10'
+          curl -sS "${h[@]}" http://127.0.0.1:18109/collections/probe | python3 -c 'import sys,json; print([ (f["name"],f["type"]) for f in json.load(sys.stdin)["fields"]])'
+      - name: Remove owned Typesense
+        if: always()
+        run: docker rm -f -v cosmic-typesense-probe || true

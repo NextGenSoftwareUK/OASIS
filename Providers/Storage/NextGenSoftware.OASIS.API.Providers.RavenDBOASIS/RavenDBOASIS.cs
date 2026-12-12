@@ -130,6 +130,10 @@ namespace NextGenSoftware.OASIS.API.Providers.RavenDBOASIS
             public int HolonType { get; set; }
             public bool IsDeleted { get; set; }
             public string? DataJson { get; set; }
+            // Typed CQL content fields beside the opaque DataJson; documents without the version are refused for content queries.
+            public string? CqlName { get; set; }
+            public string? CqlDescription { get; set; }
+            public int CqlContentVersion { get; set; }
         }
 
         // ─── Activation ───────────────────────────────────────────────────────────
@@ -412,6 +416,9 @@ namespace NextGenSoftware.OASIS.API.Providers.RavenDBOASIS
                     document.HolonType = (int)snapshot.HolonType;
                     document.IsDeleted = snapshot.IsDeleted;
                     document.DataJson = Ser(snapshot);
+                    document.CqlName = snapshot.Name;
+                    document.CqlDescription = snapshot.Description;
+                    document.CqlContentVersion = RavenDbCqlCompiler.ContentVersion;
                     if (current == null) await session.StoreAsync(document, id);
                     staged.Add((node, document, id));
                 }

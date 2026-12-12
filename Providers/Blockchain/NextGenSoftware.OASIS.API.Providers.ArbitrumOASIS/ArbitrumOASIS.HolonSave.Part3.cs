@@ -171,6 +171,9 @@ public sealed partial class ArbitrumOASIS
 
         try
         {
+            if (_contract == null || _oasisAccount == null)
+                throw new InvalidOperationException("ArbitrumOASIS is not activated; ActivateProvider must succeed before minting.");
+
             Function mintFunction = _contract.GetFunction(ArbitrumContractHelper.MintFuncName);
 
             HexBigInteger gasEstimate = await mintFunction.EstimateGasAsync(

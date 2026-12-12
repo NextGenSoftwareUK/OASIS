@@ -401,7 +401,7 @@ graph LR
 
 ## OASIS Karma System Architecture
 
-![OASIS Karma System](../../Images/Diagrams/karma_system.svg)
+!OASIS Karma System
 
 <details>
 <summary>Mermaid source</summary>
@@ -435,7 +435,7 @@ graph TD
 
 ## OASIS Avatar & Identity System
 
-![OASIS Avatar & Identity](../../Images/Diagrams/avatar_identity.svg)
+!OASIS Avatar & Identity
 
 <details>
 <summary>Mermaid source</summary>
@@ -480,7 +480,7 @@ graph TB
 
 ## OASIS OAPPs (OASIS Applications) Framework
 
-![OASIS OAPPs Framework](../../Images/Diagrams/oapps_framework.svg)
+!OASIS OAPPs Framework
 
 <details>
 <summary>Mermaid source</summary>
@@ -529,7 +529,7 @@ graph TD
 
 ## OASIS Security & Privacy Architecture
 
-![OASIS Security & Privacy](../../Images/Diagrams/security_privacy.svg)
+!OASIS Security & Privacy
 
 <details>
 <summary>Mermaid source</summary>
@@ -579,7 +579,7 @@ graph TB
 
 ## OASIS Network (ONET) Architecture
 
-![OASIS ONET Network](../../Images/Diagrams/onet_network.svg)
+!OASIS ONET Network
 
 <details>
 <summary>Mermaid source</summary>
@@ -632,7 +632,7 @@ graph TB
 
 ## OASIS AI/ML Integration Architecture
 
-![OASIS AI/ML Integration](../../Images/Diagrams/ai_ml_integration.svg)
+!OASIS AI/ML Integration
 
 <details>
 <summary>Mermaid source</summary>
@@ -682,7 +682,7 @@ graph TD
 
 ## OASIS Token Economy
 
-![OASIS Token Economy](../../Images/Diagrams/token_economy.svg)
+!OASIS Token Economy
 
 <details>
 <summary>Mermaid source</summary>
@@ -731,7 +731,7 @@ graph TB
 
 ## OASIS HyperDrive Architecture
 
-![OASIS HyperDrive Architecture](../../Images/Diagrams/hyperdrive_architecture.svg)
+!OASIS HyperDrive Architecture
 
 <details>
 <summary>Mermaid source</summary>
@@ -829,7 +829,7 @@ graph TB
 
 ## OASIS COSMIC ORM Architecture
 
-![OASIS COSMIC ORM Architecture](../../Images/Diagrams/cosmic_orm_architecture.svg)
+!OASIS COSMIC ORM Architecture
 
 <details>
 <summary>Mermaid source</summary>
@@ -905,7 +905,7 @@ graph TB
 
 ## OASIS NFT System Architecture
 
-![OASIS NFT System Architecture](../../Images/Diagrams/nft_system_architecture.svg)
+!OASIS NFT System Architecture
 
 <details>
 <summary>Mermaid source</summary>
@@ -1022,7 +1022,7 @@ graph TB
 
 ## OASIS Universal Wallet System Architecture
 
-![OASIS Universal Wallet System](../../Images/Diagrams/universal_wallet_architecture.svg)
+!OASIS Universal Wallet System
 
 <details>
 <summary>Mermaid source</summary>

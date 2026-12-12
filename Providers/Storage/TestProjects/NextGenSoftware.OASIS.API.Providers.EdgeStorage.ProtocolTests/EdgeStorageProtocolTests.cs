@@ -30,7 +30,9 @@ namespace NextGenSoftware.OASIS.API.Providers.EdgeStorage.ProtocolTests
         {
             var body = request.Content == null ? null : await request.Content.ReadAsStringAsync(cancellationToken);
             lock (Requests) Requests.Add((request, body));
-            return _route(request, body);
+            var response = _route(request, body);
+            response.RequestMessage ??= request; // as the real transport handler does
+            return response;
         }
 
         public static HttpResponseMessage Json(object value) => new(HttpStatusCode.OK) { Content = new StringContent(JsonSerializer.Serialize(value), Encoding.UTF8, "application/json") };
@@ -101,6 +103,77 @@ namespace NextGenSoftware.OASIS.API.Providers.EdgeStorage.ProtocolTests
         }
     }
 
+
+    [TestClass]
+    public class FastlyComputeProtocolTests
+    {
+        private const string Token = "0123456789abcdef0123456789abcdef";
+        private static readonly Uri Service = new("http://127.0.0.1:17681");
+
+        private static FakeService Router(Func<string, string, HttpResponseMessage> keys = null)
+        {
+            var items = new ConcurrentDictionary<string, string>();
+            return new FakeService((req, body) =>
+            {
+                Assert.AreEqual("Bearer " + Token, req.Headers.Authorization.ToString());
+                var query = System.Web.HttpUtility.ParseQueryString(req.RequestUri.Query);
+                switch (req.RequestUri.AbsolutePath)
+                {
+                    case "/health": return FakeService.Json(new { kvStore = "oasis_kv" });
+                    case "/keys":
+                        if (keys != null) return keys(query["prefix"], query["cursor"]);
+                        var all = items.Keys.Where(k => k.StartsWith(query["prefix"], StringComparison.Ordinal)).OrderBy(k => k).ToList();
+                        var start = int.TryParse(query["cursor"], out var c) ? c : 0;
+                        return FakeService.Json(new { keys = all.Skip(start).Take(2), cursor = start + 2 < all.Count ? (start + 2).ToString() : null });
+                    case "/kv":
+                        var key = query["key"];
+                        if (req.Method == HttpMethod.Put) { items[key] = body; return FakeService.Status(HttpStatusCode.NoContent); }
+                        if (req.Method == HttpMethod.Get) return items.TryGetValue(key, out var v) ? FakeService.Text(v) : FakeService.Status(HttpStatusCode.NotFound);
+                        if (req.Method == HttpMethod.Delete) return items.TryRemove(key, out _) ? FakeService.Status(HttpStatusCode.NoContent) : FakeService.Status(HttpStatusCode.NotFound);
+                        break;
+                }
+                return FakeService.Status(HttpStatusCode.MethodNotAllowed);
+            });
+        }
+
+        [TestMethod]
+        public async Task Holons_round_trip_and_listing_follows_the_compute_cursor()
+        {
+            var service = Router();
+            var provider = new FastlyOASIS.FastlyOASIS(new FastlyComputeKvBackend(Service, Token, service));
+            Assert.IsFalse((await provider.ActivateProviderAsync()).IsError);
+            for (var i = 0; i < 5; i++) Assert.IsFalse((await provider.SaveHolonAsync(new Holon { Name = $"h{i}" })).IsError);
+            var all = await provider.LoadAllHolonsAsync();
+            Assert.IsFalse(all.IsError, all.Message);
+            Assert.AreEqual(5, all.Result.Count());
+            Assert.IsTrue(service.Requests.Count(r => r.Request.RequestUri.Query.Contains("cursor=")) >= 2, "listing must follow the cursor");
+        }
+
+        [TestMethod]
+        public async Task Deleting_an_absent_key_succeeds_but_other_failures_surface()
+        {
+            await new FastlyComputeKvBackend(Service, Token, Router()).DeleteAsync("oasis/none");
+            var failing = new FastlyComputeKvBackend(Service, Token, new FakeService((_, _) => FakeService.Status(HttpStatusCode.InternalServerError)));
+            await Assert.ThrowsExceptionAsync<HttpRequestException>(() => failing.DeleteAsync("oasis/x"));
+        }
+
+        [TestMethod]
+        public async Task Malformed_or_repeating_key_pages_are_rejected()
+        {
+            var malformed = new FastlyComputeKvBackend(Service, Token, Router((_, _) => FakeService.Json(new { keys = new[] { "a" } })));
+            await Assert.ThrowsExceptionAsync<InvalidOperationException>(() => malformed.ListKeysAsync("oasis/"));
+            var repeating = new FastlyComputeKvBackend(Service, Token, Router((_, _) => FakeService.Json(new { keys = new[] { "a" }, cursor = "same" })));
+            await Assert.ThrowsExceptionAsync<InvalidOperationException>(() => repeating.ListKeysAsync("oasis/"));
+        }
+
+        [TestMethod]
+        public void Only_https_or_loopback_http_service_urls_are_accepted()
+        {
+            Assert.ThrowsException<ArgumentException>(() => new FastlyComputeKvBackend(new Uri("http://example.com"), Token, null));
+            Assert.ThrowsException<ArgumentException>(() => new FastlyComputeKvBackend(Service, "short", null));
+            _ = new FastlyComputeKvBackend(new Uri("https://oasis-kv.edgecompute.app"), Token, null);
+        }
+    }
 
     [TestClass]
     public class TigrisS3ProtocolTests
@@ -216,7 +289,7 @@ namespace NextGenSoftware.OASIS.API.Providers.EdgeStorage.ProtocolTests
                     StringAssert.Contains(body, "supportedVersions");
                     return FakeService.Json(new
                     {
-                        version = 2, uuid = "uuid-1", token = "data-token", expiresAt = DateTimeOffset.UtcNow.AddHours(1),
+                        version = 2, databaseId = "uuid-1", token = "data-token", expiresAt = DateTimeOffset.UtcNow.AddHours(1),
                         endpoints = new[] { new { url = "https://kv.example/eventual", consistency = "eventual" }, new { url = "https://kv.example/strong", consistency = "strong" } }
                     });
                 }
@@ -237,7 +310,7 @@ namespace NextGenSoftware.OASIS.API.Providers.EdgeStorage.ProtocolTests
                         if (m.MutationType == DenoDeployOASIS.Datapath.MutationType.MSet) _kv[m.Key.ToByteArray()] = (m.Value.Data.ToByteArray(), m.Value.Encoding);
                         else if (m.MutationType == DenoDeployOASIS.Datapath.MutationType.MDelete) _kv.Remove(m.Key.ToByteArray());
                     }
-                    return Proto(new DenoDeployOASIS.Datapath.AtomicWriteOutput { Status = DenoDeployOASIS.Datapath.AtomicWriteStatus.AwSuccess });
+                    return Proto(new DenoDeployOASIS.Datapath.AtomicWriteOutput { Status = DenoDeployOASIS.Datapath.AtomicWriteStatus.AwSuccess, Versionstamp = Google.Protobuf.ByteString.CopyFrom(new byte[10]) });
                 }
 
                 var read = DenoDeployOASIS.Datapath.SnapshotRead.Parser.ParseFrom(bytes);

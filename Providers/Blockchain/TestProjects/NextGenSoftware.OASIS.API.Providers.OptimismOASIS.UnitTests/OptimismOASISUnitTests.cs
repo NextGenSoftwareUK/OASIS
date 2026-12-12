@@ -1,111 +1,36 @@
-using Microsoft.VisualStudio.TestTools.UnitTesting;
-using NextGenSoftware.OASIS.API.Providers.OptimismOASIS;
-using NextGenSoftware.OASIS.API.Core.Interfaces;
-using NextGenSoftware.OASIS.API.Core.Enums;
-using NextGenSoftware.OASIS.API.Core.Objects;
+using System;
 using System.Threading.Tasks;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NextGenSoftware.OASIS.API.Core.Enums;
+using NextGenSoftware.OASIS.API.Providers.OptimismOASIS;
 
-namespace NextGenSoftware.OASIS.API.Providers.OptimismOASIS.UnitTests
+namespace NextGenSoftware.OASIS.API.Providers.OptimismOASIS.UnitTests;
+
+/// <summary>Offline contract of OptimismOASIS: nothing here needs a chain; no request can leave the machine.</summary>
+[TestClass]
+public class OptimismOASISProviderTests
 {
-    [TestClass]
-    public class OptimismOASISProviderTests
+    private static OptimismOASIS Provider() => new OptimismOASIS("http://127.0.0.1:1",
+        "0000000000000000000000000000000000000000000000000000000000000001",
+        "0x0000000000000000000000000000000000000001");
+
+    [TestMethod]
+    public void IdentifiesItselfAsAStorageAndNetworkProvider()
     {
-        private OptimismOASIS _provider;
+        var provider = Provider();
+        Assert.AreEqual("OptimismOASIS", provider.ProviderName);
+        Assert.IsTrue(!string.IsNullOrWhiteSpace(provider.ProviderDescription));
+        Assert.AreEqual(ProviderType.OptimismOASIS, provider.ProviderType.Value);
+        Assert.AreEqual(ProviderCategory.StorageAndNetwork, provider.ProviderCategory.Value);
+        Assert.IsFalse(provider.IsProviderActivated);
+    }
 
-        [TestInitialize]
-        public void Setup()
-        {
-            _provider = new OptimismOASIS();
-        }
-
-        [TestMethod]
-        public void ProviderType_ShouldBeOptimismOASIS()
-        {
-            // Arrange & Act
-            var providerType = _provider.ProviderType;
-
-            // Assert
-            Assert.AreEqual(ProviderType.OptimismOASIS, providerType);
-        }
-
-        [TestMethod]
-        public void IsProviderActivated_ShouldBeFalseInitially()
-        {
-            // Arrange & Act
-            var isActivated = _provider.IsProviderActivated;
-
-            // Assert
-            Assert.IsFalse(isActivated);
-        }
-
-        [TestMethod]
-        public void ProviderName_ShouldBeOptimismOASIS()
-        {
-            // Arrange & Act
-            var providerName = _provider.ProviderName;
-
-            // Assert
-            Assert.AreEqual("OptimismOASIS", providerName);
-        }
-
-        [TestMethod]
-        public void ProviderDescription_ShouldNotBeEmpty()
-        {
-            // Arrange & Act
-            var description = _provider.ProviderDescription;
-
-            // Assert
-            Assert.IsNotNull(description);
-            Assert.IsFalse(string.IsNullOrEmpty(description));
-        }
-
-        [TestMethod]
-        public void ActivateProvider_ShouldSetIsProviderActivatedToTrue()
-        {
-            // Arrange
-            Assert.IsFalse(_provider.IsProviderActivated);
-
-            // Act
-            var result = _provider.ActivateProvider();
-
-            // Assert
-            Assert.IsTrue(result.IsError == false);
-            Assert.IsTrue(_provider.IsProviderActivated);
-        }
-
-        [TestMethod]
-        public void DeActivateProvider_ShouldSetIsProviderActivatedToFalse()
-        {
-            // Arrange
-            _provider.ActivateProvider();
-            Assert.IsTrue(_provider.IsProviderActivated);
-
-            // Act
-            var result = _provider.DeActivateProvider();
-
-            // Assert
-            Assert.IsTrue(result.IsError == false);
-            Assert.IsFalse(_provider.IsProviderActivated);
-        }
-
-        [TestMethod]
-        public void GetProviderVersion_ShouldReturnValidVersion()
-        {
-            // Arrange & Act
-            var version = _provider.GetProviderVersion();
-
-            // Assert
-            Assert.IsNotNull(version);
-            Assert.IsFalse(string.IsNullOrEmpty(version));
-        }
-
-        [TestCleanup]
-        public void Cleanup()
-        {
-            if (_provider != null && _provider.IsProviderActivated)
-            {
-                _provider.DeActivateProvider();
-            }
-        }
+    [TestMethod]
+    public async Task ActivationWithoutAReachableNodeReportsTheErrorAndStaysInactive()
+    {
+        var provider = Provider();
+        var result = await provider.ActivateProviderAsync();
+        Assert.IsTrue(result.IsError);
+        Assert.IsFalse(provider.IsProviderActivated);
     }
 }

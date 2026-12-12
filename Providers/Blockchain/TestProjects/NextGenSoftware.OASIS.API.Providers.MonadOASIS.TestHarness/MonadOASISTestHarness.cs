@@ -12,6 +12,10 @@ namespace NextGenSoftware.OASIS.API.Providers.MonadOASIS.TestHarness
     {
         public static async Task Main()
         {
+            if (await global::NextGenSoftware.OASIS.Providers.TestHarnessSupport.LocalChainRoundTrip.RunAsync("MonadOASIS",
+                    (rpc, key, contract, chain) => new global::NextGenSoftware.OASIS.API.Providers.MonadOASIS.MonadOASIS(rpc, key, contract, chain)))
+                return;
+
             Console.WriteLine("MonadOASIS Test Harness");
             Console.WriteLine(new string('-', 60));
 

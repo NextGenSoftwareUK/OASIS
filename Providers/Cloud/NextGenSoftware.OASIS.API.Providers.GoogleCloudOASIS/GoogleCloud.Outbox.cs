@@ -42,7 +42,7 @@ public partial class GoogleCloudOASIS : IBoundHolonReplicationOutboxSource, IBou
             : new(new FirestoreOutbox(this, captured.Result));
     }
 
-    private sealed class FirestoreOutbox(GoogleCloudOASIS provider, CosmicStorageIdentity expectedSource)
+    private sealed partial class FirestoreOutbox(GoogleCloudOASIS provider, CosmicStorageIdentity expectedSource)
         : IHolonReplicationRouteInventoryOutbox
     {
         private async Task<OASISResult<T>> ExecuteAsync<T>(

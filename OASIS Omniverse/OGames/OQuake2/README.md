@@ -2,7 +2,7 @@
 
 OQuake2 is Yamagi Quake II integrated with the **OASIS STAR API** so keys collected in **OQuake**, **ODOOM**, or other OASIS Omniverse games can open doors in OQuake2 and vice versa — cross-game keys, quests, inventory, XP, SSO, and more.
 
-**OQuake2 is based on Yamagi Quake II.** Full credit to the [Yamagi Quake II](https://www.yamagi.org/quake2/) team (GPL-2.0). See **[Docs/CREDITS_AND_LICENSE.md](Docs/CREDITS_AND_LICENSE.md)** for credits and license obligations.
+**OQuake2 is based on Yamagi Quake II.** Full credit to the [Yamagi Quake II](https://www.yamagi.org/quake2/) team (GPL-2.0). See **[CREDITS_AND_LICENSE.md](CREDITS_AND_LICENSE.md)** for credits and license obligations.
 
 **OASIS thing type range: 6000–6899. Portal thing type: 5900 (shared).**
 
@@ -51,7 +51,7 @@ oquake2_ogengine_integration.c  (OQuake2 engine hooks)
   WEB4 / WEB5 OASIS APIs
 ```
 
-See **[OASIS Omniverse/ARCHITECTURE.md](../ARCHITECTURE.md)** for the full design.
+See **[OASIS Omniverse/ARCHITECTURE.md](../../ARCHITECTURE.md)** for the full design.
 
 ## OASIS Thing Types
 
@@ -72,9 +72,9 @@ Full asset list: see `oasisstar.json`.
 | Document | Description |
 |----------|-------------|
 | [Docs/INTEGRATION_INSTRUCTIONS.md](Docs/INTEGRATION_INSTRUCTIONS.md) | Step-by-step engine integration guide |
-| [Docs/CREDITS_AND_LICENSE.md](Docs/CREDITS_AND_LICENSE.md) | Credits to Yamagi Q2 and GPL-2.0 obligations |
-| [../ARCHITECTURE.md](../ARCHITECTURE.md) | Full OASIS Omniverse architecture |
-| [../OGLib/README.md](../OGLib/README.md) | Shared C game integration library |
+| [CREDITS_AND_LICENSE.md](CREDITS_AND_LICENSE.md) | Credits to Yamagi Q2 and GPL-2.0 obligations |
+| [../ARCHITECTURE.md](../../ARCHITECTURE.md) | Full OASIS Omniverse architecture |
+| [../OGLib/README.md](../../OGLib/README.md) | Shared C game integration library |
 
 ## Files in this folder
 

@@ -89,3 +89,6 @@ Original sourceOwner/catalogue and owner/foreign cohort retained. Completion ACK
 | ElrondOASIS-isolation-http.json | `03a08a90c1efd0b55c9dcb5e9519ff22830f7539c640d4cac7aa3c45485e200c` |
 
 11 November UTC: Elrond public MultiversX latest-indexed address presets rendered 3 full and 2 filtered rows in the live Development WEB4 CQL Playground. The original-owner private paired browser check remains open.
+
+
+5 December 2026 (UTC). The pinned shipping API and Web4Site passed real native full/subset 3/2, original-owner private browser pairing 5/4, exact SQLite and Neo4j replication, zero new saves on repeat preparation and zero foreign private rows. Both session revocations and the owned runner cleanup passed. [Real shipping-browser CI 47494046878](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47494046878). Sandy (GPT)

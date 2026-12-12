@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -13,8 +14,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
     public class VersionPurgeSettingResponse
     {
         /// <summary>This avatar's own choice: true = purge earlier versions of my deleted data, false = never, null = follow the app / node default.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
         public bool? Enabled { get; set; }
         /// <summary>This avatar's own number of days (0 to 3650; 0 = at deletion). null = follow the app / node default.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
         public int? Days { get; set; }
         /// <summary>True when the node master switch OASIS.VersionPurge.Enabled is on; when false the choice is stored but nothing is purged.</summary>
         public bool NodeAvailable { get; set; }

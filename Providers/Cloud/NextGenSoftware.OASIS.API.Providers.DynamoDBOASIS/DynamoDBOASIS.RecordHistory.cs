@@ -90,6 +90,7 @@ public partial class DynamoDBOASIS
         }
         var staged=await StageRecordDocumentAsync(proposed,previousDocument,createHistory);
         item["data_json"]=new AttributeValue{S=staged.ToString(Newtonsoft.Json.Formatting.None)};
+        if(table=="OasisHolons")DynamoCqlContent.Apply(item);
         if(DynamoItemSize.MinimumBytes(item)>DynamoItemSize.MaximumItemBytes)
             throw new ArgumentException("DynamoDB staged record/history known native bytes exceed400KiB.");
         var request=new PutItemRequest{TableName=table,Item=item,ReturnValues=ReturnValue.ALL_OLD,
