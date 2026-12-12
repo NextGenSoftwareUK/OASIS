@@ -2,7 +2,7 @@ name: XRPL native storage
 
 on:
   push:
-    branches: [work/hyperdrive-triad]
+    branches: [work/hyperdrive-triad, work/provider-methods-batch]
     paths:
       - '.github/workflows/xrpl-native-storage.yml'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.XRPLOASIS/**'

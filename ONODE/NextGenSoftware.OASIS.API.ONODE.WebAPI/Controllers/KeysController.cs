@@ -50,7 +50,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         }
 
         /// <summary>
-        ///     Clear's the KeyManager's internal cache of keys.
+        ///     Kept for compatibility: key lookups are no longer cached, so there is nothing to clear.
         /// </summary>
         [Authorize]
         [HttpPost("clear-cache")]
@@ -61,6 +61,12 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
 
         // ── LINK ──────────────────────────────────────────────────────────────
 
+        /// <summary>
+        /// Links a wallet by public key as a watch-only wallet: it is listed and can be the avatar's receive address, but it
+        /// proves nothing, so public-key lookups never resolve to it and it never becomes the default over a proven wallet or
+        /// signs a send or burn. With a walletId, only a watch-only wallet can be changed; a wallet OASIS holds the private key
+        /// for is refused with ErrorCode WALLET_REWRITE_REFUSED.
+        /// </summary>
         [Authorize]
         [HttpPost("link-provider-public-key-to-avatar-by-id")]
         public OASISResult<IProviderWallet> LinkProviderPublicKeyToAvatarByAvatarId(LinkProviderKeyToAvatarParams linkProviderKeyToAvatarParams)
@@ -74,6 +80,12 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 return new OASISResult<IProviderWallet>() { IsError = true, Message = errorMessage };
         }
 
+        /// <summary>
+        /// Links a wallet by public key as a watch-only wallet: it is listed and can be the avatar's receive address, but it
+        /// proves nothing, so public-key lookups never resolve to it and it never becomes the default over a proven wallet or
+        /// signs a send or burn. With a walletId, only a watch-only wallet can be changed; a wallet OASIS holds the private key
+        /// for is refused with ErrorCode WALLET_REWRITE_REFUSED.
+        /// </summary>
         [Authorize]
         [HttpPost("link-provider-public-key-to-avatar-by-username")]
         public OASISResult<IProviderWallet> LinkProviderPublicKeyToAvatarByUsername(LinkProviderKeyToAvatarParams linkProviderKeyToAvatarParams)
@@ -87,6 +99,12 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 return new OASISResult<IProviderWallet>() { IsError = true, Message = errorMessage };
         }
 
+        /// <summary>
+        /// Links a wallet by public key as a watch-only wallet: it is listed and can be the avatar's receive address, but it
+        /// proves nothing, so public-key lookups never resolve to it and it never becomes the default over a proven wallet or
+        /// signs a send or burn. With a walletId, only a watch-only wallet can be changed; a wallet OASIS holds the private key
+        /// for is refused with ErrorCode WALLET_REWRITE_REFUSED.
+        /// </summary>
         [Authorize]
         [HttpPost("link-provider-public-key-to-avatar-by-email")]
         public OASISResult<IProviderWallet> LinkProviderPublicKeyToAvatarByEmail(LinkProviderKeyToAvatarParams linkProviderKeyToAvatarParams)
@@ -100,6 +118,11 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 return new OASISResult<IProviderWallet>() { IsError = true, Message = errorMessage };
         }
 
+        /// <summary>
+        /// Links a private key: OASIS derives the public key and address from the key (secp256k1, hex or WIF) and stores a new
+        /// proven wallet, which public-key lookups resolve to. A walletId is refused with ErrorCode WALLET_REWRITE_REFUSED: a key
+        /// is never attached to an existing wallet.
+        /// </summary>
         [Authorize]
         [HttpPost("link-provider-private-key-to-avatar-by-id")]
         public OASISResult<IProviderWallet> LinkProviderPrivateKeyToAvatarByAvatarId(LinkProviderKeyToAvatarParams linkProviderPrivateKeyToAvatarParams)
@@ -113,6 +136,11 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 return new OASISResult<IProviderWallet>() { IsError = true, Message = errorMessage };
         }
 
+        /// <summary>
+        /// Links a private key: OASIS derives the public key and address from the key (secp256k1, hex or WIF) and stores a new
+        /// proven wallet, which public-key lookups resolve to. A walletId is refused with ErrorCode WALLET_REWRITE_REFUSED: a key
+        /// is never attached to an existing wallet.
+        /// </summary>
         [Authorize]
         [HttpPost("link-provider-private-key-to-avatar-by-username")]
         public OASISResult<IProviderWallet> LinkProviderPrivateKeyToAvatarByUsername(LinkProviderKeyToAvatarParams linkProviderPrivateKeyToAvatarParams)
@@ -353,6 +381,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             return KeyManager.GetAvatarForProviderUniqueStorageKey(providerKey);
         }
 
+        /// <summary>
+        /// Resolves a public key to the avatar that has proven control of it (OASIS holds the wallet's private key). A key
+        /// linked only as a watch-only wallet fails with ErrorCode WALLET_OWNERSHIP_NOT_PROVEN. Lookups are not cached.
+        /// </summary>
         [Authorize]
         [HttpGet("get-avatar-id-for-provider-public-key/{providerKey}")]
         public OASISResult<Guid> GetAvatarIdForProviderPublicKey(string providerKey)
@@ -360,6 +392,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             return KeyManager.GetAvatarIdForProviderPublicKey(providerKey);
         }
 
+        /// <summary>
+        /// Resolves a public key to the avatar that has proven control of it (OASIS holds the wallet's private key). A key
+        /// linked only as a watch-only wallet fails with ErrorCode WALLET_OWNERSHIP_NOT_PROVEN. Lookups are not cached.
+        /// </summary>
         [Authorize]
         [HttpGet("get-avatar-username-for-provider-public-key/{providerKey}")]
         public OASISResult<string> GetAvatarUsernameForProviderPublicKey(string providerKey)
@@ -369,6 +405,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             return KeyManager.GetAvatarUsernameForProviderPublicKey(providerKey);
         }
 
+        /// <summary>
+        /// Resolves a public key to the avatar that has proven control of it (OASIS holds the wallet's private key). A key
+        /// linked only as a watch-only wallet fails with ErrorCode WALLET_OWNERSHIP_NOT_PROVEN. Lookups are not cached.
+        /// </summary>
         [Authorize]
         [HttpGet("get-avatar-email-for-provider-public-key/{providerKey}")]
         public OASISResult<string> GetAvatarEmailForProviderPublicKey(string providerKey)
@@ -378,6 +418,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             return KeyManager.GetAvatarEmailForProviderPublicKey(providerKey);
         }
 
+        /// <summary>
+        /// Resolves a public key to the avatar that has proven control of it (OASIS holds the wallet's private key). A key
+        /// linked only as a watch-only wallet fails with ErrorCode WALLET_OWNERSHIP_NOT_PROVEN. Lookups are not cached.
+        /// </summary>
         [Authorize]
         [HttpGet("get-avatar-for-provider-public-key/{providerKey}")]
         public OASISResult<IAvatar> GetAvatarForProviderPublicKey(string providerKey)
@@ -560,6 +604,12 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
 
         // ── WALLET ADDRESS ────────────────────────────────────────────────────
 
+        /// <summary>
+        /// Links a wallet by address as a watch-only wallet: it is listed and can be the avatar's receive address, but it
+        /// proves nothing, so public-key lookups never resolve to it and it never becomes the default over a proven wallet or
+        /// signs a send or burn. With a walletId, only a watch-only wallet can be changed; a wallet OASIS holds the private key
+        /// for is refused with ErrorCode WALLET_REWRITE_REFUSED.
+        /// </summary>
         [Authorize]
         [HttpPost("link-provider-wallet-address-to-avatar-by-id")]
         public OASISResult<IProviderWallet> LinkProviderWalletAddressToAvatarById(LinkProviderKeyToAvatarParams p)
@@ -570,6 +620,12 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             return isValid ? KeyManager.LinkProviderWalletAddressToAvatarById(p.WalletId, avatarID, providerTypeToLinkTo, p.WalletAddress, ProviderType.Default) : new OASISResult<IProviderWallet>() { IsError = true, Message = errorMessage };
         }
 
+        /// <summary>
+        /// Links a wallet by address as a watch-only wallet: it is listed and can be the avatar's receive address, but it
+        /// proves nothing, so public-key lookups never resolve to it and it never becomes the default over a proven wallet or
+        /// signs a send or burn. With a walletId, only a watch-only wallet can be changed; a wallet OASIS holds the private key
+        /// for is refused with ErrorCode WALLET_REWRITE_REFUSED.
+        /// </summary>
         [Authorize]
         [HttpPost("link-provider-wallet-address-to-avatar-by-username")]
         public OASISResult<IProviderWallet> LinkProviderWalletAddressToAvatarByUsername(LinkProviderKeyToAvatarParams p)
@@ -580,6 +636,12 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             return isValid ? KeyManager.LinkProviderWalletAddressToAvatarByUsername(p.WalletId, p.AvatarUsername, providerTypeToLinkTo, p.WalletAddress, ProviderType.Default) : new OASISResult<IProviderWallet>() { IsError = true, Message = errorMessage };
         }
 
+        /// <summary>
+        /// Links a wallet by address as a watch-only wallet: it is listed and can be the avatar's receive address, but it
+        /// proves nothing, so public-key lookups never resolve to it and it never becomes the default over a proven wallet or
+        /// signs a send or burn. With a walletId, only a watch-only wallet can be changed; a wallet OASIS holds the private key
+        /// for is refused with ErrorCode WALLET_REWRITE_REFUSED.
+        /// </summary>
         [Authorize]
         [HttpPost("link-provider-wallet-address-to-avatar-by-email")]
         public OASISResult<IProviderWallet> LinkProviderWalletAddressToAvatarByEmail(LinkProviderKeyToAvatarParams p)

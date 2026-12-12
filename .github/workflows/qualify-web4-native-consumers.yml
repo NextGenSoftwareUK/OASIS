@@ -28,7 +28,7 @@ jobs:
           persist-credentials: false
       - name: Verify final image graph and bounded producer policy
         run: python3 -B Scripts/TestHosts/test_web4_asset_download_policy.py
-      - uses: docker/login-action@v3
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}

@@ -35,7 +35,7 @@ namespace NextGenSoftware.OASIS.API.Providers.LoomOASIS
         private const string ApiBase = "https://api.loom.com/v1";
         private string _currentUserId;
         private string _workspaceId;
-        private bool _isActivated;
+        private bool _isActivated { get => IsProviderActivated; set => IsProviderActivated = value; }
 
         public LoomOASIS(string accessToken = null)
         {

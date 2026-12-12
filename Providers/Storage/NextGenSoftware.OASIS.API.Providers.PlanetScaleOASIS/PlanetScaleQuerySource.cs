@@ -46,7 +46,8 @@ public sealed class PlanetScaleQuerySource : PlanetScaleOASIS, ICosmicQueryStora
             command.Parameters.AddWithValue("@maximumBytes", MaximumDocumentBytes);
             await using var rows = await command.ExecuteReaderAsync(cancellationToken);
             if (!await rows.ReadAsync(cancellationToken)) return null!;
-            if (!string.Equals(ReadText(rows.GetValue(0)), key, StringComparison.Ordinal))
+            var nativeKey = rows.GetValue(0);
+            if (nativeKey is Guid nativeId ? nativeId != id : !string.Equals(ReadText(nativeKey), key, StringComparison.Ordinal))
                 throw new InvalidDataException("PlanetScale returned an unexpected teaching record.");
             var json = ReadText(rows.GetValue(1));
             if (await rows.ReadAsync(cancellationToken))
