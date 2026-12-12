@@ -21,7 +21,8 @@ public sealed partial class CqlProjectedAllNativeTests
             + "INSERT INTO Holon VALUES ('00000000-0000-0000-0000-000000000001','root',1,NULL,NULL,1,NULL),"
             + "('00000000-0000-0000-0000-000000000002','child',1,'00000000-0000-0000-0000-000000000001',NULL,1,NULL),"
             + "('00000000-0000-0000-0000-000000000003','leaf',1,'00000000-0000-0000-0000-000000000002',NULL,1,NULL),"
-            + "('00000000-0000-0000-0000-000000000004','leaf',1,'00000000-0000-0000-0000-000000000002',NULL,1,NULL);");
+            + "('00000000-0000-0000-0000-000000000004','leaf',1,'00000000-0000-0000-0000-000000000002',NULL,1,NULL);"
+            + "ALTER TABLE Holon ADD COLUMN MetaDataJson TEXT NOT NULL DEFAULT '{}';");
         var native = new Native(context);
         var id = Guid.Parse("00000000-0000-0000-0000-000000000001");
         var source = Source.Where(row => row.Id == id).Result;

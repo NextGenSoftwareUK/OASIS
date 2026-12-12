@@ -66,7 +66,7 @@ Or run tests for a specific project under `STAR ODK/` or `Providers/`.
 | Path | Contents |
 |------|----------|
 | **ONODE/** | WEB4 OASIS API (Web API, core) |
-| **STAR ODK/** | STAR CLI, STAR CLI Lib, STAR Web API, STAR Web UI, STAR core |
+| **STAR ODK/** | STAR CLI, STAR CLI Lib, STAR Web API, STAR core (the STAR Web UI was retired on 9 Dec 2026; use STARNET) |
 | **OASIS Architecture/** | Core libraries (OASIS.API.Core, Common, etc.) |
 | **Providers/** | Blockchain, cloud, storage, network providers |
 | **OASIS Omniverse/** | ODOOM, OQuake, STARAPIClient, game integrations |
