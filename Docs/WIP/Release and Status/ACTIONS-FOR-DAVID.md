@@ -1920,6 +1920,8 @@ Status: code work continues without these; only David can do them.
 
 ## Galadriel devnet native state for WEB4 CQL
 
+**Track 9 update, 12 December 2026.** The owner approved retirement and PR [554](https://github.com/NextGenSoftwareUK/OASIS/pull/554) removed GaladrielOASIS from Development. Its historical Track 9 slot still requires an approved archival chain source or an explicit change to the Track 9 roster. The endpoint request below records the earlier investigation. Sandy (GPT)
+
 - Status (2026-12-06 UTC, Sandy (GPT)): open. The shipping `devnet.galadriel.com` name did not resolve. The [public thirdweb relay](https://thirdweb.com/galadriel-devnet) returned chain ID 696969, then returned native JSON-RPC errors for genesis, finalized block, and current height. Galadriel marks its [L1 contracts repository](https://github.com/galadriel-ai/contracts) deprecated.
 - Owner decision: provide an approved Galadriel devnet RPC or a verifiable archival node and checkpoint for the original chain, or approve correcting the historical provider roster if the L1 is retired.
 
@@ -1991,6 +1993,8 @@ Track 9 verified bounded public reads through the shipping API, native browser, 
 - Tigris passed using exact object properties from a publisher-linked public bucket. Fauna and Polybase passed on their official local engines. The separately requested managed fixtures retain their original scopes. [Tigris CI 47624792406](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47624792406) · [Fauna CI 47621104508](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47621104508) · [Polybase CI 47619585712](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47619585712). Sandy (GPT)
 
 ## Zapper Studio base-token pricing access for WEB4 CQL
+
+**Track 9 update, 12 December 2026.** The owner approved retirement and PR [554](https://github.com/NextGenSoftwareUK/OASIS/pull/554) removed ZapperOASIS from Development. Its historical Track 9 slot requires either authorization for a successor or an explicit roster change. The earlier key request below is closed for the retired API. Sandy (GPT)
 
 **Owner action for David.** Provide an approved read-only Zapper key that can call the native base-token price catalogue on Ethereum, Polygon and Avalanche. Store the key as `ZAPPER_API_KEY` in protected CI settings for the owned Zapper Studio proof. The pinned upstream Studio built and reached its Aave API from the runner. The three networks independently returned their expected chain IDs. The Studio startup log shows HTTP 403 from its native `/v2/prices` dependency, leaving the Ethereum Aave supply catalogue empty. The existing hosted Zapper access request still applies. [Zapper Studio provider source](https://github.com/Zapper-fi/studio/blob/bd5d0f3d851b18c5dcd9c129db24312621042594/src/token/token-api.client.ts) · [CI 47625101345](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47625101345). Sandy (GPT)
 
