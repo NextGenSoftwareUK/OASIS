@@ -1825,12 +1825,15 @@ async function main(){
    assert.equal(await page.evaluate(()=>window.OLD_SIDE_MENU),!grouped);
    const menu=page.locator('.js-side-nav');
    if(!await menu.evaluate(el=>el.classList.contains('is-visible')))await page.locator('.js-nav-trigger:visible').first().click();
+   await menu.locator(':scope > ul').first().waitFor({state:'visible'});
    let scope=menu;
    for(const name of sections){
     const heading=scope.getByRole('link',{name,exact:true});
+    await heading.waitFor({state:'visible'});
     const submenu=heading.locator('..').locator(':scope > .sub-menu');
     await page.waitForFunction(element=>window.jQuery(element).queue('fx').length===0,await submenu.elementHandle());
     if(!await heading.evaluate(el=>el.classList.contains('submenu-open')))await heading.click();
+    await submenu.waitFor({state:'visible'});
     scope=submenu;
    }
    const link=scope.getByRole('link',{name:label,exact:true});
@@ -3800,7 +3803,9 @@ async function main(){
    for(const grouped of [false,true]){
     if(grouped){
      await page.evaluate(()=>localStorage.setItem('nav_old_menu','false'));
+     stage='Wait for the signed-in grouped dashboard';
      await visitSignedInRoute('/');
+     await page.locator('#dashboard').waitFor({state:'visible'});
     }
     stage='Read the published Our World game from the '+(grouped?'grouped':'default')+' menu';
     const games=await read('/api/games',()=>openSidebarLink(grouped?['World','Game']:['World'],'Our World',grouped));
