@@ -39,7 +39,7 @@ internal sealed class LoomBasechainSandboxQuerySource : OASISProvider, ICosmicQu
             headers.Any(h => h.Id == Guid.Empty || !CanonicalHash(h.Hash) || !CanonicalHash(h.Parent)) ||
             headers.Select(h => h.Id).Distinct().Count() != 3 ||
             headers.Select(h => h.Hash).Distinct(StringComparer.Ordinal).Count() != 3 ||
-            !headers.Select(h => h.Height).SequenceEqual([1, 2, 3]) ||
+            !headers.Select(h => h.Height).SequenceEqual([2, 3, 4]) ||
             headers[1].Parent != headers[0].Hash || headers[2].Parent != headers[1].Hash)
             throw new ArgumentException("The owned Loom Basechain catalogue requires three exact linked native headers.");
 
@@ -49,13 +49,13 @@ internal sealed class LoomBasechainSandboxQuerySource : OASISProvider, ICosmicQu
         ProviderType = new EnumValue<ProviderType>(QueryProviderType);
         ProviderName = QueryProviderType.ToString();
         ProviderDescription = "Exact header metadata from a dedicated Loom Basechain fixture.";
-        ProviderCategory = new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.StorageAndNetwork);
+        ProviderCategory = new EnumValue<ProviderCategory>(global::NextGenSoftware.OASIS.API.Core.Enums.ProviderCategory.StorageAndNetwork);
         query = new BoundedPublicKeyValueQuery(QueryProviderType, ReadAsync, 3, catalogue.Keys.ToHashSet());
     }
 
     public sealed record NativeHeader(Guid Id, int Height, string Hash, string Parent);
 
-    public ProviderType QueryProviderType => Core.Enums.ProviderType.BasechainOASIS;
+    public ProviderType QueryProviderType => global::NextGenSoftware.OASIS.API.Core.Enums.ProviderType.BasechainOASIS;
     public CosmicQueryCapabilities QueryCapabilities => BoundedIdentityCqlCompiler.Capabilities;
     public bool IsQuerySourceActivated => IsProviderActivated;
     public bool AdmitsPublicIdentityLookup<T>(CosmicQuery<T> plan) where T : IHolon =>

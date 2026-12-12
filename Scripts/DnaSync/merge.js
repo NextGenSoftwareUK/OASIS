@@ -1,6 +1,6 @@
 // Inserts the sections and keys that a DNA file lacks (compared with the template), as text, so comments and the
 // existing values stay exactly as they are. Never changes an existing value.
-//   merge(text, template, overrides) -> { text, added: [paths] }
+//   merge(text, template, overrides, { compact }) -> { text, added: [paths] }   compact: insert minified JSON (Railway)
 // `overrides` maps '/OASIS/Section/Key' -> value and applies only to keys that are inserted.
 const SECRET_NAME = /(PrivateKey|PrivateSeed|ApiKey|Password|Secret|Token)$/i;
 
@@ -96,10 +96,12 @@ exports.merge = function merge(text, template, overrides = {}, options = {}) {
       const block = missing.map(k => {
         const v = applyOverrides(clean(tpl[k], k), path + '/' + k, overrides);
         added.push(path + '/' + k);
+        if (options.compact) return JSON.stringify(k) + ':' + JSON.stringify(v);
         const body = JSON.stringify(v, null, 2).split('\n').join('\n' + memberIndent);
         return memberIndent + JSON.stringify(k) + ': ' + body;
-      }).join(',\n');
-      if (node.members.size) edits.push({ pos: node.lastEnd, insert: ',\n' + block });
+      }).join(options.compact ? ',' : ',\n');
+      if (options.compact) edits.push({ pos: node.members.size ? node.lastEnd : node.openPos + 1, insert: (node.members.size ? ',' : '') + block });
+      else if (node.members.size) edits.push({ pos: node.lastEnd, insert: ',\n' + block });
       else edits.push({ pos: node.openPos + 1, insert: '\n' + block + '\n' + lineIndent(text, node.openPos) });
     }
     for (const k of Object.keys(tpl)) {
@@ -109,7 +111,7 @@ exports.merge = function merge(text, template, overrides = {}, options = {}) {
         const memberIndent = lineIndent(text, child.start);
         const v = applyOverrides(clean(tpl[k], k), path + '/' + k, overrides);
         added.push(path + '/' + k + ' (was null)');
-        edits.push({ pos: child.start, end: child.end, insert: JSON.stringify(v, null, 2).split('\n').join('\n' + memberIndent) });
+        edits.push({ pos: child.start, end: child.end, insert: options.compact ? JSON.stringify(v) : JSON.stringify(v, null, 2).split('\n').join('\n' + memberIndent) });
         continue;
       }
       if (child && child.type === 'object' && tpl[k] && typeof tpl[k] === 'object' && !Array.isArray(tpl[k])) walk(child, tpl[k], path + '/' + k);

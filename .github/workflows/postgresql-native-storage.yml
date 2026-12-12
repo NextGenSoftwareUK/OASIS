@@ -73,6 +73,6 @@ jobs:
           done
           export POSTGRESQLOASIS_CONNECTIONSTRING="Host=127.0.0.1;Port=15432;Database=oasis_provider_test;Username=oasis_test;Password=$password"
           dotnet test "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS.IntegrationTests.csproj" \
-            --filter "FullyQualifiedName~PostgreSqlCoreStorageConformanceTests" \
+            --filter "FullyQualifiedName~PostgreSqlCoreStorageConformanceTests.CoreStorageSuiteAgainstRetainedPostgreSql" \
             -p:IncludeCoreStorageConformance=true -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=detailed" | tee "$RUNNER_TEMP/test.log"
           grep -q '^.*HYPERDRIVE_MATRIX|PostgreSQLOASIS|' "$RUNNER_TEMP/test.log"
