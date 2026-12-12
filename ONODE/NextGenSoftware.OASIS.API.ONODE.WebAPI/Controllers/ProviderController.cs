@@ -234,7 +234,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// </summary>
         /// <param name="provider"></param>
         /// <returns></returns>
-        [Authorize]
+        [Authorize(AvatarType.Wizard)]
         [HttpPost("register-provider/{provider}")]
         public OASISResult<bool> RegisterProvider(IOASISProvider provider)
         {
@@ -246,7 +246,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// </summary>
         /// <param name="providerType"></param>
         /// <returns></returns>
-        [Authorize]
+        [Authorize(AvatarType.Wizard)]
         [HttpPost("register-provider-type/{providerType}")]
         public OASISResult<bool> RegisterProviderType(ProviderType providerType)
         {
@@ -258,7 +258,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// </summary>
         /// <param name="providers"></param>
         /// <returns></returns>
-        [Authorize]
+        [Authorize(AvatarType.Wizard)]
         [HttpPost("register-providers/{providers}")]
         public OASISResult<bool> RegisterProviders(List<IOASISProvider> providers)
         {
@@ -270,7 +270,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// </summary>
         /// <param name="providerTypes"></param>
         /// <returns></returns>
-        [Authorize]
+        [Authorize(AvatarType.Wizard)]
         [HttpPost("register-provider-types/{providerTypes}")]
         public OASISResult<IEnumerable<IOASISStorageProvider>> RegisterProviderTypes(string providerTypes)
         {
@@ -288,7 +288,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// </summary>
         /// <param name="provider"></param>
         /// <returns></returns>
-        [Authorize]
+        [Authorize(AvatarType.Wizard)]
         [HttpPost("unregister-provider/{provider}")]
         public OASISResult<bool> UnRegisterProvider(IOASISProvider provider)
         {
@@ -300,7 +300,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// </summary>
         /// <param name="providerType"></param>
         /// <returns></returns>
-        [Authorize]
+        [Authorize(AvatarType.Wizard)]
         [HttpPost("unregister-provider-type/{providerType}")]
         public OASISResult<bool> UnRegisterProviderType(ProviderType providerType)
         {
@@ -312,7 +312,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// </summary>
         /// <param name="providerTypes"></param>
         /// <returns></returns>
-        [Authorize]
+        [Authorize(AvatarType.Wizard)]
         [HttpPost("unregister-provider-types/{providerTypes}")]
         public OASISResult<bool> UnRegisterProviderTypes(string providerTypes)
         {
@@ -330,7 +330,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// </summary>
         /// <param name="providers"></param>
         /// <returns></returns>
-        [Authorize]
+        [Authorize(AvatarType.Wizard)]
         [HttpPost("unregister-providers/{providers}")]
         public OASISResult<bool> UnRegisterProviders(List<IOASISProvider> providers)
         {
@@ -343,7 +343,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// <param name="providerType"></param>
         /// <param name="setGlobally"></param>
         /// <returns></returns>
-        [Authorize]
+        [Authorize(AvatarType.Wizard)]
         [HttpPost("set-and-activate-current-storage-provider/{providerType}/{setGlobally}")]
         public OASISResult<bool> SetAndActivateCurrentStorageProvider(ProviderType providerType, bool setGlobally)
         {
@@ -355,7 +355,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// </summary>
         /// <param name="providerType"></param>
         /// <returns></returns>
-        [Authorize]
+        [Authorize(AvatarType.Wizard)]
         [HttpPost("activate-provider/{providerType}")]
         public OASISResult<bool> ActivateProvider(ProviderType providerType)
         {
@@ -367,7 +367,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// </summary>
         /// <param name="providerType"></param>
         /// <returns></returns>
-        [Authorize]
+        [Authorize(AvatarType.Wizard)]
         [HttpPost("deactivate-provider/{providerType}")]
         public OASISResult<bool> DeActivateProvider(ProviderType providerType)
         {
@@ -379,7 +379,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// </summary>
         /// <param name="autoReplicate"></param>
         /// <returns></returns>
-        [Authorize]
+        [Authorize(AvatarType.Wizard)]
         [HttpPost("set-auto-replicate-for-all-providers/{autoReplicate}")]
         public OASISResult<bool> SetAutoReplicateForAllProviders(bool autoReplicate)
         {
@@ -392,7 +392,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// <param name="autoReplicate"></param>
         /// <param name="providerTypes"></param>
         /// <returns></returns>
-        [Authorize]
+        [Authorize(AvatarType.Wizard)]
         [HttpPost("set-auto-replicate-for-list-of-providers/{autoReplicate}/{providerTypes}")]
         public OASISResult<bool> SetAutoReplicateForListOfProviders(bool autoReplicate, string providerTypes)
         {
@@ -410,7 +410,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// </summary>
         /// <param name="addToFailOverList"></param>
         /// <returns></returns>
-        [Authorize]
+        [Authorize(AvatarType.Wizard)]
         [HttpPost("set-auto-fail-over-for-all-providers/{addToFailOverList}")]
         public OASISResult<bool> SetAutoFailOverForAllProviders(bool addToFailOverList)
         {
@@ -423,7 +423,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// <param name="addToFailOverList"></param>
         /// <param name="providerTypes"></param>
         /// <returns></returns>
-        [Authorize]
+        [Authorize(AvatarType.Wizard)]
         [HttpPost("set-auto-fail-over-for-list-of-providers/{addToFailOverList}/{providerTypes}")]
         public OASISResult<bool> SetAutoFailOverForListOfProviders(bool addToFailOverList, string providerTypes)
         {
@@ -440,7 +440,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// </summary>
         /// <param name="addToLoadBalanceList"></param>
         /// <returns></returns>
-        [Authorize]
+        [Authorize(AvatarType.Wizard)]
         [HttpPost("set-auto-load-balance-for-all-providers/{addToLoadBalanceList}")]
         public OASISResult<bool> SetAutoLoadBalanceForAllProviders(bool addToLoadBalanceList)
         {
@@ -453,7 +453,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// <param name="addToLoadBalanceList"></param>
         /// <param name="providerTypes"></param>
         /// <returns></returns>
-        [Authorize]
+        [Authorize(AvatarType.Wizard)]
         [HttpPost("set-auto-load-balance-for-list-of-providers/{addToLoadBalanceList}/{providerTypes}")]
         public OASISResult<bool> SetAutoLoadBalanceForListOfProviders(bool addToLoadBalanceList, string providerTypes)
         {
