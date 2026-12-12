@@ -13,6 +13,12 @@ namespace NextGenSoftware.OASIS.API.Providers.CloudflareD1OASIS.TestHarness
     {
         public static CloudflareD1OASIS Create()
         {
+            // A local D1 database on Cloudflare's official Miniflare runtime (Scripts/CI/chains/d1.sh), reached through its local explorer API.
+            var localExplorer = Environment.GetEnvironmentVariable("CLOUDFLARED1OASIS_LOCALEXPLORER");
+            if (!string.IsNullOrWhiteSpace(localExplorer))
+                return CloudflareD1OASIS.FromLocalExplorer(new Uri(localExplorer), Environment.GetEnvironmentVariable("CLOUDFLARED1OASIS_DATABASEID")
+                    ?? throw new InvalidOperationException("Set CLOUDFLARED1OASIS_DATABASEID with CLOUDFLARED1OASIS_LOCALEXPLORER."));
+
             var type = typeof(CloudflareD1OASIS);
 
             foreach (var ctor in SortByFewestParameters(type))
