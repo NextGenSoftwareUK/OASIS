@@ -49,4 +49,10 @@
   <ItemGroup>
     <Compile Include="../../Shared/NativeImport/NativeScanQuery.cs" Link="NativeImport/NativeScanQuery.cs" />
   </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="BouncyCastle.Cryptography" Version="2.6.2" Aliases="BouncyCastleCryptography" />
+    <PackageReference Include="NBitcoin" Version="9.0.3" />
+    <InternalsVisibleTo Include="NextGenSoftware.OASIS.API.Providers.FlowOASIS.UnitTests" />
+  </ItemGroup>
+
 </Project>

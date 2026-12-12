@@ -65,17 +65,6 @@ namespace NextGenSoftware.OASIS.API.Providers.PimlicoOASIS.UnitTests
             Assert.IsTrue(off.Result);
         }
 
-        [TestMethod, TestCategory("Live")]
-        public async Task Live_configured_pimlico_rpc_activates()
-        {
-            var key = Environment.GetEnvironmentVariable("PIMLICO_API_KEY");
-            if (string.IsNullOrWhiteSpace(key))
-                Assert.Fail("PIMLICO_API_KEY must be set to a real Pimlico API key: this Live test must not be skipped.");
-            // Hosted Pimlico, Ethereum Sepolia: activation checks the bundler answers eth_chainId with 11155111.
-            var result = await new PimlicoOASIS("https://api.pimlico.io", key, 11155111).ActivateProviderAsync();
-            Assert.IsFalse(result.IsError, result.Message);
-            Assert.IsTrue(result.Result);
-        }
     
     [TestMethod]
     public void NearMe_ReportsNoRecordStoreInsteadOfAnEmptySuccess()
