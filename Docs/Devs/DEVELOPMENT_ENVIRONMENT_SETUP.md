@@ -1,5 +1,7 @@
 # Development Environment Setup Guide
 
+> The STAR Web UI was retired on 9 Dec 2026 and replaced by STARNET; references to it below are historical.
+
 ## 📋 **Overview**
 
 This guide provides comprehensive instructions for setting up a complete development environment for OASIS and STARNET development.

@@ -2172,7 +2172,8 @@ def seed_owned_basechain(docker, network, marker, created, directory):
     tls, ca = owned_fixture_tls(work, host)
     config = tls / 'owned.conf'
     paths = []
-    for height in range(1, 4):
+    for identity in expected:
+        height = identity['height']
         payload = json.dumps({'jsonrpc': '2.0', 'id': height, 'method': 'eth_getBlockByNumber',
                               'params': [hex(height), False]}, separators=(',', ':'))
         paths.append(f'  location = /headers/{height} {{\n'
@@ -2205,7 +2206,7 @@ def seed_owned_basechain(docker, network, marker, created, directory):
         return (int(status), body) if result.returncode == 0 else (None, '')
 
     deadline = time.monotonic() + 22
-    while request(1)[0] != 200:
+    while request(expected[0]['height'])[0] != 200:
         if time.monotonic() >= deadline:
             raise RuntimeError('The owned Loom Basechain header gateway did not become ready.')
         time.sleep(1)
@@ -2215,7 +2216,7 @@ def seed_owned_basechain(docker, network, marker, created, directory):
         result = envelope.get('result', {})
         if envelope.get('id') != identity['height'] or result.get('hash') != identity['hash']:
             raise RuntimeError('The Loom Basechain reader did not reach the pinned native header.')
-    if request(4)[0] != 404 or request(1, method='POST')[0] != 405:
+    if request(1)[0] != 404 or request(5)[0] != 404 or request(expected[0]['height'], method='POST')[0] != 405:
         raise RuntimeError('The owned Loom Basechain gateway admitted an outside read or arbitrary RPC method.')
     return {'records': expected, 'owner': str(uuid4()), 'ca': ca}
 

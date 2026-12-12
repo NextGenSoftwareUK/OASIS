@@ -39,16 +39,34 @@ public class MinIOOASISIntegrationTests
         // bucket rather than deleting unknown records or adopting someone else's data.
         var before = await client.ListObjectsV2Async(new ListObjectsV2Request { BucketName = bucket, MaxKeys = 1 });
         Assert.AreEqual(System.Net.HttpStatusCode.OK, before.HttpStatusCode);
-        Assert.AreEqual(0, before.S3Objects.Count, "Dedicated bucket must be empty before dispatch.");
+        Assert.AreEqual(0, before.S3Objects?.Count ?? 0, "Dedicated bucket must be empty before dispatch.");
         Assert.IsFalse(before.IsTruncated);
         using var provider = new NextGenSoftware.OASIS.API.Providers.MinIOOASIS.MinIOOASIS(client, bucket, () => key, "oasis-conformance/");
         var report = await CoreStorageConformance.RunAsync(provider, "MinIOOASIS", "native", synchronous, checkpoint.WriteAsync, cleanupSoftDeletedFixture: (id, sync) => sync ? Task.FromResult(provider.DeleteHolonSoft(id, false)) : provider.DeleteHolonSoftAsync(id, false), expectedDefaultDeletion: "soft");
         Assert.IsTrue(report.Succeeded, report.CurrentCase + ": " + report.FailureType);
-        var after = await client.ListObjectsV2Async(new ListObjectsV2Request { BucketName = bucket, MaxKeys = 1 });
-        Assert.AreEqual(System.Net.HttpStatusCode.OK, after.HttpStatusCode);
-        Assert.AreEqual(0, after.S3Objects.Count, "Successful fixture cleanup must leave the bucket empty.");
-        Assert.IsFalse(after.IsTruncated);
+        await AssertNothingLiveThenEmptyAsync(client, bucket);
         var hyperDrive = await NextGenSoftware.OASIS.Providers.TestSupport.HyperDriveFeatureConformance.RunAsync(provider, provider.ProviderType.Value, "native", async id => { var purged = await provider.DeleteHolonSoftAsync(id, false); if (purged.IsError || !purged.Result) System.Console.WriteLine($"HYPERDRIVE_CLEANUP|purge {id}|{purged.Message}"); });
         if (!hyperDrive.Succeeded && System.Environment.GetEnvironmentVariable("OASIS_HYPERDRIVE_STRICT") == "1") throw new System.InvalidOperationException($"HyperDrive features: {hyperDrive.CurrentCase}: {hyperDrive.FailureType} {hyperDrive.FailureContract}; {hyperDrive.Passed.Count} checks passed.");
+        // The synchronous mode starts from the same bucket.
+        await AssertNothingLiveThenEmptyAsync(client, bucket);
+    }
+
+    /// <summary>
+    /// A conditional delete leaves a tombstone object, so successful fixture cleanup leaves only tombstones. Anything
+    /// else is a record that survived; the tombstones are then removed from this dedicated bucket.
+    /// </summary>
+    private static async Task AssertNothingLiveThenEmptyAsync(AmazonS3Client client, string bucket)
+    {
+        var after = await client.ListObjectsV2Async(new ListObjectsV2Request { BucketName = bucket });
+        Assert.AreEqual(System.Net.HttpStatusCode.OK, after.HttpStatusCode);
+        Assert.IsFalse(after.IsTruncated == true);
+        foreach (var item in after.S3Objects ?? new())
+        {
+            using (var found = await client.GetObjectAsync(bucket, item.Key))
+            using (var reader = new StreamReader(found.ResponseStream))
+                Assert.IsTrue(NextGenSoftware.OASIS.Providers.Shared.S3.S3ObjectBackend.IsTombstone(await reader.ReadToEndAsync()),
+                    "Successful fixture cleanup must leave no live record: " + item.Key);
+            await client.DeleteObjectAsync(bucket, item.Key);
+        }
     }
 }

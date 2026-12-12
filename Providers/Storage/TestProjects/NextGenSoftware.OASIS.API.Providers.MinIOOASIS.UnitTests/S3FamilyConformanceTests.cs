@@ -39,7 +39,7 @@ public class S3FamilyConformanceTests
             expectedDefaultDeletion: minio == null ? "absent" : "soft");
         Assert.IsTrue(report.Succeeded, report.CurrentCase + ": " + report.FailureType);
         Assert.AreEqual(26, report.Passed.Count);
-        Assert.AreEqual(0, client.Objects.Count, "Controlled fixtures must leave no encrypted records/indexes.");
+        AssertOnlyTombstones(client);
         var hyperDrive = await NextGenSoftware.OASIS.Providers.TestSupport.HyperDriveFeatureConformance.RunAsync(provider, provider.ProviderType.Value, "controlled", minio == null ? null : async id => { var purged = await minio.DeleteHolonSoftAsync(id, false); if (purged.IsError || !purged.Result) System.Console.WriteLine($"HYPERDRIVE_CLEANUP|purge {id}|{purged.Message}"); });
         if (!hyperDrive.Succeeded && System.Environment.GetEnvironmentVariable("OASIS_HYPERDRIVE_STRICT") == "1") throw new System.InvalidOperationException($"HyperDrive features: {hyperDrive.CurrentCase}: {hyperDrive.FailureType} {hyperDrive.FailureContract}; {hyperDrive.Passed.Count} checks passed.");
     }
@@ -85,7 +85,7 @@ public class S3FamilyConformanceTests
         Assert.AreEqual(avatar.Id, selected.Result.Id);
         var deleted = await provider.DeleteAvatarAsync(avatar.Id, false);
         Assert.IsFalse(deleted.IsError, deleted.Message);
-        Assert.AreEqual(0, client.Objects.Count);
+        AssertOnlyTombstones(client);
     }
 
     [DataTestMethod, DataRow("count"), DataRow("prefix"), DataRow("cursor"), DataRow("truncated")]
@@ -142,6 +142,13 @@ public class S3FamilyConformanceTests
         Assert.IsFalse(deleted.IsError, deleted.Message);
         Assert.IsTrue(deleted.IsDeleted);
         Assert.AreEqual(1, deleted.DeletedCount);
+    }
+
+    // A delete is a conditional write of a tombstone: no record or index bytes may remain, and nothing may read back.
+    private static void AssertOnlyTombstones(ControlledS3Client client)
+    {
+        Assert.IsTrue(client.Objects.Values.All(x => S3ObjectBackend.IsTombstone(Encoding.UTF8.GetString(x.Bytes))),
+            "Controlled fixtures must leave no encrypted records/indexes.");
     }
 
     private static S3StorageProviderBase Create(string family, ControlledS3Client client) => family switch
