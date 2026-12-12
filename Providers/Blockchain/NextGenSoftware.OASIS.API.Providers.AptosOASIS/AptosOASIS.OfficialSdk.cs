@@ -23,18 +23,23 @@ namespace NextGenSoftware.OASIS.API.Providers.AptosOASIS
         private Task<string> ExecuteEntryFunctionAsync(string functionName, params object[] arguments) =>
             ExecuteEntryFunctionAsync($"{_contractAddress}::oasis::{functionName}", Array.Empty<object>(), arguments);
 
-        private async Task<string> ExecuteEntryFunctionAsync(string functionId, IReadOnlyList<object> typeArguments, params object[] arguments)
+        private Task<string> ExecuteEntryFunctionAsync(string functionId, IReadOnlyList<object> typeArguments, params object[] arguments)
         {
             EnsureTransactionAccount();
+            return ExecuteEntryFunctionAsync(_account, functionId, typeArguments, arguments);
+        }
+
+        private async Task<string> ExecuteEntryFunctionAsync(Ed25519Account signer, string functionId, IReadOnlyList<object> typeArguments, params object[] arguments)
+        {
             var transaction = await _aptosClient.Transaction.Build(
-                _account.Address,
+                signer.Address,
                 new GenerateEntryFunctionPayloadData(
                     functionId,
                     new List<object>(arguments),
                     new List<object>(typeArguments)),
                 withFeePayer: false,
                 options: new TransactionBuilder.GenerateTransactionOptions(maxGasAmount: 100_000));
-            var pending = await _aptosClient.Transaction.SignAndSubmitTransaction(_account, transaction);
+            var pending = await _aptosClient.Transaction.SignAndSubmitTransaction(signer, transaction);
             var committed = await _aptosClient.Transaction.WaitForTransaction(pending);
             if (!committed.Success)
                 throw new InvalidOperationException($"Aptos transaction {committed.Hash} failed: {committed.VmStatus}");

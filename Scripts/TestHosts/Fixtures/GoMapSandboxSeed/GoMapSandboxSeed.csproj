@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="$(GoMapSeedReferences)/*.dll" Private="false" />
+  </ItemGroup>
+  <Target Name="RequirePinnedImageReferences" BeforeTargets="ResolveReferences">
+    <Error Condition="'$(GoMapSeedReferences)' == '' Or !Exists('$(GoMapSeedReferences)')"
+           Text="Supply the managed references exported from the pinned sandbox image." />
+  </Target>
+</Project>

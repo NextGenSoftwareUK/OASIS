@@ -24,7 +24,7 @@ internal sealed class ProofOfHumanityPublicRegistryReader : IDisposable
         if (transport == null)
         {
             var guarded = (SocketsHttpHandler)NativeConnectionGuard.CreateGuardedHttpHandler();
-            guarded.UseProxy = false;
+            guarded.UseProxy = NativeConnectionGuard.AllowPrivate;
             guarded.UseCookies = false;
             transport = guarded;
         }

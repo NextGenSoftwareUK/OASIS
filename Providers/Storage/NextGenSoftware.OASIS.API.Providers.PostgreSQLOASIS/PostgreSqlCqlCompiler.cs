@@ -36,9 +36,9 @@ public static class PostgreSqlCqlCompiler
 
     // PostgreSQL-compatible products retain their previously admitted identity-only
     // scope. New content semantics require independent provider proof.
-    // TimescaleDB (PostgreSQL extension) Neon, Fly Managed Postgres, Nile and pgvector prove content semantics in their own native journeys.
+    // TimescaleDB (PostgreSQL extension) Neon, Fly Managed Postgres, Nile, pgvector and CockroachDB prove content semantics in their own native journeys.
     public static CosmicQueryCapabilities CapabilitiesFor(ProviderType authority)
-        => authority is ProviderType.PostgreSQLOASIS or ProviderType.TimescaleDBOASIS or ProviderType.NeonOASIS or ProviderType.FlyIOOASIS or ProviderType.NileOASIS or ProviderType.PgVectorOASIS
+        => authority is ProviderType.PostgreSQLOASIS or ProviderType.TimescaleDBOASIS or ProviderType.NeonOASIS or ProviderType.FlyIOOASIS or ProviderType.NileOASIS or ProviderType.PgVectorOASIS or ProviderType.CockroachDBOASIS
             ? Capabilities : BoundedIdentityCqlCompiler.Capabilities;
 
     public static OASISResult<IReadOnlyList<Guid>> Compile<T>(CosmicQuery<T> query, ProviderType authority) where T : IHolon

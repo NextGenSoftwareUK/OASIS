@@ -5,15 +5,16 @@ on:
     inputs:
       scope:
         type: choice
-        options: [compile, native-http, transport, native-web4, native-federation, mongo-transport]
+        options: [compile, native-http, transport, native-web4, native-federation, native-browser, mongo-transport]
         default: compile
         description: Compile only or qualify real native HTTP page reads and restart
 
 permissions:
   contents: read
+  packages: read
 
 concurrency:
-  group: urbit-http-host-build
+  group: urbit-http-host-build-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -58,21 +59,36 @@ jobs:
         env:
           URBIT_QUALIFICATION_SCOPE: ${{ inputs.scope }}
         working-directory: OASIS
-        shell: pwsh
+        shell: bash
         run: |
-          $ErrorActionPreference = 'Stop'
-          & Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner urbit-http-host-ci -Operation {
-            dotnet build Scripts/TestHosts/UrbitContactsHttpHost/UrbitContactsHttpHost.csproj -c Release /m:2 /nr:false /p:UseSharedCompilation=false
-            if ($LASTEXITCODE) { throw 'Urbit HTTP host compilation failed' }
-            if ($env:URBIT_QUALIFICATION_SCOPE -in @('native-web4', 'native-federation')) {
-              dotnet build 'OASIS Architecture/NextGenSoftware.OASIS.API.Core.UnitTests/NextGenSoftware.OASIS.API.Core.UnitTests.csproj' -c Release /m:2 /nr:false /p:UseSharedCompilation=false
-              if ($LASTEXITCODE) { throw 'Urbit native WEB4 test host compilation failed' }
-            }
-            $output = 'TestResults/UrbitHttpHostBuildCurrent'
-            New-Item -ItemType Directory -Path $output -Force | Out-Null
-            $assembly = 'Scripts/TestHosts/UrbitContactsHttpHost/bin/Release/net10.0/UrbitContactsHttpHost.dll'
-            @{ source = $env:GITHUB_SHA; buildQualified = $true; assemblySha256 = (Get-FileHash -LiteralPath $assembly -Algorithm SHA256).Hash.ToLowerInvariant(); nativeHttpClientQualified = $false; cqlQualified = $false; liveDeployment = $false } | ConvertTo-Json | Set-Content "$output/qualification.json"
-          }
+          set -euo pipefail
+          host=Scripts/TestHosts/UrbitContactsHttpHost
+          dotnet build "$host/UrbitContactsHttpHost.csproj" -c Release /m:2 /nr:false /p:UseSharedCompilation=false
+          if [[ "$URBIT_QUALIFICATION_SCOPE" == native-web4 || "$URBIT_QUALIFICATION_SCOPE" == native-federation || "$URBIT_QUALIFICATION_SCOPE" == native-browser ]]; then
+            core='OASIS Architecture/NextGenSoftware.OASIS.API.Core.UnitTests'
+            dotnet build "$core/NextGenSoftware.OASIS.API.Core.UnitTests.csproj" -c Release /m:2 /nr:false /p:UseSharedCompilation=false
+          fi
+          python3 -B - "$host/bin/Release/net10.0/UrbitContactsHttpHost.dll" <<'PY'
+          import hashlib
+          import json
+          import os
+          import sys
+          from pathlib import Path
+
+          assembly = Path(sys.argv[1])
+          report = Path('TestResults/UrbitHttpHostBuildCurrent/qualification.json')
+          report.parent.mkdir(parents=True, exist_ok=True)
+          with assembly.open('rb') as stream:
+              digest = hashlib.file_digest(stream, 'sha256').hexdigest()
+          report.write_text(json.dumps({
+              'source': os.environ['GITHUB_SHA'],
+              'buildQualified': True,
+              'assemblySha256': digest,
+              'nativeHttpClientQualified': False,
+              'cqlQualified': False,
+              'liveDeployment': False,
+          }, indent=2) + '\n', encoding='utf-8')
+          PY
       - name: Diagnose isolated Docker HTTP publication without a native ship
         if: inputs.scope == 'transport'
         working-directory: OASIS
@@ -83,32 +99,32 @@ jobs:
         run: python3 -B Scripts/TestHosts/qualify_urbit_mongo_transport.py
       - uses: actions/cache@v4
         id: runtime-assets
-        if: inputs.scope == 'native-http' || inputs.scope == 'native-web4' || inputs.scope == 'native-federation'
+        if: inputs.scope == 'native-http' || inputs.scope == 'native-web4' || inputs.scope == 'native-federation' || inputs.scope == 'native-browser'
         with:
           path: OASIS/LocalState/COSMIC/CloudUrbitRuntimeAssets/v4.6-408k-2
           key: urbit-linux-complete-${{ hashFiles('OASIS/Scripts/TestHosts/urbit-runtime-inputs.json') }}
       - name: Prepare pinned runtime assets
-        if: (inputs.scope == 'native-http' || inputs.scope == 'native-web4' || inputs.scope == 'native-federation') && steps.runtime-assets.outputs.cache-hit != 'true'
+        if: (inputs.scope == 'native-http' || inputs.scope == 'native-web4' || inputs.scope == 'native-federation' || inputs.scope == 'native-browser') && steps.runtime-assets.outputs.cache-hit != 'true'
         working-directory: OASIS
         run: python3 -B Scripts/TestHosts/qualify_urbit_runtime.py --assets-only
       - uses: actions/cache@v4
         id: contacts-assets
-        if: inputs.scope == 'native-http' || inputs.scope == 'native-web4' || inputs.scope == 'native-federation'
+        if: inputs.scope == 'native-http' || inputs.scope == 'native-web4' || inputs.scope == 'native-federation' || inputs.scope == 'native-browser'
         with:
           path: OASIS/LocalState/COSMIC/CloudUrbitContactsDesk
           key: urbit-contacts-desk-${{ hashFiles('OASIS/Scripts/TestHosts/urbit-contacts-inputs.json', 'OASIS/Scripts/TestHosts/qualify_urbit_desk.py') }}
       - name: Prepare pinned contacts assets
-        if: (inputs.scope == 'native-http' || inputs.scope == 'native-web4' || inputs.scope == 'native-federation') && steps.contacts-assets.outputs.cache-hit != 'true'
+        if: (inputs.scope == 'native-http' || inputs.scope == 'native-web4' || inputs.scope == 'native-federation' || inputs.scope == 'native-browser') && steps.contacts-assets.outputs.cache-hit != 'true'
         working-directory: OASIS
         run: python3 -B Scripts/TestHosts/qualify_urbit_desk.py
       - uses: actions/cache@v4
         id: kernel-assets
-        if: inputs.scope == 'native-http' || inputs.scope == 'native-web4' || inputs.scope == 'native-federation'
+        if: inputs.scope == 'native-http' || inputs.scope == 'native-web4' || inputs.scope == 'native-federation' || inputs.scope == 'native-browser'
         with:
           path: OASIS/LocalState/COSMIC/CloudUrbitKernel408
           key: urbit-kernel408-${{ hashFiles('OASIS/Scripts/TestHosts/urbit-runtime-inputs.json', 'OASIS/Scripts/TestHosts/qualify_urbit_kernel.py', 'OASIS/Scripts/TestHosts/qualify_urbit_desk.py') }}
       - name: Prepare pinned kernel assets
-        if: (inputs.scope == 'native-http' || inputs.scope == 'native-web4' || inputs.scope == 'native-federation') && steps.kernel-assets.outputs.cache-hit != 'true'
+        if: (inputs.scope == 'native-http' || inputs.scope == 'native-web4' || inputs.scope == 'native-federation' || inputs.scope == 'native-browser') && steps.kernel-assets.outputs.cache-hit != 'true'
         working-directory: OASIS
         run: python3 -B Scripts/TestHosts/qualify_urbit_kernel.py
       - name: Real private native HTTP pages and preserved restart
@@ -123,8 +139,55 @@ jobs:
         env:
           URBIT_CLOUD_CACHE_ROOT: ${{ github.workspace }}/OASIS/LocalState/COSMIC
         run: python3 -B Scripts/TestHosts/qualify_urbit_web4_native.py
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        if: inputs.scope == 'native-browser'
+        with:
+          ref: fbea95eb33b67bfa1dc11d6a2b6c15bc9a7d7717
+          path: sandbox-api-source
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        if: inputs.scope == 'native-browser'
+        with:
+          repository: NextGenSoftwareUK/Web4Site
+          ref: 2136ce006e3c9a759990fe20670121e00059a2c9
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: sandbox-site-source
+          persist-credentials: false
+      - uses: docker/login-action@v3
+        if: inputs.scope == 'native-browser'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Prepare the pinned shipping browser and API
+        if: inputs.scope == 'native-browser'
+        working-directory: sandbox-api-source
+        env:
+          API_SOURCE: fbea95eb33b67bfa1dc11d6a2b6c15bc9a7d7717
+          API_DIGEST: sha256:f5cca6cd4781834468545a5ec2e24e50e1d7a34e3f2511a5e7d8b1a8eda8cabb
+        run: |
+          set -euo pipefail
+          command -v google-chrome >/dev/null
+          docker system df
+          runtime="$RUNNER_TEMP/oasis-urbit-browser-runtime"
+          test ! -e "$runtime"
+          pin="$GITHUB_WORKSPACE/OASIS/Scripts/TestHosts/Fixtures/profile-browser-runtime.json"
+          version="$(node -p 'require(process.argv[1]).version' "$pin")"
+          expected="$(node -p 'require(process.argv[1]).integrity' "$pin")"
+          actual="$(npm view "playwright-core@$version" dist.integrity --registry https://registry.npmjs.org --cache "$runtime/cache")"
+          test "$actual" = "$expected"
+          npm install --prefix "$runtime" --cache "$runtime/cache" --registry https://registry.npmjs.org --ignore-scripts --no-audit --no-fund "playwright-core@$version"
+          source="$GITHUB_WORKSPACE/OASIS/Scripts/TestHosts"
+          target="$GITHUB_WORKSPACE/sandbox-api-source/Scripts/TestHosts"
+          mkdir -p "$target/Fixtures"
+          cp "$source"/{qualify_web4_full_package,qualify_web4_combined_startup,owned_docker_resources,owned_web5_startup,owned_overpass_proxy}.py "$target/"
+          cp "$source/Fixtures/sandbox-startup-browser.cjs" "$target/Fixtures/"
+          python3 -B "$target/qualify_web4_full_package.py" --source "$API_SOURCE" --digest "$API_DIGEST" --profile cql-api
+          printf '%s\n' "OASIS_URBIT_BROWSER_API_ROOT=$GITHUB_WORKSPACE/sandbox-api-source" \
+            "OASIS_URBIT_BROWSER_API_DIGEST=$API_DIGEST" "OASIS_SANDBOX_SITE_ROOT=$GITHUB_WORKSPACE/sandbox-site-source" \
+            "OASIS_PROFILE_BROWSER_RUNTIME=$runtime" >> "$GITHUB_ENV"
       - name: Real Urbit and owned Mongo federation through WEB4 MVC and restart
-        if: inputs.scope == 'native-federation'
+        if: inputs.scope == 'native-federation' || inputs.scope == 'native-browser'
         working-directory: OASIS
         env:
           URBIT_CLOUD_CACHE_ROOT: ${{ github.workspace }}/OASIS/LocalState/COSMIC
@@ -141,4 +204,6 @@ jobs:
             OASIS/TestResults/UrbitContactsInstallCurrent/*.txt
             OASIS/TestResults/UrbitContactsInstallCurrent/*.log
             OASIS/TestResults/UrbitContactsInstallCurrent/**/*.trx
+            sandbox-api-source/TestResults/Web4FullPackage/*.json
+            sandbox-api-source/TestResults/Web4CombinedStartup/*.json
           retention-days: 7

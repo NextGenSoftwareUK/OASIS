@@ -44,15 +44,15 @@ namespace NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS
 {
     public partial class ChainLinkOASIS
     {
-        public override OASISResult<IEnumerable<IHolon>> ExportAllDataForAvatarByUsername(string avatarUsername, int version = 0) => NoRecordStore<IEnumerable<IHolon>>();
+        public override OASISResult<IEnumerable<IHolon>> ExportAllDataForAvatarByUsername(string avatarUsername, int version = 0) => _store != null ? _store.ExportAllDataForAvatarByUsername(avatarUsername, version) : NoRecordStore<IEnumerable<IHolon>>();
 
-        public override async Task<OASISResult<IEnumerable<IHolon>>> ExportAllDataForAvatarByEmailAsync(string avatarEmailAddress, int version = 0) { await Task.CompletedTask; return NoRecordStore<IEnumerable<IHolon>>(); }
+        public override async Task<OASISResult<IEnumerable<IHolon>>> ExportAllDataForAvatarByEmailAsync(string avatarEmailAddress, int version = 0) { if (_store != null) return await _store.ExportAllDataForAvatarByEmailAsync(avatarEmailAddress, version); await Task.CompletedTask; return NoRecordStore<IEnumerable<IHolon>>(); }
 
-        public override OASISResult<IEnumerable<IHolon>> ExportAllDataForAvatarByEmail(string avatarEmailAddress, int version = 0) => NoRecordStore<IEnumerable<IHolon>>();
+        public override OASISResult<IEnumerable<IHolon>> ExportAllDataForAvatarByEmail(string avatarEmailAddress, int version = 0) => _store != null ? _store.ExportAllDataForAvatarByEmail(avatarEmailAddress, version) : NoRecordStore<IEnumerable<IHolon>>();
 
-        public override async Task<OASISResult<IEnumerable<IHolon>>> ExportAllAsync(int version = 0) { await Task.CompletedTask; return NoRecordStore<IEnumerable<IHolon>>(); }
+        public override async Task<OASISResult<IEnumerable<IHolon>>> ExportAllAsync(int version = 0) { if (_store != null) return await _store.ExportAllAsync(version); await Task.CompletedTask; return NoRecordStore<IEnumerable<IHolon>>(); }
 
-        public override OASISResult<IEnumerable<IHolon>> ExportAll(int version = 0) => NoRecordStore<IEnumerable<IHolon>>();
+        public override OASISResult<IEnumerable<IHolon>> ExportAll(int version = 0) => _store != null ? _store.ExportAll(version) : NoRecordStore<IEnumerable<IHolon>>();
 
 
 
@@ -185,14 +185,6 @@ namespace NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS
             }
         }
 
-        public OASISResult<ITransactionResponse> MintToken(IMintWeb3TokenRequest request) => new OASISResult<ITransactionResponse> { IsError = true, Message = "MintToken not supported by ChainLink provider" };
-        public Task<OASISResult<ITransactionResponse>> MintTokenAsync(IMintWeb3TokenRequest request) => Task.FromResult(MintToken(request));
-        public OASISResult<ITransactionResponse> BurnToken(IBurnWeb3TokenRequest request) => new OASISResult<ITransactionResponse> { IsError = true, Message = "BurnToken not supported by ChainLink provider" };
-        public Task<OASISResult<ITransactionResponse>> BurnTokenAsync(IBurnWeb3TokenRequest request) => Task.FromResult(BurnToken(request));
-        public OASISResult<ITransactionResponse> LockToken(ILockWeb3TokenRequest request) => new OASISResult<ITransactionResponse> { IsError = true, Message = "LockToken not supported by ChainLink provider" };
-        public Task<OASISResult<ITransactionResponse>> LockTokenAsync(ILockWeb3TokenRequest request) => Task.FromResult(LockToken(request));
-        public OASISResult<ITransactionResponse> UnlockToken(IUnlockWeb3TokenRequest request) => new OASISResult<ITransactionResponse> { IsError = true, Message = "UnlockToken not supported by ChainLink provider" };
-        public Task<OASISResult<ITransactionResponse>> UnlockTokenAsync(IUnlockWeb3TokenRequest request) => Task.FromResult(UnlockToken(request));
         public OASISResult<double> GetBalance(IGetWeb3WalletBalanceRequest request) => GetBalanceAsync(request).GetAwaiter().GetResult();
         public async Task<OASISResult<double>> GetBalanceAsync(IGetWeb3WalletBalanceRequest request)
         {
@@ -300,8 +292,6 @@ namespace NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS
             catch (Exception ex) { OASISErrorHandling.HandleError(ref r, $"Error restoring account: {ex.Message}", ex); }
             return Task.FromResult(r);
         }
-        public Task<OASISResult<BridgeTransactionResponse>> WithdrawAsync(decimal amount, string senderAccountAddress, string senderPrivateKey) => Task.FromResult(new OASISResult<BridgeTransactionResponse> { IsError = true, Message = "WithdrawAsync not supported by ChainLink provider" });
-        public Task<OASISResult<BridgeTransactionResponse>> DepositAsync(decimal amount, string receiverAccountAddress) => Task.FromResult(new OASISResult<BridgeTransactionResponse> { IsError = true, Message = "DepositAsync not supported by ChainLink provider" });
         public async Task<OASISResult<BridgeTransactionStatus>> GetTransactionStatusAsync(string transactionHash, CancellationToken token = default)
         {
             var result = new OASISResult<BridgeTransactionStatus>();

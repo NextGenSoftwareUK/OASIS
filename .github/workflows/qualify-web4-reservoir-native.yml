@@ -1,0 +1,73 @@
+name: Qualify archived Reservoir native indexer
+
+on:
+  push:
+    branches: [work/sandy-track9]
+    paths:
+      - '.github/workflows/qualify-web4-reservoir-native.yml'
+      - 'Scripts/TestHosts/Fixtures/ReservoirSandbox/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  reservoir-native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Octav-Labs/reservoir-indexer-public
+          ref: 9fd3f81164353f44b3c0d824fbdbe278effa75df
+          path: sandy-reservoir-reference
+          persist-credentials: false
+      - name: Verify archive and run real local block ingestion through Reservoir v7
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp -a Scripts/TestHosts/Fixtures/ReservoirSandbox sandy-reservoir-reference/oasis-fixture
+          cd sandy-reservoir-reference
+          sha256sum --check <<'SOURCE'
+          4f89021926de43d26302cf4e973a9fa9c329ca8aefa36c1044db2a61e81fd4a8  packages/indexer/src/api/endpoints/tokens/get-tokens/v7.ts
+          6a842b5a28295baeccf249f8f4286205cb8059f018dd011a7f0ac307b302ce3c  packages/indexer/src/api/endpoints/admin/post-sync-events.ts
+          c8eeba40781d12a70084fdc82ffada36541333b024f475f88e54503de5b106da  DockerfileBase
+          SOURCE
+          printf '.git\nnode_modules\n' >> .dockerignore
+          export COMPOSE_PROJECT_NAME="sandy-reservoir-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          export FIXTURE_PASSWORD=$(openssl rand -hex 32)
+          echo "::add-mask::$FIXTURE_PASSWORD"
+          dc() { docker compose -f oasis-fixture/compose.yml --project-directory . "$@"; }
+          rabbit_plugin=oasis-fixture/rabbitmq_delayed_message_exchange-3.13.0.ez
+          cleanup() {
+            dc down --volumes --remove-orphans --rmi local || true
+            rm -f -- "$rabbit_plugin" "$RUNNER_TEMP/reservoir-native.log"
+          }
+          trap cleanup EXIT
+          curl --fail --silent --show-error --location --proto '=https' --output "$rabbit_plugin" 'https://github.com/rabbitmq/rabbitmq-delayed-message-exchange/releases/download/v3.13.0/rabbitmq_delayed_message_exchange-3.13.0.ez'
+          echo "3479180df03fa830fd59ccf638a60eee8f0e8261524a8616685522d7b8d9a9ee  $rabbit_plugin" | sha256sum --check --status
+          dc build indexer rabbit
+          diagnose() {
+            dc ps -a
+            dc logs --no-color --tail 45 postgres redis rabbit indexer | sed -E 's#(postgres(ql)?|redis|amqp|https?)://[^[:space:]@]+@#[redacted database connection]@#g'
+          }
+          if ! dc up -d postgres redis rabbit chain indexer; then
+            diagnose
+            exit 1
+          fi
+          if ! dc run --rm --no-deps proof | tee "$RUNNER_TEMP/reservoir-native.log"; then
+            diagnose
+            exit 1
+          fi
+          sed -n 's/^SANDY_RESERVOIR_NATIVE_PROOF //p' "$RUNNER_TEMP/reservoir-native.log" > "$RUNNER_TEMP/reservoir-native-proof.json"
+          test -s "$RUNNER_TEMP/reservoir-native-proof.json"
+          rm -- "$RUNNER_TEMP/reservoir-native.log"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sandy-reservoir-native-proof
+          path: ${{ runner.temp }}/reservoir-native-proof.json
+          if-no-files-found: error
+          retention-days: 7
