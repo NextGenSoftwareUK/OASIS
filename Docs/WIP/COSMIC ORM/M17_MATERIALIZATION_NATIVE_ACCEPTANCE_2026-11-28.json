@@ -1,0 +1,63 @@
+{
+  "date": "2026-11-28",
+  "source": "6d6d44533320affd2f454f2f6cb0c1968020cf7a",
+  "core": "b85c6c9cb5e1db5628516ca2e780f424c6aacd6d",
+  "peerDevelopment": "6dfface2b07aced93e3913068a6f6a5b6c155f50",
+  "mainDone": 150,
+  "mainTotal": 168,
+  "extensionDone": 4,
+  "extensionTotal": 13,
+  "providerDone": 3,
+  "providerTotal": 3,
+  "fullM17NamedBreadthComplete": true,
+  "fullEfNhParityComplete": false,
+  "scope": "M17 explicit mutable backing fields, private setters and constructor-only materialization; nine native cases plus one reflection/admission control, actual WEB4 build and exact fixture cleanup.",
+  "rootCause": "C#14 field keyword captured synthesized Boolean backing fields inside UsesField/CanWrite; rename to storageField and promoteCS9258 to error.",
+  "limitations": [
+    "Readonly field mutation and all access-mode combinations are not supported by this slice",
+    "Legacy Holon/session APIs retain public parameterless constructor constraints; ordinary classes use MaterializeUsing",
+    "Hosted/image/package acceptance and all materialization/query cross-products remain separate"
+  ],
+  "sharedDatabaseCalls": 0,
+  "deployed": false,
+  "artifactBuffersReleased": true,
+  "artifacts": [
+    {
+      "run": 46198252774,
+      "id": 15284896345,
+      "bytes": 9055,
+      "evidence": {
+        "sha256": "93f006fffb26f37a24b857e126dd22a74e6f32b8ecfed540f8f26b9ea7a75aac",
+        "entries": 12,
+        "reports": {
+          "MongoDBOASIS-backing-field-native.json": 8,
+          "MongoDBOASIS-ordinary-class-native.json": 10,
+          "MongoDBOASIS-private-setter-native.json": 7,
+          "Neo4jOASIS-backing-field-native.json": 8,
+          "Neo4jOASIS-ordinary-class-native.json": 10,
+          "Neo4jOASIS-private-setter-native.json": 7,
+          "SQLLiteDBOASIS-backing-field-native.json": 8,
+          "SQLLiteDBOASIS-ordinary-class-native.json": 10,
+          "SQLLiteDBOASIS-private-setter-native.json": 7
+        },
+        "source": {
+          "source": "6d6d44533320affd2f454f2f6cb0c1968020cf7a",
+          "core": "b85c6c9cb5e1db5628516ca2e780f424c6aacd6d",
+          "nativePassed": 9,
+          "backingFieldsVerified": true,
+          "privateSetterVerified": true,
+          "constructorOnlyMaterializationVerified": true,
+          "namedM17BreadthVerified": true,
+          "readonlyFieldMutationSupported": false,
+          "allAccessModeCombinationsVerified": false,
+          "legacyHolonConstructorConstraintRemoved": false,
+          "actualWeb4Compiled": true,
+          "ownedFixturesAbsent": true,
+          "sharedDatabaseCalls": 0,
+          "deployed": false
+        },
+        "timingsMilliseconds": {}
+      }
+    }
+  ]
+}

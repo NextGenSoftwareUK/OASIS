@@ -6,7 +6,7 @@ This explicit read-only PolygonOASIS profile queries configured mainnet address
 balances through the common COSMIC CQL interfaces. It needs no wallet, signature,
 funding or local Polygon node. Native CQL and local HTTP/Mongo pairing are
 verified; hosted enrollment and browser acceptance remain pending. Check
-[current status](../WIP/COSMIC%20ORM/CURRENT_STATUS.md) before claiming live support.
+[current status](../CURRENT_STATUS.md) before claiming live support.
 
 ## Run the C# console demo
 
@@ -20,9 +20,9 @@ dotnet run --project Examples/CosmicCqlDemo/CosmicCqlDemo.csproj `
     --polygon-public LocalState/COSMIC/HostedPolygonPublicSourceCurrent/source.json
 ```
 
-[PolygonPublicWalkthrough.cs](../../Examples/CosmicCqlDemo/PolygonPublicWalkthrough.cs)
+[PolygonPublicWalkthrough.cs](../../../../Examples/CosmicCqlDemo/PolygonPublicWalkthrough.cs)
 is the spaced, commented executable example. It uses
-[NativeKeySetWalkthrough](../../Examples/CosmicCqlDemo/NativeKeySetWalkthrough.cs)
+[NativeKeySetWalkthrough](../../../../Examples/CosmicCqlDemo/NativeKeySetWalkthrough.cs)
 through HolonManager and CosmicLinq, prints the three-address selection and a real
 two-address subset, exact native-base-unit balance strings and the source block hash, then exits.
 It creates no local database or chain transaction.
@@ -121,10 +121,10 @@ reconcile unknown outcomes before repeating an action.
 
 ## Executable verification
 
-[Provider tests](../../Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EthereumOASIS.CqlTests/PolygonPublicAccountMetadataTests.cs)
+[Provider tests](../../../../Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EthereumOASIS.CqlTests/PolygonPublicAccountMetadataTests.cs)
 cover18controlled cases plus real mainnet3/2. The console native test compiles the
 published sample files themselves. The
-[HTTP pairing test](../../ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/CqlPolygonMongoNativeTests.cs)
+[HTTP pairing test](../../../../ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/CqlPolygonMongoNativeTests.cs)
 verifies real native3/2, Mongo5/4and actor isolation with controlled bearer/usage
 infrastructure. It does not certify production login/billing, replicas or browser
 rendering. Reuse the native runner `-PolygonMongoHttp`; preserve its original

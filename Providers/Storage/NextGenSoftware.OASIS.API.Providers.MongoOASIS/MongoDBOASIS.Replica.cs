@@ -65,6 +65,8 @@ public partial class MongoDBOASIS : IBoundCommittedHolonReplicaStorageProvider, 
         {
             cancellationToken.ThrowIfCancellationRequested();
             CommittedHolonReplicaPlan.ValidateNativeDestination(request, expectedStorage);
+            if (request.SourceConcreteTypes != null)
+                return await ApplyConcreteReplicaAsync(request, initialize, expectedStorage, cancellationToken).ConfigureAwait(false);
             var plan = initialize ? CommittedHolonReplicaPlan.CreateInitialBaseline(request, Core.Enums.ProviderType.MongoDBOASIS)
                 : CommittedHolonReplicaPlan.Create(request, Core.Enums.ProviderType.MongoDBOASIS);
             return await SaveGraphsAtomicAsync(request.Roots, request.SaveChildren, request.Recursive,

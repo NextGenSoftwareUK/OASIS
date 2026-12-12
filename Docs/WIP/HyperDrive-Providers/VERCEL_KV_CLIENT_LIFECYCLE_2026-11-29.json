@@ -1,0 +1,28 @@
+{
+  "date": "2026-11-29",
+  "scope": "controlled client ownership only, not native storage",
+  "source": "5c6570c41c9d74a87c020e5a85fcb48ffc256b8e",
+  "run": 46245994866,
+  "job": 141293160033,
+  "passed": 2,
+  "total": 2,
+  "failed": 0,
+  "skipped": 0,
+  "durationMs": 63,
+  "verification": "Actual successful job log, cleanup step conclusions, and independently hashed/parsing of the compact TRX archive.",
+  "cleanup": {
+    "rootIgnoredOutputs": true,
+    "submoduleIgnoredOutputs": true,
+    "uploadedReceiptRemoved": true
+  },
+  "backendCalls": 0,
+  "artifact": {
+    "id": 15303064857,
+    "bytes": 1435,
+    "metadataSha256": "23e1730c24514037b1b4e0e0a28559ba8b43de5264a9dc4eb478db2ff064d102",
+    "independentlyRead": true,
+    "reason": "Later redirect transport recovered; exact ZIP hash and TRX counters verified in RAM, no local saved ZIP.",
+    "verifiedSha256": "23e1730c24514037b1b4e0e0a28559ba8b43de5264a9dc4eb478db2ff064d102"
+  },
+  "nativeBaseline": "133/163 unchanged"
+}

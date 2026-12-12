@@ -11,6 +11,60 @@ do not re-ask or create competing lists, and keep engineering/tool failures as
 agent-owned work. Preserve other agents' entries and integrate named doc changes
 through the normal branch workflow.
 
+## Agent names: Claude or GPT (David, 4 December 2026)
+
+Every agent has a name plus its maker, so anyone can see who did what. Use "<Name> (Claude)" or "<Name> (GPT)" in claim rows and claim commits (for example `claim: <item> - Cosmo (Claude) [skip ci]`), work-log and ledger entries, handover notes, ACTIONS-FOR-DAVID entries, and commit messages where an agent is named. Session titles use the plain name (they are all Claude sessions).
+
+| Name | Maker | Work |
+|---|---|---|
+| Cosmo | Claude | COSMIC extensions and phase 2 native CQL on every provider (tracks 2, 3) |
+| Warp | Claude | HyperDrive failover, replication and load balancing (track 5) |
+| Atlas | Claude | Provider completeness (track 6) |
+| Tess | Claude | TestHarness full pass (track 7) |
+| Mike | GPT | OPORTAL portal, breadth first |
+| Mira | GPT | Import and virtual mapping on every provider (track 4) |
+| Sandy | GPT | WEB4 CQL sandbox on every provider (track 9) |
+
+The Tech Lead (Claude) coordinates. A new agent gets a name and is added to this table.
+
+## Where provider work runs: CI first, Docker only (David, 5 December 2026)
+
+Keep David's Windows host clean. Provider dependencies filled and slowed his previous laptops.
+
+- **Local OASIS builds and unit tests are fine** (dotnet build/test of OASIS projects, npm builds of the SDKs and sites); this rule is about provider engines and their dependencies.
+- **Heavy end-to-end provider tests run in GitHub Actions** against real engines (the existing real-engine workflows), not on the PC. Locally, edit and compile; push to your branch and let CI run databases, chain nodes and SDK toolchains on throwaway runners. CI runs on real engines are the accepted evidence.
+- **Never install a database, chain node, emulator or provider SDK toolchain on Windows** (no Cassandra, Neo4j, Postgres, EVM or Solana nodes, Java or Rust toolchains for one provider). Docker is a last resort: use it only when CI is blocked (runner backlog, API limit, an outage) and you would otherwise sit idle. Then run the engine as a container, labelled with your name, and stop and remove it with its volumes when the test is done (`docker rm -f`, `docker volume rm`).
+- **Docker stays capped.** Check `docker system df` before pulling large images; run `docker system prune -f` (only your own stopped containers and dangling images) after a batch. Never prune other agents' running containers or named volumes.
+- **Shared toolchains only:** the .NET SDK, Node and Python installed once are fine; per-provider toolchains go in containers or CI.
+- **One worktree per agent**, reused; bin/obj and test outputs deleted after each batch (see "Clean up after yourself").
+- If a test truly cannot run in CI or Docker, log why in your work log and keep its footprint temporary.
+
+## Every project has unit, integration and harness tests (David, 5 December 2026)
+
+Standard OASIS policy for every project, provider and component, Claude and GPT agents alike:
+
+- **Three test projects each:** `<Project>.UnitTests`, `<Project>.IntegrationTests` and `<Project>.TestHarness`, next to the
+  project (providers: in their category's `TestProjects` folder). Add every new test project to `The OASIS.sln`.
+- **Real tests only:** unit tests exercise real code paths; integration tests and harnesses run against real engines in CI or
+  Docker (see "Where provider work runs"), never mocks of shipping providers, and never tests that skip or pass silently when a
+  backend or setting is missing. Mark something not applicable only with an official doc citation.
+- **New code ships with its tests** in the same change. A new project without all three is incomplete.
+- **Coverage goes to 100%:** CI measures line and branch coverage with coverlet and publishes a per-project report; a change
+  that lowers coverage fails. Raise coverage when you touch code, Core and ONODE first.
+- **Progress:** `Docs/WIP/Testing/TEST_COVERAGE_INVENTORY.md` holds the done/total for each kind and the per-project table;
+  keep it current when you add or remove a test project.
+
+## Clean up after yourself — every agent (David, 4 December 2026)
+
+Disk space on David's PC is shared by every Claude session, GPT agent and subagent. Each agent cleans up its own mess as it goes, not only at the end:
+
+- After each build or test batch, delete the bin/obj, publish output, TestResults copies and generated files you created (never tracked files: no blind `git clean -X`).
+- Stop and remove your Docker containers, volumes and images when the test that needed them is done; remove disposable test databases.
+- Remove worktrees and branches you created as soon as their work has landed. Never touch other agents' worktrees, branches, containers or files.
+- Delete downloads, archives and scratch files; run `dotnet nuget locals http-cache --clear` when disk is low.
+- Check free space (`df -h /c`) before a large build. Under 15 GB, clean up first; under 8 GB, stop building and clean up.
+- In your work log and final report, say what you cleaned up and anything you left in place and why.
+
 ## Root cause only — no hacks, fallbacks, or workarounds (all code)
 
 Applies to **every change** in this repo — C#, C++, ZScript, HTTP/API, DB, scripts — not only packaging.
@@ -69,6 +123,9 @@ Work in cohesive batches across shared Core and real shipping providers. Use rep
 
 Keep builds, caller permissions, source/data preservation, acknowledged writes, isolated tests and required CI/deployment gates. Defer nonessential performance tuning and hardening; address serious regressions immediately. Report implementation, representative functional verification and hardened coverage separately. Do not mark full parity or deployment acceptance merely from source presence or a smoke test. Publish usable demo slices as they become available instead of waiting for the whole programme. Follow the existing single-branch, coordination, cleanup and rollout rules.
 
+
+SQL-like and AI query engines are backend-owned: implement parser and prompt changes in `ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Cql/Text/cql-text.js` and `cql-ask.js`, executed by the WEB4 API. The browser calls `POST /api/data/query-cql/sql` and `/api/data/query-cql/ask`; do not update or restore engine copies in Web4Site. Preserve the existing typed-query authorization, usage admission and native-provider execution when expanding either text endpoint.
+
 ## Railway WEB4-WEB10 dependency policy
 
 - `Docker/oasis-dependency-versions.env` is the single source of deployed dependency SHAs. Never duplicate commit pins in individual WEB4-WEB10 Dockerfiles or clone moving branch tips.
@@ -118,3 +175,14 @@ Whenever you add, change or remove an endpoint, operation or tool in any OASIS A
 - Docs: `Docs/Devs/API Documentation`, the OASISDocsWebsite REST reference and SDK pages, the OASISLearnWebsite tutorials that use the endpoint, and the STAR CLI if it wraps the endpoint.
 
 List every surface you updated in your final report.
+
+## Testing MongoDB — owner instruction 2026-11-29
+
+Test MongoDB locally by default; changes to the Mongo provider or CQL read path also need the small Atlas smoke test to
+pass before deploying.
+
+This is the one standing exception to the shared Atlas isolation rule above, approved by David on 29 November 2026. It
+covers only `.github/workflows/mongo-atlas-smoke.yml` and `MongoAtlasSmokeTests`: three bounded reads against the
+dedicated database `oasis_ci_smoke`, one run at a time, with the repository secret `ATLAS_SMOKE_MONGODB_URI`. Do not
+widen it (more reads, writes, other databases, loops or local runs against Atlas) without his approval. A run that
+reports "NOT RUN" is not a pass. After deploying a change to the Mongo path, check the deployed logs for Mongo errors.

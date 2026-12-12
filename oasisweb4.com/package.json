@@ -17,7 +17,7 @@
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-helmet-async": "^2.0.5",
-    "react-router-dom": "^6.26.2"
+    "react-router-dom": "^7.18.7"
   },
   "devDependencies": {
     "@types/react": "^18.3.7",
@@ -28,6 +28,6 @@
     "eslint-plugin-react-hooks": "^5.0.0",
     "eslint-plugin-react-refresh": "^0.4.12",
     "typescript": "~5.5.4",
-    "vite": "^5.4.8"
+    "vite": "^6.4.4"
   }
 }

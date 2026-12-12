@@ -130,3 +130,6 @@ Website task/main2170b672851e7b302b3f0f582f7a938667d1ad89 pushed/remote verified
 `cql-playground.js`: 21871 bytes SHA256 `7cb6210b9adda1e83630fc966926772f8338c43163c24d1abd88c626ad1ad649`, HTTP200/exactGitblob match.
 
 11 November UTC: ThreeFold public node summary presets rendered three full and two filtered rows in the live Development WEB4 Playground. The existing demo visitor was reused. Private paired browser verification remains open.
+
+
+5 December 2026. Filecoin, Bluesky, ENS and ThreeFold passed all four gates in [real shipping-browser CI 47505179303](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47505179303). Pinned shipping API and Web4Site passed native full/subset 3/2 and original-owner private browser pairing 5/4. Two exact copies were verified in each of SQLite and Neo4j. The foreign visitor saw zero private rows, both sandbox sessions revoked, and owned runner resources were removed. Sandy (GPT)

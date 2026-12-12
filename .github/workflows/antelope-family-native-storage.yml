@@ -149,7 +149,7 @@ jobs:
           dotnet test "${{ matrix.project }}" \
             --filter "FullyQualifiedName~CoreStorageConformanceOnOfficialAntelope" \
             --results-directory "$OASIS_ANTELOPE_RESULTS" --logger "trx;LogFileName=antelope.trx" \
-            --logger "console;verbosity=normal" -m:2 -nr:false -p:UseSharedCompilation=false
+            --logger "console;verbosity=detailed" -m:2 -nr:false -p:UseSharedCompilation=false
           python3 - "$fixture/results/antelope.trx" <<'PY'
           import sys
           import xml.etree.ElementTree as ET

@@ -20,7 +20,11 @@ public sealed class StripeSubscriptionBillingPortal(IConfiguration configuration
     {
         if (string.IsNullOrWhiteSpace(subscription?.StripeCustomerId))
             throw new InvalidOperationException("This subscriber has no Stripe billing account.");
-        var client=new StripeClient(SubscriptionStripeConfiguration.SecretKey(configuration));
+        string secretKey = SubscriptionStripeConfiguration.SecretKey(configuration);
+        if (string.IsNullOrWhiteSpace(secretKey))
+            throw new InvalidOperationException("Billing management is unavailable because Stripe is not configured.");
+
+        var client = new StripeClient(secretKey);
         var configurations=await new Stripe.BillingPortal.ConfigurationService(client).ListAsync(
             new Stripe.BillingPortal.ConfigurationListOptions { Active=true, Limit=100 }, cancellationToken:token);
         var matching=configurations.Data.Where(item=>item.Metadata?.GetValueOrDefault("oasis_application")==ApplicationMarker).ToList();

@@ -191,3 +191,6 @@ original source/catalogue/cohort/save ACKs frozen. Hosted52/browser5/open47.
 | `cql-playground.js` | 21871 | `7cb6210b9adda1e83630fc966926772f8338c43163c24d1abd88c626ad1ad649` |
 
 11 November UTC: Celestia native pinned block-header presets rendered 3 full and 2 filtered rows in the live Development WEB4 CQL Playground. The original-owner private paired browser check remains open.
+
+
+5 December 2026. Pinned shipping API and Web4Site passed native full/subset 3/2 and original-owner private browser pairing 5/4. Two exact copies were verified in each of SQLite and Neo4j. The foreign visitor saw zero private rows, both sandbox sessions revoked, and owned runner resources were removed. [Real shipping-browser CI 47495297064](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47495297064). Sandy (GPT)

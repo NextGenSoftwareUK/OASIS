@@ -46,11 +46,11 @@ namespace NextGenSoftware.OASIS.API.Providers.GoldskyOASIS
         public override async Task<OASISResult<bool>> ActivateProviderAsync()
         {
             var r = new OASISResult<bool>();
-            try { var res = await GraphQLAsync("{ _meta { block { number } } }"); r.Result = res["data"] != null; r.Message = "GoldskyOASIS activated"; }
+            try { var res = await GraphQLAsync("{ _meta { block { number } } }"); if (res["errors"] != null || res["data"]?.SelectToken("_meta.block") == null) { OASISErrorHandling.HandleError(ref r, "GoldskyOASIS: the endpoint did not answer the _meta query: " + res.ToString(Newtonsoft.Json.Formatting.None)); return r; } IsProviderActivated = true; r.Result = true; r.Message = "GoldskyOASIS activated"; }
             catch (Exception ex) { OASISErrorHandling.HandleError(ref r, $"Goldsky activation failed: {ex.Message}", ex); }
             return r;
         }
-        public override async Task<OASISResult<bool>> DeActivateProviderAsync() { _http.Dispose(); return new OASISResult<bool> { Result = true }; }
+        public override async Task<OASISResult<bool>> DeActivateProviderAsync() { IsProviderActivated = false; return new OASISResult<bool> { Result = true }; }
         public override OASISResult<bool> ActivateProvider() => ActivateProviderAsync().Result;
         public override OASISResult<bool> DeActivateProvider() => DeActivateProviderAsync().Result;
 

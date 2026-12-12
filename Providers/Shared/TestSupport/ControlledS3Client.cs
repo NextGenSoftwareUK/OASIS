@@ -90,7 +90,7 @@ public sealed class ControlledS3Client : AmazonS3Client
         {
             HttpStatusCode = HttpStatusCode.OK, Encoding = request.Encoding, IsTruncated = truncated, KeyCount = page.Length,
             NextContinuationToken = truncated ? (offset + page.Length).ToString(System.Globalization.CultureInfo.InvariantCulture) : null,
-            S3Objects = page.Select(k => new S3Object { Key = request.Encoding == EncodingType.Url ? Uri.EscapeDataString(k) : k }).ToList()
+            S3Objects = page.Select(k => new S3Object { Key = request.Encoding == EncodingType.Url ? Uri.EscapeDataString(k) : k, Size = Objects[k].Bytes.Length }).ToList()
         };
         AlterListing?.Invoke(response);
         return Task.FromResult(response);

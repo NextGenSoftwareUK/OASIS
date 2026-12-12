@@ -1,0 +1,44 @@
+{
+  "provider": "ArcadeDBOASIS",
+  "suite": "core-storage-v2",
+  "mode": "native",
+  "run": 45535697095,
+  "url": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/45535697095",
+  "source": "a4bbb0cfc30f22321b99eca99a94404e30cb3265",
+  "workflow": ".github/workflows/popular-providers-native-storage.yml",
+  "workflowSha256": "21732e4a063f8895f00a46602a0dea85780d5fe2c49195cc26331246fe06d199",
+  "nativeTest": "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.ArcadeDBOASIS.IntegrationTests/ArcadeDBNativeStorageConformanceTests.cs",
+  "nativeTestSha256": "48c9a077c79ef8a40bc777864835ba69c833c3661ed16b410fcd6accaea45bed",
+  "jobs": [
+    {
+      "id": 138941622837,
+      "name": "storage (ArcadeDB)",
+      "conclusion": "success"
+    }
+  ],
+  "sync": 26,
+  "async": 26,
+  "conclusion": "success",
+  "providerPath": "Providers/Storage/NextGenSoftware.OASIS.API.Providers.ArcadeDBOASIS",
+  "providerTree": "d3cb7b1015c044e80b57a446b477790342db7aee",
+  "currentParent": "b80e8903452e0cfba4ebb803f48c07a61c741d51",
+  "currentProviderTree": "d3cb7b1015c044e80b57a446b477790342db7aee",
+  "providerTreeUnchanged": true,
+  "logSha256": "4966ff2be0d550ef39360a410b54b5e479acb6115629784b1d4f047f859ba872",
+  "retainedLogFacts": [
+    "2026-11-25T04:32:42.8734141Z Test Run Successful.",
+    "2026-11-25T04:32:42.8734600Z Total tests: 2",
+    "2026-11-25T04:32:42.8734967Z      Passed: 2",
+    "2026-11-25T04:32:42.9369157Z ArcadeDB passed both storage modes against its real backend."
+  ],
+  "assertions": {
+    "syncChecks": 26,
+    "asyncChecks": 26,
+    "fixtureCleanupComplete": true,
+    "nativeCases": 2,
+    "skipped": 0
+  },
+  "evidence": "Original successful native job, real constructor and immutable both-mode26-check/fixture cleanup assertions; compact retained CI receipt, not original raw case reports. No backend rerun or new baseline credit.",
+  "scope": "Historical real isolated product-backend baseline only. Current shared graph, managed-host/TLS/durability and broader interfaces remain separate.",
+  "cleanup": "Original successful workflow EXIT trap removes owned containers/volumes and fixture; it lacks explicit fixture-absence, image/cache/build-output cleanup assertions. These are not invented. Reconciliation uses RAM-only Git/GitHub reads with no local runtime or saved logs."
+}

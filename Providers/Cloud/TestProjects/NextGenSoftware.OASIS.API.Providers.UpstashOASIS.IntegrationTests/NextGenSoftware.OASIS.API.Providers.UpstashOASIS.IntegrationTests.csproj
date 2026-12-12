@@ -21,4 +21,13 @@
   <ItemGroup>
     <ProjectReference Include="..\..\NextGenSoftware.OASIS.API.Providers.UpstashOASIS\NextGenSoftware.OASIS.API.Providers.UpstashOASIS.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../Storage/NextGenSoftware.OASIS.API.Providers.VercelKVOASIS/NextGenSoftware.OASIS.API.Providers.VercelKVOASIS.csproj" />
+    <ProjectReference Include="../../../Storage/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.csproj" />
+    <Compile Include="../../../Shared/TestSupport/HyperDriveFeatureConformance.cs" Link="TestSupport/HyperDriveFeatureConformance.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../../Shared/TestSupport/NativeStorageCqlConformance.cs" Link="TestSupport/NativeStorageCqlConformance.cs" />
+    <Compile Include="../../../../Examples/CosmicCqlDemo/NativeIdentityWalkthrough.cs" Link="Demo/NativeIdentityWalkthrough.cs" />
+  </ItemGroup>
 </Project>

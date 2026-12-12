@@ -24,7 +24,7 @@ same IDs stay visible; the unrelated third Mongo record is excluded.
 ## C# example and execution
 
 The preset compiles the shared, commented
-[IdentityFederationWalkthrough](../../../Examples/CosmicCqlDemo/IdentityFederationWalkthrough.cs).
+[IdentityFederationWalkthrough](../../../../Examples/CosmicCqlDemo/IdentityFederationWalkthrough.cs).
 With activated providers and trusted per-source catalogues:
 
 ```csharp
@@ -119,4 +119,4 @@ then passed. No original source/key replacement, reset or write replay occurred.
 
 Scripts under Scripts/TestHosts: prepare-cosmic-dragonfly-linux.py,
 run-cosmic-dragonfly-linux.py and Run-CosmicDragonflyLinuxDemo.ps1.
-[Full resource/cleanup ledger](ENVIRONMENT_AND_CLEANUP_LEDGER.md).
+[Full resource/cleanup ledger](../ENVIRONMENT_AND_CLEANUP_LEDGER.md).

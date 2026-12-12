@@ -29,6 +29,11 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Remove="OracleSqliteHyperDriveTests.cs" Condition="'$(OracleRoutingTests)' != 'true'" />
+    <Compile Remove="OracleReplicationStatusNativeTests.cs" Condition="'$(OracleRoutingTests)' != 'true'" />
     <ProjectReference Include="../../NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.csproj" Condition="'$(OracleRoutingTests)' == 'true'" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../../Shared/TestSupport/HyperDriveFeatureConformance.cs" Link="TestSupport/HyperDriveFeatureConformance.cs" />
+    <ProjectReference Include="../../../Storage/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.csproj" />
   </ItemGroup>
 </Project>

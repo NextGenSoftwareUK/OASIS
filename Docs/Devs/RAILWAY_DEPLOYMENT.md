@@ -114,3 +114,12 @@ The Railway deployments are stopped and the volume is kept. `Neo4jOASIS` stays i
 | Variables set through the API did not take effect | Redeploy the service |
 | GitHub Actions queue clogged, including 22 stale "queued" runs that cannot be cancelled | Count only runs from the last 12 hours; cancel superseded runs; batch pushes; push a batch only under 35 queued, extra runs under 20 |
 | Boot source checks started every sidecar | Boot now starts none; a sidecar starts only for a real query |
+
+## Host profile, Holochain and the slim image
+
+- With `OASIS.Sandbox.Sidecars.OnDemand` true, the local Holochain conductor also runs on demand (name `HoloOASIS` in
+  `AlwaysOn`, `SIDECAR` log lines and `GET /api/admin/cql/sidecars`).
+- Service variable `OASIS_SANDBOX_RUNTIMES` (default `true`) is a Docker build argument. `false` leaves the sandbox
+  runtimes out; every `OASIS_SANDBOX_*` flag must then be off or start-up stops with an error. Staging uses `false`.
+- `OASIS.ONODE.HostProfile` and per-provider `ConnectionMode`: see [host profiles](ONODE_HOST_PROFILES_AND_PROVIDER_HOSTING.md).
+- A Railway variable holds at most 32,768 characters; `OASIS_DNA_JSON` is close to that, so omit keys equal to defaults.

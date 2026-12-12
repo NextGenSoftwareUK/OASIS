@@ -73,8 +73,8 @@ odoom64_ogengine_integration.cpp   (engine-level hooks)
 
 | Document | Description |
 |----------|-------------|
-| [../ARCHITECTURE.md](../ARCHITECTURE.md) | Full OASIS Omniverse architecture |
-| [../OGLib/README.md](../OGLib/README.md) | Shared C game integration library |
+| [../ARCHITECTURE.md](../../ARCHITECTURE.md) | Full OASIS Omniverse architecture |
+| [../OGLib/README.md](../../OGLib/README.md) | Shared C game integration library |
 
 ---
 

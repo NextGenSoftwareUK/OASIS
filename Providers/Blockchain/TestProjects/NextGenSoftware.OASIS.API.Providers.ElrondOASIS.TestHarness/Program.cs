@@ -8,6 +8,32 @@ namespace NextGenSoftware.OASIS.API.Providers.ElrondOASIS.TestHarness
     {
         static async Task Main(string[] args)
         {
+            var proxy = Environment.GetEnvironmentVariable("OASIS_MULTIVERSX_PROXY");
+
+            if (!string.IsNullOrWhiteSpace(proxy))
+            {
+                // The MultiversX chain simulator (Scripts/CI/chains/elrond.sh): fund a fresh key through the simulator, then run one real
+                // save and load round trip. Simulator EGLD only; no public network.
+                var secretKey = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)).ToLowerInvariant();
+                var address = ElrondOASIS.AddressForSecretKey(secretKey);
+                using (var http = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(60) })
+                {
+                    var state = System.Text.Json.JsonSerializer.Serialize(new[] { new { address, balance = "1000000000000000000000", nonce = 0 } });
+                    using var funded = await http.PostAsync(proxy.TrimEnd('/') + "/simulator/set-state",
+                        new System.Net.Http.StringContent(state, System.Text.Encoding.UTF8, "application/json"));
+                    if (!funded.IsSuccessStatusCode)
+                    {
+                        Console.WriteLine("FAIL  fund: " + await funded.Content.ReadAsStringAsync());
+                        return;
+                    }
+                }
+
+                await global::NextGenSoftware.OASIS.Providers.TestHarnessSupport.LocalChainRoundTrip.RoundTripAsync(new ElrondOASIS(proxy,
+                    Environment.GetEnvironmentVariable("OASIS_MULTIVERSX_CHAIN_ID")!, secretKey,
+                    Environment.GetEnvironmentVariable("OASIS_MULTIVERSX_KUBO")!, System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)));
+                return;
+            }
+
             Console.WriteLine("🚀 Elrond OASIS Provider Test Harness");
             Console.WriteLine("=====================================");
             Console.WriteLine();

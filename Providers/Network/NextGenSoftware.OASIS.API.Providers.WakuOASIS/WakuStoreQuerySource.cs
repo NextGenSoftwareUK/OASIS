@@ -1,14 +1,10 @@
 #nullable enable
 using System;
-using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
-using System.Security.Cryptography;
-using System.Text;
-using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
@@ -120,45 +116,8 @@ public sealed class WakuStoreQuerySource : KeyValueStorageProviderBase, ICosmicQ
             if (!hashes.TryGetValue(id, out var hash))
                 throw new InvalidDataException("The selected ID is outside the reviewed Waku catalogue.");
 
-            using var request = new HttpRequestMessage(HttpMethod.Get, Route + hash);
-            request.Headers.Accept.ParseAdd("application/json");
-            using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token);
-            response.EnsureSuccessStatusCode();
-            if (response.Content.Headers.ContentType?.MediaType != "application/json")
-                throw new InvalidDataException("Waku Store must return a JSON query response.");
-
-            await response.Content.LoadIntoBufferAsync(64 * 1024, token);
-            using var document = JsonDocument.Parse(await response.Content.ReadAsByteArrayAsync(token),
-                new JsonDocumentOptions { MaxDepth = 12 });
-            var root = RequireObject(document.RootElement);
-            var messages = root.GetProperty("messages");
-            if (root.GetProperty("statusCode").GetInt32() != 200 ||
-                root.TryGetProperty("paginationCursor", out _) || messages.GetArrayLength() > 1)
-                throw new InvalidDataException("Waku Store must return one complete exact hash selection.");
-
-            if (messages.GetArrayLength() == 0) return null!;
-
-            var entry = RequireObject(messages[0]);
-            var message = RequireObject(entry.GetProperty("message"));
-            var timestamp = message.GetProperty("timestamp").GetInt64();
-            if (entry.GetProperty("messageHash").GetString() != hash ||
-                entry.GetProperty("pubsubTopic").GetString() != PubsubTopic ||
-                message.GetProperty("contentTopic").GetString() != ContentTopic ||
-                timestamp <= 0 || message.GetProperty("ephemeral").GetBoolean())
-                throw new InvalidDataException("Waku Store returned a message outside the reviewed identity or topic.");
-
-            var payload = message.GetProperty("payload").GetBytesFromBase64();
-            var metadata = message.TryGetProperty("meta", out var meta) ? meta.GetBytesFromBase64() : Array.Empty<byte>();
-            using var digest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-            digest.AppendData(Encoding.UTF8.GetBytes(PubsubTopic));
-            digest.AppendData(payload);
-            digest.AppendData(Encoding.UTF8.GetBytes(ContentTopic));
-            digest.AppendData(metadata);
-            var timestampBytes = new byte[sizeof(long)];
-            BinaryPrimitives.WriteInt64BigEndian(timestampBytes, timestamp);
-            digest.AppendData(timestampBytes);
-            if (!digest.GetHashAndReset().AsSpan().SequenceEqual(Convert.FromHexString(hash.AsSpan(2))))
-                throw new InvalidDataException("Waku Store message content does not match the requested hash.");
+            var exact = await WakuExactStoreMessage.ReadAsync(client, Route + hash, hash, PubsubTopic, ContentTopic, token);
+            if (exact == null) return null!;
 
             var record = new NativeRecord(Source, hash, new Dictionary<string, object>
             {
@@ -166,8 +125,8 @@ public sealed class WakuStoreQuerySource : KeyValueStorageProviderBase, ICosmicQ
                 ["WakuMessageHash"] = hash,
                 ["WakuPubsubTopic"] = PubsubTopic,
                 ["WakuContentTopic"] = ContentTopic,
-                ["WakuTimestampNanoseconds"] = timestamp.ToString(CultureInfo.InvariantCulture),
-                ["WakuPayloadBytes"] = payload.Length
+                ["WakuTimestampNanoseconds"] = exact.Timestamp.ToString(CultureInfo.InvariantCulture),
+                ["WakuPayloadBytes"] = exact.Payload.Length
             });
             var mapped = NativeRecordHolonMapper.CreateHolon(owner, PType.WakuOASIS, record, NativeDataMapping.ForSource(Source));
             if (mapped.IsError) throw new InvalidDataException(mapped.Message);
@@ -179,14 +138,6 @@ public sealed class WakuStoreQuerySource : KeyValueStorageProviderBase, ICosmicQ
             row.Children = Array.Empty<IHolon>();
             row.ProviderUniqueStorageKey[PType.WakuOASIS] = hash;
             return StoredRecordJson.Serialize<IHolon>(row);
-        }
-
-        private static JsonElement RequireObject(JsonElement value)
-        {
-            var names = new HashSet<string>(StringComparer.Ordinal);
-            if (value.ValueKind != JsonValueKind.Object || value.EnumerateObject().Any(property => !names.Add(property.Name)))
-                throw new InvalidDataException("Waku Store must return a unique-field JSON object.");
-            return value;
         }
 
         public Task VerifyAsync(CancellationToken cancellationToken = default) => Unsupported();

@@ -75,8 +75,8 @@ Hexen II maps use the **Quake BSP** format. Use **TrenchBroom** (via `EditorInte
 
 | Document | Description |
 |----------|-------------|
-| [../ARCHITECTURE.md](../ARCHITECTURE.md) | Full OASIS Omniverse architecture |
-| [../OGLib/README.md](../OGLib/README.md) | Shared C game integration library |
+| [../ARCHITECTURE.md](../../ARCHITECTURE.md) | Full OASIS Omniverse architecture |
+| [../OGLib/README.md](../../OGLib/README.md) | Shared C game integration library |
 
 ---
 

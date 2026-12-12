@@ -34,7 +34,8 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS
             try
             {
                 using var lease = await OpenNativeAsync(null, cancellationToken);
-                var schema = await NativeTableColumnsAsync(lease.Connection, sourceName, cancellationToken);
+                await RequireExternalNativeSourceAsync(lease,sourceName,cancellationToken).ConfigureAwait(false);
+                var schema = await NativeTableColumnsAsync(lease.Connection, sourceName, cancellationToken,lease.Transaction);
                 var fields = schema.Select(column => column.Name).ToHashSet(StringComparer.Ordinal);
                 if (matches.Any(match => !fields.Contains(match.Field)) || selected.Any(column => !fields.Contains(column.Field)))
                     return ProjectionError("NATIVE_PROJECTION_QUERY_INVALID", "Every input must name an existing native column.");
@@ -42,7 +43,7 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS
                     .Select(column => column.Name).ToArray();
                 using var budget = new SqliteCqlReadBudget(lease.Connection, cancellationToken,
                     deadline: TimeSpan.FromSeconds(Math.Min(30, NativeImportOptions.ReadTimeout.TotalSeconds)));
-                using var command = lease.Connection.CreateCommand();
+                using var command = lease.CreateCommand();
                 command.CommandTimeout = Math.Max(1, (int)Math.Ceiling(NativeImportOptions.ReadTimeout.TotalSeconds));
                 var predicates = CompileNativePredicateSql(matches, command);
                 var outputs = new List<string> { "rowid" };

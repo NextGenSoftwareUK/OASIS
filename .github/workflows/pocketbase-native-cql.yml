@@ -1,0 +1,112 @@
+name: PocketBase native CQL restart
+
+on:
+  workflow_dispatch:
+  workflow_call:
+    secrets:
+      PRIVATE_SUBMODULE_PAT:
+        required: true
+  push:
+    branches: [Development]
+    paths:
+      - "Providers/Cloud/NextGenSoftware.OASIS.API.Providers.PocketBaseOASIS/**"
+      - "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.PocketBaseOASIS.IntegrationTests/PocketBaseNativeCqlTests.cs"
+      - ".github/workflows/pocketbase-native-cql.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  native-cql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the pinned companion revisions
+        id: dependencies
+        run: |
+          libraries="$(sed -n 's/^LIBRARIES_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          holochain="$(sed -n 's/^HOLOCHAIN_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          [[ "$libraries" =~ ^[a-f0-9]{40}$ && "$holochain" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$libraries" >> "$GITHUB_OUTPUT"
+          echo "holochain=$holochain" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.holochain }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Seed, query, restart and query native PocketBase records
+        working-directory: OASIS
+        shell: bash
+        run: |
+          set -euo pipefail
+          fixture="$(mktemp -d "$RUNNER_TEMP/oasis-pocketbase-cql.XXXXXXXX")"
+          server=""
+          stop() { if [[ -n "$server" ]] && kill -0 "$server" 2>/dev/null; then kill "$server"; wait "$server" || true; fi; server=""; }
+          trap 'stop; rm -rf -- "$fixture"' EXIT
+          curl -fsSL 'https://github.com/pocketbase/pocketbase/releases/download/v0.40.6/pocketbase_0.40.6_linux_amd64.zip' -o "$fixture/runtime.zip"
+          (cd "$fixture"; echo '0e1f609158ed945f809f8a02ae012aa0427129c66ebb63c1aee76f2c0309373f  runtime.zip' | sha256sum -c)
+          unzip -q "$fixture/runtime.zip" pocketbase -d "$fixture"; rm -- "$fixture/runtime.zip"; chmod +x "$fixture/pocketbase"
+          export COSMIC_POCKETBASE_ROOT="$fixture/root"
+          mkdir -m 700 "$COSMIC_POCKETBASE_ROOT"
+          password="$(openssl rand -hex 24)"; echo "::add-mask::$password"
+          printf '%s' "$password" > "$COSMIC_POCKETBASE_ROOT/admin-password"
+          python3 -c 'import json,uuid,sys; json.dump({"ids":[str(uuid.uuid4()) for _ in range(4)],"actor":str(uuid.uuid4()),"missing":str(uuid.uuid4())},open(sys.argv[1],"w"))' "$COSMIC_POCKETBASE_ROOT/identity.json"
+          "$fixture/pocketbase" superuser create cosmic-demo@example.invalid "$password" --dir="$fixture/data"
+          start() {
+            "$fixture/pocketbase" serve --http=127.0.0.1:18090 --dir="$fixture/data" >>"$fixture/server.log" 2>&1 &
+            server=$!
+            for attempt in {1..30}; do
+              if curl -fsS http://127.0.0.1:18090/api/health >/dev/null; then return 0; fi
+              sleep 1
+            done
+            cat "$fixture/server.log"; return 1
+          }
+          for phase in seed restart; do
+            start
+            if [[ "$phase" == seed ]]; then
+              export COSMIC_POCKETBASE_SEED=1
+              python3 - "$password" <<'PY'
+          import json, sys, urllib.request
+          def call(path, body, token=None):
+              headers = {"Content-Type": "application/json"}
+              if token: headers["Authorization"] = token
+              req = urllib.request.Request("http://127.0.0.1:18090" + path, json.dumps(body).encode(), headers)
+              return json.load(urllib.request.urlopen(req))
+          token = call("/api/collections/_superusers/auth-with-password",
+                       {"identity": "cosmic-demo@example.invalid", "password": sys.argv[1]})["token"]
+          fields = [{"name": n, "type": k} for n, k in [("oasis_id", "text"), ("parent_holon_id", "text"),
+                    ("holon_type", "number"), ("is_deleted", "bool"), ("data_json", "text")]]
+          fields[-1]["max"] = 4000000
+          call("/api/collections", {"name": "oasis_holons", "type": "base", "fields": fields,
+               "indexes": ["CREATE UNIQUE INDEX idx_cosmic_oasis_id ON oasis_holons (oasis_id)"]}, token)
+          print("created oasis_holons")
+          PY
+            else unset COSMIC_POCKETBASE_SEED; fi
+            dotnet test Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.PocketBaseOASIS.IntegrationTests               --filter 'FullyQualifiedName~PocketBaseNativeCqlTests' --results-directory "$fixture/results"               --logger "trx;LogFileName=$phase.trx"
+            python3 - "$fixture/results/$phase.trx" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          c = ET.parse(sys.argv[1]).find(".//{*}Counters").attrib
+          if c["total"] != "1" or c["passed"] != "1":
+              raise SystemExit(f"Expected one passing native PocketBase CQL test: {c}")
+          print("native PocketBase CQL passed")
+          PY
+            stop
+          done
+          ls "$COSMIC_POCKETBASE_ROOT"/write-*.ack "$COSMIC_POCKETBASE_ROOT/delete.ack"

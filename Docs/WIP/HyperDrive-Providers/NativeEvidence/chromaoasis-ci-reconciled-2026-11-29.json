@@ -1,0 +1,44 @@
+{
+  "provider": "ChromaOASIS",
+  "suite": "core-storage-v2",
+  "mode": "native",
+  "run": 45535697095,
+  "url": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/45535697095",
+  "source": "a4bbb0cfc30f22321b99eca99a94404e30cb3265",
+  "workflow": ".github/workflows/popular-providers-native-storage.yml",
+  "workflowSha256": "21732e4a063f8895f00a46602a0dea85780d5fe2c49195cc26331246fe06d199",
+  "nativeTest": "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.ChromaOASIS.IntegrationTests/ChromaNativeStorageConformanceTests.cs",
+  "nativeTestSha256": "6bc1f8d6e79aa0e5a8b251a09a0c21077fa0fcc5905f4269fd5cd86caabc8a53",
+  "jobs": [
+    {
+      "id": 138941622612,
+      "name": "storage (Chroma)",
+      "conclusion": "success"
+    }
+  ],
+  "sync": 26,
+  "async": 26,
+  "conclusion": "success",
+  "providerPath": "Providers/Storage/NextGenSoftware.OASIS.API.Providers.ChromaOASIS",
+  "providerTree": "1f433d978a9c1a8466fee39dc4647f474ba90482",
+  "currentParent": "b80e8903452e0cfba4ebb803f48c07a61c741d51",
+  "currentProviderTree": "1f433d978a9c1a8466fee39dc4647f474ba90482",
+  "providerTreeUnchanged": true,
+  "logSha256": "7412fbb6f4b69125a62b268c685bc63cfe9a768eb1f0932ead5d824605159c72",
+  "retainedLogFacts": [
+    "2026-11-25T04:26:52.8357267Z Test Run Successful.",
+    "2026-11-25T04:26:52.8357721Z Total tests: 2",
+    "2026-11-25T04:26:52.8358085Z      Passed: 2",
+    "2026-11-25T04:26:52.9049879Z Chroma passed both storage modes against its real backend."
+  ],
+  "assertions": {
+    "syncChecks": 26,
+    "asyncChecks": 26,
+    "fixtureCleanupComplete": true,
+    "nativeCases": 2,
+    "skipped": 0
+  },
+  "evidence": "Original successful native job, real constructor and immutable both-mode26-check/fixture cleanup assertions; compact retained CI receipt, not original raw case reports. No backend rerun or new baseline credit.",
+  "scope": "Historical real isolated product-backend baseline only. Current shared graph, managed-host/TLS/durability and broader interfaces remain separate.",
+  "cleanup": "Original successful workflow EXIT trap removes owned containers/volumes and fixture; it lacks explicit fixture-absence, image/cache/build-output cleanup assertions. These are not invented. Reconciliation uses RAM-only Git/GitHub reads with no local runtime or saved logs."
+}

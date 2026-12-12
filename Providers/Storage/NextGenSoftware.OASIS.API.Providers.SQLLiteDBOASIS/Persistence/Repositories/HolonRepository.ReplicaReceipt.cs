@@ -21,15 +21,19 @@ public partial class HolonRepository
             return Task.FromResult(ReplicaReceiptError("COSMIC_REPLICA_RECEIPT_OPTIONS_INVALID", "An exact SQLite receipt intent and binding are required."));
         try
         {
-            var plan = CommittedHolonReplicaReceiptProjection.Prepare(request);
+
             var settings = new SqliteConnectionStringBuilder(_dbContext.Database.GetDbConnection().ConnectionString);
             if (settings.Mode == SqliteOpenMode.Memory || settings.DataSource == ":memory:")
                 throw new InvalidOperationException("Historical receipt reads require an existing durable receiver.");
             settings.Mode = SqliteOpenMode.ReadOnly; settings.Pooling = false;
             using var connection = new SqliteConnection(settings.ToString()); connection.Open();
             using var transaction = connection.BeginTransaction(deferred: true);
-            if (SqliteStorageIdentity.Read(connection, transaction).BindingFingerprint != request.ExpectedStorage.BindingFingerprint)
+            using var budget=new SqliteCqlReadBudget(connection,token);
+            var actual=SqliteStorageIdentity.Read(connection,transaction);
+            if (actual.BindingFingerprint != request.ExpectedStorage.BindingFingerprint)
                 return Task.FromResult(ReplicaReceiptError("COSMIC_REPLICA_RECEIPT_STORAGE_MISMATCH", "The physical receiver differs from the reviewed binding."));
+            var target=ReadConcreteReplicaTargetCapture(connection,transaction,request.Original,actual,budget.Check);
+            var plan=CommittedHolonReplicaReceiptProjection.Prepare(request,target);
             using var command = connection.CreateCommand(); command.Transaction = transaction;
             command.CommandText = "SELECT RequestHash,ResultJson FROM CosmicWriteReceipt WHERE OperationId=$id LIMIT 2";
             command.Parameters.AddWithValue("$id", plan.OperationId.ToString("D"));
@@ -42,7 +46,7 @@ public partial class HolonRepository
                 if (reader.Read()) throw new InvalidDataException("Historical receipt identity is not unique.");
             }
             var evidence = CommittedHolonReplicaReceiptProjection.Project(request, plan, fingerprint, acknowledgement,
-                HolonReplicaHeadReadConsistency.NativeSnapshot);
+                HolonReplicaHeadReadConsistency.NativeSnapshot,target);
             token.ThrowIfCancellationRequested();
             return Task.FromResult(new OASISResult<CommittedHolonReplicaReceiptEvidence>(evidence) { IsLoaded = true });
         }

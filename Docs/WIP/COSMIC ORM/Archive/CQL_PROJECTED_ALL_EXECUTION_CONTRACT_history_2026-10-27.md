@@ -14,9 +14,9 @@ The existing composition executor enforces a query-wide budget by validating com
 
 Implementation entry points:
 
-- [Composition executor](../../../../OASIS%20Architecture/NextGenSoftware.OASIS.API.Core/Queries/CosmicProjectionCompositionExecutor.cs)
-- [Composition proof validator](../../../../OASIS%20Architecture/NextGenSoftware.OASIS.API.Core/Queries/CosmicProjectionCompositionProof.cs)
-- [Remaining work limits](../../../../OASIS%20Architecture/NextGenSoftware.OASIS.API.Core/Queries/CosmicProjectionCompositionExecutionLimits.cs)
+- [Composition executor](https://github.com/NextGenSoftwareUK/OASIS-API-Core/blob/567e038d25f1/Queries/CosmicProjectionCompositionExecutor.cs)
+- [Composition proof validator](https://github.com/NextGenSoftwareUK/OASIS-API-Core/blob/567e038d25f1/Queries/CosmicProjectionCompositionProof.cs)
+- [Remaining work limits](https://github.com/NextGenSoftwareUK/OASIS-API-Core/blob/567e038d25f1/Queries/CosmicProjectionCompositionExecutionLimits.cs)
 - [SQLite snapshot owner](../../../../Providers/Storage/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS/Persistence/Repositories/HolonRepository.Cql.Composition.cs)
 - [SQLite stage compiler](../../../../Providers/Storage/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS/Persistence/Repositories/HolonRepository.Cql.CompositionSql.cs)
 - [MongoDB stage compiler](../../../../Providers/Storage/NextGenSoftware.OASIS.API.Providers.MongoOASIS/MongoCqlTranslator.Composition.cs)

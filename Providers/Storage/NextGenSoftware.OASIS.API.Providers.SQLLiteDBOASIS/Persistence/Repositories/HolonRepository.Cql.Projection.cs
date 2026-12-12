@@ -70,6 +70,7 @@ public partial class HolonRepository
                 maximumResults=Math.Min(maximumResults,setProjection.Source.Options.MaximumResultRows);
             }
             var source = plan.Query.Source;
+            var typeFragments=RequireTypeFragmentSource(source) | RequireTypeFragmentSetSources(setProjection?.Source);
             var setSql=setProjection==null?null:CompileSetSql(setProjection.Source);
             var entitySql=setSql?.Result ?? (composition == null ? null : CompileEntityCompositionSql(composition));
             var translator = entitySql?.SourceTranslator ?? new CqlSqlTranslator(source.ReadAccess);
@@ -80,7 +81,13 @@ public partial class HolonRepository
             translator.Parameters.Add(new SqliteParameter("$projectionLimit", fetch));
             translator.Parameters.Add(new SqliteParameter("$projectionOffset", source.Offset));
             cancellationToken.ThrowIfCancellationRequested();
-            if (entitySql == null && fetch == 0 && !translator.HasRelationship) return new OASISResult<IReadOnlyList<CosmicProjectionRow>>(Array.Empty<CosmicProjectionRow>()) { IsLoaded = true };
+            if (entitySql == null && fetch == 0 && !translator.HasRelationship && !typeFragments && !source.ConcreteTypeManifests.Any()
+                && IsStoreUncreated())
+                return new OASISResult<IReadOnlyList<CosmicProjectionRow>>(Array.Empty<CosmicProjectionRow>()) { IsLoaded = true };
+            using var concrete=OpenConcreteReadScope(token:cancellationToken,querySource:true,deferSourceProof:true);
+            concrete.AdmitManifests(source.ConcreteTypeManifests);concrete.AdmitSet(setProjection?.Source);
+            concrete.RequireSourceProof();
+            if (entitySql == null && fetch == 0 && !translator.HasRelationship && !typeFragments) return new OASISResult<IReadOnlyList<CosmicProjectionRow>>(Array.Empty<CosmicProjectionRow>()) { IsLoaded = true };
 
             using var exclusive = _dbContext.GetService<IConcurrencyDetector>().EnterCriticalSection();
             var connection = (SqliteConnection)_dbContext.Database.GetDbConnection();
@@ -90,7 +97,7 @@ public partial class HolonRepository
             {
                 using var budget = new SqliteCqlReadBudget(connection, cancellationToken);
                 using var traversal = translator.HasRelationship || entitySql?.HasRelationship == true ? new SqliteCqlTraversalGuard(connection, budget.Check) : null;
-                var needsSnapshot = entitySql != null || source.GraphOptions != null || translator.HasRelationship;
+                var needsSnapshot = typeFragments || entitySql != null || source.GraphOptions != null || translator.HasRelationship;
                 if (needsSnapshot && _dbContext.Database.CurrentTransaction != null
                     && _dbContext.Database.CurrentTransaction.GetDbTransaction().IsolationLevel != IsolationLevel.Serializable)
                     return ProjectionCqlError("CQL_CONSISTENCY_UNSUPPORTED", "SQLite projection scope requires a serializable read owner.");
@@ -100,12 +107,12 @@ public partial class HolonRepository
                 try
                 {
                     budget.Check();
+                    if(setProjection==null)await ValidateTypeFragmentSourceAsync(source,budget.Check,cancellationToken).ConfigureAwait(false);
+                    else await ValidateTypeFragmentSetSourcesAsync(setProjection.Source,budget.Check,cancellationToken).ConfigureAwait(false);
                     // Mandatory scope validation must finish before the source
                     // window can hide another root's malformed traversal.
-                    await ValidateCqlRelationshipScopeAsync(translator, predicate, budget, traversal, cancellationToken).ConfigureAwait(false);
-                    if(setSql!=null)
-                        await ValidateCqlRelationshipScopeAsync(setSql.RightTranslator,setSql.RightPredicate,
-                            budget,traversal,cancellationToken).ConfigureAwait(false);
+                    if(setSql==null)
+                        await ValidateCqlRelationshipScopeAsync(translator,predicate,budget,traversal,cancellationToken).ConfigureAwait(false);
                     if (entitySql != null)
                     {
                         var options=composition?.Options??new CosmicEntityCompositionOptions(
@@ -121,44 +128,19 @@ public partial class HolonRepository
                     if (entitySql != null)
                         command.CommandText="/* COSMIC entity-stage projection */ SELECT " + columns + " FROM (" + entitySql.Rows
                             + ") AS Holon ORDER BY " + ordering + " LIMIT $projectionLimit";
+                    command.CommandText=ConcreteSql(command.CommandText);
                     foreach (var parameter in translator.Parameters)
                         command.Parameters.Add(new SqliteParameter(parameter.ParameterName, parameter.SqliteType) { Value = parameter.Value });
-                    var rows = new List<CosmicProjectionRow>();
-                    long bytes = 0;
-                    await using (var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false))
-                    {
-                        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
-                        {
-                            budget.Check(); traversal?.Check();
-                            if (rows.Count >= maximumResults) throw new SqliteCqlResourceException("Projection exceeds its declared result count.");
-                            var cells = new object[plan.Query.Columns.Count];
-                            bytes += 16;
-                            for (var column = 0; column < cells.Length; column++)
-                            {
-                                budget.Check();
-                                var state = reader.GetInt64(column * 2);
-                                var declared = plan.Query.Columns[column].ValueType;
-                                if (state == 3 || state is < 0 or > 3)
-                                    throw new InvalidDataException("Selected metadata path is ambiguous or has the wrong native domain.");
-                                cells[column] = state == 0 || state == 1 ? null
-                                    : DecodeProjectionCell(reader.GetValue(column * 2 + 1), declared);
-                                if (cells[column] == null && declared.IsValueType && Nullable.GetUnderlyingType(declared) == null)
-                                    throw new InvalidDataException("A selected non-nullable projection value is missing or null.");
-                                bytes += 16 + (cells[column] is string text ? ProjectionUtf8.GetByteCount(text) : 16);
-                                if (bytes > maximumPayloadBytes) throw new SqliteCqlResourceException("Projection exceeds its detached payload budget.");
-                            }
-                            rows.Add(new CosmicProjectionRow(cells));
-                        }
-                    }
+                    var rows=await ReadProjectionCellsWithinOwnerAsync(command,plan.Query.Columns,maximumResults,maximumPayloadBytes,budget,traversal,cancellationToken).ConfigureAwait(false);
                     budget.Check(); traversal?.Check();
                     if(selectedContinuation!=null)
                     {
                         if(setSql==null)throw new InvalidDataException("Selected set continuation requires its admitted native set read owner.");
-                        await selectedContinuation(connection,budget,traversal,rows.AsReadOnly()).ConfigureAwait(false);
+                        await selectedContinuation(connection,budget,traversal,rows).ConfigureAwait(false);
                         budget.Check();traversal?.Check();
                     }
                     transaction?.Commit(); budget.Check();
-                    return new OASISResult<IReadOnlyList<CosmicProjectionRow>>(rows.AsReadOnly()) { IsLoaded = true };
+                    return new OASISResult<IReadOnlyList<CosmicProjectionRow>>(rows) { IsLoaded = true };
                 }
                 catch (SqliteException cause) when (cause.SqliteErrorCode == 9) { budget.Check(); throw; }
             }
@@ -170,6 +152,7 @@ public partial class HolonRepository
         catch (SqliteCqlResourceException cause) { return ProjectionCqlError("CQL_QUERY_LIMIT", cause.Message, cause); }
         catch (SqliteException cause) when (cause.SqliteErrorCode == 18) { return ProjectionCqlError("CQL_QUERY_LIMIT", "Projection exceeds native record-size budget.", cause); }
         catch (CqlTranslationLimitException cause) { return ProjectionCqlError("CQL_QUERY_LIMIT", cause.Message, cause); }
+        catch (SqliteCqlConsistencyException cause) { return ProjectionCqlError("CQL_CONSISTENCY_UNSUPPORTED", cause.Message, cause); }
         catch (NotSupportedException cause) { return ProjectionCqlError("CQL_CAPABILITY_UNSUPPORTED", cause.Message, cause); }
         catch (OperationCanceledException cause) { return ProjectionCqlError("CQL_QUERY_CANCELLED", cause.Message, cause); }
         catch (Exception cause) { return ProjectionCqlError("CQL_QUERY_FAILED", "SQLite projection did not complete.", cause); }
@@ -213,6 +196,41 @@ public partial class HolonRepository
                 return Convert.ChangeType(integer, type, CultureInfo.InvariantCulture);
         }
         throw new InvalidDataException("Selected native scalar does not match its declared CLR domain.");
+    }
+
+    private static async Task<IReadOnlyList<CosmicProjectionRow>> ReadProjectionCellsWithinOwnerAsync(
+        SqliteCommand command,IReadOnlyList<CosmicProjectionColumn> columns,int maximumResults,int maximumPayloadBytes,
+        SqliteCqlReadBudget budget,SqliteCqlTraversalGuard traversal,CancellationToken token)
+    {
+        var rows = new List<CosmicProjectionRow>();
+        long bytes = 0;
+        await using (var reader = await command.ExecuteReaderAsync(token).ConfigureAwait(false))
+        {
+            while (await reader.ReadAsync(token).ConfigureAwait(false))
+            {
+                budget.Check(); traversal?.Check();
+                if (rows.Count >= maximumResults) throw new SqliteCqlResourceException("Projection exceeds its declared result count.");
+                var cells = new object[columns.Count];
+                bytes += 16;
+                for (var column = 0; column < cells.Length; column++)
+                {
+                    budget.Check();
+                    var state = reader.GetInt64(column * 2);
+                    var declared = columns[column].ValueType;
+                    if (state == 3 || state is < 0 or > 3)
+                        throw new InvalidDataException("Selected metadata path is ambiguous or has the wrong native domain.");
+                    cells[column] = state == 0 || state == 1 ? null
+                        : DecodeProjectionCell(reader.GetValue(column * 2 + 1), declared);
+                    if (cells[column] == null && declared.IsValueType && Nullable.GetUnderlyingType(declared) == null)
+                        throw new InvalidDataException("A selected non-nullable projection value is missing or null.");
+                    bytes += 16 + (cells[column] is string text ? ProjectionUtf8.GetByteCount(text) : 16);
+                    if (bytes > maximumPayloadBytes) throw new SqliteCqlResourceException("Projection exceeds its detached payload budget.");
+                }
+                rows.Add(new CosmicProjectionRow(cells));
+            }
+        }
+        budget.Check();traversal?.Check();
+        return rows.AsReadOnly();
     }
 
     private static OASISResult<IReadOnlyList<CosmicProjectionRow>> ProjectionCqlError(string code, string message, Exception cause = null)

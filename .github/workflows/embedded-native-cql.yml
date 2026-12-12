@@ -1,0 +1,107 @@
+name: DuckDB and LocalFile native CQL restart
+
+on:
+  workflow_dispatch:
+  workflow_call:
+    secrets:
+      PRIVATE_SUBMODULE_PAT:
+        required: true
+  push:
+    branches: [Development, work/mira-track4]
+    paths:
+      - "Providers/Storage/NextGenSoftware.OASIS.API.Providers.DuckDBOASIS/**"
+      - "Providers/Storage/NextGenSoftware.OASIS.API.Providers.LocalFileOASIS/**"
+      - "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.DuckDBOASIS.IntegrationTests/DuckDbCql*.cs"
+      - "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.LocalFileOASIS.IntegrationTests/LocalFileCql*.cs"
+      - "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.LocalFileOASIS.IntegrationTests/LocalFileNativeDataTests.cs"
+      - ".github/workflows/embedded-native-cql.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  native-cql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the pinned companion revisions
+        id: dependencies
+        run: |
+          libraries="$(sed -n 's/^LIBRARIES_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          holochain="$(sed -n 's/^HOLOCHAIN_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          [[ "$libraries" =~ ^[a-f0-9]{40}$ && "$holochain" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$libraries" >> "$GITHUB_OUTPUT"
+          echo "holochain=$holochain" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.holochain }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Native CQL on DuckDB and LocalFile, seeded once and reused by a fresh process
+        working-directory: OASIS
+        shell: bash
+        run: |
+          set -euo pipefail
+          state="$(mktemp -d "$RUNNER_TEMP/oasis-embedded-cql.XXXXXXXX")"
+          trap 'rm -rf -- "$state"' EXIT
+          duck=Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.DuckDBOASIS.IntegrationTests
+          local=Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.LocalFileOASIS.IntegrationTests
+          check() {
+            python3 - "$state/results/$1.trx" "$2" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          c = ET.parse(sys.argv[1]).find(".//{*}Counters").attrib
+          if c["total"] != sys.argv[2] or c["passed"] != sys.argv[2]:
+              raise SystemExit(f"{sys.argv[1]}: expected {sys.argv[2]} passing tests, got {c}")
+          print(sys.argv[1], c["passed"], "passed")
+          PY
+          }
+          if [[ "$GITHUB_REF_NAME" == work/mira-track4 ]]; then
+            dotnet test "$local" --filter "FullyQualifiedName~LocalFileNativeDataTests" -m:2 -nr:false -p:UseSharedCompilation=false --results-directory "$state/results" --logger "trx;LogFileName=local-native-data.trx"
+            check "local-native-data" 3
+            exit 0
+          fi
+          export OASIS_DUCKDB_CQL_STATE="$state/duckdb"
+          export OASIS_DUCKDB_CQL_CONNECTION="Data Source=$state/duckdb/source.duckdb"
+          export OASIS_LOCALFILE_CQL_STATE="$state/localfile"
+          for phase in seed reuse; do
+            dotnet test "$duck" --filter 'FullyQualifiedName~DuckDbCqlNativeTests' --results-directory "$state/results" --logger "trx;LogFileName=duck-$phase.trx"
+            check "duck-$phase" 1
+            dotnet test "$local" --filter 'FullyQualifiedName~LocalFileCqlNativeTests' --results-directory "$state/results" --logger "trx;LogFileName=local-$phase.trx"
+            check "local-$phase" 1
+          done
+          test -f "$OASIS_DUCKDB_CQL_STATE/demo-seed.json"; test -f "$OASIS_LOCALFILE_CQL_STATE/demo-seed.json"
+          dotnet test "$duck" --no-build --filter 'FullyQualifiedName~DuckDbCqlBreadthNativeTests' --results-directory "$state/results" --logger "trx;LogFileName=duck-breadth.trx"
+          python3 - "$state/results/duck-breadth.trx" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          c = ET.parse(sys.argv[1]).find(".//{*}Counters").attrib
+          if int(c["total"]) < 1 or c["passed"] != c["total"]:
+              raise SystemExit(f"DuckDB breadth: {c}")
+          print("DuckDB breadth", c["passed"], "passed")
+          PY
+          dotnet test "$local" --no-build --filter 'FullyQualifiedName~LocalFileCqlTests' --results-directory "$state/results" --logger "trx;LogFileName=local-cql.trx"
+          python3 - "$state/results/local-cql.trx" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          c = ET.parse(sys.argv[1]).find(".//{*}Counters").attrib
+          if int(c["total"]) < 1 or c["passed"] != c["total"]:
+              raise SystemExit(f"LocalFile CQL: {c}")
+          print("LocalFile CQL", c["passed"], "passed")
+          PY
+          dotnet test "$local" --no-build --filter 'FullyQualifiedName~LocalFileNativeDataTests' --results-directory "$state/results" --logger "trx;LogFileName=local-native-data.trx"
+          check "local-native-data" 3

@@ -10,8 +10,16 @@ SDK={'Nethereum':r'new (?:Nethereum\.)?Web3\b|new Web3CoreOASIS\b','Npgsql':r'ne
  'AWS SDK':r'new (?:Amazon\.[\w.]+\.)?Amazon(?:S3|DynamoDB)Client\b',
  'Google Firestore':r'FirestoreDb\.(?:Create|CreateAsync)|new FirestoreDbBuilder\b',
  'Azure Cosmos':r'new CosmosClient\b','Solnet':r'ClientFactory\.GetClient\(','IPFS client':r'new IpfsClient\b'}
+# Owner decision 2026-11-29 (ACTIONS-FOR-DAVID, retirement decision): these backing services are
+# discontinued or unreachable. Code is kept as historical; rows are reported as retired, never as pending work.
+RETIRED={
+ 'FaunaOASIS':'Retired 2026-11-29: hosted FaunaDB shut down (2025)',
+ 'VercelKVOASIS':'Retired 2026-11-29: Vercel KV retired; stores moved to Upstash (UpstashOASIS)',
+ 'PolybaseOASIS':'Retired 2026-11-29: testnet.polybase.xyz no longer serves Polybase',
+ 'BasechainOASIS':'Retired 2026-11-29: Loom Basechain RPC endpoints unreachable',
+ 'LoomOASIS':'Retired 2026-11-29: Loom Basechain RPC endpoints unreachable'}
 # Explicit product roles override inherited template capabilities and incidental crypto SDK imports.
-NON_STORAGE=set("CargoOASIS HolonymOASIS ProofOfHumanityOASIS SelfProtocolOASIS CivicOASIS ReclaimProtocolOASIS BittensorOASIS GaladrielOASIS RitualOASIS IntelOpenVINOOASIS MapboxOASIS GoogleMapsOASIS GOMapOASIS HEREMapsOASIS MapLibreOASIS NianticLightshipOASIS WRLD3DOASIS ReadyPlayerMeOASIS DecentralandOASIS TheSandboxOASIS DuneAnalyticsOASIS CovalentOASIS TheGraphOASIS SubqueryOASIS GoldskyOASIS NansenOASIS ZapperOASIS BlockscoutOASIS MoralisOASIS MoralisStreamsOASIS AlchemyOASIS AnkrOASIS InfuraOASIS QuickNodeOASIS TenderlyOASIS ReservoirOASIS ENSOASIS ENSOffchainOASIS PolygonIDOASIS PrivyOASIS PrivyServerWalletsOASIS zkPassOASIS GitcoinPassportOASIS SuiZkLoginOASIS SafeOASIS ZkSyncSSOOASIS WorldIDOASIS LayerZeroOASIS PushProtocolOASIS WakuOASIS AkashOASIS LivepeerOASIS TemporalOASIS OrionProtocolOASIS LitProtocolOASIS".split())
+NON_STORAGE=set("CargoOASIS HolonymOASIS ProofOfHumanityOASIS SelfProtocolOASIS CivicOASIS ReclaimProtocolOASIS BittensorOASIS RitualOASIS IntelOpenVINOOASIS MapboxOASIS GoogleMapsOASIS GOMapOASIS HEREMapsOASIS MapLibreOASIS NianticLightshipOASIS WRLD3DOASIS ReadyPlayerMeOASIS DecentralandOASIS TheSandboxOASIS DuneAnalyticsOASIS CovalentOASIS TheGraphOASIS SubqueryOASIS GoldskyOASIS NansenOASIS BlockscoutOASIS MoralisOASIS MoralisStreamsOASIS AlchemyOASIS AnkrOASIS InfuraOASIS QuickNodeOASIS TenderlyOASIS ReservoirOASIS ENSOASIS ENSOffchainOASIS PolygonIDOASIS PrivyOASIS PrivyServerWalletsOASIS zkPassOASIS GitcoinPassportOASIS SuiZkLoginOASIS SafeOASIS ZkSyncSSOOASIS WorldIDOASIS LayerZeroOASIS PushProtocolOASIS WakuOASIS AkashOASIS LivepeerOASIS TemporalOASIS OrionProtocolOASIS LitProtocolOASIS".split())
 FAMILY_NAMES={
  'IPFS/content-addressed':{'FilecoinOASIS'},
  'Document':set("FirebaseOASIS AppwriteOASIS FaunaOASIS ConvexOASIS PocketBaseOASIS PolybaseOASIS GUNOASIS OrbitDBOASIS PouchDBOASIS SurrealDBOASIS AWSOASIS GoogleCloudOASIS".split()),
@@ -98,7 +106,7 @@ def source_text(project):
  return '\n'.join(p.read_text(encoding='utf-8-sig',errors='replace') for p in sorted(source_files(project.parent)))
 
 def node_sdk_evidence(directory):
- known={'arweave','near-api-js','@cosmjs/stargate','@cosmjs/cosmwasm','@polkadot/api','@mysten/sui','@aptos-labs/ts-sdk','@solana/web3.js'}
+ known={'arweave','near-api-js','@cosmjs/stargate','@cosmjs/cosmwasm','@polkadot/api','@mysten/sui','@aptos-labs/ts-sdk','@solana/web3.js','@lancedb/lancedb'}
  found=[]
  for current,dirs,files in os.walk(directory):
   dirs[:]=[d for d in dirs if d not in {'bin','obj','node_modules','.git'}]
@@ -144,6 +152,7 @@ def reviewed_sdk_gap(name,project):
 def build():
  registry=json.loads((DEST/'CONFORMANCE_RESULTS.json').read_text(encoding='utf-8-sig'))
  evidence={r['provider']:r for r in registry['results']};rows=[]
+ overrides=json.loads((DEST/'PROVIDER_INVENTORY_OVERRIDES.json').read_text(encoding='utf-8-sig'))['providers']
  for project in sorted(projects()):
   rel=project.relative_to(ROOT)
   if rel.parts[1]=='Template' or not project.stem.startswith('NextGenSoftware.OASIS.API.Providers.') or any(EXCLUDED.search(p) for p in rel.parts):continue
@@ -173,12 +182,19 @@ def build():
   if gap:blockers.append(gap)
   elif not sdk:blockers.append('Real SDK/API not yet source-reviewed')
   sdk_text='Yes - '+', '.join(sdk) if sdk else ('No - reviewed missing adapter' if gap else 'No - unverified')
+  override=overrides.get(name)
+  if override:
+   if e and e['suite']==registry.get('currentCoreSuite') and e['mode']=='native':
+    raise ValueError('Inventory role override cannot replace native storage evidence: '+name)
+   role=override['family'];status=override['status'];blockers=override['blockers']
+   sdk_text=override.get('sdk',sdk_text)
   blockers=list(dict.fromkeys(blockers))
+  if name in RETIRED:status='Retired';blockers=[RETIRED[name]]
   rows.append(f"| [{name}](../../../{rel.as_posix()}) | {role} | {sdk_text} | {status} | {'; '.join(blockers) or 'None recorded within suite scope'} |")
  header=f'''# Provider breadth-first status matrix
 
 Generated from **{len(rows)} shipping provider projects** by `python Scripts/Providers/update_provider_matrix.py`.
-Current roles: **{sum("| Non-storage |" in row for row in rows)} non-storage**, **{sum("| Non-storage |" not in row for row in rows)} storage/specialized-storage**. SDK/API source evidence remains unverified for **{sum("| No - unverified |" in row for row in rows)}** providers; **{sum("| No - reviewed missing adapter |" in row for row in rows)}** have hash-bound source reviews proving the current adapter is missing.
+Retired (code kept as historical): **{sum('| Retired |' in row for row in rows)}**. Current roles: **{sum("| Non-storage |" in row for row in rows)} non-storage**, **{sum("| Non-storage |" not in row for row in rows)} storage/specialized-storage**. SDK/API source evidence remains unverified for **{sum("| No - unverified |" in row for row in rows)}** providers; **{sum("| No - reviewed missing adapter |" in row for row in rows)}** have hash-bound source reviews proving the current adapter is missing.
 
 Current required storage suite: **{registry.get('currentCoreSuite','core-storage-v1')}**. Earlier-suite totals remain historical and do not establish a current-suite pass.
 
@@ -186,18 +202,18 @@ One row per provider project; tests/harness/demo and provider-template projects 
 
 **SDK Yes means detected client construction/use, service HTTP calls, or a declared Node SDK imported by bridge source; it is not live acceptance, an installed runtime, or full implementation. No distinguishes unverified evidence from reviewed missing adapters.** Negative reviews apply only while every reviewed source hash and the complete source-file set still match; changed or added sources revert to unverified. Referenced provider namespaces actually used by source are followed; unused project references do not earn SDK credit; package presence alone does not earn Yes. Non-storage products use capability-v1 identity/activation/read-only service checks, not storage CRUD. Persistent search/vector databases remain storage; chain indexers/maps/AI/wallet/auth services are Non-storage. Existing provider-specific test totals are NOT shared conformance passes.
 
-`CONFORMANCE_RESULTS.json` holds hash-bound reports with suite/version and controlled/native mode. Until every applicable provider passes, global HyperDrive failover/load-balancing/replication is deferred; depth work follows afterward. No100% certification from this inventory. Initial v1 harness control: both sync/async model runs passed all52 contract checks; LocalFile native runs stopped at avatar-save acknowledgement (2/52), retained below. SQL90 unit passes include family-identity controls and are not shared native conformance.
+`CONFORMANCE_RESULTS.json` holds hash-bound reports with suite/version and controlled/native mode. Until every applicable provider passes, global HyperDrive failover/load-balancing/replication is deferred; depth work follows afterward. No100% certification from this inventory. Historical v1 harness control passed52model checks; its early LocalFile2/52failure is superseded by the scoped native52/52receipt in the provider row. Historical failures remain recovery evidence, not current acceptance labels. SQL90 unit passes include family-identity controls and are not shared native conformance.
 
 Family order: EVM, SQL (Oracle priority), Document (AWS priority), key-value/object (AWS S3 priority), IPFS, non-EVM, remaining families. Time-box approximately one working day per family, record blockers then move on. No Polkadot/NEAR/SQLite depth work in this pass.
 
 | Family | Shared owner | Breadth work | Time-box |
 |---|---|---|---|
-| EVM | Existing Nethereum Web3CoreOASISBaseProvider | Ethereum/Arbitrum/Polygon V2 share one base; 4factory controls/BootLoader build pass, 6native cases blocked by local config | Started 26 Oct; ~1 day |
+| EVM | Existing Nethereum Web3CoreOASISBaseProvider | Ethereum/Arbitrum/Polygon shared core-storage-v2 native52/52 accepted on isolated Hardhat through the shipping Nethereum base; product-native AvalancheGo/BSC receipts retained in their rows. Hosted and current shared-graph acceptance remain separate | Started 26 Oct; ~1 day |
 | SQL | PostgreSqlFamilyProviderBase reusing canonical PostgreSQLOASIS / Npgsql | PostgreSQL and Oracle v2 native52/52PASS; PostgreSQL shared collection counts fixed with original-fixture read2PASS; Cockroach/Timescale/Neon thin facades; DuckDB native52/52, MotherDuck shares DuckDB policy (cloud open), other product-native runs pending | Foundation started 26 Oct; ~1 day |
 | Document | Existing Mongo/Azure Cosmos/Firestore owners; DynamoDB owner for AWS alias + shared record policy | Mongo, Azure Cosmos, Google Firestore, AWS alias and DynamoDB native52/52PASS each; AWS official SDK on local3.3.2/new synthetic store, all5native tables empty; historical data not restored/cloud acceptance pending; Convex native52/52 on official retained engine with shared encrypted policy and real companion | Started 26 Oct; ~1 day |
-| Key-value/object | Existing KeyValueStorageProviderBase / S3StorageProviderBase / native transports | Redis v2 and hosted Upstash REST native52/52PASS each; KeyDB/Valkey/Dragonfly/Garnet thin shared facades52/52CONTROLLED each/native pending; AWSS3 adapter native52/52 on CI MinIO; shipping MinIO shared S3 facade native52/52; ThreeFold52/52CONTROLLED/QSS gates open | Started 26 Oct; ~1 day |
+| Key-value/object | Existing KeyValueStorageProviderBase / S3StorageProviderBase / native transports | Redis v2 and hosted Upstash REST native52/52PASS each; KeyDB/Valkey/Dragonfly/Garnet native52/52 each (retained scoped receipts; hosted/current shared-graph gates separate); AWSS3 adapter native52/52 on CI MinIO; shipping MinIO shared S3 facade native52/52; ThreeFold52/52CONTROLLED/QSS gates open | Started 26 Oct; ~1 day |
 | IPFS/content-addressed | Existing IPFS owner + encrypted record policy; distinct pin/Lotus transports | IPFS native52/52 summary recovered with exact registry hash; retained runtime/key/lifecycle acceptance remains separate; Pinata/Filecoin record-contract gaps recorded before extraction | Started 26 Oct; ~1 day |
-| Non-EVM | Existing encrypted record/version/query helpers + native SDK transports | Solana native4/52: read-only probe proves referenced memo chunk unavailable during collection decoding; fail-closed, original fixtures preserved. Baseline only, no contract/fee/recovery depth | Started 26 Oct; ~1 day |
+| Non-EVM | Existing encrypted record/version/query helpers + native SDK transports | Solana fresh Agave4.3.0 native52/52 accepted with owned cleanup; other accepted native chain receipts remain scoped in their rows. Original missing memo-chunk recovery/retained-ledger compatibility and hosted writes remain open | Started 26 Oct; ~1 day |
 | Graph/federated/filesystem/other | Existing native owners | Neo4j native52/52PASS with all304preexistinggraph elements unchanged; SOLID native52/52 summary recovered with exact hash, lifecycle/private-federation gates open | Started 27 Oct; ~1 day |
 | Non-storage | NonStorageConformance / capability-v1 | ActivityPub Social/Network native5/5PASS with guarded real public Mastodon GETs and291controlled regressions; other native capability bindings pending, controlled shared harness7PASS | Foundation started 26 Oct; ~1 day |
 

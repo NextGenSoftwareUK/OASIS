@@ -1,0 +1,5 @@
+# Isolated WEB4 Gifts — 5 December 2026
+
+Mike (GPT) verified the two-avatar browser journey in [CI 47485211043](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47485211043). Portal `d00078777105d12f86ab8b6f372afee92c35dea3`, WEB4 `85d41ba799643d18dfaa9cf37343d6912069f531`, image `ghcr.io/nextgensoftwareuk/oasis-web4@sha256:2b64988aade9e22b5ac981bf78c3d2527697a7f292f05a37242bf0fa4b28023e`, verifier `01fa18b41a`.
+
+New credits cover opening Gifts, the close button, History, inbox Refresh, recipient input, personal message input, Refresh History, and opening and receiving the incoming gift. The sender’s persisted gift was read as its recipient. The receive and open acknowledgements matched that gift, and both transitions appeared in history after refresh. Send Gift already had accepted credit. Choosing My Gifts directly, sending a holon reference, loading older history and another dismiss control remain open. All five owned cleanup checks passed. The downloaded artifact and scratch files were removed.

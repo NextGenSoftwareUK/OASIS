@@ -217,37 +217,9 @@ namespace NextGenSoftware.OASIS.API.Providers.MoralisOASIS
         }
 
         // IOASISNFTProvider Methods
-        public async Task<OASISResult<IWeb3NFTTransactionResponse>> SendNFTAsync(ISendWeb3NFTRequest request)
-        {
-            try
-            {
-                if (!IsProviderActivated)
-                {
-                    var activateResult = await ActivateProviderAsync();
-                    if (activateResult.IsError)
-                    {
-                        var result = new OASISResult<IWeb3NFTTransactionResponse>(null);
-                        OASISErrorHandling.HandleError(ref result, $"Failed to activate Moralis provider: {activateResult.Message}");
-                        return result;
-                    }
-                }
-
-                // Moralis Web3 Data API is read-only - it doesn't support sending NFTs
-                // For sending NFTs, you need to use a blockchain SDK (like Nethereum for EVM chains)
-                // or interact directly with the blockchain
-                // Moralis can be used to query NFT data after the transaction
-                return new OASISResult<IWeb3NFTTransactionResponse>(null) 
-                { 
-                    Message = "Moralis Web3 Data API is read-only. Use blockchain SDK (e.g., Nethereum) to send NFTs, then query results via Moralis." 
-                };
-            }
-            catch (Exception ex)
-            {
-                var result = new OASISResult<IWeb3NFTTransactionResponse>(null);
-                OASISErrorHandling.HandleError(ref result, $"Error sending NFT: {ex.Message}", ex);
-                return result;
-            }
-        }
+        /// <summary>ERC-721 safeTransferFrom signed with OwnerPrivateKey on the chain behind <see cref="RpcUrl"/>; Moralis then indexes the result.</summary>
+        public Task<OASISResult<IWeb3NFTTransactionResponse>> SendNFTAsync(ISendWeb3NFTRequest request)
+            => SendErc721Async(request);
 
         public OASISResult<IWeb3NFTTransactionResponse> SendNFT(ISendWeb3NFTRequest request)
         {

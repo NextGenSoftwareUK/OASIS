@@ -1,0 +1,89 @@
+name: HyperDrive triad failover and replication
+
+on:
+  push:
+    branches: [Development]
+    paths:
+      - '.github/workflows/hyperdrive-triad.yml'
+      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core.HyperDrive.IntegrationTests/MongoSqliteSqlServerTriadHyperDriveTests.cs'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  triad:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: OASIS
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the recorded sibling revisions
+        id: dependencies
+        run: |
+          for key in LIBRARIES_COMMIT HOLOCHAIN_COMMIT; do
+            revision="$(sed -n "s/^$key=//p" Docker/oasis-dependency-versions.env)"
+            [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
+            echo "$key=$revision" >> "$GITHUB_OUTPUT"
+          done
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.LIBRARIES_COMMIT }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.HOLOCHAIN_COMMIT }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Run the three-provider failover, replication and balancing test on owned containers
+        run: |
+          password="Oasis-$(openssl rand -hex 16)!"
+          echo "::add-mask::$password"
+          mongo="" sql=""
+          cleanup() {
+            status=$?
+            if (( status != 0 )); then
+              [[ -n "$mongo" ]] && docker logs --tail 20 "$mongo" || true
+              [[ -n "$sql" ]] && docker logs --tail 20 "$sql" || true
+            fi
+            [[ -n "$mongo" ]] && docker rm -fv "$mongo" >/dev/null || true
+            [[ -n "$sql" ]] && docker rm -fv "$sql" >/dev/null || true
+            exit "$status"
+          }
+          trap cleanup EXIT
+          mongo="$(docker run -d --network host mongo:7.0 --replSet triadRs --port 27031 --bind_ip 127.0.0.1)"
+          sql="$(docker run -d -p 127.0.0.1:1433:1433 -e ACCEPT_EULA=Y -e "MSSQL_SA_PASSWORD=$password" mcr.microsoft.com/mssql/server:2022-latest)"
+          for attempt in $(seq 1 60); do
+            if docker exec "$mongo" mongosh --port 27031 --quiet --eval 'db.runCommand({ping:1}).ok' 2>/dev/null | grep -q 1; then break; fi
+            [[ "$attempt" != 60 ]]; sleep 2
+          done
+          docker exec "$mongo" mongosh --port 27031 --quiet --eval 'rs.initiate({_id:"triadRs",members:[{_id:0,host:"127.0.0.1:27031"}]})'
+          for attempt in $(seq 1 90); do
+            if docker exec -e "P=$password" "$sql" bash -c '/opt/mssql-tools18/bin/sqlcmd -C -S 127.0.0.1 -U sa -P "$P" -Q "SELECT 1"' >/dev/null 2>&1; then break; fi
+            [[ "$attempt" != 90 ]]; sleep 2
+          done
+          export OASIS_TRIAD_MONGODB_URI="mongodb://127.0.0.1:27031/?replicaSet=triadRs&serverSelectionTimeoutMS=3000"
+          export OASIS_TRIAD_SQLSERVER="127.0.0.1,1433" OASIS_TRIAD_SQLSERVER_PASSWORD="$password"
+          dotnet test "OASIS Architecture/NextGenSoftware.OASIS.API.Core.HyperDrive.IntegrationTests"             -p:PrioritySqlRoutingTests=true --filter "FullyQualifiedName~MongoSqliteSqlServerTriad"             -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=normal"             --logger "trx;LogFileName=triad.trx" --results-directory "$RUNNER_TEMP/triad"
+          python3 - "$RUNNER_TEMP/triad/triad.trx" <<'PY'
+          import sys
+          import xml.etree.ElementTree as ET
+          results = ET.parse(sys.argv[1]).findall(".//{*}UnitTestResult")
+          assert len(results) == 1 and results[0].get("outcome") == "Passed", [(r.get("testName"), r.get("outcome")) for r in results]
+          print("Triad failover, replication and balancing passed with no skips.")
+          PY
