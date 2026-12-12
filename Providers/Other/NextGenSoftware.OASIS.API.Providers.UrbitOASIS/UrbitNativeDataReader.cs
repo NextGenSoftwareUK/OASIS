@@ -147,7 +147,10 @@ public sealed class UrbitNativeDataReader : INativeDataQueryProvider
         try
         {
             var settings = Settings.Capture(connection);
-            using var client = new HttpClient(NativeConnectionGuard.CreateGuardedHttpHandler())
+            // Only the checked ship cookie is sent: the handler must not also store and resend the login cookies.
+            var handler = (SocketsHttpHandler)NativeConnectionGuard.CreateGuardedHttpHandler();
+            handler.UseCookies = false;
+            using var client = new HttpClient(handler)
             {
                 BaseAddress = settings.Endpoint,
                 MaxResponseContentBufferSize = 4 * 1024 * 1024

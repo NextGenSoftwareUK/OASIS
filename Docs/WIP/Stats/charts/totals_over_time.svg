@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 295" width="900" height="295" role="img" aria-label="All-time downloads over time"><style>
+svg{--bg:#ffffff;--ink:#191919;--ink2:#666666;--grid:#e6e6e6;--s1:#257de0;--s2:#f47230;--neg:#ec4647}
+@media (prefers-color-scheme:dark){svg{--bg:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#333333;--s1:#338ced;--s2:#e76624;--neg:#eb6263}}
+text{font:12px system-ui,-apple-system,'Segoe UI',sans-serif;fill:var(--ink2)}
+.t{font-size:15px;font-weight:600;fill:var(--ink)}.v{fill:var(--ink)}.g{stroke:var(--grid);stroke-width:1}
+</style><rect width="900" height="295" style="fill:var(--bg)"/><text class="t" x="16" y="26">All-time downloads over time</text><text x="16" y="45">Each panel has its own scale. NuGet and combined dots are dated snapshots; npm is daily.</text>
+<line class="g" x1="60" x2="290" y1="260.0" y2="260.0"/><text x="54" y="264.0" text-anchor="end">0</text>
+<line class="g" x1="60" x2="290" y1="218.8" y2="218.8"/><text x="54" y="222.8" text-anchor="end">200K</text>
+<line class="g" x1="60" x2="290" y1="177.5" y2="177.5"/><text x="54" y="181.5" text-anchor="end">400K</text>
+<line class="g" x1="60" x2="290" y1="136.2" y2="136.2"/><text x="54" y="140.2" text-anchor="end">600K</text>
+<line class="g" x1="60" x2="290" y1="95.0" y2="95.0"/><text x="54" y="99.0" text-anchor="end">800K</text>
+<text class="v" x="60" y="83">Combined: 720,683</text>
+<polyline points="60.0,207.2 153.8,196.4 286.1,112.9 290.0,111.4" style="fill:none;stroke:var(--s1);stroke-width:2;stroke-linejoin:round;stroke-linecap:round"/>
+<circle cx="60.0" cy="207.2" r="4" style="fill:var(--s1);stroke:var(--bg);stroke-width:2"><title>2026-06-11: 256,000</title></circle>
+<circle cx="153.8" cy="196.4" r="4" style="fill:var(--s1);stroke:var(--bg);stroke-width:2"><title>2026-08-23: 308,409</title></circle>
+<circle cx="286.1" cy="112.9" r="4" style="fill:var(--s1);stroke:var(--bg);stroke-width:2"><title>2026-12-04: 713,408</title></circle>
+<circle cx="290.0" cy="111.4" r="4" style="fill:var(--s1);stroke:var(--bg);stroke-width:2"><title>2026-12-07: 720,683</title></circle>
+<text x="60" y="278">11 Jun 2026</text><text x="290" y="278" text-anchor="end">07 Dec 2026</text>
+<line class="g" x1="350" x2="580" y1="260.0" y2="260.0"/><text x="344" y="264.0" text-anchor="end">0</text>
+<line class="g" x1="350" x2="580" y1="218.8" y2="218.8"/><text x="344" y="222.8" text-anchor="end">200K</text>
+<line class="g" x1="350" x2="580" y1="177.5" y2="177.5"/><text x="344" y="181.5" text-anchor="end">400K</text>
+<line class="g" x1="350" x2="580" y1="136.2" y2="136.2"/><text x="344" y="140.2" text-anchor="end">600K</text>
+<line class="g" x1="350" x2="580" y1="95.0" y2="95.0"/><text x="344" y="99.0" text-anchor="end">800K</text>
+<text class="v" x="350" y="83">NuGet: 699,821</text>
+<polyline points="350.0,207.2 443.8,199.0 576.1,117.0 580.0,115.7" style="fill:none;stroke:var(--s1);stroke-width:2;stroke-linejoin:round;stroke-linecap:round"/>
+<circle cx="350.0" cy="207.2" r="4" style="fill:var(--s1);stroke:var(--bg);stroke-width:2"><title>2026-06-11: 256,000</title></circle>
+<circle cx="443.8" cy="199.0" r="4" style="fill:var(--s1);stroke:var(--bg);stroke-width:2"><title>2026-08-23: 295,992</title></circle>
+<circle cx="576.1" cy="117.0" r="4" style="fill:var(--s1);stroke:var(--bg);stroke-width:2"><title>2026-12-04: 693,423</title></circle>
+<circle cx="580.0" cy="115.7" r="4" style="fill:var(--s1);stroke:var(--bg);stroke-width:2"><title>2026-12-07: 699,821</title></circle>
+<text x="350" y="278">11 Jun 2026</text><text x="580" y="278" text-anchor="end">07 Dec 2026</text>
+<line class="g" x1="640" x2="870" y1="260.0" y2="260.0"/><text x="634" y="264.0" text-anchor="end">0</text>
+<line class="g" x1="640" x2="870" y1="218.8" y2="218.8"/><text x="634" y="222.8" text-anchor="end">7,500</text>
+<line class="g" x1="640" x2="870" y1="177.5" y2="177.5"/><text x="634" y="181.5" text-anchor="end">15K</text>
+<line class="g" x1="640" x2="870" y1="136.2" y2="136.2"/><text x="634" y="140.2" text-anchor="end">22.5K</text>
+<line class="g" x1="640" x2="870" y1="95.0" y2="95.0"/><text x="634" y="99.0" text-anchor="end">30K</text>
+<text class="v" x="640" y="83">npm: 20,862</text>
+<polyline points="640.0,250.5 641.5,248.1 642.9,247.4 644.4,246.0 645.8,245.9 647.3,241.9 648.7,227.4 650.2,226.1 651.6,216.6 653.1,214.9 654.6,214.3 656.0,205.4 657.5,203.3 658.9,202.7 660.4,202.5 661.8,202.4 663.3,200.8 664.7,200.1 666.2,199.9 667.7,199.7 669.1,199.4 670.6,198.9 672.0,198.8 673.5,198.7 674.9,198.1 676.4,197.7 677.8,197.6 679.3,197.5 680.8,197.3 682.2,196.6 683.7,196.5 685.1,196.3 686.6,196.2 688.0,196.2 689.5,196.1 690.9,196.1 692.4,196.0 693.9,195.5 695.3,195.1 696.8,194.9 698.2,194.6 699.7,194.1 701.1,193.9 702.6,193.8 704.1,193.7 705.5,193.7 707.0,193.4 708.4,193.1 709.9,192.9 711.3,192.8 712.8,192.7 714.2,192.7 715.7,192.6 717.2,191.7 718.6,191.6 720.1,191.5 721.5,191.3 723.0,191.2 724.4,190.9 725.9,190.7 727.3,190.2 728.8,190.1 730.3,190.0 731.7,189.9 733.2,187.6 734.6,187.5 736.1,187.5 737.5,187.3 739.0,187.1 740.4,187.0 741.9,186.9 743.4,186.8 744.8,186.7 746.3,186.2 747.7,185.8 749.2,185.4 750.6,185.2 752.1,185.1 753.5,184.7 755.0,184.6 756.5,184.4 757.9,184.3 759.4,184.1 760.8,183.9 762.3,183.7 763.7,183.5 765.2,183.3 766.6,182.8 768.1,182.5 769.6,182.3 771.0,182.1 772.5,181.9 773.9,181.8 775.4,181.6 776.8,181.5 778.3,181.2 779.7,180.5 781.2,180.0 782.7,179.4 784.1,179.3 785.6,178.9 787.0,178.8 788.5,175.2 789.9,174.4 791.4,173.9 792.8,173.9 794.3,173.6 795.8,173.3 797.2,173.1 798.7,172.8 800.1,172.8 801.6,172.8 803.0,172.6 804.5,172.0 805.9,171.8 807.4,171.5 808.9,171.3 810.3,171.0 811.8,170.0 813.2,162.9 814.7,161.4 816.1,160.5 817.6,159.9 819.1,159.7 820.5,159.3 822.0,158.9 823.4,158.5 824.9,158.3 826.3,157.9 827.8,157.5 829.2,157.0 830.7,156.7 832.2,156.3 833.6,155.9 835.1,155.7 836.5,155.4 838.0,155.2 839.4,155.0 840.9,154.7 842.3,154.6 843.8,154.4 845.3,154.0 846.7,153.9 848.2,153.6 849.6,153.3 851.1,152.9 852.5,152.6 854.0,152.3 855.4,152.2 856.9,151.9 858.4,151.8 859.8,151.7 861.3,150.9 862.7,150.7 864.2,150.5 865.6,150.2 867.1,150.1 868.5,149.1 870.0,145.3" style="fill:none;stroke:var(--s2);stroke-width:2;stroke-linejoin:round;stroke-linecap:round"/>
+<circle cx="870.0" cy="145.3" r="4" style="fill:var(--s2);stroke:var(--bg);stroke-width:2"><title>2026-12-06: 20,862</title></circle>
+<text x="640" y="278">01 Jul 2026</text><text x="870" y="278" text-anchor="end">06 Dec 2026</text>
+</svg>
