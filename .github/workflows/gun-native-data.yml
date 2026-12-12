@@ -4,6 +4,8 @@ on:
   push:
     branches: [Development, work/mira-track4]
     paths:
+      - 'Core'
+      - 'Docker/oasis-dependency-versions.env'
       - '.github/workflows/gun-native-data.yml'
       - 'Providers/Other/NextGenSoftware.OASIS.API.Providers.GUNOASIS/GunNativeGraphReader.cs'
       - 'Providers/Other/NextGenSoftware.OASIS.API.Providers.GUNOASIS/GunRelayKeyValueBackend.cs'

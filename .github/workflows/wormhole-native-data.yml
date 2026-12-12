@@ -4,6 +4,8 @@ on:
   push:
     branches: [Development, work/mira-track4]
     paths:
+      - 'Core'
+      - 'Docker/oasis-dependency-versions.env'
       - '.github/workflows/wormhole-native-data.yml'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.WormholeOASIS/WormholeNativeVaaReader.cs'
       - 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.WormholeOASIS.IntegrationTests/WormholeNativeVaaTests.cs'

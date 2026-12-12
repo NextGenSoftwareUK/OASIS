@@ -4,6 +4,8 @@ on:
   push:
     branches: [Development, work/mira-track4]
     paths:
+      - 'Core'
+      - 'Docker/oasis-dependency-versions.env'
       - '.github/workflows/farcaster-native-data.yml'
       - 'Providers/Social/NextGenSoftware.OASIS.API.Providers.FarcasterOASIS/*.cs'
       - 'Providers/Social/TestProjects/NextGenSoftware.OASIS.API.Providers.FarcasterOASIS.IntegrationTests/Snapchain*Tests.cs'
