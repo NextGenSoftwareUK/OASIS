@@ -1,0 +1,3 @@
+# Map GPX control inventory audit — 6 December 2026
+
+The shipping Map route panel renders a single file input with the Choose GPX file label. Its change handler reads and imports the selected track. The original inventory had separately credited the GPX file input and its import in two accepted runs. This audit counts the physical action once and retains both receipts. The shipping Map route panel has no separate GPX export control. Published route links, route loading and Clear route remain distinct. [Original import receipt](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/45148541889) [Route input evidence](OPORTAL_ISOLATED_MAP_ROUTE_INPUTS_2026-12-05.md)
