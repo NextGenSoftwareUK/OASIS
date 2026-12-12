@@ -109,6 +109,57 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             return new OkObjectResult(authenticated);
         }
 
+        /// <summary>What deleting a demo session leaves behind on purpose.</summary>
+        private static readonly string[] RetainedAfterDelete =
+        {
+            "Subscription record (retired by the sandbox expiry sweep)",
+            "Subscription usage, billing and audit rows",
+            "Access log events, where access logging is on",
+            "Replication operation receipts and outbox history"
+        };
+
+        /// <summary>
+        /// Deletes the calling demo avatar and every holon it created, from every sandbox database, without waiting for
+        /// the expiry sweep. Only a sandbox demo avatar can be removed, and only by itself. Safe to call again after a
+        /// part-way failure.
+        /// </summary>
+        [Authorize]
+        [HttpDelete("session")]
+        public async Task<ActionResult<OASISResult<SandboxSessionDeletion>>> DeleteSession()
+        {
+            if (!ProviderFaultGate.IsEnabled)
+                return NotFound();
+
+            foreach (var faulted in ProviderFaultGate.GetFaulted(AvatarId).Keys.ToList())
+                ProviderFaultGate.Restore(AvatarId, faulted);
+            var report = await Services.Sandbox.SandboxCleanupHostedService.CreateCleanup().RemoveNowAsync(AvatarId, HttpContext.RequestAborted);
+            var deletion = new SandboxSessionDeletion
+            {
+                AvatarId = AvatarId,
+                AvatarRemoved = report.AvatarsRemoved == 1,
+                HolonsRemoved = report.HolonsRemoved,
+                Failures = report.Failures,
+                ProvidersSkipped = report.ProvidersSkipped.Select(provider => provider.ToString()).ToList(),
+                Retained = RetainedAfterDelete
+            };
+            if (report.AvatarsRemoved + report.AvatarsKept == 0 && report.Failures.Count == 0)
+                return NotFound(new OASISResult<SandboxSessionDeletion> { IsError = true, Result = deletion, Message = "No sandbox demo avatar matches this session." });
+            if (!deletion.AvatarRemoved || report.Failures.Count > 0)
+                return StatusCode(503, new OASISResult<SandboxSessionDeletion> { IsError = true, Result = deletion, Message = "The demo session was only partly deleted; call again to finish." });
+            Helpers.AvatarSessionCookie.Clear(HttpContext);
+            return Ok(new OASISResult<SandboxSessionDeletion>(deletion) { Message = "The demo avatar and its data were deleted." });
+        }
+
+        public sealed class SandboxSessionDeletion
+        {
+            public Guid AvatarId { get; set; }
+            public bool AvatarRemoved { get; set; }
+            public int HolonsRemoved { get; set; }
+            public IReadOnlyList<string> Failures { get; set; }
+            public IReadOnlyList<string> ProvidersSkipped { get; set; }
+            public IReadOnlyList<string> Retained { get; set; }
+        }
+
         /// <summary>Lists providers this avatar has taken offline and when each comes back.</summary>
         [Authorize]
         [HttpGet("faults")]

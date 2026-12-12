@@ -25,7 +25,16 @@ jobs:
           ref: Development
           submodules: false
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
       - name: Fetch the pinned WEB6 submodule only
+        env:
+          # The private-repo token reaches git only in this step, through a credential helper that reads
+          # it from the environment. Checkout does not persist it in .git/config.
+          GIT_TERMINAL_PROMPT: '0'
+          GIT_CONFIG_COUNT: '1'
+          GIT_CONFIG_KEY_0: credential.https://github.com.helper
+          GIT_CONFIG_VALUE_0: '!f() { if [ "$1" = get ]; then echo username=x-access-token; echo "password=$GIT_HTTPS_TOKEN"; fi; }; f'
+          GIT_HTTPS_TOKEN: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
         run: git submodule update --init --depth 1 WEB6
       - name: Compare the catalogue with OpenRouter's list
         working-directory: WEB6
