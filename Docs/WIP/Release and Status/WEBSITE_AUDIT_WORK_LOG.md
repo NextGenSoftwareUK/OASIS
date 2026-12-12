@@ -31,7 +31,7 @@ Open items are in `ACTIONS-FOR-DAVID.md` under "Website audit". They need DNS, d
 - Headless Chromium at 375px over 158 pages: no page scrolls sideways.
 - Web6 sandbox: an unescaped apostrophe stopped the whole script (Web6Site 87b249e). Development did not have the bug.
 - oasisweb4.com: the site called api.oasisweb4.com, which does not resolve, so sign-in, register and pricing failed. It now uses api.web4.oasisomniverse.one. The portal also tried to load a file that never existed (2c6a14b).
-- HoloNET sandbox: the vercel.app copy now calls the hosted API (d974c1a). The hosted API itself does not resolve yet (in the David list).
+- HoloNET sandbox: the vercel.app copy now calls the hosted API (d974c1a). The hosted API itself does not resolve yet. Replaced on 7 December 2026: the page is moving to dev WEB4 (E3), with no new DNS.
 - oasisomniverse.one: removed a duplicate lightbox and empty image sources (ca678d4). HoloNETSite has the same fix (128721d).
 - Remaining dead links fixed in Learn (a0d2374), Docs (51f9537) and HoloNET docs (04ad5dc, ed0410f). The source docs were fixed in holochain-client-csharp: Development 19e5c200 and 1e95a5ce, main 060c3d53 and 3dece00f.
 - OPORTAL dev portal component-library links now point at the real files (main 2535eae0, dev a6c041f6).
