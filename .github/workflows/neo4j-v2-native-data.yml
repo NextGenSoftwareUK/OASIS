@@ -4,6 +4,8 @@ on:
   push:
     branches: [Development, work/mira-track4]
     paths:
+      - 'Core'
+      - 'Docker/oasis-dependency-versions.env'
       - '.github/workflows/neo4j-v2-native-data.yml'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS/**'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS2/**'

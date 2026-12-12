@@ -4,6 +4,8 @@ on:
   push:
     branches: [Development, work/native-import-redis-family, work/mira-track4]
     paths:
+      - 'Core'
+      - 'Docker/oasis-dependency-versions.env'
       - '.github/workflows/native-import-redis.yml'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.RedisOASIS/RedisOASIS.NativeDataImport.cs'
       - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.RedisOASIS.IntegrationTests/RedisNativeDataImportTests.cs'

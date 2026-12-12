@@ -4,6 +4,8 @@ on:
   push:
     branches: [Development, work/mira-track4]
     paths:
+      - 'Core'
+      - 'Docker/oasis-dependency-versions.env'
       - '.github/workflows/cloudflare-workers-kv-native-data.yml'
       - 'Scripts/TestHosts/run_workers_kv_native.mjs'
       - 'Providers/Cloud/NextGenSoftware.OASIS.API.Providers.CloudflareOASIS/**'
