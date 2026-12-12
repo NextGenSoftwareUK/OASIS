@@ -23,7 +23,7 @@ def build(dev_dna: dict) -> dict:
     oasis = dna["OASIS"]
 
     oasis["IsProduction"] = False
-    oasis["HyperDriveMode"] = "Legacy"
+    oasis["HyperDriveMode"] = "OASISHyperDrive2"   # Legacy tokens have no session binding, so every signed-in call gets a 401
     oasis["OASISAPIURL"] = "https://sandbox.api.web4.oasisomniverse.one"
 
     security = oasis["Security"]

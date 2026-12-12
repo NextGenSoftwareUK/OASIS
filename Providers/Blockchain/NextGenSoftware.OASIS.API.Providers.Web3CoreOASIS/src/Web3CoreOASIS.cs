@@ -122,6 +122,17 @@ public sealed class Web3CoreOASIS
         =>SendInputAndWaitForReceiptAsync(new TransactionInput {From=_web3.TransactionManager.Account.Address,To=_contractAddress,
             Gas=new HexBigInteger(3_000_000),Data=function.GetData(functionInput)});
 
+    private static string DecodeRevertReason(Nethereum.JsonRpc.Client.RpcResponseException rejected)
+    {
+        var data = rejected.RpcError?.Data?.ToString();
+        if (!string.IsNullOrEmpty(data) && data.Trim('"').StartsWith("0x08c379a0", StringComparison.OrdinalIgnoreCase))
+        {
+            try { return new Nethereum.ABI.FunctionEncoding.FunctionCallDecoder().DecodeFunctionErrorMessage(data.Trim('"')); }
+            catch (Exception) { /* undecodable data: report the node's own message below */ }
+        }
+        return rejected.RpcError?.Message ?? rejected.Message;
+    }
+
     private async Task<TransactionReceipt> SendInputAndWaitForReceiptAsync(TransactionInput input)
     {
         if (_preparation.HasCurrent && !string.Equals(input.To, _contractAddress, StringComparison.OrdinalIgnoreCase))
@@ -133,13 +144,22 @@ public sealed class Web3CoreOASIS
             throw new InvalidOperationException("Admitted native-value recovery requires a value-aware journal contract before submission.");
         // Signing must not consume a cached nonce if preparation fails before submission.
         input.Nonce=await _web3.Eth.Transactions.GetTransactionCount.SendRequestAsync(input.From,BlockParameter.CreatePending());
-        if (_estimateContractGas)
+        // The node's estimate sizes the limit to the record: a fixed cap cannot store large records because stored bytes cost gas per word.
+        // An estimate the node rejects means the call would revert: nothing is sent (no gas is spent) and the decoded revert reason is the error.
+        // Any other estimate fault (node down, bad response) is a clear error too, never a guessed limit. Both keep the mutation fault contract with no hash.
+        try
         {
             input.Gas = null;
             input.Gas = await _web3.Eth.Transactions.EstimateGas.SendRequestAsync(input);
             if (input.Gas == null || input.Gas.Value <= 0)
                 throw new InvalidOperationException("The EVM RPC must estimate a positive gas limit for the contract transaction.");
         }
+        catch (Nethereum.JsonRpc.Client.RpcResponseException rejected)
+        {
+            throw new Web3MutationReconciliationException(string.Empty, null,
+                new InvalidOperationException("The node rejected the gas estimate because the call would revert; nothing was submitted. Reason: " + DecodeRevertReason(rejected), rejected));
+        }
+        catch (Exception cause) when (cause is not Web3MutationReconciliationException) { throw new Web3MutationReconciliationException(string.Empty, null, cause); }
         if (_useLegacyGasPricing)
         {
             input.GasPrice = await _web3.Eth.GasPrice.SendRequestAsync();
