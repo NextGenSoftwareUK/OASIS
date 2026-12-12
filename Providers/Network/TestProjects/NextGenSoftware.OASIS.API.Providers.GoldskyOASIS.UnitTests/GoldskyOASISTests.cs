@@ -71,12 +71,11 @@ namespace NextGenSoftware.OASIS.API.Providers.GoldskyOASIS.UnitTests
         [TestMethod, TestCategory("Live")]
         public async Task Live_configured_project_activates()
         {
-            var project = Environment.GetEnvironmentVariable("GOLDSKY_PROJECT_ID");
-            if (string.IsNullOrWhiteSpace(project))
-                Assert.Fail("GOLDSKY_PROJECT_ID (and optionally GOLDSKY_SUBGRAPH, GOLDSKY_VERSION) must be set: this Live test must not be skipped.");
-            var provider = new GoldskyOASIS(project,
-                Environment.GetEnvironmentVariable("GOLDSKY_SUBGRAPH") ?? "uniswap-v3",
-                Environment.GetEnvironmentVariable("GOLDSKY_VERSION") ?? "v0.0.1",
+            // Keyless by default: the public Delphi mainnet subgraph. GOLDSKY_PROJECT_ID/SUBGRAPH/VERSION select your own.
+            var provider = new GoldskyOASIS(
+                Environment.GetEnvironmentVariable("GOLDSKY_PROJECT_ID") ?? "project_cmnoqdag1obop01z3efnu8ssq",
+                Environment.GetEnvironmentVariable("GOLDSKY_SUBGRAPH") ?? "delphi-mainnet-autoset",
+                Environment.GetEnvironmentVariable("GOLDSKY_VERSION") ?? "1.0.0",
                 Environment.GetEnvironmentVariable("GOLDSKY_API_KEY") ?? "");
             var result = await provider.ActivateProviderAsync();
             Assert.IsFalse(result.IsError, result.Message);

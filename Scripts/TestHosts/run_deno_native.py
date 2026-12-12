@@ -76,6 +76,16 @@ def run():
         count=db.execute('SELECT count(*) FROM kv').fetchone()[0]
     if count!=0:raise RuntimeError('Independent native Deno KV keys remain.')
     (owned/'independent.json').write_text(json.dumps({'source':check(['git','-C',str(ROOT),'rev-parse','HEAD']),'image':IMAGE,'nativeKvRows':count,'protocolVersion':metadata['version'],'nativeRelativeDataEndpoint':True,'done':52,'total':52,'providerKeyModes':2,'hosted':False,'snapshotTakenAfterOwnedServerStopped':True},indent=2))
+    PHASE='native-cql'
+    check(['docker','start',owner])
+    port=check(['docker','inspect','--format','{{(index (index .NetworkSettings.Ports "4512/tcp") 0).HostPort}}',owner])
+    if not re.fullmatch('[0-9]+',port):raise ValueError('Invalid owned port.')
+    env['OASIS_DENO_NATIVE_ENDPOINT']='http://127.0.0.1:'+port+'/'
+    time.sleep(5)
+    result=cmd(['dotnet','test',str(project),'-c','Release','--filter','FullyQualifiedName~DenoDeployNativeCqlTests','-m:2','-nr:false','-p:UseSharedCompilation=false','--logger','console;verbosity=normal'],env=env,timeout=600)
+    if result.returncode or not re.search(r'Total tests:\s+1\b',result.stdout) or not re.search(r'Passed:\s+1\b',result.stdout):
+        print(result.stdout[-3000:].replace(token,'[REDACTED]'));raise RuntimeError('Native CQL did not pass.')
+    print('NATIVE_CQL_PASSED')
     return 0
 
 def cleanup():

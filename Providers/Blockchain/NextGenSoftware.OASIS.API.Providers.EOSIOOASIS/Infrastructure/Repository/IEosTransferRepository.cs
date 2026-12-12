@@ -6,7 +6,9 @@ namespace NextGenSoftware.OASIS.API.Providers.EOSIOOASIS.Infrastructure.Reposito
 {
     public interface IEosTransferRepository
     {
-        Task<OASISResult<ITransactionResponse>> TransferEosToken(string fromAccountName, string toAccountName, decimal amount);
-        Task<OASISResult<ITransactionResponse>> TransferEosNft(string fromAccountName, string toAccountName, decimal amount, string nftSymbol);
+        /// <summary>Transfers signed by <paramref name="fromPrivateKey"/> with <paramref name="fromAccountName"/> as the actor.
+        /// A transfer without the sender's own key is refused; the server account never signs.</summary>
+        Task<OASISResult<ITransactionResponse>> TransferEosToken(string fromAccountName, string fromPrivateKey, string toAccountName, decimal amount);
+        Task<OASISResult<ITransactionResponse>> TransferEosNft(string fromAccountName, string fromPrivateKey, string toAccountName, decimal amount, string nftSymbol);
     }
 }
