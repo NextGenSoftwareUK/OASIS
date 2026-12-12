@@ -36,15 +36,18 @@ on:
         default: 0
 
 permissions:
-  contents: write
-  actions: read
-  id-token: write
-  attestations: write
-  artifact-metadata: write
+  contents: read
 
 jobs:
   review-nuget-plan:
     if: inputs.mode == 'Review NuGet plan only'
+    # A called workflow can only use what its caller grants: the union of what Global OASIS Release's jobs need.
+    permissions:
+      contents: write
+      actions: read
+      id-token: write
+      attestations: write
+      artifact-metadata: write
     uses: ./.github/workflows/global-release.yml
     secrets: inherit
     with:
@@ -63,6 +66,13 @@ jobs:
 
   resume-nuget-batch:
     if: inputs.mode == 'Resume partly published NuGet batch'
+    # A called workflow can only use what its caller grants: the union of what Global OASIS Release's jobs need.
+    permissions:
+      contents: write
+      actions: read
+      id-token: write
+      attestations: write
+      artifact-metadata: write
     uses: ./.github/workflows/global-release.yml
     secrets: inherit
     with:

@@ -60,7 +60,7 @@ jobs:
             "$GITHUB_SHA" "$STAGE" > "TestResults/Web4RuntimeAssets/${STAGE}.json"
       - name: Authenticate existing WEB4 image package for explicit artifact publication
         if: ${{ github.event_name == 'push' || inputs.publish_runtime_images }}
-        uses: docker/login-action@v3
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}

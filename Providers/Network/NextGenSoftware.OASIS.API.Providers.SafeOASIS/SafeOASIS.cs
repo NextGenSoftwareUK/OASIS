@@ -25,7 +25,7 @@ namespace NextGenSoftware.OASIS.API.Providers.SafeOASIS
     public class SafeOASIS : OASISStorageProviderBase, IOASISStorageProvider, IOASISNETProvider
     {
         private readonly HttpClient _httpClient;
-        private bool _isActivated;
+        private bool _isActivated { get => IsProviderActivated; set => IsProviderActivated = value; }
 
         public SafeOASIS(string apiBase = "https://api.safe.global/tx-service/eth") : this(apiBase, null) { }
 

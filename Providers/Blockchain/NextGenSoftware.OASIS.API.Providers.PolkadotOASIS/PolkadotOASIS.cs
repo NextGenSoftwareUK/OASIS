@@ -45,7 +45,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PolkadotOASIS
         private readonly PolkadotConfiguredRecordBackend _recordStorage;
         private readonly PolkadotNftConfiguration _nftConfiguration;
         private readonly PolkadotTokenEscrowConfiguration _tokenEscrowConfiguration;
-        private bool _isActivated;
+        private bool _isActivated { get => IsProviderActivated; set => IsProviderActivated = value; }
         private bool _isDisposed;
         private int _rpcRequestId;
         private readonly SemaphoreSlim _lifecycleGate = new(1,1);
