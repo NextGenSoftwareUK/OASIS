@@ -126,7 +126,7 @@ public partial class SQLLiteDBOASISIntegrationTests
         observed.Result.Inspection.State.Should().Be(HolonDeliveryState.Pending);
         ((string)query.ExecuteScalar()!).Should().Be(beforeRead,"inspection must not claim or mutate the delivery");
         (await sourceReader.ReadObligationAsync(long.MaxValue)).Result.Should().BeNull();
-        var replay=await provider.ExecuteReplicatingHolonWriteAsync(request,new HolonReplicationEnrollment("owned-source",new[]{"target-a","target-b"}));
+        var replay=await provider.ExecuteReplicatingHolonWriteAsync(request,new HolonReplicationEnrollment("owned-source",new[]{"target-a","target-b"},captured?.Result));
         replay.IsError.Should().BeFalse(replay.Message+replay.Exception);replay.Result.Single().VersionId.Should().Be(committed.VersionId);
         query.CommandText="SELECT COUNT(*) FROM CosmicHolonOutbox";Convert.ToInt64(query.ExecuteScalar()).Should().Be(2);
         if(bindSource)await CosmicNativeAcceptance.CosmicOutboxSourceBindingProbe.VerifyAsync(provider,enrollment.SourceStorageIdentity,"target-a",request.Write.OperationId);
