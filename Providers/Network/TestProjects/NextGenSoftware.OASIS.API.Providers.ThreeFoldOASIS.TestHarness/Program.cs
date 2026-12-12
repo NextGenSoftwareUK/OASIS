@@ -9,6 +9,15 @@ namespace NextGenSoftware.OASIS.API.Providers.ThreeFoldOASIS.TestHarness
     {
         static async Task Main(string[] args)
         {
+            var qss = Environment.GetEnvironmentVariable("THREEFOLDOASIS_CONNECTIONSTRING");
+
+            if (!string.IsNullOrWhiteSpace(qss))
+            {
+                // A ThreeFold QSS-compatible S3 gateway (MinIO in CI) with OASIS_THREEFOLD_STORAGE_KEY set: one real encrypted round trip.
+                await global::NextGenSoftware.OASIS.Providers.TestHarnessSupport.LocalChainRoundTrip.RoundTripAsync(new ThreeFoldOASIS(qss));
+                return;
+            }
+
             Console.WriteLine("🚀 ThreeFold OASIS Provider Test Harness");
             Console.WriteLine("========================================");
             Console.WriteLine();
