@@ -1,0 +1,73 @@
+name: AWSS3 integration test and harness on MinIO
+
+on:
+  workflow_dispatch:
+  workflow_call:
+    secrets:
+      PRIVATE_SUBMODULE_PAT:
+        required: true
+  push:
+    branches: [Development, work/hd-matrix-wiring]
+    paths:
+      - "Providers/Cloud/NextGenSoftware.OASIS.API.Providers.AWSS3OASIS/**"
+      - "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.AWSS3OASIS.*/**"
+      - ".github/workflows/awss3-minio.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  awss3-minio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the pinned companion revisions
+        id: dependencies
+        run: |
+          libraries="$(sed -n 's/^LIBRARIES_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          holochain="$(sed -n 's/^HOLOCHAIN_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          [[ "$libraries" =~ ^[a-f0-9]{40}$ && "$holochain" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$libraries" >> "$GITHUB_OUTPUT"
+          echo "holochain=$holochain" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.holochain }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: AWSS3 integration test and harness against MinIO
+        working-directory: OASIS
+        shell: bash
+        run: |
+          set -euo pipefail
+          container=""
+          trap '[[ -n "$container" ]] && docker rm -f -v "$container" >/dev/null' EXIT
+          export AWS_ACCESS_KEY_ID=awss3fixture
+          export AWS_SECRET_ACCESS_KEY="$(openssl rand -hex 24)"; echo "::add-mask::$AWS_SECRET_ACCESS_KEY"
+          export AWS_REGION=us-east-1 AWS_EC2_METADATA_DISABLED=true
+          export OASIS_AWSS3_STORAGE_KEY="$(openssl rand -hex 32)"; echo "::add-mask::$OASIS_AWSS3_STORAGE_KEY"
+          export OASIS_AWSS3_BUCKET=oasis-awss3-it OASIS_AWSS3_SERVICE_URL=http://127.0.0.1:19011
+          container="$(docker run -d -p 127.0.0.1:19011:9000 -e MINIO_ROOT_USER="$AWS_ACCESS_KEY_ID" -e MINIO_ROOT_PASSWORD="$AWS_SECRET_ACCESS_KEY" ghcr.io/coollabsio/minio:RELEASE.2025-04-22T22-12-26Z server /data)"
+          curl -sS --retry 30 --retry-all-errors --retry-delay 1 --max-time 3 -f http://127.0.0.1:19011/minio/health/live >/dev/null
+          aws --endpoint-url "$OASIS_AWSS3_SERVICE_URL" s3 mb "s3://$OASIS_AWSS3_BUCKET"
+          export COSMIC_AWSS3_NATIVE_URL="$OASIS_AWSS3_SERVICE_URL"
+          aws --endpoint-url "$OASIS_AWSS3_SERVICE_URL" s3 mb s3://cosmic-cql
+          dotnet test Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.AWSS3OASIS.IntegrationTests
+          export AWSS3OASIS_STORAGEKEY_HEX="$OASIS_AWSS3_STORAGE_KEY" AWSS3OASIS_ACCESSKEY="$AWS_ACCESS_KEY_ID" AWSS3OASIS_SECRETKEY="$AWS_SECRET_ACCESS_KEY" AWSS3OASIS_SERVICEURL="$OASIS_AWSS3_SERVICE_URL" AWSS3OASIS_BUCKET="$OASIS_AWSS3_BUCKET"
+          dotnet run --project Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.AWSS3OASIS.TestHarness

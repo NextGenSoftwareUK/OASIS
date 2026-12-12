@@ -37,7 +37,7 @@ public sealed class OracleCqlTests
     }
 
     [DataTestMethod]
-    [DataRow("ordering")] [DataRow("graph")]
+    [DataRow("graph")]
     public void UnenrolledBusinessFeaturesRejectBeforeSqlDispatch(string feature)
     {
         var query=Query(new[]{Guid.NewGuid()});
@@ -108,7 +108,6 @@ public sealed class OracleCqlTests
     }
 
     [DataTestMethod]
-    [DataRow("starts")]
     [DataRow("numeric")]
     [DataRow("null")]
     [DataRow("nul")]
@@ -129,6 +128,16 @@ public sealed class OracleCqlTests
         Assert.IsTrue(compiled.IsError);
         Assert.AreEqual("CQL_CAPABILITY_UNSUPPORTED",compiled.ErrorCode);
         Assert.IsNull(compiled.Result);
+    }
+
+    // Ordering and prefix matching are native since ccde52c2ac, so they must compile rather than be refused.
+    [TestMethod]
+    public void NativeOrderingAndPrefixMatchingCompile()
+    {
+        var ordered=OracleCqlCompiler.Compile(Query(new[]{Guid.NewGuid()}).OrderBy(row=>row.Id).Result);
+        Assert.IsFalse(ordered.IsError,ordered.Message);StringAssert.Contains(ordered.Result.Sql,"ORDER BY");
+        var prefixed=OracleCqlCompiler.Compile(Query(new[]{Guid.NewGuid()}).Where(h=>h.Name.StartsWith("C",StringComparison.Ordinal)).Result);
+        Assert.IsFalse(prefixed.IsError,prefixed.Message);
     }
 
 }
