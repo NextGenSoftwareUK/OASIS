@@ -756,7 +756,7 @@ async function main(){
    new URL(response.url()).pathname.toLowerCase()==='/api/avatar/authenticate'&&response.request().method()==='POST').then(response=>({status:response.status(),at:performance.now()})):null;
   const submitted=performance.now();
   await Promise.all([page.locator('#login-submit').click(),authentication]);
-  await page.waitForFunction(()=>localStorage.getItem('loggedIn')==='true');
+  await page.waitForFunction(()=>(window.portalSession||localStorage).getItem('loggedIn')==='true');
 
   async function openSidebarLink(sections,label,grouped=false){
    assert.equal(await page.evaluate(()=>window.OLD_SIDE_MENU),!grouped);
