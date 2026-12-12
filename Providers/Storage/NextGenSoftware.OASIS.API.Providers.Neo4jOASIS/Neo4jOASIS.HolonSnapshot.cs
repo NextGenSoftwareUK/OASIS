@@ -34,17 +34,37 @@ public partial class Neo4jOASIS
             if (field != "Id" && field != "ProviderKey") throw new ArgumentException("Unknown holon selector.");
             if (maximumDepth < 0) throw new ArgumentOutOfRangeException(nameof(maximumDepth));
             if (version < 0) throw new ArgumentOutOfRangeException(nameof(version));
-            if (!IsProviderActivated || _driver == null) throw new InvalidOperationException("Neo4j provider is not activated.");
-            using (var session = _driver.AsyncSession())
+            IDriver driver;
+            Uri endpoint;
+            await _lifecycleGate.WaitAsync().ConfigureAwait(false);
+            try
             {
-                var rows = await (await session.RunAsync("MATCH (h:Holon {" + field + ":$value}) RETURN h", new { value })).ToListAsync();
+                if (!IsProviderActivated || _driver == null) throw new InvalidOperationException("Neo4j provider is not activated.");
+                driver = _driver;
+                endpoint = _storageDriverEndpoint;
+            }
+            finally { _lifecycleGate.Release(); }
+
+            using (var session = driver.AsyncSession(config => config.WithDefaultAccessMode(AccessMode.Read)))
+            using (var transaction = await session.BeginTransactionAsync(config => config.WithTimeout(TimeSpan.FromSeconds(30))).ConfigureAwait(false))
+            {
+                using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+                var concrete = new NeoLegacyConcreteReadScope(transaction, endpoint, deadline.Token);
+                var rows = await (await transaction.RunAsync("MATCH (h:Holon {" + field + ":$value}) RETURN h LIMIT 2", new { value })).ToListAsync();
                 if (rows.Count == 0) return new OASISResult<IHolon> { IsError = true, ErrorCode = OASISResultErrorCodes.RecordNotFound, Message = "Holon not found in Neo4j." };
                 if (rows.Count != 1) throw new Core.Helpers.StorageLifecycleConflictException("Neo4j holon identity is not unique.");
-                var root = ReadHolonNode(rows[0]["h"].As<Neo4j.Driver.INode>());
-                root=await ReadStoredVersionAsync(session,"Holon",root,version,json=>OasisJson.DeserializeStored<Holon>(json));
+                var root = await concrete.ReadAsync(rows[0]["h"].As<Neo4j.Driver.INode>()).ConfigureAwait(false);
+                root=await ReadStoredVersionAsync(transaction,"Holon",root,version,json=>OasisJson.DeserializeStored<Holon>(json));
                 if(root==null)return new OASISResult<IHolon>{IsError=true,ErrorCode=OASISResultErrorCodes.RecordNotFound,Message="Requested Neo4j holon version was not found."};
-                if (children) await HydrateNativeChildrenAsync(session, root, recursive, maximumDepth, 0, new HashSet<Guid> { root.Id }, continueOnError, failures);
+                if (children) await HydrateNativeChildrenAsync(transaction, root, recursive, maximumDepth, 0, new HashSet<Guid> { root.Id },
+                    continueOnError, failures, concrete.ReadAsync);
+                await transaction.RollbackAsync().ConfigureAwait(false);
                 result.Result = root;
+                if (concrete.StorageBinding != null)
+                {
+                    result.MetaData ??= new Dictionary<string, string>();
+                    result.MetaData[Core.Queries.CosmicConcreteTypeRoute.StorageBindingResultKey] = concrete.StorageBinding;
+                }
             }
             result.IsLoaded = true;
             result.LoadedCount = 1;
@@ -71,9 +91,9 @@ public partial class Neo4jOASIS
         return result;
     }
 
-    private static async Task HydrateNativeChildrenAsync(IAsyncSession session, IHolon parent,
+    private static async Task HydrateNativeChildrenAsync(IAsyncQueryRunner session, IHolon parent,
         bool recursive, int maximumDepth, long depth, HashSet<Guid> visited,
-        bool continueOnError = false, List<string> failures = null)
+        bool continueOnError = false, List<string> failures = null, Func<Neo4j.Driver.INode, Task<Holon>> readSelected = null)
     {
         if(maximumDepth!=0 && depth>=maximumDepth)return;
         async Task<List<IRecord>> ReadRows(IHolon node)
@@ -96,7 +116,8 @@ public partial class Neo4jOASIS
         {
             var frame=pending.Pop();
             if(frame.Next==frame.Rows.Count){frame.Parent.Children=frame.Selected;continue;}
-            var child=ReadHolonNode(frame.Rows[frame.Next]["h"].As<Neo4j.Driver.INode>());
+            var node = frame.Rows[frame.Next]["h"].As<Neo4j.Driver.INode>();
+            var child = readSelected == null ? ReadHolonNode(node) : await readSelected(node).ConfigureAwait(false);
             if(!visited.Add(child.Id))throw new Core.Helpers.StorageLifecycleConflictException("Neo4j selected graph has a repeated identity or cycle.");
             if(child.ParentHolonId!=frame.Parent.Id)throw new Core.Helpers.StorageLifecycleConflictException("Neo4j child snapshot conflicts with its native parent edge.");
             frame.Selected.Add(child);
@@ -175,9 +196,23 @@ public partial class Neo4jOASIS
             {
                 // An ambient transaction belongs to a unit-of-work owner that commits or rolls it back.
                 var ambient=conditional?.Ambient;
+                Uri ordinaryEndpoint = null;
+                using var ordinaryDeadline = new CancellationTokenSource(TimeSpan.FromSeconds(30));
                 if(ambient!=null)transaction=ambient;
                 else{
-                session=_driver.AsyncSession();
+                IDriver driver;
+                if (conditional == null)
+                {
+                    await _lifecycleGate.WaitAsync().ConfigureAwait(false);
+                    try
+                    {
+                        driver = _driver ?? throw new InvalidOperationException("Neo4j provider is not activated.");
+                        ordinaryEndpoint = _storageDriverEndpoint;
+                    }
+                    finally { _lifecycleGate.Release(); }
+                }
+                else driver = _driver;
+                session=driver.AsyncSession();
                 transaction = conditional == null ? await session.BeginTransactionAsync().ConfigureAwait(false)
                     : await session.BeginTransactionAsync(config=>config.WithMetadata(new Dictionary<string,object>{
                         ["COSMIC.OperationId"]=conditional.Plan.OperationId.ToString("D")})).ConfigureAwait(false);
@@ -204,11 +239,18 @@ public partial class Neo4jOASIS
                     if(!state.KnownCommitted && conditional?.AmbientReplayed!=true)
                     {
                         // Lock existing membership observations before preparing snapshots/receipts.
-                        var membershipRows=await(await transaction.RunAsync("UNWIND $ids AS id WITH id ORDER BY id MATCH (h:Holon {Id:id}) "
-                            +"WHERE $claim IS NULL OR h.__cosmicCreatedBy IS NULL OR h.__cosmicCreatedBy<>$claim "
-                            +"SET h.__cosmicMembershipLock=true REMOVE h.__cosmicMembershipLock RETURN h",
-                            new{ids=staged.Select(record=>record.Id.ToString()).ToArray(),claim=conditional?.Claim}).ConfigureAwait(false)).ToListAsync().ConfigureAwait(false);
-                        var memberships=membershipRows.Select(row=>ReadHolonNode(row["h"].As<Neo4j.Driver.INode>())).ToDictionary(record=>record.Id);
+                        Dictionary<Guid, Holon> memberships;
+                        NeoConcreteMutation ordinaryMutation = null;
+                        if (conditional != null)
+                            memberships = conditional.PreviousRecords.Cast<Holon>().ToDictionary(record => record.Id);
+                        else
+                        {
+                            var membershipRows=await(await transaction.RunAsync("UNWIND $ids AS id WITH id ORDER BY id MATCH (h:Holon {Id:id}) "
+                                +"SET h.__cosmicMembershipLock=true REMOVE h.__cosmicMembershipLock RETURN h",
+                                new{ids=staged.Select(record=>record.Id.ToString()).ToArray()}).ConfigureAwait(false)).ToListAsync().ConfigureAwait(false);
+                            (memberships, ordinaryMutation) = await CaptureOrdinaryConcreteSaveAsync(transaction, ordinaryEndpoint,
+                                membershipRows, staged, ordinaryDeadline.Token).ConfigureAwait(false);
+                        }
                         var plannedMemberships=plan.Nodes.ToDictionary(node=>node.Snapshot.Id);
                         foreach(var record in staged)
                         {
@@ -224,7 +266,17 @@ public partial class Neo4jOASIS
                             foreach(var record in staged.OrderBy(record=>record.Id))
                             {
                                 var row=byId[record.Id.ToString()];
-                                row["expected"]=await StampRecordHistoryAsync(transaction,"Holon",record,ReadHolonNode).ConfigureAwait(false);
+                                if (ordinaryMutation?.Contains(record.Id) == true)
+                                {
+                                    var previous = memberships[record.Id];
+                                    var revision = CosmicConcurrency.GetProviderRevisionId(previous, Core.Enums.ProviderType.Neo4jOASIS)
+                                        ?? throw new InvalidDataException("A concrete before-image must have a native revision.");
+                                    await StoredRecordVersions.StampAsync(record.Id, record, previous,
+                                        stored => ArchiveRecordVersionAsync(transaction, "Holon", stored)).ConfigureAwait(false);
+                                    row["concreteRevision"] = revision.ToString("D");
+                                    row["expected"] = null;
+                                }
+                                else row["expected"]=await StampRecordHistoryAsync(transaction,"Holon",record,ReadHolonNode).ConfigureAwait(false);
                                 row["writeId"]=Guid.NewGuid().ToString("N");
                                 row["snapshot"]=OasisJson.Serialize(record);
                             }
@@ -240,7 +292,8 @@ public partial class Neo4jOASIS
                         var query="UNWIND $rows AS row MERGE (h:Holon {Id:row.id}) ";
                         if(archiveVersions && conditional==null)query+="ON CREATE SET h.__oasisCreatedBy=row.writeId "
                             + "SET h.__oasisHolonLock=true REMOVE h.__oasisHolonLock WITH h,row "
-                            + "WHERE (row.expected IS NULL AND h.__oasisCreatedBy=row.writeId) OR h.SnapshotJson=row.expected REMOVE h.__oasisCreatedBy ";
+                            + "WHERE (row.expected IS NULL AND h.__oasisCreatedBy=row.writeId) OR h.SnapshotJson=row.expected "
+                            + "OR (row.concreteRevision IS NOT NULL AND h.ProviderRevisionId=row.concreteRevision) REMOVE h.__oasisCreatedBy ";
                         query+="SET h.ProviderKey=row.id, h.Name=row.name, h.Description=row.description, h.HolonType=row.type, h.SnapshotJson=row.snapshot, h.MetaLookupTokens=row.metadataTokens, h.ProviderRevisionId=row.revision ";
                         if(conditional!=null)query+="REMOVE h.__cosmicCreatedBy ";
                         query+="MERGE (h)-[p:HAS_CQL_PROJECTION]->(h) SET p=row.cqlProjection ";
@@ -250,6 +303,10 @@ public partial class Neo4jOASIS
                         if(acknowledged.Count!=staged.Count || ids.Any(id=>!acknowledged.ContainsKey(id)))
                             throw new InvalidDataException("Neo4j holon batch acknowledgement differs from submitted identities.");
                         foreach(var record in staged)RequireAcknowledgedRecord(record,acknowledged[record.Id]);
+                        var concreteMutation = conditional?.ConcreteMutation ?? ordinaryMutation;
+                        if (concreteMutation != null)
+                            await concreteMutation.ApplyAsync(transaction, ids,
+                                conditional?.Plan.Operation == ConditionalHolonOperation.HardDelete).ConfigureAwait(false);
                         if(conditional?.Plan.Operation!=ConditionalHolonOperation.HardDelete)
                         {
                             // ParentHolonId belongs to the selected child, including a child saved as a root.
@@ -286,7 +343,7 @@ public partial class Neo4jOASIS
                             if(conditional.Plan is CommittedHolonReplicaPlan replica)
                                 await WriteCommittedReplicaHeadsAsync(transaction,replica,acknowledged.Values).ConfigureAwait(false);
                             if(conditional.Plan is ConditionalHolonPlan {ReplicationEnrollment:not null} enrolled)
-                                await WritePrimaryHolonObligationsAsync(transaction,enrolled,conditional.Actor,acknowledgedRoots).ConfigureAwait(false);
+                                await WritePrimaryHolonObligationsAsync(transaction,enrolled,conditional.Actor,acknowledgedRoots,conditional.ConcreteMutation?.Capture).ConfigureAwait(false);
                             await WriteConditionalReceiptAsync(transaction,conditional,acknowledgedRoots).ConfigureAwait(false);
                             conditional.Cancellation.ThrowIfCancellationRequested();
                         }

@@ -1,0 +1,33 @@
+{
+  "date": "2026-11-28",
+  "run": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46171578956",
+  "done": 1,
+  "total": 1,
+  "source": "bf5dd313a517e02454b2b9867bd9f147c472a46c",
+  "portal": "cf5150e9807cf39d03a6119db5cf6f2ebde2f6bf",
+  "image": "sha256:91b7c3c0532af08abe3dc385c0f426187407ab26fde57bf733270f1ca5ab0787",
+  "artifact": {
+    "id": 15274360401,
+    "bytes": 6177,
+    "sha256": "dfe314ad9847aee65c2ae0400ae2f98496e20acbca0b5a46435371889a0a544c"
+  },
+  "checks": [
+    "Real missing-avatar wallet read remains an error with legacy test-data flag enabled",
+    "Actual UI native Solana wallet creation and persisted readback",
+    "One post-create wallet summary refresh; exactly two total including initial",
+    "Delayed actual initial zero-count response cannot overwrite new count one",
+    "Normal popup close"
+  ],
+  "cleanup": {
+    "ownedContainersAbsent": true,
+    "ownedNetworkAbsent": true,
+    "ephemeralDatabaseVolumesRemoved": true,
+    "web5ProcessStopped": true,
+    "web5DnaAbsent": true
+  },
+  "apiGracefulExit": 0,
+  "sharedAtlasOperations": 0,
+  "hosted": false,
+  "allWalletProvidersAccepted": false,
+  "localOutputCreated": false
+}

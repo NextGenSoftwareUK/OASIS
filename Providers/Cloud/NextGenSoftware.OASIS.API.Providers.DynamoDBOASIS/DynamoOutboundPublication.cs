@@ -49,6 +49,19 @@ public partial class DynamoDBOASIS
             actions.Add(ReplicaReceiptPut(item, null));
         }
 
+        // Recommendation 3: one index item per operation names its consecutive delivery sequences, so the
+        // operation's obligations are read by key (never by walking or scanning the outbox).
+        var routes = enrollment.NativeRoutes.Count;
+        var operationIndex = new Dictionary<string, AttributeValue>
+        {
+            ["id"] = new() { S = OutboundOperationKey(plan.OperationId) },
+            ["operation_id"] = new() { S = plan.OperationId.ToString("D") },
+            ["first_sequence"] = new() { N = (sequence - routes + 1).ToString(CultureInfo.InvariantCulture) },
+            ["delivery_count"] = new() { N = routes.ToString(CultureInfo.InvariantCulture) }
+        };
+        sizes.Add(MeasureGraphItem(operationIndex));
+        actions.Add(ReplicaReceiptPut(operationIndex, null));
+
         var counter = new Dictionary<string, AttributeValue>
         {
             ["id"] = new() { S = OutboundSequenceKey },
@@ -67,6 +80,8 @@ public partial class DynamoDBOASIS
             }
         });
     }
+
+    private static string OutboundOperationKey(Guid operationId) => "outbound:operation:" + operationId.ToString("D");
 
     private static string OutboundDeliveryKey(long sequence)
         => "outbound:delivery:" + sequence.ToString("D19", CultureInfo.InvariantCulture);

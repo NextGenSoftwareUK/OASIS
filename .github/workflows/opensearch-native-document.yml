@@ -1,13 +1,15 @@
+# hyperdrive-matrix: prints HYPERDRIVE_MATRIX lines that Scripts/Providers/update_hyperdrive_matrix.py reads.
 name: OpenSearch native document acknowledgement
 
 on:
   push:
-    branches: [work/blockstack-gaia]
+    branches: [Development, work/hd-matrix-wiring]
     paths:
       - '.github/workflows/opensearch-native-document.yml'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.OpenSearchOASIS/OpenSearchOASIS.cs'
       - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.OpenSearchOASIS.IntegrationTests/OpenSearchNativeDocumentLifecycleTests.cs'
       - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.OpenSearchOASIS.IntegrationTests/OpenSearchNativeStorageConformanceTests.cs'
+      - 'Providers/Shared/TestSupport/HyperDriveFeatureConformance.cs'
   workflow_dispatch:
     inputs:
       scope:
@@ -31,50 +33,12 @@ jobs:
       run:
         working-directory: OASIS
     steps:
-      - name: Resolve the Development baseline
-        id: baseline
-        shell: bash
-        working-directory: ${{ github.workspace }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          revision="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/Development" --jq .object.sha)"
-          [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
-          echo "revision=$revision" >> "$GITHUB_OUTPUT"
-          echo "Qualifying OpenSearch on Development $revision"
-
-      - uses: actions/checkout@v7
-        with:
-          path: provider-source
-          persist-credentials: false
-
       - uses: actions/checkout@v7
         with:
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
-          ref: ${{ steps.baseline.outputs.revision }}
           path: OASIS
           submodules: recursive
           persist-credentials: false
-
-      - name: Apply the reviewed OpenSearch storage scope
-        shell: bash
-        run: |
-          base=ca83daf40a3c4590195b4ccfd378f214d4252912
-          git -C ../provider-source fetch --no-tags --depth=1 origin "$base"
-          tests='Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.OpenSearchOASIS.IntegrationTests'
-          for path in \
-            'Providers/Storage/NextGenSoftware.OASIS.API.Providers.OpenSearchOASIS/OpenSearchOASIS.cs' \
-            "$tests/NextGenSoftware.OASIS.API.Providers.OpenSearchOASIS.IntegrationTests.csproj" \
-            "$tests/OpenSearchNativeDocumentLifecycleTests.cs" \
-            "$tests/OpenSearchNativeStorageConformanceTests.cs"; do
-            current="$(git ls-tree HEAD -- "$path")"
-            reviewed="$(git -C ../provider-source ls-tree "$base" -- "$path")"
-            incoming="$(git -C ../provider-source ls-tree HEAD -- "$path")"
-            [[ -n "$incoming" && ( "$current" == "$reviewed" || "$current" == "$incoming" ) ]]
-            install -m 644 "../provider-source/$path" "$path"
-            git add -- "$path"
-          done
-          echo "Qualified input tree: $(git write-tree)"
 
       - name: Read the recorded Libraries revision
         id: dependencies
@@ -105,6 +69,9 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
+
+      - name: Run the OpenSearch unit tests
+        run: dotnet test "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.OpenSearchOASIS.UnitTests" -m:2 -nr:false -p:UseSharedCompilation=false
 
       - name: Verify the shipping REST adapter against OpenSearch
         shell: bash
@@ -150,7 +117,7 @@ jobs:
               } else {
                 "OpenSearchNativeStorageConformanceTests"
               }
-              dotnet test $project --filter "FullyQualifiedName~$test" --logger "trx;LogFileName=opensearch.trx" --results-directory $env:OASIS_OPENSEARCH_REPORT_DIRECTORY /m:2 /nr:false /p:UseSharedCompilation=false
+              dotnet test $project --filter "FullyQualifiedName~$test" --logger "console;verbosity=detailed" --logger "trx;LogFileName=opensearch.trx" --results-directory $env:OASIS_OPENSEARCH_REPORT_DIRECTORY /m:2 /nr:false /p:UseSharedCompilation=false
               if ($LASTEXITCODE -ne 0) { throw "OpenSearch native document check failed." }
               [xml]$report = Get-Content -LiteralPath (Join-Path $env:OASIS_OPENSEARCH_REPORT_DIRECTORY "opensearch.trx") -Raw
               $counters = $report.SelectSingleNode("//*[local-name()=`"Counters`"]")

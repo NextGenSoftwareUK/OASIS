@@ -111,6 +111,7 @@ public sealed class HolonReplicationHostedService : BackgroundService
             OASISResult<HolonOutboxDispatchResult> result;
             try
             {
+                await NextGenSoftware.OASIS.API.Core.Services.Hosting.IdleSleep.WaitUntilAwakeAsync(token);
                 var probe=await store.PeekNextAsync(targetId,token).ConfigureAwait(false);
                 var head=probe?.Result;
                 if(probe==null || probe.IsError || head!=null && (head.TargetId!=targetId || head.Sequence<=0 || head.OperationId==Guid.Empty

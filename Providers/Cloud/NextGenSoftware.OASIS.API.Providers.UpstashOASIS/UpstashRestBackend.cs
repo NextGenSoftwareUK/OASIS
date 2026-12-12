@@ -37,9 +37,9 @@ internal sealed class UpstashRestBackend : IConditionalKeyValueBackend
     internal static void Validate(string origin, string token)
     {
         if (!Uri.TryCreate(origin, UriKind.Absolute, out var uri) ||
-            uri.Scheme != Uri.UriSchemeHttps || uri.AbsolutePath != "/" ||
+            (uri.Scheme != Uri.UriSchemeHttps && !(uri.Scheme == Uri.UriSchemeHttp && uri.IsLoopback)) || uri.AbsolutePath != "/" ||
             uri.UserInfo.Length != 0 || uri.Query.Length != 0 || uri.Fragment.Length != 0)
-            throw new ArgumentException("Upstash requires a root HTTPS REST origin.", nameof(origin));
+            throw new ArgumentException("Upstash requires a root HTTPS REST origin (plain HTTP is accepted only for a loopback test server).", nameof(origin));
         ArgumentException.ThrowIfNullOrWhiteSpace(token);
         _ = new AuthenticationHeaderValue("Bearer", token);
     }
@@ -58,7 +58,9 @@ internal sealed class UpstashRestBackend : IConditionalKeyValueBackend
             using var request = new HttpRequestMessage(HttpMethod.Post, _origin);
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _token);
             if (_syncToken != null) request.Headers.Add("upstash-sync-token", _syncToken);
-            request.Content = new StringContent(JsonSerializer.Serialize(command), Utf8, "application/json");
+            // Plain application/json: JSON has no charset parameter, and strict REST servers reject "; charset=utf-8".
+            request.Content = new StringContent(JsonSerializer.Serialize(command), Utf8);
+            request.Content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
             token.ThrowIfCancellationRequested();
             try
             {

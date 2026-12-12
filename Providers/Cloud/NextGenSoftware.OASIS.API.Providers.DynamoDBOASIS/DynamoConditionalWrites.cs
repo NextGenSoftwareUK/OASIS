@@ -130,6 +130,7 @@ public partial class DynamoDBOASIS : IConditionalHolonStorageProvider, IBoundAto
                         ["holon_type"]=new(){N=((int)proposal.HolonType).ToString(System.Globalization.CultureInfo.InvariantCulture)},
                         ["is_deleted"]=new(){BOOL=proposal.IsDeleted}
                     };
+                    DynamoCqlContent.Apply(item);
                     sizes.Add(Math.Max(MeasureGraphItem(item),old==null?0:MeasureGraphItem(observed)));
                     actions.Add(new(){Put=new Put {TableName="OasisHolons",Item=item,ConditionExpression=condition,
                         ExpressionAttributeNames=names,ExpressionAttributeValues=values}});

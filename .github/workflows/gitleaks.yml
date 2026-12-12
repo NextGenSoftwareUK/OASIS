@@ -1,0 +1,100 @@
+name: Secret scan (gitleaks)
+
+# Pushes and pull requests scan only their new commits and fail on a new secret. The first push of a new
+# branch scans the commits that no other branch already has. A weekly scheduled run, a manual run with
+# full_history=true and pushes to security/** branches scan the whole history and upload a redacted report.
+# HISTORY_GATE below decides whether those full-history scans also fail the run.
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  schedule:
+    - cron: '38 3 * * 1'
+  workflow_dispatch:
+    inputs:
+      full_history:
+        description: Scan the full git history
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+env:
+  # Full-history scans only report: this history still holds old secrets, which are rotated rather
+  # than rewritten. Set 'true' once each historic finding is rotated and listed in .gitleaksignore.
+  HISTORY_GATE: 'false'
+
+jobs:
+  gitleaks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          submodules: false
+          persist-credentials: false
+
+      - name: Work out the commit range
+        id: range
+        shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          FULL: ${{ inputs.full_history }}
+        run: |
+          set -euo pipefail
+          zero=0000000000000000000000000000000000000000
+          if [ "$EVENT" = "schedule" ] || { [ "$EVENT" = "workflow_dispatch" ] && [ "$FULL" = "true" ]; } || [[ "$GITHUB_REF_NAME" == security/* ]]; then
+            echo "logopts=" >> "$GITHUB_OUTPUT"; echo "gate=$HISTORY_GATE" >> "$GITHUB_OUTPUT"
+          elif [ "$EVENT" = "pull_request" ]; then
+            echo "logopts=$BASE..HEAD" >> "$GITHUB_OUTPUT"; echo "gate=true" >> "$GITHUB_OUTPUT"
+          elif [[ "$BEFORE" =~ ^[0-9a-f]{40}$ ]] && [ "$BEFORE" != "$zero" ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            echo "logopts=$BEFORE..HEAD" >> "$GITHUB_OUTPUT"; echo "gate=true" >> "$GITHUB_OUTPUT"
+          elif [ "$EVENT" = "push" ]; then
+            # A new branch, or a force push whose old tip this clone lacks: scan every commit that no other
+            # branch already has, not only the tip.
+            echo "logopts=HEAD --not --exclude=origin/$GITHUB_REF_NAME --remotes=origin" >> "$GITHUB_OUTPUT"; echo "gate=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "logopts=-1" >> "$GITHUB_OUTPUT"; echo "gate=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run gitleaks
+        id: scan
+        shell: bash --noprofile --norc {0}
+        env:
+          LOG_OPTS: ${{ steps.range.outputs.logopts }}
+        run: |
+          set -uo pipefail
+          args=(git /repo --redact --no-banner --report-format json --report-path /repo/gitleaks-report.json --exit-code 1)
+          if [ -n "$LOG_OPTS" ]; then args+=("--log-opts=$LOG_OPTS"); fi
+          code=0
+          docker run --rm -v "$PWD:/repo" \
+            ghcr.io/gitleaks/gitleaks:v8.21.2@sha256:0e99e8821643ea5b235718642b93bb32486af9c8162c8b8731f7cbdc951a7f46 \
+            "${args[@]}" || code=$?
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
+      - name: Summarise findings
+        if: always()
+        shell: bash
+        run: |
+          if [ -f gitleaks-report.json ]; then
+            jq -r '.[] | "\(.RuleID)\t\(.File):\(.StartLine)\t\(.Commit[0:10])"' gitleaks-report.json | sort | uniq | head -200 >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: gitleaks-report
+          path: gitleaks-report.json
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Fail on secrets
+        if: steps.range.outputs.gate == 'true' && steps.scan.outputs.code != '0'
+        run: |
+          echo "gitleaks found a secret; see the job summary." >&2
+          exit 1

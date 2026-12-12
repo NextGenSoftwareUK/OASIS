@@ -243,7 +243,7 @@ namespace NextGenSoftware.OASIS.API.Providers.TablelandOASIS
 
         private async Task<List<JsonElement>> QueryAsync(string statement, CancellationToken cancellationToken)
         {
-            using var response = await _pacer.GetAsync(_http, $"api/v1/query?format=objects&statement={Uri.EscapeDataString(statement)}", cancellationToken);
+            using var response = await _pacer.GetAsync(_http, QueryPath(statement), cancellationToken);
             var body = await response.Content.ReadAsStringAsync(cancellationToken);
             if (!response.IsSuccessStatusCode)
                 throw new HttpRequestException($"Tableland query failed ({(int)response.StatusCode}): {body}");
@@ -252,6 +252,9 @@ namespace NextGenSoftware.OASIS.API.Providers.TablelandOASIS
                 throw new InvalidOperationException("Tableland query response is not a row array.");
             return doc.RootElement.EnumerateArray().Select(e => e.Clone()).ToList();
         }
+
+        internal static string QueryPath(string statement) =>
+            $"api/v1/query?format=objects&statement={Uri.EscapeDataString(statement)}";
 
         private static async Task RequireChainAsync(Web3 web3, long chainId)
         {

@@ -8,7 +8,15 @@ import * as fcl from '@onflow/fcl';
 import elliptic from 'elliptic';
 import { SHA3 } from 'sha3';
 
-const OPERATIONS = ['deploy', 'kvPut', 'kvRemove', 'kvGet', 'kvKeys'];
+const OPERATIONS = ['deploy', 'kvPut', 'kvRemove', 'kvGet', 'kvKeys', 'transferFlow', 'burnFlow'];
+// Core contract addresses by network (FungibleToken, FlowToken). Burner addresses are in BURNER.
+const CORE_CONTRACTS = {
+  local: ['0xee82856bf20e2aa6', '0x0ae53cb6e3f42a79'],
+  emulator: ['0xee82856bf20e2aa6', '0x0ae53cb6e3f42a79'],
+  testnet: ['0x9a0766d93b6608b7', '0x7e60df042a9c0868'],
+  mainnet: ['0xf233dcee88fe0abe', '0x1654653399040a61'],
+};
+const BURNER = { local: '0xf8d6e0586b0a20c7', emulator: '0xf8d6e0586b0a20c7', testnet: '0x9a0766d93b6608b7', mainnet: '0xf233dcee88fe0abe' };
 const CONTRACT = 'OasisKv';
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -88,6 +96,33 @@ transaction(key: String) {
   execute { self.admin.remove(key: key) }
 }`;
 
+const transferFlowTx = (fungibleToken, flowToken) => `import FungibleToken from ${fungibleToken}
+import FlowToken from ${flowToken}
+transaction(amount: UFix64, to: Address) {
+  let sentVault: @{FungibleToken.Vault}
+  prepare(signer: auth(BorrowValue) &Account) {
+    let vault = signer.storage.borrow<auth(FungibleToken.Withdraw) &FlowToken.Vault>(from: /storage/flowTokenVault)
+      ?? panic("The signer holds no FlowToken vault.")
+    self.sentVault <- vault.withdraw(amount: amount)
+  }
+  execute {
+    let receiver = getAccount(to).capabilities.borrow<&{FungibleToken.Receiver}>(/public/flowTokenReceiver)
+      ?? panic("The recipient has no FlowToken receiver.")
+    receiver.deposit(from: <-self.sentVault)
+  }
+}`;
+
+const burnFlowTx = (fungibleToken, flowToken, burner) => `import FungibleToken from ${fungibleToken}
+import FlowToken from ${flowToken}
+import Burner from ${burner}
+transaction(amount: UFix64) {
+  prepare(signer: auth(BorrowValue) &Account) {
+    let vault = signer.storage.borrow<auth(FungibleToken.Withdraw) &FlowToken.Vault>(from: /storage/flowTokenVault)
+      ?? panic("The signer holds no FlowToken vault.")
+    Burner.burn(<-vault.withdraw(amount: amount))
+  }
+}`;
+
 const deployTx = `transaction(name: String, code: String) {
   prepare(signer: auth(AddContract) &Account) {
     signer.contracts.add(name: name, code: code.decodeHex())
@@ -97,7 +132,7 @@ const deployTx = `transaction(name: String, code: String) {
 export async function run(request) {
   if (!request || !OPERATIONS.includes(request.operation)) throw new Error('Unknown Flow SDK operation.');
   fcl.config({ 'accessNode.api': validateEndpoint(request.endpoint), 'flow.network': request.network ?? 'local' });
-  const contract = request.operation === 'deploy' ? null : normalizeAddress(request.contract, 'contract address');
+  const contract = request.operation === 'deploy' || request.operation === 'transferFlow' || request.operation === 'burnFlow' ? null : normalizeAddress(request.contract, 'contract address');
 
   switch (request.operation) {
     case 'deploy': {
@@ -108,6 +143,20 @@ export async function run(request) {
       const code = readFileSync(join(here, 'OasisKv.cdc'), 'utf8');
       const transactionId = await send(deployTx, (arg, t) => [arg(CONTRACT, t.String), arg(Buffer.from(code, 'utf8').toString('hex'), t.String)], signer);
       return { address, deployed: true, transactionId };
+    }
+    case 'transferFlow': {
+      const to = normalizeAddress(request.to, 'recipient address');
+      if (!/^\d{1,10}(\.\d{1,8})?$/.test(String(request.amount ?? '')) || Number(request.amount) <= 0) throw new Error('A positive UFix64 amount (at most 8 decimals) is required.');
+      const amount = String(request.amount).includes('.') ? String(request.amount) : `${request.amount}.0`;
+      const [fungibleToken, flowToken] = CORE_CONTRACTS[request.network ?? 'local'] ?? (() => { throw new Error('Unknown Flow network.'); })();
+      return { transactionId: await send(transferFlowTx(fungibleToken, flowToken), (arg, t) => [arg(amount, t.UFix64), arg(to, t.Address)], request.signer) };
+    }
+    case 'burnFlow': {
+      if (!/^\d{1,10}(\.\d{1,8})?$/.test(String(request.amount ?? '')) || Number(request.amount) <= 0) throw new Error('A positive UFix64 amount (at most 8 decimals) is required.');
+      const amount = String(request.amount).includes('.') ? String(request.amount) : `${request.amount}.0`;
+      const network = request.network ?? 'local';
+      const [fungibleToken, flowToken] = CORE_CONTRACTS[network] ?? (() => { throw new Error('Unknown Flow network.'); })();
+      return { transactionId: await send(burnFlowTx(fungibleToken, flowToken, BURNER[network]), (arg, t) => [arg(amount, t.UFix64)], request.signer) };
     }
     case 'kvPut': {
       if (typeof request.key !== 'string' || typeof request.value !== 'string') throw new Error('A string key and value are required.');

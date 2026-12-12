@@ -14,7 +14,7 @@ public class MotherDuckFamilyContractTests
         Assert.IsInstanceOfType(provider, typeof(NextGenSoftware.OASIS.API.Providers.DuckDBOASIS.DuckDBOASIS));
         Assert.AreEqual("MotherDuckOASIS", provider.ProviderName);
         Assert.AreEqual("MotherDuckOASIS", provider.ProviderType.Value.ToString());
-        Assert.AreEqual(typeof(KeyValueStorageProviderBase), provider.GetType().GetMethod("SaveHolonAsync")!.DeclaringType);
+        Assert.AreEqual(typeof(NextGenSoftware.OASIS.API.Providers.DuckDBOASIS.DuckDBOASIS), provider.GetType().GetMethod("SaveHolonAsync", new[] { typeof(NextGenSoftware.OASIS.API.Core.Interfaces.IHolon), typeof(bool), typeof(bool), typeof(int), typeof(bool), typeof(bool) })!.DeclaringType);
     }
 
     [DataTestMethod, DataRow("local.duckdb"), DataRow(":memory:"), DataRow("MD:synthetic")]

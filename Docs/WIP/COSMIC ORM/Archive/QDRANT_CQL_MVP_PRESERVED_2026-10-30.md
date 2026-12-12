@@ -53,9 +53,9 @@ errors, wire/result budgets, active cancellation, queued/incomplete/completed
 acknowledgements, zero/max UInt64 precision, unsupported history and collection
 404/create-ack/schema/error/active-state behavior. No backend used by controls.
 
-[Compiler tests](../../../Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.QdrantOASIS.UnitTests/QdrantCqlTests.cs),
-[save tests](../../../Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.QdrantOASIS.UnitTests/QdrantSaveOwnershipTests.cs),
-[native boundary tests](../../../Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.QdrantOASIS.UnitTests/QdrantNativeBoundaryTests.cs).
+[Compiler tests](../../../../Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.QdrantOASIS.UnitTests/QdrantCqlTests.cs),
+[save tests](../../../../Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.QdrantOASIS.UnitTests/QdrantSaveOwnershipTests.cs),
+[native boundary tests](../../../../Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.QdrantOASIS.UnitTests/QdrantNativeBoundaryTests.cs).
 Raw TestResults/QdrantCqlCurrent/controls.trx SHA256
 `f433240bbc5373c4ab9f688aea9db9b4c383fdcb9781c0bbeb078d992e794118`.
 
@@ -103,4 +103,4 @@ require a separate native audit; new CQL does not silently reuse them. No hosted
 similarity, distributed snapshot or full EF/NHibernate parity claim.
 [Native retrieval](https://api.qdrant.tech/api-reference/points/get-points),
 [native upsert/wait contract](https://api.qdrant.tech/api-reference/points/upsert-points).
-[Current status](CURRENT_STATUS.md) / [resource ledger](ENVIRONMENT_AND_CLEANUP_LEDGER.md).
+[Current status](../CURRENT_STATUS.md) / [resource ledger](../ENVIRONMENT_AND_CLEANUP_LEDGER.md).

@@ -2,7 +2,7 @@ name: Popular providers native storage
 
 on:
   push:
-    branches: [work/hyperdrive-triad, 'work/cloud-hd-**']
+    branches: [Development, work/hd-matrix-wiring, work/hyperdrive-triad, 'work/cloud-hd-**', 'work/cosmic-cql-ton-public']
     paths:
       - '.github/workflows/popular-providers-native-storage.yml'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.CouchDBOASIS/**'
@@ -55,15 +55,18 @@ on:
       - 'Scripts/TestHosts/urbit_conn.py'
       - 'Providers/Other/TestProjects/NextGenSoftware.OASIS.API.Providers.DaprOASIS.IntegrationTests/**'
       - 'Providers/Social/NextGenSoftware.OASIS.API.Providers.NostrOASIS/**'
+      - 'Providers/Social/TestProjects/NextGenSoftware.OASIS.API.Providers.NostrOASIS.IntegrationTests/**'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.RadixOASIS/**'
       - 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.RadixOASIS.IntegrationTests/**'
+      - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.FastlyOASIS/**'
+      - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.FastlyOASIS.IntegrationTests/**'
       - 'Providers/*/TestProjects/*/*NativeStorageConformanceTests.cs'
   workflow_dispatch:
     inputs:
       search_provider:
         description: Run only the missing search core-storage gate; None preserves the existing matrix
         type: choice
-        options: [None, Both, Elasticsearch, Qdrant, Typesense]
+        options: [None, All, Elasticsearch, Qdrant, Typesense]
         default: None
 
 permissions:
@@ -83,7 +86,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        provider: [CouchDB, Couchbase, ArangoDB, SurrealDB, ClickHouse, InfluxDB, Chroma, PgVector, ArcadeDB, QuestDB, PouchDB, NATSJetStream, Nostr, Dapr, GUN, Marqo, Pinot, Matrix, OrbitDB, Arweave, Scuttlebutt, Appwrite, Pinecone, Tableland, Celestia, Ceramic, BlueSky, Filecoin, Urbit, Radix, Onion, SignProtocol]
+        provider: [CouchDB, Couchbase, ArangoDB, SurrealDB, ClickHouse, InfluxDB, Chroma, PgVector, ArcadeDB, QuestDB, PouchDB, NATSJetStream, Nostr, Dapr, GUN, Marqo, Pinot, Matrix, OrbitDB, Arweave, Scuttlebutt, Appwrite, Pinecone, Tableland, Celestia, Ceramic, BlueSky, Filecoin, Urbit, Radix, Onion, SignProtocol, Fastly]
     defaults:
       run:
         working-directory: OASIS
@@ -118,7 +121,7 @@ jobs:
           node-version: '20.18.1'
       # The Ceramic storage service uses the Ceramic SDK 0.12, which needs Node 22; the Sign Protocol fixture is pinned to it too.
       - uses: actions/setup-node@v4
-        if: matrix.provider == 'Ceramic' || matrix.provider == 'SignProtocol'
+        if: matrix.provider == 'Ceramic' || matrix.provider == 'SignProtocol' || matrix.provider == 'Fastly'
         with:
           node-version: '22'
       - name: Run the shared core storage suite against the real backend
@@ -267,6 +270,7 @@ jobs:
               # (3 authorities, 2 relays, 1 client); never contacts the public Tor network.
               # Mask the packaged system Tor before installing so it never starts and joins the public network.
               sudo systemctl mask tor.service tor@default.service
+              sudo apt-get update -q
               sudo apt-get install -y -q tor
               service_dir="$PWD/Providers/Other/NextGenSoftware.OASIS.API.Providers.OrbitDBOASIS/StorageService"
               npm ci --prefix "$service_dir" --no-audit --no-fund
@@ -357,6 +361,21 @@ jobs:
               # one freshly funded wallet per storage mode. The script prints the chain pid and writes settings.env.
               relays="$relays $(Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.SignProtocolOASIS.IntegrationTests/fixture/start-sign-protocol.sh "$fixture")"
               set -a; source "$fixture/settings.env"; set +a ;;
+            Fastly)
+              # Fastly's official local runtime Viceroy 0.22.0 (crates.io, --locked) running the OASIS KV Compute service
+              # (@fastly/js-compute 4.4.1, package-lock pinned); one Viceroy process with its own empty KV store per mode.
+              # Local-runtime scoped: no Fastly account or api.fastly.com request is involved.
+              cargo install viceroy --version 0.22.0 --locked --root "$fixture/viceroy-bin" --quiet
+              viceroy="$fixture/viceroy-bin/bin/viceroy"
+              [[ "$("$viceroy" --version)" == "viceroy 0.22.0" ]]
+              compute_dir="$PWD/Providers/Storage/NextGenSoftware.OASIS.API.Providers.FastlyOASIS/ComputeService"
+              npm ci --prefix "$compute_dir" --no-audit --no-fund
+              npm run build --prefix "$compute_dir"
+              export OASIS_FASTLY_SERVICE_TOKEN="$password$password"
+              start_viceroy="$PWD/Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.FastlyOASIS.IntegrationTests/fixture/start-viceroy.sh"
+              relays="$relays $("$start_viceroy" "$fixture" "$viceroy" "$compute_dir/bin/main.wasm" viceroy-async 17681)"
+              relays="$relays $("$start_viceroy" "$fixture" "$viceroy" "$compute_dir/bin/main.wasm" viceroy-sync 17682)"
+              export OASIS_FASTLY_ASYNC_SERVICE=http://127.0.0.1:17681 OASIS_FASTLY_SYNC_SERVICE=http://127.0.0.1:17682 ;;
             Couchbase)
               container="$(docker run -d -p 127.0.0.1:8091-8097:8091-8097 -p 127.0.0.1:11210:11210 -p 127.0.0.1:11280:11280 couchbase/server:community-7.6.2)"
               wait_for "curl -fsS http://127.0.0.1:8091/ui/index.html"
@@ -367,9 +386,9 @@ jobs:
               wait_for "curl -fsS -u Administrator:$password http://127.0.0.1:8093/query/service -d 'statement=SELECT 1'" ;;
           esac
           project="$(ls -d Providers/*/TestProjects/NextGenSoftware.OASIS.API.Providers.${PROVIDER}OASIS.IntegrationTests | head -1)"
-          export OASIS_NATIVE_STORAGE_FIXTURE="$fixture" OASIS_NATIVE_PASSWORD="$password"
+          export OASIS_NATIVE_STORAGE_FIXTURE="$fixture" OASIS_NATIVE_PASSWORD="$password" OASIS_CONFORMANCE_DIAGNOSTICS=1
           dotnet test "$project" -p:NativeStorageConformance=true --filter "FullyQualifiedName~${PROVIDER}NativeStorageConformanceTests" \
-            -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=normal"
+            -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=detailed"
           for mode in async sync; do
             jq -e '.Succeeded and .FixtureCleanupComplete and (.Passed | length == 26)' "$fixture/$mode.json" >/dev/null
           done
@@ -407,12 +426,27 @@ jobs:
           if [[ "$PROVIDER" == Radix ]]; then
             radix_persistence() {
               OASIS_RADIX_PERSISTENCE_PHASE="$1" dotnet test "$project" --no-build -p:NativeStorageConformance=true \
-                --filter "FullyQualifiedName~RadixNativeStoragePersistenceTests" --logger "console;verbosity=normal"
+                --filter "FullyQualifiedName~RadixNativeStoragePersistenceTests" --logger "console;verbosity=detailed"
             }
             radix_persistence write
             docker restart "$container" >/dev/null
             wait_for "curl -fsS -X POST -H 'Content-Type: application/json' -d '{\"network\":\"localnet\"}' http://127.0.0.1:13333/core/lts/transaction/construction"
             radix_persistence read
             echo "Radix ledger data survived a node restart."
+          fi
+          if [[ "$PROVIDER" == Fastly ]]; then
+            # Independent check through the same Compute service: both local KV stores hold no keys after the suite.
+            for port in 17681 17682; do
+              curl -fsS -H "Authorization: Bearer $OASIS_FASTLY_SERVICE_TOKEN" "http://127.0.0.1:$port/keys?prefix=" | jq -e '.keys == [] and .cursor == null' >/dev/null
+            done
+            echo "Both Viceroy KV stores are empty after the suite."
+          fi
+          # Providers listed in storage-native-cql.yml run their native CQL test there, with that workflow's own engine
+          # settings; every other provider with a CQL test runs it here.
+          if [[ -f "$project/${PROVIDER}NativeCqlTests.cs" ]] &&
+             ! grep -qE "^ +provider: \[(.*, )?${PROVIDER}(,.*)?\]" .github/workflows/storage-native-cql.yml; then
+            dotnet test "$project" -p:NativeStorageConformance=true --filter "FullyQualifiedName~${PROVIDER}NativeCqlTests"               -m:2 -nr:false -p:UseSharedCompilation=false --results-directory "$fixture/cql" --logger "trx;LogFileName=cql.trx"
+            grep -q 'total="1" executed="1" passed="1"' "$fixture/cql/cql.trx"
+            echo "$PROVIDER native CQL passed against its real backend."
           fi
           echo "$PROVIDER passed both storage modes against its real backend."

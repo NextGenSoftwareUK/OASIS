@@ -26,6 +26,7 @@
 
   <ItemGroup>
     <Compile Include="NearSharedLifecycleTests.cs" Condition="'$(NearDirectProviderOnly)' == 'true'" />
+    <Compile Include="NearNativeDataTests.cs" Condition="'$(NearDirectProviderOnly)' == 'true'" />
     <Compile Include="../../../Shared/TestSupport/CoreStorageConformance.cs" Link="TestSupport/CoreStorageConformance.cs" />
     <ProjectReference Include="..\..\NextGenSoftware.OASIS.API.Providers.NEAROASIS\NextGenSoftware.OASIS.API.Providers.NEAROASIS.csproj" />
   </ItemGroup>
@@ -35,5 +36,9 @@
     <Compile Include="NearSqliteHyperDriveTests.cs" Condition="'$(NearRoutingTests)' == 'true'" />
     <Compile Include="../../../Shared/TestSupport/NativePriorityRouting.cs" Link="TestSupport/NativePriorityRouting.cs" Condition="'$(NearRoutingTests)' == 'true'" />
     <ProjectReference Include="../../../Storage/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.csproj" Condition="'$(NearRoutingTests)' == 'true'" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../../Shared/TestSupport/HyperDriveFeatureConformance.cs" Link="TestSupport/HyperDriveFeatureConformance.cs" />
+    <ProjectReference Include="../../../Storage/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.csproj" Condition="'$(NearRoutingTests)' != 'true'" />
   </ItemGroup>
 </Project>

@@ -7,7 +7,7 @@ namespace NextGenSoftware.OASIS.Providers.Shared.S3;
 
 /// <summary>Private OASIS records over an existing S3-compatible bucket.
 /// SDK transport is shared; canonical record/query/history/encryption handling is not duplicated.</summary>
-public abstract class S3StorageProviderBase : KeyValueStorageProviderBase, IDisposable
+public abstract partial class S3StorageProviderBase : KeyValueStorageProviderBase, IDisposable
 {
     private readonly PersistedPrivateKeyValueBackend _private;
     private readonly IAmazonS3 _client;

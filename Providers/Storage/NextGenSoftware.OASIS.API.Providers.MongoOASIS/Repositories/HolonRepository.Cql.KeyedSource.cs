@@ -19,7 +19,7 @@ public partial class HolonRepository
         IClientSessionHandle session,Func<AggregateOptions> options,CancellationToken cancellationToken) where T:IHolon
             {
                 var result = new Dictionary<Guid, CosmicJoinInputRow>(); long measured = 0, count = 0;
-                using var cursor = await _dbContext.Holon.AggregateAsync<BsonDocument>(session, source.Pipeline,
+                using var cursor = await AggregateConcreteSourceAsync(session, source.Pipeline,
                     options(), cancellationToken).ConfigureAwait(false);
                 while (await cursor.MoveNextAsync(cancellationToken).ConfigureAwait(false))
                     foreach (var document in cursor.Current)

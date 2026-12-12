@@ -78,8 +78,8 @@ Hook sites: `G_InitGame`, `G_ShutdownGame`, `ClientConnect`, `ClientThink`, `Pic
 
 | Document | Description |
 |----------|-------------|
-| [../ARCHITECTURE.md](../ARCHITECTURE.md) | Full OASIS Omniverse architecture |
-| [../OGLib/README.md](../OGLib/README.md) | Shared C game integration library |
+| [../ARCHITECTURE.md](../../ARCHITECTURE.md) | Full OASIS Omniverse architecture |
+| [../OGLib/README.md](../../OGLib/README.md) | Shared C game integration library |
 
 ---
 

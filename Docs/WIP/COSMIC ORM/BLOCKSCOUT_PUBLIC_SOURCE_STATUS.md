@@ -260,3 +260,6 @@ result file was created.
 11 November UTC: active Railway WEB4 deployment 73edd8aa at 2df4de082f advertised all 106 listed sources available in authenticated discovery. Blockscout recovered from the prior startup cancellation. Previously accepted query results remain scoped to their original runs. No preset was replayed.
 
 11 November UTC: Railway WEB4 moved to CockroachDB storage revision 2dd52cf6c0 (be878360-c4d9-47b4-8d4c-539dfb53fc5d). Authenticated discovery returned 105/106 ready for native and federation. Hedera and Nostr recovered readiness; Blockscout was unavailable. Its startup log records activation cancellation/timeout after 15,004 ms with no upstream HTTP status and unclassified stage. Supabase, TRON and CouchDB remain absent. Combined Supabase/Milvus qualification 43078973607 is active.
+
+
+5 December 2026. Blockscout passed all four gates in [real shipping-browser CI 47506545706](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47506545706). Pinned shipping API and Web4Site passed native full/subset 3/2 and original-owner private browser pairing 5/4. Two exact copies were verified in each of SQLite and Neo4j. The foreign visitor saw zero private rows, both sandbox sessions revoked, and owned runner resources were removed. Sandy (GPT)

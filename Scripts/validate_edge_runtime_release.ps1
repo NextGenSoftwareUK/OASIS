@@ -205,7 +205,7 @@ Invoke-DotNet @('build', $projects.OnodeWebApi, '--configuration', $Configuratio
 Invoke-DotNet @('test', $projects.CoreTests, '--configuration', $Configuration,
     # The Blockscout and Urbit native tests need an explicit owned native fixture and skip themselves without one;
 # the release report allows no skipped tests, so they are qualified in their own native runs, not here.
-    '--filter', 'FullyQualifiedName!~BlockscoutPublicNativeQualificationTests&FullyQualifiedName!~UrbitNativeWeb4',
+    '--filter', 'FullyQualifiedName!~BlockscoutPublicNativeQualificationTests&FullyQualifiedName!~IdleSleepNativeQualificationTests&FullyQualifiedName!~UrbitNativeWeb4',
     '--logger', 'trx;LogFileName=core-hyperdrive.trx',
     '--results-directory', $artifactsPath, '--nologo')
 Invoke-DotNet @('test', $projects.EdgeStoreTests, '--configuration', $Configuration,

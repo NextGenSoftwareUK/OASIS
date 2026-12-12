@@ -63,7 +63,11 @@ public sealed partial class CqlV1Web4NativeTests
             .Select(row=>CosmicQueryMetadata.Value<bool>(row,"flag")?"yes":"no");
         var refused=await Timed("invalid-metadata-domain",()=>bad.ToCosmicListAsync());
         Assert.IsTrue(refused.IsError,"Invalid metadata must not choose the false branch.");Assert.IsNull(refused.Result);
-        Assert.ThrowsException<CosmicLinqException>(()=>root.Select(row=>CosmicQueryMetadata.Value<bool?>(row,"flag")==true?"yes":"no"));
+        // Q55 general typed CASE now translates a nullable comparison natively; it must give the same branches.
+        var nullable=await Timed("nullable-metadata-branches",()=>root.Select(row=>CosmicQueryMetadata.Value<bool?>(row,"flag")==true?"yes":"no")
+            .OrderBy(text=>text).ToCosmicListAsync());
+        Assert.IsFalse(nullable.IsError,nullable.Message+nullable.Exception);Assert.IsTrue(nullable.IsLoaded);
+        CollectionAssert.AreEqual(new[]{"no","yes"},nullable.Result.ToArray());
         return 6;
     }
 }

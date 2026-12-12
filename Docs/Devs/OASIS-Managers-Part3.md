@@ -380,10 +380,10 @@ User
 - [OASIS Managers Complete Guide](OASIS-Managers-Complete-Guide.md)
 - [OASIS Managers Part 2](OASIS-Managers-Part2.md)
 - [Wallet Management System](Wallet-Management-System.md)
-- [Provider Management](Provider-Management.md)
-- [Transaction Management](Transaction-Management.md)
-- [Security Best Practices](Security-Best-Practices.md)
-- [Performance Optimization](Performance-Optimization.md)
+- Provider Management
+- Transaction Management
+- Security Best Practices
+- Performance Optimization
 
 ---
 

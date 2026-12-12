@@ -109,3 +109,6 @@ Website main0228db6adca82f3c457e30aa836b117d9690577d now serves the Radix card a
 10 November 2026 live browser: refreshed catalogue showed Radix available and exposed all four reviewed presets. The full public query was dispatched once and the browser reported a timeout. Preserve earlier HTTP and private cohort evidence. No automatic retry or new save occurred.
 
 11 November UTC: Radix ledger-pinned public resource presets rendered 3 full and 2 filtered rows in the live Development WEB4 CQL Playground. The original-owner private paired browser check remains open.
+
+
+5 December 2026 (UTC). The pinned shipping WEB4 API and Web4Site completed native 3/2 and original-owner private paired browser 5/4 on an owned runner. Two exact private copies were observed on each of SQLite and Neo4j, repeat preparation added zero saves, and the independent visitor saw zero private rows. Both sessions were revoked, the API shut down cleanly and the owned runner resources were removed. [Real shipping-browser CI 47492535069](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47492535069). Sandy (GPT)

@@ -1,0 +1,131 @@
+name: IPFS native engine
+
+on:
+  push:
+    branches: [work/engine-ci, work/mira-track4, Development, work/hd-matrix-wiring]
+    paths:
+      - '.github/workflows/ipfs-native-engine.yml'
+      - 'Providers/Shared/TestSupport/HyperDriveFeatureConformance.cs'
+      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.IPFSOASIS/**'
+      - 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.IPFSOASIS.*/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: OASIS
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the recorded Libraries revision
+        id: dependencies
+        run: |
+          revision="$(sed -n 's/^LIBRARIES_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$revision" >> "$GITHUB_OUTPUT"
+          holochain="$(sed -n 's/^HOLOCHAIN_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$holochain" =~ ^[a-f0-9]{40}$ ]]
+          echo "holochain=$holochain" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.holochain }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Qualify native import and virtual mapping on Kubo
+        if: github.ref_name == 'work/mira-track4'
+        run: |
+          set -euo pipefail
+          container="$(docker create -p 127.0.0.1:5001:5001 ipfs/kubo:v0.33.2)"
+          trap 'docker rm -f -v "$container" >/dev/null' EXIT
+          docker start "$container" >/dev/null
+          export IPFSOASIS_TEST_API=http://127.0.0.1:5001
+          curl -fsS --retry 40 --retry-all-errors --retry-delay 2 --max-time 5 -X POST "$IPFSOASIS_TEST_API/api/v0/version" >/dev/null
+          dotnet test Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.IPFSOASIS.IntegrationTests -m:2 -nr:false -p:UseSharedCompilation=false --filter "FullyQualifiedName~IpfsNativeDataAcceptanceTests" --logger "trx;LogFileName=track4.trx" --results-directory "$RUNNER_TEMP/trx"
+          grep -q 'total="1"[^>]*passed="1"' "$RUNNER_TEMP/trx/track4.trx"
+      - name: Disposable Kubo repositories, then the shipping provider's tests
+        if: github.ref_name != 'work/mira-track4'
+        run: |
+          set -uo pipefail
+          state="$(mktemp -d "$RUNNER_TEMP/oasis-ipfs.XXXXXXXX")"
+          kubo=""
+          kubo_owned=""
+          cleanup() {
+            if [[ -n "$kubo_owned" ]]; then docker rm -f -v "$kubo_owned" >/dev/null; fi
+            if [[ -n "$kubo" ]]; then docker rm -f -v "$kubo" >/dev/null; fi
+            rm -rf -- "$state"
+          }
+          trap cleanup EXIT
+          kubo="$(docker run -d --name kubo -p 127.0.0.1:5001:5001 ipfs/kubo:v0.33.2)" || exit 1
+          curl -sS --retry 40 --retry-all-errors --retry-delay 2 --max-time 5 -X POST http://127.0.0.1:5001/api/v0/version || exit 1
+          export IPFSOASIS_TEST_API=http://127.0.0.1:5001 IPFSOASIS_CONCURRENT_DNA="$state/concurrent-dna.json"
+          # A second node and a disposable repository for the suites that insist on their own endpoint.
+          kubo_owned="$(docker run -d --name kubo-owned -p 127.0.0.1:18547:5001 ipfs/kubo:v0.33.2)" || exit 1
+          curl -sS --retry 40 --retry-all-errors --retry-delay 2 --max-time 5 -X POST http://127.0.0.1:18547/api/v0/version || exit 1
+          mkdir -p "$state/repo" && docker cp kubo-owned:/data/ipfs/config "$state/repo/config"
+          export IPFS_PATH="$state/repo" OASIS_IPFS_TEST_RPC=http://127.0.0.1:18547 OASIS_IPFS_TEST_DNA_PATH="$state/owned-dna.json"
+          export OASIS_IPFS_STORAGE_ENCRYPTION_KEY="$(openssl rand -base64 32)"
+          echo "::add-mask::$OASIS_IPFS_STORAGE_ENCRYPTION_KEY"
+          status=0
+          # Not tests of behaviour: these reconcile or provision fixtures a person retains on one machine, and each refuses to
+          # run without its explicit local runner.
+          filter='FullyQualifiedName!~IPFSRestartTests.PersistsCurrentAndHistorical&FullyQualifiedName!~SeparateProcessesPreserve&FullyQualifiedName!~FixtureReconciliation&FullyQualifiedName!~IPFSHostedSourceNativeTests&FullyQualifiedName!~IPFSNamedRoleInspectionTests'
+          for kind in IntegrationTests UnitTests CatalogueTests; do
+            timeout 1200 dotnet test "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.IPFSOASIS.$kind" \
+              -m:2 -nr:false -p:UseSharedCompilation=false --blame-hang-timeout 5m \
+              --filter "$filter" --logger "console;verbosity=detailed" --logger "trx;LogFileName=$kind.trx" --results-directory "$RUNNER_TEMP/trx" || status=1
+          done
+          # Core storage conformance plus HyperDrive replication, load balancing and failover (HYPERDRIVE_MATRIX line).
+          OASIS_HYPERDRIVE_STRICT=1 timeout 1200 dotnet test "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.IPFSOASIS.UnitTests"             -p:IncludeCoreStorageConformance=true -m:2 -nr:false -p:UseSharedCompilation=false --blame-hang-timeout 5m             --filter "FullyQualifiedName~IpfsCoreStorageConformanceTests" --logger "console;verbosity=detailed"             --logger "trx;LogFileName=conformance.trx" --results-directory "$RUNNER_TEMP/trx" | tee "$RUNNER_TEMP/conformance.log" || status=1
+          grep -q 'HYPERDRIVE_MATRIX|IPFSOASIS|' "$RUNNER_TEMP/conformance.log" || status=1
+          # Two journeys span processes: a write, a daemon restart and a read; and two concurrent writers, then a reader.
+          integration() { # report name, filter
+            timeout 900 dotnet test "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.IPFSOASIS.IntegrationTests"               --no-build --blame-hang-timeout 5m --filter "FullyQualifiedName~$2"               --logger "trx;LogFileName=$1.trx" --results-directory "$RUNNER_TEMP/trx"
+          }
+          export IPFSOASIS_RESTART_DNA="$state/restart-dna.json"
+          IPFSOASIS_RESTART_PHASE=write integration restart-write IPFSRestartTests.PersistsCurrentAndHistorical || status=1
+          docker restart kubo >/dev/null
+          curl -sS --retry 40 --retry-all-errors --retry-delay 2 --max-time 5 -X POST http://127.0.0.1:5001/api/v0/version || exit 1
+          IPFSOASIS_RESTART_PHASE=read integration restart-read IPFSRestartTests.PersistsCurrentAndHistorical || status=1
+          IPFSOASIS_PROCESS_PARTICIPANT=first integration process-first SeparateProcessesPreserve & first=$!
+          IPFSOASIS_PROCESS_PARTICIPANT=second integration process-second SeparateProcessesPreserve || status=1
+          wait $first || status=1
+          IPFSOASIS_PROCESS_PARTICIPANT=reader integration process-reader SeparateProcessesPreserve || status=1
+          exit $status
+      - name: Report every test outcome
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import glob, os, xml.etree.ElementTree as ET
+          ns={'t':'http://microsoft.com/schemas/VisualStudio/TeamTest/2010'}
+          for path in sorted(glob.glob(os.environ['RUNNER_TEMP']+'/trx/*.trx')):
+              root=ET.parse(path).getroot()
+              c=root.find('.//t:Counters',ns)
+              print(os.path.basename(path), {k:c.get(k) for k in ('total','executed','passed','failed','inconclusive','notExecuted')})
+              for r in root.findall('.//t:UnitTestResult',ns):
+                  # Replication status journeys are named even when they pass, so a skipped or filtered one is visible.
+                  if r.get('outcome')!='Passed' or 'BoundRouteWriteReports' in r.get('testName'):
+                      m=r.find('.//t:Message',ns)
+                      print('  ',r.get('outcome'),r.get('testName'),'|',(m.text or '').strip().replace('\n',' ')[:220] if m is not None else '')
+          PY

@@ -21,7 +21,7 @@ namespace NextGenSoftware.OASIS.API.Providers.EspressoSystemsOASIS
     {
         private readonly HttpClient _http;
 
-        public EspressoSystemsOASIS(string baseUrl = "https://query.cappuccino.testnet.espresso.network/v0")
+        public EspressoSystemsOASIS(string baseUrl = "https://query.main.net.espresso.network/v0")
         {
             _http = new HttpClient { BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/") };
             ProviderName = "EspressoSystemsOASIS";
@@ -37,20 +37,24 @@ namespace NextGenSoftware.OASIS.API.Providers.EspressoSystemsOASIS
             return JToken.Parse(await resp.Content.ReadAsStringAsync());
         }
 
+        /// <summary>Latest committed block height: GET status/block-height returns a bare integer.</summary>
+        private async Task<long> BlockHeightAsync() => long.Parse((await GetAsync("status/block-height")).ToString());
+
         public override async Task<OASISResult<bool>> ActivateProviderAsync()
         {
             var r = new OASISResult<bool>();
             try
             {
-                var status = await GetAsync("status");
+                var height = await BlockHeightAsync();
+                IsProviderActivated = true;
                 r.Result = true;
-                r.Message = $"EspressoSystemsOASIS activated — block height {status["block_height"] ?? status["blockHeight"]}.";
+                r.Message = $"EspressoSystemsOASIS activated — block height {height}.";
             }
             catch (Exception ex) { OASISErrorHandling.HandleError(ref r, $"Espresso activation failed: {ex.Message}", ex); }
             return r;
         }
 
-        public override async Task<OASISResult<bool>> DeActivateProviderAsync() { _http.Dispose(); return new OASISResult<bool> { Result = true, Message = "EspressoSystemsOASIS deactivated." }; }
+        public override async Task<OASISResult<bool>> DeActivateProviderAsync() { IsProviderActivated = false; return new OASISResult<bool> { Result = true, Message = "EspressoSystemsOASIS deactivated." }; }
         public override OASISResult<bool> ActivateProvider() => ActivateProviderAsync().Result;
         public override OASISResult<bool> DeActivateProvider() => DeActivateProviderAsync().Result;
 
@@ -60,12 +64,11 @@ namespace NextGenSoftware.OASIS.API.Providers.EspressoSystemsOASIS
             var r = new OASISResult<IAvatar>();
             try
             {
-                var status = await GetAsync("status");
+                var height = await BlockHeightAsync();
                 var avatar = new Avatar { Username = nodeId };
                 avatar.ProviderUniqueStorageKey[Core.Enums.ProviderType.EspressoSystemsOASIS] = nodeId;
                 avatar.MetaData["node_id"] = nodeId;
-                avatar.MetaData["block_height"] = status["block_height"]?.ToString() ?? status["blockHeight"]?.ToString() ?? "0";
-                avatar.MetaData["peer_count"] = status["peer_count"]?.ToString() ?? status["peerCount"]?.ToString() ?? "0";
+                avatar.MetaData["block_height"] = height.ToString();
                 avatar.MetaData["timestamp"] = DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString();
                 r.Result = avatar;
             }
@@ -89,11 +92,10 @@ namespace NextGenSoftware.OASIS.API.Providers.EspressoSystemsOASIS
             var r = new OASISResult<IAvatarDetail>();
             try
             {
-                var status = await GetAsync("status");
+                var height = await BlockHeightAsync();
                 var detail = new AvatarDetail { Username = nodeId };
                 detail.MetaData["node_id"] = nodeId;
-                detail.MetaData["block_height"] = status["block_height"]?.ToString() ?? status["blockHeight"]?.ToString() ?? "0";
-                detail.MetaData["peer_count"] = status["peer_count"]?.ToString() ?? "0";
+                detail.MetaData["block_height"] = height.ToString();
                 r.Result = detail;
             }
             catch (Exception ex) { OASISErrorHandling.HandleError(ref r, $"Espresso LoadAvatarDetailByUsername failed: {ex.Message}", ex); }
@@ -110,9 +112,9 @@ namespace NextGenSoftware.OASIS.API.Providers.EspressoSystemsOASIS
             {
                 JToken json;
                 if (key.StartsWith("0x"))
-                    json = await GetAsync($"transaction/{key}");
+                    json = await GetAsync($"availability/transaction/hash/{key}");
                 else
-                    json = await GetAsync($"block/{key}");
+                    json = await GetAsync($"availability/block/{key}");
 
                 var holon = MapToHolon(json, key);
                 r.Result = holon;
@@ -128,17 +130,12 @@ namespace NextGenSoftware.OASIS.API.Providers.EspressoSystemsOASIS
             var r = new OASISResult<IEnumerable<IHolon>>();
             try
             {
-                var status = await GetAsync("status");
-                long latestHeight = long.TryParse(status["block_height"]?.ToString() ?? status["blockHeight"]?.ToString() ?? "0", out var h) ? h : 0;
+                long latestHeight = await BlockHeightAsync();
                 var holons = new List<IHolon>();
                 for (long i = Math.Max(0, latestHeight - 9); i <= latestHeight; i++)
                 {
-                    try
-                    {
-                        var block = await GetAsync($"block/{i}");
-                        holons.Add(MapToHolon(block, i.ToString()));
-                    }
-                    catch { /* skip unavailable blocks */ }
+                    var block = await GetAsync($"availability/block/{i}");
+                    holons.Add(MapToHolon(block, i.ToString()));
                 }
                 r.Result = holons;
             }
@@ -157,8 +154,11 @@ namespace NextGenSoftware.OASIS.API.Providers.EspressoSystemsOASIS
             var r = new OASISResult<IEnumerable<IHolon>>();
             try
             {
-                var json = await GetAsync($"block/{blockHeight}/transactions");
-                var txs = (json as JArray) ?? (json["transactions"] as JArray);
+                // Espresso transactions are per rollup namespace: pass "height:namespaceId".
+                var parts = blockHeight.Split(':');
+                if (parts.Length != 2) { OASISErrorHandling.HandleError(ref r, "Espresso transactions are read per namespace: use \"<blockHeight>:<namespaceId>\"."); return r; }
+                var json = await GetAsync($"availability/block/{parts[0]}/namespace/{parts[1]}");
+                var txs = json["transactions"] as JArray;
                 var holons = new List<IHolon>();
                 if (txs != null)
                     foreach (var tx in txs)
@@ -176,7 +176,13 @@ namespace NextGenSoftware.OASIS.API.Providers.EspressoSystemsOASIS
         }
 
         public override async Task<OASISResult<IEnumerable<IHolon>>> LoadHolonsByMetaDataAsync(Dictionary<string, string> m, MetaKeyValuePairMatchMode mm, HolonType t = HolonType.All, bool lc = true, bool rec = true, int md = 0, int cd = 0, bool coe = true, bool lcfp = false, int v = 0)
-        { foreach (var kv in m) { var p = await LoadHolonsByMetaDataAsync(kv.Key, kv.Value, t); if (!p.IsError) return p; } return new OASISResult<IEnumerable<IHolon>> { Result = new List<IHolon>() }; }
+        {
+            var r = new OASISResult<IEnumerable<IHolon>>();
+            var errors = new List<string>();
+            foreach (var kv in m ?? new Dictionary<string, string>()) { var p = await LoadHolonsByMetaDataAsync(kv.Key, kv.Value, t); if (!p.IsError) return p; errors.Add(p.Message); }
+            OASISErrorHandling.HandleError(ref r, errors.Count == 0 ? "At least one metadata key/value pair is required." : string.Join(" ", errors));
+            return r;
+        }
 
         public override async Task<OASISResult<ISearchResults>> SearchAsync(ISearchParams sp, bool lc = true, bool rec = true, int md = 0, bool coe = true, int v = 0)
         {
@@ -187,7 +193,9 @@ namespace NextGenSoftware.OASIS.API.Providers.EspressoSystemsOASIS
                 string query = sp?.FilterByMetaData?.ContainsKey("query") == true ? sp.FilterByMetaData["query"] : "";
                 if (!string.IsNullOrEmpty(query))
                 {
-                    try { var holon = await LoadHolonAsync(query); if (!holon.IsError) results.SearchResultHolons = new List<IHolon> { holon.Result }; } catch { }
+                    var holon = await LoadHolonAsync(query);
+                    if (holon.IsError) { OASISErrorHandling.HandleError(ref r, holon.Message); return r; }
+                    results.SearchResultHolons = new List<IHolon> { holon.Result };
                 }
                 r.Result = results;
             }
@@ -207,9 +215,9 @@ namespace NextGenSoftware.OASIS.API.Providers.EspressoSystemsOASIS
             holon.ProviderUniqueStorageKey[Core.Enums.ProviderType.EspressoSystemsOASIS] = key;
             holon.MetaData["key"] = key;
             holon.MetaData["hash"] = obj["hash"]?.ToString() ?? obj["block_hash"]?.ToString() ?? "";
-            holon.MetaData["height"] = obj["height"]?.ToString() ?? obj["block_height"]?.ToString() ?? "";
-            holon.MetaData["timestamp"] = obj["timestamp"]?.ToString() ?? "";
-            holon.MetaData["transaction_count"] = obj["transaction_count"]?.ToString() ?? obj["txCount"]?.ToString() ?? "";
+            holon.MetaData["height"] = obj["header"]?["fields"]?["height"]?.ToString() ?? obj["height"]?.ToString() ?? obj["block_height"]?.ToString() ?? "";
+            holon.MetaData["timestamp"] = obj["header"]?["fields"]?["timestamp"]?.ToString() ?? obj["timestamp"]?.ToString() ?? "";
+            holon.MetaData["transaction_count"] = obj["num_transactions"]?.ToString() ?? obj["transaction_count"]?.ToString() ?? "";
             return holon;
         }
 

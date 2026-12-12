@@ -466,13 +466,13 @@ You've successfully created an advanced OAPP with:
 
 ### **Advanced Learning**
 - **[Building a Metaverse Game](./BUILDING_A_METAVERSE_GAME.md)** - Complete game development
-- **[Metadata System Tutorial](./METADATA_SYSTEM_TUTORIAL.md)** - Advanced metadata usage
-- **[OAPP Builder Advanced](./OAPP_BUILDER_ADVANCED.md)** - Advanced builder features
+- **Metadata System Tutorial** - Advanced metadata usage
+- **OAPP Builder Advanced** - Advanced builder features
 
 ### **Enterprise Features**
-- **[Enterprise Integration](./ENTERPRISE_INTEGRATION.md)** - Enterprise features
-- **[Performance Optimization](./PERFORMANCE_OPTIMIZATION.md)** - Optimization techniques
-- **[Custom Provider Development](./CUSTOM_PROVIDER_DEVELOPMENT.md)** - Creating providers
+- **Enterprise Integration** - Enterprise features
+- **Performance Optimization** - Optimization techniques
+- **Custom Provider Development** - Creating providers
 
 ---
 

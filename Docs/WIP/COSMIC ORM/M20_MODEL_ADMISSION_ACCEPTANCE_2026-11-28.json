@@ -1,0 +1,38 @@
+{
+  "date": "2026-11-28",
+  "run": 46200218454,
+  "artifact": 15285293087,
+  "bytes": 9453,
+  "sha256": "14f97ee9626325369c675380309a872274399cf91aa5e749a2af2c41f6c62880",
+  "entries": 12,
+  "trx": [
+    3,
+    9
+  ],
+  "source": {
+    "source": "7f9a14fbc3cb6123c9ae3fd1cdfd2253e60b02a6",
+    "core": "5361c9835549047afe207ca397fc4a66e3501634",
+    "nativePassed": 9,
+    "admissionControlsPassed": 3,
+    "typeFragmentModelControlsPassed": 2,
+    "nativeTypeFragmentProviderDone": 0,
+    "fullM20Complete": false,
+    "backingFieldsVerified": true,
+    "privateSetterVerified": true,
+    "constructorOnlyMaterializationVerified": true,
+    "namedM17BreadthVerified": true,
+    "readonlyFieldMutationSupported": false,
+    "allAccessModeCombinationsVerified": false,
+    "legacyHolonConstructorConstraintRemoved": false,
+    "actualWeb4Compiled": true,
+    "ownedFixturesAbsent": true,
+    "sharedDatabaseCalls": 0,
+    "deployed": false
+  },
+  "mainDone": 150,
+  "mainTotal": 168,
+  "nativeInheritanceDone": 0,
+  "nativeInheritanceTotal": 3,
+  "scope": "Immutable per-type model/admission controls and retained materialization paths only; no native inheritance enrollment",
+  "artifactBuffersReleased": true
+}

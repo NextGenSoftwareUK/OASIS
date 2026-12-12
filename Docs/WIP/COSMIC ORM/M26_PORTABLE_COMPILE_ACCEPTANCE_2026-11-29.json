@@ -1,0 +1,46 @@
+{
+  "run": 46225909969,
+  "source": "4af219a7dc2876a0e3fb0b7ebe9e107b3f4abf23",
+  "core": "179e290d9c279537af3dbd87474280e427d904d2",
+  "artifact": 15296395443,
+  "bytes": 925,
+  "sha256": "44298d5f58ce0fb81561ad54ab90f0183c877081ea097a6b37339ded3707d185",
+  "receipts": {
+    "cleanup.json": {
+      "ownedIgnoredOutputsCleaned": true,
+      "ownedFixtureAndCachesAbsent": true,
+      "backendCalls": 0,
+      "localLaptopRuntimeCreated": false
+    },
+    "compiler.json": {
+      "source": "4af219a7dc2876a0e3fb0b7ebe9e107b3f4abf23",
+      "core": "179e290d9c279537af3dbd87474280e427d904d2",
+      "compiled": true,
+      "backendCalls": 0,
+      "nativeTestsRun": 0,
+      "conductorStarted": false,
+      "errors": [],
+      "frameworkOutputs": [
+        {
+          "path": "OASIS Architecture/NextGenSoftware.OASIS.API.Core/bin/Release/net10.0/NextGenSoftware.OASIS.API.Core.dll",
+          "bytes": 5214208,
+          "sha256": "ddbe30bcae76ab57691cff976c84ef7a44d2836f5fd262b5d99a1832f1ff2b58"
+        },
+        {
+          "path": "OASIS Architecture/NextGenSoftware.OASIS.API.Core/bin/Release/netstandard2.1/NextGenSoftware.OASIS.API.Core.dll",
+          "bytes": 4775424,
+          "sha256": "9d8360a56f69e93cc2503082ed9102b62a9d113362b489af417f9b75d1560fb6"
+        },
+        {
+          "path": "Providers/Network/NextGenSoftware.OASIS.API.Providers.HoloOASIS.Unity/bin/Release/netstandard2.1/NextGenSoftware.OASIS.API.Providers.HoloOASIS.Unity.dll",
+          "bytes": 26112,
+          "sha256": "880870221852aa388903e6c7e82cb050e27947ae59a3007624610c54b39d8e31"
+        }
+      ],
+      "scope": "Combined-source compiler gate only; retained native Unity receipt is separate, no native/provider/current CQL functional replay."
+    }
+  },
+  "archiveRetainedLocally": false,
+  "inspectedInMemory": true,
+  "nativeAcceptance": false
+}

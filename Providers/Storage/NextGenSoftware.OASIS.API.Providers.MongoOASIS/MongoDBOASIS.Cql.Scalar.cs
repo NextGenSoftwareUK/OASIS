@@ -29,8 +29,11 @@ public partial class MongoDBOASIS : ICosmicQueryScalarStorageProvider
     public static CosmicScalarCapabilities CqlScalarCapabilities => ScalarContract.Capabilities;
     public CosmicScalarCapabilities ScalarCapabilities => CqlScalarCapabilities;
 
-    public async Task<OASISResult<TResult>> ExecuteCosmicScalarAsync<T, TResult>(CosmicScalarPlan<T, TResult> plan,
+    public Task<OASISResult<TResult>> ExecuteCosmicScalarAsync<T, TResult>(CosmicScalarPlan<T, TResult> plan,
         CancellationToken cancellationToken = default) where T : IHolon
+        =>ExecuteCqlScalarAsync(plan,cancellationToken);
+    private async Task<OASISResult<TResult>> ExecuteCqlScalarAsync<T,TResult>(CosmicScalarPlan<T,TResult> plan,
+        CancellationToken cancellationToken,MongoHeldTransactionCommands held=null) where T:IHolon
     {
         try
         {
@@ -39,13 +42,15 @@ public partial class MongoDBOASIS : ICosmicQueryScalarStorageProvider
             if (admission.IsError) return OASISResultHelper.CopyOASISResultOnlyWithNoInnerResult<bool, TResult>(admission);
             if (!IsProviderActivated || _holonRepository is not HolonRepository repository)
                 return ScalarCqlFailure<TResult>("CQL_PROVIDER_NOT_READY", "Activate MongoDB before native scalar execution.");
+            if(held!=null&&!ReferenceEquals(repository,held.Repository))
+                return ScalarCqlFailure<TResult>("COSMIC_TRANSACTION_SOURCE_CHANGED","The captured MongoDB storage instance changed.");
             var translator = new MongoCqlTranslator();
             if (plan.Query.Operation == CosmicScalarOperation.Sum || plan.Query.Operation == CosmicScalarOperation.Average)
             {
                 var numericCommand = translator.CompileNumeric(plan.Query);
                 var numeric = plan.Query.UsesInt64DoubleAverage
-                    ? await repository.ExecuteNativeCqlCheckedNumericAsync(numericCommand, plan.Query.Selector.ValueType, cancellationToken).ConfigureAwait(false)
-                    : await repository.ExecuteNativeCqlNumericAsync(numericCommand, plan.Query.Selector.ValueType, cancellationToken).ConfigureAwait(false);
+                    ? await repository.ExecuteNativeCqlCheckedNumericAsync(numericCommand, plan.Query.Selector.ValueType, cancellationToken,held?.Session,held?.Remaining()).ConfigureAwait(false)
+                    : await repository.ExecuteNativeCqlNumericAsync(numericCommand, plan.Query.Selector.ValueType, cancellationToken,held?.Session,held?.Remaining()).ConfigureAwait(false);
                 if (plan.Query.UsesInt64DoubleAverage)
                     return CosmicNumericScalarResults.FromCheckedInt64AverageParts(plan.Query, numeric.High, numeric.Low, numeric.Count,
                         numeric.PrefixOverflow ?? throw new InvalidOperationException("Checked native prefix acknowledgement is missing."));
@@ -58,13 +63,13 @@ public partial class MongoDBOASIS : ICosmicQueryScalarStorageProvider
             if (plan.Query.Selector != null)
             {
                 var selected = await repository.ExecuteNativeCqlExtremumAsync(translator.CompileExtremum(plan.Query),
-                    plan.Query.Selector.ValueType, cancellationToken).ConfigureAwait(false);
+                    plan.Query.Selector.ValueType, cancellationToken,held?.Session,held?.Remaining()).ConfigureAwait(false);
                 return CosmicSelectedScalarResults.FromValue(plan.Query, selected.Value, selected.HasValue);
             }
             var command = plan.Query.CardinalityPredicate != null ? translator.CompileCardinalityPredicate(plan.Query)
                 : plan.Query.Operation == CosmicScalarOperation.All
                 ? translator.CompileAll(plan.Query) : translator.CompileCount(plan.Query.Source);
-            var count = await repository.ExecuteNativeCqlCountAsync(command, cancellationToken).ConfigureAwait(false);
+            var count = await repository.ExecuteNativeCqlCountAsync(command, cancellationToken,held?.Session,held?.Remaining()).ConfigureAwait(false);
             return CosmicScalarResults.FromCount(plan.Query, count);
         }
         catch (System.IO.InvalidDataException cause) { return ScalarCqlFailure<TResult>("CQL_DATA_INVALID", cause.Message, cause); }
