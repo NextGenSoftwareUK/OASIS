@@ -64,8 +64,10 @@ public sealed class CqlCouchDbReadOnlyAdmissionTests
         Assert.Empty(transport.Requests);
     }
 
-    [Fact]
-    public async Task QueryDispatchesOnlyCatalogueKeys()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task QueryDispatchesOnlyCatalogueKeys(bool includeCatalogueKey)
     {
         const ProviderType authority = ProviderType.CouchDBOASIS;
         var other = Guid.Parse("22222222-2222-4222-8222-222222222222");
@@ -75,7 +77,7 @@ public sealed class CqlCouchDbReadOnlyAdmissionTests
         Assert.False((await source.ActivateQuerySourceAsync(default)).IsError);
         transport.Requests.Clear();
 
-        var requested = new[] { Probe, other };
+        var requested = includeCatalogueKey ? new[] { Probe, other } : new[] { other };
         var access = CosmicQueryReadAccess.AuthoritativeRecords(Guid.NewGuid(), authority, new[] { Probe });
         Assert.False(access.IsError, access.Message);
         var query = CosmicQuery<Holon>.Create(CosmicQueryScope.Named(authority).Result)
@@ -85,8 +87,18 @@ public sealed class CqlCouchDbReadOnlyAdmissionTests
         var result = await source.ExecuteCosmicQueryAsync(plan.Result);
 
         Assert.False(result.IsError, result.Message);
-        Assert.Equal(Probe, Assert.Single(result.Result).Id);
-        Assert.Equal(new Uri(Origin, Path), Assert.Single(transport.Requests).Uri);
+        if (includeCatalogueKey)
+        {
+            Assert.Equal(Probe, Assert.Single(result.Result).Id);
+            var request = Assert.Single(transport.Requests);
+            Assert.Equal(HttpMethod.Get, request.Method);
+            Assert.Equal(new Uri(Origin, Path), request.Uri);
+        }
+        else
+        {
+            Assert.Empty(result.Result);
+            Assert.Empty(transport.Requests);
+        }
     }
 
     private sealed class Reply(string shape) : HttpMessageHandler

@@ -56,8 +56,8 @@ Both require the signed-in avatar's bearer token:
 Deploy these before running the matching Unity client. A 404 is a backend/client
 version mismatch, not a reason to add a local eligibility fallback.
 
-See [the test matrix](../GEONFT_COLLECTION_TEST_MATRIX.md) and
-[dependency deployment policy](../RAILWAY_DEPENDENCY_PINS.md). Startup reconciliation
+See [the test matrix](../../Devs/GEONFT_COLLECTION_TEST_MATRIX.md) and
+[dependency deployment policy](../../Devs/RAILWAY_DEPENDENCY_PINS.md). Startup reconciliation
 updates quest state silently; pickup celebrations belong to confirmed gameplay.
 
 ## Automated Anorak API acceptance

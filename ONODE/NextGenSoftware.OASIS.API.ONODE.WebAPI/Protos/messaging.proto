@@ -12,6 +12,9 @@ service MessagingService {
   rpc SendMessage (SendMessageRequest) returns (OASISGrpcResponse);
   rpc MarkMessagesAsRead (MarkMessagesAsReadRequest) returns (OASISGrpcResponse);
   rpc MarkNotificationsAsRead (MarkNotificationsAsReadRequest) returns (OASISGrpcResponse);
+  rpc PublishDeviceKey (PublishDeviceKeyGrpcRequest) returns (JsonResponse);
+  rpc GetDeviceKeys (GetDeviceKeysRequest) returns (JsonResponse);
+  rpc RevokeDeviceKey (RevokeDeviceKeyRequest) returns (OASISGrpcResponse);
 }
 
 message GetMessagesRequest { string avatar_id = 1; int32 limit = 2; int32 offset = 3; }
@@ -21,6 +24,9 @@ message GetConversationRequest {
   int32 limit = 3;
   int32 offset = 4;
 }
+message PublishDeviceKeyGrpcRequest { string avatar_id = 1; string device_id = 2; string public_key = 3; }
+message GetDeviceKeysRequest { string avatar_id = 1; }
+message RevokeDeviceKeyRequest { string avatar_id = 1; string device_id = 2; }
 message GetNotificationsRequest { string avatar_id = 1; int32 limit = 2; int32 offset = 3; }
 message SendMessageRequest {
   string from_avatar_id = 1;

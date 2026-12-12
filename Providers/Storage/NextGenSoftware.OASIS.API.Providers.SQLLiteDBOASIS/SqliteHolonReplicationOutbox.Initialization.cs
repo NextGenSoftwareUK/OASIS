@@ -35,9 +35,8 @@ public sealed partial class SqliteHolonReplicationOutbox
                 payload=reader.GetString(9);digest=reader.GetString(10);
             }
             var original=CommittedHolonReplicaPayload.Read(payload);
-            var baseline=new CommittedHolonReplicaRequest(intent.InitializationOperationId,original.SourceId,original.SourceAuthority,
-                original.ActorId,original.Operation,original.Roots,original.SaveChildren,original.Recursive,original.MaxChildDepth);
-            var plan=CommittedHolonReplicaPlan.CreateInitialBaseline(baseline,outcome.TargetAuthority);
+            var baseline=CommittedHolonReplicaPlan.CreateInitialBaselineRequest(original,intent.InitializationOperationId,observed.TargetId);
+            var plan=CommittedHolonReplicaPlan.ReviewInitialBaseline(baseline,outcome.TargetAuthority);
             if(observed.OperationId!=intent.SourceOperationId || observed.AttemptCount!=intent.AttemptCount
                 || digest!=intent.SourcePayloadDigest || plan.Fingerprint!=intent.BaselineFingerprint)
                 throw new InvalidDataException("Source obligation differs from reviewed baseline intent.");

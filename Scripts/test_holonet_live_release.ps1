@@ -7,20 +7,24 @@ param(
     [string]$DesktopProject,
     [string]$BootLoaderProject,
     [switch]$HoloConformance,
+    [switch]$HoloUnityConformance,
     [switch]$HoloRouting,
     [switch]$HoloEdgeReplication,
     [string]$CqlProject
 )
 $ErrorActionPreference = 'Stop'
-if (($BootLoaderProject -and ($DesktopProject -or $HoloConformance -or $HoloRouting -or $HoloEdgeReplication -or $CqlProject)) -or
+if (($BootLoaderProject -and ($DesktopProject -or $HoloConformance -or $HoloUnityConformance -or $HoloRouting -or $HoloEdgeReplication -or $CqlProject)) -or
     ($DesktopProject -and $CqlProject)) {
     throw 'Select one provider verification path.'
 }
-if (($HoloConformance -or $HoloRouting -or $HoloEdgeReplication) -and -not $DesktopProject) {
+if (($HoloConformance -or $HoloUnityConformance -or $HoloRouting -or $HoloEdgeReplication) -and -not $DesktopProject) {
     throw 'HoloOASIS conformance requires the integration test project.'
 }
-if ($HoloEdgeReplication -and ($HoloConformance -or $HoloRouting)) {
+if ($HoloEdgeReplication -and ($HoloConformance -or $HoloUnityConformance -or $HoloRouting)) {
     throw 'Select Edge replication on its own.'
+}
+if ($HoloUnityConformance -and ($HoloConformance -or $HoloRouting -or $HoloEdgeReplication)) {
+    throw 'Select Unity storage on its own.'
 }
 function Assert-CompleteTestReport([string]$Path, [int]$Minimum) {
     [xml]$report = Get-Content -LiteralPath $Path -Raw
@@ -171,7 +175,10 @@ try {
         }
     }
     # Embedded lair uses the verified conductor binary; no additional installation.
-    'hosted-disposable-fixture' | & $hc sandbox --piped create --in-process-lair --root $fixture --directories conductor
+    # Offline network: the default sandbox uses Holochain's public dev bootstrap and an iroh canary relay, so
+    # get_links waited on internet peers and timed out. The memory transport and a closed loopback bootstrap keep
+    # the single test conductor off the internet.
+    'hosted-disposable-fixture' | & $hc sandbox --piped create --in-process-lair --root $fixture --directories conductor network --bootstrap http://127.0.0.1:9/ mem
     if ($LASTEXITCODE -ne 0) { throw 'Unable to create the hosted conductor sandbox.' }
     . $startConductor
     $env:HOLONET_LIVE_ADMIN_URI = 'ws://127.0.0.1:65464'
@@ -235,18 +242,23 @@ try {
             $env:OASIS_NATIVE_STORAGE_FIXTURE = Join-Path $ResultsDirectory 'holo-desktop'
             New-Item -ItemType Directory -Path $env:OASIS_NATIVE_STORAGE_FIXTURE | Out-Null
         }
-        $test = if ($HoloEdgeReplication) { 'EdgeReplayKeepsTheOriginalNativeMutation' } elseif ($HoloRouting) { 'HoloNativeRoutingTests' } elseif ($HoloConformance) { 'HoloCoreStorageConformance' } else { 'DesktopAvatarAndHolonCrud' }
+        if ($HoloUnityConformance) {
+            $env:OASIS_NATIVE_STORAGE_FIXTURE = Join-Path $ResultsDirectory 'holo-unity'
+            New-Item -ItemType Directory -Path $env:OASIS_NATIVE_STORAGE_FIXTURE | Out-Null
+        }
+        $test = if ($HoloUnityConformance) { 'HoloUnityNativeStorageConformanceTests' } elseif ($HoloEdgeReplication) { 'EdgeReplayKeepsTheOriginalNativeMutation' } elseif ($HoloRouting) { 'HoloNativeRoutingTests' } elseif ($HoloConformance) { 'HoloCoreStorageConformance' } else { 'DesktopAvatarAndHolonCrud' }
         # Conformance: canonical HoloOASIS and the Desktop adapter, each in async and sync mode.
-        $minimum = if ($HoloConformance) { 4 } elseif ($HoloRouting) { 2 } else { 1 }
+        $minimum = if ($HoloUnityConformance) { 2 } elseif ($HoloConformance) { 4 } elseif ($HoloRouting) { 2 } else { 1 }
         $timeoutOptions = @()
-        if ($HoloConformance) { $timeoutOptions = @('--blame-hang-timeout', '2m', '--blame-hang-dump-type', 'none') }
+        if ($HoloConformance -or $HoloUnityConformance) { $timeoutOptions = @('--blame-hang-timeout', '2m', '--blame-hang-dump-type', 'none') }
+        if ($HoloUnityConformance) { $timeoutOptions += "/p:HoloUnityTests=true" }
         if ($HoloRouting) { $timeoutOptions += "/p:HoloRoutingTests=true" }
         if ($HoloEdgeReplication) { $timeoutOptions += "/p:HoloEdgeReplicationTests=true" }
         $env:OASIS_HOLO_EDGE_RESTART_RECEIPT = $null
         if ($HoloEdgeReplication -and $env:OASIS_HOLO_EDGE_COORDINATOR_WASM) {
             $env:OASIS_HOLO_EDGE_RESTART_RECEIPT = Join-Path $fixture 'edge-restart.json'
         }
-        & dotnet test $DesktopProject --configuration $Configuration --filter "FullyQualifiedName~$test" --logger 'trx;LogFileName=holo-desktop-native.trx' --results-directory $ResultsDirectory /m:2 /nr:false /p:UseSharedCompilation=false @timeoutOptions
+        & dotnet test $DesktopProject --configuration $Configuration --filter "FullyQualifiedName~$test" --logger 'console;verbosity=detailed' --logger 'trx;LogFileName=holo-desktop-native.trx' --results-directory $ResultsDirectory /m:2 /nr:false /p:UseSharedCompilation=false @timeoutOptions
         if ($LASTEXITCODE -ne 0) { throw "Native Holo Desktop check failed: $test." }
         Assert-CompleteTestReport (Join-Path $ResultsDirectory 'holo-desktop-native.trx') $minimum
         if ($HoloEdgeReplication -and $env:OASIS_HOLO_EDGE_RESTART_RECEIPT) {
@@ -269,6 +281,13 @@ try {
 }
 finally {
     . $stopConductor
+    if ($HoloUnityConformance) {
+        if (@(Get-NetTCPConnection -LocalPort 65464 -State Listen -ErrorAction SilentlyContinue).Count) {
+            throw 'Owned Unity conductor port remains active after teardown.'
+        }
+        @{ ownedProcessTreeStopped = $true; nativeAdminPortAbsent = $true; conductorVersion = '0.7.1' } |
+            ConvertTo-Json | Set-Content -LiteralPath (Join-Path $ResultsDirectory 'unity-conductor-stop.json')
+    }
     foreach ($name in $names) { [Environment]::SetEnvironmentVariable($name, $saved[$name]) }
     Pop-Location
 }

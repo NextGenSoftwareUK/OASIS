@@ -73,12 +73,134 @@ string DescribeNativeConnection(NativeConnection connection);   // host + databa
 |---|---|
 | MongoDB | `uri` (`mongodb://` or `mongodb+srv://`), `database` (or put it in the uri). The `admin`, `local` and `config` databases are refused |
 | Neo4j | `uri` (`bolt`, `bolt+s`, `bolt+ssc`, `neo4j`, `neo4j+s`, `neo4j+ssc`, without credentials in it), `username`, `password`, optional `database`, optional `labels` (comma-separated; otherwise every label is listed) |
+| Neo4j V2 (`Neo4jOASIS2` package) | Uses the same `Neo4jOASIS` import and virtual-query capability. The compatibility package inherits the canonical driver and caller-owned label mapping. |
 | SQLite | `fileName` (a plain file name), `fileBase64` (the database file, up to `MaximumSqliteUploadMegabytes`, default 8). It is written to a private temporary file, opened read-only with `query_only` and `trusted_schema=OFF`, and deleted straight after the call |
 | Azure Cosmos DB | `endpoint` (`https://<account>.documents.azure.com:443/`), `key`, `database`, optional `containers` (comma-separated; otherwise every container is a source). Read in Gateway mode |
 | SOLID | `podUrl` (https, no credentials), optional `token` (bearer; leave out for public data), `containers` (Pod-relative paths such as `public/notes/`; anything under `oasis/` is refused) |
 | ActivityPub | `instanceUrl` (the https origin of a Mastodon-compatible server), `accessToken`. Reads that account's statuses, followers and following |
 | IPFS | `apiUrl` (the HTTP API of an IPFS node, for example `https://ipfs.example.com:5001/`), `paths` (`/ipfs/<cid>` or `/ipns/<name>` directories). Lists them with `POST /api/v0/ls` through that node |
 | Solana | `rpcUrl` (https), `programs` (comma-separated program addresses). One `getProgramAccounts` snapshot per node and program is held for `SolanaSnapshotSeconds` (default 60) so every page of an import is consistent; more than `MaximumSolanaAccountsPerProgram` (default 10,000) accounts is refused |
+| LocalFileOASIS | `fileName` (a plain `.json` name), `fileBase64` (UTF-8 JSON array up to the configured database file upload limit). Every object must have a unique nonempty string `id`. The file name identifies the source and array order defines paging. Virtual mappings apply typed predicates with the bounded scan. The caller supplies all bytes and the provider performs no file-system access. |
+| LanceDB embedded (`LanceDBOASIS`) | An operator-configured existing local database directory. Application tables need a UTF-8 `id` column with unique nonempty values. Bounded reads accept up to 5,000 rows per table. The provider does not create OASIS tables while reading. [LanceDB query and connection overview](https://docs.lancedb.com/enterprise/quickstart) |
+| Cloudflare D1 (`CloudflareD1OASIS`) | `accountId`, `databaseId`, `apiToken`. Reads application tables with a single nonempty TEXT or INTEGER primary key, in key order. Virtual mapping uses typed predicates over those same read-only pages. [Cloudflare D1 query documentation](https://developers.cloudflare.com/d1/best-practices/query-d1/) |
+| Cloudflare Workers KV (`CloudflareOASIS`) | `accountId`, `namespaceId`, read-only `apiToken`, and application `prefix`. Lists up to 1,000 keys per prefix through the Workers KV API and reads values up to 128 KiB. Records expose the native key, exact Base64 bytes, and text when valid UTF-8. [Workers KV API](https://developers.cloudflare.com/api/resources/kv/subresources/namespaces/subresources/keys/methods/list/) |
+| Nostr (`NostrOASIS`) | `relayUrl` (a `wss://` relay) and `eventIds` (one to eight exact public kind-1 note IDs, comma-separated). The reader verifies every event ID and signature, and virtual mapping uses the same verified notes. [Nostr NIP-01](https://github.com/nostr-protocol/nips/blob/master/01.md) |
+| Matrix (`MatrixOASIS`) | `homeserver` (HTTPS origin) and `accessToken`. Lists joined rooms and reads visible plaintext `m.room.message` events by event ID in timeline order. Virtual queries use the same paged messages. [Matrix Client-Server API](https://spec.matrix.org/v1.17/client-server-api/#get_matrixclientv3roomsroomidmessages) |
+| Deno KV (`DenoDeployOASIS`) | `connectUrl`, `accessToken`, and `prefixes` (comma-separated application string prefixes). Reads strongly consistent KV Connect ranges. Records preserve the packed key, exact value bytes, encoding and versionstamp. Single-string keys also expose a `key` field. [KV Connect protocol](https://github.com/denoland/denokv/blob/main/proto/kv-connect.md) |
+| Memcached (`MemcachedOASIS`) | TLS `endpoint` (`memcacheds://host:port`) and `keys` (up to 128 distinct comma-separated ASCII keys). The `items` source uses exact retrieval in key order and omits expired or absent items. Values up to 64 KiB expose flags, exact Base64 bytes and text when valid UTF-8. [Memcached retrieval protocol](https://docs.memcached.org/protocols/basic/#get) |
+| Dapr (`DaprOASIS`) | HTTPS `endpoint` for the owning application sidecar, `storeName`, `keys` (up to 128 comma-separated state keys), and `apiToken` when the sidecar requires it. Reads JSON values up to 128 KiB. Records retain `valueJson` and expose top-level properties for virtual filtering and projection. [Dapr state API](https://docs.dapr.io/reference/api/state_api/#get-state) |
+| Ethereum (`EthereumOASIS`) | `rpcUrl`, decimal `chainId`, `contract`, decimal `fromBlock` and `toBlock`. Reads up to 128 finalized blocks for the selected contract. The reader verifies the chain ID and emits transaction hash, block, log index, topics and data. [Ethereum JSON-RPC API](https://ethereum.org/developers/docs/apis/json-rpc/#eth_getlogs) |
+| Druid (`DruidOASIS`) | HTTPS Router `endpoint`, `datasource`, unique string or BIGINT `keyColumn`, `startUtc`, `endUtc`, and optional bearer `apiToken`. Reads up to 1,000 rows in a half-open UTC interval of at most 31 days and uses the original key column for stable paging. [Druid SQL API](https://druid.apache.org/docs/latest/api-reference/sql-api/) |
+| Apache Pinot (`PinotOASIS`) | HTTPS broker `endpoint`, `table`, unique string or integral `keyColumn`, and optional bearer `apiToken`. Reads up to 1,000 rows and rejects incomplete broker results. [Pinot broker response](https://docs.pinot.apache.org/reference/api-reference/query-response-format) |
+| Waku Store (`WakuOASIS`) | HTTPS `endpoint`, application `pubsubTopic`, `contentTopic`, up to 16 exact comma-separated `hashes`, and optional bearer `apiToken`. Verifies the topics and deterministic hash and preserves payload and metadata bytes in Base64. [Waku Store hash retrieval](https://roadmap.logos.co/messaging/roadmap/milestones/2024-store-service-upgrade) |
+| Tableland (`TablelandOASIS`) | HTTPS validator `endpoint`, decimal `chainId`, full `tableName`, and unique `keyColumn`. Reads up to 1,000 application rows and preserves native string or integer identities. [Tableland validator API](https://docs.tableland.xyz/validator/api) |
+| Bitcoin (`BitcoinOASIS`) | HTTPS Bitcoin Core `rpcUrl`, `network`, up to 16 comma-separated `txids`, and `username` and `password` for Basic RPC authentication when needed. Requires an indexed node and confirmed transactions. Virtual mappings expose the original transaction and block identities, exact satoshi totals, and input and output JSON. [Bitcoin Core getrawtransaction](https://bitcoincore.org/en/doc/30.0.0/rpc/rawtransactions/getrawtransaction/) |
+| Stellar Horizon (`StellarOASIS`) | HTTPS Horizon `rpcUrl`, `networkPassphrase`, and up to 16 comma-separated `transactionHashes`. Reads ledger transactions by native hash and preserves the Horizon transaction fields for virtual mapping. [Retrieve a Transaction](https://developers.stellar.org/docs/data/apis/horizon/api-reference/retrieve-a-transaction) |
+| NEAR (`NEAROASIS`) | HTTPS `rpcUrl`, `chainId`, `signerId`, and up to 16 comma-separated `transactionHashes`. Requires finalized transactions, verifies original transaction and signer identity, and preserves the execution outcome. [NEAR transactions](https://docs.near.org/api/rpc/transactions) |
+| Cosmos Hub (`CosmosBlockChainOASIS`) Celestia (`CelestiaOASIS`) and Akash (`AkashOASIS`) | Indexed committed transactions by SHA-256. Supply `rpcUrl`, `chainId` (`cosmoshub-4`, `celestia` or `akashnet-2`) and up to 16 comma-separated `transactionHashes`. [CometBFT RPC](https://github.com/cometbft/cometbft/blob/main/rpc/openapi/openapi.yaml), [Akash RPC](https://akash.network/docs/node-operators/architecture/api-layer/) |
+| Flow (`FlowOASIS`) | Sealed events from one qualified Cadence `eventType` in up to 32 blocks. Supply `endpoint`, `chainId`, `fromBlock` and `toBlock`. Cadence fields use the `cadence.` prefix. [Flow Access API](https://developers.flow.com/protocol/access-onchain-data) |
+| `DecentralandOASIS` | Catalyst HTTPS `endpoint` and up to 16 immutable scene `entityIds`. Verifies raw SHA-256 CIDv1 content and projects title, base parcel, and content counts. [Decentraland content pointers](https://docs.decentraland.org/contributor/content/pointers) |
+| `EclipseOASIS` | SVM `rpcUrl` and `genesisHash` plus up to 16 comma-separated finalized transaction `signatures`. Maps exact slot, fee, instruction count and execution status. [Eclipse SVM transaction lifecycle](https://github.com/Eclipse-Laboratories-Inc/dev-docs/blob/main/eclipse-architecture/lifecycle-of-an-eclipse-transaction.md) |
+| `ChainflipOASIS` | Supply the Berghain State Chain `rpcUrl` and `genesisHash` plus `fromBlock` / `toBlock` within 32 finalized blocks. Imports original SCALE extrinsics with typed block identity, index and encoded size. [Chainflip State Chain](https://docs.chainflip.io/protocol/protocol-overview) |
+| `BlockStackOASIS` | Supply a Stacks v3 API `endpoint` with node info, up to 16 comma-separated `transactionHashes`, and optional `apiKey`. Imports exact native mainnet transactions below the stable Bitcoin burn height. [Stacks Blockchain API](https://docs.stacks.co/reference/api/stacks-blockchain-api/usage) · [Hiro v3 migration](https://docs.hiro.so/en/apis/stacks-blockchain-api/v1-to-v3-migration) |
+| `SignProtocolOASIS` | Supply up to 16 comma-separated mainnet `attestationIds` in the SignScan onchain EVM format. Maps the schema, chain, transaction, timestamp and expiry fields from the official SignScan index. [SignScan REST attestations](https://docs.sign.global/developers/api/rest-attestations/) |
+| `FilecoinOASIS` | Supply a mainnet Lotus `rpcUrl`, an `anchorHeight` at least 900 epochs behind the head, up to 16 comma-separated `messageCids` executed within 64 epochs of the anchor, and optional bearer `apiKey`. Imports exact unreplaced messages and typed execution receipts. [Lotus StateSearchMsg](https://lotus.filecoin.io/reference/lotus/state/#statesearchmsg) |
+| `LayerZeroV2OASIS` | Supply up to 16 comma-separated `messageGuids` for mainnet Endpoint V2. Reads exact native messages from LayerZero Scan and projects pathway endpoint IDs, lossless nonce, delivery status and transaction references. [LayerZero Scan API](https://layerzero.network/blog/cross-chain-compliance) |
+| `GUNOASIS` | Supply a secure `relayUrl` and up to 16 comma-separated graph `souls`. Reads native GUN nodes by soul and projects scalar or linked values as `node.<field>`. [GUN graph API](https://gun.eco/docs/Introduction) |
+| `FarcasterOASIS` | Supply a Snapchain `endpoint`, author `fid` and up to 16 comma-separated `castHashes`. An optional `apiKey` supports authenticated nodes. Maps native mainnet cast text, timestamps and signature metadata. [Snapchain Casts API](https://snapchain.farcaster.xyz/reference/httpapi/casts) |
+| `WormholeOASIS` | Supply `emitterChain`, 32-byte hexadecimal `emitterAddress` and up to 16 comma-separated unsigned `sequences`. Reads original signed VAA bytes from Wormholescan, validates the emitter and sequence in the binary envelope, and projects the guardian set, signature count, consistency level and payload. [Wormhole VAA format](https://wormhole.com/docs/protocol/infrastructure/vaas/) |
+| `BlockscoutOASIS` | Supply a Blockscout explorer `endpoint`, up to 16 comma-separated `transactionHashes` and optional `apiKey`. Imports indexed transactions with at least 12 confirmations and preserves lossless wei amounts. [Blockscout API](https://github.com/blockscout/blockscout-api-v2-swagger/blob/main/swagger.yaml) |
+| `EASOASIS` | Official Ethereum EASScan index. Supply up to 16 comma-separated `attestationUids`. Projects schema UID, addresses, transaction hash, timestamps and revocation status. [EAS GraphQL API](https://docs.attest.org/docs/developer-tools/api) |
+| `LayerZeroOASIS` | Supply up to 16 comma-separated `messageGuids` assigned by LayerZero Scan to historical mainnet Endpoint V1 messages. Maps source and destination chains, lossless nonce, delivery status and transaction references. [LayerZero Scan API](https://layerzero.network/blog/cross-chain-compliance) |
+| `HyperlaneOASIS` | Supply up to 16 comma-separated 32-byte `messageIds`. Reads exact native Hyperlane Explorer records and projects origin/destination domain IDs, indexed delivery status, transaction references and timestamps. [Hyperlane Explorer GraphQL API](https://docs.hyperlane.xyz/docs/reference/explorer/graphql-api) |
+| `deBridgeOASIS` | Supply up to 16 comma-separated 32-byte `orderIds`. Reads event-derived mainnet DLN order records with typed chains, lifecycle state and lossless atomic token amounts. [deBridge DLN index OpenAPI](https://stats-api.dln.trade/swagger/v1/swagger.json) |
+| `SynapseOASIS` | Supply up to 16 comma-separated 32-byte RFQ `transactionIds`. Imports exact native indexer records and projects bridge chains, decimal amounts, timestamps and receipt transaction references. [Synapse RFQ Indexer API](https://docs.synapseprotocol.com/docs/Services/RFQ-Indexer-API) |
+| Polybase (`PolybaseOASIS`) | Named self-hosted v0 collection with `endpoint`, `collectionId` and optional expiring `readSignature`. [Polybase node API](https://github.com/polybase/polybase-db#api) |
+| Aptos (`AptosOASIS`) | HTTPS fullnode REST `rpcUrl` ending in /v1, the numeric `chainId`, and up to 16 distinct comma-separated `transactionHashes`. Reads committed user transactions by exact hash and preserves native fields. [Aptos transaction by hash](https://aptos.dev/rest-api/operations/get_transaction_by_hash) |
+| Urbit (`UrbitOASIS`) | HTTPS Eyre `endpoint`, ship `loginCode`, JSON `scryPath`, and unique `keyField`. Reads up to 1,000 application rows from an authenticated JSON scry. [Eyre scry API](https://docs.urbit.org/urbit-os/kernel/eyre/external-api-ref#scry) |
+| XRP Ledger (`XRPLOASIS`) | HTTPS JSON-RPC `rpcUrl` and up to 16 comma-separated `transactionHashes`. Reads validated transactions by native hash and exposes application fields, ledger index, outcome and raw metadata. [XRP Ledger tx](https://xrpl.org/docs/references/http-websocket-apis/public-api-methods/transaction-methods/tx) |
+| Temporal (`TemporalOASIS`) | HTTPS gRPC frontend `endpoint`, `namespace`, `workflowId`, exact `runId`, and optional Cloud `apiKey`. Reads up to 1,000 ordered workflow events, preserving event IDs, type, time and event details. [Temporal workflow history](https://dotnet.temporal.io/api/Temporalio.Client.WorkflowHandle.html) |
+| TRON (`TRONOASIS`) | HTTPS SolidityNode `endpoint`, exact `genesisBlockId`, up to 16 comma-separated `transactionHashes`, and optional `apiKey`. Checks solidification and exact transaction and receipt identity. [TRON confirmation semantics](https://developers.tron.network/docs/confirmation-semantics) |
+| Sui (`SuiOASIS`) | HTTPS GraphQL RPC `endpoint`, base58 `genesisDigest` from checkpoint zero, and up to 16 distinct comma-separated `transactionDigests`. Reads checkpointed transactions and exposes their status, sender and checkpoint in virtual mappings. [Sui GraphQL RPC](https://docs.sui.io/develop/accessing-data/graphql/graphql-migration-cookbook) |
+| Hedera Hashgraph (`HashgraphOASIS`) | HTTPS mirror `endpoint`, numeric `accountId`, and consensus `fromTimestamp` and `toTimestamp` in seconds.nanoseconds form. Reads native account transactions in ascending consensus order. [Hedera Mirror Node API](https://mainnet-public.mirrornode.hedera.com/api/v1/docs/) |
+| Scroll (`ScrollOASIS`) | The finalized EVM contract-log fields on Scroll mainnet (chain ID 534352). Scroll Sepolia is retired. [Scroll RPC and networks](https://docs.scroll.io/en/developers/) |
+| TON (`TONOASIS`) | Finalized account transactions from a TON Center v3 `endpoint` with one raw hex `account`, logical `fromLt` / `toLt` bounds, and optional `apiKey`. [TON Center transactions](https://docs.ton.org/ecosystem/api/toncenter/v3/blockchain-data/get-transactions) |
+| Radix (`RadixOASIS`) | Committed Gateway transactions pinned to a network and inclusive state version range. Supply `endpoint`, `network`, `fromStateVersion` and `toStateVersion`. [Radix transaction stream](https://docs.radixdlt.com/docs/concepts-transactions/) |
+| Algorand (`AlgorandOASIS`) | Confirmed transactions from a caller-supplied Indexer `endpoint`, `genesisId`, `genesisHash` and round range `fromRound`/`toRound`. Supports optional `apiToken`. [Algorand Indexer](https://dev.algorand.co/reference/rest-api/indexer/operations/searchfortransactions/) |
+| Zcash (`ZcashOASIS`) | Confirmed exact Zcash transaction IDs from an indexed Zcash node. Supply `rpcUrl`, `network`, up to 16 `txids` and optional RPC credentials. Maps public transparent outputs in zatoshis and native transaction metadata. [Zcash transaction RPC](https://zcash.github.io/rpc/getrawtransaction.html) |
+| MultiversX (`ElrondOASIS`) | Notarized transactions from a Gateway `endpoint` with `chainId` and up to 16 `transactionHashes`, including typed gas and shard fields. [MultiversX Gateway transactions](https://docs.multiversx.com/sdk-and-tools/rest-api/transactions/) |
+| `StarknetOASIS` | Starknet `rpcUrl`, hexadecimal `chainId`, and up to 16 `transactionHashes`. Reads L1-settled receipts with typed block and event counts, plus exact atomic fee strings. [Starknet RPC specification](https://github.com/starkware-libs/starknet-specs/blob/master/api/starknet_api_openrpc.json) |
+| `CardanoOASIS` | Koios `endpoint`, decimal `networkMagic`, up to 16 `transactionHashes` and optional `apiToken`. Requires 15 confirmations and preserves exact lovelace amounts, inputs, outputs and metadata. [Koios API](https://www.koios.rest/api.html) |
+| `PolkadotOASIS` and `BittensorOASIS` | HTTPS Substrate `rpcUrl`, `genesisHash`, and up to 32 finalized blocks via `fromBlock` and `toBlock`. Preserves native SCALE bytes and projects block, extrinsic index, format and encoded size. [Polkadot chain RPC](https://polkadot.js.org/docs/substrate/rpc/) · [Bittensor chain RPC](https://guides.learnbittensor.org/subtensor-api/rpc) |
+| `StoryProtocolOASIS` | Finalized contract logs on Story mainnet, chain ID `1514`, through the native EVM connection fields. [Story contracts](https://docs.story.foundation/developers/smart-contracts-guide/overview) |
+| `RootstockOASIS` | Canonical checkpoint logs through native receipts on Rootstock mainnet or testnet, chain ID `30` or `31`. Supply equal `fromBlock` and `toBlock` with `blockHash` for a block containing at most 64 transactions. [Rootstock RPC networks](https://dev.rootstock.io/dev-tools/wallets/metamask/) |
+| Immutable zkEVM (`ImmutableZkEVMOASIS`) | Native contract logs from one historical block on mainnet (13371) or testnet (13473). Supply the same value for `fromBlock` and `toBlock` plus its `blockHash`. [Immutable RPC network details](https://deprecated-docs.immutable.com/build/typescript/blockchain/deploy-contracts/) |
+| Abstract (`AbstractOASIS`) | Finalized Ethereum-compatible contract logs, chain ID 2741 or 11124. [Network documentation](https://github.com/Abstract-Foundation/abstract-docs/blob/main/connect-to-abstract.mdx) |
+| Berachain (`BerachainOASIS`) | Finalized Ethereum-compatible contract logs, chain ID 80094 or 80069. [Network documentation](https://docs.berachain.com/) |
+| Sei (`SeiOASIS`) | Finalized Ethereum-compatible contract logs, chain ID 1329 or 1328. [Network documentation](https://docs.sei.io/learn/rpc-providers) |
+| ZKsync Era (`ZkSyncOASIS`) | Finalized Ethereum-compatible contract logs, chain ID 324 or 312. [Network documentation](https://docs.zksync.io/zksync-network/zksync-era/network-details) |
+| Marqo (`MarqoOASIS`) | HTTPS `endpoint`, `indexName`, `documentIds` as a JSON array of up to 64 explicit document IDs, and optional `apiKey`. The reader preserves original fields and keys from the selected index. [Marqo get document API](https://marqo.pages.dev/latest/reference/api/documents/get-one-document/) |
+| Convex (`ConvexOASIS`) | HTTPS deployment `endpoint`, explicit root `tableName`, and a `deployKey` with data export access. Preserves `_id` and `_creationTime` and pins the native export snapshot across pages. [Convex streaming export](https://docs.convex.dev/production/integrations/streaming-import-export) |
+| Fantom Opera (`FantomOASIS`) | Finalized contract-log fields on Opera mainnet (250). Uses the canonical head exposed by Lachesis nodes with an Opera epoch marker. [Fantom Opera consensus](https://docs.fantom.foundation/technology/consensus) |
+| BNB Smart Chain (`BNBChainOASIS`) | Finalized EVM contract-log fields on BNB Smart Chain mainnet (56) or testnet (97). [BNB Chain RPC](https://docs.bnbchain.org/bnb-smart-chain/developers/json_rpc/json-rpc-endpoint/) |
+| Base (`BasechainOASIS`) | Finalized EVM contract-log fields on Base mainnet (8453) or Base Sepolia (84532). [Base network IDs](https://docs.base.org/base-chain/api-reference/ethereum-json-rpc-api/eth_chainId) |
+| Arbitrum (`ArbitrumOASIS`) | Finalized EVM contract-log fields on Arbitrum One (42161), Nova (42170) or Sepolia (421614). [Arbitrum network IDs](https://docs.arbitrum.io/chain-info) |
+| Avalanche (`AvalancheOASIS`) | Finalized EVM contract-log fields on Avalanche C-Chain mainnet (43114) or Fuji (43113). [Avalanche C-Chain RPC](https://docs.avax.network/docs/rpcs/c-chain) |
+| Monad (`MonadOASIS`) | Finalized contract-log fields on Monad mainnet (143) or testnet (10143). [Monad network](https://github.com/monad-developers) |
+| Ronin (`RoninOASIS`) | Finalized contract-log fields on Ronin mainnet (2020) or Saigon (202601). [Ronin network](https://docs.roninchain.com/developers/smart-contracts/deploy) |
+| Linea (`LineaOASIS`) | Finalized EVM contract-log fields on Linea mainnet (59144) or Sepolia (59141). [Linea networks](https://docs.linea.build/network/build/connect) |
+| Polygon PoS (`PolygonOASIS`) | Finalized EVM contract-log fields on Polygon PoS mainnet (137) or Amoy (80002). [Polygon RPC endpoints](https://docs.polygon.technology/pos/reference/rpc-endpoints/) |
+| Fauna (`FaunaOASIS`) | HTTPS self-hosted `endpoint`, explicit `collection`, and a database-scoped `apiKey`. Uses the native FQL v10 cursor and preserves document identity, type-compatible fields, and collection boundaries. [Fauna native pagination](https://docs.faunadb.org/fauna/current/reference/fql-api/set/static-paginate/) |
+| Optimism (`OptimismOASIS`) | Same finalized contract-log fields and block limits as Ethereum, using OP Mainnet (10) or OP Sepolia (11155420). [Optimism OP Chains registry](https://docs.optimism.io/rust/kona/sdk/protocol/registry) |
+| Appwrite (`AppwriteOASIS`) | HTTPS `endpoint` ending in `/v1`, `projectId`, `databaseId`, `collectionId` and read-only `apiKey`. Uses native document IDs and Appwrite cursor paging. Application attributes remain available as typed fields for virtual mapping. [Appwrite documents API](https://appwrite.io/docs/products/databases/tablesdb/legacy/documents) |
+| Netlify Blobs (`NetlifyBlobsOASIS`) | `siteId`, `storeName`, `accessToken`, optional `prefix`, and optional `runtimeEndpoint` (uncached HTTPS origin for runtime credentials). Reads up to 1,000 keys and 128 KiB per blob. Records preserve Base64 bytes and expose valid UTF-8 as text. [Netlify Blobs API](https://docs.netlify.com/build/data-and-storage/netlify-blobs/) |
+| Bluesky / AT Protocol (`BlueSkyOASIS`) | HTTPS PDS `endpoint`, repository `repoDid`, and `collection` NSID. Pages public repository records by PDS cursor. The original AT URI is the native key, and application fields, record URI and CID remain available to virtual mappings. [Bluesky API directory](https://docs.bsky.app/docs/advanced-guides/api-directory) |
+| Base (`BaseOASIS`) | Same finalized contract-log fields and block limits as Ethereum, using Base Mainnet (8453) or Base Sepolia (84532). [Base chain IDs](https://docs.base.org/base-chain/api-reference/ethereum-json-rpc-api/eth_chainId) |
+| NATS JetStream (`NATSJetStreamOASIS`) | `url` (a single `tls://` endpoint), optional `token` or `username` and `password`. Each application stream is one source. Reads use stream sequence order and return subject, UTC timestamp and Base64 payload. Virtual mapping filters the same records in place. [NATS JetStream API](https://docs.nats.io/reference/jetstream/api/) |
+| DuckDB | `fileName` (a plain file name), `fileBase64` (the database file, up to `MaximumSqliteUploadMegabytes`, the one upload limit for database files). A connection is required: there is no configured demo store |
+| Arweave | `gatewayUrl` (the https origin of a gateway, for example `https://arweave.net/`), `owners` (comma-separated wallet addresses). A connection is required |
+| CouchDB | `url` (the https origin of the server), `username`, `password` (optional for public databases), `databases` (optional, comma separated). A connection is required |
+| PouchDB Server (`PouchDBOASIS`) | The same settings and behaviour as CouchDB (it speaks that protocol; shares the reader). Tested on pouchdb-server 4.2.0 (workflow `native-import-pouchdb.yml`). Virtual mappings run the CouchDB reader's Mango query in place |
+| Meilisearch | `url` (https origin), `apiKey` (optional), `indexes` (optional, comma separated). A connection is required |
+| Solr | `url` (https origin), `username`, `password` (optional), `collections` (optional, comma separated). A connection is required |
+| Typesense | `url` (https origin), `apiKey`, `collections` (optional, comma separated). A connection is required |
+| Qdrant | `url` (https origin), `apiKey` (optional), `collections` (optional, comma separated). A connection is required |
+| PostgreSQL, TimescaleDB, Xata Core, CockroachDB | `host`, `database`, `username`, `password`, optional `port` (5432), `schema` (`public`), `tables` (comma-separated), `sslMode` (`require`, the default, or `verify-full`). A connection is required: there is no configured demo store |
+| Neon, Nile, Fly.io Managed Postgres (`NeonOASIS`, `NileOASIS`, `FlyIOOASIS`) | The same settings and behaviour as PostgreSQL |
+| SQL Server | `host`, `database`, `username`, `password`, optional `port` (1433), `schema` (`dbo`), `tables` (comma-separated). A connection is required; the connection is always encrypted |
+| SurrealDB | `url` (https origin), `namespace`, `database`, `username`, `password`, `tables` (optional). SurrealDB 2. A connection is required |
+| Chroma | `url` (https origin), `token`, `tenant`, `database`, `collections` (all optional but `url`). A connection is required |
+| ClickHouse | `url` (https origin of the HTTP interface), `database`, `username`, `password` (optional), `tables` (optional), `identity` (`auto`, `key`, `hash`). A connection is required |
+| PostgreSQL, TimescaleDB, Xata Core | `host`, `database`, `username`, `password`, optional `port` (5432), `schema` (`public`), `tables` (comma-separated), `sslMode` (`require`, the default, or `verify-full`). A connection is required: there is no configured demo store |
+| Redis | `host`, `patterns` (comma-separated key patterns such as `user:*`; each is a source), optional `port` (6379), `username`, `password`, `database` (0), `tls` (`true`, the default). A connection is required |
+| Valkey, KeyDB, Dragonfly, Garnet (`ValKeyOASIS`, `KeyDBOASIS`, `DragonflyOASIS`, `GarnetOASIS`) | The same settings and behaviour as Redis |
+| Google Cloud Storage | `serviceAccountJson` or `accessToken`, `projectId` (to list buckets), optional `buckets`, `prefix`. A connection is required |
+| S3-compatible (`MinIOOASIS`: MinIO, AWS S3 and others) | `endpoint` (https origin), `accessKeyId`, `secretAccessKey`, optional `sessionToken`, `region` (`us-east-1`), `buckets`, `prefix`. A connection is required; the server's own credentials are never used |
+| AWS S3 (`AWSS3OASIS`) | The same settings as S3-compatible; `endpoint` is the regional https origin, for example `https://s3.eu-west-2.amazonaws.com`, with that `region` |
+| Tigris (`TigrisOASIS`) | The same settings as S3-compatible; `endpoint` `https://fly.storage.tigris.dev`, `region` `auto`. Virtual mappings delegate to the shared S3 scan. The protocol fixture uses MinIO. |
+| AWS DynamoDB through `AWSOASIS` | The same settings and behaviour as DynamoDB |
+| Azure Blob Storage | `url` (the https blob endpoint), `accountName` and `accountKey`, or `sasToken`, optional `containers`, `prefix`. A connection is required |
+| Milvus, Zilliz Cloud | `endpoint` (https origin), optional `token`, `database`, `collections` (comma-separated). A connection is required |
+| ArcadeDB | `url` (https origin), `username`, `password`, `database`, optional `types` (comma-separated). A connection is required |
+| Upstash | `url` (the https REST origin), `token` (a read-only token is enough), `patterns` (comma-separated). A connection is required |
+| Pinecone | `indexHost` (the https host of a serverless index), `apiKey`, optional `namespaces` (comma-separated). A connection is required |
+| RavenDB | `url` (https origin), `database`, optional `collections`, `certificate` (base64 PFX) and `certificatePassword`. A connection is required |
+| pgvector (`PgVectorOASIS`) | The same settings and behaviour as PostgreSQL; vector columns arrive in their text form. Also supports virtual holon mappings (equality and inequality in place, snapshot reads, typed projections) through the PostgreSQL reader |
+| Vercel KV (`VercelKVOASIS`) | The same settings and behaviour as Upstash. Tested through an Upstash-compatible proxy, not Vercel |
+| Litestream (`LitestreamOASIS`) | `fileName`, `fileBase64`: the restored SQLite file, read as the SQLite reader reads an upload. Virtual mappings apply typed predicates in import order using the bounded scan. |
+| QuestDB | `url` (https origin), optional `username`, `password`, `tables`. A connection is required |
+| Oracle Database | `host`, `serviceName`, `username`, `password`, optional `port` (2484), `schema` (the account's own), `tables`, `protocol` (`tcps`, the default). A connection is required |
+| Couchbase | `url` (https origin of the query service), `username`, `password`, `bucket`, optional `collections` (`scope.collection`). A connection is required |
+| PocketBase | `url` (the https origin), `email`, `password` (a superuser), optional `collections` (comma-separated). A connection is required |
+| Turso (libSQL) | `url` (`libsql://` or `https://`), optional `authToken`, `tables` (comma-separated). A connection is required |
+| InfluxDB 2 | `url` (the https origin), `token`, `org`, `bucket`, optional `measurements` (comma-separated). A connection is required |
+| MySQL, MariaDB, PlanetScale (`PlanetScaleOASIS`) | `host`, `database`, `username`, `password`, optional `port` (3306), `tables` (comma-separated), `sslMode` (`verify-full`, the default). A connection is required |
+| Firebase | `url` (the https origin of a Realtime Database), optional `accessToken` or `authToken`, `nodes` (comma-separated paths). A connection is required |
+| Supabase | `url` (the https origin of the project), `apiKey`, optional `schema` (`public`), `tables` (comma-separated). A connection is required |
+| Cassandra, ScyllaDB | `host`, `keyspace`, optional `port` (9042), `datacenter`, `username`, `password`, `tables` (comma-separated), `tls` (`true`, the default). A connection is required |
+| DynamoDB | `region`, `accountId` (12 digits), `accessKeyId`, `secretAccessKey`, optional `sessionToken`, `tables` (comma-separated). A connection is required; the server's own AWS credentials are never used |
+| ArangoDB | `url` (the https origin), `database` (not `_system`), `username`, `password`, optional `collections` (comma-separated). A connection is required |
+| Elasticsearch, OpenSearch | `url` (the https origin), optional `username`/`password` or `apiKey`, optional `indices` (comma-separated). A connection is required |
 
 Unknown setting names are refused, so a typo is reported instead of silently ignored.
 
@@ -136,6 +258,99 @@ other non-Wizard avatars at `UserMaximumRecordsPerSource`; Wizards are not cappe
 - Each label is a source; each node a record keyed by its element id, paged in element-id order. Properties keep their
   scalar types; lists and maps become JSON text.
 
+## DuckDB (`DuckDBOASIS.NativeDataImport.cs`)
+
+Uploaded DuckDB base tables expose declared scalar schema. Keyed tables support typed filtering, typed result projections and bounded snapshot preparation through the read-only uploaded-file connection.
+
+- Reads an uploaded DuckDB file from a private temporary copy opened with `ACCESS_MODE=READ_ONLY`,
+  `enable_external_access=false` and extension loading off, so a crafted file cannot reach server files or the network.
+- Sources are base tables in `main`. Views are not listed or readable.
+- Rows page in rowid order; the native key is the declared primary key as a JSON array, or `rowid:N` without one.
+- Integers, floating point, decimals, booleans, timestamps and UUIDs keep their types; values wider than 64 bits stay
+  exact as text; lists and structs become JSON text; blobs become base64.
+
+## Arweave (`ArweaveOASIS.NativeDataImport.cs`)
+
+- Each wallet is a source; each transaction it published a record keyed by transaction id, read from the gateway's `/graphql`
+  oldest first and paged with the gateway's own cursor (at most 100 per request).
+- Records hold the transaction header (tags as JSON text, content type, data size, block height and timestamp), not its data.
+  A transaction not yet in a block has empty block fields.
+- A gateway error, including a GraphQL error in a 200 response, fails the read; it is never treated as an empty page.
+
+## CouchDB (`CouchDBOASIS.NativeDataImport.cs`)
+
+- Each database is a source; each document a record keyed by `_id`, read with `_all_docs` and paged by key (at most 500 per request).
+- System databases (`_users` and so on), the OASIS databases and design documents are never read. `_id` and `_rev` are not fields.
+- Numbers keep integer or decimal precision; nested objects and arrays become JSON text.
+- Also supports virtual holon mappings with a saved connection (`CouchDBOASIS.NativeDataQuery.cs`): typed predicates run
+  in CouchDB as one `_find` sorted by `_id` before the limit; text matching is ordinal. String length and date
+  predicates are refused. Test: `CouchDbVirtualQueryTests` (workflow `virtual-couchdb.yml`).
+
+## Meilisearch (`MeilisearchOASIS.NativeDataImport.cs`)
+
+- Each index is a source; each document a record keyed by the index primary key. The OASIS indexes are never read.
+- Meilisearch pages by offset, so documents added or removed during an import can shift later pages.
+
+## Solr (`SolrOASIS.NativeDataImport.cs`)
+
+- Each collection (SolrCloud) or core (standalone) is a source; each document a record keyed by the schema unique key,
+  paged with `cursorMark`. Only stored fields are returned; `_version_` is dropped. Partial results fail the read.
+- The OASIS collections are never read.
+- Also supports virtual holon mappings with a saved connection (`SolrOASIS.NativeDataQuery.cs`): indexed single-valued
+  string and boolean fields are matched by equality and point number fields by order, before the unique-key ordered
+  limit. Text and multi-valued fields and string functions are refused.
+
+## Typesense (`TypesenseOASIS.NativeDataImport.cs`)
+
+- Each collection is a source; each document a record keyed by `id`, read with `q=*` search pages of at most 250.
+- Pages are numbered, so documents added or removed during an import can shift later pages. The continuation token keeps its page size.
+- A search cut off by the server time limit fails the read. The OASIS collections are never read.
+
+## Qdrant (`QdrantOASIS.NativeDataImport.cs`)
+
+- Each collection is a source; each point a record keyed by its id, paged with the scroll offset Qdrant returns.
+- Records hold the payload, not the vectors. The OASIS collections are never read.
+- Also supports virtual holon mappings with a saved connection (`QdrantOASIS.NativeDataQuery.cs`): payload text and
+  booleans by equality and numbers by order, filtered in Qdrant before the id-ordered limit. A filtered field that holds
+  arrays, nested paths and string functions are refused.
+
+## Weaviate (`WeaviateOASIS.NativeDataImport.cs`)
+
+- Each class is a source; each object a record keyed by its id, paged with the `after` cursor. Properties only, not vectors.
+- The OASIS classes are never read.
+
+## SQL Server (`SQLServerDBOASIS.NativeData.cs`)
+
+- Each table with a primary key is a source; the key is the record identity. Only SELECT is sent; use a read-only login.
+- The connection is always encrypted and the certificate must be valid (`trustServerCertificate` only with `AllowPrivateAddresses`),
+  which also stops a server redirect reaching an internal host. System databases and schemas and the OASIS tables are refused.
+- Also supports virtual holon mappings with a saved connection: typed predicates run in SQL Server before the ordered limit;
+  text is compared ordinally including trailing spaces; text matches take at most 4000 characters. Projection and snapshot reads are not offered.
+
+## SurrealDB (`SurrealDBOASIS.NativeDataImport.cs`)
+
+- Each table is a source; each record keyed by its record id. Only `INFO FOR DB` and `SELECT` are sent, with table names checked first.
+- Pages are taken by offset in id order, so writes during an import can shift later pages. The OASIS tables are never read.
+- Also supports virtual holon mappings with a saved connection (`SurrealDBOASIS.NativeDataQuery.cs`): typed predicates
+  run in SurrealQL with bound variables before the record-id ordered limit, and rows keep their import identity. Date and
+  string-length predicates are refused. Test: `SurrealDBVirtualQueryTests` (same workflow).
+
+## Chroma (`ChromaOASIS.NativeDataImport.cs`)
+
+- Each collection is a source; each item a record keyed by its id, with its metadata and `document`, not its embedding (v2 API).
+- Pages are by offset. The OASIS collections are never read.
+- Also supports virtual holon mappings with a saved connection (`ChromaOASIS.NativeDataQuery.cs`): metadata text and booleans
+  by equality and numbers by equality or order, filtered in Chroma. Not-equal and string functions are refused, because Chroma
+  matches a metadata key only on items that have it.
+
+## ClickHouse (`ClickHouseOASIS.NativeDataImport.cs`)
+
+- Requests use the HTTP interface with `readonly=1`. ClickHouse does not enforce unique keys, so identity is chosen per table and
+  shows in each native key: `key:[...]` uses the sorting key only when `count() = uniqExact(key)` over the whole table, limited to
+  10 seconds; otherwise `sha256:...` of the row's canonical text (exact duplicates share one holon; a changed row imports as new).
+- The reader keeps no memory between imports. Set `identity=key` or `identity=hash` to stop a later import choosing differently;
+  `identity=key` refuses when uniqueness cannot be proven.
+
 ## Saved connections
 
 A connection can be saved under a name so it need not be re-entered. **Where:** in the avatar's own record, `MetaData.preferences.nativeImportConnections`, the same place as saved mappings and per-avatar HyperDrive settings. It is
@@ -192,15 +407,257 @@ Every request above that takes `connection` also takes `connectionName` instead,
 
 MongoDB reads its native database from DNA `StorageProviders.MongoDBOASIS.NativeImportDBName`.
 
+## PostgreSQL (`PostgreSQLOASIS.NativeDataImport.cs`)
+
+Saved virtual mappings can query admitted keyed PostgreSQL and TimescaleDB tables in place. The native reader applies typed equality or inequality before limiting, selects source fields, and preserves the composite primary-key identity used by import. A named connection is required.
+
+The PostgreSQL reader also reports exact scalar catalog types, nullability and primary-key membership. Typed virtual projections preserve null cells and validate the declared type before reading rows. Snapshot preparation reads original fields in a read-only transaction with an optional filter and a 200-row bound.
+
+- Each ordinary or partitioned table of the schema that the account may `SELECT` and that has a primary key is a source;
+  each row a record keyed by its primary-key values (as text), paged in primary-key order. Tables without a primary key
+  are not offered, because their rows have no stable identity. OASIS's own `oasis_` tables and system schemas are never read.
+- Booleans, integers, floating point, `numeric` that fits a decimal, `uuid` and timestamps keep their types; `bytea` is
+  base64; everything else (arrays, JSON, ranges, custom types) is PostgreSQL's text form.
+- Every read runs in a read-only, repeatable-read transaction. Views are not read.
+- CockroachDB uses the same reader (workflow `native-import-cockroach.yml`; its `int` is 64-bit).
+- Xata Core (`XataOASIS`) uses the PostgreSQL reader for branch SQL connections. Supply branch connection fields and use `verify-full` where the endpoint supports it. [Xata Core](https://xata.io/open-source/xata-core)
+- TimescaleDB uses the same reader: a hypertable is one source and its chunks are not listed.
+- `sslMode` `disable` is accepted only where DNA `OASIS.NativeImport.AllowPrivateAddresses` is true.
+- `NeonOASIS`, `NileOASIS` and `FlyIOOASIS` inherit this reader. They are tested against stock PostgreSQL; the hosted
+  services themselves have not been exercised.
+- Test: `PostgreSqlNativeDataImportTests` (workflow `native-import-postgres.yml`).
+
+## Redis (`RedisOASIS.NativeDataImport.cs`)
+
+- Each key pattern is a source and each matching key a record keyed by the key, paged in ordinal key order. OASIS's own
+  `oasis/` keys are never read.
+- A hash becomes its fields; a string holding a JSON object becomes its top-level fields, any other string a `value`
+  field; lists, sets and sorted sets become JSON in `value`. Streams cannot be read: narrow the pattern.
+- Only read commands are sent, to the one host that was checked (no cluster or sentinel discovery).
+- Each page scans the matching keys once, so very large keyspaces import slowly: use narrow patterns.
+- `tls` `false` is accepted only where DNA `OASIS.NativeImport.AllowPrivateAddresses` is true.
+- `ValKeyOASIS`, `KeyDBOASIS`, `DragonflyOASIS` and `GarnetOASIS` inherit this reader.
+- Test: `RedisNativeDataImportTests` on Redis, Valkey, KeyDB, Dragonfly and Garnet (workflow `native-import-redis.yml`).
+
+## ArangoDB (`ArangoDBOASIS.NativeDataImport.cs`)
+
+- Each non-system collection is a source and each document a record keyed by `_key`, paged in key order with one fixed
+  read-only AQL query. `_key`, `_id` and `_rev` are not fields; nested values become JSON text.
+- OASIS's own collections in the `oasis` database are never read.
+- Test: `ArangoDBNativeDataImportTests` (workflow `native-import-arangodb.yml`).
+- Also supports virtual holon mappings with a saved connection (`ArangoDBOASIS.NativeDataQuery.cs`): typed predicates
+  run in AQL before the `_key` ordered limit, and rows keep their import identity. Date and string-length predicates
+  are refused. Test: `ArangoDBVirtualQueryTests` (same workflow).
+
+## Elasticsearch and OpenSearch (`Providers/Shared/NativeImport`)
+
+- Each index is a source and each document a record keyed by `_id`; nested values become JSON text. System and OASIS
+  indices are never read, and an index that does not store `_source` cannot be read.
+- Elasticsearch pages a point in time (needs the `read` privilege on the index; it expires after five minutes of
+  inactivity); OpenSearch pages by `_id`. A response with failed or timed-out shards fails the read.
+- Listing uses `_cat/indices`, which needs the `monitor` privilege.
+- Both also support virtual holon mappings with a saved connection: keyword text (including a `.keyword` sub-field) and
+  booleans by equality and numbers by order, decided by the index mapping and filtered before the ordered limit. A
+  filtered field that holds arrays, analysed text and string functions are refused.
+- Tests: `ElasticsearchNativeDataImportTests`, `OpenSearchNativeDataImportTests` (workflow `native-import-search.yml`).
+
+## DynamoDB (`DynamoDBOASIS.NativeDataImport.cs`)
+
+- Each table is a source and each item a record keyed by its primary key, read with strongly consistent `Scan` pages.
+- Needs `dynamodb:ListTables`, `DescribeTable` and `Scan`. A table whose ARN is in another account than `accountId` is refused.
+- Strings, numbers, booleans and nulls keep their types; binary is base64; maps, lists and sets are JSON. OASIS's own `Oasis*` tables are never read.
+- `endpoint` is accepted only where DNA `OASIS.NativeImport.AllowPrivateAddresses` is true (DynamoDB Local).
+- Also supports virtual holon mappings with a saved connection (`DynamoDBOASIS.NativeDataQuery.cs`): typed predicates
+  run in DynamoDB as the filter of a consistent scan and matches are ordered by identity before the limit. A query reads
+  the whole table (and its read capacity); tables over 100,000 items are refused. Ends-with, length and date predicates
+  are refused, and integer comparisons also match fractional numbers. Test: `DynamoVirtualQueryTests` (same workflow).
+- Test: `DynamoNativeDataImportTests` (workflow `native-import-dynamodb.yml`).
+
+## Cassandra and ScyllaDB (`Providers/Shared/NativeImport`)
+
+- Each table of the keyspace is a source and each row a record keyed by its partition and clustering columns, paged with
+  the driver's paging state. System keyspaces and OASIS's `oasis_` tables are never read. Only `SELECT` is sent.
+- The host is resolved once and checked; node addresses the cluster reports are translated back to it.
+- `tls` `false` is accepted only where DNA `OASIS.NativeImport.AllowPrivateAddresses` is true.
+- Both also support virtual holon mappings with a saved connection: text, boolean and UUID columns by equality and
+  numeric columns by equality or order (not partition keys), filtered with `ALLOW FILTERING` before the limit in the same
+  token order import uses. CQL has no not-equal, so it is refused, as are string functions.
+- Tests: `CassandraNativeDataImportTests`, `ScyllaDBNativeDataImportTests` (workflow `native-import-cassandra.yml`).
+
+## Firebase Realtime Database (`FirebaseOASIS.NativeDataImport.cs`)
+
+- Each node is a source (listed from the root, or named in `nodes`) and each child a record keyed by its key, paged in
+  Firebase key order. A child that is not an object becomes a `value` field. OASIS's `oasis_` nodes are never read.
+- Only `GET` requests are sent. Listing the root needs read access to it; otherwise name the `nodes`.
+- Cloud Firestore is not covered.
+- Test: `FirebaseNativeDataImportTests` (workflow `native-import-firebase.yml`).
+
+## Supabase (`SupabaseOASIS.NativeDataImport.cs`)
+
+- Reads over the project's REST API with `GET` requests only. Each exposed table with a primary key is a source and each
+  row a record, paged by primary key. OASIS's `oasis_` tables are never read.
+- The key decides what is visible: row-level security applies to an anonymous key, and recent projects only describe
+  their tables to the service-role key. The database can also be imported with the PostgreSQL reader.
+- Test: `SupabaseNativeDataImportTests` against PostgREST (workflow `native-import-supabase.yml`).
+- Also supports virtual holon mappings with a saved connection (`SupabaseOASIS.NativeDataQuery.cs`): typed predicates
+  run in PostgreSQL through REST filters before the primary-key ordered limit, and rows keep their import identity. Date
+  and string-length predicates and literals containing `*` are refused. Test: `SupabaseVirtualQueryTests` (same workflow).
+
+## MySQL protocol (`PlanetScaleOASIS.NativeDataImport.cs`)
+
+- Each base table with a primary key is a source and each row a record, paged by primary key, in a read-only session.
+  OASIS's `oasis_` tables, system databases and views are never read.
+- Server redirection and local-file loading are disabled; the server certificate must be valid.
+- `sslMode` `disable` is accepted only where DNA `OASIS.NativeImport.AllowPrivateAddresses` is true.
+- Also supports virtual holon mappings with a saved connection (`PlanetScaleOASIS.NativeDataQuery.cs`): typed predicates
+  run in the server before the primary-key ordered limit, text matches compare UTF-8 bytes (ordinal, trailing spaces
+  significant), and rows keep their import identity. Test: `PlanetScaleVirtualQueryTests` (same workflow).
+- Test: `PlanetScaleNativeDataImportTests` on MySQL 8.4 and MariaDB 11.4 (workflow `native-import-mysql.yml`); not yet
+  tried against hosted PlanetScale.
+
+## InfluxDB 2 (`InfluxDBOASIS.NativeDataImport.cs`)
+
+- Each measurement of the bucket is a source and each point (one time and tag set, with its fields pivoted) a record,
+  identified by its time and tags and paged in time order. `oasis_` measurements and system buckets are never read.
+- Only read queries are sent; use a read token for the bucket.
+- A field that has different types in different series of one measurement cannot be read.
+- Test: `InfluxDBNativeDataImportTests` (workflow `native-import-influxdb.yml`).
+- Also supports virtual holon mappings with a saved connection: tags, text and boolean fields by equality and numeric
+  fields by order, filtered by Flux after pivoting, with the same point identity as import. Time cannot be filtered.
+
+## PocketBase (`PocketBaseOASIS.NativeDataImport.cs`)
+
+- Each non-system collection is a source and each record identified by its `id`, paged in id order. `oasis_`
+  collections are never read. Apart from signing in, only `GET` requests are sent.
+- Listing collections needs a superuser, which can also write: prefer a short-lived password.
+- Test: `PocketBaseNativeDataImportTests` on PocketBase 0.40.6 (workflow `native-import-pocketbase.yml`).
+- Also supports virtual holon mappings: text and boolean equality and number comparisons are filtered by PocketBase before the ordered limit; other types, string functions and text containing a backslash are refused.
+
+## Turso (`TursoOASIS.NativeDataImport.cs`)
+
+- Each table with a primary key is a source and each row a record, paged by primary key over the libSQL HTTP protocol.
+  OASIS's `oasis_` tables and SQLite and libSQL internal tables are never read. Views are not read.
+- Only `SELECT` statements are sent; use a read-only token.
+- Test: `TursoNativeDataImportTests` on libSQL server (workflow `native-import-turso.yml`); not yet tried against hosted Turso.
+- Also supports virtual holon mappings with a saved connection (`TursoOASIS.NativeDataQuery.cs`): typed predicates run
+  in the server before the primary-key ordered limit, text is compared case sensitively, and rows keep their import
+  identity. Date and string-length predicates are refused. Test: `TursoVirtualQueryTests` (same workflow).
+
+## S3-compatible object storage (`S3StorageProviderBase.NativeDataImport.cs`)
+
+- Each bucket is a source and each object a record keyed by its object key, paged in key order. A `.json` object up to
+  1 MB holding a JSON object contributes its top-level properties; every object has `key`, `size`, `etag` and
+  `lastModified`. Other content is not imported. The `oasis` and `oasis-*` buckets are never read.
+- Needs list and get permission only.
+- The reader lives in the shared S3 base (`S3StorageProviderBase.NativeDataImport.cs`), so `AWSS3OASIS` has it too.
+- Test: `MinIONativeDataImportTests` on MinIO as both providers (workflow `native-import-s3.yml`); not yet tried against AWS S3.
+
+## Azure Blob Storage (`AzureStorageOASIS.NativeDataImport.cs`)
+
+- Each container is a source and each blob a record keyed by its name. A `.json` blob up to 1 MB holding a JSON object
+  contributes its top-level properties; every blob has `name`, `size`, `contentType`, `etag` and `lastModified`.
+  `oasis-*` containers are never read. Use a read-and-list SAS token where possible.
+- Test: `AzureBlobNativeDataImportTests` on Azurite (workflow `native-import-azureblob.yml`); not yet tried against Azure.
+
+## Google Cloud Storage (`GoogleCloudOASIS.NativeDataImport.cs`)
+
+- Each bucket is a source and each object a record keyed by its name. A `.json` object up to 1 MB holding a JSON object
+  contributes its top-level properties. Buckets starting `oasis` are never read.
+- A service account key is accepted only with Google's own token address, and is used with the read-only storage scope.
+- `endpoint` is accepted only where DNA `OASIS.NativeImport.AllowPrivateAddresses` is true (an emulator).
+- Test: `GoogleCloudNativeDataImportTests` on fake-gcs-server (workflow `native-import-gcs.yml`); not yet tried against Google.
+
+## Milvus and Zilliz Cloud (`MilvusNativeImportReader.cs`)
+
+- Each collection is a source and each entity a record keyed by its primary key, paged in primary-key order. Vector
+  fields are left out. `oasis_` collections are never read. A collection must already be loaded; it is not loaded here.
+- Only list, describe and query requests are sent.
+- Test: `MilvusNativeDataImportTests` on Milvus as both providers (workflow `native-import-milvus.yml`); not yet tried
+  against Zilliz Cloud.
+
+## ArcadeDB (`ArcadeDBOASIS.NativeDataImport.cs`)
+
+- Each document, vertex or edge type is a source and each of its own records (not a subtype's) a record keyed by its
+  RID, paged in RID order. Only the read-only query endpoint is used. The `oasis` database is never read.
+- Also supports virtual holon mappings with a saved connection: text and boolean equality and number comparisons are
+  filtered by ArcadeDB before the RID-ordered limit, guarded by the stored type; string functions are refused.
+- Test: `ArcadeDbNativeDataImportTests` on ArcadeDB 25.10.1 (workflow `native-import-arcadedb.yml`).
+
+## Upstash (`UpstashOASIS.NativeDataImport.cs`)
+
+- Each key pattern is a source and each matching key a record, over the REST API with read commands only. OASIS's own
+  keys are never read. Each page scans the matching keys once, so use narrow patterns.
+- Test: `UpstashNativeDataImportTests` through the serverless-redis-http proxy (workflow `native-import-upstash.yml`);
+  not yet tried against Upstash itself.
+
+## Pinecone (`PineconeOASIS.NativeDataImport.cs`)
+
+- Each namespace of the index is a source (the default one is `__default__`) and each vector a record keyed by its id,
+  with its metadata as fields. Vector values are left out and the `oasis` namespace is never read.
+- Listing ids needs a serverless index.
+- Test: `PineconeNativeDataImportTests` on Pinecone Local (workflow `native-import-pinecone.yml`); not yet tried against
+  Pinecone itself.
+
+## QuestDB (`QuestDBOASIS.NativeDataImport.cs`)
+
+- Each table is a source and each row a record, paged by row position over the REST API. `oasis_` tables are never read.
+- A row is identified by the table's deduplication keys, or by a hash of its values when it declares none. Rows written
+  out of time order while an import runs can shift positions; import quiet tables.
+- Also supports virtual holon mappings with a saved connection: text and boolean columns by equality and numeric columns
+  by order, filtered by QuestDB in table order, with the same row identity as import. String functions are refused.
+- Test: `QuestDbNativeDataImportTests` (workflow `native-import-questdb.yml`).
+
+## BigQuery (`BigQueryOASIS.NativeDataImport.cs`)
+
+- Each table of the dataset is a source and each row a record, listed through the table-data API (no query job runs).
+- BigQuery has no primary keys: name `keyColumns` for a stable identity; without them a row is identified by a hash of
+  its values, so identical rows are one record and a changed row is a new one.
+- A service account key is accepted only with Google's own token address and is used with the read-only scope.
+- Test: `BigQueryNativeDataImportTests` on bigquery-emulator (workflow `native-import-bigquery.yml`); not yet tried
+  against Google.
+
+## RavenDB (`RavenDBOASIS.NativeDataImport.cs`)
+
+- Each collection is a source and each document a record keyed by its id. Documents are read in id order across the
+  database and kept when they belong to the collection, so no index is created; small collections in large databases
+  import slowly. The `oasis` database is never read.
+- Test: `RavenNativeDataImportTests` on an unsecured RavenDB (workflow `native-import-ravendb.yml`); client
+  certificates have not been exercised against a secured server.
+
+## Oracle Database (`OracleDBOASIS.NativeDataImport.cs`)
+
+- Each table of the schema with a primary key of number, character, date or timestamp (without time zone) columns is a
+  source and each row a record keyed by those values, paged in primary-key order. `OASIS_` tables are never read.
+- Whole numbers and decimals keep their precision where they fit; binary columns are base64.
+- `protocol` `tcp` is accepted only where DNA `OASIS.NativeImport.AllowPrivateAddresses` is true.
+- Test: `OracleNativeDataImportTests` on Oracle Database Free 23 (workflow `native-import-oracle.yml`).
+- Also supports virtual holon mappings with a saved connection (`OracleDBOASIS.NativeDataQuery.cs`): typed predicates run
+  in Oracle before the primary-key ordered limit, and rows keep their import identity. `CHAR` columns are not matched
+  as text and an empty string is NULL, as Oracle stores it. Test: `OracleVirtualQueryTests` (same workflow).
+
+## Couchbase (`CouchbaseOASIS.NativeDataImport.cs`)
+
+- Each collection is a source (`scope.collection`) and each document a record keyed by its document key, paged in key
+  order with read-only statements. The `oasis` bucket is never read.
+- Without an index this uses sequential scans (Couchbase 7.6+); the account needs permission for them.
+- A collection created moments earlier can answer an index-free scan with only some of its documents. Import
+  collections that have existed for a while, and run the import again (it is idempotent) after creating one.
+- Test: `CouchbaseNativeDataImportTests` on Couchbase Community 7.6.2 (workflow `native-import-couchbase.yml`).
+- Also supports virtual holon mappings with a saved connection (`CouchbaseOASIS.NativeDataQuery.cs`): typed
+  predicates run in the query service before the document-key ordered limit, and rows keep their import identity. Date
+  and string-length predicates are refused. Test: `CouchbaseVirtualQueryTests` (same workflow).
+
 ## Sandbox
 
 `POST api/sandbox/native-demo` (sandbox nodes only) writes a fixed demo shop: MongoDB `SANDBOX_NATIVE_APPS` gets
 `customers` (ObjectId keys), `products` (SKU keys, decimal prices, tag arrays) and `orders` (numeric keys, nested items);
 when configured, the SQLite native file gets `suppliers` and Neo4j gets `ShopLoyaltyMember` nodes. The
 sandbox page's Import tab seeds it, previews native records beside their holons, imports, and re-imports to show that
-holons are updated rather than duplicated. Choosing "Import my own database" swaps the demo shop for a form for any of the eight database types: a MongoDB, Neo4j, Cosmos, SOLID, ActivityPub, IPFS or Solana connection, or an uploaded SQLite file. The same preview, mapping and import steps then run against the visitor's own data.
+holons are updated rather than duplicated. Choosing "Import my own database" swaps the demo shop for a form for any of the ten database types: a MongoDB, Neo4j, Cosmos, SOLID, ActivityPub, IPFS, Solana or Arweave connection, or an uploaded SQLite or DuckDB file. The same preview, mapping and import steps then run against the visitor's own data.
 
 ## Azure Cosmos DB (`AzureCosmosDBOASIS.NativeDataImport.cs`)
+
+Saved virtual mappings support typed String and Boolean projections on containers partitioned by `/id`. A projection can select identity only or use a bounded empty filter. Missing columns and explicit nulls stay distinct. The reader uses native filters and projections against the admitted container.
 
 - Reads the database named by DNA `AzureCosmosDBOASIS.NativeImportDatabaseName` and only the containers listed in
   `NativeImportContainers` (comma-separated). When that database is the OASIS database, OASIS's own containers are refused.
@@ -342,3 +799,33 @@ Both SQLite and Mongo target workflows pass the same no-op/update/private-visibi
 scenario. This does not certify reverse imports, schema migration tooling, encryption,
 automatic replication/failover, distributed transactions or chain migration.
 
+
+## Database-first scalar models
+
+MongoDB, SQLite and Neo4j implement optional `INativeDataSchemaProvider.DiscoverNativeSchemaAsync`. It uses the existing native-import connection admission and reads at most 128 records plus one truncation probe. The descriptor contains field names, exact normalized scalar types, nullability, native-key metadata where available and explicitly sampled evidence; it contains no row values or credentials. Empty, all-null, mixed, nested and unsupported domains require explicit mapping rather than guessed types. A bounded sample does not prove an entire source has one schema.
+
+`NativeDataScaffolder.Generate(schema, namespaceName, className, contractName, propertyNames)` returns deterministic C# class and mapping source strings. It does not write files, install a compiler or import data. Application names are validated; native names become escaped literals and stable metadata aliases. The generated `ReadNativeRecord` preserves the opaque source/key separately from the ordinary CLR value. It never fabricates a Guid property for an external key.
+
+The generated mapping supplies `BuildModel`, `ReadNativeRecord` and `CreateImportMapping`. Use the latter with the existing authorized `NativeDataImportManager` to bind imported Holons to that ordinary-class contract before saving. Typed mappings snapshot aliases and exclusions, require exact normalized field domains, reject reserved metadata and refuse cross-contract replacement. Reimport keeps the existing owner/provider/source/key/connection-derived identity. `TypedContract` is a C# host option excluded from both JSON serializers; no new REST request field is introduced.
+
+A generated `CosmicPocoContext` queries imported OASIS envelopes through real native providers. It does not directly bind LINQ to the original application table, collection or label. That source can still be read through the native import/source APIs; virtual mappings remain the separate workflow for querying data without a full import. Automatic relationships, arbitrary nested schemas and full database-designer compatibility are not claimed by this scalar slice. Current verification and deployment status is recorded in `Docs/WIP/COSMIC ORM/GPT_M28_SCAFFOLD_LEDGER_2026-11-29.md`.
+
+## Virtual mappings by scan
+
+Every provider that imports but whose server cannot filter exactly in every setting (text matching that ignores case or word boundaries, no
+stable key order, no query by field at all, or no query at all) answers a virtual mapping by scan. These are Weaviate, Meilisearch,
+Typesense, Milvus, Zilliz, Pinecone, BigQuery, Redis, Upstash, Vercel KV, Firebase Realtime Database, RavenDB (which would otherwise create an
+index on the caller's database), Azure Storage, Google Cloud Storage, Amazon S3 and the S3-compatible stores (Tigris and the rest), IPFS, Arweave,
+SOLID, ActivityPub and Solana. A virtual mapping reads the caller's source in the same order import pages it and checks each record against
+the typed predicates in OASIS (`Providers/Shared/NativeImport/NativeScanQuery.cs`). The first matches in that order are returned, so
+the answer is exact. Nothing is imported or written.
+
+- Equality, inequality and (for numbers and UTC dates) ordering; string `Contains`, `StartsWith`, `EndsWith` (ordinal) and UTF-16 length.
+  A missing, null or differently typed field does not satisfy a predicate, so its negation is true.
+- The scan is bounded to 5,000 records. If that many are read without finding enough matches the query fails with
+  `NATIVE_QUERY_SCAN_LIMIT` rather than answering from part of the data; narrow the source or the predicates.
+- Tests: the scan's rules are unit tested (`WeaviateNativeScanQueryTests`); the import acceptance test of Weaviate, Meilisearch, Typesense, Milvus (and Zilliz, which shares it),
+  Pinecone, BigQuery, Azure Storage, Google Cloud Storage, Firebase and RavenDB also queries its real server or emulator. The others share the same adapter and
+  the same rules, and their import tests prove the read.
+
+The [Track 4 provider ledger](../WIP/COSMIC%20ORM/GPT_TRACK4_IMPORT_VIRTUAL_MAPPING_LEDGER.md) records provider eligibility. OpenZeppelinDefenderOASIS targets the hosted operations API, which OpenZeppelin retired on July 1, 2026. [Defender Sunset FAQ](https://www.openzeppelin.com/news/defender-sunset-faq)

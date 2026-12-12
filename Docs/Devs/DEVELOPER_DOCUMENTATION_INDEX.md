@@ -58,7 +58,7 @@ Welcome to the comprehensive developer documentation for OASIS and STARNET. This
 - **[Best Ports & Editors](../../OASIS%20Omniverse/Docs/BEST_PORTS_AND_EDITORS.md)** — Recommended engine forks and editor choices per OGame
 
 ### **System Architecture**
-- **[OASIS Architecture Overview](../OASIS_ARCHITECTURE_OVERVIEW.md)** - Complete system architecture (WEB4–WEB10)
+- **[OASIS Architecture Overview](OASIS_ARCHITECTURE_OVERVIEW.md)** - Complete system architecture (WEB4–WEB10)
 - **[OASIS Architecture Diagrams](./OASIS_ARCHITECTURE_DIAGRAMS.md)** - Visual system diagrams
 - **[Combined API Overview](./API%20Documentation/COMBINED_API_OVERVIEW.md)** - WEB4 + WEB5 + WEB6 integration
 - **[Current Implementation Status](<../WIP/Release and Status/CURRENT_IMPLEMENTATION_STATUS.md>)** - Complete implementation status across all components
@@ -66,7 +66,7 @@ Welcome to the comprehensive developer documentation for OASIS and STARNET. This
 ### **WEB6 OASIS AI API — The Intelligence Layer** *(Live July 2026)*
 - **[WEB6 Getting Started Guide](./API%20Documentation/WEB6/WEB6-Getting-Started-Guide.md)** - **Start here** — quickstart, 26+ providers, OpenAI-compat drop-in, migration phases, cost savings
 - **[WEB6 REST API Reference](./API%20Documentation/WEB6/WEB6_REST_API_Reference.md)** - Full endpoint docs — REST, gRPC (6 services), GraphQL (HotChocolate)
-- **[WEB6 MCP Tool Reference](./API%20Documentation/WEB6/WEB6_MCP_Tool_Reference.md)** - All 508 MCP tools — parameters and return values
+- **[WEB6 MCP Tool Reference](./API%20Documentation/WEB6/WEB6_MCP_Tool_Reference.md)** - All 531 MCP tools — parameters and return values
 - **[WEB6 User Guide](./API%20Documentation/WEB6/WEB6_User_Guide.md)** - FAHRN, SkillOpt, Holonic Memory, DID/VC, Karma-Gated AI, common workflows
 - **[WEB6 Leela AI Integration Guide](./API%20Documentation/WEB6/WEB6-Leela-AI-Integration-Guide.md)** - Cost reduction playbook — Bedrock swap, BRAID/caching, holonic document storage
 - **[npm: @oasisomniverse/web6-api](https://www.npmjs.com/package/@oasisomniverse/web6-api)** - v2.0.0 JS/TS client (14 modules, 40 operations)
@@ -79,7 +79,7 @@ Welcome to the comprehensive developer documentation for OASIS and STARNET. This
 - **[Wallet Management System](./Wallet-Management-System.md)** - Comprehensive wallet management guide
 
 ### **Core Components**
-- **[OASIS Edge Runtime releases, packages and evidence](<../WIP/Edge and Games/EDGE_RUNTIME_RELEASES.md>)** — canonical map of Edge/ONODE packages, providers, tests, scripts, outputs, GitHub Actions and publication channels
+- **[OASIS Edge Runtime releases, packages and evidence](<../WIP/Archive/Edge and Games/EDGE_RUNTIME_RELEASES.md>)** — canonical map of Edge/ONODE packages, providers, tests, scripts, outputs, GitHub Actions and publication channels
 - **WEB4 OASIS API**: Data aggregation and identity layer
 - **WEB5 STAR API**: Gamification and business layer  
 - **STARNET Web UI**: Comprehensive web interface and app store
@@ -130,16 +130,16 @@ Welcome to the comprehensive developer documentation for OASIS and STARNET. This
 ## 🚀 **Revolutionary Systems Documentation**
 
 ### **OASIS HyperDrive**
-- **[Three-game Edge release artifact map](<../WIP/Edge and Games/THREE_GAME_EDGE_RELEASE_ARTIFACT_MAP.md>)** - Canonical locations for Our World, ODOOM and OQuake source, release commands, tests, outputs, deployment, backups and cleanup
+- **[Three-game Edge release artifact map](<../WIP/Archive/Edge and Games/THREE_GAME_EDGE_RELEASE_ARTIFACT_MAP.md>)** - Canonical locations for Our World, ODOOM and OQuake source, release commands, tests, outputs, deployment, backups and cleanup
 - **[OASIS Edge Runtime & Offline Sync Architecture](./OASIS_EDGE_RUNTIME_OFFLINE_SYNC_ARCHITECTURE.md)** - Canonical, code-audited design for mobile offline operation, durable synchronization, hosted ONODE integration, provider roles and ONET transport boundaries
 - **[Our World Offline-First Delivery Plan](./OUR_WORLD_OFFLINE_PLAN.md)** - Narrow Android/Unity milestone, audited live API surface, acceptance criteria, implementation order and deferred full-API backlog
-- **[OGEngineClient Unity Asset Store Release](<../WIP/Edge and Games/OGENGINECLIENT_UNITY_ASSET_STORE_RELEASE.md>)** - Public package identity, automated UPM/Unity/Android gates, listing disclosures and manual Publisher Portal checklist
+- **[OGEngineClient Unity Asset Store Release](<../WIP/Archive/Edge and Games/OGENGINECLIENT_UNITY_ASSET_STORE_RELEASE.md>)** - Public package identity, automated UPM/Unity/Android gates, listing disclosures and manual Publisher Portal checklist
 - **[WEB4: One World of Data](../WEB4_One_World_Of_Data.md)** - What WEB4 is and the use cases it unlocks
 - **[OASIS HyperDrive Whitepaper](../OASIS_HYPERDRIVE_WHITEPAPER.md)** - Complete HyperDrive documentation
 - **Features**: 100% uptime, auto-failover, auto-load balancing, auto-replication
 - **Benefits**: Impossible to shutdown, intelligent routing, geographic optimization
-- **[OASIS HyperDrive Client — Design Spec](./OASIS-HyperDrive-Client-Design-Spec.md)** - Cross-platform system-tray desktop client design specification (Avalonia UI, .NET 10)
-- **[OASIS HyperDrive Client — Implementation Reference](./OASIS-HyperDrive-Client-Implementation.md)** - Full implementation reference: solution layout, services, key decisions, build & test
+- **[OASIS HyperDrive Client — Design Spec](OASIS-HyperDrive-Client.md)** - Cross-platform system-tray desktop client design specification (Avalonia UI, .NET 10)
+- **[OASIS HyperDrive Client — Implementation Reference](OASIS-HyperDrive-Client.md)** - Full implementation reference: solution layout, services, key decisions, build & test
 
 ### **OASIS COSMIC ORM**
 - **[OASIS COSMIC ORM Documentation](../OASIS_COSMIC_ORM_DOCUMENTATION.md)** - Complete COSMIC ORM guide
@@ -168,7 +168,7 @@ Welcome to the comprehensive developer documentation for OASIS and STARNET. This
 - **[STAR CLI Documentation](./STAR_CLI_DOCUMENTATION.md)** - Complete STAR CLI command tables and reference
 - **[STAR CLI Quick Start Guide](./STAR_CLI_QUICK_START_GUIDE.md)** - Quick start tutorial
 - **[STAR CLI: Non-interactive & JSON](./STAR_CLI_NonInteractive.md)** - `--non-interactive`, `--json`, scripted create, exit codes, contributor patterns
-- **[STAR CLI: AI session handoff](./STAR_CLI_SessionHandoff.md)** - File map and build command when context is lost
+- **STAR CLI: AI session handoff** - File map and build command when context is lost
 - **Features**: Interoperable Low/No Code Generator, OASIS Omniverse unification, asset/app store backend
 - **Benefits**: Create entire metaverses with minimal coding, unify all platforms, power Our World game
 
@@ -180,7 +180,7 @@ Welcome to the comprehensive developer documentation for OASIS and STARNET. This
 - **Philosophy**: Inspired by Buckminster Fuller's world peace game vision and The Venus Project resource-based economy
 - **Team**: Led by David Ellams with 15+ diverse professionals including developers, designers, strategists, and advisors
 - **Partnerships**: Noomap, The S7 Foundation, educational institutions, environmental organizations
-- **Documentation**: [Our World Documentation](OUR_WORLD_DOCUMENTATION.md) | [Our World Whitepaper](OUR_WORLD_WHITEPAPER.md)
+- **Documentation**: [Our World Documentation](../OUR_WORLD_DOCUMENTATION.md) | [Our World Whitepaper](../OUR_WORLD_WHITEPAPER.md)
 
 ### **One World - The Benevolent MMORPG**
 - **Features**: MMORPG with optional VR, infinite building like Minecraft and Pax Dei, benevolent focus
@@ -189,7 +189,7 @@ Welcome to the comprehensive developer documentation for OASIS and STARNET. This
 - **Technical Innovation**: Cross-platform asset sharing, unified gaming ecosystem
 - **Market Opportunity**: Massive MMORPG gaming market, first-mover advantage in benevolent gaming
 - **Competitive Advantage**: First benevolent MMORPG with cross-platform asset sharing
-- **Documentation**: [One World Documentation](ONE_WORLD_DOCUMENTATION.md) | [One World Whitepaper](ONE_WORLD_WHITEPAPER.md)
+- **Documentation**: [One World Documentation](../ONE_WORLD_DOCUMENTATION.md) | [One World Whitepaper](../ONE_WORLD_WHITEPAPER.md)
 
 ### **OASIS/STAR Cross-Platform Universal System**
 - **Features**: Universal Smart Brick sharing, cross-OAPP compatibility, platform agnostic, engine independent
@@ -206,14 +206,14 @@ Welcome to the comprehensive developer documentation for OASIS and STARNET. This
 - **Technical Innovation**: First .NET and Unity client for Holochain, revolutionary ORM simplification
 - **Market Opportunity**: Massive .NET and Unity developer ecosystems, future of internet architecture
 - **Competitive Advantage**: First-mover advantage in Holochain integration, simplified development
-- **Documentation**: [HoloNET Documentation](HOLONET_DOCUMENTATION.md) | [HoloNET Whitepaper](HOLONET_WHITEPAPER.md)
+- **Documentation**: [HoloNET Documentation](../HOLONET_DOCUMENTATION.md) | [HoloNET Whitepaper](../HOLONET_WHITEPAPER.md)
 
 ## 📚 **API Documentation**
 
 ### **WEB4 OASIS API**
 - **[WEB4 OASIS API Documentation](./API%20Documentation/WEB4_OASIS_API_Documentation.md)** - Complete API reference
 - **[WEB4 OASIS API Complete Endpoints](./API%20Documentation/WEB4_OASIS_API_Complete_Endpoints_Reference.md)** - All endpoints reference
-- **[OASIS API Reference](./OASIS_API_Reference.md)** - Core API documentation
+- **[OASIS API Reference](API%20Documentation/OASIS_API_Reference.md)** - Core API documentation
 
 ### **WEB5 STAR API**
 - **[WEB5 STAR API Documentation](./API%20Documentation/WEB5_STAR_API_Documentation.md)** - Complete STAR API reference
@@ -225,7 +225,7 @@ Welcome to the comprehensive developer documentation for OASIS and STARNET. This
 - **[STAR CLI Comprehensive Guide](./STAR_CLI_Comprehensive_Guide.md)** - Architecture hub (Light, templates, providers, automation)
 - **[STAR CLI Documentation](./STAR_CLI_DOCUMENTATION.md)** - Complete CLI reference
 - **[DNA System Guide](./DNA_SYSTEM_GUIDE.md)** - Smart Brick dependency management
-- **[Dependency Management Guide](./DEPENDENCY_MANAGEMENT_GUIDE.md)** - Advanced dependency management
+- **Dependency Management Guide** - Advanced dependency management
 
 ## 🎮 **STARNET Web UI Documentation**
 
@@ -248,14 +248,14 @@ Welcome to the comprehensive developer documentation for OASIS and STARNET. This
 
 ### **Quick Start**
 - **[OASIS Quick Start Guide](./OASIS_Quick_Start_Guide.md)** - Get started with OASIS
-- **[STAR Quick Start Guide](./STAR_QUICK_START_GUIDE.md)** - Get started with STAR
+- **STAR Quick Start Guide** - Get started with STAR
 - **[STARNET Web UI Quick Start](./STARNET_QUICK_START_GUIDE.md)** - Get started with STARNET Web UI
 - **[STAR CLI Quick Start](./STAR_CLI_QUICK_START_GUIDE.md)** - Get started with STAR CLI
 
 ### **Installation & Setup**
 - **[Development Environment Setup](./DEVELOPMENT_ENVIRONMENT_SETUP.md)** - Complete setup guide
-- **[Docker Setup Guide](./DOCKER_SETUP_GUIDE.md)** - Containerized development
-- **[Production Deployment](./PRODUCTION_DEPLOYMENT_GUIDE.md)** - Production setup
+- **Docker Setup Guide** - Containerized development
+- **Production Deployment** - Production setup
 
 ## 📖 **Tutorials & Guides**
 
@@ -266,90 +266,90 @@ Welcome to the comprehensive developer documentation for OASIS and STARNET. This
 
 ### **Intermediate Tutorials**
 - **[Building a Metaverse Game](./TUTORIALS/BUILDING_A_METAVERSE_GAME.md)** - Complete game tutorial
-- **[Metadata System Tutorial](./TUTORIALS/METADATA_SYSTEM_TUTORIAL.md)** - Advanced metadata usage
-- **[OAPP Builder Advanced](./TUTORIALS/OAPP_BUILDER_ADVANCED.md)** - Advanced builder features
+- **Metadata System Tutorial** - Advanced metadata usage
+- **OAPP Builder Advanced** - Advanced builder features
 
 ### **Advanced Tutorials**
-- **[Custom Provider Development](./TUTORIALS/CUSTOM_PROVIDER_DEVELOPMENT.md)** - Creating providers
-- **[Enterprise Integration](./TUTORIALS/ENTERPRISE_INTEGRATION.md)** - Enterprise features
-- **[Performance Optimization](./TUTORIALS/PERFORMANCE_OPTIMIZATION.md)** - Optimization techniques
+- **Custom Provider Development** - Creating providers
+- **Enterprise Integration** - Enterprise features
+- **Performance Optimization** - Optimization techniques
 
 ## 🔧 **Development Guides**
 
 ### **Best Practices**
 - **[OASIS Best Practices](./OASIS-BEST-PRACTICES.md)** - Development best practices
-- **[Code Standards](./CODE_STANDARDS.md)** - Coding standards and conventions
-- **[Security Guidelines](./SECURITY_GUIDELINES.md)** - Security best practices
+- **Code Standards** - Coding standards and conventions
+- **Security Guidelines** - Security best practices
 
 ### **Testing & Quality**
 - **[Testing Guide](./OASIS_Test_Harnesses_Guide.md)** - Testing methodologies
 - **[Test Coverage Summary](./TEST-COVERAGE-SUMMARY.md)** - Testing coverage
-- **[Quality Assurance](./QUALITY_ASSURANCE_GUIDE.md)** - QA processes
+- **Quality Assurance** - QA processes
 
 ### **Provider Development**
 - **[Provider Development Guide](./OASIS_Provider_Development_Guide.md)** - Creating providers
-- **[Provider Testing](./PROVIDER_TESTING_GUIDE.md)** - Testing providers
-- **[Provider Deployment](./PROVIDER_DEPLOYMENT_GUIDE.md)** - Deploying providers
+- **Provider Testing** - Testing providers
+- **Provider Deployment** - Deploying providers
 
 ## 📱 **SDKs & Libraries**
 
 ### **Official SDKs**
-- **[JavaScript/Node.js SDK](./SDKS/JAVASCRIPT_SDK_GUIDE.md)** - JavaScript development
-- **[C#/.NET SDK](./SDKS/DOTNET_SDK_GUIDE.md)** - .NET development
-- **[Python SDK](./SDKS/PYTHON_SDK_GUIDE.md)** - Python development
+- **JavaScript/Node.js SDK** - JavaScript development
+- **C#/.NET SDK** - .NET development
+- **Python SDK** - Python development
 
 ### **Community Libraries**
-- **[React Components](./LIBRARIES/REACT_COMPONENTS.md)** - React UI components
-- **[Unity Integration](./LIBRARIES/UNITY_INTEGRATION.md)** - Unity game development
-- **[Mobile SDKs](./LIBRARIES/MOBILE_SDKS.md)** - Mobile development
+- **React Components** - React UI components
+- **Unity Integration** - Unity game development
+- **Mobile SDKs** - Mobile development
 
 ## 🎯 **Use Cases & Examples**
 
 ### **Gaming & Metaverse**
-- **[Game Development](./USE_CASES/GAME_DEVELOPMENT.md)** - Game development examples
-- **[Metaverse Worlds](./USE_CASES/METAVERSE_WORLDS.md)** - Virtual world creation
-- **[NFT Games](./USE_CASES/NFT_GAMES.md)** - NFT-based games
+- **Game Development** - Game development examples
+- **Metaverse Worlds** - Virtual world creation
+- **NFT Games** - NFT-based games
 
 ### **Enterprise & Business**
-- **[Enterprise Applications](./USE_CASES/ENTERPRISE_APPLICATIONS.md)** - Business applications
-- **[Supply Chain Management](./USE_CASES/SUPPLY_CHAIN.md)** - SCMS integration
-- **[Data Analytics](./USE_CASES/DATA_ANALYTICS.md)** - Analytics applications
+- **Enterprise Applications** - Business applications
+- **Supply Chain Management** - SCMS integration
+- **Data Analytics** - Analytics applications
 
 ### **Social & Community**
-- **[Social Platforms](./USE_CASES/SOCIAL_PLATFORMS.md)** - Social applications
-- **[Community Management](./USE_CASES/COMMUNITY_MANAGEMENT.md)** - Community features
-- **[Content Sharing](./USE_CASES/CONTENT_SHARING.md)** - Content platforms
+- **Social Platforms** - Social applications
+- **Community Management** - Community features
+- **Content Sharing** - Content platforms
 
 ## 🔐 **Security & Privacy**
 
 ### **Security Documentation**
-- **[Security Overview](./SECURITY/SECURITY_OVERVIEW.md)** - Security architecture
-- **[Authentication Guide](./SECURITY/AUTHENTICATION_GUIDE.md)** - Authentication systems
-- **[Data Protection](./SECURITY/DATA_PROTECTION.md)** - Data security
+- **Security Overview** - Security architecture
+- **Authentication Guide** - Authentication systems
+- **Data Protection** - Data security
 
 ### **Privacy & Compliance**
-- **[Privacy Controls](./PRIVACY/PRIVACY_CONTROLS.md)** - User privacy features
-- **[GDPR Compliance](./PRIVACY/GDPR_COMPLIANCE.md)** - GDPR compliance
-- **[Data Governance](./PRIVACY/DATA_GOVERNANCE.md)** - Data management
+- **Privacy Controls** - User privacy features
+- **GDPR Compliance** - GDPR compliance
+- **Data Governance** - Data management
 
 ## 📊 **Analytics & Monitoring**
 
 ### **Performance Monitoring**
-- **[Performance Metrics](./MONITORING/PERFORMANCE_METRICS.md)** - Performance tracking
-- **[Error Monitoring](./MONITORING/ERROR_MONITORING.md)** - Error tracking
-- **[Usage Analytics](./MONITORING/USAGE_ANALYTICS.md)** - Usage statistics
+- **Performance Metrics** - Performance tracking
+- **Error Monitoring** - Error tracking
+- **Usage Analytics** - Usage statistics
 
 ### **Business Intelligence**
-- **[Revenue Tracking](./ANALYTICS/REVENUE_TRACKING.md)** - Revenue analytics
-- **[User Behavior](./ANALYTICS/USER_BEHAVIOR.md)** - User analytics
-- **[Market Analysis](./ANALYTICS/MARKET_ANALYSIS.md)** - Market insights
+- **Revenue Tracking** - Revenue analytics
+- **User Behavior** - User analytics
+- **Market Analysis** - Market insights
 
 ## 🌍 **Deployment & Operations**
 
 ### **Deployment Guides**
-- **[Local Development](./DEPLOYMENT/LOCAL_DEVELOPMENT.md)** - Local setup
-- **[Cloud Deployment](./DEPLOYMENT/CLOUD_DEPLOYMENT.md)** - Cloud deployment
-- **[Edge Deployment](./DEPLOYMENT/EDGE_DEPLOYMENT.md)** - Edge computing
+- **Local Development** - Local setup
+- **Cloud Deployment** - Cloud deployment
+- **Edge Deployment** - Edge computing
 - **[Holon Permissions](./HOLON_PERMISSIONS.md)** - Per-holon read, write, delete, add-children and manage permissions: the model, what each path enforces, the `api/share/permissions` endpoints, and how PIPER uses them
 - **[Railway WEB4-WEB10 Dependency Pins](./RAILWAY_DEPENDENCY_PINS.md)** - Single manifest, update workflow, and CI enforcement for deterministic Railway builds; includes the automatic pin sync and the one-time `git config core.hooksPath .githooks` pre-push guard
 - **[Branch Cleanup Runbook](./BRANCH_CLEANUP_RUNBOOK.md)** - Repeatable merge/archive/delete of stale branches across the parent and all submodules (`Scripts/branch_cleanup.sh`)
@@ -357,9 +357,9 @@ Welcome to the comprehensive developer documentation for OASIS and STARNET. This
 - **[Merge Development to master: Quick Start](./MERGE_DEVELOPMENT_TO_MASTER_QUICK_START.md)** - Simple GitHub Actions release checklist for normal development releases
 
 ### **Operations**
-- **[Monitoring & Alerting](./OPERATIONS/MONITORING.md)** - System monitoring
-- **[Backup & Recovery](./OPERATIONS/BACKUP_RECOVERY.md)** - Data protection
-- **[Scaling Guide](./OPERATIONS/SCALING.md)** - System scaling
+- **Monitoring & Alerting** - System monitoring
+- **Backup & Recovery** - Data protection
+- **Scaling Guide** - System scaling
 
 ## 🤝 **Community & Support**
 
@@ -369,33 +369,33 @@ Welcome to the comprehensive developer documentation for OASIS and STARNET. This
 - **[Alpha Tester Documentation](./OASIS_Alpha_Tester_Documentation.md)** - Alpha testing
 
 ### **Support & Help**
-- **[FAQ](./SUPPORT/FAQ.md)** - Frequently asked questions
-- **[Troubleshooting](./SUPPORT/TROUBLESHOOTING.md)** - Common issues
-- **[Contact Support](./SUPPORT/CONTACT_SUPPORT.md)** - Get help
+- **FAQ** - Frequently asked questions
+- **Troubleshooting** - Common issues
+- **Contact Support** - Get help
 
 ## 📈 **Roadmap & Updates**
 
 ### **Development Roadmap**
-- **[Current Roadmap](./ROADMAP/CURRENT_ROADMAP.md)** - Development timeline
-- **[Feature Requests](./ROADMAP/FEATURE_REQUESTS.md)** - Request features
-- **[Release Notes](./ROADMAP/RELEASE_NOTES.md)** - Version updates
+- **Current Roadmap** - Development timeline
+- **Feature Requests** - Request features
+- **Release Notes** - Version updates
 
 ### **Updates & News**
-- **[Latest Updates](./NEWS/LATEST_UPDATES.md)** - Recent changes
-- **[Community News](./NEWS/COMMUNITY_NEWS.md)** - Community updates
-- **[Technical Blog](./NEWS/TECHNICAL_BLOG.md)** - Technical articles
+- **Latest Updates** - Recent changes
+- **Community News** - Community updates
+- **Technical Blog** - Technical articles
 
 ## 🎓 **Learning Resources**
 
 ### **Educational Content**
-- **[Video Tutorials](./LEARNING/VIDEO_TUTORIALS.md)** - Video learning
-- **[Webinars](./LEARNING/WEBINARS.md)** - Live sessions
-- **[Workshops](./LEARNING/WORKSHOPS.md)** - Hands-on workshops
+- **Video Tutorials** - Video learning
+- **Webinars** - Live sessions
+- **Workshops** - Hands-on workshops
 
 ### **Certification**
-- **[Developer Certification](./CERTIFICATION/DEVELOPER_CERTIFICATION.md)** - Get certified
-- **[Exam Preparation](./CERTIFICATION/EXAM_PREPARATION.md)** - Study guides
-- **[Certification Benefits](./CERTIFICATION/CERTIFICATION_BENEFITS.md)** - Certification value
+- **Developer Certification** - Get certified
+- **Exam Preparation** - Study guides
+- **Certification Benefits** - Certification value
 
 ---
 

@@ -1,0 +1,51 @@
+{
+  "provider": "PolkadotOASIS",
+  "suite": "core-storage-v2",
+  "mode": "native",
+  "run": 43041109458,
+  "url": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/43041109458",
+  "job": "storage",
+  "jobId": 130592819170,
+  "source": "95202988415d8e59c35b0e5ad34430509b420b8f",
+  "providerPath": "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.PolkadotOASIS",
+  "providerTree": "6387e80d0eba7196a07a16556e08edb3a5ce356f",
+  "currentParent": "1fd90cbdf7869123a496ce8adbcee42d3b83b975",
+  "currentProviderTree": "87085a09e31dd78c2f3c0a14e1c4bb3750831a09",
+  "sync": 26,
+  "async": 26,
+  "conclusion": "success",
+  "workflow": ".github/workflows/polkadot-native-storage.yml",
+  "workflowSha256": "8e190f0b468fecd9cafe03735a78ddbf0daba8712ad76e34c682f096cd417e37",
+  "assertions": {
+    "syncChecks": 26,
+    "asyncChecks": 26,
+    "fixtureCleanupComplete": true,
+    "testCasesPassed": 2,
+    "skipped": 0,
+    "independentEmptyNativeStore": true,
+    "finalizedOriginalReceiptsMatched": true
+  },
+  "evidence": "Original successful GitHub job, immutable source assertions and selected retained log facts; compact CI receipt, not a raw case report. No backend execution or new provider credit.",
+  "scope": "Historical scoped native baseline; current provider-tree comparison is recorded, and changed shared dependencies, retained data, hosted custody and full interfaces remain separate.",
+  "jobs": [
+    {
+      "conclusion": "success",
+      "id": 130592819170,
+      "name": "storage"
+    }
+  ],
+  "logSha256": "f46ba2001d9371674f63f84c6d0bc3aded1b9a80ad8e53c56da74ae7493f2f91",
+  "retainedLogFacts": [
+    "storage\tUNKNOWN STEP\t2026-11-11T14:45:28.5926341Z Removed the owned Binaryen fixture.",
+    "storage\tUNKNOWN STEP\t2026-11-11T15:01:17.6509496Z   Passed CoreStorageSuiteAgainstPolkadot (False) [14 m 54 s]",
+    "storage\tUNKNOWN STEP\t2026-11-11T15:16:08.1334540Z   Passed CoreStorageSuiteAgainstPolkadot (True) [14 m 50 s]",
+    "storage\tUNKNOWN STEP\t2026-11-11T15:16:08.1386372Z Test Run Successful.",
+    "storage\tUNKNOWN STEP\t2026-11-11T15:16:08.1388229Z Total tests: 2",
+    "storage\tUNKNOWN STEP\t2026-11-11T15:16:08.1388519Z      Passed: 2",
+    "storage\tUNKNOWN STEP\t2026-11-11T15:16:08.2493495Z async: 26 native checks, finalized original receipts and empty storage verified.",
+    "storage\tUNKNOWN STEP\t2026-11-11T15:16:08.2516310Z sync: 26 native checks, finalized original receipts and empty storage verified.",
+    "storage\tUNKNOWN STEP\t2026-11-11T15:16:08.5362115Z Removed the owned Substrate fixture."
+  ],
+  "providerTreeUnchanged": false,
+  "cleanup": "Original successful runner verifies logical native fixture cleanup and emits owned fixture/container removal. Reconciliation only reads existing source/logs in RAM; no current backend call, key access, SDK installation or download."
+}

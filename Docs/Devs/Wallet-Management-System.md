@@ -4,6 +4,12 @@
 
 The OASIS Wallet Management System provides a comprehensive solution for managing wallets, cryptographic keys, and wallet addresses across multiple blockchain providers. This system is designed to be secure, scalable, and easy to use for developers.
 
+## Native key generation
+
+`KeyManager.GenerateKeyPairWithWalletAddress` and its async counterpart use only the selected registered `IOASISBlockchainStorageProvider`. They preserve native failures and reject missing/incomplete keys; no generic wallet is invented for a missing or failing provider. Core errors distinguish unavailable providers, absent results, incomplete pairs and generation exceptions. `WalletManager.CreateWalletWithoutSaving` returns an error before producing a candidate when native generation fails.
+
+The shared key result has no mnemonic field. A newly generated wallet does not receive an independently generated recovery phrase; optional missing phrases stay absent. Existing wallet records remain intact. Private-key export/import and provider-specific recovery capabilities are separate from native key creation.
+
 ## Architecture
 
 The wallet management system consists of three main components:
@@ -246,11 +252,11 @@ The wallet management system is integrated with all OASIS blockchain providers:
 
 ## Related Documentation
 
-- [OASIS Developer Index](Dev-Index.md)
-- [Provider Management](Provider-Management.md)
-- [Avatar Management](Avatar-Management.md)
-- [Transaction Management](Transaction-Management.md)
-- [Security Best Practices](Security-Best-Practices.md)
+- OASIS Developer Index
+- Provider Management
+- Avatar Management
+- Transaction Management
+- Security Best Practices
 
 ## Examples
 

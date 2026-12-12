@@ -23,9 +23,13 @@ public partial class MongoDBOASIS : ICosmicQueryJoinStorageProvider
     public static CosmicJoinCapabilities CqlJoinCapabilities => JoinContract.Value;
     public CosmicJoinCapabilities JoinCapabilities => CqlJoinCapabilities;
 
-    public async Task<OASISResult<CosmicJoinPacket>> ExecuteCosmicJoinAsync<TLeft, TRight, TKey, TResult>(
-        CosmicJoinPlan<TLeft, TRight, TKey, TResult> plan, CosmicJoinExecutionLimits limits,
-        CancellationToken cancellationToken = default) where TLeft : IHolon where TRight : IHolon
+    public Task<OASISResult<CosmicJoinPacket>> ExecuteCosmicJoinAsync<TLeft,TRight,TKey,TResult>(
+        CosmicJoinPlan<TLeft,TRight,TKey,TResult> plan,CosmicJoinExecutionLimits limits,
+        CancellationToken cancellationToken=default) where TLeft:IHolon where TRight:IHolon
+        =>ExecuteCqlJoinAsync(plan,limits,cancellationToken);
+    private async Task<OASISResult<CosmicJoinPacket>> ExecuteCqlJoinAsync<TLeft,TRight,TKey,TResult>(
+        CosmicJoinPlan<TLeft,TRight,TKey,TResult> plan,CosmicJoinExecutionLimits limits,
+        CancellationToken cancellationToken,MongoHeldTransactionCommands held=null) where TLeft:IHolon where TRight:IHolon
     {
         try
         {
@@ -36,7 +40,8 @@ public partial class MongoDBOASIS : ICosmicQueryJoinStorageProvider
             var command = new MongoCqlTranslator().CompileJoin(plan.Query, limits);
             if (!IsProviderActivated || _holonRepository is not HolonRepository repository)
                 return JoinCqlFailure("CQL_PROVIDER_NOT_READY", "Activate MongoDB before native join execution.");
-            var packet = await repository.ExecuteNativeCqlJoinAsync(command, plan.Query, limits, cancellationToken).ConfigureAwait(false);
+            if(held!=null&&!ReferenceEquals(repository,held.Repository))return JoinCqlFailure("COSMIC_TRANSACTION_SOURCE_CHANGED","The captured MongoDB storage instance changed.");
+            var packet = await repository.ExecuteNativeCqlJoinAsync(command, plan.Query, limits, cancellationToken,held?.Session,held?.Remaining()).ConfigureAwait(false);
             return new OASISResult<CosmicJoinPacket>(packet) { IsLoaded = true };
         }
         catch (System.IO.InvalidDataException cause) { return JoinCqlFailure("CQL_DATA_INVALID", cause.Message, cause); }

@@ -25,8 +25,8 @@ public sealed class NeoCqlEntitySelectedCompositionTests
     public void CombinedStatementPreservesCanonicalProofEntityOrderAndSelectedInputs()
     {
         var command=Neo4jOASIS.CompileCqlComposition(Plan(),Limits);
-        Assert.AreEqual(2,command.Parameters["entityOffset"]);
-        Assert.AreEqual(4,command.Parameters["entityTake"]);
+        Assert.AreEqual(2,NeoCqlBoundParameters.Value(command,NeoCqlBoundParameters.EntityOffset));
+        Assert.AreEqual(4,NeoCqlBoundParameters.Value(command,NeoCqlBoundParameters.EntityTake));
         StringAssert.Contains(command.Text,"reverse(selected)");
         StringAssert.Contains(command.Text,"entityProofs[pos] AS proof");
         StringAssert.Contains(command.Text,"RETURN -3 AS phase");

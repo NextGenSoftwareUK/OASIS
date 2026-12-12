@@ -46,7 +46,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - uses: software-mansion/setup-scarb@v1
+      - uses: software-mansion/setup-scarb@2a96b748888e3329ee44ac9ac073d930e692b3cd # v1.6.2
         with:
           scarb-version: '2.21.0'
       - name: Build the OasisKv contract and install the pinned SDK bridge
@@ -76,7 +76,7 @@ jobs:
           set -a; source "$fixture/devnet.env"; set +a
           rm -f -- "$fixture/devnet.env"
           export OASIS_NATIVE_STORAGE_FIXTURE="$fixture" OASIS_STARKNET_RPC="http://127.0.0.1:15050/rpc" OASIS_STARKNET_KUBO="http://127.0.0.1:15001"             OASIS_STARKNET_SDK_BRIDGE="$PWD/$provider/SdkBridge/bridge.mjs"
-          dotnet test "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.StarknetOASIS.IntegrationTests"             -p:NativeStorageConformance=true --filter "FullyQualifiedName~StarknetNativeStorageConformanceTests"             -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=normal"
+          dotnet test "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.StarknetOASIS.IntegrationTests"             -p:NativeStorageConformance=true --filter "FullyQualifiedName~StarknetNativeStorageConformanceTests"             -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=detailed"
           for mode in async sync; do
             jq -e '.Succeeded and .FixtureCleanupComplete and (.Passed | length == 26)' "$fixture/$mode.json" >/dev/null
           done

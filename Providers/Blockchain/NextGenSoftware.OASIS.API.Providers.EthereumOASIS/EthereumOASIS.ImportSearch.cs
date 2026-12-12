@@ -448,6 +448,9 @@ namespace NextGenSoftware.OASIS.API.Providers.EthereumOASIS
 
             try
             {
+                if (Web3Client == null)
+                    throw new InvalidOperationException("EthereumOASIS is not activated; ActivateProvider must succeed before sending transactions.");
+
                 // Note: memoText can be encoded into data field; EtherTransferService does not include data
                 var transactionResult = await Web3Client.Eth.GetEtherTransferService()
                     .TransferEtherAndWaitForReceiptAsync(toWalletAddress, amount);

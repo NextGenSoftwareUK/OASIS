@@ -11454,3 +11454,386 @@ Owned Chrome stopped; marker/path and process absence verified before normal rec
 21 November — Bounded parameter lists:4compiler controls in RAM, no output files/DB/API/env/download. Current-status source condensed into actual checkpoint; earlier history retained at prior Git revision and canonical evidence docs. Local historical notes preserved without new duplicate file. Image44951130403 kept active; necessary Holo journals retained.
 
 21 November — Fresh ONODE composition uses Git merge-tree/commit-tree in existing repositories, no worktree/checkout/env/build/install/download. Initial assertion stopped before any push; inspected4-line package addition and corrected source sets, then exact5+3file preservation passed. Existing COSMIC branch advanced normally with unrelated ONET delta retained outside reviewed root pin. Keep compact current-onode-composition.json until root/runtime qualification evidence durable; old77e remote image preserved, no stale package job.
+
+
+2026-11-28 2026-11-28T08:53:45.749Z — Native scalar paired CI46126840806 artifact15256053536 (10608bytes) inspected in RAM only;14entries, exactRoot233d9f1c/Core1b24c629,12/12 + WEB4/cleanup. Archive released; no local download retained. Backend parser14/14 uses existing Node18; source/test/docs only, no build/test result directory, runtime install, database, container or environment created locally. Native HTTP candidate CI46127912136 uses isolated CI stores and owned usage DB prefixes with exact cleanup, uploads compact evidence retention2days. Cfree32.85GiB; no space-reclamation claim. Scoped index removed after snapshots; no shared Atlas/PIPER access. Source-only recovery drafts remain source, not disposable build output; unrelated files untouched.
+
+
+2026-11-28T09:57:39.941Z — Accepted native composition artifact15257792940 (16747bytes,18entries) inspected only in RAM and released; compact source/CI/hash proof committed. No local build/env/install/database/container/download archive/test-output created. CI native and compiler15/15+WEB4 exact cleanup; isolated stores only, shared Atlas/PIPER calls0. Node backend parser20/20 for separate pending SQL numeric candidate emits no files. Temporary scoped Git index removed after each snapshot; no unrelated cleanup.
+
+
+2026-11-28: SQL numeric artifact15258119047 (18 entries/17061B) and XML version artifact15259323174 (5 entries/3395B) inspected only in RAM, buffers released; compact acceptance JSON retained. No local installs, runtimes, build outputs, databases or worktrees created. No files removed or disk reclamation claimed. Temporary scoped Git indexes removed by their owning helper.
+
+
+## 2026-11-28 backend aggregate acceptance
+
+CI46137078181 accepted d0d03d2f/Core1b061dca: compiler17/17, native15/15, actual WEB4 and exact cleanup. All18artifact entries independently inspected in RAM; artifact15260118428 SHA256 b51945b844f09a3ae6dfe511535d2afeafdfda6dd9e6481b0deaa83f9f3c0ced. Server parser32 checks; each real-provider HTTP journey9groups/25timings/16settled operations, including MIN/MAX and nullable/distinct selected counts with owner/foreign/anonymous boundaries. Both LINQ extrema paths use the same native scalar owner. Independent review passed. This supersedes the earlier pending aggregate note. Main144/168 extension4/13 unchanged; mixed identity-set late-projection operands/full parent rows remain OPEN. New XML custom types45d6/Core00cdfbcd remain pending separate qualification and excluded from the next Dev aggregate batch.
+
+
+## Combined dependency qualification
+
+Development advanced concurrently to308ed7cf with Corec0e8f2b8 real metadata-read tariff classification. The push guard preserved that work. Aggregate source d0d03d2f/Core1b061dca remains accepted46137078181, but this exact new dependency pair must qualify before deployment. Paired aggregate Core60c4e11f includes only accepted native extrema plus peer billing; XML custom types are excluded. Existing one feature branch is used for this frozen integration checkpoint; pending XML source45d6fdaa and corrected full Core0a4074ec remain preserved in commit history for the next source slice. XML dictionary-capture compile failure46137736017/46137735964 was fixed in Core9c0e297b with a bounded129-entry snapshot. Full M04 remains OPEN. No new branch/worktree/environment, no shared Atlas/PIPER operation, no unverified Dev push.
+
+
+## Corrected XML custom-scalar source restored after paired aggregate checkpoint
+
+The single task branch retains paired aggregate checkpoint32c83be0/Core60c4e11f for independent native qualification and scoped deployment. Restored XML custom scalar source from45d6fdaa now uses corrected full Core0a4074ec (Core9c0e297b bounded dictionary capture plus peer metadata-tariff fix). New XML native6/admission2/WEB4 and CQL compiler17/native15/WEB4 gates must pass before this newer slice deploys. No new branch/worktree, no work lost or reimplemented. Original aggregate qualification46137078181 remains accepted; older46136894293 had already completed when cancellation was attempted, so no cancellation occurred.
+
+
+## 2026-11-28 paired aggregate Development publication
+
+Development32c83be070f99cd37284ff5452ca862145b1c1fc/Core60c4e11f3063d3d9d19acb38fa472772cea548c7 pushed 2026-11-28T11:16:07.896Z after paired CI46138293521 (compiler17/native15/WEB4/cleanup) and46138293530 (XML native3/control1/WEB4/cleanup). All18+5artifact entries inspected in RAM; aggregateSHA decd7135e0de1de9bfb63dfcb89f8d3ed6b773eca4290ec96d27f5d5ecf2d57d, XMLSHA d2566eea3e73952a951bd7360b49c95adc256bca1892718d212a85f3f4cd6c99. Peer308ed7cf/Corec0e8 real metadata tariffs/portal source preserved. Previous old source49f8f1c7 was deployed SUCCESS; new rollout/live data acceptance pending. Next own normal push no earlier11:46:07UTC.
+
+Registered XML custom scalar source13a6e233/Core0a4074ec remains pending46138409566; paired CQL46138409613 passed. Native entity-stage selected operands are current uncommitted Core/provider work, not deployed or accepted. Main144/168 extension4/13 unchanged. No new owner actions, shared Atlas/PIPER calls, local builds/downloads/environments or worktrees.
+
+
+## 2026-11-28 registered XML scalar acceptance
+
+Exact source13a6e233/Core0a4074ec passed46138409566 native6/6 plus2/2 atomic controls, actual WEB4 and exact cleanup. All8artifact entries inspected in RAM, SHA256 ff7a57d11d8b736bb40cfe6630afd2e0345d3f69d5f3bca32ba5e9afd9aaa65b. Paired CQL46138409613 passed compiler17/native15/WEB4/cleanup; all18artifact entries verified, SHA256 4731a1629df738967f3470ca1c52dbbf6fbbd3b125e4b4108fd02a247fb2e588. Native journeys verify converted representation, filter/order/projection/membership/set, caller isolation, acknowledged mutable updates and immutable imported converters. This supersedes pending custom-type notes above. Full M04 remains OPEN (scalar registrations do not imply full NHibernate IUserType/schema/component/collection/relationship parity); main144/168 extension4/13 unchanged. Qualified source is ready for the next allowed scoped Dev batch>=11:46:07UTC; not yet deployed. Entity-stage operand Core changes remain uncommitted and unqualified.
+
+
+## 2026-11-28 native entity-stage selections as set operands (qualification pending)
+
+Added immutable FromEntityProjection operands, exact source/selection binding, record-layout preservation, explicit entity-input capability enrollment and actual-provider combined-contract re-admission. Native Mongo/SQLite/Neo compilers reuse their existing entity-stage plans inside the selected-set owner. SQLite uses one shared parameter pool; Neo entity parameter names are unique for multiple operands and one shared entity-proof guard serves ordinary and set paths.
+
+Entity work is conservatively reserved from declared source maxima x stage count, separately from reported native selected work; reservations propagate through nested proof accounting and cannot be hidden behind Take(0). Additional full-entity guard payload is allocated across all root leaves; selected-cell/proof/result budgets remain independently checked. Neo bounds the guard envelope by a snapshot character-count lower bound before collection, then the existing decoder enforces exact UTF-8 bytes, avoiding a new unbounded native proof packet. No fabricated provider counters or managed query substitute.
+
+Representative selected journey now26groups/37timings: direct ordinary entity-selected control, two entity-selected operands feeding nested Concat plus a plain selected source, explicit enrollment/work-budget controls, foreign isolation and original oversized-source refusal before empty output. Existing owned four records/one successful write are reused; no new fixture writes or edge matrix. CI compiler17/native15/actual WEB4 + XML native6/control2/WEB4 required. Identity-set late-projection operands and JSON/SQL entity-input transport remain OPEN; full parent rows unchanged, main144/168 extension4/13. No local builds/envs/downloads or shared Atlas/PIPER calls.
+
+
+## 2026-11-28 backend JSON entity-stage selected operands (qualification pending)
+
+Existing set source DTO now optionally captures EntityStages after the original source window and before Columns/selected Stages. The nullable field is omitted from flat fingerprints. Nested envelopes cannot smuggle leaf stages; entity stages without explicit Columns are rejected. One shared backend validator/order binder handles both entity-set output and entity source stages. The same native FromEntityProjection and exact-source selected pipeline captures are used, not a second execution engine.
+
+Added one compiler/capture control and a real JWT owner/foreign/anonymous set HTTP journey using right-leaf entity stages; expected compiler18/native15/actual WEB4/cleanup. Existing HTTP journey now10groups/28timings/18settled operations, with no new fixture writes. Updated native-data Postman example and contract. Existing generic SDK/MCP JSON forwarding uses the same route; dedicated typed gRPC/GraphQL set operations remain a known gap. SQL text lowering for this input family and identity-set late-projection operands remain OPEN. Main144/168 extension4/13 unchanged; browser engines/shared Atlas/PIPER untouched.
+
+
+2026-11-28 qualified XML custom scalar source13a6e233/Core0a4074ec published to Development at 2026-11-28T11:46:53.057Z after native6/control2/WEB4/cleanup46138409566 and CQL17/15/WEB4/cleanup46138409613; exact-ref review passed. No new entity-source implementation/JSON changes were included. Previous32c83be0 was deployed SUCCESS; this new rollout is pending. Next normal own Dev push>=12:16:53UTC. Main144/168 extension4/13 unchanged.
+
+
+## 2026-11-28 native entity-input acceptance and backend SQL capture
+
+Native SDK source25886971/Corecf34fb1a accepted46140944273: compiler17/native15/actual WEB4/exact cleanup, all18artifact entries inspected, SHA256 b7773078a1a7a846149b3331a61a51c9d1b5323ff4cea00721e6dfee6d44e15d. Each selected journey26groups/37timings. Compact cold CI timings retained per provider, not a production benchmark: nested entity-selected set Mongo90ms, SQLite41ms, Neo2114ms. No rerun of accepted cohorts for timing.
+
+New backend SQL lowering preserves bounded plain entity sources and post-page entity filters before projection as explicit internal compiler frames, consumed only by selected-value set operands. Public compile rejects an unconsumed staged frame, never exposes an incomplete API request. Derived and chained WITH inputs retain aliases, selected stages and original source windows; no synthetic union/empty-source workaround or browser engine change. Server parser41/41 passed locally. Existing real HTTP entity-input owner/foreign/anonymous journey now uses actual server SQL, no new requests/writes; gate compiler18/native15/WEB4 required. JSON transport source5d20 in46141533128 remains separately pending. Identity-set late operands and standalone entity-stage projection transport remain OPEN; main144/168 extension4/13.
+
+
+### 2026-11-28 — entity-input HTTP transport qualified
+- Exact Root `5d20cf3eca3f2968ea9f339de255848a3c7a14da`, Core `cf34fb1ae9a6777e58320d11b8fb24e5dff98481`; native CI [46141533128](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46141533128) passed 18 compiler controls and 15 native journeys across MongoDB, SQLite and Neo4j, plus actual WEB4 compilation and exact cleanup.
+- HTTP journey: 10 check groups / 28 timings per provider, including owner, foreign caller and anonymous entity-input transport. Full parent rows remain open; progress 144/168, extension 4/13.
+- SQL lowering remains backend-owned, candidate `5e07576b9ce2a499e83daf573f3b7d313359b070`, CI 46142342992 pending. No browser engine changes.
+- Artifact 15262821293 (17,835 bytes) inspected entirely in RAM: 18 entries, SHA256 `ee9cd4a22815bad81c0dec087c3b6894f5d95356ad20faa7b8e23c1c67d267f2`; archive released, compact receipt retained. Shared Atlas calls: 0; local builds/downloads/environments: 0.
+
+
+### 2026-11-28 — shipping SQL HTTP path qualification queued
+- The recursive native HTTP host can now opt into the shipping CqlTextMiddleware before usage admission. Existing typed-route checks remain; one owner/foreign/anonymous SQL-text trio posts directly to `/api/data/query-cql/sql`, with no client compilation for those requests.
+- Expected evidence: 12 HTTP check groups / 31 timing observations per provider, 20 independently settled native attempts (anonymous calls have no reservation). Response parsing/route headers are checked; same one owned fixture write and exact cleanup. No WEB6 external drafting call or browser engine change.
+- Main 144/168, extension 4/13 unchanged; identity-set late-selection operands remain open. Native acceptance pending exact CI; no deployment claim.
+
+
+2026-11-28: SQL endpoint qualification exact5a8241a runs in existing CI containers. Automatic run46143154521 retained; redundant manually queued46143168518 canceled immediately. No local runtime/build/database/ZIP files created. Backend ownership recorded in AGENTS.md; native endpoint review found no blockers.
+
+
+### 2026-11-28 — backend SQL entity-input lowering accepted
+- Exact Root5e07576b9ce2a499e83daf573f3b7d313359b070 / Corecf34fb1ae9a6777e58320d11b8fb24e5dff98481; CI46142342992 SUCCESS:18 compiler controls,15 native journeys across MongoDB/SQLite/Neo4j, actual WEB4 build and exact owned cleanup. Server parser has41 local controls.
+- Native HTTP coverage11 groups/28 timings per provider uses shipping compiler+typed set action. The additional real `/sql` middleware/action check is separately pending46143154521 on5a8241a; review passed, expected12groups/31timings/20settlements. Do not confuse these scopes.
+- Artifact15262986896,17,861bytes/18entries independently verified in RAM, SHA256 d0f98aca28476ad93b978481125a63c6785f83199f5eb2b8d849629b30b7fa6b; no ZIP retained. Shared DB operations0. Main144/168, extension4/13 unchanged; identity-set late projection and standalone staged entity SQL remain open.
+
+
+2026-11-28 SQL endpoint fixture correction:46143154521 failed compilation because the isolated native test project linked CqlTextCompiler but not CqlTextMiddleware or the shipping text action/models. Linked those four exact shipping sources; no duplicate controller or middleware implementation. No native endpoint acceptance claimed. Existing backend SQL46142342992 remains accepted. Local build/download/database outputs0; failed CI owned Mongo stopped by cleanup. Main144/168 extension4/13 unchanged.
+
+
+### 2026-11-28 — ordinary-class XML/fluent custom scalar slice, native gate pending
+- Core 5e83d6733da2726e2677f8649521b419c7ab68be adds POCO HasConversion and explicit XML named scalar registration through the existing immutable CosmicValueConverter/native expression marker and ordinary-class storage codec. No client or alternate provider evaluator.
+- Provider shadow fields retain provider domains; model constraints validate decoded model values rather than scaled/prefixed representations. Converters are frozen per built model; failed XML imports remain atomic. Existing Holon and POCO XML imports share one bounded registration capture.
+- Representative native journey per MongoDB/SQLite/Neo4j: same fluent/XML model over one owned record, scaled integer, prefixed constrained text and custom record-to-string value; physical representation, native filter/order/projection, roundtrip, acknowledged update, foreign isolation, rejected overlength update/preserved winner, registry/model freezing. Expected9groups/9timings/2writes/1cleanupID. Native acceptance pending; main144/168 extension4/13 unchanged.
+- Backend SQL Development60b0ca66/Corecf34 published2026-11-28T12:17:31.176Z from accepted5e runtime plus docs only; endpoint-host fixture excluded. Next own Dev>=12:47:31UTC. No staging/production deployment, Atlas calls, local builds/installs/databases/worktrees or retained ZIPs.
+
+
+### 2026-11-28 — direct shipping SQL endpoint native acceptance
+- Root1b18b510fa082e4bfc054c2d94977eccab4b2b57 / Corecf34fb1ae9a6777e58320d11b8fb24e5dff98481; CI46143984744 SUCCESS:18compiler/15native/actualWEB4/exactcleanup. The exact shipping middleware, text controller and request models are linked into the isolated host.
+- Per-store HTTP12groups/31timings: owner, foreign caller and anonymous directly POST SQL text; parse/compiled route headers checked.20 settled native operations with exactly1 provider attempt and1 receipt each; anonymous requests have no reservation. Same1owned record/1write. No WEB6 drafting call, hosted browser acceptance or shared Atlas call is claimed.
+- Artifact15262354681 (17,972bytes),18entries verified in RAM, SHA256 da74cfd8cc877684a7b4e4575d03ebeb47cede195cf064d515c0bd35e5939a40. ZIP buffer released; compact receipt retained. Earlier fixture source-linkage failure46143154521 corrected, no runtime workaround. Main144/168, extension4/13 unchanged.
+
+
+### 2026-11-28 — XML scalar collection family and POCO fixture correction, native gate pending
+- Corefa4ea2e254b59e55ab4c5f4fa031199b887ecabb admits explicit scalar `<bag name=...><element type=.../></bag>` for List<T>/T[] and `<set ...>` for HashSet<T>, using the existing owned native collection codec and the CLR property name as metadata key. Element domain must match exactly; tables, relationships, keys and unsupported modifiers are refused rather than ignored. Full M04 remains OPEN.
+- New representative native journey6groups/5timings/2acknowledged writes/1owned ID per store: ordered duplicates/nulls, exact Int64, scalar set roundtrip, update/empty values, atomic invalid import and caller isolation. No new provider executor. XML runner now expects12native+2admission controls and actualWEB4/cleanup.
+- Previous POCO run46144735944 passed10/11; SQLite failed only the fixture raw metadata cast (JsonElement is not IConvertible). Assertion now uses canonical StoredRecordJson serialization and strict numeric JSON GetInt64, matching the storage decoder; no shipping fallback or provider coercion. Existing Mongo/Neo new journeys passed; no full3-store acceptance yet.
+- Independent Core5e83 conversion review passed. Shipping SQL HTTP46143984744 accepted separately; main144/168 extension4/13 unchanged. No local builds, installs, DBs, ZIP files, worktrees, Atlas calls or PIPER data changes.
+
+
+### 2026-11-28 — ordinary-class converters and scalar XML collections accepted
+- Exact Root52110089779019065be2ef9dbd720e8962538368 / Corefa4ea2e254b59e55ab4c5f4fa031199b887ecabb: XML46145616196 SUCCESS,12native+2admission controls, actualWEB4 and exactcleanup. Paired CQL46145616238 SUCCESS,18compiler+15native, actualWEB4 and exactcleanup. Both exact-ref reviews passed.
+- Independently inspected all32artifact entries in RAM: XML15263856910 SHA256 05dfb549b9c31054809107feaf08b590a2a958e0fa1f8930c7eae54c075af47c (9,277bytes/14entries), paired15263384153 SHA256 c3021c1bb7be529ae21aded179966d55234b3837fe0090f7ce2a0666ab09d613 (17,920bytes/18entries). ZIP buffers released; compact receipt retained.
+- Ordinary-class fluent/XML converters:9checkgroups/9timings per store,2acknowledged writes/1ownedID. Scalar XMLbags/sets:6groups/5timings,2writes/1ID. Prior SQLite raw JsonElement fixture assertion corrected at canonical serialization boundary; allthree now pass.
+- Main144/168, extension4/13 unchanged. Full M04 relationships, composite collection elements, table/schema placement, full IUserType and remaining generators stay open; no full XML parity credit. No Atlas/PIPER calls or data changes, no local builds/installs/DBs/worktrees/download files.
+
+
+### 2026-11-28 — late identity-set operands, Mongo native qualification pending
+- Coreb4ddeb4a89482f985a46946116dd5e42a27a45e5 captures late identity projections, preserves original identity membership and selected stages, counts all nested source leaves, shares occurrence proof validation and conservative source/stage budgets, and binds registered LINQ late selections. Other shipping providers retain closed independent admission until their owners are implemented.
+- Mongo compiler reuses the native identity-set/late-selection pipeline for outer native selected sets. Native source guards, base cell read, selected occurrence proof and outer set commands share the original snapshot/deadline. Existing projection reader factored once for this shared owner; no nested read session, fabricated Guid or managed predicate/set execution.
+- Changed existing owned journey for Mongo only: direct late control, asymmetric identity operands plus plain leaf, foreign isolation, original source bound refusal before outer Take(0);4newtimings,27groups/41timings total, same4owned records/1successfulwrite. SQLite/Neo remain26/37 and independently unsupported for this new source family. Expected15native+18compiler plusWEB4/cleanup; new gate pending. Full Q50/Q51/Q53/Q54 OPEN; main144/168 extension4/13.
+- Current running Development52110089/Corefa4ea2e2 is SUCCESS (Railway0f3e0497-3beb-4615-b07d-8ff92180772c); unqualified identity work is feature-only. No Atlas/PIPER operations, staging/production rollout, local builds/environments/download files or new worktrees.
+
+
+### 2026-11-28 — SQLite late identity-source owner, native gate pending
+- Shared the existing SQLite projection cell decoder; source/entity/set guard, raw late cells, selected occurrence proof and outer selected-set CTEs run under the original serializable transaction and read budget. Source set compilation shares the root parameter pool; new projection limits use bound unique parameters. No nested owner, temporary table, synthetic Id, literal data rebinding or managed predicate/set execution.
+- Existing native late-selection compiler now publishes reusable rows/rank/proof SQL and supports an explicit zero-selected-stage native header. Full original source guards execute before any outer empty result.
+- Representative existing journey enabled for Mongo and SQLite:27groups/41timings, unchanged4owned records/1write; Neo remains26/37 and new admission is closed. Root qualification pending; full Q50/Q51/Q53/Q54 remain OPEN, main144/168 extension4/13.
+- Core remainsb4ddeb4a; Development remains qualified52110089/Corefa4ea2e2 (SUCCESS). No shared Atlas/PIPER calls, local builds/installs/databases/worktrees or artifact downloads.
+
+
+### 2026-11-28 — Neo4j late identity operands, native3 gate pending
+- Native Neo4j identity source, selected stages and outer set algebra now compile into one Cypher statement. Existing identity-set publication/canonical snapshot guard and projection cell decoder are reused; no multi-query source capture, rebinding, separate owner or fabricated source IDs.
+- Set-tree parameters and node names have a unique shared namespace; entity work/output parameters use the existing binder. Aggregate snapshot character lower bound is checked before native publication; canonical guard enforces exact UTF8 bytes after transfer.
+- All three new source enrollments are explicit. Existing selected journey now27groups/41timings per provider, same4owned IDs/1successfulwrite. Source kinds/visible aliases, duplicate occurrences, source windows, caller isolation and input bounds before outer Take(0) remain represented. New native3 acceptance pending; Mongo46149700249 and Mongo+SQLite46150404741 CI succeeded separately (artifacts awaiting inspection).
+- Main144/168 extension4/13 unchanged; full parent rows and backend JSON/SQL capture for this source family remain open. Development stays52110089/Corefa4ea2e2; no live promotion from unqualified work. No Atlas/PIPER calls or local builds/installs/databases/worktrees/download files.
+
+2026-11-28 gpt-cosmic: artifacts15265662370 (18,003B) and15265668159 (17,977B) processed and verified solely in RAM; ZIP buffers released, compact tracked evidence retained. No local build/test database/install/environment/worktree/output created. Scoped Git index removed after snapshot. No disk reclamation claimed.
+
+2026-11-28 gpt-cosmic: native3 artifact15265873063 (18,041B) inspected wholly in RAM;18entries/checksums retained in compact tracked receipt, archive buffer released. CI exact fixture cleanup passed. No local env/build/install/database/worktree/output or sharedAtlas/PIPER calls.
+
+2026-11-28 gpt-cosmic: backend native artifact15267090010 (18,455B) verified in RAM and released; compact18-entry receipt retained, owned CI cleanup passed, shared databasecalls0. Disk31.86GiB free. No new local build/env/install/database/worktree/download outputs.
+
+2026-11-28 gpt-cosmic: ordinary-class XML collection source/fixture generated only as Git objects/RAM; runner parsed with Python-B without build. Existing reusable CI stores only. No local environments/downloads/build/testoutputs created; scoped index removed. O03 design investigation created no runtime/resources.
+
+2026-11-28 gpt-cosmic: XML15266572043(11,113B)/CQL15266539517(18,526B) archives inspected in RAM and released;35entries retained as compact receipts. CI exactcleanup passed. Active Core source Queries/CosmicNativeTransaction.cs is unfinished source, not disposable build output, and is excluded from pinnedCoree31af3c1/Root19bb49f6. No local env/database/install/build/worktree/archive output.
+
+2026-11-28 gpt-cosmic: active O03 source backup LocalState/COSMIC/GPT_O03_ACTIVE_SOURCE_DRAFTS_2026-11-28.json retained (needed source recovery, not build output); Corekernel and Mongo/root fixture sources checkpointed. No local SDK/runtime/install/build/database/worktree/download archive or sharedbackend/PIPER operation. CI reuses pinned isolated provider harness and portable build lease, disposes owned stores, artifacts retention2days.
+
+2026-11-28 gpt-cosmic: first held-owner CI46155646543/paired46155646448 failed at compile before native fixtures; owned CI Mongo stop verified. Enum aliases corrected in source, no local build/tempDB/runtime/env/worktree/download. Active source recovery JSON remains retained until this transaction batch is qualified; exact owned source only, no credentials.
+
+2026-11-28 gpt-cosmic: native held artifact15267694307 (4,387B)6entries verified onlyinRAM and bufferreleased, compact receipt retained; owned fixturesabsent and WEB4build passed. Local source recovery JSON is now a compact committed-ref checkpoint; no build/env/runtime/db/worktree/archive/download created. Qualified Dev814 source rollout SUCCESS, transaction source remainsfeature-only.
+
+2026-11-28 gpt-cosmic: newNeo/unique-claim sources checkpointed inGit; no local builds/env/db/install/worktree/download. RequiredNeo unique constraint is provisioned/shape-verified in writable activation instead of DDL during heldUOW; no user data backfill. Only isolatedCI executes it. Source backup remains compact ref pointer; owned indexes removed. Main148/168, kernel2/3 accepted, newnative3 pending.
+
+2026-11-28 gpt-cosmic: held15268399647(5,940B) and paired15268773316(18,509B) verified inRAM,26entries; buffersreleased, compacthashreceipts retained. AllownedCI fixturesabsent; no local env/build/runtime/db/worktree/archive/download or sharedAtlas/PIPER calls.
+
+2026-11-28 gpt-cosmic: authority-read sources and newnative checks checkpointed inGit; no local build/SDK/install/env/db/worktree/download. RuntimeDev3f23c388 pinsqualifiedCore250 only, excludesCore244 authorityWIP. NativeAPI calls remainisolatedCI;0Atlas/PIPERoperations.
+
+2026-11-28 gpt-cosmic: owned preparation sources/testcheckpoint are source-only locally; Python-B parsedrunner without build. No local env/db/runtime/install/worktree/archive/download. CI reuses boundedportablelease/pinnedisolatedstores and2day artifact retention. Dev3f23c388 excludes thisWIP.
+
+2026-11-28 gpt-cosmic: artifact15269896519 (8,063 bytes), all11 entries, verified entirely in RAM then buffer released. Compact native owned-preparation receipt retained in Git. Private after-image and session-bookkeeping changes are source only; no local build/install/environment/database/worktree/archive output created. Existing needed source checkpoint retained; no disk reclamation claimed.
+
+2026-11-28 gpt-cosmic: paired artifact15270510041 (18,556 bytes) inspected only in RAM; all18 entries and exact Root/Core checked, buffer released. Combined native preparation proof29 entries retained as compact JSON; no archive or generated output left on laptop.
+
+2026-11-28 gpt-cosmic: native15270212054(8,052B) and paired15270690000(18,425B),29 entries, validated in RAM; buffers released, compact receipts retained. Cancelled redundant owned paired46162084005; automatic46162045969 retained. No local build/env/db/install/worktree/archive output. New source checkpoint d8d8b430/Corea2729c03 retained; no local cleanup target created.
+
+2026-11-28 gpt-cosmic: held15271385628(8,356B)/paired15271185579(18,394B),29 entries, inspected in RAM and released. Compact final-private-publication receipt retained. Source-only publicSession checkpoint Core380b6bf0/Root897371cd creates no local builds/envs/db/install/worktrees/archives. Free34.67GiB observed; no reclamation claimed.
+
+2026-11-28 gpt-cosmic: public session15271716862(10,532B)/paired15272026905(18,499B),32 entries verified in RAM; buffers released. Retained compact proof and3x14session timings, not archives/TRX/build outputs. Active source is feature401f0d5d/Core380b6bf0. No local install/env/database/build/worktree artifacts created.
+
+2026-11-28 gpt-cosmic: scalar15272094819(10,781B)/paired15273240275(18,488B),32 entries, verified in RAM then buffers released; compact proof/session metrics retained. No local env/db/build/install/worktree/archive generated. Source checkpoint3e2ba0b4/Core2f7b57ee retained; no unrelated cleanup.
+
+
+- 2026-11-28 gpt-cosmic: selected-composition source batch3b9fc32e prepared using in-memory source and scoped Git index (index removed by snapshot helper). No downloads/build outputs/databases/environments/worktrees created. Retain compact source/evidence ledgers. Native46171994031 and paired46171993995 own disposable CI fixtures; cleanup acceptance pending. No local removal claimed.
+
+
+- 2026-11-28 gpt-cosmic: qualified composed-held archives15274695067(11201bytes/14entries) and15274340722(18446bytes/18entries) fetched/inspected wholly in RAM, buffers released;32entries validated, compact receipt committed. No ZIP/TRX downloaded to disk. Source snapshots use disposable scoped index removed by helper. No environments/builds/worktrees created. Cancelled known-invalid46172293114,46172956722,46172956709. Retain compact LocalState last-Dev JSON recordinge3f949b3/Corec6, Railway08ea4dff SUCCESS. No local space reclamation claimed.
+
+
+- 2026-11-28 18:08UTC gpt-cosmic: selected-composition evidence archives15274489850(11501bytes/14entries) +15274888328(18476bytes/18entries) verified in RAM; buffers released, compact receipt retained. No archive/TRX file saved. No new local build/database/environment/worktree.
+
+
+- 2026-11-28 18:18UTC gpt-cosmic: projected-set archives15274869155(11654bytes/14entries) +15275540069(18454bytes/18entries) validated in RAM and buffers released;32entries. Compact acceptance receipt retained. No disk archive/TRX/build/database/env/worktree. Known-invalid held46174852170 cancelled; corrected exact held46175317831 running. LastDev LocalState updated238e10c9; no local removals claimed.
+
+
+- 2026-11-28 gpt-cosmic: free disk measured34.26GiB; no local build/runtime/env/database/worktree/download artifacts created. Retain compact ledgers/source-ref JSON. Superseded queued46175640502 cancelled; combined-source gates46175806057/46175806022 pending. No local removal or reclaimed-space claim.
+
+
+- 2026-11-28 gpt-cosmic: key/deletion archives15275980693(12015B/14entries) +15275492841(18467B/18entries) validated only in RAM, buffers released. Compact receipt retained. No ZIP/TRX files or local runtime/build/database/env/worktree created. XML component source/evidence staged as Git objects only; all CI fixtures disposable.
+
+
+- 2026-11-28 gpt-cosmic: complete52-entry graph/XML archives validated in RAM and released; compact receipt retained. Current recovery pointer9ca773df/Core7b00e01a, qualified3a22c244/Corea784, ready Devcandidateedc68d6e; all are Git source refs, no runtime/build artifacts. No local environment/database/worktree/install/download file created. Keep active pointer and receipts until task handoff; no local removals claimed.
+
+
+### 2026-11-28 — native temporal evidence and current source
+No local build/environment/database/worktree/download created. Native46181328104 artifact15278340941 inspected entirely in RAM:14entries/12843bytes/SHA256 96e52d55e3f83a375957f8b0dca7d0ff26bd9c8346f4c5cc3a664d39d1dea35c; buffer released. Current b34c5e5b/Core6abf9745 qualifies53groups75timings per store. Compact source/evidence pointers retained for recovery. Last disk34.22GiB; no cleanup deletion or reclaimed-space claim. No owned files blocked from removal.
+
+
+### 2026-11-28 — avoid duplicate XML qualification
+Cancelled owned manual duplicate46183250083 on2362944d; automatic exact-source XML46183247881 remains active. Existing CI cleanup steps own disposable stores/outputs. Current peer-combinedb770 gates held46183573844,paired46183573837,XML46183589003; no local output created. Corrected workflow-label ordering in status.
+
+
+### 2026-11-28 — command recovery and qualified rollout
+A Git/tool command timed out after evidence commitd22e9e4e was already pushed; reconstructed helpers using existing GitHub CLI/Python3.14 cache, no runtime/env/install/download created. Authentication restored only in RAM from existing private login. Owned alternate index LocalState/COSMIC/GptScopedSnapshot.index removed after snapshots; no active build outputs to clean. All inspected archives remain RAM-only and released; compact tracked receipts retained. Prepared0aec release published20:17:18; LocalState recovery pointers retained. Last free34.07GiB; no deleted-space claim or removal blockers.
+
+### 2026-11-28 21:47 UTC — stateless acceptance and backend continuation
+No local build/test/database/runtime/environment/worktree or artifact download. Inspected all52 entries of CI runs46192152732/46192152733/46192153360 in RAM; released archive buffers. Retain compact O03_STATELESS_TRANSACTION_NATIVE_ACCEPTANCE_2026-11-28.json. Scoped alternate Git index removed after each snapshot. No owned disposable path currently blocked from removal. Last measured free32.07GiB; do not attribute unrelated disk changes to reclaimed outputs. No Atlas/PIPER data touched.
+
+### 2026-11-28 22:03 UTC — O03 final native evidence and rollout
+All52 final d6ea1606 artifact entries inspected in RAM, archive buffers released; compact O03_SPANNING_CALLS_NATIVE_ACCEPTANCE_2026-11-28.json retained. No local builds/databases/downloads/envs/worktrees or Atlas/PIPER calls. Scoped alternate index removed. Last measured free32.00GiB; no owned disposable output blocked from cleanup. Shared master cleanup history preserved by ff80d030 after evidence mirror; no source/credential/user data removed.
+
+### 2026-11-28 22:18 UTC — XML acceptance and cancelled duplicate cleanup
+All55 entries for697f03da joins inspected in RAM and archive buffers released; compact M04_XML_SECONDARY_JOIN_NATIVE_ACCEPTANCE_2026-11-28.json retained. Superseded54471131 runs46195442850/46195442840/46195442852 cancelled; all6CI ownedMongo stop/absence steps succeeded. No local build/download/env/database/worktree or Atlas/PIPER operations; scoped index removed; free32.00GiB last measured. No blocked owned disposable path.
+
+### 2026-11-28 23:08UTC — M17 accepted; model draft source retained
+All70 current-graph artifact entries inspected in RAM and ZIP buffers released; retain M17_MATERIALIZATION_NATIVE_ACCEPTANCE_2026-11-28.json and M17_XML_CURRENT_GRAPH_NATIVE_ACCEPTANCE_2026-11-28.json. No local builds/tests/databases/downloads/runtime/envs/worktrees. Diagnostic46197136291 ownedMongo stop+absence succeeded; priorfailed native fixture reportsackexactcleanup. Pending M20 source is committed Core5361c983/Root7f9a14fb, not disposable output. Owned alternate index removed; no blocked owned disposable path. Lastfree31.38GiB; no space-reclaimed claim. No Atlas/PIPER or durablequeue changes.
+
+### 2026-11-28 23:44 UTC — inheritance model evidence and retained source patches
+Artifact15285293087(9453bytes/12entries) inspected entirely in RAM, buffer released; compact model-only receipt retained. No local build/database/runtime/env/worktree/download output. Retain LocalState/COSMIC/GptM20MongoRendererPatch.json and GptM20MongoFragmentIdPatch.json as small owned source patches until integrated, then remove those exact files. They are not disposable test outputs. Scoped index removed by snapshot helper. No owned blocked disposable outputs or Atlas/PIPER operations. Last measured free31.38GiB; no reclaimed-space claim.
+
+### 2026-11-28 — native source patch inventory
+Retain small owned source handoffs LocalState/COSMIC/GptM20MongoSourcePatch.json, GptM20MongoSourceBudgetPatch.json, GptM20MongoOwnerPatch.json and GptM20NeoRendererPatch.json alongside earlier renderer/identity patches until fully integrated and recovery pointers updated. Source changes are committed scoped Git objects, not local build outputs. No new environment/runtime/database/worktree or disk CI artifact. Alternate index removed after snapshots; no owned disposable output blocked from cleanup.
+
+### 2026-11-29 00:20 UTC — compact source, native CI and disk observation
+Free disk measured17.32GiB (no reclaim claim). This task ran no local build/test/runtime/env/database/worktree/install. Retained eleven small GptM20*Patch.json source handoffs total549284bytes; additional NeoConsumers source handoff retained until recovery integration finishes. Most changes already committed; do not reapply stale fullfile patches over currentsource. CI artifact15286629670(9453bytes/12entries) inspected in RAM and buffer released; compact receipt retained. Cancelled46204601531 ownedMongo stop+absence bothSUCCESS. NativeCI46204883782/46205429933 run isolated CI stores. No Atlas/PIPER/535/543 operations; no owned disposable build output blocked from cleanup.
+
+### 2026-11-29 — XML source handoffs and native evidence retained
+Retain owned LocalState/COSMIC/GptM04JoinedSubclassPatch.json and GptM04JoinedSubclassFixturePatch.json plus GptM20NeoConsumersPatch.json as source handoffs. Canonical currentcode is Git, never reapply stale fullfiles. M20 artifacts15287393192(9625B/12entries) and15288195257(9816B/12entries) inspected in RAM and buffers released; detailed inheritanceJSON omitted by olduploadlist, corrected in0cc5afa4 for changed-source cohort77ac. No local builds/db/env/runtime/worktree or diskCIoutputs. Lastfree17.32GiB; no owned disposable build output blocked, no reclaimed-space claim.
+
+### 2026-11-29 — XML acceptance and locksource isolation
+Artifact15288172066(14097bytes/18entries) fully inspected in RAM and released; compact M04_XML_JOINED_SUBCLASS_NATIVE_ACCEPTANCE_2026-11-29.json retained. Nativeall3TPT/XML detailedreport omission resolved. Retain GptO02PessimisticWriteLockPatch.json/GptO02MongoNeoWriteLockPatch.json/GptO02MongoNeoWriteLockScopedPatch.json as owned source handoffs until latestGit/recovery integrated. FeatureCore26dc/O02source excluded from release71f87c7e/Coredd87. CIimage46207361273 owns build/cache/image outputs; laptop has no new build/runtime/db/env/worktree/downloadresults. Track immutableimage digest when available; no localspace reclaim claim.
+
+### 2026-11-29 — storage pressure observation
+Free disk observed12.91GiB; this task still started0localbuild/runtime/database/env/worktree installs and has0ownedtemporaryindex bytes. Process inventory showednoGit/dotnet/MSBuild workers; no ownedbuildserver tostop. Pre-existing Gitinternal tmp_pack_Igenlp is1179648bytes dated25Nov, retained because it isnotowned buildoutput; do notdeleteGitinternals orotheragents/source/credentials/userdata. Smallsourcehandoffs andcompactreceipts retained; no space-reclaimed claim.
+
+### 2026-11-29 — scoped qualification recovery
+A documentation-read toolcell timedout after Core portabilitymerge97160d92 wascommitted/pushed; Rootsource hadnotchanged andownedindexwasabsent. RecoveredGit/auth fromexistingprivatecache, no installation/login/env. Qualification72672adb copiesonlychangedtextdocs, preservesallsource/binarydocs/peerledgers; originalM28sourcea9ef retained, then3schemaSDKfiles/Core971 restoredinaf4231c1 aftergatedispatch. No source/worktree/reset/deletion. Allnewbuilds/images/DBs remainCIowned; no localoutputs toremove. Lastfree12.91GiB/no reclaimclaim.
+
+### 29 November — combined evidence and scaffold fixture
+Inspected two native artifact ZIPs and image logs in memory only; no retained downloads or local builds, databases, runtimes, environments or worktrees. Small source handoff JSON retained under LocalState/COSMIC pending typed-import/scaffold integration. Disposable alternate index removed by finally. Pre-push correctly rejected one mismatched Core manifest; corrected OASIS_API_CORE_COMMIT and verified synchronization before successful push. No data or credential files removed.
+
+### 2026-11-29 02:05 UTC - owner-requested disk cleanup
+Removed only validated ignored generated paths with scoped git clean -fdX: C:/Source/OASIS2/nupkgs (10,222,728 bytes), Scripts/Sandbox/__pycache__ (289,802 bytes), Scripts/TestHosts/__pycache__ (152,879 bytes), .ruff_cache (346 bytes). All four absent afterward; free space measured32.42GiB. Other cleanup happened concurrently, so only10,665,755 bytes are attributed to this operation. No active dotnet/MSBuild/testhost/Docker workers were found.
+Remaining inventory: generated bin/obj in OASIS2-dead and NextGenSoftware-Libraries are being checked for tracked files, embedded databases/credentials and precise ignore status before removal. Existing worktrees, LocalState credential/session material, source patches, user databases and DNA remain preserved. No source/runtime/database/install/build/test/download outputs created by this cleanup. Temporary Node tool lost its asset path after Temp cleanup; using existing Python and Git directly, no tool/runtime reinstall.
+
+### 2026-11-29 - verified scoped cleanup completed
+Removed 211 ignored bin/obj directories (180,925,367 bytes), plus the previously recorded package/Python/linter caches. Final free space 32.63 GiB. Other cleanup ran concurrently; the increase from 12.81 GiB is not wholly attributed to this task. Exact removed and retained paths are in GPT_DISK_CLEANUP_2026-11-29.json.
+Retained 211 output directories because they contain database, DNA/configuration or key/certificate files; individual protected paths are listed in the receipt. Active/unverified worktrees, source, credentials, user databases and PIPER/Atlas data were preserved. No active .NET/MSBuild/testhost/Docker workers were observed before cleanup. No environment, runtime, build, test or download was installed locally.
+Early overlapping scoped attempts returned nonzero after directories disappeared; actual paths were reconciled, and all admitted directories were confirmed absent. Remaining protected directories were not forced. Disposable helper sources and the duplicate cleanup plan are removed after their processes finish; the compact receipt and unapplied O05 source handoffs are retained. Initial ledger commit d2a39673 pushed successfully after a transient GitHub TLS timeout.
+
+Active source-only helper LocalState/COSMIC/GptCosmicTask.py is retained for the current goal. Retired cleanup/inspection helpers and duplicate cleanup plan were removed after their processes stopped. Compact cleanup and M28 evidence plus unapplied O05 source handoffs are retained; no local builds or runtime environments.
+
+### Combined qualification helper retention - 29 November 2026 UTC
+Retain LocalState/COSMIC/GptBatchQualification.py until exact batch publication/verification finishes. Compact qualification receipts are retained; artifact ZIPs were inspected in memory and were not saved on this laptop. No local build, database or runtime environment created.
+
+
+### M25 canonical native model indexes - 29 November 2026 UTC
+Retain owned source helpers LocalState/COSMIC/GptM25Integrate.py and GptBatchQualification.py until their integration/qualification work and owned processes finish. Retain GptM25CanonicalNativeIndexesPatch.json and the compact O05 acceptance handoff until scoped acceptance is recorded. M25 producer uses only its own temporary blob spools/alternate indexes and removes those exact files on normal completion. No new local build output, environment, downloaded SDK, database or user data was created for this integration.
+
+### M26 bounded logical model migrations - 29 November 2026 UTC
+Retain compact source helpers GptM26Integrate.py, GptM26LogicalModelMigrationsPatch.json and GptM26LogicalMigrationsFixturePatch.json under LocalState/COSMIC until scoped source publication/qualification is complete. Retain the compact GPT_M26_INTEGRATION_STAGE_2026-11-29.json handoff receipt; these are source work, not disposable build output. The producer owns only GptM26IntegrateCore.index/GptM26IntegrateRoot.index and matching *Spool directories, verifies exact paths, and removes these temporary source spools/indexes after completion. A retained .lock is reported for inspection rather than blindly removed. No build output, database, download or environment was created.
+
+### M26 correction and M25 accepted CI - 29 November 2026 UTC
+Retain owned source-only GptM26AdmissionCorrection.py and GptM26AdmissionCorrectionPatch.json until corrected native acceptance. The superseded owned run46224875583 was cancelled; Stop owned Mongo and Verify owned Mongo stopped both passed. Corrected exact source28946252/Core8b16e13c is independently queued in46225468184. M25 artifact15296020746 was inspected in memory, no ZIP retained; compact acceptance receipt retained in git. No local runtime/database/build output created.
+
+### Current compact helpers and portable proof - 29 November 2026 UTC
+Retain GptM26PortableHashCorrection.py/.json and prior source integration helpers while active orchestration/source artifacts depend on their functions. They create no local build/runtime/database environment. Portable artifact15296395443 was inspected entirely in memory; compact proof retained in git and ZIP not saved. Railway observations reuse the existing private token in memory, print only selected deployment metadata, and create no credential copy. Source-only local helpers and temporary pointers remain scoped to LocalState/COSMIC; owned temporary indexes/spools are removed on normal producer completion. Free space last observed34.4GiB.
+
+### M04 fixed typed to-one references - 29 November 2026 UTC
+Retain compact source artifacts LocalState/COSMIC/GptM04FixedTypedReferencesPatch.json, GptM04FixedTypedReferencesFixturePatch.json and GptM04FixedReferencesIntegrate.py until scoped publication/qualification is complete; retain the compact GPT_M04_TYPED_REFERENCE_INTEGRATION_STAGE_2026-11-29.json receipt. These are owned source work, not disposable test output. The producer uses only GptM04FixedReferencesIntegrateCore.index/GptM04FixedReferencesIntegrateRoot.index and matching *Spool directories and removes those verified exact temporary paths on completion. Unexpected retained .lock files are reported for inspection. No new build output, database, runtime/environment or download was created.
+
+### M25 mapped scalar metadata indexes and focused model batch - 29 November 2026 UTC
+Retain owned GptM25MetadataIntegrate.py and GptM25MappedMetadataIndexesPatch.json through source/qualification completion; its exact owned temporary index/spools self-remove normally. Existing GptBatchQualification.py and M04/M26 compact handoffs remain retained. No local build/runtime/environment/download/database/user-data operation occurred.
+
+### Qualified model snapshot receipts and active source retention - 29 November 2026 UTC
+
+17case native46228213165, corrected precision4case46230009891 and portable3output46230013418 artifacts were inspected entirely in memory; compact sanitized proofs and non-M26 Git-object identity are staged in Docs/WIP/COSMIC ORM. No ZIP retained, local build/runtime/environment/database/download created or user data removed by this documentation preparation. CI reports verified exact owned fixture/schema absence and portable output/cache cleanup; prior cleanup/owner decisions remain intact. Image282d46230417580 building; package/hosted pending.
+
+Retain active LocalState/COSMIC source artifacts/helpers: GptM27MigrationBundlesPatch.json, GptM27MigrationBundle.cs, GptM27MigrationBundles.Execution.cs, GptM27MigrationBundleFixturePatch.json; GptM25NativeUniqueIndexesPatch.json/GptM25UniqueIntegrate.py and its stage pointer; GptM04InverseTypedCollectionsPatch.json/GptM04InverseTypedCollectionsFixturePatch.json/GptM04InverseCollectionsIntegrate.py and inverse stage; forthcoming M27 integration helper/stage; existing GptM25Integrate.py, GptM26Integrate.py, GptM25MetadataIntegrate.py and GptBatchQualification.py while successor imports/orchestration still depend on them. Official-guide append source artifacts GptM04M26ModelMappingGuidePatch.json and GptM25MetadataModelMappingGuidePatch.json remain retained through docs publication. Helpers own only exact temporary alternate-index/spool paths and remove them normally; no broad cleanup or deletion is authorized here. M27 and new inverse/unique source are not released/credited by this acceptance receipt.
+
+
+### M04 typed inverse collections - 29 November 2026 UTC
+Retain compact source GptM04InverseTypedCollectionsPatch.json, GptM04InverseTypedCollectionsFixturePatch.json and GptM04InverseCollectionsIntegrate.py in LocalState/COSMIC until scoped qualification; retain GPT_M04_TYPED_INVERSE_COLLECTION_STAGE_2026-11-29.json. Producer owns only GptM04InverseCollectionsIntegrateCore.index/GptM04InverseCollectionsIntegrateRoot.index and matching *Spool directories; verified temporary paths are removed on completion, unexpected .locks reported for inspection. No local build/database/results/runtime/environment/download created. Guide append explicitly remains qualification-pending.
+
+### M25 explicit native stored-domain uniqueness - 29 November 2026 UTC
+Retain GptM25NativeUniqueIndexesPatch.json, GptM25UniqueIntegrate.py and GPT_M25_NATIVE_UNIQUE_INDEX_STAGE_2026-11-29.json until final source/native/portable/package qualification. Retain M27 source/fixture successor artifacts and existing inverse helper/stage. This producer owns only GptM25UniqueCore.index/GptM25UniqueRoot.index plus matching *Spool directories, removed normally after validated owned-path cleanup. No local builds/data/results/runtime/environment/download created. Native fixture registers every owned record before dispatch, cleans exact owned schema objects and provider IDs, and retains compact reports/source only through CI artifact policy.
+
+### M27 generated migration bundles - 29 November 2026 UTC
+Retain compact source GptM27MigrationBundlesPatch.json, GptM27MigrationBundleFixturePatch.json, GptM27CombinedModelRunnerPatch.json and GptM27BundlesIntegrate.py in LocalState/COSMIC until scoped qualification; retain GPT_M27_RELATIONAL_MIGRATION_BATCH_STAGE_2026-11-29.json. Producer owns only GptM27BundlesIntegrateCore.index/GptM27BundlesIntegrateRoot.index and matching *Spool directories and removes exact temporary paths on completion; unexpected .locks require inspection. No local build/results/database/compiler/runtime/download installed or created. CI generated assembly outputs stay in owned fixture scratch; retained compact generated source/compile/hash evidence uses existing two-day artifact retention.
+
+### Accepted release plus pending relational model batch - 29 November 2026 UTC
+Retain GptModelBatchDevDocsMerge.py and GPT_RELATIONAL_MIGRATION_BATCH_DEV_DOCS_STAGE_2026-11-29.json with active inverse/unique/M27 helpers/source artifacts until qualification. Producer owns only GptModelBatchDevDocsMerge.index and GptModelBatchDevDocsMergeSpool, removed normally by exact owned-path checks. Source-only docs merge creates no ZIP/build/database/runtime/environment/download; accepted compact proofs retained in git. No source/credential/user-data deletion.
+
+### Qualified Lance peer source integration - 29 November 2026 UTC
+Retain GptLancePeerMerge.py and GPT_RELATIONAL_BATCH_LANCE_PEER_STAGE_2026-11-29.json with active16case orchestration. Source-only producer owns only GptLancePeerMerge.index/GptLancePeerMergeSpool, removed normally after exact owned-path checks. No local builds/env/install/database/archive/data operations. Qualified native Lance receipt does not establish hosted acceptance.
+
+### Generated binary cleanup follow-up - 29 November 2026 UTC
+At06:17UTC, GptCleanupGenerated.py inspected211 previously retained ignored build directories for individual ignored generated binary suffixes. No eligible files remained:0files removed,0bytes reclaimed; free space34.82GiB before/after. This is not another removal of the211directories recorded earlier, and the increase from the earlier34.4GiB observation is not attributed to this scan. Configurations, databases, keys, source, unrelated retained working-tree changes and active source helpers were preserved; no source-worktree cleanup occurred. Active CI is remote; no local build/environment/ZIP created. Compact receipt LocalState/COSMIC/GPT_GENERATED_CLEANUP_2026-11-29.json and ~2KB helper GptCleanupGenerated.py remain retained while active. Fold this ledger-only follow-up with the unpublished peer successor and unique assertion fix; no extra CI scope.
+
+Retain compact source-only GptUniquePermissionFix.py and GPT_UNIQUE_PERMISSION_FIX_STAGE_2026-11-29.json through qualification. Owned alternate index/spool are removed by the producer finally block; no local build, environment, downloads, test database or results created. This correction performs no disk-cleanup action and claims no additional reclaimed bytes.
+
+### General typed scalar expressions and SQLite subtype fidelity - 29 November 2026 UTC
+Source-only helpers/artifacts GptQ55*, GptSqliteDerivedReceiptFixPatch.json and GPT_Q55_RELATIONAL_COMBINED_STAGE_2026-11-29.json are retained through active qualification. Alternate indexes/spools owned by GptQ55CombinedIntegrateCore/Root are removed in finally blocks after validated exact paths. All native databases, SDK builds, generated assemblies and disposable test results run only in owned CI fixtures; compact proof artifacts have bounded retention and downloaded ZIPs stay in RAM. No local runtime/environment/database/build or archive installed. Latest cleanup follow-up34.82GiB free/0additional bytes reclaimed remains separate from prior211folder cleanup.
+
+### Qualified Nile peer integration — 29 November 2026 UTC
+Retain GptNilePeerMerge.py and GPT_CQL_NILE_PEER_STAGE_2026-11-29.json until combined image/package/publication completes. Owned alternate index/source spool removed after object creation. Compact original-source receipts retained without rewriting their source claims; no local build/runtime/environment/database/archive created. Pre-peer CFB image46237221060 succeeded with digest sha256:db036bd038c813a6126c6c52ef50fbfcc449a2e23005c7f2f71c03f65cc26d27, but is not used for package/deployment because verified Nile peer changes must be preserved. Its unused remote CI image/cache remains retained until the final combined image is verified; no local download. This note records no additional cleanup or disk reclaim.
+
+### Qualified Netlify runtime peer integration — 29 November 2026 UTC
+Retain GptNetlifyPeerMerge.py and GPT_CQL_NETLIFY_PEER_STAGE_2026-11-29.json through final qualification/publication; own source index/spool removed after preparation. Priorad image46238866121/digestsha256:533247af026bdc84a8a72035d7147bf9aa3eca4002f13e1e4ec6e26ae30de4d9 and package46239542391 passed but do not qualify the newer combined peer source. Unused remote image/cache retained until final combined image verifies; no local download/build/runtime/database/archive or additional reclaim. Shared claims coordination requests routine Development runtime deferral until08:04UTC, hard expiry08:09UTC with emergency-fix exceptions; feature work continues.
+
+## Qualified model batch evidence retention — 29 November 2026 UTC
+
+Retain compact inspected native19, focused guard3, portable and package proof JSON, GptNativeModelAcceptanceDocs.py and its exact stage receipt for reconciliation. Native archives were inspected in RAM and not retained locally; existing CI artifacts expire under their configured retention. This documentation producer creates only exact alternate-index/source-spool paths owned by GptNativeModelAcceptanceDocs and removes them in finally; no local builds, runtimes, environments, test databases, images, downloaded archives or results are created. No additional deletion or reclaimed disk space is claimed. Source/worktrees, credentials and user databases are untouched.
+
+### Resumable migration job batch — 29 November 2026 UTC
+Retain GptM26JobsIntegrate.py, GptM26ResumableJobsPatch.json, GptM26HeldIdentityPatch.py/GptM26HeldStorageIdentityPatch.json, GptM26ResumableJobsFixturePatch.json with its source .cs/runner, GptM26MigrationJobBatchPatch.json and GPT_M26_MIGRATION_JOB_BATCH_STAGE_2026-11-29.json while active. Owned alternate indexes/spools are removed after object preparation. No local build/runtime/database/environment or artifact ZIP created; unrelated configuration, data and source retained. Native11 acceptance is pending.
+
+### Resumable job canonical integer correction — 29 November 2026 UTC
+Retain GptM26JobIntegerCodecFixPatch.json, its source generator, GptM26JobIntegerCodecFixIntegrate.py and GPT_M26_JOB_INTEGER_CODEC_FIX_STAGE_2026-11-29.json while qualification/reconciliation is active. Source-only producer owns only GptM26JobIntegerCodecFixCore/Root.index and matching Spool directories; exact temporary paths are removed in finally. No local build, runtime, environment, database, test results, downloaded archive or image created; no deletion/reclaimed space claimed. Existing native cleanup remains recorded separately.
+
+### Qualified D1 peer integration — 29 November 2026 UTC
+Retain GptD1PeerMerge.py and GPT_CQL_D1_PEER_STAGE_2026-11-29.json through combined qualification/publication. Own alternate source index/spool removed after preparation. Pre-peer image46243750158 belongs to6f5bd0c7, not this combined source; retain remote output until combined qualification. No local download/archive/build/environment/database, source cleanup, or new reclaim.
+
+
+### 2026-11-29 — urgent disk cleanup follow-up (gpt-cosmic)
+
+Removed completed merge intermediate `LocalState/COSMIC/GptMasterDocsConflictInputs.json`: 2,682,134 bytes. A fresh ignored-binary sweep of the active root and Core submodules found no additional disposable DLL/PDB/test/build artifacts. Both peers confirm no owned local build, runtime, database or downloaded artifact environments are active. C: free space measured 32.58 GiB at this check (space changes independently during other applications’ activity).
+
+Retained: unpublished M21 source and active qualification evidence/helpers; the two registered worktrees are active and must be preserved. Temp inventory contains other sessions’ Claude artifacts and Visual Studio installer payloads; ownership/use was not established, so these were not deleted. No source, credentials, databases or unrelated installations removed. Compact receipts: `LocalState/COSMIC/GPT_URGENT_CLEANUP_2026-11-29.json` and `GPT_BUILD_SWEEP_CLEANUP_2026-11-29.json`.
+
+### WEB4 bundled SDK Git prerequisite — 29 November 2026 UTC
+Retain GptSdkGitBootstrapFix.py/GptSdkGitBootstrapFixPatch.json and compact selected SDK-bootstrap evidence through exact combined image/package/publication. Existing diagnostic artifacts remain source/proof only. Failed remote CI images and the single failed Railway rebuild are recorded, not retried here. No local binaries/downloads/environments/archives or additional reclaim; prior cleanup facts remain intact.
+
+### 2026-11-29 — latest verified D1/Vercel peer integration
+Preserved Development888401c6, native D1 soft-delete2/2 run46243576954 and controlled Vercel client-ownership2/2 run46245994866 (no Vercel native-storage credit). Core23f3/Shared/ONODE/native3/fixtures remain identical to the accepted migration source. Minimal bundled-SDK Git fix retained; private TPC excluded. A fresh exact combined image/package is required. Accepted native cohorts are not replayed. No local runtime/build/database/download/archive.
+
+### M21 private concrete-type source — 29 November 2026 UTC
+Retain compact GptM21 source patches, this integration helper and stage pointer while implementation is active. Owned alternate indexes/spools are removed after source-object preparation. No local build/test output, runtime, database, environment, download or artifact ZIP is created. Native0/3; no source/worktree cleanup performed.
+
+## Qualified resumable job evidence retention — 29 November 2026 UTC
+Retain compact jobs3/retained8/portable/package inspected proofs and GptJobsAcceptanceDocs.py through publication/reconciliation. Archives were inspected only in RAM; no local ZIP/build/runtime/environment/database/image/results created. This source-only producer removes only its exact owned alternate index/spool in finally. No deletion or reclaimed disk space claimed; user/source/credentials/unrelated data untouched.
+
+
+### 2026-11-29 — retained disk paths and final cleanup recheck
+
+C: free space rechecked at 30.66 GiB. `C:/pagefile.sys` is an active Windows-managed 15.78 GiB paging file and is preserved. Active OASIS2/OASIS2-hyperdrive worktrees and unpublished M21 source remain required. Shared NuGet cache, other sessions’ Temp/claude artifacts and Visual Studio staging payloads remain preserved because their ownership/use is not established. The bounded cache-size scanner timed out and was stopped; it did not remove files. Individual retained paths/reasons are recorded in `LocalState/COSMIC/GPT_URGENT_CLEANUP_2026-11-29.json`. No local build or environment was created during this follow-up.
+
+### 2026-11-29 — private compile evidence retained
+Two compact CI receipts were inspected in RAM; no local ZIP, build, test database, runtime or environment was created. Object-level document merges create no large conflict-input copies. C: last measured30.64GiB; active source and retained-path reasons remain recorded.
+
+### 2026-11-29 — preserved backup audit and final disk check
+C: free space 30.64 GiB. Read-only inventory of `C:/Source/.cleanup-preserved-worktrees/2026-11-29` found28.66MiB total, including saved source patches/configuration and14.20MiB under mixed generated/configuration paths. These are preserved recovery copies, not registered active build checkouts; no blanket deletion or unsupported git-clean operation was performed. `C:/Source/core.tar` is a7,639,040-byte source archive with unverified backup provenance and is retained. Both retained paths/reasons are added to the compact cleanup receipt. No local runtime/build/test database/download/archive or additional reclaim was created/claimed. Previous disposable cleanup and active worktree protections remain intact.
+
+### 2026-11-29 — SQLite owner compile source retention
+Retain GptM21SqlitePrivateOwnersCombinedPatch.json and compact source/compile receipts through native qualification. Source-only producer removes its own alternate index/spool. No local DLL/build/database/runtime/environment/download/archive or accepted-cohort replay.
+
+### 2026-11-29 — focused SQLite CI source retention
+Retain the positive source stage, focused runner/fixture and compact qualification receipt through acceptance. No new local environment/build/database/download/artifact. Failed source compile is preserved; no accepted native suite replay or extra compile-only rerun.
+
+### 2026-11-29 — SQLite native M21 evidence accepted
+Isolated CI run 46256175489 passed on source 6a7d402679ae8f5895413660c4483533b38d9f3c and Core f3e5e3aded5d27b380178a6dccf612798d507139. Verified actual WEB4 compile, one native SQLite test, 12 assertion groups, 19 timing samples, four durable acknowledgements and five mutations, and verified cleanup from artifact 15308024459 inspected in memory. The journey covered physical partition persistence, abstract queries, count and Take(0), ordinary and historical reads, actor scoping, deletion and detached saves. M21 native qualification is 1/3. Main parity remains 153/168 and extensions 4/13. MongoDB and Neo4j native qualification and Development promotion remain pending.
+
+### 2026-11-29 — Neo4j source compile accepted
+Actual WEB4 and provider assemblies compiled in CI 46256991155 at 26ebab1b7. The exact compile receipt in artifact 15309115434 was verified in memory and no archive was retained. Neo4j enrollment remains off, and no native operation or deployment was qualified. M21 native remains 1/3.
+
+### 2026-11-29 — MongoDB receiver source compile accepted
+Actual WEB4 and provider assemblies compiled in isolated CI 46257427183 at 1a14a20b9. The receipt in artifact 15308702214 was verified in memory with no archive retained. MongoDB enrollment is off and native replica apply and recovery remain unqualified. M21 native remains 1/3.
+
+### 2026-11-29 — Neo4j conditional write compile accepted
+Actual WEB4 and provider assemblies compiled in isolated CI 46258278390 at bf8e4ed48. Artifact 15308522818 was verified in memory without retaining the archive. This successor also binds locked before-image reads by locator before hydration and requires compile and native verification. Neo4j enrollment remains off. M21 native remains 1/3.
+
+### 2026-11-29: MongoDB catalogue source compile accepted
+WEB4 and provider assemblies compiled in CI 46258525016 on 7ddf9d559. Artifact 15308704310 was verified in memory. The subsequent schema read-concern correction a7f38ae6 still needs isolated native qualification. MongoDB enrollment remains off. Native M21 remains 1/3.
+
+### 2026-11-29: Neo4j native catalogue accepted
+CI 46260345217 qualified explicit catalogue registration, committed readback and idempotence on 91d4b78cc. Artifact 15310260428 was verified in memory, including one passing test and owned fixture cleanup. This is schema evidence only. Neo4j enrollment remains off and native M21 stays 1/3.
+
+### 2026-11-29: MongoDB native catalogue accepted
+CI 46260338786 verified explicit registration, real native collections and catalogue persistence, and idempotence on 91d4b78cc. Artifact 15309718814 was checked in memory and owned fixture cleanup passed. The corrected schema transaction is qualified for these checks. MongoDB full lifecycle remains open and native M21 stays 1/3.
+
+### 29 November — Combined development, Ask and computed projection verification
+
+Native CI 46286951497 and 46291079623 reported exact teardown of owned fixtures on MongoDB, SQLite and Neo4j. Image and package verification inspected GitHub evidence in memory. The Ask fixture 46288434004 used no database or live WEB6 call. Alternate indexes and snapshot spools were removed by their owners. Local builds, database installs, artifact archive downloads, shared Atlas/PIPER access and replay activity were all zero.

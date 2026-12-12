@@ -1,0 +1,45 @@
+{
+  "provider": "DruidOASIS",
+  "suite": "core-storage-v2",
+  "mode": "native",
+  "run": 45506976958,
+  "url": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/45506976958",
+  "source": "988b4bf470a6d1ca650cc457cdeaf40cbe4f9751",
+  "workflow": ".github/workflows/druid-native-storage.yml",
+  "workflowSha256": "e9968e6c44916ed3fcb3cca0a6505a02a053e1c3c3cc617828d5033c19d8d82e",
+  "nativeTest": "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.DruidOASIS.IntegrationTests/DruidNativeStorageConformanceTests.cs",
+  "nativeTestSha256": "c37d9b3e2fefae771b75fd6ac6be72506ac653e310c026e7ac1c6ec6e4899405",
+  "suiteSourceSha256": "ee8134ee92e23ce0b3f338ef0b3f0c573669f858aed112b6f71507c1c5815cb2",
+  "jobs": [
+    {
+      "id": 138844583229,
+      "name": "storage",
+      "conclusion": "success"
+    }
+  ],
+  "sync": 26,
+  "async": 26,
+  "conclusion": "success",
+  "providerPath": "Providers/Storage/NextGenSoftware.OASIS.API.Providers.DruidOASIS",
+  "providerTree": "77362cc9937605e724ec9bcec5003d6050bfd889",
+  "currentParent": "2bc4e300a187921554b9bef56629fbe6a2f5d032",
+  "currentProviderTree": "77362cc9937605e724ec9bcec5003d6050bfd889",
+  "providerTreeUnchanged": true,
+  "logSha256": "270f46051c522128359d52ad97b16c919edae6354e7a7709318a6c99a646f1ff",
+  "retainedLogFacts": [
+    "2026-11-24T23:12:41.6897556Z Test Run Successful.",
+    "2026-11-24T23:12:41.6897835Z Total tests: 2",
+    "2026-11-24T23:12:41.6898038Z      Passed: 2",
+    "2026-11-24T23:12:41.7255189Z Druid passed both storage modes against a single-machine Druid."
+  ],
+  "assertions": {
+    "nativeCases": 2,
+    "syncChecks": 26,
+    "asyncChecks": 26,
+    "fixtureCleanupComplete": true,
+    "skipped": 0
+  },
+  "scope": "Historical real isolated product backend and actual shipping constructor; hosted/current-shared-graph/full-interface acceptance separate.",
+  "cleanup": "Original successful owned backend/container/fixture cleanup commands and required logical cleanup are retained in the workflow hash; no fabricated comprehensive physical image/cache/build cleanup assertion.",
+  "evidence": "Original successful both-mode actual native cases and26-check assertions; compact retained-CI receipt, not recovered raw report contents. No backend rerun or new baseline credit."
+}

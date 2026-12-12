@@ -17,6 +17,10 @@ namespace NextGenSoftware.OASIS.API.Providers.ScrollOASIS.TestHarness
 
         public static async Task Main(string[] args)
         {
+            if (await global::NextGenSoftware.OASIS.Providers.TestHarnessSupport.LocalChainRoundTrip.RunAsync("ScrollOASIS",
+                    (rpc, key, contract, chain) => new global::NextGenSoftware.OASIS.API.Providers.ScrollOASIS.ScrollOASIS(rpc, key, contract, chain)))
+                return;
+
             Console.WriteLine("=== ScrollOASIS Test Harness ===");
             Console.WriteLine("Testing ScrollOASIS integration with OASIS...\n");
 

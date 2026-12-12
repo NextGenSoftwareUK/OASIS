@@ -42,6 +42,8 @@ const server = new ApolloServer({
   resolvers,
   dataSources,
   context,
+  // File uploads are unused; leaving them on exposes the unpatched dicer parser (CVE-2022-24434).
+  uploads: false,
   engine: {
     apiKey: process.env.ENGINE_API_KEY,
     ...internalEngineDemo,
@@ -52,7 +54,8 @@ const server = new ApolloServer({
 // if we're in a test env, we'll manually start it in a test
 if (process.env.NODE_ENV !== 'test')
   server
-    .listen({ port: 4000 })
+    // Loopback only: apollo-server 2 has an unpatched denial of service (CVE-2026-23897).
+    .listen({ port: 4000, host: '127.0.0.1' })
     .then(({ url }) => console.log(`🚀 app running at ${url}`));
 
 // export all the important pieces for integration/e2e tests to use

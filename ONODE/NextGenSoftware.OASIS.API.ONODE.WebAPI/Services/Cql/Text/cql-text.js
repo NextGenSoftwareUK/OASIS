@@ -66,12 +66,29 @@
     '>=': 'GreaterThanOrEqual', CONTAINS: 'Contains',
     STARTSWITH: 'StartsWith', ENDSWITH: 'EndsWith' };
 
+  function isPublicIdentityExample(source, example) {
+    const request = example?.request;
+    const [filter] = request?.filters ?? [];
+    const values = filter?.operator === 'Equal' ? [filter.value] : filter?.operator === 'In' ? filter.value : null;
+    return ['public-records', 'public-posts', 'public-subset'].includes(example?.id) &&
+      example.operation === 'Rows' && example.available !== false && request?.provider === source.provider &&
+      request.filters?.length === 1 && request.orderBy === 'None' && request.includeMetadata === true &&
+      filter.field === 'Id' && filter.scalar === 'Guid' && !filter.metadataPath?.length &&
+      Array.isArray(values) && values.length > 0 && values.length <= 40 &&
+      values.every(value => typeof value === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value));
+  }
+
   function discoverKeyProfiles(sources) {
     const profiles = Object.create(null);
     for (const source of sources) {
       const { provider, textKeyProfile } = source;
-      if (!source.available || !source.queryOnly || !textKeyProfile || providers.includes(provider) ||
+      if (!source.available || !source.queryOnly || providers.includes(provider) ||
           !/^[A-Za-z][A-Za-z0-9]{0,39}$/.test(provider) || ['Default', 'None'].includes(provider)) continue;
+      if (!textKeyProfile) {
+        if (source.examples?.some(example => isPublicIdentityExample(source, example)))
+          profiles[provider] = { key: 'Id', scalar: 'Guid', maximumKeys: 40 };
+        continue;
+      }
       const { metadataKey, maximumKeyCharacters, maximumSetKeys } = textKeyProfile;
       if (!/^[A-Za-z_][A-Za-z0-9_]{0,63}$/.test(metadataKey ?? '') ||
           !Number.isInteger(maximumKeyCharacters) || maximumKeyCharacters < 1 || maximumKeyCharacters > 512 ||
@@ -87,7 +104,10 @@
   const completeSelectedBounds = new WeakSet();
 
   function compile(text, discoveredProfiles = {}, parameters = {}) {
-    return compileQuery(text,discoveredProfiles,parameters,Object.create(null),0);
+    const result=compileQuery(text,discoveredProfiles,parameters,Object.create(null),0);
+    if(result.kind==='entity-source'||result.kind==='entity-selection')
+      throw new Error('A staged entity-derived selection currently requires a selected-value set operand.');
+    return result;
   }
 
   function compileQuery(text, discoveredProfiles = {}, parameters = {}, cteScope = Object.create(null), compileDepth = 0) {
@@ -170,6 +190,35 @@
       if (token.trim() && !token.startsWith('--') && !token.startsWith('/*')) tokens.push(token);
     }
     const rawTokens = tokens.slice();
+    function wholeParentheses(parts) {
+      if(parts[0]!=='('||parts.at(-1)!==')')return false;
+      let depth=0;
+      for(let position=0;position<parts.length;position++) {
+        if(parts[position]==='(')depth++;
+        else if(parts[position]===')')depth--;
+        if(depth===0&&position!==parts.length-1)return false;
+        if(depth<0)return false;
+      }
+      return depth===0;
+    }
+    const wrappedTokens=rawTokens.at(-1)===';'?rawTokens.slice(0,-1):rawTokens;
+    if(wholeParentheses(wrappedTokens))return compileQuery(wrappedTokens.slice(1,-1).join(' '),discoveredProfiles,parameters,cteScope,compileDepth+1);
+    function setSourceColumns(source) {
+      if(source.columns)return visibleSelectedColumns(source.columns,source.stages??[]);
+      return source.set?setVisibleColumns(source.set):undefined;
+    }
+    function setVisibleColumns(body) {
+      const columns=body.outputColumns??setSourceColumns(body.left);
+      return Array.isArray(columns)?visibleSelectedColumns(columns,body.selectedStages??[]):undefined;
+    }
+    function setInputsBounded(body) {return [body.left,body.right].every(source=>source.set?setInputsBounded(source.set):Number.isInteger(source.take)&&source.take>=0&&source.take<=100);}
+    function checkSetTree(body,depth=1) {
+      if(depth>8)throw new Error('Native set trees allow at most eight levels.');
+      let leaves=0;
+      for(const source of [body.left,body.right])leaves+=source.set?checkSetTree(source.set,depth+1):1;
+      if(leaves>32)throw new Error('Native set trees allow at most32 leaf sources.');
+      return leaves;
+    }
 
     function cteIdentifier(token, description) {
       const value = token?.startsWith('"') ? token.slice(1,-1).replace(/""/g, '"') : token;
@@ -196,20 +245,26 @@
       });
     }
     function frame(compiled) {
-      if (compiled.path === 'data/query-cql/set' &&
-          !compiled.body.left.columns && !compiled.body.right.columns &&
-          !compiled.body.outputColumns) {
-        return {entitySet:true, provider:compiled.body.provider, columns:[], stages:[]};
+      if(compiled.kind==='entity-selection') {
+        const {provider,entityStages,stages=[],...source}=compiled.body;
+        return {provider,entitySelection:true,entityStages,source,stages,columns:visibleSelectedColumns(source.columns,stages)};
       }
-      if(compiled.path==='data/query-cql/set' && compiled.body.outputColumns &&
-          !compiled.body.left.columns && !compiled.body.right.columns) {
-        if(!['MongoDBOASIS','SQLLiteDBOASIS','Neo4jOASIS'].includes(compiled.body.provider) ||
-            !Array.isArray(compiled.body.outputColumns) || compiled.body.outputColumns.length<1 ||
-            compiled.body.outputColumns.length>32)
-          throw new Error('Late entity-set selected stages require bounded native database columns.');
-        const stages=(compiled.body.selectedStages ?? []).slice();
-        return {provider:compiled.body.provider,setBody:compiled.body,stages,
-          columns:visibleSelectedColumns(compiled.body.outputColumns,stages)};
+      if(compiled.kind==='entity-source'||compiled.path==='data/query-cql') {
+        const {provider,includeMetadata,entityStages=[],...source}=compiled.body;
+        const allowed=new Set(['filters','anyOf','anyChildren','anyDescendants','where','orderBy','descending','skip','take']);
+        if(!['MongoDBOASIS','SQLLiteDBOASIS','Neo4jOASIS'].includes(provider)||Object.keys(source).some(key=>!allowed.has(key))
+            ||!Number.isInteger(source.take)||source.take<0||source.take>100)
+          throw new Error('Entity-derived sources require one bounded native database without graph, mapping or deadline overrides.');
+        return {entitySet:true,entitySource:source,entityStages,provider,includeMetadata,columns:[],stages:[]};
+      }
+      if(compiled.path==='data/query-cql/set') {
+        if(compiled.body.reduction)throw new Error('A scalar set reduction cannot be a sequence source.');
+        if(!['MongoDBOASIS','SQLLiteDBOASIS','Neo4jOASIS'].includes(compiled.body.provider))
+          throw new Error('Selected set stages require one native database.');
+        const columns=setVisibleColumns(compiled.body);
+        if(!columns)return {entitySet:true,provider:compiled.body.provider,columns:[],stages:[]};
+        if(columns.length<1||columns.length>32)throw new Error('A set source requires one to32 visible columns.');
+        return {provider:compiled.body.provider,setBody:compiled.body,stages:(compiled.body.selectedStages??[]).slice(),columns};
       }
       if (!['data/query-cql/projection','data/query-cql/composition'].includes(compiled.path))
         throw new Error('A WITH source requires explicit selected columns from one native database.');
@@ -238,6 +293,8 @@
       return columns;
     }
     function bindSelectedFrame(input,stages) {
+      if(input.entitySelection)return {kind:'entity-selection',body:{provider:input.provider,...input.source,
+        entityStages:input.entityStages,...(stages.length?{stages}:{})}};
       return input.setBody
         ?{path:'data/query-cql/set',body:{...input.setBody,selectedStages:stages}}
         :{path:'data/query-cql/composition',body:{provider:input.provider,source:input.source,stages}};
@@ -278,14 +335,14 @@
         }
         if (depth) throw new Error('Unbalanced WITH source parentheses.');
         const sourceTokens = rawTokens.slice(begin,cursor-1);
-        if (sourceTokens[0]?.toUpperCase() !== 'SELECT')
+        if(sourceTokens[0]?.toUpperCase()!=='SELECT'&&sourceTokens[0]!=='(')
           throw new Error('Declare selected WITH sources together, in dependency order.');
         const from = topFrom(sourceTokens);
         const sourceName = sourceTokens[from+1]?.replace(/^"|"$/g,'');
         const inherited = from >= 0 && (sourceTokens[from+1] === '(' || Object.hasOwn(scope, sourceName?.toLowerCase()));
-        if (!inherited && !explicitPage(sourceTokens))
-          throw new Error('Give the initial WITH source an explicit TOP, LIMIT or FETCH bound; an editor default page is not a complete source.');
         let compiled = compileQuery(sourceTokens.join(' '), discoveredProfiles, parameters, scope, compileDepth+1);
+        if(!inherited&&!explicitPage(sourceTokens)&&!(compiled.path==='data/query-cql/set'&&setInputsBounded(compiled.body)))
+          throw new Error('Give the initial WITH source an explicit TOP, LIMIT or FETCH bound; an editor default page is not a complete source.');
         const captured = frame(compiled);
         if (declaredAliases.length) {
           if (captured.entitySet) throw new Error('Select explicit columns after the entity set before declaring WITH column aliases.');
@@ -338,7 +395,7 @@
             selection.path.endsWith('/projection')&&!Array.isArray(selection.body.columns)))
           throw new Error('Select native entity columns or * after the set; DISTINCT and aggregates require their own result stage.');
         const body=selection.body;
-        const stages=(compiled.body.entityStages ?? []).slice();
+        const stages=(input.entitySource?input.entityStages:(compiled.body.entityStages??[])).slice();
         function conjunction(parts) {
           return parts.length===0 ? undefined : parts.length===1 ? parts[0] : {kind:'And',terms:parts};
         }
@@ -362,11 +419,21 @@
         }
         const where=predicate(body);
         if(reduction) {
+          if(input.entitySource)throw new Error('Select and combine the bounded entity source before reducing it.');
           if(explicitPage(qualified))
             throw new Error('Apply the input LIMIT/OFFSET inside the combined-record source before counting.');
           return {path:compiled.path,body:{...compiled.body,includeMetadata:false,
             reduction:body.operation,...(where?{reductionWhere:where}:{})},
             ...(selection.scalarAlias?{scalarAlias:selection.scalarAlias}:{})};
+        }
+        function entityResult(columns,selectedStages=[]) {
+          const body={provider:input.provider,...input.entitySource,...(columns?{columns}:{}),
+            ...(stages.length?{entityStages:stages}:{}),...(selectedStages.length?{stages:selectedStages}:{})};
+          if(stages.length)return {kind:columns?'entity-selection':'entity-source',body};
+          if(!columns)return {path:'data/query-cql',body:{...body,includeMetadata:input.includeMetadata??true}};
+          return selectedStages.length?{path:'data/query-cql/composition',body:{provider:input.provider,
+            source:{provider:input.provider,...input.entitySource,columns},stages:selectedStages}}
+            :{path:'data/query-cql/projection',body};
         }
         if(where)stages.push({operation:'Where',where});
         const hasOrdering=rawTokens.slice(cursor).some((token,position,tail)=>
@@ -386,6 +453,7 @@
           if(body.skip)selected.push({operation:'Skip',count:body.skip});
           if(explicitPage(qualified))selected.push({operation:'Take',count:body.take});
           if(stages.length>16)throw new Error('Entity-set result composition exceeds16 stages.');
+          if(input.entitySource)return entityResult(body.columns,selected);
           return {path:compiled.path,body:{...compiled.body,
             ...(stages.length?{entityStages:stages}:{}),includeMetadata:false,
             outputColumns:body.columns,selectedStages:selected}};
@@ -403,6 +471,7 @@
         if(body.skip)stages.push({operation:'Skip',count:body.skip});
         if(explicitPage(qualified))stages.push({operation:'Take',count:body.take});
         if(stages.length>16)throw new Error('Entity-set result composition exceeds16 stages.');
+        if(input.entitySource)return entityResult(body.columns);
         return {path:compiled.path,body:{...compiled.body,
           ...(stages.length?{entityStages:stages}:{}),
           ...(body.columns?{includeMetadata:false,outputColumns:body.columns}:{})}};
@@ -528,7 +597,16 @@
       const distinct = accept('DISTINCT');
       const leadingTake=readTop();
       const output=[];
-      if (accept('*')) input.columns.forEach(item=>output.push({alias:item.alias,sourceAlias:item.alias}));
+      let setReduction,scalarAlias,setReductionColumn,setCountColumn,setCountDistinct=false;
+      if(input.setBody&&['COUNT','ANY','MIN','MAX','SUM','AVG'].includes(peek())&&tokens[index+1]==='(') {
+        const operation=tokens[index++].toUpperCase();expect('(');
+        if(['MIN','MAX','SUM','AVG'].includes(operation))setReductionColumn=column().alias;
+        else if(operation==='COUNT'&&!accept('*')&&!accept('1')) {setCountDistinct=accept('DISTINCT');setCountColumn=column();}
+        else if(operation==='ANY'&&!accept('*')&&!accept('1'))throw new Error('Selected existence accepts ANY(*) or ANY(1).');
+        expect(')');setReduction=({COUNT:'LongCount',ANY:'Any',MIN:'Min',MAX:'Max',SUM:'Sum',AVG:'Average'})[operation];
+        scalarAlias=readColumnAlias(({COUNT:'Count',ANY:'Any',MIN:'Min',MAX:'Max',SUM:'Sum',AVG:'Average'})[operation]);
+        input.columns.forEach(item=>output.push({alias:item.alias,sourceAlias:item.alias}));
+      } else if (accept('*')) input.columns.forEach(item=>output.push({alias:item.alias,sourceAlias:item.alias}));
       else do {
         const selected=column();
         const alias=readColumnAlias(selected.alias);
@@ -543,6 +621,22 @@
       if (accept('WHERE')) {
         const parts=clauses(normalize(alternatives(1)));
         for (const part of parts) stages.push({operation:'Where',...(part.length === 1 ? {filters:part} : {anyOf:part})});
+      }
+      if(setReduction) {
+        if(distinct||leadingTake!==undefined)throw new Error('Put DISTINCT and input windows inside the selected set before reducing.');
+        accept(';');
+        if(index!==tokens.length)throw new Error('Apply ordering and windows inside the selected source before its reduction.');
+        if(setCountColumn) {
+          if(nullable(setCountColumn))stages.push({operation:'Where',filters:[{alias:setCountColumn.alias,operator:'NotEqual',value:null}]});
+          if(setCountDistinct) {
+            stages.push({operation:'Select',columns:[{alias:setCountColumn.alias,sourceAlias:setCountColumn.alias}]});
+            stages.push({operation:'Distinct'});
+          }
+        }
+        if(stages.length>16||stages.reduce((sum,stage)=>sum+(stage.filters?.length??0)+(stage.anyOf?.length??0),0)>32)
+          throw new Error('Selected reduction exceeds16 stages or32 comparisons.');
+        const result=stages.length?bindSelectedFrame(input,stages):{path:'data/query-cql/set',body:input.setBody};
+        return {path:result.path,body:{...result.body,includeMetadata:false,reduction:setReduction,...(setReductionColumn?{reductionColumn:setReductionColumn}:{})},scalarAlias};
       }
       // SQL DISTINCT compares only this SELECT's visible tuple, before its order/page.
       // Earlier native source and result windows remain separate stages.
@@ -599,7 +693,7 @@
       }
       if (depth) throw new Error('Unbalanced selected subquery parentheses.');
       const sourceTokens = rawTokens.slice(begin,cursor-1);
-      if (sourceTokens[0]?.toUpperCase() !== 'SELECT')
+      if(sourceTokens[0]?.toUpperCase()!=='SELECT'&&sourceTokens[0]!=='(')
         throw new Error('A derived table requires one selected query.');
       if (rawTokens[cursor]?.toUpperCase() === 'AS') cursor++;
       const alias = cteIdentifier(rawTokens[cursor++], 'derived table alias');
@@ -610,9 +704,9 @@
       const innerName = sourceTokens[innerFrom+1]?.replace(/^"|"$/g,'').toLowerCase();
       const inherited = innerFrom >= 0 && (sourceTokens[innerFrom+1] === '(' ||
         Object.hasOwn(cteScope,innerName));
-      if (!inherited && !explicitPage(sourceTokens))
-        throw new Error('Give the initial derived source an explicit TOP, LIMIT or FETCH bound.');
       const captured = compileQuery(sourceTokens.join(' '),discoveredProfiles,parameters,cteScope,compileDepth+1);
+      if(!inherited&&!explicitPage(sourceTokens)&&!(captured.path==='data/query-cql/set'&&setInputsBounded(captured.body)))
+        throw new Error('Give the initial derived source an explicit TOP, LIMIT or FETCH bound.');
       frame(captured);
       completeSelectedBounds.add(captured);
       const scope = Object.assign(Object.create(null),cteScope);
@@ -646,22 +740,15 @@
       if (setDepth < 0) throw new Error('Unbalanced set-query parentheses.');
     }
     if (setOperators.length) {
-      if (setDepth || setOperators.length !== 1)
-        throw new Error('Use two parenthesized SELECT operands for a native set query.');
-      const position = setOperators[0];
+      if(setDepth)throw new Error('Unbalanced native set query.');
+      const lower=setOperators.filter(position=>rawTokens[position].toUpperCase()!=='INTERSECT');
+      const position=(lower.length?lower:setOperators).at(-1);
       let kind = rawTokens[position].toUpperCase(), rightStart = position + 1;
       if (kind === 'UNION' && rawTokens[rightStart]?.toUpperCase() === 'ALL') {
         kind = 'Concat'; rightStart++;
       } else kind = {UNION:'Union',INTERSECT:'Intersect',EXCEPT:'Except'}[kind];
       const rightTokens = rawTokens.slice(rightStart);
       if (rightTokens.at(-1) === ';') rightTokens.pop();
-      let rightEnd = -1, rightDepth = 0;
-      if (rightTokens[0] === '(') {
-        for (let position = 0; position < rightTokens.length; position++) {
-          if (rightTokens[position] === '(') rightDepth++;
-          else if (rightTokens[position] === ')' && --rightDepth === 0) { rightEnd = position; break; }
-        }
-      }
       function topWindow(parts) {
         let depth = 0;
         for (let position = 0; position < parts.length; position++) {
@@ -671,15 +758,39 @@
         }
         return -1;
       }
-      const trailingWindow = rightEnd >= 0 ? rightEnd + 1 : topWindow(rightTokens);
+      const trailingWindow = topWindow(rightTokens);
       const outputWindow = trailingWindow >= 0 ? rightTokens.splice(trailingWindow) : [];
       function operand(parts) {
-        const parenthesized = parts[0] === '(' && parts.at(-1) === ')';
-        if (!parenthesized && (parts[0]?.toUpperCase() !== 'SELECT' || topWindow(parts) >= 0))
+        const parenthesized = wholeParentheses(parts);
+        let operandDepth=0,compound=false;
+        for(const token of parts) {
+          if(token==='(')operandDepth++;else if(token===')')operandDepth--;
+          else if(!operandDepth&&['UNION','INTERSECT','EXCEPT'].includes(token.toUpperCase()))compound=true;
+        }
+        if(!parenthesized&&((parts[0]?.toUpperCase()!=='SELECT'&&!compound)||topWindow(parts)>=0))
           throw new Error('Wrap an independently ordered or paged SELECT operand in parentheses.');
         let compiled = compileQuery((parenthesized ? parts.slice(1,-1) : parts).join(' '),
           discoveredProfiles,parameters,cteScope,compileDepth+1);
         const inheritedBound = completeSelectedBounds.has(compiled);
+        if(compiled.kind==='entity-selection') {
+          const input=frame(compiled);
+          return {provider:input.provider,includeMetadata:false,source:{...input.source,entityStages:input.entityStages,
+            ...(input.stages.length?{stages:input.stages}:{})},columns:input.columns};
+        }
+
+        if(compiled.path==='data/query-cql/set') {
+          if(compiled.body.reduction)throw new Error('A scalar set reduction cannot be a sequence operand.');
+          const {provider,includeMetadata,maximumLeftRows,maximumRightRows,maximumResults,outputColumns,...rest}=compiled.body;
+          if(outputColumns) {
+            const {selectedStages=[],...node}=rest;
+            checkSetTree(node);
+            if(setVisibleColumns(node))throw new Error('Late Columns require entity identity membership.');
+            return {provider,includeMetadata:false,source:{set:node,columns:outputColumns,
+              ...(selectedStages.length?{stages:selectedStages}:{})},columns:visibleSelectedColumns(outputColumns,selectedStages)};
+          }
+          checkSetTree(rest);
+          return {provider,includeMetadata,source:{set:rest},columns:setVisibleColumns(rest)};
+        }
         let visibleColumns;
         if (compiled.path === 'data/query-cql/composition') {
           const input = frame(compiled);
@@ -717,8 +828,8 @@
       const left = operand(rawTokens.slice(0,position)), right = operand(rightTokens);
       if (left.provider !== right.provider)
         throw new Error('Native set operands must use the same provider.');
-      const selected = Array.isArray(left.source.columns);
-      if (selected !== Array.isArray(right.source.columns))
+      const selected = Array.isArray(left.columns);
+      if (selected !== Array.isArray(right.columns))
         throw new Error('Use SELECT * on both inputs or explicit columns on both inputs.');
       if (selected && left.columns.length !== right.columns.length)
         throw new Error('Selected set inputs must have the same column count.');
@@ -761,11 +872,10 @@
           ...(ordering ? {ordering:page.body.ordering ?? [{field:page.body.orderBy,descending:!!page.body.descending}]} : {})
         };
       }
-      return {path:'data/query-cql/set',body:{
-        provider:left.provider,kind,left:left.source,right:right.source,...window,
+      const body={provider:left.provider,kind,left:left.source,right:right.source,...window,
         maximumLeftRows:100,maximumRightRows:100,maximumResults:100,
-        includeMetadata:!selected && !!(left.includeMetadata || right.includeMetadata)
-      }};
+        includeMetadata:!selected && !!(left.includeMetadata || right.includeMetadata)};
+      checkSetTree(body);return {path:'data/query-cql/set',body};
     }
     tokens.length = 0;
     for (let position = 0; position < rawTokens.length; position++) {
@@ -966,13 +1076,14 @@
       throw new Error('Expected a ' + scalar + ' literal.');
     }
 
-    function readLike(scalar, allowMatchAll = false) {
+    function readLike(scalar, allowMatchAll = false, allowPattern = false, ignoreCase = false) {
       if (scalar !== 'String') throw new Error('LIKE requires a string field.');
       const pattern = readLiteral(scalar);
       const escape = accept('ESCAPE') ? readLiteral(scalar) : null;
       if (escape !== null && ([...escape].length !== 1 || '%_'.includes(escape)))
         throw new Error('LIKE ESCAPE requires one character other than % or _.');
       const units = [];
+      const single = Symbol('one Unicode character');
       const characters = [...pattern];
       for (let offset = 0; offset < characters.length; offset++) {
         const character = characters[offset];
@@ -984,17 +1095,25 @@
         } else if (character === '%') {
           if (units[units.length - 1] !== null) units.push(null);
         } else if (character === '_') {
-          throw new Error('LIKE requires escaping a literal underscore.');
+          if (!allowPattern) throw new Error('LIKE requires escaping a literal underscore.');
+          units.push(single);
         } else {
           units.push(character);
         }
+      }
+      if (ignoreCase) {
+        if (pattern.length > 512) throw new Error('ILIKE pattern exceeds 512 UTF-16 code units.');
+        return { operator: 'Like', value: { pattern, ...(escape === null ? {} : { escape }), comparison: 'OrdinalIgnoreCase' } };
       }
       if (allowMatchAll && units.length === 1 && units[0] === null) return { operator: 'IsNotNull' };
       const leading = units[0] === null;
       const trailing = units[units.length - 1] === null;
       const inner = units.slice(leading ? 1 : 0, trailing ? -1 : undefined);
-      if (!inner.length || inner.includes(null))
-        throw new Error('LIKE supports nonempty text with optional % at either end.');
+      if (!inner.length || inner.includes(null) || inner.includes(single)) {
+        if (!allowPattern) throw new Error('LIKE supports nonempty text with optional % at either end.');
+        if (pattern.length > 512) throw new Error('LIKE pattern exceeds 512 UTF-16 code units.');
+        return { operator: 'Like', value: { pattern, ...(escape === null ? {} : { escape }) } };
+      }
       const value = inner.join('');
       let operator = 'Equal';
       if (leading && trailing) operator = 'Contains';
@@ -1003,7 +1122,7 @@
       return { operator, value };
     }
 
-    function filter(allowRange = false) {
+    function filter(allowRange = false, allowBareBoolean = false) {
       const length = accept('LENGTH');
       if (length) expect('(');
       const cast = accept('CAST');
@@ -1044,8 +1163,9 @@
         if (cast) expect(')');
       } else {
         if (cast) throw new Error('Typed CAST filters require a metadata field.');
-        if (!Object.hasOwn(fields, name)) throw new Error('Unknown filter field.');
-        const [field, type] = fields[name];
+        if (!Object.hasOwn(fields, name) && !(allowBareBoolean && name === 'ispublic'))
+          throw new Error('Unknown filter field.');
+        const [field, type] = (allowBareBoolean && name === 'ispublic' ? projectionFields : fields)[name];
         selector = { field };
         scalar = type;
         if (accept('IS')) {
@@ -1072,6 +1192,16 @@
         return { ...selector, scalar: 'String', function: 'Utf16Length', operator,
           value: readLiteral('Integer', true) };
       }
+      if (allowBareBoolean && scalar === 'Boolean' && ['THEN', 'AND', 'OR', ')'].includes(peek()))
+        return { ...selector, scalar, operator: 'Equal', value: true };
+      let explicitIgnoreCase = false;
+      if (accept('COLLATE')) {
+        if (scalar !== 'String') throw new Error('COLLATE requires a string field.');
+        if (accept('ORDINALIGNORECASE')) explicitIgnoreCase = true;
+        else if (!accept('ORDINAL')) throw new Error('COLLATE supports Ordinal and OrdinalIgnoreCase.');
+        if (peek() !== 'LIKE' && !(peek() === 'NOT' && tokens[index + 1]?.toUpperCase() === 'LIKE'))
+          throw new Error('Use COLLATE with LIKE or NOT LIKE.');
+      }
       const literal = () => readLiteral(scalar, Boolean(selector.metadataPath));
       const negated = accept('NOT');
       if (accept('IN')) {
@@ -1089,8 +1219,12 @@
         if (predicates.length > 12) throw new Error('NOT IN exceeds the twelve-filter budget.');
         return predicates;
       }
+      if (accept('ILIKE') || (explicitIgnoreCase && accept('LIKE'))) {
+        const match = readLike(scalar, false, true, true);
+        return { ...selector, scalar, operator: negated ? 'NotLike' : 'Like', value: match.value };
+      }
       if (accept('LIKE')) {
-        const match = readLike(scalar, negated || Boolean(selector.field));
+        const match = readLike(scalar, negated || Boolean(selector.field), !selector.function);
         if (!negated) return match.operator === 'IsNotNull' ? { ...selector, operator: match.operator }
           : { ...selector, scalar, ...match };
         if (match.operator === 'IsNotNull') return { ...selector, scalar, operator: 'NotContains', value: '' };
@@ -1355,7 +1489,9 @@
     const selectedCount = countDistinct || countValues;
     const hasSelection = selectedCount || operation && operation !== 'LongCount' && operation !== 'Any';
     const scalarSelection = selectedCount ? readSelection(true) : hasSelection ? readAggregateSelection(true, operation === 'Min' || operation === 'Max') : null;
-    if (utcDatePartNames.has(scalarSelection?.function) || ['TextCoalesce','BooleanTextCase','Int32Coalesce'].includes(scalarSelection?.function)) throw new Error('Computed scalar expressions currently support selected row columns, not scalar aggregates.');
+    const literalComputedScalar = ['TextCoalesce', 'BooleanTextCase', 'Int32Coalesce'].includes(scalarSelection?.function);
+    if (scalarSelection?.expression || utcDatePartNames.has(scalarSelection?.function))
+      throw new Error('This computed scalar is unavailable for the selected aggregate.');
     if (operation && !hasSelection && !(operation === 'LongCount' && accept('1'))) expect('*');
     function readSelection(allowComputed = false) {
       if (allowComputed && Object.hasOwn(utcDateParts,peek())) {
@@ -1365,42 +1501,27 @@
           throw new Error('UTC date parts require CAST of metadata AS DATETIME.');
         return {...input,function:functionName,nullable:true};
       }
-      if (allowComputed && accept('CASE')) {
-        expect('WHEN');
-        const input = readSelection();
-        if (input.field ? !['IsActive','IsPublic'].includes(input.field) : input.valueType !== 'Boolean')
-          throw new Error('CASE requires a Boolean field or exact CAST of metadata AS BOOLEAN.');
-        function branch() {
-          const token = tokens[index++];
-          if (!/^'(?:[^']|'')*'$/.test(token ?? ''))
-            throw new Error('CASE requires quoted text branches or string parameters.');
-          const value = token.slice(1,-1).replace(/''/g, "'");
-          if (value.length > 512) throw new Error('CASE branch exceeds512 characters.');
-          return value;
+      if (allowComputed && (peek() === 'CASE' || peek() === 'COALESCE')) {
+        const expression = readConditionalScalar(1);
+        validateConditionalScalar(expression);
+        const { kind, condition, whenTrue, whenFalse, left, right } = expression;
+        if (kind === 'Case' && condition.kind === 'Filter' && condition.filter.scalar === 'Boolean'
+            && condition.filter.operator === 'Equal' && condition.filter.value === true
+            && (!condition.filter.field || ['IsActive', 'IsPublic'].includes(condition.filter.field))
+            && whenTrue.kind === 'Literal' && whenTrue.valueType === 'String' && whenTrue.value !== null
+            && whenFalse.kind === 'Literal' && whenFalse.valueType === 'String' && whenFalse.value !== null) {
+          const { field, metadataPath } = condition.filter;
+          return { ...(field ? { field } : { metadataPath, valueType: 'Boolean', nullable: false }),
+            function: 'BooleanTextCase', whenTrue: whenTrue.value, whenFalse: whenFalse.value };
         }
-        expect('THEN'); const whenTrue = branch();
-        expect('ELSE'); const whenFalse = branch();
-        expect('END');
-        return {...input,...(input.metadataPath ? {nullable:false} : {}),function:'BooleanTextCase',whenTrue,whenFalse};
-      }
-      if (allowComputed && accept('COALESCE')) {
-        expect('(');
-        const input = readSelection();
-        expect(',');
-        if (!input.field && input.valueType === 'Int32') {
-          const int32Replacement = integer(tokens[index++], -2147483648, 2147483647);
-          expect(')');
-          return {...input,function:'Int32Coalesce',int32Replacement};
+        if (kind === 'Coalesce' && left.kind === 'Path' && right.kind === 'Literal' && right.value !== null) {
+          const { kind: _, ...input } = left;
+          if (!input.field && input.valueType === 'Int32' && right.valueType === 'Int32')
+            return { ...input, function: 'Int32Coalesce', int32Replacement: right.value };
+          if ((['Name', 'Description'].includes(input.field) || input.valueType === 'String') && right.valueType === 'String')
+            return { ...input, function: 'TextCoalesce', nullReplacement: right.value };
         }
-        const token = tokens[index++];
-        if (!/^'(?:[^']|'')*'$/.test(token ?? ''))
-          throw new Error('COALESCE requires a non-null quoted text replacement or string parameter.');
-        const nullReplacement = token.slice(1,-1).replace(/''/g, "'");
-        if (nullReplacement.length > 512) throw new Error('COALESCE replacement exceeds512 characters.');
-        expect(')');
-        if (input.field ? !['Name','Description'].includes(input.field) : input.valueType !== 'String')
-          throw new Error('COALESCE requires a string field or CAST of metadata AS STRING.');
-        return {...input,function:'TextCoalesce',nullReplacement};
+        return { expression };
       }
       if (allowComputed && accept('LENGTH')) {
         expect('(');
@@ -1419,6 +1540,74 @@
       return readMetadataCast();
     }
 
+    function validateConditionalScalar(root) {
+      let nodes = 0;
+      function domain(node, depth) {
+        if (depth > 8 || ++nodes > 63)
+          throw new Error('Computed expressions allow at most 63 nodes and eight levels.');
+        if (node.kind === 'Literal') return { type: node.valueType, nullable: node.value === null };
+        if (node.kind === 'Path') {
+          const type = node.field === 'Version' ? 'Int32'
+            : node.field ? projectionFields[node.field.toLowerCase()][1] : node.valueType;
+          if (!type || type === 'HolonType') throw new Error('Use a supported exact scalar path for a computed expression.');
+          return { type, nullable: type === 'String' || Boolean(node.nullable) };
+        }
+        const left = domain(node.kind === 'Case' ? node.whenTrue : node.left, depth + 1);
+        const right = domain(node.kind === 'Case' ? node.whenFalse : node.right, depth + 1);
+        if (left.type !== right.type || node.kind === 'Coalesce' && !left.nullable && left.type !== 'String')
+          throw new Error('CASE and COALESCE require matching scalar domains; COALESCE input must be nullable.');
+        return { type: left.type, nullable: node.kind === 'Case' ? left.nullable || right.nullable : right.nullable };
+      }
+      domain(root, 1);
+    }
+
+    function readConditionalScalar(depth) {
+      if (depth > 8) throw new Error('CASE and COALESCE expressions have at most eight levels.');
+      if (accept('CASE')) {
+        const branches = [];
+        do {
+          expect('WHEN');
+          const condition = predicates(null, false, true);
+          expect('THEN');
+          branches.push({ condition, whenTrue: readConditionalScalar(depth + 1) });
+          if (branches.length > 7) throw new Error('CASE supports up to seven WHEN branches.');
+        } while (peek() === 'WHEN');
+        expect('ELSE');
+        const otherwise = readConditionalScalar(depth + 1);
+        expect('END');
+        return branches.reduceRight((whenFalse, branch) => ({ kind: 'Case', ...branch, whenFalse }), otherwise);
+      }
+      if (accept('COALESCE')) {
+        expect('(');
+        const operands = [readConditionalScalar(depth + 1)];
+        do {
+          expect(',');
+          operands.push(readConditionalScalar(depth + 1));
+          if (operands.length > 8) throw new Error('COALESCE supports up to eight operands.');
+        } while (peek() === ',');
+        expect(')');
+        const last = operands.pop();
+        return operands.reduceRight((right, left) => ({ kind: 'Coalesce', left, right }), last);
+      }
+      const token = tokens[index];
+      const literal = (valueType, value) => ({ kind: 'Literal', valueType, value });
+      if (/^'(?:[^']|'')*'$/.test(token ?? '')) return literal('String', readLiteral('String'));
+      if (peek() === 'TRUE' || peek() === 'FALSE') return literal('Boolean', readLiteral('Boolean'));
+      if (/^-?[0-9]+$/.test(token ?? '')) return literal('Int32', integer(tokens[index++], -2147483648, 2147483647));
+      if (/^-?[0-9]+\.[0-9]+(?:e[+-]?[0-9]+)?$/i.test(token ?? '')) return literal('Double', readLiteral('Double'));
+      if (peek() === 'CAST' && tokens[index+1] === '(' && tokens[index+2]?.toUpperCase() === 'NULL') {
+        index += 3;
+        expect('AS');
+        const nullTypes = { STRING: 'String', BOOLEAN: 'Boolean', INT32: 'Int32', INT64: 'Int64',
+          UINT64: 'UInt64', DECIMAL: 'Decimal', DOUBLE: 'Double', SINGLE: 'Single', GUID: 'Guid', DATETIME: 'DateTime' };
+        const type = tokens[index++]?.toUpperCase();
+        if (!Object.hasOwn(nullTypes, type)) throw new Error('Choose an exact type for a computed NULL literal.');
+        expect(')');
+        return literal(nullTypes[type], null);
+      }
+      return { kind: 'Path', ...readSelection() };
+    }
+
     function readMetadataCast() {
       expect('METADATA');
       const metadataPath = readMetadataPath();
@@ -1433,11 +1622,13 @@
 
     function readAggregateSelection(allowComputed = false, allowText = false) {
       const selection = readSelection(allowComputed);
+      if (selection.expression) throw new Error('General computed expressions require ordinary stored row projection.');
       if (!selection.function && selection.field !== 'Version' && !['Int32', 'Int64', 'UInt64', 'Decimal', 'Single', 'Double'].includes(selection.valueType) && !(allowText && selection.valueType === 'String'))
         throw new Error('Aggregate Version or exact numeric metadata using CAST.');
       return selection;
     }
     function selectionKey(column) {
+      if (column.expression) return JSON.stringify(column.expression);
       const input = column.field ?? JSON.stringify([column.valueType, ...column.metadataPath]);
       return column.function === 'BooleanTextCase' ? JSON.stringify([column.function,input,column.whenTrue,column.whenFalse])
         : column.function === 'Int32Coalesce' ? JSON.stringify([column.function,input,column.int32Replacement])
@@ -1449,8 +1640,12 @@
       expect('(');
       const distinct = operation === 'LongCount' && accept('DISTINCT');
       const selection = operation === 'LongCount'
-        ? (!distinct && (accept('*') || accept('1')) ? null : readSelection())
-        : readAggregateSelection();
+        ? (!distinct && (accept('*') || accept('1')) ? null : readSelection(true))
+        : readAggregateSelection(true);
+      if (selection?.expression) throw new Error('Grouped reductions require a supported projected input.');
+      if (selection?.function && (!['TextCoalesce', 'BooleanTextCase', 'Int32Coalesce'].includes(selection.function) ||
+          !['LongCount', 'Min', 'Max'].includes(operation) && selection.function !== 'Int32Coalesce'))
+        throw new Error('The grouped reduction and computed input domain are unsupported.');
       expect(')');
       if (distinct) {
         const type = selection.field === 'Version' ? 'Int32'
@@ -1475,7 +1670,7 @@
           continue;
         }
         const selection = readSelection(true);
-        const requiresAlias = selection.metadataPath || selection.function;
+        const requiresAlias = selection.metadataPath || selection.function || selection.expression;
         const alias = readColumnAlias(requiresAlias ? undefined : selection.field);
         if (requiresAlias && alias === undefined) throw new Error('Expected AS or a column alias.');
         if (!/^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(alias ?? ''))
@@ -1510,14 +1705,17 @@
     if (operation && selected.length > 1) throw new Error('Scalar queries require a single provider.');
     const [provider] = selected;
     const holo = selected.includes('HoloOASIS');
-    const accountProviders = selected.filter(provider => Object.hasOwn(keyProfiles, provider));
+    const identityProviders = selected.filter(provider => discoveredProfiles[provider]?.scalar === 'Guid');
+    const accountProviders = selected.filter(provider => Object.hasOwn(keyProfiles, provider) &&
+      keyProfiles[provider].scalar !== 'Guid');
     const nativeKeys = new Set(accountProviders.map(name => keyProfiles[name].key));
+    if (identityProviders.length) nativeKeys.add('Id');
     if (holo) nativeKeys.add('Id');
     if (nativeKeys.size > 1)
       throw new Error('These providers require different key fields. Run separate queries for each key field.');
 
     let mixedScalar = false;
-    const body = { provider, filters: [], orderBy: holo || accountProviders.length ? 'None' : 'Name', skip: 0 };
+    const body = { provider, filters: [], orderBy: holo || accountProviders.length || identityProviders.length ? 'None' : 'Name', skip: 0 };
     if (!operation) Object.assign(body, { take: 10, includeMetadata: true });
     function mappedValue(column, allowDateTime = false, allowComputedRows = false) {
       return column && !column.field && column.metadataPath?.length === 1 &&
@@ -1539,11 +1737,14 @@
         if (!['LongCount','Min','Max','Sum','Average'].includes(operation) ||
             !['MongoDBOASIS', 'SQLLiteDBOASIS', 'Neo4jOASIS'].includes(provider))
           throw new Error('Choose a supported mixed count or numeric aggregate.');
-        if (operation !== 'LongCount' && (!scalarSelection || scalarSelection.metadataPath?.length !== 1 ||
-            (scalarSelection.function
-              ? scalarSelection.function !== 'Utf16Length' || scalarSelection.valueType !== 'String'
-              : !['Int32','Int64','Double'].includes(scalarSelection.valueType) && !(['Min','Max'].includes(operation) && scalarSelection.valueType === 'String'))))
-          throw new Error('Mixed numeric aggregates require direct INT32, INT64, DOUBLE metadata or LENGTH of STRING metadata.');
+        if (operation !== 'LongCount') {
+          const resultType = scalarSelection?.function === 'BooleanTextCase' ? 'String'
+            : scalarSelection?.function === 'Utf16Length' ? 'Int32' : scalarSelection?.valueType;
+          const numeric = ['Int32', 'Int64', 'Double'].includes(resultType);
+          const orderedText = resultType === 'String' && ['Min', 'Max'].includes(operation);
+          if (!mappedValue(scalarSelection, false, true) || !(numeric || orderedText))
+            throw new Error('Mixed aggregates require numeric output, or STRING output for MIN and MAX.');
+        }
         mixedScalar = true;
         body.resultOperation = countDistinct ? 'CountDistinct' : countValues ? 'CountValues' : operation; body.orderBy = 'Id'; body.take = 1;
         columns.push({field: 'Id', alias: 'Id'});
@@ -1553,6 +1754,8 @@
         throw new Error('This scalar cannot use a Virtual Holon mapping.');
       body.virtualMappingId = id;
     }
+    if (literalComputedScalar && !body.virtualMappingId)
+      throw new Error('Aggregating a computed CASE or COALESCE requires a selected Virtual Holon mapping.');
     if (!body.virtualMappingId && scalarSelection?.valueType === 'String' && ['Min','Max'].includes(operation))
       throw new Error('Text MIN/MAX currently requires a selected Virtual Holon mapping.');
 
@@ -1596,7 +1799,7 @@
       }
       return add(node) ? target : null;
     }
-    function predicates(target, allowChildren) {
+    function predicates(target, allowChildren, returnTree = false) {
       function term(depth) {
         if (depth > 16) throw new Error('WHERE parentheses are nested too deeply.');
         if (accept('NOT')) return { kind: 'Not', terms: [term(depth + 1)] };
@@ -1610,7 +1813,7 @@
           if (accept('(')) { match = alternatives(depth + 1); expect(')'); }
           return { kind: descendant ? 'Descendant' : 'Child', ...(match ? { match } : {}) };
         }
-        const value = filter(true);
+        const value = filter(true, returnTree);
         const leaf = filter => ({ kind: 'Filter', filter });
         return Array.isArray(value) ? combineWhere('And', value.map(leaf))
           : value.anyOf ? combineWhere('Or', value.anyOf.map(leaf)) : leaf(value);
@@ -1627,6 +1830,7 @@
       }
       const tree = alternatives(1);
       whereStats(tree);
+      if (returnTree) return tree;
       const flat = flatWhere(tree);
       if (flat) Object.assign(target, flat);
       else target.where = tree;
@@ -1649,9 +1853,22 @@
             ['Contains', 'StartsWith', 'EndsWith', 'NotContains', 'NotStartsWith', 'NotEndsWith'].includes(filter.operator) && filter.scalar !== 'String') ||
         body.anyOf || body.anyChildren || body.anyDescendants))
       throw new Error('Use zero to eight supported typed metadata comparison filters with a bounded Virtual Holon mapping.');
+    if (columns.some(column => column.expression) && (body.virtualMappingId || distinct || groupedAggregates.length || peek() === 'GROUP'))
+      throw new Error('General computed expressions require ordinary stored row projection.');
     if (distinct || groupedAggregates.length || peek() === 'GROUP') {
-      if (columns.some(column => column.function))
-        throw new Error('Computed SELECT grouping and DISTINCT require native grouped-function support.');
+      function isMixedComputedKey(column) {
+        return body.virtualMappingId && ['TextCoalesce', 'Int32Coalesce', 'BooleanTextCase'].includes(column.function);
+      }
+      function startsComputedKey() {
+        return peek() === 'CASE' && tokens[index + 1] === 'WHEN'
+          || peek() === 'COALESCE' && tokens[index + 1] === '(';
+      }
+      function groupedOutputType(selection) {
+        return ['TextCoalesce', 'BooleanTextCase'].includes(selection.function) ? 'String'
+          : selection.valueType ?? projectionFields[selection.field.toLowerCase()][1];
+      }
+      if (columns.some(column => column.function && !isMixedComputedKey(column)))
+        throw new Error('Computed SELECT grouping and DISTINCT require a supported mapped grouping function.');
       let keys = columns;
       if (!distinct) {
         expect('GROUP');
@@ -1662,12 +1879,16 @@
         do {
           const selected = readSelectPosition(selectedFields, 'GROUP BY');
           if (selected === null) throw new Error('GROUP BY cannot refer to an aggregate position.');
-          const alias = selected === undefined && !(peek() === 'CAST' && tokens[index + 1] === '(')
+          const computedKey = startsComputedKey();
+          const alias = selected === undefined && !computedKey && !(peek() === 'CAST' && tokens[index + 1] === '(')
             && !Object.hasOwn(projectionFields, peek()?.toLowerCase())
             ? columns.find(column => column.alias.toUpperCase() === peek())
             : null;
           if (alias) index++;
-          groupFields.push(selected ?? alias ?? readSelection());
+          const key = selected ?? alias ?? readSelection(computedKey);
+          if (key.expression || key.function && !isMixedComputedKey(key))
+            throw new Error('GROUP BY computed keys require a supported mapped grouping function.');
+          groupFields.push(key);
         } while (accept(','));
         const groupKeys = groupFields.map(selectionKey);
         if (groupFields.length > 8 || new Set(groupKeys).size !== groupFields.length)
@@ -1710,8 +1931,8 @@
           aggregate = groupedAggregates.find(({ binding }) => binding.operation === expression.operation &&
             Boolean(binding.distinct) === Boolean(expression.distinct) &&
             (binding.selection ? selectionKey(binding.selection) : null) === input)?.binding;
-        } else if (name === 'CAST' && tokens[index + 1] === '(') {
-          const expression = selectionKey(readSelection());
+        } else if (startsComputedKey() || name === 'CAST' && tokens[index + 1] === '(') {
+          const expression = selectionKey(readSelection(startsComputedKey()));
           key = columns.find(column => selectionKey(column) === expression);
         } else {
           aggregate = groupedAggregates.find(({ binding }) => binding.alias.toUpperCase() === name)?.binding;
@@ -1758,14 +1979,16 @@
           const { aggregate, key } = readGroupedResultColumn();
           if (!aggregate && !key) throw new Error('HAVING must name a selected aggregate or grouping key by alias or expression.');
           const alias = (aggregate ?? key).alias;
-          let type = key?.valueType ?? (key && projectionFields[key.field.toLowerCase()][1]);
+          let type = key && groupedOutputType(key);
           if (aggregate) {
-            const inputType = aggregate.selection?.valueType ?? 'Int32';
+            const inputType = aggregate.selection ? groupedOutputType(aggregate.selection) : 'Int32';
             if (aggregate.operation === 'LongCount') type = 'Count';
             else if (aggregate.operation === 'Average' && !['Single', 'Double'].includes(inputType)) type = 'Decimal';
             else type = inputType;
           }
-          const nullable = aggregate ? aggregate.operation !== 'LongCount' && aggregate.selection?.nullable === true : key.nullable || type === 'String';
+          const nullable = aggregate
+            ? aggregate.operation !== 'LongCount' && !aggregate.selection?.function && aggregate.selection?.nullable === true
+            : !key.function && (key.nullable || type === 'String');
           if (key && accept('NOT')) {
             expect('LIKE');
             const match = readLike(type, true);
@@ -1822,26 +2045,27 @@
         throw new Error('Grouped queries support up to twelve filters on the source records.');
       if (body.virtualMappingId) {
         const inputColumns = [{ field: 'Id', alias: 'Id' }];
-        const inputKeys = new Set();
+        const inputKeys = new Map();
         function addMappedInput(selection, groupingKey = false) {
-          if (!mappedValue(selection, groupingKey))
+          if (!mappedValue(selection, groupingKey, isMixedComputedKey(selection)))
             throw new Error('Mapped grouping requires direct STRING, BOOLEAN, GUID, INT32, INT64 or DOUBLE metadata fields; DATETIME is also admitted for grouping keys.');
           const key = selectionKey(selection);
           if (!inputKeys.has(key)) {
-            inputKeys.add(key);
-            inputColumns.push({ ...selection, alias: 'MixedInput' + inputKeys.size });
+            const alias = 'MixedInput' + (inputKeys.size + 1);
+            inputKeys.set(key, alias);
+            inputColumns.push({ ...selection, alias });
           }
+          return inputKeys.get(key);
         }
         keys.forEach(key => addMappedInput(key, true));
-        resultColumns.forEach(column => {
-          if (column.selection) {
-            if (column.selection.function)
-              throw new Error('Computed grouped selections require native function enrollment.');
-            addMappedInput(column.selection);
-          }
+        const bindings = resultColumns.map(column => {
+          const { selection, ...binding } = column;
+          if (!selection) return column;
+          const alias = addMappedInput(selection);
+          return selection.function ? { ...binding, projectedInputAlias: alias } : column;
         });
         if (inputColumns.length > 32) throw new Error('Use at most 31 different mapped grouping inputs.');
-        const grouping = { keys, columns: resultColumns, maximumGroups: grouped.maximumGroups };
+        const grouping = { keys, columns: bindings, maximumGroups: grouped.maximumGroups };
         for (const name of ['resultFilters', 'resultOrder', 'resultSkip', 'resultTake'])
           if (Object.hasOwn(grouped, name)) grouping[name] = grouped[name];
         return { path: 'data/query-cql/projection/mixed', body: {
@@ -1849,6 +2073,8 @@
           columns: inputColumns, grouping
         } };
       }
+      if (resultColumns.some(column => column.selection?.function))
+        throw new Error('Computed grouped reductions require a Virtual Holon mapping.');
       return { path: 'data/query-cql/grouped', body: grouped };
     }
     const bindRowOrder = order => {
@@ -1886,7 +2112,7 @@
       if (order.length > 1 && !columns.length) {
         bindRowOrder(order);
       } else if (order.length > 1 || order.some(term =>
-          columns.some(column => column.function && column.alias.toLowerCase() === term.name?.toLowerCase()))) {
+          columns.some(column => (column.function || column.expression) && column.alias.toLowerCase() === term.name?.toLowerCase()))) {
         if (order.length > 8) throw new Error('Use up to eight selected ordering aliases.');
         selectedOrder = order.map(({ name, descending }) => {
           const column = columns.find(item => item.alias.toLowerCase() === name?.toLowerCase());
@@ -1940,6 +2166,16 @@
           item.field !== 'Id' || !['Equal', 'In'].includes(item.operator)))) {
       throw new Error('HoloOASIS supports row queries with Id equality or IN filters, LIMIT, and OFFSET.');
     }
+    if (identityProviders.length) {
+      const [filter] = body.filters;
+      const values = filter?.operator === 'Equal' ? [filter.value] : filter?.operator === 'In' ? filter.value : null;
+      if (operation || body.orderBy !== 'None' || relationships.length || body.virtualMappingId || body.where ||
+          body.filters.length !== 1 || body.anyOf?.length || !Array.isArray(values) || !values.length ||
+          values.length > Math.min(...identityProviders.map(name => discoveredProfiles[name].maximumKeys)) ||
+          filter.field !== 'Id' || filter.scalar !== 'Guid' ||
+          new Set(values.map(value => value.toLowerCase())).size !== values.length)
+        throw new Error('These sources require one bounded Id equality or IN filter, without ORDER BY or aggregation.');
+    }
     for (const accountProvider of accountProviders) {
       const { key, accepts, maximumKeys = 8, requiresSingleKeyFilter } = keyProfiles[accountProvider];
       if (requiresSingleKeyFilter && (body.filters.length !== 1 || body.anyOf))
@@ -1962,7 +2198,7 @@
         if (columns.length < 1 || columns[0].field !== 'Id' || columns[0].function ||
             columns.slice(1).some(column => column.metadataPath?.length !== 1))
           throw new Error('Virtual mapping queries must select Id first, followed only by direct mapped metadata fields.');
-        if (columns.slice(1).some(column => !mappedValue(column, true, !mixedScalar)))
+        if (columns.slice(1).some(column => !mappedValue(column, true, true)))
           throw new Error('Mapped columns support STRING, BOOLEAN, GUID, DATETIME, INT32, INT64 and finite DOUBLE; LENGTH/text COALESCE require STRING, CASE requires BOOLEAN integer COALESCE requires INT32 input; UTC date parts require DATETIME input.');
         if ((!selectedOrder && body.orderBy !== 'Id') || body.skip >= 200 || body.take < 1)
           throw new Error('Order by Id or selected aliases, with a positive LIMIT and OFFSET below 200 for a Virtual Holon mapping.');
@@ -1991,7 +2227,7 @@
   }
 
   function publicExample(provider, request, discoveredProfiles = {}) {
-    const expectedKey = (accountProfiles[provider] ?? discoveredProfiles[provider])?.key;
+    const profile = accountProfiles[provider] ?? discoveredProfiles[provider];
     const [filter] = request?.filters ?? [];
     const values = filter?.operator === 'Equal' ? [filter.value] : filter?.operator === 'In' ? filter.value : null;
     if (request?.provider !== provider || request.filters?.length !== 1 || !values ||
@@ -1999,9 +2235,10 @@
         request.descending || request.includeMetadata !== true ||
         request.anyOf?.length || request.anyChildren?.length || request.anyDescendants?.length || request.graph)
       return null;
-    const field = provider === 'HoloOASIS' && filter.field === 'Id' && filter.scalar === 'Guid' ? 'Id'
-      : expectedKey && filter.metadataPath?.length === 1 && filter.metadataPath[0] === expectedKey &&
-        filter.scalar === 'String' ? 'metadata.' + expectedKey : null;
+    const field = (provider === 'HoloOASIS' || profile?.scalar === 'Guid') &&
+      filter.field === 'Id' && filter.scalar === 'Guid' ? 'Id'
+      : profile?.key && filter.metadataPath?.length === 1 && filter.metadataPath[0] === profile.key &&
+        filter.scalar === 'String' ? 'metadata.' + profile.key : null;
     if (!field || values.some(key => typeof key !== 'string') ||
         !Number.isInteger(request.take) || request.take < 1 || request.take > 100 || request.skip)
       return null;
@@ -2011,7 +2248,43 @@
     return text;
   }
 
-  const api = { providers: Object.freeze([...providers]), compile, publicExample, discoverKeyProfiles };
+  function publicExampleTexts(sources, profiles) {
+    const texts = {};
+    for (const source of sources) for (const row of source.examples ?? []) {
+      if (!['public-records', 'public-posts', 'public-subset'].includes(row.id) ||
+          row.operation !== 'Rows' || row.available === false) continue;
+      try {
+        const text = publicExample(source.provider, row.request, profiles);
+        if (text) texts[source.provider + '/' + row.id] = text;
+      } catch (error) { /* an example with no SQL-like form simply has no text */ }
+    }
+    return texts;
+  }
+
+  function matchesPublicExample(body, sources, provider) {
+    if (body.provider !== provider || body.filters?.length !== 1) return false;
+    const [filter] = body.filters;
+    const values = candidate => candidate.operator === 'Equal' ? [candidate.value]
+      : candidate.operator === 'In' && Array.isArray(candidate.value) ? candidate.value : null;
+    const keySet = values(filter);
+    if (!keySet) return false;
+    const profiles = discoverKeyProfiles(sources);
+    const providerSources = sources.filter(source => source.available && source.provider === provider);
+    const signatures = Object.values(publicExampleTexts(providerSources, profiles));
+    return signatures.some(text => {
+      const { body: expected } = compile(text, profiles);
+      const [expectedFilter] = expected.filters;
+      const expectedKeys = values(expectedFilter);
+      if (JSON.stringify([...keySet].sort()) !== JSON.stringify([...expectedKeys].sort()) ||
+          body.take < expectedKeys.length || body.take > expected.take)
+        return false;
+      const normalizedFilter = { ...filter, operator: expectedFilter.operator, value: expectedFilter.value };
+      return JSON.stringify({ ...body, take: expected.take, filters: [normalizedFilter] }) === JSON.stringify(expected);
+    });
+  }
+
+  const api = { providers: Object.freeze([...providers]), compile, publicExample, publicExampleTexts,
+    matchesPublicExample, discoverKeyProfiles };
   if (typeof module !== 'undefined') module.exports = api;
   else root.CqlText = api;
 })(globalThis);

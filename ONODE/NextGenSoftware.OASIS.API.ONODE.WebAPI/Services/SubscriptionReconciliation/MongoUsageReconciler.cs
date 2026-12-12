@@ -32,7 +32,7 @@ public sealed class MongoUsageReconciler
     private static readonly ObservableGauge<long> LastSuccess = Meter.CreateObservableGauge("oasis.subscription.reconciliation.last_success_unixtime", () => Interlocked.Read(ref _lastSuccess), "s");
 
     public MongoUsageReconciler(IConfiguration configuration, TimeProvider timeProvider = null)
-        : this(new MongoClient(SubscriptionMongoConfiguration.ConnectionString(configuration)),
+        : this(NextGenSoftware.OASIS.API.Core.Services.Hosting.IdleAwareMongo.Create(SubscriptionMongoConfiguration.ConnectionString(configuration)),
             SubscriptionMongoConfiguration.DatabaseName(configuration), timeProvider) { }
 
     public MongoUsageReconciler(IMongoClient client, string database, TimeProvider timeProvider = null,
@@ -135,7 +135,7 @@ public sealed class MongoUsageReconciler
                     {
                         string operationId = operation["OperationId"].AsString;
                         if (operation["Status"].AsString == "expired") continue; // No execution was claimed; exposure was released by WEB4.
-                        if (operation["Status"].AsString != "settled")
+                        if (operation["Status"].AsString is not ("settled" or "platform-settled"))
                         {
                             providerComplete = false;
                             result.UnsettledOperations++;

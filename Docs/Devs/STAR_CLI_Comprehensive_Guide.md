@@ -14,7 +14,7 @@ This document complements the existing STAR CLI docs by tying together **end-use
 | Install per OS | [STAR_CLI_GettingStarted_Windows.md](./STAR_CLI_GettingStarted_Windows.md) · [Linux](./STAR_CLI_GettingStarted_Linux.md) · [Mac](./STAR_CLI_GettingStarted_Mac.md) |
 | Packaging / installers | [STAR_CLI_INSTALLERS_AND_PACKAGING.md](./STAR_CLI_INSTALLERS_AND_PACKAGING.md) |
 | **`--non-interactive`**, `--json`, scripted create, exit codes | [STAR_CLI_NonInteractive.md](./STAR_CLI_NonInteractive.md) |
-| AI session handoff (file map, build command) | [STAR_CLI_SessionHandoff.md](./STAR_CLI_SessionHandoff.md) |
+| AI session handoff (file map, build command) | STAR_CLI_SessionHandoff.md |
 | DNA dependency JSON model | [DNA_SYSTEM_GUIDE.md](./DNA_SYSTEM_GUIDE.md) |
 | STARNET App Store (UI / product view) | [STARNET_APP_STORE_GUIDE.md](./STARNET_APP_STORE_GUIDE.md) |
 | STARNET assets / operations (broader) | [STARNET_ASSET_MANAGEMENT_GUIDE.md](./STARNET_ASSET_MANAGEMENT_GUIDE.md) |

@@ -70,6 +70,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
             var backoff = new HyperDriveWorkerBackoff();
             while (!stoppingToken.IsCancellationRequested)
             {
+                await NextGenSoftware.OASIS.API.Core.Services.Hosting.IdleSleep.WaitUntilAwakeAsync(stoppingToken);
                 var dispatched = await dispatcher.DispatchOnceAsync(25, TimeSpan.FromMinutes(2), stoppingToken)
                     .ConfigureAwait(false);
                 if (dispatched.IsError)

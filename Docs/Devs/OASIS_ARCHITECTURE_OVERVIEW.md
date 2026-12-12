@@ -20,7 +20,7 @@ The OASIS (Open Advanced Secure Interoperable System) is a revolutionary WEB4–
 │  │ • Karma-Gated AI (Bronze/Silver/Gold/Diamond tiers)        │ │
 │  │ • 107 AI Providers Unified (OpenAI, Anthropic, Gemini…)    │ │
 │  │ • DID/Verifiable Credentials (W3C standard)               │ │
-│  │ • 508 MCP tools · 56 REST Endpoints · v2.0                │ │
+│  │ • 531 MCP tools · 123 REST Endpoints · v2.0                │ │
 │  └─────────────────────────────────────────────────────────────┘ │
 ├─────────────────────────────────────────────────────────────────┤
 │  WEB5 STAR Web API (Gamification & Business Layer)             │
@@ -221,26 +221,26 @@ The WEB6 OASIS AI API is the unified AI orchestration and intelligence layer. It
 - **TTL Support**: Auto-expiry for time-sensitive memories
 - **External Providers**: Mem0, Zep, Letta, LangMem, Graphiti, Qdrant, Weaviate
 
-#### 4. Karma-Gated AI
-**Innovation**: Model access and token budgets tied to the OASIS karma system.
+#### 4. Plan-Based AI with Karma Rewards
+**Innovation**: The subscription plan sets model access and budgets; karma raises the daily call limit within the plan.
 
 **Features**:
-- **Tiers**: Bronze, Silver, Gold, Diamond — each tier unlocks more powerful models and higher budgets
-- **Revenue Model**: Karma tier upgrades become a recurring SaaS revenue stream
-- **Aligned Incentives**: Users earn karma through positive actions, unlocking better AI capabilities
+- **Plans**: Free, Bronze, Silver, Gold, Enterprise — each plan unlocks more powerful models and a higher AI budget
+- **Revenue Model**: Plan subscriptions are a recurring SaaS revenue stream
+- **Aligned Incentives**: Users earn karma through positive actions, which multiplies their daily calls by up to 3×
 
 #### 5. AI Provider Unification (107 Providers)
 OpenAI, Anthropic, Google Gemini, Groq, Mistral, Cohere, xAI, DeepSeek, Ollama, EXO, SambaNova, Cerebras, OpenRouter, Together AI, Fireworks AI, Perplexity, HuggingFace, AWS Bedrock, Azure OpenAI, Google Vertex AI, IBM WatsonX, Snowflake Cortex, Databricks, Cloudflare Workers AI, OpenServ, Replicate, StabilityAI, Black Forest Labs, Runway ML, ElevenLabs, Alibaba Qwen, Doubao, MiniMax, Zhipu AI, Baidu ERNIE, 01.AI, Tencent Hunyuan, Naver HyperCLOVA X, LG EXAONE, JAIS, and 57 more — all behind a single unified API with automatic failover and cost/latency/quality routing.
 
-#### 6. Agent Protocol Abstraction (17 Protocols)
-The `OrchestratorManager` normalises agent communication across: **MCP** (Streamable HTTP), **A2A** (Agent Card + task lifecycle), **ACP** (BeeAI/IBM), **ANP** (DID-based decentralised discovery), **LangGraph** (stateful graph-based workflows), **OpenAI Agents SDK / Swarm** (structured agent-handoff protocol), **Nostr NIP-90** (decentralised Data Vending Machine job requests), **LangChain**, **AutoGen**, **CrewAI**, **SemanticKernel**, **gRPC**, **GraphQL**, **Kafka**, **AMQP**, **MQTT**, **Webhook** — all behind a single `InvokeAsync` interface. New protocols are adapters, not rewrites.
+#### 6. Agent Protocol Abstraction (21 Protocols)
+The `OrchestratorManager` normalises agent communication across: **MCP** (Streamable HTTP), **A2A** (Agent Card + task lifecycle), **ACP** (BeeAI/IBM), **ANP** (DID-based decentralised discovery), **LangGraph** (stateful graph-based workflows), **OpenAI Agents SDK / Swarm** (structured agent-handoff protocol), **Nostr NIP-90** (decentralised Data Vending Machine job requests), **LangChain**, **AutoGen**, **CrewAI**, **SemanticKernel**, **BeeAgent**, **Temporal**, **Dapr**, **NATS JetStream**, **gRPC**, **GraphQL**, **Kafka**, **AMQP**, **MQTT**, **Webhook** — all behind a single `InvokeAsync` interface. New protocols are adapters, not rewrites.
 
 #### 7. DID / Verifiable Credentials
 **Standards**: W3C DID (did:key, did:web, did:ethr, did:ion), HMAC-SHA256 proof, Universal Resolver — enterprise-grade identity and compliance built into the AI layer.
 
 #### 7. MCP Server & REST API
-- **508 callable typed MCP tools**: WEB4(361) + WEB5(95) + WEB6(39) + WEB7(7) + WEB8(8) + WEB9(1) + WEB10(1)
-- **56 REST endpoints** across 14 controllers (v2.0)
+- **531 callable typed MCP tools** across WEB4–WEB10
+- **123 REST endpoints** across 44 controllers (v2.0)
 - **Swagger**: `https://api.web6.oasisomniverse.one/swagger`
 - **npm**: `@oasisomniverse/web6-api` v2.0.0 — 14 modules, 40 operations
 
@@ -271,7 +271,7 @@ The `OrchestratorManager` normalises agent communication across: **MCP** (Stream
 - `POST /v1/reasoning-network/parallel` - Parallel fan-out
 - `POST /v1/reasoning-network/debate` - Agent debate
 
-[Full WEB6 API Reference →](../../WEB6/Docs/WEB6_REST_API_REFERENCE.md)
+[Full WEB6 API Reference →](API%20Documentation/WEB6/WEB6_REST_API_Reference.md)
 
 ## Core Architecture Components
 

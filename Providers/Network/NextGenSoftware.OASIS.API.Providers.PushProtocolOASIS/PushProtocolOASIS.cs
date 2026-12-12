@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Net.Http;
 using System.Net.Http.Json;
@@ -20,16 +20,19 @@ namespace NextGenSoftware.OASIS.API.Providers.PushProtocolOASIS
     /// <summary>
     /// OASIS provider for Push Protocol — Web3 notifications and messaging.
     /// Wallet addresses → Avatars. Notifications → Holons.
-    /// API: https://api.push.org/apis/v1
+    /// API: https://backend.epns.io/apis/v1
     /// </summary>
-    public class PushProtocolOASIS : OASISStorageProviderBase, IOASISStorageProvider, IOASISNETProvider
+    public partial class PushProtocolOASIS : OASISStorageProviderBase, IOASISStorageProvider, IOASISNETProvider
     {
         private readonly HttpClient _httpClient;
-        private bool _isActivated;
+        private bool _isActivated { get => IsProviderActivated; set => IsProviderActivated = value; }
 
-        public PushProtocolOASIS(string apiBase = "https://api.push.org")
+        public PushProtocolOASIS(string apiBase = "https://backend.epns.io") : this(apiBase, null) { }
+
+        internal PushProtocolOASIS(string apiBase, HttpMessageHandler handler)
         {
-            _httpClient = new HttpClient { BaseAddress = new Uri(apiBase) };
+            _httpClient = handler == null ? new HttpClient() : new HttpClient(handler, disposeHandler: false);
+            _httpClient.BaseAddress = new Uri(apiBase.TrimEnd('/') + "/");
             _httpClient.DefaultRequestHeaders.Add("Accept", "application/json");
             ProviderName = "PushProtocolOASIS";
             ProviderDescription = "Push Protocol Web3 Notifications and Messaging Provider";
@@ -43,7 +46,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PushProtocolOASIS
             var result = new OASISResult<bool>();
             try
             {
-                var response = await _httpClient.GetAsync("/apis/v1/users?caip10=eip155:1:0x0000000000000000000000000000000000000000&page=1&limit=1");
+                var response = await _httpClient.GetAsync("apis/v1/channels?page=1&limit=1");
                 if (response.IsSuccessStatusCode) { _isActivated = true; result.Result = true; result.Message = "PushProtocolOASIS activated."; }
                 else OASISErrorHandling.HandleError(ref result, $"PushProtocolOASIS: API health check failed ({response.StatusCode}).");
             }
@@ -59,8 +62,9 @@ namespace NextGenSoftware.OASIS.API.Providers.PushProtocolOASIS
             var result = new OASISResult<IAvatar>();
             try
             {
-                var caip10 = providerKey.StartsWith("eip155:") ? providerKey : $"eip155:1:{providerKey}";
-                var response = await _httpClient.GetAsync($"/apis/v1/users?caip10={caip10}");
+                var address = providerKey.Substring(providerKey.LastIndexOf(':') + 1);
+                var caip10 = $"eip155:{address}";
+                var response = await _httpClient.GetAsync($"apis/v1/users?caip10={caip10}");
                 if (response.IsSuccessStatusCode)
                 {
                     var body = await response.Content.ReadFromJsonAsync<JsonElement>();
@@ -84,7 +88,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PushProtocolOASIS
             try
             {
                 var caip10 = providerKey.StartsWith("eip155:") ? providerKey : $"eip155:1:{providerKey}";
-                var response = await _httpClient.GetAsync($"/apis/v1/users/{caip10}/feeds?page=1&limit=100&spam=false");
+                var response = await _httpClient.GetAsync($"apis/v1/users/{caip10}/feeds?page=1&limit=100&spam=false");
                 if (response.IsSuccessStatusCode)
                 {
                     var body = await response.Content.ReadFromJsonAsync<JsonElement>();
@@ -163,14 +167,10 @@ namespace NextGenSoftware.OASIS.API.Providers.PushProtocolOASIS
         public override async Task<OASISResult<IEnumerable<IAvatar>>> LoadAllAvatarsAsync(int version = 0)
         { var r = new OASISResult<IEnumerable<IAvatar>>(); OASISErrorHandling.HandleError(ref r, "PushProtocolOASIS: Enumerating all users not supported."); return await Task.FromResult(r); }
         public override OASISResult<IEnumerable<IAvatar>> LoadAllAvatars(int version = 0) => LoadAllAvatarsAsync(version).Result;
-        public override async Task<OASISResult<IAvatarDetail>> LoadAvatarDetailAsync(Guid id, int version = 0)
-        { var r = new OASISResult<IAvatarDetail>(); OASISErrorHandling.HandleError(ref r, "PushProtocolOASIS: Not supported."); return await Task.FromResult(r); }
         public override OASISResult<IAvatarDetail> LoadAvatarDetail(Guid id, int version = 0) => LoadAvatarDetailAsync(id, version).Result;
         public override async Task<OASISResult<IAvatarDetail>> LoadAvatarDetailByEmailAsync(string avatarEmail, int version = 0)
         { var r = new OASISResult<IAvatarDetail>(); OASISErrorHandling.HandleError(ref r, "PushProtocolOASIS: Not supported."); return await Task.FromResult(r); }
         public override OASISResult<IAvatarDetail> LoadAvatarDetailByEmail(string avatarEmail, int version = 0) => LoadAvatarDetailByEmailAsync(avatarEmail, version).Result;
-        public override async Task<OASISResult<IAvatarDetail>> LoadAvatarDetailByUsernameAsync(string avatarUsername, int version = 0)
-        { var r = new OASISResult<IAvatarDetail>(); OASISErrorHandling.HandleError(ref r, "PushProtocolOASIS: Not supported."); return await Task.FromResult(r); }
         public override OASISResult<IAvatarDetail> LoadAvatarDetailByUsername(string avatarUsername, int version = 0) => LoadAvatarDetailByUsernameAsync(avatarUsername, version).Result;
         public override async Task<OASISResult<IEnumerable<IAvatarDetail>>> LoadAllAvatarDetailsAsync(int version = 0)
         { var r = new OASISResult<IEnumerable<IAvatarDetail>>(); OASISErrorHandling.HandleError(ref r, "PushProtocolOASIS: Not supported."); return await Task.FromResult(r); }

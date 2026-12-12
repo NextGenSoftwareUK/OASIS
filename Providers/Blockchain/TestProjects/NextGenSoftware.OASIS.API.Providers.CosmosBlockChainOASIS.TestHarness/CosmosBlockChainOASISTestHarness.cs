@@ -17,6 +17,15 @@ namespace NextGenSoftware.OASIS.API.Providers.CosmosBlockChainOASIS.TestHarness
 
         public static async Task Main(string[] args)
         {
+            var localRpc = Environment.GetEnvironmentVariable("OASIS_LOCAL_COSMOS_RPC");
+            if (!string.IsNullOrWhiteSpace(localRpc))
+            {
+                await global::NextGenSoftware.OASIS.Providers.TestHarnessSupport.LocalChainRoundTrip.RoundTripAsync(new global::NextGenSoftware.OASIS.API.Providers.CosmosBlockChainOASIS.CosmosBlockChainOASIS(localRpc,
+                    Environment.GetEnvironmentVariable("OASIS_LOCAL_COSMOS_CHAIN"), Environment.GetEnvironmentVariable("OASIS_LOCAL_COSMOS_KEY"),
+                    Environment.GetEnvironmentVariable("OASIS_LOCAL_COSMOS_CONTRACT"), "wasm", "0.025stake", "stake", 0));
+                return;
+            }
+
             Console.WriteLine("=== CosmosBlockChainOASIS Test Harness ===");
             Console.WriteLine("Testing CosmosBlockChainOASIS integration with OASIS...\n");
 
