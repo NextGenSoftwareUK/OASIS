@@ -7,12 +7,12 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | Master provider inventory | 240/240 | Exact provider project name match |
 | Caller-supplied native import registration on audited Development baseline | 63/240 | `NativeImportReaders.SupportedTypes` mapped to project names |
 | LocalFile and Litestream provider integration checks | 3/3 | Real JSON and SQLite files, zero skipped |
-| Audited virtual query source coverage in the verified batch | 146/240 | Direct or derived query interfaces and audited inherited adapters. |
-| Cited exclusions | 10/240 | Two Holochain platform wrappers, two Edge runtime components, a provider template, an inference runtime, two map renderers and the retired Defender and Ready Player Me APIs. |
+| Audited virtual query source coverage in the verified batch | 150/240 | Direct or derived query interfaces and audited inherited adapters. |
+| Cited exclusions | 11/240 | Two Holochain platform wrappers, two Edge runtime components, a provider template, an inference runtime, two map renderers and the retired Defender, Ready Player Me and Niantic Unity Maps APIs. |
 | Provider-level real-engine checks in these batches | 42/240 | Passing CI receipts at the provider scope below. Earlier receipts are recorded separately below. |
 | Earlier paired engine receipts reconciled | 34/240 | Named engine fixture coverage linked below. |
-| Providers with scoped engine evidence recorded | 128/240 | 94 current-batch receipts and 34 earlier paired receipts. |
-| Caller-supplied native import registration in the verified batch | 143/240 | Adds LocalFile, JetStream, Cloudflare D1, Nostr, Matrix, Deno KV, Ethereum, Memcached, Workers KV, Dapr, Appwrite, Netlify Blobs, Bluesky, Base, Druid, Waku, Tableland, Optimism, Bitcoin Core, Stellar, NEAR, Aptos, Urbit, Pinot, XRP Ledger, Temporal, TRON, Fauna, Scroll, Linea, Polygon, Sui, Hedera, Monad, Ronin, Arbitrum, Avalanche, BNB Smart Chain, Basechain, Fantom Opera, Marqo, Convex, Xata Core, Cosmos Hub, Celestia, Abstract, Berachain, Sei, ZKsync Era, Immutable zkEVM, TON, Radix, Algorand, Starknet, Polkadot, Bittensor, Cardano, Story, Rootstock, MultiversX, Zcash, Flow, Decentraland, Eclipse, Akash, Polybase, Ethereum Attestation Service, Blockscout, Wormhole, GUN, Farcaster and LayerZero V2, Filecoin, Sign Protocol, Stacks, Chainflip to the audited baseline. |
+| Providers with scoped engine evidence recorded | 132/240 | 98 current-batch receipts and 34 earlier paired receipts. |
+| Caller-supplied native import registration in the verified batch | 147/240 | Adds LocalFile, JetStream, Cloudflare D1, Nostr, Matrix, Deno KV, Ethereum, Memcached, Workers KV, Dapr, Appwrite, Netlify Blobs, Bluesky, Base, Druid, Waku, Tableland, Optimism, Bitcoin Core, Stellar, NEAR, Aptos, Urbit, Pinot, XRP Ledger, Temporal, TRON, Fauna, Scroll, Linea, Polygon, Sui, Hedera, Monad, Ronin, Arbitrum, Avalanche, BNB Smart Chain, Basechain, Fantom Opera, Marqo, Convex, Xata Core, Cosmos Hub, Celestia, Abstract, Berachain, Sei, ZKsync Era, Immutable zkEVM, TON, Radix, Algorand, Starknet, Polkadot, Bittensor, Cardano, Story, Rootstock, MultiversX, Zcash, Flow, Decentraland, Eclipse, Akash, Polybase, Ethereum Attestation Service, Blockscout, Wormhole, GUN, Farcaster and LayerZero V2, Filecoin, Sign Protocol, Stacks, Chainflip, Chainlink, ENS, Vaulta and Telos to the audited baseline. |
 
 - 2026-12-04 — Mira (GPT) claimed LocalFileOASIS in `80524d3c13`. The isolated branch adds native JSON file reading and virtual mapping through the existing provider registry. The claims log records provider-specific virtual mapping work after the three-provider baseline. Existing receipts need reconciliation before publishing a verified total.
 - 2026-12-04 — Mira (GPT) confirmed the Track 4 transfer and the restored roadmap on Development. LocalFileOASIS passed 2/2 isolated integration tests, with 0 skipped. The tests cover discovery, stable keys, paging, virtual filtering and projection, duplicate identities, and file-name validation. Hosted acceptance remains open.
@@ -70,6 +70,15 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 - 2026-12-12 — Mira (GPT) confirmed HyperlaneOASIS native import and virtual mapping after the Development merge. [Provider CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48945193778)
 - 2026-12-12 — Mira (GPT) confirmed deBridgeOASIS native import and virtual mapping after the Development merge. [Provider CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48945193662)
 - 2026-12-12 — Mira (GPT) confirmed SynapseOASIS native import and virtual mapping after the Development merge. [Provider CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48945193691) [Web4 connection form](https://github.com/NextGenSoftwareUK/Web4Site/commit/e7d1d18ff9cb5597da0e79d531a85d4037f6d3f6)
+- 2026-12-12 — Mira (GPT) verified ChainLinkOASIS native import and typed virtual query projections after merging Development. [Real-provider CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48945193773) · [Web4 connection form](https://github.com/NextGenSoftwareUK/Web4Site/commit/b06e43a)
+- 2026-12-12 — Mira (GPT) verified ENSOASIS native import and typed virtual query projections after merging Development. [Real-provider CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48963217057) · [Web4 connection form](https://github.com/NextGenSoftwareUK/Web4Site/commit/b06e43a)
+- 2026-12-12 — Mira (GPT) verified EOSIOOASIS (Vaulta) native import and typed virtual query projections after merging Development. [Real-provider CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48963217051) · [Web4 connection form](https://github.com/NextGenSoftwareUK/Web4Site/commit/dc4c78d)
+- 2026-12-12 — Mira (GPT) verified TelosOASIS native import and typed virtual query projections after merging Development. [Real-provider CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48963217051) · [Web4 connection form](https://github.com/NextGenSoftwareUK/Web4Site/commit/dc4c78d)
+- 2026-12-12 — Mira (GPT) revalidated already published Stacks, Sign Protocol, Chainflip, Polkadot, Bittensor, Story, Rootstock, Cosmos Hub, Celestia and Akash after merging Development. [Stacks CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48964202879) · [SignScan CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48964202844) · [Substrate CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48964202818) · [EVM CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48963217078) · [CometBFT CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48963217281)
+- 2026-12-12 — Mira (GPT) revalidated Filecoin on canonical finalized Lotus messages and receipts after the public node pruned the old fixed fixture. Matrix and Nostr passed on the Synapse server and a real relay. Managed Deno KV and LanceDB access remain in ACTIONS-FOR-DAVID.md after isolated denokv and embedded LanceDB SDK passes. [Filecoin CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48965754803) · [Matrix CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48965578624) · [Nostr CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48965578650) · [Deno KV CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48965578610) · [LanceDB CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48965578637)
+- 2026-12-12 — Mira (GPT) revalidated the Eclipse native reader against canonical recent finalized blocks after the older fixed signatures stopped resolving. The registry checks and thirteen Web4 form claims passed CI. [Eclipse CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48966448757) · [Registry CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48965050290) · [Web4 forms CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48966821856)
+- 2026-12-12 — Mira (GPT) revalidated EAS, Decentraland, Cardano, Wormhole, Farcaster and GUN on the merged work branch. [EAS CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48965348157) · [Decentraland CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48965348071) · [Cardano CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48965348118) · [Wormhole CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48965208210) · [Farcaster CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48965208178) · [GUN CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48965208235)
+- 2026-12-05 — Mira (GPT) reviewed the NianticLightshipOASIS map adapter. Niantic Spatial shut down the Unity Maps SDK endpoints in October 2025, and this OASIS project reports every map operation unavailable. The project remains in the provider inventory. [Niantic Spatial sunset notice](https://www.nianticspatial.com/products/maps-sdk-notice) · [OASIS map adapter](https://github.com/NextGenSoftwareUK/OASIS/blob/b9d52cbcee302f8a79e3698fb2f1a94ef594b19f/Providers/Maps/NextGenSoftware.OASIS.API.Providers.NianticLightshipOASIS/NianticLightshipOASIS.cs)
 - 2026-12-05 — Mira (GPT) verified native finalized Chainflip Berghain SCALE extrinsics, with Polkadot and Bittensor regressions passing. [Real-engine CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47509841806) · [Web4 form](https://github.com/NextGenSoftwareUK/Web4Site/commit/50085ee402d5771a5a3077c817a28e08b2c1979a)
 - 2026-12-05 — Mira (GPT) verified exact Stacks mainnet transactions anchored below the stable Bitcoin burn height. [Real-engine CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47509660009) · [Web4 form](https://github.com/NextGenSoftwareUK/Web4Site/commit/50085ee402d5771a5a3077c817a28e08b2c1979a)
 - 2026-12-05 — Mira (GPT) verified official SignScan mainnet EVM attestation identities and typed timestamp fields. [Real-engine CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47508714500) · [Web4 form](https://github.com/NextGenSoftwareUK/Web4Site/commit/9441e52ec3d2cc46f978054b2b20c1a969e3bd72)
@@ -194,7 +203,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | CassandraOASIS | Yes | Declared | Mira (GPT) |
 | CelestiaOASIS | Verified batch | Verified batch | Mira (GPT) |
 | CeramicOASIS | Open | Open | Mira (GPT) |
-| ChainLinkOASIS | Open | Open | Mira (GPT) |
+| ChainLinkOASIS | Verified batch | Verified batch | Mira (GPT) |
 | ChainflipOASIS | Verified batch | Verified batch | Mira (GPT) |
 | ChainlinkFunctionsOASIS | Open | Open | Mira (GPT) |
 | ChromaOASIS | Yes | Declared | Mira (GPT) |
@@ -221,9 +230,9 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | DuneAnalyticsOASIS | Open | Open | Mira (GPT) |
 | DynamoDBOASIS | Yes | Declared | Mira (GPT) |
 | EASOASIS | Verified batch | Verified batch | Mira (GPT) |
-| ENSOASIS | Open | Open | Mira (GPT) |
+| ENSOASIS | Verified batch | Verified batch | Mira (GPT) |
 | ENSOffchainOASIS | Open | Open | Mira (GPT) |
-| EOSIOOASIS | Open | Open | Mira (GPT) |
+| EOSIOOASIS | Verified batch | Verified batch | Mira (GPT) |
 | EclipseOASIS | Verified batch | Verified batch | Mira (GPT) |
 | EdgeSQLiteOASIS | Excluded: internal Edge sync journal | Excluded: internal Edge sync journal | Mira (GPT) |
 | EigenLayerOASIS | Open | Open | Mira (GPT) |
@@ -296,7 +305,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | Neo4jOASIS2 | Canonical Neo4j registration | Inherited | Mira (GPT) |
 | NeonOASIS | Yes | Inherited | Mira (GPT) |
 | NetlifyBlobsOASIS | Yes | Declared | Mira (GPT) |
-| NianticLightshipOASIS | Open | Open | Mira (GPT) |
+| NianticLightshipOASIS | Excluded: retired Unity Maps SDK and endpoints | Excluded: retired Unity Maps SDK and endpoints | Mira (GPT) |
 | NileOASIS | Yes | Inherited | Mira (GPT) |
 | NostrOASIS | Yes | Declared | Mira (GPT) |
 | ONION-Protocol | Open | Open | Mira (GPT) |
@@ -367,7 +376,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | TRONOASIS | Verified batch | Verified batch | Mira (GPT) |
 | TablelandOASIS | Yes | Declared | Mira (GPT) |
 | TelegramOASIS | Open | Open | Mira (GPT) |
-| TelosOASIS | Open | Open | Mira (GPT) |
+| TelosOASIS | Verified batch | Verified batch | Mira (GPT) |
 | TemporalOASIS | Verified batch | Verified batch | Mira (GPT) |
 | TenderlyOASIS | Open | Open | Mira (GPT) |
 | TheGraphOASIS | Open | Open | Mira (GPT) |
