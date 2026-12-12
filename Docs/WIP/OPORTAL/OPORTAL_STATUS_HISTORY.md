@@ -1,5 +1,9 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 2026-12-06 — Hosted app overage consent passed
+
+The shipping app-owner Usage panel saved bound consent and the USD 0.50 cap. WEB4 readback verified the saved policy. The browser restored disabled overages, then admin cleanup disabled the app and removed the owner. No statements or charges. Breadth is **2348/2369**. [Hosted evidence](Evidence/OPORTAL_HOSTED_APP_OVERAGE_CONSENT_2026-12-06.md)
+
 ## 2026-12-06 — Hosted personal overage consent and companion readiness
 
 The shipping Usage page saved bound personal consent and the USD 0.50 cap, then restored disabled future overages with no charges or statements. The four companion builds passed sign-in through real dev WEB4 and are on review branches. Companion live deployment is open. Breadth is **2347/2369** and roadmap is **19/24**. [Billing receipt](Evidence/OPORTAL_HOSTED_PERSONAL_OVERAGE_CONSENT_2026-12-06.md)
