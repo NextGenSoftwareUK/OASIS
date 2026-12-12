@@ -26,6 +26,8 @@ The WEB4-WEB10 Dockerfiles must:
 
 On `Development` and `master`, the seven private repository values in that branch's manifest must exactly match the parent repository's gitlinks. This makes the locally tested checkout and the Railway checkout identical without allowing Development revisions to leak into production.
 
+`HOLONET_SANDBOX_COMMIT` is separate from `HOLOCHAIN_COMMIT`. It pins only the HoloNET sandbox service that the WEB4 image builds from `HOLOCHAIN_REPO` (it uses the published HoloNET packages). WEB4's own HoloNET source stays at `HOLOCHAIN_COMMIT`, so either can move without the other.
+
 ## Keeping the pins in step (automatic)
 
 Moving a submodule gitlink without the matching pin means Railway keeps building the OLD source, so the change never ships (a Core fix once sat undeployed for a day this way).

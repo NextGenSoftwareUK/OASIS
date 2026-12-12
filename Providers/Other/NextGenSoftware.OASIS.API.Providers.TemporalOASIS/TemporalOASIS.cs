@@ -70,6 +70,8 @@ namespace NextGenSoftware.OASIS.API.Providers.TemporalOASIS
             public ProviderType QueryProviderType => Core.Enums.ProviderType.TemporalOASIS;
             public CosmicQueryCapabilities QueryCapabilities => BoundedIdentityCqlCompiler.Capabilities;
             public bool IsQuerySourceActivated => IsProviderActivated;
+            public bool AdmitsPublicIdentityLookup<T>(CosmicQuery<T> plan) where T : IHolon =>
+                query.AdmitsPublicIdentityLookup(plan);
 
             public override Task<OASISResult<bool>> ActivateProviderAsync() => ActivateQuerySourceAsync(default);
 

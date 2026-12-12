@@ -59,7 +59,7 @@ public sealed partial class MongoSubscriptionUsageRepository : ISandboxSubscript
             new("$sort", new BsonDocument { { "SandboxExpiresAtUtc", 1 }, { "_id", 1 } }),
             new("$lookup", new BsonDocument {
                 { "from", "subscription_usage_events" }, { "localField", "_id" }, { "foreignField", "UserId" },
-                { "pipeline", new BsonArray { new BsonDocument("$match", new BsonDocument("Status", new BsonDocument("$nin", new BsonArray { "settled", "expired" }))), new BsonDocument("$limit", 1) } },
+                { "pipeline", new BsonArray { new BsonDocument("$match", new BsonDocument("Status", new BsonDocument("$nin", new BsonArray { "settled", "expired", PlatformExposed, PlatformSettled }))), new BsonDocument("$limit", 1) } },
                 { "as", "SandboxPending" }
             }),
             new("$facet", new BsonDocument {
@@ -83,7 +83,7 @@ public sealed partial class MongoSubscriptionUsageRepository : ISandboxSubscript
                 // Authorize also writes this subscription document. Snapshot transactions serialize
                 // retirement against a concurrent reservation; unresolved work is never orphaned.
                 if (await _events.Find(session, entry => entry.UserId == record.UserId &&
-                    entry.Status != "settled" && entry.Status != "expired").Limit(1).AnyAsync(ct)) return false;
+                    entry.Status != "settled" && entry.Status != "expired" && entry.Status != PlatformExposed && entry.Status != PlatformSettled).Limit(1).AnyAsync(ct)) return false;
                 var deleted = await Subscriptions.DeleteOneAsync(session,
                     Builders<SubscriptionRecord>.Filter.Eq(value => value.UserId, record.UserId), cancellationToken: ct);
                 if (deleted.DeletedCount != 1) throw new SubscriptionUsageConflictException("Sandbox retirement did not delete its exact subscription.");
