@@ -1,0 +1,29 @@
+name: provider-endpoint-probe
+
+# Prints the HTTP status of public provider endpoints from a CI runner (read-only GETs, no keys).
+# Used to tell a dead endpoint from a network problem on a developer PC.
+on:
+  workflow_dispatch:
+  push:
+    branches: [Development]
+    paths:
+      - '.github/workflows/provider-endpoint-probe.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Probe endpoints
+        run: |
+          for u in \
+            https://relay.gelato.network/oracles/1/conversionRate \
+            https://api.gelato.digital/oracles/1/conversionRate \
+            https://api.gelato.digital/tasks/status/0x0000000000000000000000000000000000000000000000000000000000000000 \
+            https://api.gelato.digital/relays/v2/relay-chains \
+            https://query.main.net.espresso.network/v0/status/block-height; do
+            printf '%s ' "$u"; curl -s -m 25 -o /dev/null -w '%{http_code}\n' "$u" || echo "curl-failed"
+          done

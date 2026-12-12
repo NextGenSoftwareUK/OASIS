@@ -2,7 +2,7 @@ name: Popular providers native storage
 
 on:
   push:
-    branches: [Development, work/hd-matrix-wiring, work/hyperdrive-triad, 'work/cloud-hd-**']
+    branches: [Development, work/hd-matrix-wiring, work/hyperdrive-triad, 'work/cloud-hd-**', 'work/cosmic-cql-ton-public']
     paths:
       - '.github/workflows/popular-providers-native-storage.yml'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.CouchDBOASIS/**'
@@ -55,6 +55,7 @@ on:
       - 'Scripts/TestHosts/urbit_conn.py'
       - 'Providers/Other/TestProjects/NextGenSoftware.OASIS.API.Providers.DaprOASIS.IntegrationTests/**'
       - 'Providers/Social/NextGenSoftware.OASIS.API.Providers.NostrOASIS/**'
+      - 'Providers/Social/TestProjects/NextGenSoftware.OASIS.API.Providers.NostrOASIS.IntegrationTests/**'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.RadixOASIS/**'
       - 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.RadixOASIS.IntegrationTests/**'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.FastlyOASIS/**'
@@ -385,7 +386,7 @@ jobs:
               wait_for "curl -fsS -u Administrator:$password http://127.0.0.1:8093/query/service -d 'statement=SELECT 1'" ;;
           esac
           project="$(ls -d Providers/*/TestProjects/NextGenSoftware.OASIS.API.Providers.${PROVIDER}OASIS.IntegrationTests | head -1)"
-          export OASIS_NATIVE_STORAGE_FIXTURE="$fixture" OASIS_NATIVE_PASSWORD="$password"
+          export OASIS_NATIVE_STORAGE_FIXTURE="$fixture" OASIS_NATIVE_PASSWORD="$password" OASIS_CONFORMANCE_DIAGNOSTICS=1
           dotnet test "$project" -p:NativeStorageConformance=true --filter "FullyQualifiedName~${PROVIDER}NativeStorageConformanceTests" \
             -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=detailed"
           for mode in async sync; do
@@ -439,5 +440,13 @@ jobs:
               curl -fsS -H "Authorization: Bearer $OASIS_FASTLY_SERVICE_TOKEN" "http://127.0.0.1:$port/keys?prefix=" | jq -e '.keys == [] and .cursor == null' >/dev/null
             done
             echo "Both Viceroy KV stores are empty after the suite."
+          fi
+          # Providers listed in storage-native-cql.yml run their native CQL test there, with that workflow's own engine
+          # settings; every other provider with a CQL test runs it here.
+          if [[ -f "$project/${PROVIDER}NativeCqlTests.cs" ]] &&
+             ! grep -qE "^ +provider: \[(.*, )?${PROVIDER}(,.*)?\]" .github/workflows/storage-native-cql.yml; then
+            dotnet test "$project" -p:NativeStorageConformance=true --filter "FullyQualifiedName~${PROVIDER}NativeCqlTests"               -m:2 -nr:false -p:UseSharedCompilation=false --results-directory "$fixture/cql" --logger "trx;LogFileName=cql.trx"
+            grep -q 'total="1" executed="1" passed="1"' "$fixture/cql/cql.trx"
+            echo "$PROVIDER native CQL passed against its real backend."
           fi
           echo "$PROVIDER passed both storage modes against its real backend."

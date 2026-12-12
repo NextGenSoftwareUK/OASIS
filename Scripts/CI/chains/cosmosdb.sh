@@ -4,7 +4,7 @@
 set -euo pipefail
 settings="$1"
 docker run -d --name cosmosdb -p 127.0.0.1:8081:8081 -p 127.0.0.1:10250-10255:10250-10255 \
-  -e AZURE_COSMOS_EMULATOR_PARTITION_COUNT=3 -e AZURE_COSMOS_EMULATOR_ENABLE_DATA_PERSISTENCE=false -e AZURE_COSMOS_EMULATOR_IP_ADDRESS_OVERRIDE=127.0.0.1 \
+  -e AZURE_COSMOS_EMULATOR_PARTITION_COUNT=25 -e AZURE_COSMOS_EMULATOR_ENABLE_DATA_PERSISTENCE=false -e AZURE_COSMOS_EMULATOR_IP_ADDRESS_OVERRIDE=127.0.0.1 \
   mcr.microsoft.com/cosmosdb/linux/azure-cosmos-emulator:latest >/dev/null
 for attempt in $(seq 1 180); do
   if curl -fsSk https://127.0.0.1:8081/_explorer/emulator.pem -o "$RUNNER_TEMP/emulator.crt" && [[ -s "$RUNNER_TEMP/emulator.crt" ]]; then break; fi

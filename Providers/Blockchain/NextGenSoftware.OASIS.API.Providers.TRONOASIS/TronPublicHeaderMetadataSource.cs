@@ -32,6 +32,8 @@ public sealed class TronPublicHeaderMetadataSource : KeyValueStorageProviderBase
 
     public const string PublicGenesis = "00000000000000001ebf88508a03865c71d452e25f4d51194196a1d22b6653dc";
     public const string PublicEndpoint = "https://api.trongrid.io/walletsolidity/getblock";
+    /// <summary>PublicNode's SolidityNode: anonymous only, so a TronGrid reader key is never sent to it.</summary>
+    public const string PublicNodeEndpoint = "https://tron-rpc.publicnode.com/walletsolidity/getblock";
     private const string OwnedEndpoint = "https://tron-owned:8443/walletsolidity/getblock";
     private const string OwnedGenesis = "0000000000000000c93baa76a4a508f798a96f59156d9eb17ecede8ec845df2f";
 
@@ -94,7 +96,12 @@ public sealed class TronPublicHeaderMetadataSource : KeyValueStorageProviderBase
         var client = new HttpClient(transport);
         try
         {
-            if (readerKey != null) client.DefaultRequestHeaders.Add("TRON-PRO-API-KEY", readerKey);
+            if (readerKey != null)
+            {
+                if (root.GetProperty("rpcUrl").GetString() != PublicEndpoint)
+                    throw new ArgumentException("A TronGrid reader key is only sent to TronGrid.");
+                client.DefaultRequestHeaders.Add("TRON-PRO-API-KEY", readerKey);
+            }
             return new HeadersBackend(client,
                 new Uri(root.GetProperty("rpcUrl").GetString(), UriKind.Absolute),
                 blockHeights, root.GetProperty("sourceOwner").GetGuid(), true, owned);
@@ -226,7 +233,8 @@ public sealed class TronPublicHeaderMetadataSource : KeyValueStorageProviderBase
         {
             ArgumentNullException.ThrowIfNull(client);
             // This explicit public read profile stays outside the wallet registry.
-            if (endpoint == null || !endpoint.IsAbsoluteUri || endpoint.AbsoluteUri != (owned ? OwnedEndpoint : PublicEndpoint))
+            if (endpoint == null || !endpoint.IsAbsoluteUri || (owned ? endpoint.AbsoluteUri != OwnedEndpoint
+                : endpoint.AbsoluteUri != PublicEndpoint && endpoint.AbsoluteUri != PublicNodeEndpoint))
                 throw new ArgumentException("Explicit reviewed TRON SolidityNode endpoint required.");
             if (client.DefaultRequestHeaders.Authorization != null || owner == Guid.Empty)
                 throw new ArgumentException("A nonempty projection owner and a source without bearer credentials are required.");
