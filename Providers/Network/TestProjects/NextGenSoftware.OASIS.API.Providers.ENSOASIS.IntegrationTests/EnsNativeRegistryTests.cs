@@ -15,7 +15,7 @@ public class EnsNativeRegistryTests
         const string secondId = "eth";
         var connection = new NativeConnection
         {
-            ["rpcUrl"] = "https://ethereum-rpc.publicnode.com/", ["blockHeight"] = "26563388", ["names"] = secondId + "," + firstId
+            ["rpcUrl"] = "https://eth.drpc.org/", ["blockHeight"] = "26563388", ["names"] = secondId + "," + firstId
         };
         var reader = new EnsNativeRegistryReader();
         var sources = await reader.ListNativeDataSourcesAsync(connection);

@@ -10,7 +10,7 @@ public class CometBftNativeTransactionTests
     private const string Source = "committed-transactions";
 
     [DataTestMethod]
-    [DataRow("CosmosBlockChainOASIS", "https://cosmos-rpc.publicnode.com/", "cosmoshub-4",
+    [DataRow("CosmosBlockChainOASIS", "https://cosmos-rpc.polkachu.com/", "cosmoshub-4",
         "360f39e017791564263e9cf950e69547b239a7215cb8defec6cf9ed2f515fece", "67827284cab414930756f69731b13e28bf9bb338829b384b6e605bad238525b3", 34184315L, 105241L)]
     [DataRow("CelestiaOASIS", "https://celestia-rpc.publicnode.com/", "celestia",
         "77bd1b7b785665b38d75de2f37bfc86b0f1ba0ec12843ef5a91d404902ba272b", "95e7f3e5aa960cf2fbe0ce46c21a33c48db8ea7be349bb6039d83c5bb4d3d676", 16516880L, 1572389L)]

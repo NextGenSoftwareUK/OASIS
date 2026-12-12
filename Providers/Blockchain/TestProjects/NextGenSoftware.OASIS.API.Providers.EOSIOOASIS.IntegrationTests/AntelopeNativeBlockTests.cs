@@ -10,7 +10,7 @@ public class AntelopeNativeBlockTests
     [DataTestMethod]
     [DataRow("EOSIOOASIS", "https://eos.api.eosnation.io/",
         "1fd8d21b02c94323dd24f30e10adbc47ebafce1013d5cd5deca7bc92a408545a", "1fd8d21cbc9895f784f57aba238358753e6ccf65b800dabbf1f15e0a77c4fba2", 534303260L, "eoswuhan42bp", 2L)]
-    [DataRow("TelosOASIS", "https://telos.greymass.com/",
+    [DataRow("TelosOASIS", "https://telos.eosusa.io/",
         "1df94ed06cb76ec2194c1b641e85b7bd55c756f4a05f8749188e233bbeb06484", "1df94ed1d569bfdb557cfd88488a602d768f7293c4279cb1d1fb0a5d59bb57ee", 502877905L, "teloscentral", 2L)]
     public async Task ImportsExactIrreversibleBlocksAndProjectsReceipts(
         string provider, string endpoint, string firstId, string secondId, long height, string producer, long count)
