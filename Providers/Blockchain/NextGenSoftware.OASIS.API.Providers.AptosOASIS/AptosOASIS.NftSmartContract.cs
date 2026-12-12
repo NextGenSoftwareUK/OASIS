@@ -118,9 +118,10 @@ public partial class AptosOASIS
             return BridgeResult(null, true, "Withdrawal sender must match the configured Aptos signing account.");
         if (string.IsNullOrWhiteSpace(senderPrivateKey))
             return BridgeResult(null, true, "Withdrawal requires the Aptos sender private key.");
+        Ed25519Account suppliedAccount;
         try
         {
-            var suppliedAccount = new Ed25519Account(new Ed25519PrivateKey(senderPrivateKey, strict: false));
+            suppliedAccount = new Ed25519Account(new Ed25519PrivateKey(senderPrivateKey, strict: false));
             if (NormalizeAddress(suppliedAccount.Address.ToString()) != NormalizeAddress(senderAccountAddress))
                 return BridgeResult(null, true, "Withdrawal private key does not control the requested Aptos sender account.");
         }
@@ -128,14 +129,22 @@ public partial class AptosOASIS
         {
             return BridgeResult(null, true, $"Withdrawal private key is invalid: {ex.Message}");
         }
-        var sent = await SendTokenAsync(new SendWeb3TokenRequest { FromWalletAddress = senderAccountAddress, ToWalletAddress = _contractAddress, Amount = amount });
+        var sent = await SendTokenAsync(new SendWeb3TokenRequest { FromWalletAddress = senderAccountAddress, ToWalletAddress = _contractAddress, Amount = amount, OwnerPrivateKey = senderPrivateKey });
         return BridgeResult(sent.Result?.TransactionResult, sent.IsError, sent.Message);
     }
 
+    /// <summary>Bridge payout: the one transfer the configured (treasury) account signs.</summary>
     public async Task<OASISResult<BridgeTransactionResponse>> DepositAsync(decimal amount, string receiverAccountAddress)
     {
-        var sent = await SendTokenAsync(new SendWeb3TokenRequest { FromWalletAddress = _account.Address.ToString(), ToWalletAddress = receiverAccountAddress, Amount = amount });
-        return BridgeResult(sent.Result?.TransactionResult, sent.IsError, sent.Message);
+        try
+        {
+            EnsureTransactionAccount();
+            if (amount <= 0 || string.IsNullOrWhiteSpace(receiverAccountAddress))
+                return BridgeResult(null, true, "A positive amount and receiver address are required.");
+            var sent = await TransferAsync(_account, receiverAccountAddress, amount, null);
+            return BridgeResult(sent.Result?.TransactionResult, sent.IsError, sent.Message);
+        }
+        catch (Exception ex) { return BridgeResult(null, true, $"Error paying out Aptos deposit: {ex.Message}"); }
     }
 
     public async Task<OASISResult<BridgeTransactionStatus>> GetTransactionStatusAsync(string transactionHash, CancellationToken token = default)
