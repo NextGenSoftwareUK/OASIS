@@ -77,7 +77,7 @@ public class PolkadotOwnedTransferTests
         {
             var store = DispatchProxy.Create<IUsageOutboxStore, AttemptObserver>();
             using var provider = new PolkadotOASIS("http://127.0.0.1:1");
-            typeof(PolkadotOASIS).GetField("_isActivated", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(provider, true);
+            typeof(PolkadotOASIS).GetProperty("_isActivated", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(provider, true);
             typeof(PolkadotOASIS).GetProperty("ReportedGenesisHash")!.SetValue(provider, "0x" + new string('a', 64));
             using var cancellation = new CancellationTokenSource();
             var pipeName = "oasis-polkadot-test-finality-" + Guid.NewGuid().ToString("N");
