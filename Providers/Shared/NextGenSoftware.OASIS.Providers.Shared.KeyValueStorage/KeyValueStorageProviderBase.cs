@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -23,7 +23,7 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
     ///   holon/{id}, holon-parent/{parentId}/{id}
     /// The provider unique storage key for an avatar or holon is its id.
     /// </summary>
-    public abstract class KeyValueStorageProviderBase : OASISStorageProviderBase, IOASISStorageProvider, IOASISDBStorageProvider
+    public abstract partial class KeyValueStorageProviderBase : OASISStorageProviderBase, IOASISStorageProvider, IOASISDBStorageProvider
     {
         /// <summary>When true, every save keeps the record it replaces as a numbered version that loads can request by version.</summary>
         public bool IsVersionControlEnabled { get; set; }
@@ -403,6 +403,36 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
             catch (Exception ex) { return Fail<IEnumerable<IAvatar>>($"Error loading avatars: {ex.Message}", ex); }
         }
 
+        /// <summary>
+        /// IOASISNETProvider near-me over this store: avatars whose MetaData holds "Latitude"/"Longitude" (decimal degrees)
+        /// within <paramref name="radiusInMeters"/> of (geoLat, geoLong), given in micro-degrees as the interface defines.
+        /// Load failures are returned, never an empty success.
+        /// </summary>
+        public OASISResult<IEnumerable<IAvatar>> GetAvatarsNearMe(long geoLat, long geoLong, int radiusInMeters)
+        {
+            var result = new OASISResult<IEnumerable<IAvatar>>();
+            var all = LoadAllAvatars();
+            if (all.IsError || all.Result == null) { OASISErrorHandling.HandleError(ref result, $"Error loading avatars: {all.Message}", all.Exception); return result; }
+            result.Result = all.Result.Where(a => IsNear(a?.MetaData, geoLat, geoLong, radiusInMeters)).ToList();
+            return result;
+        }
+
+        /// <summary>Holons of <paramref name="Type"/> near (geoLat, geoLong); see <see cref="GetAvatarsNearMe"/>.</summary>
+        public OASISResult<IEnumerable<IHolon>> GetHolonsNearMe(long geoLat, long geoLong, int radiusInMeters, HolonType Type)
+        {
+            var result = new OASISResult<IEnumerable<IHolon>>();
+            var all = LoadAllHolons(Type);
+            if (all.IsError || all.Result == null) { OASISErrorHandling.HandleError(ref result, $"Error loading holons: {all.Message}", all.Exception); return result; }
+            result.Result = all.Result.Where(h => IsNear(h?.MetaData, geoLat, geoLong, radiusInMeters)).ToList();
+            return result;
+        }
+
+        private static bool IsNear(IDictionary<string, object> md, long geoLat, long geoLong, int radiusInMeters)
+            => md != null && md.TryGetValue("Latitude", out var x) && md.TryGetValue("Longitude", out var y)
+               && double.TryParse(x?.ToString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var lat)
+               && double.TryParse(y?.ToString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var lon)
+               && GeoHelper.CalculateDistance(geoLat / 1e6d, geoLong / 1e6d, lat, lon) <= radiusInMeters;
+
         public override OASISResult<IEnumerable<IAvatar>> LoadAllAvatars(int version = 0) => LoadAllAvatarsAsync(version).GetAwaiter().GetResult();
 
         /// <summary>Provider credential admission boundary; record-history reads remain independent.</summary>
@@ -701,6 +731,7 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
                 ValidateCaller();
                 if(conditional==null)await PutAcknowledgedAsync(recordKey,OasisJson.Serialize(holon),acknowledged);
                 else await PutObservedAcknowledgedAsync(conditional,recordKey,OasisJson.Serialize(holon),observed,acknowledged);
+                await SyncSearchMirrorAsync(holon);
                 ValidateCaller();
                 if(nextParentKey!=null){
                     if(conditional==null)await PutAcknowledgedAsync(nextParentKey,holon.Id.ToString(),acknowledged);
@@ -984,6 +1015,9 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
         public override OASISResult<IEnumerable<IHolon>> LoadHolonsByMetaData(Dictionary<string, string> metaKeyValuePairs, MetaKeyValuePairMatchMode metaKeyValuePairMatchMode, HolonType type = HolonType.All, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
             => LoadHolonsByMetaDataAsync(metaKeyValuePairs, metaKeyValuePairMatchMode, type, loadChildren, recursive, maxChildDepth, curentChildDepth, continueOnError, loadChildrenFromProvider, version).GetAwaiter().GetResult();
 
+        /// <summary>Called inside every save and delete after the canonical record is written. Providers that keep a derived search copy of public holons override it; it must throw when the copy cannot be made to match, so the write reports the failure. Default: no search copy.</summary>
+        protected virtual Task SyncSearchMirrorAsync(IHolon canonical,bool removed=false)=>Task.CompletedTask;
+
         public override Task<OASISResult<IHolon>> DeleteHolonAsync(Guid id)=>DeleteHolonRecordAsync(id,false);
 
         protected Task<OASISResult<IHolon>> DeleteHolonRecordAsync(string key,bool softDelete)
@@ -1008,6 +1042,7 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
                         await StampVersionAsync(key,proposal,holon,acknowledged);
                         await PutAcknowledgedAsync(key,OasisJson.Serialize(proposal),acknowledged);
                     }else await WriteObservedLifecycleAsync(key,proposal,holon,observed,conditional,acknowledged);
+                    await SyncSearchMirrorAsync(proposal);
                     return new OASISResult<IHolon>(proposal){IsDeleted=true,DeletedCount=1};
                 }
                 if(conditional==null){
@@ -1032,6 +1067,7 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
                     foreach(var link in links)await DeleteObservedAcknowledgedAsync(conditional,link.Key,link.Value,acknowledged);
                     foreach(var version in versions)await DeleteObservedAcknowledgedAsync(conditional,version.Key,version.Observation,acknowledged);
                 }
+                await SyncSearchMirrorAsync(holon,removed:true);
                 return new OASISResult<IHolon>(holon) { IsDeleted = true, DeletedCount=1, Message = $"Holon {id} deleted from {Name}." };
             }
             catch (Exception ex) { return Fail<IHolon>($"Error deleting holon {id}: {ex.Message}",acknowledged.Count>0 ? new KeyValuePartialMutationException(StorageType,acknowledged,ex):ex); }
