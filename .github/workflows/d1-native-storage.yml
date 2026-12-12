@@ -6,6 +6,8 @@ on:
     paths:
       - '.github/workflows/d1-native-storage.yml'
       - 'Scripts/TestHosts/run_d1_native.py'
+      - 'Providers/Cloud/NextGenSoftware.OASIS.API.Providers.CloudflareD1OASIS/**'
+      - 'Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.CloudflareD1OASIS.IntegrationTests/**'
       - 'Providers/Shared/TestSupport/HyperDriveFeatureConformance.cs'
   workflow_dispatch:
   workflow_call:

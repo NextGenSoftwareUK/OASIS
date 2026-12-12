@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="NextGenSoftware.OASIS.Contracts" HintPath="$(OasisReferences)/NextGenSoftware.OASIS.Contracts.dll" />
+    <Reference Include="Temporalio" HintPath="$(OasisReferences)/Temporalio.dll" />
+    <Reference Include="NextGenSoftware.OASIS.API.Core" HintPath="$(OasisReferences)/NextGenSoftware.OASIS.API.Core.dll" />
+    <Reference Include="NextGenSoftware.OASIS.API.Providers.TemporalOASIS" HintPath="$(OasisReferences)/NextGenSoftware.OASIS.API.Providers.TemporalOASIS.dll" />
+    <Reference Include="NextGenSoftware.OASIS.Common" HintPath="$(OasisReferences)/NextGenSoftware.OASIS.Common.dll" />
+  </ItemGroup>
+</Project>

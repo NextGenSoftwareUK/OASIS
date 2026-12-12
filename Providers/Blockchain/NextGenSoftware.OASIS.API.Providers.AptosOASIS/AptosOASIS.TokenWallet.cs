@@ -53,31 +53,46 @@ public partial class AptosOASIS
         try
         {
             if (!_isActivated) return TxError("Aptos provider is not activated.");
-            EnsureTransactionAccount();
             if (request.Amount <= 0 || string.IsNullOrWhiteSpace(request.ToWalletAddress)) return TxError("A positive amount and destination address are required.");
-            var sender = _account.Address.ToString();
-            if (!string.IsNullOrWhiteSpace(request.FromWalletAddress) && NormalizeAddress(request.FromWalletAddress) != NormalizeAddress(sender))
-                return TxError("FromWalletAddress does not match the configured Aptos signing account.");
-
-            if (string.IsNullOrWhiteSpace(request.FromTokenAddress) || request.FromTokenAddress == "0x1::aptos_coin::AptosCoin")
-            {
-                var octas = checked((ulong)decimal.Round(request.Amount * 100_000_000m, 0, MidpointRounding.AwayFromZero));
-                var hash = await ExecuteEntryFunctionAsync("0x1::aptos_account::transfer", Array.Empty<object>(), request.ToWalletAddress, octas);
-                return TxOk(hash, "APT transferred by an Aptos SDK signed transaction.");
-            }
-
-            var state = await GetRecordAsync<AptosTokenState>(TokenRecordType, request.FromTokenAddress);
-            if (state == null) return TxError($"Custom Aptos token '{request.FromTokenAddress}' was not found.");
-            if (state.Locked) return TxError($"Custom Aptos token '{state.Symbol}' is locked.");
-            sender = NormalizeAddress(sender); var receiver = NormalizeAddress(request.ToWalletAddress);
-            state.Balances.TryGetValue(sender, out var senderBalance);
-            if (senderBalance < request.Amount) return TxError("Insufficient custom token balance.");
-            state.Balances[sender] = senderBalance - request.Amount;
-            state.Balances.TryGetValue(receiver, out var receiverBalance); state.Balances[receiver] = receiverBalance + request.Amount;
-            var customHash = await UpsertRecordWithHashAsync(TokenRecordType, state.Symbol, state);
-            return TxOk(customHash, "Custom OASIS token transferred in Aptos Move storage.");
+            // A requested send is signed only by the key the request supplies. The configured account never signs one:
+            // it would pay from the platform's own funds for whoever named its public address as the sender.
+            if (string.IsNullOrWhiteSpace(request.OwnerPrivateKey))
+                return TxError("An Aptos send must be signed with the sender's private key (OwnerPrivateKey).");
+            Ed25519Account signer;
+            try { signer = new Ed25519Account(new Ed25519PrivateKey(request.OwnerPrivateKey, strict: false)); }
+            catch (Exception ex) { return TxError($"OwnerPrivateKey is not a valid Aptos private key: {ex.Message}", ex); }
+            if (!string.IsNullOrWhiteSpace(request.FromWalletAddress)
+                && NormalizeAddress(request.FromWalletAddress) != NormalizeAddress(signer.Address.ToString()))
+                return TxError("OwnerPrivateKey does not control FromWalletAddress.");
+            return await TransferAsync(signer, request.ToWalletAddress, request.Amount, request.FromTokenAddress);
         }
         catch (Exception ex) { return TxError($"Error sending Aptos token: {ex.Message}", ex); }
+    }
+
+    /// <summary>Moves APT, or a custom OASIS token, from <paramref name="signer"/>'s address.</summary>
+    private async Task<OASISResult<ITransactionResponse>> TransferAsync(Ed25519Account signer, string toWalletAddress,
+        decimal amount, string tokenAddress)
+    {
+        if (string.IsNullOrWhiteSpace(tokenAddress) || tokenAddress == "0x1::aptos_coin::AptosCoin")
+        {
+            var octas = checked((ulong)decimal.Round(amount * 100_000_000m, 0, MidpointRounding.AwayFromZero));
+            var hash = await ExecuteEntryFunctionAsync(signer, "0x1::aptos_account::transfer", Array.Empty<object>(), toWalletAddress, octas);
+            return TxOk(hash, "APT transferred by an Aptos SDK signed transaction.");
+        }
+
+        // The custom-token ledger is OASIS Move storage that the configured account maintains. The signer's key has
+        // proved it controls the sender address, so only that address is debited.
+        EnsureTransactionAccount();
+        var state = await GetRecordAsync<AptosTokenState>(TokenRecordType, tokenAddress);
+        if (state == null) return TxError($"Custom Aptos token '{tokenAddress}' was not found.");
+        if (state.Locked) return TxError($"Custom Aptos token '{state.Symbol}' is locked.");
+        var sender = NormalizeAddress(signer.Address.ToString()); var receiver = NormalizeAddress(toWalletAddress);
+        state.Balances.TryGetValue(sender, out var senderBalance);
+        if (senderBalance < amount) return TxError("Insufficient custom token balance.");
+        state.Balances[sender] = senderBalance - amount;
+        state.Balances.TryGetValue(receiver, out var receiverBalance); state.Balances[receiver] = receiverBalance + amount;
+        var customHash = await UpsertRecordWithHashAsync(TokenRecordType, state.Symbol, state);
+        return TxOk(customHash, "Custom OASIS token transferred in Aptos Move storage.");
     }
 
     public OASISResult<ITransactionResponse> MintToken(IMintWeb3TokenRequest request) => MintTokenAsync(request).Result;
