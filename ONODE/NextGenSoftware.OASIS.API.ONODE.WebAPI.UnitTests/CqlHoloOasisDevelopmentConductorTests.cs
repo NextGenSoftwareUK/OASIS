@@ -24,6 +24,7 @@ public sealed class HoloOasisLinuxConductorFactAttribute : FactAttribute
     }
 }
 
+[Collection("COSMIC hosted global state")]
 public sealed class CqlHoloOasisDevelopmentConductorTests
 {
     [Fact]

@@ -17,7 +17,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ONION_Protocol
     /// the process, so the onion operator only ever stores ciphertext. Storage semantics are those of the shared
     /// <see cref="KeyValueStorageProviderBase"/>; the onion route is the only transport difference.
     /// </summary>
-    public class OnionOASIS : KeyValueStorageProviderBase, IOASISStorageProvider, IOASISDBStorageProvider
+    public partial class OnionOASIS : KeyValueStorageProviderBase, IOASISStorageProvider, IOASISDBStorageProvider
     {
         /// <param name="onionServiceUrl">The onion service URL, e.g. <c>http://&lt;56 chars&gt;.onion</c>.</param>
         /// <param name="serviceToken">The storage service's bearer token.</param>
