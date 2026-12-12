@@ -22,7 +22,7 @@ namespace NextGenSoftware.OASIS.API.Providers.CeramicOASIS
     /// Setup: <c>npm ci</c> in StorageService, then
     /// <c>OASIS_CERAMIC_STORAGE_TOKEN=... node storage-service.mjs &lt;data dir&gt; &lt;port&gt; &lt;ceramic-one URL&gt;</c>.
     /// </summary>
-    public class CeramicOASIS : KeyValueStorageProviderBase, IOASISStorageProvider, IOASISNETProvider
+    public partial class CeramicOASIS : KeyValueStorageProviderBase, IOASISStorageProvider, IOASISNETProvider
     {
         /// <param name="serviceUrl">Ceramic storage service URL, e.g. <c>http://127.0.0.1:18931</c>.</param>
         /// <param name="serviceToken">The service's bearer token.</param>
@@ -46,18 +46,5 @@ namespace NextGenSoftware.OASIS.API.Providers.CeramicOASIS
                 new StorageServiceKeyValueBackend(serviceUrl, serviceToken, "Ceramic storage service", "k"), encryptionKey, compress: true);
         }
 
-        OASISResult<IEnumerable<IAvatar>> IOASISNETProvider.GetAvatarsNearMe(long geoLat, long geoLong, int radiusInMeters)
-        {
-            var result = new OASISResult<IEnumerable<IAvatar>>();
-            OASISErrorHandling.HandleError(ref result, "CeramicOASIS: Geolocation is not supported.");
-            return result;
-        }
-
-        OASISResult<IEnumerable<IHolon>> IOASISNETProvider.GetHolonsNearMe(long geoLat, long geoLong, int radiusInMeters, HolonType type)
-        {
-            var result = new OASISResult<IEnumerable<IHolon>>();
-            OASISErrorHandling.HandleError(ref result, "CeramicOASIS: Geolocation is not supported.");
-            return result;
-        }
     }
 }

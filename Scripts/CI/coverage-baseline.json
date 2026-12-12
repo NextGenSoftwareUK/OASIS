@@ -1,0 +1,1730 @@
+{
+ "Ipfs.Core": {
+  "branch_rate": 0.0,
+  "branches": 456,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 1633,
+  "lines_covered": 0
+ },
+ "Ipfs.Http.Client": {
+  "branch_rate": 0.0,
+  "branches": 244,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 1002,
+  "lines_covered": 0
+ },
+ "Neo4j.Driver": {
+  "branch_rate": 1.19,
+  "branches": 2261,
+  "branches_covered": 27,
+  "line_rate": 4.52,
+  "lines": 5801,
+  "lines_covered": 262
+ },
+ "NextGenSoftware.CLI.Engine": {
+  "branch_rate": 0.0,
+  "branches": 330,
+  "branches_covered": 0,
+  "line_rate": 3.08,
+  "lines": 746,
+  "lines_covered": 23
+ },
+ "NextGenSoftware.ErrorHandling": {
+  "branch_rate": 100.0,
+  "branches": 0,
+  "branches_covered": 0,
+  "line_rate": 100.0,
+  "lines": 2,
+  "lines_covered": 2
+ },
+ "NextGenSoftware.Holochain.HoloNET.Client": {
+  "branch_rate": 0.0,
+  "branches": 2614,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 4754,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.Holochain.HoloNET.ORM": {
+  "branch_rate": 0.0,
+  "branches": 1214,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 1717,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.Logging": {
+  "branch_rate": 1.63,
+  "branches": 123,
+  "branches_covered": 2,
+  "line_rate": 4.57,
+  "lines": 175,
+  "lines_covered": 8
+ },
+ "NextGenSoftware.Logging.NLog": {
+  "branch_rate": 0.0,
+  "branches": 5,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 13,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Contracts": {
+  "branch_rate": 0.0,
+  "branches": 50,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 189,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Core": {
+  "branch_rate": 37.73,
+  "branches": 59738,
+  "branches_covered": 22539,
+  "line_rate": 41.72,
+  "lines": 64131,
+  "lines_covered": 26754
+ },
+ "NextGenSoftware.OASIS.API.DNA": {
+  "branch_rate": 16.67,
+  "branches": 216,
+  "branches_covered": 36,
+  "line_rate": 47.51,
+  "lines": 1383,
+  "lines_covered": 657
+ },
+ "NextGenSoftware.OASIS.API.Native.Integrated.EndPoint": {
+  "branch_rate": 12.4,
+  "branches": 242,
+  "branches_covered": 30,
+  "line_rate": 11.69,
+  "lines": 462,
+  "lines_covered": 54
+ },
+ "NextGenSoftware.OASIS.API.ONODE.Core": {
+  "branch_rate": 5.25,
+  "branches": 13782,
+  "branches_covered": 724,
+  "line_rate": 7.43,
+  "lines": 30583,
+  "lines_covered": 2273
+ },
+ "NextGenSoftware.OASIS.API.Providers.AWSOASIS": {
+  "branch_rate": 100.0,
+  "branches": 0,
+  "branches_covered": 0,
+  "line_rate": 88.89,
+  "lines": 9,
+  "lines_covered": 8
+ },
+ "NextGenSoftware.OASIS.API.Providers.AWSS3OASIS": {
+  "branch_rate": 0.0,
+  "branches": 130,
+  "branches_covered": 0,
+  "line_rate": 4.91,
+  "lines": 163,
+  "lines_covered": 8
+ },
+ "NextGenSoftware.OASIS.API.Providers.AbstractOASIS": {
+  "branch_rate": 0.0,
+  "branches": 2,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 18,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.ActivityPubOASIS": {
+  "branch_rate": 2.8,
+  "branches": 786,
+  "branches_covered": 22,
+  "line_rate": 7.47,
+  "lines": 910,
+  "lines_covered": 68
+ },
+ "NextGenSoftware.OASIS.API.Providers.AkashOASIS": {
+  "branch_rate": 0.0,
+  "branches": 290,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 411,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.AlgoliaOASIS": {
+  "branch_rate": 0.0,
+  "branches": 404,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 416,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.AlgorandOASIS": {
+  "branch_rate": 0.0,
+  "branches": 1119,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 1691,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.AppwriteOASIS": {
+  "branch_rate": 0.0,
+  "branches": 92,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 113,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.AptosOASIS": {
+  "branch_rate": 0.0,
+  "branches": 590,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 998,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.ArangoDBOASIS": {
+  "branch_rate": 2.82,
+  "branches": 780,
+  "branches_covered": 22,
+  "line_rate": 6.22,
+  "lines": 836,
+  "lines_covered": 52
+ },
+ "NextGenSoftware.OASIS.API.Providers.ArbitrumOASIS": {
+  "branch_rate": 0.0,
+  "branches": 1206,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 2447,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.ArcadeDBOASIS": {
+  "branch_rate": 3.29,
+  "branches": 700,
+  "branches_covered": 23,
+  "line_rate": 5.26,
+  "lines": 912,
+  "lines_covered": 48
+ },
+ "NextGenSoftware.OASIS.API.Providers.ArweaveOASIS": {
+  "branch_rate": 0.0,
+  "branches": 596,
+  "branches_covered": 0,
+  "line_rate": 2.04,
+  "lines": 784,
+  "lines_covered": 16
+ },
+ "NextGenSoftware.OASIS.API.Providers.AvalancheOASIS": {
+  "branch_rate": 0.0,
+  "branches": 750,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 2233,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.AxelarOASIS": {
+  "branch_rate": 0.0,
+  "branches": 273,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 367,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.AzureCosmosDBOASIS": {
+  "branch_rate": 1.08,
+  "branches": 1387,
+  "branches_covered": 15,
+  "line_rate": 3.8,
+  "lines": 1631,
+  "lines_covered": 62
+ },
+ "NextGenSoftware.OASIS.API.Providers.AzureStorageOASIS": {
+  "branch_rate": 2.44,
+  "branches": 1026,
+  "branches_covered": 25,
+  "line_rate": 4.48,
+  "lines": 1139,
+  "lines_covered": 51
+ },
+ "NextGenSoftware.OASIS.API.Providers.BNBChainOASIS": {
+  "branch_rate": 0.0,
+  "branches": 708,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 2670,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.BaseOASIS": {
+  "branch_rate": 0.0,
+  "branches": 756,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 2103,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.BerachainOASIS": {
+  "branch_rate": 0.0,
+  "branches": 2,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 18,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.BigQueryOASIS": {
+  "branch_rate": 3.16,
+  "branches": 760,
+  "branches_covered": 24,
+  "line_rate": 4.67,
+  "lines": 942,
+  "lines_covered": 44
+ },
+ "NextGenSoftware.OASIS.API.Providers.BitcoinOASIS": {
+  "branch_rate": 0.0,
+  "branches": 1744,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 2690,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.BittensorOASIS": {
+  "branch_rate": 0.0,
+  "branches": 276,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 518,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.BlockStackOASIS": {
+  "branch_rate": 0.0,
+  "branches": 946,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 1833,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS": {
+  "branch_rate": 32.62,
+  "branches": 374,
+  "branches_covered": 122,
+  "line_rate": 42.51,
+  "lines": 367,
+  "lines_covered": 156
+ },
+ "NextGenSoftware.OASIS.API.Providers.BlueSkyOASIS": {
+  "branch_rate": 0.0,
+  "branches": 350,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 486,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.CardanoOASIS": {
+  "branch_rate": 0.0,
+  "branches": 738,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 1625,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.CassandraOASIS": {
+  "branch_rate": 8.15,
+  "branches": 454,
+  "branches_covered": 37,
+  "line_rate": 10.58,
+  "lines": 586,
+  "lines_covered": 62
+ },
+ "NextGenSoftware.OASIS.API.Providers.CelestiaOASIS": {
+  "branch_rate": 0.0,
+  "branches": 332,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 388,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS": {
+  "branch_rate": 0.0,
+  "branches": 408,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 848,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.ChainflipOASIS": {
+  "branch_rate": 0.0,
+  "branches": 223,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 272,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.ChromaOASIS": {
+  "branch_rate": 0.14,
+  "branches": 697,
+  "branches_covered": 1,
+  "line_rate": 2.07,
+  "lines": 917,
+  "lines_covered": 19
+ },
+ "NextGenSoftware.OASIS.API.Providers.CivicOASIS": {
+  "branch_rate": 0.0,
+  "branches": 68,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 184,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.ClickHouseOASIS": {
+  "branch_rate": 0.0,
+  "branches": 1078,
+  "branches_covered": 0,
+  "line_rate": 0.72,
+  "lines": 1256,
+  "lines_covered": 9
+ },
+ "NextGenSoftware.OASIS.API.Providers.CloudflareD1OASIS": {
+  "branch_rate": 1.29,
+  "branches": 232,
+  "branches_covered": 3,
+  "line_rate": 6.31,
+  "lines": 301,
+  "lines_covered": 19
+ },
+ "NextGenSoftware.OASIS.API.Providers.CloudflareOASIS": {
+  "branch_rate": 0.0,
+  "branches": 98,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 135,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.CloudinaryOASIS": {
+  "branch_rate": 0.0,
+  "branches": 504,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 580,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.CockroachDBOASIS": {
+  "branch_rate": 100.0,
+  "branches": 0,
+  "branches_covered": 0,
+  "line_rate": 25.0,
+  "lines": 4,
+  "lines_covered": 1
+ },
+ "NextGenSoftware.OASIS.API.Providers.ConnextOASIS": {
+  "branch_rate": 0.0,
+  "branches": 332,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 525,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.ConvexOASIS": {
+  "branch_rate": 0.0,
+  "branches": 138,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 132,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.CosmosBlockChainOASIS": {
+  "branch_rate": 3.23,
+  "branches": 1270,
+  "branches_covered": 41,
+  "line_rate": 3.8,
+  "lines": 1499,
+  "lines_covered": 57
+ },
+ "NextGenSoftware.OASIS.API.Providers.CouchDBOASIS": {
+  "branch_rate": 3.1,
+  "branches": 903,
+  "branches_covered": 28,
+  "line_rate": 4.3,
+  "lines": 1116,
+  "lines_covered": 48
+ },
+ "NextGenSoftware.OASIS.API.Providers.CouchbaseOASIS": {
+  "branch_rate": 6.88,
+  "branches": 494,
+  "branches_covered": 34,
+  "line_rate": 7.88,
+  "lines": 660,
+  "lines_covered": 52
+ },
+ "NextGenSoftware.OASIS.API.Providers.DaprOASIS": {
+  "branch_rate": 0.0,
+  "branches": 96,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 109,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.DecentralandOASIS": {
+  "branch_rate": 0.0,
+  "branches": 244,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 406,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.DenoDeployOASIS": {
+  "branch_rate": 1.02,
+  "branches": 982,
+  "branches_covered": 10,
+  "line_rate": 1.55,
+  "lines": 1617,
+  "lines_covered": 25
+ },
+ "NextGenSoftware.OASIS.API.Providers.DiscordOASIS": {
+  "branch_rate": 0.0,
+  "branches": 254,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 459,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.DragonflyOASIS": {
+  "branch_rate": 100.0,
+  "branches": 0,
+  "branches_covered": 0,
+  "line_rate": 60.0,
+  "lines": 10,
+  "lines_covered": 6
+ },
+ "NextGenSoftware.OASIS.API.Providers.DruidOASIS": {
+  "branch_rate": 0.0,
+  "branches": 62,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 109,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.DuckDBOASIS": {
+  "branch_rate": 0.0,
+  "branches": 974,
+  "branches_covered": 0,
+  "line_rate": 0.7,
+  "lines": 1147,
+  "lines_covered": 8
+ },
+ "NextGenSoftware.OASIS.API.Providers.DynamoDBOASIS": {
+  "branch_rate": 2.18,
+  "branches": 1831,
+  "branches_covered": 40,
+  "line_rate": 2.79,
+  "lines": 2290,
+  "lines_covered": 64
+ },
+ "NextGenSoftware.OASIS.API.Providers.EASOASIS": {
+  "branch_rate": 0.0,
+  "branches": 60,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 201,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.ENSOASIS": {
+  "branch_rate": 0.0,
+  "branches": 262,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 395,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.ENSOffchainOASIS": {
+  "branch_rate": 0.0,
+  "branches": 220,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 428,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.EOSIOOASIS": {
+  "branch_rate": 0.0,
+  "branches": 1480,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 4661,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.EclipseOASIS": {
+  "branch_rate": 0.0,
+  "branches": 264,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 338,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.EigenLayerOASIS": {
+  "branch_rate": 0.0,
+  "branches": 186,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 345,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.ElasticsearchOASIS": {
+  "branch_rate": 4.33,
+  "branches": 623,
+  "branches_covered": 27,
+  "line_rate": 6.3,
+  "lines": 857,
+  "lines_covered": 54
+ },
+ "NextGenSoftware.OASIS.API.Providers.ElrondOASIS": {
+  "branch_rate": 0.0,
+  "branches": 740,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 1672,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.EspressoSystemsOASIS": {
+  "branch_rate": 0.0,
+  "branches": 198,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 322,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.EthereumOASIS": {
+  "branch_rate": 0.0,
+  "branches": 1686,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 2721,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.FantomOASIS": {
+  "branch_rate": 0.0,
+  "branches": 658,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 2005,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.FastlyOASIS": {
+  "branch_rate": 0.0,
+  "branches": 88,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 110,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.FhenixOASIS": {
+  "branch_rate": 0.0,
+  "branches": 134,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 200,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.FilecoinOASIS": {
+  "branch_rate": 0.0,
+  "branches": 6,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 25,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.FirebaseOASIS": {
+  "branch_rate": 3.45,
+  "branches": 696,
+  "branches_covered": 24,
+  "line_rate": 7.17,
+  "lines": 934,
+  "lines_covered": 67
+ },
+ "NextGenSoftware.OASIS.API.Providers.FlowOASIS": {
+  "branch_rate": 0.0,
+  "branches": 210,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 321,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.FlyIOOASIS": {
+  "branch_rate": 50.0,
+  "branches": 2,
+  "branches_covered": 1,
+  "line_rate": 90.91,
+  "lines": 11,
+  "lines_covered": 10
+ },
+ "NextGenSoftware.OASIS.API.Providers.GOMapOASIS": {
+  "branch_rate": 0.0,
+  "branches": 248,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 349,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.GUNOASIS": {
+  "branch_rate": 0.0,
+  "branches": 94,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 122,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.GarnetOASIS": {
+  "branch_rate": 100.0,
+  "branches": 0,
+  "branches_covered": 0,
+  "line_rate": 60.0,
+  "lines": 10,
+  "lines_covered": 6
+ },
+ "NextGenSoftware.OASIS.API.Providers.GoogleCloudOASIS": {
+  "branch_rate": 1.32,
+  "branches": 1817,
+  "branches_covered": 24,
+  "line_rate": 2.02,
+  "lines": 2373,
+  "lines_covered": 48
+ },
+ "NextGenSoftware.OASIS.API.Providers.HashgraphOASIS": {
+  "branch_rate": 0.0,
+  "branches": 2040,
+  "branches_covered": 0,
+  "line_rate": 0.21,
+  "lines": 2408,
+  "lines_covered": 5
+ },
+ "NextGenSoftware.OASIS.API.Providers.HoloOASIS": {
+  "branch_rate": 0.0,
+  "branches": 1892,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 3472,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.HolonymOASIS": {
+  "branch_rate": 0.0,
+  "branches": 172,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 220,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.HyperlaneOASIS": {
+  "branch_rate": 0.0,
+  "branches": 168,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 255,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.IPFSOASIS": {
+  "branch_rate": 1.58,
+  "branches": 1264,
+  "branches_covered": 20,
+  "line_rate": 3.03,
+  "lines": 1752,
+  "lines_covered": 53
+ },
+ "NextGenSoftware.OASIS.API.Providers.ImmutableZkEVMOASIS": {
+  "branch_rate": 0.0,
+  "branches": 2,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 19,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.InfluxDBOASIS": {
+  "branch_rate": 4.77,
+  "branches": 503,
+  "branches_covered": 24,
+  "line_rate": 7.74,
+  "lines": 633,
+  "lines_covered": 49
+ },
+ "NextGenSoftware.OASIS.API.Providers.IntelOpenVINOOASIS": {
+  "branch_rate": 0.0,
+  "branches": 138,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 246,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.KeyDBOASIS": {
+  "branch_rate": 100.0,
+  "branches": 0,
+  "branches_covered": 0,
+  "line_rate": 37.5,
+  "lines": 16,
+  "lines_covered": 6
+ },
+ "NextGenSoftware.OASIS.API.Providers.LanceDBOASIS": {
+  "branch_rate": 0.0,
+  "branches": 324,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 412,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.LayerZeroOASIS": {
+  "branch_rate": 0.0,
+  "branches": 74,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 232,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.LayerZeroV2OASIS": {
+  "branch_rate": 0.0,
+  "branches": 208,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 269,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.LensOASIS": {
+  "branch_rate": 0.0,
+  "branches": 504,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 602,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.LineaOASIS": {
+  "branch_rate": 0.0,
+  "branches": 2,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 18,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.LitestreamOASIS": {
+  "branch_rate": 0.0,
+  "branches": 747,
+  "branches_covered": 0,
+  "line_rate": 1.14,
+  "lines": 700,
+  "lines_covered": 8
+ },
+ "NextGenSoftware.OASIS.API.Providers.LivepeerOASIS": {
+  "branch_rate": 0.0,
+  "branches": 182,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 306,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.LocalFileOASIS": {
+  "branch_rate": 0.22,
+  "branches": 912,
+  "branches_covered": 2,
+  "line_rate": 1.3,
+  "lines": 1460,
+  "lines_covered": 19
+ },
+ "NextGenSoftware.OASIS.API.Providers.MapLibreOASIS": {
+  "branch_rate": 0.0,
+  "branches": 179,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 217,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.MatrixOASIS": {
+  "branch_rate": 3.32,
+  "branches": 422,
+  "branches_covered": 14,
+  "line_rate": 5.1,
+  "lines": 490,
+  "lines_covered": 25
+ },
+ "NextGenSoftware.OASIS.API.Providers.MeilisearchOASIS": {
+  "branch_rate": 0.25,
+  "branches": 794,
+  "branches_covered": 2,
+  "line_rate": 1.32,
+  "lines": 912,
+  "lines_covered": 12
+ },
+ "NextGenSoftware.OASIS.API.Providers.MidenOASIS": {
+  "branch_rate": 0.0,
+  "branches": 870,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 1688,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.MilvusOASIS": {
+  "branch_rate": 3.05,
+  "branches": 786,
+  "branches_covered": 24,
+  "line_rate": 4.23,
+  "lines": 1016,
+  "lines_covered": 43
+ },
+ "NextGenSoftware.OASIS.API.Providers.MinIOOASIS": {
+  "branch_rate": 45.0,
+  "branches": 20,
+  "branches_covered": 9,
+  "line_rate": 51.35,
+  "lines": 37,
+  "lines_covered": 19
+ },
+ "NextGenSoftware.OASIS.API.Providers.MonadOASIS": {
+  "branch_rate": 0.0,
+  "branches": 2,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 18,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.MongoDBOASIS": {
+  "branch_rate": 0.52,
+  "branches": 10532,
+  "branches_covered": 55,
+  "line_rate": 1.29,
+  "lines": 14731,
+  "lines_covered": 190
+ },
+ "NextGenSoftware.OASIS.API.Providers.NATSJetStreamOASIS": {
+  "branch_rate": 1.58,
+  "branches": 380,
+  "branches_covered": 6,
+  "line_rate": 4.55,
+  "lines": 418,
+  "lines_covered": 19
+ },
+ "NextGenSoftware.OASIS.API.Providers.NEAROASIS": {
+  "branch_rate": 0.0,
+  "branches": 1582,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 1999,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.Neo4jOASIS": {
+  "branch_rate": 0.56,
+  "branches": 7528,
+  "branches_covered": 42,
+  "line_rate": 1.53,
+  "lines": 8023,
+  "lines_covered": 123
+ },
+ "NextGenSoftware.OASIS.API.Providers.NeonOASIS": {
+  "branch_rate": 58.33,
+  "branches": 12,
+  "branches_covered": 7,
+  "line_rate": 61.11,
+  "lines": 18,
+  "lines_covered": 11
+ },
+ "NextGenSoftware.OASIS.API.Providers.NetlifyBlobsOASIS": {
+  "branch_rate": 0.0,
+  "branches": 66,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 81,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.NileOASIS": {
+  "branch_rate": 8.33,
+  "branches": 12,
+  "branches_covered": 1,
+  "line_rate": 26.83,
+  "lines": 41,
+  "lines_covered": 11
+ },
+ "NextGenSoftware.OASIS.API.Providers.NostrOASIS": {
+  "branch_rate": 0.37,
+  "branches": 539,
+  "branches_covered": 2,
+  "line_rate": 2.49,
+  "lines": 642,
+  "lines_covered": 16
+ },
+ "NextGenSoftware.OASIS.API.Providers.OpenSearchOASIS": {
+  "branch_rate": 2.85,
+  "branches": 913,
+  "branches_covered": 26,
+  "line_rate": 5.16,
+  "lines": 1046,
+  "lines_covered": 54
+ },
+ "NextGenSoftware.OASIS.API.Providers.OptimismOASIS": {
+  "branch_rate": 0.0,
+  "branches": 820,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 2198,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.OracleDBOASIS": {
+  "branch_rate": 1.38,
+  "branches": 1882,
+  "branches_covered": 26,
+  "line_rate": 2.87,
+  "lines": 2159,
+  "lines_covered": 62
+ },
+ "NextGenSoftware.OASIS.API.Providers.OracleObjectStorageOASIS": {
+  "branch_rate": 0.0,
+  "branches": 146,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 213,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.OrbitDBOASIS": {
+  "branch_rate": 0.0,
+  "branches": 4,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 11,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.PgVectorOASIS": {
+  "branch_rate": 0.0,
+  "branches": 526,
+  "branches_covered": 0,
+  "line_rate": 1.43,
+  "lines": 697,
+  "lines_covered": 10
+ },
+ "NextGenSoftware.OASIS.API.Providers.PinataOASIS": {
+  "branch_rate": 0.0,
+  "branches": 536,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 1181,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.PineconeOASIS": {
+  "branch_rate": 7.67,
+  "branches": 430,
+  "branches_covered": 33,
+  "line_rate": 11.95,
+  "lines": 385,
+  "lines_covered": 46
+ },
+ "NextGenSoftware.OASIS.API.Providers.PinotOASIS": {
+  "branch_rate": 0.0,
+  "branches": 74,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 109,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.PlanetScaleOASIS": {
+  "branch_rate": 2.88,
+  "branches": 728,
+  "branches_covered": 21,
+  "line_rate": 5.31,
+  "lines": 867,
+  "lines_covered": 46
+ },
+ "NextGenSoftware.OASIS.API.Providers.PocketBaseOASIS": {
+  "branch_rate": 4.26,
+  "branches": 517,
+  "branches_covered": 22,
+  "line_rate": 7.41,
+  "lines": 688,
+  "lines_covered": 51
+ },
+ "NextGenSoftware.OASIS.API.Providers.PolkadotOASIS": {
+  "branch_rate": 0.0,
+  "branches": 1319,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 1833,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.PolygonIDOASIS": {
+  "branch_rate": 0.0,
+  "branches": 78,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 241,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.PolygonOASIS": {
+  "branch_rate": 0.0,
+  "branches": 2,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 22,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS": {
+  "branch_rate": 2.9,
+  "branches": 793,
+  "branches_covered": 23,
+  "line_rate": 5.46,
+  "lines": 989,
+  "lines_covered": 54
+ },
+ "NextGenSoftware.OASIS.API.Providers.PouchDBOASIS": {
+  "branch_rate": 2.02,
+  "branches": 642,
+  "branches_covered": 13,
+  "line_rate": 2.77,
+  "lines": 685,
+  "lines_covered": 19
+ },
+ "NextGenSoftware.OASIS.API.Providers.ProofOfHumanityOASIS": {
+  "branch_rate": 0.0,
+  "branches": 118,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 232,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.PushProtocolOASIS": {
+  "branch_rate": 0.0,
+  "branches": 72,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 210,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.QdrantOASIS": {
+  "branch_rate": 0.63,
+  "branches": 475,
+  "branches_covered": 3,
+  "line_rate": 2.09,
+  "lines": 719,
+  "lines_covered": 15
+ },
+ "NextGenSoftware.OASIS.API.Providers.QuestDBOASIS": {
+  "branch_rate": 2.06,
+  "branches": 1018,
+  "branches_covered": 21,
+  "line_rate": 4.12,
+  "lines": 1093,
+  "lines_covered": 45
+ },
+ "NextGenSoftware.OASIS.API.Providers.QuickNodeOASIS": {
+  "branch_rate": 0.0,
+  "branches": 158,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 162,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.RadixOASIS": {
+  "branch_rate": 0.0,
+  "branches": 923,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 1862,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.RavenDBOASIS": {
+  "branch_rate": 5.58,
+  "branches": 466,
+  "branches_covered": 26,
+  "line_rate": 7.87,
+  "lines": 661,
+  "lines_covered": 52
+ },
+ "NextGenSoftware.OASIS.API.Providers.ReclaimProtocolOASIS": {
+  "branch_rate": 0.0,
+  "branches": 114,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 245,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.RedisOASIS": {
+  "branch_rate": 5.44,
+  "branches": 331,
+  "branches_covered": 18,
+  "line_rate": 14.38,
+  "lines": 445,
+  "lines_covered": 64
+ },
+ "NextGenSoftware.OASIS.API.Providers.RitualOASIS": {
+  "branch_rate": 0.0,
+  "branches": 192,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 356,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.RoninOASIS": {
+  "branch_rate": 0.0,
+  "branches": 2,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 18,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.RootstockOASIS": {
+  "branch_rate": 0.0,
+  "branches": 2,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 18,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.SEEDSOASIS": {
+  "branch_rate": 0.0,
+  "branches": 304,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 629,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.SOLANAOASIS": {
+  "branch_rate": 0.96,
+  "branches": 2496,
+  "branches_covered": 24,
+  "line_rate": 1.73,
+  "lines": 3999,
+  "lines_covered": 69
+ },
+ "NextGenSoftware.OASIS.API.Providers.SOLIDOASIS": {
+  "branch_rate": 4.18,
+  "branches": 1028,
+  "branches_covered": 43,
+  "line_rate": 6.49,
+  "lines": 1155,
+  "lines_covered": 75
+ },
+ "NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS": {
+  "branch_rate": 0.01,
+  "branches": 8980,
+  "branches_covered": 1,
+  "line_rate": 0.05,
+  "lines": 65572,
+  "lines_covered": 34
+ },
+ "NextGenSoftware.OASIS.API.Providers.SQLServerDBOASIS": {
+  "branch_rate": 0.0,
+  "branches": 1380,
+  "branches_covered": 0,
+  "line_rate": 0.44,
+  "lines": 1824,
+  "lines_covered": 8
+ },
+ "NextGenSoftware.OASIS.API.Providers.SafeOASIS": {
+  "branch_rate": 0.0,
+  "branches": 46,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 140,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.ScrollOASIS": {
+  "branch_rate": 0.0,
+  "branches": 2,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 18,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.ScuttlebuttOASIS": {
+  "branch_rate": 0.0,
+  "branches": 34,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 59,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.ScyllaDBOASIS": {
+  "branch_rate": 4.92,
+  "branches": 752,
+  "branches_covered": 37,
+  "line_rate": 7.69,
+  "lines": 806,
+  "lines_covered": 62
+ },
+ "NextGenSoftware.OASIS.API.Providers.SeiOASIS": {
+  "branch_rate": 0.0,
+  "branches": 2,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 18,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.SelfProtocolOASIS": {
+  "branch_rate": 0.0,
+  "branches": 145,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 327,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.SignProtocolOASIS": {
+  "branch_rate": 0.0,
+  "branches": 176,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 336,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.SolrOASIS": {
+  "branch_rate": 0.4,
+  "branches": 759,
+  "branches_covered": 3,
+  "line_rate": 1.48,
+  "lines": 878,
+  "lines_covered": 13
+ },
+ "NextGenSoftware.OASIS.API.Providers.StargateOASIS": {
+  "branch_rate": 0.0,
+  "branches": 62,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 131,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.StarknetOASIS": {
+  "branch_rate": 0.0,
+  "branches": 494,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 957,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.StellarOASIS": {
+  "branch_rate": 0.0,
+  "branches": 318,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 451,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.StoryProtocolOASIS": {
+  "branch_rate": 0.0,
+  "branches": 82,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 253,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.SubqueryOASIS": {
+  "branch_rate": 0.0,
+  "branches": 224,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 266,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.SuiOASIS": {
+  "branch_rate": 0.0,
+  "branches": 955,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 1225,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.SupabaseOASIS": {
+  "branch_rate": 4.41,
+  "branches": 975,
+  "branches_covered": 43,
+  "line_rate": 5.13,
+  "lines": 1305,
+  "lines_covered": 67
+ },
+ "NextGenSoftware.OASIS.API.Providers.SurrealDBOASIS": {
+  "branch_rate": 0.0,
+  "branches": 496,
+  "branches_covered": 0,
+  "line_rate": 1.89,
+  "lines": 688,
+  "lines_covered": 13
+ },
+ "NextGenSoftware.OASIS.API.Providers.SynapseOASIS": {
+  "branch_rate": 0.0,
+  "branches": 134,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 221,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.TONOASIS": {
+  "branch_rate": 0.0,
+  "branches": 414,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 612,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.TRONOASIS": {
+  "branch_rate": 0.0,
+  "branches": 2104,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 2707,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.TelegramOASIS": {
+  "branch_rate": 0.0,
+  "branches": 140,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 991,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.TelosOASIS": {
+  "branch_rate": 0.0,
+  "branches": 408,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 943,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.TemporalOASIS": {
+  "branch_rate": 0.0,
+  "branches": 32,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 79,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.TenderlyOASIS": {
+  "branch_rate": 0.0,
+  "branches": 156,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 199,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.TheGraphOASIS": {
+  "branch_rate": 0.0,
+  "branches": 190,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 376,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.TheSandboxOASIS": {
+  "branch_rate": 0.0,
+  "branches": 236,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 392,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.ThreeFoldOASIS": {
+  "branch_rate": 0.0,
+  "branches": 225,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 309,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.TigrisOASIS": {
+  "branch_rate": 20.0,
+  "branches": 20,
+  "branches_covered": 4,
+  "line_rate": 49.12,
+  "lines": 57,
+  "lines_covered": 28
+ },
+ "NextGenSoftware.OASIS.API.Providers.TimescaleDBOASIS": {
+  "branch_rate": 100.0,
+  "branches": 0,
+  "branches_covered": 0,
+  "line_rate": 25.0,
+  "lines": 4,
+  "lines_covered": 1
+ },
+ "NextGenSoftware.OASIS.API.Providers.TursoOASIS": {
+  "branch_rate": 5.93,
+  "branches": 405,
+  "branches_covered": 24,
+  "line_rate": 5.54,
+  "lines": 902,
+  "lines_covered": 50
+ },
+ "NextGenSoftware.OASIS.API.Providers.TypesenseOASIS": {
+  "branch_rate": 0.13,
+  "branches": 748,
+  "branches_covered": 1,
+  "line_rate": 1.43,
+  "lines": 842,
+  "lines_covered": 12
+ },
+ "NextGenSoftware.OASIS.API.Providers.UpstashOASIS": {
+  "branch_rate": 6.49,
+  "branches": 416,
+  "branches_covered": 27,
+  "line_rate": 14.32,
+  "lines": 447,
+  "lines_covered": 64
+ },
+ "NextGenSoftware.OASIS.API.Providers.UrbitOASIS": {
+  "branch_rate": 36.79,
+  "branches": 212,
+  "branches_covered": 78,
+  "line_rate": 48.73,
+  "lines": 275,
+  "lines_covered": 134
+ },
+ "NextGenSoftware.OASIS.API.Providers.ValKeyOASIS": {
+  "branch_rate": 100.0,
+  "branches": 0,
+  "branches_covered": 0,
+  "line_rate": 60.0,
+  "lines": 10,
+  "lines_covered": 6
+ },
+ "NextGenSoftware.OASIS.API.Providers.VercelKVOASIS": {
+  "branch_rate": 1.81,
+  "branches": 166,
+  "branches_covered": 3,
+  "line_rate": 12.99,
+  "lines": 154,
+  "lines_covered": 20
+ },
+ "NextGenSoftware.OASIS.API.Providers.WakuOASIS": {
+  "branch_rate": 0.0,
+  "branches": 182,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 297,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.WeaviateOASIS": {
+  "branch_rate": 0.37,
+  "branches": 540,
+  "branches_covered": 2,
+  "line_rate": 2.01,
+  "lines": 746,
+  "lines_covered": 15
+ },
+ "NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS": {
+  "branch_rate": 0.0,
+  "branches": 1902,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 2470,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.WorldIDOASIS": {
+  "branch_rate": 0.0,
+  "branches": 106,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 367,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.WormholeOASIS": {
+  "branch_rate": 0.0,
+  "branches": 244,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 285,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.XRPLOASIS": {
+  "branch_rate": 0.0,
+  "branches": 272,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 453,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.ZcashOASIS": {
+  "branch_rate": 0.0,
+  "branches": 912,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 1550,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.ZillizOASIS": {
+  "branch_rate": 1.47,
+  "branches": 682,
+  "branches_covered": 10,
+  "line_rate": 1.82,
+  "lines": 879,
+  "lines_covered": 16
+ },
+ "NextGenSoftware.OASIS.API.Providers.ZkSyncOASIS": {
+  "branch_rate": 0.0,
+  "branches": 2,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 18,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.API.Providers.deBridgeOASIS": {
+  "branch_rate": 0.0,
+  "branches": 171,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 241,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.Common": {
+  "branch_rate": 56.73,
+  "branches": 104,
+  "branches_covered": 59,
+  "line_rate": 42.13,
+  "lines": 178,
+  "lines_covered": 75
+ },
+ "NextGenSoftware.OASIS.Contracts": {
+  "branch_rate": 100.0,
+  "branches": 0,
+  "branches_covered": 0,
+  "line_rate": 73.91,
+  "lines": 46,
+  "lines_covered": 34
+ },
+ "NextGenSoftware.OASIS.HyperDrive.Synchronization": {
+  "branch_rate": 33.15,
+  "branches": 3342,
+  "branches_covered": 1108,
+  "line_rate": 25.13,
+  "lines": 18080,
+  "lines_covered": 4543
+ },
+ "NextGenSoftware.OASIS.OASISBootLoader": {
+  "branch_rate": 18.49,
+  "branches": 1049,
+  "branches_covered": 194,
+  "line_rate": 16.07,
+  "lines": 1263,
+  "lines_covered": 203
+ },
+ "NextGenSoftware.OASIS.ONET": {
+  "branch_rate": 8.86,
+  "branches": 824,
+  "branches_covered": 73,
+  "line_rate": 12.0,
+  "lines": 1042,
+  "lines_covered": 125
+ },
+ "NextGenSoftware.OASIS.ONODE.Client": {
+  "branch_rate": 0.0,
+  "branches": 56,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 181,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.Providers.Shared.CrossChain": {
+  "branch_rate": 100.0,
+  "branches": 0,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 14,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage": {
+  "branch_rate": 3.0,
+  "branches": 5496,
+  "branches_covered": 165,
+  "line_rate": 4.05,
+  "lines": 5312,
+  "lines_covered": 215
+ },
+ "NextGenSoftware.OASIS.Providers.Shared.Maps": {
+  "branch_rate": 0.0,
+  "branches": 554,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 786,
+  "lines_covered": 0
+ },
+ "NextGenSoftware.OASIS.Providers.Shared.S3": {
+  "branch_rate": 8.76,
+  "branches": 388,
+  "branches_covered": 34,
+  "line_rate": 13.9,
+  "lines": 367,
+  "lines_covered": 51
+ },
+ "NextGenSoftware.OASIS.STAR": {
+  "branch_rate": 3.35,
+  "branches": 2627,
+  "branches_covered": 88,
+  "line_rate": 6.48,
+  "lines": 5306,
+  "lines_covered": 344
+ },
+ "NextGenSoftware.OASIS.STAR.CLI.Lib": {
+  "branch_rate": 3.49,
+  "branches": 8341,
+  "branches_covered": 291,
+  "line_rate": 2.33,
+  "lines": 11420,
+  "lines_covered": 266
+ },
+ "NextGenSoftware.OASIS.STAR.DNA": {
+  "branch_rate": 37.88,
+  "branches": 66,
+  "branches_covered": 25,
+  "line_rate": 65.25,
+  "lines": 259,
+  "lines_covered": 169
+ },
+ "NextGenSoftware.OASIS.STAR.WebAPI": {
+  "branch_rate": 1.29,
+  "branches": 13568,
+  "branches_covered": 175,
+  "line_rate": 2.0,
+  "lines": 35516,
+  "lines_covered": 710
+ },
+ "NextGenSoftware.OASIS.Web10.Core": {
+  "branch_rate": 100.0,
+  "branches": 2,
+  "branches_covered": 2,
+  "line_rate": 94.12,
+  "lines": 17,
+  "lines_covered": 16
+ },
+ "NextGenSoftware.OASIS.Web7.Core": {
+  "branch_rate": 33.5,
+  "branches": 200,
+  "branches_covered": 67,
+  "line_rate": 41.77,
+  "lines": 328,
+  "lines_covered": 137
+ },
+ "NextGenSoftware.OASIS.Web8.Core": {
+  "branch_rate": 9.86,
+  "branches": 142,
+  "branches_covered": 14,
+  "line_rate": 14.4,
+  "lines": 243,
+  "lines_covered": 35
+ },
+ "NextGenSoftware.OASIS.Web9.Core": {
+  "branch_rate": 100.0,
+  "branches": 14,
+  "branches_covered": 14,
+  "line_rate": 100.0,
+  "lines": 64,
+  "lines_covered": 64
+ },
+ "NextGenSoftware.Utilities": {
+  "branch_rate": 15.0,
+  "branches": 140,
+  "branches_covered": 21,
+  "line_rate": 14.9,
+  "lines": 349,
+  "lines_covered": 52
+ },
+ "NextGenSoftware.WebSocket": {
+  "branch_rate": 0.0,
+  "branches": 118,
+  "branches_covered": 0,
+  "line_rate": 0.0,
+  "lines": 303,
+  "lines_covered": 0
+ },
+ "star": {
+  "branch_rate": 2.06,
+  "branches": 3891,
+  "branches_covered": 80,
+  "line_rate": 2.6,
+  "lines": 3919,
+  "lines_covered": 102
+ }
+}
