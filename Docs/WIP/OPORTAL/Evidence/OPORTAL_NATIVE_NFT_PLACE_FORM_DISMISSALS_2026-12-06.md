@@ -1,0 +1,3 @@
+# Native NFT Place form Close and Cancel — 6 December 2026
+
+Mike (GPT) verified shipping OPORTAL dev `4691f125a5c96e47a0f581111a639a40fc824894`, verifier `e4ed530cd3` and packaged WEB4 `85d41ba799643d18dfaa9cf37343d6912069f531`. The owned native avatar opened Place Geo-NFT, used Close, reopened the form and used Cancel. The independent owned placement catalogue was still empty. The normal submit then saved one placement with the exact coordinates, quantities and spawn policy. The popup closed and all five owned cleanup checks passed. [Native CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47612944833)
