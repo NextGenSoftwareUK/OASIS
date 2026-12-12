@@ -25,13 +25,13 @@ function settings(dnaText) {
     alwaysOn: String(value.AlwaysOn ?? '').split(',').map(name => name.trim()).filter(Boolean) };
 }
 
-async function superviseOnDemand({ groups, idleMilliseconds, launch = spawn, signals = process, stopMilliseconds = 10000,
+async function superviseOnDemand({ groups, idleMilliseconds, idleOverrides = {}, launch = spawn, signals = process, stopMilliseconds = 10000,
   sweepMilliseconds = 30000, now = Date.now, api = { command: 'dotnet', args: ['NextGenSoftware.OASIS.API.ONODE.WebAPI.dll'] },
   environment = process.env, alwaysOn = [], log = line => console.log(line) }) {
   const token = crypto.randomBytes(24).toString('hex');
   const shutdown = new AbortController();
   const state = new Map(Object.entries(groups).map(([name, services]) =>
-    [name, { name, services, children: [], running: false, starting: false, active: 0, startedAt: 0, lastUsed: 0,
+    [name, { name, services, children: [], running: false, starting: false, active: 0, startedAt: 0, lastUsed: 0, startupSeconds: null,
       queue: Promise.resolve() }]));
   // One lifecycle operation per group at a time: a start never overlaps a stop.
   const serial = (group, operation) => {
@@ -87,13 +87,14 @@ async function superviseOnDemand({ groups, idleMilliseconds, launch = spawn, sig
     } finally { group.starting = false; }
     group.running = true;
     group.startedAt = group.lastUsed = now();
+    group.startupSeconds = Math.round((Date.now() - began) / 1000);
     log(`SIDECAR ready name=${group.name} reason=${reason} startupMs=${Date.now() - began} memoryUsedMb=${memoryMegabytes(group.children)}`);
   }
   const status = () => [...state.values()].map(group => {
     const up = group.running && group.children.every(owned => !owned.finished);
     return { name: group.name, state: group.starting ? 'starting' : up ? 'running' : 'stopped', alwaysOn: alwaysOn.includes(group.name),
       activeRequests: group.active, lastUsed: group.lastUsed ? new Date(group.lastUsed).toISOString() : null,
-      uptimeSeconds: up ? Math.round((now() - group.startedAt) / 1000) : 0, memoryMb: up ? memoryMegabytes(group.children) : 0 };
+      uptimeSeconds: up ? Math.round((now() - group.startedAt) / 1000) : 0, startupSeconds: group.startupSeconds, memoryMb: up ? memoryMegabytes(group.children) : 0 };
   });
   // ensure takes a lease that release returns; a sidecar with a lease is never stopped for being idle.
   const server = http.createServer((request, response) => {
@@ -122,7 +123,7 @@ async function superviseOnDemand({ groups, idleMilliseconds, launch = spawn, sig
           await ensure(group, 'always-on').catch(() => {});
           return;
         }
-        if (!group.running || group.active > 0 || now() - group.lastUsed < idleMilliseconds) return;
+        if (!group.running || group.active > 0 || now() - group.lastUsed < (idleOverrides[group.name] ?? idleMilliseconds)) return;
         await stop(group, 'idle');
       });
   }, sweepMilliseconds);

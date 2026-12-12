@@ -19,7 +19,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MatrixOASIS
     ///
     /// Authentication: an access token, or a username and password for <c>m.login.password</c>.
     /// </summary>
-    public class MatrixOASIS : KeyValueStorageProviderBase, IOASISStorageProvider, IOASISNETProvider
+    public partial class MatrixOASIS : KeyValueStorageProviderBase, IOASISStorageProvider, IOASISNETProvider
     {
         /// <param name="homeserver">Homeserver base URL, e.g. <c>https://matrix.example.org</c>.</param>
         /// <param name="accessToken">Access token of the storage account.</param>
@@ -48,18 +48,5 @@ namespace NextGenSoftware.OASIS.API.Providers.MatrixOASIS
             return new PrivateKeyValueBackend(backend, encryptionKey, compress: true);
         }
 
-        public OASISResult<IEnumerable<IAvatar>> GetAvatarsNearMe(long geoLat, long geoLong, int radiusInMeters)
-        {
-            var result = new OASISResult<IEnumerable<IAvatar>>();
-            OASISErrorHandling.HandleError(ref result, "MatrixOASIS: Geolocation is not supported.");
-            return result;
-        }
-
-        public OASISResult<IEnumerable<IHolon>> GetHolonsNearMe(long geoLat, long geoLong, int radiusInMeters, HolonType Type)
-        {
-            var result = new OASISResult<IEnumerable<IHolon>>();
-            OASISErrorHandling.HandleError(ref result, "MatrixOASIS: Geolocation is not supported.");
-            return result;
-        }
     }
 }

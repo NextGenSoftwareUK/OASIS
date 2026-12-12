@@ -1,4 +1,5 @@
 using System;
+using NextGenSoftware.OASIS.API.Core.Objects.Wallet.Responses;
 using System.Collections.Generic;
 using System.Net.Http;
 using System.Net.Http.Headers;
@@ -29,7 +30,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ConnextOASIS
     {
         private readonly HttpClient _http;
         private readonly string _postgrestUrl;
-        private bool _isActivated;
+        private bool _isActivated { get => IsProviderActivated; set => IsProviderActivated = value; }
         private readonly string _rpcUrl;
 
         public ConnextOASIS(string postgrestUrl = "https://postgrest.mainnet.connext.ninja", string rpcUrl = null)
@@ -64,8 +65,11 @@ namespace NextGenSoftware.OASIS.API.Providers.ConnextOASIS
             return JsonConvert.DeserializeObject<T>(json);
         }
 
+        public override OASISResult<bool> ActivateProvider() => ActivateProviderAsync().GetAwaiter().GetResult();
+        public override OASISResult<bool> DeActivateProvider() => DeActivateProviderAsync().GetAwaiter().GetResult();
+
         public override async Task<OASISResult<bool>> ActivateProviderAsync()
-        {
+        { if (_evm != null) return await EvmLifecycleAsync(_evm.ActivateProviderAsync());
             ObjectDisposedException.ThrowIf(disposed, this);
             if (publicMessages != null)
                 return await ActivateQuerySourceAsync(CancellationToken.None);
@@ -86,7 +90,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ConnextOASIS
         }
 
         public override async Task<OASISResult<bool>> DeActivateProviderAsync()
-        {
+        { if (_evm != null) return await EvmLifecycleAsync(_evm.DeActivateProviderAsync());
             if (publicMessages != null)
                 IsProviderActivated = false;
 
@@ -98,7 +102,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ConnextOASIS
 
         // LoadHolonAsync(string key): key = transfer ID → GET /transfers?transfer_id=eq.{id}
         public override async Task<OASISResult<IHolon>> LoadHolonAsync(string key, bool lc = true, bool rec = true, int md = 0, bool coe = true, bool lcfp = false, int v = 0)
-        {
+        { if (_evm != null) return await _evm.LoadHolonAsync(key, lc, rec, md, coe, lcfp, v);
             var r = new OASISResult<IHolon>();
             try
             {
@@ -125,38 +129,38 @@ namespace NextGenSoftware.OASIS.API.Providers.ConnextOASIS
         }
 
         // SaveHolonAsync: record intent to bridge; store transfer metadata (actual xcall needs on-chain)
-        public override async Task<OASISResult<IHolon>> SaveHolonAsync(IHolon h, bool sc = true, bool rec = true, int md = 0, bool coe = true, bool scop = false) { if (publicMessages != null) return PublicProfileWriteRejected<IHolon>(); return NoRecordStore<IHolon>(); }
+        public override async Task<OASISResult<IHolon>> SaveHolonAsync(IHolon h, bool sc = true, bool rec = true, int md = 0, bool coe = true, bool scop = false) { if (_evm != null) return await _evm.SaveHolonAsync(h, sc, rec, md, coe, scop); if (publicMessages != null) return PublicProfileWriteRejected<IHolon>(); return NoRecordStore<IHolon>(); }
 
-        public override async Task<OASISResult<IAvatar>> LoadAvatarAsync(Guid id, int version = 0) { return NoRecordStore<IAvatar>(); }
-        public override async Task<OASISResult<IAvatar>> LoadAvatarByUsernameAsync(string u, int v = 0) { return NoRecordStore<IAvatar>(); }
-        public override async Task<OASISResult<IAvatar>> SaveAvatarAsync(IAvatar a) { if (publicMessages != null) return PublicProfileWriteRejected<IAvatar>(); return NoRecordStore<IAvatar>(); }
-        public override async Task<OASISResult<bool>> DeleteAvatarAsync(Guid id, bool soft = true) { if (publicMessages != null) return PublicProfileWriteRejected<bool>(); return NoRecordStore<bool>(); }
-        public override async Task<OASISResult<IEnumerable<IAvatar>>> LoadAllAvatarsAsync(int v = 0) { return NoRecordStore<IEnumerable<IAvatar>>(); }
-        public override async Task<OASISResult<IHolon>> LoadHolonAsync(Guid id, bool lc = true, bool rec = true, int md = 0, bool coe = true, bool lcfp = false, int v = 0) { return NoRecordStore<IHolon>(); }
-        public override async Task<OASISResult<IEnumerable<IHolon>>> LoadAllHolonsAsync(HolonType ht = HolonType.All, bool lc = true, bool rec = true, int md = 0, int cd = 0, bool coe = true, bool lcfp = false, int v = 0) { return NoRecordStore<IEnumerable<IHolon>>(); }
-        public override async Task<OASISResult<IEnumerable<IHolon>>> SaveHolonsAsync(IEnumerable<IHolon> holons, bool sc = true, bool rec = true, int md = 0, int cd = 0, bool coe = true, bool scop = false) { if (publicMessages != null) return PublicProfileWriteRejected<IEnumerable<IHolon>>(); return NoRecordStore<IEnumerable<IHolon>>(); }
-        public override async Task<OASISResult<ISearchResults>> SearchAsync(ISearchParams sp, bool lc = true, bool rec = true, int md = 0, bool coe = true, int v = 0) { return NoRecordStore<ISearchResults>(); }
-        public override async Task<OASISResult<IAvatarDetail>> LoadAvatarDetailAsync(Guid id, int v = 0) { var r = new OASISResult<IAvatarDetail>(); OASISErrorHandling.HandleError(ref r, "ConnextOASIS does not support avatar detail storage"); return r; }
-        public override async Task<OASISResult<IAvatarDetail>> SaveAvatarDetailAsync(IAvatarDetail ad) { var r = new OASISResult<IAvatarDetail>(); OASISErrorHandling.HandleError(ref r, "ConnextOASIS does not support avatar detail storage"); return r; }
-        public override async Task<OASISResult<IEnumerable<IAvatarDetail>>> LoadAllAvatarDetailsAsync(int v = 0) { return NoRecordStore<IEnumerable<IAvatarDetail>>(); }
-        public override async Task<OASISResult<IAvatar>> LoadAvatarByProviderKeyAsync(string k, int v = 0) => await LoadAvatarByUsernameAsync(k, v);
-        public override async Task<OASISResult<IAvatar>> LoadAvatarByEmailAsync(string e, int v = 0) { var r = new OASISResult<IAvatar>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
-        public override async Task<OASISResult<IAvatarDetail>> LoadAvatarDetailByEmailAsync(string e, int v = 0) { var r = new OASISResult<IAvatarDetail>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
-        public override async Task<OASISResult<IAvatarDetail>> LoadAvatarDetailByUsernameAsync(string u, int v = 0) { var r = new OASISResult<IAvatarDetail>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
-        public override async Task<OASISResult<bool>> DeleteAvatarAsync(string k, bool s = true) { var r = new OASISResult<bool>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
-        public override async Task<OASISResult<bool>> DeleteAvatarByEmailAsync(string e, bool s = true) { var r = new OASISResult<bool>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
-        public override async Task<OASISResult<bool>> DeleteAvatarByUsernameAsync(string u, bool s = true) { var r = new OASISResult<bool>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
-        public override async Task<OASISResult<IEnumerable<IHolon>>> LoadHolonsForParentAsync(Guid id, HolonType t = HolonType.All, bool lc = true, bool rec = true, int md = 0, int cd = 0, bool coe = true, bool lcfp = false, int v = 0) { return NoRecordStore<IEnumerable<IHolon>>(); }
-        public override async Task<OASISResult<IEnumerable<IHolon>>> LoadHolonsForParentAsync(string k, HolonType t = HolonType.All, bool lc = true, bool rec = true, int md = 0, int cd = 0, bool coe = true, bool lcfp = false, int v = 0) { return NoRecordStore<IEnumerable<IHolon>>(); }
-        public override async Task<OASISResult<IEnumerable<IHolon>>> LoadHolonsByMetaDataAsync(string mk, string mv, HolonType t = HolonType.All, bool lc = true, bool rec = true, int md = 0, int cd = 0, bool coe = true, bool lcfp = false, int v = 0) { return NoRecordStore<IEnumerable<IHolon>>(); }
-        public override async Task<OASISResult<IEnumerable<IHolon>>> LoadHolonsByMetaDataAsync(Dictionary<string, string> m, MetaKeyValuePairMatchMode mm, HolonType t = HolonType.All, bool lc = true, bool rec = true, int md = 0, int cd = 0, bool coe = true, bool lcfp = false, int v = 0) { return NoRecordStore<IEnumerable<IHolon>>(); }
-        public override async Task<OASISResult<IHolon>> DeleteHolonAsync(Guid id) { if (publicMessages != null) return PublicProfileWriteRejected<IHolon>(); return NoRecordStore<IHolon>(); }
-        public override async Task<OASISResult<IHolon>> DeleteHolonAsync(string k) { var r = new OASISResult<IHolon>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
-        public override async Task<OASISResult<bool>> ImportAsync(IEnumerable<IHolon> h) { var r = new OASISResult<bool>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
-        public override async Task<OASISResult<IEnumerable<IHolon>>> ExportAllDataForAvatarByIdAsync(Guid id, int v = 0) { return NoRecordStore<IEnumerable<IHolon>>(); }
-        public override async Task<OASISResult<IEnumerable<IHolon>>> ExportAllDataForAvatarByUsernameAsync(string u, int v = 0) { return NoRecordStore<IEnumerable<IHolon>>(); }
-        public override async Task<OASISResult<IEnumerable<IHolon>>> ExportAllDataForAvatarByEmailAsync(string e, int v = 0) { return NoRecordStore<IEnumerable<IHolon>>(); }
-        public override async Task<OASISResult<IEnumerable<IHolon>>> ExportAllAsync(int v = 0) { return NoRecordStore<IEnumerable<IHolon>>(); }
+        public override async Task<OASISResult<IAvatar>> LoadAvatarAsync(Guid id, int version = 0) { if (_evm != null) return await _evm.LoadAvatarAsync(id, version); return NoRecordStore<IAvatar>(); }
+        public override async Task<OASISResult<IAvatar>> LoadAvatarByUsernameAsync(string u, int v = 0) { if (_evm != null) return await _evm.LoadAvatarByUsernameAsync(u, v); return NoRecordStore<IAvatar>(); }
+        public override async Task<OASISResult<IAvatar>> SaveAvatarAsync(IAvatar a) { if (_evm != null) return await _evm.SaveAvatarAsync(a); if (publicMessages != null) return PublicProfileWriteRejected<IAvatar>(); return NoRecordStore<IAvatar>(); }
+        public override async Task<OASISResult<bool>> DeleteAvatarAsync(Guid id, bool soft = true) { if (_evm != null) return await _evm.DeleteAvatarAsync(id, soft); if (publicMessages != null) return PublicProfileWriteRejected<bool>(); return NoRecordStore<bool>(); }
+        public override async Task<OASISResult<IEnumerable<IAvatar>>> LoadAllAvatarsAsync(int v = 0) { if (_evm != null) return await _evm.LoadAllAvatarsAsync(v); return NoRecordStore<IEnumerable<IAvatar>>(); }
+        public override async Task<OASISResult<IHolon>> LoadHolonAsync(Guid id, bool lc = true, bool rec = true, int md = 0, bool coe = true, bool lcfp = false, int v = 0) { if (_evm != null) return await _evm.LoadHolonAsync(id, lc, rec, md, coe, lcfp, v); return NoRecordStore<IHolon>(); }
+        public override async Task<OASISResult<IEnumerable<IHolon>>> LoadAllHolonsAsync(HolonType ht = HolonType.All, bool lc = true, bool rec = true, int md = 0, int cd = 0, bool coe = true, bool lcfp = false, int v = 0) { if (_evm != null) return await _evm.LoadAllHolonsAsync(ht, lc, rec, md, cd, coe, lcfp, v); return NoRecordStore<IEnumerable<IHolon>>(); }
+        public override async Task<OASISResult<IEnumerable<IHolon>>> SaveHolonsAsync(IEnumerable<IHolon> holons, bool sc = true, bool rec = true, int md = 0, int cd = 0, bool coe = true, bool scop = false) { if (_evm != null) return await _evm.SaveHolonsAsync(holons, sc, rec, md, cd, coe, scop); if (publicMessages != null) return PublicProfileWriteRejected<IEnumerable<IHolon>>(); return NoRecordStore<IEnumerable<IHolon>>(); }
+        public override async Task<OASISResult<ISearchResults>> SearchAsync(ISearchParams sp, bool lc = true, bool rec = true, int md = 0, bool coe = true, int v = 0) { if (_evm != null) return await _evm.SearchAsync(sp, lc, rec, md, coe, v); return NoRecordStore<ISearchResults>(); }
+        public override async Task<OASISResult<IAvatarDetail>> LoadAvatarDetailAsync(Guid id, int v = 0) { if (_evm != null) return await _evm.LoadAvatarDetailAsync(id, v); var r = new OASISResult<IAvatarDetail>(); OASISErrorHandling.HandleError(ref r, "ConnextOASIS does not support avatar detail storage"); return r; }
+        public override async Task<OASISResult<IAvatarDetail>> SaveAvatarDetailAsync(IAvatarDetail ad) { if (_evm != null) return await _evm.SaveAvatarDetailAsync(ad); var r = new OASISResult<IAvatarDetail>(); OASISErrorHandling.HandleError(ref r, "ConnextOASIS does not support avatar detail storage"); return r; }
+        public override async Task<OASISResult<IEnumerable<IAvatarDetail>>> LoadAllAvatarDetailsAsync(int v = 0) { if (_evm != null) return await _evm.LoadAllAvatarDetailsAsync(v); return NoRecordStore<IEnumerable<IAvatarDetail>>(); }
+        public override async Task<OASISResult<IAvatar>> LoadAvatarByProviderKeyAsync(string k, int v = 0) => _evm != null ? await _evm.LoadAvatarByProviderKeyAsync(k, v) : await LoadAvatarByUsernameAsync(k, v);
+        public override async Task<OASISResult<IAvatar>> LoadAvatarByEmailAsync(string e, int v = 0) { if (_evm != null) return await _evm.LoadAvatarByEmailAsync(e, v); var r = new OASISResult<IAvatar>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
+        public override async Task<OASISResult<IAvatarDetail>> LoadAvatarDetailByEmailAsync(string e, int v = 0) { if (_evm != null) return await _evm.LoadAvatarDetailByEmailAsync(e, v); var r = new OASISResult<IAvatarDetail>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
+        public override async Task<OASISResult<IAvatarDetail>> LoadAvatarDetailByUsernameAsync(string u, int v = 0) { if (_evm != null) return await _evm.LoadAvatarDetailByUsernameAsync(u, v); var r = new OASISResult<IAvatarDetail>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
+        public override async Task<OASISResult<bool>> DeleteAvatarAsync(string k, bool s = true) { if (_evm != null) return await _evm.DeleteAvatarAsync(k, s); var r = new OASISResult<bool>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
+        public override async Task<OASISResult<bool>> DeleteAvatarByEmailAsync(string e, bool s = true) { if (_evm != null) return await _evm.DeleteAvatarByEmailAsync(e, s); var r = new OASISResult<bool>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
+        public override async Task<OASISResult<bool>> DeleteAvatarByUsernameAsync(string u, bool s = true) { if (_evm != null) return await _evm.DeleteAvatarByUsernameAsync(u, s); var r = new OASISResult<bool>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
+        public override async Task<OASISResult<IEnumerable<IHolon>>> LoadHolonsForParentAsync(Guid id, HolonType t = HolonType.All, bool lc = true, bool rec = true, int md = 0, int cd = 0, bool coe = true, bool lcfp = false, int v = 0) { if (_evm != null) return await _evm.LoadHolonsForParentAsync(id, t, lc, rec, md, cd, coe, lcfp, v); return NoRecordStore<IEnumerable<IHolon>>(); }
+        public override async Task<OASISResult<IEnumerable<IHolon>>> LoadHolonsForParentAsync(string k, HolonType t = HolonType.All, bool lc = true, bool rec = true, int md = 0, int cd = 0, bool coe = true, bool lcfp = false, int v = 0) { if (_evm != null) return await _evm.LoadHolonsForParentAsync(k, t, lc, rec, md, cd, coe, lcfp, v); return NoRecordStore<IEnumerable<IHolon>>(); }
+        public override async Task<OASISResult<IEnumerable<IHolon>>> LoadHolonsByMetaDataAsync(string mk, string mv, HolonType t = HolonType.All, bool lc = true, bool rec = true, int md = 0, int cd = 0, bool coe = true, bool lcfp = false, int v = 0) { if (_evm != null) return await _evm.LoadHolonsByMetaDataAsync(mk, mv, t, lc, rec, md, cd, coe, lcfp, v); return NoRecordStore<IEnumerable<IHolon>>(); }
+        public override async Task<OASISResult<IEnumerable<IHolon>>> LoadHolonsByMetaDataAsync(Dictionary<string, string> m, MetaKeyValuePairMatchMode mm, HolonType t = HolonType.All, bool lc = true, bool rec = true, int md = 0, int cd = 0, bool coe = true, bool lcfp = false, int v = 0) { if (_evm != null) return await _evm.LoadHolonsByMetaDataAsync(m, mm, t, lc, rec, md, cd, coe, lcfp, v); return NoRecordStore<IEnumerable<IHolon>>(); }
+        public override async Task<OASISResult<IHolon>> DeleteHolonAsync(Guid id) { if (_evm != null) return await _evm.DeleteHolonAsync(id); if (publicMessages != null) return PublicProfileWriteRejected<IHolon>(); return NoRecordStore<IHolon>(); }
+        public override async Task<OASISResult<IHolon>> DeleteHolonAsync(string k) { if (_evm != null) return await _evm.DeleteHolonAsync(k); var r = new OASISResult<IHolon>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
+        public override async Task<OASISResult<bool>> ImportAsync(IEnumerable<IHolon> h) { if (_evm != null) return await _evm.ImportAsync(h); var r = new OASISResult<bool>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
+        public override async Task<OASISResult<IEnumerable<IHolon>>> ExportAllDataForAvatarByIdAsync(Guid id, int v = 0) { if (_evm != null) return await _evm.ExportAllDataForAvatarByIdAsync(id, v); return NoRecordStore<IEnumerable<IHolon>>(); }
+        public override async Task<OASISResult<IEnumerable<IHolon>>> ExportAllDataForAvatarByUsernameAsync(string u, int v = 0) { if (_evm != null) return await _evm.ExportAllDataForAvatarByUsernameAsync(u, v); return NoRecordStore<IEnumerable<IHolon>>(); }
+        public override async Task<OASISResult<IEnumerable<IHolon>>> ExportAllDataForAvatarByEmailAsync(string e, int v = 0) { if (_evm != null) return await _evm.ExportAllDataForAvatarByEmailAsync(e, v); return NoRecordStore<IEnumerable<IHolon>>(); }
+        public override async Task<OASISResult<IEnumerable<IHolon>>> ExportAllAsync(int v = 0) { if (_evm != null) return await _evm.ExportAllAsync(v); return NoRecordStore<IEnumerable<IHolon>>(); }
 
         public override OASISResult<IAvatar> LoadAvatar(Guid id, int v = 0) => LoadAvatarAsync(id, v).Result;
         public override OASISResult<IAvatar> LoadAvatarByProviderKey(string k, int v = 0) => LoadAvatarByProviderKeyAsync(k, v).Result;
@@ -183,27 +187,60 @@ namespace NextGenSoftware.OASIS.API.Providers.ConnextOASIS
         public override OASISResult<IEnumerable<IHolon>> LoadAllHolons(HolonType t = HolonType.All, bool lc = true, bool rec = true, int md = 0, int cd = 0, bool coe = true, bool lcfp = false, int v = 0) => LoadAllHolonsAsync(t, lc, rec, md, cd, coe, lcfp, v).Result;
         public override OASISResult<IHolon> SaveHolon(IHolon h, bool sc = true, bool rec = true, int md = 0, bool coe = true, bool scop = false) => SaveHolonAsync(h, sc, rec, md, coe, scop).Result;
         public override OASISResult<IEnumerable<IHolon>> SaveHolons(IEnumerable<IHolon> holons, bool sc = true, bool rec = true, int md = 0, int cd = 0, bool coe = true, bool scop = false) => SaveHolonsAsync(holons, sc, rec, md, cd, coe, scop).Result;
-        public override OASISResult<IHolon> DeleteHolon(Guid id) { var r = DeleteHolonAsync(id).Result; return new OASISResult<IHolon> { IsError = r.IsError, Message = r.Message }; }
-        public override OASISResult<IHolon> DeleteHolon(string k) { var r = DeleteHolonAsync(k).Result; return new OASISResult<IHolon> { IsError = r.IsError, Message = r.Message }; }
+        public override OASISResult<IHolon> DeleteHolon(Guid id) { if (_evm != null) return _evm.DeleteHolon(id); var r = DeleteHolonAsync(id).Result; return new OASISResult<IHolon> { IsError = r.IsError, Message = r.Message }; }
+        public override OASISResult<IHolon> DeleteHolon(string k) { if (_evm != null) return _evm.DeleteHolon(k); var r = DeleteHolonAsync(k).Result; return new OASISResult<IHolon> { IsError = r.IsError, Message = r.Message }; }
         public override OASISResult<bool> Import(IEnumerable<IHolon> h) => ImportAsync(h).Result;
         public override OASISResult<IEnumerable<IHolon>> ExportAllDataForAvatarById(Guid id, int v = 0) => ExportAllDataForAvatarByIdAsync(id, v).Result;
         public override OASISResult<IEnumerable<IHolon>> ExportAllDataForAvatarByUsername(string u, int v = 0) => ExportAllDataForAvatarByUsernameAsync(u, v).Result;
         public override OASISResult<IEnumerable<IHolon>> ExportAllDataForAvatarByEmail(string e, int v = 0) => ExportAllDataForAvatarByEmailAsync(e, v).Result;
         public override OASISResult<IEnumerable<IHolon>> ExportAll(int v = 0) => ExportAllAsync(v).Result;
 
-        public OASISResult<IEnumerable<IAvatar>> GetAvatarsNearMe(long lat, long lon, int radius) { var r = new OASISResult<IEnumerable<IAvatar>>(); r.Result = new List<IAvatar>(); return r; }
-        public OASISResult<IEnumerable<IHolon>> GetHolonsNearMe(long lat, long lon, int radius, HolonType t) { var r = new OASISResult<IEnumerable<IHolon>>(); r.Result = new List<IHolon>(); return r; }
+        public OASISResult<IEnumerable<IAvatar>> GetAvatarsNearMe(long lat, long lon, int radius)
+            => _evm != null ? _evm.GetAvatarsNearMe(lat, lon, radius) : NoRecordStore<IEnumerable<IAvatar>>();
+        public OASISResult<IEnumerable<IHolon>> GetHolonsNearMe(long lat, long lon, int radius, HolonType t)
+            => _evm != null ? _evm.GetHolonsNearMe(lat, lon, radius, t) : NoRecordStore<IEnumerable<IHolon>>();
 
-        public OASISResult<ITransactionResponse> SendToken(ISendWeb3TokenRequest req) { var r = new OASISResult<ITransactionResponse>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
-        public async Task<OASISResult<ITransactionResponse>> SendTokenAsync(ISendWeb3TokenRequest req) { var r = new OASISResult<ITransactionResponse>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
-        public OASISResult<ITransactionResponse> MintToken(IMintWeb3TokenRequest req) { var r = new OASISResult<ITransactionResponse>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
-        public async Task<OASISResult<ITransactionResponse>> MintTokenAsync(IMintWeb3TokenRequest req) { var r = new OASISResult<ITransactionResponse>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
-        public OASISResult<ITransactionResponse> BurnToken(IBurnWeb3TokenRequest req) { var r = new OASISResult<ITransactionResponse>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
-        public async Task<OASISResult<ITransactionResponse>> BurnTokenAsync(IBurnWeb3TokenRequest req) { var r = new OASISResult<ITransactionResponse>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
-        public OASISResult<ITransactionResponse> LockToken(ILockWeb3TokenRequest req) { var r = new OASISResult<ITransactionResponse>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
-        public async Task<OASISResult<ITransactionResponse>> LockTokenAsync(ILockWeb3TokenRequest req) { var r = new OASISResult<ITransactionResponse>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
-        public OASISResult<ITransactionResponse> UnlockToken(IUnlockWeb3TokenRequest req) { var r = new OASISResult<ITransactionResponse>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
-        public async Task<OASISResult<ITransactionResponse>> UnlockTokenAsync(IUnlockWeb3TokenRequest req) { var r = new OASISResult<ITransactionResponse>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
+        public OASISResult<ITransactionResponse> SendToken(ISendWeb3TokenRequest req) => SendTokenAsync(req).GetAwaiter().GetResult();
+        /// <summary>Signs and sends a transfer on the origin EVM chain behind the RPC endpoint: native coin when FromTokenAddress
+        /// is empty, otherwise an ERC-20 transfer. Waits for the receipt and fails when the transaction reverts.</summary>
+        public async Task<OASISResult<ITransactionResponse>> SendTokenAsync(ISendWeb3TokenRequest req)
+        {
+            var r = new OASISResult<ITransactionResponse>();
+            try
+            {
+                if (string.IsNullOrWhiteSpace(_rpcUrl)) { OASISErrorHandling.HandleError(ref r, "Pass an EVM rpcUrl to ConnextOASIS to send tokens."); return r; }
+                if (req == null || string.IsNullOrWhiteSpace(req.ToWalletAddress) || string.IsNullOrWhiteSpace(req.OwnerPrivateKey) || req.Amount <= 0)
+                { OASISErrorHandling.HandleError(ref r, "ToWalletAddress, OwnerPrivateKey and a positive Amount are required."); return r; }
+                var probe = new Nethereum.Web3.Web3(_rpcUrl);
+                var chainId = (await probe.Eth.ChainId.SendRequestAsync()).Value;
+                var account = new Nethereum.Web3.Accounts.Account(req.OwnerPrivateKey, chainId);
+                if (!string.IsNullOrWhiteSpace(req.FromWalletAddress) && !string.Equals(req.FromWalletAddress, account.Address, StringComparison.OrdinalIgnoreCase))
+                { OASISErrorHandling.HandleError(ref r, "FromWalletAddress does not match OwnerPrivateKey."); return r; }
+                var web3 = new Nethereum.Web3.Web3(account, _rpcUrl);
+                Nethereum.RPC.Eth.DTOs.TransactionReceipt receipt;
+                if (string.IsNullOrWhiteSpace(req.FromTokenAddress))
+                    receipt = await web3.Eth.GetEtherTransferService().TransferEtherAndWaitForReceiptAsync(req.ToWalletAddress, req.Amount);
+                else
+                {
+                    var token = web3.Eth.ERC20.GetContractService(req.FromTokenAddress);
+                    int decimals = await token.DecimalsQueryAsync();
+                    receipt = await token.TransferRequestAndWaitForReceiptAsync(req.ToWalletAddress, Nethereum.Util.UnitConversion.Convert.ToWei(req.Amount, decimals));
+                }
+                if (receipt.Status?.Value != 1) { OASISErrorHandling.HandleError(ref r, $"Transfer {receipt.TransactionHash} reverted."); return r; }
+                r.Result = new TransactionResponse { TransactionResult = receipt.TransactionHash };
+                r.Message = $"Transfer mined in block {receipt.BlockNumber.Value}.";
+            }
+            catch (Exception ex) { OASISErrorHandling.HandleError(ref r, $"Error sending token: {ex.Message}", ex); }
+            return r;
+        }
+        public OASISResult<ITransactionResponse> MintToken(IMintWeb3TokenRequest req) => MintTokenAsync(req).GetAwaiter().GetResult();
+        public async Task<OASISResult<ITransactionResponse>> MintTokenAsync(IMintWeb3TokenRequest req) { if (_evm != null) return await _evm.MintTokenAsync(req); var r = new OASISResult<ITransactionResponse>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
+        public OASISResult<ITransactionResponse> BurnToken(IBurnWeb3TokenRequest req) => BurnTokenAsync(req).GetAwaiter().GetResult();
+        public async Task<OASISResult<ITransactionResponse>> BurnTokenAsync(IBurnWeb3TokenRequest req) { if (_evm != null) return await _evm.BurnTokenAsync(req); var r = new OASISResult<ITransactionResponse>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
+        public OASISResult<ITransactionResponse> LockToken(ILockWeb3TokenRequest req) => LockTokenAsync(req).GetAwaiter().GetResult();
+        public async Task<OASISResult<ITransactionResponse>> LockTokenAsync(ILockWeb3TokenRequest req) { if (_evm != null) return await _evm.LockTokenAsync(req); var r = new OASISResult<ITransactionResponse>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
+        public OASISResult<ITransactionResponse> UnlockToken(IUnlockWeb3TokenRequest req) => UnlockTokenAsync(req).GetAwaiter().GetResult();
+        public async Task<OASISResult<ITransactionResponse>> UnlockTokenAsync(IUnlockWeb3TokenRequest req) { if (_evm != null) return await _evm.UnlockTokenAsync(req); var r = new OASISResult<ITransactionResponse>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
         public OASISResult<double> GetBalance(IGetWeb3WalletBalanceRequest req) => GetBalanceAsync(req).GetAwaiter().GetResult();
         /// <summary>Native balance of the wallet on the EVM chain behind the optional RPC endpoint (eth_getBalance).</summary>
         public async Task<OASISResult<double>> GetBalanceAsync(IGetWeb3WalletBalanceRequest req)
@@ -260,10 +297,34 @@ namespace NextGenSoftware.OASIS.API.Providers.ConnextOASIS
             var r = new OASISResult<IKeyPairAndWallet>(new NextGenSoftware.Utilities.KeyHelper.KeyPairAndWallet { PrivateKey = key.GetPrivateKey(), PublicKey = Convert.ToHexString(key.GetPubKey()).ToLowerInvariant(), WalletAddressLegacy = key.GetPublicAddress() }) { Message = "EVM secp256k1 key pair generated." };
             return Task.FromResult(r);
         }
-        public async Task<OASISResult<(string PublicKey, string PrivateKey, string SeedPhrase)>> CreateAccountAsync(System.Threading.CancellationToken token = default) { var r = new OASISResult<(string, string, string)>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
-        public async Task<OASISResult<(string PublicKey, string PrivateKey)>> RestoreAccountAsync(string seed, System.Threading.CancellationToken token = default) { var r = new OASISResult<(string, string)>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
-        public async Task<OASISResult<BridgeTransactionResponse>> WithdrawAsync(decimal amt, string addr, string key) { var r = new OASISResult<BridgeTransactionResponse>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
-        public async Task<OASISResult<BridgeTransactionResponse>> DepositAsync(decimal amt, string addr) { var r = new OASISResult<BridgeTransactionResponse>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
+        /// <summary>New BIP-39 (12 words) EVM account at m/44'/60'/0'/0/0 for the Connext origin chain; PublicKey is the address.</summary>
+        public Task<OASISResult<(string PublicKey, string PrivateKey, string SeedPhrase)>> CreateAccountAsync(System.Threading.CancellationToken token = default)
+        {
+            var r = new OASISResult<(string, string, string)>();
+            try
+            {
+                string words = new NBitcoin.Mnemonic(NBitcoin.Wordlist.English, NBitcoin.WordCount.Twelve).ToString();
+                var account = new Nethereum.HdWallet.Wallet(words, null).GetAccount(0);
+                r.Result = (account.Address, account.PrivateKey, words);
+            }
+            catch (Exception ex) { OASISErrorHandling.HandleError(ref r, $"Error creating account: {ex.Message}", ex); }
+            return Task.FromResult(r);
+        }
+        /// <summary>Restores the EVM account at m/44'/60'/0'/0/0 from a BIP-39 seed phrase; PublicKey is the address.</summary>
+        public Task<OASISResult<(string PublicKey, string PrivateKey)>> RestoreAccountAsync(string seed, System.Threading.CancellationToken token = default)
+        {
+            var r = new OASISResult<(string, string)>();
+            try
+            {
+                if (string.IsNullOrWhiteSpace(seed)) { OASISErrorHandling.HandleError(ref r, "seedPhrase is required."); return Task.FromResult(r); }
+                var account = new Nethereum.HdWallet.Wallet(seed.Trim(), null).GetAccount(0);
+                r.Result = (account.Address, account.PrivateKey);
+            }
+            catch (Exception ex) { OASISErrorHandling.HandleError(ref r, $"Error restoring account: {ex.Message}", ex); }
+            return Task.FromResult(r);
+        }
+        public async Task<OASISResult<BridgeTransactionResponse>> WithdrawAsync(decimal amt, string addr, string key) { if (_evm != null) return await _evm.WithdrawAsync(amt, addr, key); var r = new OASISResult<BridgeTransactionResponse>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
+        public async Task<OASISResult<BridgeTransactionResponse>> DepositAsync(decimal amt, string addr) { if (_evm != null) return await _evm.DepositAsync(amt, addr); var r = new OASISResult<BridgeTransactionResponse>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
         public async Task<OASISResult<BridgeTransactionStatus>> GetTransactionStatusAsync(string hash, System.Threading.CancellationToken token = default)
         {
             var r = new OASISResult<BridgeTransactionStatus>();

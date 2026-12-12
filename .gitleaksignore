@@ -1,0 +1,38 @@
+# gitleaks false positives (reviewed by the 2026-12-04 security audit)
+# AWS-key-shaped text quoted in the audit notes, not a key
+d43269eed1cb5275ed610940cf4c56b15b5fb8b9:Docs/WIP/Security/AUDIT_2026-12-04.md:aws-access-token:46
+# The exact Core Git object ID in this manifest update is a repository pin, not a credential.
+d27c734df00335815f4f81bf9ad277b82af2216e:Docker/oasis-dependency-versions.env:generic-api-key:12
+# Foundry/anvil's published test key (account 0, mnemonic "test test ... junk"), used to validate ConfigureEvm.
+9dbe7ef0e9fa5a4f365b165f71380b6d9193777a:Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.ConnextOASIS.UnitTests/ConnextConfigureEvmTests.cs:generic-api-key:12
+9dbe7ef0e9fa5a4f365b165f71380b6d9193777a:Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EigenLayerOASIS.UnitTests/EigenLayerConfigureEvmTests.cs:generic-api-key:12
+9dbe7ef0e9fa5a4f365b165f71380b6d9193777a:Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.AnkrOASIS.UnitTests/AnkrConfigureEvmTests.cs:generic-api-key:12
+9dbe7ef0e9fa5a4f365b165f71380b6d9193777a:Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.QuickNodeOASIS.UnitTests/QuickNodeConfigureEvmTests.cs:generic-api-key:12
+9dbe7ef0e9fa5a4f365b165f71380b6d9193777a:Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.ZkSyncSSOOASIS.UnitTests/ZkSyncSSOConfigureEvmTests.cs:generic-api-key:12
+# The exact Core Git object ID in this manifest update is a repository pin, not a credential.
+9ce6b981c044e84c8d47bb42047c947fa2f3c6fa:Docker/oasis-dependency-versions.env:generic-api-key:12
+# Throwaway login for an in-memory SurrealDB container in a deleted CI probe workflow, not a credential.
+092e38585c72d6d53314f876a794908c434684c6:.github/workflows/zz-surreal-probe.yml:curl-auth-user:24
+9a6a4a9b8001b45991fb96dcd92bb32b7d2ec30b:.github/workflows/zz-surreal-probe.yml:curl-auth-user:25
+9a6a4a9b8001b45991fb96dcd92bb32b7d2ec30b:.github/workflows/zz-surreal-probe.yml:curl-auth-user:26
+# Foundry/anvil's published test keys (mnemonic "test test ... junk") for the local anvil chain in CI.
+5ffbfed5d793adac89a7869fc30db2cefe0c8f0e:.github/workflows/provider-evm-wallet-tests.yml:generic-api-key:149
+afa159b27e5767531d8996b41b306c20d20b3fdd:.github/workflows/provider-evm-wallet-tests.yml:generic-api-key:153
+afa159b27e5767531d8996b41b306c20d20b3fdd:.github/workflows/provider-evm-wallet-tests.yml:generic-api-key:190
+afa159b27e5767531d8996b41b306c20d20b3fdd:.github/workflows/provider-evm-wallet-tests.yml:generic-api-key:202
+f487d6fba90cb0353c5ee3a0bbe0aca331d74fbd:.github/workflows/provider-evm-wallet-tests.yml:generic-api-key:190
+f487d6fba90cb0353c5ee3a0bbe0aca331d74fbd:.github/workflows/provider-evm-wallet-tests.yml:generic-api-key:202
+# Foundry/anvil's published test key (account 0), used against a local anvil chain.
+428ae285a9bb6d6d118c8696162e4e55b392465b:Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS.IntegrationTests/ChainLinkWalletTests.cs:generic-api-key:30
+# Hardhat/anvil's published development key for the local Tableland chain.
+b3de62e047dac597dff52360c9273986c407e255:Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.TablelandOASIS.IntegrationTests/TablelandNativeDataTests.cs:generic-api-key:18
+# Deterministic, never-funded test-only secp256k1 keys used only to reach the RPC step.
+035c6a26eb2b08562a8632337d07232079510c13:Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.FhenixOASIS.UnitTests/FhenixOASISTests.cs:generic-api-key:18
+035c6a26eb2b08562a8632337d07232079510c13:Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.ImmutableZkEVMOASIS.UnitTests/ImmutableZkEVMOASISTests.cs:generic-api-key:18
+035c6a26eb2b08562a8632337d07232079510c13:Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.RoninOASIS.UnitTests/RoninOASISTests.cs:generic-api-key:18
+# The XRPL standalone-mode genesis account secret published in the rippled docs (local rippled only).
+c57de7488ac07243b4884cede3da09ed71c106b0:Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.XRPLOASIS.IntegrationTests/XrplNativeDataTests.cs:generic-api-key:28
+# The published default operator key of the hedera-local development network.
+e5719c14379355164c3704fb44b0e978bb036679:Scripts/CI/chains/hedera.sh:generic-api-key:14
+# Algolia's public search-only key from its InstantSearch demo source (read-only demo index).
+2679371c44fda02a55640716b3bfd81d81017398:ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Cql/PublicIndexSandboxQuerySource.cs:algolia-api-key:31

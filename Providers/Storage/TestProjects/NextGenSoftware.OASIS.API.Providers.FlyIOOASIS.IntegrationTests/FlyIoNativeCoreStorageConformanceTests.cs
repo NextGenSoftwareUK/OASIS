@@ -58,7 +58,10 @@ public sealed class FlyIoNativeCoreStorageConformanceTests
         }
         await transaction.CommitAsync();
         await File.WriteAllTextAsync(Path.Combine(fixture,"identity-"+mode+".json"),JsonSerializer.Serialize(new{provider="FlyIOOASIS",providerKeyRoundTrip=identityVerified,ownedTombstonesRemoved=removed.Count,nativeCurrentTablesEmpty=true}));
-        var hyperDrive = await NextGenSoftware.OASIS.Providers.TestSupport.HyperDriveFeatureConformance.RunAsync(provider, provider.ProviderType.Value, "native");
+        var hyperDrive = await NextGenSoftware.OASIS.Providers.TestSupport.HyperDriveFeatureConformance.RunAsync(provider, provider.ProviderType.Value, "native",
+            // Remove any HyperDrive row natively so the runner's independent table counts see empty tables.
+            async id => { await using var purgeDb=new NpgsqlConnection(settings.ConnectionString);await purgeDb.OpenAsync();
+                await using var purge=new NpgsqlCommand("DELETE FROM oasis_holons WHERE id=$1",purgeDb);purge.Parameters.AddWithValue(id);await purge.ExecuteNonQueryAsync(); });
         if (!hyperDrive.Succeeded && System.Environment.GetEnvironmentVariable("OASIS_HYPERDRIVE_STRICT") == "1") throw new System.InvalidOperationException($"HyperDrive features: {hyperDrive.CurrentCase}: {hyperDrive.FailureType} {hyperDrive.FailureContract}; {hyperDrive.Passed.Count} checks passed.");
     }
 }

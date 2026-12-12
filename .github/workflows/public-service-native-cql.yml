@@ -1,0 +1,147 @@
+name: Public-service native CQL (reviewed read-only catalogues, live endpoints)
+
+on:
+  workflow_dispatch:
+  workflow_call:
+    secrets:
+      PRIVATE_SUBMODULE_PAT:
+        required: true
+  push:
+    branches: [Development, work/cosmic-cql-ton-public]
+    paths:
+      - ".github/workflows/public-service-native-cql.yml"
+      - "Providers/Social/NextGenSoftware.OASIS.API.Providers.TheGraphOASIS/TheGraphStudio*.cs"
+      - "Providers/Social/TestProjects/NextGenSoftware.OASIS.API.Providers.TheGraphOASIS.UnitTests/TheGraphStudio*.cs"
+      - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EthereumOASIS.CqlTests/*Public*.cs"
+
+permissions:
+  contents: read
+
+# Each provider ships a reviewed public read-only catalogue. Its native test runs only when its COSMIC_*_VERIFY_PUBLIC
+# opt-in is "1"; it then reads the live public service and runs CQL for three records, then two. A skip fails the job.
+jobs:
+  native-cql:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: civic, project: Network/TestProjects/NextGenSoftware.OASIS.API.Providers.CivicOASIS.UnitTests, optin: COSMIC_CIVIC_VERIFY_PUBLIC, test: CivicNetworkQueryTests.PublicNetworkCqlReturnsThreeAndTwoReviewedRegistryNames }
+          - { name: holonym, project: Identity/TestProjects/NextGenSoftware.OASIS.API.Providers.HolonymOASIS.UnitTests, optin: COSMIC_HOLONYM_VERIFY_PUBLIC, test: HolonymAttestationQueryTests.RealCurrentAttestationCqlReturnsThreeAndTwoExactRecords }
+          - { name: maplibre, project: Maps/TestProjects/NextGenSoftware.OASIS.API.Providers.MapLibreOASIS.UnitTests, optin: COSMIC_MAPLIBRE_VERIFY_PUBLIC, test: MapLibreStyleQueryTests.PublicStyleCqlReturnsThreeAndTwoWholeNativeDocuments }
+          - { name: polygonid, project: Identity/TestProjects/NextGenSoftware.OASIS.API.Providers.PolygonIDOASIS.UnitTests, optin: COSMIC_POLYGON_ID_SCHEMA_VERIFY_PUBLIC, test: PolygonIdSchemaQueryTests.OfficialPinnedSchemasReturnThreeAndTwoThroughCql }
+          - { name: thesandbox, project: Maps/TestProjects/NextGenSoftware.OASIS.API.Providers.TheSandboxOASIS.UnitTests, optin: COSMIC_SANDBOX_VERIFY_PUBLIC, test: SandboxContractQueryTests.PublicContractCqlReturnsThreeAndTwoReviewedTokenNames }
+          - { name: seeds, project: Other/TestProjects/NextGenSoftware.OASIS.API.Providers.SEEDSOASIS.QueryTests, optin: COSMIC_SEEDS_SETTINGS_VERIFY_PUBLIC, test: SeedsSettingsQueryTests.OfficialConfigurationReturnsThreeAndTwoThroughCql }
+          - { name: selfprotocol, project: Identity/TestProjects/NextGenSoftware.OASIS.API.Providers.SelfProtocolOASIS.UnitTests, optin: COSMIC_SELF_PROTOCOL_VERIFY_PUBLIC, test: SelfProtocolRegistryQueryTests.PublicRegistryCqlReturnsThreeAndTwoExactCanonicalObservations }
+          - { name: subquery, project: Network/TestProjects/NextGenSoftware.OASIS.API.Providers.SubqueryOASIS.UnitTests, optin: COSMIC_SUBQUERY_VERIFY_PUBLIC, test: SubqueryDictionaryBlockQueryTests.PublicDictionaryReturnsThreeAndTwoConfiguredBlockMatches }
+          - { name: thegraph, project: Social/TestProjects/NextGenSoftware.OASIS.API.Providers.TheGraphOASIS.UnitTests, optin: COSMIC_THE_GRAPH_VERIFY_PUBLIC, test: TheGraphStudioStatusQueryTests.PublicStudioReturnsThreeAndTwoPinnedDeployments }
+          - { name: gomap, project: Maps/TestProjects/NextGenSoftware.OASIS.API.Providers.GOMapOASIS.UnitTests, optin: COSMIC_GOMAP_NATIVE_CQL, value: fixed-public-berlin, test: GOMapRouteQueryTests.FixedPublicNativeCqlReturnsThreeAndTwoAttributedRoutes }
+          - { name: akash, project: Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EthereumOASIS.CqlTests, optin: COSMIC_AKASH_NATIVE, value: original-provider-qualification, test: AkashPublicNativeQualificationTests.QualifyOriginalIndexedProviderCatalogueOnce }
+          - { name: celestia, project: Network/TestProjects/NextGenSoftware.OASIS.API.Providers.CelestiaOASIS.UnitTests, optin: COSMIC_CELESTIA_NATIVE, value: original-header-qualification, test: CelestiaPublicNativeQualificationTests.OriginalAnonymousMainnetExtendedHeadersUseGuardedTransportWithoutWrites }
+          - { name: eclipse, project: Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EthereumOASIS.CqlTests, optin: COSMIC_ECLIPSE_NATIVE, value: original-account-qualification, test: EclipsePublicNativeQualificationTests.QualifyOriginalMetadataOnlyAccountCatalogueOnce }
+          - { name: chainflip, project: Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.CrossChain.ProtocolTests, optin: COSMIC_CHAINFLIP_NATIVE, value: original-sdk-qualification, test: ChainflipNativeSdkQualificationTests.OriginalShippingSdkReadsExplicitHistoricalSwapsWithoutCredentialsOrDispatch }
+          - { name: ens, project: Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EthereumOASIS.CqlTests, optin: COSMIC_ENS_NATIVE, value: original-three-name-qualification, test: EnsPublicResolutionReaderTests.QualifyOriginalThreeNamesOnce }
+          - { name: hyperlane, project: Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.CrossChain.ProtocolTests, optin: OASIS_HYPERLANE_NATIVE_CQL_SOURCE, value: pin-at-run-time, test: HyperlanePublicMessageMetadataTests.QualifiedExplorerCatalogueExecutesNativeCql }
+          - { name: connext, project: Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.CrossChain.ProtocolTests, optin: OASIS_CONNEXT_NATIVE_CQL_SOURCE, value: pin-at-run-time, test: ConnextPublicOriginMetadataTests.QualifiedOriginCatalogueExecutesNativeCql }
+    name: native-cql (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the pinned companion revisions
+        id: dependencies
+        run: |
+          libraries="$(sed -n 's/^LIBRARIES_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          holochain="$(sed -n 's/^HOLOCHAIN_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          [[ "$libraries" =~ ^[a-f0-9]{40}$ && "$holochain" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$libraries" >> "$GITHUB_OUTPUT"
+          echo "holochain=$holochain" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.holochain }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Run the native public catalogue test
+        working-directory: OASIS
+        shell: bash
+        env:
+          PROJECT: ${{ matrix.project }}
+          OPTIN: ${{ matrix.optin }}
+          TEST: ${{ matrix.test }}
+          VALUE: ${{ matrix.value || '1' }}
+        run: |
+          set -euo pipefail
+          if [[ "$VALUE" == pin-at-run-time ]]; then
+            # Catalogue sources take an inline JSON catalogue of three live records, pinned now from the same public endpoint.
+            VALUE="$(python3 - "$OPTIN" <<'PY'
+          import json, sys, uuid, urllib.request
+          def call(url, body=None):
+              data = json.dumps(body).encode() if body is not None else None
+              request = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json", "Accept": "application/json", "User-Agent": "oasis-ci"})
+              with urllib.request.urlopen(request, timeout=30) as reply:
+                  return json.load(reply)
+          owner = str(uuid.uuid4())
+          if sys.argv[1] == "OASIS_HYPERLANE_NATIVE_CQL_SOURCE":
+              query = "query { message_view(limit:3,order_by:{id:desc},where:{is_delivered:{_eq:true}}) { msg_id } }"
+              rows = call("https://explorer4.hasura.app/v1/graphql", dict(query=query))["data"]["message_view"]
+              ids = ["0x" + row["msg_id"][2:] for row in rows]
+              config = dict(schema=1, apiUrl="https://explorer4.hasura.app/v1/graphql", sourceOwner=owner, messageIds=ids)
+          else:
+              # XCalled origin events on the Ethereum Connext diamond, each from a transaction whose log page is complete.
+              contract, topic = "0x8898b472c54c31894e3b9bb83cea802a5d0e63c6", "0xed8e6ba697dd65259e5ce532ac08ff06d1a3607bcec58f8f0937fe36a5666c54"
+              events, seen, url = [], set(), f"https://eth.blockscout.com/api/v2/addresses/{contract}/logs"
+              for _page in range(10):
+                  page = call(url)
+                  for row in page["items"]:
+                      if row["topics"][0] != topic or not row["block_hash"]: continue
+                      # The address-log rows carry an empty transaction_hash; the module=logs query returns it for the same block and log index.
+                      block = row["block_number"]
+                      mined = call(f"https://eth.blockscout.com/api?module=logs&action=getLogs&fromBlock={block}&toBlock={block}&address={contract}&topic0={topic}")["result"]
+                      txs = [m["transactionHash"] for m in mined if int(m["logIndex"], 16) == row["index"]]
+                      if len(txs) != 1 or txs[0] in seen: continue
+                      row["transaction_hash"] = txs[0]
+                      if call(f"https://eth.blockscout.com/api/v2/transactions/{row['transaction_hash']}/logs")["next_page_params"] is not None: continue
+                      seen.add(row["transaction_hash"])
+                      events.append(dict(transferId=row["topics"][1], transactionHash=row["transaction_hash"], blockHash=row["block_hash"],
+                                         blockNumber=row["block_number"], logIndex=row["index"]))
+                      if len(events) == 3: break
+                  nxt = page["next_page_params"]
+                  if len(events) == 3 or not nxt: break
+                  url = f"https://eth.blockscout.com/api/v2/addresses/{contract}/logs?" + "&".join(f"{k}={v}" for k, v in nxt.items())
+              if len(events) != 3: raise SystemExit("Fewer than three complete Connext XCalled events in ten log pages")
+              config = dict(schema=1, events=events, sourceOwner=owner)
+          print(json.dumps(config, separators=(",", ":")))
+          PY
+          )"
+            echo "Pinned catalogue: $VALUE"
+          fi
+          export "$OPTIN=$VALUE"
+          # GoMap writes its evidence to the one directory its test accepts under the workspace.
+          export COSMIC_ENS_WORKSPACE="$PWD"
+          export COSMIC_GOMAP_NATIVE_CQL_EVIDENCE_DIRECTORY="$GITHUB_WORKSPACE/OASIS/TestResults/GOMapRouteQueryCurrent/native"
+          dotnet test "Providers/$PROJECT" -m:2 -nr:false -p:UseSharedCompilation=false --filter "FullyQualifiedName~$TEST" \
+            --results-directory "$RUNNER_TEMP/results" --logger "trx;LogFileName=native.trx"
+          python3 - "$RUNNER_TEMP/results/native.trx" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          root = ET.parse(sys.argv[1])
+          c = root.find(".//{*}Counters").attrib
+          outcomes = [r.get("outcome") for r in root.iter("{http://microsoft.com/schemas/VisualStudio/TeamTest/2010}UnitTestResult")]
+          if c["total"] != "1" or c["passed"] != "1" or outcomes != ["Passed"]:
+              raise SystemExit(f"Expected the native public test to pass, not skip: {c} {outcomes}")
+          print("native public CQL passed")
+          PY
