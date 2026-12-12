@@ -4,6 +4,8 @@ on:
   push:
     branches: [Development, work/mira-track4]
     paths:
+      - 'Core'
+      - 'Docker/oasis-dependency-versions.env'
       - '.github/workflows/algorand-native-data.yml'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.AlgorandOASIS/AlgorandNativeTransactionReader.cs'
       - 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.AlgorandOASIS.IntegrationTests/AlgorandNativeTransactionTests.cs'
