@@ -63,7 +63,7 @@ OPORTAL: existing dev/checkout browser runs passed203/203 executed checks per ta
 | HyperDrive and providers | about 115/234 providers pass native storage; v2 release gates next | HyperDrive sessions |
 | WEB4 sandbox | 107 sources live on dev | CQL sandbox session |
 | WEB6 sandbox | to be made fully working end to end | to start |
-| HoloNET sandbox | to be made fully working end to end | to start |
+| HoloNET sandbox | two modes (with WEB4, standalone) written and in CI; not live yet, see `Docs/WIP/HoloNET/HOLONET_SANDBOX_WORK_LOG.md` | HoloNET sandbox session |
 | Our World (Unity) | working, with demo videos already made (per David) | keep working through the demo script |
 | OASIS Omniverse Hub/HUD | working, with demo videos already made (per David) | keep working through the demo script |
 | ODOOM / OQUAKE via OGEngine | working, quests and GeoNFTs in-game, with demo videos already made (per David) | the cross-game quest line for the demo |

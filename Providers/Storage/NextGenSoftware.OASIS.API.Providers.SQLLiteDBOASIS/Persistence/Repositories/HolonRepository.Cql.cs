@@ -161,6 +161,9 @@ public partial class HolonRepository
             }
             if(typeFragments && hasRelationship)throw new NotSupportedException("SQLite fragment relationship terminals require separate enrollment.");
             cancellationToken.ThrowIfCancellationRequested();
+            if (explain == null && composition == null && set == null && fetch == 0 && !translator.HasRelationship && !typeFragments && !plan.Query.ConcreteTypeManifests.Any()
+                && IsStoreUncreated())
+                return new OASISResult<CqlReadOutcome>(new CqlReadOutcome(Array.Empty<IHolon>())) { IsLoaded = true };
             using var concrete=OpenConcreteReadScope(token:cancellationToken,querySource:true,deferSourceProof:true);
             concrete.AdmitManifests(plan.Query.ConcreteTypeManifests);concrete.AdmitSet(set);
             if(joinFetch!=null)concrete.AdmitManifests(joinFetch.ConcreteManifests);
@@ -266,6 +269,7 @@ public partial class HolonRepository
         catch (SqliteCqlResourceException cause){return Error("CQL_QUERY_LIMIT",cause.Message,cause);}
         catch (SqliteException cause) when(cause.SqliteErrorCode==18){return Error("CQL_QUERY_LIMIT","SQLite CQL exceeds its native record-size budget.",cause);}
         catch (CqlTranslationLimitException cause) { return Error("CQL_QUERY_LIMIT", cause.Message, cause); }
+        catch (SqliteCqlConsistencyException cause) { return Error("CQL_CONSISTENCY_UNSUPPORTED", cause.Message, cause); }
         catch (NotSupportedException cause) { return Error("CQL_CAPABILITY_UNSUPPORTED", cause.Message, cause); }
         catch (OperationCanceledException cause) { return Error("CQL_QUERY_CANCELLED", "SQLite CQL execution was cancelled.", cause); }
         catch (Exception cause) { return Error("CQL_QUERY_FAILED", "SQLite CQL execution failed: " + cause.Message, cause); }

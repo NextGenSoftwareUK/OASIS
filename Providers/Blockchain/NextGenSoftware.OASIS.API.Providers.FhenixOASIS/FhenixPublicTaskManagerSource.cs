@@ -29,8 +29,9 @@ public sealed class FhenixPublicTaskManagerSource : KeyValueStorageProviderBase,
     private readonly TaskManagersBackend deployments;
     private bool disposed;
 
-    public FhenixPublicTaskManagerSource(IEnumerable<string> chainIds, Guid sourceOwner)
-        : this(new TaskManagersBackend(chainIds, sourceOwner)) { }
+    public FhenixPublicTaskManagerSource(IEnumerable<string> chainIds, Guid sourceOwner,
+        IReadOnlyDictionary<string, Uri> endpoints = null)
+        : this(new TaskManagersBackend(chainIds, sourceOwner, endpoints)) { }
 
     private FhenixPublicTaskManagerSource(TaskManagersBackend backend) : base(backend, backend.Prefix)
     {
@@ -47,21 +48,35 @@ public sealed class FhenixPublicTaskManagerSource : KeyValueStorageProviderBase,
 
     public static FhenixPublicTaskManagerSource FromJson(string json)
     {
-        if (json == null || Encoding.UTF8.GetByteCount(json) > 2048)
+        if (json == null || Encoding.UTF8.GetByteCount(json) > 4096)
             throw new ArgumentException("Bounded explicit Fhenix public source required.");
-        using var document = JsonDocument.Parse(json, new JsonDocumentOptions { MaxDepth = 3 });
+        using var document = JsonDocument.Parse(json, new JsonDocumentOptions { MaxDepth = 4 });
         var root = document.RootElement;
         if (root.ValueKind != JsonValueKind.Object ||
-            !root.EnumerateObject().Select(property => property.Name).OrderBy(name => name, StringComparer.Ordinal)
-                .SequenceEqual(new[] { "chainIds", "schema", "sourceOwner" }) ||
+            !root.EnumerateObject().Select(property => property.Name).Where(name => name != "endpoints")
+                .OrderBy(name => name, StringComparer.Ordinal).SequenceEqual(new[] { "chainIds", "schema", "sourceOwner" }) ||
             root.GetProperty("schema").GetInt32() != 1)
             throw new ArgumentException("Exact Fhenix public source schema required.");
 
         var chainIds = root.GetProperty("chainIds");
         if (chainIds.ValueKind != JsonValueKind.Array || chainIds.GetArrayLength() is < 1 or > 3)
             throw new ArgumentException("One to three Fhenix chain IDs are required.");
+        // Optional "endpoints": {"<chainId>": "https://rpc.example/"} replaces the built-in public RPC for that chain.
+        var endpoints = new Dictionary<string, Uri>(StringComparer.Ordinal);
+        if (root.TryGetProperty("endpoints", out var configured))
+        {
+            if (configured.ValueKind != JsonValueKind.Object)
+                throw new ArgumentException("Fhenix endpoints must be an object of chain ID to HTTPS URL.");
+            foreach (var entry in configured.EnumerateObject())
+            {
+                if (!Uri.TryCreate(entry.Value.GetString(), UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps ||
+                    !string.IsNullOrEmpty(uri.UserInfo) || !string.IsNullOrEmpty(uri.Query) || !string.IsNullOrEmpty(uri.Fragment))
+                    throw new ArgumentException("Fhenix endpoints must be absolute HTTPS URLs without credentials or query.");
+                endpoints[entry.Name] = uri;
+            }
+        }
         return new FhenixPublicTaskManagerSource(chainIds.EnumerateArray().Select(chainId => chainId.GetString()),
-            root.GetProperty("sourceOwner").GetGuid());
+            root.GetProperty("sourceOwner").GetGuid(), endpoints);
     }
 
     public async Task<OASISResult<bool>> ActivateQuerySourceAsync(CancellationToken cancellationToken)
@@ -139,7 +154,7 @@ public sealed class FhenixPublicTaskManagerSource : KeyValueStorageProviderBase,
         public IReadOnlyList<string> ChainIds { get; }
         public string Prefix => "fhenix-public-task-managers/";
 
-        public TaskManagersBackend(IEnumerable<string> chainIds, Guid owner)
+        public TaskManagersBackend(IEnumerable<string> chainIds, Guid owner, IReadOnlyDictionary<string, Uri> endpoints)
         {
             ArgumentNullException.ThrowIfNull(chainIds);
             var captured = chainIds.Take(4).ToArray();
@@ -150,7 +165,7 @@ public sealed class FhenixPublicTaskManagerSource : KeyValueStorageProviderBase,
             ChainIds = Array.AsReadOnly(captured);
             records = ChainIds.ToDictionary(key => Prefix + "holon/" +
                 NativeRecordHolonMapper.StableHolonId(owner, PType.FhenixOASIS, SourceName, key).ToString("N"), key => key);
-            client = new FhenixPublicTaskManagerReader();
+            client = new FhenixPublicTaskManagerReader(endpoints);
         }
 
         public async Task<IReadOnlyList<IHolon>> ReadAsync(IReadOnlyList<string> keys, CancellationToken token)
