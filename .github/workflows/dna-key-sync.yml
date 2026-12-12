@@ -1,0 +1,46 @@
+name: DNA key sync
+
+# Every repo copy of the OASIS DNA must carry the same setting names as Default/OASIS_DNA.json, and the key index in
+# Docs/Devs/OASIS_DNA_Reference.md must list them. Compares names only; values are never printed.
+# Railway copies need a Railway login, so they are checked by hand: python3 Scripts/check_dna_key_sync.py --railway
+
+on:
+  push:
+    branches: [Development, master]
+    paths:
+      - 'OASIS Architecture/NextGenSoftware.OASIS.API.DNA/**'
+      - '**/OASIS_DNA*.json'
+      - 'STAR ODK'
+      - 'Docs/Devs/OASIS_DNA_Reference.md'
+      - 'Scripts/check_dna_key_sync.py'
+      - '.github/workflows/dna-key-sync.yml'
+  pull_request:
+    paths:
+      - 'OASIS Architecture/NextGenSoftware.OASIS.API.DNA/**'
+      - '**/OASIS_DNA*.json'
+      - 'STAR ODK'
+      - 'Docs/Devs/OASIS_DNA_Reference.md'
+      - 'Scripts/check_dna_key_sync.py'
+      - '.github/workflows/dna-key-sync.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - name: Check out the STAR ODK submodule
+        env:
+          TOKEN: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+        run: |
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" \
+            submodule update --init --depth 1 "STAR ODK"
+      - name: Compare DNA key names
+        run: python3 Scripts/check_dna_key_sync.py --require-submodules --list

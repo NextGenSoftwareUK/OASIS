@@ -173,7 +173,7 @@ namespace NextGenSoftware.OASIS.API.Providers.EOSIOOASIS
                 }
 
                 // token parameter currently defaults to network native token in repository (EOS)
-                var transferResult = await _transferRepository.TransferEosToken(fromWalletResult.Result, toWalletResult.Result, amount);
+                var transferResult = await _transferRepository.TransferEosToken(fromWalletResult.Result, null /* no caller key on this path: refused */, toWalletResult.Result, amount);
                 result.IsError = transferResult.IsError;
                 result.Message = transferResult.Message;
                 result.InnerMessages = transferResult.InnerMessages;
@@ -218,7 +218,7 @@ namespace NextGenSoftware.OASIS.API.Providers.EOSIOOASIS
                     return result;
                 }
 
-                var transferResult = await _transferRepository.TransferEosToken(fromWalletResult.Result, toWalletResult.Result, amount);
+                var transferResult = await _transferRepository.TransferEosToken(fromWalletResult.Result, null /* no caller key on this path: refused */, toWalletResult.Result, amount);
                 result.IsError = transferResult.IsError;
                 result.Message = transferResult.Message;
                 result.InnerMessages = transferResult.InnerMessages;
@@ -268,7 +268,7 @@ namespace NextGenSoftware.OASIS.API.Providers.EOSIOOASIS
                     return result;
                 }
 
-                var transferResult = await _transferRepository.TransferEosToken(fromWalletResult.Result, toWalletResult.Result, amount);
+                var transferResult = await _transferRepository.TransferEosToken(fromWalletResult.Result, null /* no caller key on this path: refused */, toWalletResult.Result, amount);
                 result.IsError = transferResult.IsError;
                 result.Message = transferResult.Message;
                 result.InnerMessages = transferResult.InnerMessages;
@@ -303,7 +303,7 @@ namespace NextGenSoftware.OASIS.API.Providers.EOSIOOASIS
             }
 
             // Repository supports 3-arg signature; memo is part of request MetaData
-            var resp = await _transferRepository.TransferEosToken(fromWalletAddress, toWalletAddress, amount);
+            var resp = await _transferRepository.TransferEosToken(fromWalletAddress, null /* no caller key on this path: refused */, toWalletAddress, amount);
             if (!string.IsNullOrEmpty(memoText) && resp?.Result != null)
                 resp.Result.TransactionResult = string.Concat(resp.Result.TransactionResult, " | Memo:", memoText);
             return resp;
@@ -338,7 +338,7 @@ namespace NextGenSoftware.OASIS.API.Providers.EOSIOOASIS
 
             var senderAvatarAccountName = fromAvatarResult.Result.ProviderUsername[Core.Enums.ProviderType.EOSIOOASIS];
             var receiverAvatarAccountName = toAvatarResult.Result.ProviderUsername[Core.Enums.ProviderType.EOSIOOASIS];
-            result = await _transferRepository.TransferEosToken(senderAvatarAccountName, receiverAvatarAccountName, amount);
+            result = await _transferRepository.TransferEosToken(senderAvatarAccountName, null /* no caller key on this path: refused */, receiverAvatarAccountName, amount);
 
             if (result.IsError)
                 OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, result.Message), result.Exception);
@@ -366,7 +366,7 @@ namespace NextGenSoftware.OASIS.API.Providers.EOSIOOASIS
                 OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, "Failed to get EOSIO account name for to avatar: " + toAvatarUsername));
                 return result;
             }
-            result = await _transferRepository.TransferEosToken(fromAvatarAccountName, toAvatarAccountName, amount);
+            result = await _transferRepository.TransferEosToken(fromAvatarAccountName, null /* no caller key on this path: refused */, toAvatarAccountName, amount);
 
             if (result.IsError)
                 OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, result.Message), result.Exception);
@@ -403,7 +403,7 @@ namespace NextGenSoftware.OASIS.API.Providers.EOSIOOASIS
 
             var senderAvatarAccountName = fromAvatarResult.Result.ProviderUsername[Core.Enums.ProviderType.EOSIOOASIS];
             var receiverAvatarAccountName = toAvatarResult.Result.ProviderUsername[Core.Enums.ProviderType.EOSIOOASIS];
-            result = await _transferRepository.TransferEosToken(senderAvatarAccountName, receiverAvatarAccountName, amount);
+            result = await _transferRepository.TransferEosToken(senderAvatarAccountName, null /* no caller key on this path: refused */, receiverAvatarAccountName, amount);
 
             if (result.IsError)
                 OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, result.Message), result.Exception);
@@ -449,7 +449,7 @@ namespace NextGenSoftware.OASIS.API.Providers.EOSIOOASIS
 
             var senderAvatarAccountName = fromWalletResult.Result.Name;
             var receiverAvatarAccountName = toWalletResult.Result.Name;
-            result = await _transferRepository.TransferEosToken(senderAvatarAccountName, receiverAvatarAccountName,
+            result = await _transferRepository.TransferEosToken(senderAvatarAccountName, null /* no caller key on this path: refused */, receiverAvatarAccountName,
                 amount);
 
             if (result.IsError)
@@ -478,6 +478,7 @@ namespace NextGenSoftware.OASIS.API.Providers.EOSIOOASIS
 
             OASISResult<ITransactionResponse> transferResult = await _transferRepository.TransferEosNft(
                 transation.FromWalletAddress,
+                transation.OwnerPrivateKey,
                 transation.ToWalletAddress,
                 transation.Amount,
                 "SYS");

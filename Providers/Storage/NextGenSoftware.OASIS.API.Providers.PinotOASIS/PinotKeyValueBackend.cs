@@ -27,12 +27,15 @@ internal sealed class PinotKeyValueBackend : IKeyValueBackend, IDisposable
     private readonly HttpClient _broker;
     private readonly HttpClient _controller;
     private readonly string _table;
+    private readonly bool _readOnly;
     private readonly SemaphoreSlim _writes = new(1, 1);
     private long _lastTs;
 
-    public PinotKeyValueBackend(string brokerUrl, string controllerUrl, string table)
+    public PinotKeyValueBackend(string brokerUrl, string controllerUrl, string table, bool readOnly = false)
     {
-        _broker = new HttpClient { BaseAddress = new Uri((brokerUrl ?? throw new ArgumentNullException(nameof(brokerUrl))).TrimEnd('/') + "/"), Timeout = TimeSpan.FromSeconds(60) };
+        _readOnly = readOnly;
+        _broker = new HttpClient(new HttpClientHandler { UseProxy = !readOnly }) { BaseAddress = new Uri((brokerUrl ?? throw new ArgumentNullException(nameof(brokerUrl))).TrimEnd('/') + "/"), Timeout = TimeSpan.FromSeconds(60) };
+        if (readOnly) _broker.MaxResponseContentBufferSize = 4 * 1024 * 1024;
         _controller = new HttpClient { BaseAddress = new Uri((controllerUrl ?? throw new ArgumentNullException(nameof(controllerUrl))).TrimEnd('/') + "/"), Timeout = TimeSpan.FromSeconds(120) };
         _table = string.IsNullOrWhiteSpace(table) || !table.All(c => char.IsAsciiLetterOrDigit(c) || c == '_')
             ? throw new ArgumentException("A Pinot table name of letters, digits and underscores is required.", nameof(table)) : table;
@@ -41,6 +44,7 @@ internal sealed class PinotKeyValueBackend : IKeyValueBackend, IDisposable
     /// <summary>Creates the schema and OFFLINE table when missing, then proves the broker answers.</summary>
     public async Task VerifyAsync(CancellationToken cancellationToken = default)
     {
+        if (_readOnly) throw new NotSupportedException("The owned Pinot source admits only exact broker reads.");
         using var existing = await _controller.GetAsync($"tables/{_table}", cancellationToken);
         if (existing.StatusCode != HttpStatusCode.NotFound) existing.EnsureSuccessStatusCode();
         if (existing.StatusCode == HttpStatusCode.NotFound || (await existing.Content.ReadAsStringAsync(cancellationToken)).Trim() is "{}" or "")
@@ -88,6 +92,7 @@ internal sealed class PinotKeyValueBackend : IKeyValueBackend, IDisposable
 
     public async Task PutAsync(string key, string value, CancellationToken cancellationToken = default)
     {
+        if (_readOnly) throw new NotSupportedException("The owned Pinot source admits only exact broker reads.");
         ArgumentNullException.ThrowIfNull(key);
         ArgumentNullException.ThrowIfNull(value);
         if (value.Length > MaximumValueChars) throw new InvalidDataException("The Pinot record exceeds the value size limit.");
@@ -96,6 +101,7 @@ internal sealed class PinotKeyValueBackend : IKeyValueBackend, IDisposable
 
     public async Task DeleteAsync(string key, CancellationToken cancellationToken = default)
     {
+        if (_readOnly) throw new NotSupportedException("The owned Pinot source admits only exact broker reads.");
         ArgumentNullException.ThrowIfNull(key);
         var latest = await LatestAsync(key, cancellationToken);
         if (latest is null or { Deleted: true }) return; // deleting a missing key succeeds
@@ -104,6 +110,7 @@ internal sealed class PinotKeyValueBackend : IKeyValueBackend, IDisposable
 
     public async Task<IReadOnlyList<string>> ListKeysAsync(string prefix, CancellationToken cancellationToken = default)
     {
+        if (_readOnly) throw new NotSupportedException("The owned Pinot source admits only exact broker reads.");
         prefix ??= string.Empty;
         using var rows = await QueryAsync(
             $"SELECT k, LASTWITHTIME(d, ts, 'STRING') FROM {_table} WHERE REGEXP_LIKE(k, {Literal("^" + Regex.Escape(prefix))}) GROUP BY k LIMIT 1000000",

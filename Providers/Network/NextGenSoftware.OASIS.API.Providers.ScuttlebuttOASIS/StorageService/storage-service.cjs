@@ -6,6 +6,7 @@
 // the index of newest values is rebuilt from the feed at start-up, so the feed is the only durable state.
 const { timingSafeEqual } = require("node:crypto");
 const { createServer } = require("node:http");
+const { networkInterfaces } = require("node:os");
 const { join } = require("node:path");
 const SecretStack = require("secret-stack");
 const caps = require("ssb-caps");
@@ -18,6 +19,19 @@ const token = process.env.OASIS_SSB_STORAGE_TOKEN;
 if (!directory || !Number.isInteger(port) || port < 1024 || port > 65535 || !token || token.length < 32 || /[^A-Za-z0-9_-]/.test(token))
   throw new Error("usage: OASIS_SSB_STORAGE_TOKEN=<32+ chars> node storage-service.cjs <data directory> <port>");
 const expected = Buffer.from(`Bearer ${token}`);
+const readerToken = process.env.OASIS_SSB_OWNED_READER_TOKEN;
+let address = "127.0.0.1";
+let readerAuthorization;
+if (readerToken !== undefined) {
+  if (!/^[a-f0-9]{64}$/.test(readerToken) || readerToken === token)
+    throw new Error("Owned Scuttlebutt readers require a distinct 32-byte token.");
+  const privateAddresses = Object.values(networkInterfaces()).flat().filter(item =>
+    item?.family === "IPv4" && !item.internal && /^(10\.|172\.(1[6-9]|2[0-9]|3[01])\.|192\.168\.)/.test(item.address));
+  if (privateAddresses.length !== 1)
+    throw new Error("The owned Scuttlebutt service requires one private network interface.");
+  address = privateAddresses[0].address;
+  readerAuthorization = Buffer.from(`Bearer ${readerToken}`);
+}
 // SSB rejects messages over 8192 UTF-16 code units of JSON; keep headroom for the message envelope.
 const maxValueLength = 7000;
 
@@ -54,8 +68,13 @@ async function main() {
     };
     try {
       const header = Buffer.from(request.headers.authorization ?? "");
-      if (header.length !== expected.length || !timingSafeEqual(header, expected)) return reply(401, '{"error":"unauthorized"}');
+      const authorized = header.length === expected.length && timingSafeEqual(header, expected);
+      const reader = readerAuthorization && header.length === readerAuthorization.length &&
+        timingSafeEqual(header, readerAuthorization);
+      if (!authorized && !reader) return reply(401, '{"error":"unauthorized"}');
       const url = new URL(request.url, "http://127.0.0.1");
+      if (!authorized && (request.method !== "GET" || !["/health", "/kv"].includes(url.pathname)))
+        return reply(403, '{"error":"owned feed reader grants exact reads only"}');
       if (url.pathname === "/health" && request.method === "GET") return reply(200, JSON.stringify({ address: keys.id }));
       if (url.pathname === "/keys" && request.method === "GET") {
         const prefix = url.searchParams.get("prefix") ?? "";
@@ -90,6 +109,6 @@ async function main() {
   });
   const shutdown = () => server.close(() => sbot.close(true, () => process.exit(0)));
   for (const signal of ["SIGINT", "SIGTERM"]) process.once(signal, shutdown);
-  server.listen(port, "127.0.0.1", () => console.log(`Scuttlebutt storage service ready on 127.0.0.1:${port} (${keys.id})`));
+  server.listen(port, address, () => console.log(`Scuttlebutt storage service ready on ${address}:${port} (${keys.id})`));
 }
 main().catch(error => { console.error(error); process.exit(1); });
