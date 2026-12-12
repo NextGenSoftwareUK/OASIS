@@ -67,7 +67,7 @@ curl -s "https://api.npmjs.org/downloads/point/2025-08-01:2026-06-29/web4-oasis-
 | **Combined WEB 4 lineage total** | | | **5,655** |
 | `@oasisomniverse/web4-api` | published 2026-07-01 | — | 0 (just launched) |
 
-For comparison, the existing infra stat shown on the OASIS Omniverse site is **690K+ NuGet downloads** (693,423 on 4 December 2026) for the C# packages — a much larger, longer-established number from a different ecosystem.
+For comparison, the existing infra stat shown on the OASIS Omniverse site is **690K+ NuGet downloads** (699,821 on 7 December 2026) for the C# packages — a much larger, longer-established number from a different ecosystem.
 
 **Other site stats** referenced alongside downloads (NuGet count, number of npm/JS packages, API endpoint count, lines of code) are tracked directly in the site source (`OASISOmniverseSite/index.html` infra-stats section) rather than here, since those are derived from the codebase/package list rather than a point-in-time external API snapshot.
 

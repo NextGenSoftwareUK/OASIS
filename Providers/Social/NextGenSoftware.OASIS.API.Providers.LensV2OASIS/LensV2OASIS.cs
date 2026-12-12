@@ -28,7 +28,7 @@ namespace NextGenSoftware.OASIS.API.Providers.LensV2OASIS
     {
         private readonly HttpClient _http;
         private readonly string _accessToken;
-        private bool _isActivated;
+        private bool _isActivated { get => IsProviderActivated; set => IsProviderActivated = value; }
         private const string LensApi = "https://api-v2.lens.dev/";
 
         public LensV2OASIS(string accessToken = "")

@@ -5,8 +5,10 @@ name: Convex native storage
 
 on:
   push:
-    branches: [Development, work/hd-matrix-wiring]
+    branches: [Development, work/hd-matrix-wiring, work/cosmic-cql-ton-public]
     paths:
+      - 'Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.ConvexOASIS.IntegrationTests/**'
+      - 'Providers/Cloud/NextGenSoftware.OASIS.API.Providers.ConvexOASIS/**'
       - '.github/workflows/convex-native-storage.yml'
       - 'Providers/Cloud/NextGenSoftware.OASIS.API.Providers.ConvexOASIS/**'
       - 'Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.ConvexOASIS.UnitTests/**'
@@ -73,3 +75,6 @@ jobs:
           export OASIS_CONVEX_CONFORMANCE_STORAGE_KEY="$(openssl rand -base64 32)"
           dotnet test "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.ConvexOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.ConvexOASIS.UnitTests.csproj" --filter "FullyQualifiedName~ShippingProviderPassesTheSharedStorageSuite" -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=detailed" | tee "$RUNNER_TEMP/test.log"
           grep -q 'HYPERDRIVE_MATRIX|ConvexOASIS|' "$RUNNER_TEMP/test.log"
+          dotnet test "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.ConvexOASIS.IntegrationTests" -p:NativeStorageConformance=true --filter "FullyQualifiedName~ConvexNativeCqlTests" \
+            -m:2 -nr:false -p:UseSharedCompilation=false --results-directory "$RUNNER_TEMP/cql" --logger "trx;LogFileName=cql.trx"
+          grep -q 'total="1" executed="1" passed="1"' "$RUNNER_TEMP/cql/cql.trx"

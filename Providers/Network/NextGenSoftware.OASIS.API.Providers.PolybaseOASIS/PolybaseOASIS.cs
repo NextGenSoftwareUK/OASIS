@@ -34,7 +34,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PolybaseOASIS
         private readonly string _namespace;
         private readonly string _holonCollection;
         private readonly string _avatarCollection;
-        private bool _isActivated;
+        private bool _isActivated { get => IsProviderActivated; set => IsProviderActivated = value; }
 
         public PolybaseOASIS(string namespace_, string baseUrl = "https://testnet.polybase.xyz/v0")
         {

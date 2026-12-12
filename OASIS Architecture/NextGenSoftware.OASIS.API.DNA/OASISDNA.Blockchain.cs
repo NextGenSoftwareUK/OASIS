@@ -214,6 +214,45 @@ namespace NextGenSoftware.OASIS.API.DNA
         public string ContractAddress { get; set; } = "";
     }
 
+    /// <summary>zkSync Era (EVM). The provider is not registered by the boot loader yet; the settings are kept so every DNA copy has them.</summary>
+    public class ZkSyncOASISProviderSettings : ProviderSettingsBase
+    {
+        public string RpcEndpoint { get; set; } = "https://mainnet.era.zksync.io";
+        public string NetworkId { get; set; } = "mainnet";
+        public string ChainId { get; set; } = "0x144";
+        public string ChainPrivateKey { get; set; } = "";
+        public string ContractAddress { get; set; } = "";
+    }
+
+    /// <summary>Linea (EVM). The provider is not registered by the boot loader yet; the settings are kept so every DNA copy has them.</summary>
+    public class LineaOASISProviderSettings : ProviderSettingsBase
+    {
+        public string RpcEndpoint { get; set; } = "https://rpc.linea.build";
+        public string NetworkId { get; set; } = "mainnet";
+        public string ChainId { get; set; } = "0xe708";
+        public string ChainPrivateKey { get; set; } = "";
+        public string ContractAddress { get; set; } = "";
+    }
+
+    /// <summary>Scroll (EVM). The provider is not registered by the boot loader yet; the settings are kept so every DNA copy has them.</summary>
+    public class ScrollOASISProviderSettings : ProviderSettingsBase
+    {
+        public string RpcEndpoint { get; set; } = "https://rpc.scroll.io";
+        public string NetworkId { get; set; } = "mainnet";
+        public string ChainId { get; set; } = "0x82750";
+        public string ChainPrivateKey { get; set; } = "";
+        public string ContractAddress { get; set; } = "";
+    }
+
+    /// <summary>XRP Ledger. The provider is not registered by the boot loader yet; the settings are kept so every DNA copy has them.</summary>
+    public class XRPLOASISProviderSettings : ProviderSettingsBase
+    {
+        public string RpcEndpoint { get; set; } = "https://s1.ripple.com:51234";
+        public string Network { get; set; } = "mainnet";
+        /// <summary>XRPL account that holds archived OASIS data. The default is a placeholder, not a real account.</summary>
+        public string ArchiveAccount { get; set; } = "rXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX";
+    }
+
     public class SuiOASISProviderSettings : ProviderSettingsBase
     {
         /// <summary>Optional canonical positive u64 MIST ceiling as decimal text (precision-safe in JSON).

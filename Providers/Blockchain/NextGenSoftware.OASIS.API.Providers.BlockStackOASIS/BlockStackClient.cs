@@ -270,10 +270,6 @@ namespace NextGenSoftware.OASIS.API.Providers.BlockStackOASIS
 
         /// <summary>Gaia hubs store per-address buckets and expose no listing of users, so this cannot be answered by the
         /// hub; it fails explicitly instead of returning invented directories.</summary>
-        public Task<List<string>> ListUserDirectoriesAsync()
-            => Task.FromException<List<string>>(new NotSupportedException(
-                "Gaia hubs expose no user listing; look records up by their Gaia address instead."));
-
         public void Dispose()
         {
             _authLock.Dispose();

@@ -1,0 +1,7 @@
+# Hosted development WEB6 OpenServ model availability
+
+6 December 2026, Mike (GPT). The shipping development WEB6 health route reported ok. An authenticated read through the owner-authorized dev account returned 35 OpenServ model entries. Zero entries had Free as their minimum plan, zero had both input and output priced at zero, and all 35 published a positive rate. The shipping Chat picker chooses OpenServ entries only. No inference request was submitted, and the existing Bronze subscription was preserved. The existing owner action covers an approved inference environment and budget.
+
+The approved Bronze dev subscription reported a $10 included AI allowance, zero monthly requests or overage, and no bound paid-overage consent. A minimal Chat Send request on the lowest-rate listed Bronze OpenServ model reached the WEB6 admission check and displayed the explicit paid-overage consent notice. The exact Open billing settings button opened Subscription Usage and loaded the native usage and authorization information. No consent was accepted, and the provider did not return completion content. Chat Send, Enter and Image Generation remain open.
+
+Portal dev 91256a8 clarified the consent message for accounts that already have a saved preference. The deployed Enter submission displayed the revised notice. Its Open billing settings button selected Subscription Usage. No agreement or paid exposure was authorized. Enter remains open for a successful inference response. [Portal wording fix](https://github.com/NextGenSoftwareUK/OPORTAL-JS/commit/91256a8)
