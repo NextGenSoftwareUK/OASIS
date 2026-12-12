@@ -883,11 +883,6 @@ public static class CqlReviewedNetworkReadSourceRegistration
             PolygonIdSchemaQuerySource.ForReviewedTeachingCatalogue);
         Register(services, configuration["CQL_SANDBOX_CONTRACT_QUERY_SOURCE_OWNER"], "Sandbox public contract",
             SandboxContractQuerySource.ForReviewedTeachingCatalogue);
-        if (configuration["CQL_GOMAP_LOCAL_SOURCE_OWNER"] is string ownedGoMap)
-        {
-            if (!sandboxEnabled) throw new InvalidOperationException("Explicit sandbox mode is required for the owned GOMap catalogue.");
-            Register(services, ownedGoMap, "Owned native GOMap route", GOMapRouteQuerySource.ForOwnedSandboxTeachingCatalogue);
-        }
         var goMapOwner = configuration["CQL_GOMAP_ROUTE_QUERY_SOURCE_OWNER"];
         if (goMapOwner != null)
         {
