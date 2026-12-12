@@ -1,0 +1,131 @@
+name: Supabase native engine
+
+on:
+  push:
+    branches: [work/engine-ci, Development]
+    paths:
+      - '.github/workflows/supabase-native-engine.yml'
+      - 'Providers/Cloud/NextGenSoftware.OASIS.API.Providers.SupabaseOASIS/**'
+      - 'Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.SupabaseOASIS.*/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: OASIS
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the recorded Libraries revision
+        id: dependencies
+        run: |
+          revision="$(sed -n 's/^LIBRARIES_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$revision" >> "$GITHUB_OUTPUT"
+          holochain="$(sed -n 's/^HOLOCHAIN_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$holochain" =~ ^[a-f0-9]{40}$ ]]
+          echo "holochain=$holochain" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.holochain }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: PostgreSQL and two PostgREST services, then the shipping provider
+        run: |
+          set -euo pipefail
+          fixture="$(mktemp -d "$RUNNER_TEMP/oasis-postgrest.XXXXXXXX")"
+          archive="$fixture/postgrest.tar.xz"
+          curl --fail --silent --show-error --location --max-time 90 --output "$archive" \
+            https://github.com/PostgREST/postgrest/releases/download/v16.5/postgrest-v16.5-linux-static-x86-64.tar.xz
+          printf '%s  %s\n' 5099e7ada38f9f6846cd87c14c5f158b7c165f1e9959665ad412e61f4dceba95 "$archive" | sha256sum --check
+          tar -xJf "$archive" -C "$fixture" postgrest
+          password="$(openssl rand -hex 24)"; echo "::add-mask::$password"
+          docker run -d --name supabase-pg -p 127.0.0.1:15432:5432 -e POSTGRES_PASSWORD="$password" -e POSTGRES_DB=first postgres:16
+          for attempt in $(seq 1 60); do
+            if docker exec supabase-pg pg_isready -h 127.0.0.1 -U postgres -d first >/dev/null 2>&1; then break; fi
+            [[ "$attempt" != 60 ]]; sleep 2
+          done
+          sql() { docker exec -i supabase-pg psql -X -v ON_ERROR_STOP=1 -U postgres -d "$1"; }
+          echo 'CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE ROLE service_role NOLOGIN BYPASSRLS;' | sql first
+          echo 'CREATE DATABASE second;' | sql first
+          for database in first second; do
+            for part in storage replication outbound; do
+              sql "$database" < "Providers/Cloud/NextGenSoftware.OASIS.API.Providers.SupabaseOASIS/supabase-$part-schema.sql" >/dev/null
+            done
+          done
+          issue_token() {
+            PGRST_JWT_SECRET="$1" python3 - <<'PY'
+          import base64, hashlib, hmac, json, os, time
+          def encode(data):
+              return base64.urlsafe_b64encode(data).rstrip(b"=")
+          claims = json.dumps({"role": "service_role", "exp": int(time.time()) + 3600}).encode()
+          body = encode(b'{"alg":"HS256","typ":"JWT"}') + b"." + encode(claims)
+          signature = hmac.digest(os.environ["PGRST_JWT_SECRET"].encode(), body, hashlib.sha256)
+          print((body + b"." + encode(signature)).decode())
+          PY
+          }
+          first_secret="$(openssl rand -hex 32)"; second_secret="$(openssl rand -hex 32)"
+          export OASIS_SUPABASE_FIRST_POSTGREST=http://127.0.0.1:18091
+          export OASIS_SUPABASE_SECOND_POSTGREST=http://127.0.0.1:18092
+          export OASIS_SUPABASE_FIRST_JWT="$(issue_token "$first_secret")"
+          export OASIS_SUPABASE_SECOND_JWT="$(issue_token "$second_secret")"
+          echo "::add-mask::$OASIS_SUPABASE_FIRST_JWT"; echo "::add-mask::$OASIS_SUPABASE_SECOND_JWT"
+          PGRST_DB_SCHEMAS=public PGRST_SERVER_HOST=127.0.0.1 PGRST_SERVER_PORT=18091 PGRST_JWT_SECRET="$first_secret" \
+            PGRST_DB_URI="postgresql://postgres:$password@127.0.0.1:15432/first" "$fixture/postgrest" >"$fixture/first.log" 2>&1 &
+          PGRST_DB_SCHEMAS=public PGRST_SERVER_HOST=127.0.0.1 PGRST_SERVER_PORT=18092 PGRST_JWT_SECRET="$second_secret" \
+            PGRST_DB_URI="postgresql://postgres:$password@127.0.0.1:15432/second" "$fixture/postgrest" >"$fixture/second.log" 2>&1 &
+          trap 'status=$?; (( status != 0 )) && tail -n 30 "$fixture/first.log"; exit $status' EXIT
+          curl -sS --retry 30 --retry-all-errors --retry-delay 1 --max-time 3 -f -H "Authorization: Bearer $OASIS_SUPABASE_FIRST_JWT" \
+            "$OASIS_SUPABASE_FIRST_POSTGREST/oasis_holons?select=id&limit=0" >/dev/null
+          export OASIS_SUPABASE_ROUTING_DIRECTORY="$fixture"
+          export OASIS_SUPABASE_LOCAL_CREDENTIAL_TEST=1 OASIS_SUPABASE_LOCAL_STORAGE_CONFORMANCE=1
+          project="Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.SupabaseOASIS.IntegrationTests"
+          run() { # name, expected count, filter
+            dotnet test "$project" -p:SupabaseRoutingTests=true -m:2 -nr:false -p:UseSharedCompilation=false --filter "$3"               --logger "console;verbosity=detailed" --logger "trx;LogFileName=$1.trx" --results-directory "$RUNNER_TEMP/trx"
+            # Every selected test must run and pass; a skipped or inconclusive one is not a pass.
+            grep -q "<Counters total=\"$2\" executed=\"$2\" passed=\"$2\"" "$RUNNER_TEMP/trx/$1.trx"
+          }
+          # The storage suite needs empty tables, so it runs before anything else writes to them.
+          run storage 2 "FullyQualifiedName~CoreStorageSuiteAgainstSupabase"
+          run routing 2 "FullyQualifiedName~SupabaseSqliteHyperDriveTests"
+          run status 1 "FullyQualifiedName~SupabaseReplicationStatusNativeTests"
+          run credentials 1 "FullyQualifiedName~SharedClientSendsEachCredentialOnlyToItsPostgrestService"
+          dotnet test "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.SupabaseOASIS.UnitTests" -m:2 -nr:false -p:UseSharedCompilation=false \
+            --logger "trx;LogFileName=unit.trx" --results-directory "$RUNNER_TEMP/trx"
+      - name: Report every test outcome
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import glob, os, xml.etree.ElementTree as ET
+          ns={'t':'http://microsoft.com/schemas/VisualStudio/TeamTest/2010'}
+          for path in sorted(glob.glob(os.environ['RUNNER_TEMP']+'/trx/*.trx')):
+              root=ET.parse(path).getroot()
+              c=root.find('.//t:Counters',ns)
+              print(os.path.basename(path), {k:c.get(k) for k in ('total','executed','passed','failed','inconclusive','notExecuted')})
+              for r in root.findall('.//t:UnitTestResult',ns):
+                  if r.get('outcome')!='Passed':
+                      m=r.find('.//t:Message',ns)
+                      print('  ',r.get('outcome'),r.get('testName'),'|',(m.text or '').strip().replace('\n',' ')[:220] if m is not None else '')
+          PY

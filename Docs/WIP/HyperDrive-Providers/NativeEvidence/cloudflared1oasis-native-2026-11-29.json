@@ -1,0 +1,201 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-11-29",
+  "provider": "CloudflareD1OASIS",
+  "suite": "core-storage-v2",
+  "mode": "native",
+  "source": "214e9e94dfe3b443098282407593533545ea4a72",
+  "ci": {
+    "run": 46241178097,
+    "job": 141278087641,
+    "artifact": {
+      "id": 15302326007,
+      "bytes": 3545,
+      "sha256": "8006b29027bbe34489b34ac65ebd38396da406e72096b49b69bdfe987cbade7c"
+    }
+  },
+  "transport": "official-local-explorer-raw",
+  "hostedApiAccepted": false,
+  "runs": [
+    {
+      "SuiteVersion": "core-storage-v2",
+      "Provider": "CloudflareD1OASIS",
+      "Mode": "native",
+      "Synchronous": false,
+      "OwnerId": "0322023f-3bb3-4a2f-adb9-f1db5770d4fd",
+      "RootId": "43d0fb60-2757-489f-a955-af9a4b997cdb",
+      "ChildId": "9d740f72-b8b5-4a90-adcb-c54cb10e1862",
+      "BatchIds": [
+        "01a00ee3-e9dd-4119-996c-0f154226f985",
+        "69028b7d-ac9a-4846-b529-535146923657"
+      ],
+      "ImportId": "7011e6ec-341a-418a-b2ac-fe784e54b82c",
+      "Passed": [
+        "activate",
+        "avatar-save",
+        "avatar-id",
+        "avatar-username",
+        "avatar-email",
+        "detail-save",
+        "detail-id",
+        "detail-username",
+        "detail-email",
+        "graph-save",
+        "holon-id",
+        "holon-update",
+        "holon-update-read",
+        "parent-query",
+        "metadata-query",
+        "batch-save-null-metadata",
+        "import",
+        "owner-export",
+        "holon-delete-9d740f72b8b54a90adcbc54cb10e1862",
+        "holon-delete-43d0fb602757489fa955af9a4b997cdb",
+        "holon-delete-7011e6ec341a418ab2acfe784e54b82c",
+        "holon-delete-01a00ee3e9dd4119996c0f154226f985",
+        "holon-delete-69028b7dac9a4846b529535146923657",
+        "avatar-delete",
+        "avatar-detail-absence",
+        "deactivate"
+      ],
+      "CurrentCase": "complete",
+      "FailureType": "",
+      "FailureContract": "",
+      "DeletionKinds": {
+        "9d740f72-b8b5-4a90-adcb-c54cb10e1862": "absent",
+        "43d0fb60-2757-489f-a955-af9a4b997cdb": "absent",
+        "7011e6ec-341a-418a-b2ac-fe784e54b82c": "absent",
+        "01a00ee3-e9dd-4119-996c-0f154226f985": "absent",
+        "69028b7d-ac9a-4846-b529-535146923657": "absent"
+      },
+      "HardCleanedFixtures": [],
+      "ExpectedDefaultDeletion": "absent",
+      "CleanupScope": "point-and-raw-collection-interface-absence",
+      "FixtureCleanupComplete": true,
+      "Succeeded": true
+    },
+    {
+      "SuiteVersion": "core-storage-v2",
+      "Provider": "CloudflareD1OASIS",
+      "Mode": "native",
+      "Synchronous": true,
+      "OwnerId": "28e12a57-bc45-41f5-8716-d54735e10af2",
+      "RootId": "b492a6ae-f9ad-48d2-bd47-d6e640e1dbf0",
+      "ChildId": "7e38d64a-4957-465d-b07f-31c29a88ee9c",
+      "BatchIds": [
+        "f9eaf937-c3af-4dcf-97d6-1ff7478c1ef4",
+        "31d91273-665c-4f0b-a149-5111fdef2710"
+      ],
+      "ImportId": "76ab573f-ef65-4edb-ac61-44c3710e516d",
+      "Passed": [
+        "activate",
+        "avatar-save",
+        "avatar-id",
+        "avatar-username",
+        "avatar-email",
+        "detail-save",
+        "detail-id",
+        "detail-username",
+        "detail-email",
+        "graph-save",
+        "holon-id",
+        "holon-update",
+        "holon-update-read",
+        "parent-query",
+        "metadata-query",
+        "batch-save-null-metadata",
+        "import",
+        "owner-export",
+        "holon-delete-7e38d64a4957465db07f31c29a88ee9c",
+        "holon-delete-b492a6aef9ad48d2bd47d6e640e1dbf0",
+        "holon-delete-76ab573fef654edbac6144c3710e516d",
+        "holon-delete-f9eaf937c3af4dcf97d61ff7478c1ef4",
+        "holon-delete-31d91273665c4f0ba1495111fdef2710",
+        "avatar-delete",
+        "avatar-detail-absence",
+        "deactivate"
+      ],
+      "CurrentCase": "complete",
+      "FailureType": "",
+      "FailureContract": "",
+      "DeletionKinds": {
+        "7e38d64a-4957-465d-b07f-31c29a88ee9c": "absent",
+        "b492a6ae-f9ad-48d2-bd47-d6e640e1dbf0": "absent",
+        "76ab573f-ef65-4edb-ac61-44c3710e516d": "absent",
+        "f9eaf937-c3af-4dcf-97d6-1ff7478c1ef4": "absent",
+        "31d91273-665c-4f0b-a149-5111fdef2710": "absent"
+      },
+      "HardCleanedFixtures": [],
+      "ExpectedDefaultDeletion": "absent",
+      "CleanupScope": "point-and-raw-collection-interface-absence",
+      "FixtureCleanupComplete": true,
+      "Succeeded": true
+    }
+  ],
+  "identities": [
+    {
+      "provider": "CloudflareD1OASIS",
+      "providerKeyRoundTrip": true,
+      "transport": "official-local-explorer-raw",
+      "hostedApiAccepted": false
+    },
+    {
+      "provider": "CloudflareD1OASIS",
+      "providerKeyRoundTrip": true,
+      "transport": "official-local-explorer-raw",
+      "hostedApiAccepted": false
+    }
+  ],
+  "independent": {
+    "source": "214e9e94dfe3b443098282407593533545ea4a72",
+    "officialPackage": "miniflare",
+    "version": "4.20260730.0",
+    "npmIntegrity": "sha512-1Z9SB9r/o//80UA02Re3QhtcecSHAyAjf5EcKBfQVlQrCg7Miy79hl2PvtkwFLIaJ5rcrOPdDcRr577okwZPsg==",
+    "packageLockSha256": "5b9ea3409ce79c812cb1c25ae607aa2cd2c73d91edbb4f21f5cecf1073439e44",
+    "done": 52,
+    "total": 52,
+    "providerKeyModes": 2,
+    "retainedLegacyGuard": {
+      "run": 46240324621,
+      "source": "c71d6ed0b81e249e792e2182e6e0e39c76f0b171",
+      "casePassed": true
+    },
+    "hosted": false,
+    "transport": "official-local-explorer-raw",
+    "scope": "Official Miniflare/workerd local D1, not hosted API/IAM/replication/durability or legacy migration acceptance."
+  },
+  "nativeObservation": {
+    "gracefulStop": true,
+    "shutdownProtocol": "owned-request-public-dispose",
+    "nativeRecordCount": 0,
+    "legacyCounts": {}
+  },
+  "cleanup": {
+    "ownedOfficialServerStopped": true,
+    "ownedFixtureAndCachesAbsent": true,
+    "ownedIgnoredBuildOutputsCleaned": true,
+    "localLaptopRuntimeCreated": false
+  },
+  "retainedLegacyPreservation": {
+    "run": 46240324621,
+    "source": "c71d6ed0b81e249e792e2182e6e0e39c76f0b171",
+    "report": {
+      "preservedAndRejected": true,
+      "ownedRows": 1,
+      "hosted": false
+    },
+    "artifact": {
+      "id": 15301852620,
+      "bytes": 3200,
+      "sha256": "05d812ef4d46afab7c584bbbb1639a74319beb3ec0b1f6bff5256f3b318978c9"
+    },
+    "replayed": false
+  },
+  "limitations": [
+    "Actual public FromLocalExplorer factory on unmodified first-party Miniflare/workerd; not a fabricated management API or plain SQLite substitute.",
+    "Hosted three-argument API constructor/authentication/global replication/durability/other interfaces remain separate.",
+    "Canonical v2 policy refuses populated legacy three-table stores; reviewed migration required before such deployment.",
+    "Final required coupled cohort establishes same-fixture native count0 and complete public SDK disposal/cleanup; earlier functional-only/red cohorts were not counted as native acceptance.",
+    "No shared Atlas calls, protected535/543changes, local runtime/download/build/env/results or owner action."
+  ]
+}

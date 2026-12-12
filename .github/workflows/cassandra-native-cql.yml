@@ -1,0 +1,88 @@
+name: Cassandra native CQL restart
+
+on:
+  workflow_dispatch:
+  workflow_call:
+    secrets:
+      PRIVATE_SUBMODULE_PAT:
+        required: true
+  push:
+    branches: [Development]
+    paths:
+      - "Providers/Storage/NextGenSoftware.OASIS.API.Providers.CassandraOASIS/**"
+      - "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.CassandraOASIS.IntegrationTests/CassandraCql*.cs"
+      - ".github/workflows/cassandra-native-cql.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  native-cql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the pinned companion revisions
+        id: dependencies
+        run: |
+          libraries="$(sed -n 's/^LIBRARIES_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          holochain="$(sed -n 's/^HOLOCHAIN_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          [[ "$libraries" =~ ^[a-f0-9]{40}$ && "$holochain" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$libraries" >> "$GITHUB_OUTPUT"
+          echo "holochain=$holochain" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.holochain }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Seed Cassandra 4.1.12 with password auth, restart, reuse
+        working-directory: OASIS
+        shell: bash
+        run: |
+          set -euo pipefail
+          state="$(mktemp -d "$RUNNER_TEMP/oasis-cassandra-cql.XXXXXXXX")"
+          container=""
+          trap '[[ -n "$container" ]] && docker rm -f -v "$container" >/dev/null; rm -rf -- "$state"' EXIT
+          export OASIS_CASSANDRA_CQL_STATE="$state/source"
+          mkdir -m 700 "$OASIS_CASSANDRA_CQL_STATE"
+          echo '{"product":"cassandra","version":"4.1.12","port":19042,"owner":"cassandra-native-cql workflow"}' > "$OASIS_CASSANDRA_CQL_STATE/environment.json"
+          # Disposable loopback-only fixture: the image's built-in superuser once password auth is on.
+          echo '{"username":"cassandra","password":"cassandra"}' > "$OASIS_CASSANDRA_CQL_STATE/credentials.json"
+          container="$(docker create -p 127.0.0.1:19042:9042 -e MAX_HEAP_SIZE=768M -e HEAP_NEWSIZE=128M --entrypoint sh cassandra:4.1.12 \
+            -c "sed -i 's/^authenticator:.*/authenticator: PasswordAuthenticator/' /etc/cassandra/cassandra.yaml && exec docker-entrypoint.sh cassandra -f")"
+          project=Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.CassandraOASIS.IntegrationTests
+          for phase in seed restart; do
+            docker start "$container" >/dev/null
+            for attempt in $(seq 1 90); do
+              if docker exec "$container" cqlsh -u cassandra -p cassandra -e 'SELECT release_version FROM system.local' >/dev/null 2>&1; then break; fi
+              [[ "$attempt" != 90 ]] || { docker logs "$container" | tail -30; exit 1; }
+              sleep 2
+            done
+            dotnet test "$project" --filter 'FullyQualifiedName~CassandraCqlNativeTests' \
+              --results-directory "$state/results" --logger "trx;LogFileName=$phase.trx"
+            python3 - "$state/results/$phase.trx" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          c = ET.parse(sys.argv[1]).find(".//{*}Counters").attrib
+          if c["total"] != "1" or c["passed"] != "1":
+              raise SystemExit(f"Expected one passing native Cassandra CQL test: {c}")
+          print("native Cassandra CQL passed")
+          PY
+            docker stop -t 60 "$container" >/dev/null
+          done
+          test -f "$OASIS_CASSANDRA_CQL_STATE/demo-seed.json"

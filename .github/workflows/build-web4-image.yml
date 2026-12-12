@@ -10,6 +10,16 @@ name: Build WEB4 image
 on:
   workflow_dispatch:
     inputs:
+      diagnostic_only:
+        description: Diagnose exact Ubuntu TLS bootstrap only; never build/push the application
+        required: false
+        type: boolean
+        default: false
+      cleanup_unused_wallet_image:
+        description: Remove only the exact unused owned pre-startup wallet image
+        required: false
+        type: boolean
+        default: false
       ref:
         description: Override the dispatch revision with a branch, tag or SHA
         required: false
@@ -19,6 +29,11 @@ on:
         required: false
         type: string
         default: ''
+      web6_places_qualification:
+        description: Build a commit-only WEB6 image for isolated Places MCP qualification
+        required: false
+        type: boolean
+        default: false
       teaching_sidecars:
         description: Include pinned GUN and OrbitDB teaching runtimes
         required: false
@@ -27,7 +42,6 @@ on:
 
 permissions:
   contents: read
-  packages: write
 
 concurrency:
   group: build-web4-image
@@ -35,7 +49,11 @@ concurrency:
 
 jobs:
   image:
+    if: ${{ !inputs.cleanup_unused_wallet_image && !inputs.diagnostic_only }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     timeout-minutes: 90
     steps:
       - name: Check out the parent repository (no submodules; the Dockerfile clones pinned ones)
@@ -47,9 +65,9 @@ jobs:
       - name: Verify provider SDK source publication contracts
         run: python3 -B Scripts/validate_all_provider_sdk_publish_manifests.py
 
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
 
-      - uses: docker/login-action@v3
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -61,8 +79,17 @@ jobs:
           REPOSITORY_OWNER: ${{ github.repository_owner }}
           EXTRA_IMAGE_TAG: ${{ inputs.tag }}
           TEACHING_SIDECARS: ${{ inputs.teaching_sidecars }}
+          WEB6_PLACES_QUALIFICATION: ${{ inputs.web6_places_qualification }}
         run: |
           repo="ghcr.io/${REPOSITORY_OWNER,,}/oasis-web4"
+          dockerfile=Docker/Dockerfile.web4
+          if [[ "$WEB6_PLACES_QUALIFICATION" == true ]]; then
+            test -z "$EXTRA_IMAGE_TAG"
+            test "$TEACHING_SIDECARS" != true
+            repo="ghcr.io/${REPOSITORY_OWNER,,}/oasis-web6-places-ci"
+            dockerfile=Docker/Dockerfile.web6
+          fi
+          echo "dockerfile=$dockerfile" >> "$GITHUB_OUTPUT"
           sha="$(git rev-parse HEAD)"
           echo "repo=$repo" >> "$GITHUB_OUTPUT"
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
@@ -86,10 +113,10 @@ jobs:
 
       - name: Build and push
         id: publish
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         with:
           context: .
-          file: Docker/Dockerfile.web4
+          file: ${{ steps.names.outputs.dockerfile }}
           push: true
           provenance: false
           tags: ${{ steps.names.outputs.tags }}
@@ -97,9 +124,9 @@ jobs:
             GITHUB_PAT=${{ secrets.PRIVATE_SUBMODULE_PAT }}
             OASIS_INCLUDE_TEACHING_SIDECARS=${{ inputs.teaching_sidecars && 'true' || 'false' }}
           cache-from: |
-            type=gha
+            type=gha,scope=${{ inputs.web6_places_qualification && 'web6-places-qualification' || 'buildkit' }}
             type=gha,scope=pouch-native
-          cache-to: type=gha,mode=min
+          cache-to: type=gha,scope=${{ inputs.web6_places_qualification && 'web6-places-qualification' || 'buildkit' }},mode=min
 
       - name: Summary
         env:
@@ -110,3 +137,75 @@ jobs:
           [[ "$IMAGE_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
           printf 'Source commit: `%s`\n\nPublished image: `%s@%s`\n' \
             "$SOURCE_SHA" "$IMAGE_REPOSITORY" "$IMAGE_DIGEST" >> "$GITHUB_STEP_SUMMARY"
+
+  dependency-diagnostic:
+    if: ${{ inputs.diagnostic_only && !inputs.cleanup_unused_wallet_image }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          submodules: false
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+      - name: Probe exact failed SDK and Node overlay inside BuildKit
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/oasis-apt-diagnostic"
+          test ! -e "$work"
+          mkdir "$work"
+          cp Scripts/TestHosts/diagnose_ubuntu_apt.sh "$work/probe.sh"
+          cat > "$work/Dockerfile" <<'DOCKER'
+          FROM node:24.19.0-bookworm-slim@sha256:a9f5f7c91a432850b2a8a7797adf5eadb6c733ceed61167806cee7ea7fbc29df AS provider_node
+          FROM mcr.microsoft.com/dotnet/sdk:10.0@sha256:8c6edfb26c85153f236d26efebd9ad349aec403583f343f201ee67838b23658d
+          COPY --from=provider_node /usr/local/ /usr/local/
+          COPY probe.sh /oasis-apt-probe.sh
+          RUN bash /oasis-apt-probe.sh
+          DOCKER
+          docker buildx build --progress=plain --no-cache "$work"
+
+  cleanup-unused-wallet-image:
+    if: inputs.cleanup_unused_wallet_image
+    runs-on: ubuntu-latest
+    permissions:
+      packages: write
+    timeout-minutes: 5
+    steps:
+      - name: Require owned task branch
+        run: test "$GITHUB_REF" = refs/heads/work/gpt-oportal-wallet-create
+      - name: Remove only the unused pre-startup image version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import json,os,urllib.request,urllib.error
+          digest='sha256:29ded2ab7f82adbfec0400bb7caa16050524f507f254fe4ac84d7518e732aeaa'
+          source='04af18bc9e30169cfd60bfc7237df76069fc59e0'
+          base='https://api.github.com/orgs/NextGenSoftwareUK/packages/container/oasis-web4/versions'
+          headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','User-Agent':'OASIS-owned-image-cleanup'}
+          def call(url,method='GET'):
+              with urllib.request.urlopen(urllib.request.Request(url,headers=headers,method=method),timeout=20) as response:
+                  data=response.read()
+                  return json.loads(data) if data else None
+          versions=call(base+'?per_page=100')
+          matches=[value for value in versions if value['name']==digest]
+          assert len(matches)==1,'Exactly one unused owned digest required; nothing deleted.'
+          version=matches[0]
+          assert set(version['metadata']['container']['tags'])=={source},'Refusing any additional or moving tag.'
+          identifier=version['id'];assert isinstance(identifier,int) and identifier>0
+          exact=base+'/'+str(identifier)
+          observed=call(exact)
+          assert observed['name']==digest and set(observed['metadata']['container']['tags'])=={source}
+          call(exact,'DELETE')
+          try:
+              call(exact)
+          except urllib.error.HTTPError as error:
+              if error.code!=404: raise
+          else:
+              raise RuntimeError('Deleted version is still present.')
+          receipt={'digest':digest,'onlyTag':source,'versionId':identifier,'removed':True,'absenceVerified':True,'acceptedImagesTouched':False,'laptopReclaimedBytesClaimed':0}
+          text=json.dumps(receipt)
+          print(text)
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as summary: summary.write(text+'\n')
+          PY

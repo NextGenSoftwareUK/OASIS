@@ -1,0 +1,109 @@
+name: ClickHouse native CQL over HTTPS restart
+
+on:
+  workflow_dispatch:
+  workflow_call:
+    secrets:
+      PRIVATE_SUBMODULE_PAT:
+        required: true
+  push:
+    branches: [Development]
+    paths:
+      - "Providers/Storage/NextGenSoftware.OASIS.API.Providers.ClickHouseOASIS/**"
+      - "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.ClickHouseOASIS.IntegrationTests/ClickHouseCql*.cs"
+      - ".github/workflows/clickhouse-native-cql.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  native-cql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the pinned companion revisions
+        id: dependencies
+        run: |
+          libraries="$(sed -n 's/^LIBRARIES_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          holochain="$(sed -n 's/^HOLOCHAIN_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          [[ "$libraries" =~ ^[a-f0-9]{40}$ && "$holochain" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$libraries" >> "$GITHUB_OUTPUT"
+          echo "holochain=$holochain" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.holochain }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: ClickHouse 25.3 over HTTPS with a test CA, seed, restart, reuse
+        working-directory: OASIS
+        shell: bash
+        run: |
+          set -euo pipefail
+          state="$(mktemp -d "$RUNNER_TEMP/oasis-clickhouse-cql.XXXXXXXX")"
+          container=""
+          trap '[[ -n "$container" ]] && docker rm -f -v "$container" >/dev/null; sudo rm -rf -- "$state"' EXIT
+          export OASIS_CLICKHOUSE_CQL_STATE="$state/source"
+          src="$OASIS_CLICKHOUSE_CQL_STATE"; mkdir -m 700 "$src"; mkdir -m 755 "$state/tls" "$state/conf"
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=oasis-test-ca" -keyout "$state/tls/ca.key" -out "$src/ca.pem" 2>/dev/null
+          openssl req -newkey rsa:2048 -nodes -subj "/CN=localhost" -keyout "$state/tls/server.key" -out "$state/tls/server.csr" 2>/dev/null
+          printf 'subjectAltName=DNS:localhost,IP:127.0.0.1\n' > "$state/tls/ext.cnf"
+          openssl x509 -req -in "$state/tls/server.csr" -CA "$src/ca.pem" -CAkey "$state/tls/ca.key" -CAcreateserial -days 1 -extfile "$state/tls/ext.cnf" -out "$state/tls/server.crt" 2>/dev/null
+          chmod 644 "$state/tls/server.key" "$state/tls/server.crt"
+          cat > "$state/conf/https.xml" <<'XML'
+          <clickhouse>
+            <https_port>8443</https_port>
+            <openSSL><server>
+              <certificateFile>/etc/clickhouse-server/tls/server.crt</certificateFile>
+              <privateKeyFile>/etc/clickhouse-server/tls/server.key</privateKeyFile>
+              <verificationMode>none</verificationMode>
+            </server></openSSL>
+          </clickhouse>
+          XML
+          password="$(openssl rand -hex 24)"; echo "::add-mask::$password"
+          printf '{"username":"cosmic","password":"%s"}' "$password" > "$src/credentials.json"
+          export SSL_CERT_FILE="$src/ca.pem"
+          container="$(docker create -p 127.0.0.1:18443:8443 -e CLICKHOUSE_USER=cosmic -e CLICKHOUSE_PASSWORD="$password" \
+            -e CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT=1 -v "$state/conf/https.xml:/etc/clickhouse-server/config.d/https.xml:ro" \
+            -v "$state/tls:/etc/clickhouse-server/tls:ro" clickhouse/clickhouse-server:25.3)"
+          query() { curl -fsS --cacert "$src/ca.pem" -u "cosmic:$password" "https://localhost:18443/" --data-binary "$1"; }
+          project=Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.ClickHouseOASIS.IntegrationTests
+          for phase in seed restart; do
+            docker start "$container" >/dev/null
+            for attempt in $(seq 1 60); do
+              if query 'SELECT 1' >/dev/null 2>&1; then break; fi
+              [[ "$attempt" != 60 ]] || { docker logs "$container" | tail -30; exit 1; }
+              sleep 1
+            done
+            if [[ "$phase" == seed ]]; then
+              uuid="$(query 'SELECT toString(serverUUID())')"
+              printf '{"product":"clickhouse","version":"25.3","identity":{"toString(serverUUID())":"%s"}}' "$uuid" > "$src/environment.json"
+            fi
+            dotnet test "$project" --filter 'FullyQualifiedName~ClickHouseCqlNativeTests' \
+              --results-directory "$state/results" --logger "trx;LogFileName=$phase.trx"
+            python3 - "$state/results/$phase.trx" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          c = ET.parse(sys.argv[1]).find(".//{*}Counters").attrib
+          if c["total"] != "1" or c["passed"] != "1":
+              raise SystemExit(f"Expected one passing native ClickHouse CQL test: {c}")
+          print("native ClickHouse CQL passed")
+          PY
+            docker stop "$container" >/dev/null
+          done
+          test -f "$src/demo-seed.json"

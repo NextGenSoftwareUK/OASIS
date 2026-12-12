@@ -1,0 +1,72 @@
+[
+  {
+    "provider": "RedisOASIS",
+    "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/conformance-redisoasis-current.json",
+    "previousSha256": "8d0ba64d3580855e1b1795bb04517114631460d6734ae5e57b68a2e528b4e3da",
+    "trackedSha256": "07d69aa16da25708c61fce22a9c8e74b1f0e445a70674182d3c7aa8163ccf0e9",
+    "onlyLineEndings": true
+  },
+  {
+    "provider": "OracleDBOASIS",
+    "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/conformance-oracledboasis-current.json",
+    "previousSha256": "82ccdc458e33f210cf6b2c36b10dec89b125342fba12fc6822624a8f13c47c84",
+    "trackedSha256": "9bfbe2491b965232bc5e2e9a63e37260e1acbc34c036bad4455a8d5ec7fb95ad",
+    "onlyLineEndings": true
+  },
+  {
+    "provider": "ValKeyOASIS",
+    "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/conformance-valkeyoasis-current.json",
+    "previousSha256": "797522ac338635f66e84d1671aa5acdaf224e725af05b1e3c1d218e752e7aa5e",
+    "trackedSha256": "0bbb0eff3b1186e7df896d11e81ae5dfb00a45d3edc1553cd83c01b32e0f8c53",
+    "onlyLineEndings": true
+  },
+  {
+    "provider": "SOLANAOASIS",
+    "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/conformance-solanaoasis-current.json",
+    "previousSha256": "015d2309179702b49090a99e2de2140396c51883f47c5a02c865b4d71ebd6783",
+    "trackedSha256": "a47a89fb691a778a1a15a783f75207fa927d6978b2719131a9494c5946b5c9f3",
+    "onlyLineEndings": true
+  },
+  {
+    "provider": "CosmosBlockChainOASIS",
+    "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/conformance-cosmosblockchainoasis-current.json",
+    "previousSha256": "3e861f694560ef04b44d84ccef6077927954645198966fe93e9bc4bfa6cc6b3a",
+    "trackedSha256": "d8f1bd176bf28cba3b8bebd05619dc03decfb84db795754ed4c2ec3085281b50",
+    "onlyLineEndings": true
+  },
+  {
+    "provider": "MongoDBOASIS",
+    "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/conformance-mongodboasis-current.json",
+    "previousSha256": "4b46fadab4539c7034b6afc2bc18ead18b335f1bea70c0078a631326adde1fab",
+    "trackedSha256": "e6267e1b6112aec1c596825bfa850f4d1be64d7defb9c1902875b9824018146c",
+    "onlyLineEndings": true
+  },
+  {
+    "provider": "AzureCosmosDBOASIS",
+    "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/conformance-azurecosmosdboasis-current.json",
+    "previousSha256": "0f07255be037cc31324085046d4363ef5b25c9da6ed24c70099d100d70844c45",
+    "trackedSha256": "f7a3c2c1103d65f789fa62f3306bc1825296b1691e8051c2d59434917d16bba2",
+    "onlyLineEndings": true
+  },
+  {
+    "provider": "GoogleCloudOASIS",
+    "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/conformance-googlecloudoasis-current.json",
+    "previousSha256": "a342d0ed9fb94193ca95de88b3222e62db037aaac4ae833b9fa8bbde6d03a7e0",
+    "trackedSha256": "e5ba67221c99bd05a65d49db643b7f0edf662f260d91213009f138064474e939",
+    "onlyLineEndings": true
+  },
+  {
+    "provider": "Neo4jOASIS",
+    "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/conformance-neo4joasis-current.json",
+    "previousSha256": "35c91c8a78f48bd84639ac4a1f1793d5daa849280d8d34c9ef9370fb8f13db89",
+    "trackedSha256": "c8a0713937a59fa789314d18efb853c27acb0073584d24df070964b0b4a8d7e7",
+    "onlyLineEndings": true
+  },
+  {
+    "provider": "PostgreSQLOASIS",
+    "report": "Docs/WIP/HyperDrive-Providers/NativeEvidence/conformance-postgresqloasis-current.json",
+    "previousSha256": "3e6afdc4bf364acb414c7d68b2c1082e56661587a120bce283d1dfd84550f168",
+    "trackedSha256": "b7a4b092b62c65c9fb98f49326382d611f7b2c9ce66ddf92814b0446455ffe59",
+    "onlyLineEndings": true
+  }
+]

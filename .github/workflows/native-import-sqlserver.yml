@@ -1,0 +1,69 @@
+name: SQL Server native data import
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [Development]
+    paths:
+      - '.github/workflows/native-import-sqlserver.yml'
+      - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.SQLServerDBOASIS/SQLServerDBOASIS.NativeData.cs'
+      - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.SQLServerDBOASIS.IntegrationTests/SqlServerNativeImportAcceptanceTests.cs'
+
+permissions:
+  contents: read
+
+jobs:
+  import:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Read the recorded Libraries revision
+        id: libraries
+        run: |
+          revision="$(sed -n 's/^LIBRARIES_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.libraries.outputs.revision }}
+          path: NextGenSoftware-Libraries
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Import from and query a disposable SQL Server
+        working-directory: OASIS
+        shell: bash
+        run: |
+          password="Aa1!$(openssl rand -hex 20)"
+          echo "::add-mask::$password"
+          # The same pinned Developer image the storage conformance workflow uses.
+          image="$(grep -ohE 'mcr.microsoft.com/mssql/server@sha256:[0-9a-f]{64}' .github/workflows/sqlserver-native-storage.yml | head -1)"
+          [[ -n "$image" ]]
+          export MSSQL_SA_PASSWORD="$password"
+          container="$(docker run --detach --publish 127.0.0.1:11434:1433 \
+            --env ACCEPT_EULA=Y --env MSSQL_PID=Developer --env MSSQL_SA_PASSWORD "$image")"
+          trap 'docker rm --force --volumes "$container" >/dev/null' EXIT
+          ready=0
+          for attempt in $(seq 1 60); do
+            if docker exec --env SQLCMDPASSWORD="$password" "$container" /opt/mssql-tools18/bin/sqlcmd -C -b -S localhost -U sa -l 3 -Q 'SELECT 1' >/dev/null 2>&1; then ready=1; break; fi
+            sleep 3
+          done
+          [[ "$ready" == 1 ]]
+          OASIS_SQLSERVER_IMPORT_PASSWORD="$password" dotnet test \
+            Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.SQLServerDBOASIS.IntegrationTests \
+            --filter "FullyQualifiedName~SqlServerNativeImportAcceptanceTests" --logger "trx;LogFileName=import.trx" \
+            --results-directory "$RUNNER_TEMP/results" -m:2 -nr:false -p:UseSharedCompilation=false
+          # A skipped or unmatched test must not count as a pass.
+          grep -q '<Counters total="1" executed="1" passed="1"' "$RUNNER_TEMP/results/import.trx"

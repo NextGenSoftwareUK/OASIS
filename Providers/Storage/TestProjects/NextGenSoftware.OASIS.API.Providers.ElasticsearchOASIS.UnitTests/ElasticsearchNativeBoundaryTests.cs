@@ -151,7 +151,7 @@ public class ElasticsearchNativeBoundaryTests
             key = request.RequestUri!.Segments.Last();
             using var body = JsonDocument.Parse(await request.Content!.ReadAsStringAsync());
             using var holon = JsonDocument.Parse(body.RootElement.GetProperty("dataJson").GetString()!);
-            Assert.AreEqual(Guid.Parse(key), holon.RootElement.GetProperty("id").GetGuid());
+            Assert.AreEqual(Guid.Parse(key), holon.RootElement.GetProperty("Id").GetGuid());
             return await pending.Task;
         }});
         var provider = new ElasticsearchOASIS(http, "https://native.invalid");

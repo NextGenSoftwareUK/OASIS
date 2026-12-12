@@ -174,6 +174,7 @@ namespace NextGenSoftware.OASIS.API.Providers.SelfProtocolOASIS
             ProviderName = "SelfProtocolOASIS";
             ProviderDescription = "Self Protocol passport/ID zero-knowledge proof verifier (Celo Identity Verification Hub).";
             ProviderType = new EnumValue<ProviderType>(Core.Enums.ProviderType.SelfProtocolOASIS);
+            ProviderCapabilities.Add(new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.Identity));
             ProviderCategory = new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.Identity);
         }
 

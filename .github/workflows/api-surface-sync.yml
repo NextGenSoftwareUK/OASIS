@@ -17,6 +17,9 @@ on:
       - "STAR ODK"
       - "Docs/Devs/API Documentation/**/*.postman_collection.json"
       - "Scripts/api_surface_*.json"
+      - "Scripts/generate_rest_transport.py"
+      - "OASIS Architecture/RestTransport*/**"
+      - "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Generated/**"
       - "Scripts/check_api_surface_sync.py"
       - "Scripts/generate_web*postman.py"
       - ".github/workflows/api-surface-sync.yml"
@@ -43,3 +46,17 @@ jobs:
             git clone -q --depth 1 "https://github.com/NextGenSoftwareUK/$repo.git" "$RUNNER_TEMP/sdk/$repo"
           done
       - run: python3 Scripts/check_api_surface_sync.py --sdk-root "$RUNNER_TEMP/sdk"
+
+  # The generated gRPC/GraphQL operations compile, build their schema and run through the pipeline.
+  transport:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: python3 Scripts/generate_rest_transport.py --check
+      - run: dotnet test "OASIS Architecture/RestTransport.Tests/RestTransport.Tests.csproj" -p:Api=WEB4

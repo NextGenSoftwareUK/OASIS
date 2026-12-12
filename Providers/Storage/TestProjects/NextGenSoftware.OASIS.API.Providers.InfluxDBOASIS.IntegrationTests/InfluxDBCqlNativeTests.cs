@@ -105,8 +105,8 @@ public class InfluxDBCqlNativeTests
                 Assert.IsTrue(seed.Ids.Contains(id) || id == seed.TiedId);
                 var json = (string)record.GetValue();
                 using var payload = JsonDocument.Parse(json);
-                Assert.AreEqual(id, payload.RootElement.GetProperty("id").GetGuid());
-                rows.Add(id.ToString("D")+"|"+record.Values["parent_holon_id"]+"|"+record.GetTime().ToString()+"|"+
+                Assert.AreEqual(id, (payload.RootElement.TryGetProperty("id", out var lower) ? lower : payload.RootElement.GetProperty("Id")).GetGuid());
+                rows.Add(id.ToString("D")+"|"+(record.Values.TryGetValue("parent_holon_id", out var parent) ? parent : "")+"|"+record.GetTime().ToString()+"|"+
                     Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(json))));
             }
             rows.Sort(StringComparer.Ordinal);

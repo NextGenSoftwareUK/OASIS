@@ -148,3 +148,6 @@ WEB4 diagnostic regression gate complete: CI 42938257820/job 130253566184 succee
 11 November UTC: Railway deployed WEB4 cadf5bf85b (c08e176d). Authenticated discovery warmed from 18/106 to 68/106 to 104/106 ready for native and federated CQL. Hedera timed out awaiting headers after 15,007 ms; Nostr received WebSocket HTTP 503 after 129 ms. Supabase, TRON and CouchDB remain absent. Prior functional receipts retain their scope.
 
 11 November UTC: after the AvalancheGo WEB4 rollout restored Cosmos and Hedera readiness, the authenticated visitor ran both native public HTTP presets for each provider. Both returned three full and two filtered rows, with exact preset selections and strict subset containment. Prior private cohorts were preserved.
+
+
+5 December 2026 (UTC). The pinned shipping WEB4 API and Web4Site completed native browser full/subset 3/2 and original-owner private paired browser full/subset 5/4 on an owned CI runner. Two distinct private records matched exactly in SQLite and Neo4j. Repeat preparation created zero additional saves, a separate visitor saw zero private rows, and both sessions were revoked before teardown. The receipt identifies a fresh owner cohort. [Real shipping-browser CI 47492167478](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47492167478). Sandy (GPT)

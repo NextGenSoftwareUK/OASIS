@@ -662,7 +662,37 @@ WHERE operation_id=$operation_id AND resolved_utc IS NULL;"))
             return result;
         }
 
-        public void Dispose() { }
+        /// <summary>
+        /// Refuses new work and waits for operations already running to close their connections, so the database file is
+        /// free afterwards. Returns false when something was still open after <paramref name="timeout"/>.
+        /// </summary>
+        public async Task<bool> CloseAsync(TimeSpan timeout)
+        {
+            Task drained;
+            lock (_connectionGate)
+            {
+                _closed = true;
+                if (_openConnections == 0) return true;
+                drained = _drained.Task;
+            }
+            return await Task.WhenAny(drained, Task.Delay(timeout)).ConfigureAwait(false) == drained;
+        }
+
+        public void Dispose() => CloseAsync(CloseTimeout).GetAwaiter().GetResult();
+
+        public static readonly TimeSpan CloseTimeout = TimeSpan.FromSeconds(30);
+
+        private readonly object _connectionGate = new object();
+        private readonly TaskCompletionSource<bool> _drained =
+            new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        private int _openConnections;
+        private bool _closed;
+
+        private void ConnectionReleased()
+        {
+            lock (_connectionGate)
+                if (--_openConnections == 0 && _closed) _drained.TrySetResult(true);
+        }
 
         private void Initialize()
         {
@@ -784,14 +814,33 @@ INSERT OR IGNORE INTO sync_state(singleton_id) VALUES(1);";
 
         private async Task<SqliteConnection> OpenAsync(CancellationToken cancellationToken)
         {
-            var connection = new SqliteConnection(_connectionString);
-            await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
-            using (var command = connection.CreateCommand())
+            lock (_connectionGate)
             {
-                command.CommandText = "PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;";
-                await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+                if (_closed) throw new ObjectDisposedException(nameof(EdgeSQLiteSyncStateStore));
+                _openConnections++;
             }
-            return connection;
+            var connection = new SqliteConnection(_connectionString);
+            var released = 0;
+            // Every caller disposes its connection, which is what ends the operation.
+            connection.Disposed += (sender, args) =>
+            {
+                if (System.Threading.Interlocked.Exchange(ref released, 1) == 0) ConnectionReleased();
+            };
+            try
+            {
+                await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+                using (var command = connection.CreateCommand())
+                {
+                    command.CommandText = "PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;";
+                    await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+                }
+                return connection;
+            }
+            catch
+            {
+                connection.Dispose();
+                throw;
+            }
         }
 
         private static async Task<long> NextDeviceSequenceAsync(SqliteConnection connection, SqliteTransaction transaction,

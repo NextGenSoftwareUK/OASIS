@@ -1,0 +1,71 @@
+name: MongoDB Atlas read smoke test
+
+# The shared Atlas stand-down prohibits automatic diagnostics. An exception
+# requires the owner coordination documented in AGENTS.md before dispatch.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One run at a time keeps traffic on the shared cluster small.
+concurrency:
+  group: mongo-atlas-smoke
+  cancel-in-progress: false
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      OASIS_ATLAS_SMOKE_URI: ${{ secrets.ATLAS_SMOKE_MONGODB_URI }}
+    steps:
+      - name: Check for the Atlas credential
+        id: credential
+        run: |
+          if [ -n "$OASIS_ATLAS_SMOKE_URI" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Atlas smoke test NOT RUN: repository secret ATLAS_SMOKE_MONGODB_URI is not set."
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then exit 1; fi
+          fi
+
+      - uses: actions/checkout@v7
+        if: steps.credential.outputs.present == 'true'
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Read the recorded Libraries revision
+        if: steps.credential.outputs.present == 'true'
+        id: dependencies
+        working-directory: OASIS
+        run: |
+          revision="$(sed -n 's/^LIBRARIES_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$revision" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v7
+        if: steps.credential.outputs.present == 'true'
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@v4
+        if: steps.credential.outputs.present == 'true'
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Three bounded reads against the smoke database
+        if: steps.credential.outputs.present == 'true'
+        working-directory: OASIS
+        run: |
+          dotnet test Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.IntegrationTests \
+            --filter "FullyQualifiedName~MongoAtlasSmokeTests" --logger "console;verbosity=normal" -m:2 -nr:false -p:UseSharedCompilation=false | tee smoke.log
+          grep -q "Passed: *1" smoke.log

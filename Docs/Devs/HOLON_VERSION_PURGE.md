@@ -62,7 +62,7 @@ Opt-in. With the default DNA nothing changes: no hook work, no worker queries, n
 
 The policy only ever applies to holons that have been deleted. The scheduled worker re-checks the stored holon before it purges: a holon that is live again is never touched.
 
-Caveat: `POST app-owner/{appId}/settings` replaces all of an app's overrides at once (existing behaviour), so a client that omits `versionPurgeEnabled` resets it to "follow default". OPORTAL sends every field.
+`POST app-owner/{appId}/settings` requires at least one setting. Omit `versionPurgeEnabled` or `versionPurgeDays` to keep its saved value. Send explicit `null` for a setting to restore inheritance.
 
 ### Mechanism
 
@@ -88,7 +88,7 @@ Caveat: `POST app-owner/{appId}/settings` replaces all of an app's overrides at 
 
 `GET api/data/holon-purge/status/{id}` -> `{ holonId, status (none|pending|purged|cancelled), hold, holdReason, purgeAfterUtc, purgedAtUtc, versionsRemoved }` (owner only).
 
-`GET|POST api/avatar/version-purge`  body `{ "enabled": true|false|null, "days": 0..3650|null }` (null = follow default; both null clears the choice) -> `{ enabled, days, nodeAvailable, effectiveDays, effectiveDaysSource, globalDays }`. The app-owner settings call takes `versionPurgeEnabled` and `versionPurgeDays` the same way.
+`GET|POST api/avatar/version-purge`  body `{ "enabled": true|false|null, "days": 0..3650|null }` (null = follow default; both null clears the choice) -> `{ enabled, days, nodeAvailable, effectiveDays, effectiveDaysSource, globalDays }`. The avatar response always includes `enabled` and `days`. An explicit `null` in either field means the avatar inherits that value. The app-owner settings call takes `versionPurgeEnabled` and `versionPurgeDays` the same way.
 
 ### What it can and cannot promise (tell the client this)
 

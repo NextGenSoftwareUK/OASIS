@@ -1,0 +1,51 @@
+{
+  "date": "2026-11-28",
+  "run": 46173120072,
+  "done": 1,
+  "total": 1,
+  "source": "bf5dd313a517e02454b2b9867bd9f147c472a46c",
+  "portal": "d81b1cf71c6716eb7c7669c9106501dccfcae8d4",
+  "image": "sha256:91b7c3c0532af08abe3dc385c0f426187407ab26fde57bf733270f1ca5ab0787",
+  "checks": [
+    "Actual owned WEB4 HTTP200 healthy JSON and displayed status/latency",
+    "Seven service cards: one healthy, two network-isolated unavailable, four unsupported endpoints",
+    "One explicit manual refresh, exactly two real WEB4 health responses",
+    "Auto-poll activation then normal close resets poll/check controls"
+  ],
+  "artifact": {
+    "id": 15274676711,
+    "bytes": 6066,
+    "sha256": "e3e67e3c2161e31d788f2376654367a3674d80c19c26a306ab5409013e79a351"
+  },
+  "cleanup": {
+    "ownedContainersAbsent": true,
+    "ownedNetworkAbsent": true,
+    "ephemeralDatabaseVolumesRemoved": true,
+    "web5ProcessStopped": true,
+    "web5DnaAbsent": true
+  },
+  "apiGracefulExit": 0,
+  "externalApiRequestsDispatched": 0,
+  "hosted": false,
+  "allProvidersHealthAccepted": false,
+  "failedAttempt": {
+    "run": 46172571598,
+    "artifact": 15274437491,
+    "bytes": 4759,
+    "sha256": "680a7d88a26ef892ef7f41f5afbdc9c3ee1deb583d9e009ffa66181404f333f7",
+    "cleanup": {
+      "Web4FullPackage/cleanup.json": {
+        "ownedContainerAbsent": true,
+        "dataWrites": 0
+      },
+      "Web4CombinedStartup/cleanup.json": {
+        "ownedContainersAbsent": true,
+        "ownedNetworkAbsent": true,
+        "ephemeralDatabaseVolumesRemoved": true,
+        "web5ProcessStopped": true,
+        "web5DnaAbsent": true
+      }
+    }
+  },
+  "localOutputCreated": false
+}

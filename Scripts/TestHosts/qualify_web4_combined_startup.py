@@ -1,5 +1,5 @@
 """Cloud-only combined WEB4/OpenVINO startup with fresh isolated accounting data."""
-import argparse, ipaddress, json, os, re, secrets, subprocess, tempfile, time
+import argparse, bz2, ipaddress, json, os, re, secrets, subprocess, tempfile, time
 from pathlib import Path
 from contextlib import ExitStack
 from owned_web5_startup import OwnedApiBridge, OwnedWeb5Process, run_owned_browser
@@ -84,10 +84,18 @@ def main():
     marker='oasis_startup_'+os.environ['GITHUB_RUN_ID']+'_'+os.environ['GITHUB_RUN_ATTEMPT']
     assert re.fullmatch('oasis_startup_[0-9]+_[0-9]+',marker)
     network=marker+'_net';mongo=marker+'_mongo';api=marker+'_api';created=[]
-    processes=ExitStack();web5_process=None
+    processes=ExitStack();web5_process=None;catalogue_proxy=None
     web5_app=os.environ.get('OASIS_STARTUP_WEB5_APP', '')
     popup_group=os.environ.get('OASIS_STARTUP_POPUP_GROUP', '') or 'none'
-    if popup_group not in ('none', 'nft', 'data', 'data-crud', 'data-edit', 'files-write', 'map-route', 'messaging', 'messaging-read', 'chat', 'chat-directory', 'directory-message', 'clan', 'portal-breadth', 'chat-hyperdrive', 'data-messaging', 'nft-messaging-data', 'social-activity', 'account-recovery'):
+    places_graphql_billing = popup_group == 'map-places-graphql-billing'
+    places_graphql = places_graphql_billing or popup_group == 'map-places-graphql'
+    places_mcp = popup_group == 'map-places-mcp'
+    # CI-only WEB6 image from source 9b652398927b0b49447c4cd610606c64255e82b3 (run 46273132328).
+    web6_digest = 'sha256:6d411aaef213d6cea6e21c26f1a2c145977c5d5852ba4c97b3bc89f5d80d382d' if places_mcp else None
+    isolated_catalogue = places_graphql or places_mcp or popup_group == 'map-places-isolated'
+    if isolated_catalogue:
+        popup_group = 'map-places'
+    if popup_group not in ('none', 'activity-populated', 'web5-celestial', 'web5-games-renewal', 'signup', 'eggs-quests', 'web5-competition', 'eggs-populated', 'provider-health', 'wallet-dashboard', 'web5-records', 'wallet-create', 'clan-leave', 'clan-membership', 'map-purpose', 'map-visit', 'map-search', 'map-renderer', 'map-geo', 'map-places', 'onet', 'web5-diff', 'web5-errors', 'provider-migration', 'web5-depth', 'nft', 'data', 'data-crud', 'data-edit', 'data-search', 'data-export', 'app-owner-startup', 'app-owner-policy', 'checkout-journal', 'checkout-unavailable', 'subscription-orders', 'subscription-order-labels', 'subscription-usage-opt-out', 'subscription-statement-links', 'subscription-mcp', 'startup-timing', 'admin-renewal', 'admin-plan-grant', 'admin-app-account', 'security-history', 'files-write', 'map-route', 'messaging', 'messaging-read', 'messaging-realtime', 'chat', 'chat-directory', 'chat-renewal', 'directory-message', 'clan', 'portal-breadth', 'chat-hyperdrive', 'hyperdrive-refresh', 'data-messaging', 'nft-messaging-data', 'social-activity', 'account-recovery'):
         raise ValueError('Unknown owned popup group.')
     popup_breadth=os.environ.get('OASIS_STARTUP_POPUP_BREADTH') == 'true'
     if popup_breadth and popup_group != 'none':
@@ -104,6 +112,42 @@ def main():
     for kind,name in [('network',network),('container',mongo),('container',api)]: assert absent(kind,name)
     try:
         docker('network','create','--internal','--label','oasis.startup.owner='+marker,network);created.append(('network',network))
+        if isolated_catalogue:
+            overpass = marker + '_overpass'
+            assert absent('container', overpass)
+            extract_dir = Path(processes.enter_context(tempfile.TemporaryDirectory(
+                prefix='oasis-overpass-', dir=os.environ['RUNNER_TEMP'])))
+            fixture = Path(os.environ['RUNNER_TEMP'])/'oasis-liechtenstein-peak.osm'
+            (extract_dir/'region.osm.bz2').write_bytes(bz2.compress(fixture.read_bytes()))
+            fixture.unlink()
+            docker('create','--name',overpass,'--label','oasis.startup.owner='+marker,
+                '--network',network,'--network-alias','overpass','--memory','2g','--cpus','2','--health-interval','3s',
+                '--health-cmd',"curl --fail --silent --max-time 5 --get --data-urlencode 'data=[out:json][timeout:4];node(26863444);out;' http://127.0.0.1/api/interpreter | jq -e '.elements[0].id == 26863444'",
+                '--mount',f'type=bind,source={extract_dir},target=/input,readonly',
+                '-e','OVERPASS_MODE=init','-e','OVERPASS_STOP_AFTER_INIT=false','-e','OVERPASS_USE_AREAS=false',
+                '-e','OVERPASS_PLANET_URL=file:///input/region.osm.bz2',
+                'wiktorn/overpass-api@sha256:ae79749727001d5e17d0789382e67f8c03a33b92a8b5598f191414ee58c0848e',timeout=180)
+            created.append(('container',overpass))
+            docker('start',overpass)
+            deadline=time.monotonic()+90
+            while True:
+                if docker('inspect','--format','{{.State.Running}}',overpass).stdout.strip() != 'true':
+                    raise RuntimeError('Owned Overpass exited before readiness.')
+                socket = '/db/db/osm3s_osm_base'
+                if docker('exec',overpass,'test','-S',socket,check=False).returncode == 0:
+                    docker('exec',overpass,'chgrp','nginx','/db',socket)
+                    docker('exec',overpass,'chmod','710','/db')
+                    docker('exec',overpass,'chmod','660',socket)
+                if docker('inspect','--format','{{.State.Health.Status}}',overpass).stdout.strip() == 'healthy':
+                    break
+                if time.monotonic()>deadline:
+                    raise RuntimeError('Owned Overpass readiness deadline.')
+                time.sleep(2)
+        elif popup_group == 'map-places':
+            from owned_overpass_proxy import OwnedOverpassProxy
+            selected_network=json.loads(docker('network','inspect',network).stdout)[0]
+            assert selected_network['Internal'] is True and selected_network['Labels']['oasis.startup.owner']==marker
+            catalogue_proxy=processes.enter_context(OwnedOverpassProxy(selected_network['IPAM']['Config'][0]['Gateway']))
         docker('create','--name',mongo,'--label','oasis.startup.owner='+marker,'--network',network,
             '--network-alias','mongo','--memory','1g','mongo:8.0.15','--replSet','rs0','--bind_ip_all',timeout=180);created.append(('container',mongo));docker('start',mongo)
         deadline=time.monotonic()+60
@@ -135,23 +179,143 @@ def main():
                 # This explicit new-image scenario needs collection authority under passive boot.
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
                 admission['authoritativeProvider']='MongoDBOASIS'
-                if popup_group in ('data-crud', 'data-edit', 'files-write', 'map-route'):
+                if popup_group in ('data-crud', 'data-edit', 'data-search', 'data-export', 'files-write', 'map-route', 'web5-celestial', 'web5-depth', 'web5-diff', 'web5-records', 'map-search', 'map-renderer', 'map-geo', 'map-places'):
                     # Same free ordinary-operation tariff kinds as the admitted dev write profile.
                     catalogue=admission['routes'][0]['policy']['pricingCatalogueVersion']
                     admission['storageTariffs']=[{'provider':'MongoDBOASIS','operation':operation,'costUsd':0,'catalogueVersion':catalogue}
                         for operation in ('LoadHolon','SaveHolon','SaveHolons','LoadHolonByProviderKey','DeleteHolon','ReadConditionalHolonWriteOutcome','ReadHolonWritePreparation')]
                     write_policy=dict(admission['routes'][0]['policy'],meterCategory='api.request',maximumProviderAttempts=512)
                     admission['routes'] += [{'method':method,'path':path,'policy':dict(write_policy)}
-                        for method,path in ((('POST','/api/map/routes'),) if popup_group == 'map-route' else
+                        for method,path in ((('POST','/api/data/save-holon'),('POST','/api/map/search'),('POST','/graphql'),('POST','/oasis.web4.MapService/SearchMapLocations')) if popup_group == 'map-search' else ((('POST','/api/data/save-holon'),) if popup_group in ('map-renderer','data-export') else ((('POST','/api/geoHotSpots'),('POST','/api/quests')) if popup_group == 'map-geo' else ((('POST','/api/places/observe'),) if popup_group == 'map-places' else
+                            ((('POST','/api/map/routes'),) if popup_group == 'map-route' else
                             ((('POST','/api/files/upload-file'),) if popup_group == 'files-write' else
-                             (('POST','/api/data/save-holon'),('DELETE','/api/data/delete-holon'))))]
+                             (('POST','/api/data/save-holon'),('DELETE','/api/data/delete-holon'))))))))]
+                if popup_group == 'data-search':
+                    admission['storageTariffs'] += [{'provider':'MongoDBOASIS','operation':operation,'costUsd':0,'catalogueVersion':catalogue}
+                        for operation in ('Search','LoadAllHolons','LoadHolonsForParent','LoadHolonsByMetaData','LoadHolonsByMetaDataPairs')]
+                    admission['routes'].append({'method':'POST','path':'/api/search','policy':dict(write_policy)})
+                    search_dna=json.loads(fixture_env['OASIS_DNA_JSON'])
+                    search_dna['OASIS']['UseTestDataWhenLiveDataNotAvailable']=True
+                    fixture_env['OASIS_DNA_JSON']=json.dumps(search_dna,separators=(',',':'))
+                if popup_group in ('map-renderer','map-search'):
+                    admission['storageTariffs'].append({'provider':'MongoDBOASIS','operation':'LoadAvatar','costUsd':0,'catalogueVersion':catalogue})
+                if popup_group == 'map-search':
+                    admission['storageTariffs'] += [{'provider':'MongoDBOASIS','operation':operation,'costUsd':0,'catalogueVersion':catalogue}
+                        for operation in ('LoadAllHolons','LoadHolonsForParent','LoadHolonsForParentByProviderKey')]
+                if popup_group == 'web5-depth':
+                    admission['routes'].append({'method':'POST','path':'/api/oapps','policy':dict(write_policy)})
+                if popup_group == 'activity-populated':
+                    catalogue=admission['routes'][0]['policy']['pricingCatalogueVersion']
+                    admission['storageTariffs']=[{'provider':'MongoDBOASIS','operation':operation,'costUsd':0,'catalogueVersion':catalogue} for operation in ('LoadAvatar','LoadHolon','SaveHolon','SaveHolons','LoadHolonByProviderKey','ReadConditionalHolonWriteOutcome','ReadHolonWritePreparation')]
+                if popup_group == 'web5-celestial':
+                    admission['routes'] += [{'method':'POST','path':path,'policy':dict(write_policy)} for path in ('/api/celestialspaces','/api/celestialbodies')]
+                if popup_group == 'web5-records':
+                    import hashlib
+                    value=hashlib.sha256((marker+'_records_oapp').encode()).hexdigest()[:32]
+                    identity='-'.join((value[:8],value[8:12],value[12:16],value[16:20],value[20:]))
+                    admission['routes'] += [{'method':'POST','path':path,'policy':dict(write_policy)}
+                        for path in ('/api/holons','/api/oapps','/api/oapps/'+identity+'/publish')]
+                if popup_group == 'web5-diff':
+                    import hashlib
+                    digest=hashlib.sha256((marker+'_diff').encode()).hexdigest()[:32]
+                    diff_id='-'.join((digest[:8],digest[8:12],digest[12:16],digest[16:20],digest[20:]))
+                    admission['routes'] += [{'method':'POST','path':path,'policy':dict(write_policy)}
+                        for path in ('/api/holons','/api/holons/'+diff_id+'/publish')]
+                if popup_group in ('map-visit','map-purpose'):
+                    catalogue=admission['routes'][0]['policy']['pricingCatalogueVersion']
+                    admission['storageTariffs']=[{'provider':'MongoDBOASIS','operation':operation,'costUsd':0,'catalogueVersion':catalogue}
+                        for operation in ('LoadAvatar','LoadHolon','LoadAllHolons','LoadHolonsForParent','LoadHolonsForParentByProviderKey','SaveHolon','SaveHolons','LoadHolonByProviderKey','DeleteHolon','ReadConditionalHolonWriteOutcome','ReadHolonWritePreparation')]
+                    write_policy=dict(admission['routes'][0]['policy'],meterCategory='api.request',maximumProviderAttempts=512)
+                    admission['routes'] += [{'method':'POST','path':path,'policy':dict(write_policy)} for path in ('/api/data/save-holon','/api/map/visit/6bf56398-6aa1-4f22-b01b-42cf941b8d38')]
+                if popup_group == 'web5-competition':
+                    import hashlib
+                    value=hashlib.sha256((marker+'_competition_tournament').encode()).hexdigest()[:32]
+                    tournament_id='-'.join((value[:8],value[8:12],value[12:16],value[16:20],value[20:]))
+                    catalogue=admission['routes'][0]['policy']['pricingCatalogueVersion']
+                    admission['storageTariffs']=[{'provider':'MongoDBOASIS','operation':operation,'costUsd':0,'catalogueVersion':catalogue}
+                        for operation in ('LoadAvatar','LoadHolon','SaveHolon','SaveHolons','LoadHolonByProviderKey','ReadConditionalHolonWriteOutcome','ReadHolonWritePreparation')]
+                    policy=dict(admission['routes'][0]['policy'],meterCategory='api.request',maximumProviderAttempts=512)
+                    admission['routes'] += [{'method':method,'path':path,'policy':dict(policy)} for method,path in
+                        (('POST','/api/eggs/discover'),('PUT','/api/competition/tournaments'),('POST','/api/competition/tournaments/'+tournament_id+'/join'))]
                 fixture_env['PREPARED_STORAGE_ADMISSION_JSON']=json.dumps(admission,separators=(',', ':'))
+            if places_mcp:
+                fixture_env['SUBSCRIPTION_SERVICE_KEY_WEB6']=secrets.token_hex(32)
             if web5_app:
                 fixture_env['SUBSCRIPTION_SERVICE_KEY_WEB5']=secrets.token_hex(32)
+            if popup_group in ('app-owner-policy', 'security-history'):
+                policy_dna=json.loads(fixture_env['OASIS_DNA_JSON'])
+                policy_dna['OASIS']['VersionPurge']={'Enabled':False,'PurgeAfterDays':47}
+                policy_dna['OASIS']['HolonSeal']={'Enabled':False}
+                fixture_env['OASIS_DNA_JSON']=json.dumps(policy_dna,separators=(',',':'))
+            if popup_group == 'eggs-populated':
+                eggs_dna=json.loads(fixture_env['OASIS_DNA_JSON'])
+                eggs_dna['OASIS']['UseTestDataWhenLiveDataNotAvailable']=True
+                fixture_env['OASIS_DNA_JSON']=json.dumps(eggs_dna,separators=(',',':'))
+            if popup_group == 'provider-migration':
+                # Only this disposable fixture admits the two already-qualified real stores.
+                migration_dna=json.loads(fixture_env['OASIS_DNA_JSON'])
+                migration_storage=migration_dna['OASIS']['StorageProviders']
+                for key in list(migration_storage):
+                    if key.startswith('Auto') and isinstance(migration_storage[key],str):
+                        migration_storage[key]='MongoDBOASIS,SQLLiteDBOASIS'
+                migration_storage['SQLLiteDBOASIS']={'ConnectionString':'Data Source=/tmp/'+marker+'_migration.sqlite'}
+                migration_hd=migration_dna['OASIS']['OASISHyperDriveConfig']
+                for key in ['EnabledProviders','AutoFailoverProviders','AutoReplicationProviders','LoadBalancingProviders']:
+                    migration_hd[key]=['MongoDBOASIS','SQLLiteDBOASIS']
+                fixture_env['OASIS_DNA_JSON']=json.dumps(migration_dna,separators=(',',':'))
+                migration_admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
+                migration_admission['ordinaryProviders']=['MongoDBOASIS','SQLLiteDBOASIS']
+                catalogue=migration_admission['routes'][0]['policy']['pricingCatalogueVersion']
+                migration_admission['storageTariffs']=[{'provider':provider,'operation':operation,'costUsd':0,'catalogueVersion':catalogue}
+                    for provider in ('MongoDBOASIS','SQLLiteDBOASIS')
+                    for operation in ('LoadHolon','SaveHolon','SaveHolons','LoadHolonByProviderKey','DeleteHolon','ReadConditionalHolonWriteOutcome','ReadHolonWritePreparation')]
+                policy=dict(migration_admission['routes'][0]['policy'],meterCategory='api.request',maximumProviderAttempts=512)
+                migration_admission['routes'] += [{'method':'POST','path':path,'policy':dict(policy)}
+                    for path in ('/api/data/save-holon','/api/data/load-holon','/api/data/copy-holon')]
+                fixture_env['PREPARED_STORAGE_ADMISSION_JSON']=json.dumps(migration_admission,separators=(',',':'))
+            if isolated_catalogue:
+                fixture_env.update(Worldscape__OverpassEndpoint='http://overpass/api/interpreter', GEOAPIFY_API_KEY='')
+            if catalogue_proxy:
+                fixture_env.update(HTTPS_PROXY=catalogue_proxy.url,https_proxy=catalogue_proxy.url,
+                    HTTP_PROXY='',http_proxy='',NO_PROXY='localhost,127.0.0.1,::1,mongo,'+api,no_proxy='localhost,127.0.0.1,::1,mongo,'+api,
+                    GEOAPIFY_API_KEY='')
+            if popup_group == 'map-places':
+                admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
+                if places_graphql:
+                    admission['routes'] += [{'method':'POST','path':path,'policy':dict(write_policy)} for path in
+                        ('/graphql', *('/oasis.web4.PlacesService/'+rpc for rpc in ('Presence','Visits','Observe')))]
+                catalogue=admission['routes'][0]['policy']['pricingCatalogueVersion']
+                admission['storageTariffs'] += [{'provider':'MongoDBOASIS','operation':operation,'costUsd':0,'catalogueVersion':catalogue}
+                    for operation in ('LoadAvatar','LoadAvatarDetail','SaveAvatarDetail')]
+                fixture_env['PREPARED_STORAGE_ADMISSION_JSON']=json.dumps(admission,separators=(',',':'))
+            if popup_group == 'map-search' or places_graphql:
+                fixture_env['ASPNETCORE_Kestrel__Endpoints__MapProbeGrpc__Url']='http://0.0.0.0:5002'
+                fixture_env['ASPNETCORE_Kestrel__Endpoints__MapProbeGrpc__Protocols']='Http2'
+            if popup_group in ('wallet-create','wallet-dashboard'):
+                # Ephemeral, unfunded Ed25519 node identity; no external chain/network operation.
+                signer=marker+'_wallet_signer'
+                created.append(('container',signer))
+                generated=json.loads(docker('run','--rm','--name',signer,'--label','oasis.startup.owner='+marker,
+                    '--network','none','--entrypoint','node',image,'-e',"const {generateKeyPairSync}=require('node:crypto');\nconst {privateKey,publicKey}=generateKeyPairSync('ed25519');\nconst secret=privateKey.export({format:'jwk'}),pub=publicKey.export({format:'jwk'});\nfunction base58(bytes){\n const alphabet='123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';\n let n=BigInt('0x'+bytes.toString('hex')),out='';\n while(n){out=alphabet[Number(n%58n)]+out;n/=58n;}\n for(const b of bytes){if(b!==0)break;out='1'+out;}return out;\n}\nconst seed=Buffer.from(secret.d,'base64url'),key=Buffer.from(pub.x,'base64url');\nif(seed.length!==32||key.length!==32)throw Error('Unexpected Ed25519 key format');\nconsole.log(JSON.stringify({privateKey:base58(Buffer.concat([seed,key])),publicKey:base58(key)}));").stdout)
+                assert set(generated)=={'privateKey','publicKey'}
+                assert all(re.fullmatch(r'[1-9A-HJ-NP-Za-km-z]{32,88}',v) for v in generated.values())
+                wallet_dna=json.loads(fixture_env['OASIS_DNA_JSON'])
+                wallet_dna['OASIS']['StorageProviders']['SolanaOASIS']={
+                    'ConnectionString':'http://127.0.0.1:1','PrivateKey':generated['privateKey'],'PublicKey':generated['publicKey']}
+                if popup_group == 'wallet-dashboard':
+                    wallet_dna['OASIS']['UseTestDataWhenLiveDataNotAvailable']=True
+                encryption=wallet_dna['OASIS']['Security']['OASISProviderPrivateKeys']
+                encryption['Rijndael256Key']=secrets.token_hex(16)
+                fixture_env['OASIS_DNA_JSON']=json.dumps(wallet_dna,separators=(',',':'))
+                del generated,wallet_dna
             envfile=Path(tmp)/'environment';envfile.write_text(''.join(k+'='+v+'\n' for k,v in fixture_env.items()));envfile.chmod(0o600)
             portal_root = os.environ.get('OASIS_STARTUP_PORTAL_ROOT', '')
             docker('create','--name',api,'--label','oasis.startup.owner='+marker,'--network',network,
                 '--memory','3g','--cpus','2','--env-file',str(envfile),image);created.append(('container',api));docker('start',api)
+            if catalogue_proxy:
+                selected_api=json.loads(docker('inspect',api).stdout)[0]
+                assert selected_api['Config']['Labels']['oasis.startup.owner']==marker
+                catalogue_proxy.admit(selected_api['NetworkSettings']['Networks'][network]['IPAddress'])
         probe = r"""
 (async()=>{
 let r;try{r=await fetch('http://127.0.0.1:8080/api/health',{signal:AbortSignal.timeout(3000)});}
@@ -178,6 +342,9 @@ console.log(JSON.stringify(b));
                 if time.monotonic() > deadline:
                     raise RuntimeError('Full image Docker health readiness deadline.')
                 time.sleep(2)
+        if popup_group in ('provider-migration', 'onet', 'map-search', 'web5-competition', 'eggs-populated', 'eggs-quests', 'admin-renewal', 'admin-plan-grant', 'admin-app-account'):
+            from owned_migration_bootstrap import prepare
+            prepare(root,api,marker, "eggs-collection-bootstrap.cs" if popup_group in ("eggs-populated", "eggs-quests") else "migration-wizard-bootstrap.cs")
         auth_checked = os.environ.get('OASIS_STARTUP_AUTHENTICATION') == 'true'
         portal_checked = False
         if portal_root:
@@ -188,7 +355,45 @@ console.log(JSON.stringify(b));
             parsed_ip = ipaddress.ip_address(private_ip)
             assert parsed_ip.version == 4 and parsed_ip.is_private, 'Owned internal API IPv4 required.'
             bridge=processes.enter_context(OwnedApiBridge(private_ip))
-            browser_env=dict(os.environ, OASIS_STARTUP_API_URL=bridge.url)
+            browser_env=dict(os.environ, OASIS_STARTUP_API_URL=bridge.url, OASIS_STARTUP_POPUP_GROUP=popup_group)
+            if isolated_catalogue:
+                browser_env['OASIS_STARTUP_ISOLATED_CATALOGUE']='true'
+            if places_mcp:
+                web6 = marker + '_web6'
+                assert absent('container', web6)
+                web6_image = 'ghcr.io/nextgensoftwareuk/oasis-web6-places-ci@' + web6_digest
+                docker('pull', web6_image, timeout=180)
+                web6_env = {
+                    'OASIS_DNA_JSON': fixture_env['OASIS_DNA_JSON'], 'PORT': '8081',
+                    'ASPNETCORE_ENVIRONMENT': 'Production', 'ASPNETCORE_FORWARDEDHEADERS_ENABLED': 'true',
+                    'WEB4_API_BASE_URL': 'http://127.0.0.1:8080', 'SUBSCRIPTION_USAGE_ENABLED': 'true',
+                    'SUBSCRIPTION_SERVICE_KEY_WEB6': fixture_env['SUBSCRIPTION_SERVICE_KEY_WEB6'],
+                    'SUBSCRIPTION_OUTBOX_MONGO_CONNECTION_STRING': mongo_uri,
+                    'SUBSCRIPTION_OUTBOX_DATABASE': marker+'_web6_outbox'
+                }
+                web6_temp = processes.enter_context(tempfile.TemporaryDirectory(prefix='oasis-web6-',dir=os.environ['RUNNER_TEMP']))
+                web6_envfile = Path(web6_temp)/'web6-environment'
+                web6_envfile.write_text(''.join(k+'='+v+'\n' for k,v in web6_env.items()))
+                web6_envfile.chmod(0o600)
+                docker('create', '--name', web6, '--label', 'oasis.startup.owner='+marker,
+                    '--network', 'container:'+api, '--env-file', str(web6_envfile), web6_image, timeout=45)
+                created.append(('container',web6))
+                docker('start',web6)
+                mcp_bridge = processes.enter_context(OwnedApiBridge(private_ip, port=8081))
+                ready = 'fetch("http://127.0.0.1:8081/v1/health",{signal:AbortSignal.timeout(4000),headers:{"X-Forwarded-Proto":"https"}}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))'
+                deadline = time.monotonic()+90
+                while docker('exec',web6,'node','-e',ready,check=False,timeout=8).returncode != 0:
+                    running = docker('inspect','--format','{{.State.Running}}',web6).stdout.strip()
+                    if running != 'true' or time.monotonic()>deadline:
+                        raise RuntimeError('Owned WEB6 MCP readiness failed.')
+                    time.sleep(2)
+                browser_env['OASIS_STARTUP_PLACES_MCP_URL'] = mcp_bridge.url + '/mcp'
+            if places_graphql:
+                browser_env['OASIS_STARTUP_PLACES_GRAPHQL']='true'
+            if places_graphql_billing:
+                browser_env['OASIS_STARTUP_PLACES_GRAPHQL_BILLING']='true'
+            if popup_group == 'map-search' or places_graphql:
+                browser_env['OASIS_STARTUP_MAP_GRPC_URL']='http://'+private_ip+':5002'
             if web5_app:
                 mongo_state=json.loads(docker('inspect', mongo).stdout)[0]
                 assert mongo_state['Config']['Labels']['oasis.startup.owner']==marker
@@ -203,31 +408,100 @@ console.log(JSON.stringify(b));
                     SUBSCRIPTION_OUTBOX_DATABASE=marker+'_web5_outbox')
                 web5_admission=json.loads(web5_environment['PREPARED_STORAGE_ADMISSION_JSON'])
                 web5_admission['authoritativeProvider']='MongoDBOASIS'
+                if popup_group in ('web5-celestial','web5-diff','web5-records','map-geo'):
+                    catalogue=web5_admission['routes'][0]['policy']['pricingCatalogueVersion']
+                    web5_admission['storageTariffs'] += [{'provider':'MongoDBOASIS','operation':operation,'costUsd':0,'catalogueVersion':catalogue}
+                        for operation in ('LoadHolonsByMetaData','LoadHolonsByMetaDataPairs')]
+                if popup_group in ('web5-celestial', 'web5-depth', 'web5-diff', 'web5-records', 'map-geo'):
+                    web5_admission['storageTariffs'].append({'provider':'MongoDBOASIS','operation':'LoadAvatar','costUsd':0,'catalogueVersion':web5_admission['routes'][0]['policy']['pricingCatalogueVersion']})
                 web5_environment['PREPARED_STORAGE_ADMISSION_JSON']=json.dumps(web5_admission,separators=(',', ':'))
+                if popup_group == 'web5-errors':
+                    web5_environment['OASIS__UseTestDataWhenLiveDataNotAvailable']='true'
                 web5_environment.pop('OASIS_DNA_JSON', None)
                 web5_process=processes.enter_context(OwnedWeb5Process(web5_app, web5_dna, web5_environment))
                 browser_env['OASIS_STARTUP_WEB5_URL']=web5_process.url
             browser = run_owned_browser(['node', str(root / 'Scripts/TestHosts/Fixtures/portal-startup-browser.cjs')], browser_env)
+            billing_proof = {
+                'subscription-order-labels': 'Orders distinguished open and credited native invoices.',
+                'subscription-usage-opt-out': 'saved overage opt-out persisted on isolated WEB4 while the pricing request failed.',
+                'subscription-statement-links': 'Usage kept both real statements visible and exposed only the valid invoice link.',
+            }.get(popup_group)
+            if billing_proof and browser.returncode == 0:
+                assert 'PORTAL_STARTUP_BROWSER_PROOF: ' + billing_proof in browser.stdout.splitlines()
+
+            if popup_group == 'map-purpose' and browser.returncode == 0:
+                purpose_proof=re.search(r'PORTAL_STARTUP_MAP_PURPOSE_CONTRACT:(\{[^\n]*\})',browser.stdout)
+                assert purpose_proof, 'Actual SDK purpose acknowledgement required.'
+                proof=json.loads(purpose_proof.group(1))
+                assert set(proof)=={'actualSdk','jsonStringBody','savedAcknowledgement','persistedPurpose','identityMatched','visitWrites'}
+                assert all(proof[key] is True for key in ('actualSdk','jsonStringBody','savedAcknowledgement','persistedPurpose','identityMatched')) and proof['visitWrites']==1
+                (out/'map-purpose-contract.json').write_text(json.dumps({'source':package['source'],'image':image,'portal':subprocess.check_output(['git','-C',portal_root,'rev-parse','HEAD'],text=True).strip(),'done':1,'total':1,'checks':proof,'hosted':False},indent=2))
+                print('PORTAL_STARTUP_MAP_PURPOSE_CONTRACT:'+json.dumps(proof,separators=(',',':')),flush=True)
+            search_proof=re.search(r'PORTAL_STARTUP_MAP_SEARCH_CONTRACTS:(\{[^\n]*\})',browser.stdout)
+            if popup_group == 'map-search' and browser.returncode == 0:
+                assert search_proof, 'Real map search transport acknowledgements required.'
+                proof=json.loads(search_proof.group(1))
+                assert set(proof)=={'rest','grpc','graphql'}
+                for name in ('rest','grpc','graphql'):
+                    assert proof[name]['positiveCount']==1 and proof[name]['noMatchCount']==0 and proof[name]['identityMatched'] is True
+                assert proof['grpc']['actualClient']=='Grpc.Net.Client' and proof['grpc']['actualSourceProto'] is True
+                (out/'map-search-contracts.json').write_text(json.dumps({'source':package['source'],'image':image,'portal':subprocess.check_output(['git','-C',portal_root,'rev-parse','HEAD'],text=True).strip(),'done':3,'total':3,'transports':proof,'hosted':False,'mcp':False},indent=2))
+                print('PORTAL_STARTUP_MAP_SEARCH_CONTRACTS:'+json.dumps(proof,separators=(',',':')),flush=True)
             popup_proof=re.search(r'PORTAL_STARTUP_POPUP_OUTCOMES:(\[[^\n]*\])', browser.stdout)
             if popup_proof:
                 outcomes=json.loads(popup_proof.group(1))
                 assert isinstance(outcomes,list) and 1 <= len(outcomes) <= 3
                 for item in outcomes:
                     assert set(item) <= {'name','passed','stage','closePassed'}
-                    assert item['name'] in ('NFT','Data','DataWrite','FilesWrite','MapRoute','Messaging','MessagingRead','Chat','DirectoryMessage','Clan','HyperDrive','SocialGraph','ActivityFeed','AccountRecovery') and isinstance(item['passed'],bool)
+                    assert item['name'] in ('ActivityPopulated','ProviderActivityPopulated','CelestialPopulated','Signup','EggQuests','CompetitionPopulated','EggsPopulated','ProviderHealth','WalletDashboard','HolonBrowserPopulated','RecordSearch','WalletCreate','ClanLeave','ClanMembership','MapVisit','MapRenderer','MapGeo','MapPlaces','ONET','HolonDiff','CatalogueErrors','Migration','OappMap','Launcher','NFT','Data','DataWrite','DataSearch','DataExport','FilesWrite','MapRoute','Messaging','MessagingRead','MessagingRealtime','Chat','AdminRenewal','AdminPlanGrant','AdminAppAccount','DirectoryMessage','Clan','HyperDrive','HyperDriveRefresh','SocialGraph','ActivityFeed','AccountRecovery') and isinstance(item['passed'],bool)
                     assert isinstance(item['closePassed'],bool)
                     assert re.fullmatch(r'[A-Za-z0-9 /-]{1,80}',item['stage'])
                 portal_source=subprocess.check_output(['git','-C',portal_root,'rev-parse','HEAD'],text=True).strip()
                 assert re.fullmatch(r'[a-f0-9]{40}',portal_source)
-                (out/'portal-popup-outcomes.json').write_text(json.dumps({'source':package['source'],'image':image,'portal':portal_source,'group':popup_group,'outcomes':outcomes},indent=2))
+                (out/'portal-popup-outcomes.json').write_text(json.dumps({'source':package['source'],'image':image,'web5Source':subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip() if web5_process else None,'portal':portal_source,'group':popup_group,'outcomes':outcomes},indent=2))
                 print('PORTAL_STARTUP_POPUP_OUTCOMES:'+json.dumps(outcomes,separators=(',',':')),flush=True)
             if browser.returncode:
+                failures=[]
+                for match in re.finditer(r'PORTAL_STARTUP_POPUP_FAILURE:(\{[^\n]*\})',browser.stderr):
+                    failure=json.loads(match.group(1))
+                    assert set(failure)=={'name','stage','errorType','sourceLine'}
+                    assert re.fullmatch(r'[A-Za-z]{1,40}',failure['name'])
+                    assert re.fullmatch(r'[A-Za-z0-9 /-]{1,80}',failure['stage'])
+                    assert failure['errorType'] in ('AssertionError','TimeoutError','TypeError','Error')
+                    assert isinstance(failure['sourceLine'],int) and 0<=failure['sourceLine']<=20000
+                    failures.append(failure)
+                assert len(failures)<=3
+                if failures:
+                    (out/'portal-popup-failures.json').write_text(json.dumps(failures,indent=2))
+                    print('PORTAL_STARTUP_POPUP_FAILURES:'+json.dumps(failures,separators=(',',':')),flush=True)
+                native_egg=re.search(r'PORTAL_STARTUP_EGGS_NATIVE_FAILURE:(\{[^\n]*\})',browser.stderr)
+                if native_egg:
+                    detail=json.loads(native_egg.group(1))
+                    assert set(detail)=={'phase'} and re.fullmatch(r'[A-Z_]{1,80}',detail['phase'])
+                    print('PORTAL_STARTUP_EGGS_NATIVE_FAILURE:'+json.dumps(detail),flush=True)
                 facts = re.search(r'PORTAL_STARTUP_HTTP_FACTS:(\[[^\n]*\])', browser.stderr)
                 if facts:
                     selected = json.loads(facts.group(1))
                     assert isinstance(selected, list) and len(selected) <= 64
-                    assert all(set(item) <= {'path','status','isError','errorCode','json','routingMessage','resultShape','resultCount','routeShape','routePage'} for item in selected)
+                    assert all(set(item) <= {'path','status','isError','errorCode','json','routingMessage','resultShape','resultCount','routeShape','routePage','oappShape','migrationShape','catalogueFailure','upstreamStatus'} for item in selected)
                     for item in selected:
+                        if 'catalogueFailure' in item or 'upstreamStatus' in item:
+                            assert item['path']=='/api/places/nearby'
+                            assert item.get('catalogueFailure') in (None,'upstream-http','incomplete-query','timeout-or-cancellation','unclassified')
+                            if 'upstreamStatus' in item:
+                                assert type(item['upstreamStatus']) is int and 400 <= item['upstreamStatus'] <= 599
+                    for item in selected:
+                        if 'migrationShape' in item:
+                            shape=item['migrationShape']
+                            assert set(shape)=={'provider','rootPresent','childPresent','childCount'}
+                            assert shape['provider'] in ('MongoDBOASIS','SQLLiteDBOASIS')
+                            assert isinstance(shape['rootPresent'],bool) and isinstance(shape['childPresent'],bool)
+                            assert isinstance(shape['childCount'],int) and shape['childCount']>=0
+                        if 'oappShape' in item:
+                            shape=item['oappShape']
+                            assert set(shape)=={'loadChildren','rootPresent','childrenArray','childPresent','childCount'}
+                            assert all(isinstance(shape[key],bool) for key in ('loadChildren','rootPresent','childrenArray','childPresent'))
+                            assert isinstance(shape['childCount'],int) and shape['childCount']>=0
                         if 'routePage' in item:
                             assert set(item['routePage']) <= {'items','nextOffsetPresent','nextOffsetNull','nextOffsetInteger'}
                             assert all(isinstance(value,bool) for value in item['routePage'].values())
@@ -250,6 +524,17 @@ console.log(JSON.stringify(b));
                     assert isinstance(failure['path'],str) and len(failure['path'])<=200 and failure['path'].startswith('/api/') and '?' not in failure['path']
                     assert failure['errorType'] in ('AssertionError','TypeError','Error') and isinstance(failure['sourceLine'],int)
                     print('PORTAL_STARTUP_ADMISSION_FAILURE:'+json.dumps(failure,separators=(',',':')),flush=True)
+                renderer_failure=re.search(r'PORTAL_STARTUP_RENDERER_FAILURE:(\{[^\n]*\})',browser.stderr)
+                if renderer_failure:
+                    failure=json.loads(renderer_failure.group(1))
+                    assert set(failure)=={'stage','errorType','sourceLine','message','rendererStatus','mapPresent','glContext','blockedAssetCount'}
+                    assert re.fullmatch(r'[A-Za-z0-9 /-]{1,80}',failure['stage'])
+                    assert failure['errorType'] in ('AssertionError','TimeoutError','TypeError','Error')
+                    assert isinstance(failure['sourceLine'],int) and isinstance(failure['blockedAssetCount'],int)
+                    assert isinstance(failure['mapPresent'],bool) and isinstance(failure['glContext'],bool)
+                    for key in ('message','rendererStatus'):
+                        assert isinstance(failure[key],str) and len(failure[key])<=320 and '\n' not in failure[key]
+                    print('PORTAL_STARTUP_RENDERER_FAILURE:'+json.dumps(failure,separators=(',',':')),flush=True)
                 clan_failure=re.search(r'PORTAL_STARTUP_CLAN_FAILURE:(\{[^\n]*\})',browser.stderr)
                 if clan_failure:
                     failure=json.loads(clan_failure.group(1))
@@ -259,6 +544,41 @@ console.log(JSON.stringify(b));
                 safe_stage = re.search(r'PORTAL_STARTUP_BROWSER_FAILURE stage=([^;\n]+)', browser.stderr)
                 raise RuntimeError('Owned portal Startup browser failed at ' + (safe_stage.group(1) if safe_stage else 'unreported stage'))
             assert 'PORTAL_STARTUP_BROWSER_PROOF:' in browser.stdout
+            if popup_group == 'startup-timing':
+                match = re.search(r'PORTAL_STARTUP_TIMINGS:(\{[^\n]*\})', browser.stdout)
+                assert match, 'Startup phase timings missing.'
+                timings = json.loads(match.group(1))
+                assert set(timings) == {'documentReadyMs','submitToAuthResponseMs','authResponseToDashboardMs','sameOriginScriptRequests'}
+                assert all(type(value) is int and value >= 0 for value in timings.values())
+                assert timings['sameOriginScriptRequests'] > 0
+                (out/'portal-startup-timings.json').write_text(json.dumps(timings,indent=2))
+                print('PORTAL_STARTUP_TIMINGS:'+json.dumps(timings,separators=(',',':')),flush=True)
+            if places_graphql_billing:
+                assert 'GraphQL catalogue POST and mixed storage settlement.' in browser.stdout
+                ids = re.search(r'PORTAL_STARTUP_GRAPHQL_BILLING_IDS:(\[[^\n]+\])', browser.stdout)
+                assert ids, 'GraphQL billing operation IDs missing.'
+                operations = json.loads(ids.group(1))
+                assert len(operations)==3 and len(set(operations))==3
+                assert all(re.fullmatch(r'[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}',item) for item in operations)
+                outbox = json.dumps(marker+'_outbox')
+                operation_ids = json.dumps(operations)
+                ledger_check = f"""
+const records = db.getSiblingDB({outbox}).subscription_usage_outbox_v1;
+const facts = {operation_ids}.map(id => {{
+    const row = records.findOne({{_id:id}}, {{State:1, ObservedOutcome:1, Policy:1, ProviderAttempts:1}});
+    return {{settled:row?.State==='settled' && row?.ObservedOutcome==='succeeded',
+             measured:row?.Policy?.RequiresProviderMeasurement===true,
+             attempts:row?.ProviderAttempts?.length ?? -1}};
+}});
+print(JSON.stringify(facts));
+"""
+                facts = json.loads(docker('exec',mongo,'mongosh','--quiet','--eval',ledger_check,timeout=10).stdout)
+                assert all(row['settled'] for row in facts), 'GraphQL outbox did not confirm successful settlements.'
+                assert [row['measured'] for row in facts]==[False,True,True], 'Unexpected GraphQL storage admission.'
+                assert facts[0]['attempts']==0 and min(row['attempts'] for row in facts[1:])>0, 'Unexpected physical attempt evidence.'
+                (out/'graphql-billing.json').write_text(json.dumps(dict(zip(('catalogue','observe','mixed'),facts)),indent=2))
+            if places_mcp:
+                assert 'shipping WEB6 MCP Places calls and independent WEB4 REST readback.' in browser.stdout
             scenario = 'WEB5 Games/OAPPs' if web5_process else (popup_group if popup_group != 'none' else ('Files/Wallet/Karma' if popup_breadth else 'dashboard/subscriptions/refresh'))
             print('PORTAL_STARTUP_BROWSER_PROOF: actual page sign-in/' + scenario + ' passed through isolated shipping Startup.', flush=True)
             portal_checked = True
@@ -267,6 +587,10 @@ console.log(JSON.stringify(b));
             docker('exec', api, 'node', '-e', auth_script.read_text(encoding='utf-8'), timeout=120)
             print('STARTUP_AUTH_PROOF: shipping registration/verification/password/session/subscription journey passed; owned Mongo only.', flush=True)
         processes.close()
+        if catalogue_proxy:
+            proof=catalogue_proxy.proof()
+            assert 1<=proof['connections']<=2 and 0<proof['ciphertextBytes']<=proof['maximumCiphertextBytes']
+            assert proof['failures']==0 and proof['deniedConnections']==0 and proof['proxyStopped'] and proof['activeTunnels']==0
         if web5_process and web5_process.graceful_exit!=0:
             raise RuntimeError('Owned WEB5 did not exit gracefully.')
         native="const x=require('/app/host-sandbox-openvino.cjs');x.verifyNative(require('/app/openvino-model-server-pins.json'),AbortSignal.timeout(10000)).then(()=>console.log('native-metadata-verified')).catch(e=>{console.error(e);process.exit(1)})"
@@ -274,13 +598,15 @@ console.log(JSON.stringify(b));
             docker('exec',api,'node','-e',native,timeout=20)
         docker('stop','--time','20',api,timeout=30)
         state=json.loads(docker('inspect',api).stdout)[0];assert state['State']['ExitCode']==0 and not state['State']['OOMKilled']
-        (out/'acknowledged.json').write_text(json.dumps({'source':package['source'],'image':image,'apiHealth':True,'dockerHealthVerified':o.profile in ('full', 'maplibre'),'nativeMetadata':o.profile == 'full','gracefulExit':0,'authentication':auth_checked,'portalBrowser':portal_checked,'portalWeb5Browser':bool(web5_process),'portalPopupBreadth':portal_checked and (popup_breadth or popup_group != 'none'),'portalPopupGroup':popup_group,'web5GracefulExit':web5_process.graceful_exit if web5_process else None,'internalNetwork':True,'liveDeployment':False,'cqlAcceptance':False},indent=2))
+        (out/'acknowledged.json').write_text(json.dumps({'source':package['source'],'image':image,'apiHealth':True,'dockerHealthVerified':o.profile in ('full', 'maplibre'),'nativeMetadata':o.profile == 'full','gracefulExit':0,'authentication':auth_checked,'portalBrowser':portal_checked,'portalWeb5Browser':bool(web5_process),'portalPopupBreadth':portal_checked and (popup_breadth or popup_group != 'none'),'portalPopupGroup':('map-places-mcp' if places_mcp else popup_group),'web6ImageDigest':web6_digest if places_mcp else None,'web5GracefulExit':web5_process.graceful_exit if web5_process else None,'internalNetwork':True,'liveDeployment':False,'cqlAcceptance':False},indent=2))
     finally:
         shutdown_error=None
         try:
             processes.close()
         except Exception as cause:
             shutdown_error=type(cause).__name__
+        if catalogue_proxy:
+            (out/'catalogue-proxy.json').write_text(json.dumps(catalogue_proxy.proof(),indent=2))
         if ('container',api) in created:
             observed=json.loads(docker('inspect',api).stdout)[0]
             assert observed['Config']['Labels']['oasis.startup.owner']==marker

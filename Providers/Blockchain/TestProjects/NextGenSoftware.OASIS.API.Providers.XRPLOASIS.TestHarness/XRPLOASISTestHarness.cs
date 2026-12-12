@@ -19,7 +19,12 @@ namespace NextGenSoftware.OASIS.API.Providers.XRPLOASIS.TestHarness
             Console.WriteLine("=== XRPLOASIS Test Harness ===");
             Console.WriteLine("Testing XRPLOASIS integration with OASIS...\n");
 
-            _provider = new XRPLOASIS();
+            var rpc = Environment.GetEnvironmentVariable("XRPLOASIS_RPCENDPOINT");
+            _provider = string.IsNullOrWhiteSpace(rpc)
+                ? new XRPLOASIS()
+                : new XRPLOASIS(rpc, Environment.GetEnvironmentVariable("XRPLOASIS_PRIVATEKEYHEX"),
+                    Environment.GetEnvironmentVariable("XRPLOASIS_KUBOAPI"),
+                    Convert.FromBase64String(Environment.GetEnvironmentVariable("XRPLOASIS_ENCRYPTIONKEY")));
 
             try
             {

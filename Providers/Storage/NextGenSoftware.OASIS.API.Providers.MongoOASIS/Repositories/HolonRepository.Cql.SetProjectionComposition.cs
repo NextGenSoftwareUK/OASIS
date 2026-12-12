@@ -20,7 +20,7 @@ public partial class HolonRepository
         async Task<List<int>> Read(BsonDocument[] pipeline)
         {
             var rows=new List<int>();var seen=new HashSet<int>();long count=-1,rank=0;
-            using var cursor=await _dbContext.Holon.AggregateAsync<BsonDocument>(session,pipeline,options(),token).ConfigureAwait(false);
+            using var cursor=await AggregateConcreteSourceAsync(session,pipeline,options(),token).ConfigureAwait(false);
             while(await cursor.MoveNextAsync(token).ConfigureAwait(false))
                 foreach(var document in cursor.Current)
                 {

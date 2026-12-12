@@ -1,0 +1,23 @@
+{
+  "run": 46410216371,
+  "source": "a22358241db3f6cea135a6a905f16811ee9b2f32",
+  "workflowHead": "0fb9806e48b492607e1a33f69cbd0c3a0ba22f09",
+  "qualifiedProviderBackends": [
+    {
+      "backend": "TimescaleDB",
+      "job": 141818885661,
+      "exactCheckoutVerified": true,
+      "nativeFixturePassed": true,
+      "registryTestsPassed": true
+    },
+    {
+      "backend": "PostgreSQL",
+      "job": 141818886051,
+      "exactCheckoutVerified": true,
+      "nativeFixturePassed": true,
+      "registryTestsPassed": true
+    }
+  ],
+  "artifactDownloads": 0,
+  "sharedDataQueries": 0
+}

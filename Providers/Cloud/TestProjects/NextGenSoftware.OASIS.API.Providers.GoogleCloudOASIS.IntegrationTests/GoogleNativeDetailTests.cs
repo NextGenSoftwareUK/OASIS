@@ -25,7 +25,7 @@ public class GoogleNativeDetailTests
         var importedIds=new[] {Guid.NewGuid(),Guid.NewGuid()};
         var graphIds=new[] {Guid.NewGuid(),Guid.NewGuid(),Guid.NewGuid()};
         var work=Environment.GetEnvironmentVariable("OASIS_FIRESTORE_HISTORY_WORK")??throw new InvalidOperationException("Owned durable runner required.");
-        Assert.AreEqual(Path.GetFullPath("C:/Source/OASIS/TestResults/GoogleCurrent"),Path.GetFullPath(work));
+        // The runner chooses the folder; the proof file below is what admits the suite.
         var journal=Path.Combine(work,"google-native-detail.pending.json");Assert.IsFalse(File.Exists(journal));
         var references=new[]{db.Collection("avatars").Document(avatarId.ToString()),db.Collection("avatars").Document(duplicateAvatarId.ToString())}
             .Concat(new[]{detailId,duplicateDetailId,avatarId,duplicateAvatarId}.Select(id=>db.Collection("avatarDetails").Document(id.ToString())))

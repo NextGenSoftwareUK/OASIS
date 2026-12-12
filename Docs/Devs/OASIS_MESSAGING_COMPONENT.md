@@ -69,3 +69,65 @@ await chat.SendAsync(friendAvatarId, "Meet at the shrine");
 ## Verification status
 
 Verified here: backend against a real SQLite store (idempotency, receipts, sync paging, groups, events), the real Edge runtime with its SQLite outbox over a simulated radio and real TCP sockets (chunking, multi-hop relay, signature and avatar checks, duplicate suppression, exactly-once delivery), the npm engine (33 tests) and all six UI libraries (type-checked, rendered against a stubbed server). Not verified here: physical BLE/Wi-Fi Direct radios, Unity compilation, live deployment.
+
+## Portal integrations
+
+- **OPORTAL** (`OPORTAL-JS`, branch `dev`): the Messages popup mounts `createMessagingView`; `openMessagingModal(recipientId)` opens a direct thread.
+- **STARNET** (`STARNET`, branch `main`): `/messaging` mounts the same view.
+- Both install `@oasisomniverse/web4-api` from a pinned git commit until 2.1.0 is on npm.
+
+View options added for portals: `resolveRecipient(input)` turns a typed username or email into an avatar id (throw to
+show a message), `recipientPlaceholder` labels the box, and `view.refresh()` re-renders after names are learnt.
+
+## End-to-end encryption (opt-in)
+
+Content only; ids, participants, timestamps and receipts stay visible to the server and relays.
+
+**Device keys.** Each device creates an ECDH P-256 key pair and publishes the public half. A device id is bound to
+one avatar and one key; rotate by publishing a new device and revoking the old one. At most 20 active per avatar.
+
+| REST (`api/messaging`) | Purpose |
+|---|---|
+| `POST device-keys` `{ deviceId, publicKey }` | Publish this device (idempotent). `publicKey` is base64 SubjectPublicKeyInfo. |
+| `GET device-keys/{avatarId}` | Active keys of an avatar. |
+| `POST device-keys/{deviceId}/revoke` | Stop encrypting to one of your devices. |
+| `GET push-subscriptions/vapid-public-key` | Whether push is enabled and the VAPID public key a browser subscribes with. |
+| `POST push-subscriptions` `{ endpoint, p256dh, auth, deviceId?, platform }` | Register a browser for "new message" pushes while the app is closed. The same endpoint replaces itself. `platform` is `webpush` today (`fcm`/`apns` are reserved). |
+| `GET push-subscriptions` | Your push subscriptions. |
+| `DELETE push-subscriptions/{subscriptionId}` | Remove one (for example on sign-out). |
+
+gRPC (`PublishDeviceKey`, `GetDeviceKeys`, `RevokeDeviceKey`) and GraphQL (`publishDeviceKey`, `getDeviceKeys`,
+`revokeDeviceKey`) take an avatar id and are therefore limited to Wizard accounts.
+
+**Envelope.** `oasis-e2e:v1:` + base64 JSON `{ s, e, iv, ct, k: [{ d, iv, k }] }`. A random AES-256-GCM key encrypts
+the content, bound to `oasis-e2e:v1|messageId|fromAvatarId`. For each recipient and sender device it is wrapped with
+AES-256-GCM under `SHA-256(ECDH shared secret || "oasis-e2e:v1:" + deviceId)`.
+
+**JavaScript.** `createMessagingController({ ..., encryption: 'whenAvailable' | 'required' })`; default `off`.
+**.NET Edge.** `EdgeDeviceIdentity.Create`, `EdgeMessageCrypto.Encrypt` / `Decrypt`; the same test vector is checked
+by both implementations. The host stores the private key in protected storage and publishes the public key.
+
+**Safety numbers.** To catch a key swapped in the directory, two people compare a safety number out of band:
+JavaScript `safetyNumber(myPublicKey, theirPublicKey)` / `deviceKeyFingerprint(publicKey)`, .NET
+`EdgeKeyFingerprint.SafetyNumber` / `ForDevice`. Six groups of five digits per device from SHA-256 of the key; the pair
+is the two fingerprints in sorted order, so both sides see the same 60 digits. The shared vector carries the expected
+fingerprint, so both implementations stay in step.
+
+**Server never sees plain text.** `MessagingE2eSqliteTests` sends a real envelope through `MessagingManager` on SQLite,
+syncs it back unchanged, decrypts it on both devices, and scans every file of the store for the plain text.
+
+**Verify screen.** In encrypted direct chats the shared view (every UI library and OPORTAL) shows a Verify button. It
+lists one safety number per device of the other person; "mark as verified" records those keys, and a later key change
+is flagged.
+
+**Limits.** The key directory is trusted unless people compare safety numbers; a new device cannot read older messages; the browser engine keeps its private key beside the local history;
+Unity's runtime may not provide AES-GCM, which has not been verified.
+
+## Push notifications (closed app)
+
+Enable with `OASIS.MessagingPush` in the DNA (`Enabled`, `VapidSubject`, `VapidPublicKey`, `VapidPrivateKey`; generate a
+pair with `npx web-push generate-vapid-keys`; the private key is set only in the live DNA, never committed). When a message
+is stored, each of the recipient's subscriptions gets a Web Push (RFC 8030, encrypted per RFC 8291, VAPID RFC 8292) with
+`{ type: "message", conversationId, fromAvatarId }` and no message text. A 404 or 410 from the push service removes the
+subscription. Endpoints must be https on `AllowedEndpointHostSuffixes` (FCM, Mozilla, Apple, Windows by default), and an
+avatar may hold `MaximumSubscriptionsPerAvatar` (20). Key reference: `Docs/Devs/OASIS_DNA_Reference.md`.

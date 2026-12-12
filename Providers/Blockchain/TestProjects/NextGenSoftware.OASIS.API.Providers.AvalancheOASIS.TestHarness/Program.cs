@@ -257,6 +257,10 @@ namespace NextGenSoftware.OASIS.API.Providers.AvalancheOASIS.TestHarness
 
         private static async Task Main(string[] args)
         {
+            if (await global::NextGenSoftware.OASIS.Providers.TestHarnessSupport.LocalChainRoundTrip.RunAsync("AvalancheOASIS",
+                    (rpc, key, contract, chain) => new global::NextGenSoftware.OASIS.API.Providers.AvalancheOASIS.AvalancheOASIS(rpc, key, contract, chain)))
+                return;
+
             Console.WriteLine("╔═══════════════════════════════════════════════════════════╗");
             Console.WriteLine("║   🏔️  Avalanche OASIS Provider - TEST HARNESS v1.0 🏔️    ║");
             Console.WriteLine("╚═══════════════════════════════════════════════════════════╝");

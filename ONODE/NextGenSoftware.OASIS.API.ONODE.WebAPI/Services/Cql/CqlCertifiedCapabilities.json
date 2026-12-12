@@ -1,0 +1,777 @@
+{
+  "source": "Docs/WIP/COSMIC ORM/PHASE_2B_PROVIDER_FEATURE_MATRIX.md",
+  "featureOrder": [
+    "IdEqualityMembership",
+    "TextEquality",
+    "TextInequality",
+    "LogicalOperators",
+    "Contains",
+    "StartsWithEndsWith",
+    "TextMetadata",
+    "WholeNumberMetadata",
+    "BooleanMetadata",
+    "Ordering",
+    "NativePaging"
+  ],
+  "tiers": {
+    "gold": "all 11 features native, verified in CI",
+    "silver": "at least 6 features native, verified in CI",
+    "bronze": "identity reads only, or fewer than 6 native features",
+    "scope": "CQL only; storage-suite and replication certification are tracked separately"
+  },
+  "writeConsistency": {
+    "atomic": "committed in one native transaction when the save returns",
+    "replicated": "routed replication can be planned from this provider (outbox source plus destination catalogue); targets receive writes later through its durable outbox"
+  },
+  "states": {
+    "native": "verified natively in CI",
+    "refused": "refused with a CQL error by design or until proven",
+    "notStarted": "not yet attempted"
+  },
+  "providers": [
+    {
+      "provider": "PostgreSQL",
+      "features": {
+        "IdEqualityMembership": "native",
+        "TextEquality": "native",
+        "TextInequality": "native",
+        "LogicalOperators": "native",
+        "Contains": "native",
+        "StartsWithEndsWith": "native",
+        "TextMetadata": "native",
+        "WholeNumberMetadata": "native",
+        "BooleanMetadata": "native",
+        "Ordering": "native",
+        "NativePaging": "native"
+      },
+      "nativeCount": 11,
+      "featureCount": 11,
+      "cqlTier": "gold",
+      "writeConsistency": [
+        "atomic"
+      ],
+      "evidenceRuns": [
+        "46391346074"
+      ],
+      "evidence": "CI 46391346074"
+    },
+    {
+      "provider": "SQL Server",
+      "features": {
+        "IdEqualityMembership": "native",
+        "TextEquality": "native",
+        "TextInequality": "native",
+        "LogicalOperators": "native",
+        "Contains": "native",
+        "StartsWithEndsWith": "native",
+        "TextMetadata": "native",
+        "WholeNumberMetadata": "native",
+        "BooleanMetadata": "native",
+        "Ordering": "native",
+        "NativePaging": "native"
+      },
+      "nativeCount": 11,
+      "featureCount": 11,
+      "cqlTier": "gold",
+      "writeConsistency": [
+        "atomic"
+      ],
+      "evidenceRuns": [
+        "46391346056"
+      ],
+      "evidence": "CI 46391346056"
+    },
+    {
+      "provider": "CouchDB",
+      "features": {
+        "IdEqualityMembership": "native",
+        "TextEquality": "native",
+        "TextInequality": "native",
+        "LogicalOperators": "native",
+        "Contains": "native",
+        "StartsWithEndsWith": "native",
+        "TextMetadata": "native",
+        "WholeNumberMetadata": "native",
+        "BooleanMetadata": "native",
+        "Ordering": "refused",
+        "NativePaging": "native"
+      },
+      "nativeCount": 10,
+      "featureCount": 11,
+      "cqlTier": "silver",
+      "writeConsistency": [
+        "atomic"
+      ],
+      "evidenceRuns": [
+        "46412464888"
+      ],
+      "evidence": "CI 46412464888"
+    },
+    {
+      "provider": "Azure Cosmos DB",
+      "features": {
+        "IdEqualityMembership": "native",
+        "TextEquality": "native",
+        "TextInequality": "native",
+        "LogicalOperators": "native",
+        "Contains": "native",
+        "StartsWithEndsWith": "native",
+        "TextMetadata": "native",
+        "WholeNumberMetadata": "refused",
+        "BooleanMetadata": "native",
+        "Ordering": "refused",
+        "NativePaging": "native"
+      },
+      "nativeCount": 9,
+      "featureCount": 11,
+      "cqlTier": "silver",
+      "writeConsistency": [
+        "atomic"
+      ],
+      "evidenceRuns": [
+        "46444034730"
+      ],
+      "evidence": "CI emulator 46444034730"
+    },
+    {
+      "provider": "Redis",
+      "features": {
+        "IdEqualityMembership": "native",
+        "TextEquality": "refused",
+        "TextInequality": "refused",
+        "LogicalOperators": "refused",
+        "Contains": "refused",
+        "StartsWithEndsWith": "refused",
+        "TextMetadata": "refused",
+        "WholeNumberMetadata": "refused",
+        "BooleanMetadata": "refused",
+        "Ordering": "refused",
+        "NativePaging": "native"
+      },
+      "nativeCount": 2,
+      "featureCount": 11,
+      "cqlTier": "bronze",
+      "writeConsistency": [
+        "atomic"
+      ],
+      "evidenceRuns": [],
+      "evidence": "identity reads only"
+    },
+    {
+      "provider": "Elasticsearch",
+      "features": {
+        "IdEqualityMembership": "native",
+        "TextEquality": "native",
+        "TextInequality": "native",
+        "LogicalOperators": "native",
+        "Contains": "native",
+        "StartsWithEndsWith": "native",
+        "TextMetadata": "refused",
+        "WholeNumberMetadata": "refused",
+        "BooleanMetadata": "refused",
+        "Ordering": "native",
+        "NativePaging": "native"
+      },
+      "nativeCount": 8,
+      "featureCount": 11,
+      "cqlTier": "silver",
+      "writeConsistency": [
+        "atomic"
+      ],
+      "evidenceRuns": [
+        "46430026081"
+      ],
+      "evidence": "CI 46430026081"
+    },
+    {
+      "provider": "DuckDB",
+      "features": {
+        "IdEqualityMembership": "native",
+        "TextEquality": "native",
+        "TextInequality": "native",
+        "LogicalOperators": "native",
+        "Contains": "native",
+        "StartsWithEndsWith": "native",
+        "TextMetadata": "native",
+        "WholeNumberMetadata": "native",
+        "BooleanMetadata": "native",
+        "Ordering": "native",
+        "NativePaging": "native"
+      },
+      "nativeCount": 11,
+      "featureCount": 11,
+      "cqlTier": "bronze",
+      "writeConsistency": [
+        "atomic"
+      ],
+      "evidenceRuns": [],
+      "evidence": "in-process native journey `DuckDbCqlBreadthNativeTests` 1/1 (16 checks)"
+    },
+    {
+      "provider": "ClickHouse",
+      "features": {
+        "IdEqualityMembership": "native",
+        "TextEquality": "native",
+        "TextInequality": "native",
+        "LogicalOperators": "native",
+        "Contains": "native",
+        "StartsWithEndsWith": "native",
+        "TextMetadata": "native",
+        "WholeNumberMetadata": "native",
+        "BooleanMetadata": "native",
+        "Ordering": "native",
+        "NativePaging": "native"
+      },
+      "nativeCount": 11,
+      "featureCount": 11,
+      "cqlTier": "gold",
+      "writeConsistency": [
+        "atomic"
+      ],
+      "evidenceRuns": [
+        "46447974003"
+      ],
+      "evidence": "CI 46447974003"
+    },
+    {
+      "provider": "TimescaleDB",
+      "features": {
+        "IdEqualityMembership": "native",
+        "TextEquality": "native",
+        "TextInequality": "native",
+        "LogicalOperators": "native",
+        "Contains": "native",
+        "StartsWithEndsWith": "native",
+        "TextMetadata": "native",
+        "WholeNumberMetadata": "native",
+        "BooleanMetadata": "native",
+        "Ordering": "native",
+        "NativePaging": "native"
+      },
+      "nativeCount": 11,
+      "featureCount": 11,
+      "cqlTier": "gold",
+      "writeConsistency": [
+        "atomic"
+      ],
+      "evidenceRuns": [
+        "46456027635"
+      ],
+      "evidence": "CI 46456027635"
+    },
+    {
+      "provider": "Neon",
+      "features": {
+        "IdEqualityMembership": "native",
+        "TextEquality": "native",
+        "TextInequality": "native",
+        "LogicalOperators": "native",
+        "Contains": "native",
+        "StartsWithEndsWith": "native",
+        "TextMetadata": "native",
+        "WholeNumberMetadata": "native",
+        "BooleanMetadata": "native",
+        "Ordering": "native",
+        "NativePaging": "native"
+      },
+      "nativeCount": 11,
+      "featureCount": 11,
+      "cqlTier": "gold",
+      "writeConsistency": [
+        "atomic"
+      ],
+      "evidenceRuns": [
+        "46462538649"
+      ],
+      "evidence": "local Neon stack CI 46462538649"
+    },
+    {
+      "provider": "PlanetScale (MySQL family)",
+      "features": {
+        "IdEqualityMembership": "native",
+        "TextEquality": "native",
+        "TextInequality": "native",
+        "LogicalOperators": "native",
+        "Contains": "native",
+        "StartsWithEndsWith": "native",
+        "TextMetadata": "native",
+        "WholeNumberMetadata": "native",
+        "BooleanMetadata": "native",
+        "Ordering": "native",
+        "NativePaging": "native"
+      },
+      "nativeCount": 11,
+      "featureCount": 11,
+      "cqlTier": "gold",
+      "writeConsistency": [
+        "atomic"
+      ],
+      "evidenceRuns": [
+        "46465747470"
+      ],
+      "evidence": "MySQL 8.4 engine CI 46465747470; hosted Vitess not yet exercised"
+    },
+    {
+      "provider": "ArangoDB",
+      "features": {
+        "IdEqualityMembership": "native",
+        "TextEquality": "native",
+        "TextInequality": "native",
+        "LogicalOperators": "native",
+        "Contains": "native",
+        "StartsWithEndsWith": "native",
+        "TextMetadata": "native",
+        "WholeNumberMetadata": "native",
+        "BooleanMetadata": "native",
+        "Ordering": "refused",
+        "NativePaging": "native"
+      },
+      "nativeCount": 10,
+      "featureCount": 11,
+      "cqlTier": "silver",
+      "writeConsistency": [
+        "atomic"
+      ],
+      "evidenceRuns": [
+        "46473417352"
+      ],
+      "evidence": "CI 46473417352"
+    },
+    {
+      "provider": "Couchbase",
+      "features": {
+        "IdEqualityMembership": "native",
+        "TextEquality": "native",
+        "TextInequality": "native",
+        "LogicalOperators": "native",
+        "Contains": "native",
+        "StartsWithEndsWith": "native",
+        "TextMetadata": "native",
+        "WholeNumberMetadata": "native",
+        "BooleanMetadata": "native",
+        "Ordering": "native",
+        "NativePaging": "native"
+      },
+      "nativeCount": 11,
+      "featureCount": 11,
+      "cqlTier": "gold",
+      "writeConsistency": [
+        "atomic"
+      ],
+      "evidenceRuns": [
+        "46479677976"
+      ],
+      "evidence": "CI 46479677976"
+    },
+    {
+      "provider": "OpenSearch",
+      "features": {
+        "IdEqualityMembership": "native",
+        "TextEquality": "native",
+        "TextInequality": "native",
+        "LogicalOperators": "native",
+        "Contains": "native",
+        "StartsWithEndsWith": "native",
+        "TextMetadata": "refused",
+        "WholeNumberMetadata": "refused",
+        "BooleanMetadata": "refused",
+        "Ordering": "native",
+        "NativePaging": "native"
+      },
+      "nativeCount": 8,
+      "featureCount": 11,
+      "cqlTier": "silver",
+      "writeConsistency": [
+        "atomic"
+      ],
+      "evidenceRuns": [
+        "46486695023"
+      ],
+      "evidence": "CI 46486695023"
+    },
+    {
+      "provider": "SurrealDB",
+      "features": {
+        "IdEqualityMembership": "native",
+        "TextEquality": "native",
+        "TextInequality": "native",
+        "LogicalOperators": "native",
+        "Contains": "native",
+        "StartsWithEndsWith": "native",
+        "TextMetadata": "refused",
+        "WholeNumberMetadata": "refused",
+        "BooleanMetadata": "refused",
+        "Ordering": "native",
+        "NativePaging": "native"
+      },
+      "nativeCount": 8,
+      "featureCount": 11,
+      "cqlTier": "silver",
+      "writeConsistency": [
+        "atomic"
+      ],
+      "evidenceRuns": [
+        "46493064753"
+      ],
+      "evidence": "CI 46493064753"
+    },
+    {
+      "provider": "RavenDB",
+      "features": {
+        "IdEqualityMembership": "native",
+        "TextEquality": "native",
+        "TextInequality": "native",
+        "LogicalOperators": "native",
+        "Contains": "refused",
+        "StartsWithEndsWith": "native",
+        "TextMetadata": "refused",
+        "WholeNumberMetadata": "refused",
+        "BooleanMetadata": "refused",
+        "Ordering": "refused",
+        "NativePaging": "native"
+      },
+      "nativeCount": 6,
+      "featureCount": 11,
+      "cqlTier": "silver",
+      "writeConsistency": [
+        "atomic"
+      ],
+      "evidenceRuns": [
+        "46504662196"
+      ],
+      "evidence": "CI 46504662196"
+    },
+    {
+      "provider": "Cassandra",
+      "features": {
+        "IdEqualityMembership": "native",
+        "TextEquality": "refused",
+        "TextInequality": "refused",
+        "LogicalOperators": "refused",
+        "Contains": "refused",
+        "StartsWithEndsWith": "refused",
+        "TextMetadata": "refused",
+        "WholeNumberMetadata": "refused",
+        "BooleanMetadata": "refused",
+        "Ordering": "refused",
+        "NativePaging": "native"
+      },
+      "nativeCount": 2,
+      "featureCount": 11,
+      "cqlTier": "bronze",
+      "writeConsistency": [
+        "atomic"
+      ],
+      "evidenceRuns": [],
+      "evidence": "identity reads only"
+    },
+    {
+      "provider": "ScyllaDB",
+      "features": {
+        "IdEqualityMembership": "native",
+        "TextEquality": "refused",
+        "TextInequality": "refused",
+        "LogicalOperators": "refused",
+        "Contains": "refused",
+        "StartsWithEndsWith": "refused",
+        "TextMetadata": "refused",
+        "WholeNumberMetadata": "refused",
+        "BooleanMetadata": "refused",
+        "Ordering": "refused",
+        "NativePaging": "native"
+      },
+      "nativeCount": 2,
+      "featureCount": 11,
+      "cqlTier": "bronze",
+      "writeConsistency": [
+        "atomic"
+      ],
+      "evidenceRuns": [],
+      "evidence": "identity reads only"
+    },
+    {
+      "provider": "Typesense",
+      "features": {
+        "IdEqualityMembership": "native",
+        "TextEquality": "refused",
+        "TextInequality": "refused",
+        "LogicalOperators": "refused",
+        "Contains": "refused",
+        "StartsWithEndsWith": "refused",
+        "TextMetadata": "refused",
+        "WholeNumberMetadata": "refused",
+        "BooleanMetadata": "refused",
+        "Ordering": "refused",
+        "NativePaging": "native"
+      },
+      "nativeCount": 2,
+      "featureCount": 11,
+      "cqlTier": "bronze",
+      "writeConsistency": [
+        "atomic"
+      ],
+      "evidenceRuns": [
+        "46512903549"
+      ],
+      "evidence": "identity reads only; probe CI 46512903549"
+    },
+    {
+      "provider": "QuestDB",
+      "features": {
+        "IdEqualityMembership": "native",
+        "TextEquality": "native",
+        "TextInequality": "native",
+        "LogicalOperators": "native",
+        "Contains": "native",
+        "StartsWithEndsWith": "native",
+        "TextMetadata": "refused",
+        "WholeNumberMetadata": "refused",
+        "BooleanMetadata": "refused",
+        "Ordering": "native",
+        "NativePaging": "native"
+      },
+      "nativeCount": 8,
+      "featureCount": 11,
+      "cqlTier": "silver",
+      "writeConsistency": [
+        "atomic"
+      ],
+      "evidenceRuns": [
+        "46525941406"
+      ],
+      "evidence": "CI 46525941406"
+    },
+    {
+      "provider": "Fly Managed Postgres",
+      "features": {
+        "IdEqualityMembership": "native",
+        "TextEquality": "native",
+        "TextInequality": "native",
+        "LogicalOperators": "native",
+        "Contains": "native",
+        "StartsWithEndsWith": "native",
+        "TextMetadata": "native",
+        "WholeNumberMetadata": "native",
+        "BooleanMetadata": "native",
+        "Ordering": "native",
+        "NativePaging": "native"
+      },
+      "nativeCount": 11,
+      "featureCount": 11,
+      "cqlTier": "gold",
+      "writeConsistency": [
+        "atomic"
+      ],
+      "evidenceRuns": [
+        "46531041559"
+      ],
+      "evidence": "CI 46531041559"
+    },
+    {
+      "provider": "Nile (local Nile engine)",
+      "features": {
+        "IdEqualityMembership": "native",
+        "TextEquality": "native",
+        "TextInequality": "native",
+        "LogicalOperators": "native",
+        "Contains": "native",
+        "StartsWithEndsWith": "native",
+        "TextMetadata": "native",
+        "WholeNumberMetadata": "native",
+        "BooleanMetadata": "native",
+        "Ordering": "native",
+        "NativePaging": "native"
+      },
+      "nativeCount": 11,
+      "featureCount": 11,
+      "cqlTier": "gold",
+      "writeConsistency": [
+        "atomic"
+      ],
+      "evidenceRuns": [
+        "46536103387"
+      ],
+      "evidence": "CI 46536103387"
+    },
+    {
+      "provider": "pgvector",
+      "features": {
+        "IdEqualityMembership": "native",
+        "TextEquality": "native",
+        "TextInequality": "native",
+        "LogicalOperators": "native",
+        "Contains": "native",
+        "StartsWithEndsWith": "native",
+        "TextMetadata": "native",
+        "WholeNumberMetadata": "native",
+        "BooleanMetadata": "native",
+        "Ordering": "native",
+        "NativePaging": "native"
+      },
+      "nativeCount": 11,
+      "featureCount": 11,
+      "cqlTier": "gold",
+      "writeConsistency": [
+        "atomic"
+      ],
+      "evidenceRuns": [
+        "46536102835"
+      ],
+      "evidence": "CI 46536102835"
+    },
+    {
+      "provider": "Oracle Database (Free 23ai)",
+      "features": {
+        "IdEqualityMembership": "native",
+        "TextEquality": "native",
+        "TextInequality": "native",
+        "LogicalOperators": "native",
+        "Contains": "native",
+        "StartsWithEndsWith": "native",
+        "TextMetadata": "native",
+        "WholeNumberMetadata": "native",
+        "BooleanMetadata": "native",
+        "Ordering": "native",
+        "NativePaging": "native"
+      },
+      "nativeCount": 11,
+      "featureCount": 11,
+      "cqlTier": "gold",
+      "writeConsistency": [
+        "atomic"
+      ],
+      "evidenceRuns": [
+        "46539526709"
+      ],
+      "evidence": "CI 46539526709"
+    },
+    {
+      "provider": "ArcadeDB",
+      "features": {
+        "IdEqualityMembership": "native",
+        "TextEquality": "native",
+        "TextInequality": "native",
+        "LogicalOperators": "native",
+        "Contains": "native",
+        "StartsWithEndsWith": "native",
+        "TextMetadata": "refused",
+        "WholeNumberMetadata": "refused",
+        "BooleanMetadata": "refused",
+        "Ordering": "native",
+        "NativePaging": "native"
+      },
+      "nativeCount": 8,
+      "featureCount": 11,
+      "cqlTier": "silver",
+      "writeConsistency": [
+        "atomic"
+      ],
+      "evidenceRuns": [
+        "46538329095"
+      ],
+      "evidence": "CI 46538329095"
+    },
+    {
+      "provider": "PouchDB (CouchDB 3.5 server)",
+      "features": {
+        "IdEqualityMembership": "native",
+        "TextEquality": "native",
+        "TextInequality": "native",
+        "LogicalOperators": "native",
+        "Contains": "native",
+        "StartsWithEndsWith": "native",
+        "TextMetadata": "native",
+        "WholeNumberMetadata": "native",
+        "BooleanMetadata": "native",
+        "Ordering": "refused",
+        "NativePaging": "native"
+      },
+      "nativeCount": 10,
+      "featureCount": 11,
+      "cqlTier": "silver",
+      "writeConsistency": [
+        "atomic"
+      ],
+      "evidenceRuns": [
+        "46548397914"
+      ],
+      "evidence": "CI 46548397914"
+    },
+    {
+      "provider": "Litestream (local SQLite)",
+      "features": {
+        "IdEqualityMembership": "native",
+        "TextEquality": "native",
+        "TextInequality": "native",
+        "LogicalOperators": "native",
+        "Contains": "native",
+        "StartsWithEndsWith": "native",
+        "TextMetadata": "native",
+        "WholeNumberMetadata": "native",
+        "BooleanMetadata": "native",
+        "Ordering": "native",
+        "NativePaging": "native"
+      },
+      "nativeCount": 11,
+      "featureCount": 11,
+      "cqlTier": "gold",
+      "writeConsistency": [
+        "atomic"
+      ],
+      "evidenceRuns": [
+        "46545939306"
+      ],
+      "evidence": "CI 46545939306"
+    },
+    {
+      "provider": "DynamoDB (DynamoDB Local)",
+      "features": {
+        "IdEqualityMembership": "native",
+        "TextEquality": "native",
+        "TextInequality": "native",
+        "LogicalOperators": "native",
+        "Contains": "native",
+        "StartsWithEndsWith": "native",
+        "TextMetadata": "refused",
+        "WholeNumberMetadata": "refused",
+        "BooleanMetadata": "refused",
+        "Ordering": "refused",
+        "NativePaging": "refused"
+      },
+      "nativeCount": 6,
+      "featureCount": 11,
+      "cqlTier": "silver",
+      "writeConsistency": [
+        "atomic"
+      ],
+      "evidenceRuns": [
+        "46563196528"
+      ],
+      "evidence": "CI 46563196528"
+    },
+    {
+      "provider": "Meilisearch",
+      "features": {
+        "IdEqualityMembership": "native",
+        "TextEquality": "refused",
+        "TextInequality": "refused",
+        "LogicalOperators": "refused",
+        "Contains": "refused",
+        "StartsWithEndsWith": "refused",
+        "TextMetadata": "refused",
+        "WholeNumberMetadata": "refused",
+        "BooleanMetadata": "refused",
+        "Ordering": "refused",
+        "NativePaging": "native"
+      },
+      "nativeCount": 2,
+      "featureCount": 11,
+      "cqlTier": "bronze",
+      "writeConsistency": [
+        "atomic"
+      ],
+      "evidenceRuns": [],
+      "evidence": "identity reads only"
+    }
+  ]
+}

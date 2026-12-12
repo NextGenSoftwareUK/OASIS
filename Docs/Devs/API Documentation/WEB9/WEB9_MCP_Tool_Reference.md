@@ -35,6 +35,6 @@ Probes WEB4–WEB8 in parallel and returns one unified status report. This is th
 
 ## See also
 
-- [WEB9 REST API Reference](WEB9_REST_API_Reference.md) *(in development — MCP tool is the primary access method now)*
+- WEB9 REST API Reference *(in development — MCP tool is the primary access method now)*
 - [Full MCP Tool Reference (all layers)](../WEB6/WEB6_MCP_Tool_Reference.md)
-- [MCP Server README](../../../../WEB6/NextGenSoftware.OASIS.MCP.Server/README.md)
+- [MCP Server README](../README.md)

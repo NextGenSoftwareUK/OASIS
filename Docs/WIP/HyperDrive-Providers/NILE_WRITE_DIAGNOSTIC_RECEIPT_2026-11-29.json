@@ -1,0 +1,39 @@
+{
+  "run": 46233678970,
+  "source": "3a7eef1af361058956a5c4b2271f4aceafe181a5",
+  "artifact": {
+    "id": 15299365600,
+    "bytes": 634,
+    "sha256": "9e9f2585f4a0f81ae70465abd9f7ac9e9ab53876b39f13bd232062b4557a6cc1"
+  },
+  "reports": {
+    "cleanup.json": {
+      "ownedContainerAbsent": true,
+      "ownedVolumeRemoved": true,
+      "ownedFixtureAndCachesAbsent": true,
+      "ownedIgnoredBuildOutputsCleaned": true,
+      "imageRemovedIfOwned": true,
+      "localLaptopRuntimeCreated": false
+    },
+    "protocol.json": {
+      "Source": "3a7eef1af361058956a5c4b2271f4aceafe181a5",
+      "Kind": "native-write-diagnostic",
+      "PublicConstructor": true,
+      "WriteObserved": true,
+      "Save": {
+        "IsError": false,
+        "IsSaved": true,
+        "SavedCount": 1,
+        "ErrorCode": null,
+        "Failure": null
+      },
+      "NativeAvatarRows": 1,
+      "SerializableSucceeded": true,
+      "SerializablePhase": "rollback",
+      "TransactionFailure": null,
+      "NativeStorageAcceptance": false,
+      "SharedAtlasCalls": 0
+    }
+  },
+  "nativeStorageAcceptance": false
+}

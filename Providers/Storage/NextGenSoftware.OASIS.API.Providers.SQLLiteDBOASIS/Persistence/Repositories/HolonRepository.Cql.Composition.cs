@@ -69,6 +69,9 @@ public partial class HolonRepository
             var compiled = all == null ? CompileCompositionSql(plan, limits)
                 : CompileSelectedSql(query, all.Options, limits, all.Query.Predicate,entity:all.EntitySource);
             cancellationToken.ThrowIfCancellationRequested();
+            using var concrete=OpenConcreteReadScope(token:cancellationToken,querySource:true,deferSourceProof:true);
+            concrete.AdmitManifests(query.Source.ConcreteTypeManifests);
+            concrete.RequireSourceProof();
             using var exclusive = _dbContext.GetService<IConcurrencyDetector>().EnterCriticalSection();
             var connection = (SqliteConnection)_dbContext.Database.GetDbConnection();
             var opened = connection.State != ConnectionState.Open;
@@ -105,6 +108,7 @@ public partial class HolonRepository
         catch (SqliteCqlResourceException cause) { return CompositionError("CQL_QUERY_LIMIT", cause.Message, cause); }
         catch (CqlTranslationLimitException cause) { return CompositionError("CQL_QUERY_LIMIT", cause.Message, cause); }
         catch (SqliteCqlNumericException cause) { return CompositionError(cause.Code, cause.Message, cause); }
+        catch (SqliteCqlConsistencyException cause) { return CompositionError("CQL_CONSISTENCY_UNSUPPORTED", cause.Message, cause); }
         catch (NotSupportedException cause) { return CompositionError("CQL_CAPABILITY_UNSUPPORTED", cause.Message, cause); }
         catch (OperationCanceledException cause) { return CompositionError("CQL_QUERY_CANCELLED", cause.Message, cause); }
         catch (Exception cause) { return CompositionError("CQL_QUERY_FAILED", "SQLite native composition did not complete.", cause); }
@@ -115,11 +119,12 @@ public partial class HolonRepository
         Action Check,CancellationToken cancellationToken,CosmicProjectionCompositionPlan<T,TResult> plan,
         CosmicProjectedAllPlan<T,TResult> all=null,AllReduction reduction=null,bool selectedSetInput=false) where T:IHolon
     {
+                    await ValidateTypeFragmentSourceAsync(query.Source,Check,cancellationToken).ConfigureAwait(false);
                     SqliteCommand Command(string sql)
                     {
                         var command = connection.CreateCommand();
                         command.Transaction = _dbContext.Database.CurrentTransaction?.GetDbTransaction() as SqliteTransaction;
-                        command.CommandText = sql;
+                        command.CommandText=ConcreteSql(sql);
                         foreach (var parameter in compiled.Parameters)
                             command.Parameters.Add(new SqliteParameter(parameter.ParameterName, parameter.SqliteType) { Value = parameter.Value });
                         return command;
@@ -253,32 +258,7 @@ public partial class HolonRepository
                             || checked(proofBytes + outputBytes + packetBytes) > limits.MaximumProofPayloadBytes)
                             throw new SqliteCqlResourceException("Selected numeric reduction exceeds its remaining work/proof budget.");
                         using var numericCommand = Command(compiled.Numeric);
-                        await using var reader = await numericCommand.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
-                        if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false)
-                            || reader.FieldCount != (floatingInput ? 2 : decimalInput ? 1 + width : numeric.UsesInt64DoubleAverage ? 4 : 3))
-                            throw new InvalidDataException("Selected numeric reduction requires one exact native packet.");
-                        Check();
-                        bool? prefixOverflow = null;
-                        if (numeric.UsesInt64DoubleAverage)
-                        {
-                            var flag = reader.GetInt64(3);
-                            if (flag is not (0 or 1)) throw new InvalidDataException("Checked numeric reduction requires its exact prefix acknowledgement.");
-                            prefixOverflow = flag == 1;
-                        }
-                        var participating = reader.GetInt64(0);
-                        long[] words;
-                        if (floatingInput)
-                        {
-                            var decoded = SqliteCqlFloatingAggregates.ReadPacket((byte[])reader.GetValue(1), inputType == typeof(float));
-                            if (decoded.IsError) throw new SqliteCqlNumericException(decoded.ErrorCode, decoded.Message);
-                            if (decoded.Result.Count != participating)
-                                throw new InvalidDataException("Selected floating participation disagrees with its native packet.");
-                            words = decoded.Result.Parts;
-                        }
-                        else words = Enumerable.Range(1, width).Select(reader.GetInt64).ToArray();
-                        nativeNumeric = new CosmicProjectedNumericPacket(participating, words, prefixOverflow);
-                        if (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
-                            throw new InvalidDataException("Selected numeric reduction returned multiple packets.");
+                        nativeNumeric = await ReadSelectedNumericPacketAsync(numericCommand,numeric,Check,cancellationToken).ConfigureAwait(false);
                         Check();
                     }
                     Check();

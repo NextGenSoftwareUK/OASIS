@@ -18,6 +18,8 @@ WEB4 serves `/api/subscription/admin/*` for customer, invoice, ledger, audit, ou
 
 The backend accepts OASIS's established authenticated `Wizard` avatar as the interactive administrator. Dedicated automation JWTs remain supported only when they contain the subscription-admin claim and their avatar UUID is listed in `SUBSCRIPTION_ADMIN_AVATAR_IDS`.
 
+A running WEB6 instance can read a new catalogue after another instance publishes it. A successful publication reports the committed version. Its audit entry records the previous committed version. If the catalogue read returns `PRICING_UNAVAILABLE`, the publication authority is unavailable.
+
 ### Granting a plan without Stripe
 
 `POST /api/subscription/admin/plan-grant` (administrator only, same authorisation as the other admin routes) puts an avatar on a plan without a Stripe subscription, for example Enterprise for an internal or partner application. Body: `{ "userId": "<avatar UUID>", "planId": "free|bronze|silver|gold|enterprise", "reason": "<at least 5 characters>", "expiresAtUtc": "<optional, at most 10 years>" }`.
