@@ -589,8 +589,12 @@ console.log(JSON.stringify(result));
 
     def test_actual_probe_classifies_readiness_without_masking_errors(self):
         tree = ast.parse(Path(__file__).with_name('qualify_web4_combined_startup.py').read_text(encoding='utf-8-sig'))
-        probe = next(n.value.value for n in ast.walk(tree) if isinstance(n, ast.Assign)
-                     and any(isinstance(t, ast.Name) and t.id == 'probe' for t in n.targets))
+        probes = [node.value.value for node in ast.walk(tree) if isinstance(node, ast.Assign)
+                  and any(isinstance(target, ast.Name) and target.id == 'probe' for target in node.targets)
+                  and isinstance(node.value, ast.Constant) and isinstance(node.value.value, str)
+                  and '/health' in node.value.value and 'OASIS API ONODE WebAPI' in node.value.value]
+        self.assertEqual(1, len(probes), 'Expected the single embedded API health probe')
+        probe, = probes
         cases = [
             ('healthy', "return {ok:true,status:200,json:async()=>({status:'healthy',service:'OASIS API ONODE WebAPI'})}", 0),
             ('wrong-service', "return {ok:true,status:200,json:async()=>({status:'healthy',service:'other'})}", 1),
