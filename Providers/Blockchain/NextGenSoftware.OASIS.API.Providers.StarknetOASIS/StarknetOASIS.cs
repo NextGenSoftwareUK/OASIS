@@ -46,7 +46,7 @@ public sealed partial class StarknetOASIS : NextGenSoftware.OASIS.Providers.Shar
     private readonly IStarknetRpcClient _rpcClient;
     private readonly string _contractAddress;
     internal IStarknetSdkBridge Sdk { get; set; } = new StarknetSdkBridge();
-    private bool _isActivated;
+    private bool _isActivated { get => IsProviderActivated; set => IsProviderActivated = value; }
 
     /// <summary>Maps a configured network name to its Starknet chain id; unknown or retired networks (e.g. Goerli) are rejected.</summary>
     public static string ChainIdFor(string network) => (network ?? string.Empty).Trim().ToLowerInvariant() switch

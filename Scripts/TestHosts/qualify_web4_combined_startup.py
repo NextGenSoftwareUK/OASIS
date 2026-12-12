@@ -620,7 +620,9 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
             raise RuntimeError('Loom Basechain requires the exact owned native headers.')
         catalogues.append(('BasechainOASIS', None, None,
                            [row['id'] for row in basechain_seed['records']], 30000, {}))
-        environment.update(CQL_LOOM_BASECHAIN_OWNED_HEADERS=json.dumps(basechain_seed['records']),
+        environment.update(CQL_LOOM_BASECHAIN_OWNED_HEADERS=json.dumps([
+                               {'Id': row['id'], 'Height': row['height'], 'Hash': row['hash'], 'Parent': row['parent']}
+                               for row in basechain_seed['records']]),
                            CQL_LOOM_BASECHAIN_OWNED_OWNER=basechain_seed['owner'],
                            SSL_CERT_FILE='/run/oasis-loom-basechain-ca.pem')
 
@@ -2049,7 +2051,7 @@ def seed_owned_basechain(docker, network, marker, created, directory):
     deadline = time.monotonic() + 85
     while True:
         try:
-            if int(direct('eth_blockNumber', []), 16) >= 3:
+            if int(direct('eth_blockNumber', []), 16) >= 4:
                 break
         except (OSError, TimeoutError):
             pass
@@ -2059,7 +2061,8 @@ def seed_owned_basechain(docker, network, marker, created, directory):
                                (logs.stderr + logs.stdout)[-2400:])
         time.sleep(1)
     expected = []
-    for height in range(1, 4):
+    # Begin after the first block so every selected block has an ordinary native parent hash.
+    for height in range(2, 5):
         row = direct('eth_getBlockByNumber', [hex(height), False])
         if int(row['number'], 16) != height or re.fullmatch(r'0x[0-9a-f]{64}', row['hash']) is None:
             raise RuntimeError('The native Loom block identity differs from the exact requested key.')
@@ -2071,7 +2074,8 @@ def seed_owned_basechain(docker, network, marker, created, directory):
     tls, ca = owned_fixture_tls(work, host)
     config = tls / 'owned.conf'
     paths = []
-    for height in range(1, 4):
+    for identity in expected:
+        height = identity['height']
         payload = json.dumps({'jsonrpc': '2.0', 'id': height, 'method': 'eth_getBlockByNumber',
                               'params': [hex(height), False]}, separators=(',', ':'))
         paths.append(f'  location = /headers/{height} {{\n'
@@ -2104,7 +2108,7 @@ def seed_owned_basechain(docker, network, marker, created, directory):
         return (int(status), body) if result.returncode == 0 else (None, '')
 
     deadline = time.monotonic() + 22
-    while request(1)[0] != 200:
+    while request(expected[0]['height'])[0] != 200:
         if time.monotonic() >= deadline:
             raise RuntimeError('The owned Loom Basechain header gateway did not become ready.')
         time.sleep(1)
@@ -2114,7 +2118,7 @@ def seed_owned_basechain(docker, network, marker, created, directory):
         result = envelope.get('result', {})
         if envelope.get('id') != identity['height'] or result.get('hash') != identity['hash']:
             raise RuntimeError('The Loom Basechain reader did not reach the pinned native header.')
-    if request(4)[0] != 404 or request(1, method='POST')[0] != 405:
+    if request(1)[0] != 404 or request(5)[0] != 404 or request(expected[0]['height'], method='POST')[0] != 405:
         raise RuntimeError('The owned Loom Basechain gateway admitted an outside read or arbitrary RPC method.')
     return {'records': expected, 'owner': str(uuid4()), 'ca': ca}
 
