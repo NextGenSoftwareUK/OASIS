@@ -33,13 +33,16 @@ namespace NextGenSoftware.OASIS.API.Providers.ScuttlebuttOASIS
     /// Setup: <c>npm ci</c> in StorageService, then
     /// <c>OASIS_SSB_STORAGE_TOKEN=... node storage-service.cjs &lt;data dir&gt; &lt;port&gt;</c>.
     /// </summary>
-    public class ScuttlebuttOASIS : KeyValueStorageProviderBase, IOASISStorageProvider, IOASISNETProvider, IOASISSuperStar
+    public partial class ScuttlebuttOASIS : KeyValueStorageProviderBase, IOASISStorageProvider, IOASISNETProvider, IOASISSuperStar
     {
         /// <param name="serviceUrl">Scuttlebutt storage service URL, e.g. <c>http://127.0.0.1:18904</c>.</param>
         /// <param name="serviceToken">The service's bearer token.</param>
         /// <param name="encryptionKey">32-byte record encryption key.</param>
         public ScuttlebuttOASIS(string serviceUrl, string serviceToken, byte[] encryptionKey)
-            : base(CreateBackend(serviceUrl, serviceToken, encryptionKey))
+            : this(CreateBackend(serviceUrl, serviceToken, encryptionKey)) { }
+
+        private ScuttlebuttOASIS(IKeyValueBackend backend)
+            : base(backend)
         {
             ProviderName = "ScuttlebuttOASIS";
             ProviderDescription = "Scuttlebutt provider: encrypted records as messages in a signed append-only SSB feed.";
@@ -48,26 +51,14 @@ namespace NextGenSoftware.OASIS.API.Providers.ScuttlebuttOASIS
             ProviderCapabilities.Add(new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.Network));
         }
 
-        private static IKeyValueBackend CreateBackend(string serviceUrl, string serviceToken, byte[] encryptionKey)
+        private static IKeyValueBackend CreateBackend(string serviceUrl, string serviceToken, byte[] encryptionKey, HttpMessageHandler transport = null)
         {
             if (encryptionKey == null || encryptionKey.Length != 32)
                 throw new ArgumentException("Scuttlebutt storage requires an explicit 32-byte record encryption key.", nameof(encryptionKey));
-            return new PrivateKeyValueBackend(
-                new StorageServiceKeyValueBackend(serviceUrl, serviceToken, "Scuttlebutt storage service", "@"), encryptionKey, compress: true);
-        }
-
-        OASISResult<IEnumerable<IAvatar>> IOASISNETProvider.GetAvatarsNearMe(long geoLat, long geoLong, int radiusInMeters)
-        {
-            var result = new OASISResult<IEnumerable<IAvatar>>();
-            OASISErrorHandling.HandleError(ref result, "ScuttlebuttOASIS: Geolocation is not supported.");
-            return result;
-        }
-
-        OASISResult<IEnumerable<IHolon>> IOASISNETProvider.GetHolonsNearMe(long geoLat, long geoLong, int radiusInMeters, HolonType type)
-        {
-            var result = new OASISResult<IEnumerable<IHolon>>();
-            OASISErrorHandling.HandleError(ref result, "ScuttlebuttOASIS: Geolocation is not supported.");
-            return result;
+            var service = transport == null
+                ? new StorageServiceKeyValueBackend(serviceUrl, serviceToken, "Scuttlebutt storage service", "@")
+                : new StorageServiceKeyValueBackend(serviceUrl, serviceToken, "Scuttlebutt storage service", "@", transport);
+            return new PrivateKeyValueBackend(service, encryptionKey, compress: true);
         }
 
         #region IOASISSuperStar

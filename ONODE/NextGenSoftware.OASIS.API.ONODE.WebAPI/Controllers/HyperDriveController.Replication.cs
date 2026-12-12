@@ -20,6 +20,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
     // -------------------------
     // Replication Management
     // -------------------------
+    [Authorize(AvatarType.Wizard)]
     [HttpPost("replication/triggers")]
         public ActionResult<OASISResult<ReplicationTriggerConfig>> CreateReplicationTrigger([FromBody] ReplicationTriggerConfig trigger)
         {
@@ -50,6 +51,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             }
         }
 
+        [Authorize(AvatarType.Wizard)]
         [HttpPut("replication/triggers/{id}")]
         public ActionResult<OASISResult<ReplicationTriggerConfig>> UpdateReplicationTrigger(string id, [FromBody] ReplicationTriggerConfig trigger)
         {
@@ -90,6 +92,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             }
         }
 
+        [Authorize(AvatarType.Wizard)]
         [HttpDelete("replication/triggers/{id}")]
         public ActionResult<OASISResult<bool>> DeleteReplicationTrigger(string id)
         {
@@ -129,6 +132,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             }
         }
 
+        [Authorize(AvatarType.Wizard)]
         [HttpPut("replication/provider-rules")]
         public ActionResult<OASISResult<ProviderReplicationRuleConfig>> UpdateProviderReplicationRule([FromBody] ProviderReplicationRuleConfig rule)
         {
@@ -163,6 +167,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             }
         }
 
+        [Authorize(AvatarType.Wizard)]
         [HttpPut("replication/data-type-rules")]
         public ActionResult<OASISResult<DataTypeReplicationRuleConfig>> UpdateDataTypeReplicationRule([FromBody] DataTypeReplicationRuleConfig rule)
         {
@@ -197,6 +202,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             }
         }
 
+        [Authorize(AvatarType.Wizard)]
         [HttpPut("replication/schedule-rules")]
         public ActionResult<OASISResult<ScheduleRuleConfig>> UpdateScheduleRule([FromBody] ScheduleRuleConfig rule)
         {
@@ -232,6 +238,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             }
         }
 
+        [Authorize(AvatarType.Wizard)]
         [HttpPut("replication/cost-optimization")]
         public ActionResult<OASISResult<CostOptimizationRuleConfig>> UpdateCostOptimizationRule([FromBody] CostOptimizationRuleConfig rule)
         {
