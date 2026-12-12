@@ -16,10 +16,13 @@ namespace NextGenSoftware.OASIS.API.Providers.MapboxOASIS.Services.MapboxMatrix
 
         private readonly HttpClient _httpClient;
         
-        public MapboxMatrixService()
+        public MapboxMatrixService() : this(MapboxAccessToken.FromEnvironment()) { }
+
+        public MapboxMatrixService(string accessToken)
         {
             _baseUrl = "https://api.mapbox.com/";
-            _mapBoxToken = "pk.eyJ1IjoiZmFoYS1iZXJkaWV2IiwiYSI6ImNrczl3MTdvMzFhMDkyb3MwNzFlNTZpcmwifQ.aeRE3fuGsx2eyvArIoXPUg";
+            _mapBoxToken = MapboxAccessToken.Normalise(accessToken)
+                ?? throw new InvalidOperationException(MapboxAccessToken.MissingMessage("Mapbox Matrix API"));
             _httpClient = new HttpClient()
             {
                 BaseAddress = new Uri(_baseUrl),

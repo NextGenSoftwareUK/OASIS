@@ -18,13 +18,13 @@ using NextGenSoftware.OASIS.Providers.Shared.NativeImport;
 
 namespace NextGenSoftware.OASIS.API.Providers.LayerZeroV2OASIS;
 
-/// <summary>Reads exact mainnet Endpoint V2 messages by GUID from LayerZero Scan.</summary>
-public sealed class LayerZeroNativeMessageReader : INativeDataQueryProvider
+/// <summary>Reads exact mainnet Endpoint V1 and V2 messages by GUID from LayerZero Scan.</summary>
+public sealed class LayerZeroNativeMessageReader(ProviderType provider = ProviderType.LayerZeroV2OASIS) : INativeDataQueryProvider
 {
     private const string Source = "messages";
     private const int MaxMessages = 16;
     private static readonly Uri Endpoint = new("https://scan.layerzero-api.com/v1/");
-    public ProviderType NativeDataProviderType => ProviderType.LayerZeroV2OASIS;
+    public ProviderType NativeDataProviderType { get; } = provider;
 
     public string DescribeNativeConnection(NativeConnection? connection)
     {
@@ -38,7 +38,7 @@ public sealed class LayerZeroNativeMessageReader : INativeDataQueryProvider
         RunAsync<IReadOnlyList<NativeDataSource>>(connection, async (settings, client, token) =>
         {
             await ReadMessageAsync(client, settings.Ids[0], token);
-            return [new NativeDataSource(Source, "LayerZero mainnet Endpoint V2 messages")];
+            return [new NativeDataSource(Source, "LayerZero mainnet messages")];
         }, cancellationToken);
 
     public Task<OASISResult<NativeRecordPage>> ReadNativeRecordsAsync(string sourceName, string? continuationToken,
@@ -82,7 +82,7 @@ public sealed class LayerZeroNativeMessageReader : INativeDataQueryProvider
         NativeConnection? connection = null, CancellationToken cancellationToken = default) =>
         NativeScanQuery.RunAsync(this, sourceName, filters, fields, limit, connection, cancellationToken);
 
-    private static async Task<NativeRecord> ReadMessageAsync(HttpClient client, string guid, CancellationToken token)
+    private async Task<NativeRecord> ReadMessageAsync(HttpClient client, string guid, CancellationToken token)
     {
         using var response = await client.GetAsync(new Uri(Endpoint, "messages/guid/" + guid), token);
         response.EnsureSuccessStatusCode();
@@ -95,8 +95,14 @@ public sealed class LayerZeroNativeMessageReader : INativeDataQueryProvider
         var path = row.GetProperty("pathway");
         var src = path.GetProperty("srcEid").GetInt64();
         var dst = path.GetProperty("dstEid").GetInt64();
-        if (src is < 30000 or >= 40000 || dst is < 30000 or >= 40000)
-            throw new InvalidDataException("The GUID does not resolve to a mainnet Endpoint V2 message.");
+        var correctVersion = NativeDataProviderType switch
+        {
+            ProviderType.LayerZeroOASIS => src is > 0 and < 10000 && dst is > 0 and < 10000,
+            ProviderType.LayerZeroV2OASIS => src is >= 30000 and < 40000 && dst is >= 30000 and < 40000,
+            _ => false
+        };
+        if (!correctVersion)
+            throw new InvalidDataException("The GUID does not resolve to the configured mainnet Endpoint version.");
 
         var nonceValue = path.GetProperty("nonce");
         var nonceText = nonceValue.ValueKind == JsonValueKind.String ? nonceValue.GetString() : nonceValue.GetRawText();
@@ -159,7 +165,7 @@ public sealed class LayerZeroNativeMessageReader : INativeDataQueryProvider
     private static Settings Capture(NativeConnection? connection)
     {
         if (connection == null)
-            throw new NativeConnectionRefusedException("Provide LayerZero V2 message GUIDs.");
+            throw new NativeConnectionRefusedException("Provide LayerZero message GUIDs.");
         connection.RequireOnly("messageGuids");
         var input = connection.Require("messageGuids");
         if (input.Length > MaxMessages * 67)
