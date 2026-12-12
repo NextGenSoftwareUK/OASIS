@@ -299,7 +299,7 @@ jobs:
           test -f "$api/Protos/map.proto"
           dotnet publish "$probe/probe-source/MapSearchTransportProbe.csproj" -c Release -o "$probe/probe" -m:2 -nr:false -p:UseSharedCompilation=false -p:UseAppHost=false -p:BaseIntermediateOutputPath="$probe/obj/" -p:OasisWebApiRoot="$api"
           test -f "$probe/probe/MapSearchTransportProbe.dll"
-      - uses: docker/login-action@v3
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}

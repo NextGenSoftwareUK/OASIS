@@ -345,7 +345,7 @@ public class SolanaHolonAdapterTests
         Assert.AreEqual(mismatch,result.IsError,result.Message);
         if(mismatch)
         {
-            Assert.IsNull(result.Result);Assert.IsInstanceOfType(result.Exception,typeof(KeyNotFoundException));
+            Assert.IsNull(result.Result);Assert.AreEqual(NextGenSoftware.OASIS.Common.OASISResultErrorCodes.RecordNotFound,result.ErrorCode);
             Assert.AreEqual(1,repository.Reads);Assert.AreEqual(0,repository.RequestedVersions.Count);
         }
         else

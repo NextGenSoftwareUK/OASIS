@@ -11,10 +11,7 @@ using Xunit;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.Subscription;
 
-[CollectionDefinition("PrivateStorageRegistration",DisableParallelization=true)]
-public class PrivateStorageRegistrationCollection { }
-
-[Collection("PrivateStorageRegistration")]
+[Collection("COSMIC hosted global state")]
 public class PrivateStorageRegistrationTests
 {
     [Fact]
