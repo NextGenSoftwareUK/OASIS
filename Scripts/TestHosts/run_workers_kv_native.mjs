@@ -47,7 +47,7 @@ try {
   const args = [
     'test',
     'Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.CloudflareOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.CloudflareOASIS.IntegrationTests.csproj',
-    '--filter', 'FullyQualifiedName~CloudflareKvNativeDataTests',
+    '--filter', 'FullyQualifiedName~CloudflareKvNativeDataTests|FullyQualifiedName~CloudflareNativeCqlTests',
     '--artifacts-path', resolve(fixturePath, 'build'),
     '/m:2', '/nr:false', '/p:UseSharedCompilation=false',
   ];

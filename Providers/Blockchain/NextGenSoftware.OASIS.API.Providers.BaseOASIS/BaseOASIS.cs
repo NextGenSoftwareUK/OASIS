@@ -108,7 +108,7 @@ public sealed partial class BaseOASIS_Legacy : OASISStorageProviderBase, IOASISD
     private ContractHandler _contractHandler;
     private HttpClient _httpClient;
     private HttpClient _baseClient;
-    private bool _isActivated;
+    private bool _isActivated { get => IsProviderActivated; set => IsProviderActivated = value; }
 
     // HttpClient extension methods for BaseOASIS API
     private async Task<HttpResponseMessage> GetAccountByEmailAsync(string email)
