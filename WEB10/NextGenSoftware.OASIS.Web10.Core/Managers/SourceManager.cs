@@ -13,7 +13,15 @@ namespace NextGenSoftware.OASIS.Web10.Core.Managers
     /// </summary>
     public class SourceManager
     {
-        private readonly SingularityAggregationManager _singularityManager = new SingularityAggregationManager();
+        private readonly SingularityAggregationManager _singularityManager;
+
+        public SourceManager() : this(new SingularityAggregationManager()) { }
+
+        /// <summary>Uses the given WEB9 aggregation manager (and its layer URLs) for the live unified status.</summary>
+        public SourceManager(SingularityAggregationManager singularityManager)
+        {
+            _singularityManager = singularityManager ?? throw new System.ArgumentNullException(nameof(singularityManager));
+        }
 
         public async Task<SourceReport> GetSourceAsync()
         {

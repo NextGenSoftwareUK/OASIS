@@ -1,0 +1,5 @@
+# Native WEB6 Pricing editor read and validation
+
+Mike (GPT) used shipping portal dev `7ba59a1b3874d5e754327c2a10fdacf2f8761ffc`, packaged WEB4 `85d41ba799643d18dfaa9cf37343d6912069f531`, and isolated WEB6 image digest `sha256:8dbc6ec430cd1a344b67d9d541f24c848024b98a4d44f09f0fbda53ba4a5a431`. The owned Wizard independently read the active catalogue from WEB6. The shipping Pricing tab and Refresh saved catalogue displayed the same document. The editable Pricing catalogue JSON accepted the compact version, Format JSON rendered its formatted content, and Validate sent the exact document to WEB6 and rendered the confirmed version. The fixture submitted no publication.
+
+Earlier attempts lost the test-owned WEB6 listener after the Wizard bootstrap restarted WEB4’s shared isolated network namespace. Reusing the existing service restart and health read reattached WEB6 before Chromium opened Pricing. All owned cleanup checks passed. [Native CI and exact AdminCatalogueEditor receipt](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47619661191)

@@ -2256,12 +2256,14 @@ Data is automatically replicated across multiple providers:
 - **Data API**: 100 requests/hour
 - **Provider API**: 200 requests/hour
 
-### **Rate Limit Headers**
+### **Usage headers**
+WEB4 does not send `X-RateLimit-*` headers. Metered responses carry:
 ```http
-X-RateLimit-Limit: 1000
-X-RateLimit-Remaining: 999
-X-RateLimit-Reset: 1642248000
+X-OASIS-Operation-Id: <operation id>
+X-OASIS-Subscription-Plan: Silver
+X-OASIS-Usage-Settlement: settled
 ```
+Read your plan usage and limits from the Subscription API.
 
 ## 🔄 **Webhooks**
 
