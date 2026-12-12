@@ -25,7 +25,7 @@ namespace NextGenSoftware.OASIS.API.Providers.AkashOASIS
     public class AkashOASIS : OASISStorageProviderBase, IOASISStorageProvider, IOASISNETProvider
     {
         private readonly HttpClient _httpClient;
-        private bool _isActivated;
+        private bool _isActivated { get => IsProviderActivated; set => IsProviderActivated = value; }
 
         public AkashOASIS(string apiBase = "https://api.akash.network")
         {

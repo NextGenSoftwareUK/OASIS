@@ -57,6 +57,12 @@ public class IndexedHttpLedger : DispatchProxy
                 Assert.AreEqual(op.EvidenceRevision, (long)args[3]!);
                 op.Settlement = (UsageSettlementRequest)args[2]!; op.State = "pending";
                 return Task.CompletedTask;
+            case nameof(IUsageOutboxStore.EnqueueAndClaimAsync):
+                Assert.AreEqual(op.ExecutionOwner, args[1]);
+                Assert.AreEqual(op.EvidenceRevision, (long)args[3]!);
+                op.Settlement = (UsageSettlementRequest)args[2]!; op.State = "pending";
+                op.WorkerOwner = (string)args[4]!; op.Attempts++;
+                return Task.FromResult(op);
             case nameof(IUsageOutboxStore.ClaimOperationAsync): return Task.FromResult(op);
             case nameof(IUsageOutboxStore.AcknowledgeAsync): op.State = "settled"; return Task.CompletedTask;
             default: throw new AssertFailedException("Unexpected ledger call: " + method.Name);
