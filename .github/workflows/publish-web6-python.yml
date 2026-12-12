@@ -1,0 +1,111 @@
+name: Publish WEB6 Python SDK (oasis-web6)
+
+# Manual only. Builds WEB6/sdk-python, runs its tests and `twine check`, and (only when
+# `publish` is true) uploads to PyPI with trusted publishing (OIDC): no token or password.
+#
+# One-time setup on pypi.org (account owner): Your projects -> Publishing -> Add a pending
+# publisher, with Owner NextGenSoftwareUK, Repository OASIS, Workflow publish-web6-python.yml,
+# Environment pypi, PyPI project name oasis-web6. See WEB6/sdk-python/PUBLISHING.md.
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Upload to PyPI (leave off to build, test and check only)"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-web6-python
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build, test and check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout OASIS
+        uses: actions/checkout@v7
+        with:
+          path: OASIS
+          submodules: false
+
+      # WEB6 is a private submodule, so the default GITHUB_TOKEN cannot fetch it. Build the
+      # exact commit this OASIS revision pins, using the PAT that publish-mcp.yml also uses.
+      - name: Read pinned WEB6 commit
+        id: pin
+        working-directory: OASIS
+        run: |
+          set -euo pipefail
+          sha=$(git ls-tree HEAD WEB6 | awk '{print $3}')
+          if [ "${#sha}" -ne 40 ]; then echo "WEB6 gitlink not found" >&2; exit 1; fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout WEB6
+        uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/OASIS-WEB6
+          ref: ${{ steps.pin.outputs.sha }}
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+          path: web6
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install build tools
+        run: python -m pip install --upgrade build twine
+
+      - name: Install the package (runtime dependencies)
+        working-directory: web6/sdk-python
+        run: python -m pip install .
+
+      - name: Run tests
+        working-directory: web6/sdk-python
+        run: python -m unittest discover -s tests -v
+
+      - name: Build sdist and wheel
+        working-directory: web6/sdk-python
+        run: python -m build
+
+      - name: twine check
+        working-directory: web6/sdk-python
+        run: python -m twine check --strict dist/*
+
+      - name: Report version
+        working-directory: web6/sdk-python
+        run: |
+          ls -l dist
+          python - <<'PY'
+          import tomllib
+          print("Version:", tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])
+          PY
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: oasis-web6-dist
+          path: web6/sdk-python/dist/
+          if-no-files-found: error
+
+  publish:
+    name: Publish to PyPI (trusted publishing)
+    needs: build
+    if: ${{ inputs.publish }}
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write   # PyPI trusted publishing (OIDC)
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: oasis-web6-dist
+          path: dist/
+
+      - name: Publish
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          packages-dir: dist/

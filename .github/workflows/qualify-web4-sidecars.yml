@@ -12,6 +12,8 @@ on:
       - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Cql/CqlSandboxSidecar.cs'
       - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Cql/HoloOasisOnDemand.cs'
       - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/HoloOasisOnDemandTests.cs'
+      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Controllers/HoloNETSandboxController.cs'
+      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/HoloNETSandboxControllerTests.cs'
   workflow_dispatch:
     inputs:
       architecture:
@@ -19,12 +21,19 @@ on:
         type: choice
         options: [x64, arm64]
         default: x64
+      holonet_image:
+        description: Only build the WEB4 image (without publishing it) and test the HoloNET sandbox in it; short has every check, soak repeats them for longer
+        required: false
+        type: choice
+        options: ['no', short, soak]
+        default: 'no'
 
 permissions:
   contents: read
 
 jobs:
   web4:
+    if: ${{ !inputs.holonet_image || inputs.holonet_image == 'no' }}
     runs-on: ${{ inputs.architecture == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
     timeout-minutes: 30
     steps:
@@ -67,4 +76,51 @@ jobs:
           node --test Scripts/Sandbox/test_hosted_pouchdb_runtime.cjs
       - name: WEB4 build and on-demand tests
         working-directory: OASIS
-        run: dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests -m:2 -nr:false -p:UseSharedCompilation=false --filter "FullyQualifiedName~HoloOasisOnDemandTests|FullyQualifiedName~ProviderHostingTests" --logger "console;verbosity=normal"
+        run: dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests -m:2 -nr:false -p:UseSharedCompilation=false --filter "FullyQualifiedName~HoloOasisOnDemandTests|FullyQualifiedName~HoloNETSandboxControllerTests|FullyQualifiedName~ProviderHostingTests" --logger "console;verbosity=normal"
+
+  # The real image, built here and not published, with its conductor and the HoloNET sandbox on: used, broken on purpose, and turned off.
+  holonet-image:
+    if: ${{ inputs.holonet_image == 'short' || inputs.holonet_image == 'soak' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: ${{ inputs.holonet_image == 'soak' && 240 || 90 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Read the sandbox pin
+        id: pin
+        run: grep -E '^HOLONET_SANDBOX_COMMIT=[0-9a-f]{40}$' Docker/oasis-dependency-versions.env >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - run: sudo rm -rf /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL && df -h /
+      - uses: docker/setup-buildx-action@v3
+      - name: Build the image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Docker/Dockerfile.web4
+          push: false
+          load: true
+          provenance: false
+          tags: oasis-web4:holonet
+          build-args: |
+            GITHUB_PAT=${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          cache-from: |
+            type=gha,scope=buildkit
+            type=gha,scope=pouch-native
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.pin.outputs.HOLONET_SANDBOX_COMMIT }}
+          path: holonet
+          persist-credentials: false
+      - name: Use it, break it and turn it off
+        run: |
+          docker builder prune -af > /dev/null; df -h /
+          # The runner's Docker uses the systemd cgroup driver, so each container is a systemd scope, and systemd stops the whole
+          # scope (OOMPolicy=stop) when the kernel kills any process in it for memory. That would stop the container instead of
+          # only the conductor, which a host without systemd scopes does not do. Use the cgroupfs driver, as such a host does.
+          echo '{"exec-opts":["native.cgroupdriver=cgroupfs"]}' | sudo tee /etc/docker/daemon.json > /dev/null
+          sudo systemctl restart docker; docker info -f 'cgroup driver {{.CgroupDriver}}, cgroup v{{.CgroupVersion}}'
+          bash Scripts/Sandbox/qualify_holonet_web4.sh oasis-web4:holonet holonet ${{ inputs.holonet_image }}
+      - if: always()
+        run: tail -n 150 web4.log

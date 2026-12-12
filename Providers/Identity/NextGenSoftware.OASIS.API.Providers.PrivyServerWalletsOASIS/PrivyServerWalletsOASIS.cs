@@ -24,12 +24,12 @@ namespace NextGenSoftware.OASIS.API.Providers.PrivyServerWalletsOASIS
     {
         private readonly HttpClient _http;
         private readonly string _appId;
-        private bool _isActivated;
+        private bool _isActivated { get => IsProviderActivated; set => IsProviderActivated = value; }
 
-        public PrivyServerWalletsOASIS(string appId = "", string appSecret = "")
+        public PrivyServerWalletsOASIS(string appId = "", string appSecret = "", Uri apiBaseAddress = null)
         {
             _appId = appId;
-            _http = new HttpClient { BaseAddress = new Uri("https://auth.privy.io/api/v1/") };
+            _http = new HttpClient { BaseAddress = apiBaseAddress ?? new Uri("https://auth.privy.io/api/v1/") };
             if (!string.IsNullOrEmpty(appId) && !string.IsNullOrEmpty(appSecret))
             {
                 var encoded = Convert.ToBase64String(Encoding.ASCII.GetBytes($"{appId}:{appSecret}"));
@@ -79,7 +79,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PrivyServerWalletsOASIS
             resp.EnsureSuccessStatusCode();
         }
 
-        private static IAvatar MapUser(JObject json)
+        internal static IAvatar MapUser(JObject json)
         {
             var userId = json["id"]?.ToString() ?? "";
             var avatar = new Avatar { Username = userId };
@@ -89,7 +89,31 @@ namespace NextGenSoftware.OASIS.API.Providers.PrivyServerWalletsOASIS
             avatar.MetaData["wallet_address"] = json["wallet"]?["address"]?.ToString() ?? "";
             avatar.MetaData["linked_accounts"] = json["linked_accounts"]?.ToString(Formatting.None) ?? "[]";
             avatar.MetaData["created_at"] = json["created_at"]?.ToString() ?? "";
+            // SaveAvatar records the OASIS id in custom_metadata.oasis_id; read it back so Guid lookups work.
+            if (Guid.TryParse(json["custom_metadata"]?["oasis_id"]?.ToString(), out var oasisId)) avatar.Id = oasisId;
             return avatar;
+        }
+
+        /// <summary>Every Privy user of the app, following next_cursor (GET /v1/users, max 100 per page).</summary>
+        private async Task<List<JObject>> ListAllUsersAsync()
+        {
+            var users = new List<JObject>();
+            string cursor = null;
+            do
+            {
+                var json = await GetAsync("users?limit=100" + (cursor == null ? "" : "&cursor=" + Uri.EscapeDataString(cursor)));
+                foreach (var u in json["data"] as JArray ?? new JArray()) if (u is JObject obj) users.Add(obj);
+                cursor = json["next_cursor"]?.Type == JTokenType.String ? json["next_cursor"].ToString() : null;
+            } while (!string.IsNullOrEmpty(cursor));
+            return users;
+        }
+
+        /// <summary>The Privy DID of the user whose custom_metadata.oasis_id is <paramref name="id"/>, or null.</summary>
+        private async Task<string> FindDidByOasisIdAsync(Guid id)
+        {
+            foreach (var u in await ListAllUsersAsync())
+                if (Guid.TryParse(u["custom_metadata"]?["oasis_id"]?.ToString(), out var g) && g == id) return u["id"]?.ToString();
+            return null;
         }
 
         private static IHolon MapWallet(JObject json)
@@ -149,7 +173,14 @@ namespace NextGenSoftware.OASIS.API.Providers.PrivyServerWalletsOASIS
         public override async Task<OASISResult<IAvatar>> LoadAvatarAsync(Guid id, int v = 0)
         {
             var r = new OASISResult<IAvatar>();
-            OASISErrorHandling.HandleError(ref r, "PrivyServerWallets does not support loading avatars by Guid; use LoadAvatarByProviderKey with the Privy user DID.");
+            try
+            {
+                EnsureApiKey();
+                string did = await FindDidByOasisIdAsync(id);
+                if (did == null) { OASISErrorHandling.HandleError(ref r, $"No Privy user has custom_metadata.oasis_id {id}."); return r; }
+                return await LoadAvatarByProviderKeyAsync(did, v);
+            }
+            catch (Exception ex) { OASISErrorHandling.HandleError(ref r, $"Privy LoadAvatar failed: {ex.Message}", ex); }
             return r;
         }
 
@@ -159,11 +190,8 @@ namespace NextGenSoftware.OASIS.API.Providers.PrivyServerWalletsOASIS
             try
             {
                 EnsureApiKey();
-                var json = await GetAsync("users?limit=100");
                 var users = new List<IAvatar>();
-                var data = json["data"] as JArray ?? new JArray();
-                foreach (var u in data)
-                    if (u is JObject obj) users.Add(MapUser(obj));
+                foreach (var obj in await ListAllUsersAsync()) users.Add(MapUser(obj));
                 r.Result = users;
             }
             catch (Exception ex) { OASISErrorHandling.HandleError(ref r, $"Privy LoadAllAvatars failed: {ex.Message}", ex); }
@@ -193,7 +221,15 @@ namespace NextGenSoftware.OASIS.API.Providers.PrivyServerWalletsOASIS
         public override async Task<OASISResult<IAvatarDetail>> LoadAvatarDetailAsync(Guid id, int v = 0)
         {
             var r = new OASISResult<IAvatarDetail>();
-            OASISErrorHandling.HandleError(ref r, "PrivyServerWallets does not support loading avatar details by Guid.");
+            try
+            {
+                EnsureApiKey();
+                string did = await FindDidByOasisIdAsync(id);
+                if (did == null) { OASISErrorHandling.HandleError(ref r, $"No Privy user has custom_metadata.oasis_id {id}."); return r; }
+                r = await LoadAvatarDetailByUsernameAsync(did, v);
+                if (!r.IsError && r.Result != null) r.Result.Id = id;
+            }
+            catch (Exception ex) { OASISErrorHandling.HandleError(ref r, $"Privy LoadAvatarDetail failed: {ex.Message}", ex); }
             return r;
         }
 
@@ -317,7 +353,14 @@ namespace NextGenSoftware.OASIS.API.Providers.PrivyServerWalletsOASIS
         public override async Task<OASISResult<bool>> DeleteAvatarAsync(Guid id, bool s = true)
         {
             var r = new OASISResult<bool>();
-            OASISErrorHandling.HandleError(ref r, "PrivyServerWallets does not support deleting users by Guid; use DeleteAvatar with the Privy DID string.");
+            try
+            {
+                EnsureApiKey();
+                string did = await FindDidByOasisIdAsync(id);
+                if (did == null) { OASISErrorHandling.HandleError(ref r, $"No Privy user has custom_metadata.oasis_id {id}."); return r; }
+                return await DeleteAvatarAsync(did, s);
+            }
+            catch (Exception ex) { OASISErrorHandling.HandleError(ref r, $"Privy DeleteAvatar failed: {ex.Message}", ex); }
             return r;
         }
 
@@ -337,8 +380,9 @@ namespace NextGenSoftware.OASIS.API.Providers.PrivyServerWalletsOASIS
         public override async Task<OASISResult<bool>> DeleteAvatarByEmailAsync(string e, bool s = true)
         {
             var r = new OASISResult<bool>();
-            OASISErrorHandling.HandleError(ref r, "PrivyServerWallets does not support deleting users by email; use DeleteAvatar with the Privy DID string.");
-            return r;
+            var user = await LoadAvatarByEmailAsync(e);
+            if (user.IsError || user.Result == null) { OASISErrorHandling.HandleError(ref r, $"Privy DeleteAvatarByEmail failed: {user.Message}", user.Exception); return r; }
+            return await DeleteAvatarAsync(user.Result.ProviderUniqueStorageKey[Core.Enums.ProviderType.PrivyServerWalletsOASIS], s);
         }
 
         public override async Task<OASISResult<bool>> DeleteAvatarByUsernameAsync(string u, bool s = true)
@@ -605,8 +649,14 @@ namespace NextGenSoftware.OASIS.API.Providers.PrivyServerWalletsOASIS
         public override async Task<OASISResult<IEnumerable<IHolon>>> ExportAllDataForAvatarByIdAsync(Guid id, int v = 0)
         {
             var r = new OASISResult<IEnumerable<IHolon>>();
-            OASISErrorHandling.HandleError(ref r, "PrivyServerWallets does not support export by Guid; use ExportAllDataForAvatarByUsername with the Privy DID.");
-            r.Result = new List<IHolon>();
+            try
+            {
+                EnsureApiKey();
+                string did = await FindDidByOasisIdAsync(id);
+                if (did == null) { OASISErrorHandling.HandleError(ref r, $"No Privy user has custom_metadata.oasis_id {id}."); return r; }
+                return await ExportAllDataForAvatarByUsernameAsync(did, v);
+            }
+            catch (Exception ex) { OASISErrorHandling.HandleError(ref r, $"Privy ExportAllDataForAvatarById failed: {ex.Message}", ex); }
             return r;
         }
 
