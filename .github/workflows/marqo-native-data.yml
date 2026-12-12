@@ -4,6 +4,8 @@ on:
   push:
     branches: [work/mira-track4, Development]
     paths:
+      - 'Core'
+      - 'Docker/oasis-dependency-versions.env'
       - '.github/workflows/marqo-native-data.yml'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.MarqoOASIS/**'
       - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MarqoOASIS.IntegrationTests/MarqoNativeDataTests.cs'
