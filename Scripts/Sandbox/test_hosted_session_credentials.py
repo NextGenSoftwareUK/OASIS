@@ -15,7 +15,7 @@ COOKIE = "refreshToken=old%2Bvalue%3D; Path=/; Secure; HttpOnly; SameSite=Lax"
 NEXT_COOKIE = "refreshToken=new%2Bvalue%3D; Path=/; Secure; HttpOnly; SameSite=Lax"
 
 def token(owner=OWNER, seconds=900):
-    payload = base64.urlsafe_b64encode(json.dumps({"sub": owner, "exp": int(time.time()) + seconds}).encode()).decode().rstrip("=")
+    payload = base64.urlsafe_b64encode(json.dumps({"sub": owner, "iat": int(time.time()) - 1, "exp": int(time.time()) + seconds}).encode()).decode().rstrip("=")
     return "header." + payload + ".inert-signature"
 
 def seal(value):

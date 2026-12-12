@@ -356,7 +356,7 @@ curl /v1/auth/did/did:key:z6Mk...
 
 ### 10. Agent protocols — connecting external agents
 
-WEB6 supports **17 orchestrator protocols** via `OrchestratorManager`: `MCP`, `A2A`, `ACP`, `ANP`, `LangGraph`, `OpenAIAgents` (Swarm handoff), `Nostr` (NIP-90 DVMs), `LangChain`, `AutoGen`, `CrewAI`, `SemanticKernel`, `GRPC`, `GraphQL`, `Kafka`, `AMQP`, `MQTT`, `Webhook`. Set `"protocol"` in the registration payload to select the adapter.
+WEB6 supports **21 orchestrator protocols** via `OrchestratorManager`: `MCP`, `A2A`, `ACP`, `ANP`, `LangGraph`, `OpenAIAgents` (Swarm handoff), `Nostr` (NIP-90 DVMs), `LangChain`, `AutoGen`, `CrewAI`, `SemanticKernel`, `BeeAgent`, `Temporal`, `Dapr`, `NATSJetStream`, `GRPC`, `GraphQL`, `Kafka`, `AMQP`, `MQTT`, `Webhook`. Set `"protocol"` in the registration payload to select the adapter.
 
 Register an external agent (LangChain, AutoGen, CrewAI, LangGraph, etc.) as an orchestrator adapter:
 
