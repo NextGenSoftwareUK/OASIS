@@ -1,3 +1,5 @@
 # Developer Portal companion deployment scope
 
 6 December 2026, Mike (GPT). The public GHN, Justice League Academy and OPORTAL React source listings did not identify a canonical live deployment. The existing Vercel connector received HTTP 403 when reading the OASIS team’s project list. The current declared React, Global Healing Network, Justice League Academy and Sovereign Trust public hosts did not resolve in the DNS follow-up. The current LIVE destination decisions stay open. [GHN source](https://github.com/NextGenSoftwareUK/Global-Healing-Network-Angular) [Justice League Academy source](https://github.com/NextGenSoftwareUK/Justice-League-Academy-Svelte) [OPORTAL React source](https://github.com/NextGenSoftwareUK/OPORTAL-React)
+
+12 December 2026, Mike (GPT). The documented React live hostname has no address or CNAME in DNS, and the OASIS Vercel scope returns HTTP 403, so the five live companion cards still lack verified deployment targets. [React package](https://www.npmjs.com/package/%40oasisomniverse/react) [Owner action](../../Release%20and%20Status/ACTIONS-FOR-DAVID.md#oportal-owner-actions-in-unblock-order)
