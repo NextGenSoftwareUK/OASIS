@@ -5,8 +5,8 @@ on:
     branches: [Development, work/mira-track4]
     paths:
       - '.github/workflows/farcaster-native-data.yml'
-      - 'Providers/Social/NextGenSoftware.OASIS.API.Providers.FarcasterOASIS/SnapchainNativeCastReader.cs'
-      - 'Providers/Social/TestProjects/NextGenSoftware.OASIS.API.Providers.FarcasterOASIS.IntegrationTests/SnapchainNativeCastTests.cs'
+      - 'Providers/Social/NextGenSoftware.OASIS.API.Providers.FarcasterOASIS/*.cs'
+      - 'Providers/Social/TestProjects/NextGenSoftware.OASIS.API.Providers.FarcasterOASIS.IntegrationTests/Snapchain*Tests.cs'
 permissions:
   contents: read
 
@@ -60,6 +60,6 @@ jobs:
           }
           trap cleanup EXIT
           dotnet test Providers/Social/TestProjects/NextGenSoftware.OASIS.API.Providers.FarcasterOASIS.IntegrationTests \
-            --artifacts-path "$fixture/build" --filter "FullyQualifiedName~SnapchainNativeCastTests" --results-directory "$fixture/results" \
+            --artifacts-path "$fixture/build" --filter "FullyQualifiedName~Snapchain" --results-directory "$fixture/results" \
             -m:2 -nr:false -p:UseSharedCompilation=false --logger "trx;LogFileName=farcaster.trx"
-          grep -q 'total="1"[^>]*passed="1"' "$fixture/results/farcaster.trx"
+          grep -q 'total="4"[^>]*passed="4"' "$fixture/results/farcaster.trx"
