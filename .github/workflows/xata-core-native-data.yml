@@ -4,6 +4,8 @@ on:
   push:
     branches: [work/mira-track4, Development]
     paths:
+      - 'Core'
+      - 'Docker/oasis-dependency-versions.env'
       - '.github/workflows/xata-core-native-data.yml'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.XataOASIS/**'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS/**'
