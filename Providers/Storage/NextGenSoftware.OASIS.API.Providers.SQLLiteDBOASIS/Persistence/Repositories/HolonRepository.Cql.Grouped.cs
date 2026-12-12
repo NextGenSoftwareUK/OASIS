@@ -168,6 +168,7 @@ public partial class HolonRepository
         catch (SqliteCqlResourceException cause) { return GroupedCqlError("CQL_QUERY_LIMIT", cause.Message, cause); }
         catch (SqliteException cause) when (cause.SqliteErrorCode == 18) { return GroupedCqlError("CQL_QUERY_LIMIT", "SQLite grouped record exceeds its native size budget.", cause); }
         catch (CqlTranslationLimitException cause) { return GroupedCqlError("CQL_QUERY_LIMIT", cause.Message, cause); }
+        catch (SqliteCqlConsistencyException cause) { return GroupedCqlError("CQL_CONSISTENCY_UNSUPPORTED", cause.Message, cause); }
         catch (NotSupportedException cause) { return GroupedCqlError("CQL_CAPABILITY_UNSUPPORTED", cause.Message, cause); }
         catch (OperationCanceledException cause) { return GroupedCqlError("CQL_QUERY_CANCELLED", cause.Message, cause); }
         catch (Exception cause) { return GroupedCqlError("CQL_QUERY_FAILED", "SQLite grouped query failed: " + cause.Message, cause); }

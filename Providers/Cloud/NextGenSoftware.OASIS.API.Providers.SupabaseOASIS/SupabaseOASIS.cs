@@ -41,6 +41,10 @@ namespace NextGenSoftware.OASIS.API.Providers.SupabaseOASIS
     ///       is_deleted BOOLEAN DEFAULT FALSE, data_json TEXT
     ///   );
     ///
+    /// Optional, for CQL breadth (comparisons, string operators, NOT, metadata equality, ordering): apply the additive,
+    /// idempotent Migrations/001_cql_breadth.sql once. It adds generated columns derived from data_json and never
+    /// changes existing rows or columns; activation detects them, and without them the provider stays identity-only.
+    ///
     /// Constructor parameters:
     ///   supabaseUrl  — e.g. "https://xyzxyz.supabase.co"
     ///   apiKey       — anon key or service_role key from Supabase → Settings → API
@@ -105,6 +109,7 @@ namespace NextGenSoftware.OASIS.API.Providers.SupabaseOASIS
                 response.EnsureSuccessStatusCode();
                 using var rows = JsonDocument.Parse(await response.Content.ReadAsStringAsync().ConfigureAwait(false));
                 if (rows.RootElement.ValueKind != JsonValueKind.Array) throw new System.IO.InvalidDataException("Expected a PostgREST array.");
+                _cqlBreadthAvailable = await ProbeCqlBreadthColumnsAsync().ConfigureAwait(false);
                 IsProviderActivated = true;
                 result.Result = true; result.IsError = false;
                 result.Message = "SupabaseOASIS activated — connected to Supabase PostgREST.";

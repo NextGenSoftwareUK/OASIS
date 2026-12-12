@@ -108,6 +108,7 @@ public partial class HolonRepository
         catch (SqliteCqlResourceException cause) { return CompositionError("CQL_QUERY_LIMIT", cause.Message, cause); }
         catch (CqlTranslationLimitException cause) { return CompositionError("CQL_QUERY_LIMIT", cause.Message, cause); }
         catch (SqliteCqlNumericException cause) { return CompositionError(cause.Code, cause.Message, cause); }
+        catch (SqliteCqlConsistencyException cause) { return CompositionError("CQL_CONSISTENCY_UNSUPPORTED", cause.Message, cause); }
         catch (NotSupportedException cause) { return CompositionError("CQL_CAPABILITY_UNSUPPORTED", cause.Message, cause); }
         catch (OperationCanceledException cause) { return CompositionError("CQL_QUERY_CANCELLED", cause.Message, cause); }
         catch (Exception cause) { return CompositionError("CQL_QUERY_FAILED", "SQLite native composition did not complete.", cause); }

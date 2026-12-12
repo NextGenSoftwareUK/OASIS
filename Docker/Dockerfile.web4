@@ -153,6 +153,17 @@ RUN test -f /app/publish/DNA/STAR_DNA.json
 
 RUN bash /src/Docker/package-provider-sdk-bridges.sh /app/publish
 
+# The HoloNET sandbox service, from its own pinned commit and the published HoloNET packages. It uses the conductor WEB4 starts.
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS provider_holonet
+COPY Docker/oasis-dependency-versions.env /tmp/oasis-dependency-versions.env
+RUN . /tmp/oasis-dependency-versions.env \
+    && git clone --filter=blob:none --no-checkout "${HOLOCHAIN_REPO}" /holonet \
+    && git -C /holonet sparse-checkout set sandbox \
+    && git -C /holonet fetch --no-tags origin "${HOLONET_SANDBOX_COMMIT}" \
+    && git -C /holonet checkout --detach "${HOLONET_SANDBOX_COMMIT}" \
+    && dotnet publish /holonet/sandbox/HoloNET.Sandbox -c Release -o /opt/holonet-sandbox -p:UseAppHost=false -m:2 -nr:false \
+    && test -f /opt/holonet-sandbox/oasis.happ
+
 # Sandbox source runtimes. OASIS_SANDBOX_RUNTIMES=false builds a node without them (BuildKit then skips their
 # stages); such a node must leave every OASIS_SANDBOX_* flag off. Railway passes the service variable as a build arg.
 FROM base AS runtimes_false
@@ -170,6 +181,7 @@ COPY --from=provider_dapr /opt/provider-runtimes/daprd/daprd /opt/dapr/daprd
 COPY --from=provider_dapr /opt/provider-runtimes/garnet/net10.0/ /opt/garnet/
 COPY --from=provider_waku /opt/waku /opt/waku
 COPY --from=provider_solid /community-server /opt/solid
+COPY --from=provider_holonet /opt/holonet-sandbox /opt/holonet-sandbox
 COPY --from=build /opt/pouchdb /opt/pouchdb
 COPY --from=provider_teaching_sidecars /opt/teaching /opt/teaching
 RUN node -e "const load=require('node:module').createRequire('/opt/pouchdb/package.json');if(load('pouchdb').version!=='9.0.0'||typeof load('leveldown')!=='function')throw Error('PouchDB native runtime differs');load('express-pouchdb')"
@@ -200,6 +212,7 @@ COPY Docker/host-sandbox-teaching.cjs /app/host-sandbox-teaching.cjs
 COPY Docker/host-sandbox-waku.cjs /app/host-sandbox-waku.cjs
 COPY Docker/host-sandbox-duckdb.cjs /app/host-sandbox-duckdb.cjs
 COPY Docker/host-sandbox-nats.cjs /app/host-sandbox-nats.cjs
+COPY Docker/host-sandbox-holonet.cjs /app/host-sandbox-holonet.cjs
 COPY Docker/host-sandbox-dapr.cjs /app/host-sandbox-dapr.cjs
 COPY Docker/provision-sandbox-dapr.cjs /app/provision-sandbox-dapr.cjs
 COPY Docker/DaprRuntime/ /app/DaprRuntime/

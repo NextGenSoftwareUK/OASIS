@@ -50,7 +50,9 @@ public sealed partial class CqlProjectedAllNativeTests
         await context.Database.OpenConnectionAsync();
         await Sql(context, "CREATE TABLE Holon(Id TEXT,Name TEXT,Description TEXT,Version INTEGER,IsPublic INTEGER,CreatedByAvatarId TEXT);"
             + "WITH RECURSIVE n(x) AS (SELECT 1 WHERE " + count + ">0 UNION ALL SELECT x+1 FROM n WHERE x<" + count + ")"
-            + " INSERT INTO Holon SELECT printf('00000000-0000-0000-0000-%012d',x),'coffee','root',x,1,NULL FROM n;");
+            + " INSERT INTO Holon SELECT printf('00000000-0000-0000-0000-%012d',x),'coffee','root',x,1,NULL FROM n;"
+            // The concrete-storage guard (0d695f399b) reads MetaDataJson from every Holon source.
+            + "ALTER TABLE Holon ADD COLUMN MetaDataJson TEXT NOT NULL DEFAULT '{}';");
         return context;
     }
     private static async Task Sql(DataContext context, string text)
@@ -157,7 +159,7 @@ public sealed partial class CqlProjectedAllNativeTests
         connection.CreateFunction<long, long>("all_observe", value =>
         { if (Interlocked.Increment(ref entered) == 1) cancellation.Cancel(); return value; }, isDeterministic: false);
         await Sql(context, "ALTER TABLE Holon RENAME TO AllInput; CREATE VIEW Holon AS SELECT Id,Name,Description,"
-            + "all_observe(Version) AS Version,IsPublic,CreatedByAvatarId FROM AllInput");
+            + "all_observe(Version) AS Version,IsPublic,CreatedByAvatarId,MetaDataJson FROM AllInput");
         var query = Source.Select(row => row.Version).All(value => value > 0).Result;
         var result = await CosmicProjectedAllExecutor.ExecuteAsync(Plan(native, query), new[] { native }, cancellation.Token);
         Assert.True(entered > 0); Assert.Equal("CQL_QUERY_CANCELLED", result.ErrorCode);

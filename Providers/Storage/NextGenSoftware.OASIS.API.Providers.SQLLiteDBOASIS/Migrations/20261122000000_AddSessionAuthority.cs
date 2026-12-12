@@ -12,6 +12,7 @@ public partial class AddSessionAuthority : Migration
         migrationBuilder.Sql("CREATE TEMP TABLE oasis_session_authority_guard(value INTEGER CHECK(value=0));");
         migrationBuilder.Sql("INSERT INTO oasis_session_authority_guard SELECT COUNT(*) FROM RefreshTokens WHERE AuthorityProvider IS NOT NULL;");
         migrationBuilder.Sql("DROP TABLE oasis_session_authority_guard;");
-        migrationBuilder.DropColumn(name: "AuthorityProvider", table: "RefreshTokens");
+        // Native DROP COLUMN: the earlier raw-SQL migrations record no model for EF to rebuild the table from.
+        migrationBuilder.Sql("ALTER TABLE RefreshTokens DROP COLUMN AuthorityProvider;");
     }
 }
