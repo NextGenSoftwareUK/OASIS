@@ -1,5 +1,197 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 2026-12-06 — Hosted app overage consent passed
+
+The shipping app-owner Usage panel saved bound consent and the USD 0.50 cap. WEB4 readback verified the saved policy. The browser restored disabled overages, then admin cleanup disabled the app and removed the owner. No statements or charges. Breadth is **2348/2369**. [Hosted evidence](Evidence/OPORTAL_HOSTED_APP_OVERAGE_CONSENT_2026-12-06.md)
+
+## 2026-12-06 — Hosted personal overage consent and companion readiness
+
+The shipping Usage page saved bound personal consent and the USD 0.50 cap, then restored disabled future overages with no charges or statements. The four companion builds passed sign-in through real dev WEB4 and are on review branches. Companion live deployment is open. Breadth is **2347/2369** and roadmap is **19/24**. [Billing receipt](Evidence/OPORTAL_HOSTED_PERSONAL_OVERAGE_CONSENT_2026-12-06.md)
+
+## 2026-12-06 — Both Our World menu catalogue checks passed
+
+The grouped and default Our World menu links each showed the exact published game from real isolated WEB5. Breadth is **2346/2369**. [Browser evidence](Evidence/OPORTAL_ISOLATED_OUR_WORLD_BOTH_MENUS_2026-12-06.md)
+
+## 2026-12-06 — Landing OASIS IDE link repaired
+
+The shipping landing footer opened the public OIDE release in a new background Edge tab. Landing is **108/108** and portal breadth is **2344/2369**. [Hosted evidence](Evidence/OPORTAL_HOSTED_LANDING_OIDE_2026-12-06.md)
+
+## 2026-12-06 — Private repository links hidden
+
+Hosted dev serves 31 private links as commented markup. The three open private repository cards are out of the active inventory, now **2343/2369**. [Hosted verification](Evidence/OPORTAL_HOSTED_PRIVATE_REPOSITORY_LINKS_HIDDEN_2026-12-06.md)
+
+## 2026-12-06 — OASIS Development CI repair passed
+
+[PR 551](https://github.com/NextGenSoftwareUK/OASIS/pull/551) passed all 52 applicable jobs in the [CI pipeline](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47690907279). Solution Integrity, the native and shipping MinIO tests, Memcached integration, and the STAR integration restore, build, and test all passed. The [subscription protocol run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47690907166) passed separately. OPORTAL breadth remains 2343/2372.
+
+## 2026-12-06 — real MinIO and Memcached CI passed
+
+The [final PR run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47690907279) passed Solution Integrity, MinIO integration and conformance, and Memcached integration. The STAR integration restore passed with the aligned gRPC reference. Its build and tests were still running at 19:53 UTC. The hosted breadth count remains 2343/2372.
+
+## 2026-12-06 — hosted WEB10 GraphQL query passed
+
+The authorized WEB10 API returned HTTP 200. The shipping Developer Portal then ran the exact signed-in query and displayed the real Query response. Developer Portal is 1154/1163 and overall breadth is 2343/2372, with 1330 hosted checks. The roadmap checklist is 19/24. [Hosted receipt](Evidence/OPORTAL_HOSTED_DEVELOPER_GRAPHQL_2026-12-04.md)
+
+## 2026-12-06 — Solution Integrity passed and the final CI fixtures were updated
+
+The [parent CI run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47689393330) passed Solution Integrity, including solution coverage, all eight upstream pins, and generated WEB6 catalogue checks. Development now pins the regenerated WEB6 source. [PR 551](https://github.com/NextGenSoftwareUK/OASIS/pull/551) carries the remaining solution, MinIO and Memcached fixture, and STAR integration-test restore corrections. Its manifest conflict with the landed WEB6 pin was resolved. Hosted breadth remains 2342/2372.
+
+## 2026-12-06 — generated WEB6 MCP catalogue synchronized
+
+The [revised parent CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47687967771) passed solution coverage and the eight submodule branch checks, then found one stale generated npm MCP description. The [one-line WEB6 correction](https://github.com/NextGenSoftwareUK/OASIS-WEB6/pull/50) passed its secret scan and landed on Development at `0d663d5f40`. Both generators are clean for 531 tools. [Parent PR 551](https://github.com/NextGenSoftwareUK/OASIS/pull/551) pins the exact revision. Breadth remains 2342/2372.
+
+## 2026-12-06 — upstream pins aligned and MinIO fixture wired
+
+The existing STAR ODK, OASIS Core and ONODE Core pins were fast-forwarded onto their upstream Development branches at the exact revisions already qualified in the parent. The current [PR 551](https://github.com/NextGenSoftwareUK/OASIS/pull/551) candidate passes all eight submodule branch checks locally. It also binds the MinIO native-import test to the existing real integration fixture. New CI is in progress. Hosted breadth stays at 2342/2372.
+
+## 2026-12-06 — revised solution and WEB6 pin CI result
+
+The [revised CI run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47686182821) covered all 1035 projects and passed the WEB6 submodule branch check. STAR ODK, OASIS Core, and ONODE Core remain off branch, and the separate MinIO integration job failed. The [protocol run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47686182793) was publishing the source graph at 18:46 UTC. A fresh hosted WEB10 read still returned HTTP 401 at 18:41 UTC. Breadth remains 2342/2372.
+
+## 2026-12-06 — solution coverage passed and upstream pins remain open
+
+[PR 551](https://github.com/NextGenSoftwareUK/OASIS/pull/551) passed the CI coverage step with 1035/1035 projects. The next gate flagged WEB6 as behind Development and STAR ODK, OASIS Core, and ONODE Core as off branch. The PR now aligns WEB6 to its Development merge commit with the exact same tested source tree. Railway manifest and dependency ancestry checks passed locally. The other three pins have different trees and need their owners to reconcile them. Hosted breadth remains 2342/2372. [CI run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47683888957)
+
+## 2026-12-06 — merged WEB10 and WEB6 protocol CI passed
+
+The [Development run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47679208800) passed its complete protocol ledger and published the exact WEB4–WEB10 source graph. The 27 pre-existing missing solution registrations are addressed in [draft PR 551](https://github.com/NextGenSoftwareUK/OASIS/pull/551), pending repository CI with submodules. The hosted WEB10 query and the WEB6 image action remain open. Breadth stays at 2342/2372.
+
+## 2026-12-06 — WEB10 live authority comparison and WEB6 pricing gate
+
+The CI-tested WEB10 and WEB6 changes landed in Development at `39c4be4c1e10`. The hosted browser WEB10 query still returned HTTP 401 while the Railway environment deployment was in progress. A fresh shared WEB4 session returned Query on WEB9 and the same rejection on WEB10. Dev WEB6 still uses the legacy catalogue with zero unit rates, so image generation remains open. Breadth stays at 2342/2372. [GraphQL evidence](Evidence/OPORTAL_HOSTED_DEVELOPER_GRAPHQL_2026-12-04.md) [Image evidence](Evidence/OPORTAL_HOSTED_WEB6_IMAGE_RECONCILIATION_2026-12-06.md)
+
+## 2026-12-06 — WEB6 image preflight protocol CI passed
+
+The [targeted protocol run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47672500952) passed the native recovery and provider measurement tests and published the WEB4–WEB10 source graph. [WEB6 PR 49](https://github.com/NextGenSoftwareUK/OASIS-WEB6/pull/49) merged with the exact tested source commit reachable from WEB6 Development. [OASIS PR 549](https://github.com/NextGenSoftwareUK/OASIS/pull/549) pins that source and keeps the Railway manifest aligned. The hosted Stability image action still needs provider readiness and a successful image receipt. Breadth stays at 2342/2372.
+
+## 2026-12-06 — WEB10 protocol CI passed
+
+The [targeted protocol run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47670941858) passed the compiled WEB4 controller tests, WEB6 recovery and provider measurement tests, and source publish through WEB10. [PR 548](https://github.com/NextGenSoftwareUK/OASIS/pull/548) is ready. The signed-in hosted WEB10 Developer Portal query remains unverified. Breadth stays at 2342/2372.
+
+## 2026-12-06 — WEB10 repository-wide CI diagnosis
+
+The broader [OASIS CI run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47670941944) reported 27 provider or test-host projects outside its solution coverage. All 27 paths existed before the WEB10 startup patch. The patch changes only WEB10 Program.cs. The separate [protocol run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47670941858) and hosted Developer Portal Run query action remain the verification steps for this item. Breadth stays at 2342/2372.
+
+## 2026-12-06 — actual Settings reset email delivered
+
+The shipping Settings action requested one dev reset email. The owned mailbox received it and its exact dev link loaded the reset form without a redirect. Settings is 35/36 and breadth is 2342/2372. [Hosted receipt](Evidence/OPORTAL_HOSTED_SETTINGS_RESET_DELIVERY_2026-12-06.md)
+
+## 2026-12-06 — hosted Founder activation draft fields verified
+
+Both password fields accept and retain independent typed drafts and can be cleared. Activate and Resend still need the isolated activation fixture. Founder activation is 7/9, and breadth is 2341/2372. [Hosted receipt](Evidence/OPORTAL_HOSTED_FOUNDER_ACTIVATION_DRAFTS_2026-12-06.md)
+
+## 2026-12-06 — protected source sign-in handoffs verified
+
+All three restricted Developer Portal links opened the GitHub sign-in form with the correct return repository. Full authenticated browser repository rendering remains open. Breadth is 2339/2372. [Developer evidence](Evidence/OPORTAL_DEVELOPER_REMAINING_RESOURCE_AUDIT_2026-12-06.md)
+
+## 2026-12-06 — image and WEB10 fixes in CI
+
+One hosted Stability image request failed before a provider attempt was recorded. WEB6 PR 49 and OASIS PR 549 record known preflight failures explicitly. OASIS PR 548 initializes WEB10 login authority on ordinary hosts. A third dev avatar had no eligible personal overage statements or owned apps. The latest twelve public HoloNET descriptions are substantive. Breadth remains 2339/2372. [Image evidence](Evidence/OPORTAL_HOSTED_WEB6_IMAGE_RECONCILIATION_2026-12-06.md) [WEB10 PR](https://github.com/NextGenSoftwareUK/OASIS/pull/548)
+
+## 2026-12-06 — five hosted GraphQL browser flows verified
+
+The Developer Portal now opens the authenticated query form on each of the six cards. WEB5–WEB9 returned the queried root. WEB10 rejects the current dev session. The signed-out Beam In handoff passed after requiring the explicit active portal session. Breadth is 2339/2372. [GraphQL evidence](Evidence/OPORTAL_HOSTED_DEVELOPER_GRAPHQL_2026-12-04.md)
+
+## 2026-12-06 — hosted NFT collection explorer verified
+
+A spare dev avatar had a populated Collection field on a real WEB4 NFT record. The exact link opened the OASIS Founders Collection mint on Solana Devnet. NFT Wallet is 84/85 and breadth is 2330/2368. [Hosted NFT evidence](Evidence/OPORTAL_HOSTED_NFT_DEVNET_EXPLORER_2026-12-06.md)
+
+## 2026-12-06 — framework source labels verified on hosted dev
+
+Angular, Vue and Svelte companion cards now say SOURCE and point to the original public repositories. The three live deployment checks stay open. Breadth remains 2329/2368. [Developer Portal evidence](Evidence/OPORTAL_DEVELOPER_REMAINING_RESOURCE_AUDIT_2026-12-06.md)
+
+## 2026-12-06 — hosted WEB6 chat Send and Enter verified
+
+Both controls returned replies from real WEB6 on the spare Bronze dev avatar. Subscription Usage recorded two included requests. AI is 38/39 and breadth is 2329/2368. [Hosted receipt](Evidence/OPORTAL_HOSTED_WEB6_CHAT_ALLOWANCE_2026-12-06.md)
+
+## 2026-12-06 — four hosted Stripe Sandbox checkout actions verified
+
+A spare dev avatar activated Free, resumed and cancelled an unfinished checkout, then completed a separate Stripe Sandbox checkout and read back Bronze active. Subscription is 59/66 and breadth is 2327/2368. [Hosted receipt](Evidence/OPORTAL_HOSTED_STRIPE_SANDBOX_CHECKOUT_2026-12-06.md)
+
+## 2026-12-06 — standalone ONODE Service download verified
+
+The hosted Developer Portal opened the exact public release with separate Windows, Intel macOS and Linux Service archives. The published digests matched and the Windows archive contained the standalone executable. Breadth is 2323/2368. [Hosted evidence](Evidence/OPORTAL_HOSTED_ONODE_SERVICE_DOWNLOAD_2026-12-06.md)
+
+## 2026-12-06 — OGEditor SDK public release verified
+
+The hosted landing link and both Developer Portal controls opened the actual standalone SDK release. All three package downloads passed SHA-256 and ZIP integrity checks. Breadth is 2322/2368. [Hosted OGEditor evidence](Evidence/OPORTAL_HOSTED_OGEDITOR_SDK_DOWNLOADS_2026-12-06.md)
+
+## 2026-12-06 — OIDE and HyperDrive installers restored
+
+Both OIDE controls and the HyperDrive Client control opened the exact public releases from the shipping portal. Developer Portal is 1141/1159 and breadth is 2319/2368. [Hosted evidence](Evidence/OPORTAL_HOSTED_OIDE_HYPERDRIVE_DOWNLOADS_2026-12-06.md)
+
+## 2026-12-06 — original HoloNET Manager MSI restored
+
+The hosted Developer Portal started the exact published v3.1.0 MSI download. Independent public readback matched the original checksum. Developer Portal is 1138/1159 and breadth is 2316/2368. [Hosted download](Evidence/OPORTAL_HOSTED_HOLONET_MANAGER_DOWNLOAD_2026-12-06.md)
+
+## 2026-12-06 — fourteen legacy SDK downloads verified
+
+All fourteen shipping Developer Portal buttons started a download and each ZIP matched the corresponding archive from the pinned STAR source. Developer Portal is 1137/1159 and breadth is 2315/2368. [Hosted downloads](Evidence/OPORTAL_HOSTED_LEGACY_SDK_DOWNLOADS_2026-12-06.md)
+
+## 2026-12-06 — CI passed on the current portal dev commit
+
+Portal dev `e1c70be` passed [Portal checks](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/47642128522), [Mobile apps](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/47642128474) and [OPORTAL e2e](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/47642128454). Workflow summaries confirm suite completion. Breadth stays at 2301/2368 pending action-level evidence for the remaining controls. David confirmed hosted dev uses an Atlas database separate from live. [Hosted billing evidence](Evidence/OPORTAL_HOSTED_DEV_PLANS_AND_BILLING_2026-12-06.md)
+
+## 2026-12-06 — AI consent notice opens hosted billing settings
+
+The real dev WEB6 Chat request returned the overage-consent notice. Open billing settings opened the signed-in Subscription Usage tab and loaded the existing allowance and consent status. No consent was accepted. AI is 36/39 and inventory is 2301/2368. [Hosted AI evidence](Evidence/OPORTAL_HOSTED_WEB6_OPENSERV_AVAILABILITY_2026-12-06.md)
+
+## 2026-12-06 — landing release proof reconciled
+
+The OASIS IDE Marketplace link still returns 404 and was already open. The earlier landing ecosystem receipt had credited the reachable ODOOM Editor page as the OGEditor SDK. The archive inspection proved the SDK contents absent, so that landing credit was removed. Landing is 106/108 and inventory is 2300/2368. [Download evidence](Evidence/OPORTAL_DOWNLOAD_ROUTES_2026-12-04.md)
+
+## 2026-12-06 — official public WEB4 and WEB5 SDK package links verified
+
+Portal dev 5b16f14 repaired both JavaScript SDK controls. Each hosted dev click opened its exact public npm package and showed installation instructions. The registry confirmed both versioned download tarballs. Developer Portal is 1123/1159 and inventory is 2301/2368. [Device evidence](Evidence/OPORTAL_DEVICE_PUBLIC_JAVASCRIPT_SDK_LINKS_2026-12-06.md)
+
+## 2026-12-06 — NFT Owner Wallet verified from finalized holdings
+
+The shipping NFT detail read native WEB4 wallet balances, identified the wallet holding the exact mint, and opened its Devnet transaction history. Official Solana RPC confirmed one finalized token account holding the mint. NFT is 83/85 and inventory is 2299/2368. [Hosted NFT evidence](Evidence/OPORTAL_HOSTED_NFT_DEVNET_EXPLORER_2026-12-06.md)
+
+## 2026-12-06 — hosted NFT links open the correct Solana network
+
+Portal dev 0de2be5 corrected the Devnet links for dev WEB4. Mint Tx and Send Tx rendered the exact finalized records, and Token Address rendered the expected mint. NFT is 82/85 and inventory is 2298/2368. [Hosted browser evidence](Evidence/OPORTAL_HOSTED_NFT_DEVNET_EXPLORER_2026-12-06.md)
+
+## 2026-12-06 — sandbox cancellation and renewal restored
+
+Stripe Sandbox scheduled cancellation at period end. WEB4 My Subscription changed from Renews to Ends. Stripe renewal then undid the change and WEB4 reread Bronze active and Renews. Stripe and the browser displayed different calendar days for the same cycle boundary. Subscription is 55/66 and inventory is 2295/2368. [Hosted billing evidence](Evidence/OPORTAL_HOSTED_DEV_PLANS_AND_BILLING_2026-12-06.md)
+
+## 2026-12-06 — Gold sandbox plan change verified
+
+Gold Subscribe led to the Stripe Sandbox confirmation. After confirming, Stripe showed Gold current and WEB4 My Subscription rendered Gold active. The original Bronze tier was restored and reread through WEB4. Subscription is 54/66 and inventory is 2294/2368. [Hosted billing evidence](Evidence/OPORTAL_HOSTED_DEV_PLANS_AND_BILLING_2026-12-06.md)
+
+## 2026-12-06 — Silver and Bronze verified through Stripe Sandbox and WEB4
+
+The authorized dev account changed from Bronze to Silver in Stripe Sandbox and My Subscription read Silver active after return. A second pass through the Bronze card restored the original tier, and My Subscription independently read Bronze active. Subscription is 53/66 and inventory is 2293/2368. [Hosted billing evidence](Evidence/OPORTAL_HOSTED_DEV_PLANS_AND_BILLING_2026-12-06.md)
+
+## 2026-12-06 — Stripe sandbox Orders PDF verified
+
+The existing Orders action handed off the Stripe PDF URL. Opening the same runtime URL in the observed tab emitted a download event with a PDF file. Subscription is 51/66 and inventory is 2291/2368. [Hosted billing evidence](Evidence/OPORTAL_HOSTED_DEV_PLANS_AND_BILLING_2026-12-06.md)
+
+## 2026-12-06 — four ecosystem links fixed and verified on dev
+
+OPORTAL dev 5aa1367 aligns Global Healing Network, Sovereign Trust and both Justice League Academy controls with the canonical public OASIS destinations. The shipping Developer Portal clicks opened all four expected pages and rendered their identities. Developer Portal is 1121/1159 and the inventory is 2290/2368. [Ecosystem browser receipts](Evidence/OPORTAL_DEVICE_CANONICAL_ECOSYSTEM_LINKS_2026-12-06.md)
+
+## 2026-12-06 — five public X controls verified and one link corrected
+
+The interactive browser rendered all three Developer Portal profiles and two landing profiles. The obsolete landing HoloNET handle returned 404. Portal dev 85f99d1 aligned it with the verified HoloNET account. The corrected landing control rendered @H0L0NET after deployment, completing 6/6 X controls. Inventory is 2286/2368. [Profile evidence](Evidence/OPORTAL_DEVICE_PUBLIC_X_PROFILES_2026-12-06.md)
+
+## 2026-12-06 — OpenSea public collection verified in background browser
+
+The exact Developer Portal OpenSea NFT Store link opened a new tab showing The OASIS & Our World and 25 items. The device pass agrees with the muted Windows Edge receipt. Both earlier hosted CI runs still carry their original timeout results. Developer Portal is 1114/1159 and inventory is 2280/2368. [OpenSea evidence](Evidence/OPORTAL_HOSTED_WINDOWS_OPENSEA_FOLLOWUP_2026-12-06.md)
+
+## 2026-12-06 — NFT Last Sale explorer renders the exact transaction
+
+The isolated native browser opened the canonical URL. The background browser on Windows loaded the same signature on Solana Mainnet and displayed Success and Finalized. This completes the exact action with paired browser evidence. NFT is 79/85 and the inventory is 2279/2368. [NFT Last Sale evidence](Evidence/OPORTAL_NATIVE_NFT_LAST_SALE_COPY_2026-12-06.md)
+
+## 2026-12-06 — reconcile the enabled warning email action
+
+Isolated CI used the exact portal button and real Resend submission, then read one durable owner-scoped acknowledgement after two clicks. Subscription is 50/66 and inventory is 2278/2368. Hosted and inbox delivery are still open. [Isolated warning email evidence](Evidence/OPORTAL_ISOLATED_USAGE_WARNING_EMAIL_2026-12-06.md)
+
+## 2026-12-06 — hosted development Plans and Stripe billing handoff
+
+Signed-in Plans rendered all five tiers and exact GBP monthly prices. Manage billing opened the labelled Stripe sandbox and returned to the dev My Subscription screen. Orders also opened the existing Stripe sandbox invoice, which displayed as paid. The Invoice PDF click did not produce an observable download. Subscription is 49/66, the inventory is 2277/2368 and the release checklist is 19/24. [Hosted browser evidence](Evidence/OPORTAL_HOSTED_DEV_PLANS_AND_BILLING_2026-12-06.md)
+
 ## 2026-12-06 — public development plan catalogue available
 
 Development WEB4 returned all five public plans and positive monthly prices for all three paid plans. Authenticated portal and checkout verification still require confirmed isolated account and accounting stores. The inventory remains 2274/2368. [Public catalogue evidence](Evidence/OPORTAL_HOSTED_PUBLIC_STRIPE_CATALOGUE_2026-12-06.md)

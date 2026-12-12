@@ -18,7 +18,7 @@ using NextGenSoftware.Utilities;
 
 namespace NextGenSoftware.OASIS.API.Providers.QuickNodeOASIS
 {
-    public class QuickNodeOASIS : OASISStorageProviderBase, IOASISStorageProvider
+    public partial class QuickNodeOASIS : OASISStorageProviderBase, IOASISStorageProvider
     {
         private readonly HttpClient _http;
 
@@ -40,18 +40,18 @@ namespace NextGenSoftware.OASIS.API.Providers.QuickNodeOASIS
         }
 
         public override async Task<OASISResult<bool>> ActivateProviderAsync()
-        {
+        { if (_evm != null) return await EvmLifecycleAsync(_evm.ActivateProviderAsync());
             var r = new OASISResult<bool>();
             try { var res = await RpcAsync("eth_blockNumber"); r.Result = res["error"] == null && res["errors"] == null && res["result"] != null && res["result"].Type != Newtonsoft.Json.Linq.JTokenType.Null; if (r.Result) { IsProviderActivated = true; r.Message = "QuickNodeOASIS activated"; } else OASISErrorHandling.HandleError(ref r, "QuickNodeOASIS: the service returned an error instead of the activation data."); }
             catch (Exception ex) { OASISErrorHandling.HandleError(ref r, $"QuickNode activation failed: {ex.Message}", ex); }
             return r;
         }
-        public override async Task<OASISResult<bool>> DeActivateProviderAsync() { IsProviderActivated = false; return new OASISResult<bool> { Result = true }; }
+        public override async Task<OASISResult<bool>> DeActivateProviderAsync() { if (_evm != null) return await EvmLifecycleAsync(_evm.DeActivateProviderAsync()); IsProviderActivated = false; return new OASISResult<bool> { Result = true }; }
         public override OASISResult<bool> ActivateProvider() => ActivateProviderAsync().Result;
         public override OASISResult<bool> DeActivateProvider() => DeActivateProviderAsync().Result;
 
         public override async Task<OASISResult<IAvatar>> LoadAvatarByProviderKeyAsync(string address, int v = 0)
-        {
+        { if (_evm != null) return await _evm.LoadAvatarByProviderKeyAsync(address, v);
             var r = new OASISResult<IAvatar>();
             try
             {
@@ -68,7 +68,7 @@ namespace NextGenSoftware.OASIS.API.Providers.QuickNodeOASIS
         }
 
         public override async Task<OASISResult<IHolon>> LoadHolonAsync(string key, bool lc = true, bool rec = true, int md = 0, bool coe = true, bool lcfp = false, int v = 0)
-        {
+        { if (_evm != null) return await _evm.LoadHolonAsync(key, lc, rec, md, coe, lcfp, v);
             var r = new OASISResult<IHolon>();
             try
             {
@@ -101,10 +101,10 @@ namespace NextGenSoftware.OASIS.API.Providers.QuickNodeOASIS
             return r;
         }
 
-        public override async Task<OASISResult<IHolon>> SaveHolonAsync(IHolon h, bool sc = true, bool rec = true, int md = 0, bool coe = true, bool scop = false) { var r = new OASISResult<IHolon>(); OASISErrorHandling.HandleError(ref r, "QuickNodeOASIS is a read-only blockchain RPC endpoint; it cannot save holons."); return r; }
+        public override async Task<OASISResult<IHolon>> SaveHolonAsync(IHolon h, bool sc = true, bool rec = true, int md = 0, bool coe = true, bool scop = false) { if (_evm != null) return await _evm.SaveHolonAsync(h, sc, rec, md, coe, scop); var r = new OASISResult<IHolon>(); OASISErrorHandling.HandleError(ref r, "QuickNodeOASIS is a read-only blockchain RPC endpoint; it cannot save holons."); return r; }
 
         public override async Task<OASISResult<IEnumerable<IHolon>>> LoadHolonsForParentAsync(string k, HolonType t = HolonType.All, bool lc = true, bool rec = true, int md = 0, int cd = 0, bool coe = true, bool lcfp = false, int v = 0)
-        {
+        { if (_evm != null) return await _evm.LoadHolonsForParentAsync(k, t, lc, rec, md, cd, coe, lcfp, v);
             var r = new OASISResult<IEnumerable<IHolon>>();
             try
             {
@@ -128,14 +128,14 @@ namespace NextGenSoftware.OASIS.API.Providers.QuickNodeOASIS
         }
 
         public override async Task<OASISResult<IEnumerable<IHolon>>> LoadAllHolonsAsync(HolonType ht = HolonType.All, bool lc = true, bool rec = true, int md = 0, int cd = 0, bool coe = true, bool lcfp = false, int v = 0)
-        {
+        { if (_evm != null) return await _evm.LoadAllHolonsAsync(ht, lc, rec, md, cd, coe, lcfp, v);
             var r = new OASISResult<IEnumerable<IHolon>>();
             OASISErrorHandling.HandleError(ref r, "QuickNode requires an address; use LoadHolonsForParentAsync with an Ethereum address.");
             return r;
         }
 
         public override async Task<OASISResult<ISearchResults>> SearchAsync(ISearchParams sp, bool lc = true, bool rec = true, int md = 0, bool coe = true, int v = 0)
-        {
+        { if (_evm != null) return await _evm.SearchAsync(sp, lc, rec, md, coe, v);
             var r = new OASISResult<ISearchResults>();
             try
             {
@@ -153,7 +153,7 @@ namespace NextGenSoftware.OASIS.API.Providers.QuickNodeOASIS
         }
 
         public override async Task<OASISResult<IEnumerable<IHolon>>> ExportAllDataForAvatarByUsernameAsync(string u, int v = 0)
-        {
+        { if (_evm != null) return await _evm.ExportAllDataForAvatarByUsernameAsync(u, v);
             var r = new OASISResult<IEnumerable<IHolon>>();
             try
             {
@@ -177,32 +177,32 @@ namespace NextGenSoftware.OASIS.API.Providers.QuickNodeOASIS
             return r;
         }
 
-        public override async Task<OASISResult<bool>> ImportAsync(IEnumerable<IHolon> h) { var r = new OASISResult<bool>(); OASISErrorHandling.HandleError(ref r, "QuickNode: use eth_sendRawTransaction to submit data on-chain."); return r; }
+        public override async Task<OASISResult<bool>> ImportAsync(IEnumerable<IHolon> h) { if (_evm != null) return await _evm.ImportAsync(h); var r = new OASISResult<bool>(); OASISErrorHandling.HandleError(ref r, "QuickNode: use eth_sendRawTransaction to submit data on-chain."); return r; }
 
-        public override async Task<OASISResult<IHolon>> LoadHolonAsync(Guid id, bool lc = true, bool rec = true, int md = 0, bool coe = true, bool lcfp = false, int v = 0) { var r = new OASISResult<IHolon>(); OASISErrorHandling.HandleError(ref r, "QuickNodeOASIS is a read-only blockchain RPC endpoint; it has no record keyed by an OASIS holon Guid. Load by provider key instead."); return r; }
-        public override async Task<OASISResult<IAvatar>> LoadAvatarAsync(Guid id, int v = 0) { var r = new OASISResult<IAvatar>(); OASISErrorHandling.HandleError(ref r, "QuickNodeOASIS is a read-only blockchain RPC endpoint; it has no record keyed by an OASIS avatar Guid. Load by provider key (e.g. wallet address) instead."); return r; }
-        public override async Task<OASISResult<IAvatar>> LoadAvatarByUsernameAsync(string u, int v = 0) => await LoadAvatarByProviderKeyAsync(u, v);
-        public override async Task<OASISResult<IAvatar>> LoadAvatarByEmailAsync(string e, int v = 0) { var r = new OASISResult<IAvatar>(); OASISErrorHandling.HandleError(ref r, "QuickNode does not support email-based lookup."); return r; }
-        public override async Task<OASISResult<IAvatar>> SaveAvatarAsync(IAvatar a) { var r = new OASISResult<IAvatar>(); OASISErrorHandling.HandleError(ref r, "QuickNodeOASIS is a read-only blockchain RPC endpoint; it cannot save or update avatars."); return r; }
-        public override async Task<OASISResult<bool>> DeleteAvatarAsync(Guid id, bool s = true) { var r = new OASISResult<bool>(); OASISErrorHandling.HandleError(ref r, "QuickNodeOASIS is a read-only blockchain RPC endpoint; it cannot delete avatars."); return r; }
-        public override async Task<OASISResult<bool>> DeleteAvatarAsync(string k, bool s = true) { var r = new OASISResult<bool>(); OASISErrorHandling.HandleError(ref r, "QuickNodeOASIS is a read-only blockchain RPC endpoint; it cannot delete avatars."); return r; }
-        public override async Task<OASISResult<bool>> DeleteAvatarByEmailAsync(string e, bool s = true) { var r = new OASISResult<bool>(); OASISErrorHandling.HandleError(ref r, "QuickNodeOASIS is a read-only blockchain RPC endpoint; it cannot delete avatars."); return r; }
-        public override async Task<OASISResult<bool>> DeleteAvatarByUsernameAsync(string u, bool s = true) { var r = new OASISResult<bool>(); OASISErrorHandling.HandleError(ref r, "QuickNodeOASIS is a read-only blockchain RPC endpoint; it cannot delete avatars."); return r; }
-        public override async Task<OASISResult<IEnumerable<IAvatar>>> LoadAllAvatarsAsync(int v = 0) { var r = new OASISResult<IEnumerable<IAvatar>>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
-        public override async Task<OASISResult<IAvatarDetail>> LoadAvatarDetailAsync(Guid id, int v = 0) { var r = new OASISResult<IAvatarDetail>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
-        public override async Task<OASISResult<IAvatarDetail>> LoadAvatarDetailByEmailAsync(string e, int v = 0) { var r = new OASISResult<IAvatarDetail>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
-        public override async Task<OASISResult<IAvatarDetail>> LoadAvatarDetailByUsernameAsync(string u, int v = 0) { var r = new OASISResult<IAvatarDetail>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
-        public override async Task<OASISResult<IAvatarDetail>> SaveAvatarDetailAsync(IAvatarDetail ad) { var r = new OASISResult<IAvatarDetail>(); OASISErrorHandling.HandleError(ref r, "QuickNodeOASIS is a read-only blockchain RPC endpoint; it cannot save or update avatar details."); return r; }
-        public override async Task<OASISResult<IEnumerable<IAvatarDetail>>> LoadAllAvatarDetailsAsync(int v = 0) { var r = new OASISResult<IEnumerable<IAvatarDetail>>(); OASISErrorHandling.HandleError(ref r, "QuickNodeOASIS is a read-only blockchain RPC endpoint; it has no OASIS avatar index to list."); return r; }
-        public override async Task<OASISResult<IEnumerable<IHolon>>> SaveHolonsAsync(IEnumerable<IHolon> holons, bool sc = true, bool rec = true, int md = 0, int cd = 0, bool coe = true, bool scop = false) { var r = new OASISResult<IEnumerable<IHolon>>(); var l = new List<IHolon>(); foreach (var h in holons) { var sr = await SaveHolonAsync(h, sc, rec, md, coe, scop); if (sr.IsError) { OASISErrorHandling.HandleError(ref r, $"Error saving holon {h.Id}: {sr.Message}"); if (!coe) return r; } else l.Add(sr.Result); } r.Result = l; return r; }
-        public override async Task<OASISResult<IEnumerable<IHolon>>> LoadHolonsForParentAsync(Guid id, HolonType t = HolonType.All, bool lc = true, bool rec = true, int md = 0, int cd = 0, bool coe = true, bool lcfp = false, int v = 0) { var r = new OASISResult<IEnumerable<IHolon>>(); OASISErrorHandling.HandleError(ref r, "QuickNodeOASIS is a read-only blockchain RPC endpoint; holons cannot be looked up by OASIS parent Guid. Use LoadHolonsForParentAsync with a provider key."); return r; }
-        public override async Task<OASISResult<IEnumerable<IHolon>>> LoadHolonsByMetaDataAsync(string mk, string mv, HolonType t = HolonType.All, bool lc = true, bool rec = true, int md = 0, int cd = 0, bool coe = true, bool lcfp = false, int v = 0) { if (mk == "address") return await LoadHolonsForParentAsync(mv, t, lc, rec, md, cd, coe, lcfp, v); return new OASISResult<IEnumerable<IHolon>> { Result = new List<IHolon>() }; }
-        public override async Task<OASISResult<IEnumerable<IHolon>>> LoadHolonsByMetaDataAsync(Dictionary<string, string> m, MetaKeyValuePairMatchMode mm, HolonType t = HolonType.All, bool lc = true, bool rec = true, int md = 0, int cd = 0, bool coe = true, bool lcfp = false, int v = 0) { var r = new OASISResult<IEnumerable<IHolon>>(); OASISErrorHandling.HandleError(ref r, "QuickNodeOASIS is a read-only blockchain RPC endpoint; it has no holon metadata index."); return r; }
-        public override async Task<OASISResult<IHolon>> DeleteHolonAsync(Guid id) { var r = new OASISResult<IHolon>(); OASISErrorHandling.HandleError(ref r, "QuickNodeOASIS is a read-only blockchain RPC endpoint; it cannot delete holons."); return r; }
-        public override async Task<OASISResult<IHolon>> DeleteHolonAsync(string k) { var r = new OASISResult<IHolon>(); OASISErrorHandling.HandleError(ref r, "QuickNode: on-chain data cannot be deleted."); return r; }
-        public override async Task<OASISResult<IEnumerable<IHolon>>> ExportAllDataForAvatarByIdAsync(Guid id, int v = 0) { var r = new OASISResult<IEnumerable<IHolon>>(); OASISErrorHandling.HandleError(ref r, "QuickNodeOASIS is a read-only blockchain RPC endpoint; it has no OASIS avatar index, so avatar data cannot be exported by id or email."); return r; }
-        public override async Task<OASISResult<IEnumerable<IHolon>>> ExportAllDataForAvatarByEmailAsync(string e, int v = 0) { var r = new OASISResult<IEnumerable<IHolon>>(); OASISErrorHandling.HandleError(ref r, "QuickNodeOASIS is a read-only blockchain RPC endpoint; it has no OASIS avatar index, so avatar data cannot be exported by id or email."); return r; }
-        public override async Task<OASISResult<IEnumerable<IHolon>>> ExportAllAsync(int v = 0) { var r = new OASISResult<IEnumerable<IHolon>>(); OASISErrorHandling.HandleError(ref r, "QuickNode requires a wallet address to export data."); return r; }
+        public override async Task<OASISResult<IHolon>> LoadHolonAsync(Guid id, bool lc = true, bool rec = true, int md = 0, bool coe = true, bool lcfp = false, int v = 0) { if (_evm != null) return await _evm.LoadHolonAsync(id, lc, rec, md, coe, lcfp, v); var r = new OASISResult<IHolon>(); OASISErrorHandling.HandleError(ref r, "QuickNodeOASIS is a read-only blockchain RPC endpoint; it has no record keyed by an OASIS holon Guid. Load by provider key instead."); return r; }
+        public override async Task<OASISResult<IAvatar>> LoadAvatarAsync(Guid id, int v = 0) { if (_evm != null) return await _evm.LoadAvatarAsync(id, v); var r = new OASISResult<IAvatar>(); OASISErrorHandling.HandleError(ref r, "QuickNodeOASIS is a read-only blockchain RPC endpoint; it has no record keyed by an OASIS avatar Guid. Load by provider key (e.g. wallet address) instead."); return r; }
+        public override async Task<OASISResult<IAvatar>> LoadAvatarByUsernameAsync(string u, int v = 0) => _evm != null ? await _evm.LoadAvatarByUsernameAsync(u, v) : await LoadAvatarByProviderKeyAsync(u, v);
+        public override async Task<OASISResult<IAvatar>> LoadAvatarByEmailAsync(string e, int v = 0) { if (_evm != null) return await _evm.LoadAvatarByEmailAsync(e, v); var r = new OASISResult<IAvatar>(); OASISErrorHandling.HandleError(ref r, "QuickNode does not support email-based lookup."); return r; }
+        public override async Task<OASISResult<IAvatar>> SaveAvatarAsync(IAvatar a) { if (_evm != null) return await _evm.SaveAvatarAsync(a); var r = new OASISResult<IAvatar>(); OASISErrorHandling.HandleError(ref r, "QuickNodeOASIS is a read-only blockchain RPC endpoint; it cannot save or update avatars."); return r; }
+        public override async Task<OASISResult<bool>> DeleteAvatarAsync(Guid id, bool s = true) { if (_evm != null) return await _evm.DeleteAvatarAsync(id, s); var r = new OASISResult<bool>(); OASISErrorHandling.HandleError(ref r, "QuickNodeOASIS is a read-only blockchain RPC endpoint; it cannot delete avatars."); return r; }
+        public override async Task<OASISResult<bool>> DeleteAvatarAsync(string k, bool s = true) { if (_evm != null) return await _evm.DeleteAvatarAsync(k, s); var r = new OASISResult<bool>(); OASISErrorHandling.HandleError(ref r, "QuickNodeOASIS is a read-only blockchain RPC endpoint; it cannot delete avatars."); return r; }
+        public override async Task<OASISResult<bool>> DeleteAvatarByEmailAsync(string e, bool s = true) { if (_evm != null) return await _evm.DeleteAvatarByEmailAsync(e, s); var r = new OASISResult<bool>(); OASISErrorHandling.HandleError(ref r, "QuickNodeOASIS is a read-only blockchain RPC endpoint; it cannot delete avatars."); return r; }
+        public override async Task<OASISResult<bool>> DeleteAvatarByUsernameAsync(string u, bool s = true) { if (_evm != null) return await _evm.DeleteAvatarByUsernameAsync(u, s); var r = new OASISResult<bool>(); OASISErrorHandling.HandleError(ref r, "QuickNodeOASIS is a read-only blockchain RPC endpoint; it cannot delete avatars."); return r; }
+        public override async Task<OASISResult<IEnumerable<IAvatar>>> LoadAllAvatarsAsync(int v = 0) { if (_evm != null) return await _evm.LoadAllAvatarsAsync(v); var r = new OASISResult<IEnumerable<IAvatar>>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
+        public override async Task<OASISResult<IAvatarDetail>> LoadAvatarDetailAsync(Guid id, int v = 0) { if (_evm != null) return await _evm.LoadAvatarDetailAsync(id, v); var r = new OASISResult<IAvatarDetail>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
+        public override async Task<OASISResult<IAvatarDetail>> LoadAvatarDetailByEmailAsync(string e, int v = 0) { if (_evm != null) return await _evm.LoadAvatarDetailByEmailAsync(e, v); var r = new OASISResult<IAvatarDetail>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
+        public override async Task<OASISResult<IAvatarDetail>> LoadAvatarDetailByUsernameAsync(string u, int v = 0) { if (_evm != null) return await _evm.LoadAvatarDetailByUsernameAsync(u, v); var r = new OASISResult<IAvatarDetail>(); OASISErrorHandling.HandleError(ref r, "Not supported"); return r; }
+        public override async Task<OASISResult<IAvatarDetail>> SaveAvatarDetailAsync(IAvatarDetail ad) { if (_evm != null) return await _evm.SaveAvatarDetailAsync(ad); var r = new OASISResult<IAvatarDetail>(); OASISErrorHandling.HandleError(ref r, "QuickNodeOASIS is a read-only blockchain RPC endpoint; it cannot save or update avatar details."); return r; }
+        public override async Task<OASISResult<IEnumerable<IAvatarDetail>>> LoadAllAvatarDetailsAsync(int v = 0) { if (_evm != null) return await _evm.LoadAllAvatarDetailsAsync(v); var r = new OASISResult<IEnumerable<IAvatarDetail>>(); OASISErrorHandling.HandleError(ref r, "QuickNodeOASIS is a read-only blockchain RPC endpoint; it has no OASIS avatar index to list."); return r; }
+        public override async Task<OASISResult<IEnumerable<IHolon>>> SaveHolonsAsync(IEnumerable<IHolon> holons, bool sc = true, bool rec = true, int md = 0, int cd = 0, bool coe = true, bool scop = false) { if (_evm != null) return await _evm.SaveHolonsAsync(holons, sc, rec, md, cd, coe, scop); var r = new OASISResult<IEnumerable<IHolon>>(); var l = new List<IHolon>(); foreach (var h in holons) { var sr = await SaveHolonAsync(h, sc, rec, md, coe, scop); if (sr.IsError) { OASISErrorHandling.HandleError(ref r, $"Error saving holon {h.Id}: {sr.Message}"); if (!coe) return r; } else l.Add(sr.Result); } r.Result = l; return r; }
+        public override async Task<OASISResult<IEnumerable<IHolon>>> LoadHolonsForParentAsync(Guid id, HolonType t = HolonType.All, bool lc = true, bool rec = true, int md = 0, int cd = 0, bool coe = true, bool lcfp = false, int v = 0) { if (_evm != null) return await _evm.LoadHolonsForParentAsync(id, t, lc, rec, md, cd, coe, lcfp, v); var r = new OASISResult<IEnumerable<IHolon>>(); OASISErrorHandling.HandleError(ref r, "QuickNodeOASIS is a read-only blockchain RPC endpoint; holons cannot be looked up by OASIS parent Guid. Use LoadHolonsForParentAsync with a provider key."); return r; }
+        public override async Task<OASISResult<IEnumerable<IHolon>>> LoadHolonsByMetaDataAsync(string mk, string mv, HolonType t = HolonType.All, bool lc = true, bool rec = true, int md = 0, int cd = 0, bool coe = true, bool lcfp = false, int v = 0) { if (_evm != null) return await _evm.LoadHolonsByMetaDataAsync(mk, mv, t, lc, rec, md, cd, coe, lcfp, v); if (mk == "address") return await LoadHolonsForParentAsync(mv, t, lc, rec, md, cd, coe, lcfp, v); return new OASISResult<IEnumerable<IHolon>> { Result = new List<IHolon>() }; }
+        public override async Task<OASISResult<IEnumerable<IHolon>>> LoadHolonsByMetaDataAsync(Dictionary<string, string> m, MetaKeyValuePairMatchMode mm, HolonType t = HolonType.All, bool lc = true, bool rec = true, int md = 0, int cd = 0, bool coe = true, bool lcfp = false, int v = 0) { if (_evm != null) return await _evm.LoadHolonsByMetaDataAsync(m, mm, t, lc, rec, md, cd, coe, lcfp, v); var r = new OASISResult<IEnumerable<IHolon>>(); OASISErrorHandling.HandleError(ref r, "QuickNodeOASIS is a read-only blockchain RPC endpoint; it has no holon metadata index."); return r; }
+        public override async Task<OASISResult<IHolon>> DeleteHolonAsync(Guid id) { if (_evm != null) return await _evm.DeleteHolonAsync(id); var r = new OASISResult<IHolon>(); OASISErrorHandling.HandleError(ref r, "QuickNodeOASIS is a read-only blockchain RPC endpoint; it cannot delete holons."); return r; }
+        public override async Task<OASISResult<IHolon>> DeleteHolonAsync(string k) { if (_evm != null) return await _evm.DeleteHolonAsync(k); var r = new OASISResult<IHolon>(); OASISErrorHandling.HandleError(ref r, "QuickNode: on-chain data cannot be deleted."); return r; }
+        public override async Task<OASISResult<IEnumerable<IHolon>>> ExportAllDataForAvatarByIdAsync(Guid id, int v = 0) { if (_evm != null) return await _evm.ExportAllDataForAvatarByIdAsync(id, v); var r = new OASISResult<IEnumerable<IHolon>>(); OASISErrorHandling.HandleError(ref r, "QuickNodeOASIS is a read-only blockchain RPC endpoint; it has no OASIS avatar index, so avatar data cannot be exported by id or email."); return r; }
+        public override async Task<OASISResult<IEnumerable<IHolon>>> ExportAllDataForAvatarByEmailAsync(string e, int v = 0) { if (_evm != null) return await _evm.ExportAllDataForAvatarByEmailAsync(e, v); var r = new OASISResult<IEnumerable<IHolon>>(); OASISErrorHandling.HandleError(ref r, "QuickNodeOASIS is a read-only blockchain RPC endpoint; it has no OASIS avatar index, so avatar data cannot be exported by id or email."); return r; }
+        public override async Task<OASISResult<IEnumerable<IHolon>>> ExportAllAsync(int v = 0) { if (_evm != null) return await _evm.ExportAllAsync(v); var r = new OASISResult<IEnumerable<IHolon>>(); OASISErrorHandling.HandleError(ref r, "QuickNode requires a wallet address to export data."); return r; }
         public override OASISResult<IAvatar> LoadAvatar(Guid id, int v = 0) => LoadAvatarAsync(id, v).Result;
         public override OASISResult<IAvatar> LoadAvatarByProviderKey(string k, int v = 0) => LoadAvatarByProviderKeyAsync(k, v).Result;
         public override OASISResult<IAvatar> LoadAvatarByUsername(string u, int v = 0) => LoadAvatarByUsernameAsync(u, v).Result;
@@ -233,7 +233,7 @@ namespace NextGenSoftware.OASIS.API.Providers.QuickNodeOASIS
         public override OASISResult<IEnumerable<IHolon>> LoadHolonsForParent(string k, HolonType t = HolonType.All, bool lc = true, bool rec = true, int md = 0, int cd = 0, bool coe = true, bool lcfp = false, int v = 0) => LoadHolonsForParentAsync(k, t, lc, rec, md, cd, coe, lcfp, v).Result;
         public override OASISResult<IEnumerable<IHolon>> LoadHolonsByMetaData(string mk, string mv, HolonType t = HolonType.All, bool lc = true, bool rec = true, int md = 0, int cd = 0, bool coe = true, bool lcfp = false, int v = 0) => LoadHolonsByMetaDataAsync(mk, mv, t, lc, rec, md, cd, coe, lcfp, v).Result;
         public override OASISResult<IEnumerable<IHolon>> LoadHolonsByMetaData(Dictionary<string, string> m, MetaKeyValuePairMatchMode mm, HolonType t = HolonType.All, bool lc = true, bool rec = true, int md = 0, int cd = 0, bool coe = true, bool lcfp = false, int v = 0) => LoadHolonsByMetaDataAsync(m, mm, t, lc, rec, md, cd, coe, lcfp, v).Result;
-        public override OASISResult<IHolon> DeleteHolon(string k) { var r = DeleteHolonAsync(k).Result; return new OASISResult<IHolon> { IsError = r.IsError, Message = r.Message }; }
+        public override OASISResult<IHolon> DeleteHolon(string k) => DeleteHolonAsync(k).Result;
         public override OASISResult<bool> Import(IEnumerable<IHolon> h) => ImportAsync(h).Result;
     }
 }

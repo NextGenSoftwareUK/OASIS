@@ -15,4 +15,6 @@
   <ItemGroup>
     <ProjectReference Include="..\..\NextGenSoftware.OASIS.API.Providers.CloudinaryOASIS\NextGenSoftware.OASIS.API.Providers.CloudinaryOASIS.csproj" />
   </ItemGroup>
+  <ItemGroup><ProjectReference Include="..\..\..\..\OASIS Architecture\NextGenSoftware.OASIS.API.Core\NextGenSoftware.OASIS.API.Core.csproj" /></ItemGroup>
+  <ItemGroup><Compile Include="../../../../Examples/CosmicCqlDemo/NativeIdentityWalkthrough.cs" Link="Demo/NativeIdentityWalkthrough.cs" /></ItemGroup>
 </Project>
