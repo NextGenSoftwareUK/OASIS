@@ -17,6 +17,9 @@ on:
 env:
   DOTNET_VERSION: '10.0.x'
 
+permissions:
+  contents: read
+
 jobs:
   unit-tests:
     name: ONET/ONODE Unit Tests
@@ -29,6 +32,7 @@ jobs:
           path: OASIS
           submodules: recursive
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
 
       - name: Checkout NextGenSoftware-Libraries
         uses: actions/checkout@v7
@@ -79,6 +83,7 @@ jobs:
           path: OASIS
           submodules: recursive
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
 
       - name: Checkout NextGenSoftware-Libraries
         uses: actions/checkout@v7
@@ -129,6 +134,7 @@ jobs:
           path: OASIS
           submodules: recursive
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
 
       - name: Checkout NextGenSoftware-Libraries
         uses: actions/checkout@v7

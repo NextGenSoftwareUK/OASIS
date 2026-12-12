@@ -1,0 +1,3 @@
+# Subscriber Enterprise Contact Sales control
+
+6 December 2026, Mike (GPT). The shipping Plans view creates Contact Sales when the native WEB4 catalogue marks a plan as contact sales. Its distinct action opens a new mail draft to `sales@oasisomniverse.one` with subject `Enterprise Plan Inquiry`. The current isolated Plans receipt loaded the unavailable state, so it does not establish this action. Completion requires the catalogue with the Enterprise entry and an approved desktop mail compose session. No message was sent. [Native Plans receipt](OPORTAL_NATIVE_SUBSCRIPTION_PLANS_TAB_2026-12-06.md)
