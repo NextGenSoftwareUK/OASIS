@@ -1550,7 +1550,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Qualify the first-party self-hosted Xata platform in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Merged Xata native SQL CI 48963278375 passed. CI 48963336710 is checking the exact API package, SQL/Ask, original-owner browser and replicas. Sandy (GPT) |
 
-| Qualify native reads on the preserved Reservoir NFT indexer in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Recheck on the Development-merged branch before accepting this claim. Previous status and evidence: DONE. Native ingestion CI 47626035693 and exact shipping API, original-owner private browser pairing, replicas and cleanup CI 47627714858. Sandy (GPT) |
+| Qualify native reads on the preserved Reservoir NFT indexer in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | DONE — post-merge runs 48963030882 and 48963403289 passed native, original-owner private browser, Neo4j and SQLite replicas, and cleanup. Sandy (GPT) |
 
 | Resolve the legacy Niantic Lightship map scope for WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Recheck on the Development-merged branch before accepting this claim. Previous status and evidence: OWNER DECISION. The exact supported map service decision or authorized token is recorded in ACTIONS-FOR-DAVID.md. Sandy (GPT) |
 
