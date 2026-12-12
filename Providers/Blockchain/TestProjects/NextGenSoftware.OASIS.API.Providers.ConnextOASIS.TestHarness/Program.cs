@@ -1,0 +1,44 @@
+// ConnextOASIS test harness: activates the real provider against its public endpoint, runs representative reads,
+// prints each result and deactivates. Exit code 0 when every step succeeded, 1 otherwise, 2 when a required
+// setting is missing (this provider's reads need no key, so every setting below is optional).
+//
+// Environment variables:
+//   OASIS_CONNEXT_POSTGREST_URL - optional, default https://postgrest.mainnet.connext.ninja
+
+using NextGenSoftware.OASIS.API.Providers.ConnextOASIS;
+
+static string Env(string name, string fallback) => Environment.GetEnvironmentVariable(name) is { Length: > 0 } v ? v : fallback;
+
+var provider = new NextGenSoftware.OASIS.API.Providers.ConnextOASIS.ConnextOASIS(Env("OASIS_CONNEXT_POSTGREST_URL", "https://postgrest.mainnet.connext.ninja"));
+var steps = new List<(string Name, Func<NextGenSoftware.OASIS.API.Providers.ConnextOASIS.ConnextOASIS, Task<(bool Ok, string? Message, string Summary)>> Run)>
+{
+    ("LoadHolon(unknown transfer id)", async p => { var r = await p.LoadHolonAsync("0x0000000000000000000000000000000000000000000000000000000000000000"); var __t = (r.IsError, r.Message, r.Result == null ? "null" : $"metadata fields: {r.Result.MetaData?.Count ?? 0}"); return (__t.Item1 == false && !r.IsError && r.Result != null, __t.Item2, __t.Item3); }),
+};
+
+var failed = 0;
+async Task<bool> Run(string name, Func<Task<(bool Ok, string? Message, string Summary)>> step)
+{
+    try
+    {
+        var (ok, message, summary) = await step();
+        Console.WriteLine($"[{(ok ? "PASS" : "FAIL")}] {name}: {summary} {message}");
+        if (!ok) failed++;
+        return ok;
+    }
+    catch (Exception ex)
+    {
+        Console.WriteLine($"[FAIL] {name}: {ex.GetType().Name}: {ex.Message}");
+        failed++;
+        return false;
+    }
+}
+
+if (await Run("ActivateProviderAsync", async () => { var r = await provider.ActivateProviderAsync(); return (!r.IsError && r.Result, r.Message, r.Result.ToString()); }))
+{
+    foreach (var (name, run) in steps)
+        await Run(name, () => run(provider));
+    await Run("DeActivateProviderAsync", async () => { var r = await provider.DeActivateProviderAsync(); return (!r.IsError && r.Result, r.Message, r.Result.ToString()); });
+}
+
+Console.WriteLine(failed == 0 ? "All steps succeeded." : $"{failed} step(s) failed.");
+return failed == 0 ? 0 : 1;
