@@ -1,5 +1,9 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 2026-12-12 — Reran merged Subscription Admin and Our World
+
+Subscription Admin submitted the exact publish reason, activated the new catalogue and read it back through real WEB6 on isolated Mongo. Hosted activation is open. The Our World shipping browser rerun failed and both menu checks returned to pending. Breadth is **2346/2369** and the roadmap is **19/24**. [Subscription Admin CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48945166787) [Our World CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48945166942)
+
 ## 2026-12-06 — Hosted app overage consent passed
 
 The shipping app-owner Usage panel saved bound consent and the USD 0.50 cap. WEB4 readback verified the saved policy. The browser restored disabled overages, then admin cleanup disabled the app and removed the owner. No statements or charges. Breadth is **2348/2369**. [Hosted evidence](Evidence/OPORTAL_HOSTED_APP_OVERAGE_CONSENT_2026-12-06.md)
