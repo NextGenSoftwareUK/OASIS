@@ -48,6 +48,8 @@ public sealed class PineconeSandboxQuerySource : OASISProvider, ICosmicQueryStor
     public ProviderType QueryProviderType => Core.Enums.ProviderType.PineconeOASIS;
     public CosmicQueryCapabilities QueryCapabilities => BoundedIdentityCqlCompiler.Capabilities;
     public bool IsQuerySourceActivated => IsProviderActivated;
+    public bool AdmitsPublicIdentityLookup<T>(CosmicQuery<T> plan) where T : IHolon =>
+        query.AdmitsPublicIdentityLookup(plan);
 
     public async Task<OASISResult<bool>> ActivateQuerySourceAsync(CancellationToken cancellationToken)
     {

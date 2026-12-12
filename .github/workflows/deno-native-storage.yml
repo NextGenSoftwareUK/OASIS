@@ -2,10 +2,12 @@ name: Deno KV real Deno KV native storage
 on:
   # Standalone runs publish the HYPERDRIVE_MATRIX line under this workflow's own name (track 5 matrix).
   push:
-    branches: [Development, work/hd-matrix-wiring]
+    branches: [Development, work/hd-matrix-wiring, work/cosmic-cql-ton-public]
     paths:
       - '.github/workflows/deno-native-storage.yml'
       - 'Scripts/TestHosts/run_deno_native.py'
+      - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.DenoDeployOASIS/**'
+      - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.DenoDeployOASIS.IntegrationTests/**'
       - 'Providers/Shared/TestSupport/HyperDriveFeatureConformance.cs'
   workflow_dispatch:
   workflow_call:

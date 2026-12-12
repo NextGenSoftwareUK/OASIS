@@ -18,7 +18,7 @@ public class PolkadotLegacyTransferTests
     public async Task LegacyFacadeMustUseAdmittedOwnerBeforeAnyNetworkRequest(bool synchronous)
     {
         using var provider=new PolkadotOASIS("http://127.0.0.1:1");
-        typeof(PolkadotOASIS).GetField("_isActivated",BindingFlags.Instance|BindingFlags.NonPublic)!.SetValue(provider,true);
+        typeof(PolkadotOASIS).GetProperty("_isActivated",BindingFlags.Instance|BindingFlags.NonPublic)!.SetValue(provider,true);
         var field=typeof(PolkadotOASIS).GetField("_httpClient",BindingFlags.Instance|BindingFlags.NonPublic)!;
         using var original=(HttpClient)field.GetValue(provider)!;
         using var observer=new Observer();field.SetValue(provider,new HttpClient(observer){BaseAddress=new Uri("http://127.0.0.1:1")});

@@ -12,4 +12,5 @@
     <ProjectReference Include="..\..\..\OASIS Architecture\NextGenSoftware.OASIS.Common\NextGenSoftware.OASIS.Common.csproj" />
     <ProjectReference Include="..\..\Blockchain\NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS\NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS.csproj" />
   </ItemGroup>
+  <ItemGroup><InternalsVisibleTo Include="NextGenSoftware.OASIS.API.Providers.LensOASIS.UnitTests" /></ItemGroup>
 </Project>

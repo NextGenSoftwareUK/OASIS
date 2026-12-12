@@ -25,9 +25,9 @@ public sealed class CqlTextCompiler
     .filter(provider => sources.some(source => source.provider === provider && source.available))
     .filter(provider => !only || provider === only);
   if (!ready.length) return null;
-  const keys = Object.entries(profiles).filter(([provider]) => !example || provider === only).map(([provider, { key, maximumKeys }]) => provider + ':metadata.' + key + '(' + maximumKeys + ')');
+  const keys = Object.entries(profiles).filter(([provider]) => !example || provider === only).map(([provider, { key, scalar, maximumKeys }]) => provider + ':' + (scalar === 'Guid' ? key : 'metadata.' + key) + '(' + maximumKeys + ')');
   return CqlAsk.queryInstructions(ready) + '\n' + 'Use only these currently available WEB4 providers: ' + ready.join(', ') + '.' +
-    (keys.length ? '\nAdditional ready sources (provider:metadata key, maximum IN keys). Use SELECT * and one equality on a supplied quoted key. IN is allowed only when the bound is positive. No ORDER BY or aggregation. ' + keys.join(', ') : '') +
+    (keys.length ? '\nAdditional ready sources (provider:field, maximum IN keys). Use SELECT * and one equality on a supplied quoted key. IN is allowed only when the bound is positive. No ORDER BY or aggregation. ' + keys.join(', ') : '') +
     (example ? '\nFor this public example, select all fields and use exactly one WHERE comparison on the supplied field. Preserve every supplied key verbatim, using IN for multiple keys. Include the requested LIMIT and, if requested, append TIMEOUT followed by the duration in milliseconds after LIMIT.' : '') +
     (mappingId ? '\nSelected source: the visitor chose saved virtual mapping ' + mappingId + ' and target provider ' + only + '. Preserve both exactly in the statement. Use only logical metadata paths and types supplied in the question; otherwise return UNSUPPORTED.'
       : '\nNo virtual mapping is selected. Do not use WITH VIRTUAL MAPPING.');

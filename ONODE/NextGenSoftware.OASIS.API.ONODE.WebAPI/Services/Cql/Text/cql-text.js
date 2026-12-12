@@ -66,12 +66,29 @@
     '>=': 'GreaterThanOrEqual', CONTAINS: 'Contains',
     STARTSWITH: 'StartsWith', ENDSWITH: 'EndsWith' };
 
+  function isPublicIdentityExample(source, example) {
+    const request = example?.request;
+    const [filter] = request?.filters ?? [];
+    const values = filter?.operator === 'Equal' ? [filter.value] : filter?.operator === 'In' ? filter.value : null;
+    return ['public-records', 'public-posts', 'public-subset'].includes(example?.id) &&
+      example.operation === 'Rows' && example.available !== false && request?.provider === source.provider &&
+      request.filters?.length === 1 && request.orderBy === 'None' && request.includeMetadata === true &&
+      filter.field === 'Id' && filter.scalar === 'Guid' && !filter.metadataPath?.length &&
+      Array.isArray(values) && values.length > 0 && values.length <= 40 &&
+      values.every(value => typeof value === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value));
+  }
+
   function discoverKeyProfiles(sources) {
     const profiles = Object.create(null);
     for (const source of sources) {
       const { provider, textKeyProfile } = source;
-      if (!source.available || !source.queryOnly || !textKeyProfile || providers.includes(provider) ||
+      if (!source.available || !source.queryOnly || providers.includes(provider) ||
           !/^[A-Za-z][A-Za-z0-9]{0,39}$/.test(provider) || ['Default', 'None'].includes(provider)) continue;
+      if (!textKeyProfile) {
+        if (source.examples?.some(example => isPublicIdentityExample(source, example)))
+          profiles[provider] = { key: 'Id', scalar: 'Guid', maximumKeys: 40 };
+        continue;
+      }
       const { metadataKey, maximumKeyCharacters, maximumSetKeys } = textKeyProfile;
       if (!/^[A-Za-z_][A-Za-z0-9_]{0,63}$/.test(metadataKey ?? '') ||
           !Number.isInteger(maximumKeyCharacters) || maximumKeyCharacters < 1 || maximumKeyCharacters > 512 ||
@@ -1688,14 +1705,17 @@
     if (operation && selected.length > 1) throw new Error('Scalar queries require a single provider.');
     const [provider] = selected;
     const holo = selected.includes('HoloOASIS');
-    const accountProviders = selected.filter(provider => Object.hasOwn(keyProfiles, provider));
+    const identityProviders = selected.filter(provider => discoveredProfiles[provider]?.scalar === 'Guid');
+    const accountProviders = selected.filter(provider => Object.hasOwn(keyProfiles, provider) &&
+      keyProfiles[provider].scalar !== 'Guid');
     const nativeKeys = new Set(accountProviders.map(name => keyProfiles[name].key));
+    if (identityProviders.length) nativeKeys.add('Id');
     if (holo) nativeKeys.add('Id');
     if (nativeKeys.size > 1)
       throw new Error('These providers require different key fields. Run separate queries for each key field.');
 
     let mixedScalar = false;
-    const body = { provider, filters: [], orderBy: holo || accountProviders.length ? 'None' : 'Name', skip: 0 };
+    const body = { provider, filters: [], orderBy: holo || accountProviders.length || identityProviders.length ? 'None' : 'Name', skip: 0 };
     if (!operation) Object.assign(body, { take: 10, includeMetadata: true });
     function mappedValue(column, allowDateTime = false, allowComputedRows = false) {
       return column && !column.field && column.metadataPath?.length === 1 &&
@@ -2146,6 +2166,16 @@
           item.field !== 'Id' || !['Equal', 'In'].includes(item.operator)))) {
       throw new Error('HoloOASIS supports row queries with Id equality or IN filters, LIMIT, and OFFSET.');
     }
+    if (identityProviders.length) {
+      const [filter] = body.filters;
+      const values = filter?.operator === 'Equal' ? [filter.value] : filter?.operator === 'In' ? filter.value : null;
+      if (operation || body.orderBy !== 'None' || relationships.length || body.virtualMappingId || body.where ||
+          body.filters.length !== 1 || body.anyOf?.length || !Array.isArray(values) || !values.length ||
+          values.length > Math.min(...identityProviders.map(name => discoveredProfiles[name].maximumKeys)) ||
+          filter.field !== 'Id' || filter.scalar !== 'Guid' ||
+          new Set(values.map(value => value.toLowerCase())).size !== values.length)
+        throw new Error('These sources require one bounded Id equality or IN filter, without ORDER BY or aggregation.');
+    }
     for (const accountProvider of accountProviders) {
       const { key, accepts, maximumKeys = 8, requiresSingleKeyFilter } = keyProfiles[accountProvider];
       if (requiresSingleKeyFilter && (body.filters.length !== 1 || body.anyOf))
@@ -2197,7 +2227,7 @@
   }
 
   function publicExample(provider, request, discoveredProfiles = {}) {
-    const expectedKey = (accountProfiles[provider] ?? discoveredProfiles[provider])?.key;
+    const profile = accountProfiles[provider] ?? discoveredProfiles[provider];
     const [filter] = request?.filters ?? [];
     const values = filter?.operator === 'Equal' ? [filter.value] : filter?.operator === 'In' ? filter.value : null;
     if (request?.provider !== provider || request.filters?.length !== 1 || !values ||
@@ -2205,9 +2235,10 @@
         request.descending || request.includeMetadata !== true ||
         request.anyOf?.length || request.anyChildren?.length || request.anyDescendants?.length || request.graph)
       return null;
-    const field = provider === 'HoloOASIS' && filter.field === 'Id' && filter.scalar === 'Guid' ? 'Id'
-      : expectedKey && filter.metadataPath?.length === 1 && filter.metadataPath[0] === expectedKey &&
-        filter.scalar === 'String' ? 'metadata.' + expectedKey : null;
+    const field = (provider === 'HoloOASIS' || profile?.scalar === 'Guid') &&
+      filter.field === 'Id' && filter.scalar === 'Guid' ? 'Id'
+      : profile?.key && filter.metadataPath?.length === 1 && filter.metadataPath[0] === profile.key &&
+        filter.scalar === 'String' ? 'metadata.' + profile.key : null;
     if (!field || values.some(key => typeof key !== 'string') ||
         !Number.isInteger(request.take) || request.take < 1 || request.take > 100 || request.skip)
       return null;

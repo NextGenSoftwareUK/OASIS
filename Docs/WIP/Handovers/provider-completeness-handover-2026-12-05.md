@@ -15,3 +15,8 @@ Decisions open in ACTIONS-FOR-DAVID: READYPLAYERME-CLOSED-2026-12-05, RESERVOIR-
 Next items: ENS LoadAllAvatars (needs an event indexer), EOSIO history via Hyperion fixture, Miden SyncState gRPC client, near-me CI tests for Stellar/Celestia/Eclipse/Polybase/Privy/SignProtocol/BlueSky/Matrix, Connext/ChainLink mint/burn/lock/unlock and deposit/withdraw, PolygonID key pair. New policy: every project needs unit + integration + harness projects (MoralisOASIS has only the new IntegrationTests project).
 
 Rules: CI first, Docker only when CI is blocked; one `gh run view` per run at most every 10 minutes, never `gh run watch`; no PowerShell; sign work as Atlas (Claude); clean up containers labelled owner=atlas.
+
+## Update later on 2026-12-05
+- Merged to Development afa159b27e (docs on master 7b3c1dbe62): ThreeFold TFChain, ChainLink/Connext BIP-39 + SendToken, Algorand export/near-me, Moralis NFT writes.
+- On work/provider-completeness, waiting for CI: Flow GetTransactions (diagnostic rerun 47487572083: its error now prints the unexpected emulator JSON; fix the parser from it), PolygonID Baby Jubjub keys (+ new workflow provider-polygonid-tests), near-me in KeyValueStorageProviderBase (8 providers), PrivyServerWallets Guid/email (needs Privy secrets), LensOASIS v3 port (+ workflow provider-lens-tests), EOSIO/Miden explicit errors. Merge each once CI is green (new workflows first run on the Development push).
+- Next: dead endpoints in LitProtocolOASIS, StoryProtocolOASIS (re-point to api.storyapis.com, needs key), LensV2OASIS; then ENS LoadAllAvatars (needs an indexer), Connext/ChainLink mint/burn/lock.
