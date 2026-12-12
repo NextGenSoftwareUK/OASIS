@@ -25,7 +25,7 @@ namespace NextGenSoftware.OASIS.API.Providers.AlchemyOASIS
     {
         private readonly HttpClient _rpcClient;
         private readonly HttpClient _nftClient;
-        private bool _isActivated;
+        private bool _isActivated { get => IsProviderActivated; set => IsProviderActivated = value; }
 
         public AlchemyOASIS(string apiKey = "")
         {

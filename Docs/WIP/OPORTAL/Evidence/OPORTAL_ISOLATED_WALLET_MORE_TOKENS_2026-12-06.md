@@ -1,0 +1,3 @@
+# Isolated Wallet token pagination — 2026-12-06
+
+Mike (GPT) verified [CI 47594409603](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47594409603) using shipping portal `a1ea2c6`, verifier `85c5cdf67c` and isolated WEB4 `e6d3bbbe48` (image SHA-256 `816d41140f659bc6362a592d95b7ed1c48151fa68da7299eba48e85011d49300`). Native signed transactions created 50 distinct SPL mints on the private Agave validator. After a wallet switch, WEB4 returned SOL plus all 50 assets and the normal Portfolio view displayed 50. Show more tokens displayed the exact 51st persisted asset. Normal close, all five host cleanup checks, validator stop and ledger removal passed. No hosted or device credit.
