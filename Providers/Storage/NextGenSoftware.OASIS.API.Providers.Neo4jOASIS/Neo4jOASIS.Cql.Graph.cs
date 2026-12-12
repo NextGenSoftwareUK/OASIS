@@ -196,6 +196,6 @@ public partial class Neo4jOASIS
             if(size>8*1024*1024 || bytes>maximumBytes)throw new NeoCqlLimitException("Neo4j CQL exceeds its cumulative payload budget.");
         }
     }
-    private sealed class NeoCqlLimitException(string message):Exception(message);
+    internal sealed class NeoCqlLimitException(string message):Exception(message);
     private sealed class NeoCqlTimeoutException():Exception("Neo4j CQL exceeded its cumulative native deadline.");
 }

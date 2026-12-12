@@ -16,7 +16,12 @@ namespace NextGenSoftware.OASIS.API.Providers.FirebaseOASIS.TestHarness
             Console.WriteLine("FirebaseOASIS Test Harness");
             Console.WriteLine(new string('-', 60));
 
-            var provider = FirebaseOASISTestFactory.Create();
+            // The Realtime Database emulator (Scripts/CI/chains/firebase.sh) addresses a database by namespace; the factory cannot pass one.
+            var emulatorNamespace = Environment.GetEnvironmentVariable("OASIS_FIREBASE_NAMESPACE");
+            var provider = string.IsNullOrWhiteSpace(emulatorNamespace)
+                ? FirebaseOASISTestFactory.Create()
+                : new FirebaseOASIS(Environment.GetEnvironmentVariable("FIREBASEOASIS_DATABASEURL")!, null,
+                    new System.Net.Http.HttpClient(), emulatorNamespace);
 
             var activated = await provider.ActivateProviderAsync();
             Console.WriteLine(activated.IsError

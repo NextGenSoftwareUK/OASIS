@@ -62,7 +62,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 lock (StarLogLock)
                     System.IO.File.AppendAllText(path, line + Environment.NewLine);
             }
-            catch { }
+            catch (Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException)
+            {
+                _logger.LogWarning(ex, "[STAR] Could not append to star_api.log; the entry above is in the main log only.");
+            }
         }
 
         [HttpPost("register")]

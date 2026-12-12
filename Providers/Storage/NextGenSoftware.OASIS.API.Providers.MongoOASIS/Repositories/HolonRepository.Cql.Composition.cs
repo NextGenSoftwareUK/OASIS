@@ -15,42 +15,45 @@ public partial class HolonRepository
 {
     internal async Task<CosmicProjectionCompositionPacket> ExecuteNativeCqlCompositionAsync<T, TResult>(
         MongoCqlCompositionCommand command, CosmicProjectionQuery<T, TResult> query,
-        CosmicProjectionCompositionExecutionLimits limits, CancellationToken cancellationToken) where T : IHolon
-        => (await ExecuteNativeSelectedSnapshotAsync(command, query, limits, cancellationToken).ConfigureAwait(false)).Proof;
+        CosmicProjectionCompositionExecutionLimits limits, CancellationToken cancellationToken, IClientSessionHandle heldSession=null, TimeSpan? duration=null) where T : IHolon
+        => (await ExecuteNativeSelectedSnapshotAsync(command, query, limits, cancellationToken,heldSession,duration).ConfigureAwait(false)).Proof;
 
     internal async Task<CosmicProjectedAllPacket> ExecuteNativeCqlProjectedAllAsync<T, TResult>(
         MongoCqlCompositionCommand command, CosmicProjectionQuery<T, TResult> query,
-        CosmicProjectionCompositionExecutionLimits limits, CancellationToken cancellationToken) where T : IHolon
+        CosmicProjectionCompositionExecutionLimits limits, CancellationToken cancellationToken, IClientSessionHandle heldSession=null, TimeSpan? duration=null) where T : IHolon
     {
         if (command.Reduction == null) throw new InvalidDataException("Projected All requires a native reduction command.");
-        var result = await ExecuteNativeSelectedSnapshotAsync(command, query, limits, cancellationToken).ConfigureAwait(false);
+        var result = await ExecuteNativeSelectedSnapshotAsync(command, query, limits, cancellationToken,heldSession,duration).ConfigureAwait(false);
         if (!result.Counterexamples.HasValue) throw new InvalidDataException("Projected All did not acknowledge its native reduction.");
         return new CosmicProjectedAllPacket(result.Proof, result.Counterexamples.Value);
     }
 
     private Task<(CosmicProjectionCompositionPacket Proof,long? Counterexamples)> ExecuteNativeSelectedSnapshotAsync<T,TResult>(
         MongoCqlCompositionCommand command,CosmicProjectionQuery<T,TResult> query,
-        CosmicProjectionCompositionExecutionLimits limits,CancellationToken cancellationToken) where T:IHolon
+        CosmicProjectionCompositionExecutionLimits limits,CancellationToken cancellationToken,IClientSessionHandle heldSession=null,TimeSpan? duration=null) where T:IHolon
         =>ExecuteSelectedSnapshotOwnerAsync((session,options,token)=>
-            ReadNativeSelectedPacketAsync(command,query,limits,session,options,token),cancellationToken);
+            ReadNativeSelectedPacketAsync(command,query,limits,session,options,token),cancellationToken,heldSession,duration);
 
     private async Task<TRead> ExecuteSelectedSnapshotOwnerAsync<TRead>(
-        Func<IClientSessionHandle,Func<AggregateOptions>,CancellationToken,Task<TRead>> read,CancellationToken cancellationToken)
+        Func<IClientSessionHandle,Func<AggregateOptions>,CancellationToken,Task<TRead>> read,CancellationToken cancellationToken,IClientSessionHandle heldSession=null,TimeSpan? duration=null)
     {
         cancellationToken.ThrowIfCancellationRequested();
         using var deadline=CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        deadline.CancelAfter(TimeSpan.FromSeconds(30));
+        var allowed=duration??TimeSpan.FromSeconds(30);
+        if(allowed<=TimeSpan.Zero)throw new MongoCqlGraphTimeoutException();
+        deadline.CancelAfter(allowed);
         var elapsed=System.Diagnostics.Stopwatch.StartNew();
         AggregateOptions Options()
         {
             deadline.Token.ThrowIfCancellationRequested();
-            var remaining=TimeSpan.FromSeconds(30)-elapsed.Elapsed;
+            var remaining=allowed-elapsed.Elapsed;
             if(remaining<=TimeSpan.Zero)throw new MongoCqlGraphTimeoutException();
             return new AggregateOptions{Collation=Collation.Simple,AllowDiskUse=false,BatchSize=1,
                 MaxTime=TimeSpan.FromMilliseconds(Math.Ceiling(remaining.TotalMilliseconds))};
         }
         try
         {
+            if(heldSession!=null)return await read(heldSession,Options,deadline.Token).ConfigureAwait(false);
             using var session=await _dbContext.MongoClient.StartSessionAsync(
                 new ClientSessionOptions{Snapshot=true,CausalConsistency=false},deadline.Token).ConfigureAwait(false);
             return await read(session,Options,deadline.Token).ConfigureAwait(false);
@@ -75,7 +78,7 @@ public partial class HolonRepository
             var input = new List<CosmicProjectionInputRow>();
             var byId = new Dictionary<Guid, CosmicProjectionInputRow>();
             long inputBytes = 0, sourceCount = 0;
-            using (var cursor = await _dbContext.Holon.AggregateAsync<BsonDocument>(session, command.Source.Pipeline,
+            using (var cursor = await AggregateConcreteSourceAsync(session, command.Source.Pipeline,
                 Options(), token).ConfigureAwait(false))
                 while (await cursor.MoveNextAsync(token).ConfigureAwait(false))
                     foreach (var document in cursor.Current)
@@ -141,7 +144,7 @@ public partial class HolonRepository
                 if (work > limits.MaximumStageRows) throw new MongoCqlLimitException();
                 var next = new List<Guid>(); var seen = new HashSet<Guid>();
                 long count = 0, priorRank = 0;
-                using var cursor = await _dbContext.Holon.AggregateAsync<BsonDocument>(session, pipeline,
+                using var cursor = await AggregateConcreteSourceAsync(session, pipeline,
                     Options(), token).ConfigureAwait(false);
                 while (await cursor.MoveNextAsync(token).ConfigureAwait(false))
                     foreach (var data in cursor.Current)
@@ -180,7 +183,7 @@ public partial class HolonRepository
                     || checked(proofBytes + outputBytes) > limits.MaximumProofPayloadBytes)
                     throw new MongoCqlLimitException();
                 var seen = false; long count = 0;
-                using var cursor = await _dbContext.Holon.AggregateAsync<BsonDocument>(session, command.Reduction,
+                using var cursor = await AggregateConcreteSourceAsync(session, command.Reduction,
                     Options(), token).ConfigureAwait(false);
                 while (await cursor.MoveNextAsync(token).ConfigureAwait(false))
                     foreach (var document in cursor.Current)
@@ -204,7 +207,7 @@ public partial class HolonRepository
                 if (checked(work + current.Count) > limits.MaximumStageRows
                     || checked(proofBytes + outputBytes) > limits.MaximumProofPayloadBytes)
                     throw new MongoCqlLimitException();
-                using var countCursor = await _dbContext.Holon.AggregateAsync<BsonDocument>(session, command.Cardinality,
+                using var countCursor = await AggregateConcreteSourceAsync(session, command.Cardinality,
                     Options(), token).ConfigureAwait(false);
                 while (await countCursor.MoveNextAsync(token).ConfigureAwait(false))
                     foreach (var document in countCursor.Current)
@@ -223,7 +226,7 @@ public partial class HolonRepository
                 if (command.NumericIntent == null || checked(work + current.Count) > limits.MaximumStageRows
                     || checked(proofBytes + outputBytes + 9 + 8 * MongoCqlTranslator.SelectedNumericWidth(command.NumericIntent.InputType)) > limits.MaximumProofPayloadBytes)
                     throw new MongoCqlLimitException();
-                using var numericCursor = await _dbContext.Holon.AggregateAsync<BsonDocument>(session, command.Numeric,
+                using var numericCursor = await AggregateConcreteSourceAsync(session, command.Numeric,
                     Options(), token).ConfigureAwait(false);
                 while (await numericCursor.MoveNextAsync(token).ConfigureAwait(false))
                     foreach (var document in numericCursor.Current)

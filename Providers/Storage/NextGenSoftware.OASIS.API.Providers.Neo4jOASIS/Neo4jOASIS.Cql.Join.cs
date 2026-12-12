@@ -21,9 +21,13 @@ public partial class Neo4jOASIS : ICosmicQueryJoinStorageProvider
     public static CosmicJoinCapabilities CqlJoinCapabilities => JoinContract.Value;
     public CosmicJoinCapabilities JoinCapabilities => CqlJoinCapabilities;
 
-    public async Task<OASISResult<CosmicJoinPacket>> ExecuteCosmicJoinAsync<TLeft,TRight,TKey,TResult>(
+    public Task<OASISResult<CosmicJoinPacket>> ExecuteCosmicJoinAsync<TLeft,TRight,TKey,TResult>(
         CosmicJoinPlan<TLeft,TRight,TKey,TResult> plan,CosmicJoinExecutionLimits limits,
         CancellationToken cancellationToken=default) where TLeft:IHolon where TRight:IHolon
+        =>ExecuteCqlJoinAsync(plan,limits,cancellationToken);
+    private async Task<OASISResult<CosmicJoinPacket>> ExecuteCqlJoinAsync<TLeft,TRight,TKey,TResult>(
+        CosmicJoinPlan<TLeft,TRight,TKey,TResult> plan,CosmicJoinExecutionLimits limits,
+        CancellationToken cancellationToken,NeoHeldTransactionCommands held=null) where TLeft:IHolon where TRight:IHolon
     {
         NeoCqlReadBudget readBudget=null;
         try
@@ -34,21 +38,31 @@ public partial class Neo4jOASIS : ICosmicQueryJoinStorageProvider
             var command=CompileCqlJoin(plan.Query,limits);
             using var budget=readBudget=new NeoCqlReadBudget(limits.MaximumPayloadBytes,cancellationToken);
             budget.Check();
+            async Task<OASISResult<CosmicJoinPacket>> ReadWithinOwner(IAsyncTransaction readTransaction)
+            {
+                budget.Check();
+                var cursor=await readTransaction.RunAsync(command.Text,command.Parameters).ConfigureAwait(false);
+                var decoder=new NeoCqlJoinDecoder<TLeft,TRight,TKey,TResult>(plan.Query,limits,budget.Check);
+                while(true)
+                {
+                    budget.Check();
+                    if(!await cursor.FetchAsync().ConfigureAwait(false))break;
+                    budget.Check();decoder.Add(cursor.Current.Values);
+                }
+                budget.Check();var packet=decoder.Complete();
+                return new OASISResult<CosmicJoinPacket>(packet){IsLoaded=true};
+            }
+            if(held!=null)
+            {
+                if(!ReferenceEquals(_driver,held.Driver))return JoinCqlFailure("COSMIC_TRANSACTION_SOURCE_CHANGED","The captured Neo4j driver changed.");
+                return await ReadWithinOwner(held.Transaction).ConfigureAwait(false);
+            }
             await using var readOwner=await LeaseCqlReadAsync(budget.Token).ConfigureAwait(false);
             using var session=readOwner.Driver.AsyncSession(config=>config.WithDefaultAccessMode(AccessMode.Read).WithFetchSize(1));
             using var transaction=await session.BeginTransactionAsync(config=>config.WithTimeout(TimeSpan.FromSeconds(30))).ConfigureAwait(false);
             budget.Check();
-            var cursor=await transaction.RunAsync(command.Text,command.Parameters).ConfigureAwait(false);
-            var decoder=new NeoCqlJoinDecoder<TLeft,TRight,TKey,TResult>(plan.Query,limits,budget.Check);
-            while(true)
-            {
-                budget.Check();
-                if(!await cursor.FetchAsync().ConfigureAwait(false))break;
-                budget.Check();decoder.Add(cursor.Current.Values);
-            }
-            budget.Check();var packet=decoder.Complete();
-            await transaction.CommitAsync().ConfigureAwait(false);budget.Check();
-            return new OASISResult<CosmicJoinPacket>(packet){IsLoaded=true};
+            var result=await ReadWithinOwner(transaction).ConfigureAwait(false);
+            await transaction.CommitAsync().ConfigureAwait(false);budget.Check();return result;
         }
         catch(Exception cause) when(cancellationToken.IsCancellationRequested)
         { return JoinCqlFailure("CQL_QUERY_CANCELLED","Neo4j join was cancelled.",cause); }

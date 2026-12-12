@@ -280,9 +280,9 @@ public async Task<OASISResult<IAvatar>> RegisterUserAsync(string username, strin
 ## Related Documentation
 
 - [Wallet Management System](Wallet-Management-System.md)
-- [Provider Management](Provider-Management.md)
-- [Transaction Management](Transaction-Management.md)
-- [Security Best Practices](Security-Best-Practices.md)
+- Provider Management
+- Transaction Management
+- Security Best Practices
 
 ---
 

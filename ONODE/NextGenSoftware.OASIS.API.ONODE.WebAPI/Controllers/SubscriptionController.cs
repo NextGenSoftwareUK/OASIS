@@ -114,6 +114,45 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             catch (KeyNotFoundException ex) { return StatusCode(403, new { IsError = true, StatusCode = 403, Code = "GRANT_NOT_FOUND", ex.Message }); }
         }
 
+        public sealed class DelegatedAllowanceRequest
+        {
+            public string GrantId { get; set; }
+            public string ConsumingService { get; set; }
+        }
+
+        public sealed class DelegatedAllowanceResult
+        {
+            public string PlanId { get; set; }
+            /// <summary>The most one reservation under this grant can still take this month; null when nothing limits it.</summary>
+            public decimal? RemainingBudgetUsd { get; set; }
+        }
+
+        /// <summary>
+        /// Internal, service identity only: the plan and remaining budget of the avatar behind an active delegated grant, so the
+        /// consuming service can size a reservation before authorize-delegated. Nothing is reserved, and neither the avatar,
+        /// the plan nor the budget is taken from the caller.
+        /// </summary>
+        [HttpPost("usage/allowance-delegated")]
+        public async Task<ActionResult> GetDelegatedAllowance([FromBody] DelegatedAllowanceRequest request, [FromServices] OASISSub.IDelegatedUsageGrantRepository grants)
+        {
+            try
+            {
+                if (request == null || !Guid.TryParseExact(request.GrantId, "D", out _) || string.IsNullOrWhiteSpace(request.ConsumingService))
+                    return BadRequest(new { IsError = true, StatusCode = 400, Code = "INVALID_USAGE_AUTHORIZATION", Message = "A canonical GrantId and ConsumingService are required." });
+                string service = OASISSub.SubscriptionServiceIdentity.RequireService(HttpContext, _configuration, request.ConsumingService);
+                var grant = await grants.GetGrantAsync(request.GrantId, HttpContext.RequestAborted);
+                if (grant.ConsumingService != service || grant.RevokedAtUtc != null || grant.ExpiresAtUtc <= DateTime.UtcNow)
+                    return StatusCode(403, new { IsError = true, StatusCode = 403, Code = "GRANT_NOT_ACTIVE", Message = "No active delegated grant for this service." });
+                // Karma only raises the daily call limit, so it does not affect the plan or the budget returned here.
+                var usage = await _subscriptionService.GetUsageSummaryAsync(grant.UserId, 0, HttpContext.RequestAborted);
+                decimal remaining = Math.Min(grant.MaxOperationCostUsd, grant.MonthlyBudgetUsd - grant.MonthReservedCostUsd - grant.MonthSettledCostUsd);
+                if (usage.MonthlyBudgetUsd > 0) remaining = Math.Min(remaining, usage.MonthlyBudgetRemainingUsd);
+                return Ok(new DelegatedAllowanceResult { PlanId = usage.PlanId, RemainingBudgetUsd = Math.Max(0m, remaining) });
+            }
+            catch (UnauthorizedAccessException ex) { return Unauthorized(new { IsError = true, StatusCode = 401, Code = "SERVICE_IDENTITY_REQUIRED", ex.Message }); }
+            catch (KeyNotFoundException ex) { return StatusCode(403, new { IsError = true, StatusCode = 403, Code = "GRANT_NOT_FOUND", ex.Message }); }
+        }
+
         /// <summary>Issue a revocable, budget-capped delegated grant for one consuming service and an explicit endpoint list.</summary>
         [Microsoft.AspNetCore.Authorization.Authorize]
         [HttpPost("usage/grants")]
@@ -201,6 +240,18 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         }
 
         [Microsoft.AspNetCore.Authorization.Authorize]
+        /// <summary>Platform exposure by month, holds awaiting an administrator, and the dry run for older holds.</summary>
+        [HttpGet("usage/admin/platform-exposure")]
+        public async Task<ActionResult> GetPlatformExposure([FromServices] OASISSub.IPlatformExposureStore exposure, [FromQuery] int months = 12)
+        {
+            try
+            {
+                OASISSub.SubscriptionServiceIdentity.RequireAdministrator(HttpContext, _configuration);
+                return Ok(await exposure.GetPlatformExposureAsync(OASISSub.PlatformExposureRules.Current(), months, HttpContext.RequestAborted));
+            }
+            catch (UnauthorizedAccessException ex) { return StatusCode(403, new { IsError = true, Code = "ADMINISTRATOR_REQUIRED", ex.Message }); }
+        }
+
         [HttpGet("usage/admin/migration/inventory")]
         public async Task<ActionResult> GetUsageMigrationInventory()
         {
@@ -405,7 +456,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             if (!Guid.TryParseExact(userId, "D", out _)) return Unauthorized();
             if (string.IsNullOrWhiteSpace(sessionId) || !sessionId.StartsWith("cs_", StringComparison.Ordinal))
                 return BadRequest(new { IsError=true, Message="A Stripe checkout session ID is required." });
-            return await ReadCheckoutSessionStatusAsync(userId, sessionId);
+            var service = CheckoutSessionService();
+            if (service == null) return CheckoutProviderUnavailable();
+            return await ReadCheckoutSessionStatusAsync(service, userId, sessionId);
         }
 
         [Authorize]
@@ -433,7 +486,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             var pending = (await _checkoutJournal.GetPendingCheckoutsAsync(actor, HttpContext.RequestAborted))
                 .SingleOrDefault(row => row.OperationId == operationId);
             if (pending == null) return NotFound(new { IsError = true, Message = "No unresolved checkout belongs to this account and operation." });
-            var service = new Stripe.Checkout.SessionService(StripeClient());
+            var service = CheckoutSessionService();
+            if (service == null) return CheckoutProviderUnavailable();
             var sessionId = pending.StripeSessionId;
             if (sessionId == null)
             {
@@ -456,7 +510,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 sessionId = match.Id;
                 await _checkoutJournal.RecordCheckoutSessionAsync(actor, operationId, sessionId, HttpContext.RequestAborted);
             }
-            return await ReadCheckoutSessionStatusAsync(actor, sessionId, operationId);
+            return await ReadCheckoutSessionStatusAsync(service, actor, sessionId, operationId);
         }
 
         [Authorize]
@@ -473,7 +527,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             if (pending == null) return NotFound(new { IsError = true, Message = "No unresolved checkout belongs to this account and operation." });
             if (pending.StripeSessionId == null)
                 return Conflict(new { IsError = true, Message = "Reconcile the original checkout before cancelling it." });
-            var service = new Stripe.Checkout.SessionService(StripeClient());
+            var service = CheckoutSessionService();
+            if (service == null) return CheckoutProviderUnavailable();
             var canonical = await service.GetAsync(pending.StripeSessionId, cancellationToken: HttpContext.RequestAborted);
             if (!CheckoutBelongsToOperation(canonical, actor, operationId)) return Forbid();
             if (canonical.Status == "open")
@@ -494,12 +549,26 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             session.Metadata?.GetValueOrDefault("oasis_checkout_operation") == operation &&
             session.Metadata?.GetValueOrDefault("oasis_ledger_scope") == OASISSub.SubscriptionMongoConfiguration.DatabaseName(_configuration);
 
-        private async Task<IActionResult> ReadCheckoutSessionStatusAsync(string userId, string sessionId, string operationId = null)
+        private Stripe.Checkout.SessionService CheckoutSessionService()
+        {
+            string secret = OASISSub.SubscriptionStripeConfiguration.SecretKey(_configuration);
+            return string.IsNullOrWhiteSpace(secret) ? null : new Stripe.Checkout.SessionService(new StripeClient(secret));
+        }
+
+        private IActionResult CheckoutProviderUnavailable() => StatusCode(503, new
+        {
+            IsError = true,
+            Code = "CHECKOUT_PROVIDER_UNAVAILABLE",
+            Message = "Checkout verification is temporarily unavailable. Review the original checkout before trying another payment."
+        });
+
+        private async Task<IActionResult> ReadCheckoutSessionStatusAsync(Stripe.Checkout.SessionService service,
+            string userId, string sessionId, string operationId = null)
         {
             Stripe.Checkout.Session session;
             try
             {
-                session = await new Stripe.Checkout.SessionService(StripeClient()).GetAsync(sessionId, cancellationToken: HttpContext.RequestAborted);
+                session = await service.GetAsync(sessionId, cancellationToken: HttpContext.RequestAborted);
             }
             catch (StripeException ex) when (ex.HttpStatusCode == System.Net.HttpStatusCode.NotFound && ex.StripeError?.Code == "resource_missing")
             {

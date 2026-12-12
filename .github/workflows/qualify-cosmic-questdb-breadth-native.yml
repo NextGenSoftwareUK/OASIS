@@ -1,0 +1,80 @@
+name: Qualify COSMIC QuestDB CQL breadth (phase 2b)
+
+on:
+  push:
+    branches: [work/cosmic-cql-ton-public, Development]
+    paths:
+      - "Providers/Storage/NextGenSoftware.OASIS.API.Providers.QuestDBOASIS/**"
+      - "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.QuestDBOASIS.IntegrationTests/QuestDbCqlBreadthNativeTests.cs"
+      - ".github/workflows/qualify-cosmic-questdb-breadth-native.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  questdb-breadth:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          path: OASIS
+          submodules: true
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - name: Read reviewed dependency pins
+        id: dependency
+        working-directory: OASIS
+        run: |
+          python3 -B Scripts/validate_railway_dependency_manifest.py --require-gitlinks
+          grep -E '^(LIBRARIES_COMMIT|HOLOCHAIN_COMMIT)=[0-9a-f]{40}$' Docker/oasis-dependency-versions.env >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependency.outputs.LIBRARIES_COMMIT }}
+          path: NextGenSoftware-Libraries
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependency.outputs.HOLOCHAIN_COMMIT }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Verify QuestDB CQL breadth natively
+        working-directory: OASIS
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run -d --name cosmic-questdb-breadth -p 127.0.0.1:18813:8812 -p 127.0.0.1:19001:9000 docker.io/questdb/questdb@sha256:6f733a142ee7ca8623d65135b46ed6cf78aac1e9ab15d1493ad7df837721e2e4
+          for attempt in $(seq 1 60); do
+            if curl -fsS "http://127.0.0.1:19001/exec?query=SELECT%201" >/dev/null 2>&1; then break; fi
+            [[ "$attempt" != 60 ]]; sleep 2
+          done
+          # The provider requires explicit DAY/WAL/DEDUP tables with a designated timestamp; provision them as the conformance run does.
+          for table in oasis_avatars oasis_avatar_details oasis_holons; do
+            curl -fsS -G 'http://127.0.0.1:19001/exec' --data-urlencode "query=CREATE TABLE $table (id SYMBOL,data VARCHAR,ts TIMESTAMP) TIMESTAMP(ts) PARTITION BY DAY WAL DEDUP UPSERT KEYS(ts,id);" | grep -q '"ddl":"OK"'
+          done
+          export OASIS_QUESTDB_CQL_BREADTH=1
+          mkdir -p TestResults/QuestDbBreadth
+          dotnet test Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.QuestDBOASIS.IntegrationTests -m:2 -nr:false -p:UseSharedCompilation=false --filter 'FullyQualifiedName~QuestDbCqlBreadthNativeTests' --results-directory TestResults/QuestDbBreadth --logger 'trx;LogFileName=questdb-breadth.trx'
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          ns={'t':'http://microsoft.com/schemas/VisualStudio/TeamTest/2010'}
+          c=ET.parse('TestResults/QuestDbBreadth/questdb-breadth.trx').getroot().find('.//t:Counters',ns)
+          assert c.get('passed')=='1' and c.get('total')=='1' and c.get('inconclusive') in (None,'0'), 'The native breadth journey must pass'
+          PY
+      - name: Remove owned QuestDB
+        if: always()
+        run: docker rm -f -v cosmic-questdb-breadth || true
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: cosmic-questdb-breadth-native
+          path: OASIS/TestResults/QuestDbBreadth/questdb-breadth.trx
+          if-no-files-found: ignore
+          retention-days: 2

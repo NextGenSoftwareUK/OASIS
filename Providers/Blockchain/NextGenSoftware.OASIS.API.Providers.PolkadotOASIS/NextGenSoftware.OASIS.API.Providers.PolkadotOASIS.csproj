@@ -90,6 +90,9 @@
     <None Include="SdkBridge\package.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Link="PolkadotSdkBridge\package.json" />
     <None Include="SdkBridge\package-lock.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Link="PolkadotSdkBridge\package-lock.json" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../Shared/NativeImport/NativeScanQuery.cs" Link="NativeImport/NativeScanQuery.cs" />
+  </ItemGroup>
 </Project>
 
 

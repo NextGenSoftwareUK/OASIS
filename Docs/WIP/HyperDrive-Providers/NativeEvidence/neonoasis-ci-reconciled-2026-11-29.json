@@ -1,0 +1,44 @@
+{
+  "provider": "NeonOASIS",
+  "suite": "core-storage-v2",
+  "mode": "native",
+  "run": 43022056613,
+  "url": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/43022056613",
+  "source": "2bc73c144853ea1f4a9f38f8d9101e6ac8f0d3c6",
+  "workflow": ".github/workflows/neon-native-storage.yml",
+  "workflowSha256": "0a1502fa41134f957cf9319efe56a48717f3178f2cfa2d8bb13c17dc4cb7d09f",
+  "nativeTest": "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.NeonOASIS.IntegrationTests/NeonNativeStorageConformanceTests.cs",
+  "nativeTestSha256": "583e4c65105fc71080a3340c19824ccedc1ea0b052bf4269b494814c90cf9904",
+  "suiteSourceSha256": "f08bd37efb27f0d1fd28b10b4a6ad4f575ce62ddcfc0f530b3c0b9616c84f249",
+  "jobs": [
+    {
+      "id": 130527402749,
+      "name": "storage",
+      "conclusion": "success"
+    }
+  ],
+  "sync": 26,
+  "async": 26,
+  "conclusion": "success",
+  "providerPath": "Providers/Cloud/NextGenSoftware.OASIS.API.Providers.NeonOASIS",
+  "providerTree": "ad791a58d5c1b8e30986f44613dfa744d8f7865f",
+  "currentParent": "2bc4e300a187921554b9bef56629fbe6a2f5d032",
+  "currentProviderTree": "ad791a58d5c1b8e30986f44613dfa744d8f7865f",
+  "providerTreeUnchanged": true,
+  "logSha256": "95e93ffcd467f474d37a378ced6dcb3c680ebb3fd3f667f17dc8d69c352c07b1",
+  "retainedLogFacts": [
+    "2026-11-11T12:40:52.4906485Z Test Run Successful.",
+    "2026-11-11T12:40:52.4906799Z Total tests: 2",
+    "2026-11-11T12:40:52.4906998Z      Passed: 2"
+  ],
+  "assertions": {
+    "nativeCases": 2,
+    "syncChecks": 26,
+    "asyncChecks": 26,
+    "fixtureCleanupComplete": true,
+    "skipped": 0
+  },
+  "scope": "Official Neon compute-node PostgreSQL16 with Neon extension/timeline plus pageserver/safekeepers, actual shipping Npgsql and independently empty native tables. Not generic PostgreSQL, hosted pooled TLS or current graph acceptance.",
+  "cleanup": "Actual native tests remove exact owned holon tombstones and independently require all three tables empty. Original compose EXIT trap downs owned containers/volumes. Physical source/image/cache/build-output and every fixture absence were not separately asserted.",
+  "evidence": "Original successful both-mode actual native cases and26-check assertions; compact retained-CI receipt, not recovered raw report contents. No backend rerun or new baseline credit."
+}

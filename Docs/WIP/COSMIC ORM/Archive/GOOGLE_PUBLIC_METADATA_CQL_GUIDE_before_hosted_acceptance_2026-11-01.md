@@ -7,7 +7,7 @@ public Cloud Storage objects. It uses anonymous SDK requests: no Google account,
 credentials, billing project, bucket creation or object-body downloads.
 
 Implementation and local HTTP pairing are verified. Hosted enrollment and browser
-acceptance remain pending; consult [current status](../WIP/COSMIC%20ORM/CURRENT_STATUS.md).
+acceptance remain pending; consult [current status](../CURRENT_STATUS.md).
 The existing Firestore emulator demo is a different storage implementation.
 
 ## Sandbox walkthrough after enrollment
@@ -103,15 +103,15 @@ dotnet run --project Examples/CosmicCqlDemo/CosmicCqlDemo.csproj `
     --google-public LocalState/COSMIC/HostedGcsPublicSourceCurrent/source.json
 ```
 
-The [spaced, commented console walkthrough](../../Examples/CosmicCqlDemo/GooglePublicWalkthrough.cs)
-uses [NativeKeySetWalkthrough](../../Examples/CosmicCqlDemo/NativeKeySetWalkthrough.cs)
+The [spaced, commented console walkthrough](../../../../Examples/CosmicCqlDemo/GooglePublicWalkthrough.cs)
+uses [NativeKeySetWalkthrough](../../../../Examples/CosmicCqlDemo/NativeKeySetWalkthrough.cs)
 through HolonManager/LINQ, prints each native key and OASIS identity, then exits.
 It performs no database setup or writes. The catalogue is an existing local file,
 not a credential; use your own explicitly verified public objects on another host.
 
-The [provider tests](../../Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.GoogleCloudOASIS.UnitTests/GooglePublicMetadataTests.cs)
+The [provider tests](../../../../Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.GoogleCloudOASIS.UnitTests/GooglePublicMetadataTests.cs)
 include real anonymous SDK three/two-record reads. The
-[HTTP pairing test](../../ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/CqlGcsMongoNativeTests.cs)
+[HTTP pairing test](../../../../ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/CqlGcsMongoNativeTests.cs)
 uses shipping endpoints, two real private Mongo snapshots, five/four-row federation
 and a second actor's isolation check. Its controlled bearer/usage authority does
 not certify production login, billing, replication or browser behaviour.

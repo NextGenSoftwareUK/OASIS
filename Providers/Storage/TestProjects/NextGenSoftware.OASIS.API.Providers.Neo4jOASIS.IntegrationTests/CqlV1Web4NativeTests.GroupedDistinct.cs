@@ -375,9 +375,16 @@ public sealed partial class CqlV1Web4NativeTests
                 var owned = ids.Select(id => id.ToString("D")).ToArray();
                 await (await session.RunAsync("MATCH (h:Holon) WHERE h.Id IN $owned DETACH DELETE h", new { owned })).ConsumeAsync();
                 await (await session.RunAsync("MATCH (v:OasisRecordVersion {Kind:'Holon'}) WHERE v.RecordId IN $owned DETACH DELETE v", new { owned })).ConsumeAsync();
+                // Every journey owns any concrete payload nodes it created (TPC, XML union-subclass); an orphan fails later reads'
+                // global concrete integrity check, so cleanup is never limited to named journeys.
+                var concrete = true;
+                    await (await session.RunAsync(
+                        "MATCH (p) WHERE NOT p:Holon AND p.Id IN $owned AND p.ConcreteRoute IS NOT NULL "
+                        + "AND p.ConcretePartition IN labels(p) DETACH DELETE p", new { owned })).ConsumeAsync();
                 var remaining = await (await session.RunAsync(
-                    "MATCH (n) WHERE (n:Holon AND n.Id IN $owned) OR (n:OasisRecordVersion AND n.Kind='Holon' AND n.RecordId IN $owned) RETURN count(n) AS n",
-                    new { owned })).SingleAsync();
+                    "MATCH (n) WHERE (n:Holon AND n.Id IN $owned) OR (n:OasisRecordVersion AND n.Kind='Holon' AND n.RecordId IN $owned) "
+                    + "OR ($concrete AND NOT n:Holon AND n.Id IN $owned AND n.ConcretePartition IN labels(n)) RETURN count(n) AS n",
+                    new { owned, concrete })).SingleAsync();
                 Assert.AreEqual(0L, remaining["n"].As<long>());
             }
             if (provider is IDisposable disposable) disposable.Dispose();

@@ -8,9 +8,14 @@ namespace NextGenSoftware.OASIS.API.Providers.Neo4jOASIS;
 public partial class Neo4jOASIS:ICosmicQuerySetProjectionCompositionStorageProvider
 {
     public bool SupportsSetProjectionComposition=>true;
-    public async Task<OASISResult<CosmicSetProjectionCompositionPacket>> ExecuteCosmicSetProjectionCompositionAsync<T,TResult>(
+    public Task<OASISResult<CosmicSetProjectionCompositionPacket>> ExecuteCosmicSetProjectionCompositionAsync<T,TResult>(
         CosmicSetProjectionPlan<T,TResult> plan,CosmicProjectionCompositionExecutionLimits limits,
         CancellationToken token=default) where T:IHolon
+        => ExecuteSetCompositionReadAsync(plan,limits,token);
+
+    private async Task<OASISResult<CosmicSetProjectionCompositionPacket>> ExecuteSetCompositionReadAsync<T,TResult>(
+        CosmicSetProjectionPlan<T,TResult> plan,CosmicProjectionCompositionExecutionLimits limits,
+        CancellationToken token,NeoHeldTransactionCommands held=null) where T:IHolon
     {
         OASISResult<CosmicSetProjectionCompositionPacket> Error(string code,string message,Exception cause=null)
             =>new(){IsError=true,ErrorCount=1,ErrorCode=code,Message=message,Exception=cause};
@@ -27,7 +32,7 @@ public partial class Neo4jOASIS:ICosmicQuerySetProjectionCompositionStorageProvi
         if(basePlan.IsError)return Error(basePlan.ErrorCode,basePlan.Message,basePlan.Exception);
         CosmicSetProjectionCompositionPacket packet=null;
         var read=await ExecuteProjectionReadAsync(basePlan.Result.Selection,limits.MaximumInputRows,
-            limits.MaximumInputPayloadBytes,token,setProjection:basePlan.Result,
+            limits.MaximumInputPayloadBytes,token,setProjection:basePlan.Result,held:held,
             selectedContinuation:async(transaction,budget,input,nativeInput)=>{
                 var command=CompileCqlSetProjectionComposition(actual.Result,limits,nativeInput);
                 packet=await ReadCqlSetProjectionOccurrencesAsync(command,actual.Result,limits,transaction,budget,input,token)

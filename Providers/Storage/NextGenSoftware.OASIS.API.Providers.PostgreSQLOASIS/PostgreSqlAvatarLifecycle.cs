@@ -53,7 +53,7 @@ public partial class PostgreSQLOASIS
     {
         var mutationStarted=false;var committing=false;var committed=false;
         try{
-            await using var connection=new NpgsqlConnection(_connectionString);await connection.OpenAsync();
+            await using var connection=CreateConnection();await connection.OpenAsync();
             await using var transaction=await connection.BeginTransactionAsync(IsolationLevel.Serializable);
             if(email.HasValue){
                 // Unique identity selection and row locks share one native snapshot.

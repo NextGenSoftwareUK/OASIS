@@ -1,0 +1,847 @@
+{
+  "date": "2026-11-28",
+  "status": "in-progress-not-whole-portal-or-hyperdrive-certified",
+  "source": {
+    "portalDev": "b2cc2c4c2711a11bee6d17d3f751df69b745c8af",
+    "portalDocsMain": "1cb2ad01d7ec1a987deeaf9e2497c8a8d1c88b2d",
+    "corePinned": "15ee147ff6b0a2c10c225b4a87afb61149290fd0",
+    "runningCurrentDeploymentsVerified": false,
+    "portalStaticAssetsVerified": {
+      "url": "https://dev.oportal.oasisomniverse.one/portal.html",
+      "httpStatus": 200,
+      "migrationControls": true,
+      "currentSdkCacheKeys": "3/3",
+      "scope": "One static HTML request; no browser execution/sign-in/backend request"
+    },
+    "deploymentMetadata": {
+      "oasisRevision": "71bd868c76286df9ced693e5f987a7ea9a6840a2",
+      "done": 7,
+      "total": 7,
+      "status": "success",
+      "observedAtUtc": "2026-11-28T21:52:58.326Z",
+      "scope": "Named-revision GitHub deployment statuses only; no hosted backend/loaded-setting or later-peer revision certification"
+    },
+    "observationScope": "Shared branch observed immediately before this verified scoped batch; the Git revision containing this report defines merged source. Exact native source receipts remain frozen; current merged graph and hosted acceptance are separate.",
+    "qualifiedMapApi": "e60162c2aa1f94298a7cac0d1f8fcedd663df15f",
+    "qualifiedCore": "f799bc0c97ac2e7150838d615dec4882bca0f491",
+    "integratedCore": "2d076f7cb13d021f3e2ae3aeed05d880d49cd749",
+    "oasisDevelopmentObservedBeforeBatch": "8143052a4f9e7b729af3106b7ae48d05799ce784",
+    "web6Pinned": "ce6d258c8fa425d84c7c49eb934ee81a540e2b3f",
+    "qualifiedClanActorSource": "e6b5dfdf2c3bfab2fff3bb090506388253a936b0",
+    "qualifiedClanActorCore": "43a70495e4b5722b0f5c0fc148b590e119132013",
+    "previousCompletedDeploymentMetadata": {
+      "oasisRevision": "33142f96b55cf98cadd8d5626c8e52c790803d5b",
+      "done": 7,
+      "total": 7,
+      "status": "success",
+      "observedAtUtc": "2026-11-28T15:49:12.809Z",
+      "scope": "GitHub Railway status metadata only; newer peer source exists, no hosted/backend or loaded-setting certification"
+    },
+    "newActorRolloutVerification": "7/7successful GitHub deployment statuses; hosted/runtime acceptance separate",
+    "oasisDevelopmentObservedBeforeStatusBatch": "5d5914c8f0d8f8c6b070eb1d09b722a3a7a403fa",
+    "oasisDevelopmentObservedBeforeWalletBatch": "9bde4c344324b179afb189d128b032276a1c65fd",
+    "qualifiedWalletCore": "e1e8e90a63bdf35442ec0f8210aab3f84c73d30a",
+    "qualifiedWalletRoot": "6ad1988966ee1b08d4b09ef1b3e1d49c5265bc34",
+    "newWalletRolloutVerification": "Pending after scoped integration; no hosted/backend or loaded-setting certification",
+    "latestNativeBatchDeploymentMetadata": {
+      "source": "2bc4e300a187921554b9bef56629fbe6a2f5d032",
+      "done": 7,
+      "total": 7,
+      "status": "success",
+      "observedAtUtc": "2026-11-29T01:04:23.624Z",
+      "scope": "Named-revision deployment metadata only; no hosted data or loaded-DNA claim."
+    },
+    "preservedCurrentCosmicPeer": {
+      "root": "af8a6392708354a29aad638ebe52ba5a178e05d8",
+      "core": "dd87babb938cb470070b65d1776926af097eb062"
+    }
+  },
+  "providers": {
+    "trackedProjects": {
+      "done": 238,
+      "total": 238
+    },
+    "nonStorageProjectRows": 75,
+    "storageAndSpecializedProjectRows": 163,
+    "nativeBaselineRows": {
+      "done": 129,
+      "total": 163
+    },
+    "rowsWithoutNativeBaseline": 34,
+    "limits": "129/163historical scoped native storage/specialized project-row baselines within238projects(75non-storage). Aura and Unity are tested compatibility rows with canonical Neo4j/Holo identities, not additional HyperDrive admission. Not129hosted/all-interface/unique-provider/current-graph certifications;34remaining rows include account-gated/covered/obsolete/specialized entries.",
+    "retainedNativeRegistry": {
+      "asOfUtc": "2026-11-29T01:04:23.624Z",
+      "documentedNativeBaseline": 129,
+      "hashBoundNativeReports": 129,
+      "missingNativeRegistryEntries": 0,
+      "reconciledThisBatch": 19,
+      "reconciledTotal": 70,
+      "reconciledTarget": 70,
+      "backendReruns": 0,
+      "newProviderCredit": 0,
+      "currentSharedGraphAccepted": false
+    },
+    "faunaNative": {
+      "done": 52,
+      "total": 52,
+      "source": "8c8612da31e154d7a088d0ece80a7557054a246d",
+      "run": 46195023225,
+      "cleanupVerified": true,
+      "hostedAccepted": false
+    },
+    "flyioNative": {
+      "done": 52,
+      "total": 52,
+      "providerKeyModes": 2,
+      "source": "bc170cb6941995c364d84acf73d40c8bfbf6e3c4",
+      "run": 46196363775,
+      "cleanupVerified": true,
+      "hostedAccepted": false
+    },
+    "denoNative": {
+      "done": 52,
+      "total": 52,
+      "providerKeyModes": 2,
+      "source": "ef5a70ae48ed9155afe65cb5d22e59cfbd491416",
+      "run": 46198707620,
+      "nativeKvRows": 0,
+      "cleanupVerified": true,
+      "hostedAccepted": false
+    },
+    "auraNative": {
+      "done": 52,
+      "total": 52,
+      "providerKeyModes": 2,
+      "source": "76589b623dce004b10c9ff1380da2d99cdc293b6",
+      "run": 46202018213,
+      "nativeDataNodes": 0,
+      "nativeRelationships": 0,
+      "requiredSchemaMarkers": 1,
+      "cleanupVerified": true,
+      "hostedAccepted": false,
+      "newProviderIdentity": false
+    },
+    "zillizNative": {
+      "done": 52,
+      "total": 52,
+      "providerKeyModes": 2,
+      "source": "06d09a8db363ab5fefb51f0087e5c992b7dc5e97",
+      "run": 46203812436,
+      "nativeRows": 0,
+      "cleanupVerified": true,
+      "hostedAccepted": false
+    },
+    "nileNative": {
+      "done": 0,
+      "total": 52,
+      "status": "blocked-first-party-native-engine-client-protocol",
+      "run": 46205454787,
+      "cleanupVerified": true,
+      "hostedAccepted": false
+    },
+    "holoUnityNative": {
+      "done": 52,
+      "total": 52,
+      "providerKeyModes": 2,
+      "source": "68ea2f573235371c2d870a20e094f08cd4460389",
+      "core": "2d0765b35425210626e05b822b8fc87de568231b",
+      "run": 46209140460,
+      "cleanupVerified": true,
+      "newProviderIdentity": false,
+      "androidDeviceAccepted": false,
+      "hostedAccepted": false,
+      "combinedCompiler": {
+        "run": 46210319022,
+        "source": "6cffaeee172cb8d192a4f51fc0c33007faa7dd13",
+        "core": "15ee147ff6b0a2c10c225b4a87afb61149290fd0",
+        "passed": true,
+        "backendCalls": 0,
+        "nativeTests": 0,
+        "cleanupVerified": true
+      }
+    }
+  },
+  "portal": {
+    "inventory": {
+      "done": 45,
+      "total": 45,
+      "meaning": "Current source surfaces reconciled with retained reports, not45completed screens."
+    },
+    "fullyAccepted": false,
+    "latestSelectedNativeBrowser": {
+      "done": 23,
+      "total": 23,
+      "runs": {
+        "recovery": 46123580498,
+        "populatedMapLauncher": 46126474607,
+        "providerMigration": 46130012906,
+        "onet": 46133501110,
+        "holonDiff": 46136436169,
+        "populatedGeoLayers": 46142470160,
+        "mapRenderer": 46146049497,
+        "mapVisit": 46152223451,
+        "clanOwnerRemoval": 46153889539,
+        "clanSelfLeave": 46156859773,
+        "walletCreation": 46167179266,
+        "populatedRecords": 46168017544,
+        "walletDashboard": 46171578956,
+        "apiHealth": 46173120072,
+        "populatedEggs": 46176813187,
+        "competition": 46177145208,
+        "durableEggTabs": 46180224492,
+        "signup": 46181100074,
+        "populatedActivity": 46187144962,
+        "celestialMap": 46187793831
+      },
+      "scope": "Accepted representative new cohort only; open per-surface, hosted, device, paid and AI flows remain separate. Not whole-portal completion."
+    },
+    "sdkDelivery": {
+      "done": 3,
+      "total": 3,
+      "run": 46125573999,
+      "versions": {
+        "web4": "2.0.18 Gite4f78d8e",
+        "web5": "1.0.8 Git5266ed88",
+        "web6": "2.1.2 Gited3843bd"
+      },
+      "web4BodyBinding": {
+        "sdk": "e4f78d8e1f1dbbae55c67532bc943b4cfe80ca04",
+        "run": 46159783238,
+        "wireChecks": {
+          "done": 4,
+          "total": 4
+        },
+        "sourceUnitRequestShapes": 8,
+        "scalarBindings": 6,
+        "typedWalletDto": true,
+        "web5Web6AssetBlobsUnchanged": true,
+        "npmPublished": false,
+        "hostedAccepted": false
+      }
+    },
+    "onode": {
+      "acceptedNativeConfigurationAndRouting": 45257965206,
+      "newSelectedNodeUiStateUnit": true,
+      "publishedServiceLifecycleAndPeers": "open"
+    },
+    "remaining": "Per-surface CURRENT_ACCEPTANCE remaining column applies: admitted AI/provider sessions, real signup/activation email, paid billing, published ONODE peers/lifecycle, Holon Diff status-specific cryptographic history, public-catalogue app-labelled place visits, populated/minted GeoNFT and real tiles/Unity/device/remote map runtime, plus remaining enabled actions and hosted gates.",
+    "latestSelectedApiContract": {
+      "done": 1,
+      "total": 1,
+      "run": 46132041520,
+      "scope": "Cold OAPP detail missing-record result through real SDK/native API; not a new screen"
+    },
+    "onet": {
+      "done": 1,
+      "total": 1,
+      "run": 46133501110,
+      "scope": "Real reads and local start/stop; peer/broadcast/HoloNET/hosted remain open"
+    },
+    "holonDiff": {
+      "done": 1,
+      "total": 1,
+      "run": 46136436169,
+      "scope": "Cold history, real two metadata publications, populated comparison, distinct stored-ID seal dispatch and close",
+      "specificSealStatusOrCryptographicVerificationAccepted": false
+    },
+    "mapGeo": {
+      "done": 1,
+      "total": 1,
+      "run": 46142470160,
+      "scope": "Real visible/hidden hotspot and linked root quest creation/readback plus OPORTAL layer status and close",
+      "populatedGeoNftOrRendererOrUnityAccepted": false
+    },
+    "mapRenderer": {
+      "done": 1,
+      "total": 1,
+      "run": 46146049497,
+      "actions": 9,
+      "scope": "Actual MapLibre/WebGL2 camera/selection/rendered highlight and disposal using one API/native Mongo location; no public tiles/remote runtime/Unity/hosted acceptance"
+    },
+    "mapSearchContracts": {
+      "done": 3,
+      "total": 3,
+      "run": 46151924276,
+      "scope": "Actual SDK JSON REST, actual source-proto Grpc.Net.Client and GraphQL, one-match/no-match/identity; existing Wizard admission; not a screen or MCP/hosted acceptance"
+    },
+    "mapVisit": {
+      "done": 1,
+      "total": 1,
+      "run": 46152223451,
+      "scope": "One actual UI visit, saved acknowledgement, independent private history/stats and normal close; not physical place karma"
+    },
+    "mapPurpose": {
+      "done": 1,
+      "total": 1,
+      "run": 46153459167,
+      "scope": "Actual delivered SDK JSON-string purpose, saved raw acknowledgement and independent private stored purpose; separate API contract"
+    },
+    "clanOwnerRemoval": {
+      "done": 1,
+      "total": 1,
+      "run": 46153889539,
+      "scope": "Owner UI member removal, independent stored membership/owner and normal close; self-leave separate"
+    },
+    "clanSelfLeave": {
+      "done": 1,
+      "total": 1,
+      "run": 46156859773,
+      "firstFailure": 46154472548,
+      "scope": "Ordinary member UI self-leave, no owner controls, independent membership/owner and authenticated ModifiedByAvatarId, normal close; historical audit untouched"
+    },
+    "clanActorSourceCompiler": {
+      "done": 1,
+      "total": 1,
+      "run": 46156654176,
+      "scope": "Actual shipping MCP tools against exact paired Core; compiler-only, no native MCP/GraphQL/gRPC or hosted actor certification"
+    },
+    "buildDependencies": {
+      "date": "2026-11-28",
+      "nativeBuilds": {
+        "done": 2,
+        "total": 2,
+        "run": 46162661048,
+        "androidCompile": true,
+        "iosCompile": true,
+        "overallRunSucceeded": false,
+        "archiveUpload": "blocked by GitHub artifact quota",
+        "androidOwnedCleanup": true,
+        "iosOwnedCleanupObserved": false,
+        "iosCleanupWiringCorrected": true
+      },
+      "migration": {
+        "run": 46162309165,
+        "passed": true,
+        "auditVulnerabilities": 0,
+        "ownedCleanup": true
+      },
+      "sdkTooling": {
+        "run": 46163753395,
+        "done": 3,
+        "total": 3,
+        "esbuild": "0.25.12",
+        "ownedCleanup": true,
+        "sdkAssetsUnchanged": true
+      },
+      "mobileLocked": {
+        "tar": "7.5.24",
+        "glob": "14.0.6",
+        "minimatch": "11.0.9"
+      },
+      "deviceAccepted": false,
+      "storeSigned": false,
+      "hostedAccepted": false,
+      "localInstallOrOutputCreated": false,
+      "portalDev": "9dcdeefc1bcc1eea6d8aa44d7b7dbc8471b6c584"
+    },
+    "selectedLiteralSdkCalls": {
+      "done": 47,
+      "total": 47,
+      "web4": 40,
+      "web5": 7,
+      "scope": "Source-call name inventory against actual pinned SDK modules; not endpoint DTO/backend or whole-screen acceptance"
+    },
+    "walletCreation": {
+      "date": "2026-11-28",
+      "source": "6ad1988966ee1b08d4b09ef1b3e1d49c5265bc34",
+      "core": "e1e8e90a63bdf35442ec0f8210aab3f84c73d30a",
+      "integratedCore": "eba66ebad681d69d0ee2db34ea07ff2f655a8d14",
+      "preservedPeerCore": "7a688c64549523ddd7aa225ae67b8491abb21e20",
+      "portal": "9dcdeefc1bcc1eea6d8aa44d7b7dbc8471b6c584",
+      "image": "sha256:8b34f2bb4a34fb1d7a8b114e3b021db84e3d2d756f499bf865d010bbc62b659c",
+      "run": 46167179266,
+      "done": 1,
+      "total": 1,
+      "checks": {
+        "actualBrowser": true,
+        "actualDeliveredSdk": true,
+        "realSolnetKeyGeneration": true,
+        "realMongoPersistence": true,
+        "unsupportedProviderCannotAddWallet": true,
+        "independentReadback": true,
+        "normalClose": true
+      },
+      "artifact": {
+        "id": 15271889114,
+        "bytes": 6059,
+        "sha256": "de8a6187dfb734167bd9247ae8d7c38c0f20c627d70180904c4c6fcf89f807fc"
+      },
+      "cleanup": {
+        "ownedContainersAbsent": true,
+        "ownedNetworkAbsent": true,
+        "ephemeralDatabaseVolumesRemoved": true,
+        "web5ProcessStopped": true,
+        "web5DnaAbsent": true
+      },
+      "nativeRpcOrMoneyTransfer": false,
+      "hosted": false,
+      "allWalletInterfacesAccepted": false,
+      "sourceContracts": {
+        "run": 46164766014,
+        "done": 2,
+        "total": 2,
+        "skipped": 0,
+        "providerMocks": false,
+        "backendCalls": 0,
+        "ownedCleanup": true
+      }
+    },
+    "recordBrowserAndSearch": {
+      "date": "2026-11-28",
+      "run": 46168017544,
+      "done": 2,
+      "total": 2,
+      "portal": "50807ab65b8eae19a29e54f6529d7d33ffffacd2",
+      "web5Source": "f6d4d602706b790aa9f33375253ed3bb29530644",
+      "core": "c0e8f2b8e0ffee1a3e8993db5b068ff26ed6c1d8",
+      "star": "bda2d2a8f9a3d2177cadf202771756d9cfb9f333",
+      "web4Source": "fbea95eb33b67bfa1dc11d6a2b6c15bc9a7d7717",
+      "image": "sha256:f5cca6cd4781834468545a5ec2e24e50e1d7a34e3f2511a5e7d8b1a8eda8cabb",
+      "checks": {
+        "actualTypedRecords": true,
+        "actualSecondOappPublication": true,
+        "storedIdDiffersFromStarnetId": true,
+        "populatedBrowserDetailAndFilter": true,
+        "holonSearch": true,
+        "oappStableIdentityDetailHandoff": true,
+        "normalCloses": true
+      },
+      "artifact": {
+        "id": 15273065090,
+        "bytes": 3395,
+        "sha256": "2e834e229bfc6bc1aa381d67e32788482e2910e25cd1fec7d7f640f488f8ea78"
+      },
+      "cleanup": {
+        "ownedContainersAbsent": true,
+        "ownedNetworkAbsent": true,
+        "ephemeralDatabaseVolumesRemoved": true,
+        "web5ProcessStopped": true,
+        "web5DnaAbsent": true
+      },
+      "apiGracefulExit": 0,
+      "web5GracefulExit": 0,
+      "cqlOrCurrentMergedGraphAccepted": false,
+      "hosted": false,
+      "localOutputCreated": false
+    },
+    "walletDashboard": {
+      "date": "2026-11-28",
+      "run": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46171578956",
+      "done": 1,
+      "total": 1,
+      "source": "bf5dd313a517e02454b2b9867bd9f147c472a46c",
+      "portal": "cf5150e9807cf39d03a6119db5cf6f2ebde2f6bf",
+      "image": "sha256:91b7c3c0532af08abe3dc385c0f426187407ab26fde57bf733270f1ca5ab0787",
+      "artifact": {
+        "id": 15274360401,
+        "bytes": 6177,
+        "sha256": "dfe314ad9847aee65c2ae0400ae2f98496e20acbca0b5a46435371889a0a544c"
+      },
+      "checks": [
+        "Real missing-avatar wallet read remains an error with legacy test-data flag enabled",
+        "Actual UI native Solana wallet creation and persisted readback",
+        "One post-create wallet summary refresh; exactly two total including initial",
+        "Delayed actual initial zero-count response cannot overwrite new count one",
+        "Normal popup close"
+      ],
+      "cleanup": {
+        "ownedContainersAbsent": true,
+        "ownedNetworkAbsent": true,
+        "ephemeralDatabaseVolumesRemoved": true,
+        "web5ProcessStopped": true,
+        "web5DnaAbsent": true
+      },
+      "apiGracefulExit": 0,
+      "sharedAtlasOperations": 0,
+      "hosted": false,
+      "allWalletProvidersAccepted": false,
+      "localOutputCreated": false
+    },
+    "apiHealth": {
+      "date": "2026-11-28",
+      "run": 46173120072,
+      "done": 1,
+      "total": 1,
+      "source": "bf5dd313a517e02454b2b9867bd9f147c472a46c",
+      "portal": "d81b1cf71c6716eb7c7669c9106501dccfcae8d4",
+      "image": "sha256:91b7c3c0532af08abe3dc385c0f426187407ab26fde57bf733270f1ca5ab0787",
+      "checks": [
+        "Actual owned WEB4 HTTP200 healthy JSON and displayed status/latency",
+        "Seven service cards: one healthy, two network-isolated unavailable, four unsupported endpoints",
+        "One explicit manual refresh, exactly two real WEB4 health responses",
+        "Auto-poll activation then normal close resets poll/check controls"
+      ],
+      "artifact": {
+        "id": 15274676711,
+        "bytes": 6066,
+        "sha256": "e3e67e3c2161e31d788f2376654367a3674d80c19c26a306ab5409013e79a351"
+      },
+      "cleanup": {
+        "ownedContainersAbsent": true,
+        "ownedNetworkAbsent": true,
+        "ephemeralDatabaseVolumesRemoved": true,
+        "web5ProcessStopped": true,
+        "web5DnaAbsent": true
+      },
+      "apiGracefulExit": 0,
+      "externalApiRequestsDispatched": 0,
+      "hosted": false,
+      "allProvidersHealthAccepted": false,
+      "failedAttempt": {
+        "run": 46172571598,
+        "artifact": 15274437491,
+        "bytes": 4759,
+        "sha256": "680a7d88a26ef892ef7f41f5afbdc9c3ee1deb583d9e009ffa66181404f333f7",
+        "cleanup": {
+          "Web4FullPackage/cleanup.json": {
+            "ownedContainerAbsent": true,
+            "dataWrites": 0
+          },
+          "Web4CombinedStartup/cleanup.json": {
+            "ownedContainersAbsent": true,
+            "ownedNetworkAbsent": true,
+            "ephemeralDatabaseVolumesRemoved": true,
+            "web5ProcessStopped": true,
+            "web5DnaAbsent": true
+          }
+        }
+      },
+      "localOutputCreated": false
+    },
+    "publicBrowserChecks": {
+      "date": "2026-11-28",
+      "portal": "d81b1cf71c6716eb7c7669c9106501dccfcae8d4",
+      "run": 46172016710,
+      "targets": [
+        {
+          "target": "dev",
+          "passed": 203,
+          "failed": 0,
+          "flaky": 0,
+          "skipped": 80,
+          "durationMs": 316384.221
+        },
+        {
+          "target": "checkout",
+          "passed": 203,
+          "failed": 0,
+          "flaky": 0,
+          "skipped": 80,
+          "durationMs": 392412.087
+        }
+      ],
+      "summaries": 2,
+      "ownedCleanupPassed": 2,
+      "defaultArchivesUploaded": 0,
+      "testsRemainRequired": true,
+      "mobile": {
+        "run": 46172016769,
+        "compiled": 2,
+        "total": 2,
+        "ownedCleanup": 2
+      },
+      "newSignedInAcceptance": false,
+      "localOutputsCreated": false
+    },
+    "populatedEggs": {
+      "date": "2026-11-28",
+      "run": 46176813187,
+      "done": 1,
+      "total": 1,
+      "source": "effff10fcdd58397424749ebfbe856202ede232e",
+      "core": "6185a5317dd26cee6e76812a03ebe274659f35ee",
+      "image": "sha256:b055efa05df5c09a354f38eb5e40be73f28f24d3e656bae2a8bf4445834d8da0",
+      "portal": "d81b1cf71c6716eb7c7669c9106501dccfcae8d4",
+      "checks": [
+        "Actual owned API egg discovery persisted",
+        "Native collectible hatch returns EGG_NOT_HATCHABLE without mutation",
+        "Native shipping settings writer creates eligible owned hatchable record",
+        "Actual UI hatch acknowledged once and independently read back through native settings manager",
+        "Populated My/All tabs and normal close",
+        "Invalid persisted collection surfaces real API/UI read error with legacy test-data flag enabled"
+      ],
+      "artifact": {
+        "id": 15275792220,
+        "bytes": 6068,
+        "sha256": "6480204498ea139ce250e7beb7a5f0c10d831b0cf7fe0dc73e5dac2727b72649"
+      },
+      "cleanup": {
+        "ownedContainersAbsent": true,
+        "ownedNetworkAbsent": true,
+        "ephemeralDatabaseVolumesRemoved": true,
+        "web5ProcessStopped": true,
+        "web5DnaAbsent": true
+      },
+      "apiGracefulExit": 0,
+      "hosted": false,
+      "eggQuestsAndLeaderboardAccepted": false,
+      "sharedAtlasOperations": 0,
+      "localOutputCreated": false
+    },
+    "competition": {
+      "date": "2026-11-28",
+      "run": 46177145208,
+      "done": 1,
+      "total": 1,
+      "portal": "acfbbfcea7a9950028f519374076d8900b855c10",
+      "web5Source": "f6d4d602706b790aa9f33375253ed3bb29530644",
+      "core": "c0e8f2b8e0ffee1a3e8993db5b068ff26ed6c1d8",
+      "star": "bda2d2a8f9a3d2177cadf202771756d9cfb9f333",
+      "web4Source": "fbea95eb33b67bfa1dc11d6a2b6c15bc9a7d7717",
+      "image": "sha256:f5cca6cd4781834468545a5ec2e24e50e1d7a34e3f2511a5e7d8b1a8eda8cabb",
+      "checks": [
+        "Actual persisted discovery projects an earned Yearly EggCollection rank",
+        "Actual Wizard publishes a real registration tournament",
+        "Populated leaderboard/My Rank/tournament tabs",
+        "Exactly one real UI registration and independent API membership/count readback",
+        "Competition filter changes reload rank/tournament headers",
+        "Manual tournament refresh has one tournament request, no duplicate summary read",
+        "Normal close"
+      ],
+      "actorRole": "Owned fixture avatar upgraded to Wizard by native isolated bootstrap; no ordinary-role join certification",
+      "artifact": {
+        "id": 15275949217,
+        "bytes": 3497,
+        "sha256": "47cd5382847e9208fc825b9bf62d852355d34d69c5628cb39bc20c59c84354fe"
+      },
+      "cleanup": {
+        "ownedContainersAbsent": true,
+        "ownedNetworkAbsent": true,
+        "ephemeralDatabaseVolumesRemoved": true,
+        "web5ProcessStopped": true,
+        "web5DnaAbsent": true
+      },
+      "apiGracefulExit": 0,
+      "web5GracefulExit": 0,
+      "hosted": false,
+      "currentWholeGraphAccepted": false,
+      "localOutputCreated": false
+    },
+    "durableEggTabs": {
+      "date": "2026-11-28",
+      "run": 46180224492,
+      "done": 1,
+      "total": 1,
+      "source": "46f69418704a74a5c5212fca5277a9b9b5caeb5c",
+      "core": "17a22e33cd7bc76cc6d27d65b449a3cd16be27db",
+      "image": "sha256:6491bd5701b21e058d25941d0e170c0c6a05a0d5156ddb745c2db1186f008aad",
+      "portal": "5309f282259f4a56938637666b331ad82102aa37",
+      "checks": [
+        "Native public writers persist owner-scoped quests and leaderboard through real Holon settings",
+        "Fresh native manager reads persisted active quest and stored score",
+        "Actual UI/API returns one active quest, excludes stored inactive quest, shows persisted progress",
+        "Actual leaderboard API/UI matches real owner identity, stored rank one and score75",
+        "Normal close"
+      ],
+      "artifact": {
+        "id": 15277456076,
+        "bytes": 6064,
+        "sha256": "be0a3d3829b246307bca35939534a01016b2679fbfbb88172a1b605e108cc0f5"
+      },
+      "cleanup": {
+        "ownedContainersAbsent": true,
+        "ownedNetworkAbsent": true,
+        "ephemeralDatabaseVolumesRemoved": true,
+        "web5ProcessStopped": true,
+        "web5DnaAbsent": true
+      },
+      "apiGracefulExit": 0,
+      "hosted": false,
+      "questRewardIssuanceOrGameCallbacksAccepted": false,
+      "sharedAtlasOperations": 0,
+      "localOutputCreated": false
+    },
+    "signupVerification": {
+      "date": "2026-11-28",
+      "run": 46181100074,
+      "done": 1,
+      "total": 1,
+      "source": "effff10fcdd58397424749ebfbe856202ede232e",
+      "image": "sha256:b055efa05df5c09a354f38eb5e40be73f28f24d3e656bae2a8bf4445834d8da0",
+      "portal": "20b68d54e776fe25912e1e86196165dbb663b1ed",
+      "checks": [
+        "Actual guest Beam In to Sign Up navigation and visible consent label",
+        "Exactly one actual UI registration and successful visible feedback",
+        "Real token read only from owned native Mongo in memory",
+        "Standard backend verification path and explicit true acknowledgement",
+        "Portal-home return and first password login to same persisted avatar identity"
+      ],
+      "artifact": {
+        "id": 15277249194,
+        "bytes": 5989,
+        "sha256": "ef8baaa0238c45d1358101ee044fb188719e6575e60fb7f822a8967770edc4ec"
+      },
+      "cleanup": {
+        "ownedContainersAbsent": true,
+        "ownedNetworkAbsent": true,
+        "ephemeralDatabaseVolumesRemoved": true,
+        "web5ProcessStopped": true,
+        "web5DnaAbsent": true
+      },
+      "apiGracefulExit": 0,
+      "emailDelivery": false,
+      "founderActivation": false,
+      "hosted": false,
+      "precreatedSignupAvatar": false,
+      "localOutputCreated": false
+    },
+    "populatedActivity": {
+      "done": 2,
+      "total": 2,
+      "run": 46187144962,
+      "report": "OPORTAL_POPULATED_ACTIVITY_2026-11-28.json",
+      "hosted": false,
+      "allChainTransactionsAccepted": false
+    },
+    "celestialMap": {
+      "done": 1,
+      "total": 1,
+      "run": 46187793831,
+      "report": "OPORTAL_CELESTIAL_ACCEPTANCE_2026-11-28.json",
+      "currentSharedGraphAccepted": false,
+      "hosted": false,
+      "currentGraphCompiler": {
+        "run": 46188730840,
+        "source": "a264e9d623938a3d5ba21268129c75907f5b8502",
+        "artifact": 15280967477,
+        "bytes": 384,
+        "sha256": "00083fdc5c1d595a6b18a431728b4b22fcc368d95ddb57d643a3f9ca7d563afc",
+        "starApiCompilerPassed": true,
+        "ownedIgnoredOutputsCleaned": true,
+        "ownedCacheAbsent": true,
+        "backendCalls": 0,
+        "nativeTransportAcceptance": false,
+        "hostedAcceptance": false
+      }
+    },
+    "latestDeploymentReadback": {
+      "source": "b2cc2c4c2711a11bee6d17d3f751df69b745c8af",
+      "deploymentCheck": "success",
+      "assetUrl": "https://dev.oportal.oasisomniverse.one/assets/js/celestial-map-modal.js?v=b884ac730394",
+      "assetSha256": "b884ac7303944ccfc8b40c942ccfd563db07c18b9a670ddd92d6debf8fd70233",
+      "assetVerifiedPreviously": true,
+      "publicSuiteRerun": false
+    }
+  },
+  "hyperdrive": {
+    "releaseGates": "open",
+    "allProviderAutomaticReliabilityVerified": false,
+    "protectedDeliveriesUntouched": [
+      535,
+      543
+    ],
+    "sharedAtlasTestOperations": 0
+  },
+  "activeWork": [
+    {
+      "item": "App-labelled natural-place visits",
+      "branch": "work/gpt-oportal-map-integration",
+      "source": "b0c2f5a6a5cda64b607594096189d4f02833a18b",
+      "core": "18dad5ae096288129097a29352de4e010e335c4e",
+      "unity": "7e9e3490ce9658e9543dfab6f103120683c76025",
+      "status": "Source-only: real public catalogue46140605906timeout/46141372411upstream failure; no visit/karma credit or source promotion."
+    }
+  ],
+  "ownerActions": {
+    "new": [],
+    "existing": [
+      "A1/A2/API-SURFACE-PUBLISH npm account/trusted-publisher access",
+      "OPORTAL-CI1 approved dedicated signed-in credential custody; shared Atlas limits still apply",
+      "MIDEN-HOSTED1 persistent hosted backend/signing custody"
+    ],
+    "source": "Docs/WIP/Release and Status/ACTIONS-FOR-DAVID.md"
+  },
+  "cleanup": {
+    "localRuntimeDownloadEnvironmentBuildDatabaseOutputsCreated": false,
+    "ownedTemporaryIndexesObserved": 0,
+    "lastObservedFreeGiB": 34.7,
+    "freeSpaceReclamationClaimed": false,
+    "cloudOwnedContainersDatabasesVolumesBrowserCachesAndBootstrapOutputsRemoved": true,
+    "compactEvidenceInspectedInMemory": true,
+    "scope": "Accepted wallet46167179266and failed46166721547 compact receipts inspected in RAM: all5Startup cleanup flags true. First46166062378teardown remains failed. Image cleanup46166889254verified exact version absent. No local install/download/environment/runtime/build/database/results.",
+    "unusedOwnedImageRemoved": {
+      "date": "2026-11-28",
+      "run": 46166889254,
+      "digest": "sha256:29ded2ab7f82adbfec0400bb7caa16050524f507f254fe4ac84d7518e732aeaa",
+      "onlyTag": "04af18bc9e30169cfd60bfc7237df76069fc59e0",
+      "versionId": 1654558264,
+      "removed": true,
+      "absenceVerified": true,
+      "acceptedImagesTouched": false,
+      "laptopReclaimedBytesClaimed": 0,
+      "credentialNote": "Local metadata request403; existing repository package-write job token completed exact deletion. No new credential or owner action."
+    },
+    "latestOwnedVerification": {
+      "utc": "2026-11-28T20:59:23.768Z",
+      "freeDisk": "33GiB",
+      "ownedTemporaryIndexDirectories": 0,
+      "localBuildDownloadEnvironmentDatabaseOutputsCreated": false,
+      "starCompilerOutputsAndCacheRemoved": true,
+      "nativeCelestialCleanupFlags": 5,
+      "nativeActivityCleanupFlags": 5,
+      "sharedAtlasOperations": 0
+    }
+  },
+  "documents": {
+    "status": "Docs/WIP/HyperDrive-Providers/CURRENT_STATUS.md",
+    "matrix": "Docs/WIP/HyperDrive-Providers/PROVIDER_MATRIX.md",
+    "releaseGates": "Docs/WIP/HyperDrive-Providers/HYPERDRIVE_V2_CURRENT_RELEASE_GATES.md",
+    "portal": "https://github.com/NextGenSoftwareUK/OPORTAL-JS/blob/dev/Docs/WIP/CURRENT_ACCEPTANCE.md",
+    "mapGuides": {
+      "sdkSource": "3e8d07c3efc46f67b134b1ce750295e8f8ed9c8b",
+      "docsMain": "a6773f5e681c8ff04512adf84e3e2f5247c5151a",
+      "learnMain": "3efe5dcba76c30dd357436c1ee58c14eb4bd5abd",
+      "staticLiveChecks": {
+        "done": 2,
+        "total": 2,
+        "scope": "Each page HTTP200, actual methods/source references present; no browser/API/device certification"
+      }
+    }
+  },
+  "completedPendingIntegration": [],
+  "asOfUtc": "2026-11-29T01:17:21.420Z",
+  "sourceIntegration": {
+    "preservedPeer": "edc68d6e155f52faf6704cb04fd93a148d9632cc",
+    "preservedPeerCore": "a784031cd8913bf6194727dc7f9fb49145967b63",
+    "core": "2c9547f6b8c33e91ab326ed802ef36ada48a5c82",
+    "qualifiedEggCore": "17a22e33cd7bc76cc6d27d65b449a3cd16be27db",
+    "eggManagerBlobMatchesNativeProof": true,
+    "compiler": {
+      "run": 46182239328,
+      "source": "1001a96e9d7746e01a468a7a073729aaf792f1a8",
+      "artifact": 15278475545,
+      "bytes": 376,
+      "sha256": "7dbfb490ea7393da6d864a3f3ea30ee4eb47ab413d5f3274b8a377e373f742cb",
+      "backendCalls": 0,
+      "passed": true,
+      "ownedOutputsAndCacheRemoved": true
+    },
+    "portalDev": "1ba3b45b4a31b03baa9152ede0a7b4a5f620019e",
+    "status": "This batch delivers the verified Core merge and accepted signup/durable-tab controls/docs; frozen/native/hosted boundaries remain explicit."
+  },
+  "latestScopedContinuation": {
+    "sourceBase": "1fd90cbdf7869123a496ce8adbcee42d3b83b975",
+    "currentCore": "26599390a1214504e97f3af4c2ff746c42509531",
+    "onodeCore": "1f6cb6f9e8ac9240188f2da7650ff6a150004712",
+    "star": "d304d67cd4183d402da07421cbce6255425b3e13",
+    "preservedPeer": "0aec884d7f6e7c5d8826562fda0eadc4cec8dc59",
+    "portalNativeSource": "77f49696fef2e5e5a359f133870c0b49a7934a3d",
+    "portalReadyMerge": "926dd70ab926e177d414e2eb0fb445de16e91b0e",
+    "portalDev": "301aff7de424abdd34f0d4dfc28ce67a696f0211",
+    "portalDevNextEligibleUtc": "2026-11-28T21:10:14.866Z",
+    "compiler": {
+      "run": 46188730840,
+      "source": "a264e9d623938a3d5ba21268129c75907f5b8502",
+      "artifact": 15280967477,
+      "bytes": 384,
+      "sha256": "00083fdc5c1d595a6b18a431728b4b22fcc368d95ddb57d643a3f9ca7d563afc",
+      "starApiCompilerPassed": true,
+      "ownedIgnoredOutputsCleaned": true,
+      "ownedCacheAbsent": true,
+      "backendCalls": 0,
+      "nativeTransportAcceptance": false,
+      "hostedAcceptance": false
+    },
+    "scope": "Qualified celestial persistence/controller source and activity/celestial browser controls, plus11retained native registry receipts. This source batch preserves peer CQL. Running deployment and current hosted/native whole-graph acceptance remain separate."
+  }
+}

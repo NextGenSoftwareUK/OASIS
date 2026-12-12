@@ -1,0 +1,26 @@
+name: Qualify Cloudflare D1 native local transport
+on:
+  push:
+    branches: [work/gpt-cloudflare-d1-native, work/mira-track4]
+    paths:
+      - .github/workflows/qualify-cloudflare-d1-native.yml
+      - .github/workflows/d1-native-storage.yml
+      - Scripts/TestHosts/run_d1_native.py
+      - Scripts/TestHosts/d1_native_server.mjs
+      - Providers/Cloud/NextGenSoftware.OASIS.API.Providers.CloudflareD1OASIS/**
+      - Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.CloudflareD1OASIS.IntegrationTests/**
+permissions:
+  contents: read
+concurrency:
+  group: cloudflare-d1-runtime-native
+  cancel-in-progress: true
+jobs:
+  native:
+    uses: ./.github/workflows/d1-native-storage.yml
+    with:
+      source: ${{ github.sha }}
+      lifecycle_only: false
+      core_only: false
+      deletion_only: ${{ github.ref_name != 'work/mira-track4' }}
+      native_data_only: ${{ github.ref_name == 'work/mira-track4' }}
+    secrets: inherit

@@ -21,7 +21,7 @@ namespace NextGenSoftware.OASIS.API.Providers.TigrisOASIS
     /// <summary>
     /// Stores OASIS avatars and holons as objects in a Tigris bucket through Tigris's S3-compatible API (AWS SDK for .NET).
     /// </summary>
-    public class TigrisOASIS : KeyValueStorageProviderBase, IOASISDBStorageProvider
+    public partial class TigrisOASIS : KeyValueStorageProviderBase, IOASISDBStorageProvider
     {
         public TigrisOASIS(string accessKey, string secretKey, string bucketName = "oasis-holons", string endpoint = "https://fly.storage.tigris.dev")
             : this(new S3ObjectBackend(CreateClient(accessKey, secretKey, endpoint), bucketName))

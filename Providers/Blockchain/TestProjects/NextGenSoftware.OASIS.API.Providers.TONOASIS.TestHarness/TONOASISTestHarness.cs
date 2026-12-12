@@ -20,6 +20,13 @@ namespace NextGenSoftware.OASIS.API.Providers.TONOASIS.TestHarness
             Console.WriteLine($"      name    : {provider.ProviderName}");
             Console.WriteLine($"      type    : {provider.ProviderType.Value}");
 
+            // A writable disposable sandbox gets a real save and load round trip.
+            if (Environment.GetEnvironmentVariable("TONOASIS_WRITABLE") == "1")
+            {
+                await global::NextGenSoftware.OASIS.Providers.TestHarnessSupport.LocalChainRoundTrip.RoundTripAsync(provider);
+                return;
+            }
+
             var activated = await provider.ActivateProviderAsync();
             Console.WriteLine(activated.IsError
                 ? $"FAIL  activate: {activated.Message}"

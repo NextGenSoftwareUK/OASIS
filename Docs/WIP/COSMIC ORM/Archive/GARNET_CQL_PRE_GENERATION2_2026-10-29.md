@@ -86,4 +86,4 @@ recovery and FailOnRecoveryError. External default Garnet endpoints do not there
 inherit conditional-write certification; configuration/atomicity admission remains
 a separate production gate. A completed checkpoint profile does not prove AOF,
 uncheckpointed crash durability, full LINQ or HyperDrive replication.
-[All resources, dependency versions and cleanup](ENVIRONMENT_AND_CLEANUP_LEDGER.md).
+[All resources, dependency versions and cleanup](../ENVIRONMENT_AND_CLEANUP_LEDGER.md).

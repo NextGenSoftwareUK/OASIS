@@ -20,7 +20,9 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS
             bool saveChildren, bool recursive, int maxChildDepth, int initialDepth,
             IAtomicHolonWritePlan conditionalPlan = null, Guid actorId = default, CancellationToken cancellationToken = default,
             (List<IHolon> Roots, List<PlannedHolonWrite> Nodes)? capturedGraph = null, CosmicStorageIdentity expectedStorage = null,
-            MongoDB.Driver.IClientSessionHandle ambient = null)
+            MongoDB.Driver.IClientSessionHandle ambient = null,Repositories.HolonRepository.ConcreteWriteObservation concreteObservation=null,
+            Repositories.HolonRepository.ConcreteReadOwner replicaConcreteOwner=null,
+            Core.Queries.CosmicConcreteTypeWriteCapture replicaConcreteCapture=null, Action markReplicaReceiptReplay=null)
         {
             var result = new OASISResult<IEnumerable<IHolon>>();
             var prepared = false;
@@ -72,9 +74,10 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS
                     conditionalPlan is ConditionalHolonPlan {ReplicationEnrollment:not null} edit
                         ?()=>CommittedHolonReplicaPayload.Capture(new CommittedHolonReplicaRequest(edit.OperationId,edit.ReplicationEnrollment.SourceId,
                             edit.Authority,actorId,edit.Operation,responses,edit.SaveChildren,edit.Recursive,edit.MaxChildDepth,
-                            edit.ReplicationEnrollment.NativeRoutes.Count == 0 ? null : edit.ReplicationEnrollment.NativeRoutes)):null);
+                            edit.ReplicationEnrollment.NativeRoutes.Count == 0 ? null : edit.ReplicationEnrollment.NativeRoutes,
+                            Core.Queries.CosmicConcreteTypeReplicaBinding.FromCapture(concreteObservation?.Capture,conditionalPlan.Nodes.Select(node=>node.Snapshot.Id)))):null);
 
-                if (conditional != null) conditional.ExpectedStorage = expectedStorage;
+                if (conditional != null) conditional.ExpectedStorage = expectedStorage??concreteObservation?.Source.Catalog.StorageIdentity;
                 var saved = await _holonRepository.ImportAtomicAsync(entries, PreserveCreationAuditFields, preparedEntries =>
                 {
                     var acknowledgements = preparedEntries.ToDictionary(entry => entry.HolonId,
@@ -113,7 +116,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS
                         }
                     }
                     responses.AddRange(roots.Select(root=>actual[snapshots[root].Id]));
-                },ambient).ConfigureAwait(false);
+                },ambient,concreteObservation,replicaConcreteOwner,replicaConcreteCapture,markReplicaReceiptReplay).ConfigureAwait(false);
                 if (saved.IsError)
                 {
                     result = Core.Helpers.OASISResultHelper.CopyOASISResultOnlyWithNoInnerResult<bool, IEnumerable<IHolon>>(saved);

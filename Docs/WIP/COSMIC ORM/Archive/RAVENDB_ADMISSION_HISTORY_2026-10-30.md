@@ -68,7 +68,7 @@ is not fixed/certified here. Legacy HyperDrive remains documentation-only.
 
 [Official loading guide](https://ravendb.net/docs/article-page/7.0/csharp/client-api/session/loading-entities)
 / [pinned SDK](https://www.nuget.org/packages/RavenDB.Client/7.0.1)
-/ [current status](CURRENT_STATUS.md) / [resource ledger](ENVIRONMENT_AND_CLEANUP_LEDGER.md).
+/ [current status](../CURRENT_STATUS.md) / [resource ledger](../ENVIRONMENT_AND_CLEANUP_LEDGER.md).
 
 ## Client-certificate configuration verified — 30 October 2026
 

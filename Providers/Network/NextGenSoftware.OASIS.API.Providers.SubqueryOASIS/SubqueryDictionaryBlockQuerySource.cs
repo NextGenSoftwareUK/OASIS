@@ -100,7 +100,7 @@ public sealed class SubqueryDictionaryBlockQuerySource : KeyValueStorageProvider
             if (handler is null)
             {
                 var transport = (SocketsHttpHandler)NativeConnectionGuard.CreateGuardedHttpHandler();
-                transport.AllowAutoRedirect = false; transport.UseCookies = false; transport.UseProxy = false;
+                transport.AllowAutoRedirect = false; transport.UseCookies = false; transport.UseProxy = NativeConnectionGuard.AllowPrivate;
                 handler = transport;
             }
             client = new HttpClient(handler);

@@ -5,14 +5,19 @@ internal static class TestData
 {
     public const string HostUri = "https://api.devnet.solana.com";
 
-    private const string PrivateKeyBase64 =
-        "z5mQD+vgwzrmzSmrXicfY2rVgS3FTSVYWDNNdmg1SoePquZBys9GbCn5tEl8GvbzrWCHE87qoGj5f+PrmaiLew==";
+    // The devnet wallet comes from the environment, the same variables the local round-trip path and the
+    // provider test-harness workflow use: SOLANA_PRIVATE_KEY (base58 64-byte secret key) and SOLANA_PUBLIC_KEY
+    // (base58). No key is kept in source.
+    public static PublicKey PublicKey => new(RequiredEnvironmentValue("SOLANA_PUBLIC_KEY"));
+    public static PrivateKey PrivateKey => new(RequiredEnvironmentValue("SOLANA_PRIVATE_KEY"));
 
-    static readonly byte[] _privateKeyBytes = Convert.FromBase64String(PrivateKeyBase64);
-    static readonly string _privateKeyBase58 = Base58.Encode(_privateKeyBytes);
-
-    public static readonly PublicKey PublicKey = new("AfpSpMjNyoHTZWMWkog6Znf57KV82MGzkpDUUjLtmHwG");
-    public static readonly PrivateKey PrivateKey = new(_privateKeyBase58);
+    private static string RequiredEnvironmentValue(string name)
+    {
+        string value = Environment.GetEnvironmentVariable(name);
+        if (string.IsNullOrWhiteSpace(value))
+            throw new InvalidOperationException($"Set {name} to the devnet test wallet before running the Solana test harness.");
+        return value;
+    }
 }
 
 internal static class Program
@@ -188,6 +193,15 @@ internal static class Program
 
     private static async Task Main()
     {
+        var localRpc = Environment.GetEnvironmentVariable("OASIS_LOCAL_SOLANA_RPC");
+        if (!string.IsNullOrWhiteSpace(localRpc))
+        {
+            await global::NextGenSoftware.OASIS.Providers.TestHarnessSupport.LocalChainRoundTrip.RoundTripAsync(
+                    new SolanaOASIS(localRpc, Environment.GetEnvironmentVariable("SOLANA_PRIVATE_KEY"),
+                        Environment.GetEnvironmentVariable("SOLANA_PUBLIC_KEY")));
+            return;
+        }
+
         WriteInfo("=== Starting SolanaOASIS Test Harness ===");
 
 

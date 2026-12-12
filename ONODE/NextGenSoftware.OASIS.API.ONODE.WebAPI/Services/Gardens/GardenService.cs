@@ -53,7 +53,7 @@ public sealed class GardenService
     private static FilterDefinition<BsonDocument> Id(string id)=>Builders<BsonDocument>.Filter.Eq("_id",id);
     public GardenService(IConfiguration configuration,WorldscapePlaceCatalogue places)
     {
-        client=new MongoClient(SubscriptionMongoConfiguration.ConnectionString(configuration));
+        client=NextGenSoftware.OASIS.API.Core.Services.Hosting.IdleAwareMongo.Create(SubscriptionMongoConfiguration.ConnectionString(configuration));
         db=client.GetDatabase("oasis_gardens").WithWriteConcern(WriteConcern.WMajority);
         this.places=places;
         GardenRules.Configure(configuration.GetSection("Gardens:Species").Get<SeedSpecies[]>());

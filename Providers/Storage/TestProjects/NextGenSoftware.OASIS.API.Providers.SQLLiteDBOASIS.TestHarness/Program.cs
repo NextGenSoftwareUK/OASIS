@@ -22,7 +22,7 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.TestHarness
                 Name = "Bob",
                 Description = "Bob in SqlLite Provider :)",
                 CreatedDate = DateTime.Now,
-                DeletedDate = DateTime.Now,
+                DeletedDate = DateTime.UtcNow,
                 ParentHolonId = Guid.NewGuid(),
                 IsActive = true,
                 IsChanged = false,
@@ -45,6 +45,9 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.TestHarness
             }
             
             Console.WriteLine("Name: " + loadHolonResult.Result.Name);
+            Console.WriteLine("PASS Save holon");
+            Console.WriteLine(loadHolonResult.Result.Id == holonEntity.Id && loadHolonResult.Result.Name == holonEntity.Name
+                ? "PASS Load holon" : "FAIL Load holon: the loaded record differs");
 
             Console.WriteLine("Run_SaveHolonAndLoadHolon_Example-->DeActivateProvider()");
             sqlLiteDbOasis.DeActivateProvider();
@@ -79,6 +82,9 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.TestHarness
             }
             
             Console.WriteLine("Description: " + loadAvatarResult.Result.Description);
+            Console.WriteLine("PASS Save avatar");
+            Console.WriteLine(loadAvatarResult.Result.Id == avatarEntity.Id && loadAvatarResult.Result.Description == avatarEntity.Description
+                ? "PASS Load avatar" : "FAIL Load avatar: the loaded record differs");
 
             Console.WriteLine("Run_SaveAvatarAndLoadAvatar_Example-->DeActivateProvider()");
             sqlLiteDbOasis.DeActivateProvider();
@@ -112,6 +118,9 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.TestHarness
             }
             
             Console.WriteLine("Description: " + loadAvatarDetailResult.Result.Description);
+            Console.WriteLine("PASS Save avatar detail");
+            Console.WriteLine(loadAvatarDetailResult.Result.Id == avatarDetailEntity.Id && loadAvatarDetailResult.Result.Description == avatarDetailEntity.Description
+                ? "PASS Load avatar detail" : "FAIL Load avatar detail: the loaded record differs");
 
             Console.WriteLine("Run_SaveAvatarDetailAndLoadAvatarDetail_Example-->DeActivateProvider()");
             sqlLiteDbOasis.DeActivateProvider();

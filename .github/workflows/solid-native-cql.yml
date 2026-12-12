@@ -1,0 +1,126 @@
+name: SOLID native CQL on a private local Pod (Windows, DPAPI)
+on:
+  workflow_dispatch:
+  workflow_call:
+    secrets:
+      PRIVATE_SUBMODULE_PAT:
+        required: true
+  push:
+    branches: [Development, work/cosmic-cql-ton-public]
+    paths:
+      - "Providers/Network/NextGenSoftware.OASIS.API.Providers.SOLIDOASIS/**"
+      - "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.SOLIDOASIS.IntegrationTests/SolidCqlNativeTests.cs"
+      - ".github/workflows/solid-native-cql.yml"
+permissions:
+  contents: read
+jobs:
+  native-cql:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the pinned companion revisions
+        id: dependencies
+        run: |
+          libraries="$(sed -n 's/^LIBRARIES_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          holochain="$(sed -n 's/^HOLOCHAIN_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          [[ "$libraries" =~ ^[a-f0-9]{40}$ && "$holochain" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$libraries" >> "$GITHUB_OUTPUT"
+          echo "holochain=$holochain" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.holochain }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.1'
+      - name: Local Community Solid Server, a private Pod and DPAPI-protected identity, then native SOLID CQL
+        working-directory: OASIS
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          work="$RUNNER_TEMP/oasis-solid-cql"; state="$work/state"; css="$work/css"
+          mkdir -p "$state" "$css/data"
+          trap '[[ -f "$css/css.log" ]] && tail -60 "$css/css.log"' ERR
+          trap 'taskkill //F //IM node.exe >/dev/null 2>&1 || true; rm -rf -- "$work"' EXIT
+          # Same pinned server as Scripts/CI/chains/solid.sh, with the account/OIDC file configuration for private Pods.
+          (cd "$css" && npm init -y >/dev/null && npm install --no-audit --no-fund @solid/community-server@7.1.8)
+          (cd "$css" && node node_modules/@solid/community-server/bin/server.js -c @css:config/file.json -f data -p 13000 -l warn >css.log 2>&1 &)
+          for attempt in $(seq 1 60); do
+            curl -fsS -o /dev/null http://localhost:13000/.account/ && break
+            [[ "$attempt" != 60 ]] || { cat "$css/css.log"; exit 1; }; sleep 2
+          done
+          # The CSS account API steps Initialize-ReusableSolidIdentity.ps1 performs locally.
+          json() {
+            local body status
+            body="$(mktemp)"
+            # A JSON Content-Type only with a body: CSS parses any request that declares JSON, and an empty body is a 500.
+            local type=(); [[ " $* " == *" -d "* ]] && type=(-H 'Content-Type: application/json')
+            status="$(curl -sS -o "$body" -w '%{http_code}' -H 'Accept: application/json' "${type[@]}" "$@")"
+            if [[ "$status" != 2* ]]; then
+              echo "CSS account API returned $status for: ${*: -1}" >&2; cat "$body" >&2; rm -f "$body"; tail -40 "$css/css.log" >&2; return 1
+            fi
+            cat "$body"; rm -f "$body"
+          }
+          create="$(json http://localhost:13000/.account/ | jq -er .controls.account.create)"
+          token="$(json -X POST -d '{}' "$create" | jq -er .authorization)"; echo "::add-mask::$token"
+          index="$(json -H "Authorization: CSS-Account-Token $token" http://localhost:13000/.account/)"
+          password="$(openssl rand -base64 32)"; echo "::add-mask::$password"
+          json -X POST -H "Authorization: CSS-Account-Token $token" \
+            -d "$(jq -nc --arg p "$password" '{email:"cosmic-cql-demo@example.invalid",password:$p}')" "$(jq -er .controls.password.create <<<"$index")" >/dev/null
+          json -X POST -H "Authorization: CSS-Account-Token $token" -d '{"name":"oasis-cosmic-cql"}' \
+            "$(jq -er .controls.account.pod <<<"$index")" > "$work/pod.json"
+          webid="$(jq -er '.webId // empty' "$work/pod.json" || true)"
+          if [[ -z "$webid" ]]; then
+            # CSS 7 links the WebID to the account rather than returning it from Pod creation.
+            webid="$(json -H "Authorization: CSS-Account-Token $token" "$(jq -er .controls.account.webId <<<"$index")" | jq -er '.webIdLinks | keys[0]')"
+            jq --arg w "$webid" '. + {webId:$w}' "$work/pod.json" > "$work/pod2.json" && mv "$work/pod2.json" "$work/pod.json"
+          fi
+          json -X POST -H "Authorization: CSS-Account-Token $token" \
+            -d "$(jq -nc --arg w "$webid" '{name:"oasis-cosmic-cql-provider-tests",webId:$w}')" \
+            "$(jq -er .controls.account.clientCredentials <<<"$index")" > "$work/client.json"
+          jq -e '.id and .secret' "$work/client.json" >/dev/null
+          openssl rand 32 > "$work/storage-key.bin"
+          # DPAPI (CurrentUser) wrapping, exactly what the test unwraps.
+          mkdir "$work/protect"
+          cat > "$work/protect/protect.cs" <<'CS'
+          #:package System.Security.Cryptography.ProtectedData@10.0.0
+          using System.Security.Cryptography;
+          for (var i = 0; i < args.Length; i += 2)
+              File.WriteAllBytes(args[i + 1], ProtectedData.Protect(File.ReadAllBytes(args[i]), null, DataProtectionScope.CurrentUser));
+          CS
+          dotnet run --file "$work/protect/protect.cs" -- \
+            "$work/storage-key.bin" "$state/storage-key.dpapi" "$work/client.json" "$state/private-local-client.dpapi" "$work/pod.json" "$state/private-local-pod.dpapi"
+          rm -f "$work/storage-key.bin" "$work/client.json"
+          printf '{"schema":1,"owner":"cosmic-cql","demoPodName":"oasis-cosmic-cql"}' > "$state/environment.json"
+          export OASIS_SOLID_COLD_READONLY_WORK="$state"
+          project=Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.SOLIDOASIS.IntegrationTests
+          dotnet test "$project" -m:2 -nr:false -p:UseSharedCompilation=false --filter 'FullyQualifiedName~SolidCqlNativeTests' \
+            --results-directory "$work" --logger "trx;LogFileName=solid-cql.trx"
+          python - "$work/solid-cql.trx" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          c = ET.parse(sys.argv[1]).find(".//{*}Counters").attrib
+          if c["total"] != "4" or c["passed"] != "4":
+              raise SystemExit(f"Expected the four native SOLID CQL tests to pass: {c}")
+          print("native SOLID CQL passed 4/4")
+          PY

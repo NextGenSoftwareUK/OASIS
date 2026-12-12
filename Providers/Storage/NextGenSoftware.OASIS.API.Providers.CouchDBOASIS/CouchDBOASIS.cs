@@ -573,6 +573,8 @@ namespace NextGenSoftware.OASIS.API.Providers.CouchDBOASIS
                 await EnsureIndexAsync(db, "Email");
                 await EnsureIndexAsync(db, "ParentHolonId");
             }
+            // CQL pages holons natively in _id order; Mango sorts only through an index on the sort field.
+            await EnsureIndexAsync(DbHolons, "_id");
         }
 
         private async Task EnsureIndexAsync(string db, string field)

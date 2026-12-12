@@ -18,7 +18,7 @@ WEB6 is the AI Abstraction & Orchestration Layer of the OASIS Omniverse. It give
 - **Holonic BRAID shared memory** — agents across sessions share a growing library of Mermaid reasoning graphs. Over time, the network gets better at your specific problem types.
 - **Fractal holonic memory** — structured, hierarchical memory from session level all the way up to a shared planetary Earth holon, with consent-governed membrane rules controlling what propagates upward.
 - **External memory** — plug in Mem0, Zep, Letta, LangMem, Graphiti, Qdrant, or Weaviate as memory backends. WEB6 searches them all and injects the relevant context into your prompts automatically.
-- **508 MCP tools** — the entire WEB4–WEB10 stack is available directly in Cursor, VS Code, and Claude Desktop.
+- **531 MCP tools** — the entire WEB4–WEB10 stack is available directly in Cursor, VS Code, and Claude Desktop.
 
 ---
 
@@ -52,7 +52,7 @@ Add to your IDE config (`~/.cursor/mcp.json`, `.vscode/mcp.json`, or `claude_des
 
 Restart your IDE. The 512 OASIS tools now appear in the tool list.
 
-`oasis-mcp` is a stdio proxy to the hosted endpoint `https://api.web6.oasisomniverse.one/mcp`. Every tool runs server-side **as your avatar** and is **billed to your WEB4 subscription** (AI tools on measured tokens, everything else as one API request), so you need no OASIS DNA or AI provider keys. Tools that act on an avatar only accept your own avatar ID, email or username unless you are a Wizard, and bulk/administration tools are Wizard-only. You can use `OASIS_BEARER_TOKEN` instead of a username and password; see the [MCP Server README](../../../../WEB6/NextGenSoftware.OASIS.MCP.Server/README.md) for every option.
+`oasis-mcp` is a stdio proxy to the hosted endpoint `https://api.web6.oasisomniverse.one/mcp`. Every tool runs server-side **as your avatar** and is **billed to your WEB4 subscription** (AI tools on measured tokens, everything else as one API request), so you need no OASIS DNA or AI provider keys. Tools that act on an avatar only accept your own avatar ID, email or username unless you are a Wizard, and bulk/administration tools are Wizard-only. You can use `OASIS_BEARER_TOKEN` instead of a username and password; see the [MCP Server README](README.md) for every option.
 
 ---
 
@@ -356,7 +356,7 @@ curl /v1/auth/did/did:key:z6Mk...
 
 ### 10. Agent protocols — connecting external agents
 
-WEB6 supports **17 orchestrator protocols** via `OrchestratorManager`: `MCP`, `A2A`, `ACP`, `ANP`, `LangGraph`, `OpenAIAgents` (Swarm handoff), `Nostr` (NIP-90 DVMs), `LangChain`, `AutoGen`, `CrewAI`, `SemanticKernel`, `GRPC`, `GraphQL`, `Kafka`, `AMQP`, `MQTT`, `Webhook`. Set `"protocol"` in the registration payload to select the adapter.
+WEB6 supports **21 orchestrator protocols** via `OrchestratorManager`: `MCP`, `A2A`, `ACP`, `ANP`, `LangGraph`, `OpenAIAgents` (Swarm handoff), `Nostr` (NIP-90 DVMs), `LangChain`, `AutoGen`, `CrewAI`, `SemanticKernel`, `BeeAgent`, `Temporal`, `Dapr`, `NATSJetStream`, `GRPC`, `GraphQL`, `Kafka`, `AMQP`, `MQTT`, `Webhook`. Set `"protocol"` in the registration payload to select the adapter.
 
 Register an external agent (LangChain, AutoGen, CrewAI, LangGraph, etc.) as an orchestrator adapter:
 
@@ -505,7 +505,7 @@ Ensure the server has `app.UseWebSockets()` enabled (it does by default). Check 
 ## See also
 
 - [WEB6 REST API Reference](WEB6_REST_API_Reference.md) — full endpoint docs with request/response shapes
-- [WEB6 MCP Tool Reference](WEB6_MCP_Tool_Reference.md) — detailed examples plus the complete 508-command catalog
-- [WEB6 GitHub README](../../../../WEB6/README.md)
-- [MCP Server README](../../../../WEB6/NextGenSoftware.OASIS.MCP.Server/README.md)
+- [WEB6 MCP Tool Reference](WEB6_MCP_Tool_Reference.md) — detailed examples plus the complete 531-command catalog
+- [WEB6 GitHub README](README.md)
+- [MCP Server README](README.md)
 - [WEB4 API Docs](../WEB4%20OASIS%20API/README.md)

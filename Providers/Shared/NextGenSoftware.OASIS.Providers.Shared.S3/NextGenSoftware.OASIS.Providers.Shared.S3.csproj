@@ -9,4 +9,7 @@
     <PackageReference Include="AWSSDK.S3" Version="3.7.502" />
     <ProjectReference Include="../NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage/NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../NativeImport/NativeScanQuery.cs" Link="Shared/NativeScanQuery.cs" />
+  </ItemGroup>
 </Project>

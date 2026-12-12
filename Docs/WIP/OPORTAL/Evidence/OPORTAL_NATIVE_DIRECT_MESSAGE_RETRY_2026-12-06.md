@@ -1,0 +1,3 @@
+# Native Direct Messages Retry — 6 December 2026
+
+Mike (GPT) used shipping OPORTAL dev `387586a0a927ebfa93c1ccab180caadd73ae4027`, verifier `b8201ce1fa` and packaged WEB4 `85d41ba799643d18dfaa9cf37343d6912069f531`. A disposable WEB4 rate window returned a real HTTP 429 on the first send. The recipient inbox confirmed the message was absent. The shipping Failed message exposed Retry. After the rate window cleared, clicking Retry sent the original message ID and the independent authorized inbox read found it exactly once with the original sender, recipient and text. The browser reopened the same persisted conversation and cleanup passed. [Native CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47608867660)

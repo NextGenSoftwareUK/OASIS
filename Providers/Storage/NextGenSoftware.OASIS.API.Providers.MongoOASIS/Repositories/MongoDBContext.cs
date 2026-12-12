@@ -34,7 +34,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
                     settings.ConnectTimeout = TimeSpan.FromSeconds(10);
                     settings.MaxConnectionIdleTime = TimeSpan.FromMinutes(5);
                     settings.MaxConnectionLifeTime = TimeSpan.FromMinutes(30);
-                    client = new MongoClient(settings);
+                    client = NextGenSoftware.OASIS.API.Core.Services.Hosting.IdleAwareMongo.Create(settings);
                     _clients[connectionString] = client;
                 }
                 MongoClient = client;

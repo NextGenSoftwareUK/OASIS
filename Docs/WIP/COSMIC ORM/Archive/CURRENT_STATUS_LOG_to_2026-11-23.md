@@ -96,7 +96,7 @@ Custom value conversion now has representative native3/actual WEB4 acceptance (4
 
 Selected-tuple/late-selected set reductions, unrestricted query composition, remaining ORM transaction/cache/mapping families, universal virtual/import/hybrid workflows and full provider parity remain open. Source presence, a smoke test or a bounded CQL reader never certifies full provider/EF coverage.
 
-[Full report](FULL_STATUS_REPORT_2026-11-22.md) | [Parity checklist](CQL_PARITY_CHECKLIST.md) | [Provider scope inventory](PROVIDER_CQL_AND_SANDBOX_STATUS.md) | [ORM roadmap](COSMIC_ORM_IMPLEMENTATION_ROADMAP.md) | [CQL roadmap](CQL_COMPLETION_ROADMAP.md) | [Demo roadmap](SANDBOX_PROVIDER_DEMO_ROADMAP.md)
+[Full report](../FULL_STATUS_REPORT_2026-11-22.md) | [Parity checklist](../CQL_PARITY_CHECKLIST.md) | [Provider scope inventory](../PROVIDER_CQL_AND_SANDBOX_STATUS.md) | [ORM roadmap](../COSMIC_ORM_IMPLEMENTATION_ROADMAP.md) | [CQL roadmap](../CQL_COMPLETION_ROADMAP.md) | [Demo roadmap](../SANDBOX_PROVIDER_DEMO_ROADMAP.md)
 
 ## Inference, coordination and resources
 
@@ -106,7 +106,7 @@ Keep one feature branch. Review Development and the HyperDrive provider branch e
 
 No new local builds/environments/databases/images/browser profiles/archives. CI test data is owned/isolated and cleaned; accepted ZIPs are inspected in RAM and compact receipts retained. Last observed C free28,024,283,136bytes. No shared Atlas loops or PIPER/customer data changes.
 
-[Cleanup ledger](RECOVERY_LAPTOP_CLEANUP_LEDGER.md) | [Owner actions](../Release%20and%20Status/ACTIONS-FOR-DAVID.md)
+[Cleanup ledger](../RECOVERY_LAPTOP_CLEANUP_LEDGER.md) | [Owner actions](<../../Release and Status/ACTIONS-FOR-DAVID.md>)
 
 [Earlier chronological handoff, preserved in Git](https://github.com/NextGenSoftwareUK/OASIS/blob/74596888b42aa8cb4099a29353d88cc0488d1b1b/Docs/WIP/COSMIC%20ORM/CURRENT_STATUS.md).
 
@@ -114,4 +114,4 @@ No new local builds/environments/databases/images/browser profiles/archives. CI 
 
 Website94fca0f fixes a real blank-grid issue: cql-set-projection-v1 is now handled by the existing columnar renderer. Five focused run/render controls passed (two new, three affected), including visible aliases/plain-text cells and a set-route count displaying its SQL alias. [READY preview](https://web4-site-ag5d2gp0q-oasis-team.vercel.app/web4-sandbox.html). No public promotion or full hosted browser inference claim.
 
-[Deployment acceptance](COORDINATED_QUERY_FAMILY_DEVELOPMENT_ACCEPTANCE_2026-11-23.json) | [Client correction](SET_COLUMNAR_RENDER_SOURCE_ACCEPTANCE_2026-11-23.json)
+[Deployment acceptance](../COORDINATED_QUERY_FAMILY_DEVELOPMENT_ACCEPTANCE_2026-11-23.json) | [Client correction](../SET_COLUMNAR_RENDER_SOURCE_ACCEPTANCE_2026-11-23.json)

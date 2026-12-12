@@ -87,7 +87,7 @@ Identical to ODuke3D and all other OASIS Omniverse ports:
 | [Docs/WINDOWS_INTEGRATION.md](Docs/WINDOWS_INTEGRATION.md) | Full Windows setup and Vulkan requirements |
 | [Docs/INTEGRATION_INSTRUCTIONS.md](Docs/INTEGRATION_INSTRUCTIONS.md) | How to integrate OASIS STAR into a Duke-RT fork |
 | [../ODuke3D/README.md](../ODuke3D/README.md) | Classic (non-RT) Duke3D integration |
-| [../ARCHITECTURE.md](../ARCHITECTURE.md) | Full OASIS Omniverse architecture |
+| [../ARCHITECTURE.md](../../ARCHITECTURE.md) | Full OASIS Omniverse architecture |
 
 ## Credits
 

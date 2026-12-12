@@ -9,6 +9,7 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
+using NextGenSoftware.OASIS.API.Core.Queries;
 using NextGenSoftware.OASIS.API.Core.Serialization;
 using NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.Entities;
 using NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
@@ -35,7 +36,14 @@ public partial class HolonRepository
             native=connection.BeginTransaction(deferred:false);
             enlisted=_dbContext.Database.UseTransaction(native);
             var ids=graph.Models.Select(model=>model.Id).ToArray();
-            var observed=_dbContext.Holons.AsNoTracking().Where(row=>ids.Contains(row.Id)).ToDictionary(row=>row.Id);
+            using var concrete=OpenConcreteReadScope(pointOnly:true);
+            var observed=concrete.PointRows.AsNoTracking().Where(row=>ids.Contains(row.Id)).ToArray()
+                .Select(concrete.HydratePoint).ToDictionary(row=>row.Id);
+            for(var index=0;index<graph.Models.Count;index++)
+            {
+                observed.TryGetValue(graph.Models[index].Id,out var previous);
+                PreserveExistingConcreteRoute(graph.Nodes[index],graph.Models[index],previous,concrete);
+            }
             ValidateSaveLifecycle(graph.Models,observed);
             var history=_versionControlEnabled();
             for(var index=0;index<graph.Models.Count;index++)
@@ -43,9 +51,12 @@ public partial class HolonRepository
                 observed.TryGetValue(graph.Models[index].Id,out var previous);
                 ResolveOrdinaryRoleManifest(graph.Nodes[index],graph.Models[index],previous);
                 graph.Models[index]=AddOrUpdateHolon(graph.Models[index],false,
-                    history ? prior=>ArchiveHolonRevision(connection,native,prior):null);
+                    history ? prior=>ArchiveHolonRevision(connection,native,prior):null,
+                    previous!=null && HasConcreteRoute(previous) ? previous:null);
             }
             _dbContext.SaveChanges();
+            foreach(var model in graph.Models)concrete.MoveCapturedWrittenPayload(model);
+            concrete.ValidateWrittenPayloads(graph.Models);
             var acknowledged=CommittedGraph(graph);
             commitEntered=true;enlisted.Commit();
             result=new OASISResult<IEnumerable<IHolon>>(acknowledged){IsSaved=true,SavedCount=graph.Models.Count};known=true;
@@ -66,10 +77,36 @@ public partial class HolonRepository
                 if(admitted)failure=HolonSaveFailure(graph?.Models ?? new(),commitEntered || rollbackFailed,failure,true);
                 result=new OASISResult<IEnumerable<IHolon>> {IsError=true,ErrorCount=1,IsSaved=false,Exception=failure,
                     ErrorCode=commitEntered || rollbackFailed ? "SQLITE_WRITE_RECONCILIATION_REQUIRED":failure is NextGenSoftware.OASIS.API.Core.Helpers.StorageLifecycleConflictException?NextGenSoftware.OASIS.API.Core.Helpers.StorageLifecycleConflictException.ErrorCode:"SQLITE_GRAPH_WRITE_FAILED",
-                    Message=commitEntered || rollbackFailed ? "Reconcile the original graph write before another mutation.":"The graph write did not commit."};
+                    Message=commitEntered || rollbackFailed ? "Reconcile the original graph write before another mutation.":"The graph write did not commit: "+failure.GetBaseException().Message};
             }
         }
         return result;
+    }
+
+    private static bool HasConcreteRoute(HolonModel row)
+    {
+        var values=OasisJson.ParseStoredObject(row.MetaDataJson);
+        return values.Property(CosmicConcreteTypeRoute.MetadataKey)!=null;
+    }
+    private void PreserveExistingConcreteRoute(PlannedHolonWrite write,HolonModel model,HolonModel previous,ConcreteReadScope concrete)
+    {
+        var incoming=CosmicConcreteTypeRoute.ReadFrom(write.Snapshot);
+        if(incoming.IsError)throw new InvalidDataException(incoming.Message,incoming.Exception);
+        var actual=previous==null?null:CosmicConcreteTypeRoute.ReadFrom(GetHolonFromEntity(previous));
+        if(actual?.IsError==true)throw new InvalidDataException(actual.Message,actual.Exception);
+        var route=actual?.Result;
+        if(route==null)
+        {
+            if(incoming.Result!=null)throw new NotSupportedException("A new concrete route requires an explicit trusted captured conditional model write.");
+            return;
+        }
+        if(incoming.Result!=null&&!incoming.Result.SameRoute(route))
+            throw new InvalidDataException("An existing native concrete route is immutable.");
+        // A legacy detached update may omit protected routing metadata. The
+        // actual stored route determines BOTH route and discriminator from this
+        // same native owner's enrolled catalog before lifecycle/persistence.
+        // Explicit conflicting discriminator values remain real errors.
+        StampCapturedConcreteValues(write.Snapshot,model,route,concrete.RequireConcreteCatalog());
     }
 
     private static void ResolveOrdinaryRoleManifest(PlannedHolonWrite write,HolonModel model,HolonModel previous)
