@@ -19,11 +19,13 @@
   <ItemGroup Condition="'$(NativeStorageConformance)' == 'true'">
     <Compile Remove="**/*.cs" />
     <Compile Include="NostrNativeStorageConformanceTests.cs" />
+    <Compile Include="NostrNativeCqlTests.cs" />
     <Compile Include="../../../Shared/TestSupport/CoreStorageConformance.cs" Link="TestSupport/CoreStorageConformance.cs" />
   </ItemGroup>
   <ItemGroup Condition="'$(NativeStorageConformance)' != 'true'">
     <Compile Remove="NostrNativeStorageConformanceTests.cs" />
   </ItemGroup>
+  <ItemGroup><Compile Include="../../../../Examples/CosmicCqlDemo/NostrPublicWalkthrough.cs" Link="Demo/NostrPublicWalkthrough.cs" /><Compile Include="../../../../Examples/CosmicCqlDemo/NativeKeySetWalkthrough.cs" Link="Demo/NativeKeySetWalkthrough.cs" /></ItemGroup>
   <ItemGroup>
     <Compile Include="../../../Shared/TestSupport/HyperDriveFeatureConformance.cs" Link="TestSupport/HyperDriveFeatureConformance.cs" />
     <ProjectReference Include="../../../Storage/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.csproj" />

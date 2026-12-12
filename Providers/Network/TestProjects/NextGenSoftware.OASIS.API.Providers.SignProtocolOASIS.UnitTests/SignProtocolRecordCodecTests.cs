@@ -48,6 +48,6 @@ public sealed class SignProtocolRecordCodecTests
         var provider = new SignProtocolOASIS(connection, new byte[32]);
         Assert.AreEqual("0x70997970C51812dc3A010C7d01b50e0d17dc79C8", provider.WalletAddress);
         Assert.AreEqual(1UL, provider.SchemaId);
-        Assert.IsTrue(provider.GetHolonsNearMe(0, 0, 1).IsError);
+        Assert.IsTrue(provider.GetHolonsNearMe(0, 0, 1, NextGenSoftware.OASIS.API.Core.Enums.HolonType.All).IsError);
     }
 }
