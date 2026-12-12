@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 130" width="900" height="130" role="img" aria-label="Share of all downloads by registry"><style>
+svg{--bg:#ffffff;--ink:#191919;--ink2:#666666;--grid:#e6e6e6;--s1:#257de0;--s2:#f47230;--neg:#ec4647}
+@media (prefers-color-scheme:dark){svg{--bg:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#333333;--s1:#338ced;--s2:#e76624;--neg:#eb6263}}
+text{font:12px system-ui,-apple-system,'Segoe UI',sans-serif;fill:var(--ink2)}
+.t{font-size:15px;font-weight:600;fill:var(--ink)}.v{fill:var(--ink)}.g{stroke:var(--grid);stroke-width:1}
+</style><rect width="900" height="130" style="fill:var(--bg)"/><text class="t" x="16" y="26">Share of all downloads by registry</text><text x="16" y="45">All-time totals</text>
+<rect x="16" y="60" width="841.9" height="24" style="fill:var(--s1)"><title>NuGet 699,821</title></rect>
+<rect x="859.9" y="60" width="24.1" height="24" style="fill:var(--s2)"><title>npm 20,862</title></rect>
+<rect x="16" y="99" width="12" height="12" rx="2" style="fill:var(--s1)"/><text class="v" x="34" y="110">NuGet 97.1% (699,821)</text>
+<rect x="236" y="99" width="12" height="12" rx="2" style="fill:var(--s2)"/><text class="v" x="254" y="110">npm 2.9% (20,862)</text>
+</svg>
