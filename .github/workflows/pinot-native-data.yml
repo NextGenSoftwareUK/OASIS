@@ -4,8 +4,6 @@ on:
   push:
     branches: [work/mira-track4, Development]
     paths:
-      - 'Core'
-      - 'Docker/oasis-dependency-versions.env'
       - '.github/workflows/pinot-native-data.yml'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.PinotOASIS/**'
       - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.PinotOASIS.IntegrationTests/PinotNativeDataTests.cs'

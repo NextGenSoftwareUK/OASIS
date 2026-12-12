@@ -4,8 +4,6 @@ on:
   push:
     branches: [Development, work/mira-track4]
     paths:
-      - 'Core'
-      - 'Docker/oasis-dependency-versions.env'
       - '.github/workflows/druid-native-data.yml'
       - 'Scripts/CI/chains/druid.sh'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.DruidOASIS/**'

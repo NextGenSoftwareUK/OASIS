@@ -4,8 +4,6 @@ on:
   push:
     branches: [work/mira-track4, Development]
     paths:
-      - 'Core'
-      - 'Docker/oasis-dependency-versions.env'
       - '.github/workflows/temporal-native-data.yml'
       - 'Providers/Other/NextGenSoftware.OASIS.API.Providers.TemporalOASIS/**'
       - 'Providers/Other/TestProjects/NextGenSoftware.OASIS.API.Providers.TemporalOASIS.IntegrationTests/TemporalOASISIntegrationTests.cs'

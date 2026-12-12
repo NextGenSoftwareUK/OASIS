@@ -10,6 +10,7 @@ using MongoDB.Driver;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
+using NextGenSoftware.OASIS.API.Core.Queries;
 using Xunit;
 
 namespace NextGenSoftware.OASIS.Providers.TestSupport;
@@ -34,7 +35,7 @@ internal static class NativeProtocolMongoAcceptance
         using(var names=await client.ListDatabaseNamesAsync())
             Assert.Equal(reconcile,(await names.ToListAsync()).Contains(database));
         var records=Enumerable.Range(0,3).Select(index=>new Holon{Id=Guid.NewGuid(),CreatedByAvatarId=actor,
-            IsPublic=true,Name="Mongo protocol federation "+index,
+            IsPublic=false,Name="Mongo protocol federation "+index,
             MetaData=new(){[metadataKey]=index<2?keys[index]:"unselected-fixture-key"}}).ToArray();
         if(reconcile)
         {
@@ -65,7 +66,33 @@ internal static class NativeProtocolMongoAcceptance
             Assert.Equal(3,result.Rows.Count(row=>row.Selected.Provider==protocol.QueryProviderType));
             Assert.Equal(records.Take(2).Select(row=>row.Id).Order(),result.Rows.Where(row=>row.Selected.Provider==ProviderType.MongoDBOASIS).Select(row=>row.Selected.Row.Id).Order());
             Assert.DoesNotContain(result.Rows,row=>row.Selected.Row.Id==records[2].Id);
-            foreach(var record in records){var read=await mongo.LoadHolonAsync(record.Id,loadChildren:false);Assert.False(read.IsError);Assert.Equal(actor,read.Result.CreatedByAvatarId);Assert.Equal(record.Name,read.Result.Name);}
+            foreach(var record in records)
+            {
+                var read=await mongo.LoadHolonAsync(record.Id,loadChildren:false);
+                Assert.False(read.IsError);
+                Assert.Equal(actor,read.Result.CreatedByAvatarId);
+                Assert.Equal(record.Name,read.Result.Name);
+                if(!reconcile) Assert.False(read.Result.IsPublic);
+            }
+            if(!reconcile)
+            {
+                var ids=records.Select(record=>record.Id).ToArray();
+                var foreignAccess=CosmicQueryReadAccess.OwnerOrPublic(Guid.NewGuid());
+                Assert.False(foreignAccess.IsError,foreignAccess.Message);
+                var scope=CosmicQueryScope.Named(ProviderType.MongoDBOASIS);
+                Assert.False(scope.IsError,scope.Message);
+                var query=CosmicQuery<Holon>.Create(scope.Result)
+                    .WithReadAccess(foreignAccess.Result)
+                    .Where(row=>ids.Contains(row.Id));
+                Assert.False(query.IsError,query.Message);
+                ICosmicQueryStorageProvider target=mongo;
+                var plan=CosmicQueryPlanner.Plan(query.Result,target.QueryProviderType,
+                    new[]{new CosmicQueryTarget(target.QueryProviderType,target.QueryCapabilities)});
+                Assert.False(plan.IsError,plan.Message);
+                var foreign=await target.ExecuteCosmicQueryAsync(plan.Result);
+                Assert.False(foreign.IsError,foreign.Message);
+                Assert.Empty(foreign.Result);
+            }
             var protocolRecords=result.Rows.Where(row=>row.Selected.Provider==protocol.QueryProviderType)
                 .ToDictionary(row=>(string)row.Selected.Row.MetaData[metadataKey],row=>row.Selected.Row.Id);
             var manager=new NextGenSoftware.OASIS.API.Core.Managers.HolonManager(nativeProvider,dna,registry);
@@ -106,15 +133,20 @@ internal static class NativeProtocolMongoAcceptance
             // This database was absent before the journaled writes. Verify its entire
             // physical record set and collection ownership before exact fixture teardown.
             var native=client.GetDatabase(database);
-            using(var collections=await native.ListCollectionNamesAsync())Assert.Equal(new[]{"Avatar","AvatarDetail","CosmicHolonOutbox","Holon"},(await collections.ToListAsync()).Order());
-            foreach(var empty in new[]{"Avatar","AvatarDetail","CosmicHolonOutbox"})
+            using(var collections=await native.ListCollectionNamesAsync())
+                Assert.Equal(new[]{"Avatar","AvatarDetail","CosmicHolonOutbox","CosmicMigrationFence","CosmicMigrationRecordGate","Holon"},
+                    (await collections.ToListAsync()).Order());
+            foreach(var empty in new[]{"Avatar","AvatarDetail","CosmicHolonOutbox","CosmicMigrationFence"})
                 Assert.Equal(0,await native.GetCollection<BsonDocument>(empty).CountDocumentsAsync(FilterDefinition<BsonDocument>.Empty));
+            var gateRows=await native.GetCollection<BsonDocument>("CosmicMigrationRecordGate")
+                .Find(FilterDefinition<BsonDocument>.Empty).Limit(2).ToListAsync();
+            Assert.Equal("cosmic-migration-record-gate-schema-v1",Assert.Single(gateRows)["_id"].AsString);
             Assert.Equal(3,await native.GetCollection<BsonDocument>("Holon").CountDocumentsAsync(FilterDefinition<BsonDocument>.Empty));
             Assert.False((await mongo.DeActivateProviderAsync()).IsError);active=false;
             await client.DropDatabaseAsync(database);
             using(var names=await client.ListDatabaseNamesAsync())Assert.DoesNotContain(database,await names.ToListAsync());
             var report=Path.Combine(root,"TestResults/DemoBreadthCurrent/native-mongo-"+protocolName+"-federation.json");
-            await File.WriteAllTextAsync(report,JsonSerializer.Serialize(new{observedRows=5,mongoRows=2,protocol=protocolName,protocolRows=3,unselectedMongoExcluded=true,exactCleanupVerified=true}));
+            await File.WriteAllTextAsync(report,JsonSerializer.Serialize(new{observedRows=5,mongoRows=2,protocol=protocolName,protocolRows=3,unselectedMongoExcluded=true,privateCopiesVerified=!reconcile,exactCleanupVerified=true}));
             File.Delete(journal);
         }
         finally{if(active)Assert.False((await mongo.DeActivateProviderAsync()).IsError);}

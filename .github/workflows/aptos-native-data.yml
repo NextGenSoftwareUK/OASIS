@@ -4,8 +4,6 @@ on:
   push:
     branches: [work/mira-track4, Development]
     paths:
-      - 'Core'
-      - 'Docker/oasis-dependency-versions.env'
       - '.github/workflows/aptos-native-data.yml'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.AptosOASIS/**'
       - 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.AptosOASIS.IntegrationTests/AptosNativeDataTests.cs'

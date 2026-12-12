@@ -4,8 +4,6 @@ on:
   push:
     branches: [work/mira-track4, Development]
     paths:
-      - 'Core'
-      - 'Docker/oasis-dependency-versions.env'
       - '.github/workflows/convex-native-data.yml'
       - 'Providers/Cloud/NextGenSoftware.OASIS.API.Providers.ConvexOASIS/**'
       - 'Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.ConvexOASIS.IntegrationTests/ConvexNativeDataTests.cs'

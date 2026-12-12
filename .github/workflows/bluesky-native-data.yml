@@ -4,8 +4,6 @@ on:
   push:
     branches: [Development, work/mira-track4]
     paths:
-      - 'Core'
-      - 'Docker/oasis-dependency-versions.env'
       - '.github/workflows/bluesky-native-data.yml'
       - 'Providers/Social/NextGenSoftware.OASIS.API.Providers.BlueSkyOASIS/**'
       - 'Providers/Social/TestProjects/NextGenSoftware.OASIS.API.Providers.BlueSkyOASIS.IntegrationTests/**'

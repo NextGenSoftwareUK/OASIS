@@ -4,8 +4,6 @@ on:
   push:
     branches: [Development, work/mira-track4]
     paths:
-      - 'Core'
-      - 'Docker/oasis-dependency-versions.env'
       - '.github/workflows/appwrite-native-data.yml'
       - 'Providers/Cloud/NextGenSoftware.OASIS.API.Providers.AppwriteOASIS/**'
       - 'Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.AppwriteOASIS.IntegrationTests/**'

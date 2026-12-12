@@ -4,8 +4,6 @@ on:
   push:
     branches: [Development, work/mira-track4]
     paths:
-      - 'Core'
-      - 'Docker/oasis-dependency-versions.env'
       - '.github/workflows/dapr-native-data.yml'
       - 'Providers/Other/NextGenSoftware.OASIS.API.Providers.DaprOASIS/**'
       - 'Providers/Other/TestProjects/NextGenSoftware.OASIS.API.Providers.DaprOASIS.IntegrationTests/**'

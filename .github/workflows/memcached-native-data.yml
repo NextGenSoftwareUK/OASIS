@@ -4,8 +4,6 @@ on:
   push:
     branches: [Development, work/mira-track4]
     paths:
-      - 'Core'
-      - 'Docker/oasis-dependency-versions.env'
       - '.github/workflows/memcached-native-data.yml'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.MemcachedOASIS/**'
       - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MemcachedOASIS.IntegrationTests/**'

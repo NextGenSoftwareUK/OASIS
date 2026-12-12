@@ -3,8 +3,6 @@ on:
   push:
     branches: [work/mira-track4, Development]
     paths:
-      - 'Core'
-      - 'Docker/oasis-dependency-versions.env'
       - '.github/workflows/fauna-native-data.yml'
       - 'Scripts/TestHosts/run_fauna_native.py'
       - 'Providers/Cloud/NextGenSoftware.OASIS.API.Providers.FaunaOASIS/**'
