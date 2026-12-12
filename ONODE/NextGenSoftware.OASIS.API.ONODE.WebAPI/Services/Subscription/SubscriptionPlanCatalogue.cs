@@ -117,12 +117,21 @@ public sealed class SubscriptionPlanCatalogue(ISubscriptionPlanPriceReader price
         new SubscriptionPlanDefinition { Id="enterprise", Name="Enterprise", IsContactSales=true, Features=new[]{"Unlimited API requests", "Unlimited storage", "Dedicated support", "SLA & SSO", "On-premise deployment", "Custom contracts"}, MaxRequestsPerMonth=-1, MaxStorageGB=-1, SupportLevel="Dedicated" }
     };
 
+    /// <summary>The plan's features plus its monthly AI allowance, taken from the enforced policy so the portal can't advertise a different number.</summary>
+    private static string[] FeaturesFor(SubscriptionPlanDefinition definition)
+    {
+        decimal budget = new SubscriptionUsagePolicyProvider().GetPolicy(definition.Id, 0).MonthlyBudgetUsd;
+        return budget > 0
+            ? definition.Features.Append(FormattableString.Invariant($"${budget:0.##} AI usage/month included")).ToArray()
+            : definition.Features.ToArray();
+    }
+
     public Task<SubscriptionPlanDefinition[]> GetAllAsync(CancellationToken ct = default) =>
         Task.WhenAll(Definitions.Select(async definition =>
         {
             var result = new SubscriptionPlanDefinition
             {
-                Id=definition.Id, Name=definition.Name, Features=definition.Features.ToArray(), IsContactSales=definition.IsContactSales,
+                Id=definition.Id, Name=definition.Name, Features=FeaturesFor(definition), IsContactSales=definition.IsContactSales,
                 MaxRequestsPerMonth=definition.MaxRequestsPerMonth, MaxStorageGB=definition.MaxStorageGB, SupportLevel=definition.SupportLevel
             };
             if (definition.Id != "free" && !definition.IsContactSales)

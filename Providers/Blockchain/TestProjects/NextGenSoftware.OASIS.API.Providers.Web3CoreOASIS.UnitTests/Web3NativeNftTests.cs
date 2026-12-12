@@ -26,6 +26,7 @@ public partial class Web3NativeStorageTests
         Path.GetDirectoryName(Environment.GetEnvironmentVariable("WEB3CORE_NATIVE_FIXTURE"))!, filename)));
 
     [TestMethod]
+    [TestCategory("RequiresSetting")]
     public async Task ActualPolygonNftTransfersPreserveUint256IdsAndRejectWrongSigner()
     {
         Assert.AreEqual("http://127.0.0.1:18545", Environment.GetEnvironmentVariable("ETHEREUMOASIS_TEST_RPC"));

@@ -12,6 +12,11 @@
   ],
   "WorldIDOASIS": [
     {
+      "reason": "World ID is anonymous by design: it uses zero-knowledge proofs to show a user is verified without revealing their identity, and the only identifier an integrator receives is the nullifier (unique per user, app and action). There is no email, profile, user list or avatar record to load, save, delete, export or enumerate, and no geolocation. Only the nullifier lookup and proof verification have a data source; the remaining methods return an explicit error.",
+      "pattern": "^(DeleteAvatarAsync|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|DeleteHolonAsync|ExportAllAsync|ExportAllDataForAvatarByEmailAsync|ExportAllDataForAvatarByIdAsync|ExportAllDataForAvatarByUsernameAsync|GetAvatarsNearMe|GetHolonsNearMe|ImportAsync|LoadAllAvatarDetailsAsync|LoadAllAvatarsAsync|LoadAllHolonsAsync|LoadAvatarByEmailAsync|LoadAvatarDetailAsync|LoadAvatarDetailByEmailAsync|LoadAvatarDetailByUsernameAsync|LoadHolonsByMetaDataAsync|SaveAvatarAsync|SaveAvatarDetailAsync|SaveHolonAsync|SaveHolonsAsync|SearchAsync)$",
+      "source": "https://docs.world.org/world-id/concepts.md (Zero-Knowledge Proof and Nullifier definitions, read 2026-12-06)"
+    },
+    {
       "reason": "World ID proofs are produced on the user's device and checked by the Developer Portal; the portal API has no endpoint to create, update or delete a nullifier or verification record, so write methods are refused.",
       "pattern": "^(Save.*|Delete.*|Import.*|PutAsync)$"
     },
@@ -33,7 +38,12 @@
   ],
   "PushProtocolOASIS": [
     {
-      "reason": "The Push Protocol REST API serves channels and notifications for an address; it has no avatar, record, key-value, export, import or geolocation store and no delete. Sending notifications (SaveHolonsAsync) is real signer-backed work and stays a stub.",
+      "reason": "Push users are addressed by wallet only; the SDK has no operation to enumerate users, delete one, look one up by email, query by location, or export or import records.",
+      "pattern": "^(LoadAllAvatarsAsync|LoadAllAvatarDetailsAsync|DeleteAvatar.*|LoadAvatarByEmail.*|LoadAvatarDetailByEmail.*|GetAvatarsNearMe|GetHolonsNearMe|ImportAsync|Export.*)$",
+      "source": "https://raw.githubusercontent.com/push-protocol/push-sdk/main/packages/restapi/src/lib/index.ts and .../lib/user/index.ts (read 2026-12-06: users can be created, read by known address or a batch of known addresses, and have profile/auth updated; there is no list-all, delete, email lookup, geolocation or export/import operation)"
+    },
+    {
+      "reason": "Not yet verified against an official source. Push has user profiles, so the profile methods may be implementable.",
       "pattern": "^(?!SaveHolonsAsync$).*"
     }
   ],
@@ -53,11 +63,21 @@
   ],
   "LivepeerOASIS": [
     {
+      "reason": "The Livepeer Studio API has no user-profile, email-lookup or geolocation endpoints: its groups are assets, streams, multistream, playback, sessions, tasks, transcode, signing keys, webhooks, rooms and viewership.",
+      "pattern": "^(LoadAvatarDetail.*|SaveAvatarDetail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|ExportAllDataForAvatarByEmailAsync|GetAvatarsNearMe|GetHolonsNearMe)$",
+      "source": "https://docs.livepeer.org/llms.txt (Studio API reference groups, read 2026-12-07)"
+    },
+    {
       "reason": "Livepeer's API manages video assets and streams; it has no avatar-detail, email, geolocation, bulk export/import, metadata-query or key-value store.",
       "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
     }
   ],
   "WakuOASIS": [
+    {
+      "reason": "The Waku Store protocol defines only queries; no operation deletes, removes or updates a stored message, so an avatar cannot be deleted.",
+      "pattern": "^DeleteAvatarBy(Email|Username)Async$",
+      "source": "https://lip.logos.co/messaging/core/draft/13/store.html (13/WAKU2-STORE, read 2026-12-06)"
+    },
     {
       "reason": "Waku is a p2p messaging network (relay/store topics); it has no avatar-detail, email, geolocation, bulk export/import, metadata-query or key-value store, and messages cannot be deleted.",
       "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
@@ -65,8 +85,23 @@
   ],
   "DiscordOASIS": [
     {
+      "reason": "The Discord user resource only reads the current user or a user by ID; it cannot delete an account, look a user up by email, or list users.",
+      "pattern": "^(DeleteAvatar.*|LoadAvatarByEmail.*|LoadAvatarDetailByEmail.*|ExportAllDataForAvatarByEmail.*|LoadAllAvatars.*|LoadAllAvatarDetails.*)$",
+      "source": "https://docs.discord.com/developers/resources/user (read 2026-12-06)"
+    },
+    {
       "reason": "The Discord API exposes users, guilds, channels and messages; it has no avatar-detail, email lookup, geolocation, bulk export/import, metadata-query or key-value store.",
       "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
+    },
+    {
+      "reason": "Neither the user nor the message resource has a location field or location query.",
+      "pattern": "^(GetAvatarsNearMe|GetHolonsNearMe)$",
+      "source": "https://docs.discord.com/developers/resources/user ; https://docs.discord.com/developers/resources/message"
+    },
+    {
+      "reason": "Guild message search offers only fixed filters; messages carry no queryable custom metadata.",
+      "pattern": "^LoadHolonsByMetaDataAsync$",
+      "source": "https://docs.discord.com/developers/resources/message (Search Guild Messages parameters)"
     }
   ],
   "LitProtocolOASIS": [
@@ -96,6 +131,21 @@
   ],
   "SuiZkLoginOASIS": [
     {
+      "reason": "A zkLogin address does not expire and Sui documents no operation that deletes it; only the login session expires.",
+      "pattern": "^(DeleteAvatarAsync|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync)$",
+      "source": "https://docs.sui.io/sui-stack/zklogin-integration/integration-guide (read 2026-12-07)"
+    },
+    {
+      "reason": "Sui's GraphQL RPC filters objects only by owner, owner kind and type, so with no address there is no way to list every holon, search by a field or location, or export everything.",
+      "pattern": "^(GetAvatarsNearMe|GetHolonsNearMe|LoadAllHolonsAsync|ExportAllAsync|LoadHolonsByMetaDataAsync)$",
+      "source": "https://graphql.mainnet.sui.io/graphql (schema introspection of ObjectFilter: ownerKind, owner, type; read 2026-12-06)"
+    },
+    {
+      "reason": "A zkLogin address is derived one-way from the OpenID provider's sub claim plus a salt, so no registry of users exists on chain and the address cannot be turned back into an email or profile. There is therefore nothing to enumerate for all avatars or avatar details, and no email lookup or export by email.",
+      "pattern": "^(LoadAllAvatarsAsync|LoadAllAvatarDetailsAsync|LoadAvatarDetailByEmailAsync|ExportAllDataForAvatarByEmailAsync)$",
+      "source": "https://docs.sui.io/concepts/cryptography/zklogin (key claim sub, salt service; read 2026-12-06)"
+    },
+    {
       "reason": "Sui zkLogin derives a wallet address from an OAuth proof; it has no avatar-detail, email lookup, geolocation, bulk export/import, metadata-query or key-value store.",
       "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
     }
@@ -108,8 +158,18 @@
   ],
   "TheGraphOASIS": [
     {
+      "reason": "The Graph is a read-only indexer: subgraphs are populated from on-chain events and the query endpoint exposes only GraphQL reads, so avatars and holons cannot be saved, deleted, imported or exported through it, and entities carry no email.",
+      "pattern": "^(Delete\\w+Async|Save\\w+Async|ImportAsync|ExportAll\\w*Async|LoadAvatarByEmailAsync|LoadAvatarDetailByEmailAsync)$",
+      "source": "https://thegraph.com/docs/en/subgraphs/querying/introduction/ (querying a subgraph = sending a GraphQL query; read 2026-12-06)"
+    },
+    {
       "reason": "The Graph serves read-only subgraph GraphQL queries; it has no avatar-detail, email lookup, geolocation, bulk export/import, metadata-query or key-value store.",
       "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
+    },
+    {
+      "reason": "The Graph has no generic search operation: full-text search exists only as a per-subgraph query field that the subgraph author declares with a @fulltext directive on a single entity type, so the field name and entities differ per subgraph and a provider-wide SearchAsync cannot be answered. Entity reads use LoadHolonsForParent(entityType).",
+      "pattern": "^Search(Async)?$",
+      "source": "https://thegraph.com/docs/en/subgraphs/developing/creating/ql-schema/ and https://thegraph.com/docs/en/subgraphs/querying/graphql-api/"
     }
   ],
   "AkashOASIS": [
@@ -169,11 +229,26 @@
   ],
   "FarcasterOASIS": [
     {
+      "reason": "Farcaster hubs look casts up by id, author, parent or mention; they offer no text search.",
+      "pattern": "^SearchAsync$",
+      "source": "https://snapchain.farcaster.xyz/reference/httpapi/casts ; https://snapchain.farcaster.xyz/llms.txt (read 2026-12-07)"
+    },
+    {
       "reason": "Farcaster hubs serve casts, users and reactions; it has no avatar-detail, email lookup, geolocation, bulk export/import, metadata-query or key-value store.",
       "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
+    },
+    {
+      "reason": "Farcaster user data has no email type and no lookup by email.",
+      "pattern": "^(LoadAvatarByEmail|LoadAvatarDetailByEmail|ExportAllDataForAvatarByEmail)Async$",
+      "source": "https://snapchain.farcaster.xyz/reference/httpapi/userdata ; https://docs.neynar.com/llms.txt (lookups: FID, username, addresses, X username)"
     }
   ],
   "ChainlinkFunctionsOASIS": [
+    {
+      "reason": "Chainlink Functions is an off-chain compute request/response service: subscriptions and requests are created through the router contract, not stored as OASIS avatars or holons, so OASIS save, delete, import and export have no data store, and subscriptions have no email.",
+      "pattern": "^(Delete\\w+Async|Save\\w+Async|ImportAsync|ExportAll\\w*Async|LoadAvatarByEmailAsync|LoadAvatarDetailByEmailAsync)$",
+      "source": "https://docs.chain.link/chainlink-functions/getting-started (subscription, consumer contract and JavaScript request flow; read 2026-12-06)"
+    },
     {
       "reason": "Chainlink Functions runs off-chain compute requests; it has no avatar-detail, email lookup, geolocation, bulk export/import, metadata-query or key-value store.",
       "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
@@ -214,6 +289,11 @@
   ],
   "DecentralandOASIS": [
     {
+      "reason": "The Catalyst API can deploy and read entities; it has no delete operation and no lookup or export by email.",
+      "pattern": "^(DeleteAvatar.*|DeleteHolon.*|LoadAvatarByEmail.*|LoadAvatarDetailByEmail.*|ExportAllDataForAvatarByEmail.*)$",
+      "source": "https://decentraland.github.io/catalyst-api-specs/ (read 2026-12-06: content and lambdas endpoints are GET, HEAD or POST only; profiles are reached by address; no delete or email operation)"
+    },
+    {
       "reason": "Decentraland's API serves parcels, estates and scenes; it has no avatar-detail, email lookup, geolocation, bulk export/import, metadata-query or key-value store.",
       "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
     }
@@ -226,19 +306,44 @@
   ],
   "SubqueryOASIS": [
     {
+      "reason": "A SubQuery query service serves only the entities its own project defines; it has no generic account or OASIS avatar list.",
+      "pattern": "^LoadAllAvatarsAsync$",
+      "source": "https://subquery.network/doc/indexer/run_publish/query/graphql.html (read 2026-12-07)"
+    },
+    {
+      "reason": "SubQuery's query service builds its GraphQL schema without any PostGraphile create, update or delete mutation plugin, so data cannot be written or deleted through it; the indexer alone writes it from chain data.",
+      "pattern": "^(SaveAvatarAsync|SaveAvatarDetailAsync|DeleteAvatarAsync|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync)$",
+      "source": "https://github.com/subquery/subql/blob/main/packages/query/src/graphql/plugins/index.ts (plugin list, no PgMutation* plugin; read 2026-12-06)"
+    },
+    {
       "reason": "SubQuery serves read-only indexed GraphQL queries; it has no avatar-detail, email lookup, geolocation, bulk export/import, metadata-query or key-value store.",
       "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
     }
   ],
   "ActivityPubOASIS": [
     {
+      "reason": "Mastodon (the ActivityPub server this provider talks to) serves statuses only by id or through paged timelines (public timeline: at most 40 statuses per page, cursor based); there is no endpoint that returns a complete collection of an instance's statuses, so LoadAllHolons cannot be answered. Explicit-scope alternatives are LoadStatusBatch and LoadPublicTimelinePage.",
+      "pattern": "^LoadAllHolons(Async)?$",
+      "source": "https://docs.joinmastodon.org/methods/timelines/"
+    },
+    {
       "reason": "ActivityPub federates actors and activities over HTTP inboxes/outboxes; it has no avatar-detail, email lookup, geolocation, bulk export/import, metadata-query or key-value store.",
       "pattern": "^(Export.*|Import.*|GetAvatarsNearMe|GetHolonsNearMe|LoadAllAvatarDetails.*|LoadAvatarDetail.*|SaveAvatarDetail.*|LoadAvatarByEmail.*|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|LoadHolonsByMetaData.*|GetAsync|PutAsync|DeleteAsync|VerifyAsync)$"
     },
     {
-      "reason": "Mastodon (the ActivityPub server this provider talks to) serves statuses only by id or through paged timelines (public timeline: at most 40 statuses per page, cursor based); there is no endpoint that returns a complete collection of an instance's statuses, so LoadAllHolons cannot be answered. Explicit-scope alternatives are LoadStatusBatch and LoadPublicTimelinePage.",
-      "pattern": "^LoadAllHolons(Async)?$",
-      "source": "https://docs.joinmastodon.org/methods/timelines/"
+      "reason": "Mastodon (the ActivityPub server this provider talks to) exposes accounts by explicit id, lookup by handle and search; there is no endpoint that returns a complete collection of an instance's accounts, so LoadAllAvatars cannot be answered. Explicit-id alternatives are LoadAccountBatch and LoadAccountDetailBatch.",
+      "pattern": "^LoadAllAvatars(Async)?$",
+      "source": "https://docs.joinmastodon.org/methods/accounts/"
+    },
+    {
+      "reason": "Mastodon identifies accounts and statuses by opaque server-assigned string ids and by URI; an OASIS GUID has no reversible native id, so loading by GUID cannot be answered. Native-id reads are LoadAccountBatch, LoadStatusBatch and the reply-graph reads.",
+      "pattern": "^(LoadAvatar|LoadHolon|LoadHolonsForParent)(Async)?$",
+      "source": "https://docs.joinmastodon.org/entities/Status/"
+    },
+    {
+      "reason": "ActivityPub client-to-server defines posting activities (Create, Update, Delete) to an actor's outbox for public federation; it has no private generic record storage, so saving or deleting an OASIS avatar or holon as a record cannot be answered. Account registration and status publication are separate consented operations.",
+      "pattern": "^(SaveAvatar|SaveHolon|SaveHolons|DeleteHolon)(Async)?$",
+      "source": "https://www.w3.org/TR/activitypub/#client-to-server-interactions"
     }
   ],
   "LoomOASIS": [
@@ -254,6 +359,11 @@
     }
   ],
   "FlowOASIS": [
+    {
+      "reason": "Native FLOW can only be minted through a Minter created by the FlowToken Administrator resource, which init() saves to the protocol's own account storage (/storage/flowTokenAdmin); an application signer cannot obtain it.",
+      "pattern": "^(MintToken|MintTokenAsync)$",
+      "source": "https://github.com/onflow/flow-core-contracts/blob/master/contracts/FlowToken.cdc"
+    },
     {
       "reason": "The Flow access node REST API has no per-account transaction listing (needs an indexer such as Flowscan); it is the only Flow wallet method with no backend call.",
       "pattern": "^GetTransactions(Async)?$"
@@ -310,6 +420,16 @@
   ],
   "BlockscoutOASIS": [
     {
+      "reason": "Blockscout is a read-only block explorer (REST and GraphQL over indexed chain data); it exposes no endpoint that accepts signed transactions or writes records, so avatar and holon save, delete, import and export have no backend operation.",
+      "pattern": "^(DeleteAvatarAsync|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|DeleteHolonAsync|ExportAllDataForAvatarByEmailAsync|ExportAllDataForAvatarByIdAsync|ImportAsync|LoadAllAvatarDetailsAsync|LoadAvatarAsync|SaveAvatarAsync|SaveAvatarDetailAsync|SaveHolonAsync)$",
+      "source": "https://github.com/blockscout/swaggers/blob/master/blockscout/10.1.0/default/swagger.yaml (read 2026-12-06)"
+    },
+    {
+      "reason": "The Blockscout API v2 OpenAPI document has 95 GET routes and only three non-GET routes (POST smart-contract audit reports, and two PATCH token-instance metadata refetches); none writes, deletes, imports or exports avatars or holons, none looks a user up by email or OASIS Guid, and chain data is immutable. Reads of addresses, transactions, blocks, token balances and search are implemented.",
+      "pattern": "^(DeleteAvatarAsync|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|DeleteHolonAsync|ExportAllDataForAvatarByEmailAsync|ExportAllDataForAvatarByIdAsync|ImportAsync|LoadAllAvatarDetailsAsync|LoadAvatarAsync|LoadAvatarByEmailAsync|SaveAvatarAsync|SaveAvatarDetailAsync|SaveHolonAsync)$",
+      "source": "https://github.com/blockscout/swaggers/blob/master/blockscout/10.1.0/default/swagger.yaml (read 2026-12-06)"
+    },
+    {
       "reason": "The provider's own code records this limitation: \"BlockscoutOASIS is a read-only block explorer API; it cannot delete avatars.\". The backend API has no avatar enumeration/detail/delete, record write, key-value, geolocation or export operation for these methods.",
       "pattern": "^(LoadAllAvatars.*|LoadAllHolons.*|DeleteAsync|GetAsync|PutAsync|VerifyAsync|GetAvatarsNearMe|GetHolonsNearMe|LoadAvatarDetail.*|DeleteAvatar.*|LoadAvatarAsync|SaveAvatar.*|LoadHolonsForParent.*|SearchAsync|DeleteHolonAsync|Export.*|Import.*)$",
       "source": "https://docs.blockscout.com/devs/apis/rest"
@@ -329,6 +449,16 @@
     }
   ],
   "CovalentOASIS": [
+    {
+      "reason": "GoldRush (Covalent) only serves indexed chain data; its API index lists no endpoint that writes or stores records.",
+      "pattern": "^SaveHolonAsync$",
+      "source": "https://goldrush.dev/docs/llms.txt ; https://goldrush.dev/docs/api-reference/overview (read 2026-12-07)"
+    },
+    {
+      "reason": "The Foundational API endpoints cover chains, wallets, tokens, blocks and events; none takes an email or lists app users.",
+      "pattern": "^(LoadAvatarByEmailAsync|LoadAllAvatarDetailsAsync)$",
+      "source": "https://goldrush.dev/docs/llms.txt (read 2026-12-07)"
+    },
     {
       "reason": "The provider's own code records this limitation: \"CovalentOASIS is a read-only multi-chain data API; it cannot delete avatars.\". The backend API has no avatar enumeration/detail/delete, record write, key-value, geolocation or export operation for these methods.",
       "pattern": "^(LoadAllAvatars.*|LoadAllHolons.*|DeleteAsync|GetAsync|PutAsync|VerifyAsync|GetAvatarsNearMe|GetHolonsNearMe|LoadAvatarDetail.*|DeleteAvatar.*|LoadAvatarAsync|SaveAvatar.*|LoadHolonsForParent.*|SearchAsync|DeleteHolonAsync|Export.*|Import.*)$",
@@ -361,6 +491,16 @@
   ],
   "GoldskyOASIS": [
     {
+      "reason": "No path in Goldsky's REST API looks a person up by email or lists an app's end users (the CLI lists only Goldsky project members).",
+      "pattern": "^(LoadAvatarByEmailAsync|LoadAllAvatarDetailsAsync)$",
+      "source": "https://api.goldsky.com/api/v1/docs/openapi.json ; https://docs.goldsky.com/reference/cli (read 2026-12-07)"
+    },
+    {
+      "reason": "A subgraph's GraphQL API is read-only, and Goldsky's management API deploys and manages subgraphs but has no operation that writes entity records.",
+      "pattern": "^SaveHolonAsync$",
+      "source": "https://thegraph.com/docs/en/subgraphs/querying/graphql-api/ (no mutations) and https://docs.goldsky.com/api-reference/overview.md (read 2026-12-06)"
+    },
+    {
       "reason": "The provider's own code records this limitation: \"GoldskyOASIS is a read-only subgraph indexing API; it cannot delete avatars.\". The backend API has no avatar enumeration/detail/delete, record write, key-value, geolocation or export operation for these methods.",
       "pattern": "^(LoadAllAvatars.*|LoadAllHolons.*|DeleteAsync|GetAsync|PutAsync|VerifyAsync|GetAvatarsNearMe|GetHolonsNearMe|LoadAvatarDetail.*|DeleteAvatar.*|LoadAvatarAsync|SaveAvatar.*|LoadHolonsForParent.*|SearchAsync|DeleteHolonAsync|Export.*|Import.*)$",
       "source": "https://docs.goldsky.com/subgraphs/graphql-endpoints"
@@ -370,9 +510,24 @@
     {
       "reason": "The provider's own code records this limitation: \"Not supported\". The backend API has no avatar enumeration/detail/delete, record write, key-value, geolocation or export operation for these methods.",
       "pattern": "^(LoadAllAvatars.*|LoadAllHolons.*|DeleteAsync|GetAsync|PutAsync|VerifyAsync|GetAvatarsNearMe|GetHolonsNearMe|LoadAvatarDetail.*|DeleteAvatar.*|LoadAvatarAsync|SaveAvatar.*|LoadHolonsForParent.*|SearchAsync|DeleteHolonAsync|Export.*|Import.*)$"
+    },
+    {
+      "reason": "The Streams API manages streams, addresses, xpubs, history, project settings and stats only: it has no user records or email lookup.",
+      "pattern": "^(LoadAvatarByEmail|SaveAvatar|DeleteAvatar|DeleteAvatarByEmail|DeleteAvatarByUsername|LoadAllAvatars|LoadAvatarDetail|LoadAvatarDetailByEmail|LoadAvatarDetailByUsername|SaveAvatarDetail)Async$",
+      "source": "https://docs.moralis.com/llms.txt (Streams reference index); https://docs.moralis.com/streams/api-reference/streams/create-streams.md (additionalProperties false)"
     }
   ],
   "NansenOASIS": [
+    {
+      "reason": "No documented Nansen endpoint takes an email address or lists the calling app's users.",
+      "pattern": "^(LoadAvatarByEmailAsync|LoadAllAvatarDetailsAsync)$",
+      "source": "https://docs.nansen.ai/api/overview ; https://docs.nansen.ai/llms.txt (read 2026-12-07)"
+    },
+    {
+      "reason": "Every endpoint in Nansen's API overview is an analytics query or trade execution; none stores client data.",
+      "pattern": "^SaveHolonAsync$",
+      "source": "https://docs.nansen.ai/api/overview (endpoint table, read 2026-12-06)"
+    },
     {
       "reason": "The provider's own code records this limitation: \"NansenOASIS is a read-only wallet analytics API; it cannot delete avatars.\". The backend API has no avatar enumeration/detail/delete, record write, key-value, geolocation or export operation for these methods.",
       "pattern": "^(LoadAllAvatars.*|LoadAllHolons.*|DeleteAsync|GetAsync|PutAsync|VerifyAsync|GetAvatarsNearMe|GetHolonsNearMe|LoadAvatarDetail.*|DeleteAvatar.*|LoadAvatarAsync|SaveAvatar.*|LoadHolonsForParent.*|SearchAsync|DeleteHolonAsync|Export.*|Import.*)$",
@@ -399,6 +554,11 @@
   ],
   "QuickNodeOASIS": [
     {
+      "reason": "QuickNode endpoints serve the chain's JSON-RPC methods plus its own qn_ helper methods (qn_fetchNFTCollectionDetails, qn_getBlockFromTimestamp, qn_getBlockWithReceipts, qn_getTokenMetadataByContractAddress, qn_resolveENS, qn_sendRawTransactionWithWebhook). None of them stores or looks up a user, avatar or email, and an address has no OASIS Guid, so avatar load, save, delete and export by Guid or email have no endpoint to call. Holon save and delete are left open because a holon can be written as a signed transaction.",
+      "pattern": "^(DeleteAvatarAsync|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|ExportAllDataForAvatarByEmailAsync|ExportAllDataForAvatarByIdAsync|LoadAllAvatarDetailsAsync|LoadAvatarAsync|LoadAvatarByEmailAsync|SaveAvatarAsync|SaveAvatarDetailAsync)$",
+      "source": "https://www.quicknode.com/docs/ethereum (method catalog read 2026-12-06)"
+    },
+    {
       "reason": "The provider's own code records this limitation: \"QuickNodeOASIS is a read-only blockchain RPC endpoint; it cannot delete avatars.\". The backend API has no avatar enumeration/detail/delete, record write, key-value, geolocation or export operation for these methods.",
       "pattern": "^(LoadAllAvatars.*|LoadAllHolons.*|DeleteAsync|GetAsync|PutAsync|VerifyAsync|GetAvatarsNearMe|GetHolonsNearMe|LoadAvatarDetail.*|DeleteAvatar.*|LoadAvatarAsync|SaveAvatar.*|LoadHolonsForParent.*|SearchAsync|DeleteHolonAsync|Export.*|Import.*)$",
       "source": "https://www.quicknode.com/docs/ethereum"
@@ -415,12 +575,6 @@
       "reason": "The provider's own code records this limitation: \"Not supported\". The backend API has no avatar enumeration/detail/delete, record write, key-value, geolocation or export operation for these methods.",
       "pattern": "^(LoadAllAvatars.*|LoadAllHolons.*|DeleteAsync|GetAsync|PutAsync|VerifyAsync|GetAvatarsNearMe|GetHolonsNearMe|LoadAvatarDetail.*|DeleteAvatar.*|LoadAvatarAsync|SaveAvatar.*|LoadHolonsForParent.*|SearchAsync|DeleteHolonAsync|Export.*|Import.*)$",
       "source": "https://docs.reservoir.tools/reference/overview"
-    }
-  ],
-  "ZapperOASIS": [
-    {
-      "reason": "The provider's own code records this limitation: \"ZapperOASIS is a read-only DeFi portfolio API; it cannot delete avatars.\". The backend API has no avatar enumeration/detail/delete, record write, key-value, geolocation or export operation for these methods.",
-      "pattern": "^(LoadAllAvatars.*|LoadAllHolons.*|DeleteAsync|GetAsync|PutAsync|VerifyAsync|GetAvatarsNearMe|GetHolonsNearMe|LoadAvatarDetail.*|DeleteAvatar.*|LoadAvatarAsync|SaveAvatar.*|LoadHolonsForParent.*|SearchAsync|DeleteHolonAsync|Export.*|Import.*)$"
     }
   ],
   "IntelOpenVINOOASIS": [
@@ -469,6 +623,17 @@
   "_demote": {
     "reason": "Load-and-filter geolocation fallbacks (and any method that depends on a load-all that returns an explicit 'no identity/record store' error). Implemented, but they count as not done until (a) a CI test passes against the real backend and (b) where the backend has a native geo/indexed query it is used instead (Polybase and TheGraph: official query docs for a range filter not yet confirmed - The Graph supports where-suffix filters https://thegraph.com/docs/querying/graphql-api/ but the Graph Network subgraph entities carry no coordinates).",
     "methods": {
+      "ConnextOASIS": [
+        "MintTokenAsync",
+        "BurnTokenAsync",
+        "LockTokenAsync",
+        "UnlockTokenAsync",
+        "WithdrawAsync",
+        "DepositAsync"
+      ],
+      "QuickNodeOASIS": [
+        "LoadAllAvatarsAsync"
+      ],
       "LivepeerOASIS": [
         "GetAvatarsNearMe",
         "GetHolonsNearMe"
@@ -478,16 +643,23 @@
         "GetHolonsNearMe"
       ],
       "PrivyOASIS": [
+        "LoadAvatarByProviderKeyAsync",
+        "LoadAvatarAsync",
+        "LoadAvatarByEmailAsync",
+        "LoadAvatarByUsernameAsync",
+        "LoadAllAvatarsAsync",
+        "LoadAvatarDetailAsync",
+        "LoadAvatarDetailByEmailAsync",
+        "LoadAvatarDetailByUsernameAsync",
+        "LoadAllAvatarDetailsAsync",
+        "DeleteAvatarAsync",
+        "DeleteAvatarByEmailAsync",
+        "DeleteAvatarByUsernameAsync",
         "GetAvatarsNearMe",
         "GetHolonsNearMe"
       ],
       "WakuOASIS": [
-        "GetAvatarsNearMe",
-        "GetHolonsNearMe"
-      ],
-      "AlgorandOASIS": [
-        "GetAvatarsNearMe",
-        "GetHolonsNearMe"
+        "GetAvatarsNearMe"
       ],
       "EclipseOASIS": [
         "GetAvatarsNearMe",
@@ -505,14 +677,94 @@
         "GetAvatarsNearMe",
         "GetHolonsNearMe"
       ],
-      "BaseOASIS": [
-        "GetAvatarsNearMe"
+      "DecentralandOASIS": [
+        "ExportAllDataForAvatarByIdAsync",
+        "LoadAvatarAsync",
+        "LoadAvatarDetailAsync",
+        "SaveAvatar",
+        "SaveAvatarAsync",
+        "SaveHolon",
+        "SaveHolonAsync",
+        "SaveHolons",
+        "SaveHolonsAsync"
+      ],
+      "SuiZkLoginOASIS": [
+        "ExportAllDataForAvatarByIdAsync",
+        "LoadAvatarDetailAsync",
+        "SearchAsync"
+      ],
+      "PushProtocolOASIS": [
+        "LoadAvatarDetailAsync"
+      ],
+      "XRPLOASIS": [],
+      "DiscordOASIS": [
+        "LoadAllHolonsAsync",
+        "SearchAsync",
+        "ImportAsync",
+        "ExportAllAsync",
+        "ExportAllDataForAvatarByUsernameAsync"
       ]
     }
   },
   "_verified_real": {
-    "reason": "Read in code: real implementations the heuristic flagged (expression-bodied delegates, directory-listing read). Not stubs. NATSJetStreamOASIS PutAsync/DeleteAsync write and purge the JetStream KV bucket; only an enrolled read-only bucket refuses. LocalFileOASIS ActivateProvider creates the storage folders and proves write access with a probe file. Mongo/Neo4j GetBoundHolonReplicationOutbox capture the native COSMIC outbox; the error branch is only the not-activated guard.",
+    "reason": "Read in code: real implementations the heuristic flagged (expression-bodied delegates, directory-listing read). Not stubs. NATSJetStreamOASIS PutAsync/DeleteAsync write and purge the JetStream KV bucket; only an enrolled read-only bucket refuses. LocalFileOASIS ActivateProvider creates the storage folders and proves write access with a probe file. Mongo/Neo4j GetBoundHolonReplicationOutbox capture the native COSMIC outbox; the error branch is only the not-activated guard. Druid and Pinot PutAsync/DeleteAsync append rows and tombstones (only a read-only source refuses); proven against real engines in CI runs 46919878331 and 47729895830.",
     "methods": {
+      "AnkrOASIS": [
+        "LoadAvatarDetailAsync",
+        "LoadAvatarDetailByEmailAsync",
+        "LoadAvatarDetailByUsernameAsync"
+      ],
+      "QuickNodeOASIS": [
+        "LoadAllAvatarsAsync",
+        "LoadAvatarDetailAsync",
+        "LoadAvatarDetailByEmailAsync",
+        "LoadAvatarDetailByUsernameAsync"
+      ],
+      "EigenLayerOASIS": [
+        "LoadAvatarAsync",
+        "LoadAllAvatarsAsync",
+        "SaveAvatarAsync",
+        "DeleteAvatarAsync",
+        "SaveHolonAsync",
+        "SaveHolonsAsync",
+        "LoadAllHolonsAsync",
+        "DeleteHolonAsync",
+        "LoadHolonsForParentAsync"
+      ],
+      "ConnextOASIS": [
+        "LoadAvatarByEmailAsync",
+        "LoadAvatarDetailByEmailAsync",
+        "LoadAvatarDetailByUsernameAsync",
+        "DeleteAvatarByEmailAsync",
+        "DeleteAvatarByUsernameAsync",
+        "ImportAsync",
+        "MintTokenAsync",
+        "BurnTokenAsync",
+        "LockTokenAsync",
+        "UnlockTokenAsync",
+        "WithdrawAsync",
+        "DepositAsync"
+      ],
+      "ZkSyncSSOOASIS": [
+        "LoadAllAvatarsAsync",
+        "LoadAvatarDetailAsync",
+        "LoadAvatarDetailByEmailAsync",
+        "LoadAvatarDetailByUsernameAsync",
+        "LoadAllAvatarDetailsAsync",
+        "SaveAvatarDetailAsync",
+        "DeleteAvatarAsync",
+        "DeleteAvatarByEmailAsync",
+        "DeleteAvatarByUsernameAsync",
+        "LoadAllHolonsAsync",
+        "LoadHolonsByMetaDataAsync",
+        "ImportAsync",
+        "ExportAllDataForAvatarByIdAsync",
+        "ExportAllDataForAvatarByUsernameAsync",
+        "ExportAllDataForAvatarByEmailAsync",
+        "ExportAllAsync",
+        "GetAvatarsNearMe",
+        "GetHolonsNearMe"
+      ],
       "ActivityPubOASIS": [
         "LoadAccountBatchAsync",
         "LoadAccountDetailBatchAsync",
@@ -536,14 +788,48 @@
       ],
       "Neo4jOASIS": [
         "GetBoundHolonReplicationOutbox"
+      ],
+      "DruidOASIS": [
+        "DeleteAsync",
+        "PutAsync"
+      ],
+      "PinotOASIS": [
+        "DeleteAsync",
+        "PutAsync"
       ]
     }
   },
   "LensOASIS": [
     {
+      "reason": "The Lens API has no mutation that deletes or burns an account (it can hide a managed account and delete posts), and an account has no email.",
+      "pattern": "^(DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync)$",
+      "source": "https://api.lens.xyz/graphql (live schema mutation list, introspected 2026-12-07)"
+    },
+    {
       "reason": "Lens profiles carry no email: the Lens Profile Metadata standard defines name, bio, picture, coverPicture and attributes only, and the Lens API has no lookup by email. Load and export by email therefore have no data source; LoadAvatarByProviderKey (wallet or profile id) is the supported path.",
       "pattern": "^(LoadAvatarByEmailAsync|ExportAllDataForAvatarByEmailAsync)$",
       "source": "https://github.com/lens-protocol/metadata (ProfileMetadata schema)"
+    }
+  ],
+  "EspressoSystemsOASIS": [
+    {
+      "reason": "The Espresso query node's OpenAPI document (served by the node itself) lists only GET reads of blocks, headers, leaves, payloads, transactions, namespaces and fee/reward state, plus three POST range reads; it has no submit, delete or import route and no avatar, user or email entity. Saving, deleting or importing holons and the avatar and email methods therefore have no endpoint on this API, and committed data is immutable. Block and transaction reads (LoadHolon, LoadAllHolons, LoadHolonsForParent) are implemented.",
+      "pattern": "^(DeleteAvatarAsync|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|ExportAllDataForAvatarByEmailAsync|ExportAllDataForAvatarByIdAsync|ImportAsync|LoadAllAvatarDetailsAsync|LoadAllAvatarsAsync|LoadAvatarAsync|LoadAvatarByEmailAsync|LoadAvatarDetailAsync|LoadAvatarDetailByEmailAsync|SaveAvatarAsync|SaveAvatarDetailAsync|SaveHolonAsync|SaveHolonsAsync)$",
+      "source": "https://query.main.net.espresso.network/v1/docs/openapi.json (Espresso Node API v1 1.0.0, read 2026-12-06)"
+    }
+  ],
+  "ENSOffchainOASIS": [
+    {
+      "reason": "ENSOffchainOASIS reads through the Web3.bio Profile API, whose reference lists only GET endpoint groups (universal profiles, platform profiles, batch, credential, domain, wallet and avatar queries), each keyed by an ENS, Lens, Farcaster, Basenames or Solana identity or an address. It has no write, delete or import endpoint, no enumeration of all profiles or holons, no email lookup and no OASIS Guid keys, so these methods have no endpoint to call. Profile and name-service lookups by identity (LoadAvatarByProviderKey, LoadHolon, search) are implemented.",
+      "pattern": "^(DeleteAvatarAsync|DeleteAvatarByEmailAsync|DeleteAvatarByUsernameAsync|DeleteHolonAsync|ExportAllAsync|ExportAllDataForAvatarByEmailAsync|ExportAllDataForAvatarByIdAsync|ImportAsync|LoadAllAvatarDetailsAsync|LoadAllAvatarsAsync|LoadAllHolonsAsync|LoadAvatarAsync|LoadAvatarByEmailAsync|LoadAvatarDetailAsync|LoadAvatarDetailByEmailAsync|SaveAvatarAsync|SaveAvatarDetailAsync|SaveHolonAsync|SaveHolonsAsync)$",
+      "source": "https://api.web3.bio/ (Web3.bio Profile API reference, endpoint groups and authentication sections, read 2026-12-06)"
+    }
+  ],
+  "ChainflipOASIS": [
+    {
+      "reason": "The documented swap status API takes only a deposit channel id, transaction hash or swap id (the Chainflip Scan web page searches by wallet but documents no API).",
+      "pattern": "^GetTransfersByAddressAsync$",
+      "source": "https://docs.chainflip.io/brokers/javascript-sdk/functions (read 2026-12-07)"
     }
   ]
 }
