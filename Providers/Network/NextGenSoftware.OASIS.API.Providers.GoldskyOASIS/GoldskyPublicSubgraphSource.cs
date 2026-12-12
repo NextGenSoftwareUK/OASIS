@@ -19,8 +19,8 @@ namespace NextGenSoftware.OASIS.API.Providers.GoldskyOASIS;
 /// </summary>
 public sealed class GoldskyPublicSubgraphSource : PublicRecordQuerySource
 {
-    private static readonly Regex Name = new Regex("^[A-Za-z_][A-Za-z0-9_]{0,63}$");
-    private static readonly Regex Id = new Regex("^[A-Za-z0-9_-]{1,128}$");
+    internal static readonly Regex Name = new Regex("^[A-Za-z_][A-Za-z0-9_]{0,63}$");
+    internal static readonly Regex Id = new Regex("^[A-Za-z0-9_-]{1,128}$");
     private readonly Uri endpoint;
     private readonly string entity;
     private readonly string[] fields;
@@ -41,17 +41,36 @@ public sealed class GoldskyPublicSubgraphSource : PublicRecordQuerySource
 
     protected override async Task<IReadOnlyDictionary<string, object>> ReadRecordAsync(string id, CancellationToken cancellationToken)
     {
-        if (!Id.IsMatch(id)) throw new ArgumentException("An entity id of letters, digits, '-' or '_' is required.");
-        var query = "{" + entity + "(id:\"" + id + "\"){id " + string.Join(" ", fields) + "}}";
-        using var document = await SendJsonAsync(new HttpRequestMessage(HttpMethod.Post, endpoint)
-        {
-            Content = new StringContent(JsonSerializer.Serialize(new { query }), Encoding.UTF8, "application/json")
-        }, cancellationToken);
-        if (!document.RootElement.TryGetProperty("data", out var data) || !data.TryGetProperty(entity, out var row) ||
-            row.ValueKind != JsonValueKind.Object || row.GetProperty("id").GetString() != id)
-            throw new InvalidDataException("Goldsky did not return the requested " + entity + ".");
+        using var document = await SendJsonAsync(CreateEntityRequest(endpoint, entity, fields, id), cancellationToken);
+        var row = ReadEntity(document.RootElement, entity, id);
         var record = new Dictionary<string, object> { ["GoldskyEntityId"] = id };
         foreach (var field in fields) record[field] = row.GetProperty(field).ToString();
         return record;
+    }
+
+    internal static HttpRequestMessage CreateEntityRequest(Uri endpoint, string entity, string[] fields, string id)
+    {
+        if (!Id.IsMatch(id))
+            throw new ArgumentException("An entity id of letters, digits, '-' or '_' is required.");
+
+        var query = "{" + entity + "(id:\""+id+"\"){id " + string.Join(" ", fields) + "}}";
+        return new HttpRequestMessage(HttpMethod.Post, endpoint)
+        {
+            Content = new StringContent(JsonSerializer.Serialize(new { query }), Encoding.UTF8, "application/json")
+        };
+    }
+
+    internal static JsonElement ReadEntity(JsonElement root, string entity, string id)
+    {
+        if (root.ValueKind != JsonValueKind.Object ||
+            (root.TryGetProperty("errors", out var errors) &&
+                (errors.ValueKind != JsonValueKind.Array || errors.GetArrayLength() != 0)) ||
+            !root.TryGetProperty("data", out var data) || data.ValueKind != JsonValueKind.Object ||
+            !data.TryGetProperty(entity, out var row) || row.ValueKind != JsonValueKind.Object ||
+            !row.TryGetProperty("id", out var identity) || identity.ValueKind != JsonValueKind.String ||
+            !string.Equals(identity.GetString(), id, StringComparison.Ordinal))
+            throw new InvalidDataException("Goldsky did not return the requested " + entity + ".");
+
+        return row;
     }
 }

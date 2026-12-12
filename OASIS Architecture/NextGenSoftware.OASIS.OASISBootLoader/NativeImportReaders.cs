@@ -1,4 +1,5 @@
 using NextGenSoftware.OASIS.API.Providers.SynapseOASIS;
+using NextGenSoftware.OASIS.API.Providers.GoldskyOASIS;
 using NextGenSoftware.OASIS.API.Providers.ENSOASIS;
 using NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS;
 using NextGenSoftware.OASIS.API.Providers.deBridgeOASIS;
@@ -166,7 +167,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.TigrisOASIS, ProviderType.UpstashOASIS, ProviderType.PineconeOASIS, ProviderType.PgVectorOASIS,
             ProviderType.VercelKVOASIS, ProviderType.LitestreamOASIS, ProviderType.QuestDBOASIS, ProviderType.BigQueryOASIS,
             ProviderType.RavenDBOASIS, ProviderType.OracleDBOASIS, ProviderType.CouchbaseOASIS,
-            ProviderType.HashgraphOASIS, ProviderType.SuiOASIS, ProviderType.ScrollOASIS, ProviderType.MonadOASIS, ProviderType.RoninOASIS, ProviderType.ArbitrumOASIS, ProviderType.AvalancheOASIS, ProviderType.FantomOASIS, ProviderType.BNBChainOASIS, ProviderType.BasechainOASIS, ProviderType.MarqoOASIS, ProviderType.ConvexOASIS, ProviderType.CosmosBlockChainOASIS, ProviderType.CelestiaOASIS, ProviderType.AkashOASIS, ProviderType.AxelarOASIS, ProviderType.deBridgeOASIS, ProviderType.HyperlaneOASIS, ProviderType.ChainLinkOASIS, ProviderType.ENSOASIS, ProviderType.LensOASIS, ProviderType.LensV2OASIS, ProviderType.SynapseOASIS, ProviderType.EigenLayerOASIS, ProviderType.LayerZeroOASIS, ProviderType.EOSIOOASIS, ProviderType.TelosOASIS, ProviderType.BlockStackOASIS, ProviderType.ChainflipOASIS, ProviderType.SignProtocolOASIS, ProviderType.FilecoinOASIS, ProviderType.LayerZeroV2OASIS, ProviderType.GUNOASIS, ProviderType.FarcasterOASIS, ProviderType.BlockscoutOASIS, ProviderType.WormholeOASIS, ProviderType.PolybaseOASIS, ProviderType.EASOASIS, ProviderType.LineaOASIS, ProviderType.PolygonOASIS,
+            ProviderType.HashgraphOASIS, ProviderType.SuiOASIS, ProviderType.ScrollOASIS, ProviderType.MonadOASIS, ProviderType.RoninOASIS, ProviderType.ArbitrumOASIS, ProviderType.AvalancheOASIS, ProviderType.FantomOASIS, ProviderType.BNBChainOASIS, ProviderType.BasechainOASIS, ProviderType.MarqoOASIS, ProviderType.ConvexOASIS, ProviderType.CosmosBlockChainOASIS, ProviderType.CelestiaOASIS, ProviderType.AkashOASIS, ProviderType.AxelarOASIS, ProviderType.deBridgeOASIS, ProviderType.HyperlaneOASIS, ProviderType.ChainLinkOASIS, ProviderType.ENSOASIS, ProviderType.LensOASIS, ProviderType.LensV2OASIS, ProviderType.SynapseOASIS, ProviderType.GoldskyOASIS, ProviderType.EigenLayerOASIS, ProviderType.LayerZeroOASIS, ProviderType.EOSIOOASIS, ProviderType.TelosOASIS, ProviderType.BlockStackOASIS, ProviderType.ChainflipOASIS, ProviderType.SignProtocolOASIS, ProviderType.FilecoinOASIS, ProviderType.LayerZeroV2OASIS, ProviderType.GUNOASIS, ProviderType.FarcasterOASIS, ProviderType.BlockscoutOASIS, ProviderType.WormholeOASIS, ProviderType.PolybaseOASIS, ProviderType.EASOASIS, ProviderType.LineaOASIS, ProviderType.PolygonOASIS,
             ProviderType.AbstractOASIS, ProviderType.BerachainOASIS, ProviderType.SeiOASIS, ProviderType.ZkSyncOASIS, ProviderType.ImmutableZkEVMOASIS, ProviderType.TONOASIS, ProviderType.RadixOASIS, ProviderType.AlgorandOASIS,
             ProviderType.StarknetOASIS, ProviderType.PolkadotOASIS, ProviderType.BittensorOASIS, ProviderType.CardanoOASIS, ProviderType.StoryProtocolOASIS, ProviderType.RootstockOASIS, ProviderType.ElrondOASIS, ProviderType.ZcashOASIS
         };
@@ -240,6 +241,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.ChainLinkOASIS => new ChainLinkNativeRoundReader(),
             ProviderType.ENSOASIS => new EnsNativeRegistryReader(),
             ProviderType.SynapseOASIS => new SynapseNativeRfqReader(),
+            ProviderType.GoldskyOASIS => new GoldskyNativeEntityReader(),
             ProviderType.AxelarOASIS => new CometBftNativeTransactionReader(ProviderType.AxelarOASIS),
             ProviderType.LensOASIS => new EvmNativeLogReader(ProviderType.LensOASIS),
             ProviderType.LensV2OASIS => new EvmNativeLogReader(ProviderType.LensV2OASIS),
