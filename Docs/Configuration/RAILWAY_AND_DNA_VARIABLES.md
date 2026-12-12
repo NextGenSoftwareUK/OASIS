@@ -75,6 +75,9 @@ About 290 variables. Grouped:
 - `CQL_PUBLIC_READ_CATALOGUES_JSON` (`CqlPublicReadCatalogue.cs`), `CQL_LOCALFILE_PUBLIC_BOOTSTRAP_JSON`, `CQL_DUCKDB_QUERY_CONNECTION_STRING`,
   the `CQL_*_PROBE_ID` and `CQL_*_SIDECAR` values, and `CQL_POUCHDB_QUERY_SOURCE_DIGEST`.
 - `CQL_HOLOOASIS_LOCAL_DEMO__Enabled` and `__UseBootLoader`: run the HoloOASIS conductor inside WEB4 (`HoloOasisDevelopmentConductor.cs`).
+  `__MemoryLimitMb` (default 1200): WEB4 stops the conductor when it uses more than this, and the next use starts a fresh one.
+- `OASIS_SANDBOX_HOLONET` (`true` or not set): run the HoloNET sandbox service beside WEB4 (`Docker/host-sandbox-holonet.cjs`). It needs that conductor,
+  an image built with `OASIS_SANDBOX_RUNTIMES=true` and the on-demand sidecars (`OASIS.Sandbox.Sidecars.OnDemand`).
 - `PREPARED_STORAGE_ADMISSION_JSON`: storage admission rules for prepared requests (`Startup.cs`).
 - `HOLONET_CONDUCTOR_FOLDER`: used only by the CI signing workflow. Not needed on the service.
 

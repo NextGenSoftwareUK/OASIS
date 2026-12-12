@@ -1,3 +1,4 @@
+using System.Threading;
 using System;
 using System.Collections.Generic;
 using System.Net.Http;
@@ -30,7 +31,7 @@ namespace NextGenSoftware.OASIS.API.Providers.AlgoliaOASIS
     /// List:    POST https://{appId}-dsn.algolia.net/1/indexes/{index}/browse
     ///            body: {"hitsPerPage":1000}
     /// </summary>
-    public class AlgoliaOASIS : OASISStorageProviderBase, IOASISStorageProvider, IOASISDBStorageProvider
+    public partial class AlgoliaOASIS : OASISStorageProviderBase, IOASISStorageProvider, IOASISDBStorageProvider
     {
         /// <summary>
         /// When true this provider stores a new record per save and links to the previous
@@ -56,11 +57,15 @@ namespace NextGenSoftware.OASIS.API.Providers.AlgoliaOASIS
         private static string Ser(object obj) => JsonSerializer.Serialize(obj, _jsonOpts);
         private StringContent Json(object obj) => new StringContent(Ser(obj), Encoding.UTF8, "application/json");
 
-        public AlgoliaOASIS(string appId, string apiKey)
+        public AlgoliaOASIS(string appId, string apiKey) : this(appId, apiKey, new HttpClientHandler()) { }
+
+        /// <summary>Uses the supplied transport for every Algolia request.</summary>
+        public AlgoliaOASIS(string appId, string apiKey, HttpMessageHandler transport)
         {
             _appId = appId;
             _baseUrl = $"https://{appId}-dsn.algolia.net";
-            _http = new HttpClient();
+            _http = new HttpClient(transport);
+            _writeUrl = $"https://{appId}.algolia.net";
             _http.DefaultRequestHeaders.Add("X-Algolia-Application-Id", appId);
             _http.DefaultRequestHeaders.Add("X-Algolia-API-Key", apiKey);
             ProviderName = "AlgoliaOASIS";
@@ -69,29 +74,56 @@ namespace NextGenSoftware.OASIS.API.Providers.AlgoliaOASIS
             ProviderCategory = new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.StorageLocalAndNetwork);
         }
 
+        private readonly string _writeUrl;
+
+        private async Task<string?> ReadDocJsonAsync(string index, string objectId, CancellationToken token = default)
+        {
+            using var resp = await _http.GetAsync($"{_baseUrl}/1/indexes/{index}/{Uri.EscapeDataString(objectId)}", token);
+            if (resp.StatusCode == System.Net.HttpStatusCode.NotFound) return null;
+            resp.EnsureSuccessStatusCode();
+            return await resp.Content.ReadAsStringAsync(token);
+        }
+
         private async Task<T?> GetDocAsync<T>(string index, string objectId)
         {
-            var resp = await _http.GetAsync($"{_baseUrl}/1/indexes/{index}/{Uri.EscapeDataString(objectId)}");
-            if (!resp.IsSuccessStatusCode) return default;
-            var json = await resp.Content.ReadAsStringAsync();
-            return JsonSerializer.Deserialize<T>(json, _jsonOpts);
+            var json = await ReadDocJsonAsync(index, objectId);
+            return json == null ? default : JsonSerializer.Deserialize<T>(json, _jsonOpts);
         }
 
         private async Task UpsertDocAsync(string index, string objectId, object obj)
         {
-            await _http.PutAsync($"{_baseUrl}/1/indexes/{index}/{Uri.EscapeDataString(objectId)}", Json(obj));
+            using var resp = await _http.PutAsync($"{_writeUrl}/1/indexes/{index}/{Uri.EscapeDataString(objectId)}", Json(obj));
+            await WaitForTaskAsync(index, resp);
         }
 
         private async Task DeleteDocAsync(string index, string objectId)
         {
-            await _http.DeleteAsync($"{_baseUrl}/1/indexes/{index}/{Uri.EscapeDataString(objectId)}");
+            using var resp = await _http.DeleteAsync($"{_writeUrl}/1/indexes/{index}/{Uri.EscapeDataString(objectId)}");
+            await WaitForTaskAsync(index, resp);
+        }
+
+        // Algolia indexes asynchronously; a write is complete once its task is published.
+        private async Task WaitForTaskAsync(string index, HttpResponseMessage accepted)
+        {
+            accepted.EnsureSuccessStatusCode();
+            using var body = JsonDocument.Parse(await accepted.Content.ReadAsStringAsync());
+            var task = body.RootElement.GetProperty("taskID").GetInt64();
+            using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+            while (true)
+            {
+                using var resp = await _http.GetAsync($"{_writeUrl}/1/indexes/{index}/task/{task}", deadline.Token);
+                resp.EnsureSuccessStatusCode();
+                using var status = JsonDocument.Parse(await resp.Content.ReadAsStringAsync(deadline.Token));
+                if (status.RootElement.GetProperty("status").GetString() == "published") return;
+                await Task.Delay(250, deadline.Token);
+            }
         }
 
         private async Task<List<T>> SearchByFilterAsync<T>(string index, string filter)
         {
             var body = new { query = "", filters = filter, hitsPerPage = 1 };
             var resp = await _http.PostAsync($"{_baseUrl}/1/indexes/{index}/query", Json(body));
-            if (!resp.IsSuccessStatusCode) return new List<T>();
+            resp.EnsureSuccessStatusCode();
             var json = await resp.Content.ReadAsStringAsync();
             return ParseHits<T>(json);
         }
@@ -100,7 +132,7 @@ namespace NextGenSoftware.OASIS.API.Providers.AlgoliaOASIS
         {
             var body = new { hitsPerPage = 1000 };
             var resp = await _http.PostAsync($"{_baseUrl}/1/indexes/{index}/browse", Json(body));
-            if (!resp.IsSuccessStatusCode) return new List<T>();
+            resp.EnsureSuccessStatusCode();
             return ParseHits<T>(await resp.Content.ReadAsStringAsync());
         }
 
@@ -123,9 +155,9 @@ namespace NextGenSoftware.OASIS.API.Providers.AlgoliaOASIS
             try
             {
                 // Ensure indices exist by sending a dummy search
-                await _http.PostAsync($"{_baseUrl}/1/indexes/{IdxAvatars}/query", Json(new { query = "", hitsPerPage = 0 }));
-                await _http.PostAsync($"{_baseUrl}/1/indexes/{IdxDetails}/query", Json(new { query = "", hitsPerPage = 0 }));
-                await _http.PostAsync($"{_baseUrl}/1/indexes/{IdxHolons}/query", Json(new { query = "", hitsPerPage = 0 }));
+                (await _http.PostAsync($"{_baseUrl}/1/indexes/{IdxAvatars}/query", Json(new { query = "", hitsPerPage = 0 }))).EnsureSuccessStatusCode();
+                (await _http.PostAsync($"{_baseUrl}/1/indexes/{IdxDetails}/query", Json(new { query = "", hitsPerPage = 0 }))).EnsureSuccessStatusCode();
+                (await _http.PostAsync($"{_baseUrl}/1/indexes/{IdxHolons}/query", Json(new { query = "", hitsPerPage = 0 }))).EnsureSuccessStatusCode();
                 IsProviderActivated = true; result.Result = true; result.IsError = false; result.Message = "AlgoliaOASIS activated.";
             }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"AlgoliaOASIS: Error activating — {ex.Message}"); }

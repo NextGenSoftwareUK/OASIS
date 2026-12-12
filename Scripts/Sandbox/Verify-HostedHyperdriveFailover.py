@@ -11,6 +11,8 @@ import urllib.error
 import urllib.request
 import uuid
 
+from HostedRunLimits import RunLimits
+
 ROOT = Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location("flow", ROOT / "Scripts/Sandbox/Verify-HostedQuerySource.py")
 flow = importlib.util.module_from_spec(spec)
@@ -22,11 +24,15 @@ def raw_request(token, route, body):
     request = urllib.request.Request(flow.BASE + route, method="POST",
         data=json.dumps(body).encode(), headers={"Content-Type": "application/json", "Accept": "application/json",
             "Authorization": "Bearer " + token, "Idempotency-Key": body.get("operationId") or str(uuid.uuid4())})
+    if flow.LIMITS is not None:
+        flow.LIMITS.before(route)
     try:
         response = urllib.request.urlopen(request, timeout=30)
     except urllib.error.HTTPError as error:
         response = error
     with response:
+        if flow.LIMITS is not None:
+            flow.LIMITS.after(response.status)
         raw = response.read(1024 * 1024 + 1)
         if len(raw) > 1024 * 1024:
             raise RuntimeError("Load response exceeds evidence budget.")
@@ -55,14 +61,16 @@ def verify_failover_response(response, expected, requested):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--cohort", choices=["original-solana", "routing-v1", "routing-v2"], default="original-solana")
+    parser.add_argument("--cohort", choices=["original-solana", "routing-v1", "routing-v2", "routing-v3"], default="original-solana")
     parser.add_argument("--prepare-foreign", action="store_true",
         help="Explicitly prepare only an independent temporary visitor; never creates a record or replaces the owner.")
     options = parser.parse_args()
     state = ROOT / "LocalState/COSMIC" / ("HostedQueryAcceptance-SolanaOASIS"
-        if options.cohort == "original-solana" else "HostedHyperdriveRoutingV2Current" if options.cohort == "routing-v2" else "HostedHyperdriveRoutingCurrent")
+        if options.cohort == "original-solana" else "HostedHyperdriveRoutingV2Current" if options.cohort == "routing-v2" else "HostedHyperdriveRoutingV3Current" if options.cohort == "routing-v3" else "HostedHyperdriveRoutingCurrent")
+    if options.cohort == "routing-v3":
+        flow.LIMITS = RunLimits(state)
     if options.prepare_foreign:
-        if options.cohort not in ("routing-v1", "routing-v2") or not (state / "routing-record.acknowledged.json").is_file():
+        if options.cohort not in ("routing-v1", "routing-v2", "routing-v3") or not (state / "routing-record.acknowledged.json").is_file():
             raise RuntimeError("Independent visitor setup requires the acknowledged routing-v1 fixture.")
         # Validate the retained owner before allocating an independent visitor.
         flow.session(state, "owner", allow_create=False)
@@ -77,7 +85,7 @@ def main():
     foreign_identity, foreign = flow.session(state, "foreign", allow_create=False)
     if foreign_identity["id"] == owner:
         raise RuntimeError("Foreign visitor must be independent of the acknowledged owner.")
-    if options.cohort in ("routing-v1", "routing-v2"):
+    if options.cohort in ("routing-v1", "routing-v2", "routing-v3"):
         spec = importlib.util.spec_from_file_location("routing", Path(__file__).with_name("Verify-HostedHyperdriveLoadBalancing.py"))
         routing = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(routing)

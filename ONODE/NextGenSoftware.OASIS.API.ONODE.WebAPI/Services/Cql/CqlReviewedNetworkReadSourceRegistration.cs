@@ -1,6 +1,8 @@
 using System;
+using System.Linq;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Providers.DecentralandOASIS;
 using NextGenSoftware.OASIS.API.Providers.DiscordOASIS;
@@ -420,8 +422,385 @@ public static class CqlReviewedNetworkReadSourceRegistration
                     provider.GetRequiredKeyedService<System.Net.Http.HttpClient>(appwriteClientKey), appwriteReader, appwriteProbe)));
         }
 
+        if (configuration["CQL_AZTEC_FINALIZED_CATALOGUE_OWNER"] is string aztecOwner)
+        {
+            if (!sandboxEnabled || !Guid.TryParseExact(aztecOwner, "D", out var owner) || owner == Guid.Empty)
+                throw new InvalidOperationException("Aztec finalized metadata requires sandbox mode and a projection owner.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new AztecFinalizedBlockQuerySource(owner)));
+        }
+
+        if (configuration["CQL_FARCASTER_CAST_CATALOGUE_OWNER"] is string farcasterOwner)
+        {
+            if (!sandboxEnabled || !Guid.TryParseExact(farcasterOwner, "D", out var owner) || owner == Guid.Empty)
+                throw new InvalidOperationException("Farcaster public casts require sandbox mode and a projection owner.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(new FarcasterCastQuerySource(owner)));
+        }
+
+        var zkPassOwner = configuration["CQL_ZKPASS_ATTESTATION_OWNER"];
+        var zkPassIds = configuration["CQL_ZKPASS_ATTESTATION_IDS"];
+        if (zkPassOwner != null || zkPassIds != null)
+        {
+            if (!sandboxEnabled || !Guid.TryParseExact(zkPassOwner, "D", out var owner) || zkPassIds == null)
+                throw new InvalidOperationException("The zkPass attestation reader requires the owned teaching catalogue.");
+            var ids = zkPassIds.Split(',');
+            if (ids.Length != 3 || ids.Any(id => !Guid.TryParseExact(id, "D", out var key) || key.ToString("D") != id))
+                throw new InvalidOperationException("The zkPass attestation reader requires three canonical teaching identities.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new Providers.zkPassOASIS.ZkPassPublicAttestationQuerySource(owner, ids.Select(Guid.Parse).ToArray())));
+        }
+
+        var telegramOwner = configuration["CQL_TELEGRAM_POST_OWNER"];
+        var telegramPostIds = configuration["CQL_TELEGRAM_POST_IDS"];
+        if (telegramOwner != null || telegramPostIds != null)
+        {
+            if (!sandboxEnabled || !Guid.TryParseExact(telegramOwner, "D", out var owner) || telegramPostIds == null)
+                throw new InvalidOperationException("The Telegram post reader requires the owned teaching catalogue.");
+            var ids = telegramPostIds.Split(',');
+            if (ids.Length != 3 || ids.Any(id => !Guid.TryParseExact(id, "D", out var key) || key.ToString("D") != id))
+                throw new InvalidOperationException("The Telegram post reader requires three canonical teaching identities.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new Providers.TelegramOASIS.TelegramPublicPostQuerySource(owner, ids.Select(Guid.Parse).ToArray())));
+        }
+
+        var alchemyOwner = configuration["CQL_ALCHEMY_NFT_OWNER"];
+        var alchemyIds = configuration["CQL_ALCHEMY_NFT_IDS"];
+        if (alchemyOwner != null || alchemyIds != null)
+        {
+            if (!sandboxEnabled || !Guid.TryParseExact(alchemyOwner, "D", out var owner) || alchemyIds == null)
+                throw new InvalidOperationException("The Alchemy NFT reader requires the owned teaching catalogue.");
+            var ids = alchemyIds.Split(',');
+            if (ids.Length != 3 || ids.Any(id => !Guid.TryParseExact(id, "D", out var key) || key.ToString("D") != id))
+                throw new InvalidOperationException("The Alchemy NFT reader requires three canonical teaching identities.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new Providers.AlchemyOASIS.AlchemyPublicNftQuerySource(owner, ids.Select(Guid.Parse).ToArray())));
+        }
+
+        var web3Contract = configuration["CQL_WEB3CORE_OWNED_CONTRACT"];
+        var web3Digest = configuration["CQL_WEB3CORE_OWNED_BYTECODE_SHA256"];
+        var web3Ids = configuration["CQL_WEB3CORE_OWNED_IDS"];
+        if (web3Contract != null || web3Digest != null || web3Ids != null)
+        {
+            if (!sandboxEnabled || web3Contract == null || web3Digest == null || web3Ids == null)
+                throw new InvalidOperationException("The Web3Core reader requires its owned contract and bounded catalogue.");
+            var ids = web3Ids.Split(',');
+            if (ids.Length != 3 || ids.Any(id => !Guid.TryParseExact(id, "D", out var key) || key.ToString("D") != id))
+                throw new InvalidOperationException("The Web3Core reader requires three canonical Holon IDs.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new Providers.Web3CoreOASIS.Web3CoreSandboxQuerySource(web3Contract, web3Digest, ids.Select(Guid.Parse).ToArray())));
+        }
+
+        var faunaToken = configuration["CQL_FAUNA_OWNED_READ_TOKEN"];
+        var faunaIds = configuration["CQL_FAUNA_OWNED_IDS"];
+        if (faunaToken != null || faunaIds != null)
+        {
+            if (!sandboxEnabled || faunaToken == null || faunaIds == null)
+                throw new InvalidOperationException("The owned Fauna reader requires sandbox mode and a bounded catalogue.");
+            var ids = faunaIds.Split(',');
+            if (ids.Length != 3 || ids.Any(id => !Guid.TryParseExact(id, "D", out var key) || key.ToString("D") != id))
+                throw new InvalidOperationException("The owned Fauna reader requires three canonical Holon IDs.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new Providers.FaunaOASIS.FaunaSandboxQuerySource(faunaToken, ids.Select(Guid.Parse).ToArray())));
+        }
+
+        var zkLoginOwner = configuration["CQL_SUI_ZKLOGIN_OWNER"];
+        var zkLoginIds = configuration["CQL_SUI_ZKLOGIN_IDS"];
+        if (zkLoginOwner != null || zkLoginIds != null)
+        {
+            if (!sandboxEnabled || !Guid.TryParseExact(zkLoginOwner, "D", out var owner) || zkLoginIds == null)
+                throw new InvalidOperationException("The Sui zkLogin reader requires the owned teaching catalogue.");
+            var ids = zkLoginIds.Split(',');
+            if (ids.Length != 3 || ids.Any(id => !Guid.TryParseExact(id, "D", out var key) || key.ToString("D") != id))
+                throw new InvalidOperationException("The Sui zkLogin reader requires three canonical teaching identities.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new Providers.SuiZkLoginOASIS.SuiZkLoginPublicIssuerQuerySource(owner, ids.Select(Guid.Parse).ToArray())));
+        }
+
+        foreach (var (provider, prefix) in new[]
+        {
+            (ProviderType.AlgoliaOASIS, "CQL_ALGOLIA_DEMO"),
+            (ProviderType.GoldskyOASIS, "CQL_GOLDSKY_TAIKO")
+        })
+        {
+            var ownerValue = configuration[prefix + "_OWNER"];
+            var keysValue = configuration[prefix + "_IDS"];
+            if (ownerValue == null && keysValue == null)
+                continue;
+            if (!sandboxEnabled || !Guid.TryParseExact(ownerValue, "D", out var owner) || keysValue == null)
+                throw new InvalidOperationException("The public index reader requires an owned teaching catalogue.");
+            var keys = keysValue.Split(',');
+            if (keys.Length != 3 || keys.Any(id => !Guid.TryParseExact(id, "D", out var key) || key.ToString("D") != id))
+                throw new InvalidOperationException("The public index reader requires three canonical teaching identities.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new PublicIndexSandboxQuerySource(provider, owner, keys.Select(Guid.Parse).ToArray())));
+        }
+
+        var loomVideoOwner = configuration["CQL_LOOM_PUBLIC_VIDEO_OWNER"];
+        var loomVideoKeys = configuration["CQL_LOOM_PUBLIC_VIDEO_IDS"];
+        if (loomVideoOwner != null || loomVideoKeys != null)
+        {
+            if (!sandboxEnabled || !Guid.TryParseExact(loomVideoOwner, "D", out var owner) || loomVideoKeys == null)
+                throw new InvalidOperationException("The Loom public video reader requires an owned teaching catalogue.");
+            var ids = loomVideoKeys.Split(',');
+            if (ids.Length != 3 || ids.Any(id => !Guid.TryParseExact(id, "D", out var key) || key.ToString("D") != id))
+                throw new InvalidOperationException("The Loom public video reader requires three canonical teaching identities.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new LoomPublicVideoQuerySource(owner, ids.Select(Guid.Parse).ToArray())));
+        }
+
+        var azureBlobOwner = configuration["CQL_AZURE_BLOB_PUBLIC_OBJECT_OWNER"];
+        var azureBlobKeys = configuration["CQL_AZURE_BLOB_PUBLIC_OBJECT_IDS"];
+        if (azureBlobOwner != null || azureBlobKeys != null)
+        {
+            if (!sandboxEnabled || !Guid.TryParseExact(azureBlobOwner, "D", out var owner) || azureBlobKeys == null)
+                throw new InvalidOperationException("The native Azure Blob object reader requires an owned teaching catalogue.");
+            var ids = azureBlobKeys.Split(',');
+            if (ids.Length != 3 || ids.Any(id => !Guid.TryParseExact(id, "D", out var key) || key.ToString("D") != id))
+                throw new InvalidOperationException("The public Azure Blob reader requires three canonical teaching identities.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new AzureBlobPublicMetadataQuerySource(owner, ids.Select(Guid.Parse).ToArray())));
+        }
+
+        var gcsOwner = configuration["CQL_GCS_PUBLIC_OBJECT_OWNER"];
+        var gcsKeys = configuration["CQL_GCS_PUBLIC_OBJECT_IDS"];
+        if (gcsOwner != null || gcsKeys != null)
+        {
+            if (!sandboxEnabled || !Guid.TryParseExact(gcsOwner, "D", out var owner) || gcsKeys == null)
+                throw new InvalidOperationException("The native Google Cloud Storage object reader requires an owned teaching catalogue.");
+            var ids = gcsKeys.Split(',');
+            if (ids.Length != 3 || ids.Any(id => !Guid.TryParseExact(id, "D", out var key) || key.ToString("D") != id))
+                throw new InvalidOperationException("The public Google Cloud Storage reader requires three canonical teaching identities.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new GoogleCloudPublicObjectQuerySource(owner, ids.Select(Guid.Parse).ToArray())));
+        }
+
+        var reservoirOwner = configuration["CQL_RESERVOIR_OWNED_OWNER"];
+        var reservoirContract = configuration["CQL_RESERVOIR_OWNED_CONTRACT"];
+        var reservoirReader = configuration["CQL_RESERVOIR_OWNED_READER"];
+        var reservoirIds = configuration["CQL_RESERVOIR_OWNED_IDS"];
+        if (reservoirOwner != null || reservoirContract != null || reservoirReader != null || reservoirIds != null)
+        {
+            if (!sandboxEnabled || !Guid.TryParseExact(reservoirOwner, "D", out var owner) || reservoirIds == null)
+                throw new InvalidOperationException("The preserved Reservoir index requires an owned teaching catalogue.");
+            var ids = reservoirIds.Split(',');
+            if (ids.Length != 3 || ids.Any(id => !Guid.TryParseExact(id, "D", out var key) || key.ToString("D") != id))
+                throw new InvalidOperationException("The archived Reservoir reader requires three canonical teaching identities.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new ReservoirSandboxQuerySource(owner, reservoirContract, reservoirReader, ids.Select(Guid.Parse).ToArray())));
+        }
+
+        var tigrisOwner = configuration["CQL_TIGRIS_PUBLIC_OBJECT_OWNER"];
+        var tigrisKeys = configuration["CQL_TIGRIS_PUBLIC_OBJECT_IDS"];
+        if (tigrisOwner != null || tigrisKeys != null)
+        {
+            if (!sandboxEnabled || !Guid.TryParseExact(tigrisOwner, "D", out var owner) || tigrisKeys == null)
+                throw new InvalidOperationException("The native Tigris object reader requires an owned teaching catalogue.");
+            var ids = tigrisKeys.Split(',');
+            if (ids.Length != 3 || ids.Any(id => !Guid.TryParseExact(id, "D", out var key) || key.ToString("D") != id))
+                throw new InvalidOperationException("The public Tigris reader requires three canonical teaching identities.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new TigrisPublicObjectQuerySource(owner, ids.Select(Guid.Parse).ToArray())));
+        }
+
+        var functionsOwner = configuration["CQL_CHAINLINK_FUNCTIONS_OWNER"];
+        var functionsIds = configuration["CQL_CHAINLINK_FUNCTIONS_IDS"];
+        if (functionsOwner != null || functionsIds != null)
+        {
+            if (!sandboxEnabled || !Guid.TryParseExact(functionsOwner, "D", out var owner) || functionsIds == null)
+                throw new InvalidOperationException("The Functions Router reader requires the owned teaching catalogue.");
+            var ids = functionsIds.Split(',');
+            if (ids.Length != 3 || ids.Any(id => !Guid.TryParseExact(id, "D", out var key) || key.ToString("D") != id))
+                throw new InvalidOperationException("The Functions Router reader requires three canonical teaching identities.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new Providers.ChainlinkFunctionsOASIS.ChainlinkFunctionsSandboxQuerySource(owner, ids.Select(Guid.Parse).ToArray())));
+        }
+
+        var polybaseToken = configuration["CQL_POLYBASE_OWNED_READ_TOKEN"];
+        var polybaseIds = configuration["CQL_POLYBASE_OWNED_IDS"];
+        if (polybaseToken != null || polybaseIds != null)
+        {
+            if (!sandboxEnabled || polybaseToken == null || polybaseIds == null)
+                throw new InvalidOperationException("The owned Polybase reader requires sandbox mode and a bounded catalogue.");
+            var ids = polybaseIds.Split(',');
+            if (ids.Length != 3 || ids.Any(id => !Guid.TryParseExact(id, "D", out var key) || key.ToString("D") != id))
+                throw new InvalidOperationException("The owned Polybase reader requires three canonical Holon IDs.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new Providers.PolybaseOASIS.PolybaseSandboxQuerySource(polybaseToken, ids.Select(Guid.Parse).ToArray())));
+        }
+
+        var onionOrigin = configuration["CQL_ONION_OWNED_ORIGIN"];
+        var onionReader = configuration["CQL_ONION_OWNED_READ_TOKEN"];
+        var onionKey = configuration["CQL_ONION_OWNED_RECORD_KEY"];
+        var onionIds = configuration["CQL_ONION_OWNED_IDS"];
+        if (onionOrigin != null || onionReader != null || onionKey != null || onionIds != null)
+        {
+            if (!sandboxEnabled || onionOrigin == null || onionReader == null || onionKey == null || onionIds == null)
+                throw new InvalidOperationException("The isolated Onion reader requires an exact Tor teaching catalogue.");
+            var ids = onionIds.Split(',');
+            if (ids.Length != 3 || ids.Any(id => !Guid.TryParseExact(id, "D", out var parsed) || parsed.ToString("D") != id))
+                throw new InvalidOperationException("The Onion reader requires three canonical Holon IDs.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new Providers.ONION_Protocol.OnionSandboxQuerySource(
+                    onionOrigin, onionReader, Convert.FromBase64String(onionKey), ids.Select(Guid.Parse).ToArray())));
+        }
+
+        if (configuration["CQL_LOOM_BASECHAIN_OWNED_HEADERS"] is string loomHeaders)
+        {
+            if (!sandboxEnabled || loomHeaders.Length > 2048 ||
+                !Guid.TryParseExact(configuration["CQL_LOOM_BASECHAIN_OWNED_OWNER"], "D", out var owner) ||
+                owner == Guid.Empty)
+                throw new InvalidOperationException("The owned Loom Basechain reader requires sandbox mode and a bounded catalogue.");
+            var catalogue = System.Text.Json.JsonSerializer.Deserialize<LoomBasechainSandboxQuerySource.NativeHeader[]>(
+                loomHeaders, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new LoomBasechainSandboxQuerySource(owner, catalogue)));
+        }
+
+        var flyPostgresReader = configuration["CQL_FLY_POSTGRES_OWNED_READ_PASSWORD"];
+        if (flyPostgresReader != null)
+        {
+            if (!sandboxEnabled || flyPostgresReader.Length != 64 || flyPostgresReader.Any(c => !char.IsAsciiHexDigitLower(c)))
+                throw new InvalidOperationException("The owned Fly.io Postgres reader requires sandbox mode and a restricted database password.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                Providers.FlyIOOASIS.FlyIOOASIS.ForOwnedSandboxQueries(flyPostgresReader)));
+        }
+
+        var xataHostname = configuration["CQL_XATA_OWNED_HOSTNAME"];
+        var xataReader = configuration["CQL_XATA_OWNED_READER"];
+        var xataBranch = configuration["CQL_XATA_OWNED_BRANCH_MARKER"];
+        var xataDatabase = configuration["CQL_XATA_OWNED_DATABASE"];
+        if (xataHostname != null || xataReader != null || xataBranch != null || xataDatabase != null)
+        {
+            if (!sandboxEnabled || xataHostname == null || xataReader == null || xataDatabase == null ||
+                !Guid.TryParseExact(xataBranch, "D", out var marker))
+                throw new InvalidOperationException("The Xata Postgres query source requires an owned branch fixture.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new XataPostgresSandboxQuerySource(xataHostname, xataDatabase, xataReader, marker)));
+        }
+
+        var neonPassword = configuration["CQL_NEON_OWNED_READER"];
+        var neonTimeline = configuration["CQL_NEON_OWNED_TIMELINE"];
+        if (neonPassword != null || neonTimeline != null)
+        {
+            if (!sandboxEnabled || neonPassword == null || neonTimeline == null ||
+                !Guid.TryParseExact(neonTimeline, "N", out var timeline) || timeline.ToString("N") != neonTimeline)
+                throw new InvalidOperationException("The owned Neon reader requires sandbox mode and the native timeline.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                Providers.NeonOASIS.NeonOASIS.ForOwnedSandboxQueries(neonPassword, neonTimeline)));
+        }
+
+        var ceramicToken = configuration["CQL_CERAMIC_OWNED_READ_TOKEN"];
+        var ceramicIds = configuration["CQL_CERAMIC_OWNED_IDS"];
+        if (ceramicToken != null || ceramicIds != null)
+        {
+            if (!sandboxEnabled || ceramicToken == null || ceramicIds == null)
+                throw new InvalidOperationException("The owned Ceramic reader requires sandbox mode and a bounded catalogue.");
+            var ids = ceramicIds.Split(',');
+            if (ids.Length != 3 || ids.Any(id => !Guid.TryParseExact(id, "D", out var key) || key.ToString("D") != id))
+                throw new InvalidOperationException("The owned Ceramic reader requires three canonical Holon IDs.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new Providers.CeramicOASIS.CeramicSandboxQuerySource(ceramicToken, ids.Select(Guid.Parse).ToArray())));
+        }
+
+        var netlifyToken = configuration["CQL_NETLIFY_BLOBS_OWNED_READ_TOKEN"];
+        var netlifyIds = configuration["CQL_NETLIFY_BLOBS_OWNED_IDS"];
+        if (netlifyToken != null || netlifyIds != null)
+        {
+            if (!sandboxEnabled || netlifyToken == null || netlifyIds == null)
+                throw new InvalidOperationException("The owned Netlify Blobs reader requires sandbox mode and a bounded catalogue.");
+            var ids = netlifyIds.Split(',');
+            if (ids.Length != 3 || ids.Any(id => !Guid.TryParseExact(id, "D", out var key) || key.ToString("D") != id))
+                throw new InvalidOperationException("The owned Netlify Blobs reader requires three canonical Holon IDs.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new Providers.NetlifyBlobsOASIS.NetlifyBlobsSandboxQuerySource(netlifyToken, ids.Select(Guid.Parse).ToArray())));
+        }
+
+        var fastlyToken = configuration["CQL_FASTLY_OWNED_READ_TOKEN"];
+        var fastlyIds = configuration["CQL_FASTLY_OWNED_IDS"];
+        if (fastlyToken != null || fastlyIds != null)
+        {
+            if (!sandboxEnabled || fastlyToken == null || fastlyIds == null)
+                throw new InvalidOperationException("The owned Fastly reader requires sandbox mode and a bounded catalogue.");
+            var ids = fastlyIds.Split(',');
+            if (ids.Length != 3 || ids.Any(id => !Guid.TryParseExact(id, "D", out var key) || key.ToString("D") != id))
+                throw new InvalidOperationException("The owned Fastly reader requires three canonical Holon IDs.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new Providers.FastlyOASIS.FastlySandboxQuerySource(fastlyToken, ids.Select(Guid.Parse).ToArray())));
+        }
+
+        var workersToken = configuration["CQL_WORKERS_KV_OWNED_READ_TOKEN"];
+        var workersIds = configuration["CQL_WORKERS_KV_OWNED_IDS"];
+        if (workersToken != null || workersIds != null)
+        {
+            if (!sandboxEnabled || workersToken == null || workersIds == null)
+                throw new InvalidOperationException("The owned Workers KV reader requires sandbox mode and a bounded catalogue.");
+            var ids = workersIds.Split(',');
+            if (ids.Length != 3 || ids.Any(id => !Guid.TryParseExact(id, "D", out var key) || key.ToString("D") != id))
+                throw new InvalidOperationException("The owned Workers KV reader requires three canonical Holon IDs.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new Providers.CloudflareOASIS.WorkersKvSandboxQuerySource(workersToken, ids.Select(Guid.Parse).ToArray())));
+        }
+
+        var pineToken = configuration["CQL_PINECONE_OWNED_READ_TOKEN"];
+        var pineIds = configuration["CQL_PINECONE_OWNED_IDS"];
+        if (pineToken != null || pineIds != null)
+        {
+            if (!sandboxEnabled || pineToken == null || pineIds == null)
+                throw new InvalidOperationException("The owned Pinecone reader requires sandbox mode and a bounded catalogue.");
+            var ids = pineIds.Split(',');
+            if (ids.Length != 3 || ids.Any(id => !Guid.TryParseExact(id, "D", out var key) || key.ToString("D") != id))
+                throw new InvalidOperationException("The owned Pinecone reader requires three canonical Holon IDs.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new Providers.PineconeOASIS.PineconeSandboxQuerySource(pineToken, ids.Select(Guid.Parse).ToArray())));
+        }
+
+        var denoToken = configuration["CQL_DENO_OWNED_READ_TOKEN"];
+        var denoIds = configuration["CQL_DENO_OWNED_IDS"];
+        if (denoToken != null || denoIds != null)
+        {
+            if (!sandboxEnabled || denoToken == null || denoIds == null)
+                throw new InvalidOperationException("The owned Deno KV reader requires sandbox mode and a restricted catalogue.");
+            var ids = denoIds.Split(',');
+            if (ids.Length != 3 || ids.Any(id => !Guid.TryParseExact(id, "D", out var key) || key.ToString("D") != id))
+                throw new InvalidOperationException("The owned Deno KV reader requires three canonical Holon IDs.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new Providers.DenoDeployOASIS.DenoKvSandboxQuerySource(denoToken, ids.Select(Guid.Parse).ToArray())));
+        }
+
+        var tableland = configuration["CQL_TABLELAND_OWNED_TABLE"];
+        var tablelandIds = configuration["CQL_TABLELAND_OWNED_IDS"];
+        if (tableland != null || tablelandIds != null)
+        {
+            if (!sandboxEnabled || tableland == null || tablelandIds == null)
+                throw new InvalidOperationException("The owned Tableland reader requires sandbox mode and a bounded catalogue.");
+            var ids = tablelandIds.Split(',');
+            if (ids.Length != 3 || ids.Any(id => !Guid.TryParseExact(id, "D", out var key) || key.ToString("D") != id))
+                throw new InvalidOperationException("The owned Tableland reader requires three canonical Holon IDs.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new Providers.TablelandOASIS.TablelandSandboxQuerySource(tableland, ids.Select(Guid.Parse).ToArray())));
+        }
+
+        if (configuration["CQL_TEMPORAL_LOCAL_RUNS"] is string temporalRuns)
+        {
+            if (!sandboxEnabled || temporalRuns.Length > 512 ||
+                !Guid.TryParseExact(configuration["CQL_TEMPORAL_LOCAL_OWNER"], "D", out var temporalOwner) ||
+                temporalOwner == Guid.Empty)
+                throw new InvalidOperationException("Explicit sandbox mode and an owned Temporal workflow catalogue are required.");
+            var temporalCatalogue = System.Text.Json.JsonSerializer.Deserialize<System.Collections.Generic.Dictionary<Guid, Guid>>(temporalRuns);
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                NextGenSoftware.OASIS.API.Providers.TemporalOASIS.TemporalOASIS.ForOwnedSandboxQueries(temporalCatalogue, temporalOwner)));
+        }
+
         var tron = configuration["CQL_TRON_PUBLIC_HEADER_QUERY_SOURCE_JSON"];
         var tronKey = configuration["COSMIC_TRON_PUBLIC_READER_KEY"];
+        var ownedTron = configuration["CQL_TRON_OWNED_HEADER_SOURCE_JSON"];
+        if (ownedTron != null)
+        {
+            if (!sandboxEnabled || tron != null || tronKey != null || string.IsNullOrWhiteSpace(ownedTron))
+                throw new InvalidOperationException("The owned Java-Tron catalogue requires sandbox mode and an exclusive profile.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                TronPublicHeaderMetadataSource.FromOwnedSandboxJson(ownedTron)));
+        }
         if (tron != null || tronKey != null)
         {
             if (!sandboxEnabled || string.IsNullOrWhiteSpace(tron) || string.IsNullOrWhiteSpace(tronKey))
