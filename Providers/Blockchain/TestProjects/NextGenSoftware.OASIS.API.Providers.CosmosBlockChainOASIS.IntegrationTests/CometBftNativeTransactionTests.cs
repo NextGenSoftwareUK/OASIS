@@ -16,6 +16,8 @@ public class CometBftNativeTransactionTests
         "77bd1b7b785665b38d75de2f37bfc86b0f1ba0ec12843ef5a91d404902ba272b", "95e7f3e5aa960cf2fbe0ce46c21a33c48db8ea7be349bb6039d83c5bb4d3d676", 16516880L, 1572389L)]
     [DataRow("AkashOASIS", "https://akash-rpc.publicnode.com/", "akashnet-2",
         "17dfc23161c7e4cdbce6cf429dad4b2205cc17b647e49f7c60e492af5a9779fc", "6c819e61f5431bda44b6cf3851503f28e57164a84816481f91c6b36d2e1dc205", 29818564L, 304802L)]
+    [DataRow("AxelarOASIS", "https://axelar-rpc.publicnode.com/", "axelar-dojo-1",
+        "1d3580740e414c911495bf627c9863e7989591d505a2f80c37ea73b6632750c2", "57168b87ee67e98a54cda5b395f228783e872ffb315dadc8933e3d6787cb8642", 38771194L, 200776L)]
     public async Task ImportsExactMainnetTransactionsAndProjectsExecutionFields(
         string provider, string endpoint, string chain, string firstHash, string secondHash, long height, long gasUsed)
     {

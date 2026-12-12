@@ -16,6 +16,10 @@ public class StoryRootstockNativeLogTests
         "0xf6f6166c01b106395f11e3c5f7d350fef2db7eefd956e76aeb710eda5a990e86", "0xf9f3dc5709a86da12b0c1f48feb0f01e424b026cb0f6f61516224d3934706b31:0", "0xf9f3dc5709a86da12b0c1f48feb0f01e424b026cb0f6f61516224d3934706b31:1", 1L, 2, true)]
     [DataRow("EigenLayerOASIS", "https://ethereum-rpc.publicnode.com/", "0x39053d51b77dc0d36036fc1fcc8cb819df8ef37a", 1L, 26563057L,
         "0x68854d7a8349558a0fc1c47f91d40e7f5232c86033c8ac5b06c99c03d6d08f18", "0x2d4492b984f411cff4de2f4376756c16b8bfa3cbdea27bb78a41cc5c75d68e8b:314", "0x2d4492b984f411cff4de2f4376756c16b8bfa3cbdea27bb78a41cc5c75d68e8b:315", 315L, 4, false)]
+    [DataRow("LensOASIS", "https://rpc.lens.xyz/", "0xcb5e109ffc0e15565082d78e68dddf2573703580", 232L, 6570982L,
+        "0xc3bcadc5751ace109e19b9c02583b553841175448729e061a44c464961fae68c", "0x6e4652aee6d94aad0e6e8ed87962e8f4a2220425d39cfcfe6a7b940d0db4e244:3", "0x6e4652aee6d94aad0e6e8ed87962e8f4a2220425d39cfcfe6a7b940d0db4e244:4", 4L, 3, false)]
+    [DataRow("LensV2OASIS", "https://polygon.drpc.org/", "0xdb46d1dc155634fbc732f92e853b10b288ad5a1d", 137L, 50569912L,
+        "0xbd9681d90706c7fb583aca442679a930fb4ec1e0bb720a00b0b8a056a103a793", "0x05b2b4c953c05499960e2b489d9e3990c7ebcdad56a7e793f7c828a71dd6ca91:221", "0x129237852bd58b1c403c12e827deb4ca9e3085456c89c84280d20bcd3b1d800b:436", 436L, 2, false)]
     public async Task ImportsAndVirtuallyProjectsCanonicalMainnetLogs(
         string provider, string rpc, string contract, long chain, long height, string blockHash,
         string firstKey, string secondKey, long secondIndex, int totalLogs, bool pinned)

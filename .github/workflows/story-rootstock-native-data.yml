@@ -1,4 +1,4 @@
-name: Story, Rootstock and EigenLayer mainnet native log import and virtual mapping
+name: Story, Rootstock, EigenLayer and Lens finalized native logs
 on:
   workflow_dispatch:
   push:
@@ -50,7 +50,7 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
-      - name: Verify immutable logs on real Story, Rootstock and EigenLayer mainnets
+      - name: Verify native logs on Story, Rootstock, Ethereum, Lens and Polygon
         run: |
           fixture="$(mktemp -d "$RUNNER_TEMP/story-rootstock-track4.XXXXXXXX")"
           cleanup() {
@@ -62,4 +62,4 @@ jobs:
           dotnet test Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EthereumOASIS.IntegrationTests \
             --artifacts-path "$fixture/build" --filter "FullyQualifiedName~StoryRootstockNativeLogTests" --results-directory "$fixture/results" \
             -m:2 -nr:false -p:UseSharedCompilation=false --logger "trx;LogFileName=story-rootstock.trx"
-          grep -q 'total="3"[^>]*passed="3"' "$fixture/results/story-rootstock.trx"
+          grep -q 'total="5"[^>]*passed="5"' "$fixture/results/story-rootstock.trx"
