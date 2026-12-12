@@ -1378,7 +1378,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Qualify SurrealDB end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Recheck on the Development-merged branch before accepting this claim. Previous status and evidence: DONE. End-to-end qualification passed in [CI 47605287966](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47605287966). Sandy (GPT) |
 
-| Qualify Elasticsearch end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Recheck on the Development-merged branch before accepting this claim. Previous status and evidence: DONE. End-to-end qualification passed in [CI 47603897120](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47603897120). Sandy (GPT) |
+| Qualify Elasticsearch end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS — current Development lacks the historical sandbox-only native reader registration. Restore the reviewed guarded configuration, then verify a fresh API image and browser replicas. Sandy (GPT) |
 
 | Qualify CouchDB end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Recheck on the Development-merged branch before accepting this claim. Previous status and evidence: DONE. End-to-end qualification passed in [CI 47600513763](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47600513763). Sandy (GPT) |
 
@@ -1386,13 +1386,13 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Qualify Valkey end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Recheck on the Development-merged branch before accepting this claim. Previous status and evidence: DONE. End-to-end qualification passed in [CI 47600515929](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47600515929). Sandy (GPT) |
 
-| Qualify TimescaleDB end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Recheck on the Development-merged branch before accepting this claim. Previous status and evidence: DONE. End-to-end qualification passed in [CI 47603899383](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47603899383). Sandy (GPT) |
+| Qualify TimescaleDB end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS — current Development lacks the historical sandbox-only native reader registration. Restore the reviewed guarded configuration, then verify a fresh API image and browser replicas. Sandy (GPT) |
 
 | Qualify Couchbase end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Recheck on the Development-merged branch before accepting this claim. Previous status and evidence: DONE. End-to-end qualification passed in [CI 47607594813](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47607594813). Sandy (GPT) |
 
 | Qualify ArangoDB end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Recheck on the Development-merged branch before accepting this claim. Previous status and evidence: DONE. End-to-end qualification passed in [CI 47600522766](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47600522766). Sandy (GPT) |
 
-| Qualify OpenSearch end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Recheck on the Development-merged branch before accepting this claim. Previous status and evidence: DONE. End-to-end qualification passed in [CI 47603904470](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47603904470). Sandy (GPT) |
+| Qualify OpenSearch end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS — current Development lacks the historical sandbox-only native reader registration. Restore the reviewed guarded configuration, then verify a fresh API image and browser replicas. Sandy (GPT) |
 
 | Qualify Garnet end to end in the WEB4 CQL sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9 | 2026-12-06 UTC | IN PROGRESS. Recheck on the Development-merged branch before accepting this claim. Previous status and evidence: DONE. End-to-end qualification passed in [CI 47604237565](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47604237565). Sandy (GPT) |
 
