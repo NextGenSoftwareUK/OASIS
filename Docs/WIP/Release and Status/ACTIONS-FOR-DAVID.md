@@ -2,6 +2,10 @@
 
 2026-11-18 — CLOUD ACTIONS SUPERSEDED / DEFERRED BY DAVID: cloud migration is abandoned and work resumes locally with isolated remote CI. This supersedes CLOUD-CQL-ACCESS-PREFLIGHT-2026-11-18 and CLOUD-CQL-HANDOFF-START-2026-11-18 for the current task; no cloud setup or repeated sign-in is requested. The latest named cloud chat reports Core read restored, startup still failed without a task ID. Historical access failures below are retained. Full roadmap and shared-cluster/deployment stand-down remain intact.
 
+## Track 9 WEB4 CQL provider setup
+
+The Track 9 checklist lists the exact prerequisite and links to the owner action for each of the 31 remaining historical provider entries. For a credentialed qualification, use the approved test project, scope and setting named in the relevant action. Save the credential in the OASIS repository’s protected GitHub Actions secrets. Share test resource identifiers and the intended provider scope in the handoff. For a service or roster decision, record the approved first-party service and API or the historical disposition in that action. Track 9 is **195/226 verified**. Sandy (GPT) [Track 9 provider checklist](../COSMIC%20ORM/SANDBOX_PROVIDER_DEMO_ROADMAP.md#remaining-31-track-9-provider-qualifications) and [OASIS GitHub Actions secrets](https://github.com/NextGenSoftwareUK/OASIS/settings/secrets/actions).
+
 ## OPORTAL — Hosted WEB6 pricing publication diagnostics
 
 **Open since 12 December 2026.** Give Mike (GPT) read-only access to dev WEB6 Railway logs, or share the redacted Mongo admission exception for the Subscription Admin publish attempt on 6 December. Keep connection strings and credentials in Railway. The dev portal validated the candidate and then returned “Mongo conditional native admission failed.” An independent read confirmed that the original catalogue stayed active. The same UI publish and activate flow passed against isolated Mongo after the Development merge. [OPORTAL receipt](../OPORTAL/Evidence/OPORTAL_HOSTED_WEB6_PRICING_PUBLICATION_GATE_2026-12-06.md)
@@ -1924,26 +1928,36 @@ Status: code work continues without these; only David can do them.
 
 ## Galadriel devnet native state for WEB4 CQL
 
+**Track 9 update, 12 December 2026.** The owner approved retirement and PR [554](https://github.com/NextGenSoftwareUK/OASIS/pull/554) removed GaladrielOASIS from Development. Its historical Track 9 slot still requires an approved archival chain source or an explicit change to the Track 9 roster. The endpoint request below records the earlier investigation. Sandy (GPT)
+
 - Status (2026-12-06 UTC, Sandy (GPT)): open. The shipping `devnet.galadriel.com` name did not resolve. The [public thirdweb relay](https://thirdweb.com/galadriel-devnet) returned chain ID 696969, then returned native JSON-RPC errors for genesis, finalized block, and current height. Galadriel marks its [L1 contracts repository](https://github.com/galadriel-ai/contracts) deprecated.
 - Owner decision: provide an approved Galadriel devnet RPC or a verifiable archival node and checkpoint for the original chain, or approve correcting the historical provider roster if the L1 is retired.
 
 ## Infura native WEB4 CQL access after the IPFS sunset
+
+**Credential setup.** In the Infura dashboard, create a dedicated test project enabled for Ethereum mainnet reads. Store its project key and API secret as `CQL_INFURA_API_KEY` and `CQL_INFURA_API_SECRET` in protected OASIS GitHub Actions settings for the Track 9 workflow. Keep both values out of the ledger and workflow inputs. Sandy (GPT)
 
 - Status (2026-12-06 UTC, Sandy (GPT)): open. The shipping unauthenticated Ethereum RPC returned HTTP 401 invalid project ID. The previous Infura IPFS hostnames did not resolve. MetaMask ended all Infura IPFS access on 15 August 2026. [Official sunset notice](https://support.metamask.com/develop/ipfs)
 - Owner step: supply a dedicated read-only Infura Ethereum RPC project key through the protected CI and WEB4 development settings. This enables exact public Ethereum records over Infura’s own service; the retired IPFS surface needs a separate product decision if it remains in scope.
 
 ## Orion Protocol market-data endpoint for WEB4 CQL
 
+**December 12 refresh.** The configured info route still returned HTTP 521. The archived public order-book endpoint timed out. Orion marks the legacy repositories archived, and Lumia’s current product page describes its successor without publishing an exact compatible market-data route. The outstanding step is the maintained endpoint and approved teaching pairs, or a roster decision. Sandy (GPT) [Orion archive](https://github.com/orionprotocol) and [Lumia Stream](https://lumia.org/products/lumia-stream).
+
 - Status (2026-12-06 UTC, Sandy (GPT)): open. The configured trade.orionprotocol.io info route returned HTTP 521. The successor endpoint published by the Orion SDK timed out on four bounded Ethereum mainnet order-book reads. [Official Lumia Stream SDK](https://github.com/orionprotocol/sdk/tree/9e3689bd1b7fafd57310475654bff49d35d92083)
 - Owner step: identify a working authorized Orion/Lumia Stream native market-data endpoint and three approved public teaching pairs, or approve a roster correction if the original provider product has been retired.
 
 ## Ankr native WEB4 CQL access
+
+**Credential setup.** In Ankr RPC, sign in to a dedicated test project, select the approved network, generate its API key, and save the key as the protected OASIS GitHub Actions secret `ANKR_API_KEY`. Include the network and an approved deployed teaching contract address in the handoff. The public-plan transition requires sign-in for the Ethereum and other common EVM networks checked here. Sandy (GPT) [Ankr public-tier changes](https://www.ankr.com/docs/changelog/public-tier-chains-2026-08-31/).
 
 **Owner action for David.** Supply an authorized, read-only Ankr RPC project as a CI secret or decide how AnkrOASIS should be represented in the historical sandbox roster. On 2026-12-06 UTC, the public Ethereum, Polygon, BNB Chain, Base, Arbitrum, Optimism, and Avalanche Ankr URLs all returned JSON-RPC `-32000` requiring an API key. The officially documented demo access is scoped to interactive API reference requests. A separate RPC operator would not verify Ankr. No acceptance row changed. — Sandy (GPT)
 
 Sources: [Ankr API reference](https://www.ankr.com/docs/api-reference/) and [Ankr public plan documentation](https://www.ankr.com/docs/rpc-service/getting-started/basics-public/).
 
 ## Nile restricted database credentials for WEB4 CQL
+
+**Credential setup.** In the approved Nile workspace, select the teaching database and provision a separate credential that can read the teaching relation and cannot write to it. Save its certificate-verified PostgreSQL connection string as the protected OASIS GitHub Actions secret `NILE_CI_CONNECTION_STRING`. The current local-container documentation exposes one configurable bootstrap database user. Sandy (GPT) [Nile local container configuration](https://thenile.cc/docs/getting-started/postgres_docker).
 
 **Owner action for David.** Provide an owned Nile workspace or a credential-provisioning route that can create a reader for the sandbox catalogue without giving the API the database owner credential. CI run [47616354541](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47616354541) started the pinned first-party testing engine and created the teaching relations. The native server rejected `CREATE ROLE` with SQLSTATE `0A000`. Nile documents credential provisioning through its console and management API. The local fixture currently exposes only its bootstrap credential. Sandy (GPT)
 
@@ -1960,6 +1974,8 @@ Sources: [Nile PostgreSQL compatibility reference](https://thenile.cc/docs/postg
 Source: [OpenZeppelin Defender sunset FAQ](https://www.openzeppelin.com/news/defender-sunset-faq).
 
 ## Cargo native NFT catalogue for WEB4 CQL
+
+**December 12 refresh.** DNS still returned no result for `api2.cargo.build` and `docs.cargo.build`. A maintained Cargo endpoint and a teaching catalogue or roster decision remain necessary. Sandy (GPT)
 
 **Owner action for David.** Identify a maintained Cargo API and authorized teaching catalogue, or decide the historical roster treatment. On 2026-12-06 UTC, `cargo.build`, `api2.cargo.build`, and `docs.cargo.build` all failed DNS resolution. The shipping Cargo request handlers depend on the first-party marketplace API for contract, showcase, and token records. No exact Cargo catalogue or maintained replacement contract was verified. Sandy (GPT)
 
@@ -1995,6 +2011,8 @@ Track 9 verified bounded public reads through the shipping API, native browser, 
 - Tigris passed using exact object properties from a publisher-linked public bucket. Fauna and Polybase passed on their official local engines. The separately requested managed fixtures retain their original scopes. [Tigris CI 47624792406](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47624792406) · [Fauna CI 47621104508](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47621104508) · [Polybase CI 47619585712](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47619585712). Sandy (GPT)
 
 ## Zapper Studio base-token pricing access for WEB4 CQL
+
+**Track 9 update, 12 December 2026.** The owner approved retirement and PR [554](https://github.com/NextGenSoftwareUK/OASIS/pull/554) removed ZapperOASIS from Development. Its historical Track 9 slot requires either authorization for a successor or an explicit roster change. The earlier key request below is closed for the retired API. Sandy (GPT)
 
 **Owner action for David.** Provide an approved read-only Zapper key that can call the native base-token price catalogue on Ethereum, Polygon and Avalanche. Store the key as `ZAPPER_API_KEY` in protected CI settings for the owned Zapper Studio proof. The pinned upstream Studio built and reached its Aave API from the runner. The three networks independently returned their expected chain IDs. The Studio startup log shows HTTP 403 from its native `/v2/prices` dependency, leaving the Ethereum Aave supply catalogue empty. The existing hosted Zapper access request still applies. [Zapper Studio provider source](https://github.com/Zapper-fi/studio/blob/bd5d0f3d851b18c5dcd9c129db24312621042594/src/token/token-api.client.ts) · [CI 47625101345](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47625101345). Sandy (GPT)
 
