@@ -4,6 +4,8 @@ on:
   push:
     branches: [Development, work/mira-track4]
     paths:
+      - 'Core'
+      - 'Docker/oasis-dependency-versions.env'
       - '.github/workflows/nostr-native-data.yml'
       - 'Providers/Social/NextGenSoftware.OASIS.API.Providers.NostrOASIS/**'
       - 'Providers/Social/TestProjects/NextGenSoftware.OASIS.API.Providers.NostrOASIS.IntegrationTests/**'

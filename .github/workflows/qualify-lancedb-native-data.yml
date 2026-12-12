@@ -4,6 +4,8 @@ on:
   push:
     branches: [Development, work/mira-track4]
     paths:
+      - 'Core'
+      - 'Docker/oasis-dependency-versions.env'
       - '.github/workflows/qualify-lancedb-native-data.yml'
       - '.github/workflows/lancedb-native-storage.yml'
       - 'Scripts/TestHosts/run_lancedb_native.py'

@@ -4,6 +4,8 @@ on:
   push:
     branches: [Development, work/mira-track4]
     paths:
+      - 'Core'
+      - 'Docker/oasis-dependency-versions.env'
       - '.github/workflows/deno-native-data.yml'
       - '.github/workflows/deno-native-storage.yml'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.DenoDeployOASIS/**'
