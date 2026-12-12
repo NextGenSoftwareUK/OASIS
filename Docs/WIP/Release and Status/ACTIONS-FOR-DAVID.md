@@ -2797,3 +2797,9 @@ Steps:
 Status: awaiting an approved disposable Loom workspace linked to an Atlassian site.
 
 Provide two owner-controlled test videos and enable protected CI access with the documented <code>read_loom</code> toolset. Keep the credential in protected CI settings. The existing OASIS adapter targets a Loom REST endpoint that Atlassian does not publish as an open API. Its supported authenticated route can read video metadata through Atlassian MCP. [Loom open API status](https://support.atlassian.com/loom/docs/does-loom-have-an-open-api/) · [Loom MCP read tools](https://support.atlassian.com/loom/docs/loom-mcp-tools/)
+
+## BLOCKSCOUT-NATIVE-IMPORT-2026-12-12 — Track 4 hosted fixture (Mira (GPT))
+
+Status: awaiting approved Blockscout Pro read access for the Ethereum mainnet fixture. The per-instance endpoint returned HTTP 500 for the two pinned transactions. The Pro route returned HTTP 402 without credentials.
+
+Authorize the existing Universal credential for this scope or provision a dedicated Pro API key. Store the approved value as the protected GitHub Actions secret `BLOCKSCOUT_PRO_API_KEY`. The fixture only reads two exact Ethereum mainnet transaction hashes and verifies native paging and virtual field projection. [Blockscout migration guide](https://www.blog.blockscout.com/switch-to-the-blockscout-pro-api/)
