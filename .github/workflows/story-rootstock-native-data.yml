@@ -4,6 +4,7 @@ on:
   push:
     branches: [Development, work/mira-track4]
     paths:
+      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core'
       - '.github/workflows/story-rootstock-native-data.yml'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS/src/EvmNativeLogReader.cs'
       - 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EthereumOASIS.IntegrationTests/StoryRootstockNativeLogTests.cs'

@@ -4,6 +4,7 @@ on:
   push:
     branches: [Development, work/mira-track4]
     paths:
+      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core'
       - '.github/workflows/ens-native-data.yml'
       - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.ENSOASIS/EnsNativeRegistryReader.cs'
       - 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.ENSOASIS.IntegrationTests/EnsNativeRegistryTests.cs'

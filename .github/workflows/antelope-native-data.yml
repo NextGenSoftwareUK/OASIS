@@ -4,6 +4,7 @@ on:
   push:
     branches: [Development, work/mira-track4]
     paths:
+      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core'
       - '.github/workflows/antelope-native-data.yml'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.EOSIOOASIS/AntelopeNativeBlockReader.cs'
       - 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EOSIOOASIS.IntegrationTests/AntelopeNativeBlockTests.cs'
