@@ -1,0 +1,65 @@
+{
+  "date": "2026-11-29",
+  "progress": "5/5 reviewed inactive worktrees removed",
+  "integratedDevelopment": "ad8b20fe94e5adf05ded0aa79e10d36b4a2b4692",
+  "verifiedWorktreesRemoved": 5,
+  "rows": [
+    {
+      "name": "docs-hosting-9f52eb",
+      "path": "C:\\Source\\OASIS2\\.claude\\worktrees\\docs-hosting-9f52eb",
+      "protectedFiles": 91,
+      "protectedBytes": 1788969,
+      "logicalCheckoutBytes": null
+    },
+    {
+      "name": "OASIS2-dead",
+      "path": "C:\\Source\\OASIS2-dead",
+      "protectedFiles": 567,
+      "protectedBytes": 20602285,
+      "logicalCheckoutBytes": 1441102815
+    },
+    {
+      "name": "OASIS2-miden",
+      "path": "C:\\Source\\OASIS2-miden",
+      "protectedFiles": 45,
+      "protectedBytes": 377088,
+      "logicalCheckoutBytes": 40055863
+    },
+    {
+      "name": "OASIS2-trackers",
+      "path": "C:\\Source\\OASIS2-trackers",
+      "protectedFiles": 45,
+      "protectedBytes": 377088,
+      "logicalCheckoutBytes": 41565053
+    },
+    {
+      "name": "web4-memory-654103",
+      "path": "C:\\Source\\OASIS2\\.claude\\worktrees\\web4-memory-654103",
+      "protectedFiles": 146,
+      "protectedBytes": 6099961,
+      "logicalCheckoutBytes": 709951350
+    }
+  ],
+  "protectedFiles": 894,
+  "protectedBytes": 29245391,
+  "freeGiB": 34.97,
+  "protectedRecoveryRoot": "C:/Source/.cleanup-preserved-worktrees/2026-11-29",
+  "remainingWorktrees": [
+    "C:/Source/OASIS2",
+    "C:/Source/OASIS2-hyperdrive"
+  ],
+  "remainingReason": "Preserve main COSMIC/CQL work and the designated HyperDrive task checkout with 150 uncommitted status rows; no reset/switch/deletion.",
+  "ignoredCompilerFilesRemoved": 8954,
+  "ignoredCompilerGiBApprox": 2.79,
+  "ownedTemporaryHelpersRemaining": 0,
+  "localRuntimeDownloadsOrBuildsCreated": 0,
+  "sharedAtlasCalls": 0,
+  "protectedDeliveries535And543": "untouched",
+  "ownerActionsAdded": [],
+  "notes": [
+    "Five source paths and Git registrations independently verified absent;894protected entries verified in their private receipts.",
+    "Do not treat logical inventories or concurrent drive changes as measured physical bytes reclaimed.",
+    "Windows directory-entry file ids were zero; inventory was corrected to use actual file stat identities. Guard stopped before any move on the failed attempt.",
+    "Old Miden and WEB4 implementations were already represented in accepted source; retain newer source and archived original history. Five newly integrated public-read adapters passed scoped CI, native baseline unchanged."
+  ]
+}

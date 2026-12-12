@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Collections.Generic;
 using System.Net;
 using System.Text.Json;
@@ -107,6 +108,15 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Helpers
             var enrolled = HostedCosmicProtection.Enroll(manager, actor, ref provider, protection);
             if (enrolled.IsError) return OASISResultHelper.CopyOASISResultOnlyWithNoInnerResult<HolonManager, IHolon>(enrolled);
             manager = enrolled.Result;
+            var deleted = DeleteEnrolledAsync(manager, request, actor, trustedWizard, options, provider);
+            return await (request.WaitForAutoReplicationResult
+                ? WithReplicationStatusAsync(manager, deleted, options.OperationId, actor, request.ReplicationTimeoutMs, provider)
+                : deleted).ConfigureAwait(false);
+        }
+
+        private static async Task<OASISResult<IHolon>> DeleteEnrolledAsync(HolonManager manager, DeleteHolonRequest request,
+            Guid actor, bool trustedWizard, CosmicWriteOptions options, ProviderType provider)
+        {
             var id = request.Id;
             var softDelete = request.SoftDelete;
             var key = request.ProviderKey;
@@ -145,11 +155,39 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Helpers
 
             // Preserve the existing server-authenticated Wizard policy, but
             // require conditional intent; there is no unconditional retry.
-            return trustedWizard
+            var written = trustedWizard
                 ? manager.SaveHolonAsync(request.Holon, actor, options,
                     request.SaveChildren, request.Recursive, request.MaxChildDepth, provider)
                 : manager.SaveOwnedHolonAsync(request.Holon, actor, options,
                     request.SaveChildren, request.Recursive, request.MaxChildDepth, provider);
+            return request.WaitForAutoReplicationResult
+                ? WithReplicationStatusAsync(manager, written, options.OperationId, actor, request.ReplicationTimeoutMs, provider)
+                : written;
+        }
+
+        /// <summary>Recommendation 3: after a committed write, report its outbox replication in MetaData
+        /// (ReplicationStatus, ReplicationOperationId, ReplicationTargets). Present only when the writer asked; a status
+        /// read failure or timeout is a warning on the still-successful write, never an error.</summary>
+        internal static async Task<OASISResult<T>> WithReplicationStatusAsync<T>(HolonManager manager, Task<OASISResult<T>> write,
+            Guid operationId, Guid actor, int? timeoutMs, ProviderType provider)
+        {
+            var result = await write.ConfigureAwait(false);
+            if (result == null || result.IsError) return result;
+            var wait = TimeSpan.FromMilliseconds(Math.Clamp(timeoutMs ?? 10000, 0, 30000));
+            var status = await manager.ReadReplicationStatusAsync(operationId, actor, wait, provider).ConfigureAwait(false);
+            result.MetaData ??= new Dictionary<string, string>();
+            result.MetaData["ReplicationOperationId"] = operationId.ToString("D");
+            if (status.IsError)
+            {
+                result.MetaData["ReplicationStatus"] = "unavailable";
+                result.IsWarning = true; result.WarningCount++;
+                result.InnerMessages.Add("Replication status unavailable: " + status.ErrorCode);
+                return result;
+            }
+            result.MetaData["ReplicationStatus"] = status.Result.Status;
+            result.MetaData["ReplicationTargets"] = System.Text.Json.JsonSerializer.Serialize(status.Result.Targets.Select(target => new
+                { target.TargetId, State = target.State.ToString(), target.AttemptCount, target.ErrorCode }));
+            return result;
         }
 
         public static Task<OASISResult<IEnumerable<IHolon>>> SaveBatchAsync(HolonManager manager,
@@ -167,11 +205,14 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Helpers
             if (enrolled.IsError) return Task.FromResult(OASISResultHelper.CopyOASISResultOnlyWithNoInnerResult<HolonManager, IEnumerable<IHolon>>(enrolled));
             manager = enrolled.Result;
 
-            return trustedWizard
+            var written = trustedWizard
                 ? manager.SaveHolonsAsync(request.Holons, actor, options,
                     request.SaveChildren, request.Recursive, request.MaxChildDepth, provider)
                 : manager.SaveOwnedHolonsAsync(request.Holons, actor, options,
                     request.SaveChildren, request.Recursive, request.MaxChildDepth, provider);
+            return request.WaitForAutoReplicationResult
+                ? WithReplicationStatusAsync(manager, written, options.OperationId, actor, request.ReplicationTimeoutMs, provider)
+                : written;
         }
 
         private static (string Code, string Message)? Validate(HolonManager manager,

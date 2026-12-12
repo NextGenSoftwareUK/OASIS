@@ -17,6 +17,10 @@
       </Content>
     </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="..\Shared\LocalChainRoundTrip.cs" Link="LocalChainRoundTrip.cs" />
+  </ItemGroup>
+
 </Project>
 
 

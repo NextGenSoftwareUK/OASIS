@@ -81,6 +81,10 @@ namespace NextGenSoftware.OASIS.API.DNA
         public CosmosBlockChainOASISProviderSettings CosmosBlockChainOASIS { get; set; }
         public NEAROASISProviderSettings NEAROASIS { get; set; }
         public BaseOASISProviderSettings BaseOASIS { get; set; }
+        public ZkSyncOASISProviderSettings ZkSyncOASIS { get; set; }
+        public LineaOASISProviderSettings LineaOASIS { get; set; }
+        public ScrollOASISProviderSettings ScrollOASIS { get; set; }
+        public XRPLOASISProviderSettings XRPLOASIS { get; set; }
         public SuiOASISProviderSettings SuiOASIS { get; set; }
         public MoralisOASISProviderSettings MoralisOASIS { get; set; }
         public AztecOASISProviderSettings AztecOASIS { get; set; }
@@ -123,9 +127,13 @@ namespace NextGenSoftware.OASIS.API.DNA
         public string OASISWebSiteURL { get; set; }
     }
 
-    public class ProviderSettingsBase
+    public class ProviderSettingsBase : IHostedProviderSettings
     {
         public string ConnectionString { get; set; }
+        /// <summary>How this node reaches the provider. External (default) uses the settings as they are.</summary>
+        public ProviderConnectionMode ConnectionMode { get; set; } = ProviderConnectionMode.External;
+        /// <summary>Address used when ConnectionMode is Local.</summary>
+        public string LocalAddress { get; set; } = "";
     }
 
     public class OracleDBOASISSettings : ProviderSettingsBase
@@ -161,8 +169,12 @@ namespace NextGenSoftware.OASIS.API.DNA
     }
 
     //public class HoloOASISProviderSettings : ProviderSettingsBase
-    public class HoloOASISProviderSettings
+    public class HoloOASISProviderSettings : IHostedProviderSettings
     {
+        /// <summary>How this node reaches the provider. External (default) uses the settings as they are.</summary>
+        public ProviderConnectionMode ConnectionMode { get; set; } = ProviderConnectionMode.External;
+        /// <summary>Address used when ConnectionMode is Local.</summary>
+        public string LocalAddress { get; set; } = "";
         //public HolochainVersion HolochainVersion { get; set; }
         //public string HolochainVersion { get; set; }
         public bool UseLocalNode { get; set; }
@@ -172,6 +184,8 @@ namespace NextGenSoftware.OASIS.API.DNA
         public bool HoloNETORMUseReflection { get; set; }
         
         // Rust DNA Template Configuration (moved from STARDNA). Paths use forward slashes for cross-platform; .NET Path.Combine normalizes.
+        /// <summary>Legacy name of STARBasePath, still present in the deployed Railway DNA. Not read by code; set STARBasePath instead.</summary>
+        public string BaseSTARPath { get; set; } = "";
         public string STARBasePath { get; set; } = ""; // Base path for STAR/Rust templates. Blank = resolve at runtime (e.g. same folder as app); then Rust paths below are relative to this or absolute.
         public string RustDNARSMTemplateFolder { get; set; } = "DNATemplates/RustDNATemplates/RSM";  // Rust DNA Templates that hAPPs are built from (relative to STARBasePath).
         public string RustTemplateLib { get; set; } = "core/lib.rs"; // relative to RustDNARSMTemplateFolder above.
@@ -280,14 +294,22 @@ namespace NextGenSoftware.OASIS.API.DNA
         public string NativeImportLabels { get; set; }
     }
 
-    public class LocalFileOASISSettings
+    public class LocalFileOASISSettings : IHostedProviderSettings
     {
+        /// <summary>How this node reaches the provider. External (default) uses the settings as they are.</summary>
+        public ProviderConnectionMode ConnectionMode { get; set; } = ProviderConnectionMode.External;
+        /// <summary>Address used when ConnectionMode is Local.</summary>
+        public string LocalAddress { get; set; } = "";
         public string FilePath { get; set; }
         public string StorageDirectory { get; set; }
     }
 
-    public class AzureOASISProviderSettings
+    public class AzureOASISProviderSettings : IHostedProviderSettings
     {
+        /// <summary>How this node reaches the provider. External (default) uses the settings as they are.</summary>
+        public ProviderConnectionMode ConnectionMode { get; set; } = ProviderConnectionMode.External;
+        /// <summary>Address used when ConnectionMode is Local.</summary>
+        public string LocalAddress { get; set; } = "";
         /// <summary>Retain record versions in the same Cosmos item. Existing archives remain retained when disabled.</summary>
         public bool IsVersionControlEnabled { get; set; }
         public string ServiceEndpoint { get; set; }
@@ -355,6 +377,26 @@ namespace NextGenSoftware.OASIS.API.DNA
         public List<QuotaNotificationConfig> QuotaNotifications { get; set; } = new List<QuotaNotificationConfig>();
         // Payment provider config for this subscription tier
         public StripeSettings Stripe { get; set; } = new StripeSettings();
+        /// <summary>What happens to a usage reservation whose provider outcome is still unknown.</summary>
+        public PlatformExposureConfig PlatformExposure { get; set; } = new PlatformExposureConfig();
+    }
+
+    /// <summary>
+    /// A reservation whose provider outcome stays unknown leaves the user's budget and grant and becomes a
+    /// platform-exposure record. It is never recorded as zero cost, and later evidence still settles it.
+    /// </summary>
+    public class PlatformExposureConfig
+    {
+        /// <summary>Hours after the execution lease expired before the hold moves to the platform.</summary>
+        public int UnknownOutcomeHoldHours { get; set; } = 24;
+        /// <summary>Most that can move per user per month, as a percentage of the plan's monthly AI budget. Above it the hold stays and is flagged for an administrator.</summary>
+        public decimal MonthlyUserCapPercentOfAiBudget { get; set; } = 25m;
+        /// <summary>The cap for plans with no monthly AI budget (Enterprise: a budget of 0 means unlimited, so a percentage cannot size it).</summary>
+        public decimal UnlimitedPlanMonthlyUserCapUsd { get; set; } = 50m;
+        /// <summary>A warning is logged when one month's total platform exposure passes this.</summary>
+        public decimal MonthlyAlertThresholdUsd { get; set; } = 100m;
+        /// <summary>False: holds authorized before this policy first ran are only reported (dry run), never changed.</summary>
+        public bool ApplyToExistingHolds { get; set; } = false;
     }
 
     // StripeSettings defined in OASISDNA.Payments.cs

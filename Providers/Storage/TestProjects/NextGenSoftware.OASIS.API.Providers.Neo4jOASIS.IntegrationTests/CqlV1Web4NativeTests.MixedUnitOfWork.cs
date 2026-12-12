@@ -321,8 +321,11 @@ public sealed partial class CqlV1Web4NativeTests
             var rankByName=ranked.Result.ToDictionary(row=>row.Name,row=>row.Rank);
             Assert.AreEqual(3,rankByName["tier-gold"]);Assert.AreEqual(2,rankByName["tier-silver"]);Assert.AreEqual(1,rankByName["tier-other"]);
             Assert.AreEqual("Gold",byName["tier-gold"]);Assert.AreEqual("Silver",byName["tier-silver"]);Assert.AreEqual("Standard",byName["tier-other"]);
-            Assert.ThrowsException<CosmicLinqException>(()=>cases.Linq<Holon>(CosmicQueryTrackingMode.NoTracking).Result
-                .Select(row=>row.Name=="a"?"A":row.Description=="b"?"B":"C"),"Branches over different paths are refused.");
+            var mixedPaths=await cases.Linq<Holon>(CosmicQueryTrackingMode.NoTracking).Result.Where(row=>tiers.Contains(row.Id))
+                .Select(row=>new{row.Name,Label=row.Name=="tier-gold"?"Gold"
+                    :CosmicQueryMetadata.Value<string>(row,"tier")=="s"?"Silver":"Standard"}).ToCosmicListAsync();
+            Assert.IsFalse(mixedPaths.IsError,mixedPaths.ErrorCode+": "+mixedPaths.Message);
+            CollectionAssert.AreEquivalent(new[]{"Gold","Silver","Standard"},mixedPaths.Result.Select(row=>row.Label).ToArray());
         }
         checks++;
         // O16 full-text: every term is a whole word (letters/digits), case-insensitive, natively evaluated.
@@ -466,6 +469,10 @@ public sealed partial class CqlV1Web4NativeTests
             CollectionAssert.AreEqual(new[]{word.Id},await Matching(row=>CqlTestFunctions.Shout(CosmicQueryMetadata.Value<string>(row,"word"))=="HELLO"));
             CollectionAssert.AreEqual(new[]{word.Id},await Matching(row=>CqlTestFunctions.Prefix(CosmicQueryMetadata.Value<string>(row,"word"),3)=="hel"));
             CollectionAssert.AreEqual(new[]{other.Id},await Matching(row=>"wor"==CqlTestFunctions.Prefix(CosmicQueryMetadata.Value<string>(row,"word"),3)));
+            var shouted=await udf.Linq<Holon>(CosmicQueryTrackingMode.NoTracking).Result.Where(row=>row.Id==word.Id)
+                .Select(row=>new{Loud=CqlTestFunctions.Shout(CosmicQueryMetadata.Value<string>(row,"word")),Short=CqlTestFunctions.Prefix(CosmicQueryMetadata.Value<string>(row,"word"),2)}).ToCosmicListAsync();
+            Assert.IsFalse(shouted.IsError,shouted.ErrorCode+": "+shouted.Message);
+            Assert.AreEqual("HELLO",shouted.Result.Single().Loud);Assert.AreEqual("he",shouted.Result.Single().Short,"Q56 functions project natively.");
         }
         checks++;
         // A05 inverse navigation: a tracked child resolves its tracked parent instance without a persisted reference.
@@ -485,6 +492,131 @@ public sealed partial class CqlV1Web4NativeTests
             Assert.IsTrue(resolved.IsLoaded,resolved.Message);Assert.AreSame(parent,resolved.Result,"The inverse resolves to the tracked parent instance.");
         }
         checks++;
+        // Q30 date/time domains through the standard order-preserving conversions, compared and ordered natively.
+        var timeModel=new CosmicModelBuilder();
+        timeModel.Entity<TimedHolon>().Property(row=>row.Duration).HasConversion(CosmicValueConverters.TimeSpanTicks).HasMetadataKey("q30_duration");
+        timeModel.Entity<TimedHolon>().Property(row=>row.Day).HasConversion(CosmicValueConverters.DateOnlyDayNumber).HasMetadataKey("q30_day");
+        timeModel.Entity<TimedHolon>().Property(row=>row.At).HasConversion(CosmicValueConverters.TimeOnlyTicks).HasMetadataKey("q30_at");
+        timeModel.Entity<TimedHolon>().Property(row=>row.Seen).HasConversion(CosmicValueConverters.DateTimeOffsetUtcInstant).HasMetadataKey("q30_seen");
+        var timeBuilt=timeModel.Build();Assert.IsFalse(timeBuilt.IsError,timeBuilt.Message);
+        var q30Early=new TimedHolon{Id=Guid.NewGuid(),Name="q30-q30Early",CreatedByAvatarId=actor,IsActive=true,IsNewHolon=true,
+            Duration=TimeSpan.FromMinutes(2),Day=new DateOnly(2026,1,5),At=new TimeOnly(8,30),Seen=new DateTimeOffset(2026,1,5,9,0,0,TimeSpan.FromHours(2))};
+        var q30Late=new TimedHolon{Id=Guid.NewGuid(),Name="q30-q30Late",CreatedByAvatarId=actor,IsActive=true,IsNewHolon=true,
+            Duration=TimeSpan.FromMinutes(45),Day=new DateOnly(2026,3,9),At=new TimeOnly(17,15),Seen=new DateTimeOffset(2026,1,5,8,30,0,TimeSpan.Zero)};
+        owned.Add(q30Early.Id);owned.Add(q30Late.Id);
+        using(var timeWriter=CosmicSession.Create(manager,adapter,access,timeBuilt.Result).Result)
+        {
+            Assert.IsFalse(timeWriter.Add(q30Early).IsError);Assert.IsFalse(timeWriter.Add(q30Late).IsError);
+            var timeSaved=await timeWriter.SaveChangesAsync(new CosmicWriteOptions(Guid.NewGuid()));Assert.IsFalse(timeSaved.IsError,timeSaved.ErrorCode+": "+timeSaved.Message);
+        }
+        using(var timeReader=CosmicSession.Create(manager,adapter,access,timeBuilt.Result).Result)
+        {
+            var both=new[]{q30Early.Id,q30Late.Id};
+            async Task<string[]> Names(System.Linq.Expressions.Expression<Func<TimedHolon,bool>> filter)
+            {
+                var rows=await timeReader.Linq<TimedHolon>(CosmicQueryTrackingMode.NoTracking).Result.Where(row=>both.Contains(row.Id)).Where(filter).ToCosmicListAsync();
+                Assert.IsFalse(rows.IsError,rows.ErrorCode+": "+rows.Message);return rows.Result.Select(row=>row.Name).OrderBy(name=>name).ToArray();
+            }
+            var longest=TimeSpan.FromMinutes(10);var cutoff=new DateOnly(2026,2,1);var noon=new TimeOnly(12,0);
+            var instant=new DateTimeOffset(2026,1,5,8,0,0,TimeSpan.Zero);
+            CollectionAssert.AreEqual(new[]{"q30-q30Late"},await Names(row=>row.Duration>longest));
+            CollectionAssert.AreEqual(new[]{"q30-q30Early"},await Names(row=>row.Day<cutoff));
+            CollectionAssert.AreEqual(new[]{"q30-q30Late"},await Names(row=>row.At>=noon));
+            // 09:00+02:00 is 07:00 UTC, before 08:00 UTC; 08:30+00:00 is after it.
+            CollectionAssert.AreEqual(new[]{"q30-q30Late"},await Names(row=>row.Seen>instant));
+            var loaded=(await timeReader.Linq<TimedHolon>(CosmicQueryTrackingMode.NoTracking).Result.Where(row=>row.Id==q30Early.Id).ToCosmicListAsync()).Result.Single();
+            Assert.AreEqual(q30Early.Duration,loaded.Duration);Assert.AreEqual(q30Early.Day,loaded.Day);Assert.AreEqual(q30Early.At,loaded.At);
+            Assert.AreEqual(q30Early.Seen.UtcDateTime,loaded.Seen.UtcDateTime,"DateTimeOffset round-trips as its UTC instant.");
+        }
+        checks++;
+        // O16 spatial: haversine great-circle distance over latitude/longitude metadata, computed natively.
+        using(var places=CosmicSession.Create(manager,adapter,access).Result)
+        {
+            var london=New("geo-london");london.MetaData=new Dictionary<string,object>{{"lat",51.5074},{"lon",-0.1278}};
+            var paris=New("geo-paris");paris.MetaData=new Dictionary<string,object>{{"lat",48.8566},{"lon",2.3522}};
+            foreach(var row in new[]{london,paris})Assert.IsFalse(places.Add(row).IsError);
+            Assert.IsFalse((await places.SaveChangesAsync(new CosmicWriteOptions(Guid.NewGuid()))).IsError);
+            var cities=new[]{london.Id,paris.Id};
+            async Task<string[]> Within(double kilometres)
+            {
+                var rows=await places.Linq<Holon>(CosmicQueryTrackingMode.NoTracking).Result.Where(row=>cities.Contains(row.Id))
+                    .Where(row=>CosmicQueryGeo.WithinKilometres(CosmicQueryMetadata.Value<double>(row,"lat"),CosmicQueryMetadata.Value<double>(row,"lon"),51.5074,-0.1278,kilometres)).ToCosmicListAsync();
+                Assert.IsFalse(rows.IsError,rows.ErrorCode+": "+rows.Message);return rows.Result.Select(row=>row.Name).OrderBy(name=>name).ToArray();
+            }
+            CollectionAssert.AreEqual(new[]{"geo-london"},await Within(50));
+            CollectionAssert.AreEqual(new[]{"geo-london","geo-paris"},await Within(400),"London to Paris is about 344 km.");
+            CollectionAssert.AreEqual(new[]{"geo-london"},await Within(300));
+        }
+        checks++;
+        // Q58 raw native reads: confined to the caller's visible rows, read-only, parameter-bound, refusal-listed.
+        {
+            var q58Mine=New("q58-q58Mine");var q58AlsoMine=New("q58-also");
+            var q58ForeignActor=Guid.NewGuid();
+            var q58Foreign=new Holon{Id=Guid.NewGuid(),Name="q58-q58Mine",CreatedByAvatarId=q58ForeignActor,IsActive=true,IsPublic=false,IsNewHolon=true};
+            owned.Add(q58Foreign.Id);
+            using(var q58Writer=CosmicSession.Create(manager,adapter,access).Result)
+            {
+                foreach(var row in new[]{q58Mine,q58AlsoMine})Assert.IsFalse(q58Writer.Add(row).IsError);
+                Assert.IsFalse((await q58Writer.SaveChangesAsync(new CosmicWriteOptions(Guid.NewGuid()))).IsError);
+            }
+            using(var q58ForeignSession=CosmicSession.Create(manager,adapter,CosmicQueryReadAccess.OwnerOrPublic(q58ForeignActor).Result).Result)
+            {
+                Assert.IsFalse(q58ForeignSession.Add(q58Foreign).IsError);
+                Assert.IsFalse((await q58ForeignSession.SaveChangesAsync(new CosmicWriteOptions(Guid.NewGuid()))).IsError);
+            }
+            var q58Store=adapter.QueryProviderType;
+            var q58Named=new Dictionary<string,object>{{"name","q58-q58Mine"}};
+            CosmicNativeRead Read(string sqlite,string mongo,string cypher)=>q58Store==NextGenSoftware.OASIS.API.Core.Enums.ProviderType.SQLLiteDBOASIS
+                ?new CosmicNativeRead(CosmicNativeReadDialect.SqliteSql,sqlite,q58Named)
+                :q58Store==NextGenSoftware.OASIS.API.Core.Enums.ProviderType.MongoDBOASIS
+                    ?new CosmicNativeRead(CosmicNativeReadDialect.MongoAggregation,mongo,q58Named)
+                    :new CosmicNativeRead(CosmicNativeReadDialect.CypherFilter,cypher,q58Named);
+            using var q58=CosmicSession.Create(manager,adapter,access).Result;
+            var q58ByName=await q58.RawReadAsync<Holon>(Read("SELECT Id FROM cosmic_visible WHERE Name = $name",
+                "[{\"$match\":{\"Name\":\"{name}\"}}]","h.Name = $name"));
+            Assert.IsFalse(q58ByName.IsError,q58ByName.ErrorCode+": "+q58ByName.Message);
+            CollectionAssert.AreEqual(new[]{q58Mine.Id},q58ByName.Result.Select(row=>row.Id).ToArray(),"Only the caller's row with that name; the q58Foreign private namesake is invisible.");
+            var q58Everything=await q58.RawReadAsync<Holon>(Read("SELECT Id FROM cosmic_visible","[]","true"),1000);
+            Assert.IsFalse(q58Everything.IsError,q58Everything.ErrorCode+": "+q58Everything.Message);
+            Assert.IsFalse(q58Everything.Result.Any(row=>row.Id==q58Foreign.Id),"A cross-actor private row is never reachable.");
+            // Escapes from the visible set, writes and code execution are q58Refused before any data is returned.
+            foreach(var q58Hostile in new[]{
+                Read("SELECT Id FROM Holon","[{\"$lookup\":{\"from\":\"Holon\",\"pipeline\":[],\"as\":\"x\"}}]","true RETURN 1"),
+                Read("SELECT Id FROM cosmic_visible; DELETE FROM Holon","[{\"$out\":\"stolen\"}]","h.Name = $name OR EXISTS { MATCH (x) RETURN x }"),
+                Read("SELECT load_extension('x') AS Id FROM cosmic_visible","[{\"$match\":{\"$where\":\"true\"}}]","h.SnapshotJson IS NOT NULL"),
+                Read("WITH t AS (SELECT Id FROM sqlite_master) SELECT Id FROM t","[{\"$unionWith\":\"Holon\"}]","h.Name = 'x') MATCH (y:Holon) DETACH DELETE y //")})
+            {
+                var q58Refused=await q58.RawReadAsync<Holon>(q58Hostile);
+                Assert.IsTrue(q58Refused.IsError,"A q58Hostile native read must be q58Refused: "+q58Hostile.Text);
+            }
+            Assert.AreEqual(2,(await Stored(q58Mine.Id,q58AlsoMine.Id)).Count,"Refused reads changed nothing.");
+        }
+        checks++;
+        // X04 distributed join: two independently scoped native sources joined by COSMIC on a member key, bounded and complete.
+        {
+            var x04Parent=New("x04-parent");var x04Lonely=New("x04-lonely");
+            var x04ChildA=New("x04-child-a");x04ChildA.ParentHolonId=x04Parent.Id;
+            var x04ChildB=New("x04-child-b");x04ChildB.ParentHolonId=x04Parent.Id;
+            using(var x04Writer=CosmicSession.Create(manager,adapter,access).Result)
+            {
+                foreach(var row in new[]{x04Parent,x04Lonely,x04ChildA,x04ChildB})Assert.IsFalse(x04Writer.Add(row).IsError);
+                Assert.IsFalse((await x04Writer.SaveChangesAsync(new CosmicWriteOptions(Guid.NewGuid()))).IsError);
+            }
+            using var x04Left=CosmicSession.Create(manager,adapter,access).Result;
+            using var x04Right=CosmicSession.Create(manager,adapter,access).Result;
+            var x04Parents=new[]{x04Parent.Id,x04Lonely.Id};var x04Children=new[]{x04ChildA.Id,x04ChildB.Id};
+            IQueryable<Holon> Parents()=>x04Left.Linq<Holon>(CosmicQueryTrackingMode.NoTracking).Result.Where(row=>x04Parents.Contains(row.Id));
+            IQueryable<Holon> Children()=>x04Right.Linq<Holon>(CosmicQueryTrackingMode.NoTracking).Result.Where(row=>x04Children.Contains(row.Id));
+            var inner=await CosmicDistributedJoin.InnerAsync(Parents(),Children(),parent=>parent.Id,child=>child.ParentHolonId);
+            Assert.IsFalse(inner.IsError,inner.ErrorCode+": "+inner.Message);
+            Assert.AreEqual(2,inner.Result.Count);Assert.IsTrue(inner.Result.All(pair=>pair.Left.Id==x04Parent.Id));
+            var outer=await CosmicDistributedJoin.LeftAsync(Parents(),Children(),parent=>parent.Id,child=>child.ParentHolonId);
+            Assert.IsFalse(outer.IsError,outer.ErrorCode+": "+outer.Message);
+            Assert.AreEqual(3,outer.Result.Count);Assert.IsNull(outer.Result.Single(pair=>pair.Left.Id==x04Lonely.Id).Right,"A childless parent appears once with no match.");
+            var truncated=await CosmicDistributedJoin.LeftAsync(Parents(),Children(),parent=>parent.Id,child=>child.ParentHolonId,maximumRightRows:1);
+            Assert.AreEqual("CQL_DISTRIBUTED_JOIN_INCOMPLETE",truncated.ErrorCode,"A truncated side never publishes a partial join.");
+        }
+        checks++;
         // M29 seed data: idempotent insert of fixed-identity rows in one unit of work.
         Holon[] Seed()=>new[]{
             new Holon{Id=seedIds[0],Name="seed-one",CreatedByAvatarId=actor,IsActive=true,IsPublic=false},
@@ -501,7 +633,7 @@ public sealed partial class CqlV1Web4NativeTests
         }
         Assert.AreEqual(2,(await Stored(seedIds)).Count);checks++;
         return new NativeFixtureJourneyProof(checks,4,new Dictionary<string,bool>{
-            ["mixedCommitVerified"]=true,["staleUpdateAbortsDeletionVerified"]=true,["saveFailedCallbackVerified"]=true,["cancellationVerified"]=true,["asyncStreamingVerified"]=true,["seedDataVerified"]=true,["dateArithmeticVerified"]=true,["notificationTrackingVerified"]=true,["collectionMembershipVerified"]=true,["stringTransformsVerified"]=true,["compiledQueryVerified"]=true,["asOfHistoryVerified"]=true,["setCollectionVerified"]=true,["generatedValuesVerified"]=true,["readOnlyViewsVerified"]=true,["graphMergeVerified"]=true,["multiBranchCaseVerified"]=true,["fullTextVerified"]=true,["entitySplittingVerified"]=true,["int32ArithmeticVerified"]=true,["futuresVerified"]=true,["userFunctionsVerified"]=true,["inverseNavigationVerified"]=true});
+            ["mixedCommitVerified"]=true,["staleUpdateAbortsDeletionVerified"]=true,["saveFailedCallbackVerified"]=true,["cancellationVerified"]=true,["asyncStreamingVerified"]=true,["seedDataVerified"]=true,["dateArithmeticVerified"]=true,["notificationTrackingVerified"]=true,["collectionMembershipVerified"]=true,["stringTransformsVerified"]=true,["compiledQueryVerified"]=true,["asOfHistoryVerified"]=true,["setCollectionVerified"]=true,["generatedValuesVerified"]=true,["readOnlyViewsVerified"]=true,["graphMergeVerified"]=true,["multiBranchCaseVerified"]=true,["fullTextVerified"]=true,["entitySplittingVerified"]=true,["int32ArithmeticVerified"]=true,["futuresVerified"]=true,["userFunctionsVerified"]=true,["inverseNavigationVerified"]=true,["dateTimeDomainsVerified"]=true,["geoDistanceVerified"]=true,["nativeReadsVerified"]=true,["distributedJoinVerified"]=true});
     }
 
     public sealed class SetModelHolon : Holon

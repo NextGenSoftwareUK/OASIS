@@ -12,6 +12,31 @@ public class CqlTextCompilerTests
     private readonly CqlTextCompiler compiler = new();
 
     [Fact]
+    public void NamedLikeCollationsMatchNativeWireOperations()
+    {
+        const string prefix = "SELECT * FROM MongoDBOASIS WHERE Name ";
+        foreach (var pair in new[]
+        {
+            ("COLLATE Ordinal LIKE 'Ab%'", "LIKE 'Ab%'"),
+            ("COLLATE OrdinalIgnoreCase LIKE 'A!_%' ESCAPE '!'", "ILIKE 'A!_%' ESCAPE '!'"),
+            ("COLLATE OrdinalIgnoreCase NOT LIKE 'Ab_'", "NOT ILIKE 'Ab_'")
+        })
+        {
+            var actual = compiler.Compile(prefix + pair.Item1 + " LIMIT 5");
+            var expected = compiler.Compile(prefix + pair.Item2 + " LIMIT 5");
+            actual.Path.Should().Be(expected.Path);
+            actual.Body.GetRawText().Should().Be(expected.Body.GetRawText());
+        }
+
+        foreach (var predicate in new[] { "Name COLLATE unknown LIKE 'a'", "Name COLLATE Ordinal ILIKE 'a'",
+            "Version COLLATE Ordinal LIKE 'a'", "Name COLLATE Ordinal = 'a'" })
+        {
+            Action compile = () => compiler.Compile("SELECT * FROM MongoDBOASIS WHERE " + predicate + " LIMIT 5");
+            compile.Should().Throw<CqlTextException>();
+        }
+    }
+
+    [Fact]
     public void RowQueryCompilesToTheLeafEndpoint()
     {
         var query = compiler.Compile("SELECT * FROM MongoDBOASIS LIMIT 5");
@@ -52,6 +77,46 @@ public class CqlTextCompilerTests
     }
 
     [Fact]
+    public void NamedCollationAskPromptUsesTheBackendGrammar()
+    {
+        var prompt = compiler.AskPrompt("MongoDBOASIS");
+        prompt.Should().Contain("COLLATE Ordinal LIKE")
+            .And.Contain("COLLATE OrdinalIgnoreCase LIKE")
+            .And.Contain("Return UNSUPPORTED for locale-specific, accent-insensitive or normalization-aware matching.");
+    }
+
+    [Fact]
+    public void AskPromptRetainsTheMappedComputedReductionContract()
+    {
+        var prompt = compiler.AskPrompt("MongoDBOASIS");
+        prompt.Should().Contain("MIN and MAX also accept text COALESCE")
+            .And.Contain("SUM and AVG also accept INT32 COALESCE")
+            .And.Contain("WITH VIRTUAL MAPPING '<selected-mapping-id>'")
+            .And.Contain("return UNSUPPORTED for text SUM/AVG");
+    }
+
+    [Fact]
+    public void AskPromptUsesQualifiedMixedComputedGroupingKeys()
+    {
+        var prompt = compiler.AskPrompt("Neo4jOASIS");
+        prompt.Should().Contain("Mixed computed grouping keys and SELECT DISTINCT keys admit text COALESCE")
+            .And.Contain("Group by the selected alias")
+            .And.Contain("WITH VIRTUAL MAPPING '<selected-mapping-id>' GROUP BY Region")
+            .And.Contain("grouped COUNT(value)", because: "the qualified reduction guidance is present")
+            .And.NotContain("UNSUPPORTED for text SUM/AVG or computed grouping");
+    }
+
+    [Fact]
+    public void AskPromptUsesQualifiedMixedComputedGroupedReductions()
+    {
+        var prompt = compiler.AskPrompt("Neo4jOASIS");
+        prompt.Should().Contain("grouped COUNT(value) and COUNT(DISTINCT value) may also use admitted computed inputs")
+            .And.Contain("SUM and AVG accept INT32 COALESCE with a literal INT32 replacement")
+            .And.Contain("WITH VIRTUAL MAPPING '<selected-mapping-id>' GROUP BY Team HAVING Total >= 1")
+            .And.NotContain("Computed grouped aggregate inputs, other numeric domains");
+    }
+
+    [Fact]
     public void AskPromptContainsTheDatabaseRules()
         => compiler.AskPrompt("MongoDBOASIS").Should().Contain("FROM MongoDBOASIS").And.Contain("UNSUPPORTED");
 
@@ -61,6 +126,37 @@ public class CqlTextCompilerTests
         compiler.SystemPrompt("[{\"provider\":\"MongoDBOASIS\",\"available\":true},{\"provider\":\"Neo4jOASIS\",\"available\":false}]")
             .Should().Contain("Use only these currently available WEB4 providers: MongoDBOASIS.");
         compiler.SystemPrompt("[]").Should().BeNull();
+    }
+
+    [Fact]
+    public void LiveBoundedIdentityCatalogueSuppliesSqlAndAskWithoutExpandingItsQueryShape()
+    {
+        const string sources = """
+            [{ "provider":"XataOASIS", "available":true, "queryOnly":true, "examples":[
+                { "id":"public-records", "operation":"Rows", "request":{ "provider":"XataOASIS",
+                    "orderBy":"None", "includeMetadata":true, "take":25,
+                    "filters":[{ "field":"Id", "scalar":"Guid", "operator":"In", "value":[
+                        "11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"] }] } } ] }]
+            """;
+        var text = compiler.ExampleTexts(sources)["XataOASIS/public-records"];
+        text.Should().StartWith("SELECT * FROM XataOASIS WHERE Id IN (");
+        var compiled = compiler.Compile(text, sourcesJson: sources);
+        compiled.Path.Should().Be("data/query-cql");
+        compiled.Body.GetProperty("orderBy").GetString().Should().Be("None");
+        var filter = compiled.Body.GetProperty("filters")[0];
+        filter.GetProperty("scalar").GetString().Should().Be("Guid");
+        filter.GetProperty("value").GetArrayLength().Should().Be(2);
+        compiler.MatchesPublicExample(compiled, sources, "XataOASIS").Should().BeTrue();
+        compiler.SystemPrompt(sources, "XataOASIS", publicExample: true).Should()
+            .Contain("XataOASIS:Id(40)").And.NotContain("XataOASIS:metadata.Id");
+
+        Action unbounded = () => compiler.Compile("SELECT * FROM XataOASIS LIMIT 2", sourcesJson: sources);
+        unbounded.Should().Throw<CqlTextException>().WithMessage("*bounded Id*");
+        Action sorted = () => compiler.Compile(text.Replace(" LIMIT", " ORDER BY Id LIMIT"), sourcesJson: sources);
+        sorted.Should().Throw<CqlTextException>().WithMessage("*bounded Id*");
+        var offline = sources.Replace("\"available\":true", "\"available\":false");
+        compiler.ExampleTexts(offline).Should().BeEmpty();
+        compiler.SystemPrompt(offline, "XataOASIS").Should().BeNull();
     }
 
     [Fact]

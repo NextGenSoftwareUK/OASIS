@@ -17,6 +17,10 @@ namespace NextGenSoftware.OASIS.API.Providers.ZkSyncOASIS.TestHarness
 
         public static async Task Main(string[] args)
         {
+            if (await global::NextGenSoftware.OASIS.Providers.TestHarnessSupport.LocalChainRoundTrip.RunAsync("zkSyncOASIS",
+                    (rpc, key, contract, chain) => new global::NextGenSoftware.OASIS.API.Providers.zkSyncOASIS.zkSyncOASIS(rpc, key, contract, chain)))
+                return;
+
             Console.WriteLine("=== ZkSyncOASIS Test Harness ===");
             Console.WriteLine("Testing ZkSyncOASIS integration with OASIS...\n");
 

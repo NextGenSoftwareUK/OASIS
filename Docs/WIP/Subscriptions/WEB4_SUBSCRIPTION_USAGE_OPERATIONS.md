@@ -4,7 +4,7 @@ This runbook accompanies the [protocol and sequence diagram](WEB4_SUBSCRIPTION_U
 
 For the concise service-by-service variable list, use [Railway subscription configuration](SUBSCRIPTION_RAILWAY_CONFIGURATION.md).
 
-See the [dated validation record](../WEB4_SUBSCRIPTION_USAGE_VALIDATION.md) for the tested revisions, exact local results and outstanding production gates.
+See the [dated validation record](../../Devs/WEB4_SUBSCRIPTION_USAGE_VALIDATION.md) for the tested revisions, exact local results and outstanding production gates.
 
 ## Configuration ownership
 
@@ -167,6 +167,15 @@ Sign using `dotnet run --project Scripts/SubscriptionLedger.Migration -- sign re
 
 An opening balance establishes reviewed aggregate totals; it does not manufacture missing provider measurements. Migrated settled operations with no per-provider receipts produce HISTORICAL_PROVIDER_EVIDENCE_REQUIRED and retain the original source hash in the report reference. They remain unverified until an explicit independent historical evidence contract establishes those measurements. A signed opening balance alone cannot produce a Balanced provider report.
 
+## Unknown-outcome holds and platform exposure
+
+The expiry worker marks a stuck execution `recovery-required` and keeps its hold. After `SubscriptionConfig.PlatformExposure.UnknownOutcomeHoldHours` (24) the hold moves to platform exposure: the operation becomes `platform-exposure`, the user's budget, tokens, paid-overage reservation and grant are released (the request count stays), and a record is added to `subscription_platform_exposure`. Late evidence turns it into `platform-settled`; the user is not charged afterwards.
+
+- Cap: per user per authorization month. Above it the operation stays `recovery-required` with `ExposureReviewAtUtc` set and is listed under `AwaitingAdministrator`. It still settles normally if evidence arrives.
+- Report: `GET /api/subscription/usage/admin/platform-exposure?months=12` (administrator) gives totals by month, holds awaiting review and, under `ExistingHolds`, the dry run.
+- Existing holds: the first scan records the activation time. Holds authorized before it are not changed while `ApplyToExistingHolds` is false. Read the dry run before turning it on.
+- Alerts: warnings are logged for moves, flags and months above `MonthlyAlertThresholdUsd`.
+
 ## Retention, privileges and capacity
 
 Give WEB4 transaction access to operation/bucket/subscription projections and insert/read access to audit, invoice, provider-dedup and evidence collections. Deny application update/delete on immutable collections. Current hosts call CreateIndexes on startup, so the runtime role also needs createIndex on the named collections, even when deployment already provisioned them. Verify the exact restricted role in staging; do not assume an unrestricted local Mongo test proves production permissions.
@@ -174,3 +183,7 @@ Give WEB4 transaction access to operation/bucket/subscription projections and in
 Use point-in-time backups and periodically restore them into an isolated environment, then replay/reconcile a closed period. Retention is an explicit operator policy. Do not enable TTL on unresolved reservations, audit history, provider dedup IDs or external evidence. Archive closed periods with account/month counts, exact decimal totals and SHA-256 manifests; verify the restored archive before deleting any eligible hot projection. Retain deduplication tombstones throughout the declared retry/support horizon.
 
 Watch transaction latency/contention, oldest unresolved execution, outbox attempts/deadletters, quota denials, reservation overruns, duplicate spikes, reconciliation drift and telemetry delivery itself. Test alert routing using staging fixtures. Reconciliation errors must remain visible; increasing retry counts or suppressing alerts is not a root-cause fix.
+
+## Delegated allowance (internal)
+
+`POST /api/subscription/usage/allowance-delegated` with `{ "grantId", "consumingService" }` returns `{ "planId", "remainingBudgetUsd" }` so a consuming service can size an unattended reservation before `usage/authorize-delegated`. Service identity only (`X-OASIS-Service`, `X-OASIS-Service-Key`); a user token is not accepted. The grant must be active (not revoked or expired) and belong to that service. `remainingBudgetUsd` is the smallest of the grant per-operation cap, the grant remaining monthly budget and the avatar remaining monthly budget. Nothing is reserved. It is internal, so it has no SDK method, MCP tool, Postman request, gRPC method or GraphQL field (`Scripts/api_surface_allowlist.json`).

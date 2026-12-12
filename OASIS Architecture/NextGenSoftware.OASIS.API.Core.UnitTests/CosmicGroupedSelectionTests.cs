@@ -80,6 +80,33 @@ public sealed class CosmicGroupedSelectionTests
         => Assert.True(CosmicQuery<Holon>.Create().GroupBy(h => h.Name).Select(g => g.Count() + 1).IsError);
 
     [Fact]
+    public void GroupedExtremumRefusesComputedSelectorInsteadOfReadingItsRawPath()
+    {
+        var grouped = CosmicQuery<Holon>.Create().GroupBy(h => h.Version).Result;
+        var direct = grouped.Select(g => g.Min(h => h.Name));
+        Assert.False(direct.IsError, direct.Message);
+
+        var computed = grouped.Select(g => g.Min(h => h.Name ?? "replacement"));
+        Assert.True(computed.IsError);
+        Assert.Equal("CQL_GROUPING_UNSUPPORTED", computed.ErrorCode);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void GroupedRecordCountRefusesComputedSelectorInsteadOfReadingItsRawPath(bool distinct)
+    {
+        var grouped = CosmicQuery<Holon>.Create().GroupBy(h => h.Version).Result;
+        var direct = CosmicGroupedBinding<Holon, int>.CountValues(grouped, "Rows", h => h.Name, distinct);
+        Assert.False(direct.IsError, direct.Message);
+
+        var computed = CosmicGroupedBinding<Holon, int>.CountValues(grouped, "Rows",
+            h => h.Name ?? "replacement", distinct);
+        Assert.True(computed.IsError);
+        Assert.Contains("explicit function enrollment", computed.Message);
+    }
+
+    [Fact]
     public void UnsupportedSumDomainRejects()
         => Assert.True(CosmicQuery<Holon>.Create().GroupBy(h => h.Name)
             .Select(g => g.Sum(h => CosmicQueryMetadata.Value<bool>(h, "money"))).IsError);

@@ -114,22 +114,46 @@ public class UpstashCqlTests
         using var server = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
         server.Start();
         var port = ((System.Net.IPEndPoint)server.LocalEndpoint).Port;
+        // The provider first proves the private layout is clean with prefix scans, then PINGs: answer each by command.
         async Task Respond()
         {
-            using var client = await server.AcceptTcpClientAsync(deadline.Token);
-            await using var stream = client.GetStream();
-            var buffer = new byte[8192];
-            await stream.ReadAsync(buffer, deadline.Token);
-            var payload = System.Text.Encoding.UTF8.GetBytes(body);
-            var header = System.Text.Encoding.ASCII.GetBytes("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: " + payload.Length + "\r\nConnection: close\r\n\r\n");
-            await stream.WriteAsync(header, deadline.Token);
-            await stream.WriteAsync(payload, deadline.Token);
+            try
+            {
+                while (!deadline.IsCancellationRequested)
+                {
+                    using var client = await server.AcceptTcpClientAsync(deadline.Token);
+                    await using var stream = client.GetStream();
+                    var buffer = new byte[8192];
+                    var read = 0;
+                    while (read < buffer.Length)
+                    {
+                        var n = await stream.ReadAsync(buffer.AsMemory(read), deadline.Token);
+                        if (n == 0) break;
+                        read += n;
+                        var text = System.Text.Encoding.UTF8.GetString(buffer, 0, read);
+                        var split = text.IndexOf("\r\n\r\n", StringComparison.Ordinal);
+                        if (split >= 0 && text.Length - split - 4 > 0) break;
+                    }
+                    var requestText = System.Text.Encoding.UTF8.GetString(buffer, 0, read);
+                    var answer = requestText.Contains("PING", StringComparison.Ordinal) ? body : "{\"result\":[\"0\",[]]}";
+                    var payload = System.Text.Encoding.UTF8.GetBytes(answer);
+                    var header = System.Text.Encoding.ASCII.GetBytes("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: " + payload.Length + "\r\nConnection: close\r\n\r\n");
+                    await stream.WriteAsync(header, deadline.Token);
+                    await stream.WriteAsync(payload, deadline.Token);
+                }
+            }
+            catch (OperationCanceledException) { }
+            catch (ObjectDisposedException) { }
+            catch (System.Net.Sockets.SocketException) { }
         }
         var reply = Respond();
-        var provider = new UpstashOASIS("http://127.0.0.1:" + port, "synthetic-test-token");
+        var storageKey = System.Security.Cryptography.RandomNumberGenerator.GetBytes(32);
+        var provider = new UpstashOASIS("http://127.0.0.1:" + port, "synthetic-test-token", new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }), () => storageKey, true);
         var result = await provider.ActivateProviderAsync();
+        deadline.Cancel();
+        server.Stop();
         await reply;
-        Assert.AreEqual(fails, result.IsError);
+        Assert.AreEqual(fails, result.IsError, result.Message + " " + result.Exception);
         Assert.AreEqual(!fails, provider.IsProviderActivated);
         Assert.IsFalse((await provider.DeActivateProviderAsync()).IsError);
         Assert.IsFalse(provider.IsProviderActivated);

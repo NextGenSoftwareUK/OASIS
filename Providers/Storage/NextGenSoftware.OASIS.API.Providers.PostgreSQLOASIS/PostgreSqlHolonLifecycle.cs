@@ -32,7 +32,7 @@ public partial class PostgreSQLOASIS
     {
         var mutationStarted=false;var committing=false;var committed=false;
         try{
-            await using var connection=new NpgsqlConnection(_connectionString);await connection.OpenAsync();
+            await using var connection=CreateConnection();await connection.OpenAsync();
             await using var transaction=await connection.BeginTransactionAsync(IsolationLevel.Serializable);
             var original=await ReadLockedRecordAsync(connection,transaction,"oasis_holons",id);
             if(original==null)throw new KeyNotFoundException("Holon identity was not found.");

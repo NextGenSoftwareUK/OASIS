@@ -28,7 +28,7 @@ namespace NextGenSoftware.OASIS.API.Providers.LensV2OASIS
     {
         private readonly HttpClient _http;
         private readonly string _accessToken;
-        private bool _isActivated;
+        private bool _isActivated { get => IsProviderActivated; set => IsProviderActivated = value; }
         private const string LensApi = "https://api-v2.lens.dev/";
 
         public LensV2OASIS(string accessToken = "")
@@ -113,6 +113,14 @@ namespace NextGenSoftware.OASIS.API.Providers.LensV2OASIS
         public override async Task<OASISResult<IEnumerable<IAvatar>>> LoadAllAvatarsAsync(int version = 0)
         { var r = new OASISResult<IEnumerable<IAvatar>>(); OASISErrorHandling.HandleError(ref r, "LensV2OASIS: LoadAllAvatars not supported."); return await Task.FromResult(r); }
         public override OASISResult<IEnumerable<IAvatar>> LoadAllAvatars(int version = 0) => LoadAllAvatarsAsync(version).Result;
+        private static IAvatarDetail ToAvatarDetailFromAvatar(IAvatar avatar)
+        {
+            var detail = new NextGenSoftware.OASIS.API.Core.Holons.AvatarDetail { Id = avatar.Id, Username = avatar.Username, Email = avatar.Email, Description = avatar.Description };
+            if (avatar.MetaData != null) foreach (var pair in avatar.MetaData) detail.MetaData[pair.Key] = pair.Value;
+            foreach (var key in avatar.ProviderUniqueStorageKey) detail.ProviderUniqueStorageKey[key.Key] = key.Value;
+            return detail;
+        }
+
         public override async Task<OASISResult<IAvatarDetail>> LoadAvatarDetailAsync(Guid id, int version = 0)
         { var r = new OASISResult<IAvatarDetail>(); OASISErrorHandling.HandleError(ref r, "LensV2OASIS: Not supported."); return await Task.FromResult(r); }
         public override OASISResult<IAvatarDetail> LoadAvatarDetail(Guid id, int version = 0) => LoadAvatarDetailAsync(id, version).Result;
@@ -120,7 +128,14 @@ namespace NextGenSoftware.OASIS.API.Providers.LensV2OASIS
         { var r = new OASISResult<IAvatarDetail>(); OASISErrorHandling.HandleError(ref r, "LensV2OASIS: Not supported."); return await Task.FromResult(r); }
         public override OASISResult<IAvatarDetail> LoadAvatarDetailByEmail(string avatarEmail, int version = 0) => LoadAvatarDetailByEmailAsync(avatarEmail, version).Result;
         public override async Task<OASISResult<IAvatarDetail>> LoadAvatarDetailByUsernameAsync(string avatarUsername, int version = 0)
-        { var r = new OASISResult<IAvatarDetail>(); OASISErrorHandling.HandleError(ref r, "LensV2OASIS: Not supported."); return await Task.FromResult(r); }
+        {
+            var result = new OASISResult<IAvatarDetail>();
+            var avatar = await LoadAvatarByUsernameAsync(avatarUsername, version);
+            if (avatar.IsError || avatar.Result == null) { OASISErrorHandling.HandleError(ref result, avatar.Message); return result; }
+            result.Result = ToAvatarDetailFromAvatar(avatar.Result);
+            result.Message = "Avatar detail mapped from the provider's avatar record.";
+            return result;
+        }
         public override OASISResult<IAvatarDetail> LoadAvatarDetailByUsername(string avatarUsername, int version = 0) => LoadAvatarDetailByUsernameAsync(avatarUsername, version).Result;
         public override async Task<OASISResult<IEnumerable<IAvatarDetail>>> LoadAllAvatarDetailsAsync(int version = 0)
         { var r = new OASISResult<IEnumerable<IAvatarDetail>>(); OASISErrorHandling.HandleError(ref r, "LensV2OASIS: Not supported."); return await Task.FromResult(r); }
@@ -228,7 +243,23 @@ namespace NextGenSoftware.OASIS.API.Providers.LensV2OASIS
         public override OASISResult<IHolon> SaveHolon(IHolon holon, bool saveChildren = true, bool recursive = true, int maxChildDepth = 0, bool continueOnError = true, bool saveChildrenOnProvider = false)
             => SaveHolonAsync(holon, saveChildren, recursive, maxChildDepth, continueOnError, saveChildrenOnProvider).Result;
         public override async Task<OASISResult<IEnumerable<IHolon>>> SaveHolonsAsync(IEnumerable<IHolon> holons, bool saveChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool saveChildrenOnProvider = false)
-        { var r = new OASISResult<IEnumerable<IHolon>>(); OASISErrorHandling.HandleError(ref r, "LensV2OASIS: Bulk save not supported."); return await Task.FromResult(r); }
+        {
+            var result = new OASISResult<IEnumerable<IHolon>>();
+            var saved = new List<IHolon>();
+            foreach (var holon in holons ?? new List<IHolon>())
+            {
+                var one = await SaveHolonAsync(holon, saveChildren, recursive, maxChildDepth, continueOnError, saveChildrenOnProvider);
+                if (one.IsError)
+                {
+                    OASISErrorHandling.HandleError(ref result, $"Error saving holon {holon?.Name}: {one.Message}", one.Exception);
+                    if (!continueOnError) return result;
+                    continue;
+                }
+                saved.Add(one.Result);
+            }
+            result.Result = saved;
+            return result;
+        }
         public override OASISResult<IEnumerable<IHolon>> SaveHolons(IEnumerable<IHolon> holons, bool saveChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool saveChildrenOnProvider = false)
             => SaveHolonsAsync(holons, saveChildren, recursive, maxChildDepth, curentChildDepth, continueOnError, saveChildrenOnProvider).Result;
 

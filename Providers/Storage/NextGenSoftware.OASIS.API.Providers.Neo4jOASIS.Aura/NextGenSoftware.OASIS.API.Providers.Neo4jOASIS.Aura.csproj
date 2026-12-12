@@ -1,64 +1,22 @@
 <Project Sdk="Microsoft.NET.Sdk">
-
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
-	  <PackageId>NextGenSoftware.OASIS.API.Providers.Neo4jOASIS</PackageId>
-	  <Company>NextGen Software Ltd</Company>
-	  <Product>WEB4 OASIS API Neo4j OASIS Provider</Product>
-	  <Title>WEB4 OASIS API Neo4j OASIS Provider</Title>
-	  <Summary>WEB4 OASIS API Neo4j OASIS Provider is one of the many WEB2/WEB3 providers that plug in and integtate into the OASIS.</Summary>
-	  <Description>WEB4 OASIS API Neo4j OASIS Provider is one of the many WEB2/WEB3 providers that plug in and integtate into the OASIS.</Description>
-	  <PackageProjectUrl>https://oasisomniverse.one</PackageProjectUrl>
-	  <PackageIcon>OASIS.jpg</PackageIcon>
-	  <Authors>David Ellams (NextGen Software Ltd)</Authors>
-	  <PackageTags>OASIS API; Native; Integrated; WEB4; Provider </PackageTags>
-	  <PackageReleaseNotes>- OASIS Omniverse Reboot and Rebrand: major ecosystem relaunch under oasisomniverse.one.
-- Full implementation of all remaining provider interface stubs — no more NotImplementedExceptions.
-- Security hardening: NuGet vulnerability remediation, CORS and JWT alignment.
-- Improved error handling: explicit errors when provider returns null content; null guards throughout.
-- Updated to align with OASIS API Core v2.0.0.
-- Upgraded to .NET 10 — latest runtime with significant performance and GC improvements.
-- Miscellaneous bug fixes and stability improvements.
-- Improved null safety and error reporting.
-- Internal refactoring to align with OASIS API Core v2.0.0 conventions.
-- Many misc improvements.
-- Multiple bug fixes.</PackageReleaseNotes>
-	  <RepositoryType>git</RepositoryType>
-	  <RepositoryUrl>https://github.com/NextGenSoftwareUK/OASIS</RepositoryUrl>
-	  <Copyright>Copyright © NextGen Software Ltd 2019 - 2026</Copyright>
-	  <PackageReadmeFile>README.md</PackageReadmeFile>
-	  <!--<PackageLicenseExpression>GNU GPLv3</PackageLicenseExpression>-->
-	  <PackageLicenseExpression>MIT</PackageLicenseExpression>
-	  <PackageRequireLicenseAcceptance>True</PackageRequireLicenseAcceptance>
-	  <Version>2.0.1</Version>
-	  <!--<PackageLicenseFile>..\LICENSE</PackageLicenseFile>-->
-
-	  <AutoGenerateBindingRedirects>false</AutoGenerateBindingRedirects>
+    <PackageId>NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.Aura</PackageId>
+    <Company>NextGen Software Ltd</Company>
+    <Product>WEB4 OASIS Neo4j Aura compatibility provider</Product>
+    <Title>OASIS Neo4j Aura compatibility provider</Title>
+    <Description>Neo4j Aura constructor compatibility using the canonical OASIS Neo4j driver, storage and network implementation.</Description>
+    <Authors>David Ellams (NextGen Software Ltd)</Authors>
+    <PackageProjectUrl>https://oasisomniverse.one</PackageProjectUrl>
+    <RepositoryType>git</RepositoryType>
+    <RepositoryUrl>https://github.com/NextGenSoftwareUK/OASIS</RepositoryUrl>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <Version>2.0.1</Version>
+    <PackageReleaseNotes>Reuses canonical Neo4j storage/networking and driver ownership. Removes obsolete duplicate storage code, old direct driver dependencies and false native-code-generation admission. Aura hosted and retained-data acceptance remain separate.</PackageReleaseNotes>
   </PropertyGroup>
-
   <ItemGroup>
-    <None Include="..\..\..\Logos\OASIS.jpg" Link="OASIS.jpg">
-      <PackagePath>\</PackagePath>
-      <Pack>True</Pack>
-    </None>
+    <ProjectReference Include="../NextGenSoftware.OASIS.API.Providers.Neo4jOASIS/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.csproj" />
+    <None Update="README.md" Pack="true" PackagePath="/" />
   </ItemGroup>
-
-  <ItemGroup>
-    <PackageReference Include="Neo4j.Driver" Version="4.4.0" />
-    <PackageReference Include="Neo4j.Driver.Simple" Version="4.3.2" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <ProjectReference Include="..\..\..\OASIS Architecture\NextGenSoftware.OASIS.API.Core\NextGenSoftware.OASIS.API.Core.csproj" Condition="Exists('..\..\..\OASIS Architecture\NextGenSoftware.OASIS.API.Core\NextGenSoftware.OASIS.API.Core.csproj')" />
-    <PackageReference Include="NextGenSoftware.OASIS.API.Core" Version="2.0.0" Condition="!Exists('..\..\..\OASIS Architecture\NextGenSoftware.OASIS.API.Core\NextGenSoftware.OASIS.API.Core.csproj')" />
-    <ProjectReference Include="..\..\..\OASIS Architecture\NextGenSoftware.OASIS.Common\NextGenSoftware.OASIS.Common.csproj" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <None Update="README.md">
-      <PackagePath>\</PackagePath>
-      <Pack>True</Pack>
-    </None>
-  </ItemGroup>
-
 </Project>

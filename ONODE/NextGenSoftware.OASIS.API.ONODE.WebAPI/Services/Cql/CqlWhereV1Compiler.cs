@@ -58,17 +58,17 @@ public static partial class CqlV1Compiler
         relationships += related;
     }
 
-    private static Expression WhereExpression(CqlWhereV1Predicate node, ParameterExpression row)
+    private static Expression WhereExpression(CqlWhereV1Predicate node, ParameterExpression row, bool projectionCondition = false)
     {
-        if (node.Kind == "Filter") return Predicate(node.Filter, row);
-        if (node.Kind == "Not") return Expression.Not(WhereExpression(node.Terms[0], row));
+        if (node.Kind == "Filter") return Predicate(node.Filter, row, projectionCondition);
+        if (node.Kind == "Not") return Expression.Not(WhereExpression(node.Terms[0], row, projectionCondition));
         if (node.Kind is "And" or "Or")
         {
-            var expression = WhereExpression(node.Terms[0], row);
+            var expression = WhereExpression(node.Terms[0], row, projectionCondition);
             foreach (var term in node.Terms.Skip(1))
                 expression = node.Kind == "And"
-                    ? Expression.AndAlso(expression, WhereExpression(term, row))
-                    : Expression.OrElse(expression, WhereExpression(term, row));
+                    ? Expression.AndAlso(expression, WhereExpression(term, row, projectionCondition))
+                    : Expression.OrElse(expression, WhereExpression(term, row, projectionCondition));
             return expression;
         }
         var child = Expression.Parameter(typeof(IHolon), "related");

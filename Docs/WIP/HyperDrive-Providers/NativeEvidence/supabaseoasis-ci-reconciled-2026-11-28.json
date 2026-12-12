@@ -1,0 +1,38 @@
+{
+  "provider": "SupabaseOASIS",
+  "suite": "core-storage-v2",
+  "mode": "native",
+  "run": 43015778894,
+  "url": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/43015778894",
+  "job": "credentials",
+  "jobId": 130506351774,
+  "source": "daae2ff8a2a8646a53d2b46d521cab030989d30e",
+  "providerPath": "Providers/Cloud/NextGenSoftware.OASIS.API.Providers.SupabaseOASIS",
+  "providerTree": "44af378912758ea77c9573ae7d3e5a7912ba3f85",
+  "currentParent": "1fd90cbdf7869123a496ce8adbcee42d3b83b975",
+  "currentProviderTree": "8e8cedbca3ed724744765ab187b0de1f805354da",
+  "sync": 26,
+  "async": 26,
+  "conclusion": "success",
+  "workflow": ".github/workflows/supabase-postgrest-native.yml",
+  "workflowSha256": "9d1f80ffd77285ad81c7cf7802422bf1010d6c14dbfad690f5523b57e1980b63",
+  "assertions": {
+    "testCasesPassed": 2,
+    "skipped": 0,
+    "selectedTests": [
+      "CoreStorageSuiteAgainstSupabase (False)",
+      "CoreStorageSuiteAgainstSupabase (True)"
+    ],
+    "fixtureCleanupComplete": true,
+    "suiteCountAssertedByTest": true,
+    "postgrestProcessesStoppedByTrap": true
+  },
+  "evidence": "Original successful GitHub job, immutable source assertions and selected retained log facts; compact CI receipt, not a raw case report. No backend execution or new provider credit.",
+  "scope": "Historical scoped native baseline; current provider-tree comparison is recorded, and changed shared dependencies, retained data, hosted custody and full interfaces remain separate.",
+  "assertionSource": {
+    "path": "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.SupabaseOASIS.IntegrationTests/SupabaseNativeStorageConformanceTests.cs",
+    "sha256": "7537e6371ffbead22f9d61733680d25853fc95620fc00be46361de3580a735d4"
+  },
+  "cleanupLimit": "Original workflow stops both PostgREST processes; it does not explicitly assert removal of its downloaded fixture directory. This reconciliation creates no local download or environment.",
+  "providerTreeUnchanged": false
+}

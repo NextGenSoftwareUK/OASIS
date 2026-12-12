@@ -104,7 +104,7 @@ Strategy (open-source RTS/4X), racing (SuperTuxKart), platformers, flight sims, 
 | Document | What it's for |
 |----------|----------------|
 | [Docs/ODOOM_UZDoom_Build_Sync.md](Docs/ODOOM_UZDoom_Build_Sync.md) | ODOOM build sync, copy step, `star_api` / `libstar_api` deploy |
-| [Docs/OGENGINE_Native_Transport_Architecture.md](Docs/OGENGINE_Native_Transport_Architecture.md) | `star_transport` native vs remote, size/AOT |
+| [Docs/STAR_API_Native_Transport_Architecture.md](Docs/STAR_API_Native_Transport_Architecture.md) | `star_transport` native vs remote, size/AOT |
 
 ### Per-game READMEs
 

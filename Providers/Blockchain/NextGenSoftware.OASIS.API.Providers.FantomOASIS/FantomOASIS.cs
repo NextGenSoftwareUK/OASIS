@@ -143,7 +143,7 @@ namespace NextGenSoftware.OASIS.API.Providers.FantomOASIS
         private readonly string _chainId;
         private readonly string _privateKey;
         private readonly string _contractAddress;
-        private bool _isActivated;
+        private bool _isActivated { get => IsProviderActivated; set => IsProviderActivated = value; }
         private WalletManager _walletManager;
         private Web3 _web3Client;
         private Account _account;

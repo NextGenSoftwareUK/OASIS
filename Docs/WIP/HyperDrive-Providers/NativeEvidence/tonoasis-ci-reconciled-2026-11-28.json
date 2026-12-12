@@ -1,0 +1,38 @@
+{
+  "provider": "TONOASIS",
+  "suite": "core-storage-v2",
+  "mode": "native",
+  "run": 45569556743,
+  "url": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/45569556743",
+  "job": "storage",
+  "jobId": 139052547008,
+  "source": "f4c17f820cc9af6d40e6a5de858348c4790b74e4",
+  "providerPath": "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.TONOASIS",
+  "providerTree": "6c699ce4328912effb802707b4681cc59625c79f",
+  "currentParent": "d9af99c5b86d119da6ed721a38c558ea6ddf12af",
+  "currentProviderTree": "6c699ce4328912effb802707b4681cc59625c79f",
+  "sync": 26,
+  "async": 26,
+  "conclusion": "success",
+  "workflow": ".github/workflows/ton-native-storage.yml",
+  "workflowSha256": "177af2e1375461e3c5f8c7ee2f2943e3e677fca638dac8bbc8b48a2728c0544f",
+  "assertions": {
+    "syncChecks": 26,
+    "asyncChecks": 26,
+    "fixtureCleanupComplete": true,
+    "nativeTestCasesPassed": 2,
+    "skipped": 0
+  },
+  "evidence": "Original successful GitHub job, immutable source assertions and selected retained log facts; compact CI receipt, not a raw case report. No backend execution or new provider credit.",
+  "scope": "Historical scoped native baseline; current provider-tree comparison is recorded, and changed shared dependencies, retained data, hosted custody and full interfaces remain separate.",
+  "providerTreeUnchanged": true,
+  "logSha256": "3e0026fdb83451c8b09ab289b8ec133dc30489f86adf317de67dfc21cab84022",
+  "retainedLogFacts": [
+    "storage\tUNKNOWN STEP\t2026-11-25T08:27:58.1699485Z Test Run Successful.",
+    "storage\tUNKNOWN STEP\t2026-11-25T08:27:58.1699885Z Total tests: 2",
+    "storage\tUNKNOWN STEP\t2026-11-25T08:27:58.1700242Z      Passed: 2",
+    "storage\tUNKNOWN STEP\t2026-11-25T08:27:58.2097167Z TON passed both storage modes against the local TVM sandbox."
+  ],
+  "cleanup": "Original successful EXIT trap removes the exactly scoped fixture and SDK/compiled-contract tools directories. The source does not explicitly assert post-removal absence; no invented cleanup receipt. Reconciliation creates no native runtime or local files.",
+  "runtime": "Official @ton/sandbox TVM with compiled TonHolonStore; code hash16bb222acfe6e01c5fc05f5eef6c2fe114c53b2b4bda50b28db6009e644cd741. This is not public-network signed-write acceptance."
+}

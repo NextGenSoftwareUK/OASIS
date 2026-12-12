@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Compiles one API's generated transport code (-p:Api=WEB4|WEB5|WEB6) against the dispatcher and calls it end to end. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <Api Condition="'$(Api)' == ''">WEB4</Api>
+    <Host Condition="'$(Api)' == 'WEB4'">../../ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI</Host>
+    <Host Condition="'$(Api)' == 'WEB5'">../../STAR ODK/NextGenSoftware.OASIS.STAR.WebAPI</Host>
+    <Host Condition="'$(Api)' == 'WEB6'">../../WEB6/NextGenSoftware.OASIS.Web6.WebAPI</Host>
+    <DefineConstants>$(DefineConstants);$(Api)</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <Compile Include="../RestTransport/*.cs" />
+    <Compile Include="$(Host)/Generated/*.g.cs" />
+    <Protobuf Include="$(Host)/Protos/rest_operations.proto" ProtoRoot="$(Host)/Protos" GrpcServices="Both" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Grpc.AspNetCore" Version="2.67.0" />
+    <PackageReference Include="HotChocolate.AspNetCore" Version="16.5.1" />
+    <PackageReference Include="Grpc.Net.Client" Version="2.67.0" />
+    <PackageReference Include="Grpc.Tools" Version="2.67.0" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.AspNetCore.TestHost" Version="10.0.0" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+</Project>

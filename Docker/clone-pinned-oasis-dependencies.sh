@@ -15,6 +15,16 @@ fi
 # shellcheck disable=SC1090
 . "${manifest}"
 
+: "${GITHUB_PAT:?GITHUB_PAT must hold a token that can read the private NextGenSoftwareUK repositories}"
+
+# The token reaches git only through this credential helper, which reads it from
+# the environment when GitHub asks for it. It is never part of a clone URL, so it
+# is not written into each checkout's .git/config (and so into the image) and
+# does not appear in process listings or git error messages.
+git_with_token() {
+    git -c credential.helper=         -c 'credential.https://github.com.helper=!f() { if [ "$1" = get ]; then echo username=x-access-token; echo "password=${GITHUB_PAT}"; fi; }; f'         "$@"
+}
+
 # Railway receives the parent repository without populated private submodules.
 # Check out the exact revisions tested together instead of each repository's
 # moving default branch, which can produce an internally inconsistent build.
@@ -22,10 +32,10 @@ clone_at() {
     repository="$1"
     destination="$2"
     revision="$3"
-    git clone --no-checkout "https://${GITHUB_PAT}@github.com/NextGenSoftwareUK/${repository}.git" "${destination}"
+    git_with_token clone --no-checkout "https://github.com/NextGenSoftwareUK/${repository}.git" "${destination}"
     # A manifest commit may be available without being advertised by a branch.
     # Fetch that exact object unconditionally before checking out the pin.
-    git -C "${destination}" fetch --no-tags origin "${revision}"
+    git_with_token -C "${destination}" fetch --no-tags origin "${revision}"
     git -C "${destination}" checkout --detach "${revision}"
 }
 

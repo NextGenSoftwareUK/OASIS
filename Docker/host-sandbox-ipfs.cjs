@@ -213,12 +213,18 @@ async function main() {
     if (process.env.OASIS_SANDBOX_GUN === 'true')
       add('GUNOASIS', await teaching.serviceConfiguration(process.env, 'GUNOASIS'));
   }
-  if (!services.length && process.env.OASIS_SANDBOX_DUCKDB !== 'true')
+  if (!services.length && process.env.OASIS_SANDBOX_DUCKDB !== 'true' && process.env.OASIS_SANDBOX_HOLONET !== 'true')
     throw Error('No native sandbox source was explicitly enabled.');
   const onDemand = require('./host-sandbox-ondemand.cjs');
   const sidecars = onDemand.settings(process.env.OASIS_DNA_JSON);
+  // Only on demand: the other mode stops WEB4 when a sidecar exits, and a demo must never do that.
+  if (process.env.OASIS_SANDBOX_HOLONET === 'true') {
+    if (sidecars.onDemand) groups.HoloNETSandbox = [require('./host-sandbox-holonet.cjs').serviceConfiguration(process.env)];
+    else console.error('OASIS_SANDBOX_HOLONET needs OASIS.Sandbox.Sidecars.OnDemand; the HoloNET sandbox is off.');
+  }
   if (!sidecars.onDemand) return supervise({ services });
-  return onDemand.superviseOnDemand({ groups, idleMilliseconds: sidecars.idleMilliseconds, alwaysOn: sidecars.alwaysOn });
+  return onDemand.superviseOnDemand({ groups, idleMilliseconds: sidecars.idleMilliseconds,
+    idleOverrides: { HoloNETSandbox: Math.min(sidecars.idleMilliseconds, 10 * 60000) }, alwaysOn: sidecars.alwaysOn });
 }
 
 module.exports = { captureBundle, bootstrap, supervise, waitForNative, assertSandbox };

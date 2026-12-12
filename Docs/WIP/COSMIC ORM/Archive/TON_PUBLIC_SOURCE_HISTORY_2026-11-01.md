@@ -16,7 +16,7 @@ Evidence stays outside Docs: TestResults/TonPublicSourceCandidateCurrent/shape-o
 - Then add capability-aware read-only CQL, controlled/native tests, spaced shared-manager C# demo, API/tariff admission, local HTTP/Mongo federation/privacy and actual candidate checks before any hosted release.
 - RPC-reported headers do not independently verify consensus. No native transaction or full ORM/HyperDrive completion is implied.
 
-Primary contracts: [masterchain info](https://docs.ton.org/api/v2/rpc/get-masterchain-info), [header](https://docs.ton.org/api/v2/rpc/get-block-header), [official Mainnet config](https://ton.org/global-config.json). [Current task](CURRENT_STATUS.md), [resource ledger](ENVIRONMENT_AND_CLEANUP_LEDGER.md).
+Primary contracts: [masterchain info](https://docs.ton.org/api/v2/rpc/get-masterchain-info), [header](https://docs.ton.org/api/v2/rpc/get-block-header), [official Mainnet config](https://ton.org/global-config.json). [Current task](../CURRENT_STATUS.md), [resource ledger](../ENVIRONMENT_AND_CLEANUP_LEDGER.md).
 
 ## Three native historical headers observed
 
@@ -71,7 +71,7 @@ After that new readiness evidence, one complete FromJson/shared-planner native v
 - TestResults\TonPublicSourceCandidateCurrent\native-transport-diagnostic.trx: 1, 2811bytes, SHA25668dc5ad43fee30cf84152ca76e10f4ece2c7d43f023ff21d6f51097d693f5a68.
 - TestResults\TonPublicSourceCandidateCurrent\native-after-activation-observation.trx: 1, 2771bytes, SHA2565b7dbccd12032e8c123d6fc0865c4cde43cee12fcf68dd138f9221f33109f8f5.
 - TestResults\TonPublicSourceCandidateCurrent\cli-native.log: HTTP500 during activation, manager queries not reached, 1811bytes, SHA256cdae8e916c0e9b634ac0c9052bd0a541765042bda979db6ea05d8c3ca2d80d85.
-[Spaced setup and C# examples](../../Devs/TON_PUBLIC_HEADER_CQL_GUIDE.md). Next capture bounded status/route/error detail from the actual failing runtime path, then fix the evidenced cause; do not cycle full-flow rechecks or replace the source catalogue. Candidate remains on work/cosmic-cql-ton-public. Qualified40/hosted38/browser5/open33 unchanged.
+[Spaced setup and C# examples](../../../Devs/TON_PUBLIC_HEADER_CQL_GUIDE.md). Next capture bounded status/route/error detail from the actual failing runtime path, then fix the evidenced cause; do not cycle full-flow rechecks or replace the source catalogue. Candidate remains on work/cosmic-cql-ton-public. Qualified40/hosted38/browser5/open33 unchanged.
 
 
 ## Superseded detailed API, continuation and publication checkpoints
@@ -108,7 +108,7 @@ The recent dataset was separately qualified with the native decoder, complete CQ
 - TestResults\TonPublicSourceCandidateCurrent\recent-native-cql.trx: 1, 2771bytes, SHA2564735aa366f0a73cb23f77e00a2fc2b8db21c7ae13930e8589ba0f590d9ae4d55.
 - TestResults\TonPublicSourceCandidateCurrent\cli-recent-candidate-native.log: [3, 2], 1350bytes, SHA256c0771a49018802d2d72232e567a70a19aed13f80931fd58262c257e1f022861c.
 
-Raw evidence remains TestResults/TonPublicSourceCandidateCurrent; durable catalogue/ACKs remain LocalState. [Investigation history](Archive/TON_PUBLIC_SOURCE_HISTORY_2026-11-01.md) retains original429/500 failures, failed qualifiers and root-cause evidence.
+Raw evidence remains TestResults/TonPublicSourceCandidateCurrent; durable catalogue/ACKs remain LocalState. [Investigation history](TON_PUBLIC_SOURCE_HISTORY_2026-11-01.md) retains original429/500 failures, failed qualifiers and root-cause evidence.
 
 ## Next exact step
 
@@ -116,7 +116,7 @@ On work/cosmic-cql-ton-public, add independent read-only Core/API admission, fou
 
 Query-type inventory41 (TON locally verified), hosted38/tariffs38/browser5/open33. No David action, new account/spend, node, wallet, database or runtime is required for this phase.
 
-[Setup/manual and commented demo](../../Devs/TON_PUBLIC_HEADER_CQL_GUIDE.md) - [current task](CURRENT_STATUS.md) - [resource ledger](ENVIRONMENT_AND_CLEANUP_LEDGER.md).
+[Setup/manual and commented demo](../../../Devs/TON_PUBLIC_HEADER_CQL_GUIDE.md) - [current task](../CURRENT_STATUS.md) - [resource ledger](../ENVIRONMENT_AND_CLEANUP_LEDGER.md).
 
 Primary wire domain: [official tonlib schema](https://github.com/ton-blockchain/ton/blob/master/tl/generate/scheme/tonlib_api.tl).
 
@@ -194,10 +194,10 @@ There are **41 implemented query types**, including locally verified TON: 3 cano
 ## Exact next step
 
 1. Radix card published/byte-verified at website0228db6; setup guide74ccc3752/C#74aaa9b4d linked. Original HostedQueryAcceptance-RadixOASIS completion ACK exists: do not replay saves or create a new owner.
-2. Session lifecycle HTTP proof complete on original avatar, completion ACK retained: do not replay. Frontend9e18b7d published and HTML/JS byte-verified; browser gates remain open. [Proof and limits](SESSION_RENEWAL_STATUS.md).
-3. Arweave hosted acceptance complete on original cohort; completion ACK blocks replay. Arweave card61e85b7 is published/byte-verified with updated guide/C# links. Continue breadth; TON hosted gates remain pending, other provider candidates next. [Proof](ARWEAVE_PUBLIC_SOURCE_STATUS.md).
+2. Session lifecycle HTTP proof complete on original avatar, completion ACK retained: do not replay. Frontend9e18b7d published and HTML/JS byte-verified; browser gates remain open. [Proof and limits](../SESSION_RENEWAL_STATUS.md).
+3. Arweave hosted acceptance complete on original cohort; completion ACK blocks replay. Arweave card61e85b7 is published/byte-verified with updated guide/C# links. Continue breadth; TON hosted gates remain pending, other provider candidates next. [Proof](../ARWEAVE_PUBLIC_SOURCE_STATUS.md).
 4. Browser gates:5verified/33open. CUA transport remains closed; David already opened the browser. No OS control resumed or repeated owner request.
-5. TON local HTTP passes native 3/2, paired 5/4, privacy 0/3 and 9 receipts, zero repeat saves; fixture cleaned. Development fb29aa936 merged in task99b4f080/Core2ac915f; changed contracts/schema/admission/actual presets pass32/32. Original app4f6eba6c is SUCCESS, descendant571cb5f0 is QUEUED; observe existing jobs. Live settings drifted2values; explicit ton-public-duration-oland revision prepared preserving them. Same three TON values/public review bytes match tested candidate; five publisher controls pass. Old candidates excluded. Await exact latest successful release guard before apply. No TON host mutation. [Evidence](TON_PUBLIC_SOURCE_STATUS.md).
+5. TON local HTTP passes native 3/2, paired 5/4, privacy 0/3 and 9 receipts, zero repeat saves; fixture cleaned. Development fb29aa936 merged in task99b4f080/Core2ac915f; changed contracts/schema/admission/actual presets pass32/32. Original app4f6eba6c is SUCCESS, descendant571cb5f0 is QUEUED; observe existing jobs. Live settings drifted2values; explicit ton-public-duration-oland revision prepared preserving them. Same three TON values/public review bytes match tested candidate; five publisher controls pass. Old candidates excluded. Await exact latest successful release guard before apply. No TON host mutation. [Evidence](../TON_PUBLIC_SOURCE_STATUS.md).
 
 ## Guarantees and limits
 
@@ -222,7 +222,7 @@ There are **41 implemented query types**, including locally verified TON: 3 cano
 - Exact settings observation: python -B Scripts/Sandbox/Observe-HostedDeployment.py 3da7f986-6e65-4fcf-b8f8-4916e688a9b6 --expected-commit 37a530a87e601397f187430728bb9fb02b224f87 --output TestResults/ArweavePublicSourceCandidateCurrent/settings-deployment-observation.json. No restart on observation timeout.
 - Fetch before integration, preserve concurrent changes, non-force Development pushes allowed for live demo verification. Red TRON adapter/test changes remain excluded from releases.
 
-[Full provider report](PROVIDER_CQL_AND_SANDBOX_STATUS.md) · [manual](CQL_MANUAL.md) · [architecture](CQL_ARCHITECTURE.md) · [checklist](CQL_PARITY_CHECKLIST.md) · [backlog](AFTER_DEMO_BACKLOG.md) · [David actions](../Release%20and%20Status/ACTIONS-FOR-DAVID.md).
+[Full provider report](../PROVIDER_CQL_AND_SANDBOX_STATUS.md) · [manual](../CQL_MANUAL.md) · [architecture](../CQL_ARCHITECTURE.md) · [checklist](../CQL_PARITY_CHECKLIST.md) · [backlog](../AFTER_DEMO_BACKLOG.md) · [David actions](<../../Release and Status/ACTIONS-FOR-DAVID.md>).
 
 Browser query timeout bug fixed and published: website7a02a23 aligns timeout with explicit server budget (up to30s plus5s transport allowance, minimum15s), no retry. All89client tests pass, including actual run() timer/one-dispatch regression; four stale session test harnesses corrected. Public HTML and versioned JS exactly match git blobs. Backend deployment4f6eba6c still QUEUED; observe same job, no duplicate build. New descendant fb29aa936 has another queued job571cb5f0-85f4-40fa-9d99-568339833b3e. It preserves TON code/Core pins but adds OLAND contracts; integrate/review it before applying against the latest successful exact release. Never weaken release guard or replay a deployment.
 
@@ -234,4 +234,4 @@ Reviewed configuration revision ready: ton-public-duration-oland before/candidat
 
 Code deployment milestone:4f6eba6c at exact24f548550 is SUCCESS. Newer descendant571cb5f0 at fb29aa936 remains QUEUED, so unchanged latest-release guard still blocks settings apply. Observe that same job, then recheck revised baseline immediately before guarded apply. No TON settings or acceptance sessions created; no duplicate deployment.
 
-While latest TON release queues, TRON access diagnostic returned PublicNode HTTP403 before any validated header; stopped after one read, unchanged source/owner/no grant. Native429 gate remains red. No guessed sleep/retry or provider count change. [Diagnostic and sources](TRON_PUBLIC_SOURCE_STATUS.md#bounded-diagnostic-while-ton-rollout-waits).
+While latest TON release queues, TRON access diagnostic returned PublicNode HTTP403 before any validated header; stopped after one read, unchanged source/owner/no grant. Native429 gate remains red. No guessed sleep/retry or provider count change. [Diagnostic and sources](../TRON_PUBLIC_SOURCE_STATUS.md#bounded-diagnostic-while-ton-rollout-waits).

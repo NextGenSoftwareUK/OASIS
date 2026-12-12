@@ -700,6 +700,24 @@ Authorization: Bearer YOUR_TOKEN
 }
 ```
 
+## Who can save and delete holons
+
+`POST /api/data/save-holon` and `save-holons` (and the matching hosted-MCP tools) save a holon only when it is new or created by the calling avatar, and the same check covers every child and grandchild holon in the saved graph that the request's `saveChildren`, `recursive` and `maxChildDepth` settings include. A graph that includes another avatar's holon is refused with HTTP 403 (`OWNERSHIP_FORBIDDEN`) and nothing is saved. If the store cannot confirm who owns a holon, the save is refused with HTTP 503 (`OWNERSHIP_LOOKUP_FAILED`). A new holon is always recorded as created by the caller, whatever `createdByAvatarId` the body carries. Wizard avatars are exempt.
+
+Records that WEB6 managers own (A2A agent cards, messages and tasks, channel bindings and link codes, orchestrator adapters, reasoning agents, and any holon with a `HerzId` or `HerzVoucherId` metadata key) cannot be created, changed or deleted through these endpoints; they are refused with `SYSTEM_HOLON_WRITE_DENIED`.
+
+## Waiting for replication (HyperDrive V2 holon writes)
+
+`POST /api/data/save-holon`, `save-holons` and `delete-holon` on HyperDrive V2 accept the existing `waitForAutoReplicationResult` flag, plus an optional `replicationTimeoutMs` (0 to 30000, default 10000). The write commits first and its result is final. When the flag is set, the API then reads that operation's outbox obligations on the authoritative provider and adds to the result's `metaData`:
+
+| Key | Value |
+|---|---|
+| `ReplicationOperationId` | the write's operation id |
+| `ReplicationStatus` | `notReplicated` (no replication route), `complete`, `pending` (timeout reached before every target finished), `reconciliationRequired` (a target needs operator reconciliation) or `unavailable` (status could not be read; the result carries a warning) |
+| `ReplicationTargets` | JSON array of `{ TargetId, State, AttemptCount, ErrorCode }` |
+
+The keys are absent unless the writer asked. A timeout never fails or retries the write, and only the writing avatar's obligations are reported. Which providers replicate through an outbox is published by `GET /api/data/query-cql/capabilities` (`writeConsistency`).
+
 ## Holon Audit Trail
 
 A readable history of a holon, built from the versions OASIS already keeps every time it is saved. Any app gets the same detailed trail (PIPER uses it for its "audit record of authority"), so apps do not need to rebuild it themselves.

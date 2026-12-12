@@ -33,7 +33,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Purge
                         var mongo = _dna()?.OASIS?.StorageProviders?.MongoDBOASIS;
                         if (mongo == null || string.IsNullOrWhiteSpace(mongo.ConnectionString) || string.IsNullOrWhiteSpace(mongo.DBName))
                             throw new InvalidOperationException("Version purge needs StorageProviders.MongoDBOASIS (ConnectionString and DBName) in OASIS_DNA.json.");
-                        _db = new MongoClient(mongo.ConnectionString).GetDatabase(mongo.DBName);
+                        _db = NextGenSoftware.OASIS.API.Core.Services.Hosting.IdleAwareMongo.Create(mongo.ConnectionString).GetDatabase(mongo.DBName);
                     }
                     return _db;
                 }

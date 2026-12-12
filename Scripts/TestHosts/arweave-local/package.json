@@ -3,5 +3,13 @@
   "private": true,
   "dependencies": {
     "arlocal": "1.1.66"
+  },
+  "overrides": {
+    "axios": "^0.36.0",
+    "ws": "^8.21.0",
+    "knex": "^2.5.1",
+    "tar": "^7.5.21",
+    "@koa/cors": "^5.0.0",
+    "@graphql-tools/utils": "^12.0.1"
   }
 }

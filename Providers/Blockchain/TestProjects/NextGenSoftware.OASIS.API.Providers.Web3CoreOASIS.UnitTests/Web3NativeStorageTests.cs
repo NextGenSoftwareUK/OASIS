@@ -20,6 +20,7 @@ public partial class Web3NativeStorageTests
     }
 
     [TestMethod]
+    [TestCategory("RequiresSetting")]
     public async Task ActualPolygonProviderRoundtripsEncryptedRecordsAndPagedCollections()
     {
         Assert.AreEqual("http://127.0.0.1:18545",Environment.GetEnvironmentVariable("ETHEREUMOASIS_TEST_RPC"));

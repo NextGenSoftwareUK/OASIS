@@ -1,0 +1,99 @@
+name: EVM public-account native CQL against live mainnets
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [Development, work/cosmic-cql-ton-public]
+    paths:
+      - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS/src/EvmPublicAccountMetadataSource.cs"
+      - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.*/*PublicAccountMetadataSource.cs"
+      - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EthereumOASIS.CqlTests/*PublicAccountMetadataTests.cs"
+      - "Examples/CosmicCqlDemo/**"
+      - ".github/workflows/evm-public-account-native-cql.yml"
+
+permissions:
+  contents: read
+
+# Read-only: the anonymous EVM account source reads three native balances at the finalized block, then CQL returns three and a filtered two.
+jobs:
+  native-cql:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { category: AbstractPublicAccountsNative, chain: abstract, rpc: "https://api.mainnet.abs.xyz", id: "0xab5" }
+          - { category: BerachainPublicAccountsNative, chain: berachain, rpc: "https://rpc.berachain.com", id: "0x138de" }
+          - { category: FilecoinPublicAccountsNative, chain: filecoin, rpc: "https://api.node.glif.io/rpc/v1", id: "0x13a" }
+          - { category: SeiPublicAccountsNative, chain: sei, rpc: "https://evm-rpc.sei-apis.com", id: "0x531" }
+          - { category: TelosPublicAccountsNative, chain: telos, rpc: "https://rpc.telos.net", id: "0x28" }
+          - { category: ZkSyncPublicAccountsNative, chain: zksync, rpc: "https://mainnet.era.zksync.io", id: "0x144" }
+          - { category: RootstockPublicAccountsNative, chain: rootstock, rpc: "https://public-node.rsk.co", id: "0x1e" }
+          - { category: StoryPublicAccountsNative, chain: story, rpc: "https://mainnet.storyrpc.io", id: "0x5ea" }
+          - { category: LensPublicAccountsNative, chain: lens, rpc: "https://rpc.lens.xyz", id: "0xe8" }
+          - { category: RoninPublicAccountsNative, chain: ronin, rpc: "https://api.roninchain.com/rpc/", id: "0x7e4" }
+          - { category: ImmutableZkEVMPublicAccountsNative, chain: immutablezkevm, rpc: "https://rpc.immutable.com", id: "0x343b" }
+    name: native-cql (${{ matrix.chain }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the pinned companion revisions
+        id: dependencies
+        run: |
+          libraries="$(sed -n 's/^LIBRARIES_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          holochain="$(sed -n 's/^HOLOCHAIN_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          [[ "$libraries" =~ ^[a-f0-9]{40}$ && "$holochain" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$libraries" >> "$GITHUB_OUTPUT"
+          echo "holochain=$holochain" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.holochain }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Write the anonymous three-account catalogue and run the native CQL walkthrough
+        working-directory: OASIS
+        shell: bash
+        env:
+          CHAIN: ${{ matrix.chain }}
+          RPC: ${{ matrix.rpc }}
+          CHAIN_ID: ${{ matrix.id }}
+          CATEGORY: ${{ matrix.category }}
+        run: |
+          set -euo pipefail
+          # The RPC must report the configured chain before anything runs; the source checks it again itself.
+          reported="$(curl -fsS -H 'Content-Type: application/json' --data '{"jsonrpc":"2.0","id":1,"method":"eth_chainId","params":[]}' "$RPC" | jq -er .result)"
+          [[ "$reported" == "$CHAIN_ID" ]] || { echo "$RPC reports chain $reported, expected $CHAIN_ID" >&2; exit 1; }
+          catalogue="$RUNNER_TEMP/$CHAIN-public-source.json"
+          # The same three addresses the unit tests use (0x...01 to 0x...03); balances are read, never written.
+          jq -n --arg rpc "$RPC" --arg id "$CHAIN_ID" --arg owner "$(cat /proc/sys/kernel/random/uuid)" '{schema:1, rpcUrl:$rpc, chainId:$id, addresses:[range(1;4) | "0x" + ("0" * 39) + tostring], sourceOwner:$owner}' > "$catalogue"
+          cat "$catalogue"
+          export "OASIS_${CHAIN^^}_PUBLIC_SOURCE=$catalogue"
+          project=Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EthereumOASIS.CqlTests
+          category="$CATEGORY"
+          grep -q "TestCategory(\"$category\")" "$project"/*PublicAccountMetadataTests.cs
+          dotnet test "$project" -m:2 -nr:false -p:UseSharedCompilation=false --filter "TestCategory=$category" --results-directory "$RUNNER_TEMP/results" --logger "trx;LogFileName=$CHAIN.trx"
+          python3 - "$RUNNER_TEMP/results/$CHAIN.trx" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          root = ET.parse(sys.argv[1])
+          c = root.find(".//{*}Counters").attrib
+          outcomes = [r.get("outcome") for r in root.iter("{http://microsoft.com/schemas/VisualStudio/TeamTest/2010}UnitTestResult")]
+          if c["total"] != "1" or c["passed"] != "1" or outcomes != ["Passed"]:
+              raise SystemExit(f"Expected the native public-account test to pass, not skip: {c} {outcomes}")
+          print("native EVM public-account CQL passed", sys.argv[1])
+          PY

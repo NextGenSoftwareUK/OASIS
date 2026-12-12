@@ -26,16 +26,24 @@ public partial class HolonRepository
                 SqliteCqlContract.Capabilities, SQLLiteDBOASIS.CqlScalarCapabilities);
             if (admission.IsError) return OASISResultHelper.CopyOASISResultOnlyWithNoInnerResult<bool, TResult>(admission);
             var source = plan.Query.Source;
+            var typeFragments=RequireTypeFragmentSource(source);
             var translator = new CqlSqlTranslator(source.ReadAccess);
             var predicate = translator.TranslateSource(source.Predicates);
             cancellationToken.ThrowIfCancellationRequested();
+            if (source.Limit == 0 && !translator.HasRelationship && !typeFragments && !source.ConcreteTypeManifests.Any()
+                && IsStoreUncreated())
+                return plan.Query.Selector != null ? CosmicSelectedScalarResults.FromValue(plan.Query, null, false)
+                    : CosmicScalarResults.FromCount(plan.Query, 0);
+            using var concrete=OpenConcreteReadScope(token:cancellationToken,querySource:true,deferSourceProof:true);
+            concrete.AdmitManifests(source.ConcreteTypeManifests);
+            concrete.RequireSourceProof();
             var selected = plan.Query.Selector != null;
             var numeric = plan.Query.Operation is CosmicScalarOperation.Sum or CosmicScalarOperation.Average;
             var all = plan.Query.Operation == CosmicScalarOperation.All;
             var postWindow = plan.Query.TerminalPredicate != null;
             // Empty output cannot suppress protected relationship validation.
-            // Plain empty queries still avoid opening an unnecessary connection.
-            if (source.Limit == 0 && !translator.HasRelationship) return selected ? CosmicSelectedScalarResults.FromValue(plan.Query, null, false)
+            // Concrete catalogue/locator integrity precedes even empty output.
+            if (source.Limit == 0 && !translator.HasRelationship && !typeFragments) return selected ? CosmicSelectedScalarResults.FromValue(plan.Query, null, false)
                 : CosmicScalarResults.FromCount(plan.Query, 0);
 
             // Count cardinality is independent of ordering. Count the complete
@@ -66,6 +74,7 @@ public partial class HolonRepository
                 ? translator.TranslateNumericAggregate(plan.Query.Selector, predicate, translator.TranslateOrdering(source.Orderings), plan.Query.UsesInt64DoubleAverage)
                 : translator.TranslateExtremum(plan.Query.Selector, plan.Query.Operation, predicate, translator.TranslateOrdering(source.Orderings));
 
+            if(typeFragments && translator.HasRelationship)throw new NotSupportedException("SQLite fragment relationship terminals require separate enrollment.");
             using var exclusive = _dbContext.GetService<IConcurrencyDetector>().EnterCriticalSection();
             var connection = (SqliteConnection)_dbContext.Database.GetDbConnection();
             var opened = connection.State != ConnectionState.Open;
@@ -76,7 +85,7 @@ public partial class HolonRepository
                 using var floating = numeric && FloatingNumeric(plan.Query.Selector.ValueType) ? new SqliteCqlFloatingAggregates(connection, budget.Check) : null;
                 using var checkedAverage = plan.Query.UsesInt64DoubleAverage ? new SqliteCqlCheckedInt64Average(connection, budget.Check) : null;
                 using var traversal = translator.HasRelationship ? new SqliteCqlTraversalGuard(connection, budget.Check) : null;
-                var needsSnapshot = source.GraphOptions != null || translator.HasTraversal || (selected || postWindow) && translator.HasRelationship;
+                var needsSnapshot = typeFragments || source.GraphOptions != null || translator.HasTraversal || (selected || postWindow) && translator.HasRelationship;
                 if (needsSnapshot && _dbContext.Database.CurrentTransaction != null
                     && _dbContext.Database.CurrentTransaction.GetDbTransaction().IsolationLevel != IsolationLevel.Serializable)
                     return ScalarCqlError<TResult>("CQL_CONSISTENCY_UNSUPPORTED", "SQLite scalar graph/traversal intent requires a serializable read owner.");
@@ -86,13 +95,14 @@ public partial class HolonRepository
                 try
                 {
                     budget.Check();
+                    await ValidateTypeFragmentSourceAsync(source,budget.Check,cancellationToken).ConfigureAwait(false);
                     OASISResult<TResult> result;
                     if (selected)
                     {
                         await ValidateCqlRelationshipScopeAsync(translator, predicate, budget, traversal, cancellationToken).ConfigureAwait(false);
                         using var command = connection.CreateCommand();
                         command.Transaction = _dbContext.Database.CurrentTransaction?.GetDbTransaction() as SqliteTransaction;
-                        command.CommandText = sql;
+                        command.CommandText = ConcreteSql(sql);
                         foreach (var parameter in translator.Parameters)
                             command.Parameters.Add(new SqliteParameter(parameter.ParameterName, parameter.SqliteType) { Value = parameter.Value });
                         await using (var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false))
@@ -142,7 +152,7 @@ public partial class HolonRepository
                     {
                         if (postWindow)
                             await ValidateCqlRelationshipScopeAsync(translator, predicate, budget, traversal, cancellationToken).ConfigureAwait(false);
-                        var count = await _dbContext.Database.SqlQueryRaw<long>(sql, translator.Parameters.Cast<object>().ToArray())
+                        var count = await _dbContext.Database.SqlQueryRaw<long>(ConcreteSql(sql), translator.Parameters.Cast<object>().ToArray())
                             .SingleAsync(cancellationToken).ConfigureAwait(false);
                         result = CosmicScalarResults.FromCount(plan.Query, count);
                     }
@@ -165,6 +175,7 @@ public partial class HolonRepository
         catch (SqliteException cause) when (cause.SqliteErrorCode == 18) { return ScalarCqlError<TResult>("CQL_QUERY_LIMIT", "SQLite scalar query exceeds its native record-size budget.", cause); }
         catch (CqlTranslationLimitException cause) { return ScalarCqlError<TResult>("CQL_QUERY_LIMIT", cause.Message, cause); }
         catch (SqliteCqlNumericException cause) { return ScalarCqlError<TResult>(cause.Code,cause.Message,cause); }
+        catch (SqliteCqlConsistencyException cause) { return ScalarCqlError<TResult>("CQL_CONSISTENCY_UNSUPPORTED", cause.Message, cause); }
         catch (NotSupportedException cause) { return ScalarCqlError<TResult>("CQL_CAPABILITY_UNSUPPORTED", cause.Message, cause); }
         catch (OperationCanceledException cause) { return ScalarCqlError<TResult>("CQL_QUERY_CANCELLED", cause.Message, cause); }
         catch (Exception cause) { return ScalarCqlError<TResult>("CQL_QUERY_FAILED", "SQLite scalar execution failed: " + cause.Message, cause); }

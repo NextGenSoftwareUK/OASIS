@@ -51,6 +51,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
             {
                 while (!stoppingToken.IsCancellationRequested)
                 {
+                    await NextGenSoftware.OASIS.API.Core.Services.Hosting.IdleSleep.WaitUntilAwakeAsync(stoppingToken);
                     var claim = await store.ClaimCommandsAsync(_workerId, 1, DateTime.UtcNow.AddMinutes(5),
                         stoppingToken).ConfigureAwait(false);
                     if (claim.IsError)

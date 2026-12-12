@@ -42,7 +42,7 @@ def exact_key_catalogue(provider):
             "SelfProtocolOASIS": ('afc6163f-f72e-8c3c-a270-33c1cb3a4d69', 'b69b4b29-3147-8a0e-8042-45e96f96d883', '7995517f-88ba-8834-8c5d-1063dba989f0'),
             "SubqueryOASIS": ("03d65d4b-1b61-8192-b4e0-3b74a698eb8d", "ea697e06-ad86-80f4-a0cc-3ba141d9c458",
                               "1b6bec6e-d75a-8f47-8815-3c00fbb271c9"),
-            "TheGraphOASIS": ("d34efac2-6513-855c-ac40-35bb83ea952e", "d76a1024-c71f-8527-96e5-4def4df3633b",
+            "TheGraphOASIS": ("d34efac2-6513-855c-ac40-35bb83ea952e", "d3756360-f159-83ea-9936-dcfcf73a999a",
                               "f3d72db4-5b1f-8daf-a8bb-e9658a8b6b8b"),
             "DiscordOASIS": ("ca36c2c9-350d-8603-ab00-1c8e1f2a9d4f", "d5c8ecfd-cc3e-8ec7-9697-0e2ea2c96ab2",
                              "9b9fe5bf-0664-8175-a1d7-4da37799db4f"),

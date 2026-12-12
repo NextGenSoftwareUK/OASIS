@@ -109,10 +109,32 @@ public class PostgreSqlCqlTests
         Assert.AreEqual(3, command.Parameters.Cast<Npgsql.NpgsqlParameter>().Count(parameter => Equals(parameter.Value, text)));
     }
 
+    [TestMethod]
+    public void BreadthPredicatesAndOrderingCompileToParameterizedNativeSql()
+    {
+        var filtered = Query(new[] { Guid.NewGuid() })
+            .Where(h => h.Name.StartsWith("C", StringComparison.Ordinal) && !h.Description.EndsWith("x", StringComparison.Ordinal) && h.Name != "Cake"
+                && CosmicQueryMetadata.Value<long>(h, "rank") >= 2 && CosmicQueryMetadata.Value<bool>(h, "ripe") == true);
+        Assert.IsFalse(filtered.IsError, filtered.Message);
+        var ordered = filtered.Result.OrderByDescending(h => h.Name);
+        Assert.IsFalse(ordered.IsError, ordered.Message);
+        var query = ordered.Result;
+        var compiled = PostgreSqlCqlCompiler.CompileNative(query, ProviderType.PostgreSQLOASIS);
+        Assert.IsFalse(compiled.IsError, compiled.Message);
+        using var command = compiled.Result;
+        StringAssert.Contains(command.CommandText, "left(");
+        StringAssert.Contains(command.CommandText, "right(");
+        StringAssert.Contains(command.CommandText, "NOT COALESCE(");
+        StringAssert.Contains(command.CommandText, "::numeric>=");
+        StringAssert.Contains(command.CommandText, "jsonb_typeof(");
+        StringAssert.Contains(command.CommandText, " DESC NULLS LAST,id::text");
+        Assert.IsFalse(command.CommandText.Contains("Cake"));
+        Assert.IsFalse(command.CommandText.Contains("rank"));
+    }
+
     [DataTestMethod]
     [DataRow("numeric")]
-    [DataRow("starts-with")]
-    [DataRow("order")]
+    [DataRow("metadata-order")]
     [DataRow("null")]
     [DataRow("nul-value")]
     public void ContentAdmissionRejectsUnprovedSemanticsBeforeOpeningAConnection(string shape)
@@ -120,8 +142,7 @@ public class PostgreSqlCqlTests
         var query = Query(new[] { Guid.NewGuid() });
         query = shape switch {
             "numeric" => query.Where(h => CosmicQueryMetadata.Value<int>(h, "score") > 1).Result,
-            "starts-with" => query.Where(h => h.Name.StartsWith("C")).Result,
-            "order" => query.OrderBy(h => h.Name).Result,
+            "metadata-order" => query.OrderBy(h => CosmicQueryMetadata.Value<string>(h, "score")).Result,
             "null" => query.Where(h => h.Name == null).Result,
             _ => query.Where(h => h.Name == "invalid\0value").Result
         };
@@ -147,14 +168,25 @@ public class PostgreSqlCqlTests
     [TestMethod]
     public void CompatibleProductsDoNotInheritNewContentCapabilities()
     {
-        var query = CosmicQuery<Holon>.Create(CosmicQueryScope.Named(ProviderType.TimescaleDBOASIS).Result)
-            .WithReadAccess(CosmicQueryReadAccess.AuthoritativeRecords(Guid.NewGuid(), ProviderType.TimescaleDBOASIS,
+        // Supabase has no native content proof yet, so it stays identity-only.
+        var query = CosmicQuery<Holon>.Create(CosmicQueryScope.Named(ProviderType.SupabaseOASIS).Result)
+            .WithReadAccess(CosmicQueryReadAccess.AuthoritativeRecords(Guid.NewGuid(), ProviderType.SupabaseOASIS,
                 new[] { Guid.NewGuid() }).Result).Result;
-        var compiled = PostgreSqlCqlCompiler.CompileNative(query, ProviderType.TimescaleDBOASIS, ProviderType.TimescaleDBOASIS);
+        var compiled = PostgreSqlCqlCompiler.CompileNative(query, ProviderType.SupabaseOASIS, ProviderType.SupabaseOASIS);
         Assert.IsFalse(compiled.IsError, compiled.Message);
         compiled.Result.Dispose();
         Assert.IsTrue(PostgreSqlCqlCompiler.CompileNative(query.Where(h => h.Name == "coffee").Result,
-            ProviderType.TimescaleDBOASIS, ProviderType.TimescaleDBOASIS).IsError);
+            ProviderType.SupabaseOASIS, ProviderType.SupabaseOASIS).IsError);
+        // TimescaleDB, Neon and CockroachDB earn content capabilities through their own native journeys.
+        foreach (var proven in new[] { ProviderType.TimescaleDBOASIS, ProviderType.NeonOASIS, ProviderType.CockroachDBOASIS })
+        {
+            var content = CosmicQuery<Holon>.Create(CosmicQueryScope.Named(proven).Result)
+                .WithReadAccess(CosmicQueryReadAccess.AuthoritativeRecords(Guid.NewGuid(), proven, new[] { Guid.NewGuid() }).Result).Result
+                .Where(h => h.Name == "coffee").Result;
+            var native = PostgreSqlCqlCompiler.CompileNative(content, proven, proven);
+            Assert.IsFalse(native.IsError, proven + ": " + native.Message);
+            native.Result.Dispose();
+        }
     }
 
 }

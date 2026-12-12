@@ -1,0 +1,44 @@
+{
+  "provider": "NATSJetStreamOASIS",
+  "suite": "core-storage-v2",
+  "mode": "native",
+  "run": 45535697095,
+  "url": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/45535697095",
+  "source": "a4bbb0cfc30f22321b99eca99a94404e30cb3265",
+  "workflow": ".github/workflows/popular-providers-native-storage.yml",
+  "workflowSha256": "21732e4a063f8895f00a46602a0dea85780d5fe2c49195cc26331246fe06d199",
+  "nativeTest": "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.NATSJetStreamOASIS.IntegrationTests/NATSJetStreamNativeStorageConformanceTests.cs",
+  "nativeTestSha256": "1f65d76d8f7b44419d9345dac45ee2c7012b41221d0495c8c5b30f4edebe5736",
+  "jobs": [
+    {
+      "id": 138941622709,
+      "name": "storage (NATSJetStream)",
+      "conclusion": "success"
+    }
+  ],
+  "sync": 26,
+  "async": 26,
+  "conclusion": "success",
+  "providerPath": "Providers/Network/NextGenSoftware.OASIS.API.Providers.NATSJetStreamOASIS",
+  "providerTree": "c59417acd3aa18beb5e7cf8381090ed9e2d66be2",
+  "currentParent": "b80e8903452e0cfba4ebb803f48c07a61c741d51",
+  "currentProviderTree": "c59417acd3aa18beb5e7cf8381090ed9e2d66be2",
+  "providerTreeUnchanged": true,
+  "logSha256": "199251485df21edd72cc6ca4a474c6bd2a8c42778eebb78c809b4173640ac2e2",
+  "retainedLogFacts": [
+    "2026-11-25T04:33:44.0471058Z Test Run Successful.",
+    "2026-11-25T04:33:44.0471549Z Total tests: 2",
+    "2026-11-25T04:33:44.0471809Z      Passed: 2",
+    "2026-11-25T04:33:44.1151669Z NATSJetStream passed both storage modes against its real backend."
+  ],
+  "assertions": {
+    "syncChecks": 26,
+    "asyncChecks": 26,
+    "fixtureCleanupComplete": true,
+    "nativeCases": 2,
+    "skipped": 0
+  },
+  "evidence": "Original successful native job, real constructor and immutable both-mode26-check/fixture cleanup assertions; compact retained CI receipt, not original raw case reports. No backend rerun or new baseline credit.",
+  "scope": "Historical real isolated product-backend baseline only. Current shared graph, managed-host/TLS/durability and broader interfaces remain separate.",
+  "cleanup": "Original successful workflow EXIT trap removes owned containers/volumes and fixture; it lacks explicit fixture-absence, image/cache/build-output cleanup assertions. These are not invented. Reconciliation uses RAM-only Git/GitHub reads with no local runtime or saved logs."
+}
