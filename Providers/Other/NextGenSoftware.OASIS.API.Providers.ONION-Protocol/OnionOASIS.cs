@@ -17,7 +17,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ONION_Protocol
     /// the process, so the onion operator only ever stores ciphertext. Storage semantics are those of the shared
     /// <see cref="KeyValueStorageProviderBase"/>; the onion route is the only transport difference.
     /// </summary>
-    public class OnionOASIS : KeyValueStorageProviderBase, IOASISStorageProvider, IOASISDBStorageProvider
+    public partial class OnionOASIS : KeyValueStorageProviderBase, IOASISStorageProvider, IOASISDBStorageProvider
     {
         /// <param name="onionServiceUrl">The onion service URL, e.g. <c>http://&lt;56 chars&gt;.onion</c>.</param>
         /// <param name="serviceToken">The storage service's bearer token.</param>
@@ -34,7 +34,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ONION_Protocol
             ProviderCapabilities.Add(new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.Network));
         }
 
-        private static IKeyValueBackend CreateBackend(string onionServiceUrl, string serviceToken, byte[] encryptionKey, string torSocksHost, int torSocksPort)
+        internal static IKeyValueBackend CreateBackend(string onionServiceUrl, string serviceToken, byte[] encryptionKey, string torSocksHost, int torSocksPort)
         {
             if (encryptionKey == null || encryptionKey.Length != 32)
                 throw new ArgumentException("Onion storage requires an explicit 32-byte record encryption key.", nameof(encryptionKey));
@@ -47,7 +47,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ONION_Protocol
                 throw new ArgumentOutOfRangeException(nameof(torSocksPort), "The Tor SOCKS5 port must be 1-65535.");
 
             // socks5:// sends the hostname to Tor unresolved, so the .onion name never reaches a DNS resolver.
-            var tor = new SocketsHttpHandler { Proxy = new WebProxy($"socks5://{torSocksHost}:{torSocksPort}"), UseProxy = true };
+            var tor = new SocketsHttpHandler { Proxy = new WebProxy($"socks5://{torSocksHost}:{torSocksPort}"), UseProxy = true, AllowAutoRedirect = false };
             return new PrivateKeyValueBackend(
                 new StorageServiceKeyValueBackend(onionServiceUrl, serviceToken, "onion storage service", "/orbitdb/", tor),
                 encryptionKey, compress: true);

@@ -1,10 +1,9 @@
 # Provider TestHarness run ledger
 
-## Counts (2026-12-02, run 46946249969)
+## Counts (2026-12-06, run 47619915290)
 
-- **Full pass: 121/145 applicable** (run 46962824323, 2026-12-02; a run with 15 new harnesses is in progress, see Resume point). At least one save and one load each reported success, exit code 0, no failure text.
-- **Activates: 121/145 applicable.** Activation reported success, whether or not anything was then stored.
-- Not applicable: 27 of 172 harnesses (non-storage providers per `PROVIDER_MATRIX.md`, and projects that test no provider).
+- **Full pass: 133/154 applicable** (run 47619915290 on 00b9462c, 2026-12-06, 186 harnesses; 15 new harnesses added since the 121/145 baseline). At least one save and one load each reported success, exit code 0, no failure text.
+- Not applicable: 32 of 186 harnesses (non-storage providers per `PROVIDER_MATRIX.md`, and projects that test no provider).
 
 The rules are in `Scripts/CI/run_testharnesses.py`, tested on real output by
 `Scripts/CI/test_run_testharnesses.py`, which runs first in CI.
@@ -96,7 +95,7 @@ or server with a local fixture in the repository now runs.
    it needs a real BigQuery account.
 3. Rows that need accounts or keys: `HARNESS-PROVIDER-ACCOUNTS-2026-12-01` and `PROVIDER-API-KEYS-2026-11-30` in
    ACTIONS-FOR-DAVID.
-4. Fhenix, Ronin and ImmutableZkEVM have no TestHarness project.
+4. Done, 7 December 2026 (Tess (Claude)): Fhenix, Ronin and ImmutableZkEVM now have TestHarness projects that run a round trip on the local Anvil chain in the EVM job.
 5. The legacy (V1) `EthereumOASIS` and `ArbitrumOASIS` constructors use an older contract layout and are not covered;
    their harness round trips use the HyperDrive V2 `_Web3Core` providers.
 
@@ -328,20 +327,17 @@ No harness, with the reason:
 - NetlifyBlobsOASIS and OracleObjectStorageOASIS: hosted services only (the local Netlify Blobs runtime does not serve the
   API path this provider uses). They need accounts: ACTIONS-FOR-DAVID `HARNESS-PROVIDER-ACCOUNTS-2026-12-01`.
 
-## PLANOASIS: closed without a harness (2026-12-04, Tess (Claude))
+## PLANOASIS: no harness yet (2026-12-06, Tess (Claude))
 
-PLANOASIS has no backend that a harness can reach, so its row leaves the applicable total:
+PLANOASIS stays outside the applicable total for now. David confirmed PLAN is fine as it is, so no gRPC rewrite is planned:
 
-- The provider calls `https://api.plan-systems.org/v1` (`PLANOASIS.cs`) and `https://api.plan.network/avatars/{id}`
-  (`PLANOASIS.ActivateLoad.cs`). On 2026-12-04, `api.plan-systems.org` did not resolve in DNS and `api.plan.network` did not respond.
-- PLAN's own site, https://plan-systems.org, documents no REST API. Its code at https://github.com/plan-systems uses protobuf
-  and gRPC messages (`plan-protobufs`) served by local daemons (`plan-pnode`, `plan-client-phost`, `plan-pdi-local`).
-- So the provider targets an API that does not exist. The fix is a rewrite over PLAN's real transport (gRPC against a local
-  `plan-pnode`), which I passed to the provider-completeness track. It is not a harness or configuration change.
+- The provider calls `https://api.plan-systems.org/v1` and `https://api.plan.network/avatars/{id}`. On 2026-12-04 the first did not resolve in DNS and the second did not respond, so a harness has nothing to reach.
+- Its row reads no-round-trip. It becomes applicable when a reachable PLAN backend exists.
 
-## Resume point (2026-12-04, Tess (Claude))
+## Resume point (2026-12-06, Tess (Claude))
 
-- In flight: run 47477534967 on work/harness-run feb889bf (Holo fix, BlueSky PDS chain job, the 15 new harnesses above). On its result: fix failures, merge work/harness-run into Development, update the counts here and MASTER_ROADMAP track 7. The applicable total grows by the new storage harnesses.
+- Run 47619915290 on work/harness-run 00b9462c: 133/154 applicable pass. Not passing: CardanoOASIS (devnet did not index the funding; the harness now prints the last utxo response), AWSS3OASIS (fixed: the harness client now sets MaxErrorRetry = 0), MoralisDBOASIS, BigQueryOASIS (account or emulator limits), SnowflakeOASIS (timeout), and the needs-backend and needs-config rows listed in ACTIONS-FOR-DAVID HARNESS-PROVIDER-ACCOUNTS-2026-12-01.
+- Next: rerun on work/harness-run after the Cardano and AWSS3 fixes; read the harness-results artifact; update these counts and MASTER_ROADMAP track 7.
 
 ## Earlier resume point (paused 2026-12-02 at the weekly usage limit)
 
