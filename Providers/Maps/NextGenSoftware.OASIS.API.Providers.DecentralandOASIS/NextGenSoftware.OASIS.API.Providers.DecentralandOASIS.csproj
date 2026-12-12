@@ -25,6 +25,9 @@
     <None Include="..\..\..\Logos\OASIS.jpg" Pack="true" PackagePath="\"/>
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="Nethereum.Signer" Version="7.0.0" />
+  </ItemGroup>
+  <ItemGroup>
     <InternalsVisibleTo Include="NextGenSoftware.OASIS.API.Providers.DecentralandOASIS.UnitTests" />
     <ProjectReference Include="../../Shared/NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage/NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.csproj" />
     <ProjectReference Include="..\..\..\OASIS Architecture\NextGenSoftware.OASIS.API.Core\NextGenSoftware.OASIS.API.Core.csproj" Condition="Exists('..\..\..\OASIS Architecture\NextGenSoftware.OASIS.API.Core\NextGenSoftware.OASIS.API.Core.csproj')" />
