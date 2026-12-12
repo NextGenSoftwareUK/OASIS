@@ -2,8 +2,10 @@ name: Aztec native storage
 
 on:
   push:
-    branches: [work/aztec-native-storage]
+    branches: [work/aztec-native-storage, Development, work/cosmic-cql-ton-public]
     paths:
+      - 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.AztecOASIS.IntegrationTests/**'
+      - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.AztecOASIS/AztecOASIS.Cql.cs'
       - '.github/workflows/aztec-native-storage.yml'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.AztecOASIS/**'
       - 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.AztecOASIS.IntegrationTests/AztecNativeStorageConformanceTests.cs'
@@ -134,4 +136,7 @@ jobs:
           for mode in async sync; do
             jq -e '.Succeeded and .FixtureCleanupComplete and (.Passed | length == 26)' "$fixture/$mode.json" >/dev/null
           done
+          dotnet test "$TESTS" -p:NativeStorageConformance=true --filter "FullyQualifiedName~AztecNativeCqlTests" \
+            -m:2 -nr:false -p:UseSharedCompilation=false --results-directory "$RUNNER_TEMP/cql" --logger "trx;LogFileName=cql.trx"
+          grep -q 'total="1" executed="1" passed="1"' "$RUNNER_TEMP/cql/cql.trx"
           echo "Aztec passed both storage modes against a local network."

@@ -345,6 +345,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
 
         public async Task<bool> SendMessage(Guid fromAvatarId, Guid toAvatarId, string content)
         {
+            NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Messaging.MessagingPushService.EnsureSubscribed(MessagingManager.Instance);
             var result = await MessagingManager.Instance.SendMessageToAvatarAsync(fromAvatarId, toAvatarId, content);
             return !result.IsError;
         }

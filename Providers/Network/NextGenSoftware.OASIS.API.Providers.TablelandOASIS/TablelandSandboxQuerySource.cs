@@ -52,6 +52,8 @@ public sealed partial class TablelandSandboxQuerySource : OASISProvider, ICosmic
     public ProviderType QueryProviderType => Core.Enums.ProviderType.TablelandOASIS;
     public CosmicQueryCapabilities QueryCapabilities => BoundedIdentityCqlCompiler.Capabilities;
     public bool IsQuerySourceActivated => IsProviderActivated;
+    public bool AdmitsPublicIdentityLookup<T>(CosmicQuery<T> plan) where T : IHolon =>
+        query.AdmitsPublicIdentityLookup(plan);
 
     public async Task<OASISResult<bool>> ActivateQuerySourceAsync(CancellationToken cancellationToken)
     {
@@ -89,10 +91,15 @@ public sealed partial class TablelandSandboxQuerySource : OASISProvider, ICosmic
         if (result.ValueKind != JsonValueKind.Array || result.GetArrayLength() > 1)
             throw new InvalidDataException("Tableland returned an invalid exact-key row set.");
         if (result.GetArrayLength() == 0) return null!;
-        if (result[0].GetProperty("id").GetString() != key ||
-            result[0].GetProperty("data_json").GetString() is not { Length: > 0 } json)
+        if (result[0].GetProperty("id").GetString() != key)
             throw new InvalidDataException("Tableland returned a mismatched teaching holon.");
-        return json;
+        var value = result[0].GetProperty("data_json");
+        return value.ValueKind switch
+        {
+            JsonValueKind.Object => value.GetRawText(),
+            JsonValueKind.String when value.GetString() is { Length: > 0 } json => json,
+            _ => throw new InvalidDataException("Tableland returned an invalid JSON teaching payload.")
+        };
     }
 
     public void Dispose()
