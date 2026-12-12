@@ -6,9 +6,9 @@
 //
 // Run from the repo root, which is linked to the Railway project (railway link). Railway variables are written with
 // --skip-deploys, so nothing redeploys. Dated .bak copies are kept beside the backup files. Set OASIS_DNA_BACKUP_DIR to the
-// folder that holds DEV/OASIS_DNA.json and LIVE/OASIS_DNA.json (default C:/Source/BACKUP/BACKUP).
+// folder that holds DEV/OASIS_DNA.json and LIVE/OASIS_DNA.json (default C:/Source/BACKUP).
 const fs = require('fs'), cp = require('child_process'), crypto = require('crypto'), j = require('./jsonc'), { merge } = require('./merge');
-const BACKUP_DIR = process.env.OASIS_DNA_BACKUP_DIR || 'C:/Source/BACKUP/BACKUP';
+const BACKUP_DIR = process.env.OASIS_DNA_BACKUP_DIR || 'C:/Source/BACKUP';
 const APPLY = process.argv.includes('--apply');
 const tplText = fs.readFileSync(require('path').join(__dirname, '../../OASIS Architecture/NextGenSoftware.OASIS.API.DNA/Default/OASIS_DNA.json'), 'utf8');
 const tpl = j.parse(tplText);

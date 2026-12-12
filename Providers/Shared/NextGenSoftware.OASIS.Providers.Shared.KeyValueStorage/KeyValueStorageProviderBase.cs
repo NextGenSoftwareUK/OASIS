@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -23,7 +23,7 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
     ///   holon/{id}, holon-parent/{parentId}/{id}
     /// The provider unique storage key for an avatar or holon is its id.
     /// </summary>
-    public abstract class KeyValueStorageProviderBase : OASISStorageProviderBase, IOASISStorageProvider, IOASISDBStorageProvider
+    public abstract partial class KeyValueStorageProviderBase : OASISStorageProviderBase, IOASISStorageProvider, IOASISDBStorageProvider
     {
         /// <summary>When true, every save keeps the record it replaces as a numbered version that loads can request by version.</summary>
         public bool IsVersionControlEnabled { get; set; }
@@ -731,6 +731,7 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
                 ValidateCaller();
                 if(conditional==null)await PutAcknowledgedAsync(recordKey,OasisJson.Serialize(holon),acknowledged);
                 else await PutObservedAcknowledgedAsync(conditional,recordKey,OasisJson.Serialize(holon),observed,acknowledged);
+                await SyncSearchMirrorAsync(holon);
                 ValidateCaller();
                 if(nextParentKey!=null){
                     if(conditional==null)await PutAcknowledgedAsync(nextParentKey,holon.Id.ToString(),acknowledged);
@@ -1014,6 +1015,9 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
         public override OASISResult<IEnumerable<IHolon>> LoadHolonsByMetaData(Dictionary<string, string> metaKeyValuePairs, MetaKeyValuePairMatchMode metaKeyValuePairMatchMode, HolonType type = HolonType.All, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
             => LoadHolonsByMetaDataAsync(metaKeyValuePairs, metaKeyValuePairMatchMode, type, loadChildren, recursive, maxChildDepth, curentChildDepth, continueOnError, loadChildrenFromProvider, version).GetAwaiter().GetResult();
 
+        /// <summary>Called inside every save and delete after the canonical record is written. Providers that keep a derived search copy of public holons override it; it must throw when the copy cannot be made to match, so the write reports the failure. Default: no search copy.</summary>
+        protected virtual Task SyncSearchMirrorAsync(IHolon canonical,bool removed=false)=>Task.CompletedTask;
+
         public override Task<OASISResult<IHolon>> DeleteHolonAsync(Guid id)=>DeleteHolonRecordAsync(id,false);
 
         protected Task<OASISResult<IHolon>> DeleteHolonRecordAsync(string key,bool softDelete)
@@ -1038,6 +1042,7 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
                         await StampVersionAsync(key,proposal,holon,acknowledged);
                         await PutAcknowledgedAsync(key,OasisJson.Serialize(proposal),acknowledged);
                     }else await WriteObservedLifecycleAsync(key,proposal,holon,observed,conditional,acknowledged);
+                    await SyncSearchMirrorAsync(proposal);
                     return new OASISResult<IHolon>(proposal){IsDeleted=true,DeletedCount=1};
                 }
                 if(conditional==null){
@@ -1062,6 +1067,7 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
                     foreach(var link in links)await DeleteObservedAcknowledgedAsync(conditional,link.Key,link.Value,acknowledged);
                     foreach(var version in versions)await DeleteObservedAcknowledgedAsync(conditional,version.Key,version.Observation,acknowledged);
                 }
+                await SyncSearchMirrorAsync(holon,removed:true);
                 return new OASISResult<IHolon>(holon) { IsDeleted = true, DeletedCount=1, Message = $"Holon {id} deleted from {Name}." };
             }
             catch (Exception ex) { return Fail<IHolon>($"Error deleting holon {id}: {ex.Message}",acknowledged.Count>0 ? new KeyValuePartialMutationException(StorageType,acknowledged,ex):ex); }
