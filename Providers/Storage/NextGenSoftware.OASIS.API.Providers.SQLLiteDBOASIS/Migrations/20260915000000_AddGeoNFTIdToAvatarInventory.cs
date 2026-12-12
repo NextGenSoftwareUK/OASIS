@@ -22,7 +22,7 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.Migrations
 
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropColumn(name: "GeoNFTId", table: "AvatarInventory");
+            migrationBuilder.Sql("ALTER TABLE AvatarInventory DROP COLUMN GeoNFTId;");
         }
     }
 }

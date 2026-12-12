@@ -81,6 +81,46 @@ namespace NextGenSoftware.OASIS.API.Providers.TemporalOASIS.IntegrationTests
             });
         }
 
+        [TestMethod, TestCategory("CosmicNativeCql")]
+        public async Task NativeCqlReturnsEventsOfARealRun()
+        {
+            using var worker = new TemporalWorker(_env.Client, new TemporalWorkerOptions(TaskQueue).AddWorkflow<QuestWorkflow>());
+            await worker.ExecuteAsync(async () =>
+            {
+                var provider = new TemporalOASIS(_env.Client, TaskQueue);
+                var id = $"cql-history-{Guid.NewGuid():N}";
+                var started = await provider.StartWorkflowAsync("QuestWorkflow", id, new object[] { "Query fixture" });
+                Assert.IsFalse(started.IsError, started.Message);
+                Assert.IsFalse((await provider.SignalWorkflowAsync(id, "Progress", new object[] { 100 })).IsError);
+                Assert.IsFalse((await provider.GetWorkflowResultAsync<string>(id)).IsError);
+
+                var connection = new NativeConnection
+                {
+                    ["endpoint"] = "http://" + _env.Client.Connection.Options.TargetHost,
+                    ["namespace"] = _env.Client.Options.Namespace,
+                    ["workflowId"] = id,
+                    ["runId"] = started.Result
+                };
+                var prior = NativeConnectionGuard.AllowPrivateOverride;
+                NativeConnectionGuard.AllowPrivateOverride = true;
+                try
+                {
+                    var owner = Guid.NewGuid();
+                    var keys = new[] { "1", "2", "3" };
+                    using var source = new TemporalHistoryQuerySource(connection, owner, keys);
+                    using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+                    var activation = await source.ActivateQuerySourceAsync(deadline.Token);
+                    Assert.IsFalse(activation.IsError, activation.Message);
+                    var (full, subset) = await CosmicCqlDemo.NativeIdentityWalkthrough.RunAsync(source,
+                        NextGenSoftware.OASIS.API.Core.Enums.ProviderType.TemporalOASIS, owner,
+                        System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Select(keys, source.LogicalId)), Console.Out, deadline.Token);
+                    Assert.AreEqual(3, full.Count);
+                    Assert.AreEqual(2, subset.Count);
+                }
+                finally { NativeConnectionGuard.AllowPrivateOverride = prior; }
+            });
+        }
+
         [TestMethod]
         public async Task ImportsExactRunHistoryAndVirtuallyProjectsSignalEvents()
         {
