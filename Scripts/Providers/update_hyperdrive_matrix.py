@@ -23,7 +23,7 @@ def main():
     ap.add_argument("--repo", default="NextGenSoftwareUK/OASIS")
     ap.add_argument("--out", default="Docs/WIP/HyperDrive-Providers/HYPERDRIVE_FEATURE_MATRIX.md")
     ap.add_argument("--merge", action="store_true")
-    ap.add_argument("--latest", action="store_true", help="read the latest completed run of every *native-storage* workflow instead of one commit")
+    ap.add_argument("--latest", action="store_true", help="read the latest completed runs of every *native-storage*/*native-engine* workflow and every workflow with a '# hyperdrive-matrix' line, instead of one commit")
     a = ap.parse_args()
     commit = a.commit or json.loads(gh("api", f"repos/{a.repo}/commits/Development"))["sha"]
     runs = json.loads(gh("run", "list", "--repo", a.repo, "--commit", commit, "--limit", "300", "--json", "databaseId,workflowName,conclusion"))
@@ -31,7 +31,10 @@ def main():
     if a.latest:
         import glob, os
         runs = []
-        for path in sorted(set(glob.glob(".github/workflows/*native-storage*.yml") + glob.glob(".github/workflows/*native-engine*.yml"))):
+        # Native storage/engine workflows by name, plus any other workflow that declares a "# hyperdrive-matrix" marker line.
+        marked = [p for p in glob.glob(".github/workflows/*.yml")
+                  if any(line.startswith("# hyperdrive-matrix") for line in open(p, encoding="utf-8").read().splitlines())]
+        for path in sorted(set(glob.glob(".github/workflows/*native-storage*.yml") + glob.glob(".github/workflows/*native-engine*.yml") + marked)):
             # The REST runs endpoint is current; `gh run list` can lag behind recent runs.
             page = json.loads(gh("api", f"repos/{a.repo}/actions/workflows/{os.path.basename(path)}/runs?per_page=8&status=completed"))
             listed = [{"databaseId": run["id"], "workflowName": run["name"], "conclusion": run["conclusion"], "createdAt": run["created_at"]} for run in page["workflow_runs"]]

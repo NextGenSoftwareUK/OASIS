@@ -62,6 +62,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             }
         }
 
+        [Authorize(AvatarType.Wizard)]
         [HttpPut("costs/limits")]
         public ActionResult<OASISResult<bool>> SetCostLimits([FromBody] Dictionary<string, decimal> limits)
         {
@@ -145,6 +146,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// <summary>
         /// Updates replication rules configuration
         /// </summary>
+        [Authorize(AvatarType.Wizard)]
         [HttpPut("replication/rules")]
         public async Task<ActionResult<OASISResult<bool>>> UpdateReplicationRules([FromBody] ReplicationRulesConfig rules)
         {
@@ -209,6 +211,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// <summary>
         /// Updates failover rules configuration
         /// </summary>
+        [Authorize(AvatarType.Wizard)]
         [HttpPut("failover/rules")]
         public async Task<ActionResult<OASISResult<bool>>> UpdateFailoverRules([FromBody] FailoverRulesConfig rules)
         {
@@ -244,6 +247,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// <summary>
         /// Gets subscription configuration
         /// </summary>
+        [Authorize(AvatarType.Wizard)]
         [HttpGet("subscription/config")]
         public ActionResult<OASISResult<SubscriptionConfig>> GetSubscriptionConfig()
         {
@@ -254,7 +258,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
 
                 return Ok(new OASISResult<SubscriptionConfig>
                 {
-                    Result = config,
+                    Result = SubscriptionConfigRedactor.WithoutSecrets(config),
 
                     Message = "Subscription configuration retrieved successfully."
                 });
@@ -273,6 +277,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// <summary>
         /// Updates subscription configuration
         /// </summary>
+        [Authorize(AvatarType.Wizard)]
         [HttpPut("subscription/config")]
         public async Task<ActionResult<OASISResult<bool>>> UpdateSubscriptionConfig([FromBody] SubscriptionConfig config)
         {
@@ -283,7 +288,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 var dna = OASISDNAManager.OASISDNA.OASIS;
                 if (dna != null)
                 {
-                    dna.SubscriptionConfig = config;
+                    dna.SubscriptionConfig = SubscriptionConfigRedactor.KeepStored(config, dna.SubscriptionConfig); // Reads leave the secrets out.
                     await OASISDNAManager.SaveDNAAsync();
                 }
 
@@ -337,6 +342,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// <summary>
         /// Updates data permissions configuration
         /// </summary>
+        [Authorize(AvatarType.Wizard)]
         [HttpPut("data-permissions")]
         public async Task<ActionResult<OASISResult<bool>>> UpdateDataPermissions([FromBody] DataPermissionsConfig permissions)
         {
@@ -401,6 +407,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// <summary>
         /// Updates intelligent mode configuration
         /// </summary>
+        [Authorize(AvatarType.Wizard)]
         [HttpPut("intelligent-mode")]
         public async Task<ActionResult<OASISResult<bool>>> UpdateIntelligentMode([FromBody] IntelligentModeConfig mode)
         {
@@ -436,6 +443,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// <summary>
         /// Enables intelligent mode
         /// </summary>
+        [Authorize(AvatarType.Wizard)]
         [HttpPost("intelligent-mode/enable")]
         public async Task<ActionResult<OASISResult<bool>>> EnableIntelligentMode()
         {
@@ -469,6 +477,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// <summary>
         /// Disables intelligent mode
         /// </summary>
+        [Authorize(AvatarType.Wizard)]
         [HttpPost("intelligent-mode/disable")]
         public async Task<ActionResult<OASISResult<bool>>> DisableIntelligentMode()
         {

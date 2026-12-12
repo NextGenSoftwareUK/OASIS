@@ -6,26 +6,30 @@ using NextGenSoftware.OASIS.API.Core.Objects.NativeData;
 
 namespace NextGenSoftware.OASIS.API.Providers.MinIOOASIS.IntegrationTests;
 
-/// <summary>Native data import against a disposable MinIO (OASIS_MINIO_NATIVE_IMPORT_PASSWORD, user importfixture, 127.0.0.1:19000).</summary>
+/// <summary>Native data import against a disposable MinIO instance on loopback.</summary>
 [TestClass]
 [DoNotParallelize]
 public class MinIONativeDataImportTests
 {
     private static readonly string? Password = Environment.GetEnvironmentVariable("OASIS_MINIO_NATIVE_IMPORT_PASSWORD");
+    private static readonly string AccessKey = Environment.GetEnvironmentVariable("OASIS_MINIO_NATIVE_IMPORT_ACCESS_KEY") ?? "importfixture";
+    private static readonly int Port = int.Parse(Environment.GetEnvironmentVariable("OASIS_MINIO_NATIVE_IMPORT_PORT") ?? "19000",
+        System.Globalization.CultureInfo.InvariantCulture);
+    private static readonly string Endpoint = $"http://127.0.0.1:{Port}/";
     private readonly string _bucket = "native" + Guid.NewGuid().ToString("N");
 
     private NativeConnection Connection(string? secret = null) => new()
     {
-        ["endpoint"] = "http://127.0.0.1:19000/", ["accessKeyId"] = "importfixture", ["secretAccessKey"] = secret ?? Password!,
+        ["endpoint"] = Endpoint, ["accessKeyId"] = AccessKey, ["secretAccessKey"] = secret ?? Password!,
         ["buckets"] = _bucket
     };
 
     [TestMethod]
     public async Task ImportsAnotherApplicationsObjects()
     {
-        if (string.IsNullOrEmpty(Password)) Assert.Inconclusive("No disposable MinIO configured.");
-        using var admin = new AmazonS3Client(new BasicAWSCredentials("importfixture", Password),
-            new AmazonS3Config { ServiceURL = "http://127.0.0.1:19000/", ForcePathStyle = true, AuthenticationRegion = "us-east-1" });
+        if (string.IsNullOrEmpty(Password)) throw new InvalidOperationException("The disposable CI MinIO fixture is required.");
+        using var admin = new AmazonS3Client(new BasicAWSCredentials(AccessKey, Password),
+            new AmazonS3Config { ServiceURL = Endpoint, ForcePathStyle = true, AuthenticationRegion = "us-east-1" });
         await admin.PutBucketAsync(_bucket);
         var previous = NativeConnectionGuard.AllowPrivateOverride;
         NativeConnectionGuard.AllowPrivateOverride = true;
@@ -36,7 +40,7 @@ public class MinIONativeDataImportTests
 
             // OASIS_S3_NATIVE_IMPORT_PRODUCT=AWSS3 runs the same reader through the AWS S3 provider identity.
             var product = Environment.GetEnvironmentVariable("OASIS_S3_NATIVE_IMPORT_PRODUCT") ?? "MinIO";
-            NextGenSoftware.OASIS.API.Core.Interfaces.INativeDataImportProvider reader = product == "Tigris"
+            INativeDataQueryProvider reader = product == "Tigris"
                 ? new global::NextGenSoftware.OASIS.API.Providers.TigrisOASIS.TigrisOASIS("unused", "unused")
                 : product == "AWSS3"
                 ? new global::NextGenSoftware.OASIS.API.Providers.AWSS3OASIS.AWSS3OASIS(
@@ -64,6 +68,13 @@ public class MinIONativeDataImportTests
             Assert.IsFalse(records[2].Fields.ContainsKey("name"));
             Assert.IsTrue(records.SelectMany(record => record.Fields.Values).All(NativeRecord.IsSupportedValue));
 
+            Assert.AreEqual(reader.DescribeNativeConnection(Connection()), reader.DescribeVirtualQueryConnection(Connection()));
+            var virtualResult = await reader.QueryNativeRecordsAsync(_bucket, "name", "Ada", new[] { "age" }, 1, Connection());
+            Assert.IsFalse(virtualResult.IsError, virtualResult.Message);
+            var virtualRecord = virtualResult.Result.Single();
+            Assert.AreEqual(records[0].NativeKey, virtualRecord.NativeKey);
+            Assert.AreEqual(36L, virtualRecord.Fields.Single().Value);
+
             Assert.AreEqual("NATIVE_IMPORT_READ_FAILED", (await reader.ReadNativeRecordsAsync("oasis", null!, 5, Connection())).ErrorCode);
             var wrong = await reader.ReadNativeRecordsAsync(_bucket, null!, 5, Connection("not-the-secret-123"));
             Assert.IsTrue(wrong.IsError);
@@ -71,7 +82,7 @@ public class MinIONativeDataImportTests
             Assert.AreEqual("NATIVE_IMPORT_CONNECTION_REFUSED", (await reader.ListNativeDataSourcesAsync()).ErrorCode);
             NativeConnectionGuard.AllowPrivateOverride = false;
             var secured = Connection();
-            secured["endpoint"] = "https://127.0.0.1:19000/";
+            secured["endpoint"] = $"https://127.0.0.1:{Port}/";
             StringAssert.Contains((await reader.ListNativeDataSourcesAsync(secured)).Message, "not a public address");
         }
         finally

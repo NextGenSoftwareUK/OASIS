@@ -170,11 +170,23 @@ DELETE /api/native-data/{provider}/connections/{name}                       # De
 ### **Sandbox Controller** (404 unless DNA `OASIS.Sandbox.Enabled`; see [Sandbox API](WEB4%20OASIS%20API/Sandbox-API.md))
 ```http
 POST /api/sandbox/session                          # Create a throwaway demo avatar and sign it in
+DELETE /api/sandbox/session                        # Delete your own demo avatar and its holons
 GET  /api/sandbox/faults                           # Providers taken offline for this avatar
 GET  /api/sandbox/refusals                         # Requests offline providers refused
 POST /api/sandbox/providers/{provider}/offline     # Take a provider offline (seconds)
 POST /api/sandbox/providers/{provider}/online      # Bring it back
 POST /api/sandbox/native-demo                      # Write the demo shop data
+GET  /api/sandbox/holonet/status                   # HoloNET sandbox: is the conductor running
+GET  /api/sandbox/holonet/data                     # This visitor's own values on Holochain
+PUT  /api/sandbox/holonet/data/{key}               # Save a value
+DELETE /api/sandbox/holonet/data/{key}             # Delete a value
+GET  /api/sandbox/holonet/board                    # The shared board
+POST /api/sandbox/holonet/board                    # Post to the shared board
+POST /api/sandbox/holonet/demos/{name}             # Run the api, client or orm demo
+POST /api/sandbox/holonet/compare                  # Time the same operations as other sandbox hosts
+POST /api/sandbox/holonet/records                  # Save a record with HoloNET and read it back with WEB4
+POST /api/sandbox/holonet/hypernet                 # Start a HyperNET run (2 to 6 players)
+GET  /api/sandbox/holonet/hypernet/{id}            # Events and measured latency of the run
 ```
 
 ### **Karma Controller**

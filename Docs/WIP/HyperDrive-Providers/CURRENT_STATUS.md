@@ -1,5 +1,87 @@
 # HyperDrive/provider current status
 
+- 2026-12-05 - Track 5 CI triage after the API reset, Warp (Claude). Commits a0301041f3 and bf1adf76d8.
+  - BigQuery: the emulator only had the `app` dataset; the workflow now creates `oasis_hyperdrive` before the test.
+  - Convex: `ghcr.io/get-convex/convex-backend` now denies pulls; the image moved to `ghcr.io/convex/convex-backend`
+    (the official self-hosted docker-compose).
+  - SOLID: the pod provisioning sent `Content-Type: application/json` on GETs, and Community Solid Server 7.1.8 answers 500
+    ("Unexpected end of JSON input"). Reproduced in Docker; it now sends the header only on POSTs.
+  - Convex now passes in CI.
+  - Later the same day (8e493a04cb to cf7724cdc8):
+    - SOLID: CSS 7 also refuses a pod for an account with no login method; CI registers a throwaway password login first.
+      The build then failed on HoloNET-ORM because the workflow never checked out the pinned HoloNET client; it does now.
+    - Holo Unity and Desktop: HoloOASIS created its admin client with HoloNET's defaults, which auto-start and auto-shut
+      down a conductor. A caller-owned URI now does neither. Both workflows now also rerun on HoloOASIS provider changes.
+    - Holo "iroh connect timed out" in get_links: the CI sandbox used Holochain's public dev bootstrap and an iroh canary
+      relay (60 s timeout). `test_holonet_live_release.ps1` now creates it with the memory transport and a closed loopback
+      bootstrap, so the test conductor never depends on the internet.
+    - BigQuery: the graph-write error now includes its root exception. That showed the emulator (zetasqlite) mistranslates
+      a MERGE whose source is a FROM-less subquery; the source is now a one-row `UNNEST([STRUCT(...)])` with explicit
+      STRING casts, which is valid BigQuery too (252ec68fd0).
+  - CI confirmed: SOLID passes (run 47488376487), Holo Unity passes with clean teardown (run 47488472657).
+  - OPEN: CI confirmation for BigQuery and Holo Desktop (the Desktop workflow now also reruns on the fixture script).
+
+- 2026-12-05 - Provider test-project gaps (TEST_COVERAGE_INVENTORY, Blockchain and Network), Warp (Claude). Commits 035c6a26eb
+  and 9384a8bcc7.
+  - 38 new projects, all added to The OASIS.sln (Biconomy, XMTP, ZeroDev and Pimlico providers were also missing from it):
+    - 35 UnitTests projects and the HoloOASIS.Desktop UnitTests;
+    - IntegrationTests for Civic, Reclaim and Subquery.
+  - Every non-Live test passes. Live tests call `Assert.Fail` when their key is missing; they never skip.
+  - Provider bugs the tests exposed and fixed (each one reported failure as success):
+    - Espresso and Gelato never marked themselves activated, and swallowed load, search and save errors.
+    - Reservoir, Tenderly, Dune and MoralisStreams `ImportAsync` ignored failed saves.
+    - Biconomy, EAS and Pimlico NearMe returned empty successes. Biconomy's sync `LoadAllHolons` passed its arguments in
+      the wrong order.
+    - EAS activation sent a GET that the GraphQL endpoint rejects with 400.
+    - Pimlico had no API key setting; it now checks `eth_chainId` against the configured chain.
+  - Open, each needs a real key to confirm (keys are in HARNESS-PROVIDER-ACCOUNTS-2026-12-01):
+    - Subquery: the default project URL returns 404, so the Live activation test fails.
+    - Dune: activation calls `echo/test`, which returns 404.
+    - Nansen: targets the retired `v1/wallet` API.
+    - Moralis Streams: targets `beta/streams`; the current API is `streams/evm`.
+  - Holo Edge and Unity integration are already covered by HoloOASIS.IntegrationTests, behind the `HoloEdgeReplicationTests`
+    and `HoloUnityTests` build flags.
+
+- 2026-12-05 (later) - Track 5, Warp (Claude). Wired more providers into the matrix:
+  - EOSIO (antelope workflow), Web3CoreOASIS (new row in the EVM suite, built as its test harness builds it), AWSOASIS and
+    DynamoDBOASIS (new `aws-dynamodb-native-storage.yml` on checksum-pinned DynamoDB Local) and IPFS (its conformance
+    test, which runs HyperDrive, had never been compiled in CI).
+  - Bitcoin, PlanetScale and OpenSearch: a `# hyperdrive-matrix` marker line, which the matrix script now also reads.
+  CI findings and fixes:
+  - Zilliz, Fauna, Cloudflare D1, Fly.io and Nile proved all three features, but HyperDrive's soft-deleted rows broke the
+    runners' empty-table checks. Each test now purges its HyperDrive rows natively.
+  - Upstash and VercelKV removed from local CI: the open-source Upstash proxy does not send the `upstash-sync-token` header
+    the provider requires on every write (run 47477527934). Both are now in the hosted-accounts ACTIONS entry.
+  - DuckDB is a provider regression: commit e4db412f1b's shared-record-backend rewrite was never kept on the mainline, and
+    the old provider's avatar save does not acknowledge. Proposed as its own session (task_0f23b226).
+  - Still open: the BigQuery emulator graph write failure (needs the inner cause), Convex (its container never started),
+    SOLID, MinIO, Holo Unity and the queued runs.
+  - HoloOASIS.Desktop: a push now runs the storage check on the pushed commit and reports a `HoloOASISDesktop` row.
+  - TelegramOASIS: its holon store is MongoDB, but it never set its `ProviderType`, so HyperDrive could not route to it.
+    It also did not acknowledge saves or deletes. Both are fixed, and `telegram-native-storage.yml` proves the features on
+    a local MongoDB.
+  - Social providers kept out of the matrix, with reasons from the code:
+    - FarcasterOASIS: `SaveHolonAsync` refuses; writes need a registered Farcaster signer.
+    - LensOASIS: holon writes refused; they need an EVM wallet signature.
+    - StoryProtocolOASIS: holon saves refused; IP assets are registered on-chain through the Story SDK.
+    None of the three can receive a replicated holon, so replication and failover do not apply.
+  - Hosted-only (track 5 ACTIONS entry): DiscordOASIS (saves post to a Discord channel through the bot API) and PLANOASIS
+    (saves POST to the PLAN REST API; there is no local server).
+
+- 2026-12-05 - Track 5 (failover, replication, load balancing) resumed by Warp (Claude) on branch `work/hd-matrix-wiring`.
+  Found: the 2 Dec pause commit had overwritten `HYPERDRIVE_FEATURE_MATRIX.md` with an empty table (0 of 0); it is being
+  regenerated from the latest runs. New standalone `*-native-storage` workflows so each provider's HYPERDRIVE_MATRIX line
+  appears under its own run: PostgreSQL, MongoDB (local replica set, never Atlas), Oracle, Neo4j, DuckDB, MinIO (plus AWS S3,
+  Tigris and ThreeFold on the same MinIO, reported `compatible`/`native`), Azure Storage (Azurite), Upstash (plus VercelKV,
+  reported `compatible`), Convex (self-hosted backend), SOLID (CI-provisioned Community Solid Server pod; the test reads
+  runner-temp secrets only on GitHub Actions, DPAPI elsewhere) and LocalFile/SQLite (each other's peer: the runner's peer is
+  now a parameter, SQLite by default). The hosted-emulation workflows (Aura, D1, Deno, Fauna, Fly.io, Netlify, Nile, Zilliz,
+  HoloUnity, LanceDB) now also run standalone, and their runners no longer pass a second `verbosity=normal` console logger
+  that hid passing-test output. Still to wire (no conformance call yet): Algolia, Azure Cosmos DB, BigQuery, Cloudinary,
+  Databricks, Discord, EAS, Farcaster, HoloOASIS.Edge, Lens, LensV2, Loom, MotherDuck, Neo4jOASIS2, Oracle Object Storage,
+  PLAN, Pinata, Polybase, Redshift, Snowflake, Story Protocol, Telegram, Xata. EdgeSQLite stays out: it is the Edge sync
+  journal, not an `IOASISStorageProvider` (PROVIDER_MATRIX row). Cloudflare KV needs David's account (existing ACTIONS entry).
+
 - 2026-12-02 - Virtual mappings by bounded exact scan (NativeScanQuery) for Weaviate, Meilisearch, Typesense, Milvus, Pinecone and
   BigQuery, each verified on its real server or emulator (runs 46846748515, 46846748517, 46846748342, 46846748408, 46846748354,
   46846748214). Zilliz uses the same code as Milvus; its own hosted acceptance needs a Zilliz account (David). On Development.
@@ -511,3 +593,58 @@ OPORTAL isolated browser: Orders retry 46459343666 recovered the exact WEB4 invo
 - Matrix: 273/273 cells for 91 providers, all passing replication, load balancing and failover; track 5 at 279/489 with the 6 earlier MongoDB/IPFS cells.
 - Fixed today: Firebase now percent-encodes the RTDB-forbidden characters in object keys (metadata such as COSMIC.SaveOperationId broke replicated writes) and reports rejected-write bodies; Dragonfly runs one proactor thread inside its 1 GiB CI container; EVM deploys use a NonceManager; XRPL keeps closing standalone ledgers during the features; Supabase purges the runner's tombstones.
 - Resume here: (1) run `python3 Scripts/Providers/update_hyperdrive_matrix.py --latest` (REST runs endpoint, retries log reads) after the next dispatches; (2) get matrix lines for providers whose conformance tests run only inside ci-cd, native-import or COSMIC qualification workflows (MongoDB, PostgreSQL, Neo4j, Oracle, DuckDB, MinIO/S3, Azure, Cloudflare, Convex, Upstash, SOLID, LanceDB); (3) the hosted Aura, D1, Deno, Fauna, Fly.io, Netlify, Nile, Zilliz and HoloUnity workflows are only callable from the WEB4 full-package qualification; (4) Google Cloud's conformance test needs its retained local fixture; (5) the Supabase engine now prints its matrix line on its next run.
+
+## 2026-12-05 late - provider test gaps, stopped at the usage ceiling (Warp (Claude))
+
+- DuckDB fix cbf13903ad: shared storage suite passes locally (2/2). CI runs 47494743346 and 47494742214 were still queued at the stop; read them first next session, then regenerate the matrix.
+- Test gaps claimed at fc2fb28d28 (41 Blockchain/Network providers):
+  - Network, done and in The OASIS.sln: TestHarness for 22 providers, IntegrationTests for 16. All build.
+    - Passing live: Blockscout 5/5, EAS 2/2, XMTP 2/2.
+    - Failing for missing keys (real Assert.Fail): Ankr, Covalent, DuneAnalytics, Goldsky, Nansen, QuickNode, Zapper, MoralisStreams, Pimlico, Tenderly.
+    - Failing for dead or wrong endpoints (open): Biconomy (timeout), ZeroDev (health check 404), Reservoir (host gone), Subquery default project (404).
+    - Provider fixes (failure reported as success): Blockscout (v2 query params, activation flag), Ankr (JSON-RPC errors ignored), Dune, Nansen (activation flag), Reservoir and Tenderly (silent activation failure, placeholder results).
+  - Blockchain, work in progress (stopped at 96% weekly usage; not in the .sln, not verified): harness and integration files for 19 providers, plus provider edits to EspressoSystems, GelatoNetwork, LayerZeroV2, Moralis NFT helpers, OpenZeppelinDefender and Stargate (those providers build). Next: build each project, run it, add it to the .sln.
+- Open: Ankr keyless endpoint now returns 403 (its live unit test fails); keys for the providers above are needed in CI.
+
+## 2026-12-06 - Blockchain test projects finished and in the solution (Warp (Claude))
+
+- DuckDB native storage CI (run 47494743346) passes on cbf13903ad. The CQL restart run failed on a compile error in the LocalFile integration tests (ambiguous SQLLiteDBOASIS type); fixed in c018027cb8 and re-dispatched (run 47619867938).
+- All 34 new Blockchain TestHarness and IntegrationTests projects build and are in The OASIS.sln (e0c06840bb).
+- Blockchain integration results, one local run each: pass Axelar 3/3, EigenLayer 4/4, EspressoSystems 4/4, Hyperlane 3/3, LayerZeroV2 3/3, Stargate 5/5, Wormhole 3/3, deBridge 3/3.
+- Failing, not yet diagnosed (next session): Chainflip 2/3, Fhenix 1/3, GelatoNetwork 0/3, ImmutableZkEVM 2/3, Ronin 2/3, Synapse 2/3. Not run: ChainlinkFunctions, OpenZeppelinDefender, Moralis, Flow, Connext (no result captured).
+- Stopped at the 99% usage ceiling.
+- 2026-12-06: matrix regenerated, 402/489 (DuckDB cells pass in CI; CQL restart run 47619867938 passes).
+- 2026-12-06 Blockchain integration run, rest: Moralis 1/1 pass; Flow 1 pass; its 5 emulator tests used Assert.Inconclusive, now Assert.Fail so they cannot skip silently (CI provides the emulator); Connext fails by design without its CI anvil/PostgREST fixtures. ChainlinkFunctions and OpenZeppelinDefender cannot build in this worktree: the output dll vanishes before the copy, which fits the Windows 260-character path limit (the two longest provider names under this long worktree path); a subst drive cannot help because the NextGenSoftware-Libraries sibling is outside it. They need a CI run (short runner paths) to give results.
+
+## 2026-12-06 - provider test gaps, Identity, AI and Maps (Warp (Claude))
+
+- Added 28 projects to The OASIS.sln: unit tests for Galadriel, Ritual, ENSOffchain, Decentraland, NianticLightship, ReadyPlayerMe; integration tests and harnesses for ENSOffchain, Holonym, ProofOfHumanity, Bittensor, Galadriel, Ritual, MapLibre, TheSandbox, Decentraland (harness), ReadyPlayerMe, NianticLightship. Passing live: ENSOffchain, Holonym, ProofOfHumanity, Bittensor, Ritual, MapLibre; Niantic tests assert the provider reports its Lightship sunset instead of success.
+- Provider fix: ENSOffchainOASIS never set IsProviderActivated.
+- Dead public endpoints found (tests fail honestly): Galadriel devnet (`devnet.galadriel.com` no longer resolves), ReadyPlayerMe (`api.readyplayer.me` no longer resolves), TheSandbox (`api.sandbox.game/v1` returns 404).
+- Not yet done: SelfProtocol, zkPass, ENSOffchain beyond the two reads, GoogleMaps, HEREMaps (key-gated), plus unit tests for Bittensor-family gaps already covered. Claim row on the claims branch stays IN PROGRESS.
+- 2026-12-06: SelfProtocol (integration against Celo mainnet RPC, harness) and zkPass (unit, integration, harness; real signature verification refusing an untrusted allocator) added and passing. Identity category now has all three project kinds for every provider. Remaining in this claim: GoogleMaps and HEREMaps (key-gated), Decentraland integration run, and the three dead endpoints (Galadriel, ReadyPlayerMe, TheSandbox) now listed in ACTIONS-FOR-DAVID.
+- 2026-12-06: Storage/Other harness and unit projects added (DenoDeploy, Fastly, FlyIO, NetlifyBlobs, Nile, Qdrant, Tigris, VercelKV, Weaviate, Dapr, IntelOpenVINO, Temporal): 21 projects, all build, unit tests pass. Harnesses run a holon save/load/delete round trip against the backend named by their environment variables and exit 2 when one is missing; they need CI backends or accounts to go green. Still open in this claim: EdgeSQLite, AWSS3, OracleObjectStorage (client-injected constructors), GoogleMaps, HEREMaps (key-gated), and integration tests for Tigris and VercelKV.
+- 2026-12-06: AWSS3 unit, integration and harness projects added (S3 round trip against AWS or a MinIO URL; needs OASIS_AWSS3_BUCKET, OASIS_AWSS3_STORAGE_KEY and AWS credentials; the provider requires MaxErrorRetry=0 on the client). Still open: EdgeSQLite, OracleObjectStorage integration and harness, GoogleMaps and HEREMaps (key-gated), Tigris and VercelKV integration.
+- 2026-12-06: Tigris and VercelKV integration tests added (fail with a clear message until their account variables are set). AWSS3 MinIO workflow awss3-minio.yml dispatched on push (run 47644365202); result to be read next.
+- 2026-12-06: AWSS3 integration test and harness PASS in CI on MinIO (awss3-minio.yml run 47644365202).
+- 2026-12-06: EdgeSQLite integration test and harness added and passing (real SQLite file, close and reopen). Its unit tests stay in Providers/Storage/NextGenSoftware.OASIS.API.Providers.EdgeSQLiteOASIS.UnitTests (xunit, outside TestProjects). Still open in this claim: OracleObjectStorage integration and harness (needs an OCI account), GoogleMaps and HEREMaps (key-gated).
+- 2026-12-06: GoogleMaps and HEREMaps unit tests (pass) and harnesses added; their integration tests already existed. OracleObjectStorage integration and harness remain: client-injected constructor needs an OCI account (ACTIONS-FOR-DAVID, PROVIDER-TEST-KEYS-2026-12-06). Claim on the claims branch to be marked DONE except these keyed items.
+
+## 6 Dec 2026 (Warp (Claude)): merge with Development, solution repaired
+- Merged origin/Development into work/hd-matrix-wiring (fe72fcc509). Matrix stays 402/489.
+- The solution did not load with `dotnet sln` (duplicate project names). Fixed: removed my Cloud copies of the Qdrant and Weaviate test projects (the providers live in Storage), removed my duplicate Pinata harness stub (the original is `PinataOASIS.TestHarnes`) and two duplicate sln entries (zkPass, ENSOffchain, Espresso), and renamed the Storage/TestProjects Mongo lifecycle test project to `MongoOASIS.LifecycleIntegrationTests` because the Cosmic project already owned the name. Added the 6 tracked test projects that were not in the sln.
+- Gap scan: every provider now has unit, integration and harness projects except OracleObjectStorage (needs an OCI account), HoloOASIS Desktop/Edge/Unity integration and harness, IntelOpenVINO and ONION-Protocol integration.
+- Next: the Holo*, IntelOpenVINO and ONION-Protocol gaps.
+- 6 Dec 2026 (Warp (Claude)): IntelOpenVINOOASIS integration test added (closed port must fail activation; passes). A live OVMS container job is still to do in CI. HoloOASIS Desktop/Edge/Unity are covered by the shared HoloOASIS.IntegrationTests and ONION-Protocol by OnionOASIS.IntegrationTests (name mismatch, not gaps). Only OracleObjectStorage still lacks integration and harness (needs an OCI account).
+- 2026-12-06 (Warp (Claude)): matrix file shows 402/405 with BigQueryOASIS the only failing row: the goccy emulator reports no DML row counts, so the provider's acknowledged-write reconciliation correctly refuses (run 47491832995). Real BigQuery needs a GCP project; kept as an account item. AzureCosmosDBOASIS has a workflow that emits its matrix line; its last runs failed on an older broken HoloNET-ORM checkout, so it was re-dispatched on this branch (cosmosdb-native-storage.yml). Providers still not in the matrix and the reason are tracked per provider above (hosted-only, write-refusers, key-gated).
+- 2026-12-06 (Warp (Claude)): listed the providers outside the matrix from REMAINING_PROVIDER_ELIGIBILITY_2026-11-29.json. None has a free local engine or emulator that would prove it (12 need an account or hosted service; the rest are not storage providers). Logged once in ACTIONS-FOR-DAVID (TRACK5-REMAINING-HYPERDRIVE-CELLS-2026-12-06).
+- 2026-12-06 (Warp (Claude)): scan of Providers/Storage, Cloud and Network on this branch: every provider has integration and harness projects except OracleObjectStorage (OCI account) and the HoloOASIS Desktop/Edge/Unity variants (covered by the shared HoloOASIS tests). Tess's inventory on work/tess-coverage predates these projects. Renamed the Pinata harness folder from `TestHarnes` to `TestHarness` (both solution files updated).
+- 2026-12-06 (Warp (Claude)): AWSS3 on MinIO is green again after the merge (run on f242a812). The Cosmos DB workflow failed to compile because it never checked out the pinned Holochain client; fixed like the other workflows. The shared `C:\Source\OASIS\.git\config` was found zeroed (all NUL bytes, no backup) after the cut-off turn and was rebuilt from the known origin URL, `.gitmodules`, hooksPath `.githooks`, LFS filter and the git user; per-branch upstream settings of other branches were lost and need re-setting by their owners (`git branch --set-upstream-to`).
+- 2026-12-06 (Warp (Claude)): OracleObjectStorageOASIS integration test (real OCI client with a generated key against a closed port must report an error; passes) and harness (round trip on a real bucket; exits 2 without OASIS_OCI_CONFIG_FILE, OASIS_OCI_NAMESPACE, OASIS_OCI_BUCKET, OASIS_OCI_STORAGEKEY_HEX) added. A real bucket run waits on the OCI account (already in ACTIONS-FOR-DAVID). Files edited before the 10:46 crash checked: none zeroed in the worktree.
+- 2026-12-06 (Warp (Claude)): WEB9 Core and WEB10 Core integration tests (real HTTP probes against closed ports; both pass) and harnesses added, in the sln. Claimed from Tess's inventory: WEB10, WEB9, WEB8, WEB7 (Core now; WebAPI projects need a bootable Program for WebApplicationFactory and are next).
+- 2026-12-06 (Warp (Claude)): WEB8 and WEB7 Core integration tests need a booted OASIS runtime. `GalacticMeshManager`, `CollectiveConsciousnessManager` and the other storage-backed managers use HyperDrive v2 (`OASISManager.ConfigureStorageProvider`), so constructing one with a bare LocalFileOASIS provider saves nodes but cannot load them (`One or both nodes for the link were not found`). The next step is an integration fixture that boots OASIS with a DNA that has LocalFileOASIS (see `OASISBootLoader.BootOASISAsync` and the Core TestHarness) and shares it across WEB7/WEB8 managers; the pure-logic parts (BioSignal, Intention, ProtocolBridge) are already unit tested. WEB9 and WEB10 Core are done (no storage).
+- 2026-12-06 (Warp (Claude)): Azure Cosmos DB native workflow now compiles and runs on the merged branch (run on 6bf062fd): `HYPERDRIVE_MATRIX|AzureCosmosDBOASIS|mode=native|replication=pass|load-balancing=pass|failover=pass`, so 3 new matrix cells (the matrix file is regenerated from CI runs by `update_hyperdrive_matrix.py --latest`). The same run's second test (synchronous activation path, `SharedStorageInterfaceAgainstRetainedCosmosEmulator(True)`) fails in `CoreStorageConformance` at "activate" with a bare `System.InvalidOperationException` (the harness reports only the type, not the message). Open: print the exception message in the conformance report and fix the synchronous `ActivateProvider()` path (`ActivateProviderAsync().GetAwaiter().GetResult()` behind `lifecycleGate`) on the retained emulator.
+- 2026-12-06 (Warp (Claude)): native-storage CI on 7b5290fc: 15 green, 4 red, all four fixed in this change. Cosmos: the synchronous test failed with 503 substatus 1007 while creating its containers; the emulator was started with only 3 partitions, raised to 25 (to be confirmed by the re-run). Neo4j: same missing Holochain client checkout as Cosmos had. PostgreSQL and Redis: the workflow filter also ran forensic tests (`Preserved*`, `Reconcile*`) that need a report retained from an earlier failed run, so they could never pass on a fresh runner; the filter now selects the conformance test only. The local Holochain client clone was at a revision other than the pin (caused the local CS0115); detached it to the pinned `dfd20db7` (its `main` is untouched).
+- 2026-12-06 (Warp (Claude)): Tools/OasisDnaTrim integration tests (real process over stdin/stdout, 2 pass) and harness (ran on the default DNA: 37228 to 19601 characters, exit 0) added, in the sln.
+- 2026-12-06 Warp (Claude): added HyperDrive.Migration integration test (1/1 pass locally, real process against a closed port exits 1) and test harness. A successful backfill against a real replica set is still unverified.
+- 2026-12-06 Warp (Claude): the waiting batch landed on Development (e6847f0823) after Cosmos, Neo4j, PostgreSQL and Redis passed on 042f7932. Matrix now 408/411 reporting cells (roadmap 408/489), adding AzureCosmosDBOASIS. Follow-up for the COSMIC owner: RitualPublicBlockNativeTests skips with Assert.Inconclusive when no retained catalogue is configured.

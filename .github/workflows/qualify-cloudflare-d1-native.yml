@@ -1,7 +1,7 @@
 name: Qualify Cloudflare D1 native local transport
 on:
   push:
-    branches: [work/gpt-cloudflare-d1-native]
+    branches: [work/gpt-cloudflare-d1-native, work/mira-track4]
     paths:
       - .github/workflows/qualify-cloudflare-d1-native.yml
       - .github/workflows/d1-native-storage.yml
@@ -21,5 +21,6 @@ jobs:
       source: ${{ github.sha }}
       lifecycle_only: false
       core_only: false
-      deletion_only: true
+      deletion_only: ${{ github.ref_name != 'work/mira-track4' }}
+      native_data_only: ${{ github.ref_name == 'work/mira-track4' }}
     secrets: inherit
