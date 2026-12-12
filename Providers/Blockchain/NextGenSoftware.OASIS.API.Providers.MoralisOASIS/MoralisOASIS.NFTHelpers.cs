@@ -77,7 +77,9 @@ namespace NextGenSoftware.OASIS.API.Providers.MoralisOASIS
                     
                     return new OASISResult<IWeb3NFT>(web3NFT) { Message = "NFT metadata loaded from Moralis Web3 Data API successfully." };
                 }
-                return new OASISResult<IWeb3NFT>(null) { Message = "NFT not found" };
+                var failed = new OASISResult<IWeb3NFT>(null);
+                OASISErrorHandling.HandleError(ref failed, $"Moralis NFT metadata for {nftTokenAddress} on {_chain} returned HTTP {(int)response.StatusCode}: {await response.Content.ReadAsStringAsync()}");
+                return failed;
             }
             catch (Exception ex)
             {

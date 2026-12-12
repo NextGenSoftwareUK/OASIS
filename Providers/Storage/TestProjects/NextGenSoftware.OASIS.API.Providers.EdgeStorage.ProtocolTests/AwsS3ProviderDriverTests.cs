@@ -87,7 +87,7 @@ public class AwsS3ProviderDriverTests
                 foreach (var flag in new[] { "fullProviderVerified", "hyperDriveVerified", "cloudCostMeasured", "sdkRequestsMeasured", "bucketVersionsVerified" })
                     Assert.IsFalse(proof.RootElement.GetProperty(flag).GetBoolean());
                 Assert.IsTrue(proof.RootElement.GetProperty("retainedVersionsMayIncurCharges").GetBoolean());
-                Assert.AreEqual(0, store.Objects.Count); Assert.IsFalse(File.Exists(pending)); File.Delete(report); return;
+                Assert.IsTrue(System.Linq.Enumerable.All(store.Objects.Values, NextGenSoftware.OASIS.Providers.Shared.S3.S3ObjectBackend.IsTombstone)); Assert.AreEqual(0, store.Deletes); Assert.IsFalse(File.Exists(pending)); File.Delete(report); return;
             }
             await Assert.ThrowsExceptionAsync<InvalidDataException>(() => AwsS3LiveProviderAcceptance.RunAsync(store.Client,
                 "us-east-1", "test-bucket", () => key.ToArray(), work));
@@ -104,11 +104,12 @@ public class AwsS3ProviderDriverTests
                 using var privateRead = PersistedPrivateKeyValueBackend.Create(native, () => key.ToArray());
                 var raw = await privateRead.GetAsync(AwsS3LiveProviderAcceptance.Prefix + "avatar/" + id.ToString("N"));
                 using var record = JsonDocument.Parse(raw); Assert.AreEqual(id, record.RootElement.GetProperty("Id").GetGuid());
+                var writesBeforeCleanup = store.Writes;
                 // TEST-only reconciliation after observing the original synthetic record; driver never error-cleans.
                 foreach (var objectKey in (await native.ListKeysAsync("")).ToArray())
                 { var observed = await native.ReadObservedAsync(objectKey); await native.DeleteUnchangedAsync(objectKey, observed.Revision); }
-                Assert.AreEqual(0, store.Objects.Count);
-                if (outcome == "lost-create") Assert.AreEqual(1, store.Writes);
+                Assert.IsTrue(System.Linq.Enumerable.All(store.Objects.Values, NextGenSoftware.OASIS.Providers.Shared.S3.S3ObjectBackend.IsTombstone));
+                if (outcome == "lost-create") Assert.AreEqual(1, writesBeforeCleanup);
             }
             CollectionAssert.AreEqual(markerBytes, await File.ReadAllBytesAsync(pending)); File.Delete(pending); Empty(work);
         }

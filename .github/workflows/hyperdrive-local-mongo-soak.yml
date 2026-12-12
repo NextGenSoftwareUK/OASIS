@@ -1,0 +1,81 @@
+name: HyperDrive local-worker Mongo soak
+
+# Runs the tests tagged RequiresSetting + LocalMongoSoak against a throwaway Mongo container on the runner's loopback
+# (never the shared Atlas cluster). The default unit run leaves them out; see Directory.Build.targets.
+on:
+  workflow_dispatch:
+  push:
+    branches: [Development, work/cosmic-cql-ton-public]
+    paths:
+      - "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/HyperDriveLocalMongoSoakTests.cs"
+      - "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/HyperDrive/**"
+      - ".github/workflows/hyperdrive-local-mongo-soak.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  soak:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      mongo:
+        image: mongo:8.0.15
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ping:1}).ok'"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the pinned companion revisions
+        id: dependencies
+        run: |
+          libraries="$(sed -n 's/^LIBRARIES_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          holochain="$(sed -n 's/^HOLOCHAIN_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          [[ "$libraries" =~ ^[a-f0-9]{40}$ && "$holochain" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$libraries" >> "$GITHUB_OUTPUT"
+          echo "holochain=$holochain" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.holochain }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Run the local-worker soak against the Mongo container
+        working-directory: OASIS
+        shell: bash
+        env:
+          OASIS_LOCAL_WORKER_SOAK_SECONDS: "12"
+          OASIS_LOCAL_WORKER_SOAK_REPORT: ${{ runner.temp }}/local-worker-soak.json
+        run: |
+          set -euo pipefail
+          dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.csproj -m:2 -nr:false -p:UseSharedCompilation=false -p:RunRequiresSetting=true --filter "FullyQualifiedName~HyperDriveLocalMongoSoakTests" --logger "trx;LogFileName=soak.trx" --results-directory "$RUNNER_TEMP/results"
+          python3 - "$RUNNER_TEMP/results/soak.trx" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          c = ET.parse(sys.argv[1]).find(".//{*}Counters").attrib
+          if c["total"] != "1" or c["passed"] != "1":
+              raise SystemExit(f"Expected the soak test to pass, not skip: {c}")
+          print("soak passed")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: local-worker-soak
+          path: ${{ runner.temp }}/local-worker-soak.json
+          if-no-files-found: ignore

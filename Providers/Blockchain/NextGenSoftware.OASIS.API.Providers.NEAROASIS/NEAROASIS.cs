@@ -17,7 +17,7 @@ public partial class NEAROASIS : OASISStorageProviderBase, IOASISStorageProvider
     private readonly string _accountId;
     private readonly string _contractAddress;
     private readonly NearSdkService _sdk;
-    private bool _isActivated;
+    private bool _isActivated { get => IsProviderActivated; set => IsProviderActivated = value; }
     private WalletManager _walletManager;
     public WalletManager WalletManager
     {
