@@ -73,6 +73,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
             {
                 while (!stoppingToken.IsCancellationRequested)
                 {
+                    await NextGenSoftware.OASIS.API.Core.Services.Hosting.IdleSleep.WaitUntilAwakeAsync(stoppingToken);
                     if (_isReady())
                     {
                         try
@@ -101,17 +102,45 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
             }
         }
 
+        private readonly HashSet<NextGenSoftware.OASIS.API.Core.Enums.ProviderType> _unavailableSources = new();
+
+        /// <summary>
+        /// Background polling must not be what starts a store: an on-demand sidecar starts only for a real query, and a
+        /// store that failed to activate is tried again only once something else has activated it.
+        /// </summary>
+        private bool ShouldPoll(IOASISStorageProvider provider)
+        {
+            if (IsAsleep(provider.ProviderType.Value)) return false;
+            if (provider.IsProviderActivated) return true;
+            var type = provider.ProviderType.Value;
+            return !_unavailableSources.Contains(type) && !Cql.CqlSandboxSidecar.IsDeferred(type);
+        }
+
+        // The on-demand HoloOASIS conductor is used only if it was already running when the pass began, and then it cannot stop until the pass ends.
+        private bool _holoIsHeld;
+        private bool IsAsleep(NextGenSoftware.OASIS.API.Core.Enums.ProviderType type)
+            => type == NextGenSoftware.OASIS.API.Core.Enums.ProviderType.HoloOASIS && Cql.HoloOasisOnDemand.Current != null && !_holoIsHeld;
+
         internal async Task DeliverAsync(CancellationToken cancellationToken)
         {
+            using var holo = Cql.HoloOasisOnDemand.Current?.TryHold();
+            _holoIsHeld = holo != null;
             var manager=_providers();
             HolonReplicationRoutes.UseAuthorizationBinding(manager,()=>_authorization.BindingIdentity);
             var storage=manager.GetAllRegisteredProviders().OfType<IOASISStorageProvider>().ToList();
             foreach(var source in storage.Where(provider=>provider is IHolonReplicationOutboxSource))
             {
                 var sourceType=source.ProviderType.Value;
+                if(!ShouldPoll(source)) continue;
                 var activated=manager.ResolveStorageProvider(sourceType);
                 if(activated.IsError || activated.Result is not IBoundHolonReplicationOutboxSource outboxSource)
-                { _logger.LogWarning("Replication source {Source} cannot capture a transaction-bound outbox.",sourceType);continue; }
+                {
+                    _unavailableSources.Add(sourceType);
+                    _logger.LogWarning("{Source} is unavailable for replication ({Message}). It stays in the replication and failover lists; " +
+                        "this background pass leaves it alone until something else activates it. Logged once per start.", sourceType, activated.Message);
+                    continue;
+                }
+                _unavailableSources.Remove(sourceType);
                 CosmicStorageIdentity sourceStorage;
                 try { sourceStorage=await HolonReplicationRouteBinding.CapturePinnedAsync(activated.Result,cancellationToken); }
                 catch(OperationCanceledException)when(cancellationToken.IsCancellationRequested){throw;}
@@ -131,6 +160,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
                     // Only that protocol version requires fresh destination proof.
                     foreach(var target in storage.Where(value=>value.ProviderType.Value!=sourceType && value is IBoundCommittedHolonReplicaStorageProvider))
                     {
+                        // Unknown, not changed: a route to a store that is not being polled keeps waiting.
+                        if(!ShouldPoll(target)){olderComplete=false;continue;}
                         try
                         {
                             var targetProvider=HolonReplicationRoutes.ResolveBindingProvider(manager,target.ProviderType.Value);
@@ -183,6 +214,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
                         }
                         if(receiver == null)
                         {
+                            if(IsAsleep(binding.TargetStorage.Authority))continue;      // the delivery stays queued until something else starts it
                             var resolved=manager.ResolveStorageProvider(binding.TargetStorage.Authority);
                             if(resolved.IsError || resolved.Result is not IBoundCommittedHolonReplicaStorageProvider native)
                             {_logger.LogWarning("Replication receiver {Target} unavailable: {Message}",head.TargetId,resolved.Message);continue;}

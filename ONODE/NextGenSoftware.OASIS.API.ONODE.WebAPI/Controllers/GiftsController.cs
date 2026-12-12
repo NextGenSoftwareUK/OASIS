@@ -1,7 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Text.Json;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
+using Newtonsoft.Json.Linq;
 using NextGenSoftware.OASIS.API.Core.Helpers;
 using NextGenSoftware.OASIS.API.Core.Managers;
 using NextGenSoftware.OASIS.Common;
@@ -45,7 +48,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         //public async Task<OASISResult<Gift>> SendGift(Guid toAvatarId, [FromBody] GiftType giftType, [FromBody] string message = null, [FromBody] Dictionary<string, object> metadata = null)
         public async Task<OASISResult<Gift>> SendGift(Guid toAvatarId, GiftType giftType, string message = null, Dictionary<string, object> metadata = null)
         {
-            return await GiftsManager.Instance.SendGiftAsync(Avatar.Id, toAvatarId, giftType, message, metadata);
+            // Gifts are persisted with Newtonsoft.Json. Preserve values bound by the MVC input formatter.
+            var normalizedMetadata = metadata?.ToDictionary(pair => pair.Key,
+                pair => pair.Value is JsonElement element ? JToken.Parse(element.GetRawText()) : pair.Value);
+            return await GiftsManager.Instance.SendGiftAsync(Avatar.Id, toAvatarId, giftType, message, normalizedMetadata);
         }
 
         /// <summary>

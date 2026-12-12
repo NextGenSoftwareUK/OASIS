@@ -23,7 +23,8 @@ internal sealed class EspressoPublicHeaderClient : IDisposable
     {
         var handler = (SocketsHttpHandler)NativeConnectionGuard.CreateGuardedHttpHandler();
         handler.UseCookies = false;
-        handler.UseProxy = false;
+        // Keep public deployments direct. Owned development environments may use their configured proxy.
+        handler.UseProxy = NativeConnectionGuard.AllowPrivate;
         _client = new HttpClient(handler)
         {
             BaseAddress = new Uri("https://query.main.net.espresso.network/v1/availability/header/")

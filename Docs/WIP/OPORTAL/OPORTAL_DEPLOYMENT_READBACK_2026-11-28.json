@@ -1,0 +1,47 @@
+{
+  "recordedAt": "2026-11-28T21:52:58.326Z",
+  "providerBaseline": {
+    "done": 123,
+    "total": 163,
+    "tracked": 238
+  },
+  "selectedPortalJourneys": {
+    "done": 23,
+    "total": 23,
+    "wholePortalAccepted": false
+  },
+  "backend": {
+    "source": "71bd868c76286df9ced693e5f987a7ea9a6840a2",
+    "successfulDeploymentChecks": 7,
+    "services": [
+      "WEB4",
+      "WEB5",
+      "WEB6",
+      "WEB7",
+      "WEB8",
+      "WEB9",
+      "WEB10"
+    ],
+    "functionalHostedAcceptance": false
+  },
+  "portal": {
+    "source": "b2cc2c4c2711a11bee6d17d3f751df69b745c8af",
+    "deploymentCheck": "success",
+    "assetUrl": "https://dev.oportal.oasisomniverse.one/assets/js/celestial-map-modal.js?v=b884ac730394",
+    "assetSha256": "b884ac7303944ccfc8b40c942ccfd563db07c18b9a670ddd92d6debf8fd70233",
+    "assetVerifiedPreviously": true,
+    "publicSuiteRerun": false
+  },
+  "limits": [
+    "Deployment statuses certify their named revision, not a later peer revision or hosted data behavior.",
+    "No shared Atlas calls, deployment credential reads or DNA changes.",
+    "Retained public browser/mobile proofs are older; no current-revision rerun claimed."
+  ],
+  "cleanup": {
+    "newLocalRuntime": false,
+    "newLocalDownload": false,
+    "newLocalBuildOutput": false,
+    "newLocalEnvironment": false,
+    "newOwnerAction": false
+  }
+}

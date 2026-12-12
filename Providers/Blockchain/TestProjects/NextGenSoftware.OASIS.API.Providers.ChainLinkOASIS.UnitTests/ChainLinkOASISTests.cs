@@ -92,7 +92,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS.UnitTests
         }
 
         [Fact]
-        public void LoadOnChainNFTData_ShouldReturnChainLinkNFT()
+        public void LoadOnChainNFTData_WithoutAStorageContract_AsksForConfigureEvm()
         {
             // Arrange
             var chainLinkProvider = new ChainLinkOASIS();
@@ -102,11 +102,8 @@ namespace NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS.UnitTests
             var result = chainLinkProvider.LoadOnChainNFTData(tokenAddress);
 
             // Assert
-            Assert.False(result.IsError);
-            Assert.NotNull(result.Result);
-            Assert.Equal(tokenAddress, result.Result.NFTTokenAddress);
-            Assert.Contains("ChainLink NFT", result.Result.Title);
-            Assert.Contains("ChainLink oracle", result.Result.Description);
+            Assert.True(result.IsError);
+            Assert.Contains("ConfigureEvm", result.Message);
         }
     }
 }

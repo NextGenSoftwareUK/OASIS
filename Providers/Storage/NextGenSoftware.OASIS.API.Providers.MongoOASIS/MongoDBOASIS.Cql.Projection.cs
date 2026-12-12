@@ -16,7 +16,7 @@ public partial class MongoDBOASIS : ICosmicQueryEntityProjectionStorageProvider,
 {
     public static CosmicProjectionCapabilities CqlProjectionCapabilities { get; } = new CosmicProjectionCapabilities(
         CqlCapabilities.CanonicalFields.Select(field => new CosmicProjectionFieldCapability(field.Name, field.ValueType)).ToArray(),
-        CqlCapabilities.MetadataTypes.Select(type => type.ValueType).ToArray()).WithFunctions(CosmicProjectionFunction.Utf16Length,CosmicProjectionFunction.TextCoalesce,CosmicProjectionFunction.BooleanTextCase,CosmicProjectionFunction.Int32Coalesce,CosmicProjectionFunction.UtcYear,CosmicProjectionFunction.UtcMonth,CosmicProjectionFunction.UtcDay,CosmicProjectionFunction.UtcDayOfYear,CosmicProjectionFunction.UtcHour,CosmicProjectionFunction.UtcMinute,CosmicProjectionFunction.UtcSecond,CosmicProjectionFunction.TextValueCase,CosmicProjectionFunction.Int32Affine,CosmicProjectionFunction.TextToInt32Case,CosmicProjectionFunction.DoubleAffine,CosmicProjectionFunction.Int64Affine,CosmicProjectionFunction.Int32ToTextCase);
+        CqlCapabilities.MetadataTypes.Select(type => type.ValueType).ToArray()).WithFunctions(CosmicProjectionFunction.Utf16Length,CosmicProjectionFunction.TextCoalesce,CosmicProjectionFunction.BooleanTextCase,CosmicProjectionFunction.Int32Coalesce,CosmicProjectionFunction.UtcYear,CosmicProjectionFunction.UtcMonth,CosmicProjectionFunction.UtcDay,CosmicProjectionFunction.UtcDayOfYear,CosmicProjectionFunction.UtcHour,CosmicProjectionFunction.UtcMinute,CosmicProjectionFunction.UtcSecond,CosmicProjectionFunction.TextValueCase,CosmicProjectionFunction.Int32Affine,CosmicProjectionFunction.TextToInt32Case,CosmicProjectionFunction.DoubleAffine,CosmicProjectionFunction.Int64Affine,CosmicProjectionFunction.Int32ToTextCase,CosmicProjectionFunction.UserFunction).WithTypeFragments().WithTypedExpressions(CqlCapabilities);
     public CosmicProjectionCapabilities ProjectionCapabilities => CqlProjectionCapabilities;
     public bool SupportsEntityProjection => true;
     public bool SupportsSetProjection => true;
@@ -44,7 +44,7 @@ public partial class MongoDBOASIS : ICosmicQueryEntityProjectionStorageProvider,
         CosmicProjectionPlan<T,TResult> plan,int maximumResults,int maximumPayloadBytes,CancellationToken cancellationToken,
         CosmicEntityProjectionPlan<T,TResult> entityProjection=null,
         CosmicSetProjectionPlan<T,TResult> setProjection=null,
-        Func<IClientSessionHandle,Func<AggregateOptions>,IReadOnlyList<CosmicProjectionRow>,CancellationToken,Task> selectedContinuation=null) where T:IHolon
+        Func<IClientSessionHandle,Func<AggregateOptions>,IReadOnlyList<CosmicProjectionRow>,CancellationToken,Task> selectedContinuation=null,MongoHeldTransactionCommands held=null) where T:IHolon
     {
         try
         {
@@ -79,7 +79,9 @@ public partial class MongoDBOASIS : ICosmicQueryEntityProjectionStorageProvider,
                 :translator.CompileProjection(plan.Query,maximumResults);
             if (!IsProviderActivated || _holonRepository is not HolonRepository repository)
                 return ProjectionCqlFailure("CQL_PROVIDER_NOT_READY", "Activate MongoDB before native projection execution.");
-            var rows = await repository.ExecuteNativeCqlProjectionAsync(command, plan.Query.Columns, maximumResults, maximumPayloadBytes, cancellationToken,selectedContinuation).ConfigureAwait(false);
+            if(held!=null&&!ReferenceEquals(repository,held.Repository))
+                return ProjectionCqlFailure("COSMIC_TRANSACTION_SOURCE_CHANGED","The captured MongoDB storage instance changed.");
+            var rows = await repository.ExecuteNativeCqlProjectionAsync(command, plan.Query.Columns, maximumResults, maximumPayloadBytes, cancellationToken,selectedContinuation,held?.Session,held?.Remaining()).ConfigureAwait(false);
             return new OASISResult<IReadOnlyList<CosmicProjectionRow>>(rows) { IsLoaded = true };
         }
         catch (System.IO.InvalidDataException cause) { return ProjectionCqlFailure("CQL_DATA_INVALID", cause.Message, cause); }

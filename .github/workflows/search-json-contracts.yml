@@ -1,0 +1,102 @@
+name: Typed search contract and shipping MCP compilation
+on:
+  workflow_call:
+    inputs:
+      source:
+        required: true
+        type: string
+      tariff_only:
+        required: false
+        type: boolean
+        default: false
+    secrets:
+      PRIVATE_SUBMODULE_PAT:
+        required: true
+permissions:
+  contents: read
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          ref: ${{ inputs.source }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Verify paired dependencies
+        id: pins
+        working-directory: OASIS
+        run: |
+          set -euo pipefail
+          python3 -B Scripts/validate_railway_dependency_manifest.py --require-gitlinks
+          grep -E "^(LIBRARIES_COMMIT|HOLOCHAIN_COMMIT)=[0-9a-f]{40}$" Docker/oasis-dependency-versions.env >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.pins.outputs.LIBRARIES_COMMIT }}
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: NextGenSoftware-Libraries
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.pins.outputs.HOLOCHAIN_COMMIT }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Verify typed JSON contract and actual MCP error
+        working-directory: OASIS
+        shell: pwsh
+        run: |
+          & Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner search-json-contracts-ci -Operation {
+            python3 -B Scripts/sync_railway_dependency_manifest.py --check-ref "${{ inputs.source }}"
+            if ($LASTEXITCODE) { throw 'Paired dependency pins differ.' }
+            if ('${{ inputs.tariff_only }}' -eq 'true') {
+              dotnet build Scripts/TestHosts/SearchTariffContracts/SearchTariffContracts.csproj -m:2 -nr:false -p:UseSharedCompilation=false
+              if ($LASTEXITCODE) { throw 'Actual Core Search tariff compilation failed.' }
+              New-Item -ItemType Directory -Force "$env:RUNNER_TEMP/search-json-contracts" | Out-Null
+              dotnet run --no-build --project Scripts/TestHosts/SearchTariffContracts/SearchTariffContracts.csproj | Tee-Object "$env:RUNNER_TEMP/search-json-contracts/contract.json"
+              if ($LASTEXITCODE) { throw 'Actual Search tariff startup contract failed.' }
+            } else {
+              dotnet build Scripts/TestHosts/SearchContracts/SearchContracts.csproj -m:2 -nr:false -p:UseSharedCompilation=false
+              if ($LASTEXITCODE) { throw 'Actual Core/MCP search contract compilation failed.' }
+              dotnet build "OASIS Architecture/NextGenSoftware.OASIS.API.Core/NextGenSoftware.OASIS.API.Core.csproj" -f netstandard2.1 -m:2 -nr:false -p:UseSharedCompilation=false
+              if ($LASTEXITCODE) { throw 'Portable Core search contract compilation failed.' }
+              New-Item -ItemType Directory -Force "$env:RUNNER_TEMP/search-json-contracts" | Out-Null
+              dotnet run --no-build --project Scripts/TestHosts/SearchContracts/SearchContracts.csproj | Tee-Object "$env:RUNNER_TEMP/search-json-contracts/contract.json"
+              if ($LASTEXITCODE) { throw 'Typed query/MCP error contract failed.' }
+            }
+          }
+      - name: Remove owned ignored compiler outputs
+        if: always()
+        working-directory: OASIS
+        shell: pwsh
+        run: |
+          & Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner search-json-contracts-cleanup-ci -Operation {
+            git clean -fdX
+            if ($LASTEXITCODE) { throw 'Owned root cleanup failed.' }
+            git submodule foreach --recursive git clean -fdX
+            if ($LASTEXITCODE) { throw 'Owned submodule cleanup failed.' }
+          }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: search-json-contracts
+          path: ${{ runner.temp }}/search-json-contracts/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Remove uploaded test receipt
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          target="$RUNNER_TEMP/search-json-contracts"
+          test "$(realpath -m "$target")" = "$(realpath "$RUNNER_TEMP")/search-json-contracts"
+          test ! -L "$target"
+          if test -d "$target"; then rm -r -- "$target"; fi
+          test ! -e "$target"

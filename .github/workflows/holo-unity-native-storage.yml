@@ -1,0 +1,102 @@
+name: Holo Unity actual constructor native storage
+on:
+  # Standalone runs publish the HYPERDRIVE_MATRIX line under this workflow's own name (track 5 matrix).
+  push:
+    branches: [Development, work/hd-matrix-wiring]
+    paths:
+      - '.github/workflows/holo-unity-native-storage.yml'
+      - 'Scripts/test_holonet_live_release.ps1'
+      - 'Providers/Shared/TestSupport/HyperDriveFeatureConformance.cs'
+      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.HoloOASIS/**'
+      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.HoloOASIS.Unity/**'
+      - 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.HoloOASIS.IntegrationTests/**'
+      - 'Scripts/TestHosts/run_holo_unity_native.py'
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      source:
+        required: true
+        type: string
+    secrets:
+      PRIVATE_SUBMODULE_PAT:
+        required: true
+permissions:
+  contents: read
+jobs:
+  storage:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          ref: ${{ inputs.source || github.sha }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Verify paired source and read sibling pins
+        id: pins
+        working-directory: OASIS
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -B Scripts/validate_railway_dependency_manifest.py --require-gitlinks
+          python -B Scripts/sync_railway_dependency_manifest.py --check-ref "$(git rev-parse HEAD)"
+          grep -E "^(LIBRARIES_COMMIT|HOLOCHAIN_COMMIT)=[0-9a-f]{40}$" Docker/oasis-dependency-versions.env >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.pins.outputs.LIBRARIES_COMMIT }}
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: NextGenSoftware-Libraries
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.pins.outputs.HOLOCHAIN_COMMIT }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Prepare exact owned conductor fixture and validate shipped hApp
+        working-directory: OASIS
+        shell: bash
+        run: python -B Scripts/TestHosts/run_holo_unity_native.py --prepare
+      - name: Run only the actual Unity constructor against the official conductor
+        working-directory: OASIS
+        shell: pwsh
+        env:
+          DOTNET_CLI_HOME: ${{ runner.temp }}/oasis-holo-unity-${{ github.run_id }}-${{ github.run_attempt }}/dotnet-home
+          NUGET_PACKAGES: ${{ runner.temp }}/oasis-holo-unity-${{ github.run_id }}-${{ github.run_attempt }}/nuget
+          NUGET_HTTP_CACHE_PATH: ${{ runner.temp }}/oasis-holo-unity-${{ github.run_id }}-${{ github.run_attempt }}/nuget-http
+          DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+          DOTNET_SKIP_FIRST_TIME_EXPERIENCE: '1'
+          DOTNET_GENERATE_ASPNET_CERTIFICATE: 'false'
+        run: |
+          $results = Join-Path $env:RUNNER_TEMP ("oasis-holo-unity-{0}-{1}/results" -f $env:GITHUB_RUN_ID,$env:GITHUB_RUN_ATTEMPT)
+          & Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner holo-unity-native-ci -Operation {
+            $client = '../holochain-client-csharp/NextGenSoftware.Holochain.HoloNET.Client.Tests/NextGenSoftware.Holochain.HoloNET.Client.Tests.csproj'
+            $project = 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.HoloOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.HoloOASIS.IntegrationTests.csproj'
+            $happ = 'Providers/Network/NextGenSoftware.OASIS.API.Providers.HoloOASIS/OASIS_hAPP/oasis.happ'
+            & Scripts/test_holonet_live_release.ps1 -Project $client -Happ $happ -ResultsDirectory $results -DesktopProject $project -HoloUnityConformance
+          }
+          python -B Scripts/TestHosts/run_holo_unity_native.py --verify
+          if ($LASTEXITCODE) { throw 'Actual Holo Unity native storage or teardown failed.' }
+      - name: Clean exact owned native runtime and build outputs
+        if: always()
+        working-directory: OASIS
+        shell: bash
+        run: python -B Scripts/TestHosts/run_holo_unity_native.py --cleanup
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: holo-unity-native-storage
+          path: holo-unity-native-receipt/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Remove uploaded compact receipt
+        if: always()
+        working-directory: OASIS
+        shell: bash
+        run: python -B Scripts/TestHosts/run_holo_unity_native.py --remove-receipt

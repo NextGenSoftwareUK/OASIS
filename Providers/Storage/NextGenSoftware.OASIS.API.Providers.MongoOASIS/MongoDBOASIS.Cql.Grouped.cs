@@ -68,10 +68,13 @@ public partial class MongoDBOASIS : ICosmicQueryGroupedStorageProvider
     public static CosmicGroupedCapabilities CqlGroupedCapabilities => GroupContract.Value;
     public CosmicGroupedCapabilities GroupedCapabilities => CqlGroupedCapabilities;
 
-    public async Task<OASISResult<IReadOnlyList<CosmicGroupedRow>>> ExecuteCosmicGroupedAsync<T, TKey, TResult>(
-        CosmicGroupedPlan<T, TKey, TResult> plan, int maximumGroups = 1000,
-        int maximumPayloadBytes = CosmicProjectionResults.MaximumPayloadLimit,
-        CancellationToken cancellationToken = default) where T : IHolon
+    public Task<OASISResult<IReadOnlyList<CosmicGroupedRow>>> ExecuteCosmicGroupedAsync<T,TKey,TResult>(
+        CosmicGroupedPlan<T,TKey,TResult> plan,int maximumGroups=1000,int maximumPayloadBytes=CosmicProjectionResults.MaximumPayloadLimit,
+        CancellationToken cancellationToken=default) where T:IHolon
+        =>ExecuteCqlGroupedAsync(plan,maximumGroups,maximumPayloadBytes,cancellationToken);
+    private async Task<OASISResult<IReadOnlyList<CosmicGroupedRow>>> ExecuteCqlGroupedAsync<T,TKey,TResult>(
+        CosmicGroupedPlan<T,TKey,TResult> plan,int maximumGroups,int maximumPayloadBytes,
+        CancellationToken cancellationToken,MongoHeldTransactionCommands held=null) where T:IHolon
     {
         try
         {
@@ -84,7 +87,8 @@ public partial class MongoDBOASIS : ICosmicQueryGroupedStorageProvider
             var command = new MongoCqlTranslator().CompileGrouped(plan.Query, maximumGroups);
             if (!IsProviderActivated || _holonRepository is not HolonRepository repository)
                 return GroupedCqlFailure("CQL_PROVIDER_NOT_READY", "Activate MongoDB before native grouping execution.");
-            var rows = await repository.ExecuteNativeCqlGroupedAsync(command, plan.Query, maximumGroups, maximumPayloadBytes, cancellationToken).ConfigureAwait(false);
+            if(held!=null&&!ReferenceEquals(repository,held.Repository))return GroupedCqlFailure("COSMIC_TRANSACTION_SOURCE_CHANGED","The captured MongoDB storage instance changed.");
+            var rows = await repository.ExecuteNativeCqlGroupedAsync(command, plan.Query, maximumGroups, maximumPayloadBytes, cancellationToken,held?.Session,held?.Remaining()).ConfigureAwait(false);
             return new OASISResult<IReadOnlyList<CosmicGroupedRow>>(rows) { IsLoaded = true };
         }
         catch (MongoCqlGroupedException cause) { return GroupedCqlFailure(cause.Code, cause.Message, cause); }

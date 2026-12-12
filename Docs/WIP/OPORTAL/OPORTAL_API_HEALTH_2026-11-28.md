@@ -1,0 +1,5 @@
+# API Health — accepted representative journey
+
+CI46173120072passed1/1 against shipping portaldevd81b1cf7and exact isolated native WEB4 image91b7c3c0/sourcebf5dd313. Actual HTTP200/status healthy and visible healthy/slow/latency card, seven configured service cards, explicit unavailable for two services blocked before dispatch, four unsupported production health routes, one bounded manual check and exactly two real WEB4 health replies. Explicit auto-poll then normal close resets poll/check controls. No fabricated HTTP body or shared/public backend probe. This qualifies service-health rendering, not all storage-provider health or hosted services.
+
+Artifact15274676711(6066B/SHAe3e67e3c2161e31d788f2376654367a3674d80c19c26a306ab5409013e79a351) inspected only in RAM; all5Startup cleanup flags true, APIexit0, package container absent. First46172571598observer mismatch also has all5cleanup flags true in artifact15274437491(4759B). Transparent proxy response URL required path-based observation; no shipping workaround. Earlier wallet/provider suites retained without replay.

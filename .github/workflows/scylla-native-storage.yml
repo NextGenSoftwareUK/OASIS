@@ -79,9 +79,9 @@ jobs:
           export OASIS_SCYLLA_CI_FIXTURE="$fixture"
           pwsh -NoProfile -Command '
             ./Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner CI-ScyllaDBStorage -Operation {
-              dotnet test "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.ScyllaDBOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.ScyllaDBOASIS.UnitTests.csproj" --filter "FullyQualifiedName~ScyllaDbSaveOwnershipTests" /m:2 /nr:false /p:UseSharedCompilation=false --logger "console;verbosity=normal"
+              dotnet test "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.ScyllaDBOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.ScyllaDBOASIS.UnitTests.csproj" --filter "FullyQualifiedName~ScyllaDbSaveOwnershipTests" /m:2 /nr:false /p:UseSharedCompilation=false --logger "console;verbosity=detailed"
               if ($LASTEXITCODE -ne 0) { throw "ScyllaDB write ownership verification failed." }
-              dotnet test "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.ScyllaDBOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.ScyllaDBOASIS.IntegrationTests.csproj" --filter "FullyQualifiedName~CoreStorageSuiteAgainstScylla" /p:ScyllaDirectStorageOnly=true /m:2 /nr:false /p:UseSharedCompilation=false --logger "console;verbosity=normal"
+              dotnet test "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.ScyllaDBOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.ScyllaDBOASIS.IntegrationTests.csproj" --filter "FullyQualifiedName~CoreStorageSuiteAgainstScylla" /p:ScyllaDirectStorageOnly=true /m:2 /nr:false /p:UseSharedCompilation=false --logger "console;verbosity=detailed"
               if ($LASTEXITCODE -ne 0) { throw "Native ScyllaDB storage verification failed." }
             }'
           for mode in async sync; do

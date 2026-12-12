@@ -2,7 +2,7 @@ name: Solr native storage lifecycle
 
 on:
   push:
-    branches: [work/blockstack-gaia]
+    branches: [Development]
     paths:
       - '.github/workflows/solr-native-storage.yml'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.SolrOASIS/**'
@@ -25,50 +25,12 @@ jobs:
       run:
         working-directory: OASIS
     steps:
-      - name: Resolve the Development baseline
-        id: baseline
-        shell: bash
-        working-directory: ${{ github.workspace }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          revision="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/Development" --jq .object.sha)"
-          [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
-          echo "revision=$revision" >> "$GITHUB_OUTPUT"
-          echo "Qualifying Solr on Development $revision"
-
-      - uses: actions/checkout@v7
-        with:
-          path: provider-source
-          persist-credentials: false
-
       - uses: actions/checkout@v7
         with:
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
-          ref: ${{ steps.baseline.outputs.revision }}
           path: OASIS
           submodules: recursive
           persist-credentials: false
-
-      - name: Apply the reviewed Solr storage scope
-        shell: bash
-        run: |
-          base=1c4d6109d47c3801663f7d35c7a628a27e44dec5
-          git -C ../provider-source fetch --no-tags --depth=1 origin "$base"
-          tests='Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.SolrOASIS.IntegrationTests'
-          for path in \
-            'Providers/Storage/NextGenSoftware.OASIS.API.Providers.SolrOASIS/SolrOASIS.cs' \
-            'Providers/Storage/NextGenSoftware.OASIS.API.Providers.SolrOASIS/SolrOASIS.Native.cs' \
-            "$tests/NextGenSoftware.OASIS.API.Providers.SolrOASIS.IntegrationTests.csproj" \
-            "$tests/SolrNativeStorageConformanceTests.cs"; do
-            current="$(git ls-tree HEAD -- "$path")"
-            reviewed="$(git -C ../provider-source ls-tree "$base" -- "$path")"
-            incoming="$(git -C ../provider-source ls-tree HEAD -- "$path")"
-            [[ -n "$incoming" && ( "$current" == "$reviewed" || "$current" == "$incoming" ) ]]
-            install -m 644 "../provider-source/$path" "$path"
-            git add -- "$path"
-          done
-          echo "Qualified input tree: $(git write-tree)"
 
       - name: Read the recorded Libraries revision
         id: dependencies
@@ -99,6 +61,9 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
+
+      - name: Run the Solr unit tests
+        run: dotnet test "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.SolrOASIS.UnitTests" --logger "console;verbosity=detailed" -m:2 -nr:false -p:UseSharedCompilation=false
 
       - name: Verify shared storage against Solr
         shell: bash
@@ -179,7 +144,7 @@ jobs:
             ./Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner CI-SolrNativeStorage -Operation {
               $project = "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.SolrOASIS.IntegrationTests"
               $filter = "FullyQualifiedName~SolrNativeStorageConformanceTests"
-              dotnet test $project --filter $filter --logger "trx;LogFileName=solr.trx" --results-directory $env:OASIS_SOLR_REPORT_DIRECTORY /m:2 /nr:false /p:UseSharedCompilation=false
+              dotnet test $project --filter $filter --logger "console;verbosity=detailed" --logger "trx;LogFileName=solr.trx" --results-directory $env:OASIS_SOLR_REPORT_DIRECTORY /m:2 /nr:false /p:UseSharedCompilation=false
               if ($LASTEXITCODE -ne 0) { throw "Solr native lifecycle checks failed." }
               [xml]$report = Get-Content -LiteralPath (Join-Path $env:OASIS_SOLR_REPORT_DIRECTORY "solr.trx") -Raw
               $counters = $report.SelectSingleNode("//*[local-name()=`"Counters`"]")

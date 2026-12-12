@@ -83,6 +83,25 @@ internal static class MongoNativeHolonHistory
         return distinct.OrderBy(record=>record.Version).ToArray();
     }
 
+    /// <summary>X08 retention: a replacement archive without the selected logical versions below current.
+    /// Existing evidence is validated first; kept entries stay byte-for-byte. Null when nothing is selected.</summary>
+    internal static (BsonDocument Archive,IReadOnlyList<int> Pruned,long Bytes)? Prune(BsonDocument document,ISet<int> versions)
+    {
+        var current=Current(document);
+        Read(document,requireUniqueLogicalVersions:false);
+        if(!document.TryGetValue(Field,out var archive))return null;
+        var kept=new BsonArray();var pruned=new List<int>();long bytes=0;
+        foreach(var entry in archive["records"].AsBsonArray)
+        {
+            var record=entry.AsBsonDocument.TryGetValue("bson",out var snapshot)?Current(snapshot.AsBsonDocument)
+                :StoredRecordJson.DeserializeStoredHolon(entry["json"].AsString);
+            if(record.Version<current.Version&&versions.Contains(record.Version)){pruned.Add(record.Version);bytes+=entry.AsBsonDocument.ToBson().LongLength;}
+            else kept.Add(entry);
+        }
+        if(pruned.Count==0)return null;
+        return (new BsonDocument{{"schema",archive["schema"].AsInt32},{"records",kept}},pruned.Distinct().OrderBy(version=>version).ToArray(),bytes);
+    }
+
     internal static void Stage(BsonDocument replacement,BsonDocument observed)
         =>Stage(replacement,observed,Current,StoredRecordJson.DeserializeStoredHolon);
 

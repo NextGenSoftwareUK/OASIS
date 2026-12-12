@@ -98,7 +98,8 @@ namespace NextGenSoftware.OASIS.API.Providers.PouchDBOASIS
         private async Task CreateIndexAsync(string db, string field)
         {
             var body = new { index = new { fields = new[] { field } } };
-            await _http.PostAsync($"{_base}/{db}/_index", Json(body));
+            using var response = await _http.PostAsync($"{_base}/{db}/_index", Json(body));
+            await EnsureSuccessAsync(response);
         }
 
         /// <summary>Gets the current _rev of a doc, or null if it doesn't exist.</summary>
@@ -217,6 +218,8 @@ namespace NextGenSoftware.OASIS.API.Providers.PouchDBOASIS
                 await CreateIndexAsync(DbDetails, "username");
                 await CreateIndexAsync(DbDetails, "email");
                 await CreateIndexAsync(DbHolons, "parentHolonId");
+                // CQL pages holons natively in _id order; Mango sorts only through an index on the sort field.
+                await CreateIndexAsync(DbHolons, "_id");
                 IsProviderActivated = true; result.Result = true; result.IsError = false; result.Message = "PouchDBOASIS activated.";
             }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"PouchDBOASIS: Error activating — {ex.Message}"); }

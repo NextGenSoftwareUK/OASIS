@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<osm version="0.6" generator="OASIS native qualification">
+  <!-- OpenStreetMap contributors, ODbL 1.0. Source: https://www.openstreetmap.org/node/26863444 -->
+  <node id="26863444" lat="47.1666716" lon="9.5608307" version="7" timestamp="2023-09-17T16:00:53Z">
+    <tag k="name" v="Kuhgrat"/>
+    <tag k="natural" v="peak"/>
+    <tag k="ele" v="2122"/>
+  </node>
+</osm>

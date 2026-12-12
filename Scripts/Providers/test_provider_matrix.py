@@ -89,25 +89,38 @@ class ProviderMatrixTests(unittest.TestCase):
 
     def test_complete_inventory_has_no_unclassified_provider_or_template(self):
         text=m.build();rows=[r for r in text.splitlines() if r.startswith('| [')]
-        self.assertEqual(229,len(rows));self.assertFalse(any('| Other / capability review |' in r for r in rows))
+        self.assertEqual(238,len(rows));self.assertFalse(any('| Other / capability review |' in r for r in rows))
         self.assertNotIn('[ProviderNameOASIS]',text)
+        for name in m.RETIRED: self.assertTrue(any(r.startswith('| ['+name+']') and '| Retired |' in r for r in rows), name)
         self.assertIn('capability-v1',text)
 
     def test_negative_sdk_review_requires_unchanged_complete_source(self):
-        for name,group in [('zkPassOASIS','Identity'),('HoloOASIS.Desktop','Network'),('Neo4jOASIS2','Storage')]:
+        import hashlib,json,tempfile
+        with tempfile.TemporaryDirectory(prefix='oasis-inventory-review-') as directory:
+            root=Path(directory);source=root/'Providers'/'Fixture'
+            source.mkdir(parents=True);code=source/'Fixture.cs'
+            original='public class Fixture {}\\n';code.write_text(original,encoding='utf-8')
+            audits=root/'audits'/'NativeEvidence';audits.mkdir(parents=True)
+            review={'providers':[{'provider':'Fixture','path':code.relative_to(root).as_posix(),
+                                 'sha256':hashlib.sha256(code.read_bytes()).hexdigest()}]}
+            (audits/'map-facade-source-review.json').write_text(json.dumps(review),encoding='utf-8')
+            (audits/'remaining-adapter-source-review.json').write_text('{"providers":[]}',encoding='utf-8')
+            project=source/'Fixture.csproj'
+            with patch.object(m,'ROOT',root),patch.object(m,'DEST',audits.parent):
+                self.assertIsNotNone(m.reviewed_sdk_gap('Fixture',project))
+                code.write_text(original+'// changed',encoding='utf-8')
+                self.assertIsNone(m.reviewed_sdk_gap('Fixture',project))
+                code.write_text(original,encoding='utf-8')
+                (source/'Added.cs').write_text('public class Added {}',encoding='utf-8')
+                self.assertIsNone(m.reviewed_sdk_gap('Fixture',project))
+
+    def test_current_map_and_alias_clients_supersede_old_negative_reviews(self):
+        for name,group,client in [('GoogleMapsOASIS','Maps','HTTP API client'),
+                                  ('HEREMapsOASIS','Maps','HTTP API client'),
+                                  ('Neo4jOASIS2','Storage','Neo4j.Driver')]:
             project=m.ROOT/'Providers'/group/('NextGenSoftware.OASIS.API.Providers.'+name)/('NextGenSoftware.OASIS.API.Providers.'+name+'.csproj')
-            self.assertIsNotNone(m.reviewed_sdk_gap(name,project))
-            self.assertEqual([],m.sdk_evidence(project))
-        polygon=m.ROOT/'Providers/Identity/NextGenSoftware.OASIS.API.Providers.PolygonIDOASIS/NextGenSoftware.OASIS.API.Providers.PolygonIDOASIS.csproj'
-        self.assertIsNone(m.reviewed_sdk_gap('PolygonIDOASIS',polygon))
-        self.assertIn('HTTP API client',m.sdk_evidence(polygon))
-        project=m.ROOT/'Providers/Maps/NextGenSoftware.OASIS.API.Providers.GoogleMapsOASIS/NextGenSoftware.OASIS.API.Providers.GoogleMapsOASIS.csproj'
-        self.assertIsNotNone(m.reviewed_sdk_gap('GoogleMapsOASIS',project))
-        with patch.object(m,'source_files',return_value=iter([])):
-            self.assertIsNone(m.reviewed_sdk_gap('GoogleMapsOASIS',project))
-        class ChangedHash:
-            def hexdigest(self):return 'changed'
-        with patch.object(m.hashlib,'sha256',return_value=ChangedHash()):
-            self.assertIsNone(m.reviewed_sdk_gap('GoogleMapsOASIS',project))
+            with self.subTest(provider=name):
+                if name!='Neo4jOASIS2':self.assertIsNone(m.reviewed_sdk_gap(name,project))
+                self.assertIn(client,m.sdk_evidence(project))
 
 if __name__=='__main__':unittest.main()

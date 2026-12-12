@@ -1,0 +1,230 @@
+{
+  "source": "b4177449a47e2a788fc96505bd46e5ed8f2f8583",
+  "core": "25bd64bdbcdaa98b31cb10484f0328c2cdb1d9e2",
+  "held": {
+    "run": 46162299100,
+    "artifact": 15269479000,
+    "sha256": "d751a9c16dcecba03a343c16f3095175f130113eb9b06f592249269a681ce916",
+    "entries": 11,
+    "reports": {
+      "MongoDBOASIS-held-owned-preparation-native.json": 7,
+      "MongoDBOASIS-held-transaction-native.json": 11,
+      "MongoDBOASIS-held-owner-mixed-uow-native.json": 26,
+      "Neo4jOASIS-held-owned-preparation-native.json": 7,
+      "Neo4jOASIS-held-owner-mixed-uow-native.json": 26,
+      "Neo4jOASIS-held-transaction-native.json": 11,
+      "SQLLiteDBOASIS-held-owned-preparation-native.json": 7,
+      "SQLLiteDBOASIS-held-owner-mixed-uow-native.json": 26,
+      "SQLLiteDBOASIS-held-transaction-native.json": 11
+    },
+    "source": {
+      "source": "b4177449a47e2a788fc96505bd46e5ed8f2f8583",
+      "core": "25bd64bdbcdaa98b31cb10484f0328c2cdb1d9e2",
+      "heldNativeProviders": [
+        "MongoDBOASIS",
+        "SQLLiteDBOASIS",
+        "Neo4jOASIS"
+      ],
+      "heldProviderDone": 3,
+      "heldProviderTotal": 3,
+      "nativePassed": 9,
+      "ownedPreparationNativeVerified": true,
+      "privateAuthorityReadsEnlisted": true,
+      "provisionalKernelOnly": true,
+      "publicSessionOwnedWriteEnlistmentComplete": false,
+      "fullO03Complete": false,
+      "actualWeb4Compiled": true,
+      "ownedFixturesAbsent": true,
+      "sharedDatabaseCalls": 0,
+      "deployed": false
+    },
+    "timingsMilliseconds": {
+      "MongoDBOASIS": {
+        "held-create-stage": 45,
+        "held-read-own-create": 3,
+        "held-outside-before-commit": 2,
+        "held-private-authority-create": 1,
+        "held-update-stage": 13,
+        "held-read-own-update": 2,
+        "held-commit": 4,
+        "held-outside-after-commit": 4,
+        "held-key-after-commit": 2,
+        "held-rollback-stage": 8,
+        "held-read-before-rollback": 2,
+        "held-rollback": 0,
+        "held-outside-after-rollback": 1,
+        "held-key-after-rollback": 0,
+        "held-foreign": 0,
+        "held-private-authority-foreign": 0,
+        "held-private-authority-missing": 0,
+        "held-foreign-rollback": 0,
+        "held-delete-stage": 5,
+        "held-delete-commit": 2,
+        "held-key-after-delete": 1
+      },
+      "Neo4jOASIS": {
+        "held-create-stage": 249,
+        "held-read-own-create": 90,
+        "held-outside-before-commit": 6,
+        "held-private-authority-create": 100,
+        "held-update-stage": 47,
+        "held-read-own-update": 2,
+        "held-commit": 5,
+        "held-outside-after-commit": 7,
+        "held-key-after-commit": 18,
+        "held-rollback-stage": 24,
+        "held-read-before-rollback": 3,
+        "held-rollback": 0,
+        "held-outside-after-rollback": 5,
+        "held-key-after-rollback": 2,
+        "held-foreign": 1,
+        "held-private-authority-foreign": 83,
+        "held-private-authority-missing": 2,
+        "held-foreign-rollback": 1,
+        "held-delete-stage": 62,
+        "held-delete-commit": 4,
+        "held-key-after-delete": 2
+      },
+      "SQLLiteDBOASIS": {
+        "held-create-stage": 5,
+        "held-read-own-create": 1,
+        "held-outside-before-commit": 1,
+        "held-private-authority-create": 0,
+        "held-update-stage": 3,
+        "held-read-own-update": 0,
+        "held-commit": 1,
+        "held-outside-after-commit": 1,
+        "held-key-after-commit": 2,
+        "held-rollback-stage": 3,
+        "held-read-before-rollback": 0,
+        "held-rollback": 0,
+        "held-outside-after-rollback": 0,
+        "held-key-after-rollback": 1,
+        "held-foreign": 0,
+        "held-private-authority-foreign": 0,
+        "held-private-authority-missing": 0,
+        "held-foreign-rollback": 0,
+        "held-delete-stage": 3,
+        "held-delete-commit": 2,
+        "held-key-after-delete": 0
+      }
+    }
+  },
+  "paired": {
+    "run": 46162299197,
+    "artifact": 15270562762,
+    "sha256": "8cdfe6b55ec00c95d0cefa81e972128976c3c8967e720a253b6c49c8932281e2",
+    "entries": 18,
+    "reports": {
+      "MongoDBOASIS-projected-tuple-set-native.json": 4,
+      "MongoDBOASIS-recursive-selected-set-native.json": 27,
+      "MongoDBOASIS-recursive-entity-set-native.json": 14,
+      "MongoDBOASIS-recursive-set-http-native.json": 14,
+      "MongoDBOASIS-set-publication-count-native.json": 8,
+      "Neo4jOASIS-projected-tuple-set-native.json": 4,
+      "Neo4jOASIS-recursive-entity-set-native.json": 14,
+      "Neo4jOASIS-recursive-selected-set-native.json": 27,
+      "Neo4jOASIS-recursive-set-http-native.json": 14,
+      "Neo4jOASIS-set-publication-count-native.json": 8,
+      "SQLLiteDBOASIS-projected-tuple-set-native.json": 4,
+      "SQLLiteDBOASIS-recursive-entity-set-native.json": 14,
+      "SQLLiteDBOASIS-recursive-selected-set-native.json": 27,
+      "SQLLiteDBOASIS-recursive-set-http-native.json": 14,
+      "SQLLiteDBOASIS-set-publication-count-native.json": 8
+    },
+    "trx": {
+      "recursive-selected-set-native.trx": 15,
+      "recursive-set-compiler.trx": 20
+    },
+    "source": {
+      "source": "b4177449a47e2a788fc96505bd46e5ed8f2f8583",
+      "core": "25bd64bdbcdaa98b31cb10484f0328c2cdb1d9e2",
+      "compilerPassed": 20,
+      "nativeIdentitySelectedOperandProviders": [
+        "MongoDBOASIS",
+        "SQLLiteDBOASIS",
+        "Neo4jOASIS"
+      ],
+      "nativeIdentityInputHttpVerified": true,
+      "serverSqlIdentityInputsVerified": true,
+      "shippingSqlEndpointVerified": true,
+      "serverSqlEntityInputsVerified": true,
+      "nativeEntityInputHttpVerified": true,
+      "nativeEntityStageSelectedOperandsVerified": true,
+      "serverSqlSelectedValueCountsVerified": true,
+      "serverSqlSelectedSetExtremaVerified": true,
+      "typedViewsFeedFurtherNativeSetsVerified": true,
+      "typedViewScalarAndElementTerminalsVerified": true,
+      "nativePassed": 15,
+      "serverSqlSelectedSetSumAverageVerified": true,
+      "nativeRecursiveSetHttpVerified": true,
+      "nativeSetPublicationCountsVerified": true,
+      "nativeRecursiveEntitySetProviders": [
+        "MongoDBOASIS",
+        "SQLLiteDBOASIS",
+        "Neo4jOASIS"
+      ],
+      "nativeRecursiveSelectedSetProviders": [
+        "MongoDBOASIS",
+        "SQLLiteDBOASIS",
+        "Neo4jOASIS"
+      ],
+      "typedFinalSetSelectionVerified": true,
+      "nativeSelectedSetSumAverageVerified": true,
+      "nativeNumericRepresentativeDomains": [
+        "Int32Sum",
+        "Int32DoubleAverage"
+      ],
+      "nativeSelectedSetCountVerified": true,
+      "nativeSelectedSetScalarExtremaVerified": true,
+      "nestedVisibleOutputBindingsVerified": true,
+      "fullSetParentsComplete": true,
+      "completedSetParentRows": [
+        "Q50",
+        "Q51",
+        "Q53",
+        "Q54"
+      ],
+      "actualWeb4Compiled": true,
+      "ownedFixturesAbsent": true,
+      "sharedDatabaseCalls": 0,
+      "deployed": false
+    },
+    "entityTimingsMilliseconds": {
+      "MongoDBOASIS": {
+        "ordinary-entity-selected-control": 30,
+        "entity-selections-feed-native-sets": 70,
+        "entity-selected-foreign": 21,
+        "entity-source-bound-before-empty-set": 10,
+        "identity-selected-ordinary-control": 39,
+        "identity-selected-feed-native-sets": 101,
+        "identity-selected-foreign": 29,
+        "identity-source-bound-before-empty": 5
+      },
+      "Neo4jOASIS": {
+        "ordinary-entity-selected-control": 559,
+        "entity-selections-feed-native-sets": 1701,
+        "entity-selected-foreign": 877,
+        "entity-source-bound-before-empty-set": 849,
+        "identity-selected-ordinary-control": 502,
+        "identity-selected-feed-native-sets": 1939,
+        "identity-selected-foreign": 1061,
+        "identity-source-bound-before-empty": 856
+      },
+      "SQLLiteDBOASIS": {
+        "ordinary-entity-selected-control": 18,
+        "entity-selections-feed-native-sets": 33,
+        "entity-selected-foreign": 7,
+        "entity-source-bound-before-empty-set": 7,
+        "identity-selected-ordinary-control": 24,
+        "identity-selected-feed-native-sets": 62,
+        "identity-selected-foreign": 12,
+        "identity-source-bound-before-empty": 7
+      }
+    }
+  },
+  "mainDone": 148,
+  "mainTotal": 168,
+  "fullO03Complete": false,
+  "deployed": false
+}

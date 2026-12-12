@@ -1,0 +1,45 @@
+{
+  "date": "2026-11-28",
+  "source": "6ad1988966ee1b08d4b09ef1b3e1d49c5265bc34",
+  "core": "e1e8e90a63bdf35442ec0f8210aab3f84c73d30a",
+  "integratedCore": "eba66ebad681d69d0ee2db34ea07ff2f655a8d14",
+  "preservedPeerCore": "7a688c64549523ddd7aa225ae67b8491abb21e20",
+  "portal": "9dcdeefc1bcc1eea6d8aa44d7b7dbc8471b6c584",
+  "image": "sha256:8b34f2bb4a34fb1d7a8b114e3b021db84e3d2d756f499bf865d010bbc62b659c",
+  "run": 46167179266,
+  "done": 1,
+  "total": 1,
+  "checks": {
+    "actualBrowser": true,
+    "actualDeliveredSdk": true,
+    "realSolnetKeyGeneration": true,
+    "realMongoPersistence": true,
+    "unsupportedProviderCannotAddWallet": true,
+    "independentReadback": true,
+    "normalClose": true
+  },
+  "artifact": {
+    "id": 15271889114,
+    "bytes": 6059,
+    "sha256": "de8a6187dfb734167bd9247ae8d7c38c0f20c627d70180904c4c6fcf89f807fc"
+  },
+  "cleanup": {
+    "ownedContainersAbsent": true,
+    "ownedNetworkAbsent": true,
+    "ephemeralDatabaseVolumesRemoved": true,
+    "web5ProcessStopped": true,
+    "web5DnaAbsent": true
+  },
+  "nativeRpcOrMoneyTransfer": false,
+  "hosted": false,
+  "allWalletInterfacesAccepted": false,
+  "sourceContracts": {
+    "run": 46164766014,
+    "done": 2,
+    "total": 2,
+    "skipped": 0,
+    "providerMocks": false,
+    "backendCalls": 0,
+    "ownedCleanup": true
+  }
+}

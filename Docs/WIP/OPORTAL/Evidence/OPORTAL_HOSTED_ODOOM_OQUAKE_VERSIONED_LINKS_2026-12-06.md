@@ -1,0 +1,3 @@
+# Hosted Developer Portal versioned ODOOM and OQUAKE links — 6 December 2026
+
+Mike (GPT) clicked the two exact visible GitHub release links from the signed-out hosted Developer Portal. Chromium opened and confirmed the published heading for ODOOM v1.0.0 Alpha and OQUAKE v1.0.0 Alpha. These checks follow the versioned release buttons. The Latest release redirects have separate receipts. [Hosted CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47613915109) [ODOOM release](https://github.com/NextGenSoftwareUK/ODOOM/releases/tag/ODOOM_v.1.0.0_ALPHA) [OQUAKE release](https://github.com/NextGenSoftwareUK/OQUAKE/releases/tag/OQUAKE_v1.0.0_ALPHA)

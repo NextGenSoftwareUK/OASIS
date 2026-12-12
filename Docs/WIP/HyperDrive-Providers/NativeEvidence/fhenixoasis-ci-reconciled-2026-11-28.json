@@ -1,0 +1,41 @@
+{
+  "provider": "FhenixOASIS",
+  "suite": "core-storage-v2",
+  "mode": "native",
+  "run": 45528939313,
+  "url": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/45528939313",
+  "job": "storage",
+  "jobId": 138919135105,
+  "source": "6961e8d6f8e295226aac97d4f4aa17594f785a50",
+  "providerPath": "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.FhenixOASIS",
+  "providerTree": "93903759e0f565fa77019b77d6c3de826fcfc889",
+  "currentParent": "bc170cb6941995c364d84acf73d40c8bfbf6e3c4",
+  "currentProviderTree": "93903759e0f565fa77019b77d6c3de826fcfc889",
+  "sync": 26,
+  "async": 26,
+  "conclusion": "success",
+  "workflow": ".github/workflows/evm-native-storage.yml",
+  "workflowSha256": "9fdb519edf812f9f609d4c0313492f52bb16de81adc0ca24fe41340f34fff2b9",
+  "assertions": {
+    "syncChecks": 26,
+    "asyncChecks": 26,
+    "fixtureCleanupComplete": true,
+    "totalTestCasesPassed": 32,
+    "totalTestCasesSkipped": 0
+  },
+  "evidence": "Original successful GitHub job, immutable source assertions and selected retained log facts; compact CI receipt, not a raw case report. No backend execution or new provider credit.",
+  "scope": "Historical shipping EVM adapter on local Hardhat1337, not product-native L2/client consensus or public-network writes. All32cases passed(16providers x2modes); each invokes canonical26-check suite. No backend rerun/new provider credit.",
+  "providerTreeUnchanged": true,
+  "nativeFactoryName": "FhenixOASIS",
+  "logSha256": "e8072921dc9e3e85b5c617a9132f9e46826f6791d378643409e767a5e5d34064",
+  "retainedLogFacts": [
+    "storage\tUNKNOWN STEP\t2026-11-25T03:08:59.1311182Z Passed!  - Failed:     0, Passed:    32, Skipped:     0, Total:    32, Duration: 9 s - NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS.UnitTests.dll (net10.0)"
+  ],
+  "assertionSource": {
+    "path": "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS.UnitTests/EvmStorageConformanceTests.cs",
+    "sha256": "115532a743f5e569a4be4dc9bb7e39684c5afd2ee432989aea68280077c7580b",
+    "sharedSuiteSha256": "ee8134ee92e23ce0b3f338ef0b3f0c573669f858aed112b6f71507c1c5815cb2",
+    "runnerSha256": "7ad7b2a3d2c837bb2f9d75654ab6c9e212a3754ad3c012a143e039b9d8666293"
+  },
+  "cleanup": "Original shared suite marks logical fixtures clean on successful completion and runner finally destroys its RPC client and closes the owned server. Original workflow does not explicitly remove npm/build/report outputs or publish physical-absence receipts; those limits are retained, not invented as successful cleanup. Reconciliation creates no local runtime/download/results."
+}

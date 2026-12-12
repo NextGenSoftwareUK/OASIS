@@ -39,7 +39,7 @@ The WEB5 STAR API provides advanced functionality for building immersive metaver
 
 [View WEB5 STAR API Documentation →](WEB5%20STAR%20API/README.md)
 
-### [WEB6 OASIS AI API](../../WEB6/README.md) *(Live — July 2026)*
+### WEB6 OASIS AI API *(Live — July 2026)*
 
 The WEB6 OASIS AI API is the Intelligence Layer that supercharges every application built on WEB4 and WEB5 with production-grade AI capabilities:
 
@@ -50,8 +50,8 @@ The WEB6 OASIS AI API is the Intelligence Layer that supercharges every applicat
 - **26+ AI Providers** - OpenAI, Anthropic, Google Gemini, Groq, Mistral, Cohere, xAI, Ollama, HuggingFace, DeepSeek, AWS Bedrock, Azure, Replicate, Bittensor, GaiaNet, StabilityAI, and more — one unified API
 - **DID/Verifiable Credentials** - W3C DID (did:key, did:web, did:ethr, did:ion), HMAC-SHA256 proof, Universal Resolver
 - **BudgetGuard** - Per-dispatch cost and token caps enforced before any API call
-- **508 MCP tools** — the largest production MCP surface area of any AI platform
-- **REST API v2**: 56 endpoints · Swagger at `https://api.web6.oasisomniverse.one/swagger`
+- **531 MCP tools** — the largest production MCP surface area of any AI platform
+- **REST API v2**: 123 endpoints · Swagger at `https://api.web6.oasisomniverse.one/swagger`
 - **npm**: `@oasisomniverse/web6-api` (v2.0.0 — 14 modules, 40 operations)
 
 [**Start here → WEB6 Getting Started Guide**](WEB6/WEB6-Getting-Started-Guide.md)

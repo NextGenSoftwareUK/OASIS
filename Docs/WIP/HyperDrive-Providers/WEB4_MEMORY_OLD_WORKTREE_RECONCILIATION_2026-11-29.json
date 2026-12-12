@@ -1,0 +1,44 @@
+{
+  "date": "2026-11-29",
+  "checkout": "C:/Source/OASIS2/.claude/worktrees/web4-memory-654103",
+  "originalHead": "71656b6312a39847400b69ad7983afe80e0a160f",
+  "implementationAlreadyIntegratedAs": "094477f302f7d91e902a9524b17a66d0ba5c907b",
+  "comparedDevelopment": "475f224d5596e3f80cbdba53a7484e3c1be58ecd",
+  "review": {
+    "lastCommitFiles": 24,
+    "additionalEarlierFile": "Docker/Dockerfile.web4",
+    "byteIdenticalSourceFiles": [
+      "Docker/Dockerfile.web4",
+      "Docker/host-sandbox-ipfs.cjs",
+      "Docker/host-sandbox-ondemand.cjs",
+      "OASIS Architecture/NextGenSoftware.OASIS.API.DNA/OASISDNA.cs",
+      "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Controllers/CqlSidecarsController.cs",
+      "Scripts/Sandbox/test_on_demand_sidecars.cjs"
+    ],
+    "newerAcceptedSourceRetained": {
+      "CqlSandboxSidecar.cs": "Deferred-source status cache and real-query activation remain current.",
+      "CqlV1Providers.cs": "Deferred read activation and bounded shared BootLoader registration lane remain current."
+    },
+    "selectedSidecarSettingsEqualAcrossJsonCopies": 16,
+    "settingsSelected": [
+      "Sidecars.OnDemand",
+      "Sidecars.IdleMinutes",
+      "Sidecars.AlwaysOn"
+    ],
+    "configurationChanges": 0,
+    "deployedConfigurationReadsOrWrites": 0,
+    "oldCurrentStatusPreservation": "Original memory status, CQL text route status and CQL guide archived verbatim; current documents retained."
+  },
+  "originalHistoryPreservedAt": "work/gpt-preserved-web4-memory-history",
+  "shippingCodeChanged": false,
+  "backendRetests": 0,
+  "submodules": "Read-only unpublished branch inspection returned no unique local private commits.",
+  "inventory": {
+    "files": 16480,
+    "logicalMiB": 677.06,
+    "protectedFiles": 146,
+    "protectedMiB": 5.82
+  },
+  "removal": "pending verified Development history batch and local protected-file preservation",
+  "scope": "History reconciliation only, not a new live-sidecar/IPFS/SOLID/Holochain acceptance claim."
+}

@@ -2,6 +2,12 @@
 
 WEB4 is the only subscription, quota, budget and usage-ledger authority for WEB5–WEB10. See the [protocol and sequence diagram](../../../WIP/Subscriptions/WEB4_SUBSCRIPTION_USAGE_LEDGER.md) and [deployment/recovery runbook](../../../WIP/Subscriptions/WEB4_SUBSCRIPTION_USAGE_OPERATIONS.md).
 
+## Recover an unfinished checkout
+
+Use `GET /api/subscription/checkout/pending` to list the signed-in owner's unfinished attempts. Follow the response's reconciliation link for the existing operation. An unresolved attempt may not yet have a Stripe session. Cancellation requires an existing session.
+
+When Stripe is unconfigured, checkout session status, reconciliation, and cancellation that require Stripe return HTTP 503 with `CHECKOUT_PROVIDER_UNAVAILABLE`. The operation stays pending so the owner can review the original attempt later. Web4 checks reconciliation and cancellation ownership before checking whether Stripe is configured.
+
 ## Usage protocol
 
 All paths below are relative to `/api/subscription`. Public clients use the consuming service with a validated bearer and stable `Idempotency-Key`; only trusted consuming services call WEB4's mutating protocol directly.
@@ -140,7 +146,7 @@ An administrator links one or more avatars (at most 10) to an app account: `POST
 |---|---|
 | `GET /api/subscription/app-owner/apps` | The apps I own. |
 | `GET /api/subscription/app-owner/{appId}/usage` | Pool size, used this month and today, daily series, which people used what (usernames resolved, no content) and the app's alerts. Anyone who does not own the app gets 403. |
-| `GET` / `POST /api/subscription/app-owner/{appId}/settings` | This app's own choices (see overrides below): `ownerViewEnabled`, `warningsEnabled`, `accessLogEnabled`, `sealedHistoryEnabled` (seal every version saved through the app), `versionPurgeEnabled` and `versionPurgeDays` (purge earlier versions of the app's deleted data after 0 to 3650 days; empty = follow the node default of 30). A call replaces ALL overrides, so send every field; null means follow the default. A days value outside 0 to 3650 is rejected with 400 and nothing is saved. Audited. |
+| `GET` / `POST /api/subscription/app-owner/{appId}/settings` | This app's own choices (see overrides below): `ownerViewEnabled`, `warningsEnabled`, `accessLogEnabled`, `sealedHistoryEnabled` (seal every version saved through the app), `versionPurgeEnabled` and `versionPurgeDays` (purge earlier versions of the app's deleted data after 0 to 3650 days). GET returns the active node policy in `nodeDefaults`: `sealedHistoryAvailable`, `versionPurgeAvailable`, and `versionPurgeAfterDays` (the inherited retention period). Supply at least one setting. Omitted fields keep their saved values. Set a field to `null` to restore inheritance. A days value outside 0 to 3650 is rejected with 400 and nothing is saved. Audited. |
 | `GET` / `POST /api/subscription/app-owner/{appId}/notifications` | The owner's warning thresholds. |
 
 ### Warnings

@@ -17,6 +17,17 @@ public partial class HolonRepository
     internal MongoHolonReplicationOutbox CaptureReplicationOutbox()=>new(_dbContext);
     internal MongoHolonReplicationOutbox CaptureReplicationOutbox(CosmicStorageIdentity expectedSource)=>new(_dbContext,expectedSource);
 
+    // Catalog discovery uses the already captured repository database, then native
+    // collectionUUID admission on the SAME held transaction acquires the namespace
+    // and rejects a raced drop/recreate. listCollections itself is not transactional.
+    internal async Task<CosmicStorageIdentity> ReadHeldStorageIdentityAsync(IClientSessionHandle session,CancellationToken token)
+    {
+        var identity=await CaptureStorageIdentityAsync(token).ConfigureAwait(false);
+        await ValidateReplicaStorageBindingAsync(NativeTransactionDatabase,session,identity,token,
+            "COSMIC_TRANSACTION_STORAGE_BINDING").ConfigureAwait(false);
+        return identity;
+    }
+
     internal async Task<CosmicStorageIdentity> CaptureStorageIdentityAsync(CancellationToken cancellationToken)
     {
         // Capture the same native handle that owns repository operations. Public

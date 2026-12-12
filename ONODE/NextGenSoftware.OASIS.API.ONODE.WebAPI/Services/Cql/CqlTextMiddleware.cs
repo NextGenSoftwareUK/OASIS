@@ -101,8 +101,8 @@ public sealed class CqlTextMiddleware
         if (mapping != null && (!Guid.TryParseExact(mapping, "D", out var mappingId) || mappingId == Guid.Empty
                 || provider is not ("MongoDBOASIS" or "SQLLiteDBOASIS" or "Neo4jOASIS")))
             return CqlTextOutcome.Fail(400, "CQL_REQUEST_INVALID", "A saved virtual mapping needs its ID and MongoDBOASIS, SQLLiteDBOASIS or Neo4jOASIS as provider.");
-        if (publicExample && string.IsNullOrEmpty(provider))
-            return CqlTextOutcome.Fail(400, "CQL_REQUEST_INVALID", "A public example needs its provider.");
+        if (publicExample && (string.IsNullOrEmpty(provider) || mapping != null))
+            return CqlTextOutcome.Fail(400, "CQL_REQUEST_INVALID", "A public example needs its provider and cannot select a saved virtual mapping.");
         // The provider only narrows drafting for a mapping or a public example.
         var only = mapping != null || publicExample ? provider : null;
 
@@ -118,6 +118,9 @@ public sealed class CqlTextMiddleware
         {
             var started = System.Diagnostics.Stopwatch.GetTimestamp();
             var query = compiler.Compile(drafted.Sql, null, sources);
+            if (publicExample && !compiler.MatchesPublicExample(query, sources, provider))
+                return CqlTextOutcome.Fail(422, "CQL_ASK_UNSUPPORTED",
+                    "The draft did not preserve the reviewed public example. Nothing was run.");
             var parsed = Elapsed(started);
             var used = query.Body.TryGetProperty("virtualMappingId", out var value) ? value.GetString()?.ToLowerInvariant() : null;
             if (used != mapping || mapping != null && query.Body.GetProperty("provider").GetString() != provider)

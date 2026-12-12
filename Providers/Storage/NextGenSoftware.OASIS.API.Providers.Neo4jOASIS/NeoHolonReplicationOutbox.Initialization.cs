@@ -28,9 +28,8 @@ public sealed partial class NeoHolonReplicationOutbox
             if(rows.Count!=1)throw new InvalidDataException("Reviewed source obligation is missing or ambiguous.");
             var row=rows[0]["o"].As<INode>();var observed=ValidateRow(row);ValidatePayload(row,observed.Operation);
             var original=CommittedHolonReplicaPayload.Read(Text(row,"PayloadJson"));
-            var baseline=new CommittedHolonReplicaRequest(intent.InitializationOperationId,original.SourceId,original.SourceAuthority,
-                original.ActorId,original.Operation,original.Roots,original.SaveChildren,original.Recursive,original.MaxChildDepth);
-            var plan=CommittedHolonReplicaPlan.CreateInitialBaseline(baseline,outcome.TargetAuthority);
+            var baseline=CommittedHolonReplicaPlan.CreateInitialBaselineRequest(original,intent.InitializationOperationId,Text(row,"TargetId"));
+            var plan=CommittedHolonReplicaPlan.ReviewInitialBaseline(baseline,outcome.TargetAuthority);
             if(observed.Operation!=intent.SourceOperationId || observed.Attempts!=intent.AttemptCount
                 || Text(row,"PayloadDigest")!=intent.SourcePayloadDigest || plan.Fingerprint!=intent.BaselineFingerprint)
                 throw new InvalidDataException("Source obligation differs from reviewed baseline intent.");

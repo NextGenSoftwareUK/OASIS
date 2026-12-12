@@ -1,0 +1,44 @@
+{
+  "provider": "ImmutableZkEVMOASIS",
+  "suite": "core-storage-v2",
+  "mode": "native",
+  "run": 45721795530,
+  "url": "https://github.com/NextGenSoftwareUK/OASIS/actions/runs/45721795530",
+  "source": "49f2b865d8030eef30c86605183afd4a3ba52926",
+  "workflow": ".github/workflows/evm-native-storage.yml",
+  "workflowSha256": "b1368f6a2b199034ad0c64b6db69bfb4fe3bc22082cc72194944f1f0e90dde04",
+  "jobs": [
+    {
+      "conclusion": "success",
+      "id": 139581704277,
+      "name": "storage"
+    }
+  ],
+  "sync": 26,
+  "async": 26,
+  "conclusion": "success",
+  "providerPath": "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.ImmutableZkEVMOASIS",
+  "providerTree": "c517621ab6c5f1098e73c21a7774c8121c2e1054",
+  "currentParent": "76589b623dce004b10c9ff1380da2d99cdc293b6",
+  "currentProviderTree": "c517621ab6c5f1098e73c21a7774c8121c2e1054",
+  "assertions": {
+    "totalCasesPassed": 36,
+    "totalCasesSkipped": 0,
+    "syncChecks": 26,
+    "asyncChecks": 26,
+    "fixtureCleanupComplete": true,
+    "genuineExplicitProviderFactory": true
+  },
+  "assertionSource": {
+    "path": "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS.UnitTests/EvmStorageConformanceTests.cs",
+    "sha256": "e587df04a6a9781f30f6c84a3de545be0387243d67ab4c942115de2f22f2b4eb",
+    "sharedSuiteSha256": "ee8134ee92e23ce0b3f338ef0b3f0c573669f858aed112b6f71507c1c5815cb2"
+  },
+  "logSha256": "4ef32bd961787298640d07bb5a647d6a00f03efcf3a47f0579e689fc7bd58522",
+  "retainedLogFacts": [
+    "storage\tUNKNOWN STEP\t2026-11-25T23:39:20.2947291Z Passed!  - Failed:     0, Passed:    36, Skipped:     0, Total:    36, Duration: 14 s - NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS.UnitTests.dll (net10.0)"
+  ],
+  "scope": "Historical actual shipping EVM adapter on local Hardhat, not product-specific consensus or hosted/public writes. Current graph and broader interfaces remain separate.",
+  "cleanup": "Canonical suite success marks logical fixtures clean and the original runner closes its owned RPC server/client. Original workflow does not explicitly attest npm/build/report physical removal; this limit is preserved. Reconciliation creates no local native runtime/artifacts.",
+  "providerTreeUnchanged": true
+}

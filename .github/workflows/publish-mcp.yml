@@ -93,7 +93,8 @@ jobs:
           - { os: ubuntu-latest, rid: linux-x64, artifact: oasis-mcp-linux-x64 }
           - { os: ubuntu-24.04-arm, rid: linux-arm64, artifact: oasis-mcp-linux-arm64 }
           - { os: macos-15-intel, rid: osx-x64, artifact: oasis-mcp-osx-x64 }
-          - { os: macos-latest, rid: osx-arm64, artifact: oasis-mcp-osx-arm64 }
+          # Cross-published from Linux: GitHub often never assigns the hosted macOS arm64 runner.
+          - { os: ubuntu-latest, rid: osx-arm64, artifact: oasis-mcp-osx-arm64 }
     steps:
       - name: Checkout the exact OASIS source graph
         uses: actions/checkout@v7
@@ -102,6 +103,7 @@ jobs:
           fetch-depth: 0
           submodules: recursive
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
 
       - name: Checkout exact sibling dependencies
         shell: bash
@@ -140,7 +142,27 @@ jobs:
           [ -f "${src}.exe" ] && src="${src}.exe"
           test -s "$src"
           cp "$src" "${{ matrix.artifact }}"
+      - name: Check the cross-published macOS binary is a signed arm64 executable
+        if: matrix.rid == 'osx-arm64'
+        shell: bash
+        run: |
+          # Apple Silicon refuses to start an unsigned binary, and this runner cannot execute it to find out.
+          python3 - "${{ matrix.artifact }}" <<'PY'
+          import struct, sys
+          data = open(sys.argv[1], 'rb').read(1 << 20)
+          magic, cpu, _, filetype, commands = struct.unpack_from('<IIIII', data, 0)
+          assert magic == 0xfeedfacf and cpu == 0x0100000c and filetype == 2, 'not a 64-bit arm64 Mach-O executable'
+          offset, kinds = 32, []
+          for _ in range(commands):
+              kind, size = struct.unpack_from('<II', data, offset)
+              kinds.append(kind)
+              offset += size
+          assert 0x1d in kinds, 'no code signature load command'
+          print('arm64 Mach-O executable with a code signature')
+          PY
       - name: Smoke-test the packaged MCP protocol
+        # A macOS binary cannot run on the Linux runner that cross-publishes it; the other four builds cover the protocol.
+        if: matrix.rid != 'osx-arm64'
         # This validates the packaged binary and its local stdio handshake. The
         # hosted catalogue is validated from source below; release builds must
         # not depend on whichever WEB6 version happens to be deployed already.
@@ -161,6 +183,7 @@ jobs:
           path: OASIS
           submodules: recursive
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: "24"
@@ -197,6 +220,7 @@ jobs:
           fetch-depth: 0
           submodules: recursive
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
       - name: Verify comprehensive release notes
         shell: bash
         run: |
@@ -216,7 +240,7 @@ jobs:
           pattern: oasis-mcp-*
           merge-multiple: true
       - name: Create GitHub release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           tag_name: mcp-v${{ inputs.version }}
           name: OASIS MCP Server v${{ inputs.version }}
@@ -242,6 +266,7 @@ jobs:
           path: OASIS
           submodules: recursive
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
       - name: Checkout exact sibling dependencies
         shell: bash
         working-directory: OASIS
@@ -263,7 +288,7 @@ jobs:
       - name: NuGet trusted publishing login (short-lived key, nothing stored)
         id: nuget_login
         continue-on-error: true
-        uses: NuGet/login@v1
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
         with:
           user: dellams
       - name: Push to NuGet.org
@@ -297,12 +322,15 @@ jobs:
           path: OASIS
           submodules: recursive
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: "24"
           registry-url: "https://registry.npmjs.org"
       - name: Set version
-        run: npm version ${{ inputs.version }} --no-git-tag-version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: npm version "$VERSION" --no-git-tag-version
         working-directory: OASIS/WEB6/npm
       - name: Publish to npm with trusted publishing
         run: npm publish --access public
