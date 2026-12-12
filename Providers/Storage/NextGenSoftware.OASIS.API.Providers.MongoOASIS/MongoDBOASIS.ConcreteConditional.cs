@@ -4,6 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using MongoDB.Bson;
 using MongoDB.Driver;
+using NextGenSoftware.Logging;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Queries;
 using NextGenSoftware.OASIS.Common;
@@ -21,6 +22,7 @@ public partial class MongoDBOASIS
         var result=new OASISResult<IEnumerable<IHolon>>();IClientSessionHandle session=null;
         var commitAttempted=false;var durableAcknowledgement=false;string sessionId=null;long transactionNumber=0;
         using var deadline=CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);deadline.CancelAfter(TimeSpan.FromSeconds(30));
+        var phase = "validate-write";
         var clock=System.Diagnostics.Stopwatch.StartNew();
         AggregateOptions Options()
         {
@@ -38,13 +40,17 @@ public partial class MongoDBOASIS
             if(propertyWrite!=null&&!ReferenceEquals(propertyWrite.WriteRequest,request))
                 throw new ArgumentException("Selected property intent belongs to another request.");
             var input=NativeRepository.CaptureConcreteConditionalInput(request);
+            phase = "open-transaction";
             session=await repository.OpenHeldTransactionAsync(deadline.Token).ConfigureAwait(false);
+            phase = "observe-write";
             var observed=await repository.ObserveConcreteConditionalAsync(input,session,Options,deadline.Token).ConfigureAwait(false);
+            phase = "plan-write";
             var normalized=observed.Request;
             var selected=propertyWrite==null?null:new ConditionalHolonPropertyWriteRequest(normalized,propertyWrite.Selections);
             var plan=selected!=null?ConditionalHolonPlan.CreatePropertyWrite(selected,Core.Enums.ProviderType.MongoDBOASIS,observed.Capture)
                 :enrollment==null?ConditionalHolonPlan.Create(normalized,Core.Enums.ProviderType.MongoDBOASIS,observed.Capture)
                 :ConditionalHolonPlan.CreateReplicating(normalized,Core.Enums.ProviderType.MongoDBOASIS,enrollment,observed.Capture);
+            phase = "save-graph";
             result=await SaveGraphsAtomicAsync(normalized.Roots,normalized.SaveChildren,normalized.Recursive,normalized.MaxChildDepth,0,
                 plan,normalized.Write.ActorId,deadline.Token,expectedStorage:expectedSource??enrollment?.SourceStorageIdentity,
                 ambient:session,concreteObservation:observed).ConfigureAwait(false);
@@ -84,6 +90,14 @@ public partial class MongoDBOASIS
                 if(!commitAttempted&&session?.IsInTransaction==true)
                     try{await session.AbortTransactionAsync(CancellationToken.None).ConfigureAwait(false);}
                     catch(Exception abort){result.ErrorCode="COSMIC_WRITE_RECONCILIATION_REQUIRED";result.Exception=new AggregateException(cause,abort);}
+                if (!commitAttempted && cause is not OperationCanceledException)
+                {
+                    var diagnostic = cause is MongoCommandException command
+                        ? $"Mongo conditional native admission failed at {phase}: {cause.GetType().Name}, server code {command.Code}."
+                        : $"Mongo conditional native admission failed at {phase}: {cause.GetType().Name}.";
+                    try { LoggingManager.Log(diagnostic, LogType.Error); }
+                    catch { /* A logging failure must preserve the native write outcome. */ }
+                }
             }
         }
         finally
