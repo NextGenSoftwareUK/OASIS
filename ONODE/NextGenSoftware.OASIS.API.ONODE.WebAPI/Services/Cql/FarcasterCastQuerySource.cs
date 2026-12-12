@@ -42,11 +42,11 @@ internal sealed class FarcasterCastQuerySource : OASISProvider, ICosmicQueryStor
         ProviderType = new EnumValue<ProviderType>(QueryProviderType);
         ProviderName = QueryProviderType.ToString();
         ProviderDescription = "Exact public cast metadata by author and hash from Farcaster Snapchain.";
-        ProviderCategory = new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.StorageAndNetwork);
+        ProviderCategory = new EnumValue<ProviderCategory>(global::NextGenSoftware.OASIS.API.Core.Enums.ProviderCategory.StorageAndNetwork);
         query = new BoundedPublicKeyValueQuery(QueryProviderType, ReadAsync, 1, Catalogue.Keys.ToHashSet());
     }
 
-    public ProviderType QueryProviderType => Core.Enums.ProviderType.FarcasterOASIS;
+    public ProviderType QueryProviderType => global::NextGenSoftware.OASIS.API.Core.Enums.ProviderType.FarcasterOASIS;
     public CosmicQueryCapabilities QueryCapabilities => BoundedIdentityCqlCompiler.Capabilities;
     public bool IsQuerySourceActivated => IsProviderActivated;
     public bool AdmitsPublicIdentityLookup<T>(CosmicQuery<T> plan) where T : IHolon =>
