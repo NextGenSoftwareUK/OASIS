@@ -42,6 +42,48 @@ public class AwsS3PublicMetadataTests
         }
     }
 
+    public class Bodies : DispatchProxy
+    {
+        public Dictionary<string, string> Objects = new();
+        protected override object? Invoke(MethodInfo? method, object?[]? arguments)
+        {
+            if (method!.Name == "Dispose") return null;
+            if (method.Name == "GetObjectMetadataAsync")
+            {
+                var head = (GetObjectMetadataRequest)arguments![0]!;
+                return Task.FromResult(new GetObjectMetadataResponse
+                {
+                    ContentLength = System.Text.Encoding.UTF8.GetByteCount(Objects[head.Key]), ETag = "\"native-etag\"",
+                    LastModified = new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc)
+                });
+            }
+            Assert.AreEqual("GetObjectAsync", method.Name);
+            var get = (GetObjectRequest)arguments![0]!;
+            return Task.FromResult(new GetObjectResponse { ResponseStream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(Objects[get.Key])) });
+        }
+    }
+
+    [TestMethod]
+    public async Task DeletedObjectsAreLeftOutButOtherObjectsOfTheSameSizeAreNot()
+    {
+        var client = DispatchProxy.Create<IAmazonS3, Bodies>();
+        var tombstone = "oasis-tombstone/v1:" + Guid.NewGuid().ToString("N");
+        ((Bodies)(object)client).Objects = new() { ["a.txt"] = new string('x', tombstone.Length), ["b.txt"] = tombstone };
+        using var source = new Source(client, "public-test-bucket", new[] { "a.txt", "b.txt" }, Guid.NewGuid());
+        Assert.IsFalse((await source.ActivateQuerySourceAsync(default)).IsError);
+        var keys = new[] { "a.txt", "b.txt" };
+        var query = CosmicQuery<Holon>.Create(CosmicQueryScope.Named(ProviderType.AWSS3OASIS).Result)
+            .WithReadAccess(CosmicQueryReadAccess.OwnerOrPublic(Guid.NewGuid()).Result).Result
+            .Where(row => keys.Contains(CosmicQueryMetadata.Value<string>(row, Source.ObjectKeyMetadata))).Result;
+        var planned = CosmicQueryPlanner.Plan(query, ProviderType.AWSS3OASIS,
+            new[] { new CosmicQueryTarget(ProviderType.AWSS3OASIS, source.QueryCapabilities) });
+
+        var result = await source.ExecuteCosmicQueryAsync(planned.Result, maximumResults: 8);
+
+        Assert.IsFalse(result.IsError, result.Message);
+        Assert.AreEqual("a.txt", result.Result.Single().Name);
+    }
+
     [DataTestMethod]
     [DataRow("selection")] [DataRow("point")] [DataRow("window")] [DataRow("missing")]
     [DataRow("failed")] [DataRow("empty-window-failure")] [DataRow("budget")]
