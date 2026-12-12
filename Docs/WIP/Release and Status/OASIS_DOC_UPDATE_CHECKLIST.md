@@ -53,7 +53,7 @@ Run through this list whenever WEB6 capabilities change: new AI providers, orche
 
 | File | What to update |
 |------|---------------|
-| `README.md` | Header stats line, AI Provider Reference section (all 98 providers), Orchestrator Protocol Reference section (all 22 protocols) |
+| `README.md` | Header stats line, AI Provider Reference section (all 98 providers), Orchestrator Protocol Reference section (All 21 protocols) |
 | `NextGenSoftware.OASIS.MCP.Server/README.md` | `web6_complete` row (provider count), `web6_orchestrator_invoke` row (protocol list) |
 | `NextGenSoftware.OASIS.MCP.Tools/Tools/Web6Tools.cs` | `web6_orchestrator_invoke` Description attribute (protocol list) |
 | `NextGenSoftware.OASIS.MCP.Tools/Tools/Web4Tools.cs` (and `Web4ToolsBatch*.cs`) | Add any MCP tools for new REST endpoints (see gap audit) |

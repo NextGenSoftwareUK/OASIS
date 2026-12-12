@@ -1,0 +1,38 @@
+# Default gitleaks rules, plus one allowance.
+[extend]
+useDefault = true
+
+# The dependency pin lines are git commit SHAs. OASIS_API_CORE_COMMIT trips generic-api-key because its
+# name contains "API", on every commit that advances the pin. Only that rule, only in that file, and only
+# when the pin is the whole line.
+[[rules]]
+id = "generic-api-key"
+[[rules.allowlists]]
+description = "Dependency commit pins"
+condition = "AND"
+paths = ['''^Docker/oasis-dependency-versions\.env$''']
+regexTarget = "line"
+regexes = ['''(^|\n)[ \t]*[A-Z0-9_]+_COMMIT=[0-9a-f]{40}[ \t\r]*($|\n)''']
+
+# The STAR-integrated games write the signed-in session (jwt_token or saved_jwt, and refresh_token) back
+# into their oasisstar.json on beam-in and exit. Several of those files are tracked as packaged defaults,
+# so a developer who plays from the repo can commit a live session. Flag any non-empty session value.
+[[rules]]
+id = "oasis-game-session-token"
+description = "Persisted OASIS session token in a game oasisstar.json"
+path = '''(^|/)oasisstar[^/]*\.json$'''
+regex = '''"(?:jwt_token|saved_jwt|refresh_token)"\s*:\s*"([^"\s]{16,})"'''
+secretGroup = 1
+keywords = ["jwt_token", "saved_jwt", "refresh_token"]
+
+# The default rules do not flag connection URLs that carry a password. Local test databases, documentation
+# hosts and ${VARIABLE} placeholders are allowed.
+[[rules]]
+id = "connection-url-with-password"
+description = "Database, cache or queue connection URL with an embedded password"
+regex = '''(?i)\b(?:rediss?|mongodb(?:\+srv)?|postgres(?:ql)?|mysql|mariadb|amqps?)://[^:/\s'"@${}<>]+:[^@/\s'"${}<>]{8,}@[^\s'"]+'''
+keywords = ["redis", "mongodb", "postgres", "mysql", "mariadb", "amqp"]
+[[rules.allowlists]]
+description = "Local test databases and documentation hosts"
+regexTarget = "match"
+regexes = ['''@(?:localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\]|[A-Za-z0-9.-]*\bexample\.(?:com|net|org))(?:[:/?]|$)''']
