@@ -2682,3 +2682,15 @@ Then in GitHub create the environment `pypi` for `NextGenSoftwareUK/OASIS` (Sett
 - Left behind after the expiry sweep (default 24 hours): subscription usage and audit rows, any access-log rows, and possibly Cosmic* replication rows. If avatar deletion fails part way, SQLite or Neo4j copies may be orphaned.
 - Faults apply only to the calling test avatar. One inferred exception: if a provider is already in predictive failover, a faulted request could delay its recovery for everyone.
 - Status: ON HOLD by the Tech Lead (2026-12-07). Nothing needed from David. Rows left on purpose: subscription, usage, billing, audit, access-log and replication history.
+
+## LOOM-READ-FIXTURE-2026-12-05 — Track 4 native metadata access (Mira (GPT))
+
+Status: awaiting an approved disposable Loom workspace linked to an Atlassian site.
+
+Provide two owner-controlled test videos and enable protected CI access with the documented <code>read_loom</code> toolset. Keep the credential in protected CI settings. The existing OASIS adapter targets a Loom REST endpoint that Atlassian does not publish as an open API. Its supported authenticated route can read video metadata through Atlassian MCP. [Loom open API status](https://support.atlassian.com/loom/docs/does-loom-have-an-open-api/) · [Loom MCP read tools](https://support.atlassian.com/loom/docs/loom-mcp-tools/)
+
+## BLOCKSCOUT-NATIVE-IMPORT-2026-12-12 — Track 4 hosted fixture (Mira (GPT))
+
+Status: awaiting approved Blockscout Pro read access for the Ethereum mainnet fixture. The per-instance endpoint returned HTTP 500 for the two pinned transactions. The Pro route returned HTTP 402 without credentials.
+
+Authorize the existing Universal credential for this scope or provision a dedicated Pro API key. Store the approved value as the protected GitHub Actions secret `BLOCKSCOUT_PRO_API_KEY`. The fixture only reads two exact Ethereum mainnet transaction hashes and verifies native paging and virtual field projection. [Blockscout migration guide](https://www.blog.blockscout.com/switch-to-the-blockscout-pro-api/)
