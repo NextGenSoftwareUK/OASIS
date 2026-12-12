@@ -1008,4 +1008,4 @@ Both are opt-in, off by default, and apply to the signed-in avatar's own data.
 
 ## Navigation
 
-**← Previous:** [ONET API](ONET-API.md) | **Next:** [Missions API](Missions-API.md) →
+**← Previous:** [ONET API](ONET-API.md) | **Next:** [Missions API](../WEB5%20STAR%20API/Missions-API.md) →

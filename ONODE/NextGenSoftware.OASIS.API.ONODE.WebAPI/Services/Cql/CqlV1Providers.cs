@@ -145,6 +145,10 @@ public sealed class CqlHostedSourceRegistry : ICqlHostedSourceRegistry
             activateProviderIfOASISProviderBootTypeIsHot: false);
         if (registration == null || registration.IsError || registration.Result == null)
             throw new InvalidOperationException("CQL_SOURCE_REGISTRATION_FAILED");
+        // HoloOASIS describes its public query from the reviewed record IDs, without a running conductor.
+        if (registration.Result is HoloOasisProvider holoOasis && holoOasis.QueryCapabilities == null
+            && holoOasisCatalogue?.CopyRecordIds() is { Length: > 0 } recordIds)
+            holoOasis.ConfigurePublicQuery(recordIds[0], recordIds.ToHashSet());
     }
 
     public async Task ActivateReadSourceAsync(ProviderType provider, CancellationToken cancellationToken)

@@ -9,9 +9,14 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS;
 public partial class MongoDBOASIS:ICosmicQuerySetProjectionCompositionStorageProvider
 {
     public bool SupportsSetProjectionComposition=>true;
-    public async Task<OASISResult<CosmicSetProjectionCompositionPacket>> ExecuteCosmicSetProjectionCompositionAsync<T,TResult>(
+    public Task<OASISResult<CosmicSetProjectionCompositionPacket>> ExecuteCosmicSetProjectionCompositionAsync<T,TResult>(
         CosmicSetProjectionPlan<T,TResult> plan,CosmicProjectionCompositionExecutionLimits limits,
         CancellationToken token=default) where T:IHolon
+        => ExecuteSetCompositionReadAsync(plan,limits,token);
+
+    private async Task<OASISResult<CosmicSetProjectionCompositionPacket>> ExecuteSetCompositionReadAsync<T,TResult>(
+        CosmicSetProjectionPlan<T,TResult> plan,CosmicProjectionCompositionExecutionLimits limits,
+        CancellationToken token,MongoHeldTransactionCommands held=null) where T:IHolon
     {
         OASISResult<CosmicSetProjectionCompositionPacket> Error(string code,string message,Exception cause=null)
             =>new(){IsError=true,ErrorCount=1,ErrorCode=code,Message=message,Exception=cause};
@@ -30,7 +35,7 @@ public partial class MongoDBOASIS:ICosmicQuerySetProjectionCompositionStoragePro
         if(basePlan.IsError)return Error(basePlan.ErrorCode,basePlan.Message,basePlan.Exception);
         CosmicSetProjectionCompositionPacket packet=null;
         var read=await ExecuteProjectionReadAsync(basePlan.Result.Selection,limits.MaximumInputRows,
-            limits.MaximumInputPayloadBytes,token,setProjection:basePlan.Result,
+            limits.MaximumInputPayloadBytes,token,setProjection:basePlan.Result,held:held,
             selectedContinuation:async(session,options,input,deadline)=>{
                 if(!ReferenceEquals(_holonRepository,repository))
                     throw new System.IO.InvalidDataException("Selected set repository identity changed within its read owner.");

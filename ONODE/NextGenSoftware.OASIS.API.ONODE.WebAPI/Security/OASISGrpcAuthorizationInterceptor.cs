@@ -1,26 +1,52 @@
 using System.Threading.Tasks;
 using Grpc.Core;
 using Grpc.Core.Interceptors;
+using NextGenSoftware.OASIS.API.Core.Enums;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Security
 {
     /// <summary>Applies <see cref="ApiSurfaceAuthorization"/> to every gRPC call.</summary>
     public sealed class OASISGrpcAuthorizationInterceptor : Interceptor
     {
-        private static void Authorize(ServerCallContext context)
+        /// <summary>Public and avatar methods may not change the provider every other request uses.</summary>
+        private static void AuthorizeRouting(object request, ServerCallContext context)
         {
-            if (ApiSurfaceAuthorization.PublicGrpcMethods.Contains(context.Method)) return;
-            var decision = ApiSurfaceAuthorization.RequireWizard(context.GetHttpContext());
+            if (request is not Google.Protobuf.IMessage message) return;
+            var fields = message.Descriptor.Fields.InDeclarationOrder();
+            var global = false;
+            var provider = ProviderType.Default;
+            foreach (var field in fields)
+            {
+                if (field.Name == "set_globally" && field.Accessor.GetValue(message) is true) global = true;
+                if (field.Name == "provider_type" && field.Accessor.GetValue(message) is string name &&
+                    System.Enum.TryParse<ProviderType>(name, true, out var parsed)) provider = parsed;
+            }
+            Refuse(NodeRoutingGuard.Check(context.GetHttpContext(), provider, global));
+        }
+
+        private static void Refuse(ApiSurfaceAuthorization.Decision decision)
+        {
             if (decision == ApiSurfaceAuthorization.Decision.Allowed) return;
             throw new RpcException(new Status(
                 decision == ApiSurfaceAuthorization.Decision.Unauthenticated ? StatusCode.Unauthenticated : StatusCode.PermissionDenied,
                 ApiSurfaceAuthorization.Message(decision)));
         }
 
+        private static void Authorize(ServerCallContext context)
+        {
+            if (ApiSurfaceAuthorization.PublicGrpcMethods.Contains(context.Method)) return;
+            var http = context.GetHttpContext();
+            var decision = ApiSurfaceAuthorization.AvatarGrpcMethods.Contains(context.Method)
+                ? ApiSurfaceAuthorization.RequireAvatar(http)
+                : ApiSurfaceAuthorization.RequireWizard(http);
+            Refuse(decision);
+        }
+
         public override Task<TResponse> UnaryServerHandler<TRequest, TResponse>(TRequest request, ServerCallContext context,
             UnaryServerMethod<TRequest, TResponse> continuation)
         {
             Authorize(context);
+            AuthorizeRouting(request, context);
             return continuation(request, context);
         }
 
@@ -35,6 +61,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Security
             ServerCallContext context, ServerStreamingServerMethod<TRequest, TResponse> continuation)
         {
             Authorize(context);
+            AuthorizeRouting(request, context);
             return continuation(request, responseStream, context);
         }
 

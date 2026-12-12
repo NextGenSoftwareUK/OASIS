@@ -17,6 +17,15 @@ namespace NextGenSoftware.OASIS.API.Providers.BitcoinOASIS.TestHarness
 
         public static async Task Main(string[] args)
         {
+            var localApi = Environment.GetEnvironmentVariable("OASIS_LOCAL_BITCOIN_API");
+            if (!string.IsNullOrWhiteSpace(localApi))
+            {
+                await global::NextGenSoftware.OASIS.Providers.TestHarnessSupport.LocalChainRoundTrip.RoundTripAsync(
+                    new global::NextGenSoftware.OASIS.API.Providers.BitcoinOASIS.BitcoinOASIS(localApi, "regtest",
+                        Environment.GetEnvironmentVariable("OASIS_LOCAL_BITCOIN_KEY"), null, 2m));
+                return;
+            }
+
             Console.WriteLine("=== BitcoinOASIS Test Harness ===");
             Console.WriteLine("Testing BitcoinOASIS integration with OASIS...\n");
 

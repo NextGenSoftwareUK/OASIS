@@ -31,6 +31,10 @@ public class GraphQlShippingSchemaTests
         var executor = await provider.GetRequiredService<IRequestExecutorProvider>().GetExecutorAsync();
 
         var schema = executor.Schema.ToString();
+        Assert.Contains("placesNearby(", schema);
+        Assert.Contains("placesPresence:", schema);
+        Assert.Contains("placesVisits(", schema);
+        Assert.Contains("observePlace(", schema);
         Assert.DoesNotContain("IHolonMetadataKeyResolver", schema);
         Assert.DoesNotContain("HolonMetadataEncryptionPolicy", schema);
         Assert.DoesNotContain("metadataEncryptionOverride", schema, StringComparison.OrdinalIgnoreCase);

@@ -160,6 +160,10 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
                     OASISDNAManager.OASISDNA = OASISDNA;
                     ProviderManager.Instance.OASISDNA = OASISDNA;
 
+                    var idleSleep = OASISDNA.OASIS?.ONODE?.HostProfile?.IdleSleep;
+                    if (idleSleep != null)
+                        NextGenSoftware.OASIS.API.Core.Services.Hosting.IdleSleep.Configure(idleSleep.Enabled, idleSleep.IdleMinutes);
+
                     OASISResult<bool> secretKeyResult = await OASISDNAManager.EnsureSecuritySecretKeyPersistedAsync();
                     if (secretKeyResult.IsError)
                     {
@@ -290,6 +294,9 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
                         ProviderManager.Instance.SetAndReplaceAutoFailOverListForProviders(ProviderManager.Instance.GetProviderAutoFailOverListForCheckIfOASISSystemAccountExists());
 
                         LoggingManager.BeginLogAction($"Looking For OASIS System Account For Email {SYSTEM_EMAIL}...", LogType.Info);
+                        // The system account is found by its email. A configured id is only ever a copy of an earlier lookup, so one
+                        // that no longer matches a record (it was deleted or never existed) is dropped rather than trusted.
+                        OASISDNA.OASIS.OASISSystemAccountId = null;
                         OASISResult<IAvatar> oasisSystemAccountResult = await AvatarManager.Instance.LoadAvatarByEmailAsync(SYSTEM_EMAIL);
                         ProviderManager.Instance.SetAndReplaceAutoFailOverListForProviders(currentProviderFailOverList);
 
@@ -307,6 +314,12 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
                                 OASISDNA.OASIS.OASISSystemAccountId = oasisSystemAccountResult.Result.Id.ToString();
                                 await OASISDNAManager.SaveDNAAsync(OASISDNAPath, OASISDNA);
                             }
+                        }
+                        else if (oasisSystemAccountResult?.ErrorCode == OASISResultErrorCodes.AmbiguousIdentity)
+                        {
+                            LoggingManager.EndLogAction($"DONE", LogType.Info);
+                            // Several records already match: registering again would only add another duplicate on every boot.
+                            LoggingManager.Log($"Several OASIS System Accounts match {SYSTEM_EMAIL}. Remove the duplicates so exactly one remains; no new account was generated.", LogType.Warning);
                         }
                         else
                         {

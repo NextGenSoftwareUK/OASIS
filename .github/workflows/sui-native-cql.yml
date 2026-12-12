@@ -1,0 +1,111 @@
+name: Sui native CQL on a local network
+
+on:
+  workflow_dispatch:
+  workflow_call:
+    secrets:
+      PRIVATE_SUBMODULE_PAT:
+        required: true
+  push:
+    branches: [Development, work/cosmic-cql-ton-public]
+    paths:
+      - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.SuiOASIS/**"
+      - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.SuiOASIS.IntegrationTests/SuiCqlNativeTests.cs"
+      - "Scripts/TestHosts/admit-cosmic-sui-source.mjs"
+      - ".github/workflows/sui-native-cql.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  native-cql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the pinned companion revisions
+        id: dependencies
+        run: |
+          libraries="$(sed -n 's/^LIBRARIES_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          holochain="$(sed -n 's/^HOLOCHAIN_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          [[ "$libraries" =~ ^[a-f0-9]{40}$ && "$holochain" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$libraries" >> "$GITHUB_OUTPUT"
+          echo "holochain=$holochain" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.holochain }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.1'
+      - name: Publish the storage package, admit a dedicated CQL source, seed, then a second process reuses it
+        working-directory: OASIS
+        shell: bash
+        run: |
+          set -euo pipefail
+          runtime=/var/tmp/oasis-runtimes/sui-1.81.1 network=/var/tmp/oasis-sui/network reports="$PWD/TestResults/SuiRuntime"
+          provider="$PWD/Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.SuiOASIS"
+          sdk="$provider/SdkBridge"
+          pid=""
+          trap '[[ -n "$pid" ]] && kill "$pid" 2>/dev/null; rm -rf -- /var/tmp/oasis-sui /var/tmp/oasis-runtimes "$reports" "$sdk/node_modules" "$provider/contracts/build" "$provider/contracts/deps"' EXIT
+          mkdir -p "$runtime" "$network" "$reports"
+          # Same pinned runtime, localnet and package publication as sui-native-storage.yml.
+          archive="$runtime/sui.tgz"
+          curl --fail --silent --show-error --location --max-time 240 \
+            https://github.com/MystenLabs/sui/releases/download/testnet-v1.81.1/sui-testnet-v1.81.1-ubuntu-x86_64.tgz --output "$archive"
+          echo "d921910fdedf5ae2bc3f08a7236c57819a457ce53a8cc60c85f3653c7831b5d4  $archive" | sha256sum --check
+          entry="$(tar -tzf "$archive" | awk '/(^|\/)sui$/ {print}')"
+          tar -xOzf "$archive" "$entry" >"$runtime/sui"; chmod u+x "$runtime/sui"; rm -- "$archive"
+          export SUI_CONFIG_DIR="$network" TMPDIR="$network" npm_config_cache="$runtime/npm-cache" PATH="$runtime:$PATH"
+          "$runtime/sui" start --force-regenesis --with-faucet=127.0.0.1:9123 --fullnode-rpc-port 9000 >"$runtime/sui.log" 2>&1 &
+          pid=$!
+          for attempt in {1..60}; do
+            kill -0 "$pid"
+            if reply="$(curl --fail --silent --max-time 3 -H 'Content-Type: application/json' \
+              --data '{"jsonrpc":"2.0","id":1,"method":"sui_getChainIdentifier","params":[]}' http://127.0.0.1:9000)" &&
+              jq -e '.result | strings | length > 0' <<<"$reply" >/dev/null; then break; fi
+            [[ "$attempt" != 60 ]]; sleep 2
+          done
+          bash Scripts/TestHosts/install-sui-framework.sh
+          bash Scripts/TestHosts/build-sui-contract.sh
+          npm ci --prefix "$sdk" --ignore-scripts --no-audit --no-fund
+          export OASIS_SUI_TEST_DEPLOYMENT="$reports/deployment.json" OASIS_SUI_SDK_BRIDGE="$sdk/bridge.mjs"
+          node "$sdk/prepare-test-fixture.mjs"
+          jq -e '.state == "ready"' "$OASIS_SUI_TEST_DEPLOYMENT" >/dev/null
+          # A second, dedicated package and Storage object for CQL, so the original deployment stays untouched.
+          export OASIS_SUI_CQL_DEPLOYMENT="$OASIS_SUI_TEST_DEPLOYMENT" OASIS_SUI_CQL_STATE=/var/tmp/oasis-sui/cql
+          node Scripts/TestHosts/admit-cosmic-sui-source.mjs
+          jq -e '.sourceKind == "dedicated-cosmic-cql" and (.storageObjectId | test("^0x[0-9a-f]{64}$"))' "$OASIS_SUI_CQL_STATE/demo-deployment.json" >/dev/null
+          # Native preparation pipes must live under /tmp (prepared-submission.mjs); TMPDIR above was only for the Sui CLI.
+          export TMPDIR=/tmp
+          project=Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.SuiOASIS.IntegrationTests
+          dotnet build "$project" -m:2 -nr:false -p:UseSharedCompilation=false
+          for phase in seed reuse; do
+            dotnet test "$project" --no-build --filter 'FullyQualifiedName~SuiCqlNativeTests' \
+              --results-directory "$reports" --logger "trx;LogFileName=$phase.trx"
+            python3 - "$reports/$phase.trx" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          c = ET.parse(sys.argv[1]).find(".//{*}Counters").attrib
+          if int(c["total"]) < 1 or c["passed"] != c["total"]:
+              raise SystemExit(f"Expected passing native Sui CQL tests: {c}")
+          print("native Sui CQL passed", c["passed"], sys.argv[1])
+          PY
+          done
+          test -f "$OASIS_SUI_CQL_STATE/demo-seed.json"

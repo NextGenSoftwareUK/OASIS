@@ -51,6 +51,7 @@ public partial class Neo4jOASIS
                 if (existing.Path.IsMetadata == path.IsMetadata
                     && existing.Path.ScalarKind == path.ScalarKind
                     && existing.Path.ValueType == path.ValueType
+                    && existing.Path.HasSameFragmentOwner(path)
                     && existing.Path.Segments.SequenceEqual(path.Segments, StringComparer.Ordinal))
                     return existing.Name;
 

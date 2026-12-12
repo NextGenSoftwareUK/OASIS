@@ -2,9 +2,9 @@ Superseded by ../CQL_COMPLETION_ROADMAP.md and ../CURRENT_STATUS.md. Historical 
 
 # CQL completion roadmap
 
-User priority27October: [eight-provider demo expansion](CQL_DEMO_EXPANSION_ROADMAP.md) takes precedence over unfinished parity-only depth. Original scope remains active.
+User priority27October: [eight-provider demo expansion](../CQL_DEMO_EXPANSION_ROADMAP.md) takes precedence over unfinished parity-only depth. Original scope remains active.
 
-[Current status](CURRENT_STATUS.md) owns the exact next action; [checklist](CQL_PARITY_CHECKLIST.md) owns acceptance.
+[Current status](../CURRENT_STATUS.md) owns the exact next action; [checklist](../CQL_PARITY_CHECKLIST.md) owns acceptance.
 
 1. Q01f shared IQueryable bridge is committed and tested; keep native database cells red.
 2. All3 native entity stages pass 18 cases/store plus Neo snapshot rejection (1,556-check gate). Preserve source windows/protected errors and keep cells red pending terminal/projection integration.
@@ -15,14 +15,14 @@ User priority27October: [eight-provider demo expansion](CQL_DEMO_EXPANSION_ROADM
 
 The 12 investor-demo rows, Q23/Q23e/Q49a and Q01a–e are scoped completed milestones.
 Unsupported shapes fail explicitly; client materialization or silent fallback cannot replace native implementation.
-[Earlier checkpoints](Archive/CQL_COMPLETION_ROADMAP_checkpoint_2026-10-27.md) and
-[original roadmap](Archive/CQL_COMPLETION_ROADMAP_history_2026-10-27.md) preserve history.
+[Earlier checkpoints](CQL_COMPLETION_ROADMAP_checkpoint_2026-10-27.md) and
+[original roadmap](CQL_COMPLETION_ROADMAP_history_2026-10-27.md) preserve history.
 
 Indexed SDK rows, typed manager/LINQ, frozen WEB4 preparation and stock usage/storage
 middleware integration are verified with controlled identity/ledger/RPC boundaries.
 Actual SQLite and canonical Solana decoding run through shipping HTTP. Older
 minimum/checkpoint/previous block identity validation is corrected after an HTTP
-reproduction; [contract](CQL_CHAIN_QUERY_CONTRACT.md#finalized-anchor-identity-correction-27-october).
+reproduction; [contract](../CQL_CHAIN_QUERY_CONTRACT.md#finalized-anchor-identity-correction-27-october).
 Live declared-range chain SDK acceptance and shared C# walkthrough pass. Next:
 production admission/durable settlement (live-source HTTP five-request gate now passes),
 remaining indexed scalar/projection/metadata policies and the eight-provider demo.
@@ -31,12 +31,12 @@ Original source recovery and full parity remain red. See CURRENT_STATUS for gate
 Indexed canonical projection SDK now passes8newCore/11newSQLite checks, through
 the existing shared planner/row-proof owner and V2 HolonManager. LINQ Select, HTTP,
 live-chain projection acceptance, aggregates and metadata stay open.
-[Projection contract](CQL_INDEXED_SQL_ROWS.md#indexed-native-selected-cell-sdk-milestone-27-october).
+[Projection contract](../CQL_INDEXED_SQL_ROWS.md#indexed-native-selected-cell-sdk-milestone-27-october).
 
 Standard indexed LINQ Select and flat reselection/list/enumeration now pass7new
 SQLite cases and the live Solana shared-demo gate. Core4154/SQLite49/Solana799pass.
 Next: projection HTTP; metadata, aggregates, selected stages and M17 constructor
-shapes stay open. [Current contract](CQL_INDEXED_SQL_ROWS.md#standard-indexed-linq-select-27-october).
+shapes stay open. [Current contract](../CQL_INDEXED_SQL_ROWS.md#standard-indexed-linq-select-27-october).
 
 Indexed HTTP projection is implemented via optional frozen columns on the existing
 indexed route. FullCore4165 and nine-request live Solana/SQLite HTTP gate pass.

@@ -594,7 +594,7 @@ const karma  = await client.getKarma(result.id, result.token);
 
 ### React hook (if using lightseed or a similar Firebase app)
 
-The lightseed open-source starter ships `useOasisIdentity()` — a self-contained React hook that handles link, unlink, karma sync, and HerzID registration. See [`docs/oasis-herzid-integration.md`](../../lightseed.online/docs/oasis-herzid-integration.md) in the lightseed repo.
+The lightseed open-source starter ships `useOasisIdentity()` — a self-contained React hook that handles link, unlink, karma sync, and HerzID registration. See `docs/oasis-herzid-integration.md` in the lightseed repo.
 
 ### C# / .NET
 

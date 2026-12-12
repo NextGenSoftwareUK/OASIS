@@ -24,8 +24,10 @@ public partial class HolonRepository
             _dbContext.Database.OpenConnection();opened=true;
             var connection=(SqliteConnection)_dbContext.Database.GetDbConnection();
             native=connection.BeginTransaction(deferred:false);enlisted=_dbContext.Database.UseTransaction(native);
-            row=id.HasValue ? _dbContext.Holons.AsNoTracking().SingleOrDefault(value=>value.Id==id.Value.ToString("D"))
-                : _dbContext.Holons.AsNoTracking().SingleOrDefault(value=>value.LocalProviderKey==key);
+            using var concrete=OpenConcreteReadScope(pointOnly:true);
+            row=id.HasValue ? concrete.PointRows.AsNoTracking().SingleOrDefault(value=>value.Id==id.Value.ToString("D"))
+                : concrete.PointRows.AsNoTracking().SingleOrDefault(value=>value.LocalProviderKey==key);
+            row=concrete.HydratePoint(row);
             if(row==null)
                 result=new OASISResult<IHolon>{IsError=true,ErrorCode=OASISResultErrorCodes.RecordNotFound,Message="Holon not found."};
             else
@@ -39,8 +41,10 @@ public partial class HolonRepository
                     row.ProviderRevisionId=Guid.NewGuid();row.PreviousVersionId=row.VersionId;row.VersionId=Guid.NewGuid();
                     _dbContext.Holons.Update(row);
                 }
-                else _dbContext.Holons.Remove(row);
+                else {concrete.DeleteCapturedPayload(row);_dbContext.Holons.Remove(row);}
                 _dbContext.SaveChanges();
+                if(soft)concrete.MoveCapturedWrittenPayload(row);
+                concrete.ValidateWrittenPayloads(new[]{row});
                 var acknowledged=GetHolonFromEntity(row);
                 commitEntered=true;enlisted.Commit();known=true;
                 result=new OASISResult<IHolon>{IsDeleted=true,DeletedCount=1,Result=acknowledged,Message="Holon deleted successfully."};

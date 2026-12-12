@@ -30,7 +30,10 @@ public class OracleCoreStorageConformanceTests
             {await JsonSerializer.SerializeAsync(file,report);file.Flush(true);}
             File.Move(reportPath+".next",reportPath,overwrite:true);
         }
-        var result=await CoreStorageConformance.RunAsync(new Provider(connection!),"OracleDBOASIS","native",sync,Checkpoint);
+        var provider=new Provider(connection!);
+        var result=await CoreStorageConformance.RunAsync(provider,"OracleDBOASIS","native",sync,Checkpoint);
         Assert.IsTrue(result.Succeeded,result.CurrentCase+": "+result.FailureType);
+        var hyperDrive = await NextGenSoftware.OASIS.Providers.TestSupport.HyperDriveFeatureConformance.RunAsync(provider, provider.ProviderType.Value, "native");
+        if (!hyperDrive.Succeeded && System.Environment.GetEnvironmentVariable("OASIS_HYPERDRIVE_STRICT") == "1") throw new System.InvalidOperationException($"HyperDrive features: {hyperDrive.CurrentCase}: {hyperDrive.FailureType} {hyperDrive.FailureContract}; {hyperDrive.Passed.Count} checks passed.");
     }
 }

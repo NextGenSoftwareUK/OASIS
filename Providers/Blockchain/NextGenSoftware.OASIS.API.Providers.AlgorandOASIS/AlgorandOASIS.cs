@@ -915,21 +915,32 @@ namespace NextGenSoftware.OASIS.API.Providers.AlgorandOASIS
         public override OASISResult<IEnumerable<IHolon>> ExportAllDataForAvatarByUsername(string avatarUsername, int version = 0) =>
             ExportAllDataForAvatarByUsernameAsync(avatarUsername, version).Result;
 
+        /// <summary>Resolves the enrolled avatar by its email alias, then exports the holons it created.</summary>
         public override async Task<OASISResult<IEnumerable<IHolon>>> ExportAllDataForAvatarByEmailAsync(string avatarEmailAddress, int version = 0)
         {
             var result = new OASISResult<IEnumerable<IHolon>>();
-            OASISErrorHandling.HandleError(ref result, "AlgorandOASIS: Email not supported — use ExportAllDataForAvatarByUsernameAsync(address).");
-            return await Task.FromResult(result);
+            var avatar = await LoadAvatarByEmailAsync(avatarEmailAddress, version).ConfigureAwait(false);
+            if (avatar.IsError || avatar.Result == null)
+            {
+                OASISErrorHandling.HandleError(ref result, $"AlgorandOASIS: no enrolled avatar for that email: {avatar.Message}");
+                return result;
+            }
+            return await ExportAllDataForAvatarByIdAsync(avatar.Result.Id, version).ConfigureAwait(false);
         }
 
         public override OASISResult<IEnumerable<IHolon>> ExportAllDataForAvatarByEmail(string avatarEmailAddress, int version = 0) =>
             ExportAllDataForAvatarByEmailAsync(avatarEmailAddress, version).Result;
 
+        /// <summary>Exports every holon in the enrolled record boxes.</summary>
         public override async Task<OASISResult<IEnumerable<IHolon>>> ExportAllAsync(int version = 0)
         {
-            var result = new OASISResult<IEnumerable<IHolon>>();
-            OASISErrorHandling.HandleError(ref result, "AlgorandOASIS: ExportAll not supported — use ExportAllDataForAvatarByUsernameAsync(address).");
-            return await Task.FromResult(result);
+            if (_recordBoxes == null)
+            {
+                var result = new OASISResult<IEnumerable<IHolon>>();
+                OASISErrorHandling.HandleError(ref result, "AlgorandOASIS: ExportAll needs the enrolled record-box application; use ExportAllDataForAvatarByUsernameAsync(address) otherwise.");
+                return result;
+            }
+            return await LoadAllHolonsAsync(loadChildren: false, continueOnError: false, version: version).ConfigureAwait(false);
         }
 
         public override OASISResult<IEnumerable<IHolon>> ExportAll(int version = 0) => ExportAllAsync(version).Result;
@@ -939,14 +950,32 @@ namespace NextGenSoftware.OASIS.API.Providers.AlgorandOASIS
         public OASISResult<IEnumerable<IAvatar>> GetAvatarsNearMe(long geoLat, long geoLong, int radiusInMeters)
         {
             var result = new OASISResult<IEnumerable<IAvatar>>();
-            OASISErrorHandling.HandleError(ref result, "AlgorandOASIS: Geolocation is not supported.");
+        static bool Near(System.Collections.Generic.IDictionary<string, object> md, long la, long lo, int rad)
+            => md != null && md.TryGetValue("Latitude", out var x) && md.TryGetValue("Longitude", out var y)
+               && double.TryParse(x?.ToString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var a)
+               && double.TryParse(y?.ToString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var b)
+               && NextGenSoftware.OASIS.API.Core.Helpers.GeoHelper.CalculateDistance(la / 1e6d, lo / 1e6d, a, b) <= rad;
+            var all = LoadAllAvatars();
+            if (all.IsError || all.Result == null) { OASISErrorHandling.HandleError(ref result, $"Error loading avatars: {all.Message}", all.Exception); return result; }
+            var nearby = new List<IAvatar>();
+            foreach (var avatar in all.Result) if (Near(avatar?.MetaData, geoLat, geoLong, radiusInMeters)) nearby.Add(avatar);
+            result.Result = nearby;
             return result;
         }
 
         public OASISResult<IEnumerable<IHolon>> GetHolonsNearMe(long geoLat, long geoLong, int radiusInMeters, HolonType Type)
         {
             var result = new OASISResult<IEnumerable<IHolon>>();
-            OASISErrorHandling.HandleError(ref result, "AlgorandOASIS: Geolocation is not supported.");
+        static bool Near(System.Collections.Generic.IDictionary<string, object> md, long la, long lo, int rad)
+            => md != null && md.TryGetValue("Latitude", out var x) && md.TryGetValue("Longitude", out var y)
+               && double.TryParse(x?.ToString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var a)
+               && double.TryParse(y?.ToString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var b)
+               && NextGenSoftware.OASIS.API.Core.Helpers.GeoHelper.CalculateDistance(la / 1e6d, lo / 1e6d, a, b) <= rad;
+            var all = LoadAllHolons(Type);
+            if (all.IsError || all.Result == null) { OASISErrorHandling.HandleError(ref result, $"Error loading holons: {all.Message}", all.Exception); return result; }
+            var nearby = new List<IHolon>();
+            foreach (var holon in all.Result) if (Near(holon?.MetaData, geoLat, geoLong, radiusInMeters)) nearby.Add(holon);
+            result.Result = nearby;
             return result;
         }
 

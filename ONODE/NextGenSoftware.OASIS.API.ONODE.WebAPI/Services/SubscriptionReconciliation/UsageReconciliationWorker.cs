@@ -28,6 +28,7 @@ public sealed class UsageReconciliationWorker : BackgroundService
         {
             try
             {
+                await NextGenSoftware.OASIS.API.Core.Services.Hosting.IdleSleep.WaitUntilAwakeAsync(stoppingToken);
                 if (!initialized)
                 {
                     await _reconciler.InitializeAsync(stoppingToken);

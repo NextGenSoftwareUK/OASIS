@@ -20,7 +20,11 @@ namespace NextGenSoftware.OASIS.API.Providers.AptosOASIS.TestHarness
             Console.WriteLine("=== AptosOASIS Test Harness ===");
             Console.WriteLine("Testing Aptos blockchain integration with OASIS...\n");
 
-            _aptosProvider = new AptosOASIS();
+            var rpc = Environment.GetEnvironmentVariable("OASIS_LOCAL_APTOS_RPC");
+            _aptosProvider = string.IsNullOrWhiteSpace(rpc)
+                ? new AptosOASIS()
+                : new AptosOASIS(rpc, "local", Environment.GetEnvironmentVariable("OASIS_LOCAL_APTOS_PRIVATE_KEY"),
+                    Environment.GetEnvironmentVariable("OASIS_LOCAL_APTOS_CONTRACT"));
 
             try
             {

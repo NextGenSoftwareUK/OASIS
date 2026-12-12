@@ -19,6 +19,7 @@ public partial class HolonRepository
     {
         var result=new NextGenSoftware.OASIS.Common.OASISResult<IEnumerable<IHolon>>();
         try {
+            using var concrete=OpenConcreteReadScope();
             using var ownedTransaction=_dbContext.Database.CurrentTransaction==null?await _dbContext.Database.BeginTransactionAsync():null;
             var versions=new List<int>();
             using(var command=_dbContext.Database.GetDbConnection().CreateCommand()){
@@ -35,6 +36,7 @@ public partial class HolonRepository
             foreach(var version in versions)records.AddRange(ReadHolonRevisions(version,Core.Enums.HolonType.All));
             ownedTransaction?.Commit();
             result.Result=records;result.IsLoaded=true;result.LoadedCount=records.Count;
+            result=concrete.Complete(result);
         }catch(Exception cause){result.IsError=true;result.Exception=cause;result.Message=cause.Message;}
         return result;
     }
@@ -69,7 +71,8 @@ public partial class HolonRepository
 
     private List<IHolon> ReadHolonRevisions(int version,Core.Enums.HolonType type,Guid? parentId=null)
     {
-        var records=_dbContext.Holons.AsNoTracking().Where(row=>row.Version==version && (type==Core.Enums.HolonType.All || row.HolonType==type))
+        using var concrete=OpenConcreteReadScope();
+        var records=concrete.Rows.AsNoTracking().Where(row=>row.Version==version && (type==Core.Enums.HolonType.All || row.HolonType==type))
             .Where(row=>!parentId.HasValue || row.ParentHolonId==parentId.Value.ToString("D"))
             .ToList().Select(GetHolonFromEntity).ToDictionary(record=>record.Id);
         var connection=_dbContext.Database.GetDbConnection();var opened=connection.State!=System.Data.ConnectionState.Open;
@@ -102,13 +105,15 @@ public partial class HolonRepository
     private List<IHolon> ReadHistoricalChildren(string key,int version,Core.Enums.HolonType type)
     {
         // Parent identity is independent of the requested child revision, as with search ancestor scope.
-        var parent=_dbContext.Holons.AsNoTracking().SingleOrDefault(row=>row.LocalProviderKey==key);
+        using var concrete=OpenConcreteReadScope(pointOnly:true);
+        var parent=concrete.PointRows.AsNoTracking().SingleOrDefault(row=>row.LocalProviderKey==key);
         return parent==null ? new List<IHolon>():ReadHolonRevisions(version,type,Guid.Parse(parent.Id));
     }
 
     private IHolon ReadHolonRevision(string key,int version)
     {
-        var ids=_dbContext.Holons.AsNoTracking().Where(row=>row.LocalProviderKey==key && row.Version==version)
+        using var concrete=OpenConcreteReadScope(pointOnly:true);
+        var ids=concrete.PointRows.AsNoTracking().Where(row=>row.LocalProviderKey==key && row.Version==version)
             .Select(row=>row.Id).ToHashSet(StringComparer.Ordinal);
         var connection=_dbContext.Database.GetDbConnection();var opened=connection.State!=System.Data.ConnectionState.Open;
         if(opened)_dbContext.Database.OpenConnection();
@@ -129,9 +134,10 @@ public partial class HolonRepository
 
     private IHolon ReadHolonRevision(Guid id,int version)
     {
+        using var concrete=OpenConcreteReadScope(pointOnly:true);
         var matches=new Dictionary<Guid,IHolon>();
-        var current=_dbContext.Holons.AsNoTracking().SingleOrDefault(row=>row.Id==id.ToString() && row.Version==version);
-        if(current!=null)AddRevisionCandidate(matches,GetHolonFromEntity(current));
+        var current=concrete.PointRows.AsNoTracking().SingleOrDefault(row=>row.Id==id.ToString() && row.Version==version);
+        if(current!=null)AddRevisionCandidate(matches,GetHolonFromEntity(concrete.HydratePoint(current)));
         var connection=_dbContext.Database.GetDbConnection();
         var opened=connection.State!=System.Data.ConnectionState.Open;
         if(opened)_dbContext.Database.OpenConnection();

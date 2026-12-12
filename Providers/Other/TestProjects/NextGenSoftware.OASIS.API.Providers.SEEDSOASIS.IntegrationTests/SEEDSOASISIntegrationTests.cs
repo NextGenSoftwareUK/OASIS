@@ -98,6 +98,9 @@ public class SEEDSOASISIntegrationTests
         await DelegatedStorageIdentityConformance.RunAsync(provider,
             NextGenSoftware.OASIS.API.Core.Enums.ProviderType.SEEDSOASIS,
             NextGenSoftware.OASIS.API.Core.Enums.ProviderType.EOSIOOASIS, mode == "sync");
+        // HyperDrive end to end on this provider: replication, load balancing and failover against a SQLite peer.
+        var hyperDrive = await NextGenSoftware.OASIS.Providers.TestSupport.HyperDriveFeatureConformance.RunAsync(provider, provider.ProviderType.Value, "native");
+        if (!hyperDrive.Succeeded && System.Environment.GetEnvironmentVariable("OASIS_HYPERDRIVE_STRICT") == "1") throw new System.InvalidOperationException($"HyperDrive features: {hyperDrive.CurrentCase}: {hyperDrive.FailureType} {hyperDrive.FailureContract}; {hyperDrive.Passed.Count} checks passed.");
     }
 
     private static string Require(string name) =>

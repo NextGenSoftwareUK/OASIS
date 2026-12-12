@@ -409,7 +409,10 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.Persistence.Reposit
             try
             {
                 using var transaction=_dbContext.Database.BeginTransaction();
-                avatarEntity = AddOrUpdateAvatar(CreateAvatarModel(avatar));
+                var proposed = CreateAvatarModel(avatar);
+                var taken = ClaimNamesAsync(proposed.Id, proposed.Username, proposed.Email).GetAwaiter().GetResult();
+                if (taken != null) return AvatarNameClaim.Taken<IAvatar>(taken);
+                avatarEntity = AddOrUpdateAvatar(proposed);
                 persistenceEntered = true;
                 _dbContext.SaveChanges();
                 transaction.Commit();
@@ -425,7 +428,9 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.Persistence.Reposit
             }
             catch (Exception ex)
             {
+                var takenByIndex = TakenByIndex(ex, avatar);
                 ex = AvatarSaveFailure(avatarEntity, avatar, persistenceEntered, ex);
+                if (takenByIndex != null) return AvatarNameClaim.Taken<IAvatar>(takenByIndex);
                 return new OASISResult<IAvatar>
                 {
                     IsSaved = false,
@@ -445,7 +450,10 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.Persistence.Reposit
             try
             {
                 using var transaction=await _dbContext.Database.BeginTransactionAsync();
-                avatarEntity = AddOrUpdateAvatar(CreateAvatarModel(avatar));
+                var proposed = CreateAvatarModel(avatar);
+                var taken = await ClaimNamesAsync(proposed.Id, proposed.Username, proposed.Email);
+                if (taken != null) return AvatarNameClaim.Taken<IAvatar>(taken);
+                avatarEntity = AddOrUpdateAvatar(proposed);
                 persistenceEntered = true;
                 await _dbContext.SaveChangesAsync();
                 await transaction.CommitAsync();
@@ -462,7 +470,9 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.Persistence.Reposit
             }
             catch (Exception ex)
             {
+                var takenByIndex = TakenByIndex(ex, avatar);
                 ex = AvatarSaveFailure(avatarEntity, avatar, persistenceEntered, ex);
+                if (takenByIndex != null) return AvatarNameClaim.Taken<IAvatar>(takenByIndex);
                 return new OASISResult<IAvatar>
                 {
                     IsSaved = false,
@@ -598,7 +608,7 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.Persistence.Reposit
                 ParentHolonId = avatar.ParentHolonId,
                 ProviderWallets = NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.OasisJson.DeserializeStored<Dictionary<ProviderType,List<IProviderWallet>>>(avatar.ProviderWalletsJson)
                     ?? throw new System.IO.InvalidDataException("Stored avatar wallets must be a JSON object."),
-                MetaData = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string,object>>(avatar.MetaDataJson)
+                MetaData = NextGenSoftware.OASIS.API.Core.Serialization.StoredRecordJson.DeserializeStoredMetadata(avatar.MetaDataJson)
                     ?? throw new System.IO.InvalidDataException("Stored avatar metadata must be a JSON object."),
                 ProviderUniqueStorageKey = System.Text.Json.JsonSerializer.Deserialize<Dictionary<ProviderType,string>>(avatar.ProviderKeysJson)
                     ?? throw new System.IO.InvalidDataException("Stored avatar provider keys must be a JSON object."),

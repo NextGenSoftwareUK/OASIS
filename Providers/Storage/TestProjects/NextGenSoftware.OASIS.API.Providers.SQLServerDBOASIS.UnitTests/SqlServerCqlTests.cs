@@ -133,7 +133,7 @@ public class SqlServerCqlTests
 
     [DataTestMethod]
     [DataRow("numeric")]
-    [DataRow("order")]
+    [DataRow("metadata-order")]
     [DataRow("null")]
     [DataRow("nul-value")]
     public void UnprovedContentShapesRejectBeforeNativeExecution(string shape)
@@ -148,6 +148,28 @@ public class SqlServerCqlTests
         var compiled = SqlServerCqlCompiler.CompileNative(query, ProviderType.SQLServerDBOASIS);
         Assert.IsTrue(compiled.IsError);
         Assert.IsNull(compiled.Result);
+    }
+
+    [TestMethod]
+    public void BreadthPredicatesAndOrderingCompileToParameterizedNativeSql()
+    {
+        var filtered = Query(new[] { Guid.NewGuid() })
+            .Where(h => h.Name.StartsWith("C", StringComparison.Ordinal) && !h.Description.EndsWith("x", StringComparison.Ordinal) && h.Name != "Cake"
+                && CosmicQueryMetadata.Value<long>(h, "rank") >= 2 && CosmicQueryMetadata.Value<bool>(h, "ripe") == true);
+        Assert.IsFalse(filtered.IsError, filtered.Message);
+        var ordered = filtered.Result.OrderByDescending(h => h.Name);
+        Assert.IsFalse(ordered.IsError, ordered.Message);
+        var compiled = SqlServerCqlCompiler.CompileNative(ordered.Result, ProviderType.SQLServerDBOASIS);
+        Assert.IsFalse(compiled.IsError, compiled.Message);
+        using var command = compiled.Result.Command;
+        StringAssert.Contains(command.CommandText, "LEFT(");
+        StringAssert.Contains(command.CommandText, "RIGHT(");
+        StringAssert.Contains(command.CommandText, "(NOT ");
+        StringAssert.Contains(command.CommandText, "TRY_CONVERT(bigint,");
+        StringAssert.Contains(command.CommandText, ".[type]=3");
+        StringAssert.Contains(command.CommandText, "BIN2 DESC,CONVERT(char(36),Id)");
+        Assert.IsFalse(command.CommandText.Contains("Cake"));
+        Assert.IsFalse(command.CommandText.Contains("rank"));
     }
 
     [TestMethod]

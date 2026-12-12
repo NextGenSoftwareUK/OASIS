@@ -20,6 +20,17 @@ public sealed record PlannedHolonWrite(IHolon Source,Holon Snapshot)
 /// <summary>Validates and snapshots selected nodes without publishing identities or performing I/O.</summary>
 public static class HolonGraphWritePlan
 {
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<Type,bool> CompatibleSubtypes=new();
+
+    /// <summary>A derived snapshot is compatible when storage may name its type (the binder's OASIS-types-only rule)
+    /// and it hides no Holon property with <c>new</c>, so every Holon member still reads the captured value.</summary>
+    private static bool RetainsDerivedSnapshot(IHolon source)
+        =>source is Holon&&CompatibleSubtypes.GetOrAdd(source.GetType(),type=>StoredRecordJson.IsStorableType(type)&&
+            !type.GetProperties(System.Reflection.BindingFlags.Public|System.Reflection.BindingFlags.Instance).Any(property=>
+                property.DeclaringType!=null&&property.DeclaringType!=typeof(Holon)&&typeof(Holon).IsAssignableFrom(property.DeclaringType)&&
+                typeof(Holon).GetProperty(property.Name,System.Reflection.BindingFlags.Public|System.Reflection.BindingFlags.Instance)!=null&&
+                (property.GetMethod??property.SetMethod)!.GetBaseDefinition().DeclaringType==property.DeclaringType));
+
     public static (List<IHolon> Roots,List<PlannedHolonWrite> Nodes) Create(IEnumerable<IHolon> input,bool children,bool recursive,int depth,int initialDepth)
         =>Create(input,children,recursive,depth,initialDepth,null);
     public static (List<IHolon> Roots,List<PlannedHolonWrite> Nodes) Create(IEnumerable<IHolon> input,bool children,bool recursive,int depth,int initialDepth,Action<IHolon> validateSource)
@@ -54,7 +65,10 @@ public static class HolonGraphWritePlan
             if(mutation && selectsChildren)HolonChangeTracking.ValidateChildSelectionForSave(source);
             var document=StoredRecordJson.CaptureInputToken<IHolon>(source) as JObject
                 ??throw new ArgumentException("Selected graph input must capture a record object.");
-            var captured=document.ToString(Newtonsoft.Json.Formatting.None);document.Remove("$type");
+            var captured=document.ToString(Newtonsoft.Json.Formatting.None);
+            // A compatible Holon subtype keeps its persistent fields in the snapshot. Interface-only models, non-OASIS
+            // (consumer) subclasses the storage binder refuses, and subtypes hiding Holon members use the canonical projection.
+            if(!RetainsDerivedSnapshot(source))document.Remove("$type");
             // This JSON was just captured from input, not read from storage.
             var snapshot=StoredRecordJson.Project<Holon>(document);
             snapshot.Id=id;snapshot.ParentHolonId=parent ?? source.ParentHolonId;
