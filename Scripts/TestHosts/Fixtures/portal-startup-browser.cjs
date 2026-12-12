@@ -762,10 +762,13 @@ async function main(){
    assert.equal(await page.evaluate(()=>window.OLD_SIDE_MENU),!grouped);
    const menu=page.locator('.js-side-nav');
    if(!await menu.evaluate(el=>el.classList.contains('is-visible')))await page.locator('.js-nav-trigger:visible').first().click();
-   await menu.locator(':scope > ul').first().waitFor({state:'visible'});
-   let scope=menu;
+   const list=menu.locator(':scope > ul');
+   await list.waitFor({state:'visible'});
+   const journeyStage=stage;
+   let scope=list;
    for(const name of sections){
-    const heading=scope.getByRole('link',{name,exact:true});
+    stage='Open '+name+' in the '+(grouped?'grouped':'default')+' sidebar';
+    const heading=scope.locator(':scope > li.item--has-children > a').filter({hasText:new RegExp('^'+name+'$','i')});
     await heading.waitFor({state:'visible'});
     const submenu=heading.locator('..').locator(':scope > .sub-menu');
     await page.waitForFunction(element=>window.jQuery(element).queue('fx').length===0,await submenu.elementHandle());
@@ -773,11 +776,13 @@ async function main(){
     await submenu.waitFor({state:'visible'});
     scope=submenu;
    }
-   const link=scope.getByRole('link',{name:label,exact:true});
+   stage='Open '+label+' in the '+(grouped?'grouped':'default')+' sidebar';
+   const link=scope.getByRole('link',{name:new RegExp('^'+label+'$','i')});
    await link.waitFor({state:'visible',timeout:10000});
    await link.scrollIntoViewIfNeeded();
    await link.click({trial:true,timeout:10000});
    await link.click({timeout:10000});
+   stage=journeyStage;
   }
   async function visitSignedInRoute(route){
    const authenticated=await page.evaluate(async()=>{
