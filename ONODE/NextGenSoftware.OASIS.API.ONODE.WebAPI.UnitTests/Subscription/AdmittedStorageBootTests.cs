@@ -5,10 +5,8 @@ using NextGenSoftware.OASIS.API.DNA;
 using NextGenSoftware.OASIS.Common;
 using Boot = NextGenSoftware.OASIS.OASISBootLoader.OASISBootLoader;
 
-[CollectionDefinition("PassiveBoot",DisableParallelization=true)]
-public class PassiveBootCollection { }
 
-[Collection("PassiveBoot")]
+[Collection("COSMIC hosted global state")]
 public class AdmittedStorageBootTests
 {
     private sealed class NoIoProvider : NextGenSoftware.OASIS.API.Providers.LocalFileOASIS.LocalFileOASIS

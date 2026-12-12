@@ -509,7 +509,7 @@ All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISRes
 | `web6_generate_image` | WEB6: generates an image via StabilityAI or OpenAI (gpt-image-1). |
 | `web6_get_avatar_context` | WEB6: assembles and returns a rich context block for an OASIS avatar — karma, karma level, active quests, world memberships — assembled from Web4 and Web5 in parallel. Use this to ground AI prompts in the avatar's real OASIS state. |
 | `web6_get_model` | WEB6: returns full detail for a single model by its ID (e.g. 'gpt-4o', 'claude-sonnet-5', 'llama3.3'). |
-| `web6_get_usage` | WEB6: returns the calling avatar's usage summary — daily calls used, effective daily limit (plan × karma multiplier), monthly token spend, and remaining quota today. |
+| `web6_get_usage` | WEB6: returns the calling avatar's usage summary from WEB4 — plan, karma, daily calls used, the karma-multiplied daily call limit, tokens, monthly spend and what remains today. |
 | `web6_health` | WEB6: returns API status, version and UTC timestamp. Use to verify the WEB6 API is reachable. On the hosted /mcp endpoint every tool call, this one included, needs an OASIS bearer token; for an unauthenticated check call GET /v1/health directly. |
 | `web6_list_models` | WEB6: returns the full WEB6 model catalogue — all available models with provider, tier, context window, pricing and capabilities. Optionally filter by plan (Free/Bronze/Silver/Gold). |
 | `web6_list_openserv_models` | WEB6: lists every model reachable through the OpenServ provider (provider: "openserv") - the full SERV catalog spanning OpenAI, Anthropic, Google, xAI, Qwen and DeepSeek behind a single SERV_API_KEY. |
@@ -532,9 +532,9 @@ All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISRes
 | `web6_orchestrate_autogen` | WEB6 Orchestrators: runs an AutoGen conversation initiation (initialMessage plus optional systemMessage) through WEB6 completions and returns the assistant reply in AutoGen's message shape. |
 | `web6_orchestrate_crewai` | WEB6 Orchestrators: runs a CrewAI-style task list as WEB6 completions. Each task has Id, Agent, Description, ExpectedOutput. process 'sequential' feeds each task the earlier outputs; 'hierarchical' adds a final manager synthesis. |
 | `web6_orchestrate_langgraph` | WEB6 Orchestrators: executes one LangGraph node's LLM step. Supply NodeName, optional Instruction, the current State and Messages; returns the updated state (State["<node>_output"]), NextNode and messages. |
-| `web6_orchestrator_invoke` | WEB6: invokes a registered orchestrator adapter with a normalised request, translating to/from its native protocol wire format (MCP, A2A, ACP, ANP, LangGraph, OpenAI Agents SDK, Nostr NIP-90, LangChain, AutoGen, CrewAI, SemanticKernel, BeeAgent, Temporal, Dapr, NATSJetStream, gRPC, GraphQL, Kafka, AMQP, MQTT, Webhook — 22 protocols) under the hood. |
-| `web6_orchestrator_list` | WEB6: lists every registered orchestrator adapter. |
-| `web6_orchestrator_register` | WEB6: registers an external agent/orchestrator endpoint (MCP server, A2A agent, LangChain/AutoGen/CrewAI/Semantic Kernel deployment, or generic webhook). |
+| `web6_orchestrator_invoke` | WEB6: invokes one of your own registered orchestrator adapters with a normalised request, translating to/from its native protocol wire format (MCP, A2A, ACP, ANP, LangGraph, OpenAI Agents SDK, Nostr NIP-90, LangChain, AutoGen, CrewAI, SemanticKernel, BeeAgent, Temporal, Dapr, NATSJetStream, gRPC, GraphQL, Kafka, AMQP, MQTT, Webhook — 21 protocols) under the hood. |
+| `web6_orchestrator_list` | WEB6: lists your own registered orchestrator adapters. |
+| `web6_orchestrator_register` | WEB6: registers an external agent/orchestrator endpoint, owned by you (MCP server, A2A agent, LangChain/AutoGen/CrewAI/Semantic Kernel deployment, or generic webhook). |
 
 ## WEB7 commands (9)
 
