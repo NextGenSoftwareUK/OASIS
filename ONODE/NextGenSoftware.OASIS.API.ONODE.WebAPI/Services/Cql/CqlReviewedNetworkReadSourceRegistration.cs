@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Providers.DecentralandOASIS;
 using NextGenSoftware.OASIS.API.Providers.DiscordOASIS;
@@ -547,6 +548,47 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 new LoomPublicVideoQuerySource(owner, ids.Select(Guid.Parse).ToArray())));
         }
 
+        var azureBlobOwner = configuration["CQL_AZURE_BLOB_PUBLIC_OBJECT_OWNER"];
+        var azureBlobKeys = configuration["CQL_AZURE_BLOB_PUBLIC_OBJECT_IDS"];
+        if (azureBlobOwner != null || azureBlobKeys != null)
+        {
+            if (!sandboxEnabled || !Guid.TryParseExact(azureBlobOwner, "D", out var owner) || azureBlobKeys == null)
+                throw new InvalidOperationException("The native Azure Blob object reader requires an owned teaching catalogue.");
+            var ids = azureBlobKeys.Split(',');
+            if (ids.Length != 3 || ids.Any(id => !Guid.TryParseExact(id, "D", out var key) || key.ToString("D") != id))
+                throw new InvalidOperationException("The public Azure Blob reader requires three canonical teaching identities.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new AzureBlobPublicMetadataQuerySource(owner, ids.Select(Guid.Parse).ToArray())));
+        }
+
+        var gcsOwner = configuration["CQL_GCS_PUBLIC_OBJECT_OWNER"];
+        var gcsKeys = configuration["CQL_GCS_PUBLIC_OBJECT_IDS"];
+        if (gcsOwner != null || gcsKeys != null)
+        {
+            if (!sandboxEnabled || !Guid.TryParseExact(gcsOwner, "D", out var owner) || gcsKeys == null)
+                throw new InvalidOperationException("The native Google Cloud Storage object reader requires an owned teaching catalogue.");
+            var ids = gcsKeys.Split(',');
+            if (ids.Length != 3 || ids.Any(id => !Guid.TryParseExact(id, "D", out var key) || key.ToString("D") != id))
+                throw new InvalidOperationException("The public Google Cloud Storage reader requires three canonical teaching identities.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new GoogleCloudPublicObjectQuerySource(owner, ids.Select(Guid.Parse).ToArray())));
+        }
+
+        var reservoirOwner = configuration["CQL_RESERVOIR_OWNED_OWNER"];
+        var reservoirContract = configuration["CQL_RESERVOIR_OWNED_CONTRACT"];
+        var reservoirReader = configuration["CQL_RESERVOIR_OWNED_READER"];
+        var reservoirIds = configuration["CQL_RESERVOIR_OWNED_IDS"];
+        if (reservoirOwner != null || reservoirContract != null || reservoirReader != null || reservoirIds != null)
+        {
+            if (!sandboxEnabled || !Guid.TryParseExact(reservoirOwner, "D", out var owner) || reservoirIds == null)
+                throw new InvalidOperationException("The preserved Reservoir index requires an owned teaching catalogue.");
+            var ids = reservoirIds.Split(',');
+            if (ids.Length != 3 || ids.Any(id => !Guid.TryParseExact(id, "D", out var key) || key.ToString("D") != id))
+                throw new InvalidOperationException("The archived Reservoir reader requires three canonical teaching identities.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new ReservoirSandboxQuerySource(owner, reservoirContract, reservoirReader, ids.Select(Guid.Parse).ToArray())));
+        }
+
         var tigrisOwner = configuration["CQL_TIGRIS_PUBLIC_OBJECT_OWNER"];
         var tigrisKeys = configuration["CQL_TIGRIS_PUBLIC_OBJECT_IDS"];
         if (tigrisOwner != null || tigrisKeys != null)
@@ -621,6 +663,19 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 throw new InvalidOperationException("The owned Fly.io Postgres reader requires sandbox mode and a restricted database password.");
             services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
                 Providers.FlyIOOASIS.FlyIOOASIS.ForOwnedSandboxQueries(flyPostgresReader)));
+        }
+
+        var xataHostname = configuration["CQL_XATA_OWNED_HOSTNAME"];
+        var xataReader = configuration["CQL_XATA_OWNED_READER"];
+        var xataBranch = configuration["CQL_XATA_OWNED_BRANCH_MARKER"];
+        var xataDatabase = configuration["CQL_XATA_OWNED_DATABASE"];
+        if (xataHostname != null || xataReader != null || xataBranch != null || xataDatabase != null)
+        {
+            if (!sandboxEnabled || xataHostname == null || xataReader == null || xataDatabase == null ||
+                !Guid.TryParseExact(xataBranch, "D", out var marker))
+                throw new InvalidOperationException("The Xata Postgres query source requires an owned branch fixture.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new XataPostgresSandboxQuerySource(xataHostname, xataDatabase, xataReader, marker)));
         }
 
         var neonPassword = configuration["CQL_NEON_OWNED_READER"];

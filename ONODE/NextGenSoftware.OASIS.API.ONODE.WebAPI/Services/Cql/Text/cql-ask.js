@@ -216,9 +216,10 @@
         const providerScope = 'Use only these currently available WEB4 providers: ' + providers.join(', ') + '.';
         const keyProfiles = Object.entries(playground.availableTextProfiles())
           .filter(([provider]) => !example || provider === example.provider)
-          .map(([provider, { key, maximumKeys }]) => provider + ':metadata.' + key + '(' + maximumKeys + ')');
+          .map(([provider, { key, scalar, maximumKeys }]) =>
+            provider + ':' + (scalar === 'Guid' ? key : 'metadata.' + key) + '(' + maximumKeys + ')');
         const keyScope = keyProfiles.length
-          ? '\nAdditional ready sources (provider:metadata key, maximum IN keys). Use SELECT * and one equality on a supplied quoted key. IN is allowed only when the bound is positive. No ORDER BY or aggregation. ' + keyProfiles.join(', ')
+          ? '\nAdditional ready sources (provider:field, maximum IN keys). Use SELECT * and one equality on a supplied quoted key. IN is allowed only when the bound is positive. No ORDER BY or aggregation. ' + keyProfiles.join(', ')
           : '';
         const exampleScope = example
           ? '\nFor this public example, select all fields and use exactly one WHERE comparison on the supplied field. ' +

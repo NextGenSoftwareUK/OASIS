@@ -36,6 +36,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI
             => policy.AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader()
                 .WithExposedHeaders("X-OASIS-Operation-Id", "X-OASIS-CQL-Path", "X-OASIS-CQL-Text", "X-OASIS-CQL-Scalar-Alias", "X-OASIS-CQL-Parse-Ms");
 
+        // Runs before every action, so no route can change node-wide routing without the check.
+        internal static void ConfigureMvcFilters(Microsoft.AspNetCore.Mvc.MvcOptions options)
+            => options.Filters.Add(new Filters.NodeRoutingAuthorizationFilter());
+
         internal const string SessionCookieOrigin = "https://web4.oasisomniverse.one";
 
         internal static CorsPolicyBuilder ConfigureSessionCookieCorsPolicy(CorsPolicyBuilder policy)
@@ -133,6 +137,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI
                 // Flags responses that carry fabricated data, so callers are not
                 // left unable to tell test data from live data.
                 x.Filters.Add(new Filters.TestDataResponseFilter());
+                ConfigureMvcFilters(x);
             })
                 .AddJsonOptions(x =>
                 {
@@ -332,7 +337,6 @@ You will note that every request below has a corresponding overload that also ta
 <li><b>DuneAnalyticsOASIS</b> - Dune Analytics On-Chain SQL Query Provider (SQL-queryable blockchain data → Holons).</li>
 <li><b>ReservoirOASIS</b> - Reservoir NFT Data and Trading API Provider (unified NFT liquidity and data → Holons).</li>
 <li><b>BlockscoutOASIS</b> - Blockscout Open-Source Block Explorer API Provider (transparent on-chain data → Holons).</li>
-<li><b>ZapperOASIS</b> - Zapper DeFi Portfolio and Position Data Provider (cross-chain DeFi positions → Holons).</li>
 <li><b>OpenZeppelinDefenderOASIS</b> - OpenZeppelin Defender Smart Contract Security Provider (automated monitoring and response → Holons).</li>
 <li><b>GelatoNetworkOASIS</b> - Gelato Network Smart Contract Automation Provider (cron, webhooks, off-chain triggers → Holons).</li>
 <li><b>ChainlinkFunctionsOASIS</b> - Chainlink Functions Serverless On-Chain Compute Provider (call any API from smart contracts → Holons).</li>
@@ -340,7 +344,6 @@ You will note that every request below has a corresponding overload that also ta
 <li><b>DecentralandOASIS</b> - Decentraland Metaverse World Integration Provider (virtual land, wearables, scenes → Holons).</li>
 <li><b>TheSandboxOASIS</b> - The Sandbox Metaverse and Voxel Gaming Provider (LAND, ASSETS, game experiences → Holons).</li>
 <li><b>BittensorOASIS</b> - Bittensor Decentralised ML Network Provider (permissionless AI model marketplace → Holons).</li>
-<li><b>GaladrielOASIS</b> - Galadriel On-Chain AI Smart Contract Provider (LLM inference directly on-chain → Holons).</li>
 <li><b>RitualOASIS</b> - Ritual AI Coprocessor Provider (verifiable AI inference for any blockchain → Holons).</li>
 
 </ul>
@@ -447,6 +450,12 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
                 var offlineGrantIssuer = new Services.HyperDriveOfflineSessionGrantIssuer(offlineGrantSettings);
                 services.AddSingleton<Services.IHyperDriveOfflineSessionGrantIssuer>(offlineGrantIssuer);
             }
+            var pushSettings = NextGenSoftware.OASIS.API.DNA.OASISDNAManager.OASISDNA?.OASIS?.MessagingPush ?? new NextGenSoftware.OASIS.API.DNA.MessagingPushSettings();
+            // An enabled deployment builds the sender now, so unusable VAPID keys fail startup instead of the first push.
+            Services.Messaging.IWebPushSender pushSender = pushSettings.Enabled
+                ? new Services.Messaging.WebPushLibrarySender(pushSettings) : new Services.Messaging.DisabledWebPushSender();
+            Services.Messaging.MessagingPushService.Current = new Services.Messaging.MessagingPushService(pushSettings,
+                new Services.Messaging.HolonPushSubscriptionStore(() => NextGenSoftware.OASIS.API.Core.Managers.HolonManager.Instance), pushSender);
             // COSMIC X07: shared, certificate-protected federation cursor key ring (all hosts mount one key volume).
             var cursorHost = Services.Cql.CqlFederationKeyRing.HostFromEnvironment();
             if (cursorHost.IsError)
@@ -537,6 +546,7 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
             services.AddSingleton<Services.Subscription.ISubscriptionPlanPriceReader, Services.Subscription.StripeSubscriptionPlanPriceReader>();
             services.AddSingleton<Services.Subscription.SubscriptionPlanCatalogue>();
             services.AddSingleton<Services.Subscription.ISubscriptionBillingPortal, Services.Subscription.StripeSubscriptionBillingPortal>();
+            services.AddSingleton<Services.Subscription.IPlatformExposureStore>(provider => provider.GetRequiredService<Services.Subscription.MongoSubscriptionUsageRepository>());
             services.AddSingleton<Services.Subscription.IPaidOverageStatementStore>(provider => provider.GetRequiredService<Services.Subscription.MongoSubscriptionUsageRepository>());
             services.AddSingleton<Services.Subscription.IPaidOverageGateway, Services.Subscription.StripePaidOverageGateway>();
             services.AddSingleton<Services.Subscription.PaidOverageBillingService>();
@@ -1059,6 +1069,14 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
 
             app.UseMiddleware<RequestTimingMiddleware>();
             app.UseRateLimiter();
+
+            // Any request may read or write HoloOASIS, by name or through failover. If its on-demand conductor is running it must not stop part-way through one.
+            // This neither starts it nor counts as use.
+            app.Use(async (context, next) =>
+            {
+                using var holo = context.WebSockets.IsWebSocketRequest ? null : Services.Cql.HoloOasisOnDemand.Current?.TryHold();
+                await next();
+            });
 
             app.UseMiddleware<OASISRequestContextMiddleware>();
             // The calling app (verified elsewhere; here it can only ADD sealing) flows to the storage write so an app's sealed-history switch applies.
