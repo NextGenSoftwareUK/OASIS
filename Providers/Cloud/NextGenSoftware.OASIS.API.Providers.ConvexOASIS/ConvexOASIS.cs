@@ -12,7 +12,7 @@ using NextGenSoftware.Utilities;
 namespace NextGenSoftware.OASIS.API.Providers.ConvexOASIS;
 
 /// <summary>Encrypted OASIS record policy over the bundled internal Convex companion.</summary>
-public class ConvexOASIS : KeyValueStorageProviderBase, IDisposable
+public partial class ConvexOASIS : KeyValueStorageProviderBase, IDisposable
 {
     private readonly PersistedPrivateKeyValueBackend _private;
     private readonly HttpClient _http;

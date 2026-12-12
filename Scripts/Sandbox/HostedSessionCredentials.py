@@ -7,8 +7,17 @@ import base64
 import hashlib
 import json
 import os
+import re
 import time
 from http.cookies import SimpleCookie
+
+
+def isolated_base():
+    """The loopback API of a throwaway CI stack, or None for hosted runs. Anything but loopback is refused."""
+    value = os.environ.get("OASIS_ISOLATED_BASE")
+    if value and not re.fullmatch(r"http://127\.0\.0\.1:\d{2,5}/api/", value):
+        raise RuntimeError("OASIS_ISOLATED_BASE must be a loopback API address.")
+    return value or None
 
 
 def refresh_cookie(headers):
@@ -18,7 +27,7 @@ def refresh_cookie(headers):
         cookie.load(header)
         if "refreshToken" in cookie:
             value = cookie["refreshToken"]
-            if (not value.value or not value["httponly"] or not value["secure"]
+            if (not value.value or not value["httponly"] or not (value["secure"] or isolated_base())
                     or value["path"] != "/" or value["samesite"].lower() != "lax"):
                 raise RuntimeError("A scoped HTTPS HttpOnly refresh cookie is required.")
             found.append("refreshToken=" + value.coded_value)
