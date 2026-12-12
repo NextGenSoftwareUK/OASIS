@@ -90,12 +90,16 @@ def main():
     places_graphql_billing = popup_group == 'map-places-graphql-billing'
     places_graphql = places_graphql_billing or popup_group == 'map-places-graphql'
     places_mcp = popup_group == 'map-places-mcp'
+    admin_catalogue = popup_group == 'admin-catalogue-editor'
     # CI-only WEB6 image from source 9b652398927b0b49447c4cd610606c64255e82b3 (run 46273132328).
     web6_digest = 'sha256:6d411aaef213d6cea6e21c26f1a2c145977c5d5852ba4c97b3bc89f5d80d382d' if places_mcp else None
+    if admin_catalogue:
+        # Isolated WEB6 catalogue writer from CI run 47489540642.
+        web6_digest = 'sha256:8dbc6ec430cd1a344b67d9d541f24c848024b98a4d44f09f0fbda53ba4a5a431'
     isolated_catalogue = places_graphql or places_mcp or popup_group == 'map-places-isolated'
     if isolated_catalogue:
         popup_group = 'map-places'
-    if popup_group not in ('none', 'activity-populated', 'web5-celestial', 'web5-games-renewal', 'signup', 'eggs-quests', 'web5-competition', 'eggs-populated', 'provider-health', 'wallet-dashboard', 'web5-records', 'wallet-create', 'clan-leave', 'clan-membership', 'map-purpose', 'map-visit', 'map-search', 'map-renderer', 'map-geo', 'map-places', 'onet', 'web5-diff', 'web5-errors', 'provider-migration', 'web5-depth', 'nft', 'data', 'data-crud', 'data-edit', 'data-search', 'data-export', 'app-owner-startup', 'app-owner-policy', 'checkout-journal', 'checkout-unavailable', 'subscription-orders', 'subscription-order-labels', 'subscription-usage-opt-out', 'subscription-statement-links', 'subscription-mcp', 'startup-timing', 'admin-renewal', 'admin-plan-grant', 'admin-app-account', 'security-history', 'files-write', 'map-route', 'messaging', 'messaging-read', 'messaging-realtime', 'chat', 'chat-directory', 'chat-renewal', 'directory-message', 'clan', 'portal-breadth', 'chat-hyperdrive', 'hyperdrive-refresh', 'data-messaging', 'nft-messaging-data', 'social-activity', 'account-recovery'):
+    if popup_group not in ('none', 'activity-populated', 'web5-celestial', 'web5-games-renewal', 'signup', 'eggs-quests', 'web5-competition', 'eggs-populated', 'provider-health', 'wallet-dashboard', 'web5-records', 'wallet-create', 'clan-leave', 'clan-membership', 'map-purpose', 'map-visit', 'map-search', 'map-renderer', 'map-geo', 'map-places', 'onet', 'web5-diff', 'web5-errors', 'provider-migration', 'web5-depth', 'nft', 'data', 'data-crud', 'data-edit', 'data-search', 'data-export', 'app-owner-startup', 'app-owner-policy', 'checkout-journal', 'checkout-unavailable', 'subscription-orders', 'subscription-order-labels', 'subscription-usage-opt-out', 'subscription-statement-links', 'subscription-mcp', 'startup-timing', 'admin-renewal', 'admin-catalogue-editor', 'admin-plan-grant', 'admin-app-account', 'security-history', 'files-write', 'map-route', 'messaging', 'messaging-read', 'messaging-realtime', 'chat', 'chat-directory', 'chat-renewal', 'directory-message', 'clan', 'portal-breadth', 'chat-hyperdrive', 'hyperdrive-refresh', 'data-messaging', 'nft-messaging-data', 'social-activity', 'account-recovery'):
         raise ValueError('Unknown owned popup group.')
     popup_breadth=os.environ.get('OASIS_STARTUP_POPUP_BREADTH') == 'true'
     if popup_breadth and popup_group != 'none':
@@ -238,7 +242,7 @@ def main():
                     admission['routes'] += [{'method':method,'path':path,'policy':dict(policy)} for method,path in
                         (('POST','/api/eggs/discover'),('PUT','/api/competition/tournaments'),('POST','/api/competition/tournaments/'+tournament_id+'/join'))]
                 fixture_env['PREPARED_STORAGE_ADMISSION_JSON']=json.dumps(admission,separators=(',', ':'))
-            if places_mcp:
+            if web6_digest:
                 fixture_env['SUBSCRIPTION_SERVICE_KEY_WEB6']=secrets.token_hex(32)
             if web5_app:
                 fixture_env['SUBSCRIPTION_SERVICE_KEY_WEB5']=secrets.token_hex(32)
@@ -342,7 +346,7 @@ console.log(JSON.stringify(b));
                 if time.monotonic() > deadline:
                     raise RuntimeError('Full image Docker health readiness deadline.')
                 time.sleep(2)
-        if popup_group in ('provider-migration', 'onet', 'map-search', 'web5-competition', 'eggs-populated', 'eggs-quests', 'admin-renewal', 'admin-plan-grant', 'admin-app-account'):
+        if popup_group in ('provider-migration', 'onet', 'map-search', 'web5-competition', 'eggs-populated', 'eggs-quests', 'admin-renewal', 'admin-catalogue-editor', 'admin-plan-grant', 'admin-app-account'):
             from owned_migration_bootstrap import prepare
             prepare(root,api,marker, "eggs-collection-bootstrap.cs" if popup_group in ("eggs-populated", "eggs-quests") else "migration-wizard-bootstrap.cs")
         auth_checked = os.environ.get('OASIS_STARTUP_AUTHENTICATION') == 'true'
@@ -358,7 +362,7 @@ console.log(JSON.stringify(b));
             browser_env=dict(os.environ, OASIS_STARTUP_API_URL=bridge.url, OASIS_STARTUP_POPUP_GROUP=popup_group)
             if isolated_catalogue:
                 browser_env['OASIS_STARTUP_ISOLATED_CATALOGUE']='true'
-            if places_mcp:
+            if web6_digest:
                 web6 = marker + '_web6'
                 assert absent('container', web6)
                 web6_image = 'ghcr.io/nextgensoftwareuk/oasis-web6-places-ci@' + web6_digest
@@ -387,7 +391,10 @@ console.log(JSON.stringify(b));
                     if running != 'true' or time.monotonic()>deadline:
                         raise RuntimeError('Owned WEB6 MCP readiness failed.')
                     time.sleep(2)
-                browser_env['OASIS_STARTUP_PLACES_MCP_URL'] = mcp_bridge.url + '/mcp'
+                if places_mcp:
+                    browser_env['OASIS_STARTUP_PLACES_MCP_URL'] = mcp_bridge.url + '/mcp'
+                else:
+                    browser_env['OASIS_STARTUP_WEB6_URL'] = mcp_bridge.url
             if places_graphql:
                 browser_env['OASIS_STARTUP_PLACES_GRAPHQL']='true'
             if places_graphql_billing:
@@ -429,6 +436,9 @@ console.log(JSON.stringify(b));
             if billing_proof and browser.returncode == 0:
                 assert 'PORTAL_STARTUP_BROWSER_PROOF: ' + billing_proof in browser.stdout.splitlines()
 
+            if admin_catalogue and browser.returncode == 0:
+                assert 'OPORTAL_CATALOGUE_PUBLISH_AND_ACTIVATE: exact reason submitted and active version independently read back.' in browser.stdout.splitlines()
+
             if popup_group == 'map-purpose' and browser.returncode == 0:
                 purpose_proof=re.search(r'PORTAL_STARTUP_MAP_PURPOSE_CONTRACT:(\{[^\n]*\})',browser.stdout)
                 assert purpose_proof, 'Actual SDK purpose acknowledgement required.'
@@ -453,7 +463,7 @@ console.log(JSON.stringify(b));
                 assert isinstance(outcomes,list) and 1 <= len(outcomes) <= 3
                 for item in outcomes:
                     assert set(item) <= {'name','passed','stage','closePassed'}
-                    assert item['name'] in ('ActivityPopulated','ProviderActivityPopulated','CelestialPopulated','Signup','EggQuests','CompetitionPopulated','EggsPopulated','ProviderHealth','WalletDashboard','HolonBrowserPopulated','RecordSearch','WalletCreate','ClanLeave','ClanMembership','MapVisit','MapRenderer','MapGeo','MapPlaces','ONET','HolonDiff','CatalogueErrors','Migration','OappMap','Launcher','NFT','Data','DataWrite','DataSearch','DataExport','FilesWrite','MapRoute','Messaging','MessagingRead','MessagingRealtime','Chat','AdminRenewal','AdminPlanGrant','AdminAppAccount','DirectoryMessage','Clan','HyperDrive','HyperDriveRefresh','SocialGraph','ActivityFeed','AccountRecovery') and isinstance(item['passed'],bool)
+                    assert item['name'] in ('ActivityPopulated','ProviderActivityPopulated','CelestialPopulated','Signup','EggQuests','CompetitionPopulated','EggsPopulated','ProviderHealth','WalletDashboard','HolonBrowserPopulated','RecordSearch','WalletCreate','ClanLeave','ClanMembership','MapVisit','MapRenderer','MapGeo','MapPlaces','ONET','HolonDiff','CatalogueErrors','Migration','OappMap','Launcher','NFT','Data','DataWrite','DataSearch','DataExport','FilesWrite','MapRoute','Messaging','MessagingRead','MessagingRealtime','Chat','AdminRenewal','AdminCatalogueEditor','AdminPlanGrant','AdminAppAccount','DirectoryMessage','Clan','HyperDrive','HyperDriveRefresh','SocialGraph','ActivityFeed','AccountRecovery') and isinstance(item['passed'],bool)
                     assert isinstance(item['closePassed'],bool)
                     assert re.fullmatch(r'[A-Za-z0-9 /-]{1,80}',item['stage'])
                 portal_source=subprocess.check_output(['git','-C',portal_root,'rev-parse','HEAD'],text=True).strip()

@@ -9,7 +9,10 @@ async function main(){
  const api=new URL(process.env.OASIS_STARTUP_API_URL);assert.equal(api.hostname,'127.0.0.1');assert.equal(api.protocol,'http:');
  const api5=process.env.OASIS_STARTUP_WEB5_URL?new URL(process.env.OASIS_STARTUP_WEB5_URL):null;
  const popupGroup=process.env.OASIS_STARTUP_POPUP_GROUP||'none';
- assert.ok(['none','activity-populated','web5-celestial','web5-games-renewal','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','data-search','data-export','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history','files-write','map-route','messaging','messaging-read','messaging-realtime','chat','chat-directory','chat-renewal','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
+ const api6=process.env.OASIS_STARTUP_WEB6_URL?new URL(process.env.OASIS_STARTUP_WEB6_URL):null;
+ assert.equal(Boolean(api6),popupGroup==='admin-catalogue-editor');
+ if(api6){assert.equal(api6.hostname,'127.0.0.1');assert.equal(api6.protocol,'http:');}
+ assert.ok(['none','activity-populated','web5-celestial','web5-games-renewal','signup','eggs-quests','web5-competition','eggs-populated','provider-health','wallet-dashboard','web5-records','wallet-create','clan-leave','clan-membership','map-purpose','map-visit','map-search','map-renderer','map-geo','map-places','onet','web5-diff','web5-errors','provider-migration','web5-depth','nft','data','data-crud','data-edit','data-search','data-export','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','startup-timing','admin-renewal','admin-catalogue-editor','admin-plan-grant','admin-app-account','security-history','files-write','map-route','messaging','messaging-read','messaging-realtime','chat','chat-directory','chat-renewal','directory-message','clan','portal-breadth','chat-hyperdrive','hyperdrive-refresh','data-messaging','nft-messaging-data','social-activity','account-recovery'].includes(popupGroup));
  let signupName,signupPassword,signupToken,signupAvatarId,signupRegistrations=0,signupVerifications=0;
  let visitWrites=0,competitionJoins=0,competitionTournamentId,eggHatchId,eggHatches=0;
  let recordStoredId,recordIdentity,recordOappIdentity,recordOappStoredId;
@@ -20,7 +23,7 @@ async function main(){
  let walletCreates=0;
  const selectedPopups=popupGroup==='hyperdrive-refresh'?['HyperDriveRefresh']:popupGroup==='activity-populated'?['ActivityPopulated','ProviderActivityPopulated']:popupGroup==='web5-celestial'?['CelestialPopulated']:popupGroup==='signup'?['Signup']:popupGroup==='eggs-quests'?['EggQuests']:popupGroup==='web5-competition'?['CompetitionPopulated']:popupGroup==='eggs-populated'?['EggsPopulated']:popupGroup==='provider-health'?['ProviderHealth']:popupGroup==='wallet-dashboard'?['WalletDashboard']:popupGroup==='web5-records'?['HolonBrowserPopulated','RecordSearch']:popupGroup==='wallet-create'?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
   popupGroup==='data-messaging'?['Data','Messaging']:
-  ['none','web5-games-renewal','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','startup-timing','admin-renewal','admin-plan-grant','admin-app-account','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead','messaging-realtime':'MessagingRealtime',chat:'Chat','chat-renewal':'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
+  ['none','web5-games-renewal','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','startup-timing','admin-renewal','admin-catalogue-editor','admin-plan-grant','admin-app-account','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead','messaging-realtime':'MessagingRealtime',chat:'Chat','chat-renewal':'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
  let expectedMapSearchQuery=null,mapSearchRequestCount=0;
  let mapRendererRecordId;
  let mapGeoVisibleId,mapGeoHiddenId,mapGeoQuestId;
@@ -86,6 +89,17 @@ async function main(){
    await new Promise(resolve=>setTimeout(resolve,1000));
   }
   assert.equal(ready,true,'Owned API restart ready; clears pre-grant process caches');
+  if(api6){
+   const service=owner+'_web6';
+   assert.equal(execFileSync('docker',['inspect','--format','{{ index .Config.Labels "oasis.startup.owner" }}',service],{encoding:'utf8',timeout:15000}).trim(),owner);
+   execFileSync('docker',['restart','--time','10',service],{encoding:'utf8',timeout:30000});
+   const health="fetch('http://127.0.0.1:8081/v1/health',{headers:{'X-Forwarded-Proto':'https'},signal:AbortSignal.timeout(3000)}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1));";
+   const waitUntil=Date.now()+60000;
+   while(spawnSync('docker',['exec',apiName,'node','-e',health],{encoding:'utf8',timeout:3500}).status!==0){
+    if(Date.now()>=waitUntil)throw Error('Owned WEB6 did not rejoin the API namespace.');
+    await new Promise(resolve=>setTimeout(resolve,1000));
+   }
+  }
  }
  const root=await fs.realpath(process.env.OASIS_STARTUP_PORTAL_ROOT),owned=await fs.realpath(process.env.OASIS_PROFILE_BROWSER_RUNTIME);
  const {chromium}=require(path.join(owned,'node_modules/playwright-core'));
@@ -109,11 +123,13 @@ async function main(){
   });forward.on('error',()=>res.destroy());req.pipe(forward);
  });}
  const keyBytes=await fs.readFile(key),certBytes=await fs.readFile(cert);
- const proxy=createProxy(api),proxy5=api5?createProxy(api5):null;
+ const proxy=createProxy(api),proxy5=api5?createProxy(api5):null,proxy6=api6?createProxy(api6):null;
  let browser,context;
  try{
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));await new Promise(resolve=>proxy.listen(0,'127.0.0.1',resolve));
   if(proxy5)await new Promise(resolve=>proxy5.listen(0,'127.0.0.1',resolve));
+  if(proxy6)await new Promise(resolve=>proxy6.listen(0,'127.0.0.1',resolve));
+  const proxy6Origin=proxy6?'https://127.0.0.1:'+proxy6.address().port:null;
   const origin='http://127.0.0.1:'+server.address().port,proxyOrigin='https://127.0.0.1:'+proxy.address().port;
   const proxy5Origin=proxy5?'https://127.0.0.1:'+proxy5.address().port:null;
   stage='owned registration';const account=popupGroup==='signup'?null:await createOwnedAvatar(api.href,readOwnedVerificationToken);
@@ -590,6 +606,15 @@ async function main(){
     }
     return route.continue({url:proxyOrigin+url.pathname+url.search});
    }
+   if(api6&&url.origin==='https://api.web6.oasisomniverse.one'){
+    const method=request.method();
+    if(popupGroup==='admin-catalogue-editor'&&['/v1/admin/config/catalogue','/v1/admin/config/catalogue/validate','/v1/admin/config/catalogue/publish'].includes(url.pathname)){
+     const expected=url.pathname.endsWith('/catalogue')?'GET':'POST';
+     assert.ok([expected,'OPTIONS'].includes(method));
+     if(method===expected)assert.match(request.headers().authorization||'',/^Bearer /);
+     return route.continue({url:proxy6Origin+url.pathname});
+    }
+   }
    if(api5&&url.origin==='https://api.starnet.oasisomniverse.one'){
     if(popupGroup==='web5-games-renewal'&&heldGames&&request.method()==='GET'&&url.pathname.toLowerCase()==='/api/games'){
      assert.equal(++gamesScopeReads,1,'One owned catalogue read while opening or renewing');
@@ -733,7 +758,8 @@ async function main(){
    console.log('PORTAL_STARTUP_BROWSER_PROOF: actual forgot form, standalone reset and native password/token mutation, portal-home redirect and new-password login passed. Explicit email-disabled isolated Startup; no email delivery, founder activation or hosted acceptance.');
    return;
   }
-  if(popupGroup==='admin-renewal')await prepareOwnedWizard(account,'/api/subscription/admin/invoices');
+  if(['admin-renewal','admin-catalogue-editor'].includes(popupGroup))await prepareOwnedWizard(account,'/api/subscription/admin/invoices');
+  if(api6)ownedToken=await admitFree(account);
   if(popupGroup==='admin-plan-grant'){
    adminGrantTarget=await createOwnedAvatar(api.href,readOwnedVerificationToken);
    await prepareOwnedWizard(account,'/api/subscription/admin/invoices');
@@ -753,6 +779,94 @@ async function main(){
   await Promise.all([page.locator('#login-submit').click(),authentication]);
   await page.waitForFunction(()=>localStorage.getItem('loggedIn')==='true');
 
+  if(popupGroup==='admin-catalogue-editor'){
+   stage='Open the Subscription Admin WEB6 Pricing tab as the owned Wizard';
+   await page.goto(origin+'/admin',{waitUntil:'domcontentloaded'});
+   const panel=page.locator('#subscription-admin-modal-block');
+   await panel.waitFor({state:'visible'});
+   const cataloguePath='/v1/admin/config/catalogue';
+   const editor=panel.locator('#admin-catalogue-json');
+   const responseFor=(method,path)=>page.waitForResponse(r=>r.request().method()===method&&new URL(r.url()).pathname===path);
+   const read=async (response)=>{
+    if(response.status()!==200)stage+=' HTTP '+response.status();
+    assert.equal(response.status(),200);
+    const body=await response.json();
+    assert.notEqual(body.isError,true);
+    return body.result??body.Result??body;
+   };
+   const authorization={Authorization:'Bearer '+await page.evaluate(()=>window.oasisClient.http.tokenStore.getToken())};
+   stage='Read the native WEB6 catalogue independently as the owned Wizard';
+   let nativeCatalogue;
+   try{
+    nativeCatalogue=await fetch(new URL(cataloguePath,api6),{headers:{...authorization,'X-Forwarded-Proto':'https'},signal:AbortSignal.timeout(12000)});
+   }catch(error){
+    const code=String(error.cause?.code||error.name);
+    if(/^[A-Za-z0-9_]{1,40}$/.test(code))stage='Native WEB6 catalogue transport '+code.replaceAll('_',' ');
+    throw error;
+   }
+   if(nativeCatalogue.status!==200)stage+=' HTTP '+nativeCatalogue.status;
+   assert.equal(nativeCatalogue.status,200);
+   const direct=await nativeCatalogue.json();
+   assert.ok(typeof direct.version==='string'&&direct.version);
+   stage='Load the catalogue through the shipping WEB6 Pricing tab';
+   let sawBrowserRequest=false,sawRequestFailure=false;
+   page.on('request',request=>{if(new URL(request.url()).pathname===cataloguePath)sawBrowserRequest=true;});
+   page.on('requestfailed',request=>{if(new URL(request.url()).pathname===cataloguePath)sawRequestFailure=true;});
+   let opened;
+   try{
+    [opened]=await Promise.all([responseFor('GET',cataloguePath),panel.locator('[data-admin-tab="catalogue"]').click()]);
+   }catch(error){
+    stage='WEB6 Pricing browser read '+(sawBrowserRequest?'sent':'not sent')+' '+(sawRequestFailure?'request failed':'response absent');
+    throw error;
+   }
+   const saved=await read(opened);
+   assert.deepEqual(saved,direct);
+   assert.ok(typeof saved.version==='string'&&saved.version);
+   assert.ok(Array.isArray(saved.models));
+   await page.waitForFunction(value=>document.getElementById('admin-catalogue-json')?.value===value,JSON.stringify(saved,null,2));
+   stage='Refresh the exact saved WEB6 catalogue';
+   const [fresh]=await Promise.all([responseFor('GET',cataloguePath),panel.locator('#admin-catalogue-refresh').click()]);
+   assert.deepEqual(await read(fresh),saved);
+   stage='Edit the shipping catalogue textarea and format its saved JSON';
+   await editor.fill(JSON.stringify(saved));
+   await panel.locator('#admin-catalogue-format').click();
+   assert.equal(await editor.inputValue(),JSON.stringify(saved,null,2));
+   stage='Validate the exact catalogue against actual WEB6 and confirm the version';
+   const [validated]=await Promise.all([responseFor('POST',cataloguePath+'/validate'),panel.locator('#admin-catalogue-validate').click()]);
+   assert.deepEqual(validated.request().postDataJSON(),saved);
+   const confirmed=await read(validated);
+   assert.equal(confirmed.valid,true);
+   assert.equal(confirmed.version,saved.version);
+   await panel.getByText('Catalogue version '+saved.version+' is valid.',{exact:true}).waitFor({state:'visible'});
+   stage='Publish and activate an isolated copy with the exact reason';
+   const candidate={...saved,version:'oportal-ci-'+require('node:crypto').randomUUID()};
+   const reason='OPORTAL isolated publication and activation receipt';
+   await editor.fill(JSON.stringify(candidate));
+   await panel.locator('#admin-catalogue-reason').fill(reason);
+   const [publication]=await Promise.all([responseFor('POST',cataloguePath+'/publish'),panel.locator('#admin-catalogue-publish').click()]);
+   assert.deepEqual(publication.request().postDataJSON(),{reason,catalogue:candidate});
+   const acknowledgement=await read(publication);
+   assert.equal(acknowledgement.published,true);
+   assert.equal(acknowledgement.activeVersion,candidate.version);
+   await panel.getByText('Catalogue version '+candidate.version+' published and activated. Refresh to load the saved catalogue.',{exact:true}).waitFor({state:'visible'});
+   stage='Read the activated catalogue through WEB6 and the shipping refresh control';
+   const again=await fetch(new URL(cataloguePath,api6),{headers:{...authorization,'X-Forwarded-Proto':'https'},signal:AbortSignal.timeout(12000)});
+   assert.equal(again.status,200);
+   const persisted=await again.json();
+   assert.equal(persisted.version,candidate.version);
+   assert.deepEqual(persisted.models,candidate.models);
+   const [refreshed]=await Promise.all([responseFor('GET',cataloguePath),panel.locator('#admin-catalogue-refresh').click()]);
+   assert.deepEqual(await read(refreshed),persisted);
+   await page.waitForFunction(value=>document.getElementById('admin-catalogue-json')?.value===value,JSON.stringify(persisted,null,2));
+   console.log('OPORTAL_CATALOGUE_PUBLISH_AND_ACTIVATE: exact reason submitted and active version independently read back.');
+
+   await panel.locator('#subscription-admin-close').click();
+   await panel.waitFor({state:'hidden'});
+   assert.deepEqual(errors,[]);
+   console.log('PORTAL_STARTUP_POPUP_OUTCOMES:'+JSON.stringify([{name:'AdminCatalogueEditor',passed:true,stage,closePassed:true}]));
+   console.log('PORTAL_STARTUP_BROWSER_PROOF: native WEB6 pricing read, refresh, editor, format and validation.');
+   return;
+  }
   if(popupGroup==='admin-plan-grant'){
    stage='Open the isolated Wizard plan grant form';
    const modal=page.locator('#subscription-admin-modal-block');
@@ -2528,6 +2642,7 @@ async function main(){
   if(context)await context.close();if(browser)await browser.close();
   await Promise.all([new Promise(resolve=>server.close(resolve)),new Promise(resolve=>proxy.close(resolve))]);
   if(proxy5)await new Promise(resolve=>proxy5.close(resolve));
+  if(proxy6)await new Promise(resolve=>proxy6.close(resolve));
   await fs.rm(key,{force:true});await fs.rm(cert,{force:true});
   console.log('Owned portal browser, static/proxy listeners and temporary TLS files closed/removed.');
  }
