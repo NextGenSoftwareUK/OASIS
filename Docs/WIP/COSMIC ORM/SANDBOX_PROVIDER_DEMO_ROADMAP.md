@@ -47,7 +47,8 @@ source, followed by Development HTTP and browser acceptance. See the
    Azure Cosmos DB,AWS DynamoDB,Elasticsearch,Solr. See
    [content-query scope](CONTENT_QUERY_DEMO_ROADMAP.md).
 2. Reconcile all existing scoped demo providers in the
-   [provider inventory](CQL_ALL_PROVIDER_MVP_INVENTORY.md). Current track evidence covers 92/226.
+   [provider inventory](CQL_ALL_PROVIDER_MVP_INVENTORY.md). Current track evidence covers 195/226.
+   Counted once per provider identity. The original 62 identities come from the historical inventory. Later CI receipts for those identities refresh their evidence. See the [baseline reconciliation](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation). Sandy (GPT)
 3. Include sandbox integration in acceptance for each subsequent provider demo.
 
 Mongo/SQLite/Neo4j are locally configured as sandbox routing providers; that alone
@@ -157,3 +158,48 @@ Sei and Berachain passed all four gates in [real shipping-browser CI 47505997053
 
 
 Chainflip passed all four gates in [real shipping-browser CI 47506348208](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47506348208). Pinned shipping API and Web4Site passed native full/subset 3/2 and original-owner private browser pairing 5/4. Two exact copies were verified in each of SQLite and Neo4j. The foreign visitor saw zero private rows, both sandbox sessions revoked, and owned runner resources were removed. Sandy (GPT)
+
+
+Blockscout passed all four gates in [real shipping-browser CI 47506545706](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47506545706). Pinned shipping API and Web4Site passed native full/subset 3/2 and original-owner private browser pairing 5/4. Two exact copies were verified in each of SQLite and Neo4j. The foreign visitor saw zero private rows, both sandbox sessions revoked, and owned runner resources were removed. Sandy (GPT)
+
+
+Matrix passed all four gates in [real shipping-browser CI 47506642846](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47506642846). Pinned shipping API and Web4Site passed native full/subset 3/2 and original-owner private browser pairing 5/4. Two exact copies were verified in each of SQLite and Neo4j. The foreign visitor saw zero private rows, both sandbox sessions revoked, and owned runner resources were removed. The independent CI uses three public room aliases with complete routing lists that fit the browser snapshot limit. Sandy (GPT)
+
+
+Eclipse passed all four gates in [real shipping-browser CI 47507627413](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47507627413). Pinned shipping API and Web4Site passed native full/subset 3/2 and original-owner private browser pairing 5/4. Two exact copies were verified in each of SQLite and Neo4j. The foreign visitor saw zero private rows, both sandbox sessions revoked, and owned runner resources were removed. Sandy (GPT)
+
+
+Story Protocol passed all four gates in [real shipping-browser CI 47507196209](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47507196209). Pinned shipping API and Web4Site passed native full/subset 3/2 and original-owner private browser pairing 5/4. Two exact copies were verified in each of SQLite and Neo4j. The foreign visitor saw zero private rows, both sandbox sessions revoked, and owned runner resources were removed. Candidate WEB4 source `5577932f1ad1c7ab39d9accbb78f2f7bc5278e65` packages the Core tariff correction. Sandy (GPT)
+
+
+Chainlink passed all four gates in [real shipping-browser CI 47507470554](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47507470554). Pinned shipping API and Web4Site passed native full/subset 3/2 and original-owner private browser pairing 5/4. Two exact copies were verified in each of SQLite and Neo4j. The foreign visitor saw zero private rows, both sandbox sessions revoked, and owned runner resources were removed. The independent fixture uses an anonymous Ethereum endpoint that supports both the pinned genesis read and finalized-block calls. Sandy (GPT)
+
+
+Bittensor passed all four gates in [real shipping-browser CI 47508369144](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47508369144). Pinned shipping API and Web4Site passed native full/subset 3/2 and original-owner private browser pairing 5/4. Two exact copies were verified in each of SQLite and Neo4j. The foreign visitor saw zero private rows, both sandbox sessions revoked, and owned runner resources were removed. The owned CI tunnel lifetime accommodates the reader's one-request-per-second rate limit. Sandy (GPT)
+
+
+Miden, Espresso and Axelar passed [real CI 47508257435](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47508257435). EigenLayer and Fhenix passed [real CI 47508257275](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47508257275). Ritual passed [real CI 47508257536](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47508257536). Pinned shipping API and Web4Site passed native full/subset 3/2 and original-owner private browser pairing 5/4. Two exact copies were verified in each of SQLite and Neo4j. The foreign visitor saw zero private rows, both sandbox sessions revoked, and owned runner resources were removed. All six were verified on the pinned fixed-reader API source `e9e284bc9e07508fc752151edb06203eacfedec7`. Sandy (GPT)
+
+
+LayerZero V2 and Stargate passed [real CI 47508766585](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47508766585). deBridge passed [real CI 47508897492](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47508897492). Pinned shipping API and Web4Site passed native full/subset 3/2 and original-owner private browser pairing 5/4. Two exact copies were verified in each of SQLite and Neo4j. The foreign visitor saw zero private rows, both sandbox sessions revoked, and owned runner resources were removed. Sandy (GPT)
+
+
+Connext passed all four gates in [real shipping-browser CI 47509095503](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47509095503). Pinned shipping API and Web4Site passed native full/subset 3/2 and original-owner private browser pairing 5/4. Two exact copies were verified in each of SQLite and Neo4j. The foreign visitor saw zero private rows, both sandbox sessions revoked, and owned runner resources were removed. Sandy (GPT)
+
+
+Synapse passed all four gates in [real shipping-browser CI 47509461925](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47509461925). Pinned shipping API and Web4Site passed native full/subset 3/2 and original-owner private browser pairing 5/4. Two exact copies were verified in each of SQLite and Neo4j. The foreign visitor saw zero private rows, both sandbox sessions revoked, and owned runner resources were removed. Sandy (GPT)
+
+
+NATS JetStream passed all four gates in [real shipping-browser CI 47510057872](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47510057872). Pinned shipping API and Web4Site passed native full/subset 3/2 and original-owner private browser pairing 5/4. Two exact copies were verified in each of SQLite and Neo4j. The foreign visitor saw zero private rows, both sandbox sessions revoked, and owned runner resources were removed. The owned TLS daemon used the native seed bundle and the exact three public GUID grants. Sandy (GPT)
+
+- 2026-12-06 UTC — [LocalFileOASIS CI 47623110712](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47623110712) qualified the shipping API and browser on an owned filesystem volume. Native results were 3/2, original-owner private paired results were 5/4, and SQLite and Neo4j each held two exact copies. An unrelated visitor saw zero private rows. Both sessions were revoked, and CI removed the owned volume and containers. Track 9 remains **187/226** because LocalFile is in the original baseline. Sandy (GPT)
+
+- 2026-12-06 UTC — [GoogleCloudOASIS CI 47626476821](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47626476821) and [AzureStorageOASIS CI 47626479708](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47626479708) passed the shipping API and native browser at 3/2, original-owner private pairing at 5/4, and two exact copies in both SQLite and Neo4j. The native sources returned fixed public Landsat generations and fixed Microsoft Azure Open Datasets blob properties. Both CI runs confirmed zero foreign private rows, session revocation, clean proxy shutdown and complete cleanup. Both identities are in the original baseline, so the verified roster remains **193/226**. Sandy (GPT)
+
+- 2026-12-06 UTC — [SuiOASIS CI 47631066894](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47631066894) passed the native API and browser at 3/2, original-owner private pairing at 5/4, and two exact replicas each on SQLite and Neo4j. The bounded mainnet GraphQL profile read the three fixed Sui object IDs. The unrelated visitor saw zero private rows, both sessions were revoked, and the single approved proxy connection and owned resources were cleaned up. Sui is in the original baseline, so Track 9 remains **194/226**. Sandy (GPT)
+
+- 2026-12-06 UTC — [Reservoir integrated shipping CI 47633883553](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47633883553) passed on API `e6ff2aa85b` and Web4Site `2136ce006e`. The owned native indexer returned 3/2, the original owner paired private copies at 5/4, SQLite and Neo4j each matched two exact copies, and an unrelated visitor saw zero private rows. Both sessions revoked and cleanup passed. Track 9 remains **194/226**. Sandy (GPT)
+
+- **195/226 named inventory providers.** [XataOASIS CI 47636945825](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47636945825) passed the shipping API and native browser at 3/2, original-owner private pairing at 5/4, and two exact replicas each in SQLite and Neo4j. The owned first-party platform created the teaching branch and the API used its verified TLS gateway and restricted reader. The unrelated visitor saw zero private rows, both sessions were revoked, and teardown checks passed. [Native Xata SQL CI 47633637712](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47633637712) independently verified password rotation, exact native reads, denied writes and owner-only table isolation. Sandy (GPT)
+
+- 2026-12-06 UTC — [Integrated Xata CI 47639388399](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47639388399) and [integrated Reservoir CI 47640096829](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47640096829) passed on exact API `855be972e7` and Web4Site `2136ce006e`. Each verified three rows through the backend SQL endpoint and confirmed the same provider was listed in Ask. Both passed native API and browser 3/2, original-owner private pairing 5/4, exact SQLite and Neo4j replicas 2/2, zero foreign rows, session revocation and owned-resource cleanup. [Embedded SQL and Ask CI 47636245415](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47636245415) passed all three required cases. Track 9 is **195/226**. Sandy (GPT)

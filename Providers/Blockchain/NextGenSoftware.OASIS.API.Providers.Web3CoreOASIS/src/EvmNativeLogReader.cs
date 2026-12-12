@@ -52,19 +52,25 @@ public sealed class EvmNativeLogReader(ProviderType provider) : INativeDataQuery
             var filter = settings.BlockHash == null
                 ? (object)new { address = settings.Contract, fromBlock = Quantity(settings.From), toBlock = Quantity(settings.To) }
                 : new { address = settings.Contract, blockHash = settings.BlockHash };
-            var result = await RpcAsync(client, "eth_getLogs", new object[] { filter }, token);
-            if (result.GetArrayLength() > MaximumLogs)
+            var rootstock = NativeDataProviderType == ProviderType.RootstockOASIS;
+            var rows = rootstock
+                ? await ReadRootstockLogsAsync(settings, client, token)
+                : (await RpcAsync(client, "eth_getLogs", [filter], token)).EnumerateArray().ToArray();
+            if (rows.Count > MaximumLogs)
                 throw new InvalidDataException("The range exceeds 5,000 logs. Narrow the block range.");
 
             var identities = new HashSet<(long Block, long Index)>();
             var logs = new List<(long Block, long Index, NativeRecord Record)>();
-            foreach (var log in result.EnumerateArray())
+            foreach (var log in rows)
             {
                 token.ThrowIfCancellationRequested();
                 var block = ReadQuantity(log.GetProperty("blockNumber"));
                 var index = ReadQuantity(log.GetProperty("logIndex"));
                 var blockHash = ReadHash(log.GetProperty("blockHash"));
-                if (block < settings.From || block > settings.To || log.GetProperty("removed").GetBoolean() ||
+                var removed = rootstock
+                    ? log.TryGetProperty("removed", out var flag) && flag.GetBoolean()
+                    : log.GetProperty("removed").GetBoolean();
+                if (block < settings.From || block > settings.To || removed ||
                     !string.Equals(log.GetProperty("address").GetString(), settings.Contract, StringComparison.OrdinalIgnoreCase) ||
                     (settings.BlockHash != null && blockHash != settings.BlockHash) || !identities.Add((block, index)))
                     throw new InvalidDataException("The node returned unexpected, removed or duplicate contract logs.");
@@ -116,6 +122,39 @@ public sealed class EvmNativeLogReader(ProviderType provider) : INativeDataQuery
         IReadOnlyList<NativeRecordFilter> filters, IReadOnlyList<string> fields, int limit,
         NativeConnection? connection = null, CancellationToken cancellationToken = default) =>
         NativeScanQuery.RunAsync(this, sourceName, filters, fields, limit, connection, cancellationToken);
+
+    private static async Task<IReadOnlyList<JsonElement>> ReadRootstockLogsAsync(
+        EvmSettings settings, HttpClient client, CancellationToken token)
+    {
+        // The public Rootstock node serves receipts even when it does not expose eth_getLogs.
+        var block = await RpcAsync(client, "eth_getBlockByHash", [settings.BlockHash!, false], token);
+        if (ReadHash(block.GetProperty("hash")) != settings.BlockHash ||
+            ReadQuantity(block.GetProperty("number")) != settings.From)
+            throw new InvalidDataException("The Rootstock block does not match the requested checkpoint.");
+        var transactions = block.GetProperty("transactions");
+        if (transactions.GetArrayLength() > 64)
+            throw new InvalidDataException("The Rootstock checkpoint exceeds 64 transactions.");
+
+        var logs = new List<JsonElement>();
+        foreach (var transaction in transactions.EnumerateArray())
+        {
+            var hash = ReadHash(transaction);
+            var receipt = await RpcAsync(client, "eth_getTransactionReceipt", [hash], token);
+            if (ReadHash(receipt.GetProperty("transactionHash")) != hash ||
+                ReadHash(receipt.GetProperty("blockHash")) != settings.BlockHash)
+                throw new InvalidDataException("The Rootstock receipt does not match the checkpoint transaction.");
+
+            foreach (var log in receipt.GetProperty("logs").EnumerateArray())
+            {
+                if (!string.Equals(log.GetProperty("address").GetString(), settings.Contract, StringComparison.OrdinalIgnoreCase))
+                    continue;
+                if (ReadHash(log.GetProperty("transactionHash")) != hash || logs.Count == MaximumLogs)
+                    throw new InvalidDataException("The Rootstock event identity or result bound is invalid.");
+                logs.Add(log);
+            }
+        }
+        return logs;
+    }
 
     private async Task VerifyChainAndRangeAsync(EvmSettings settings, HttpClient client, CancellationToken token)
     {
@@ -216,7 +255,7 @@ public sealed class EvmNativeLogReader(ProviderType provider) : INativeDataQuery
 
     private EvmSettings CaptureSettings(NativeConnection? connection)
     {
-        var settings = EvmSettings.Capture(connection, NativeDataProviderType == ProviderType.ImmutableZkEVMOASIS);
+        var settings = EvmSettings.Capture(connection, NativeDataProviderType is ProviderType.ImmutableZkEVMOASIS or ProviderType.RootstockOASIS);
         var matchesProvider = NativeDataProviderType switch
         {
             ProviderType.OptimismOASIS => settings.Chain is 10 or 11155420,
@@ -226,6 +265,8 @@ public sealed class EvmNativeLogReader(ProviderType provider) : INativeDataQuery
             ProviderType.AvalancheOASIS => settings.Chain is 43114 or 43113,
             ProviderType.MonadOASIS => settings.Chain is 143 or 10143,
             ProviderType.RoninOASIS => settings.Chain is 2020 or 202601,
+            ProviderType.RootstockOASIS => settings.Chain is 30 or 31,
+            ProviderType.StoryProtocolOASIS => settings.Chain == 1514,
             ProviderType.ImmutableZkEVMOASIS => settings.Chain is 13371 or 13473,
             ProviderType.FantomOASIS => settings.Chain == 250,
             ProviderType.AbstractOASIS => settings.Chain is 2741 or 11124,
