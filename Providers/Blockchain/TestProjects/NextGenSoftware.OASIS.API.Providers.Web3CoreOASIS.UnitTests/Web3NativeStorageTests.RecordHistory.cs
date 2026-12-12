@@ -13,6 +13,7 @@ namespace NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS.UnitTests;
 public partial class Web3NativeStorageTests
 {
     [TestMethod]
+    [TestCategory("RequiresSetting")]
     public async Task ActualV2ArbitrumFactoryPreservesEncryptedHistoryAndOriginalFaults()
     {
         var key=Environment.GetEnvironmentVariable("ETHEREUMOASIS_TEST_PRIVATE_KEY")!;

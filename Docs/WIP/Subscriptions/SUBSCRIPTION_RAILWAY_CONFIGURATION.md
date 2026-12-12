@@ -92,7 +92,7 @@ WEB4 reads the canonical paid plan from its Stripe-backed subscription record. A
 | Gold | GBP 99 | 30,000,000 | 1,000,000 | 5,000,000 | 250 |
 | Enterprise | Contact Sales | Unlimited | Unlimited | Unlimited | Unlimited |
 
-Daily limits apply in addition to the monthly limit, across the consuming APIs. Authoritative karma multiplies the daily call allowance: 500→1.5×, 1,000→2×, 5,000→3×, 20,000→5×, 100,000→10×. Resets use UTC calendar days/months. An AI reservation also reserves an input/output/fan-out bound before provider work; the final cost uses measured usage, not the reservation estimate.
+Daily limits apply in addition to the monthly limit, across the consuming APIs. Authoritative karma multiplies the daily call allowance: 500→1.1×, 1,000→1.25×, 5,000→1.5×, 20,000→2×, 100,000→3×. Resets use UTC calendar days/months. An AI reservation also reserves an input/output/fan-out bound before provider work; the final cost uses measured usage, not the reservation estimate.
 
 The existing fixed monthly plans and included quotas are the default. Optional paid overages use reviewed external JSON request rates and WEB6 catalogue costs with no AI margin. Enabling them requires price-version/fingerprint consent, a default payment method and a monthly USD cap; missing consent returns `400 OVERAGE_CONSENT_REQUIRED`. USD overages are collected separately from GBP monthly plans. Server-wide HyperDrive configuration changes require an administrator; they cannot change a subscriber's purchased plan. Legacy GraphQL/gRPC HyperDrive stubs return explicit unsupported errors instead of empty usage or unconditional quota approval.
 

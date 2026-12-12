@@ -7,6 +7,7 @@ using Xunit;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests;
 
+[Collection("COSMIC hosted global state")]
 public sealed class MapVisitStorageTests
 {
     [Fact]
