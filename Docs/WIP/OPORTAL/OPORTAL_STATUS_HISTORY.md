@@ -1,5 +1,9 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 2026-12-12 — Both Our World menus passed after the Development merge
+
+A signed-in browser opened the default and grouped Our World links. Both displayed the exact published game record read from isolated WEB5. The grouped menu waited for the signed-in dashboard and its nested submenu before the click. Breadth is **2348/2369** and the roadmap is **19/24**. [Merged-branch CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48964262522)
+
 ## 2026-12-12 — Reran merged Subscription Admin and Our World
 
 Subscription Admin submitted the exact publish reason, activated the new catalogue and read it back through real WEB6 on isolated Mongo. Hosted activation is open. The Our World shipping browser rerun failed and both menu checks returned to pending. Breadth is **2346/2369** and the roadmap is **19/24**. [Subscription Admin CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48945166787) [Our World CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48945166942)
