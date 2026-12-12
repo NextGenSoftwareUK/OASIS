@@ -18,11 +18,11 @@ using NextGenSoftware.Utilities;
 
 namespace NextGenSoftware.OASIS.API.Providers.DecentralandOASIS
 {
-    public class DecentralandOASIS : OASISStorageProviderBase, IOASISStorageProvider
+    public partial class DecentralandOASIS : OASISStorageProviderBase, IOASISStorageProvider
     {
         private readonly HttpClient _catalyst;
         private readonly HttpClient _content;
-        private bool _isActivated;
+        private bool _isActivated { get => IsProviderActivated; set => IsProviderActivated = value; }
 
         public DecentralandOASIS(string catalystUrl = "https://peer.decentraland.org") : this(catalystUrl, null) { }
 
@@ -38,6 +38,27 @@ namespace NextGenSoftware.OASIS.API.Providers.DecentralandOASIS
             ProviderType = new EnumValue<ProviderType>(Core.Enums.ProviderType.DecentralandOASIS);
             ProviderCategory = new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.Spatial);
             ProviderCapabilities.Add(new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.Spatial));
+        }
+
+        private DecentralandDeploymentSigner _signer;
+
+        /// <summary>Supplies the key that signs Catalyst deployments. A profile entity is owned by this key's address.</summary>
+        public void ConfigureDeployment(string privateKeyHex) => _signer = new DecentralandDeploymentSigner(privateKeyHex);
+
+        private bool TryGetSigner(out DecentralandDeploymentSigner signer, out string why)
+        {
+            signer = _signer; why = null;
+            if (signer != null) return true;
+            why = "Decentraland writes are signed Catalyst deployments: call ConfigureDeployment(privateKey) with the key that owns the profile or parcel first.";
+            return false;
+        }
+
+        private async Task<(string entityId, string error)> DeployAsync(DecentralandDeploymentSigner signer, DecentralandEntity entity)
+        {
+            using var form = signer.DeploymentForm(entity);
+            using var response = await _content.PostAsync("entities", form);
+            var body = await response.Content.ReadAsStringAsync();
+            return response.IsSuccessStatusCode ? (entity.Id, null) : (null, $"The Catalyst rejected the deployment ({(int)response.StatusCode}): {body}");
         }
 
         private async Task<JToken> GetCatalystAsync(string path)
@@ -105,12 +126,6 @@ namespace NextGenSoftware.OASIS.API.Providers.DecentralandOASIS
         public override async Task<OASISResult<IAvatar>> LoadAvatarByUsernameAsync(string u, int v = 0)
             => await LoadAvatarByProviderKeyAsync(u, v);
 
-        public override async Task<OASISResult<IAvatar>> LoadAvatarAsync(Guid id, int v = 0)
-        {
-            var r = new OASISResult<IAvatar>();
-            OASISErrorHandling.HandleError(ref r, "DecentralandOASIS does not support loading avatars by Guid; use LoadAvatarByProviderKey with the Ethereum address.");
-            return r;
-        }
 
         public override async Task<OASISResult<IEnumerable<IAvatar>>> LoadAllAvatarsAsync(int v = 0)
         {
@@ -151,12 +166,6 @@ namespace NextGenSoftware.OASIS.API.Providers.DecentralandOASIS
             return r;
         }
 
-        public override async Task<OASISResult<IAvatarDetail>> LoadAvatarDetailAsync(Guid id, int v = 0)
-        {
-            var r = new OASISResult<IAvatarDetail>();
-            OASISErrorHandling.HandleError(ref r, "Decentraland does not support loading avatar details by Guid.");
-            return r;
-        }
 
         public override async Task<OASISResult<IAvatarDetail>> LoadAvatarDetailByEmailAsync(string e, int v = 0)
         {
@@ -176,7 +185,19 @@ namespace NextGenSoftware.OASIS.API.Providers.DecentralandOASIS
         public override async Task<OASISResult<IAvatar>> SaveAvatarAsync(IAvatar a)
         {
             var r = new OASISResult<IAvatar>();
-            OASISErrorHandling.HandleError(ref r, "Decentraland avatar profiles are stored on-chain and deployed via the Decentraland SDK/CLI; writes are not supported via this API.");
+            try
+            {
+                if (!TryGetSigner(out var signer, out var why)) { OASISErrorHandling.HandleError(ref r, why); return r; }
+                var metadata = new JObject { ["avatars"] = new JArray(new JObject { ["name"] = a.Username, ["description"] = a.Description ?? string.Empty, ["ethAddress"] = signer.Address, ["version"] = 1, ["tutorialStep"] = 0 }) };
+                if (a.MetaData != null && a.MetaData.TryGetValue("DecentralandProfileMetadata", out var supplied) && supplied != null)
+                    metadata = JObject.Parse(supplied.ToString());
+                // A profile entity's pointer is the owner address, so only the key holder can write it.
+                var deployed = await DeployAsync(signer, DecentralandEntity.Build("profile", new[] { signer.Address }, metadata, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()));
+                if (deployed.error != null) { OASISErrorHandling.HandleError(ref r, deployed.error); return r; }
+                a.ProviderUniqueStorageKey[Core.Enums.ProviderType.DecentralandOASIS] = deployed.entityId;
+                r.Result = a; r.IsSaved = true;
+            }
+            catch (Exception ex) { OASISErrorHandling.HandleError(ref r, $"Decentraland profile deployment failed: {ex.Message}", ex); }
             return r;
         }
 
@@ -342,15 +363,42 @@ namespace NextGenSoftware.OASIS.API.Providers.DecentralandOASIS
         public override async Task<OASISResult<IHolon>> SaveHolonAsync(IHolon h, bool sc = true, bool rec = true, int md = 0, bool coe = true, bool scop = false)
         {
             var r = new OASISResult<IHolon>();
-            OASISErrorHandling.HandleError(ref r, "Decentraland scenes must be deployed via the Decentraland SDK/CLI and signed transactions; writes are not supported via the Catalyst API.");
+            try
+            {
+                if (!TryGetSigner(out var signer, out var why)) { OASISErrorHandling.HandleError(ref r, why); return r; }
+                if (h?.MetaData == null || !h.MetaData.TryGetValue("Pointers", out var pointersValue) || string.IsNullOrWhiteSpace(pointersValue?.ToString()))
+                { OASISErrorHandling.HandleError(ref r, "A Decentraland scene needs MetaData[\"Pointers\"] (parcel coordinates such as \"0,0;0,1\")."); return r; }
+                if (!h.MetaData.TryGetValue("SceneMetadata", out var sceneValue) || string.IsNullOrWhiteSpace(sceneValue?.ToString()))
+                { OASISErrorHandling.HandleError(ref r, "A Decentraland scene needs MetaData[\"SceneMetadata\"] (the scene.json content)."); return r; }
+                var files = new Dictionary<string, byte[]>();
+                if (h.MetaData.TryGetValue("ContentFilesBase64", out var filesValue) && !string.IsNullOrWhiteSpace(filesValue?.ToString()))
+                    foreach (var f in JObject.Parse(filesValue.ToString())) files[f.Key] = Convert.FromBase64String((string)f.Value);
+                var pointers = pointersValue.ToString().Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                var deployed = await DeployAsync(signer, DecentralandEntity.Build("scene", pointers, JObject.Parse(sceneValue.ToString()), DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), files));
+                if (deployed.error != null) { OASISErrorHandling.HandleError(ref r, deployed.error); return r; }
+                h.ProviderUniqueStorageKey[Core.Enums.ProviderType.DecentralandOASIS] = deployed.entityId;
+                r.Result = h; r.IsSaved = true;
+            }
+            catch (Exception ex) { OASISErrorHandling.HandleError(ref r, $"Decentraland scene deployment failed: {ex.Message}", ex); }
             return r;
         }
 
         public override async Task<OASISResult<IEnumerable<IHolon>>> SaveHolonsAsync(IEnumerable<IHolon> holons, bool sc = true, bool rec = true, int md = 0, int cd = 0, bool coe = true, bool scop = false)
         {
             var r = new OASISResult<IEnumerable<IHolon>>();
-            OASISErrorHandling.HandleError(ref r, "Decentraland scenes must be deployed via the Decentraland SDK/CLI; writes are not supported via the Catalyst API.");
-            r.Result = new List<IHolon>();
+            var saved = new List<IHolon>();
+            foreach (var holon in holons ?? Enumerable.Empty<IHolon>())
+            {
+                var one = await SaveHolonAsync(holon, sc, rec, md, coe, scop);
+                if (one.IsError)
+                {
+                    OASISErrorHandling.HandleError(ref r, $"Scene {holon?.Id} was not deployed: {one.Message}");
+                    if (!coe) { r.Result = saved; return r; }
+                    continue;
+                }
+                saved.Add(one.Result);
+            }
+            r.Result = saved; r.IsSaved = !r.IsError;
             return r;
         }
 
@@ -421,13 +469,6 @@ namespace NextGenSoftware.OASIS.API.Providers.DecentralandOASIS
             return r;
         }
 
-        public override async Task<OASISResult<IEnumerable<IHolon>>> ExportAllDataForAvatarByIdAsync(Guid id, int v = 0)
-        {
-            var r = new OASISResult<IEnumerable<IHolon>>();
-            OASISErrorHandling.HandleError(ref r, "Decentraland does not support export by Guid; use ExportAllDataForAvatarByUsername with the Ethereum address.");
-            r.Result = new List<IHolon>();
-            return r;
-        }
 
         public override async Task<OASISResult<IEnumerable<IHolon>>> ExportAllDataForAvatarByEmailAsync(string e, int v = 0)
         {

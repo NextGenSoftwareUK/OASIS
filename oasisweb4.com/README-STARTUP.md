@@ -1,5 +1,7 @@
 # OASIS Ecosystem Startup Guide
 
+> The STAR Web UI was retired on 9 Dec 2026 and replaced by STARNET; references to it below are historical.
+
 ## Quick Start
 
 ### 🚀 Start Everything
