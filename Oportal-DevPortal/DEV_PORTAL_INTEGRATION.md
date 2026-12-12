@@ -1,5 +1,7 @@
 # Dev Portal Integration (STAR Web UI → Oportal)
 
+> The STAR Web UI was retired on 9 Dec 2026 and replaced by STARNET; references to it below are historical.
+
 This folder contains the **OASIS Dev Portal** UI ported from the STAR Web UI (`DevPortalPage.tsx`) to vanilla JavaScript for the [Oportal](https://github.com/NextGenSoftwareUK/Oportal) repo.
 
 ## Files to copy into Oportal

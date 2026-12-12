@@ -531,13 +531,15 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                     HolonType.Avatar, loadChildren: false);
                 if (!result.IsError && result.Result != null)
                 {
-                    foreach (var holon in result.Result)
-                    {
-                        if (holon is IAvatar av) return av;
-                        // Load the full avatar by id when the holon projection doesn't implement IAvatar
-                        var avResult = await AvatarManager.LoadAvatarAsync(holon.Id);
-                        if (!avResult.IsError && avResult.Result != null) return avResult.Result;
-                    }
+                    // A HerzId belongs to exactly one avatar: more than one holon claiming it is refused, not resolved
+                    // by taking the first, and only an avatar record (or one its own avatar wrote) counts.
+                    var owner = SystemRecordLookup.SelectExactlyOne<IHolon>(result.Result,
+                        h => h is IAvatar || SystemRecordLookup.IsCreatedBySystemOrAvatar(h, h.Id, Guid.Empty), $"HerzID {raw}");
+                    if (owner.IsError || owner.Result == null) return null;
+                    if (owner.Result is IAvatar av) return av;
+                    // Load the full avatar by id when the holon projection doesn't implement IAvatar
+                    var avResult = await AvatarManager.LoadAvatarAsync(owner.Result.Id);
+                    if (!avResult.IsError && avResult.Result != null) return avResult.Result;
                 }
             }
             catch { /* fall through */ }

@@ -6,28 +6,36 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests;
 public sealed class WalletTokenBurnRequestTests
 {
     [Fact]
-    public void BurnProjectionPreservesAmountAvatarAssetAndCredentials()
+    public void BurnProjectionPreservesAmountAvatarAndAssetAndSignsWithTheBurnWallet()
     {
         var request = new BurnWeb4TokenRequest
         {
             Amount = 0.123m, BurntByAvatarId = Guid.NewGuid(), Web3TokenId = Guid.NewGuid(),
-            TokenAddress = "0.0.1001", OwnerPrivateKey = "test-private-key",
-            OwnerPublicKey = "test-public-key", OwnerSeedPhrase = "test-seed"
+            TokenAddress = "0.0.1001", OwnerPrivateKey = "caller-private-key",
+            OwnerPublicKey = "caller-public-key", OwnerSeedPhrase = "caller-seed"
         };
-        var projected = WalletManager.CreateProviderTokenBurnRequest(request);
+        var burnWallet = new NextGenSoftware.OASIS.API.Core.Objects.ProviderWallet
+            { PrivateKey = "proven-private-key", PublicKey = "proven-public-key", WalletAddress = "proven-address" };
+        var projected = WalletManager.CreateProviderTokenBurnRequest(request, burnWallet);
         Assert.Equal(request.Amount, projected.Amount);
         Assert.Equal(request.BurntByAvatarId, projected.BurntByAvatarId);
         Assert.Equal(request.Web3TokenId, projected.Web3TokenId);
         Assert.Equal(request.TokenAddress, projected.TokenAddress);
-        Assert.Equal(request.OwnerPrivateKey, projected.OwnerPrivateKey);
-        Assert.Equal(request.OwnerPublicKey, projected.OwnerPublicKey);
-        Assert.Equal(request.OwnerSeedPhrase, projected.OwnerSeedPhrase);
+        // The signer is the burner's proven wallet, never caller-supplied signing material.
+        Assert.Equal("proven-private-key", projected.OwnerPrivateKey);
+        Assert.Equal("proven-public-key", projected.OwnerPublicKey);
+        Assert.Null(projected.OwnerSeedPhrase);
+        Assert.Equal("proven-address", projected.FromWalletAddress);
         Assert.NotSame(request, projected);
     }
 
     [Fact]
-    public void MissingBurnRequestIsRejected()
-        => Assert.Throws<ArgumentNullException>(() => WalletManager.CreateProviderTokenBurnRequest(null!));
+    public void MissingBurnRequestOrBurnWalletIsRejected()
+    {
+        Assert.Throws<ArgumentNullException>(() => WalletManager.CreateProviderTokenBurnRequest(null!, new NextGenSoftware.OASIS.API.Core.Objects.ProviderWallet()));
+        Assert.Throws<ArgumentNullException>(() => WalletManager.CreateProviderTokenBurnRequest(new BurnWeb4TokenRequest
+            { OwnerPrivateKey = "", OwnerPublicKey = "", OwnerSeedPhrase = "" }, null!));
+    }
 
     [Theory]
     [InlineData(0)]

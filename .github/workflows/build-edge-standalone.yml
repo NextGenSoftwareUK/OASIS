@@ -12,7 +12,7 @@ on:
       PRIVATE_SUBMODULE_PAT:
         required: true
 permissions:
-  contents: write
+  contents: read
 jobs:
   build:
     strategy:
@@ -30,6 +30,7 @@ jobs:
         with:
           submodules: recursive
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
       - name: Checkout pinned sibling libraries
         shell: bash
         run: |
@@ -71,6 +72,9 @@ jobs:
     if: inputs.publish
     needs: build
     runs-on: ubuntu-latest
+    # Only this job creates the GitHub release; the build jobs run third-party restores and stay read-only.
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v7
