@@ -59,4 +59,5 @@
 
   <ItemGroup><PackageReference Include="System.IO.Hashing" Version="9.0.0" /></ItemGroup>
   <ItemGroup><ProjectReference Include="../../Shared/NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage/NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.csproj" /></ItemGroup>
+  <Compile Include="../../Shared/NativeImport/NativeScanQuery.cs" Link="NativeImport/NativeScanQuery.cs" />
 </Project>
