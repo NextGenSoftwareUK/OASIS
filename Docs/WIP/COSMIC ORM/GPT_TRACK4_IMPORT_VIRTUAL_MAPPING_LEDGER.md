@@ -176,7 +176,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 
 | Provider project | Import registered on Development | Virtual query source | Track 4 audit owner |
 | --- | --- | --- | --- |
-| AWSOASIS | Yes | Inherited | Mira (GPT) |
+| AWSOASIS | The AWS identity’s inherited reader passed the real DynamoDB Local import fixture in [CI 46559968922](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46559968922). | The same workflow explicitly ran both the AWS identity’s import and virtual projection tests. The managed AWS fixture remains separate. | Mira (GPT) |
 | AWSS3OASIS | S3-compatible protocol fixture, [CI 47474441674](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47474441674) | Scoped virtual projection passed in this fixture. AWS-hosted acceptance remains open. | Mira (GPT) |
 | AbstractOASIS | Finalized native log import, [CI 48967610213](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48967610213) | Scoped virtual mapping passed in the accepted engine run. | Mira (GPT) |
 | ActivityPubOASIS | Native imports and virtual metadata for caller-selected public statuses passed against the official Mastodon account in [CI 49101868889](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49101868889). The authenticated account fixture retains its existing ownership. [Mastodon status API](https://docs.joinmastodon.org/methods/statuses/#get) | Public UTC timestamps and exact status IDs support typed projection. | Mira (GPT) |
@@ -541,3 +541,4 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 - 2026-12-13 — Mira (GPT) confirmed the native import and exact typed projection of two public Mastodon statuses in [CI 49101868889](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49101868889). The separate authenticated browser receipt stands.
 - 2026-12-13 — Mira (GPT) confirmed the CockroachDB identity exercises real conjunction filtering and projection on an isolated CockroachDB in [CI 49101004853](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49101004853). The existing native import and separate browser scopes retain their evidence.
 - 2026-12-13 — Mira (GPT) added an independent real HTTPS Community Solid Server check for native application resource paging and exact virtual projection under WebACL. Its public fixture is confined to the disposable CI runner.
+- 2026-12-13 — Mira (GPT) linked the existing paired DynamoDB Local results for the AWS identity to its own inventory row. The original workflow ran both product identities and required two passing tests per product. Previously accepted counts were preserved.
