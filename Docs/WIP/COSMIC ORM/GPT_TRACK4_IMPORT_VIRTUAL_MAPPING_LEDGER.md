@@ -13,7 +13,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | Master provider inventory | 240/240 | Exact provider project name match |
 | Caller-supplied native import registration on audited Development baseline | 63/240 | `NativeImportReaders.SupportedTypes` mapped to project names |
 | LocalFile and Litestream provider integration checks | 3/3 | Real JSON and SQLite files, zero skipped |
-| Audited virtual query source coverage in the verified batch | 206/240 | Direct or derived query interfaces and audited inherited adapters. |
+| Caller-supplied general virtual mapping | 208/240 | Every registered reader instantiated successfully and implements `INativeDataQueryProvider`. Live engine results are tracked separately. |
 | Caller-supplied native import registrations | 208/240 | Includes Algolia, Cargo Gems, GoldRush and Dune with live acceptance open. |
 | Cited exclusions | 16/240 | Two Holochain platform wrappers, two Edge runtime components, a provider template, an inference runtime, two map renderers and the retired Defender, Ready Player Me and Niantic Unity Maps APIs, plus the retired Galadriel L1 and Zapper REST providers and the shared Web3Core EVM client and the Neo4j Aura and Vercel KV compatibility identities. |
 | Earlier paired engine receipts reconciled | 34/240 | Named engine fixture coverage linked below. |
@@ -495,3 +495,5 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 - 2026-12-13 — Mira (GPT) registered exact public Hacker News story metadata on Algolia’s documented API. The live fixture uses two published story IDs and exercises the normal Algolia reader. The approved owned index fixture remains separate. [Algolia Hacker News API](https://hn.algolia.com/api)
 
 - 2026-12-13 — Mira (GPT) confirmed the only current GoldRush and Dune acceptance blockers are the protected fixtures recorded in ACTIONS-FOR-DAVID.md. No provider run was counted. The public Algolia profile and bounded Cargo retry continue independently.
+
+- 2026-12-13 — Mira (GPT) enumerated the shipping registry and instantiated every factory entry. All 208/240 caller-supplied readers implement `INativeDataQueryProvider`. This measures available query adapters. The scoped engine acceptance count remains 189/240. Private measurement artifacts were removed.
