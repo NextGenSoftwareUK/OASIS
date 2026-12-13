@@ -13,8 +13,8 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | Master provider inventory | 240/240 | Exact provider project name match |
 | Caller-supplied native import registration on audited Development baseline | 63/240 | `NativeImportReaders.SupportedTypes` mapped to project names |
 | LocalFile and Litestream provider integration checks | 3/3 | Real JSON and SQLite files, zero skipped |
-| Caller-supplied general virtual mapping | 215/240 | Registered readers expose `INativeDataQueryProvider`. Live engine results are tracked separately. |
-| Caller-supplied native import registrations | 215/240 | Includes GoldRush and Dune with live acceptance open. |
+| Caller-supplied general virtual mapping | 216/240 | Registered readers expose `INativeDataQueryProvider`. Live engine results are tracked separately. |
+| Caller-supplied native import registrations | 216/240 | Includes GoldRush, Dune and Snowflake with live acceptance open. |
 | Cited exclusions | 17/240 | Two Holochain platform wrappers, two Edge runtime components, a provider template, an inference runtime, two map renderers and the retired Defender, Ready Player Me and Niantic Unity Maps APIs, plus the retired Galadriel L1 and Zapper REST providers and the shared Web3Core EVM client and the Neo4j Aura and Vercel KV compatibility identities, plus the retained PLAN REST adapter. |
 | Earlier paired engine receipts reconciled | 34/240 | Named engine fixture coverage linked below. |
 | Providers with scoped engine evidence recorded | 207/240 | 173 current-batch receipts and 34 earlier paired receipts. |
@@ -369,7 +369,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | SeiOASIS | Finalized native log import, [CI 48967610213](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48967610213) | Scoped virtual mapping passed in the accepted engine run. | Mira (GPT) |
 | SelfProtocolOASIS | Pinned Celo registry roots, [CI 49081190556](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49081190556) | Historic block identity, exact root and mapped projection passed | Mira (GPT) |
 | SignProtocolOASIS | SignScan mainnet attestation identities native import, [CI 47508714500](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47508714500) | Scoped virtual projection passed in the paired fixture. | Mira (GPT) |
-| SnowflakeOASIS | Blocked on managed acceptance. No Snowflake CI secret is listed. The owner action specifies the warehouse, restricted role and disposable fixture. [Snowflake .NET driver](https://docs.snowflake.com/en/developer-guide/dotnet/dotnet-driver) | Same warehouse fixture blocker | Mira (GPT) |
+| SnowflakeOASIS | The keyed base-table reader is registered. The live warehouse check waits for [the approved restricted account](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#hosted-only-providers-accounts-needed-for-native-storage-tests-cloud-hyperdrive-a-2026-11-25). | Bounded exact virtual filtering uses the same typed source records. [Snowflake shared sample database](https://docs.snowflake.com/en/user-guide/sample-data-using) | Mira (GPT) |
 | SolrOASIS | Apache Solr, [CI 46677677503](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46677677503) | Scoped virtual projection in the paired fixture. | Mira (GPT) |
 | StargateOASIS | [Live Scan CI 49076286110](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49076286110) | Exact Ethereum receiver scope, paging, projection and foreign receiver rejection | Mira (GPT) |
 | StarknetOASIS | L1-settled native transaction import, [CI 48965510871](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48965510871) | Scoped virtual mapping passed in the accepted engine run. | Mira (GPT) |
@@ -561,3 +561,5 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 - 2026-12-13 — Mira (GPT) passed the SQLite Chinook import and virtual query test locally, 1/1 with zero skips. The test artifacts were removed and the real-fixture CI run is pending.
 - 2026-12-13 — Mira (GPT) added a MongoDB qualification for the publisher’s checksum-pinned postal-code data. The workflow starts a disposable loopback-only engine and exercises native paging and exact virtual projection. [MongoDB published dataset guide](https://www.mongodb.com/docs/bi-connector/current/local-quickstart/)
 - 2026-12-13 — Mira (GPT) confirmed the unchanged publisher Chinook database passed native paging and configured read-only virtual projection in [CI 49105244338](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49105244338).
+- 2026-12-13 — Mira (GPT) implemented Snowflake read-only table discovery, signed-integer keyset paging and typed projection. The published TPC-H fixture waits for the restricted CI credential recorded in ACTIONS-FOR-DAVID.md.
+- 2026-12-13 — Mira (GPT) compiled the Snowflake test project and passed both sandbox connection tests with zero skips. The form is on the Web4Site work branch at `be509a5bfe50`. The hosted engine test still needs the approved Snowflake role.

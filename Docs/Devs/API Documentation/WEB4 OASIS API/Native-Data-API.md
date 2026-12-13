@@ -202,6 +202,7 @@ is [WEB4-NativeData-Sandbox-CQL.postman_collection.json](WEB4-NativeData-Sandbox
 | `AWSS3OASIS` | `endpoint`, `accessKeyId`, `secretAccessKey`, optional `sessionToken`, `region`, `buckets`, `prefix` |
 | `TigrisOASIS` | `endpoint`, `accessKeyId`, `secretAccessKey`, optional `sessionToken`, `region`, `buckets`, `prefix` |
 | `GoogleCloudOASIS` | For public metadata, set `publicBucket` and a JSON array string `publicObjectNames` with one to eight exact names. For authenticated imports, set `serviceAccountJson` or `accessToken`, `projectId`, and optional `buckets`, `prefix`. [Cloud Storage object metadata](https://docs.cloud.google.com/storage/docs/json_api/v1/objects/get) |
+| `SnowflakeOASIS` | Use `account` (organization-account), `user`, `warehouse`, `role`, `database`, `schema`, `table`, `key` and exactly one of `password`, `token` (OAuth) or `programmaticAccessToken`. Table and key identifiers are uppercase. The key must be a unique non-null signed 64-bit integer. Use a restricted reader for the selected base table. [Snowflake .NET driver](https://docs.snowflake.com/en/developer-guide/dotnet/dotnet-driver) |
 | `AzureStorageOASIS` | `url`, `accountName` + `accountKey` or `sasToken`, optional `containers`, `prefix` |
 | `RedisOASIS` | `host`, `patterns`, optional `port`, `username`, `password`, `database`, `tls` |
 | `ValKeyOASIS`, `KeyDBOASIS`, `DragonflyOASIS`, `GarnetOASIS` | `host`, `patterns`, optional `port`, `username`, `password`, `database`, `tls` |

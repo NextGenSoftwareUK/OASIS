@@ -2445,6 +2445,8 @@ serve the harness and the CQL check. Create only the ones you want; use an empty
 | Amazon Redshift | Approved workgroup and disposable read fixture. Track 4 needs a host, database, restricted reader and VerifyFull TLS connection with an application table keyed by an immutable value. [Redshift Serverless connections](https://docs.aws.amazon.com/redshift/latest/mgmt/serverless-connecting.html) — Mira (GPT) | `REDSHIFT_CONN` |
 | Zilliz | A free Zilliz Cloud cluster (its query source accepts only that host) | `ZILLIZ_CI_URL`, `ZILLIZ_CI_TOKEN` |
 
+- 2026-12-13 — Mira (GPT) needs `SNOWFLAKE_TRACK4_READER_JSON` with the approved account, user, role, warehouse and one restricted authentication setting. The real reader test uses the first-party read-only `SNOWFLAKE_SAMPLE_DATA.TPCH_SF1.REGION` table and writes no fixture data. [Snowflake shared sample database](https://docs.snowflake.com/en/user-guide/sample-data-using)
+
 - 2026-12-13 — Mira (GPT) needs the approved Upstash fixture named above for Track 4. It must allow the native `SCAN` and read sequence and immediate teardown of the test database. The anonymous scratch service documents a three-day database lifetime. [Upstash start-redis lifecycle](https://upstash.com/docs/agent-resources/cli)
 
 Then agent work: the CI step that passes each secret to that one provider's CQL test, and the CQL itself where it is not

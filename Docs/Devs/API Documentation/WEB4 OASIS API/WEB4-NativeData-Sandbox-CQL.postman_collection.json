@@ -186,6 +186,26 @@
       "value": ""
     },
     {
+      "key": "snowflakeAccount",
+      "value": ""
+    },
+    {
+      "key": "snowflakeUser",
+      "value": ""
+    },
+    {
+      "key": "snowflakeWarehouse",
+      "value": ""
+    },
+    {
+      "key": "snowflakeRole",
+      "value": ""
+    },
+    {
+      "key": "snowflakeProgrammaticAccessToken",
+      "value": ""
+    },
+    {
       "key": "azureBlobUrl",
       "value": ""
     },
@@ -1029,6 +1049,33 @@
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"connection\": {\n    \"publicBucket\": \"cloud-samples-data\",\n    \"publicObjectNames\": \"[\\\"bigquery/us-states/us-states.csv\\\"]\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "List a selected Snowflake warehouse application table",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{bearerToken}}"
+                  }
+                ],
+                "url": "{{web4BaseUrl}}/api/native-data/SnowflakeOASIS/sources",
+                "description": "Use a Snowflake account and role approved for read-only access to the selected table.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"connection\": {\n    \"account\": \"{{snowflakeAccount}}\",\n    \"user\": \"{{snowflakeUser}}\",\n    \"warehouse\": \"{{snowflakeWarehouse}}\",\n    \"role\": \"{{snowflakeRole}}\",\n    \"programmaticAccessToken\": \"{{snowflakeProgrammaticAccessToken}}\",\n    \"database\": \"SNOWFLAKE_SAMPLE_DATA\",\n    \"schema\": \"TPCH_SF1\",\n    \"table\": \"REGION\",\n    \"key\": \"R_REGIONKEY\"\n  }\n}",
                   "options": {
                     "raw": {
                       "language": "json"
