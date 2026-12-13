@@ -12,6 +12,9 @@ on:
       - '.github/workflows/infura-ethereum-native-data.yml'
 permissions:
   contents: read
+concurrency:
+  group: track4-infura-finalized-ethereum
+  cancel-in-progress: false
 
 jobs:
   native:
