@@ -217,6 +217,7 @@
     <ProjectReference Include="..\..\Providers\Network\NextGenSoftware.OASIS.API.Providers.ThreeFoldOASIS\NextGenSoftware.OASIS.API.Providers.ThreeFoldOASIS.csproj" />
     <ProjectReference Include="../../Providers/Network/NextGenSoftware.OASIS.API.Providers.QuickNodeOASIS/NextGenSoftware.OASIS.API.Providers.QuickNodeOASIS.csproj" />
     <ProjectReference Include="../../Providers/Other/NextGenSoftware.OASIS.API.Providers.OrionProtocolOASIS/NextGenSoftware.OASIS.API.Providers.OrionProtocolOASIS.csproj" />
+    <ProjectReference Include="../../Providers/Other/NextGenSoftware.OASIS.API.Providers.ONION-Protocol/NextGenSoftware.OASIS.API.Providers.ONION-Protocol.csproj" />
     <ProjectReference Include="..\NextGenSoftware.OASIS.API.Core\NextGenSoftware.OASIS.API.Core.csproj" Condition="Exists('..\NextGenSoftware.OASIS.API.Core\NextGenSoftware.OASIS.API.Core.csproj')" />
     <PackageReference Include="NextGenSoftware.OASIS.API.Core" Version="2.0.1" Condition="!Exists('..\NextGenSoftware.OASIS.API.Core\NextGenSoftware.OASIS.API.Core.csproj')" />
     <ProjectReference Include="..\NextGenSoftware.OASIS.API.DNA\NextGenSoftware.OASIS.API.DNA.csproj" />

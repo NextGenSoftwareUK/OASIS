@@ -14,7 +14,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | Caller-supplied native import registration on audited Development baseline | 63/240 | `NativeImportReaders.SupportedTypes` mapped to project names |
 | LocalFile and Litestream provider integration checks | 3/3 | Real JSON and SQLite files, zero skipped |
 | Audited virtual query source coverage in the verified batch | 198/240 | Direct or derived query interfaces and audited inherited adapters. |
-| Caller-supplied native import registrations | 201/240 | Includes Algolia, QuickNode, Gelato, Tenderly, Ritual and ZKsync SSO with live acceptance open. |
+| Caller-supplied native import registrations | 202/240 | Includes Algolia, QuickNode, Gelato, Tenderly, Ritual, ZKsync SSO and Onion with live acceptance open. |
 | Cited exclusions | 15/240 | Two Holochain platform wrappers, two Edge runtime components, a provider template, an inference runtime, two map renderers and the retired Defender, Ready Player Me and Niantic Unity Maps APIs, plus the retired Galadriel L1 and Zapper REST providers and the shared Web3Core EVM client and the Neo4j Aura compatibility constructor. |
 | Earlier paired engine receipts reconciled | 34/240 | Named engine fixture coverage linked below. |
 | Providers with scoped engine evidence recorded | 180/240 | 146 current-batch receipts and 34 earlier paired receipts. |
@@ -317,7 +317,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | NianticLightshipOASIS | Excluded: retired Unity Maps SDK and endpoints | Excluded: retired Unity Maps SDK and endpoints | Mira (GPT) |
 | NileOASIS | Yes | Inherited | Mira (GPT) |
 | NostrOASIS | Yes | Declared | Mira (GPT) |
-| ONION-Protocol | Open | Open | Mira (GPT) |
+| ONION-Protocol | Caller-owned encrypted record import over the host Tor listener registered. Live CI pending. | Exact key and value projection pending Tor and OrbitDB CI | Mira (GPT) |
 | OpenSearchOASIS | Yes | Declared | Mira (GPT) |
 | OpenZeppelinDefenderOASIS | Excluded: retired hosted operations API | Excluded: retired hosted operations API | Mira (GPT) |
 | OptimismOASIS | Yes | Declared | Mira (GPT) |
