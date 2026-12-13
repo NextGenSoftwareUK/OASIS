@@ -8,7 +8,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | Caller-supplied native import registration on audited Development baseline | 63/240 | `NativeImportReaders.SupportedTypes` mapped to project names |
 | LocalFile and Litestream provider integration checks | 3/3 | Real JSON and SQLite files, zero skipped |
 | Audited virtual query source coverage in the verified batch | 170/240 | Direct or derived query interfaces and audited inherited adapters. |
-| Caller-supplied native import registrations | 170/240 | Includes Algolia, XMTP and Reservoir, with live acceptance open. |
+| Caller-supplied native import registrations | 171/240 | Includes Algolia, XMTP, Reservoir and Espresso, with live acceptance open. |
 | Cited exclusions | 14/240 | Two Holochain platform wrappers, two Edge runtime components, a provider template, an inference runtime, two map renderers and the retired Defender, Ready Player Me and Niantic Unity Maps APIs, plus the retired Galadriel L1 and Zapper REST providers and the shared Web3Core EVM client. |
 | Provider-level real-engine checks in these batches | 53/240 | Passing CI receipts at the provider scope below. Earlier receipts are recorded separately below. |
 | Earlier paired engine receipts reconciled | 34/240 | Named engine fixture coverage linked below. |
@@ -242,7 +242,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | EigenLayerOASIS | Verified batch | Verified batch | Mira (GPT) |
 | ElasticsearchOASIS | Yes | Declared | Mira (GPT) |
 | ElrondOASIS | Verified batch | Verified batch | Mira (GPT) |
-| EspressoSystemsOASIS | Open | Open | Mira (GPT) |
+| EspressoSystemsOASIS | Live mainnet CI pending | Live projection pending | Mira (GPT) |
 | EthereumOASIS | Yes | Declared | Mira (GPT) |
 | FantomOASIS | Verified batch | Verified batch | Mira (GPT) |
 | FarcasterOASIS | Verified batch | Verified batch | Mira (GPT) |
