@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| LitProtocolOASIS Chipotle contract metadata import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-13T05:34:23.789Z | IN PROGRESS. Review the public Chipotle contract source and qualify native import and virtual field projection. — Mira (GPT) |
 | ZapperOASIS retired REST provider Track 4 scope audit | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-13T05:33:27.422Z | IN PROGRESS. Record the vendor’s retired v2 balance route and the approved provider removal against the historical roster. — Mira (GPT) |
 | GaladrielOASIS retired L1 Track 4 scope audit | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-13T05:31:54.138Z | IN PROGRESS. Record the vendor’s L1 deprecation and approved provider removal against the historical master roster. — Mira (GPT) |
 | CloudinaryOASIS public delivery metadata import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-13T05:29:06.099Z | IN PROGRESS. Reuse the keyless Cloudinary public asset metadata source and qualify import and virtual projection. — Mira (GPT) |
