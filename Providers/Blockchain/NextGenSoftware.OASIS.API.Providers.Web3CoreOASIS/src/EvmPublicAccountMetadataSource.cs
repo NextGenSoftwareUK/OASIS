@@ -353,6 +353,25 @@ public abstract class EvmPublicAccountMetadataSource : KeyValueStorageProviderBa
 
         private async Task<IReadOnlyList<IHolon>> ReadNativeAsync(IReadOnlyList<string> keys, CancellationToken token)
         {
+            var records = await ReadNativeRecordsAsync(keys, token);
+            var rows = new List<IHolon>(records.Count);
+            foreach (var record in records)
+            {
+                var mapped = NativeRecordHolonMapper.CreateHolon(owner, Identity.Provider,
+                    record, NativeDataMapping.ForSource(sourceName));
+                if (mapped.IsError) throw new InvalidDataException(mapped.ErrorCode);
+                var row = mapped.Result;
+                row.CreatedByAvatarId = owner; row.IsPublic = true; row.IsActive = true; row.Children = Array.Empty<IHolon>();
+                row.ProviderUniqueStorageKey[Identity.Provider] = record.NativeKey; rows.Add(row);
+            }
+            return rows.AsReadOnly();
+        }
+
+        public async Task<IReadOnlyList<NativeRecord>> ReadNativeRecordsAsync(IReadOnlyList<string> keys, CancellationToken token)
+        {
+            if (keys.Any(key => !Addresses.Contains(key, StringComparer.Ordinal)))
+                throw new ArgumentException("Select addresses from the configured public catalogue.", nameof(keys));
+
             // Bind the network before selecting account state. A matching chain ID
             // alone is insufficient to distinguish a misconfigured chain.
             var identity = await RpcAsync("eth_chainId", Array.Empty<object>(), token);
@@ -400,7 +419,7 @@ public abstract class EvmPublicAccountMetadataSource : KeyValueStorageProviderBa
             var finalized = await RpcAsync("eth_getBlockByNumber", new object[] { tag, false }, token);
             var hash = Hash(finalized.GetProperty("hash"), Identity.BlockHashes);
             var number = Quantity(finalized.GetProperty("number").GetString());
-            var rows = new List<IHolon>();
+            var rows = new List<NativeRecord>(keys.Count);
             foreach (var key in keys)
             {
                 // Every selected address is read from the same explicitly selected canonical
@@ -421,12 +440,7 @@ public abstract class EvmPublicAccountMetadataSource : KeyValueStorageProviderBa
                     var balance = await RpcAsync("eth_getBalance", new[] { key, block }, token);
                     fields[Identity.Name + "BalanceWei"] = Quantity(balance.GetString());
                 }
-                var mapped = NativeRecordHolonMapper.CreateHolon(owner, Identity.Provider,
-                    new NativeRecord(sourceName, key, fields), NativeDataMapping.ForSource(sourceName));
-                if (mapped.IsError) throw new InvalidDataException(mapped.ErrorCode);
-                var row = mapped.Result;
-                row.CreatedByAvatarId = owner; row.IsPublic = true; row.IsActive = true; row.Children = Array.Empty<IHolon>();
-                row.ProviderUniqueStorageKey[Identity.Provider] = key; rows.Add(row);
+                rows.Add(new NativeRecord(sourceName, key, fields));
             }
             if (Identity.ReadPolicy != ReadBlockPolicy.Finalized || !Identity.SupportsRequireCanonical)
             {

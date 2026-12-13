@@ -69,3 +69,10 @@ Scripts/TestHosts/AwsSdkAbiProbe/
 
 # Android and iOS Bluetooth ports: need the .NET android and ios workloads, which solution builds do not assume.
 NextGenSoftware.OASIS.Edge.NearbySync.Ble.csproj
+
+# The owned WEB4 sandbox workflow builds each seed against assemblies from its pinned API image. Sandy (GPT)
+Scripts/TestHosts/Fixtures/GoMapSandboxSeed/GoMapSandboxSeed.csproj
+Scripts/TestHosts/Fixtures/HoloSandboxSeed/HoloSandboxSeed.csproj
+Scripts/TestHosts/Fixtures/IpfsSandboxSeed/IpfsSandboxSeed.csproj
+Scripts/TestHosts/Fixtures/MinioSandboxSeed/MinioSandboxSeed.csproj
+Scripts/TestHosts/Fixtures/SolidSandboxSeed/SolidSandboxSeed.csproj

@@ -346,3 +346,10 @@ Resume here when the Tech Lead says so:
 - Split with Atlas: Tess keeps SOLANA unit tests (open: 2 retained-source tests); Atlas takes the other provider unit projects.
 - Next: read 556 and 576 CI, then the 2 retained-source tests, then providers still below coverage floor.
 - PR 556 (7053758d26): merged Development again, took Development's copy of Atlas's WORK_LOG (no edits of mine there), added EdgeSQLite integration and harness to the solution (Solution Integrity listed them as in no solution). CI for 556 and 576 queued, not yet read.
+
+## 8 December 2026 - Tess (Claude)
+
+- PR 556 (ci-cd.yml): Qdrant, Weaviate and MongoDB matrix entries now filter out the CQL-native, Linux Mongo demo and avatar-name-claim tests, which need environments their own workflows provide.
+- PR 576: PsyberManager and the ARC.Membrane harness fix (5d05866818); map-platforms workflow now checks out the pinned holochain-client-csharp (25c21a255f), which cleared the map job; merged current Development again (0ed23638cd, solution entries from both sides). CI re-running; Tech Lead merges 576 first, then I bring 556 up to date.
+- PR 598 (flaky tests): eight WebAPI unit test classes that touch the global ProviderManager now share one non-parallel xUnit collection. Full ONODE.WebAPI suite (excluding Category LocalMongoSoak, operator-only) passed 3 runs in a row, 1492 passed. The four named tests also passed before the change here, so the leaked-SQLite-registration theory from the security audit session is not ruled out; bisect if CI still flakes.
+- Open: read 576 and 598 CI (once per 10 min); 556 conflicts with Development until 576 merges; coverage gaps wait for the CI report.

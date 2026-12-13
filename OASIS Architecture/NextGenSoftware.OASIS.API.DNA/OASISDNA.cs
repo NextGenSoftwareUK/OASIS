@@ -60,6 +60,7 @@ namespace NextGenSoftware.OASIS.API.DNA
         
         public ONETConfig ONET { get; set; } = new ONETConfig();
         public OfflineSessionGrantSettings OfflineSessionGrants { get; set; } = new OfflineSessionGrantSettings();
+        public MessagingPushSettings MessagingPush { get; set; } = new MessagingPushSettings();
 
         /// <summary>The id of the OASIS system account. Boot finds that account by its email and sets this every boot, discarding any
         /// value configured here, so leave it empty: a copied id that matches no record is never used.</summary>

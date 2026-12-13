@@ -410,7 +410,7 @@ jobs:
             filter="TestCategory=SolanaPublicAccountsNative|TestCategory=SolanaPublicCSharpDemoNative" expected=2
           fi
           for attempt in 1 2 3; do
-            dotnet test "$project" -m:2 -nr:false -p:UseSharedCompilation=false --filter "$filter"             --results-directory "$RUNNER_TEMP/results" --logger "trx;LogFileName=$CHAIN.trx" 2>&1 | tee "$RUNNER_TEMP/test.log" && break
+            dotnet test "$project" -m:2 -nr:false -p:UseSharedCompilation=false -p:RunRequiresSetting=true --filter "$filter"             --results-directory "$RUNNER_TEMP/results" --logger "trx;LogFileName=$CHAIN.trx" 2>&1 | tee "$RUNNER_TEMP/test.log" && break
             [[ "$attempt" != 3 && "$CHAIN" != bittensor ]] && grep -qE "429|Too ?Many ?Requests" "$RUNNER_TEMP/test.log" || exit 1
             sleep $((60 * attempt))
           done

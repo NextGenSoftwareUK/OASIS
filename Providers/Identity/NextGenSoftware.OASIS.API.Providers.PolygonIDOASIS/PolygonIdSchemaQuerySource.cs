@@ -30,7 +30,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PolygonIDOASIS;
 public sealed class PolygonIdSchemaQuerySource : KeyValueStorageProviderBase,
     ICosmicQueryStorageProvider, ICosmicReadOnlyQueryActivation, IDisposable
 {
-    private const string Source = "polygon-id/credential-schemas";
+    internal const string Source = "polygon-id/credential-schemas";
     private readonly SchemaBackend backend;
     private readonly BoundedPublicKeyValueQuery query;
 
@@ -99,9 +99,81 @@ public sealed class PolygonIdSchemaQuerySource : KeyValueStorageProviderBase,
 
     public void Dispose() { IsProviderActivated = false; backend.Dispose(); }
 
+    internal static Uri Endpoint { get; } = new("https://raw.githubusercontent.com/iden3/claim-schema-vocab/" + SourceCommit + "/");
+
+    internal static HttpClient CreateClient(HttpMessageHandler? handler = null)
+    {
+        if (handler is null)
+        {
+            var guarded = (SocketsHttpHandler)NativeConnectionGuard.CreateGuardedHttpHandler();
+            guarded.AllowAutoRedirect = false;
+            guarded.UseProxy = NativeConnectionGuard.AllowPrivate;
+            guarded.UseCookies = false;
+            handler = guarded;
+        }
+        return new HttpClient(handler);
+    }
+
+    internal static async Task<NativeRecord> ReadNativeSchemaAsync(HttpClient client, string key, CancellationToken token)
+    {
+        var uri = new Uri(Endpoint, ReviewedSchemaPath(key));
+        using var request = new HttpRequestMessage(HttpMethod.Get, uri);
+        request.Headers.Accept.ParseAdd("text/plain");
+        request.Headers.UserAgent.ParseAdd("OASISAPI/1.0");
+        using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token);
+        if (response.StatusCode != System.Net.HttpStatusCode.OK)
+            throw new HttpRequestException("The exact Polygon ID schema GET must return HTTP200.", null, response.StatusCode);
+        if (response.Content.Headers.ContentType?.MediaType != "text/plain")
+            throw new InvalidDataException("The Polygon ID schema must be JSON.");
+        await response.Content.LoadIntoBufferAsync(65536, token);
+        var bytes = await response.Content.ReadAsByteArrayAsync(token);
+        var text = new UTF8Encoding(false, true).GetString(bytes);
+        using var document = JsonDocument.Parse(text, new JsonDocumentOptions { MaxDepth = 32 });
+        UniqueFields(document.RootElement);
+        var root = document.RootElement;
+        if (root.ValueKind != JsonValueKind.Object ||
+            root.GetProperty("$schema").GetString() != "http://json-schema.org/draft-07/schema#" ||
+            root.GetProperty("type").GetString() != "object" ||
+            root.GetProperty("properties").ValueKind != JsonValueKind.Object ||
+            root.GetProperty("required").ValueKind != JsonValueKind.Array ||
+            root.GetProperty("$metadata").GetProperty("uris").ValueKind != JsonValueKind.Object)
+            throw new InvalidDataException("The complete reviewed draft-07 credential schema is required.");
+        var hash = Convert.ToHexStringLower(SHA256.HashData(bytes));
+        if (hash != ReviewedSha256(key))
+            throw new InvalidDataException("The schema differs from the exact reviewed source commit.");
+        var compact = JsonSerializer.Serialize(root);
+        var fields = new Dictionary<string, object>
+        {
+            ["name"] = "Polygon ID schema " + key,
+            ["PolygonIdSchemaKey"] = key,
+            ["PolygonIdSchemaUrl"] = uri.AbsoluteUri,
+            ["PolygonIdSourceCommit"] = SourceCommit,
+            ["PolygonIdSchemaDialect"] = root.GetProperty("$schema").GetString()!,
+            ["PolygonIdContentSha256"] = hash,
+            ["PolygonIdContentBytes"] = bytes.Length,
+            ["PolygonIdSchemaJsonSha256"] = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(compact))),
+            ["PolygonIdSchemaJson"] = compact
+        };
+        return new NativeRecord(Source, key, fields);
+    }
+
+    private static void UniqueFields(JsonElement value)
+    {
+        if (value.ValueKind == JsonValueKind.Object)
+        {
+            var names = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var property in value.EnumerateObject())
+            {
+                if (!names.Add(property.Name)) throw new InvalidDataException("Duplicate native schema property.");
+                UniqueFields(property.Value);
+            }
+        }
+        else if (value.ValueKind == JsonValueKind.Array)
+            foreach (var item in value.EnumerateArray()) UniqueFields(item);
+    }
+
     private sealed class SchemaBackend : IKeyValueBackend, IDisposable
     {
-        private static readonly Uri Endpoint = new("https://raw.githubusercontent.com/iden3/claim-schema-vocab/0711b5845db5f57ac8957eda0574196371535af2/");
         private readonly Guid owner;
         private readonly Dictionary<Guid, string> schemas;
         private readonly HttpClient client;
@@ -117,15 +189,7 @@ public sealed class PolygonIdSchemaQuerySource : KeyValueStorageProviderBase,
             schemas = selected.ToDictionary(schema => LogicalId(owner, schema));
             this.owner = owner;
             Probe = LogicalId(owner, selected[0]);
-            if (handler is null)
-            {
-                var guarded = (SocketsHttpHandler)NativeConnectionGuard.CreateGuardedHttpHandler();
-                guarded.AllowAutoRedirect = false;
-                guarded.UseProxy = NativeConnectionGuard.AllowPrivate;
-                guarded.UseCookies = false;
-                handler = guarded;
-            }
-            client = new HttpClient(handler);
+            client = CreateClient(handler);
         }
 
         public async Task<string> ReadAsync(Guid id, CancellationToken token)
@@ -133,66 +197,14 @@ public sealed class PolygonIdSchemaQuerySource : KeyValueStorageProviderBase,
             if (!schemas.TryGetValue(id, out var schema))
                 throw new InvalidDataException("The ID is outside the configured Polygon ID schema catalogue.");
             var key = schema;
-            var uri = new Uri(Endpoint, ReviewedSchemaPath(key));
-            using var request = new HttpRequestMessage(HttpMethod.Get, uri);
-            request.Headers.Accept.ParseAdd("text/plain");
-            request.Headers.UserAgent.ParseAdd("OASISAPI/1.0");
-            using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token);
-            if (response.StatusCode != System.Net.HttpStatusCode.OK)
-                throw new HttpRequestException("The exact Polygon ID schema GET must return HTTP200.", null, response.StatusCode);
-            if (response.Content.Headers.ContentType?.MediaType != "text/plain")
-                throw new InvalidDataException("The Polygon ID schema must be JSON.");
-            await response.Content.LoadIntoBufferAsync(65536, token);
-            var bytes = await response.Content.ReadAsByteArrayAsync(token);
-            var text = new UTF8Encoding(false, true).GetString(bytes);
-            using var document = JsonDocument.Parse(text, new JsonDocumentOptions { MaxDepth = 32 });
-            UniqueFields(document.RootElement);
-            var root = document.RootElement;
-            if (root.ValueKind != JsonValueKind.Object ||
-                root.GetProperty("$schema").GetString() != "http://json-schema.org/draft-07/schema#" ||
-                root.GetProperty("type").GetString() != "object" ||
-                root.GetProperty("properties").ValueKind != JsonValueKind.Object ||
-                root.GetProperty("required").ValueKind != JsonValueKind.Array ||
-                root.GetProperty("$metadata").GetProperty("uris").ValueKind != JsonValueKind.Object)
-                throw new InvalidDataException("The complete reviewed draft-07 credential schema is required.");
-            var hash = Convert.ToHexStringLower(SHA256.HashData(bytes));
-            if (hash != ReviewedSha256(key))
-                throw new InvalidDataException("The schema differs from the exact reviewed source commit.");
-            var compact = JsonSerializer.Serialize(root);
-            var fields = new Dictionary<string, object>
-            {
-                ["name"] = "Polygon ID schema " + key,
-                ["PolygonIdSchemaKey"] = key,
-                ["PolygonIdSchemaUrl"] = uri.AbsoluteUri,
-                ["PolygonIdSourceCommit"] = SourceCommit,
-                ["PolygonIdSchemaDialect"] = root.GetProperty("$schema").GetString()!,
-                ["PolygonIdContentSha256"] = hash,
-                ["PolygonIdContentBytes"] = bytes.Length,
-                ["PolygonIdSchemaJsonSha256"] = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(compact))),
-                ["PolygonIdSchemaJson"] = compact
-            };
+            var record = await ReadNativeSchemaAsync(client, key, token);
             var mapped = NativeRecordHolonMapper.CreateHolon(owner, PType.PolygonIDOASIS,
-                new NativeRecord(Source, key, fields), NativeDataMapping.ForSource(Source));
+                record, NativeDataMapping.ForSource(Source));
             if (mapped.IsError) throw new InvalidDataException(mapped.ErrorCode);
             var row = mapped.Result;
             row.CreatedByAvatarId = owner; row.IsPublic = true; row.IsActive = true; row.Children = Array.Empty<IHolon>();
             row.ProviderUniqueStorageKey[PType.PolygonIDOASIS] = key;
             return StoredRecordJson.Serialize<IHolon>(row);
-        }
-
-        private static void UniqueFields(JsonElement value)
-        {
-            if (value.ValueKind == JsonValueKind.Object)
-            {
-                var names = new HashSet<string>(StringComparer.Ordinal);
-                foreach (var property in value.EnumerateObject())
-                {
-                    if (!names.Add(property.Name)) throw new InvalidDataException("Duplicate native schema property.");
-                    UniqueFields(property.Value);
-                }
-            }
-            else if (value.ValueKind == JsonValueKind.Array)
-                foreach (var item in value.EnumerateArray()) UniqueFields(item);
         }
 
         public Task VerifyAsync(CancellationToken cancellationToken = default) => Unsupported();

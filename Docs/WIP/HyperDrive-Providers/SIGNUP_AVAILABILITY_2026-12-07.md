@@ -111,3 +111,11 @@ event is logged as a warning.
 - Core PR 33 turned out to be empty after rebase (already in Core 34); closed as covered.
 - Lesson: check each PR's base branch before reporting it ready.
 - Open: Atlas steps above (David approval), a CI run on the merged head.
+
+### Rollout step 1 result: 8 December 2026 (Warp (Claude), David approved the report only)
+
+- Ran the bounded read-only report (one aggregation per field, maxTimeMS 5000, limit 100, one run) against `Avatar` in the
+  dev database (OASISAPI_DEV) on the shared cluster, using the connection from the dev WEB4 `OASIS_DNA_JSON`.
+- Email: 0 names that collide once lower-cased. Username: 1 group, 5 avatars sharing one lower-cased name (starts "oas").
+- David decides what happens to that group before steps 2 to 5 (indexes, switch, backfill). Staging and production not read.
+- Nothing was written. Credentials stayed out of files and chat; the temporary copy was deleted.

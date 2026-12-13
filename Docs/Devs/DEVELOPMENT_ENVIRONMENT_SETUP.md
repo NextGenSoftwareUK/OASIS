@@ -1,5 +1,7 @@
 # Development Environment Setup Guide
 
+> The STAR Web UI has moved to the STARNET repo and been upgraded there; references to it below are historical.
+
 ## 📋 **Overview**
 
 This guide provides comprehensive instructions for setting up a complete development environment for OASIS and STARNET development.

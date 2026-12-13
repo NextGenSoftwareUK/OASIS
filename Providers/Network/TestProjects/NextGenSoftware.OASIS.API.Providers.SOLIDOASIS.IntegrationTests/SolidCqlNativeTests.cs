@@ -22,11 +22,14 @@ public class SolidCqlNativeTests
     public Task ActualPrivatePodInteractivePointHost()=>RunAsync(true,true);
 
     [Fact,Trait("Category","SolidCqlKeySetNative")]
-    public Task ActualPrivatePodCollectionReturnsSelectedEncryptedResources()=>RunAsync(false,keySet:true);
+    public Task ActualPrivatePodCollectionReturnsSelectedEncryptedResources()=>RunAsync(false,keySet:true,
+        freshRunner:Environment.GetEnvironmentVariable("OASIS_SOLID_CI_WORK") is not null);
 
-    private async Task RunAsync(bool web4,bool interactive=false,bool keySet=false)
+    private async Task RunAsync(bool web4,bool interactive=false,bool keySet=false,bool freshRunner=false)
     {
-        var original=Environment.GetEnvironmentVariable("OASIS_SOLID_COLD_READONLY_WORK")!;
+        var workVariable=freshRunner?"OASIS_SOLID_CI_WORK":"OASIS_SOLID_COLD_READONLY_WORK";
+        var original=Environment.GetEnvironmentVariable(workVariable)
+            ?? throw new InvalidOperationException($"Set {workVariable} to the provisioned SOLID test fixture.");
         var prefix=keySet?"cql-keyset":interactive?"cql-interactive":web4?"cql-web4":"cql-point";
         var pending=Path.Combine(original,prefix+".pending.json");var closed=Path.Combine(original,prefix+"-complete.json");
         Assert.False(File.Exists(pending)||File.Exists(pending+".next")||File.Exists(closed),"Preserve native CQL ownership before rerunning.");
@@ -51,14 +54,23 @@ public class SolidCqlNativeTests
                 var podName=manifest.RootElement.GetProperty("demoPodName").GetString()!;
                 Assert.Matches("^[a-z][a-z0-9-]{0,39}$",podName);
                 var podRoot=new Uri(new Uri("http://localhost:13000/"),podName+"/");
-                var keyPath=Path.Combine(original,"storage-key.dpapi");
-                var clientPath=Path.Combine(original,"private-local-client.dpapi");
-                var podPath=Path.Combine(original,"private-local-pod.dpapi");
-                if(!File.Exists(keyPath)||!File.Exists(clientPath)||!File.Exists(podPath))
-                    throw new InvalidOperationException("Original protected SOLID key and identity are required; never replace them over retained records.");
-                key=ProtectedData.Unprotect(await File.ReadAllBytesAsync(keyPath),null,DataProtectionScope.CurrentUser);
-                credentials=ProtectedData.Unprotect(await File.ReadAllBytesAsync(clientPath),null,DataProtectionScope.CurrentUser);
-                pod=ProtectedData.Unprotect(await File.ReadAllBytesAsync(podPath),null,DataProtectionScope.CurrentUser);
+                if(freshRunner){
+                    Assert.Equal("true",Environment.GetEnvironmentVariable("GITHUB_ACTIONS"));
+                    Assert.Equal(Path.GetFullPath(original),Path.GetFullPath(Path.Combine(
+                        Environment.GetEnvironmentVariable("RUNNER_TEMP")!, "oasis-solid-web4")));
+                    key=await File.ReadAllBytesAsync(Path.Combine(original,"storage-key.bin"));
+                    credentials=await File.ReadAllBytesAsync(Path.Combine(original,"private-client.json"));
+                    pod=await File.ReadAllBytesAsync(Path.Combine(original,"private-pod.json"));
+                }else{
+                    var keyPath=Path.Combine(original,"storage-key.dpapi");
+                    var clientPath=Path.Combine(original,"private-local-client.dpapi");
+                    var podPath=Path.Combine(original,"private-local-pod.dpapi");
+                    if(!File.Exists(keyPath)||!File.Exists(clientPath)||!File.Exists(podPath))
+                        throw new InvalidOperationException("Original protected SOLID key and identity are required; never replace them over retained records.");
+                    key=ProtectedData.Unprotect(await File.ReadAllBytesAsync(keyPath),null,DataProtectionScope.CurrentUser);
+                    credentials=ProtectedData.Unprotect(await File.ReadAllBytesAsync(clientPath),null,DataProtectionScope.CurrentUser);
+                    pod=ProtectedData.Unprotect(await File.ReadAllBytesAsync(podPath),null,DataProtectionScope.CurrentUser);
+                }
                 using var client=JsonDocument.Parse(credentials);
                 using var originalPod=JsonDocument.Parse(pod);
                 if(!podRoot.IsBaseOf(new Uri(originalPod.RootElement.GetProperty("webId").GetString()!)))
@@ -106,7 +118,9 @@ public class SolidCqlNativeTests
                     var nativeDna=new OASISDNA{OASIS=new NextGenSoftware.OASIS.API.DNA.OASIS{HyperDriveMode=HyperDriveModes.V2,
                         StorageProviders=new StorageProviderSettings{LogSwitchingProviders=false}}};
                     var nativeRegistry=new ProviderManager(null,nativeDna){IsAutoFailOverEnabled=false,IsAutoReplicationEnabled=false,IsAutoLoadBalanceEnabled=false};
-                    if(Environment.GetEnvironmentVariable("OASIS_PROTOCOL_MONGO_ROOT") is string mongoRoot)
+                    var mongoRoot=Environment.GetEnvironmentVariable("OASIS_PROTOCOL_MONGO_ROOT");
+                    if(freshRunner) Assert.Equal(original,mongoRoot);
+                    if(mongoRoot is not null)
                     await NextGenSoftware.OASIS.Providers.TestSupport.NativeProtocolMongoAcceptance.RunAsync(
                         mongoRoot,provider,keys,owner,nativeDna,nativeRegistry);
                 await NextGenSoftware.OASIS.Providers.TestSupport.ProtocolPointWeb4Acceptance.VerifyKeySetTeachingHostAsync(

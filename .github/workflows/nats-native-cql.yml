@@ -79,3 +79,31 @@ jobs:
             docker stop "$container" >/dev/null
           done
           test -f "$OASIS_NATS_CQL_STATE/demo-seed.json"
+          if [[ "$GITHUB_REF_NAME" == work/sandy-track9 ]]; then
+            docker start "$container" >/dev/null
+            curl -sS --retry 30 --retry-all-errors --retry-delay 1 --max-time 3 -f http://127.0.0.1:18222/healthz?js-enabled-only=true >/dev/null
+            export OASIS_NATS_SANDBOX_DESCRIPTOR="$state/source/sandbox-descriptor.json"
+            dotnet test "$project" --no-build --filter 'FullyQualifiedName~NatsOwnedSandboxSeedTests' \
+              --results-directory "$state/results" --logger 'trx;LogFileName=sandbox-seed.trx'
+            test -s "$OASIS_NATS_SANDBOX_DESCRIPTOR"
+            python3 -c 'import sys, xml.etree.ElementTree as E; c=E.parse(sys.argv[1]).find(".//{*}Counters").attrib; assert c["total"] == c["passed"] == "1"' "$state/results/sandbox-seed.trx"
+            docker stop "$container" >/dev/null
+            sudo python3 -B Scripts/TestHosts/pack_owned_nats_catalogue.py "$state/js" \
+              "$OASIS_NATS_SANDBOX_DESCRIPTOR" "$state/sandbox-bundle"
+            cp -r "$state/sandbox-bundle" "$RUNNER_TEMP/oasis-sandy-nats-bundle"
+          fi
+      - uses: actions/upload-artifact@v7
+        if: github.ref_name == 'work/sandy-track9'
+        with:
+          name: owned-nats-sandbox-seed
+          path: ${{ runner.temp }}/oasis-sandy-nats-bundle/*.json
+          if-no-files-found: error
+          retention-days: 3
+      - name: Remove the owned portable seed files
+        if: always() && github.ref_name == 'work/sandy-track9'
+        run: |
+          bundle="$RUNNER_TEMP/oasis-sandy-nats-bundle"
+          if [[ -d "$bundle" && ! -L "$bundle" ]]; then
+            rm -f -- "$bundle/descriptor.json" "$bundle/bootstrap.json"
+            rmdir -- "$bundle"
+          fi
