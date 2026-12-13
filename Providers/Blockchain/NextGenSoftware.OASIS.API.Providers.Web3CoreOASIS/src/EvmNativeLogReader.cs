@@ -21,6 +21,9 @@ public sealed class EvmNativeLogReader(ProviderType provider) : INativeDataQuery
 {
     private const int MaximumBlocks = 128;
     private const int MaximumLogs = 5000;
+    private const string SafeFactoryV130 = "0xa6b71e26c5e0845f74c812102ca7114b6a896ab2";
+    private const string SafeFactoryV141 = "0x4e1dcf7ad4e460cfd30791ccc4f9c8a4f820ec67";
+    private const string SafeProxyCreationTopic = "0x4f51faf6c4561ff95f067657e43439f0f856d97c04d9ec9070a6199ad418e235";
 
     public ProviderType NativeDataProviderType { get; } = provider;
 
@@ -52,6 +55,10 @@ public sealed class EvmNativeLogReader(ProviderType provider) : INativeDataQuery
             var filter = settings.BlockHash == null
                 ? (object)new { address = settings.Contract, fromBlock = Quantity(settings.From), toBlock = Quantity(settings.To) }
                 : new { address = settings.Contract, blockHash = settings.BlockHash };
+            var safe = NativeDataProviderType == ProviderType.SafeOASIS;
+            if (safe)
+                filter = new { address = settings.Contract, fromBlock = Quantity(settings.From),
+                    toBlock = Quantity(settings.To), topics = new[] { SafeProxyCreationTopic } };
             var rootstock = NativeDataProviderType == ProviderType.RootstockOASIS;
             var rows = rootstock
                 ? await ReadRootstockLogsAsync(settings, client, token)
@@ -88,6 +95,8 @@ public sealed class EvmNativeLogReader(ProviderType provider) : INativeDataQuery
                     ["topicsJson"] = log.GetProperty("topics").GetRawText(),
                     ["data"] = log.GetProperty("data").GetString()!
                 };
+                if (safe)
+                    ProjectSafeDeployment(settings.Contract, log.GetProperty("topics"), (string)fields["data"], fields);
                 var nativeKey = FormattableString.Invariant($"{transaction}:{index}");
                 logs.Add((block, index, new NativeRecord(sourceName, nativeKey, fields)));
             }
@@ -122,6 +131,24 @@ public sealed class EvmNativeLogReader(ProviderType provider) : INativeDataQuery
         IReadOnlyList<NativeRecordFilter> filters, IReadOnlyList<string> fields, int limit,
         NativeConnection? connection = null, CancellationToken cancellationToken = default) =>
         NativeScanQuery.RunAsync(this, sourceName, filters, fields, limit, connection, cancellationToken);
+
+    private static void ProjectSafeDeployment(string factory, JsonElement topics, string data, Dictionary<string, object> fields)
+    {
+        var legacy = factory == SafeFactoryV130;
+        if (topics.GetArrayLength() != (legacy ? 1 : 2) || ReadHash(topics[0]) != SafeProxyCreationTopic ||
+            !ValidHex(data, legacy ? 128 : 64))
+            throw new InvalidDataException("The Safe factory log does not match its deployed ProxyCreation ABI.");
+
+        fields["safeProxy"] = ReadSafeAddressWord(legacy ? data[..66] : ReadHash(topics[1]));
+        fields["singleton"] = ReadSafeAddressWord(legacy ? "0x" + data[66..] : data);
+    }
+
+    private static string ReadSafeAddressWord(string word)
+    {
+        if (!ValidHex(word, 64) || word.AsSpan(2, 24).ContainsAnyExcept('0'))
+            throw new InvalidDataException("The Safe deployment contains an invalid ABI address.");
+        return "0x" + word[26..].ToLowerInvariant();
+    }
 
     private static async Task<IReadOnlyList<JsonElement>> ReadRootstockLogsAsync(
         EvmSettings settings, HttpClient client, CancellationToken token)
@@ -266,6 +293,10 @@ public sealed class EvmNativeLogReader(ProviderType provider) : INativeDataQuery
             ProviderType.MonadOASIS => settings.Chain is 143 or 10143,
             ProviderType.RoninOASIS => settings.Chain is 2020 or 202601,
             ProviderType.RootstockOASIS => settings.Chain is 30 or 31,
+            ProviderType.LensOASIS => settings.Chain == 232 && settings.Contract == "0xcb5e109ffc0e15565082d78e68dddf2573703580",
+            ProviderType.LensV2OASIS => settings.Chain == 137 && settings.Contract == "0xdb46d1dc155634fbc732f92e853b10b288ad5a1d",
+            ProviderType.SafeOASIS => settings.Chain == 1 && settings.Contract is SafeFactoryV130 or SafeFactoryV141,
+            ProviderType.EigenLayerOASIS => settings.Chain == 1 && settings.Contract == "0x39053d51b77dc0d36036fc1fcc8cb819df8ef37a",
             ProviderType.StoryProtocolOASIS => settings.Chain == 1514,
             ProviderType.ImmutableZkEVMOASIS => settings.Chain is 13371 or 13473,
             ProviderType.FantomOASIS => settings.Chain == 250,
