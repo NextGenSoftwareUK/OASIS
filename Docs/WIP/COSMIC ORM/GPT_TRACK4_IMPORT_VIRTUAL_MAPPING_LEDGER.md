@@ -347,7 +347,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | ReadyPlayerMeOASIS | Excluded: retired hosted API | Excluded | Mira (GPT) |
 | ReclaimProtocolOASIS | Open | Open | Mira (GPT) |
 | RedisOASIS | Yes | Declared | Mira (GPT) |
-| RedshiftOASIS | Open | Open | Mira (GPT) |
+| RedshiftOASIS | Blocked on managed acceptance. No Redshift CI secret is listed. The owner action specifies the approved workgroup and scoped TLS connection. [Amazon Redshift connection guide](https://docs.aws.amazon.com/redshift/latest/mgmt/serverless-connecting.html) | Same workgroup fixture blocker | Mira (GPT) |
 | ReservoirOASIS | Open | Open | Mira (GPT) |
 | RitualOASIS | Open | Open | Mira (GPT) |
 | RoninOASIS | Verified batch | Verified batch | Mira (GPT) |
@@ -364,7 +364,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | SeiOASIS | Verified batch | Verified batch | Mira (GPT) |
 | SelfProtocolOASIS | Open | Open | Mira (GPT) |
 | SignProtocolOASIS | Verified batch | Verified batch | Mira (GPT) |
-| SnowflakeOASIS | Open | Open | Mira (GPT) |
+| SnowflakeOASIS | Blocked on managed acceptance. No Snowflake CI secret is listed. The owner action specifies the warehouse, restricted role and disposable fixture. [Snowflake .NET driver](https://docs.snowflake.com/en/developer-guide/dotnet/dotnet-driver) | Same warehouse fixture blocker | Mira (GPT) |
 | SolrOASIS | Yes | Declared | Mira (GPT) |
 | StargateOASIS | Open | Open | Mira (GPT) |
 | StarknetOASIS | Verified batch | Verified batch | Mira (GPT) |

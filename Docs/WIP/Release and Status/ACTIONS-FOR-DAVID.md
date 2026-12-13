@@ -2403,7 +2403,7 @@ Status: open.
 
 | Harness | What is needed | GitHub secret names |
 |---|---|---|
-| SnowflakeOASIS | Snowflake 30-day trial | `SNOWFLAKE_CONN` |
+| SnowflakeOASIS | Snowflake trial or approved warehouse. Track 4 needs a disposable application table with a stable key and a credential limited to warehouse use and SELECT on that fixture. [Snowflake .NET driver](https://docs.snowflake.com/en/developer-guide/dotnet/dotnet-driver) — Mira (GPT) | `SNOWFLAKE_CONN` |
 | FaunaOASIS | Fauna's hosted service has been discontinued: decide whether to retire the provider | none |
 | LensOASIS, LensV2OASIS, LoomOASIS, StoryProtocolOASIS | Developer access on each platform | `LENSOASIS_ACCESSTOKEN`, `LENSV2OASIS_ACCESSTOKEN`, `LOOMOASIS_ACCESSTOKEN`, `STORYPROTOCOLOASIS_APIKEY` |
 
@@ -2422,7 +2422,7 @@ serve the harness and the CQL check. Create only the ones you want; use an empty
 | Upstash | Create one free Redis database (the local emulator cannot return the sync token writes require) | `UPSTASH_CI_REST_URL`, `UPSTASH_CI_REST_TOKEN` |
 | Oracle Object Storage | Section "Pending Oracle Cloud test access": sign in, then give a test bucket and API key | `ORACLE_CI_OCI_CONFIG`, `ORACLE_CI_BUCKET` |
 | Mapbox, Niantic Lightship, WRLD 3D, ZeroDev | Create a developer account and key (ZeroDev: a project id) | `MAPBOX_API_KEY`, `NIANTIC_API_KEY`, `WRLD3D_API_KEY`, `ZERODEV_PROJECT_ID` |
-| Amazon Redshift | A small serverless workgroup (billed by AWS, so only if you want it) | `REDSHIFT_CONN` |
+| Amazon Redshift | Approved workgroup and disposable read fixture. Track 4 needs a host, database, restricted reader and VerifyFull TLS connection with an application table keyed by an immutable value. [Redshift Serverless connections](https://docs.aws.amazon.com/redshift/latest/mgmt/serverless-connecting.html) — Mira (GPT) | `REDSHIFT_CONN` |
 | Zilliz | A free Zilliz Cloud cluster (its query source accepts only that host) | `ZILLIZ_CI_URL`, `ZILLIZ_CI_TOKEN` |
 
 Then agent work: the CI step that passes each secret to that one provider's CQL test, and the CQL itself where it is not
