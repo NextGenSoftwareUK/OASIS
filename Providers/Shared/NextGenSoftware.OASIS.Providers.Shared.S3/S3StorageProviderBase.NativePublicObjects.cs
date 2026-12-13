@@ -14,13 +14,14 @@ using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Objects.NativeData;
 using NextGenSoftware.OASIS.Common;
 using NextGenSoftware.OASIS.Providers.Shared.NativeImport;
+using NativeProvider = NextGenSoftware.OASIS.API.Core.Enums.ProviderType;
 
 namespace NextGenSoftware.OASIS.Providers.Shared.S3;
 
 public abstract partial class S3StorageProviderBase
 {
     private bool UsesPublicS3Objects(NativeConnection? connection) =>
-        NativeDataProviderType is Core.Enums.ProviderType.AWSS3OASIS or Core.Enums.ProviderType.TigrisOASIS &&
+        NativeDataProviderType is NativeProvider.AWSS3OASIS or NativeProvider.TigrisOASIS &&
         (connection?.ContainsKey("publicBucket") == true || connection?.ContainsKey("publicObjectKeys") == true ||
             connection?.ContainsKey("publicRegion") == true);
 
@@ -110,9 +111,9 @@ public abstract partial class S3StorageProviderBase
         private static readonly Regex RegionPattern = new(@"^[a-z]{2}(?:-[a-z]{2,12}){1,2}-[1-9][0-9]?$",
             RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
 
-        internal static PublicS3Selection Parse(NativeConnection connection, Core.Enums.ProviderType provider)
+        internal static PublicS3Selection Parse(NativeConnection connection, NativeProvider provider)
         {
-            var tigris = provider == Core.Enums.ProviderType.TigrisOASIS;
+            var tigris = provider == NativeProvider.TigrisOASIS;
             if (tigris)
                 connection.RequireOnly("publicBucket", "publicObjectKeys");
             else
