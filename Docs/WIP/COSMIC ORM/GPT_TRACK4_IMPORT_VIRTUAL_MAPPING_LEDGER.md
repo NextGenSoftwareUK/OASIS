@@ -4,6 +4,8 @@
 
 - 2026-12-13 — Mira (GPT) recorded the runner capacity and new provider checks under the existing [CI runner capacity owner action](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#ci-runner-capacity-2026-12-05-more-ci-runner-capacity-decision-paid). The owner action carries the current run status.
 
+- 2026-12-13 — Mira (GPT) verified all 4 caller-supplied registry tests at `5d8aac283b` for 201 registered provider identities with zero skips. The ZKsync OS test fixture compiled independently. Its real-engine run is queued.
+
 The master roadmap on `origin/master` lists **240/240 provider projects** with an exact name match against the provider project files in Development `d69e473b8f`. No provider is excluded from this inventory. The older Phase 2 matrix uses a broader 248-project scan.
 
 | Measure | Done/total | Evidence |
@@ -453,3 +455,5 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 - 2026-12-13 — Mira (GPT) verified the 179-reader registry snapshot at `d1d09ced9e` with 4/4 tests passed and zero skips, then removed its build and TRX artifacts. Human Passport passed its separate live Optimism qualification.
 
 - 2026-12-13 — Mira (GPT) repaired the Security Scan, STAR solution coverage and Qdrant/Weaviate fixture routing failures exposed by [normal Development CI 49078248608](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49078248608). Core and KeyValueStorage restored the patched cryptography dependency. Local solution coverage passed. The dedicated vector and Mongo federation jobs passed in [Qdrant CI 49077678962](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49077678962) and [Weaviate CI 49077678957](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49077678957). Hosted Weaviate remains in the owner action register.
+
+- 2026-12-13 — Mira (GPT) published nine earlier verified provider scopes and the two remaining normal CI fixes in Development `da130e53c9`, with documentation mirrored to master `d5edf21cfd`. The failed normal run `49083489315` identified eight `.gitmodules` branch declarations and SubscriptionLedger.ProtocolTests resolving Microsoft.Bcl.Cryptography 10.0.2. All eight gitlinks matched their live Development refs, and the targeted local restore selected 10.0.16.

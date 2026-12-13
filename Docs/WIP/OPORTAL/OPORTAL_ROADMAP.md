@@ -29,14 +29,14 @@ The Developer Portal is **1154/1160** and Subscription is **61/66**. Their remai
 
 | Surface | Open | Verification needed |
 | --- | ---: | --- |
-| Founder activation | 2 | Activate and resend need an issued activation key and controlled mailbox. [Hosted draft fields](Evidence/OPORTAL_HOSTED_FOUNDER_ACTIVATION_DRAFTS_2026-12-06.md) |
+| Founder activation | 2 | Hosted dev Founders returns HTTP 503 from its Redis-backed configuration. Activate and resend also need fresh and expired keys in a controlled mailbox. [Hosted draft fields](Evidence/OPORTAL_HOSTED_FOUNDER_ACTIVATION_DRAFTS_2026-12-06.md) |
 | AI | 1 | Generate Image after the dev rollout, publication of an approved image unit in the active WEB6 catalogue, and confirmation of provider readiness. [Hosted receipt](Evidence/OPORTAL_HOSTED_WEB6_IMAGE_RECONCILIATION_2026-12-06.md) |
-| Developer Portal | 6 | [Exact GraphQL, repository, release, framework app and mail controls](Evidence/OPORTAL_DEVELOPER_REMAINING_RESOURCE_AUDIT_2026-12-06.md) |
+| Developer Portal | 6 | Two React Portal links, the Angular GHN, Vue Noah’s Ark and Svelte JLA app links, and the Contact desktop draft. [Control evidence](Evidence/OPORTAL_DEVELOPER_REMAINING_RESOURCE_AUDIT_2026-12-06.md) |
 | HyperDrive | 3 | Read-cache selection, size, and age after the native capability is available |
 | NFT Wallet | 1 | On-chain metadata holon persistence |
 | Settings | 1 | Contact Support desktop draft |
 | Subscription Admin | 2 | Pricing publication and activation passed in scoped isolated Mongo CI. Hosted verification needs the Mongo admission failure resolved. [Scoped integration CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48965055870) |
-| Subscription | 5 | [Exact checkout, overage, invoice and sales controls](Evidence/OPORTAL_SUBSCRIBER_REMAINING_CONTROLS_2026-12-06.md) |
+| Subscription | 5 | View and retry a personal and an app-owned Stripe Sandbox overage invoice, plus the Enterprise Contact Sales desktop draft. [Control evidence](Evidence/OPORTAL_SUBSCRIBER_REMAINING_CONTROLS_2026-12-06.md) |
 | **Total** | **21** | [Owner actions](../Release%20and%20Status/ACTIONS-FOR-DAVID.md) |
 
 Earlier scoped

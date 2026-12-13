@@ -2262,6 +2262,8 @@ Verified2026-11-28: registry latest WEB4 2.0.17/WEB5 1.0.6/WEB6 2.1.2. WEB4 publ
 6. **2 Founder actions.** Restore isolated Founders dev Redis and provide a disposable dev Founder order with a controlled inbox, a fresh activation link, and an expired link for resend. A dev gift override can supply the order without a payment. [Founder fixture](#oportal-founder-activation-and-resend-fixture)
 7. **1 Solana metadata action.** Identify the approved isolated WEB4 CI profile for Solana metadata holon writes, including the dev ledger and signer binding and the scoped CoinGecko Demo quote credential in the secret store. [Metadata gate](#oportal-nft-on-chain-metadata-storage)
 
+**CI gate.** GitHub rejected portal run 49083539059 before assigning a runner. The job has no executed steps or logs. Its startup annotation directs the organization owner to Billing & plans because account payments have failed or the spending limit needs to be increased. The annotation does not distinguish between the two. [Portal checks](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/49083539059)
+
 Keep keys and passwords in the existing secret stores. Share access, fixture identifiers, or links.
 
 ## OPORTAL-CI1 — approved signed-in test credential custody
@@ -2553,7 +2555,7 @@ Promote a portal build that includes the existing /avatar alias fix (add32be) to
 
 **Status:** open, waiting on David's decision (5 December 2026).
 
-**Track 4, 13 December 2026.** ThreeFold and Orion passed their real-engine runs. QuickNode reached the live test and failed. The combined Gelato, Tenderly and Ritual run and the separate ZKsync OS run remain queued. Keep the existing runner-capacity decision open. [CI 49085717429](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49085717429) · [CI 49085481967](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49085481967) · [CI 49086120934](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49086120934) · [CI 49087674519](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49087674519) · [CI 49088444409](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49088444409) — Mira (GPT)
+**Track 4, 13 December 2026.** ThreeFold and Orion passed their real-engine runs on `work/mira-track4`. QuickNode reached the live test and failed. The combined Gelato, Tenderly and Ritual run and the separate ZKsync OS run remain queued. Keep the existing runner-capacity decision open. [CI 49085717429](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49085717429) · [CI 49085481967](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49085481967) · [CI 49086120934](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49086120934) · [CI 49087674519](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49087674519) · [CI 49088444409](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49088444409) — Mira (GPT)
 
 **Context:** the team stalls while CI jobs queue for free GitHub-hosted runners (for example harness run 47478478253 sat queued for hours). The GitHub API limit problem is separate and is fixed by the no-polling rule.
 
