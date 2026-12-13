@@ -334,8 +334,8 @@ The [Track 4 ledger](GPT_TRACK4_IMPORT_VIRTUAL_MAPPING_LEDGER.md) accounts for 2
 
 | Track 4 measure | Done/total |
 | --- | --- |
-| Caller-supplied native import registry | 220/240 |
-| Caller-supplied general virtual mapping | 220/240 |
+| Caller-supplied native import registry | 221/240 |
+| Caller-supplied general virtual mapping | 221/240 |
 | Providers with scoped engine evidence recorded | 208/240 |
 | Cited scope exclusions | 17/240 |
 

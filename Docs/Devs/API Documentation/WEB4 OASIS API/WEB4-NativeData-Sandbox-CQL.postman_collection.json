@@ -202,6 +202,18 @@
       "value": ""
     },
     {
+      "key": "privyWalletAppId",
+      "value": ""
+    },
+    {
+      "key": "privyWalletReadOnlySecret",
+      "value": ""
+    },
+    {
+      "key": "privyWalletIds",
+      "value": ""
+    },
+    {
       "key": "nansenWalletAddress",
       "value": ""
     },
@@ -1220,6 +1232,33 @@
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"connection\": {\n    \"apiKey\": \"{{nansenApiKey}}\",\n    \"address\": \"{{nansenWalletAddress}}\",\n    \"tokenAddresses\": \"{{nansenTokenAddresses}}\",\n    \"fromUtc\": \"{{nansenFromUtc}}\",\n    \"toUtc\": \"{{nansenToUtc}}\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "List approved Privy wallet metadata",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{bearerToken}}"
+                  }
+                ],
+                "url": "{{web4BaseUrl}}/api/native-data/PrivyServerWalletsOASIS/sources",
+                "description": "Use a read-only app secret and Privy-issued wallet IDs.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"connection\": {\n    \"appId\": \"{{privyWalletAppId}}\",\n    \"appSecret\": \"{{privyWalletReadOnlySecret}}\",\n    \"walletIds\": \"{{privyWalletIds}}\"\n  }\n}",
                   "options": {
                     "raw": {
                       "language": "json"

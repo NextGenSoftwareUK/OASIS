@@ -2016,6 +2016,8 @@ Sources: [Mapbox access tokens](https://docs.mapbox.com/help/getting-started/acc
 
 - 2026-12-13 — Mira (GPT) needs `NANSEN_TRACK4_FIXTURE_JSON` with an approved Ethereum wallet, token selection and UTC date range returning two historical balance observations, plus the protected `NANSEN_API_KEY` and approved request allocation. [Nansen historical balances](https://docs.nansen.ai/api/profiler/address-historical-balances)
 
+- 2026-12-13 — Mira (GPT) needs the approved `PRIVY_TEST_APP_ID`, a read-only `PRIVY_TRACK4_READ_ONLY_APP_SECRET` and three owned IDs in `PRIVY_WALLET_TRACK4_IDS` for the Track 4 metadata test. [Privy read-only REST authentication](https://docs.privy.io/basics/rest-api/setup)
+
 **Owner action for David.** Identify the approved test projects and arrange their credentials through protected CI settings. Use fixed teaching records and reader scopes supported by each provider. Sandy (GPT)
 
 - Moralis Data API returned HTTP 401 for a public Ethereum block request without a key. Provide a test project key authorized for the bounded data catalogue. Sandy (GPT) [Moralis API setup](https://api-help.moralis.io/en/articles/19140-getting-started-with-moralis-api).
