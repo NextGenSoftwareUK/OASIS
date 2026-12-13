@@ -1,0 +1,92 @@
+name: Nile native application table import and virtual mapping
+on:
+  workflow_dispatch:
+  push:
+    branches: [Development, work/mira-track4]
+    paths:
+      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core'
+      - 'Directory.Build.targets'
+      - 'Docker/oasis-dependency-versions.env'
+      - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.NileOASIS/NextGenSoftware.OASIS.API.Providers.NileOASIS.csproj'
+      - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.NileOASIS.UnitTests/NileNativeApplicationImportTests.cs'
+      - '.github/workflows/nile-application-native-import.yml'
+permissions:
+  contents: read
+
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: OASIS
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the recorded Libraries revision
+        id: dependencies
+        run: |
+          revision="$(sed -n 's/^LIBRARIES_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$revision" >> "$GITHUB_OUTPUT"
+          holochain="$(sed -n 's/^HOLOCHAIN_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$holochain" =~ ^[a-f0-9]{40}$ ]]
+          echo "holochain=$holochain" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.holochain }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Verify native application import and virtual projection on the Nile engine
+        run: |
+          fixture="$(mktemp -d "$RUNNER_TEMP/nile-track4-import.XXXXXXXX")"
+          image='ghcr.io/niledatabase/testingcontainer@sha256:83735c90f37032128f7377cdf2e6b1e39c29bd1ef7636dc9ef98a8768a735f01'
+          container=""
+          image_owned=false
+          cleanup() {
+            status=$?
+            if [[ -n "$container" ]]; then
+              if (( status != 0 )); then docker logs --tail 40 "$container"; fi
+              docker rm -fv "$container" >/dev/null
+            fi
+            if [[ "$image_owned" == true ]]; then docker image rm "$image" >/dev/null; fi
+            [[ "$fixture" == "$RUNNER_TEMP"/nile-track4-import.* ]] && rm -rf -- "$fixture"
+            exit "$status"
+          }
+          trap cleanup EXIT
+          if ! docker image inspect "$image" >/dev/null 2>&1; then
+            docker pull "$image"
+            image_owned=true
+          fi
+          container="$(docker run -d --label owner=mira-gpt --memory 3g --cpus 2 -p 127.0.0.1::5432 "$image")"
+          port="$(docker inspect --format '{{(index (index .NetworkSettings.Ports "5432/tcp") 0).HostPort}}' "$container")"
+          [[ "$port" =~ ^[0-9]+$ ]]
+          for attempt in {1..60}; do
+            if docker exec -e PGPASSWORD=password "$container" psql -h 127.0.0.1 \
+              -U 00000000-0000-0000-0000-000000000000 -d test -v ON_ERROR_STOP=1 -At \
+              -c "SELECT to_regclass('tenants') IS NOT NULL" 2>/dev/null | grep -qx t; then break; fi
+            [[ "$attempt" != 60 ]]
+            sleep 2
+          done
+          OASIS_NILE_TRACK4_IMPORT=1 OASIS_NILE_TRACK4_PORT="$port" dotnet test \
+            Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.NileOASIS.UnitTests \
+            --filter FullyQualifiedName~NileNativeApplicationImportTests --artifacts-path "$fixture/build" \
+            --results-directory "$fixture/results" --logger "trx;LogFileName=nile-import.trx" \
+            -m:2 -nr:false -p:UseSharedCompilation=false
+          grep -q 'total="1"[^>]*passed="1"' "$fixture/results/nile-import.trx"
