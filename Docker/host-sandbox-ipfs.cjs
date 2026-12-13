@@ -1,6 +1,13 @@
 /* Explicit sandbox deployment provisioning and process ownership. No business-write retries. */
 'use strict';
 const fs = require('node:fs/promises');
+
+// The whole DNA: the entrypoint joins OASIS_DNA_JSON, OASIS_DNA_JSON_2 ... into /app/OASIS_DNA.json, so the variable alone
+// can be only its first part.
+function dnaText() {
+  const joined = '/app/OASIS_DNA.json';
+  return require('node:fs').existsSync(joined) ? require('node:fs').readFileSync(joined, 'utf8') : process.env.OASIS_DNA_JSON;
+}
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { execFile, spawn } = require('node:child_process');
@@ -172,7 +179,7 @@ function assertSandbox(text) {
 }
 
 async function main() {
-  assertSandbox(process.env.OASIS_DNA_JSON);
+  assertSandbox(dnaText());
   const services = [];
   const groups = {}; // The same services keyed by provider, for on-demand starts.
   const add = (provider, ...configured) => { groups[provider] = configured; services.push(...configured); };
@@ -216,7 +223,7 @@ async function main() {
   if (!services.length && process.env.OASIS_SANDBOX_DUCKDB !== 'true' && process.env.OASIS_SANDBOX_HOLONET !== 'true')
     throw Error('No native sandbox source was explicitly enabled.');
   const onDemand = require('./host-sandbox-ondemand.cjs');
-  const sidecars = onDemand.settings(process.env.OASIS_DNA_JSON);
+  const sidecars = onDemand.settings(dnaText());
   // Only on demand: the other mode stops WEB4 when a sidecar exits, and a demo must never do that.
   if (process.env.OASIS_SANDBOX_HOLONET === 'true') {
     if (sidecars.onDemand) groups.HoloNETSandbox = [require('./host-sandbox-holonet.cjs').serviceConfiguration(process.env)];
