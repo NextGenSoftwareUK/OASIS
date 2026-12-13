@@ -8,7 +8,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | Caller-supplied native import registration on audited Development baseline | 63/240 | `NativeImportReaders.SupportedTypes` mapped to project names |
 | LocalFile and Litestream provider integration checks | 3/3 | Real JSON and SQLite files, zero skipped |
 | Audited virtual query source coverage in the verified batch | 196/240 | Direct or derived query interfaces and audited inherited adapters. |
-| Caller-supplied native import registrations | 195/240 | Includes Algolia and ThreeFold with live acceptance open. |
+| Caller-supplied native import registrations | 196/240 | Includes Algolia, ThreeFold and Orion with live acceptance open. |
 | Cited exclusions | 15/240 | Two Holochain platform wrappers, two Edge runtime components, a provider template, an inference runtime, two map renderers and the retired Defender, Ready Player Me and Niantic Unity Maps APIs, plus the retired Galadriel L1 and Zapper REST providers and the shared Web3Core EVM client and the Neo4j Aura compatibility constructor. |
 | Earlier paired engine receipts reconciled | 34/240 | Named engine fixture coverage linked below. |
 | Providers with scoped engine evidence recorded | 178/240 | 144 current-batch receipts and 34 earlier paired receipts. |
@@ -318,7 +318,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | OracleDBOASIS | Yes | Declared | Mira (GPT) |
 | OracleObjectStorageOASIS | Anonymous public object metadata, [CI 49084056139](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49084056139) | Exact object identity, metadata and scoped projection passed | Mira (GPT) |
 | OrbitDBOASIS | Owned OrbitDB + Helia, [CI 49079042118](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49079042118) | Restart persistence, prefix-scoped paging, address and token rejection, and string projection passed | Mira (GPT) |
-| OrionProtocolOASIS | Open | Open | Mira (GPT) |
+| OrionProtocolOASIS | Historical Ethereum Exchange settlements registered. Live CI pending. Hosted market data returns HTTP 521 and remains in ACTIONS-FOR-DAVID. | Caller-selected settlement projection pending CI | Mira (GPT) |
 | PLANOASIS | Open | Open | Mira (GPT) |
 | PgVectorOASIS | Yes | Declared | Mira (GPT) |
 | PimlicoOASIS | [Live bundler CI 49073211993](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49073211993) | Exact chain paging and ERC-4337 EntryPoint field projection | Mira (GPT) |
