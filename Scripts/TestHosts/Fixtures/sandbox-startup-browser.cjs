@@ -417,8 +417,12 @@ async function run(tls) {
         try {
           await page.locator('#fo-offline').click();
           await page.locator('#fo-faults').getByText(new RegExp(provider + ' OFFLINE')).waitFor();
-          const visitorFaults = await visitor.page.locator('#fo-faults').textContent();
-          assert.ok(!visitorFaults.includes(provider + ' OFFLINE'), 'A demo fault crossed browser sessions');
+          const visitorFaults = await visitor.page.waitForResponse(reply =>
+            new URL(reply.url()).pathname === '/api/sandbox/faults' && reply.request().method() === 'GET');
+          assert.equal(visitorFaults.status(), 200);
+          const visitorState = await visitorFaults.json();
+          assert.equal(visitorState.isError, false);
+          assert.deepEqual(visitorState.result, {}, 'A demo fault crossed browser sessions');
           await page.locator('#fo-load').click();
           await page.locator('#fo-trace').getByText(new RegExp('Failover happened:.*' + provider + ' refused')).waitFor();
           assert.match(await page.locator('#fo-load-note').textContent(), new RegExp('Loaded "' + demoName + '"'));
