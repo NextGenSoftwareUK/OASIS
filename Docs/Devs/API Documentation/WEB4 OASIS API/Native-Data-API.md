@@ -200,7 +200,7 @@ is [WEB4-NativeData-Sandbox-CQL.postman_collection.json](WEB4-NativeData-Sandbox
 | `MinIOOASIS` | `endpoint`, `accessKeyId`, `secretAccessKey`, optional `sessionToken`, `region`, `buckets`, `prefix` |
 | `AWSS3OASIS` | `endpoint`, `accessKeyId`, `secretAccessKey`, optional `sessionToken`, `region`, `buckets`, `prefix` |
 | `TigrisOASIS` | `endpoint`, `accessKeyId`, `secretAccessKey`, optional `sessionToken`, `region`, `buckets`, `prefix` |
-| `GoogleCloudOASIS` | `serviceAccountJson` or `accessToken`, `projectId`, optional `buckets`, `prefix` |
+| `GoogleCloudOASIS` | For public metadata, set `publicBucket` and a JSON array string `publicObjectNames` with one to eight exact names. For authenticated imports, set `serviceAccountJson` or `accessToken`, `projectId`, and optional `buckets`, `prefix`. [Cloud Storage object metadata](https://docs.cloud.google.com/storage/docs/json_api/v1/objects/get) |
 | `AzureStorageOASIS` | `url`, `accountName` + `accountKey` or `sasToken`, optional `containers`, `prefix` |
 | `RedisOASIS` | `host`, `patterns`, optional `port`, `username`, `password`, `database`, `tls` |
 | `ValKeyOASIS`, `KeyDBOASIS`, `DragonflyOASIS`, `GarnetOASIS` | `host`, `patterns`, optional `port`, `username`, `password`, `database`, `tls` |
