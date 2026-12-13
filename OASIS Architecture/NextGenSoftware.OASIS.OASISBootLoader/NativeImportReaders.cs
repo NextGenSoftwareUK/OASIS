@@ -234,7 +234,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.SQLLiteDBOASIS => new SQLLiteDBOASIS("Data Source=:memory:"),
             ProviderType.AzureCosmosDBOASIS => new AzureCosmosDBOASIS(new Uri("https://127.0.0.1:8081"), "unused", "unused", new List<string>()),
             ProviderType.SOLIDOASIS => new SOLIDOASIS("https://reader.invalid", ""),
-            ProviderType.ActivityPubOASIS => new ActivityPubOASIS("https://reader.invalid", ""),
+            ProviderType.ActivityPubOASIS => new ActivityPubNativeSelectionReader(),
             ProviderType.IPFSOASIS => new IPFSOASIS(OASISDNAManager.OASISDNA ?? new OASISDNA()),
             ProviderType.SolanaOASIS => CreateSolana(),
             ProviderType.EclipseOASIS => new EclipseNativeTransactionReader(),

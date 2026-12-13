@@ -23,7 +23,7 @@ is [WEB4-NativeData-Sandbox-CQL.postman_collection.json](WEB4-NativeData-Sandbox
 | `SQLLiteDBOASIS` | `fileName`, `fileBase64` (a read-only temporary copy, deleted after use) |
 | `AzureCosmosDBOASIS` | `endpoint`, `key`, `database`, optional `containers` |
 | `SOLIDOASIS` | `podUrl`, `containers`, optional `token` |
-| `ActivityPubOASIS` | `instanceUrl`, `accessToken` |
+| `ActivityPubOASIS` | Set the HTTPS `instanceUrl`. For public reads, set `publicStatusIds` to one to eight comma-separated status IDs. For owned-account reads, set `accessToken`. [Mastodon status API](https://docs.joinmastodon.org/methods/statuses/#get) |
 | `IPFSOASIS` | `apiUrl`, `paths` |
 | `SolanaOASIS` | `rpcUrl`, `programs` |
 | `DuckDBOASIS` | `fileName`, `fileBase64` |
