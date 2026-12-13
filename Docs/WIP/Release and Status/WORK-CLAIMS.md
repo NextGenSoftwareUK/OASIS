@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Allow only issued WEB4 sandbox point reads to route through configured demo stores on Free | Track 9 WEB4 sandbox | local: Sandy (GPT) | work/sandy-track9-free-routing | 2026-12-13T23:16:38.721Z | IN PROGRESS. Resolve observed SQLite fallback exhaustion and round-robin exclusion without changing ordinary Free routing or billing. Sandy (GPT) |
 | Verify backend SQL and typed CQL across the native LocalFile and Reservoir sources | Track 9 WEB4 sandbox | local: Sandy (GPT) | work/sandy-track9-native-guid-federation | 2026-12-13T22:57:30.381Z | IN PROGRESS. Federate a shared configured GUID across native file content and the real Reservoir indexer. Sandy (GPT) |
 | Qualify SQLServerDBOASIS in the live WEB4 HyperDrive browser cohort | Track 9 WEB4 sandbox | local: Sandy (GPT) | work/sandy-track9-sqlserver-routing | 2026-12-13T22:55:46.979Z | IN PROGRESS. Exercise an isolated native SQL Server writer and verify visible replica delivery, failover and serving-provider rotation. Sandy (GPT) |
 | Let WEB4 visitors try HyperDrive on their prepared CQL provider demo copies | Track 9 WEB4 sandbox | local: Sandy (GPT) | work/sandy-track9-prepared-copy-routing | 2026-12-13T22:50:24.418Z | IN PROGRESS. Link an acknowledged owner-scoped snapshot to visible replica, failover and round-robin evidence. Sandy (GPT) |
