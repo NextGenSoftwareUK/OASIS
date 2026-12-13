@@ -8,7 +8,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | Caller-supplied native import registration on audited Development baseline | 63/240 | `NativeImportReaders.SupportedTypes` mapped to project names |
 | LocalFile and Litestream provider integration checks | 3/3 | Real JSON and SQLite files, zero skipped |
 | Audited virtual query source coverage in the verified batch | 181/240 | Direct or derived query interfaces and audited inherited adapters. |
-| Caller-supplied native import registrations | 179/240 | Includes Algolia with live acceptance open. |
+| Caller-supplied native import registrations | 180/240 | Includes Algolia and Human Passport with live acceptance open. |
 | Cited exclusions | 14/240 | Two Holochain platform wrappers, two Edge runtime components, a provider template, an inference runtime, two map renderers and the retired Defender, Ready Player Me and Niantic Unity Maps APIs, plus the retired Galadriel L1 and Zapper REST providers and the shared Web3Core EVM client. |
 | Provider-level real-engine checks in these batches | 57/240 | Passing CI receipts at the provider scope below. Earlier receipts are recorded separately below. |
 | Earlier paired engine receipts reconciled | 34/240 | Named engine fixture coverage linked below. |
@@ -258,7 +258,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | GaladrielOASIS | Excluded. OASIS removed the retired devnet provider in [PR 554](https://github.com/NextGenSoftwareUK/OASIS/pull/554) after David approved retirement. [Official Galadriel L1 archive](https://github.com/galadriel-archive/contracts) | Excluded for the retired devnet provider | Mira (GPT) |
 | GarnetOASIS | Yes | Inherited | Mira (GPT) |
 | GelatoNetworkOASIS | Open | Open | Mira (GPT) |
-| GitcoinPassportOASIS | Open | Open | Mira (GPT) |
+| GitcoinPassportOASIS | Historical Optimism score attestations registered. Live CI pending. | Score and scorer projection pending CI | Mira (GPT) |
 | GoldskyOASIS | Verified batch | Verified batch | Mira (GPT) |
 | GoogleCloudOASIS | Yes | Declared | Mira (GPT) |
 | GoogleMapsOASIS | Open | Open | Mira (GPT) |
