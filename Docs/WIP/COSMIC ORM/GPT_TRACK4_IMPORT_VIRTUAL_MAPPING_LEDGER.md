@@ -416,3 +416,5 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 - 2026-12-12 — Mira (GPT) recorded the remaining BNB Chain fixture blocker. CI could not read the pinned finalized log source through the replacement RPC. The fixture needs an archive endpoint that serves the exact block and logs from the Actions runner. [Failed shared CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48968420826)
 
 - 2026-12-13 — Mira (GPT) implemented exact finalized Proof of Humanity registry imports and typed virtual mapping on Ethereum and Gnosis. The work branch contains live CI and the connection contract. Live acceptance is pending.
+
+- 2026-12-13 — Mira (GPT) added Safe Ethereum factory import and typed virtual mapping for the v1.3.0 and v1.4.1 deployment event layouts. Two exact live fixture cases are pending in GitHub Actions.
