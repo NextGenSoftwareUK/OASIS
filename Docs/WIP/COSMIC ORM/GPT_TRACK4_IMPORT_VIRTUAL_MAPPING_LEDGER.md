@@ -7,13 +7,13 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | Master provider inventory | 240/240 | Exact provider project name match |
 | Caller-supplied native import registration on audited Development baseline | 63/240 | `NativeImportReaders.SupportedTypes` mapped to project names |
 | LocalFile and Litestream provider integration checks | 3/3 | Real JSON and SQLite files, zero skipped |
-| Audited virtual query source coverage in the verified batch | 177/240 | Direct or derived query interfaces and audited inherited adapters. |
-| Caller-supplied native import registrations | 177/240 | Includes Algolia, Aztec and Pinata, with live acceptance open. |
+| Audited virtual query source coverage in the verified batch | 178/240 | Direct or derived query interfaces and audited inherited adapters. |
+| Caller-supplied native import registrations | 178/240 | Includes Algolia, OrbitDB and Pinata, with live acceptance open. |
 | Cited exclusions | 14/240 | Two Holochain platform wrappers, two Edge runtime components, a provider template, an inference runtime, two map renderers and the retired Defender, Ready Player Me and Niantic Unity Maps APIs, plus the retired Galadriel L1 and Zapper REST providers and the shared Web3Core EVM client. |
 | Provider-level real-engine checks in these batches | 57/240 | Passing CI receipts at the provider scope below. Earlier receipts are recorded separately below. |
 | Earlier paired engine receipts reconciled | 34/240 | Named engine fixture coverage linked below. |
-| Providers with scoped engine evidence recorded | 159/240 | 125 current-batch receipts and 34 earlier paired receipts. |
-| Caller-supplied native import registration verified for the audited source scope | 174/240 | Adds LocalFile, JetStream, Cloudflare D1, Nostr, Matrix, Deno KV, Ethereum, Memcached, Workers KV, Dapr, Appwrite, Netlify Blobs, Bluesky, Base, Druid, Waku, Tableland, Optimism, Bitcoin Core, Stellar, NEAR, Aptos, Urbit, Pinot, XRP Ledger, Temporal, TRON, Fauna, Scroll, Linea, Polygon, Sui, Hedera, Monad, Ronin, Arbitrum, Avalanche, BNB Smart Chain, Basechain, Fantom Opera, Marqo, Convex, Xata Core, Cosmos Hub, Celestia, Abstract, Berachain, Sei, ZKsync Era, Immutable zkEVM, TON, Radix, Algorand, Starknet, Polkadot, Bittensor, Cardano, Story, Rootstock, MultiversX, Zcash, Flow, Decentraland, Eclipse, Akash, Polybase, Ethereum Attestation Service, Blockscout, Wormhole, GUN, Farcaster and LayerZero V2, Filecoin, Sign Protocol, Stacks, Chainflip, Chainlink, ENS, Vaulta, Telos, Axelar, Lens V3, Lens V2 EigenLayer and Goldsky to the audited baseline. |
+| Providers with scoped engine evidence recorded | 160/240 | 126 current-batch receipts and 34 earlier paired receipts. |
+| Caller-supplied native import registration verified for the audited source scope | 175/240 | Adds LocalFile, JetStream, Cloudflare D1, Nostr, Matrix, Deno KV, Ethereum, Memcached, Workers KV, Dapr, Appwrite, Netlify Blobs, Bluesky, Base, Druid, Waku, Tableland, Optimism, Bitcoin Core, Stellar, NEAR, Aptos, Urbit, Pinot, XRP Ledger, Temporal, TRON, Fauna, Scroll, Linea, Polygon, Sui, Hedera, Monad, Ronin, Arbitrum, Avalanche, BNB Smart Chain, Basechain, Fantom Opera, Marqo, Convex, Xata Core, Cosmos Hub, Celestia, Abstract, Berachain, Sei, ZKsync Era, Immutable zkEVM, TON, Radix, Algorand, Starknet, Polkadot, Bittensor, Cardano, Story, Rootstock, MultiversX, Zcash, Flow, Decentraland, Eclipse, Akash, Polybase, Ethereum Attestation Service, Blockscout, Wormhole, GUN, Farcaster and LayerZero V2, Filecoin, Sign Protocol, Stacks, Chainflip, Chainlink, ENS, Vaulta, Telos, Axelar, Lens V3, Lens V2 EigenLayer and Goldsky to the audited baseline. |
 
 - 2026-12-04 — Mira (GPT) claimed LocalFileOASIS in `80524d3c13`. The isolated branch adds native JSON file reading and virtual mapping through the existing provider registry. The claims log records provider-specific virtual mapping work after the three-provider baseline. Existing receipts need reconciliation before publishing a verified total.
 - 2026-12-04 — Mira (GPT) confirmed the Track 4 transfer and the restored roadmap on Development. LocalFileOASIS passed 2/2 isolated integration tests, with 0 skipped. The tests cover discovery, stable keys, paging, virtual filtering and projection, duplicate identities, and file-name validation. Hosted acceptance remains open.
@@ -188,7 +188,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | ArweaveOASIS | Yes | Declared | Mira (GPT) |
 | AvalancheOASIS | Verified batch | Verified batch | Mira (GPT) |
 | AxelarOASIS | Verified batch | Verified batch | Mira (GPT) |
-| AztecOASIS | Finalized block metadata registered. Live CI pending. | Finalized block field projection pending CI | Mira (GPT) |
+| AztecOASIS | Finalized testnet block metadata, [CI 49078401393](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49078401393) | Block identity, cursor binding, future height rejection and native field projection passed | Mira (GPT) |
 | AzureCosmosDBOASIS | Yes | Declared | Mira (GPT) |
 | AzureStorageOASIS | Yes | Declared | Mira (GPT) |
 | BNBChainOASIS | Verified batch | Verified batch | Mira (GPT) |
@@ -318,7 +318,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | OptimismOASIS | Yes | Declared | Mira (GPT) |
 | OracleDBOASIS | Yes | Declared | Mira (GPT) |
 | OracleObjectStorageOASIS | Open | Open | Mira (GPT) |
-| OrbitDBOASIS | Open | Open | Mira (GPT) |
+| OrbitDBOASIS | Caller-owned service reader registered. Owned engine CI pending. | Prefix-scoped string projection pending CI | Mira (GPT) |
 | OrionProtocolOASIS | Open | Open | Mira (GPT) |
 | PLANOASIS | Open | Open | Mira (GPT) |
 | PgVectorOASIS | Yes | Declared | Mira (GPT) |
