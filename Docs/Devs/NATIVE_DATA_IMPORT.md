@@ -80,7 +80,7 @@ string DescribeNativeConnection(NativeConnection connection);   // host + databa
 | SQLite | `fileName` (a plain file name), `fileBase64` (the database file, up to `MaximumSqliteUploadMegabytes`, default 8). It is written to a private temporary file, opened read-only with `query_only` and `trusted_schema=OFF`, and deleted straight after the call |
 | Azure Cosmos DB | `endpoint` (`https://<account>.documents.azure.com:443/`), `key`, `database`, optional `containers` (comma-separated; otherwise every container is a source). Read in Gateway mode |
 | SOLID | `podUrl` (https, no credentials), optional `token` (bearer; leave out for public data), `containers` (Pod-relative paths such as `public/notes/`; anything under `oasis/` is refused) |
-| ActivityPub | `instanceUrl` (the https origin of a Mastodon-compatible server), `accessToken`. Reads that account's statuses, followers and following |
+| ActivityPub | Set the HTTPS `instanceUrl` and choose `publicStatusIds` for exact public status metadata or `accessToken` for the authenticated account's statuses, followers and following. [Mastodon status API](https://docs.joinmastodon.org/methods/statuses/#get) |
 | IPFS | `apiUrl` (the HTTP API of an IPFS node, for example `https://ipfs.example.com:5001/`), `paths` (`/ipfs/<cid>` or `/ipns/<name>` directories). Lists them with `POST /api/v0/ls` through that node |
 | Solana | `rpcUrl` (https), `programs` (comma-separated program addresses). One `getProgramAccounts` snapshot per node and program is held for `SolanaSnapshotSeconds` (default 60) so every page of an import is consistent; more than `MaximumSolanaAccountsPerProgram` (default 10,000) accounts is refused |
 | LocalFileOASIS | `fileName` (a plain `.json` name), `fileBase64` (UTF-8 JSON array up to the configured database file upload limit). Every object must have a unique nonempty string `id`. The file name identifies the source and array order defines paging. Virtual mappings apply typed predicates with the bounded scan. The caller supplies all bytes and the provider performs no file-system access. |
@@ -176,6 +176,7 @@ string DescribeNativeConnection(NativeConnection connection);   // host + databa
 | `LoomOASIS` | Set `videoIds` to one to eight comma-separated 32-character public Loom video IDs. Reads the title and dimensions from Loom oEmbed and verifies the response belongs to the requested video. [Loom Embed SDK](https://dev.loom.com/docs/embed-sdk/api) |
 | `HEREMapsOASIS` | Set `styleId` and `styleJsonBase64` to a HERE Style Editor HARP JSON export up to 512 KiB. Imports its declared definitions, scalar values or JSON expressions, and base style metadata. [HERE Style Editor exports](https://docs.here.com/maps-api-for-js/docs/style-editor) |
 | `PrivyOASIS` | Set `appId` to the public Privy application ID. Imports verification-key metadata from that app’s public JWKS and exposes the key ID, curve, algorithm, key type and use. [Privy SDK JWKS route](https://github.com/privy-io/node-sdk/blob/b7392fac448b5caa1f20abff1d2b98db0d62c459/src/lib/auth.ts#L240) |
+| `InfuraOASIS` | Set `projectId`, optional `projectSecret`, and `heights` to one to eight comma-separated Ethereum mainnet block heights. Imports exact finalized block metadata from Infura. [Infura provider configuration](https://docs.ethers.org/v6/api/providers/thirdparty/) |
 | `DatabricksOASIS` | Set `notebookId`, `language` (Python, SQL, Scala or R), and `sourceBase64` to the Base64 Workspace SOURCE notebook export up to 512 KiB. Imports ordered cell source, language, cell kind and the optional magic directive. [Databricks notebook exports](https://docs.databricks.com/aws/en/notebooks/notebook-export-import) |
 | `GoogleMapsOASIS` | Set `styleId` to a stable identifier and `styleJsonBase64` to an embedded Google Maps JSON style up to 512 KiB. Imports ordered stylers with typed values and feature and element selectors. [Google Maps SDK style JSON](https://developers.google.com/maps/documentation/android-sdk/styling) |
 | `MapboxOASIS` | Set `styleId` to a stable style identifier and `styleJsonBase64` to a Mapbox v8 style JSON export up to 512 KiB. Imports inline layer IDs, rendering order, source aliases and legacy references. [Mapbox style layers](https://docs.mapbox.com/style-spec/reference/layers/) |
@@ -745,7 +746,7 @@ Saved virtual mappings support typed String and Boolean projections on container
 
 ## ActivityPub (`ActivityPubOASIS.NativeDataImport.cs`)
 
-- Reads the **signed-in account's own** data from its Mastodon-compatible instance, so an access token is required.
+- The owned-account profile uses `accessToken` to read the signed-in account's statuses, followers and following. The public profile uses one to eight `publicStatusIds` and imports each public status ID, author ID, UTC timestamp, URL, visibility and language when present.
   Sources: `statuses`, `followers`, `following`. Records are keyed by the instance's decimal id and paged with the
   instance's own `max_id` cursor; a `next` link to any other host is refused.
 - Statuses carry content, visibility, timestamps and counts; accounts carry username, display name, note and counts.
