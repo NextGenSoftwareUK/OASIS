@@ -13,14 +13,17 @@ public sealed class InfuraNativeBlockImportTests
         const string source = "infura-ethereum-finalized-blocks";
         const string firstHash = "0x0e42ed6929ae5178e03ad73fec225dd0dceace864efda637a64b7d6074ab04bc";
         const string nextHash = "0xe52523d65054dcb0285fee8409e42de0dd8a237dce8689d2778ef3d84c309156";
-        var project = Environment.GetEnvironmentVariable("OASIS_INFURA_COMMUNITY_PROJECT_ID");
-        Assert.IsFalse(string.IsNullOrWhiteSpace(project), "The workflow must supply the published community project ID.");
+        var project = Environment.GetEnvironmentVariable("OASIS_INFURA_PROJECT_ID");
+        var secret = Environment.GetEnvironmentVariable("OASIS_INFURA_PROJECT_SECRET");
+        Assert.IsFalse(string.IsNullOrWhiteSpace(project), "The workflow must supply an Infura project ID.");
         var reader = new InfuraNativeBlockReader();
         var connection = new NativeConnection
         {
             ["projectId"] = project!,
             ["heights"] = "24031164,19694600"
         };
+        if (!string.IsNullOrWhiteSpace(secret))
+            connection["projectSecret"] = secret;
         Assert.AreEqual(ProviderType.InfuraOASIS, reader.NativeDataProviderType);
         Assert.AreEqual("https://mainnet.infura.io/", reader.DescribeNativeConnection(connection));
 

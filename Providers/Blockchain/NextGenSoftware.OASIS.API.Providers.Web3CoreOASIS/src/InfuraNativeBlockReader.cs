@@ -130,6 +130,10 @@ public sealed class InfuraNativeBlockReader : INativeDataQueryProvider
         {
             return Error<T>("NATIVE_IMPORT_READ_FAILED", "The finalized block read timed out.");
         }
+        catch (HttpRequestException error) when (error.StatusCode is { } status)
+        {
+            return Error<T>("NATIVE_IMPORT_READ_FAILED", $"The Infura RPC returned HTTP {(int)status}.");
+        }
         catch (Exception error) when (error is ArgumentException or InvalidOperationException or HttpRequestException or
             JsonException or InvalidDataException or IOException or FormatException or KeyNotFoundException)
         {

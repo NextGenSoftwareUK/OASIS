@@ -54,6 +54,9 @@ jobs:
         with:
           dotnet-version: '10.0.x'
       - name: Verify exact historical Ethereum blocks through Infura
+        env:
+          OASIS_INFURA_PROJECT_ID: ${{ secrets.CQL_INFURA_API_KEY }}
+          OASIS_INFURA_PROJECT_SECRET: ${{ secrets.CQL_INFURA_API_SECRET }}
         run: |
           fixture="$(mktemp -d "$RUNNER_TEMP/infura-ethereum-track4.XXXXXXXX")"
           cleanup() {
@@ -62,12 +65,15 @@ jobs:
             exit "$status"
           }
           trap cleanup EXIT
-          curl --fail --silent --show-error --location --max-time 30 -o "$fixture/provider-infura.ts" "https://raw.githubusercontent.com/ethers-io/ethers.js/98c49d091eb84a9146dfba8476f18e4c3e3d1d31/src.ts/providers/provider-infura.ts"
-          (cd "$fixture"; printf '%s\n' '526a978f8b0050cb1e0db62aac435fe3714d3521b9d55bfb2cf1a8bfb92bc6d7  provider-infura.ts' | sha256sum -c)
-          key="$(sed -nE 's/^[[:space:]]*const defaultProjectId = "([a-fA-F0-9]{32})";[[:space:]]*$/\1/p' "$fixture/provider-infura.ts")"
-          [[ "$key" =~ ^[[:xdigit:]]{32}$ ]]
-          echo "::add-mask::$key"
-          export OASIS_INFURA_COMMUNITY_PROJECT_ID="$key"
+          if [[ -z "$OASIS_INFURA_PROJECT_ID" ]]; then
+            unset OASIS_INFURA_PROJECT_SECRET
+            curl --fail --silent --show-error --location --max-time 30 -o "$fixture/provider-infura.ts" "https://raw.githubusercontent.com/ethers-io/ethers.js/98c49d091eb84a9146dfba8476f18e4c3e3d1d31/src.ts/providers/provider-infura.ts"
+            (cd "$fixture"; printf '%s\n' '526a978f8b0050cb1e0db62aac435fe3714d3521b9d55bfb2cf1a8bfb92bc6d7  provider-infura.ts' | sha256sum -c)
+            key="$(sed -nE 's/^[[:space:]]*const defaultProjectId = "([a-fA-F0-9]{32})";[[:space:]]*$/\1/p' "$fixture/provider-infura.ts")"
+            [[ "$key" =~ ^[[:xdigit:]]{32}$ ]]
+            echo "::add-mask::$key"
+            export OASIS_INFURA_PROJECT_ID="$key"
+          fi
           dotnet test Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS.UnitTests \
             --artifacts-path "$fixture/build" --filter "FullyQualifiedName~InfuraNativeBlockImportTests" --results-directory "$fixture/results" \
             -p:RunRequiresSetting=true -m:2 -nr:false -p:UseSharedCompilation=false --logger "trx;LogFileName=infura-ethereum.trx"
