@@ -336,7 +336,7 @@ The [Track 4 provider inventory](GPT_TRACK4_IMPORT_VIRTUAL_MAPPING_LEDGER.md#pro
 | --- | --- |
 | Caller-supplied native import registry | 222/240 |
 | Caller-supplied general virtual mapping | 222/240 |
-| Providers with scoped native import and virtual mapping evidence | 211/240 |
+| Providers with scoped native import and virtual mapping evidence | 212/240 |
 | Applicable projects with a native and virtual source code path | 223/223 |
 | Cited scope exclusions | 17/240 |
 
@@ -415,4 +415,4 @@ Live native import and virtual mapping receipts for the 2026-12-13 follow-on bat
 - Public Tigris Helios exact object import and typed virtual projection passed [CI 49113915438](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49113915438). — Mira (GPT)
 - Public Azure Blob NYC Taxi Parquet properties and typed virtual projection passed [CI 49115695546](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49115695546). — Mira (GPT)
 
-The remaining 12 applicable scopes are listed in the [Track 4 evidence audit](GPT_TRACK4_IMPORT_VIRTUAL_MAPPING_LEDGER.md#scope-evidence-by-provider-project). — Mira (GPT)
+The remaining 11 applicable scopes are listed in the [Track 4 evidence audit](GPT_TRACK4_IMPORT_VIRTUAL_MAPPING_LEDGER.md#scope-evidence-by-provider-project). — Mira (GPT)
