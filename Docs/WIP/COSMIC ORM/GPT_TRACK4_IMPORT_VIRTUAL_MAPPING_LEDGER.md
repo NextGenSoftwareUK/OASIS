@@ -317,7 +317,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | NianticLightshipOASIS | Excluded: retired Unity Maps SDK and endpoints | Excluded: retired Unity Maps SDK and endpoints | Mira (GPT) |
 | NileOASIS | Yes | Inherited | Mira (GPT) |
 | NostrOASIS | real relay, [CI 47475666980](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47475666980) | Scoped virtual projection in the paired fixture. | Mira (GPT) |
-| ONION-Protocol | Owned Tor and OrbitDB encrypted records, [CI 49089324634](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49089324634) | Exact native keys, encrypted values and scoped virtual projection passed. | Mira (GPT) |
+| ONION-Protocol | Owned Tor and OrbitDB encrypted records, [CI 49089324634](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49089324634) | Exact native keys, encrypted values and scoped virtual projection passed. [Hosted owner action](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#onion-native-import-hosted-tor-listener). | Mira (GPT) |
 | OpenSearchOASIS | OpenSearch, [CI 46684674341](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46684674341) | Scoped virtual projection in the paired fixture. | Mira (GPT) |
 | OpenZeppelinDefenderOASIS | Excluded: retired hosted operations API | Excluded: retired hosted operations API | Mira (GPT) |
 | OptimismOASIS | Anvil Optimism fixture, [CI 47481260695](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47481260695) | Scoped virtual projection in the paired fixture. | Mira (GPT) |
