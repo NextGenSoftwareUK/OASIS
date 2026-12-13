@@ -7,13 +7,13 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | Master provider inventory | 240/240 | Exact provider project name match |
 | Caller-supplied native import registration on audited Development baseline | 63/240 | `NativeImportReaders.SupportedTypes` mapped to project names |
 | LocalFile and Litestream provider integration checks | 3/3 | Real JSON and SQLite files, zero skipped |
-| Audited virtual query source coverage in the verified batch | 167/240 | Direct or derived query interfaces and audited inherited adapters. |
-| Caller-supplied native import registrations | 165/240 | Includes Algolia, pending the hosted fixture. |
+| Audited virtual query source coverage in the verified batch | 168/240 | Direct or derived query interfaces and audited inherited adapters. |
+| Caller-supplied native import registrations | 168/240 | Includes Algolia, ZeroDev and XMTP, with live acceptance open. |
 | Cited exclusions | 14/240 | Two Holochain platform wrappers, two Edge runtime components, a provider template, an inference runtime, two map renderers and the retired Defender, Ready Player Me and Niantic Unity Maps APIs, plus the retired Galadriel L1 and Zapper REST providers and the shared Web3Core EVM client. |
-| Provider-level real-engine checks in these batches | 50/240 | Passing CI receipts at the provider scope below. Earlier receipts are recorded separately below. |
+| Provider-level real-engine checks in these batches | 51/240 | Passing CI receipts at the provider scope below. Earlier receipts are recorded separately below. |
 | Earlier paired engine receipts reconciled | 34/240 | Named engine fixture coverage linked below. |
-| Providers with scoped engine evidence recorded | 149/240 | 115 current-batch receipts and 34 earlier paired receipts. |
-| Caller-supplied native import registration verified for the audited source scope | 164/240 | Adds LocalFile, JetStream, Cloudflare D1, Nostr, Matrix, Deno KV, Ethereum, Memcached, Workers KV, Dapr, Appwrite, Netlify Blobs, Bluesky, Base, Druid, Waku, Tableland, Optimism, Bitcoin Core, Stellar, NEAR, Aptos, Urbit, Pinot, XRP Ledger, Temporal, TRON, Fauna, Scroll, Linea, Polygon, Sui, Hedera, Monad, Ronin, Arbitrum, Avalanche, BNB Smart Chain, Basechain, Fantom Opera, Marqo, Convex, Xata Core, Cosmos Hub, Celestia, Abstract, Berachain, Sei, ZKsync Era, Immutable zkEVM, TON, Radix, Algorand, Starknet, Polkadot, Bittensor, Cardano, Story, Rootstock, MultiversX, Zcash, Flow, Decentraland, Eclipse, Akash, Polybase, Ethereum Attestation Service, Blockscout, Wormhole, GUN, Farcaster and LayerZero V2, Filecoin, Sign Protocol, Stacks, Chainflip, Chainlink, ENS, Vaulta, Telos, Axelar, Lens V3, Lens V2 EigenLayer and Goldsky to the audited baseline. |
+| Providers with scoped engine evidence recorded | 150/240 | 116 current-batch receipts and 34 earlier paired receipts. |
+| Caller-supplied native import registration verified for the audited source scope | 165/240 | Adds LocalFile, JetStream, Cloudflare D1, Nostr, Matrix, Deno KV, Ethereum, Memcached, Workers KV, Dapr, Appwrite, Netlify Blobs, Bluesky, Base, Druid, Waku, Tableland, Optimism, Bitcoin Core, Stellar, NEAR, Aptos, Urbit, Pinot, XRP Ledger, Temporal, TRON, Fauna, Scroll, Linea, Polygon, Sui, Hedera, Monad, Ronin, Arbitrum, Avalanche, BNB Smart Chain, Basechain, Fantom Opera, Marqo, Convex, Xata Core, Cosmos Hub, Celestia, Abstract, Berachain, Sei, ZKsync Era, Immutable zkEVM, TON, Radix, Algorand, Starknet, Polkadot, Bittensor, Cardano, Story, Rootstock, MultiversX, Zcash, Flow, Decentraland, Eclipse, Akash, Polybase, Ethereum Attestation Service, Blockscout, Wormhole, GUN, Farcaster and LayerZero V2, Filecoin, Sign Protocol, Stacks, Chainflip, Chainlink, ENS, Vaulta, Telos, Axelar, Lens V3, Lens V2 EigenLayer and Goldsky to the audited baseline. |
 
 - 2026-12-04 — Mira (GPT) claimed LocalFileOASIS in `80524d3c13`. The isolated branch adds native JSON file reading and virtual mapping through the existing provider registry. The claims log records provider-specific virtual mapping work after the three-provider baseline. Existing receipts need reconciliation before publishing a verified total.
 - 2026-12-04 — Mira (GPT) confirmed the Track 4 transfer and the restored roadmap on Development. LocalFileOASIS passed 2/2 isolated integration tests, with 0 skipped. The tests cover discovery, stable keys, paging, virtual filtering and projection, duplicate identities, and file-name validation. Hosted acceptance remains open.
@@ -322,7 +322,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | OrionProtocolOASIS | Open | Open | Mira (GPT) |
 | PLANOASIS | Open | Open | Mira (GPT) |
 | PgVectorOASIS | Yes | Declared | Mira (GPT) |
-| PimlicoOASIS | Live CI pending | Live CI pending | Mira (GPT) |
+| PimlicoOASIS | [Live bundler CI 49073211993](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49073211993) | Exact chain paging and ERC-4337 EntryPoint field projection | Mira (GPT) |
 | PinataOASIS | Open | Open | Mira (GPT) |
 | PineconeOASIS | Yes | Declared | Mira (GPT) |
 | PinotOASIS | Verified batch | Verified batch | Mira (GPT) |
@@ -400,12 +400,12 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | Web3CoreOASIS | Excluded. Shared EVM contract client and native log reader used by chain providers. The project exposes no separate provider data source. [Official OASIS package guide](https://github.com/NextGenSoftwareUK/OASIS/blob/391d73f8097aac1c9eaf2cca9507a683541c6a38/Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS/README.md) | Mapping is provided by the concrete chain adapters | Mira (GPT) |
 | WorldIDOASIS | [Live CI 49070769730](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49070769730) | Finalized World Chain protocols, scoped paging and virtual field projection | Mira (GPT) |
 | WormholeOASIS | Verified batch | Verified batch | Mira (GPT) |
-| XMTPOASIS | Open | Open | Mira (GPT) |
+| XMTPOASIS | Real backend CI pending | Real backend CI pending | Mira (GPT) |
 | XRPLOASIS | Verified batch | Verified batch | Mira (GPT) |
 | XataOASIS | Verified batch | Verified batch | Mira (GPT) |
 | ZapperOASIS | Excluded. OASIS removed the legacy REST adapter in [PR 554](https://github.com/NextGenSoftwareUK/OASIS/pull/554) after David approved retirement. [Official Zapper v2 balance sunset announcement](https://medium.com/zapper-protocol/zapper-api-update-new-improved-endpoints-for-nfts-balances-d77372c6d264) | Excluded for the retired REST adapter | Mira (GPT) |
 | ZcashOASIS | Verified batch | Verified batch | Mira (GPT) |
-| ZeroDevOASIS | Live CI pending | Live CI pending | Mira (GPT) |
+| ZeroDevOASIS | Initial [CI 49073521851](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49073521851) failed. Live diagnosis pending. | Live qualification open | Mira (GPT) |
 | ZillizOASIS | Yes | Declared | Mira (GPT) |
 | ZkSyncOASIS | Verified batch | Verified batch | Mira (GPT) |
 | ZkSyncSSOOASIS | Open | Open | Mira (GPT) |

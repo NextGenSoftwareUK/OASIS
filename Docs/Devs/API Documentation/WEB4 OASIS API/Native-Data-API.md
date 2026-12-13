@@ -84,6 +84,7 @@ is [WEB4-NativeData-Sandbox-CQL.postman_collection.json](WEB4-NativeData-Sandbox
 | `LitProtocolOASIS` | Set `addresses` to a comma-separated selection of the reviewed lowercase Chipotle release registry, account configuration and payment gateway contracts on Base. Reads finalized deployment metadata and verified code digests. [Lit Chipotle whitepaper, Table 2](https://litprotocol.com/whitepaper) |
 | `PimlicoOASIS` | Set `chainIds` to up to eight positive chain IDs. Imports supported ERC-4337 EntryPoint addresses from Pimlico’s public bundler. [Pimlico bundler reference](https://docs.pimlico.io/references/bundler/self-host) |
 | `ZeroDevOASIS` | Set `contracts` to a comma-separated selection of `factory`, `kernel`, and `meta-factory`. Reads finalized Base deployment addresses, code digests and the verified factory implementation. [ZeroDev Kernel v3.3 deployment list](https://github.com/zerodevapp/kernel/blob/v3.3/README.md) |
+| `XMTPOASIS` | Set `backendUrl` to your XMTP HTTPS backend origin and `addresses` to up to eight exact Ethereum addresses. Imports native inbox ID associations. [XMTP backend identity read specification](https://xmtp.org/specs/api-backend-api/#6-identity-reads) |
 | `PolybaseOASIS` | Polybase v0 `endpoint`, exact `collectionId`, and optional expiring `readSignature`. |
 | `AptosOASIS` | HTTPS Aptos REST `rpcUrl` ending in /v1, numeric `chainId`, and up to 16 comma-separated committed user `transactionHashes`. |
 | `UrbitOASIS` | HTTPS Eyre `endpoint`, `loginCode`, JSON `scryPath`, and `keyField`. |
