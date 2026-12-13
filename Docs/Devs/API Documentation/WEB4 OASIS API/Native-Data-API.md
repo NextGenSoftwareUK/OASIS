@@ -18,7 +18,7 @@ is [WEB4-NativeData-Sandbox-CQL.postman_collection.json](WEB4-NativeData-Sandbox
 | Provider | Settings |
 |---|---|
 | `MongoDBOASIS` | `uri`, `database` |
-| `Neo4jOASIS` | `uri`, `username`, `password`, optional `database`, `labels` |
+| `Neo4jOASIS` | `uri`, `username`, `password`, optional `database`, `labels`. For Aura, use the Aura-issued `neo4j+s` URI with the same provider identity. [Neo4j .NET driver connection guide](https://neo4j.com/docs/dotnet-manual/current/connect/) |
 | `SQLLiteDBOASIS` | `fileName`, `fileBase64` (a read-only temporary copy, deleted after use) |
 | `AzureCosmosDBOASIS` | `endpoint`, `key`, `database`, optional `containers` |
 | `SOLIDOASIS` | `podUrl`, `containers`, optional `token` |

@@ -9,7 +9,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | LocalFile and Litestream provider integration checks | 3/3 | Real JSON and SQLite files, zero skipped |
 | Audited virtual query source coverage in the verified batch | 196/240 | Direct or derived query interfaces and audited inherited adapters. |
 | Caller-supplied native import registrations | 195/240 | Includes Algolia and ThreeFold with live acceptance open. |
-| Cited exclusions | 14/240 | Two Holochain platform wrappers, two Edge runtime components, a provider template, an inference runtime, two map renderers and the retired Defender, Ready Player Me and Niantic Unity Maps APIs, plus the retired Galadriel L1 and Zapper REST providers and the shared Web3Core EVM client. |
+| Cited exclusions | 15/240 | Two Holochain platform wrappers, two Edge runtime components, a provider template, an inference runtime, two map renderers and the retired Defender, Ready Player Me and Niantic Unity Maps APIs, plus the retired Galadriel L1 and Zapper REST providers and the shared Web3Core EVM client and the Neo4j Aura compatibility constructor. |
 | Earlier paired engine receipts reconciled | 34/240 | Named engine fixture coverage linked below. |
 | Providers with scoped engine evidence recorded | 178/240 | 144 current-batch receipts and 34 earlier paired receipts. |
 | Caller-supplied native import registration verified for the audited source scope | 193/240 | Adds LocalFile, JetStream, Cloudflare D1, Nostr, Matrix, Deno KV, Ethereum, Memcached, Workers KV, Dapr, Appwrite, Netlify Blobs, Bluesky, Base, Druid, Waku, Tableland, Optimism, Bitcoin Core, Stellar, NEAR, Aptos, Urbit, Pinot, XRP Ledger, Temporal, TRON, Fauna, Scroll, Linea, Polygon, Sui, Hedera, Monad, Ronin, Arbitrum, Avalanche, BNB Smart Chain, Basechain, Fantom Opera, Marqo, Convex, Xata Core, Cosmos Hub, Celestia, Abstract, Berachain, Sei, ZKsync Era, Immutable zkEVM, TON, Radix, Algorand, Starknet, Polkadot, Bittensor, Cardano, Story, Rootstock, MultiversX, Zcash, Flow, Decentraland, Eclipse, Akash, Polybase, Ethereum Attestation Service, Blockscout, Wormhole, GUN, Farcaster and LayerZero V2, Filecoin, Sign Protocol, Stacks, Chainflip, Chainlink, ENS, Vaulta, Telos, Axelar, Lens V3, Lens V2 EigenLayer and Goldsky to the audited baseline. |
@@ -304,7 +304,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | NEAROASIS | Verified batch | Verified batch | Mira (GPT) |
 | NansenOASIS | Open | Open | Mira (GPT) |
 | Neo4jOASIS | Yes | Declared | Mira (GPT) |
-| Neo4jOASIS.Aura | Open | Inherited | Mira (GPT) |
+| Neo4jOASIS.Aura | Uses the canonical Neo4jOASIS identity. Separate registration excluded. [Neo4j .NET driver connection guide](https://neo4j.com/docs/dotnet-manual/current/connect/) | Inherited through canonical Neo4jOASIS. Hosted acceptance open. | Mira (GPT) |
 | Neo4jOASIS2 | Canonical Neo4j registration | Inherited | Mira (GPT) |
 | NeonOASIS | Yes | Inherited | Mira (GPT) |
 | NetlifyBlobsOASIS | Yes | Declared | Mira (GPT) |
