@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Text.Json;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NextGenSoftware.OASIS.API.Core.Objects.NativeData;
@@ -28,7 +29,7 @@ public sealed class ScuttlebuttNativeFeedImportTests
                 ["serviceUrl"] = endpoint!,
                 ["serviceToken"] = token!,
                 ["feedId"] = feed!,
-                ["keys"] = "["feed/b","feed/a"]"
+                ["keys"] = JsonSerializer.Serialize(new[] { "feed/b", "feed/a" })
             };
             var reader = new ScuttlebuttNativeFeedReader();
             var sources = await reader.ListNativeDataSourcesAsync(connection);
@@ -52,7 +53,7 @@ public sealed class ScuttlebuttNativeFeedImportTests
             Assert.AreEqual(feed, record.Fields["ScuttlebuttFeedId"]);
             Assert.IsFalse(record.Fields.ContainsKey("ScuttlebuttKey"));
 
-            var removed = new NativeConnection(connection) { ["keys"] = "["feed/deleted"]" };
+            var removed = new NativeConnection(connection) { ["keys"] = JsonSerializer.Serialize(new[] { "feed/deleted" }) };
             Assert.IsTrue((await reader.ReadNativeRecordsAsync(feed!, null, 1, removed)).IsError);
             Assert.IsTrue((await reader.ReadNativeRecordsAsync(feed!, first.Result.ContinuationToken, 1, removed)).IsError);
             var wrongFeed = "@" + (feed![1] == 'A' ? 'B' : 'A') + feed[2..];
