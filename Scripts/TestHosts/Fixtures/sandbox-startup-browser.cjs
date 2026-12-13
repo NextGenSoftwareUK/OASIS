@@ -72,7 +72,7 @@ async function run(tls) {
         const upstream = await fetch(new URL(url.pathname + url.search, api), options);
         assert.ok(upstream.status < 300 || upstream.status >= 400, 'Owned API must not redirect');
         response.statusCode = upstream.status;
-        for (const name of ['content-type', 'x-oasis-operation-id']) {
+        for (const name of ['content-type', 'x-oasis-operation-id', 'x-oasis-cql-path']) {
           if (upstream.headers.has(name)) response.setHeader(name, upstream.headers.get(name));
         }
         const cookies = upstream.headers.getSetCookie();
