@@ -19,21 +19,21 @@ using NextGenSoftware.OASIS.Providers.Shared.NativeImport;
 
 namespace NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS;
 
-/// <summary>Reads exact finalized Ink blocks through a supported public RPC operator.</summary>
-public sealed class InkNativeBlockReader : INativeDataQueryProvider
+/// <summary>Reads exact finalized EVM blocks from reviewed public RPC operators.</summary>
+public sealed class EvmNativeBlockMetadataReader : INativeDataQueryProvider
 {
-    private const long ChainId = 57073;
-    private const string GenesisHash = "0x23a2658170ba70d014ba0d0d2709f8fbfe2fa660cd868c5f282f991eecbe38ee";
-    private readonly Uri endpoint;
-    private readonly string source;
+    private const string InkGenesis = "0x23a2658170ba70d014ba0d0d2709f8fbfe2fa660cd868c5f282f991eecbe38ee";
+    private const string RitualGenesis = "0x220f7b8da21377ee959d6bf3dc6397ffb5ec0737c37b08974c08247d0822ba93";
+    private readonly Network network;
 
-    public InkNativeBlockReader(ProviderType provider)
+    public EvmNativeBlockMetadataReader(ProviderType provider)
     {
         NativeDataProviderType = provider;
-        (endpoint, source) = provider switch
+        network = provider switch
         {
-            ProviderType.GelatoNetworkOASIS => (new Uri("https://rpc-gel.inkonchain.com/"), "gelato-ink-finalized-blocks"),
-            ProviderType.TenderlyOASIS => (new Uri("https://rpc-ten.inkonchain.com/"), "tenderly-ink-finalized-blocks"),
+            ProviderType.GelatoNetworkOASIS => new(new Uri("https://rpc-gel.inkonchain.com/"), "gelato-ink-finalized-blocks", 57073, InkGenesis, "Ink"),
+            ProviderType.TenderlyOASIS => new(new Uri("https://rpc-ten.inkonchain.com/"), "tenderly-ink-finalized-blocks", 57073, InkGenesis, "Ink"),
+            ProviderType.RitualOASIS => new(new Uri("https://rpc.ritualfoundation.org/"), "ritual-finalized-blocks", 784, RitualGenesis, "Ritual"),
             _ => throw new ArgumentOutOfRangeException(nameof(provider))
         };
     }
@@ -43,7 +43,7 @@ public sealed class InkNativeBlockReader : INativeDataQueryProvider
     public string DescribeNativeConnection(NativeConnection? connection)
     {
         Capture(connection);
-        return endpoint.AbsoluteUri;
+        return network.Endpoint.AbsoluteUri;
     }
     public string DescribeVirtualQueryConnection(NativeConnection? connection) => DescribeNativeConnection(connection);
 
@@ -53,36 +53,36 @@ public sealed class InkNativeBlockReader : INativeDataQueryProvider
         {
             var finalized = await VerifyNetworkAsync(reader, token);
             if (finalized < settings.Heights[0])
-                throw new InvalidDataException("The selected Ink block is beyond the finalized tip.");
-            return [new NativeDataSource(source, "finalized Ink mainnet block metadata")];
+                throw new InvalidDataException("The selected block is beyond the finalized tip.");
+            return [new NativeDataSource(network.Source, $"finalized {network.Name} block metadata")];
         }, cancellationToken);
 
     public Task<OASISResult<NativeRecordPage>> ReadNativeRecordsAsync(string sourceName, string? continuationToken,
         int pageSize, NativeConnection? connection = null, CancellationToken cancellationToken = default) =>
         RunAsync(connection, async (settings, reader, token) =>
         {
-            if (sourceName != source || pageSize is < 1 or > 1000)
-                throw new ArgumentException("Select the finalized Ink block source and a page size from 1 to 1000.");
+            if (sourceName != network.Source || pageSize is < 1 or > 1000)
+                throw new ArgumentException("Select the finalized block source and a page size from 1 to 1000.");
             var start = settings.Offset(continuationToken);
             var end = Math.Min(settings.Heights.Length, start + pageSize);
             var finalized = await VerifyNetworkAsync(reader, token);
             if (settings.Heights[end - 1] > finalized)
-                throw new InvalidDataException("The selected Ink block is beyond the finalized tip.");
+                throw new InvalidDataException("The selected block is beyond the finalized tip.");
 
             var records = new List<NativeRecord>(end - start);
             foreach (var height in settings.Heights[start..end])
             {
                 var block = await ReadBlockAsync(reader, height, token);
                 var key = Number(height);
-                records.Add(new NativeRecord(source, key, new Dictionary<string, object>(StringComparer.Ordinal)
+                records.Add(new NativeRecord(network.Source, key, new Dictionary<string, object>(StringComparer.Ordinal)
                 {
-                    ["name"] = $"Ink block {key}",
-                    ["InkChainId"] = ChainId,
-                    ["InkBlockNumber"] = height,
-                    ["InkBlockHash"] = ReadHash(block.GetProperty("hash")),
-                    ["InkParentHash"] = ReadHash(block.GetProperty("parentHash")),
-                    ["InkTimestampUnix"] = ReadQuantity(block.GetProperty("timestamp")),
-                    ["InkTransactionCount"] = (long)block.GetProperty("transactions").GetArrayLength()
+                    ["name"] = $"{network.Name} block {key}",
+                    [network.Name + "ChainId"] = network.ChainId,
+                    [network.Name + "BlockNumber"] = height,
+                    [network.Name + "BlockHash"] = ReadHash(block.GetProperty("hash")),
+                    [network.Name + "ParentHash"] = ReadHash(block.GetProperty("parentHash")),
+                    [network.Name + "TimestampUnix"] = ReadQuantity(block.GetProperty("timestamp")),
+                    [network.Name + "TransactionCount"] = (long)block.GetProperty("transactions").GetArrayLength()
                 }));
             }
             var next = end < settings.Heights.Length ? settings.Scope + ":" + Number(end) : null;
@@ -123,7 +123,7 @@ public sealed class InkNativeBlockReader : INativeDataQueryProvider
             var settings = Capture(connection);
             using var reader = new HttpClient(NativeConnectionGuard.CreateGuardedHttpHandler())
             {
-                BaseAddress = endpoint,
+                BaseAddress = network.Endpoint,
                 MaxResponseContentBufferSize = 256 * 1024
             };
             using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -137,22 +137,22 @@ public sealed class InkNativeBlockReader : INativeDataQueryProvider
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
-            return Error<T>("NATIVE_IMPORT_READ_FAILED", "The Ink mainnet block read timed out.");
+            return Error<T>("NATIVE_IMPORT_READ_FAILED", "The finalized block read timed out.");
         }
         catch (Exception error) when (error is ArgumentException or InvalidOperationException or HttpRequestException or
             JsonException or InvalidDataException or IOException or FormatException or KeyNotFoundException)
         {
-            return Error<T>("NATIVE_IMPORT_READ_FAILED", "The requested Ink mainnet block could not be read.");
+            return Error<T>("NATIVE_IMPORT_READ_FAILED", "The requested finalized block could not be read.");
         }
     }
 
-    private static async Task<long> VerifyNetworkAsync(HttpClient client, CancellationToken token)
+    private async Task<long> VerifyNetworkAsync(HttpClient client, CancellationToken token)
     {
-        if (ReadQuantity(await RpcAsync(client, "eth_chainId", [], token)) != ChainId)
-            throw new InvalidDataException("The node is outside the Ink mainnet.");
+        if (ReadQuantity(await RpcAsync(client, "eth_chainId", [], token)) != network.ChainId)
+            throw new InvalidDataException("The node is outside the reviewed chain.");
         var genesis = await ReadBlockAsync(client, 0, token);
-        if (ReadHash(genesis.GetProperty("hash")) != GenesisHash)
-            throw new InvalidDataException("The Ink genesis hash differs from the reviewed mainnet.");
+        if (ReadHash(genesis.GetProperty("hash")) != network.GenesisHash)
+            throw new InvalidDataException("The genesis hash differs from the reviewed chain.");
         var tip = await RpcAsync(client, "eth_getBlockByNumber", ["finalized", false], token);
         ReadHash(tip.GetProperty("hash"));
         return ReadQuantity(tip.GetProperty("number"));
@@ -162,14 +162,14 @@ public sealed class InkNativeBlockReader : INativeDataQueryProvider
     {
         var block = await RpcAsync(client, "eth_getBlockByNumber", [Quantity(height), false], token);
         if (ReadQuantity(block.GetProperty("number")) != height)
-            throw new InvalidDataException("The node returned a block outside the requested Ink height.");
+            throw new InvalidDataException("The node returned a block outside the requested block height.");
         return block;
     }
 
     private Settings Capture(NativeConnection? connection)
     {
         if (connection is null)
-            throw new NativeConnectionRefusedException("Provide exact positive Ink mainnet block heights.");
+            throw new NativeConnectionRefusedException("Provide exact positive finalized block heights.");
         connection.RequireOnly("heights");
         var raw = connection.Require("heights");
         if (raw.Length > 160)
@@ -187,7 +187,7 @@ public sealed class InkNativeBlockReader : INativeDataQueryProvider
             throw new NativeConnectionRefusedException("Choose distinct block heights.");
         Array.Sort(ids);
         var scope = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
-            source + ":" + string.Join(",", ids.Select(Number)))));
+            network.Source + ":" + string.Join(",", ids.Select(Number)))));
         return new Settings(ids, scope);
     }
 
@@ -195,6 +195,8 @@ public sealed class InkNativeBlockReader : INativeDataQueryProvider
 
     private static OASISResult<T> Error<T>(string code, string message) =>
         new() { IsError = true, ErrorCount = 1, ErrorCode = code, Message = message };
+
+    private sealed record Network(Uri Endpoint, string Source, long ChainId, string GenesisHash, string Name);
 
     private sealed record Settings(long[] Heights, string Scope)
     {
@@ -205,7 +207,7 @@ public sealed class InkNativeBlockReader : INativeDataQueryProvider
             if (cursor.Length != 66 || !cursor.StartsWith(Scope + ":", StringComparison.Ordinal) ||
                 !int.TryParse(cursor.AsSpan(65), NumberStyles.None, CultureInfo.InvariantCulture, out var offset) ||
                 offset <= 0 || offset >= Heights.Length)
-                throw new ArgumentException("The Ink cursor does not belong to this source selection.");
+                throw new ArgumentException("The block cursor does not belong to this source selection.");
             return offset;
         }
     }

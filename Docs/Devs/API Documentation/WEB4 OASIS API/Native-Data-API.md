@@ -115,6 +115,7 @@ is [WEB4-NativeData-Sandbox-CQL.postman_collection.json](WEB4-NativeData-Sandbox
 | `OrionProtocolOASIS` | Set `events` to a JSON array of up to eight exact `transactionHash`, `blockHash`, `blockNumber` and `logIndex` objects. Imports finalized historical Ethereum Exchange settlements. Raw amounts are decimal strings. [Orion Exchange protocol](https://github.com/orionprotocol/orion-exchange/blob/master/docs/README.md) |
 | `QuickNodeOASIS` | Set `addresses` to a comma-separated list of one to eight canonical Solana addresses. Imports finalized mainnet account metadata from QuickNode. [QuickNode Solana API](https://www.quicknode.com/docs/solana/getAccountInfo) |
 | `GelatoNetworkOASIS`, `TenderlyOASIS` | Set `heights` to a comma-separated list of one to eight exact positive Ink mainnet block heights. Reads finalized metadata from the selected operator’s public Ink RPC. [Ink public RPC operators](https://docs.inkonchain.com/tools/rpc) |
+| `RitualOASIS` | Set `heights` to a comma-separated list of one to eight exact positive Ritual Chain block heights. Reads finalized block metadata from the public chain RPC. [Ritual Chain docs](https://docs.ritualfoundation.org/) |
 | `PolybaseOASIS` | Polybase v0 `endpoint`, exact `collectionId`, and optional expiring `readSignature`. |
 | `AptosOASIS` | HTTPS Aptos REST `rpcUrl` ending in /v1, numeric `chainId`, and up to 16 comma-separated committed user `transactionHashes`. |
 | `UrbitOASIS` | HTTPS Eyre `endpoint`, `loginCode`, JSON `scryPath`, and `keyField`. |

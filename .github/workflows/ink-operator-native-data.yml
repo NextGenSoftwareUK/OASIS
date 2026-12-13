@@ -1,4 +1,4 @@
-name: Gelato and Tenderly finalized Ink block import and virtual mapping
+name: Gelato, Tenderly and Ritual finalized block import and virtual mapping
 on:
   workflow_dispatch:
   push:
@@ -10,8 +10,8 @@ on:
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS/src/EvmNativeLogReader.cs'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS.csproj'
       - '.github/workflows/ink-operator-native-data.yml'
-      - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS/src/InkNativeBlockReader.cs'
-      - 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS.UnitTests/InkNativeBlockImportTests.cs'
+      - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS/src/EvmNativeBlockMetadataReader.cs'
+      - 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS.UnitTests/FinalizedEvmBlockImportTests.cs'
 permissions:
   contents: read
 
@@ -55,7 +55,7 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
-      - name: Verify finalized Ink blocks through both documented operators
+      - name: Verify finalized Ink and Ritual blocks through documented operators
         run: |
           fixture="$(mktemp -d "$RUNNER_TEMP/ink-operator-track4.XXXXXXXX")"
           cleanup() {
@@ -65,6 +65,6 @@ jobs:
           }
           trap cleanup EXIT
           dotnet test Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS.UnitTests \
-            --artifacts-path "$fixture/build" --filter "FullyQualifiedName~InkNativeBlockImportTests" --results-directory "$fixture/results" \
+            --artifacts-path "$fixture/build" --filter "FullyQualifiedName~FinalizedEvmBlockImportTests" --results-directory "$fixture/results" \
             -p:RunRequiresSetting=true -m:2 -nr:false -p:UseSharedCompilation=false --logger "trx;LogFileName=ink-operator.trx"
-          grep -q 'total="2"[^>]*passed="2"' "$fixture/results/ink-operator.trx"
+          grep -q 'total="3"[^>]*passed="3"' "$fixture/results/ink-operator.trx"

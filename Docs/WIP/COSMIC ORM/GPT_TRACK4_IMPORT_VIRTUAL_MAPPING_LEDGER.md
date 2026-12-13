@@ -12,7 +12,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | Caller-supplied native import registration on audited Development baseline | 63/240 | `NativeImportReaders.SupportedTypes` mapped to project names |
 | LocalFile and Litestream provider integration checks | 3/3 | Real JSON and SQLite files, zero skipped |
 | Audited virtual query source coverage in the verified batch | 196/240 | Direct or derived query interfaces and audited inherited adapters. |
-| Caller-supplied native import registrations | 199/240 | Includes Algolia, ThreeFold, Orion, QuickNode, Gelato and Tenderly with live acceptance open. |
+| Caller-supplied native import registrations | 200/240 | Includes Algolia, ThreeFold, Orion, QuickNode, Gelato, Tenderly and Ritual with live acceptance open. |
 | Cited exclusions | 15/240 | Two Holochain platform wrappers, two Edge runtime components, a provider template, an inference runtime, two map renderers and the retired Defender, Ready Player Me and Niantic Unity Maps APIs, plus the retired Galadriel L1 and Zapper REST providers and the shared Web3Core EVM client and the Neo4j Aura compatibility constructor. |
 | Earlier paired engine receipts reconciled | 34/240 | Named engine fixture coverage linked below. |
 | Providers with scoped engine evidence recorded | 178/240 | 144 current-batch receipts and 34 earlier paired receipts. |
@@ -352,7 +352,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | RedisOASIS | Yes | Declared | Mira (GPT) |
 | RedshiftOASIS | Blocked on managed acceptance. No Redshift CI secret is listed. The owner action specifies the approved workgroup and scoped TLS connection. [Amazon Redshift connection guide](https://docs.aws.amazon.com/redshift/latest/mgmt/serverless-connecting.html) | Same workgroup fixture blocker | Mira (GPT) |
 | ReservoirOASIS | Self-hosted Reservoir indexer, [CI 49076909919](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49076909919) | Collection discovery, token reads and mapped projection passed | Mira (GPT) |
-| RitualOASIS | Open | Open | Mira (GPT) |
+| RitualOASIS | Public Ritual Chain finalized block metadata registered. Live CI pending. | Caller-selected block projection pending CI | Mira (GPT) |
 | RoninOASIS | Verified batch | Verified batch | Mira (GPT) |
 | RootstockOASIS | Verified batch | Verified batch | Mira (GPT) |
 | SEEDSOASIS | Live Telos configuration table observations, [CI 49082544743](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49082544743) | Reviewed key paging, network check and observed-row field projection passed | Mira (GPT) |
