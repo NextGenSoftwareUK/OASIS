@@ -183,7 +183,6 @@ is [WEB4-NativeData-Sandbox-CQL.postman_collection.json](WEB4-NativeData-Sandbox
 | `PineconeOASIS` | `indexHost`, `apiKey`, optional `namespaces` |
 | `RavenDBOASIS` | `url`, `database`, optional `collections`, `certificate`, `certificatePassword` |
 | `PgVectorOASIS` | The PostgreSQL settings |
-| `VercelKVOASIS` | Set `url` to the migrated Upstash Redis REST origin, `token` to its read credential and `patterns` to comma-separated key patterns. [Vercel Redis migration](https://vercel.com/docs/redis) |
 | `LitestreamOASIS` | `fileName`, `fileBase64` |
 | `QuestDBOASIS` | `url`, optional `username`, `password`, `tables` |
 | `BigQueryOASIS` | `projectId`, `dataset`, `accessToken` or `serviceAccountJson`, optional `tables`, `keyColumns` |

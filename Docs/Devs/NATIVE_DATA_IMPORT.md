@@ -249,7 +249,7 @@ string DescribeNativeConnection(NativeConnection connection);   // host + databa
 | Pinecone | `indexHost` (the https host of a serverless index), `apiKey`, optional `namespaces` (comma-separated). A connection is required |
 | RavenDB | `url` (https origin), `database`, optional `collections`, `certificate` (base64 PFX) and `certificatePassword`. A connection is required |
 | pgvector (`PgVectorOASIS`) | The same settings and behaviour as PostgreSQL; vector columns arrive in their text form. Also supports virtual holon mappings (equality and inequality in place, snapshot reads, typed projections) through the PostgreSQL reader |
-| Vercel KV (`VercelKVOASIS`) | The same settings and behaviour as Upstash. Tested through an Upstash-compatible proxy, not Vercel |
+| Vercel KV (`VercelKVOASIS`) | Set `url` to the migrated Upstash Redis REST origin, `token` to its read credential and `patterns` to comma-separated key patterns. Vercel moved existing stores to Upstash Redis in December 2024. [Vercel Redis migration](https://vercel.com/docs/redis) |
 | Litestream (`LitestreamOASIS`) | `fileName`, `fileBase64`: the restored SQLite file, read as the SQLite reader reads an upload. Virtual mappings apply typed predicates in import order using the bounded scan. |
 | QuestDB | `url` (https origin), optional `username`, `password`, `tables`. A connection is required |
 | Oracle Database | `host`, `serviceName`, `username`, `password`, optional `port` (2484), `schema` (the account's own), `tables`, `protocol` (`tcps`, the default). A connection is required |
