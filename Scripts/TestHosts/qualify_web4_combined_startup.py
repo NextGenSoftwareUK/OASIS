@@ -471,6 +471,10 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
          ens_offchain_names, 30000, {'origin': 'https://api.web3.bio/', 'names': ens_offchain_names}),
     ]
     requested = set(selected_providers)
+    mixed_native = os.environ.get('OASIS_SANDBOX_BROWSER_NATIVE_GUID_FEDERATION') == 'true'
+    if mixed_native and requested != {'LocalFileOASIS', 'ReservoirOASIS'}:
+        raise RuntimeError('The exact native GUID federation needs LocalFile and Reservoir')
+    shared_native_id = str(uuid4()) if mixed_native else None
     if 'HolonymOASIS' in requested:
         # Stable HolonymAttestationQuerySource.LogicalId values for the three reviewed public attestations.
         ids = ['273e1902-e327-87f7-8b20-d9df9ab70322', 'ab332d6f-860f-889b-b9da-5cb77786495e',
@@ -708,7 +712,7 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         owner = str(uuid4())
         records = []
         for index in range(3):
-            record_id = str(uuid4())
+            record_id = shared_native_id if index == 0 and shared_native_id else str(uuid4())
             payload = json.dumps({
                 'Id': record_id, 'CreatedByAvatarId': owner, 'IsPublic': True,
                 'Name': f'LocalFile teaching row {index + 1}',
@@ -761,7 +765,7 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
     if 'ReservoirOASIS' in requested:
         if reservoir_seed is None:
             raise RuntimeError('The proven owned Reservoir catalogue is required.')
-        reservoir_ids = [str(uuid4()) for _ in range(3)]
+        reservoir_ids = [shared_native_id or str(uuid4()), str(uuid4()), str(uuid4())]
         catalogues.append(('ReservoirOASIS', None, None, reservoir_ids, 30000, {}))
         environment.update(CQL_RESERVOIR_OWNED_OWNER=str(uuid4()),
                            CQL_RESERVOIR_OWNED_CONTRACT=reservoir_seed['contract'],
@@ -7919,6 +7923,11 @@ const limits = () => ({
             failed_queries = proof.pop('failedPublicQueries')
             private_urbit = proof.pop('privateUrbit', None)
             core_storage = proof.pop('coreStorage', None)
+            native_guid_federation = proof.pop('nativeGuidFederation', None)
+            if os.environ.get('OASIS_SANDBOX_BROWSER_NATIVE_GUID_FEDERATION') == 'true':
+                assert native_guid_federation == {'providers': ['LocalFileOASIS', 'ReservoirOASIS'], 'typedCqlCopies': 2, 'sqlCopies': 2}
+            else:
+                assert native_guid_federation is None
             sqlite_readiness_retries = proof.pop('sqliteReadinessRetries')
             assert type(sqlite_readiness_retries) is int and 0 <= sqlite_readiness_retries <= 30 * (2 * len(browser_profiles) + 1)
             assert set(cohort) == {'ownerAvatarId', 'visitorAvatarId', 'recordId', 'version'}
@@ -7936,10 +7945,13 @@ const limits = () => ({
                 core_ids = core_storage['ids']
                 assert len(core_ids) == len(set(core_ids)) == 3 and core_ids[0] == cohort['recordId']
                 assert len(set(core_ids + ids)) == 5 and all(str(UUID(value)) == value for value in core_ids)
-                assert core_storage == {'ids': core_ids, 'providers': ['MongoDBOASIS', *proof['replicaProviders']],
-                                        'native': [3, 2], 'federation': [9, 6],
-                                        'replicas': proof['replicaProviders'], 'exactReplicaRows': 3,
-                                        'foreignPrivateRows': 0}
+                providers = ['MongoDBOASIS', *proof['replicaProviders']]
+                expected_core = {'ids': core_ids, 'providers': providers, 'native': [3, 2],
+                                 'federation': [9, 6], 'replicas': proof['replicaProviders'],
+                                 'exactReplicaRows': 3, 'foreignPrivateRows': 0}
+                if os.environ.get('OASIS_SANDBOX_BROWSER_QUERY_ONLY') == 'true':
+                    expected_core['sqlFederation'] = {'providers': providers, 'exactCopies': 3, 'foreignRows': 0}
+                assert core_storage == expected_core
             else:
                 assert core_storage is None
             assert bool(failed_public) == bool(browser.returncode)
@@ -7987,6 +7999,8 @@ const limits = () => ({
             proof['sqliteReadinessRetries'] = sqlite_readiness_retries
             if core_storage is not None:
                 proof['coreStorage'] = core_storage
+            if native_guid_federation is not None:
+                proof['nativeGuidFederation'] = native_guid_federation
             proof['publicSources'] = public_proof
             proof['failedPublicSources'] = failed_public
             proof['failedPublicStages'] = failed_stages
