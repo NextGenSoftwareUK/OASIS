@@ -12,7 +12,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | Caller-supplied native import registration on audited Development baseline | 63/240 | `NativeImportReaders.SupportedTypes` mapped to project names |
 | LocalFile and Litestream provider integration checks | 3/3 | Real JSON and SQLite files, zero skipped |
 | Audited virtual query source coverage in the verified batch | 196/240 | Direct or derived query interfaces and audited inherited adapters. |
-| Caller-supplied native import registrations | 197/240 | Includes Algolia, ThreeFold, Orion and QuickNode with live acceptance open. |
+| Caller-supplied native import registrations | 199/240 | Includes Algolia, ThreeFold, Orion, QuickNode, Gelato and Tenderly with live acceptance open. |
 | Cited exclusions | 15/240 | Two Holochain platform wrappers, two Edge runtime components, a provider template, an inference runtime, two map renderers and the retired Defender, Ready Player Me and Niantic Unity Maps APIs, plus the retired Galadriel L1 and Zapper REST providers and the shared Web3Core EVM client and the Neo4j Aura compatibility constructor. |
 | Earlier paired engine receipts reconciled | 34/240 | Named engine fixture coverage linked below. |
 | Providers with scoped engine evidence recorded | 178/240 | 144 current-batch receipts and 34 earlier paired receipts. |
@@ -260,7 +260,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | GUNOASIS | Verified batch | Verified batch | Mira (GPT) |
 | GaladrielOASIS | Excluded. OASIS removed the retired devnet provider in [PR 554](https://github.com/NextGenSoftwareUK/OASIS/pull/554) after David approved retirement. [Official Galadriel L1 archive](https://github.com/galadriel-archive/contracts) | Excluded for the retired devnet provider | Mira (GPT) |
 | GarnetOASIS | Yes | Inherited | Mira (GPT) |
-| GelatoNetworkOASIS | Open | Open | Mira (GPT) |
+| GelatoNetworkOASIS | Finalized Ink block metadata from Gelato’s public RPC registered. Live CI pending. | Scoped block projection pending CI | Mira (GPT) |
 | GitcoinPassportOASIS | Official Human Passport Optimism score schema, [CI 49079907678](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49079907678) | Real score values, typed decimal scale, scorer projection and foreign schema rejection passed | Mira (GPT) |
 | GoldskyOASIS | Verified batch | Verified batch | Mira (GPT) |
 | GoogleCloudOASIS | Yes | Declared | Mira (GPT) |
@@ -385,7 +385,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | TelegramOASIS | Official widgets from two public channels, [CI 49082988861](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49082988861) | Exact post identities, UTC times, paging and field projection passed | Mira (GPT) |
 | TelosOASIS | Verified batch | Verified batch | Mira (GPT) |
 | TemporalOASIS | Verified batch | Verified batch | Mira (GPT) |
-| TenderlyOASIS | Open | Open | Mira (GPT) |
+| TenderlyOASIS | Finalized Ink block metadata from Tenderly’s public RPC registered. Live CI pending. | Scoped block projection pending CI | Mira (GPT) |
 | TheGraphOASIS | Real reviewed Studio deployments, [CI 49082221801](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49082221801) | Exact deployment CID and indexed-block field projection passed | Mira (GPT) |
 | TheSandboxOASIS | [Live Polygon CI 49071120678](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49071120678) | LAND, SAND and ASSET metadata import, scoped paging and token field projection | Mira (GPT) |
 | ThreeFoldOASIS | Public Grid Proxy node metadata registered, live CI pending | Caller-selected node projection pending CI | Mira (GPT) |

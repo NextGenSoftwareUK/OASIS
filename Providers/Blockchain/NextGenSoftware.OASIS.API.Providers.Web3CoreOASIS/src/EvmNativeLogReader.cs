@@ -204,7 +204,7 @@ public sealed class EvmNativeLogReader(ProviderType provider) : INativeDataQuery
             throw new NativeConnectionRefusedException("The requested range must end at a finalized block.");
     }
 
-    private static async Task<JsonElement> RpcAsync(HttpClient client, string method, object[] parameters, CancellationToken token)
+    internal static async Task<JsonElement> RpcAsync(HttpClient client, string method, object[] parameters, CancellationToken token)
     {
         using var response = await client.PostAsJsonAsync("", new { jsonrpc = "2.0", id = 1, method, @params = parameters }, token);
         response.EnsureSuccessStatusCode();
@@ -258,7 +258,7 @@ public sealed class EvmNativeLogReader(ProviderType provider) : INativeDataQuery
         return (block, index);
     }
 
-    private static string ReadHash(JsonElement value)
+    internal static string ReadHash(JsonElement value)
     {
         var hash = value.GetString();
         if (!ValidHex(hash, 64))
@@ -266,7 +266,7 @@ public sealed class EvmNativeLogReader(ProviderType provider) : INativeDataQuery
         return hash!.ToLowerInvariant();
     }
 
-    private static long ReadQuantity(JsonElement value)
+    internal static long ReadQuantity(JsonElement value)
     {
         var raw = value.GetString();
         if (raw is not { Length: >= 3 and <= 18 } || !raw.StartsWith("0x", StringComparison.Ordinal) ||
@@ -275,7 +275,7 @@ public sealed class EvmNativeLogReader(ProviderType provider) : INativeDataQuery
         return parsed;
     }
 
-    private static string Quantity(long value) => "0x" + value.ToString("x", CultureInfo.InvariantCulture);
+    internal static string Quantity(long value) => "0x" + value.ToString("x", CultureInfo.InvariantCulture);
 
     private static bool ValidHex(string? value, int digits) => value is not null && value.Length == digits + 2 &&
         value.StartsWith("0x", StringComparison.Ordinal) && value.Skip(2).All(Uri.IsHexDigit);
