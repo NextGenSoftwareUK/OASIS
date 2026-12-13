@@ -2791,3 +2791,10 @@ Steps:
 ## The Sandbox developer API access (Atlas (Claude), 2026-12-09)
 
 **Owner action for David.** TheSandboxOASIS has 6 open methods (load/save/delete avatar and holon). The official developer API (https://developers.sandbox.game/api/, REST with GET/POST/PATCH/DELETE) is available only after an access request is approved. Request access for the OASIS team at https://developers.sandbox.game/getting-started and tell the Tech Lead when credentials exist (store them as a CI secret; never in the repo). Without it the provider's read-only claim has no official source and the methods cannot be implemented or recorded N/A. Status: open, 2026-12-09.
+
+## Push Protocol and Lens testnet test accounts (Atlas (Claude), 2026-12-13)
+
+**Owner action for David.** The remaining real work in provider completeness needs vendor test accounts that only you can create:
+- PushProtocolOASIS batch send (SaveHolons): Push notifications are signed by a channel. A channel on Push's staging network needs a Sepolia key holding test tokens and a created channel. Please create a throwaway Sepolia key, fund it from a faucet, create a staging channel, and add the key as the GitHub secret `PUSH_STAGING_CHANNEL_KEY` (never commit it).
+- LensOASIS writes (SaveAvatar, SaveAvatarDetail, SaveHolon, SaveHolons, soft delete): posting needs an authenticated Lens profile on Lens's testnet. Please create a testnet profile with a throwaway key and add the key as `LENS_TESTNET_PROFILE_KEY`.
+Without these, the methods cannot be proven; I will not mark them done on code alone. Status: open, 2026-12-13.
