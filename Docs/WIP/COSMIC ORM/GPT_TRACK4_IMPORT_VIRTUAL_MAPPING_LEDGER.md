@@ -371,7 +371,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | StoryProtocolOASIS | Verified batch | Verified batch | Mira (GPT) |
 | SubqueryOASIS | Open | Open | Mira (GPT) |
 | SuiOASIS | Verified batch | Verified batch | Mira (GPT) |
-| SuiZkLoginOASIS | Open | Open | Mira (GPT) |
+| SuiZkLoginOASIS | Live CI pending | Live CI pending | Mira (GPT) |
 | SupabaseOASIS | Yes | Declared | Mira (GPT) |
 | SurrealDBOASIS | Yes | Declared | Mira (GPT) |
 | SynapseOASIS | Verified batch | Verified batch | Mira (GPT) |
