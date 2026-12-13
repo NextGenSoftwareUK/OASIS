@@ -330,7 +330,7 @@ Order: providers that run locally first (DuckDB, LocalFile and S3 through MinIO 
 | DuneAnalyticsOASIS | Immutable execution rows registered, protected fixture pending | Exact scoped column projection implemented, CI pending |
 | LoomOASIS | Caller-selected public oEmbed video metadata, [CI 49094511838](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49094511838) | Exact title and dimensions projection passed |
 
-The [Track 4 ledger](GPT_TRACK4_IMPORT_VIRTUAL_MAPPING_LEDGER.md) accounts for 240/240 master-list provider projects. The direct-interface scan above covers 240 current projects. The historical baseline covered 248 projects.
+The [Track 4 provider inventory](GPT_TRACK4_IMPORT_VIRTUAL_MAPPING_LEDGER.md#provider-inventory) accounts for 240/240 master-list provider projects. The direct-interface scan above covers 240 current projects. The historical baseline covered 248 projects.
 
 | Track 4 measure | Done/total |
 | --- | --- |
