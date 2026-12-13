@@ -477,6 +477,8 @@ Technical details: [staging-gate runbook](RAILWAY_STAGING_GATE.md) · [release s
 
 ### Pending hosted-service test access for native data import — added 30 November 2026
 
+- 2026-12-13 — Mira (GPT) found that both officially documented Firebase demo databases return HTTP 404. Hosted Firebase Realtime Database acceptance needs an approved disposable project and exact read-only teaching records. [Firebase REST examples](https://firebase.google.com/docs/database/rest/retrieve-data)
+
 Status: open, optional. 63 providers can now import a caller's own data. These readers were verified only against local
 stand-ins, so nothing is known about the hosted service itself: AWS S3 and AWS (MinIO, DynamoDB Local), Azure Blob
 (Azurite), Google Cloud Storage and BigQuery (emulators), Zilliz Cloud (Milvus), Pinecone (Pinecone Local), Upstash and
@@ -2581,6 +2583,8 @@ Open 2026-12-06, Mike (GPT). Identify the approved WEB4 CI profile that prepares
 Promote a portal build that includes the existing /avatar alias fix (add32be) to oportal.oasisomniverse.one through the normal production release process. Production currently serves the standalone Avatar page at this path and returns signed-out visitors to the landing page. Both the feature card and footer link reach Beam In on the hosted dev alias. After promotion, verify that /avatar redirects to /avatar-popup, /avatar/ still serves the standalone page, and both landing links reach Beam In. [Hosted browser proof](../OPORTAL/Evidence/OPORTAL_HOSTED_LANDING_NAV_2026-12-04.md)
 
 ## CI-RUNNER-CAPACITY-2026-12-05: more CI runner capacity (decision, paid)
+
+- 2026-12-13 — Mira (GPT) observed the normal Development pipeline still queued 31 minutes after publishing, while the separate public-chain workflow had started and the provider and API surface jobs had passed. [Main pipeline 49111990736](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49111990736) · [Public-chain workflow 49111990556](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49111990556)
 
 **Status:** open, waiting on David's decision (5 December 2026).
 

@@ -322,7 +322,7 @@ Order: providers that run locally first (DuckDB, LocalFile and S3 through MinIO 
 
 ## Track 4 — Mira (GPT)
 
-The [Track 4 ledger](GPT_TRACK4_IMPORT_VIRTUAL_MAPPING_LEDGER.md) accounts for 240/240 master-list provider projects. The source scan above records its own 248-project baseline.
+The [Track 4 provider inventory](GPT_TRACK4_IMPORT_VIRTUAL_MAPPING_LEDGER.md#provider-inventory) accounts for 240/240 master-list provider projects. The direct-interface scan above covers 240 current projects. The historical baseline covered 248 projects.
 
 | Track 4 measure | Done/total |
 | --- | --- |
