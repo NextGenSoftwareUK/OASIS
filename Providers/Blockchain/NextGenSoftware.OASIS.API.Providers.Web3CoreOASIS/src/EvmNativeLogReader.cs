@@ -225,7 +225,7 @@ public sealed class EvmNativeLogReader(ProviderType provider) : INativeDataQuery
     }
 
     internal static async Task<JsonElement> RpcAsync(HttpClient client, string method, object[] parameters,
-        CancellationToken token, bool retryTransient = false, double? rateLimitDelaySeconds = null)
+        CancellationToken token, bool retryTransient = false)
     {
         for (var attempt = 0; ; attempt++)
         {
@@ -233,11 +233,8 @@ public sealed class EvmNativeLogReader(ProviderType provider) : INativeDataQuery
             if (retryTransient && attempt == 0 && response.StatusCode is
                 (HttpStatusCode.TooManyRequests or HttpStatusCode.BadGateway or HttpStatusCode.ServiceUnavailable or HttpStatusCode.GatewayTimeout))
             {
-                var rateLimitDelay = response.StatusCode == HttpStatusCode.TooManyRequests ? rateLimitDelaySeconds : null;
-                var retryAfter = response.Headers.RetryAfter;
-                var retrySeconds = retryAfter?.Delta?.TotalSeconds ??
-                    (rateLimitDelay.HasValue ? (retryAfter?.Date - DateTimeOffset.UtcNow)?.TotalSeconds : null) ?? rateLimitDelay ?? 1;
-                await Task.Delay(TimeSpan.FromSeconds(Math.Clamp(retrySeconds, 0.25, rateLimitDelay ?? 2)), token);
+                var retrySeconds = response.Headers.RetryAfter?.Delta?.TotalSeconds ?? 1;
+                await Task.Delay(TimeSpan.FromSeconds(Math.Clamp(retrySeconds, 0.25, 2)), token);
                 continue;
             }
 
