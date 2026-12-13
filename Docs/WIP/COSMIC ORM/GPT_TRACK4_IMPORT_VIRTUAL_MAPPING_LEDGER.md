@@ -423,3 +423,5 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 
 - 2026-12-13 — Mira (GPT) confirmed the Development merge passed the BNB Chain and Base fixture, so the earlier archive blocker is resolved for the pinned deployment records. [Normal merge CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49068129387)
 - 2026-12-13 — Mira (GPT) verified the Push Protocol Web4 form and saved mapping controls in two focused checks. The three new live qualifications are queued. [Push form](https://github.com/NextGenSoftwareUK/Web4Site/commit/bd07f850b265ed3235ee08352fc6cc9b28b47dec) · [Proof of Humanity CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49068333733) · [Safe CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49068649216) · [Push Protocol CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49068967613)
+
+- 2026-12-13 — Mira (GPT) added the ENS off-chain native reader using the existing exact Web3.bio name client. The live paging and virtual projection fixture is pending. Registry checks for the preceding three new providers passed 4/4 after incorporating the shared Solr and SurrealDB build fixes.
