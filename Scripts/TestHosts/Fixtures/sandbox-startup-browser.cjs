@@ -379,6 +379,7 @@ async function run(tls) {
     let visitorId;
     let version;
     const publicSources = {};
+    let nativeGuidFederation;
     const publicFailures = [];
     const failedPublicStages = {};
     const failedPublicQueries = {};
@@ -397,9 +398,10 @@ async function run(tls) {
       assert.deepEqual(saved, { saved: true, id, ownerId: owner.avatarId, isPublic: false, version: 1 });
       return saved;
     }
-    async function readSqlFederation({ page }, record) {
+    async function readSqlFederation({ page }, record, providers = allProviders) {
       const endpoint = '/api/data/query-cql/sql';
-      const sql = "SELECT * FROM " + allProviders.join(', ') + " WHERE Id = '" + record + "' ORDER BY Id LIMIT 3";
+      const sql = "SELECT * FROM " + providers.join(', ') + " WHERE Id = '" + record + "'"
+        + (providers === allProviders ? ' ORDER BY Id' : '') + ' LIMIT ' + providers.length;
       const request = page.waitForResponse(reply => reply.url() === origin + endpoint
         && reply.request().method() === 'POST');
       const result = await page.evaluate(query => call('POST', 'data/query-cql/sql', { query, execute: true }), sql);
@@ -429,6 +431,31 @@ async function run(tls) {
       await page.getByText('POST /api/data/query-cql/federation', { exact: true }).waitFor();
       const rows = await queryRows(page, '/api/data/query-cql/federation');
       return rows.map(item => item.selected);
+    }
+
+    async function verifyNativeGuidFederation({ page }) {
+      const providers = ['LocalFileOASIS', 'ReservoirOASIS'];
+      assert.deepEqual(publicProfiles.map(profile => profile.provider).sort(), providers);
+      const record = publicProfiles.find(profile => profile.provider === providers[0]).keys[0];
+      assert.equal(publicProfiles.find(profile => profile.provider === providers[1]).keys[0], record);
+      const exact = copies => {
+        assert.deepEqual(copies.map(copy => copy.provider).sort(), providers);
+        for (const copy of copies) {
+          assert.equal(copy.row.id, record);
+          assert.equal(copy.row.isPublic, true);
+        }
+        assert.equal(copies.find(copy => copy.provider === providers[0]).row.name, 'LocalFile teaching row 1');
+        assert.equal(copies.find(copy => copy.provider === providers[1]).row.metadata?.ReservoirTokenId, '91');
+      };
+      await page.locator('[data-tab="cql"]').click();
+      await page.locator('#cql-preset').selectOption('federation');
+      const body = { scope: 'Named', providers, identityMode: 'PreserveCopies', take: 2,
+        maximumProviderAttempts: 2, source: { orderBy: 'None', take: 2, includeMetadata: true,
+          filters: [{ field: 'Id', scalar: 'Guid', operator: 'Equal', value: record }] } };
+      await page.locator('#cql-request').fill(JSON.stringify(body));
+      exact((await queryRows(page, '/api/data/query-cql/federation')).map(copy => copy.selected));
+      exact(await readSqlFederation({ page }, record, providers));
+      return { providers, typedCqlCopies: 2, sqlCopies: 2 };
     }
 
     async function verifyVisibleRouting(owner, visitor, prepared = null) {
@@ -574,6 +601,8 @@ async function run(tls) {
             replicas: replicaProviders, exactReplicaRows: 3, foreignPrivateRows: 0,
             visibleRouting: await verifyVisibleRouting(owner, visitor) };
         }
+        if (process.env.OASIS_SANDBOX_BROWSER_NATIVE_GUID_FEDERATION === 'true')
+          nativeGuidFederation = await verifyNativeGuidFederation(owner);
         for (const profile of publicProfiles) {
           const before = observedPosts['/api/data/save-holon'];
           let stage = 'native';
@@ -610,7 +639,7 @@ async function run(tls) {
     if (!publicFailures.length) assert.deepEqual(observedPosts, expectedPosts);
     process.stdout.write(JSON.stringify({ originalOwnerRenderedPrivateRow: true, pairedPhysicalCopies: 3,
       replicaProviders, sqliteReadinessRetries, foreignPrivateRows: 0, sandboxSessionsRevoked: 2,
-      publicSources, ...(privateUrbit ? { privateUrbit } : {}), ...(coreStorage ? { coreStorage } : {}),
+      publicSources, ...(nativeGuidFederation ? { nativeGuidFederation } : {}), ...(privateUrbit ? { privateUrbit } : {}), ...(coreStorage ? { coreStorage } : {}),
       failedPublicSources: publicFailures, failedPublicStages, failedPublicQueries,
       cohort: { ownerAvatarId: owner.avatarId, visitorAvatarId: visitorId, recordId: id, version } }) + '\n');
     if (publicFailures.length) {
