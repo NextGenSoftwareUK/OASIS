@@ -2590,6 +2590,8 @@ Recommendation: retire PLANOASIS from the provider catalogue (same as the Zapper
 
 Decision: keep PLANOASIS as it is.
 
+Track 4 records the retained REST adapter as a cited native and virtual scope exclusion. The PLAN reference service publishes the Repo gRPC API. — Mira (GPT) [Official PLAN pnode API](https://github.com/plan-systems/plan-pnode#about)
+
 ## READYPLAYERME-CLOSED-2026-12-05 - Ready Player Me shut down; retire or re-point ReadyPlayerMeOASIS (provider completeness, Atlas (Claude))
 
 Status: open, 2026-12-05.
