@@ -501,9 +501,27 @@ async function run(tls) {
           const visitorState = await visitorFaults.json();
           assert.equal(visitorState.isError, false);
           assert.deepEqual(visitorState.result, {}, 'A demo fault crossed browser sessions');
+          const read = page.waitForResponse(reply => new URL(reply.url()).pathname === '/api/data/load-holon'
+            && reply.request().method() === 'POST');
           await page.locator('#fo-load').click();
+          const loaded = await read;
+          const result = (await loaded.json().catch(() => null))?.result;
+          const route = JSON.parse(result?.metaData?.hyperDriveRoute || 'null');
+          const observed = {
+            status: loaded.status(),
+            requested: route?.RequestedProvider,
+            initial: route?.InitialProvider,
+            served: route?.ServingProvider,
+            succeeded: route?.Succeeded,
+            errorCode: result?.errorCode,
+          };
+          assert.equal(loaded.request().postDataJSON().providerType, provider);
+          assert.equal(loaded.status(), 200, JSON.stringify(observed));
+          assert.equal(route?.InitialProvider, provider, JSON.stringify(observed));
+          assert.ok(routingProviders.includes(route?.ServingProvider) && route.ServingProvider !== provider,
+            JSON.stringify(observed));
           await page.locator('#fo-trace').getByText(new RegExp('Failover happened:.*' + provider + ' refused')).waitFor();
-          assert.match(await page.locator('#fo-load-note').textContent(), new RegExp('Loaded "' + demoName + '"'));
+          assert.ok((await page.locator('#fo-load-note').textContent()).includes('Loaded "' + demoName + '"'));
           failoverSources.push(provider);
         } finally {
           await page.locator('#fo-online').click();
