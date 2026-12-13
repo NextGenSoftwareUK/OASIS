@@ -3,6 +3,9 @@ name: Privy live users
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   privy:
     runs-on: ubuntu-24.04

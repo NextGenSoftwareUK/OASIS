@@ -32,7 +32,7 @@ namespace NextGenSoftware.OASIS.API.Providers.HolonymOASIS;
 public sealed class HolonymAttestationQuerySource : KeyValueStorageProviderBase,
     ICosmicQueryStorageProvider, ICosmicReadOnlyQueryActivation, IDisposable
 {
-    private const string Source = "human-id/sign/optimism/schema-1";
+    internal const string Source = "human-id/sign/optimism/schema-1";
     public const string SchemaId = "onchain_evm_10_0x1";
     public const string Attester = "0xb1f50c6c34c72346b1229e5c80587d0d659556fd";
     public static IReadOnlyList<string> ReviewedIds { get; } = Array.AsReadOnly(new[] {
@@ -87,12 +87,12 @@ public sealed class HolonymAttestationQuerySource : KeyValueStorageProviderBase,
 
     public void Dispose() { IsProviderActivated = false; backend.Dispose(); }
 
-    private static bool IsNativeId(string? value) => value != null && Regex.IsMatch(value,
+    internal static bool IsNativeId(string? value) => value != null && Regex.IsMatch(value,
         "^onchain_evm_10_0x[1-9a-f][0-9a-f]{0,63}$", RegexOptions.CultureInvariant);
 
-    private sealed class RegistryBackend : IKeyValueBackend, IDisposable
+    internal sealed class RegistryBackend : IKeyValueBackend, IDisposable
     {
-        private static readonly Uri Endpoint = new("https://mainnet-rpc.sign.global/api/index/attestations/");
+        internal static readonly Uri Endpoint = new("https://mainnet-rpc.sign.global/api/index/attestations/");
         private readonly Guid owner;
         private readonly Dictionary<Guid, string> attestations;
         private readonly HttpClient client;
@@ -107,19 +107,36 @@ public sealed class HolonymAttestationQuerySource : KeyValueStorageProviderBase,
                 throw new ArgumentException("One to eight distinct explicit native attestation IDs are required.");
             attestations = selected.ToDictionary(id => LogicalId(owner, id));
             this.owner = owner; Probe = LogicalId(owner, selected[0]);
-            if (handler is null)
-            {
-                var guarded = (SocketsHttpHandler)NativeConnectionGuard.CreateGuardedHttpHandler();
-                guarded.AllowAutoRedirect = false; guarded.UseProxy = NativeConnectionGuard.AllowPrivate; guarded.UseCookies = false;
-                handler = guarded;
-            }
-            client = new HttpClient(handler);
+            client = CreateReadClient(handler);
         }
 
         public async Task<string> ReadAsync(Guid id, CancellationToken token)
         {
             if (!attestations.TryGetValue(id, out var key))
                 throw new InvalidDataException("The ID is outside the configured Human ID catalogue.");
+            var record = await ReadNativeRecordAsync(client, key, token);
+            var mapped = NativeRecordHolonMapper.CreateHolon(owner, PType.HolonymOASIS,
+                record, NativeDataMapping.ForSource(Source));
+            if (mapped.IsError) throw new InvalidDataException(mapped.ErrorCode);
+            var holon = mapped.Result; holon.CreatedByAvatarId = owner; holon.IsPublic = true;
+            holon.IsActive = true; holon.Children = Array.Empty<IHolon>();
+            holon.ProviderUniqueStorageKey[PType.HolonymOASIS] = key;
+            return StoredRecordJson.Serialize<IHolon>(holon);
+        }
+
+        internal static HttpClient CreateReadClient(HttpMessageHandler? handler = null)
+        {
+            if (handler is null)
+            {
+                var guarded = (SocketsHttpHandler)NativeConnectionGuard.CreateGuardedHttpHandler();
+                guarded.AllowAutoRedirect = false; guarded.UseProxy = NativeConnectionGuard.AllowPrivate; guarded.UseCookies = false;
+                handler = guarded;
+            }
+            return new HttpClient(handler);
+        }
+
+        internal static async Task<NativeRecord> ReadNativeRecordAsync(HttpClient client, string key, CancellationToken token)
+        {
             using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(Endpoint, key));
             request.Headers.Accept.ParseAdd("application/json");
             request.Headers.UserAgent.ParseAdd("OASISAPI/1.0");
@@ -182,13 +199,7 @@ public sealed class HolonymAttestationQuerySource : KeyValueStorageProviderBase,
             };
             // syncAt/lastSyncAt/extra are index maintenance fields, not the
             // attestation. Never turn moving cursors into snapshot contents.
-            var mapped = NativeRecordHolonMapper.CreateHolon(owner, PType.HolonymOASIS,
-                new NativeRecord(Source, key, fields), NativeDataMapping.ForSource(Source));
-            if (mapped.IsError) throw new InvalidDataException(mapped.ErrorCode);
-            var holon = mapped.Result; holon.CreatedByAvatarId = owner; holon.IsPublic = true;
-            holon.IsActive = true; holon.Children = Array.Empty<IHolon>();
-            holon.ProviderUniqueStorageKey[PType.HolonymOASIS] = key;
-            return StoredRecordJson.Serialize<IHolon>(holon);
+            return new NativeRecord(Source, key, fields);
         }
 
         private static string Decimal(JsonElement element)

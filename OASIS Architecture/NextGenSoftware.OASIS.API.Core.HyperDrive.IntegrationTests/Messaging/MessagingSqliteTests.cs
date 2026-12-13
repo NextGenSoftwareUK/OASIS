@@ -11,6 +11,16 @@ namespace NextGenSoftware.OASIS.API.Core.HyperDrive.IntegrationTests.Messaging;
 /// instance per provider type per process, so the provider cannot be recreated per test. Every test uses fresh
 /// avatar ids, so tests stay isolated.
 /// </summary>
+/// <summary>
+/// Every messaging test class shares one store. Each fixture registers its own SQLite provider in the process-wide
+/// registry, which refuses a second instance, so two classes must never hold separate fixtures.
+/// </summary>
+[CollectionDefinition(Name)]
+public sealed class MessagingStoreCollection : ICollectionFixture<MessagingStoreFixture>
+{
+    public const string Name = "Messaging SQLite store";
+}
+
 public sealed class MessagingStoreFixture : IAsyncLifetime
 {
     private DirectoryInfo _directory = null!;
@@ -60,7 +70,8 @@ public sealed class MessagingStoreFixture : IAsyncLifetime
     }
 }
 
-public sealed partial class MessagingSqliteTests : IClassFixture<MessagingStoreFixture>
+[Collection(MessagingStoreCollection.Name)]
+public sealed partial class MessagingSqliteTests
 {
     private readonly MessagingManager _messaging;
     private readonly HolonManager _holons;

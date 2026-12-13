@@ -170,6 +170,7 @@ public sealed class CometBftNativeTransactionReader(ProviderType provider) : INa
             ProviderType.CosmosBlockChainOASIS => "cosmoshub-4",
             ProviderType.CelestiaOASIS => "celestia",
             ProviderType.AkashOASIS => "akashnet-2",
+            ProviderType.AxelarOASIS => "axelar-dojo-1",
             _ => throw new NativeConnectionRefusedException("Select Cosmos Hub or Celestia.")
         };
         if (chain != expectedChain)

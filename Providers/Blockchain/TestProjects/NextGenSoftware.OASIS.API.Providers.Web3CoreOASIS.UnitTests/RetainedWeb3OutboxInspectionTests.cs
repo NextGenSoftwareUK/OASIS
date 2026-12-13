@@ -11,6 +11,7 @@ namespace NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS.UnitTests;
 public class RetainedWeb3OutboxInspectionTests
 {
     [TestMethod]
+    [TestCategory("RequiresSetting")]
     public async Task InspectOriginalSqlitePrecommitFaultWithoutMutation()
     {
         var uri=Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI");

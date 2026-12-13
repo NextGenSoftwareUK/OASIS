@@ -23,8 +23,7 @@ namespace NextGenSoftware.OASIS.API.Providers.AlchemyOASIS;
 public sealed class AlchemyPublicNftQuerySource : OASISProvider, ICosmicQueryStorageProvider,
     ICosmicReadOnlyQueryActivation, IDisposable
 {
-    // Alchemy documents this demo route in its NFT API quickstart.
-    private const string Endpoint = "https://eth-mainnet.g.alchemy.com/nft/v3/demo/getNFTMetadata";
+    internal const string Origin = "https://eth-mainnet.g.alchemy.com";
     private const string Contract = "0xe785e82358879f061bc3dcac6f0444462d4b5330";
     private readonly HttpClient client = new(NativeConnectionGuard.CreateGuardedHttpHandler())
     {
@@ -53,15 +52,8 @@ public sealed class AlchemyPublicNftQuerySource : OASISProvider, ICosmicQuerySto
     private async Task<string> ReadAsync(Guid key, CancellationToken cancellationToken)
     {
         var tokenId = tokens[key].ToString(CultureInfo.InvariantCulture);
-        var uri = $"{Endpoint}?contractAddress={Contract}&tokenId={tokenId}&tokenType=ERC721&refreshCache=false&tokenUriTimeoutInMs=1";
-        using var response = await client.GetAsync(uri, cancellationToken);
-        response.EnsureSuccessStatusCode();
-        using var document = JsonDocument.Parse(await response.Content.ReadAsStreamAsync(cancellationToken));
-        var token = document.RootElement;
-        var contract = token.GetProperty("contract");
-        if (token.GetProperty("tokenId").GetString() != tokenId || token.GetProperty("tokenType").GetString() != "ERC721" ||
-            !string.Equals(contract.GetProperty("address").GetString(), Contract, StringComparison.OrdinalIgnoreCase) ||
-            contract.GetProperty("symbol").GetString() != "WOW")
+        var token = await ReadMetadataAsync(client, "demo", Contract, tokenId, cacheOnly: false, cancellationToken);
+        if (token.GetProperty("contract").GetProperty("symbol").GetString() != "WOW")
             throw new InvalidDataException("The Alchemy NFT API returned a token outside the reviewed catalogue.");
         var holon = new Holon
         {
@@ -74,6 +66,23 @@ public sealed class AlchemyPublicNftQuerySource : OASISProvider, ICosmicQuerySto
         holon.MetaData["AlchemyNftTokenType"] = "ERC721";
         holon.MetaData["AlchemyNftSymbol"] = "WOW";
         return StoredRecordJson.Serialize<IHolon>(holon);
+    }
+
+    internal static async Task<JsonElement> ReadMetadataAsync(HttpClient client, string apiKey, string contractAddress,
+        string tokenId, bool cacheOnly, CancellationToken cancellationToken)
+    {
+        var timeout = cacheOnly ? "0" : "1";
+        var uri = $"{Origin}/nft/v3/{apiKey}/getNFTMetadata?contractAddress={contractAddress}&tokenId={tokenId}" +
+            $"&tokenType=ERC721&refreshCache=false&tokenUriTimeoutInMs={timeout}";
+        using var response = await client.GetAsync(uri, cancellationToken);
+        response.EnsureSuccessStatusCode();
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStreamAsync(cancellationToken));
+        var token = document.RootElement;
+        var contract = token.GetProperty("contract");
+        if (token.GetProperty("tokenId").GetString() != tokenId || token.GetProperty("tokenType").GetString() != "ERC721" ||
+            !string.Equals(contract.GetProperty("address").GetString(), contractAddress, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("The Alchemy NFT API returned a different contract or token.");
+        return token.Clone();
     }
 
     public async Task<OASISResult<bool>> ActivateQuerySourceAsync(CancellationToken cancellationToken)

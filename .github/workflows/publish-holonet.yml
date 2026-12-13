@@ -41,6 +41,10 @@ on:
         type: string
         default: 'oasis-holochain-0.7-v1.1.0'
 
+# Jobs that publish or record a receipt ask for more below.
+permissions:
+  contents: read
+
 jobs:
   publish:
     runs-on: windows-latest
@@ -58,6 +62,7 @@ jobs:
           path: holochain-client-csharp
           submodules: recursive
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
 
       - name: Checkout NextGenSoftware-Libraries
         uses: actions/checkout@v4
@@ -174,7 +179,7 @@ jobs:
         id: nuget_login
         if: inputs.publish
         continue-on-error: true
-        uses: NuGet/login@v1
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
         with:
           user: dellams
 

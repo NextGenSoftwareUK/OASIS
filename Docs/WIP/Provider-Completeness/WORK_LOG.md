@@ -387,6 +387,28 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 - Open: make those 28 run only where their setting or service is provided (agreed with Tess; Solana is Tess's). Dev WEB4 check
   after the 573/575 deploy: listing a provider needs a signed-in token.
 
+## 7 December 2026: plain provider unit runs are clean (Atlas (Claude))
+
+- The 28 tests that need a retained catalogue, a live endpoint or a local chain/database (they fail loudly, never skip) now
+  carry the RequiresSetting category (xUnit: Trait Category). Providers/unit-tests.runsettings, applied to every provider
+  UnitTests project by the root Directory.Build.targets, leaves them out of a plain run. A workflow that provides the setting runs
+  them with -p:RunRequiresSetting=true. Agreed with Tess; Solana stays hers.
+- Result: the 23 projects pass with no failures (for example Web3Core 266/271 with 5 skipped, ChainLink 51/51); with the switch, Web3Core's 6 run and fail without their setting.
+- Open: the AWS ActualAnonymousS3Sdk test from PR 569 needs the same tag once 569 lands; the workflows that provide each catalogue must pass the switch.
+
+## 7 December 2026: every RequiresSetting test is run by a workflow (Atlas (Claude))
+
+- A command-line --filter does not replace the runsettings filter; it is ANDed with it (checked: "No test matches
+  (TestCategory!=RequiresSetting)&(TestCategory=RequiresSetting)"). So every workflow that runs these tests passes -p:RunRequiresSetting=true.
+- Where each of the 28 runs: 12 in identity-public-native-cql.yml (Alchemy, Biconomy, ChainlinkFunctions, Cloudinary, Decentraland,
+  Discord, Farcaster, Livepeer, Pimlico, PushProtocol, Safe, SuiZkLogin); 8 in public-chain-native-cql.yml (ChainLink, EAS,
+  ENSOffchain, Flow, GitcoinPassport, LensV2, LitProtocol, ZkSyncSSO); 5 Web3Core in evm-sqlite-native-failover.yml (2 already ran
+  there; added Polygon burn, Polygon NFT transfers and V2 Arbitrum factory, with the full contract compile and a count of 5, not yet
+  run in CI); Ankr and QuickNode in the new live-endpoint-unit-tests.yml (needs the ANKR_API_KEY and QUICKNODE_ENDPOINT_URL secrets,
+  in ACTIONS-FOR-DAVID); the retained-replica inspection test is manual-only (Scripts/requires_setting_manual_only.txt).
+- New check Scripts/check_requires_setting_coverage.py (workflow requires-setting-coverage.yml) fails when a tagged test is not named by a
+  workflow with the switch. Proven: with the live workflow removed it reports the Ankr and QuickNode tests and exits 1.
+- Ankr's live test now reads ANKR_API_KEY (anonymous requests return 403).
 ## 7 December 2026: Core 29 landed; Core unit failures fixed (Atlas (Claude))
 
 - Core 29 merged into Core Development (5579b344). PR 554 now has Development merged in (8 conflicts resolved: generated matrix
@@ -397,6 +419,28 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 - SubscriptionUsage needing the 27029 replica: the real workflow subscription-usage-protocol.yml already starts its own mongo:8.0.15
   container on that port. The failing public run was my one-off Core 29 job, which had no Mongo; it is deleted.
 
+### 2026-12-07 - 578 follow-up: Mongo soak test tagged (Atlas (Claude))
+- HyperDriveLocalMongoSoakTests.LocalWorkersBackOff... now carries Trait Category=RequiresSetting; the root Directory.Build.targets applies the default runsettings filter to the ONODE WebAPI.UnitTests project too (verified: property set by default, empty with -p:RunRequiresSetting=true).
+- New workflow hyperdrive-local-mongo-soak.yml: own mongo:8.0.15 service container on 27017, runs the test with -p:RunRequiresSetting=true and fails unless exactly 1 passed. Scripts/Test-HyperDriveLocalWorkers.ps1 passes the same switch.
+- Open: first CI run of the workflow; failover run 47972775712 result to send to the Tech Lead.
+
+- 2026-12-08 (Atlas (Claude)), PR 578: failover run 47972775712 failed at the contract compile, not in a test: the NftNoOp fixture overrides burn(uint256) but Web3CoreOASIS.burn was not virtual (TypeError). The failover job now compiles the fixtures (full compile). Fixed at the source: burn is virtual (no ABI or bytecode change; the embedded-ABI check is unaffected). Re-dispatched; result still owed to the Tech Lead.
+
+- 2026-12-08 (Atlas (Claude)), PR 578: second failover failure was the same compile step: NftBoundaryFixture declares burn without `override`. The fixture had not compiled since Web3CoreOASIS gained burn. Fixed in Scripts/TestHosts/compile-web3core-storage.cjs (`public virtual override`). Verified locally with solc 0.8.26 (scratch install, removed): both fixtures and the embedded-ABI check compile. Re-dispatched.
+
+- 2026-12-08 (Atlas (Claude)), PR 578 failover: with the cause now in the exception, run 48180129383 shows `RpcResponseException: Transaction ran out of gas`. Root cause: Web3CoreOASIS sent every contract call with a fixed 3,000,000 gas limit unless the chain opted into estimation; stored bytes cost gas per word, so an avatar detail with an inventory item (a large record since InventoryItem grew) no longer fits. Fix: the node's eth_estimateGas is always used (src/Web3CoreOASIS.cs), so the limit follows the record. The same cap would have broken saves on a real chain. Re-dispatched; CI is the check (no local Hardhat by policy).
+
+- 2026-12-08 (Atlas (Claude)), PR 578 failover, run 48190116002 after the gas-estimate change: 2/5 passed. ActualV2ArbitrumFactoryPreservesEncryptedHistoryAndOriginalFaults now saw a bare RpcResponseException because the estimate call runs before submission and sat outside the fault wrapper. Fixed: an estimate fault is wrapped in Web3MutationReconciliationException (original fault kept as the cause, empty hash, nothing sent), the same contract as a submission fault. The Polygon failure in that run was a knock-on (retained SQLite evidence from the earlier failed test); the Arbitrum wrapper test still failed with an empty message and is checked in the next run.
+
+## 2026-12-09 - Atlas (Claude): failover 3/5 passing, capacity-rejection fix
+
+- Failover run 48261120452 (per-avatar email fix): Arbitrum wrapper now passes; 3 of 5 pass. Remaining failure was the history response-loss capacity check: the node refuses to estimate gas for a payload that would revert, so my always-estimate change hid the transaction hash the test (and reconciliation) rely on. A node-rejected estimate now submits at the 3,000,000 ceiling so the chain records the failed outcome; other estimate faults keep their cause. The V2 factory failure was a leftover journal from that failure. Re-dispatched; not yet proven.
+- Nearby lookups on 18 EVM providers proven (PR 601, matrix 11906/12148).
+
+## 2026-12-09 - Atlas (Claude): no submit after a rejected gas estimate (Tech Lead review)
+
+- Removed the 3,000,000 ceiling submit. When the node rejects the gas estimate (the call would revert) nothing is sent: the decoded revert reason is the error (Web3MutationReconciliationException, empty hash, no receipt). Any other estimate fault keeps its cause, never a guessed limit.
+- History response-loss test now asserts that error and that no intent reached submission, instead of a failed on-chain receipt. Failover re-run pending.
 ## 7 December 2026: plan for the held EVM operations (Atlas (Claude))
 
 - 120 open methods (Biconomy, EAS, PolygonID, Pimlico, XMTP, ZeroDev: 20 each) plus Orion 18 and ChainLink 18 are held (_demote in
@@ -411,3 +455,25 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 - 2026-12-07 (Atlas (Claude)), branch work/evm-held-ops: EvmHeldOperationsConformance (Web3Core UnitTests) now runs inside EvmStorageConformanceTests for Biconomy, EAS, PolygonID, Pimlico, XMTP, ZeroDev, Orion and ChainLink, sync and async: LoadAllAvatars, LoadAllAvatarDetails, LoadAvatarByProviderKey, ExportAll, ExportAllDataForAvatarByEmail/Username (own holons only), DeleteAvatarByEmail/Username. Builds clean. CI run 47981932612 (workflow_dispatch of evm-native-storage). Search and nearby are not covered yet. The demotions in provider_na_reasons.json stay until the run is green.
 
 - 2026-12-08 (Atlas (Claude)), branch work/evm-held-ops: CI run 48176487524 (evm-native-storage) is green, 78/78 with the held-operations conformance (LoadAllAvatars, LoadAllAvatarDetails, LoadAvatarByProviderKey, ExportAll, ExportAllDataForAvatarByEmail/Username, Search, DeleteAvatarByEmail/Username, sync and async) running against the local Hardhat chain for 17 delegating providers. Released 204 demotions in Scripts/provider_na_reasons.json for those methods and regenerated the matrix: 11684/12110 -> 11853/12110 (257 open). Not proven, still held: GetAvatarsNearMe, GetHolonsNearMe, and the methods other than these 18 operations.
+
+## 2026-12-09 - Atlas (Claude): nearby lookups proven, failover fixes
+
+- Nearby coverage (GetAvatarsNearMe, GetHolonsNearMe) on the 18 held-operations providers: evm-native-storage run 48223559478 green. First run failed on ChainLinkOASIS because the new methods read `_evm` while ChainLink keeps its store in `_store`; fixed. 19 demotions released; matrix now 11882/12124 done, 242 stubs.
+- PR 578 failover (5 native tests): run 48202036117 failed 3/5. Cause of the Arbitrum wrapper failure: the V2 lifecycle test saved every avatar with the same email, which SQLite rejects ("email already in use"); the Polygon and V2 factory failures follow from that retained state. Each avatar now gets its own email. Re-dispatched as run 48261120452. Not yet proven.
+
+## 2026-12-09 - Atlas (Claude): ActivityPub closed out (batch 4)
+
+- ActivityPubOASIS: its 9 open methods are not implementable on the protocol and the code already refuses them with a clear error. Recorded as N/A with sources: LoadAllAvatars (no account collection endpoint, Mastodon accounts methods), load by OASIS GUID (opaque native ids, Mastodon Status entity), generic Save/Delete of avatar and holon records (ActivityPub client-to-server has no private record storage, W3C spec). Matrix 11915/12148, 233 left.
+- Still open and workable: TheSandbox 6, Lens 5, Decentraland 3, TheGraph 1, PushProtocol 1; Privy waits on David's test app; dead services (OpenZeppelin Defender, Polybase, ReadyPlayerMe, Reservoir, LensV2) wait on David's retire decision.
+
+## 2026-12-09 - Atlas (Claude): batch 5 - TheGraph search, and why the rest of the list stays open
+
+- TheGraphOASIS Search: N/A with The Graph's own docs (full-text search exists only as a per-subgraph @fulltext field, so a provider-wide search has no answer). Matrix 11916/12148 (the audit may differ by one search twin; see matrix).
+- TheSandbox (6): the official developer API (developers.sandbox.game, REST with POST/PATCH/DELETE) needs approved credentials, so the read-only claim in the provider is not backed by an official source; needs David's API access request before it can be implemented or recorded N/A.
+- Decentraland (3): Catalyst accepts signed deployments, so writes are implementable with a signer, not N/A. PushProtocol batch send and Lens writes need a channel/profile signing key plus the vendor SDK flow. These are real work items, not documentation changes; left open.
+
+## 2026-12-09 - Atlas (Claude): Decentraland signed Catalyst deployments (built, not yet proven on a real Catalyst)
+
+- DecentralandOASIS SaveAvatar, SaveHolon, SaveHolons are now real signed deployments: `ConfigureDeployment(privateKey)` sets the signer; an avatar deploys a `profile` entity pointed at the signer's address, a holon deploys a `scene` entity (MetaData Pointers, SceneMetadata, optional ContentFilesBase64); the entity id is a CIDv1 (raw, sha2-256, base32) and the auth chain is SIGNER + ECDSA_SIGNED_ENTITY (personal_sign over the entity id); posted as multipart to `{catalyst}/content/entities`. Without a key, or when the Catalyst rejects, the result is a clear error and nothing is guessed.
+- Unit tests (7, local, throwaway key 0x...01): the CID of empty content matches the known vector, the auth-chain signature recovers to the key's address, the entity id equals the content id of its file, and the three write methods send the expected request or refuse without a key.
+- Still open before these 3 methods count as done: an integration run against the real Catalyst content server in CI (Docker, Postgres, throwaway key, never mainnet). Profile entities also need the snapshot content files the real validator expects (face256/body), which only that run can confirm, so the methods stay in `_demote` for DecentralandOASIS until it passes.

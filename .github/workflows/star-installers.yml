@@ -28,8 +28,10 @@ on:
     branches: [Development, master]
     paths: [.github/workflows/star-installers.yml]
 
+# Least privilege: the build jobs run third-party installers (Chocolatey, RubyGems) with a read-only token
+# and hand their output over as artifacts. Only the attach job writes, to upload them to the release.
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: star-installers-${{ inputs.version || github.ref }}
@@ -49,12 +51,19 @@ jobs:
     steps:
       - id: v
         shell: bash
+        env:
+          REQUESTED_VERSION: ${{ inputs.version }}
         run: |
           set -euo pipefail
-          v='${{ inputs.version }}'
+          v="$REQUESTED_VERSION"
+          if [ -n "$v" ] && [[ ! "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "version must be a stable X.Y.Z version" >&2
+            exit 1
+          fi
           if [ -z "$v" ]; then
             tag=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --exclude-drafts --exclude-pre-releases --json tagName --jq '[.[] | select(.tagName | startswith("STAR-ODK-Runtime"))][0].tagName')
             v="${tag##*-v}"
+            [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "The latest STAR ODK Runtime release has no X.Y.Z version" >&2; exit 1; }
           fi
           tag="STAR-ODK-Runtime-v$v"
           gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json tagName > /dev/null
@@ -72,6 +81,7 @@ jobs:
           repository: NextGenSoftwareUK/STAR-ODK
           ref: ${{ env.STAR_ODK_REF }}
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
           path: star
       - name: Get the win-x64 release build
         shell: pwsh
@@ -89,12 +99,16 @@ jobs:
           if (-not $iscc) { throw 'Inno Setup was not installed' }
           & $iscc "/DMyAppVersion=${{ needs.plan.outputs.version }}" 'star/NextGenSoftware.OASIS.STAR.CLI/installers/windows/star-cli.iss'
           if ($LASTEXITCODE -ne 0) { throw 'Inno Setup failed' }
-      - name: Attach to the release
+      - name: Check the installer was produced
         shell: pwsh
         run: |
-          $files = Get-ChildItem 'star/NextGenSoftware.OASIS.STAR.CLI/publish/installers/*.exe'
-          if (-not $files) { throw 'No installer was produced' }
-          gh release upload '${{ needs.plan.outputs.tag }}' $files.FullName --repo $env:GITHUB_REPOSITORY --clobber
+          if (-not (Get-ChildItem 'star/NextGenSoftware.OASIS.STAR.CLI/publish/installers/*.exe')) { throw 'No installer was produced' }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: star-installers-win-x64
+          path: star/NextGenSoftware.OASIS.STAR.CLI/publish/installers/*.exe
+          if-no-files-found: error
+          retention-days: 3
 
   macos:
     needs: plan
@@ -112,6 +126,7 @@ jobs:
           repository: NextGenSoftwareUK/STAR-ODK
           ref: ${{ env.STAR_ODK_REF }}
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
           path: star
       - name: Get the ${{ matrix.rid }} release build
         shell: bash
@@ -130,14 +145,21 @@ jobs:
           VERSION: ${{ needs.plan.outputs.version }}
           OASIS_SCRIPT_NO_PAUSE: '1'
         run: bash star/NextGenSoftware.OASIS.STAR.CLI/installers/macos/build-installer.sh '${{ matrix.rid }}'
-      - name: Attach to the release
+      - name: Check an installer was produced
         shell: bash
         run: |
           set -euo pipefail
           shopt -s nullglob
           files=(star/NextGenSoftware.OASIS.STAR.CLI/publish/installers/*.pkg star/NextGenSoftware.OASIS.STAR.CLI/publish/installers/*.dmg)
           [ ${#files[@]} -gt 0 ] || { echo 'No installer was produced'; exit 1; }
-          gh release upload '${{ needs.plan.outputs.tag }}' "${files[@]}" --repo "$GITHUB_REPOSITORY" --clobber
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: star-installers-${{ matrix.rid }}
+          path: |
+            star/NextGenSoftware.OASIS.STAR.CLI/publish/installers/*.pkg
+            star/NextGenSoftware.OASIS.STAR.CLI/publish/installers/*.dmg
+          if-no-files-found: error
+          retention-days: 3
 
   linux:
     needs: plan
@@ -153,6 +175,7 @@ jobs:
           repository: NextGenSoftwareUK/STAR-ODK
           ref: ${{ env.STAR_ODK_REF }}
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
           path: star
       - name: Install fpm (for .deb and .rpm)
         shell: bash
@@ -178,7 +201,7 @@ jobs:
           SKIP_PUBLISH: '1'
           OASIS_SCRIPT_NO_PAUSE: '1'
         run: bash star/NextGenSoftware.OASIS.STAR.CLI/installers/linux/build-installer.sh '${{ matrix.rid }}'
-      - name: Attach to the release
+      - name: Check an installer was produced
         shell: bash
         run: |
           set -euo pipefail
@@ -186,4 +209,37 @@ jobs:
           out=star/NextGenSoftware.OASIS.STAR.CLI/publish/installers
           files=("$out"/*.tar.gz "$out"/*.deb "$out"/*.rpm)
           [ ${#files[@]} -gt 0 ] || { echo 'No installer was produced'; exit 1; }
-          gh release upload '${{ needs.plan.outputs.tag }}' "${files[@]}" --repo "$GITHUB_REPOSITORY" --clobber
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: star-installers-${{ matrix.rid }}
+          path: |
+            star/NextGenSoftware.OASIS.STAR.CLI/publish/installers/*.tar.gz
+            star/NextGenSoftware.OASIS.STAR.CLI/publish/installers/*.deb
+            star/NextGenSoftware.OASIS.STAR.CLI/publish/installers/*.rpm
+          if-no-files-found: error
+          retention-days: 3
+
+  attach:
+    # Uploads whatever the platform jobs produced, even when one platform failed (the run still fails).
+    needs: [plan, windows, macos, linux]
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: star-installers-*
+          merge-multiple: true
+          path: installers
+      - name: Attach to the release
+        shell: bash
+        env:
+          TAG: ${{ needs.plan.outputs.tag }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          files=(installers/*)
+          [ ${#files[@]} -gt 0 ] || { echo 'No installer was produced'; exit 1; }
+          gh release upload "$TAG" "${files[@]}" --repo "$GITHUB_REPOSITORY" --clobber

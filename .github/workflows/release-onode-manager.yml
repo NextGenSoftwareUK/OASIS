@@ -20,8 +20,9 @@ on:
         type: string
         default: '0.0.1'
 
+# Least privilege: only the release job (below) writes, to create the GitHub Release and upload its assets.
 permissions:
-  contents: write   # needed to create GitHub Releases and upload assets
+  contents: read
 
 env:
   DOTNET_VERSION: '10.0.x'
@@ -72,6 +73,7 @@ jobs:
           ref: ${{ steps.onode-manager-source.outputs.sha }}
           path: OASIS/ONODE/ONODEManager
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
       - name: Checkout NextGenSoftware-Libraries
         uses: actions/checkout@v7
         with:
@@ -127,6 +129,7 @@ jobs:
           ref: ${{ steps.onode-manager-source.outputs.sha }}
           path: OASIS/ONODE/ONODEManager
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
       - name: Checkout NextGenSoftware-Libraries
         uses: actions/checkout@v7
         with:
@@ -234,6 +237,7 @@ jobs:
           ref: ${{ steps.onode-manager-source.outputs.sha }}
           path: OASIS/ONODE/ONODEManager
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
       - name: Checkout NextGenSoftware-Libraries
         uses: actions/checkout@v7
         with:
@@ -362,6 +366,7 @@ jobs:
           ref: ${{ steps.onode-manager-source.outputs.sha }}
           path: OASIS/ONODE/ONODEManager
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
       - name: Checkout NextGenSoftware-Libraries
         uses: actions/checkout@v7
         with:
@@ -439,6 +444,8 @@ jobs:
     if: inputs.publish
     needs: [prepare, build-windows, build-macos, build-linux]
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Download all artifacts
         uses: actions/download-artifact@v7
@@ -463,9 +470,10 @@ jobs:
           done > ONODE-Service-SHA256SUMS
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
-          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          # The release is in this repository, so GITHUB_TOKEN (contents: write on this job) is enough; the
+          # private-repo PAT is never handed to this third-party action.
           tag_name: ${{ needs.prepare.outputs.release_tag }}
           name: "ONODE Manager v${{ needs.prepare.outputs.package_version }}"
           body: |

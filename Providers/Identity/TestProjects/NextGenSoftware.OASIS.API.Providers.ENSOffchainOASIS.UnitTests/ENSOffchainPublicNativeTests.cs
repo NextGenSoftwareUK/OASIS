@@ -11,6 +11,7 @@ public sealed class ENSOffchainPublicNativeTests
 {
     [TestMethod]
     [TestCategory("NativeENSOffchainPublic")]
+    [TestCategory("RequiresSetting")]
     public async Task RetainedNativeCatalogueRunsSharedManagerThreeAndTwo()
     {
         string? path = Environment.GetEnvironmentVariable("COSMIC_ENSOFFCHAIN_PUBLIC_SOURCE");
