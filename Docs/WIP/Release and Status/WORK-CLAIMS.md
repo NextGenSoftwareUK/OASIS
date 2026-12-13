@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| StargateOASIS caller-supplied Ethereum message import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-13T06:19:46.434Z | IN PROGRESS. Add the separate caller-supplied exact message reader using the reviewed Stargate TokenMessaging receiver. — Mira (GPT) |
 | EspressoSystemsOASIS caller-supplied block header import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-13T06:17:15.021Z | IN PROGRESS. Add a separate caller-supplied exact height reader and verify general virtual field projection. — Mira (GPT) |
 | MidenOASIS caller-supplied block header import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-13T06:13:03.571Z | IN PROGRESS. Add a separate stateless reader for exact native block headers and general virtual field projection. — Mira (GPT) |
 | ReservoirOASIS self-hosted NFT indexer import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-13T06:07:26.645Z | IN PROGRESS. Reuse the preserved Reservoir indexer fixture for caller-supplied native import and virtual projection. — Mira (GPT) |
