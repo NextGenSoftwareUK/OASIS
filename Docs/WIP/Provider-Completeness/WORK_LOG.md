@@ -485,3 +485,20 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 
 - 2026-12-13 Celestia (popular-providers run 49111990553): the message is now visible. The Celestia node itself returns `blob.GetAll failed: {"code":1,"message":"sequence length 459 is greater than the number of bytes in the sequence 458"}` while the first avatar save scans heights. That is a node-side share-parsing error, not the provider's decoding; the provider must not retry around it. Next step: find which height and which celestia-node digest the fixture pins (start-celestia.sh), and check that node version's blob service for this error; open an issue upstream with the height. Still open.
 - 2026-12-13 S3: aws-s3-public-metadata.yml run 49125649613 green; PR opened.
+
+## 2026-12-13 - Atlas (Claude): Celestia node error, report text for David to file upstream
+
+Evidence (popular-providers run 49111990553, Development, 13 Dec 2026): the Celestia fixture (`start-celestia.sh`) pins celestia-app v5.0.10 (`ghcr.io/celestiaorg/celestia-app@sha256:1d8ba66155f3a920f21551442969b9e814c96a2605e9898c83ed544499213d2c`) and celestia-node v0.26.4 bridge (`ghcr.io/celestiaorg/celestia-node@sha256:ad6d8d7ea8705139e695ecb90c2c3ab035ae7e89f3748fbc7b6160c1057c4615`), a private chain with 1 s blocks. During the first avatar save the provider scans heights 169-184 with `blob.GetAll(height, [namespace])`. The node logged "requesting blob" for every height and "retrieved blobs total 1" for heights 170, 173, 176, 179 and 182 (one blob each). Height 179 was requested twice and answered successfully once; the other request returned the RPC error `{"code":1,"message":"sequence length 459 is greater than the number of bytes in the sequence 458"}`. The block at 179 carried one transaction (the record's PayForBlobs). The same code and chain passed in the eleven surrounding hourly runs, so it is a race inside the node, not a data problem: two concurrent `GetAll` calls for the same height (the provider scans in parallel and the save path also catches up) and one saw a share sequence one byte short.
+
+Issue text to file at https://github.com/celestiaorg/celestia-node/issues (title: "blob.GetAll intermittently returns 'sequence length N is greater than the number of bytes in the sequence N-1' under concurrent requests for the same height"):
+
+```
+celestia-node v0.26.4 (bridge), celestia-app v5.0.10, single-validator devnet, 1 s blocks.
+Calling blob.GetAll(height, [namespace]) concurrently for a range of heights, with the same height requested twice, one request intermittently fails with:
+{"code":1,"message":"sequence length 459 is greater than the number of bytes in the sequence 458"}
+The retried or sibling request for the same height succeeds and returns the 1 blob. Blob data is a ~458-byte JSON record, share_version 1, with signer.
+Expected: both calls return the same blob. Seen about 1 run in 12 of an hourly CI job.
+Node log: blob/service.go:340 "requesting blob" {"height": 179, ...} twice, blob/service.go:283 "retrieved blobs" {"height": 179, "total": 1} once.
+```
+
+Provider side: no retry added (a retry would hide a node bug). Open until upstream responds; if it recurs the provider should serialize GetAll for one height (its scan and the post-submit catch-up overlap on the inclusion height), which is a real invariant (one reader per height) rather than a workaround, and I will make that change if the issue is not confirmed upstream.
