@@ -8,7 +8,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | Caller-supplied native import registration on audited Development baseline | 63/240 | `NativeImportReaders.SupportedTypes` mapped to project names |
 | LocalFile and Litestream provider integration checks | 3/3 | Real JSON and SQLite files, zero skipped |
 | Audited virtual query source coverage in the verified batch | 173/240 | Direct or derived query interfaces and audited inherited adapters. |
-| Caller-supplied native import registrations | 173/240 | Includes Algolia, Reservoir and Fhenix, with live acceptance open. |
+| Caller-supplied native import registrations | 174/240 | Includes Algolia, Reservoir, Fhenix and Civic, with live acceptance open. |
 | Cited exclusions | 14/240 | Two Holochain platform wrappers, two Edge runtime components, a provider template, an inference runtime, two map renderers and the retired Defender, Ready Player Me and Niantic Unity Maps APIs, plus the retired Galadriel L1 and Zapper REST providers and the shared Web3Core EVM client. |
 | Provider-level real-engine checks in these batches | 56/240 | Passing CI receipts at the provider scope below. Earlier receipts are recorded separately below. |
 | Earlier paired engine receipts reconciled | 34/240 | Named engine fixture coverage linked below. |
@@ -211,7 +211,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | ChainflipOASIS | Verified batch | Verified batch | Mira (GPT) |
 | ChainlinkFunctionsOASIS | [Live Ethereum CI 49071450041](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49071450041) for surviving public subscriptions. Mainnet Functions service deprecated June 30, 2026. [Chainlink notice](https://docs.chain.link/chainlink-functions) | Finalized subscription metadata and virtual projection | Mira (GPT) |
 | ChromaOASIS | Yes | Declared | Mira (GPT) |
-| CivicOASIS | Open | Open | Mira (GPT) |
+| CivicOASIS | Live Polygon gateway metadata CI pending | Live projection pending | Mira (GPT) |
 | ClickHouseOASIS | Yes | Declared | Mira (GPT) |
 | CloudflareD1OASIS | Yes | Declared | Mira (GPT) |
 | CloudflareOASIS | Yes | Declared | Mira (GPT) |
