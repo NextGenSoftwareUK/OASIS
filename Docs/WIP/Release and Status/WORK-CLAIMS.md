@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Qualify SQLServerDBOASIS in the live WEB4 HyperDrive browser cohort | Track 9 WEB4 sandbox | local: Sandy (GPT) | work/sandy-track9-sqlserver-routing | 2026-12-13T22:55:46.979Z | IN PROGRESS. Exercise an isolated native SQL Server writer and verify visible replica delivery, failover and serving-provider rotation. Sandy (GPT) |
 | Let WEB4 visitors try HyperDrive on their prepared CQL provider demo copies | Track 9 WEB4 sandbox | local: Sandy (GPT) | work/sandy-track9-prepared-copy-routing | 2026-12-13T22:50:24.418Z | IN PROGRESS. Link an acknowledged owner-scoped snapshot to visible replica, failover and round-robin evidence. Sandy (GPT) |
 | Drive the WEB4 browser routing controls from the issued demo provider cohort | Track 9 WEB4 sandbox | local: Sandy (GPT) | work/sandy-track9-routing-cohort | 2026-12-13T22:47:29.294Z | IN PROGRESS. Surface sandbox-issued storage allowlist and prove a fourth owned provider through the visible controls. Sandy (GPT) |
 | Reconcile native HyperDrive demo eligibility against the Track 9 provider inventory | Track 9 WEB4 sandbox | local: Sandy (GPT) | work/sandy-track9-routing-coverage | 2026-12-13T22:45:29.664Z | IN PROGRESS. Match each inventory source to owned routing operations and existing receipts. Sandy (GPT) |
