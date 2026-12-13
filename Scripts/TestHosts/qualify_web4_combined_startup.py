@@ -7967,6 +7967,11 @@ const limits = () => ({
             failed_queries = proof.pop('failedPublicQueries')
             private_urbit = proof.pop('privateUrbit', None)
             core_storage = proof.pop('coreStorage', None)
+            native_guid_federation = proof.pop('nativeGuidFederation', None)
+            if os.environ.get('OASIS_SANDBOX_BROWSER_NATIVE_GUID_FEDERATION') == 'true':
+                assert native_guid_federation == {'providers': ['LocalFileOASIS', 'ReservoirOASIS'], 'typedCqlCopies': 2, 'sqlCopies': 2}
+            else:
+                assert native_guid_federation is None
             sqlite_readiness_retries = proof.pop('sqliteReadinessRetries')
             assert type(sqlite_readiness_retries) is int and 0 <= sqlite_readiness_retries <= 30 * (2 * len(browser_profiles) + 1)
             assert set(cohort) == {'ownerAvatarId', 'visitorAvatarId', 'recordId', 'version'}
@@ -8035,6 +8040,8 @@ const limits = () => ({
             proof['sqliteReadinessRetries'] = sqlite_readiness_retries
             if core_storage is not None:
                 proof['coreStorage'] = core_storage
+            if native_guid_federation is not None:
+                proof['nativeGuidFederation'] = native_guid_federation
             proof['publicSources'] = public_proof
             proof['failedPublicSources'] = failed_public
             proof['failedPublicStages'] = failed_stages
