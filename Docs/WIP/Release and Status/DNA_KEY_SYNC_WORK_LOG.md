@@ -15,7 +15,7 @@ changed. Rules and tooling: `Docs/Devs/OASIS_DNA_Reference.md`, section "Keeping
 | STAR ODK copies (STARDNA Default, NuGet OAPP template) | 2/2 on STAR ODK branch `work/dna-key-sync` (641e1c5), PR pending |
 | Provider test-project copies (every key; their own extras kept) | 18/18 |
 | `C:\Source\BACKUP` DEV and LIVE (comments kept, dated `.pre-2026-12-08.bak` beside each) | 2/2 |
-| Railway dev WEB4-WEB10 | 0/7: waits for the dev image with the part-joining entrypoint |
+| Railway dev WEB4-WEB10 | 6/7 (WEB5-WEB10, two parts, healthy). WEB4 rolled back to its exact original single part: its sandbox hosts read OASIS_DNA_JSON directly (fixed in OASIS#618) and the hosted-sandbox publish scripts still read and write one value |
 | Railway staging WEB4-WEB10 | 0/7: waits for a release carrying the entrypoint (staging deploys only on release) |
 | Railway production WEB4-WEB10 | 0/7: same as staging |
 | `OASIS_DNA_SYSTEM.json` | not applicable: encrypted system DNA, not JSON by design |
@@ -55,3 +55,23 @@ changed. Rules and tooling: `Docs/Devs/OASIS_DNA_Reference.md`, section "Keeping
 - All 7 dev services run b6d10107df or 1d88828c6c (both contain 6e7c465abb); the WEB7 dev log shows `OASIS_DNA.json written (24976 bytes from 1 part(s))`.
 - Dev dry run: +240/241 keys each, WEB4 26,284 -> 35,020 chars, WEB5-WEB10 24,973 -> 33,886, 2 parts each; no existing value changes.
 - Blocked: the canary write (dev WEB10) was refused by the session's permission check. Nothing was written. Needs David to approve the Railway dev write in this session (ACTIONS-FOR-DAVID DNA-KEY-SYNC-RAILWAY-2026-12-13).
+- David approved the dev write in this session. Wrote all 7 dev services (two parts each; each read back and compared
+  exactly). Pre-change copies were kept in the session scratchpad until verification, then deleted.
+- WEB5-WEB10 dev: each deployment logs `OASIS_DNA.json written (33889 bytes from 2 part(s))` and answers its health route
+  (WEB5 /api/health, WEB6 /v1/health, WEB7-WEB10 /health: all 200). 6/6 healthy.
+- WEB4 dev crash-looped: `Sandbox DNA could not be parsed.` Cause: `Docker/host-sandbox-ipfs.cjs` (and the pouchdb and dapr
+  hosts, plus some ONODE sandbox/conductor code) read `OASIS_DNA_JSON` from the environment and got only part 1. Rolled
+  WEB4 dev back to its exact pre-change single variable (read back identical; a first attempt through a shell pipe
+  garbled one non-ASCII character and was rewritten through Node at once). WEB4 dev healthy again (/api/health 200,
+  `27169 bytes from 1 part(s)`).
+- Fix, OASIS#618: the entrypoints now export the joined DNA as `OASIS_DNA_JSON` and unset the part variables, so every
+  reader in the container sees the whole DNA; `railway_release_gate.py` joins parts read from Railway (`joined_dna`).
+  Tests: `test_docker_entrypoint_dna.py` (all 7 entrypoints, in the dna-key-sync workflow) and the release gate 19/19.
+- Still open for WEB4: the hosted-sandbox publish scripts (`Scripts/Sandbox/`, shared `variables()` / `apply_values` in
+  `Publish-HostedSolidConfiguration.py`) compare and write `OASIS_DNA_JSON` as one value. They belong to the hosted
+  sandbox track; asked the Tech Lead to route it. WEB4 stays single-part (missing the new keys) until then.
+- Master doc conflict (reported by the Messaging session): merging Development into master conflicts in
+  `Docs/Devs/OASIS_DNA_Reference.md`. Development's copy is a superset (it has master's MessagingPush section) and its karma
+  table is the newer deliberate change (e8e9db823e, 6 December). Resolution at release: take Development's copy whole, then
+  run `python3 Scripts/check_dna_key_sync.py --require-submodules` on the release branch. Not pushed to master now: the doc
+  describes the part-joining entrypoint, which master only gets with that release.
