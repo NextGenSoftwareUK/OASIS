@@ -38,6 +38,7 @@ async function run(tls) {
 
   const urbitState = process.env.OASIS_SANDBOX_URBIT_BROWSER_STATE;
   const coreStores = process.env.OASIS_SANDBOX_BROWSER_CORE_STORES === 'true';
+  if (process.env.OASIS_SANDBOX_BROWSER_PREPARED_ROUTING === 'true') assert.deepEqual(publicProfiles.map(row => row.provider), ['LocalFileOASIS']);
   assert.ok(!urbitState || !publicProfiles.length, 'Run the private Urbit browser separately');
   assert.ok(!coreStores || (!urbitState && !publicProfiles.length), 'Run the core stores separately');
   let origin;
@@ -267,7 +268,7 @@ async function run(tls) {
       for (const provider of replicaProviders) {
         assert.deepEqual(copyFacts(await readReplicas(owner, ids, 2, provider)), copies);
       }
-      return { native: [3, 2], paired: [5, 4], copies: ids, replicaProviders };
+      return { native: [3, 2], paired: [5, 4], copies: ids, replicaProviders, copyFacts: copies };
     }
     async function waitForUrbitOwner(owner) {
       const state = await fs.realpath(urbitState);
@@ -430,18 +431,36 @@ async function run(tls) {
       return rows.map(item => item.selected);
     }
 
-    async function verifyVisibleRouting(owner, visitor) {
+    async function verifyVisibleRouting(owner, visitor, prepared = null) {
       const page = owner.page;
-      const demoName = title + ' routing';
       const withLocalFile = process.env.OASIS_SANDBOX_BROWSER_LOCALFILE_ROUTING === 'true';
       const routingProviders = withLocalFile ? [...allProviders, 'LocalFileOASIS'] : allProviders;
-      await page.getByRole('tab', { name: 'Failover & Replication' }).click();
+      let demoName = title + ' routing';
+      if (prepared) {
+        await page.locator('[data-tab="cql"]').click();
+        const direct = page.waitForResponse(reply => new URL(reply.url()).pathname === '/api/data/load-holon'
+          && reply.request().method() === 'POST');
+        await page.getByRole('button', { name: 'TRY HYPERDRIVE ON MY ' + prepared.provider + ' COPY' }).click();
+        const response = await direct;
+        const receipt = await response.json();
+        const id = response.request().postDataJSON().id;
+        const exact = prepared.copies.find(copy => copy.id === id);
+        assert.ok(exact, 'The routing control must use an acknowledged original-owner copy');
+        assert.equal(response.status(), 200);
+        assert.equal(receipt.result.result.id, exact.id);
+        assert.equal(receipt.result.result.name, exact.name);
+        assert.equal(receipt.result.result.createdByAvatarId, owner.avatarId);
+        assert.equal(receipt.result.result.isPublic, false);
+        demoName = exact.name;
+      } else {
+        await page.getByRole('tab', { name: 'Failover & Replication' }).click();
+        await page.locator('#fo-name').fill(demoName);
+        const write = page.waitForResponse(reply => new URL(reply.url()).pathname === '/api/data/save-holon'
+          && reply.request().method() === 'POST');
+        await page.locator('#fo-save').click();
+        assert.equal((await write).status(), 200, 'The visible replication save failed');
+      }
       assert.deepEqual((await page.locator('#fo-provider option').allTextContents()).sort(), [...routingProviders].sort());
-      await page.locator('#fo-name').fill(demoName);
-      const write = page.waitForResponse(reply => new URL(reply.url()).pathname === '/api/data/save-holon'
-        && reply.request().method() === 'POST');
-      await page.locator('#fo-save').click();
-      assert.equal((await write).status(), 200, 'The visible replication save failed');
       for (const provider of routingProviders) {
         const row = page.locator('#fo-copies tbody tr').filter({ hasText: provider });
         await row.getByText('STORED', { exact: true }).waitFor({ timeout: 30000 });
@@ -558,7 +577,12 @@ async function run(tls) {
           const before = observedPosts['/api/data/save-holon'];
           let stage = 'native';
           try {
-            const result = await preparePublicCopies(owner, profile, current => { stage = current; });
+            const { copyFacts, ...result } = await preparePublicCopies(owner, profile, current => { stage = current; });
+            if (process.env.OASIS_SANDBOX_BROWSER_PREPARED_ROUTING === 'true') {
+              stage = 'prepared-copy-routing';
+              assert.equal(profile.provider, 'LocalFileOASIS');
+              result.visibleRouting = await verifyVisibleRouting(owner, visitor, { provider: profile.provider, copies: copyFacts });
+            }
             stage = 'privacy';
             const foreign = await publicRows(visitor, profile, 'records', true);
             assert.equal(foreign.length, 3);
