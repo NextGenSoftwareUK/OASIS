@@ -55,7 +55,7 @@ def start_web6(docker, processes, marker, api, mongo_uri, fixture_env, created):
         'SUBSCRIPTION_OUTBOX_MONGO_CONNECTION_STRING': mongo_uri,
         'SUBSCRIPTION_OUTBOX_DATABASE': marker+'_ask_outbox',
         'OLLAMA_BASE_URL': 'http://sandbox-ollama:11434',
-        'OLLAMA_FREE_MODEL': _MODEL,
+        'OLLAMA_FREE_MODEL': _MODEL.split(':', 1)[0],
     }
     directory = processes.enter_context(tempfile.TemporaryDirectory(prefix='oasis-ask-', dir=os.environ['RUNNER_TEMP']))
     envfile = Path(directory)/'web6-environment'
