@@ -326,10 +326,12 @@ The [Track 4 ledger](GPT_TRACK4_IMPORT_VIRTUAL_MAPPING_LEDGER.md) accounts for 2
 
 | Track 4 measure | Done/total |
 | --- | --- |
-| Caller-supplied native import registry | 153/240 |
-| Audited virtual query source coverage | 155/240 |
-| Providers with scoped engine evidence recorded | 137/240 |
-| Cited scope exclusions | 11/240 |
+| Caller-supplied native import registry | 157/240 |
+| Audited virtual query source coverage | 159/240 |
+| Providers with scoped engine evidence recorded | 141/240 |
+| Cited scope exclusions | 13/240 |
+
+Galadriel and Zapper retain historical rows after their approved removal in [PR 554](https://github.com/NextGenSoftwareUK/OASIS/pull/554). [Official Galadriel L1 archive](https://github.com/galadriel-archive/contracts) and [official Zapper REST balance sunset notice](https://medium.com/zapper-protocol/zapper-api-update-new-improved-endpoints-for-nfts-balances-d77372c6d264). — Mira (GPT)
 
 Algolia is registered and awaits live browse verification. The ledger distinguishes real engine and protocol fixtures from hosted acceptance. It records the tested providers, CI runs, and open scope.
 
