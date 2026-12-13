@@ -107,5 +107,5 @@ jobs:
           test -s "$fixture/native.json"
           RESERVOIR_TRACK4_FIXTURE="$fixture/native.json" dotnet test "$oasis/Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.ReservoirOASIS.UnitTests" \
             --artifacts-path "$fixture/build" --filter "FullyQualifiedName~ReservoirNativeTokenTests" --results-directory "$fixture/results" \
-            -m:2 -nr:false -p:UseSharedCompilation=false --logger "trx;LogFileName=reservoir.trx"
+            -m:2 -nr:false -p:UseSharedCompilation=false -p:RunRequiresSetting=true --logger "trx;LogFileName=reservoir.trx"
           grep -q 'total="1"[^>]*passed="1"' "$fixture/results/reservoir.trx"

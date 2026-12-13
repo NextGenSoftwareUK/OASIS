@@ -131,5 +131,5 @@ jobs:
           )
           XMTP_TRACK4_FIXTURE="$fixture/expected.json" dotnet test Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.XMTPOASIS.UnitTests \
             --artifacts-path "$fixture/build" --filter "FullyQualifiedName~XmtpNativeInboxTests" --results-directory "$fixture/results" \
-            -m:2 -nr:false -p:UseSharedCompilation=false --logger "trx;LogFileName=xmtp.trx"
+            -m:2 -nr:false -p:UseSharedCompilation=false -p:RunRequiresSetting=true --logger "trx;LogFileName=xmtp.trx"
           grep -q 'total="1"[^>]*passed="1"' "$fixture/results/xmtp.trx"
