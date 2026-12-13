@@ -32,6 +32,44 @@ namespace NextGenSoftware.OASIS.OASISBootLoader.UnitTests
         }
 
         [Fact]
+        public async Task PublicAzureBlobReaderValidatesTheAccountAndContainerBeforeReading()
+        {
+            var reader = NativeImportReaders.Create(ProviderType.AzureStorageOASIS)!;
+            var connection = new NativeConnection
+            {
+                ["publicAccount"] = "azureopendatastorage",
+                ["publicContainer"] = "nyctlc",
+                ["publicBlobNames"] = """["yellow/part.parquet"]"""
+            };
+
+            Assert.Equal("azureblob://azureopendatastorage.blob.core.windows.net/nyctlc",
+                reader.DescribeNativeConnection(connection));
+            var wrongSource = await reader.ReadNativeRecordsAsync("another-container", null!, 1, connection);
+            Assert.True(wrongSource.IsError);
+
+            connection["publicBlobNames"] = """["yellow/part.parquet","yellow/part.parquet"]""";
+            Assert.Throws<NativeConnectionRefusedException>(() => reader.DescribeNativeConnection(connection));
+        }
+
+        [Fact]
+        public async Task PublicTigrisReaderValidatesTheBucketBeforeReading()
+        {
+            var reader = NativeImportReaders.Create(ProviderType.TigrisOASIS)!;
+            var connection = new NativeConnection
+            {
+                ["publicBucket"] = "helios",
+                ["publicObjectKeys"] = """["helios.zarr/.zgroup"]"""
+            };
+
+            Assert.Equal("s3://helios.t3.tigrisfiles.io", reader.DescribeNativeConnection(connection));
+            var wrongSource = await reader.ReadNativeRecordsAsync("another-bucket", null!, 1, connection);
+            Assert.True(wrongSource.IsError);
+
+            connection["publicBucket"] = "helios.example";
+            Assert.Throws<NativeConnectionRefusedException>(() => reader.DescribeNativeConnection(connection));
+        }
+
+        [Fact]
         public void RegisteredVirtualSourcesExposeTheirQualifiedNativeReaderContracts()
         {
             Assert.IsAssignableFrom<INativeDataProjectionQueryProvider>(
