@@ -21,7 +21,8 @@ namespace NextGenSoftware.OASIS.API.Providers.LayerZeroV2OASIS;
 /// <summary>Reads exact mainnet Endpoint V1 and V2 messages by GUID from LayerZero Scan.</summary>
 public sealed class LayerZeroNativeMessageReader(ProviderType provider = ProviderType.LayerZeroV2OASIS) : INativeDataQueryProvider
 {
-    private const string Source = "messages";
+    private const string StargateTokenMessaging = "0x6d6620efa72948c5f68a3c8646d58c00d3f4a980";
+    private string Source => NativeDataProviderType == ProviderType.StargateOASIS ? "stargate-scan-messages" : "messages";
     private const int MaxMessages = 16;
     private static readonly Uri Endpoint = new("https://scan.layerzero-api.com/v1/");
     public ProviderType NativeDataProviderType { get; } = provider;
@@ -95,35 +96,41 @@ public sealed class LayerZeroNativeMessageReader(ProviderType provider = Provide
         var path = row.GetProperty("pathway");
         var src = path.GetProperty("srcEid").GetInt64();
         var dst = path.GetProperty("dstEid").GetInt64();
+        var receiver = path.GetProperty("receiver").GetProperty("address").GetString();
         var correctVersion = NativeDataProviderType switch
         {
             ProviderType.LayerZeroOASIS => src is > 0 and < 10000 && dst is > 0 and < 10000,
             ProviderType.LayerZeroV2OASIS => src is >= 30000 and < 40000 && dst is >= 30000 and < 40000,
+            ProviderType.StargateOASIS => src is >= 30000 and < 40000 && dst == 30101 &&
+                string.Equals(receiver, StargateTokenMessaging, StringComparison.OrdinalIgnoreCase),
             _ => false
         };
         if (!correctVersion)
-            throw new InvalidDataException("The GUID does not resolve to the configured mainnet Endpoint version.");
+            throw new InvalidDataException("The GUID does not resolve to the configured mainnet endpoint or receiver.");
 
         var nonceValue = path.GetProperty("nonce");
         var nonceText = nonceValue.ValueKind == JsonValueKind.String ? nonceValue.GetString() : nonceValue.GetRawText();
         if (!ulong.TryParse(nonceText, NumberStyles.None, CultureInfo.InvariantCulture, out var nonce))
             throw new InvalidDataException("LayerZero Scan returned an invalid message nonce.");
         var status = row.GetProperty("status").GetProperty("name").GetString();
-        return new NativeRecord(Source, guid, new Dictionary<string, object>(StringComparer.Ordinal)
+        var fields = new Dictionary<string, object>(StringComparer.Ordinal)
         {
             ["guid"] = guid,
             ["sourceEndpointId"] = src,
             ["destinationEndpointId"] = dst,
             ["nonce"] = nonce.ToString(CultureInfo.InvariantCulture),
             ["sender"] = path.GetProperty("sender").GetProperty("address").GetString()!,
-            ["receiver"] = path.GetProperty("receiver").GetProperty("address").GetString()!,
+            ["receiver"] = receiver!,
             ["status"] = status!,
             ["delivered"] = status == "DELIVERED",
             ["sourceTransaction"] = ReadTransaction(row, "source")!,
             ["destinationTransaction"] = ReadTransaction(row, "destination")!,
             ["createdAtUnixSeconds"] = row.GetProperty("created").GetDateTimeOffset().ToUnixTimeSeconds(),
             ["messageJson"] = row.GetRawText()
-        });
+        };
+        if (NativeDataProviderType == ProviderType.StargateOASIS)
+            fields["StargateMessageId"] = guid;
+        return new NativeRecord(Source, guid, fields);
     }
 
     private static string? ReadTransaction(JsonElement row, string name) =>
