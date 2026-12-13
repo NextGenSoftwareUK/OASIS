@@ -61,10 +61,12 @@ def configuration(root, mongo, marker, profile='full'):
 
 
 
-def configure_sandbox_browser(environment, marker, neo_password):
+def configure_sandbox_browser(environment, marker, neo_password, *, localfile_routing=False):
     """Configure only the runner-owned sandbox stores and the exercised API routes."""
     sandbox_dna = json.loads(environment['OASIS_DNA_JSON'])
     stores = ['MongoDBOASIS', 'SQLLiteDBOASIS', 'Neo4jOASIS']
+    if localfile_routing:
+        stores.append('LocalFileOASIS')
     oasis = sandbox_dna['OASIS']
     oasis['Sandbox']['Providers'] = ','.join(stores)
     # Both browser contexts and their discovery requests share one owned runner address.
@@ -73,6 +75,9 @@ def configure_sandbox_browser(environment, marker, neo_password):
     storage['SQLLiteDBOASIS'] = {'ConnectionString': 'Data Source=/tmp/' + marker + '_sandbox.sqlite;Pooling=False'}
     storage['Neo4jOASIS'] = {'ConnectionString': 'bolt://neo4j:7687', 'Username': 'neo4j',
                              'Password': neo_password}
+    if localfile_routing:
+        directory = '/tmp/' + marker + '_localfile'
+        storage['LocalFileOASIS'] = {'StorageDirectory': directory, 'FilePath': directory + '/'}
     hyperdrive = oasis['OASISHyperDriveConfig']
     for key in ('EnabledProviders', 'AutoFailoverProviders', 'AutoReplicationProviders', 'LoadBalancingProviders'):
         hyperdrive[key] = stores
@@ -7570,7 +7575,10 @@ def main():
                 fixture_env["OASIS_WEB6_BASE_URL"] = "http://127.0.0.1:8081"
                 fixture_env["SUBSCRIPTION_SERVICE_KEY_WEB6"] = secrets.token_hex(32)
             if sandbox_site:
-                configure_sandbox_browser(fixture_env, marker, neo_password)
+                localfile_routing = os.environ.get("OASIS_SANDBOX_BROWSER_LOCALFILE_ROUTING") == "true"
+                if localfile_routing and (public_providers or os.environ.get("OASIS_SANDBOX_BROWSER_CORE_STORES") != "true"):
+                    raise RuntimeError("Owned LocalFile routing requires the core-store browser scenario")
+                configure_sandbox_browser(fixture_env, marker, neo_password, localfile_routing=localfile_routing)
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
                     browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids,

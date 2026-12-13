@@ -433,20 +433,23 @@ async function run(tls) {
     async function verifyVisibleRouting(owner, visitor) {
       const page = owner.page;
       const demoName = title + ' routing';
+      const withLocalFile = process.env.OASIS_SANDBOX_BROWSER_LOCALFILE_ROUTING === 'true';
+      const routingProviders = withLocalFile ? [...allProviders, 'LocalFileOASIS'] : allProviders;
       await page.getByRole('tab', { name: 'Failover & Replication' }).click();
+      assert.deepEqual((await page.locator('#fo-provider option').allTextContents()).sort(), [...routingProviders].sort());
       await page.locator('#fo-name').fill(demoName);
       const write = page.waitForResponse(reply => new URL(reply.url()).pathname === '/api/data/save-holon'
         && reply.request().method() === 'POST');
       await page.locator('#fo-save').click();
       assert.equal((await write).status(), 200, 'The visible replication save failed');
-      for (const provider of allProviders) {
+      for (const provider of routingProviders) {
         const row = page.locator('#fo-copies tbody tr').filter({ hasText: provider });
         await row.getByText('STORED', { exact: true }).waitFor({ timeout: 30000 });
         assert.equal(await row.getByText(demoName, { exact: true }).count(), 1);
       }
 
       const failoverSources = [];
-      for (const provider of allProviders) {
+      for (const provider of routingProviders) {
         await page.locator('#fo-provider').selectOption(provider);
         try {
           await page.locator('#fo-offline').click();
@@ -469,11 +472,11 @@ async function run(tls) {
       let balancedReads;
       if (process.env.OASIS_SANDBOX_BROWSER_BALANCING === 'true') {
         await page.locator('#fo-balance').click();
-        await page.locator('#fo-balance-note').getByText('3 of 3 sandbox providers served these reads.', { exact: true }).waitFor();
+        await page.locator('#fo-balance-note').getByText(routingProviders.length + ' of ' + routingProviders.length + ' sandbox providers served these reads.', { exact: true }).waitFor();
         balancedReads = await page.locator('#fo-balance-results tbody tr td:nth-child(2)').allTextContents();
-        assert.deepEqual([...balancedReads].sort(), [...allProviders].sort());
+        assert.deepEqual([...balancedReads].sort(), [...routingProviders].sort());
       }
-      return { storedCopies: allProviders, failoverSources, visitorFaultsIsolated: true,
+      return { storedCopies: routingProviders, failoverSources, visitorFaultsIsolated: true,
         ...(balancedReads ? { balancedReads } : {}) };
     }
 
