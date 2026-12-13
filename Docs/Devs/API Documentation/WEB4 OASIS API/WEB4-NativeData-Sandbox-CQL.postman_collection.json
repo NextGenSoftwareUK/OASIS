@@ -1095,6 +1095,33 @@
               }
             },
             {
+              "name": "List exact public Azure Blob properties",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{bearerToken}}"
+                  }
+                ],
+                "url": "{{web4BaseUrl}}/api/native-data/AzureStorageOASIS/sources",
+                "description": "publicBlobNames selects one to eight exact public blobs in the stated Azure account and container.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"connection\": {\n    \"publicAccount\": \"azureopendatastorage\",\n    \"publicContainer\": \"nyctlc\",\n    \"publicBlobNames\": \"[\\\"yellow/puYear=2018/puMonth=5/part-00000-tid-8898858832658823408-a1de80bd-eed3-4d11-b9d4-fa74bfbd47bc-426339-118.c000.snappy.parquet\\\"]\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
               "name": "List exact public Tigris object metadata",
               "request": {
                 "method": "POST",

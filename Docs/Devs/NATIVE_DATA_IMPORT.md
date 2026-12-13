@@ -262,6 +262,7 @@ string DescribeNativeConnection(NativeConnection connection);   // host + databa
 | Public Tigris (`TigrisOASIS`) | Set `publicBucket` and `publicObjectKeys` as a JSON array of one to eight exact keys. Reads the key, byte size, UTC modification time, ETag and content type from the bucket’s official public domain. [Tigris public buckets](https://fly.io/docs/tigris/#public-buckets) |
 | AWS DynamoDB through `AWSOASIS` | The same settings and behaviour as DynamoDB |
 | Azure Blob Storage | `url` (the https blob endpoint), `accountName` and `accountKey`, or `sasToken`, optional `containers`, `prefix`. A connection is required |
+| Public Azure Blob (`AzureStorageOASIS`) | Set `publicAccount`, `publicContainer` and `publicBlobNames` as a JSON array of one to eight exact public blob names. Uses anonymous Get Blob Properties to read exact names, byte sizes, ETags, UTC modification times and content types when available. [Azure Blob REST documentation](https://learn.microsoft.com/en-us/rest/api/storageservices/get-blob-properties) |
 | Milvus, Zilliz Cloud | `endpoint` (https origin), optional `token`, `database`, `collections` (comma-separated). A connection is required |
 | ArcadeDB | `url` (https origin), `username`, `password`, `database`, optional `types` (comma-separated). A connection is required |
 | Upstash | `url` (the https REST origin), `token` (a read-only token is enough), `patterns` (comma-separated). A connection is required |
