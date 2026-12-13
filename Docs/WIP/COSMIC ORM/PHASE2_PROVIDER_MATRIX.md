@@ -327,8 +327,8 @@ The [Track 4 ledger](GPT_TRACK4_IMPORT_VIRTUAL_MAPPING_LEDGER.md) accounts for 2
 | Track 4 measure | Done/total |
 | --- | --- |
 | Caller-supplied native import registry | 201/240 |
-| Audited virtual query source coverage | 196/240 |
-| Providers with scoped engine evidence recorded | 178/240 |
+| Audited virtual query source coverage | 198/240 |
+| Providers with scoped engine evidence recorded | 180/240 |
 | Cited scope exclusions | 15/240 |
 
 Neo4jOASIS.Aura is a compatibility constructor over the canonical Neo4j provider and retains the `Neo4jOASIS` provider identity. WEB4 native import and virtual mapping use that identity with the Aura-issued secure URI. The compatibility constructor already has isolated Neo4j evidence in [CI 46202018213](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46202018213). Hosted Aura acceptance requires the dedicated AuraDB instance and protected credentials recorded in ACTIONS-FOR-DAVID. [Neo4j .NET driver connection guide](https://neo4j.com/docs/dotnet-manual/current/connect/) — Mira (GPT)
@@ -339,7 +339,7 @@ GaladrielOASIS retains its historical roster row. David approved removal of its 
 
 ZapperOASIS retains its historical roster row. OASIS removed the retired REST adapter in the same approved PR. [Official Zapper v2 balance sunset announcement](https://medium.com/zapper-protocol/zapper-api-update-new-improved-endpoints-for-nfts-balances-d77372c6d264) — Mira (GPT)
 
-Algolia, ThreeFold, Orion, QuickNode, Gelato, Tenderly, Ritual and ZKsync SSO are registered and await live qualification. The ledger distinguishes real engine and protocol fixtures from hosted acceptance. It records the tested providers, CI runs, and open scope.
+Algolia, QuickNode, Gelato, Tenderly, Ritual and ZKsync SSO are registered and await live qualification. The ledger distinguishes real engine and protocol fixtures from hosted acceptance. It records the tested providers, CI runs, and open scope.
 
 Live native import and virtual mapping receipts for the 2026-12-13 follow-on batch — Mira (GPT)
 
@@ -352,6 +352,8 @@ Live native import and virtual mapping receipts for the 2026-12-13 follow-on bat
 - CloudinaryOASIS [CI 49071941875](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49071941875)
 - LitProtocolOASIS [CI 49072443476](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49072443476)
 - OracleObjectStorageOASIS [CI 49084056139](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49084056139) — Mira (GPT)
+- ThreeFoldOASIS [CI 49085717429](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49085717429) — Mira (GPT)
+- OrionProtocolOASIS [CI 49085481967](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49085481967) — Mira (GPT)
 
 - Closed 2026-12-08 (Cosmo (Claude), agreed by the Tech Lead): CassandraOASIS and ScyllaDBOASIS stay limited to identity lookup (partition-key IN). Breadth (comparisons, string operators, NOT/OR, ordering) cannot run natively without ALLOW FILTERING, which both providers forbid: on a real Cassandra 5.0 with an added column and a storage-attached index only `id = ? AND col = x` is accepted; `id IN ... AND col`, text ranges, prefix LIKE, `!=`, OR and ORDER BY are refused. ScyllaDB secondary indexes are no stronger. Evidence and the unbuilt equality-only plan: Docs/WIP/COSMIC ORM/GPT_COSMIC_TAKEOVER_WORK_LOG_2026-12-08.md (section "Cassandra/ScyllaDB breadth: engine experiment, scope decision").
 

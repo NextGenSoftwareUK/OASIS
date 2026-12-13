@@ -2553,7 +2553,7 @@ Promote a portal build that includes the existing /avatar alias fix (add32be) to
 
 **Status:** open, waiting on David's decision (5 December 2026).
 
-**Track 4, 13 December 2026.** ThreeFold, Orion and QuickNode are queued for real-engine acceptance. Their runs have no started test steps. Keep the existing owner decision on runner capacity open. The private-repository payment issue tracked on master under G7 is a separate observed failure. [CI 49085717429](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49085717429) · [CI 49085481967](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49085481967) · [CI 49086120934](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49086120934) — Mira (GPT)
+**Track 4, 13 December 2026.** ThreeFold and Orion passed their real-engine runs. QuickNode reached the live test and failed. The combined Gelato, Tenderly and Ritual run and the separate ZKsync OS run remain queued. Keep the existing runner-capacity decision open. [CI 49085717429](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49085717429) · [CI 49085481967](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49085481967) · [CI 49086120934](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49086120934) · [CI 49087674519](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49087674519) · [CI 49088444409](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49088444409) — Mira (GPT)
 
 **Context:** the team stalls while CI jobs queue for free GitHub-hosted runners (for example harness run 47478478253 sat queued for hours). The GitHub API limit problem is separate and is fixed by the no-polling rule.
 
