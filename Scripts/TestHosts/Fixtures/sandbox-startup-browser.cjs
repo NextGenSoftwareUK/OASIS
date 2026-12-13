@@ -414,7 +414,7 @@ async function run(tls) {
       await page.locator('[data-tab="cql"]').click();
       await page.locator('#cql-text-editor').evaluate(editor => { editor.open = true; });
       await page.locator('#cql-text').fill(sql);
-      await page.locator('#cql-text-parameters').fill('');
+      assert.deepEqual(JSON.parse(await page.locator('#cql-text-parameters').inputValue()), {});
       const rendered = await queryRows(page, '/api/data/query-cql/federation', '#cql-run-text');
       assert.deepEqual(rendered.map(item => item.selected), executed,
         'SQL written in the browser must render the exact backend SQL result');
@@ -509,7 +509,9 @@ async function run(tls) {
           const loaded = await read;
           const result = (await loaded.json().catch(() => null))?.result;
           const route = JSON.parse(result?.metaData?.hyperDriveRoute || 'null');
+          const failover = JSON.parse(result?.metaData?.hyperDriveFailoverDiagnostic || 'null');
           const observed = {
+            attempts: failover?.Attempts?.map(attempt => ({ provider: attempt.Provider, errorCode: attempt.ErrorCode })),
             status: loaded.status(),
             requested: route?.RequestedProvider,
             initial: route?.InitialProvider,
