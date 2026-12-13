@@ -329,7 +329,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | PocketBaseOASIS | Yes | Declared | Mira (GPT) |
 | PolkadotOASIS | Verified batch | Verified batch | Mira (GPT) |
 | PolybaseOASIS | Verified batch | Verified batch | Mira (GPT) |
-| PolygonIDOASIS | Open | Open | Mira (GPT) |
+| PolygonIDOASIS | Live CI pending | Live CI pending | Mira (GPT) |
 | PolygonOASIS | Verified batch | Verified batch | Mira (GPT) |
 | PostgreSQLOASIS | Yes | Declared | Mira (GPT) |
 | PouchDBOASIS | Yes | Declared | Mira (GPT) |
