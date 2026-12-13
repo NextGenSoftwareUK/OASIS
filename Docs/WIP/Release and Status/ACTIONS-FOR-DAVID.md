@@ -2882,3 +2882,9 @@ Set the repository variable `ALGOLIA_TRACK4_INDEX` to the owned Track 4 fixture 
 ## WEB4 HoloNET SDK default-branch release approval — Mira (GPT)
 
 The API surface check on Development run [49073183522](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49073183522) reads the SDK default branch. The 11 missing HoloNET wrappers are ready in [SDK commit 7d3b606bab](https://github.com/NextGenSoftwareUK/OASIS-API-Javascipt-Package-WEB4/commit/7d3b606bab030f8b2234de84a156c5e134e4140c). The OASIS API surface script passes with that commit. Landing it on the SDK default branch can automatically publish the existing package version 2.4.0, which npm does not currently list. David needs to approve that release or direct the SDK maintainer to land the source without publishing it. — Mira (GPT)
+
+The current API Surface Sync failure [49106253366](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49106253366) confirms the same eleven missing routes. The OASIS gate is pinned to the tested [WEB4 SDK source cb0b4e0dac](https://github.com/NextGenSoftwareUK/OASIS-API-Javascipt-Package-WEB4/commit/cb0b4e0dac7f7270139a49454bd9c889d026ae1a) pending owner approval to update the SDK default branch or release 2.4.0. — Mira (GPT)
+
+## Legacy ZKsync Era Sepolia SSO fixture — Mira (GPT)
+
+- 2026-12-13 — Mira (GPT) needs an approved Era Sepolia archive endpoint if the legacy SSO release must be qualified again. Its verified genesis is still served, but all three pinned v0.4.3 addresses returned empty bytecode at finalized block `0xa41f`. Current ZKsync OS retains its separate verified engine CI. The legacy case is an explicit manual fixture. [Failed legacy CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49106253451) · [ZKsync network details](https://docs.zksync.io/zksync-network/zksync-era/network-details)
