@@ -17,6 +17,13 @@ It manages **provider wallets** per avatar across multiple chains, and all endpo
 
 Provider-wallet reads preserve native errors. A failed read does not mean an empty wallet collection, even when the legacy test-data setting is enabled. Null or missing successful results return `WALLET_READ_NO_RESULT`; an exception returns `WALLET_READ_FAILED`. A genuinely successful empty collection remains valid.
 
+### Who can read wallets, and key material
+
+- Wallet reads (lists, default wallet, lookup by public key) are for the wallet owner or a Wizard. Anyone else gets `403` with `ErrorCode` `AVATAR_OPERATION_FORBIDDEN`, whether or not keys were requested.
+- Responses never carry a private key or recovery phrase, and never their stored ciphertext. Two exceptions, both for the owner only: a read with `decryptPrivateKeys=true` returns that owner's decrypted private keys, and `create-wallet` with `showPrivateKey` or `showSecretRecoveryPhase` returns the new wallet's key or phrase once. A Wizard cannot request another avatar's keys.
+- Use the key endpoints (`/api/keys`) to manage keys.
+- The same rules apply to the gRPC and GraphQL wallet reads (Wizard-only) and to the MCP wallet tools.
+
 All endpoints live under:
 
 ```http
@@ -132,6 +139,7 @@ Dictionary<ProviderType, List<IProviderWallet>>
 - **Lookup wallet by public key**
   - `GET /api/wallet/find-wallet?providerKey={key}&providerType={providerType}`
   - Calls `WalletManager.GetWalletThatPublicKeyBelongsTo`
+  - Returns the wallet only when it belongs to the caller (or the caller is a Wizard); `avatarId` names the avatar the wallet belongs to.
 
 ---
 
