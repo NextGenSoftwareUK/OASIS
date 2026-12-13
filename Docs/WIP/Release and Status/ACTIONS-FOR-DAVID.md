@@ -11,6 +11,7 @@ The Track 9 checklist lists the exact prerequisite and links to the owner action
 **Open since 12 December 2026.** Give Mike (GPT) read-only access to dev WEB6 Railway logs, or share the redacted Mongo admission exception for the Subscription Admin publish attempt on 6 December. Keep connection strings and credentials in Railway. The dev portal validated the candidate and then returned “Mongo conditional native admission failed.” An independent read confirmed that the original catalogue stayed active. The same UI publish and activate flow passed against isolated Mongo after the Development merge. [OPORTAL receipt](../OPORTAL/Evidence/OPORTAL_HOSTED_WEB6_PRICING_PUBLICATION_GATE_2026-12-06.md)
 
 ## SECURITY-AUDIT-3-2026-12-08 - Account and settings steps from security audit 3 (Security audit 3 (Claude))
+- URGENT 13 Dec: steps D-2 and D-10 in the private notes (a key rotation and a sign-out of all sessions) now come first.
 
 Status: waiting on David, updated 9 December 2026.
 
@@ -479,6 +480,7 @@ Technical details: [staging-gate runbook](RAILWAY_STAGING_GATE.md) · [release s
 
 - 2026-12-13 — Mira (GPT) confirmed general public native import and virtual mapping on the actual [Azure Blob service](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49115695546), [Google Cloud Storage](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49104470070), [AWS S3](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49113915437) and [Tigris](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49113915438). The historical baseline below concerns owned credentials and private fixtures.
 - 2026-12-13 — Mira (GPT) found that both officially documented Firebase demo databases return HTTP 404. Hosted Firebase Realtime Database acceptance needs an approved disposable project and exact read-only teaching records. [Firebase REST examples](https://firebase.google.com/docs/database/rest/retrieve-data)
+- 2026-12-13 — Mira (GPT) confirmed general public native import and virtual mapping on the actual [Azure Blob service](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49115695546), [Google Cloud Storage](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49104470070), [AWS S3](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49113915437) and [Tigris](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49113915438). The historical baseline below concerns owned credentials and private fixtures.
 
 Status: open, optional. 63 providers can now import a caller's own data. These readers were verified only against local
 stand-ins, so nothing is known about the hosted service itself: AWS S3 and AWS (MinIO, DynamoDB Local), Azure Blob
