@@ -861,3 +861,5 @@ the answer is exact. Nothing is imported or written.
 The [Track 4 provider ledger](../WIP/COSMIC%20ORM/GPT_TRACK4_IMPORT_VIRTUAL_MAPPING_LEDGER.md) records provider eligibility. OpenZeppelinDefenderOASIS targets the hosted operations API, which OpenZeppelin retired on July 1, 2026. [Defender Sunset FAQ](https://www.openzeppelin.com/news/defender-sunset-faq)
 
 NianticLightshipOASIS remains in the inventory. Its Unity Maps SDK endpoints were retired in October 2025. [Niantic Spatial sunset notice](https://www.nianticspatial.com/products/maps-sdk-notice) — Mira (GPT)
+
+- 2026-12-13 — Mira (GPT) verified caller-supplied Civic Polygon gateway networks in [CI 49076769289](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49076769289) and self-hosted Reservoir collection and token imports in [CI 49076909919](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49076909919). Both runs exercised virtual projection through the native reader.
