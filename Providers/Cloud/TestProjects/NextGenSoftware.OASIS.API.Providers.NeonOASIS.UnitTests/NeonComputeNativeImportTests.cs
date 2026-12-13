@@ -10,7 +10,7 @@ namespace NextGenSoftware.OASIS.API.Providers.NeonOASIS.UnitTests;
 [DoNotParallelize]
 public sealed class NeonComputeNativeImportTests
 {
-    [TestMethod]
+    [TestMethod, TestCategory("NativeEngineFixture")]
     public async Task ReadsApplicationRowsAndProjectsTheExactMatchOnNeonCompute()
     {
         const string source = "track4_customers";
