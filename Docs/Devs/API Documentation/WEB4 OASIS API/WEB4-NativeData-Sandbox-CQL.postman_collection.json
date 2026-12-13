@@ -186,6 +186,10 @@
       "value": ""
     },
     {
+      "key": "redshiftCopyFileBase64",
+      "value": ""
+    },
+    {
       "key": "azureBlobUrl",
       "value": ""
     },
@@ -593,7 +597,7 @@
                   }
                 ],
                 "url": "{{web4BaseUrl}}/api/native-data/{{provider}}/sources",
-                "description": "Nothing is saved. MongoDB shown: uri + database. Other providers take their own settings (see Docs/Devs/NATIVE_DATA_IMPORT.md): Neo4j uri/username/password, SQLite fileName/fileBase64, Cosmos endpoint/key/database, SOLID podUrl/containers, ActivityPub instanceUrl/accessToken, IPFS apiUrl/paths, Solana rpcUrl/programs, DuckDB, LocalFile and Litestream fileName/fileBase64, JetStream url/token, Cloudflare D1 accountId/databaseId/apiToken, Workers KV accountId/namespaceId/apiToken/prefix, Appwrite endpoint/projectId/databaseId/collectionId/apiKey, Netlify Blobs siteId/storeName/accessToken/prefix/runtimeEndpoint, Nostr relayUrl/eventIds, Bluesky endpoint/repoDid/collection, Matrix homeserver/accessToken, Deno KV connectUrl/accessToken/prefixes, Memcached endpoint/keys, Dapr endpoint/storeName/keys/apiToken, Druid endpoint/datasource/keyColumn/startUtc/endUtc/apiToken, Pinot endpoint/table/keyColumn/apiToken, Waku endpoint/pubsubTopic/contentTopic/hashes/apiToken, Tableland endpoint/chainId/tableName/keyColumn, Ethereum, Optimism, Base, Scroll, Linea, Polygon, Monad, Ronin, Arbitrum, Avalanche, BNB Smart Chain, Basechain and Fantom Opera, Abstract, Berachain, Sei and ZKsync Era rpcUrl/chainId/contract/fromBlock/toBlock, Story rpcUrl/chainId/contract/fromBlock/toBlock, Immutable zkEVM and Rootstock rpcUrl/chainId/contract/fromBlock/toBlock/blockHash, Bitcoin and Zcash rpcUrl/network/txids/username/password, Flow endpoint/chainId/eventType/fromBlock/toBlock, Decentraland endpoint/entityIds, Eclipse rpcUrl/genesisHash/signatures, EAS attestationUids, Stacks endpoint/transactionHashes/apiKey, Chainflip rpcUrl/genesisHash/fromBlock/toBlock, SignScan attestationIds, Filecoin rpcUrl/anchorHeight/messageCids/apiKey, LayerZero V2 messageGuids, GUN relayUrl/souls, Farcaster endpoint/fid/castHashes/apiKey, Blockscout endpoint/transactionHashes/apiKey, Wormhole emitterChain/emitterAddress/sequences, TON Center endpoint/account/fromLt/toLt/apiKey, Radix endpoint/network/fromStateVersion/toStateVersion, Algorand endpoint/genesisId/genesisHash/fromRound/toRound/apiToken, Starknet rpcUrl/chainId/transactionHashes, MultiversX endpoint/chainId/transactionHashes, Cardano endpoint/networkMagic/transactionHashes/apiToken, Polkadot and Bittensor rpcUrl/genesisHash/fromBlock/toBlock, Stellar Horizon rpcUrl/networkPassphrase/transactionHashes, NEAR rpcUrl/chainId/signerId/transactionHashes, Cosmos Hub, Celestia and Akash rpcUrl/chainId/transactionHashes, Aptos rpcUrl/chainId/transactionHashes, Sui endpoint/genesisDigest/transactionDigests, Urbit endpoint/loginCode/scryPath/keyField, XRP Ledger rpcUrl/transactionHashes, Temporal endpoint/namespace/workflowId/runId/apiKey, TRON endpoint/genesisBlockId/transactionHashes/apiKey, Hedera endpoint/accountId/fromTimestamp/toTimestamp, Fauna endpoint/collection/apiKey, Marqo endpoint/indexName/documentIds/apiKey, Convex endpoint/tableName/deployKey, Arweave gatewayUrl/owners, PostgreSQL or Xata Core host/database/username/password, Redis host/patterns/password, ArangoDB url/database/username/password, Elasticsearch/OpenSearch url.",
+                "description": "Nothing is saved. MongoDB shown: uri + database. Other providers take their own settings (see Docs/Devs/NATIVE_DATA_IMPORT.md): Neo4j uri/username/password, SQLite fileName/fileBase64, Cosmos endpoint/key/database, SOLID podUrl/containers, ActivityPub instanceUrl with accessToken or publicStatusIds, IPFS apiUrl/paths, Solana rpcUrl/programs, DuckDB, LocalFile and Litestream fileName/fileBase64, JetStream url/token, Cloudflare D1 accountId/databaseId/apiToken, Workers KV accountId/namespaceId/apiToken/prefix, Appwrite endpoint/projectId/databaseId/collectionId/apiKey, Netlify Blobs siteId/storeName/accessToken/prefix/runtimeEndpoint, Nostr relayUrl/eventIds, Bluesky endpoint/repoDid/collection, Matrix homeserver/accessToken, Deno KV connectUrl/accessToken/prefixes, Memcached endpoint/keys, Dapr endpoint/storeName/keys/apiToken, Druid endpoint/datasource/keyColumn/startUtc/endUtc/apiToken, Pinot endpoint/table/keyColumn/apiToken, Waku endpoint/pubsubTopic/contentTopic/hashes/apiToken, Tableland endpoint/chainId/tableName/keyColumn, Ethereum, Optimism, Base, Scroll, Linea, Polygon, Monad, Ronin, Arbitrum, Avalanche, BNB Smart Chain, Basechain and Fantom Opera, Abstract, Berachain, Sei and ZKsync Era rpcUrl/chainId/contract/fromBlock/toBlock, Story rpcUrl/chainId/contract/fromBlock/toBlock, Immutable zkEVM and Rootstock rpcUrl/chainId/contract/fromBlock/toBlock/blockHash, Bitcoin and Zcash rpcUrl/network/txids/username/password, Flow endpoint/chainId/eventType/fromBlock/toBlock, Decentraland endpoint/entityIds, Eclipse rpcUrl/genesisHash/signatures, EAS attestationUids, LayerZero V1 messageGuids, Hyperlane messageIds, deBridge orderIds, Synapse transactionIds, Stacks endpoint/transactionHashes/apiKey, Chainflip rpcUrl/genesisHash/fromBlock/toBlock, SignScan attestationIds, Filecoin rpcUrl/anchorHeight/messageCids/apiKey, LayerZero V2 messageGuids, GUN relayUrl/souls, Farcaster endpoint/fid/castHashes/apiKey, Blockscout endpoint/transactionHashes/apiKey, Wormhole emitterChain/emitterAddress/sequences, TON Center endpoint/account/fromLt/toLt/apiKey, Radix endpoint/network/fromStateVersion/toStateVersion, Algorand endpoint/genesisId/genesisHash/fromRound/toRound/apiToken, Starknet rpcUrl/chainId/transactionHashes, MultiversX endpoint/chainId/transactionHashes, Cardano endpoint/networkMagic/transactionHashes/apiToken, Polkadot and Bittensor rpcUrl/genesisHash/fromBlock/toBlock, Stellar Horizon rpcUrl/networkPassphrase/transactionHashes, NEAR rpcUrl/chainId/signerId/transactionHashes, Cosmos Hub, Celestia and Akash rpcUrl/chainId/transactionHashes, Aptos rpcUrl/chainId/transactionHashes, Sui endpoint/genesisDigest/transactionDigests, Urbit endpoint/loginCode/scryPath/keyField, XRP Ledger rpcUrl/transactionHashes, Temporal endpoint/namespace/workflowId/runId/apiKey, TRON endpoint/genesisBlockId/transactionHashes/apiKey, Hedera endpoint/accountId/fromTimestamp/toTimestamp, Fauna endpoint/collection/apiKey, Marqo endpoint/indexName/documentIds/apiKey, Convex endpoint/tableName/deployKey, Arweave gatewayUrl/owners, PostgreSQL or Xata Core host/database/username/password, Redis host/patterns/password, ArangoDB url/database/username/password, Chainlink rpcUrl/feed/roundIds, ENS rpcUrl/blockHeight/names, Vaulta and Telos endpoint/blockIds, Axelar rpcUrl/chainId/transactionHashes, Lens V3, Lens V2 and EigenLayer rpcUrl/chainId/contract/fromBlock/toBlock, Goldsky endpoint/entity/fields/entityIds, Algolia applicationId/indexName/apiKey, Proof of Humanity addresses/ethereumBlock/gnosisBlock, Safe rpcUrl/chainId/contract/fromBlock/toBlock, Push Protocol channelAddresses, ENS off-chain names/apiKey, World ID v4 components, Sui zkLogin issuers, Polygon ID schemas, The Sandbox Polygon contracts, Chainlink Functions subscriptionIds, Biconomy chainIds, Cloudinary demo assets, Lit Chipotle addresses, Pimlico chainIds, ZeroDev Kernel contracts, XMTP backendUrl/addresses, Reservoir endpoint/contract/tokenIds/apiKey/accessToken, Miden heights, Espresso heights, Stargate messageGuids, Fhenix chainIds, Civic networkIds, Livepeer orchestratorAddresses, Aztec heights, Pinata cids, OrbitDB serviceUrl/serviceToken/address/prefix, Alchemy contractAddress/tokenIds/apiKey, Human Passport attestationUids, Connext events, Reclaim networks, Self attestationIds, zkPass transactionHashes, Holonym attestationIds, Scuttlebutt serviceUrl/serviceToken/feedId/keys, SubQuery heights, The Graph deployments, SEEDS settingKeys, Discord invites, Telegram channel/postIds, Fastly serviceUrl/serviceToken/keys, Ceramic serviceUrl/serviceToken/streamId/keys, Oracle Object Storage region/namespace/bucket/keys, ThreeFold nodeIds, Orion events, Gelato and Tenderly Ink heights, Ritual and Ankr Celo heights, QuickNode Solana addresses, Onion serviceUrl/serviceToken/encryptionKey/keys, ZKsync SSO rpcUrl/chainId/genesisHash/modules, approved Holochain app credentials and keys, public Loom videoIds, Algolia public storyIds, Cargo Gems rpcUrl/chainId/contract/fromBlock/toBlock, WRLD buildingId/levelId/floorGeoJsonBase64, Mapbox, Google Maps embedded styles and HERE HARP styles via styleId/styleJsonBase64, Databricks SOURCE notebookId/language/sourceBase64, Privy public verification appId, Infura projectId/projectSecret/heights, Elasticsearch/OpenSearch url.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"connection\": {\n    \"uri\": \"{{mongoUri}}\",\n    \"database\": \"{{mongoDatabase}}\"\n  }\n}",
@@ -1002,6 +1006,141 @@
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"connection\": {\n    \"accessToken\": \"{{gcsAccessToken}}\",\n    \"projectId\": \"{{gcsProjectId}}\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "List exact public Azure Blob properties",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{bearerToken}}"
+                  }
+                ],
+                "url": "{{web4BaseUrl}}/api/native-data/AzureStorageOASIS/sources",
+                "description": "publicBlobNames selects one to eight exact public blobs in the stated Azure account and container.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"connection\": {\n    \"publicAccount\": \"azureopendatastorage\",\n    \"publicContainer\": \"nyctlc\",\n    \"publicBlobNames\": \"[\\\"yellow/puYear=2018/puMonth=5/part-00000-tid-8898858832658823408-a1de80bd-eed3-4d11-b9d4-fa74bfbd47bc-426339-118.c000.snappy.parquet\\\"]\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "List exact public Tigris object metadata",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{bearerToken}}"
+                  }
+                ],
+                "url": "{{web4BaseUrl}}/api/native-data/TigrisOASIS/sources",
+                "description": "publicObjectKeys selects one to eight exact keys served by the official Tigris public domain.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"connection\": {\n    \"publicBucket\": \"zeus-public\",\n    \"publicObjectKeys\": \"[\\\"helios/v1/helios-v1-historical-0.06-hourly.zarr/.zmetadata\\\"]\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "List exact public AWS S3 object metadata",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{bearerToken}}"
+                  }
+                ],
+                "url": "{{web4BaseUrl}}/api/native-data/AWSS3OASIS/sources",
+                "description": "publicObjectKeys is a JSON array with one to eight exact public object keys. Uses S3 HeadObject.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"connection\": {\n    \"publicBucket\": \"noaa-goes19\",\n    \"publicRegion\": \"us-east-1\",\n    \"publicObjectKeys\": \"[\\\"ABI-L2-CMIPF/2025/100/00/OR_ABI-L2-CMIPF-M6C01_G19_s20251000000208_e20251000009516_c20251000009586.nc\\\"]\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "List exact public Google Cloud Storage object metadata",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{bearerToken}}"
+                  }
+                ],
+                "url": "{{web4BaseUrl}}/api/native-data/GoogleCloudOASIS/sources",
+                "description": "publicObjectNames is a JSON array with one to eight exact names in the public bucket.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"connection\": {\n    \"publicBucket\": \"cloud-samples-data\",\n    \"publicObjectNames\": \"[\\\"bigquery/us-states/us-states.csv\\\"]\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "List a table from Redshift COPY text",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{bearerToken}}"
+                  }
+                ],
+                "url": "{{web4BaseUrl}}/api/native-data/RedshiftOASIS/sources",
+                "description": "Use an uncompressed UTF-8 file with the default Redshift COPY pipe delimiter.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"connection\": {\n    \"table\": \"venue\",\n    \"keyColumn\": \"venueid\",\n    \"columns\": \"[\\\"venueid:smallint\\\",\\\"venuename:text\\\",\\\"venuecity:text\\\",\\\"venuestate:text\\\",\\\"venueseats:integer\\\"]\",\n    \"fileBase64\": \"{{redshiftCopyFileBase64}}\"\n  }\n}",
                   "options": {
                     "raw": {
                       "language": "json"

@@ -3,8 +3,8 @@
 | Developer Portal area | Verified / listed |
 | --- | ---: |
 | Framework component matrix | 814/814 |
-| Other Developer Portal controls | 340/349 |
-| Total | 1154/1163 |
+| Other Developer Portal controls | 340/346 |
+| Total | 1154/1160 |
 
 The framework matrix includes 592 distinct framework-source destinations, 114 component-name controls and 108 additional framework controls that share destinations. All have accepted browser receipts. [Visible resource audit](OPORTAL_VISIBLE_DEVELOPER_RESOURCES_AUDIT_2026-12-06.md) [Shared framework receipts](OPORTAL_HOSTED_SHARED_FRAMEWORK_CELL_LINKS_2026-12-06.md) [Component-name receipts](OPORTAL_HOSTED_COMPONENT_NAME_LINKS_REMAINING_2026-12-06.md)
 
@@ -14,10 +14,15 @@ The final sweep verified fourteen exact developer-facing documentation actions t
 
 | Open group | Count | Exact controls |
 | --- | ---: | --- |
-| Source repositories awaiting public access or a replacement | 3 | [OPORTAL-JS GitHub](https://github.com/NextGenSoftwareUK/OPORTAL-JS) · [STARNET GitHub](https://github.com/NextGenSoftwareUK/STARNET) · [📁 OPORTAL-JS Repo](https://github.com/NextGenSoftwareUK/OPORTAL-JS) |
 | Public site DNS or canonical alias | 2 | [OPORTAL-React LIVE](https://react.oportal.oasisomniverse.one) · [⚛️ React Portal LIVE](https://react.oportal.oasisomniverse.one) |
 | Companion live deployments | 3 | [🅰️ Angular — GHN SOURCE](https://github.com/NextGenSoftwareUK/Global-Healing-Network-Angular) · [💚 Vue — NoahsArk SOURCE](https://github.com/NextGenSoftwareUK/NoahsArkAnimalRescueNetwork-Vue) · [🔥 Svelte — JLA SOURCE](https://github.com/NextGenSoftwareUK/Justice-League-Academy-Svelte) |
 | Desktop Contact draft | 1 | CONTACT (mailto:enquiries@nextgenworld.co.uk) |
+
+Three private source controls are temporarily hidden and excluded from the active inventory. [Hosted visibility evidence](OPORTAL_HOSTED_PRIVATE_REPOSITORY_LINKS_HIDDEN_2026-12-06.md)
+
+<!-- Historical inventory entry retained while the links are hidden.
+| Source repositories awaiting public access or a replacement | 3 | [OPORTAL-JS GitHub](https://github.com/NextGenSoftwareUK/OPORTAL-JS) · [STARNET GitHub](https://github.com/NextGenSoftwareUK/STARNET) · [📁 OPORTAL-JS Repo](https://github.com/NextGenSoftwareUK/OPORTAL-JS) |
+-->
 
 [GraphQL results](OPORTAL_HOSTED_DEVELOPER_GRAPHQL_2026-12-04.md) [OpenSea hosted results](OPORTAL_HOSTED_WINDOWS_OPENSEA_FOLLOWUP_2026-12-06.md) [Owner actions](../../Release%20and%20Status/ACTIONS-FOR-DAVID.md)
 

@@ -1,0 +1,27 @@
+syntax = "proto3";
+
+package xmtp.backend.v1;
+option csharp_namespace = "NextGenSoftware.OASIS.API.Providers.XMTPOASIS.Protocol";
+
+// Read-only subset of the backend IdentityService wire contract.
+// https://xmtp.org/specs/api-backend-api/#6-identity-reads
+service IdentityService {
+  rpc GetInboxIds(GetInboxIdsRequest) returns (GetInboxIdsResponse);
+}
+
+message GetInboxIdsRequest {
+  message Request {
+    string identifier = 1;
+    uint32 identifier_kind = 2;
+  }
+  repeated Request requests = 1;
+}
+
+message GetInboxIdsResponse {
+  message Response {
+    string identifier = 1;
+    uint32 identifier_kind = 2;
+    optional string inbox_id = 3;
+  }
+  repeated Response responses = 1;
+}

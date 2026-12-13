@@ -56,8 +56,25 @@ public sealed class TelegramPublicPostQuerySource : OASISProvider, ICosmicQueryS
     private async Task<string> ReadAsync(Guid key, CancellationToken cancellationToken)
     {
         var id = posts[key].ToString(CultureInfo.InvariantCulture);
-        var postIdentity = Channel + "/" + id;
-        var postUrl = "https://t.me/" + postIdentity;
+        var record = await ReadNativePostAsync(client, Channel, id, cancellationToken);
+        var holon = new Holon
+        {
+            Id = key, Name = "Telegram public post " + id,
+            CreatedByAvatarId = owner, IsPublic = true, IsActive = true
+        };
+        holon.ProviderUniqueStorageKey[QueryProviderType] = record.NativeKey;
+        foreach (var field in record.Fields.Where(field => field.Key != "name"))
+            holon.MetaData[field.Key] = field.Value;
+        return StoredRecordJson.Serialize<IHolon>(holon);
+    }
+
+    internal const string Source = "telegram-public-post";
+    internal const string Origin = "https://t.me/";
+
+    internal static async Task<NativeRecord> ReadNativePostAsync(HttpClient client, string channel, string id, CancellationToken cancellationToken)
+    {
+        var postIdentity = channel + "/" + id;
+        var postUrl = Origin + postIdentity;
         using var response = await client.GetAsync(postUrl + "?embed=1&mode=tme", cancellationToken);
         response.EnsureSuccessStatusCode();
         if (response.Content.Headers.ContentType?.MediaType != "text/html")
@@ -68,17 +85,14 @@ public sealed class TelegramPublicPostQuerySource : OASISProvider, ICosmicQueryS
             when.Count != 1 || !DateTimeOffset.TryParseExact(when[0].Groups[1].Value, "yyyy-MM-dd'T'HH:mm:sszzz",
                 CultureInfo.InvariantCulture, DateTimeStyles.None, out var published))
             throw new InvalidDataException("The Telegram post widget returned a different identity or missing timestamp.");
-        var holon = new Holon
+        return new NativeRecord(Source, postIdentity, new Dictionary<string, object>(StringComparer.Ordinal)
         {
-            Id = key, Name = "Telegram public post " + id,
-            CreatedByAvatarId = owner, IsPublic = true, IsActive = true
-        };
-        holon.ProviderUniqueStorageKey[QueryProviderType] = postIdentity;
-        holon.MetaData["TelegramPublicChannel"] = Channel;
-        holon.MetaData["TelegramPublicPostId"] = id;
-        holon.MetaData["TelegramPublicPostUrl"] = postUrl;
-        holon.MetaData["TelegramPublicPostPublishedUtc"] = published.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture);
-        return StoredRecordJson.Serialize<IHolon>(holon);
+            ["name"] = "Telegram public post " + id,
+            ["TelegramPublicChannel"] = channel,
+            ["TelegramPublicPostId"] = id,
+            ["TelegramPublicPostUrl"] = postUrl,
+            ["TelegramPublicPostPublishedUtc"] = published.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture)
+        });
     }
 
     public async Task<OASISResult<bool>> ActivateQuerySourceAsync(CancellationToken cancellationToken)

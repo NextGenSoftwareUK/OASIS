@@ -11,6 +11,7 @@ public sealed class LitProtocolPublicContractNativeTests
 {
     [TestMethod]
     [TestCategory("NativeLitProtocolPublic")]
+    [TestCategory("RequiresSetting")]
     public async Task RetainedNativeCatalogueRunsSharedManagerThreeAndTwo()
     {
         string? path = Environment.GetEnvironmentVariable("COSMIC_LIT_PUBLIC_SOURCE");

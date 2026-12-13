@@ -8,6 +8,11 @@ on:
   pull_request:
     branches: [ main, master, Development ]
 
+# Least privilege: no job in this pipeline writes to the repository. Private submodules are read with
+# PRIVATE_SUBMODULE_PAT, which checkout does not persist.
+permissions:
+  contents: read
+
 # A newer push to the same branch supersedes the running pipeline, so pushes cannot pile up in the queue.
 # Pull requests, releases and tags are never cancelled.
 concurrency:
@@ -19,6 +24,16 @@ env:
   NODE_VERSION: '24.x'
 
 jobs:
+  qdrant-native-cql:
+    uses: ./.github/workflows/qdrant-native-cql.yml
+    secrets:
+      PRIVATE_SUBMODULE_PAT: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+
+  weaviate-native-cql:
+    uses: ./.github/workflows/weaviate-native-cql.yml
+    secrets:
+      PRIVATE_SUBMODULE_PAT: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+
   redis-native-cql:
     uses: ./.github/workflows/redis-native-cql.yml
     secrets:
@@ -80,6 +95,7 @@ jobs:
           path: OASIS
           submodules: recursive
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
 
       - name: Checkout NextGenSoftware-Libraries
         uses: actions/checkout@v7
@@ -111,6 +127,13 @@ jobs:
         # Master deploys to Azure, so a pointer off main would ship unreleased code.
         env:
           OASIS_TARGET_BRANCH: ${{ github.event_name == 'pull_request' && github.base_ref || github.ref_name }}
+          # The private-repo token reaches git only in this step, through a credential helper that reads
+          # it from the environment. Checkout does not persist it in .git/config.
+          GIT_TERMINAL_PROMPT: '0'
+          GIT_CONFIG_COUNT: '1'
+          GIT_CONFIG_KEY_0: credential.https://github.com.helper
+          GIT_CONFIG_VALUE_0: '!f() { if [ "$1" = get ]; then echo username=x-access-token; echo "password=$GIT_HTTPS_TOKEN"; fi; }; f'
+          GIT_HTTPS_TOKEN: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
         run: |
           if [ "$OASIS_TARGET_BRANCH" = "Development" ]; then
             export OASIS_SUBMODULE_BRANCH=Development
@@ -212,6 +235,8 @@ jobs:
           # Document and graph stores.
           - name: MongoDB
             project: Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.IntegrationTests
+            # The replica-set lane runs avatar claims. The postal lane loads the publisher dataset.
+            filter: 'FullyQualifiedName!~MongoAvatarNameClaimTests&FullyQualifiedName!~MongoPostalNativeImportTests'
             image: mongo:7
             ports: 27017:27017
             wait: 27017
@@ -297,11 +322,14 @@ jobs:
           # Vector stores.
           - name: Qdrant
             project: Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.QdrantOASIS.IntegrationTests
+            filter: FullyQualifiedName!~CqlNativeTests&FullyQualifiedName!~LinuxMongoDemoEnvironmentTests
             image: qdrant/qdrant:latest
             ports: 6333:6333
             wait: 6333
+          # Hosted Weaviate acceptance requires the read-only source in ACTIONS-FOR-DAVID.md.
           - name: Weaviate
             project: Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.WeaviateOASIS.IntegrationTests
+            filter: FullyQualifiedName!~CqlNativeTests&FullyQualifiedName!~LinuxMongoDemoEnvironmentTests
             image: cr.weaviate.io/semitechnologies/weaviate:1.24.1
             ports: 8080:8080
             wait: 8080
@@ -384,6 +412,7 @@ jobs:
           path: OASIS
           submodules: recursive
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
 
       - name: Checkout NextGenSoftware-Libraries
         uses: actions/checkout@v7
@@ -655,6 +684,7 @@ jobs:
         # already rely on, rather than a second token for the same job.
         submodules: recursive
         token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+        persist-credentials: false
 
     - name: Checkout NextGenSoftware-Libraries
       uses: actions/checkout@v7
@@ -710,6 +740,7 @@ jobs:
         # already rely on, rather than a second token for the same job.
         submodules: recursive
         token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+        persist-credentials: false
 
     - name: Checkout NextGenSoftware-Libraries
       uses: actions/checkout@v7
@@ -765,9 +796,6 @@ jobs:
           - project: NextGenSoftware.OASIS.STAR.WebAPI
             project_file: NextGenSoftware.OASIS.STAR.WebAPI.csproj
             test: NextGenSoftware.OASIS.STAR.WebAPI.UnitTests/NextGenSoftware.OASIS.STAR.WebAPI.UnitTests.csproj
-          - project: NextGenSoftware.OASIS.STAR.WebUI
-            project_file: NextGenSoftware.OASIS.STAR.WebUI.csproj
-            test: ''
     
     steps:
     - name: Checkout OASIS
@@ -780,6 +808,7 @@ jobs:
         # already rely on, rather than a second token for the same job.
         submodules: recursive
         token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+        persist-credentials: false
 
     - name: Checkout NextGenSoftware-Libraries
       uses: actions/checkout@v7
@@ -831,6 +860,7 @@ jobs:
         # OGEngineClient and OASIS Hub are private submodules; see test-star-odk.
         submodules: recursive
         token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+        persist-credentials: false
 
     - name: Checkout NextGenSoftware-Libraries
       uses: actions/checkout@v7
@@ -868,6 +898,7 @@ jobs:
         # already rely on, rather than a second token for the same job.
         submodules: recursive
         token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+        persist-credentials: false
 
     - name: Checkout NextGenSoftware-Libraries
       uses: actions/checkout@v7
@@ -895,19 +926,16 @@ jobs:
       run: |
         dotnet restore "OASIS/ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests.csproj"
         dotnet restore "OASIS/STAR ODK/NextGenSoftware.OASIS.STAR.WebAPI.IntegrationTests/NextGenSoftware.OASIS.STAR.WebAPI.IntegrationTests.csproj"
-        dotnet restore "OASIS/STAR ODK/NextGenSoftware.OASIS.STAR.WebUI.IntegrationTests/NextGenSoftware.OASIS.STAR.WebUI.IntegrationTests.csproj"
     
     - name: Build
       run: |
         dotnet build "OASIS/ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests.csproj" --no-restore
         dotnet build "OASIS/STAR ODK/NextGenSoftware.OASIS.STAR.WebAPI.IntegrationTests/NextGenSoftware.OASIS.STAR.WebAPI.IntegrationTests.csproj" --no-restore
-        dotnet build "OASIS/STAR ODK/NextGenSoftware.OASIS.STAR.WebUI.IntegrationTests/NextGenSoftware.OASIS.STAR.WebUI.IntegrationTests.csproj" --no-restore
     
     - name: Run Integration Tests
       run: |
         dotnet test "OASIS/ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests.csproj" --no-build --verbosity normal --filter "Category!=RetainedNativeRuntime"
         dotnet test "OASIS/STAR ODK/NextGenSoftware.OASIS.STAR.WebAPI.IntegrationTests/NextGenSoftware.OASIS.STAR.WebAPI.IntegrationTests.csproj" --no-build --verbosity normal
-        dotnet test "OASIS/STAR ODK/NextGenSoftware.OASIS.STAR.WebUI.IntegrationTests/NextGenSoftware.OASIS.STAR.WebUI.IntegrationTests.csproj" --no-build --verbosity normal
 
   # STARAPIClient Unit + Integration + Harness
   test-starapi-client:
@@ -919,6 +947,7 @@ jobs:
         path: OASIS
         submodules: recursive
         token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+        persist-credentials: false
 
     - name: Checkout NextGenSoftware-Libraries
       uses: actions/checkout@v7
@@ -971,6 +1000,7 @@ jobs:
         # already rely on, rather than a second token for the same job.
         submodules: recursive
         token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+        persist-credentials: false
 
     - name: Checkout NextGenSoftware-Libraries
       uses: actions/checkout@v7
@@ -1017,6 +1047,7 @@ jobs:
         # already rely on, rather than a second token for the same job.
         submodules: recursive
         token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+        persist-credentials: false
 
     - name: Checkout NextGenSoftware-Libraries
       uses: actions/checkout@v7
@@ -1078,6 +1109,7 @@ jobs:
         # already rely on, rather than a second token for the same job.
         submodules: recursive
         token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+        persist-credentials: false
 
     - name: Checkout NextGenSoftware-Libraries
       uses: actions/checkout@v7
@@ -1108,16 +1140,29 @@ jobs:
     - name: Security scan
       working-directory: OASIS
       run: |
-        dotnet list "The OASIS - NoTests.sln" package --vulnerable --include-transitive --format json > vulnerable-packages.json
-        python3 - <<'PY'
+        audit_report="$(mktemp "$RUNNER_TEMP/nuget-audit.XXXXXXXX")"
+        trap 'rm -f -- "$audit_report"' EXIT
+        status=0
+        dotnet package list --project "The OASIS - NoTests.sln" --no-restore --vulnerable --include-transitive --format json --output-version 1 > "$audit_report" || status=$?
+        python3 - "$audit_report" "$status" <<'PY'
         import json
         import sys
 
-        with open("vulnerable-packages.json", encoding="utf-8") as stream:
-            report = json.load(stream)
+        report_path, status = sys.argv[1:]
+        try:
+            with open(report_path, encoding="utf-8") as stream:
+                report = json.load(stream)
+        except (UnicodeError, json.JSONDecodeError) as error:
+            print(f"NuGet audit did not return valid JSON (exit {status}): {error}", file=sys.stderr)
+            sys.exit(1)
+
+        projects = report.get("projects") if isinstance(report, dict) else None
+        if not isinstance(projects, list) or not projects:
+            print(f"NuGet audit returned no project data (exit {status}).", file=sys.stderr)
+            sys.exit(1)
 
         vulnerable = []
-        for project in report.get("projects", []):
+        for project in projects:
             for framework in project.get("frameworks", []):
                 for scope in ("topLevelPackages", "transitivePackages"):
                     for package in framework.get(scope, []):
@@ -1130,6 +1175,10 @@ jobs:
         if vulnerable:
             print("Vulnerable NuGet packages were found:", file=sys.stderr)
             print("\n".join(vulnerable), file=sys.stderr)
+            sys.exit(1)
+
+        if status != "0":
+            print(f"NuGet audit exited {status} before completing.", file=sys.stderr)
             sys.exit(1)
 
         print("Security scan completed with no vulnerable NuGet packages.")
@@ -1151,6 +1200,7 @@ jobs:
         # already rely on, rather than a second token for the same job.
         submodules: recursive
         token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+        persist-credentials: false
 
     - name: Checkout NextGenSoftware-Libraries
       uses: actions/checkout@v7

@@ -10,6 +10,7 @@ public sealed class ChainLinkPublicFeedNativeTests
 {
     // The retained catalogue is mandatory: a missing variable fails the test instead of skipping it.
     [Fact]
+    [Trait("Category", "RequiresSetting")]
     public async Task RetainedNativeCatalogueRunsSharedManagerThreeAndTwo()
     {
         string path = Environment.GetEnvironmentVariable("COSMIC_CHAINLINK_PUBLIC_SOURCE")

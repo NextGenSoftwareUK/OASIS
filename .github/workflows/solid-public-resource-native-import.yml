@@ -1,0 +1,119 @@
+name: SOLID public resource import and virtual mapping
+on:
+  workflow_dispatch:
+  push:
+    branches: [Development, work/mira-track4]
+    paths:
+      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core'
+      - 'Directory.Build.targets'
+      - 'Docker/oasis-dependency-versions.env'
+      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.SOLIDOASIS/SOLIDOASIS.NativeDataImport.cs'
+      - 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.SOLIDOASIS.UnitTests/SolidPublicResourceImportTests.cs'
+      - '.github/workflows/solid-public-resource-native-import.yml'
+permissions:
+  contents: read
+
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: OASIS
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the recorded Libraries revision
+        id: dependencies
+        run: |
+          revision="$(sed -n 's/^LIBRARIES_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$revision" >> "$GITHUB_OUTPUT"
+          holochain="$(sed -n 's/^HOLOCHAIN_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$holochain" =~ ^[a-f0-9]{40}$ ]]
+          echo "holochain=$holochain" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.holochain }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Import and project public application resources from an owned HTTPS Solid server
+        run: |
+          umask 077
+          fixture="$(mktemp -d "$RUNNER_TEMP/solid-track4-import.XXXXXXXX")"
+          server_pid=""
+          cleanup() {
+            status=$?
+            if (( status != 0 )) && [[ -f "$fixture/css.log" ]]; then tail -40 "$fixture/css.log"; fi
+            if [[ -n "$server_pid" ]]; then
+              kill -TERM "$server_pid" 2>/dev/null || true
+              for attempt in {1..20}; do
+                kill -0 "$server_pid" 2>/dev/null || break
+                sleep 0.25
+              done
+              if kill -0 "$server_pid" 2>/dev/null; then kill -KILL "$server_pid"; fi
+              wait "$server_pid" || true
+            fi
+            [[ "$fixture" == "$RUNNER_TEMP"/solid-track4-import.* ]] && rm -rf -- "$fixture"
+            exit "$status"
+          }
+          trap cleanup EXIT
+          mkdir -p "$fixture/data/records" "$fixture/css"
+          printf '%s' 'first' > "$fixture/data/records/alpha.txt"
+          printf '%s' 'second-body' > "$fixture/data/records/beta.txt"
+          cat > "$fixture/data/records/.acl" <<'TTL'
+          @prefix acl: <http://www.w3.org/ns/auth/acl#>.
+          @prefix foaf: <http://xmlns.com/foaf/0.1/>.
+          <#read> a acl:Authorization;
+            acl:agentClass foaf:Agent;
+            acl:accessTo <./>;
+            acl:default <./>;
+            acl:mode acl:Read.
+          TTL
+          (cd "$fixture/css"; npm init -y >/dev/null; npm install --no-audit --no-fund @solid/community-server@7.1.8)
+          package="$fixture/css/node_modules/@solid/community-server"
+          node - "$package/config/file.json" "$fixture/css/https.json" <<'JS'
+          const fs = require("node:fs");
+          const config = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
+          const position = config.import.indexOf("css:config/http/server-factory/http.json");
+          if (position < 0) throw Error("The pinned file configuration did not define the HTTP server factory.");
+          config.import[position] = "css:config/http/server-factory/https.json";
+          fs.writeFileSync(process.argv[3], JSON.stringify(config));
+          JS
+          openssl req -x509 -newkey rsa:2048 -noenc -days 1 -subj '/CN=127.0.0.1' \
+            -addext 'subjectAltName=IP:127.0.0.1' -keyout "$fixture/key.pem" -out "$fixture/cert.pem" 2>/dev/null
+          export OASIS_SOLID_TRACK4_POD=https://127.0.0.1:19443/
+          (cd "$fixture/css"; exec node "$package/bin/server.js" -c "$fixture/css/https.json" -f "$fixture/data" \
+            -b "$OASIS_SOLID_TRACK4_POD" -p 19443 --httpsKey "$fixture/key.pem" --httpsCert "$fixture/cert.pem" \
+            -l warn) > "$fixture/css.log" 2>&1 &
+          server_pid=$!
+          curl --fail --silent --show-error --retry 40 --retry-all-errors --retry-delay 1 --max-time 3 \
+            --cacert "$fixture/cert.pem" -H 'Accept: text/turtle' "${OASIS_SOLID_TRACK4_POD}records/" > "$fixture/container.ttl"
+          grep -q 'alpha.txt' "$fixture/container.ttl"
+          grep -q 'beta.txt' "$fixture/container.ttl"
+          cat /etc/ssl/certs/ca-certificates.crt "$fixture/cert.pem" > "$fixture/ca-bundle.pem"
+          SSL_CERT_FILE="$fixture/ca-bundle.pem" dotnet test \
+            Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.SOLIDOASIS.UnitTests \
+            --filter FullyQualifiedName~SolidPublicResourceImportTests --artifacts-path "$fixture/build" \
+            --results-directory "$fixture/results" --logger "trx;LogFileName=solid-import.trx" \
+            -m:2 -nr:false -p:UseSharedCompilation=false
+          grep -q 'total="1"[^>]*passed="1"' "$fixture/results/solid-import.trx"
