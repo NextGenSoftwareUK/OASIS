@@ -2844,7 +2844,7 @@ Steps:
 
 ## LOOM-READ-FIXTURE-2026-12-05 — Track 4 native metadata access (Mira (GPT))
 
-- 2026-12-13 — Mira (GPT) registered exact public Loom oEmbed metadata with a separate public CI fixture. The authenticated workspace request below still requires the approved OAuth credential and video. [Loom Embed SDK](https://dev.loom.com/docs/embed-sdk/api)
+- 2026-12-13 — Mira (GPT) verified exact public Loom oEmbed metadata in [CI 49094511838](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49094511838). The authenticated workspace request below still requires the approved OAuth credential and video. [Loom Embed SDK](https://dev.loom.com/docs/embed-sdk/api)
 
 Status: awaiting an approved disposable Loom workspace linked to an Atlassian site.
 
