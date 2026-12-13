@@ -202,6 +202,22 @@
       "value": ""
     },
     {
+      "key": "motherduckNativeDatabase",
+      "value": ""
+    },
+    {
+      "key": "motherduckNativeTable",
+      "value": ""
+    },
+    {
+      "key": "motherduckNativeKey",
+      "value": ""
+    },
+    {
+      "key": "motherduckNativeReaderToken",
+      "value": ""
+    },
+    {
       "key": "privyWalletAppId",
       "value": ""
     },
@@ -1259,6 +1275,33 @@
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"connection\": {\n    \"appId\": \"{{privyWalletAppId}}\",\n    \"appSecret\": \"{{privyWalletReadOnlySecret}}\",\n    \"walletIds\": \"{{privyWalletIds}}\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "List a selected MotherDuck application table",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{bearerToken}}"
+                  }
+                ],
+                "url": "{{web4BaseUrl}}/api/native-data/MotherDuckOASIS/sources",
+                "description": "Optional schema defaults to main. Use a Read Scaling token for the selected database.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"connection\": {\n    \"database\": \"{{motherduckNativeDatabase}}\",\n    \"table\": \"{{motherduckNativeTable}}\",\n    \"keyColumn\": \"{{motherduckNativeKey}}\",\n    \"readerToken\": \"{{motherduckNativeReaderToken}}\"\n  }\n}",
                   "options": {
                     "raw": {
                       "language": "json"

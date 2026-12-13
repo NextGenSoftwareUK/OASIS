@@ -189,6 +189,7 @@
     <ProjectReference Include="../../Providers/Network/NextGenSoftware.OASIS.API.Providers.MoralisStreamsOASIS/NextGenSoftware.OASIS.API.Providers.MoralisStreamsOASIS.csproj" />
     <ProjectReference Include="../../Providers/Network/NextGenSoftware.OASIS.API.Providers.NansenOASIS/NextGenSoftware.OASIS.API.Providers.NansenOASIS.csproj" />
     <ProjectReference Include="../../Providers/Identity/NextGenSoftware.OASIS.API.Providers.PrivyServerWalletsOASIS/NextGenSoftware.OASIS.API.Providers.PrivyServerWalletsOASIS.csproj" />
+    <ProjectReference Include="../../Providers/Storage/NextGenSoftware.OASIS.API.Providers.MotherDuckOASIS/NextGenSoftware.OASIS.API.Providers.MotherDuckOASIS.csproj" />
     <ProjectReference Include="../../Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.SnowflakeNative/NextGenSoftware.OASIS.Providers.Shared.SnowflakeNative.csproj" />
     <ProjectReference Include="..\..\Providers\Storage\NextGenSoftware.OASIS.API.Providers.RavenDBOASIS\NextGenSoftware.OASIS.API.Providers.RavenDBOASIS.csproj" />
     <ProjectReference Include="..\..\Providers\Storage\NextGenSoftware.OASIS.API.Providers.CouchbaseOASIS\NextGenSoftware.OASIS.API.Providers.CouchbaseOASIS.csproj" />

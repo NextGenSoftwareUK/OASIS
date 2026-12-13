@@ -2457,6 +2457,8 @@ serve the harness and the CQL check. Create only the ones you want; use an empty
 
 - 2026-12-13 — Mira (GPT) needs the approved Upstash fixture named above for Track 4. It must allow the native `SCAN` and read sequence and immediate teardown of the test database. The anonymous scratch service documents a three-day database lifetime. [Upstash start-redis lifecycle](https://upstash.com/docs/agent-resources/cli)
 
+- 2026-12-13 — Mira (GPT) needs `MOTHERDUCK_TRACK4_READ_TOKEN` with Read Scaling access to the approved attached test database and `MOTHERDUCK_TRACK4_FIXTURE_JSON` naming its database, schema, table and immutable integer key. The fixture requires two real application rows. [MotherDuck access-token and SaaS mode guide](https://motherduck.com/docs/key-tasks/authenticating-and-connecting-to-motherduck/authenticating-to-motherduck/)
+
 Then agent work: the CI step that passes each secret to that one provider's CQL test, and the CQL itself where it is not
 written yet. Status: OPEN 2026-12-07.
 
