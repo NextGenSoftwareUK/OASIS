@@ -1,6 +1,6 @@
 # 🚂 Railway Deployment Guide for OASIS Ecosystem
 
-> The STAR Web UI was retired on 9 Dec 2026 and replaced by STARNET; references to it below are historical.
+> The STAR Web UI has moved to the STARNET repo and been upgraded there; references to it below are historical.
 
 ## Subscription protocol update (2026-09-22)
 
