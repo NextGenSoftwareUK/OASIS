@@ -245,7 +245,7 @@ string DescribeNativeConnection(NativeConnection connection);   // host + databa
 | PostgreSQL, TimescaleDB, Xata Core | `host`, `database`, `username`, `password`, optional `port` (5432), `schema` (`public`), `tables` (comma-separated), `sslMode` (`require`, the default, or `verify-full`). A connection is required: there is no configured demo store |
 | Redis | `host`, `patterns` (comma-separated key patterns such as `user:*`; each is a source), optional `port` (6379), `username`, `password`, `database` (0), `tls` (`true`, the default). A connection is required |
 | Valkey, KeyDB, Dragonfly, Garnet (`ValKeyOASIS`, `KeyDBOASIS`, `DragonflyOASIS`, `GarnetOASIS`) | The same settings and behaviour as Redis |
-| Google Cloud Storage | `serviceAccountJson` or `accessToken`, `projectId` (to list buckets), optional `buckets`, `prefix`. A connection is required |
+| Google Cloud Storage | For public object metadata, set `publicBucket` and a JSON array string `publicObjectNames` with one to eight exact names. For authenticated imports, set `serviceAccountJson` or `accessToken`, `projectId` to list buckets, and optional `buckets`, `prefix`. [Cloud Storage object metadata](https://docs.cloud.google.com/storage/docs/json_api/v1/objects/get) |
 | S3-compatible (`MinIOOASIS`: MinIO, AWS S3 and others) | `endpoint` (https origin), `accessKeyId`, `secretAccessKey`, optional `sessionToken`, `region` (`us-east-1`), `buckets`, `prefix`. A connection is required; the server's own credentials are never used |
 | AWS S3 (`AWSS3OASIS`) | The same settings as S3-compatible; `endpoint` is the regional https origin, for example `https://s3.eu-west-2.amazonaws.com`, with that `region` |
 | Tigris (`TigrisOASIS`) | The same settings as S3-compatible; `endpoint` `https://fly.storage.tigris.dev`, `region` `auto`. Virtual mappings delegate to the shared S3 scan. The protocol fixture uses MinIO. |
@@ -636,7 +636,8 @@ The PostgreSQL reader also reports exact scalar catalog types, nullability and p
   contributes its top-level properties. Buckets starting `oasis` are never read.
 - A service account key is accepted only with Google's own token address, and is used with the read-only storage scope.
 - `endpoint` is accepted only where DNA `OASIS.NativeImport.AllowPrivateAddresses` is true (an emulator).
-- Test: `GoogleCloudNativeDataImportTests` on fake-gcs-server (workflow `native-import-gcs.yml`); not yet tried against Google.
+- Public exact-name reads expose object name, size, update time, generation and MIME metadata. Use either the exact public-object settings or the authenticated settings for a connection.
+- The authenticated import suite uses the existing fixture in `native-import-gcs.yml`. `GoogleCloudPublicObjectsImportTests` exercises the published BigQuery sample objects on the live Cloud Storage endpoint.
 
 ## Milvus and Zilliz Cloud (`MilvusNativeImportReader.cs`)
 
