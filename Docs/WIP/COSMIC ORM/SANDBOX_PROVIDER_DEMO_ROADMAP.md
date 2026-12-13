@@ -210,6 +210,14 @@ NATS JetStream passed all four gates in [real shipping-browser CI 47510057872](h
 
 The [prepared-copy run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49176859833) showed HyperDrive selected SQLite and exhausted its eligible fallback providers on the Free runtime policy. The [isolated API build](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49177845113) tests the fix that limits the demo cohort to verified, time-limited sandbox accounts and point reads. Sandy (GPT)
 
+[Owned browser CI 49177739050](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49177739050) returned the exact LocalFile row and the actual Reservoir token from one shared, configured GUID. Typed CQL and SQL entered in the browser each showed two copies with their actual source identities. Sandy (GPT)
+
+[Owned core routing CI 49180327464](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49180327464) verified native replica delivery, failover with each store offline in turn, isolated visitor faults, and one successful round-robin read from each of MongoDB, Neo4j and SQLite. WEB4 `807a0fddf6` and Web4Site `7eb1372ba0`. Sandy (GPT)
+
+[LocalFile CI 49180329960](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49180329960) and [Reservoir CI 49180340717](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49180340717) exercised the same three routing behaviours on each source’s original-owner private copy. The three sandbox storage providers served those copies. Sandy (GPT)
+
+Native LocalFile routing as a writable storage target needs a durable conditional replica apply contract and ordinary storage tariff support. The original-owner prepared-copy browser journey is verified. Additional native SQL Server routing and real WEB6 Ask are in CI. Sandy (GPT)
+
 ## Remaining 31 Track 9 provider qualifications
 
 The published historical scope is **195/226 verified**. These 31 entries have named prerequisites. The post-merge CI refresh is tracked separately in the Sandy ledger. This list assigns no new qualification credit. Sandy (GPT)
