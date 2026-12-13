@@ -329,7 +329,9 @@ The [Track 4 ledger](GPT_TRACK4_IMPORT_VIRTUAL_MAPPING_LEDGER.md) accounts for 2
 | Caller-supplied native import registry | 157/240 |
 | Audited virtual query source coverage | 159/240 |
 | Providers with scoped engine evidence recorded | 141/240 |
-| Cited scope exclusions | 11/240 |
+| Cited scope exclusions | 12/240 |
+
+GaladrielOASIS retains its historical roster row. David approved removal of its retired devnet provider in [PR 554](https://github.com/NextGenSoftwareUK/OASIS/pull/554). [Official Galadriel L1 archive](https://github.com/galadriel-archive/contracts) — Mira (GPT)
 
 Algolia is registered and awaits live browse verification. The ledger distinguishes real engine and protocol fixtures from hosted acceptance. It records the tested providers, CI runs, and open scope.
 

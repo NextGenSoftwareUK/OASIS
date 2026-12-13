@@ -8,7 +8,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | Caller-supplied native import registration on audited Development baseline | 63/240 | `NativeImportReaders.SupportedTypes` mapped to project names |
 | LocalFile and Litestream provider integration checks | 3/3 | Real JSON and SQLite files, zero skipped |
 | Audited virtual query source coverage in the verified batch | 159/240 | Direct or derived query interfaces and audited inherited adapters. |
-| Cited exclusions | 11/240 | Two Holochain platform wrappers, two Edge runtime components, a provider template, an inference runtime, two map renderers and the retired Defender, Ready Player Me and Niantic Unity Maps APIs. |
+| Cited exclusions | 12/240 | Two Holochain platform wrappers, two Edge runtime components, a provider template, an inference runtime, two map renderers and the retired Defender, Ready Player Me and Niantic Unity Maps APIs, plus the retired Galadriel L1 provider. |
 | Provider-level real-engine checks in these batches | 42/240 | Passing CI receipts at the provider scope below. Earlier receipts are recorded separately below. |
 | Earlier paired engine receipts reconciled | 34/240 | Named engine fixture coverage linked below. |
 | Providers with scoped engine evidence recorded | 141/240 | 107 current-batch receipts and 34 earlier paired receipts. |
@@ -194,7 +194,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | BaseOASIS | Yes | Declared | Mira (GPT) |
 | BasechainOASIS | Verified batch | Verified batch | Mira (GPT) |
 | BerachainOASIS | Verified batch | Verified batch | Mira (GPT) |
-| BiconomyOASIS | Live CI pending | Live CI pending | Mira (GPT) |
+| BiconomyOASIS | [Live CI 49071696278](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49071696278) | Public MEE chain identity, stable paging and virtual projection | Mira (GPT) |
 | BigQueryOASIS | Yes | Declared | Mira (GPT) |
 | BitcoinOASIS | Verified batch | Verified batch | Mira (GPT) |
 | BittensorOASIS | Verified batch | Verified batch | Mira (GPT) |
@@ -254,7 +254,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | FlyIOOASIS | Yes | Inherited | Mira (GPT) |
 | GOMapOASIS | Excluded: map rendering and public routing/search | Excluded: map rendering and public routing/search | Mira (GPT) |
 | GUNOASIS | Verified batch | Verified batch | Mira (GPT) |
-| GaladrielOASIS | Open | Open | Mira (GPT) |
+| GaladrielOASIS | Excluded. OASIS removed the retired devnet provider in [PR 554](https://github.com/NextGenSoftwareUK/OASIS/pull/554) after David approved retirement. [Official Galadriel L1 archive](https://github.com/galadriel-archive/contracts) | Excluded for the retired devnet provider | Mira (GPT) |
 | GarnetOASIS | Yes | Inherited | Mira (GPT) |
 | GelatoNetworkOASIS | Open | Open | Mira (GPT) |
 | GitcoinPassportOASIS | Open | Open | Mira (GPT) |
@@ -329,7 +329,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | PocketBaseOASIS | Yes | Declared | Mira (GPT) |
 | PolkadotOASIS | Verified batch | Verified batch | Mira (GPT) |
 | PolybaseOASIS | Verified batch | Verified batch | Mira (GPT) |
-| PolygonIDOASIS | Live CI pending | Live CI pending | Mira (GPT) |
+| PolygonIDOASIS | [Live CI 49070947006](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49070947006) | Commit-pinned iden3 schemas and verified digest projection | Mira (GPT) |
 | PolygonOASIS | Verified batch | Verified batch | Mira (GPT) |
 | PostgreSQLOASIS | Yes | Declared | Mira (GPT) |
 | PouchDBOASIS | Yes | Declared | Mira (GPT) |
