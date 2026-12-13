@@ -103,6 +103,7 @@ jobs:
             --user "$(id -u):$(id -g)" -e HOME=/state \
             --mount "type=bind,src=$fixture/runtime,dst=/runtime,readonly" \
             --mount "type=bind,src=$fixture/state,dst=/state" \
+            --mount "type=bind,src=$testbin/OASIS_hAPP,dst=$testbin/OASIS_hAPP,readonly" \
             --entrypoint /bin/bash mcr.microsoft.com/dotnet/aspnet:10.0 -c '
               set -eu
               cd /state

@@ -66,6 +66,12 @@ jobs:
           ref: 667073c92fa0c896f78fda97e63a85744c969d11
           path: SSOContracts
           persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.20.0
       - uses: foundry-rs/foundry-toolchain@v1.5.0
         with:
           version: v1.5.1
@@ -112,9 +118,18 @@ jobs:
           done
           [[ "$(cast chain-id --rpc-url "$rpc")" == 6565 ]]
 
-          # The official stack funds this published development wallet on its private dev chain.
+          # The upstream bridge fixture moves local L1 funds to this throwaway deployer on the private L2.
           key="$(python3 -c 'import pathlib,re,sys; t=pathlib.Path(sys.argv[1]).read_text(); print(re.search(r"^PRIVATE_KEY=.*?(0x[0-9a-fA-F]{64})",t,re.M).group(1))' "$stack/scripts/deploy-sso-contracts.sh")"
-          cd "$GITHUB_WORKSPACE/SSOContracts"
+          contracts_root="$GITHUB_WORKSPACE/SSOContracts"
+          mkdir -p "$fixture/bridge/js"
+          cp "$contracts_root"/{package.json,pnpm-lock.yaml} "$fixture/bridge/"
+          cp "$contracts_root/js/bridge-funds.ts" "$fixture/bridge/js/"
+          pnpm --dir "$fixture/bridge" install --frozen-lockfile --ignore-scripts --store-dir "$fixture/pnpm-store"
+          PRIVATE_KEY="$key" L1_RPC_URL=http://127.0.0.1:5010 L2_RPC_URL="$rpc" MIN_L2_BALANCE=1 BRIDGE_AMOUNT=2 \
+            timeout 180 pnpm --dir "$fixture/bridge" exec tsx js/bridge-funds.ts
+          deployer="$(cast wallet address --private-key "$key")"
+          [[ "$(cast balance --rpc-url "$rpc" "$deployer")" != 0 ]]
+          cd "$contracts_root"
           forge soldeer install
           forge build
           for contract in EOAKeyValidator SessionKeyValidator WebAuthnValidator; do
