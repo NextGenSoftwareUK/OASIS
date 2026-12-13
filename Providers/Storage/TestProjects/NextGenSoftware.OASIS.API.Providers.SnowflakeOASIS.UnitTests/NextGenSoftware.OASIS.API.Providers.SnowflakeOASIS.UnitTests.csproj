@@ -14,5 +14,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\NextGenSoftware.OASIS.API.Providers.SnowflakeOASIS\NextGenSoftware.OASIS.API.Providers.SnowflakeOASIS.csproj" />
+    <ProjectReference Include="../../../Shared/NextGenSoftware.OASIS.Providers.Shared.SnowflakeNative/NextGenSoftware.OASIS.Providers.Shared.SnowflakeNative.csproj" />
   </ItemGroup>
 </Project>

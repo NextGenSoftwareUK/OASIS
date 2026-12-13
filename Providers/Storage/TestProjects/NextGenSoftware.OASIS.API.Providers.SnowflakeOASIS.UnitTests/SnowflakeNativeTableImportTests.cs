@@ -36,7 +36,7 @@ public sealed class SnowflakeNativeTableImportTests
             ["table"] = table,
             ["key"] = "R_REGIONKEY"
         };
-        var provider = new SnowflakeOASIS(string.Empty);
+        var provider = new SnowflakeNativeTableReader();
 
         var sources = await provider.ListNativeDataSourcesAsync(connection);
         Assert.IsFalse(sources.IsError, sources.Message);

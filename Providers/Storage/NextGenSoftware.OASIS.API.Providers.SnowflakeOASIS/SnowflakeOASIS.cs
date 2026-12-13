@@ -25,7 +25,7 @@ namespace NextGenSoftware.OASIS.API.Providers.SnowflakeOASIS
     ///
     /// Tables: oasis_avatars, oasis_avatar_details, oasis_holons
     /// </summary>
-    public partial class SnowflakeOASIS : OASISStorageProviderBase, IOASISDBStorageProvider
+    public class SnowflakeOASIS : OASISStorageProviderBase, IOASISDBStorageProvider
     {
         /// <summary>
         /// When true this provider stores a new record per save and links to the previous

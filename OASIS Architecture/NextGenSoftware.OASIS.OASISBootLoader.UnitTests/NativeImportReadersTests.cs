@@ -16,7 +16,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader.UnitTests
         public void EverySupportedTypeCreatesAReaderOfThatType()
         {
             var supported = NativeImportReaders.SupportedTypes;
-            Assert.Equal(216, supported.Count);
+            Assert.Equal(218, supported.Count);
             Assert.Equal(supported.Count, supported.Distinct().Count());
             foreach (var type in Enum.GetValues<ProviderType>().Distinct())
             {
@@ -37,6 +37,8 @@ namespace NextGenSoftware.OASIS.OASISBootLoader.UnitTests
             Assert.IsAssignableFrom<INativeDataProjectionQueryProvider>(
                 NativeImportReaders.Create(ProviderType.AzureCosmosDBOASIS));
             foreach (var type in new[] { ProviderType.CloudflareOASIS, ProviderType.DaprOASIS, ProviderType.EthereumOASIS, ProviderType.MemcachedOASIS, ProviderType.AppwriteOASIS, ProviderType.NetlifyBlobsOASIS, ProviderType.BlueSkyOASIS, ProviderType.BaseOASIS, ProviderType.DruidOASIS, ProviderType.WakuOASIS, ProviderType.TablelandOASIS, ProviderType.BitcoinOASIS, ProviderType.StellarOASIS, ProviderType.NEAROASIS, ProviderType.AptosOASIS, ProviderType.UrbitOASIS, ProviderType.PinotOASIS, ProviderType.XRPLOASIS, ProviderType.TemporalOASIS, ProviderType.TRONOASIS, ProviderType.FaunaOASIS, ProviderType.OptimismOASIS, ProviderType.ScrollOASIS, ProviderType.LineaOASIS, ProviderType.PolygonOASIS, ProviderType.SuiOASIS, ProviderType.HashgraphOASIS, ProviderType.StarknetOASIS, ProviderType.PolkadotOASIS, ProviderType.BittensorOASIS, ProviderType.CardanoOASIS, ProviderType.StoryProtocolOASIS, ProviderType.RootstockOASIS, ProviderType.ElrondOASIS, ProviderType.ZcashOASIS, ProviderType.AbstractOASIS, ProviderType.BerachainOASIS, ProviderType.SeiOASIS, ProviderType.ZkSyncOASIS, ProviderType.ImmutableZkEVMOASIS, ProviderType.TONOASIS, ProviderType.RadixOASIS, ProviderType.AlgorandOASIS, ProviderType.CosmosBlockChainOASIS, ProviderType.CelestiaOASIS, ProviderType.XataOASIS, ProviderType.BNBChainOASIS, ProviderType.BasechainOASIS, ProviderType.FantomOASIS, ProviderType.MarqoOASIS, ProviderType.ConvexOASIS, ProviderType.ArbitrumOASIS, ProviderType.AvalancheOASIS, ProviderType.MonadOASIS, ProviderType.RoninOASIS })
+                Assert.IsAssignableFrom<INativeDataQueryProvider>(NativeImportReaders.Create(type));
+            foreach (var type in new[] { ProviderType.SnowflakeOASIS, ProviderType.RedshiftOASIS, ProviderType.MoralisOASIS })
                 Assert.IsAssignableFrom<INativeDataQueryProvider>(NativeImportReaders.Create(type));
             foreach (var type in new[] { ProviderType.PostgreSQLOASIS, ProviderType.TimescaleDBOASIS, ProviderType.DuckDBOASIS })
             {
