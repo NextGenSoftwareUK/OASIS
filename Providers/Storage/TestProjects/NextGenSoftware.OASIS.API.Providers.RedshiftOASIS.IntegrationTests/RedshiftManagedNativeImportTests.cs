@@ -45,7 +45,7 @@ public sealed class RedshiftManagedNativeImportTests
         Assert.AreEqual("[2]", second.Result.Records.Single().NativeKey);
         Assert.AreEqual("Columbus", second.Result.Records.Single().Fields["venuecity"]);
 
-        var projected = await provider.QueryNativeRecordsAsync(table, "venueid", (short)5, ["venuename", "venueseats"], 1, connection, token);
+        var projected = await provider.QueryNativeRecordsAsync(table, "venueid", 5L, ["venuename", "venueseats"], 1, connection, token);
         Assert.IsFalse(projected.IsError, projected.Message);
         var match = projected.Result.Single();
         Assert.AreEqual("[5]", match.NativeKey);
