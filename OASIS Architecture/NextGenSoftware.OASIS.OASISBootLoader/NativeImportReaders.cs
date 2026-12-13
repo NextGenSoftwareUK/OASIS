@@ -300,7 +300,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.OrionProtocolOASIS => new OrionNativeTradeReader(),
             ProviderType.OnionOASIS => new OnionNativeKeyValueReader(),
             ProviderType.HoloOASIS => new HolochainNativeHolonReader(),
-            ProviderType.GelatoNetworkOASIS or ProviderType.TenderlyOASIS or ProviderType.RitualOASIS => new EvmNativeBlockMetadataReader(providerType),
+            ProviderType.GelatoNetworkOASIS or ProviderType.TenderlyOASIS or ProviderType.RitualOASIS or ProviderType.AnkrOASIS => new EvmNativeBlockMetadataReader(providerType),
             ProviderType.ZkSyncSSOOASIS => new ZkSyncSsoNativeValidatorReader(),
             ProviderType.QuickNodeOASIS => new QuickNodeNativeSolanaReader(),
             ProviderType.ReclaimProtocolOASIS => new ReclaimNativeVerifierReader(),

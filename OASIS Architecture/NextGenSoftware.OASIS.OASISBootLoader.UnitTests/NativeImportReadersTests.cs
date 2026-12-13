@@ -26,7 +26,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader.UnitTests
                     Assert.Null(reader);
                     continue;
                 }
-                Assert.NotNull(reader);
+                Assert.True(reader is not null, $"No native reader is registered for {type}.");
                 Assert.Equal(type, reader.NativeDataProviderType);
             }
         }
