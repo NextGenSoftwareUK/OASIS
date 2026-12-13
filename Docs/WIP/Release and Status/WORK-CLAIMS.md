@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| PolygonIDOASIS credential schema import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-13T05:16:44.229Z | IN PROGRESS. Import reviewed public credential schemas and verify virtual projection in live CI. — Mira (GPT) |
 | SuiZkLoginOASIS issuer key import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-13T05:13:24.775Z | IN PROGRESS. Review the official issuer key surface and add bounded native import and virtual projection. — Mira (GPT) |
 | WorldIDOASIS protocol component import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-13T05:10:20.235Z | IN PROGRESS. Reuse the public protocol component reader and verify native import and virtual mapping in live CI. — Mira (GPT) |
 | ENSOffchainOASIS exact ENS profile import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-13T05:01:19.327Z | IN PROGRESS. Reuse the public name client for exact caller-supplied ENS profiles and verify paging and virtual field projection. — Mira (GPT) |
