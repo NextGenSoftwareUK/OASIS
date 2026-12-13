@@ -186,6 +186,8 @@
     <ProjectReference Include="..\..\Providers\Storage\NextGenSoftware.OASIS.API.Providers.BigQueryOASIS\NextGenSoftware.OASIS.API.Providers.BigQueryOASIS.csproj" />
     <ProjectReference Include="../../Providers/Storage/NextGenSoftware.OASIS.API.Providers.RedshiftOASIS/NextGenSoftware.OASIS.API.Providers.RedshiftOASIS.csproj" />
     <ProjectReference Include="../../Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.MoralisOASIS/NextGenSoftware.OASIS.API.Providers.MoralisOASIS.csproj" />
+    <ProjectReference Include="../../Providers/Network/NextGenSoftware.OASIS.API.Providers.MoralisStreamsOASIS/NextGenSoftware.OASIS.API.Providers.MoralisStreamsOASIS.csproj" />
+    <ProjectReference Include="../../Providers/Network/NextGenSoftware.OASIS.API.Providers.NansenOASIS/NextGenSoftware.OASIS.API.Providers.NansenOASIS.csproj" />
     <ProjectReference Include="../../Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.SnowflakeNative/NextGenSoftware.OASIS.Providers.Shared.SnowflakeNative.csproj" />
     <ProjectReference Include="..\..\Providers\Storage\NextGenSoftware.OASIS.API.Providers.RavenDBOASIS\NextGenSoftware.OASIS.API.Providers.RavenDBOASIS.csproj" />
     <ProjectReference Include="..\..\Providers\Storage\NextGenSoftware.OASIS.API.Providers.CouchbaseOASIS\NextGenSoftware.OASIS.API.Providers.CouchbaseOASIS.csproj" />

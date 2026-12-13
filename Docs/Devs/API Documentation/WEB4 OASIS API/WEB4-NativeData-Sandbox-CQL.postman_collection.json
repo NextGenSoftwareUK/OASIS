@@ -194,6 +194,30 @@
       "value": ""
     },
     {
+      "key": "moralisStreamIds",
+      "value": ""
+    },
+    {
+      "key": "nansenApiKey",
+      "value": ""
+    },
+    {
+      "key": "nansenWalletAddress",
+      "value": ""
+    },
+    {
+      "key": "nansenTokenAddresses",
+      "value": ""
+    },
+    {
+      "key": "nansenFromUtc",
+      "value": ""
+    },
+    {
+      "key": "nansenToUtc",
+      "value": ""
+    },
+    {
       "key": "moralisTransactionHashes",
       "value": ""
     },
@@ -1142,6 +1166,60 @@
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"connection\": {\n    \"apiKey\": \"{{moralisApiKey}}\",\n    \"transactionHashes\": \"{{moralisTransactionHashes}}\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "List owned Moralis EVM stream metadata",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{bearerToken}}"
+                  }
+                ],
+                "url": "{{web4BaseUrl}}/api/native-data/MoralisStreamsOASIS/sources",
+                "description": "Use one to eight owned stream UUIDs.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"connection\": {\n    \"apiKey\": \"{{moralisApiKey}}\",\n    \"streamIds\": \"{{moralisStreamIds}}\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "List selected historical Nansen Ethereum balances",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{bearerToken}}"
+                  }
+                ],
+                "url": "{{web4BaseUrl}}/api/native-data/NansenOASIS/sources",
+                "description": "Use exact Ethereum token addresses and an approved UTC date range of at most 14 days.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"connection\": {\n    \"apiKey\": \"{{nansenApiKey}}\",\n    \"address\": \"{{nansenWalletAddress}}\",\n    \"tokenAddresses\": \"{{nansenTokenAddresses}}\",\n    \"fromUtc\": \"{{nansenFromUtc}}\",\n    \"toUtc\": \"{{nansenToUtc}}\"\n  }\n}",
                   "options": {
                     "raw": {
                       "language": "json"
