@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| ZeroDevOASIS Kernel v3.3 deployment metadata import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-13T05:48:07.400Z | IN PROGRESS. Verify the official Kernel v3.3 deployments and their public native metadata on Base. — Mira (GPT) |
 | PimlicoOASIS public EntryPoint metadata import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-13T05:43:15.068Z | IN PROGRESS. Reuse the public EntryPoint deployment profile for exact contract metadata imports and virtual projection. — Mira (GPT) |
 | DatabricksOASIS Unity Catalog native table import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-13T05:42:08.991Z | IN PROGRESS. Inspect the existing Statement Execution transport and the real warehouse fixture requirements for native import and projection. — Mira (GPT) |
 | WRLD3DOASIS native indoor-map service scope audit | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-13T05:39:22.987Z | IN PROGRESS. Record the documented WRLD indoor-map REST scope and the authorized fixture or roster decision needed. — Mira (GPT) |
