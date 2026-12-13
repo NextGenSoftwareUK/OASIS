@@ -1140,16 +1140,29 @@ jobs:
     - name: Security scan
       working-directory: OASIS
       run: |
-        dotnet list "The OASIS - NoTests.sln" package --vulnerable --include-transitive --format json > vulnerable-packages.json
-        python3 - <<'PY'
+        audit_report="$(mktemp "$RUNNER_TEMP/nuget-audit.XXXXXXXX")"
+        trap 'rm -f -- "$audit_report"' EXIT
+        status=0
+        dotnet package list --project "The OASIS - NoTests.sln" --no-restore --vulnerable --include-transitive --format json --output-version 1 > "$audit_report" || status=$?
+        python3 - "$audit_report" "$status" <<'PY'
         import json
         import sys
 
-        with open("vulnerable-packages.json", encoding="utf-8") as stream:
-            report = json.load(stream)
+        report_path, status = sys.argv[1:]
+        try:
+            with open(report_path, encoding="utf-8") as stream:
+                report = json.load(stream)
+        except (UnicodeError, json.JSONDecodeError) as error:
+            print(f"NuGet audit did not return valid JSON (exit {status}): {error}", file=sys.stderr)
+            sys.exit(1)
+
+        projects = report.get("projects") if isinstance(report, dict) else None
+        if not isinstance(projects, list) or not projects:
+            print(f"NuGet audit returned no project data (exit {status}).", file=sys.stderr)
+            sys.exit(1)
 
         vulnerable = []
-        for project in report.get("projects", []):
+        for project in projects:
             for framework in project.get("frameworks", []):
                 for scope in ("topLevelPackages", "transitivePackages"):
                     for package in framework.get(scope, []):
@@ -1162,6 +1175,10 @@ jobs:
         if vulnerable:
             print("Vulnerable NuGet packages were found:", file=sys.stderr)
             print("\n".join(vulnerable), file=sys.stderr)
+            sys.exit(1)
+
+        if status != "0":
+            print(f"NuGet audit exited {status} before completing.", file=sys.stderr)
             sys.exit(1)
 
         print("Security scan completed with no vulnerable NuGet packages.")
