@@ -61,12 +61,12 @@ def configuration(root, mongo, marker, profile='full'):
 
 
 
-def configure_sandbox_browser(environment, marker, neo_password, *, localfile_routing=False):
+def configure_sandbox_browser(environment, marker, neo_password, *, routing_storage=None):
     """Configure only the runner-owned sandbox stores and the exercised API routes."""
     sandbox_dna = json.loads(environment['OASIS_DNA_JSON'])
     stores = ['MongoDBOASIS', 'SQLLiteDBOASIS', 'Neo4jOASIS']
-    if localfile_routing:
-        stores.append('LocalFileOASIS')
+    if routing_storage:
+        stores.extend(routing_storage)
     oasis = sandbox_dna['OASIS']
     oasis['Sandbox']['Providers'] = ','.join(stores)
     # Both browser contexts and their discovery requests share one owned runner address.
@@ -75,9 +75,8 @@ def configure_sandbox_browser(environment, marker, neo_password, *, localfile_ro
     storage['SQLLiteDBOASIS'] = {'ConnectionString': 'Data Source=/tmp/' + marker + '_sandbox.sqlite;Pooling=False'}
     storage['Neo4jOASIS'] = {'ConnectionString': 'bolt://neo4j:7687', 'Username': 'neo4j',
                              'Password': neo_password}
-    if localfile_routing:
-        directory = '/tmp/' + marker + '_localfile'
-        storage['LocalFileOASIS'] = {'StorageDirectory': directory, 'FilePath': directory + '/'}
+    if routing_storage:
+        storage.update(routing_storage)
     hyperdrive = oasis['OASISHyperDriveConfig']
     for key in ('EnabledProviders', 'AutoFailoverProviders', 'AutoReplicationProviders', 'LoadBalancingProviders'):
         hyperdrive[key] = stores
@@ -5215,7 +5214,7 @@ def seed_owned_cockroach(docker, network, marker, created, directory):
     return {'ids': ids, 'password': password, 'certificate': reader_cert}
 
 
-def seed_owned_sqlserver(docker, network, marker, created):
+def seed_owned_sqlserver(docker, network, marker, created, *, routing_writer=False):
     image = 'mcr.microsoft.com/mssql/server@sha256:46e454273ee7f971f804cfc367b2f0aeaafd258f65b77d34ac6acca85fcb8bc9'
     name = marker + '_sqlserver'
     writer, reader = ('Owned1!Aa-' + secrets.token_hex(26) for _ in range(2))
@@ -5241,6 +5240,21 @@ def seed_owned_sqlserver(docker, network, marker, created):
         if time.monotonic() >= deadline:
             raise RuntimeError('The owned SQL Server engine did not reach readiness.')
         time.sleep(1)
+
+    if routing_writer:
+        database = 'oasis_routing'
+        if execute('CREATE DATABASE oasis_routing;').returncode:
+            raise RuntimeError('The owned SQL Server routing database was not created.')
+        password = 'Owned1!Aa-' + secrets.token_hex(26)
+        if execute(f"CREATE LOGIN oasis_routing_writer WITH PASSWORD = '{password}';").returncode:
+            raise RuntimeError('The owned SQL Server routing login was not created.')
+        rights = ('CREATE USER oasis_routing_writer FOR LOGIN oasis_routing_writer; '
+                  'ALTER ROLE db_owner ADD MEMBER oasis_routing_writer;')
+        if execute(rights, database=database).returncode:
+            raise RuntimeError('The owned SQL Server writer was not confined to its disposable database.')
+        if execute('SELECT DB_NAME();', 'oasis_routing_writer', password, database).stdout.strip() != database:
+            raise RuntimeError('The owned SQL Server routing writer did not connect to its database.')
+        return 'Server=sqlserver,1433;Database=oasis_routing;User ID=oasis_routing_writer;Password=' + password + ';Encrypt=True;TrustServerCertificate=True'
 
     # The login is isolated to the fixture and has select permission only on the teaching table.
     if execute('CREATE DATABASE oasis_sandbox;').returncode:
@@ -7575,10 +7589,20 @@ def main():
                 fixture_env["OASIS_WEB6_BASE_URL"] = "http://127.0.0.1:8081"
                 fixture_env["SUBSCRIPTION_SERVICE_KEY_WEB6"] = secrets.token_hex(32)
             if sandbox_site:
-                localfile_routing = os.environ.get("OASIS_SANDBOX_BROWSER_LOCALFILE_ROUTING") == "true"
-                if localfile_routing and (public_providers or os.environ.get("OASIS_SANDBOX_BROWSER_CORE_STORES") != "true"):
-                    raise RuntimeError("Owned LocalFile routing requires the core-store browser scenario")
-                configure_sandbox_browser(fixture_env, marker, neo_password, localfile_routing=localfile_routing)
+                routed_store = os.environ.get('OASIS_SANDBOX_BROWSER_ROUTING_STORE') or 'none'
+                routing_storage = None
+                if routed_store != 'none':
+                    if public_providers or not core_stores:
+                        raise RuntimeError('An additional routing store requires the separate core-store scenario')
+                    if routed_store == 'LocalFileOASIS':
+                        directory = '/tmp/' + marker + '_localfile'
+                        routing_storage = {routed_store: {'StorageDirectory': directory, 'FilePath': directory + '/'}}
+                    elif routed_store == 'SQLServerDBOASIS':
+                        connection = seed_owned_sqlserver(docker, network, marker, created, routing_writer=True)
+                        routing_storage = {routed_store: {'ConnectionString': connection}}
+                    else:
+                        raise RuntimeError('Unknown additional routing store: ' + routed_store)
+                configure_sandbox_browser(fixture_env, marker, neo_password, routing_storage=routing_storage)
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
                     browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids,
