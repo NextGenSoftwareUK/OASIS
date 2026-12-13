@@ -75,4 +75,5 @@ Scripts/TestHosts/Fixtures/GoMapSandboxSeed/GoMapSandboxSeed.csproj
 Scripts/TestHosts/Fixtures/HoloSandboxSeed/HoloSandboxSeed.csproj
 Scripts/TestHosts/Fixtures/IpfsSandboxSeed/IpfsSandboxSeed.csproj
 Scripts/TestHosts/Fixtures/MinioSandboxSeed/MinioSandboxSeed.csproj
+Scripts/TestHosts/Fixtures/RedisValkeySandboxSeed/RedisValkeySandboxSeed.csproj
 Scripts/TestHosts/Fixtures/SolidSandboxSeed/SolidSandboxSeed.csproj
