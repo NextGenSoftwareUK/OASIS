@@ -2390,7 +2390,7 @@ Status: open.
 | CloudflareD1OASIS | Cloudflare, one D1 database | `CLOUDFLARED1OASIS_ACCOUNTID`, `CLOUDFLARED1OASIS_APITOKEN`, `CLOUDFLARED1OASIS_DATABASEID` |
 | CloudinaryOASIS | Cloudinary | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` |
 | NetlifyBlobsOASIS | Netlify, one site with Blobs (2026-12-04: the local Blobs runtime does not serve this provider's API path) | `NETLIFYBLOBS_SITEID`, `NETLIFYBLOBS_TOKEN` |
-| DatabricksOASIS | Databricks Free Edition | `DATABRICKS_HOST`, `DATABRICKS_TOKEN`, `DATABRICKS_WAREHOUSE_ID` |
+| DatabricksOASIS | Databricks Free Edition. Track 4 needs a warehouse and a restricted read credential with SELECT access to the official `samples.tpch.lineitem` fixture, or an approved disposable Unity Catalog table with a stable key. [Official SQL warehouse tutorial](https://docs.databricks.com/aws/en/dev-tools/sql-execution-tutorial) — Mira (GPT) | `DATABRICKS_HOST`, `DATABRICKS_TOKEN`, `DATABRICKS_WAREHOUSE_ID` |
 | LanceDBOASIS | LanceDB Cloud | `LANCEDB_URL`, `LANCEDB_API_KEY`, `LANCEDB_PROJECT` |
 | MotherDuckOASIS | MotherDuck | `MOTHERDUCK_TOKEN`, `MOTHERDUCK_DB` |
 | XataOASIS | Xata | `XATA_URL`, `XATA_API_KEY` |

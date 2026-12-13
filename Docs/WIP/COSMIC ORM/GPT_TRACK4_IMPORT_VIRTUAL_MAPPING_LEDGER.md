@@ -224,7 +224,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | CouchbaseOASIS | Yes | Declared | Mira (GPT) |
 | CovalentOASIS | Open | Open | Mira (GPT) |
 | DaprOASIS | Yes | Declared | Mira (GPT) |
-| DatabricksOASIS | Open | Open | Mira (GPT) |
+| DatabricksOASIS | Blocked on managed acceptance. The Actions repository has no Databricks workspace, token or warehouse secret listed. Existing owner action records the access needed for a read-only Unity Catalog fixture. [Databricks SQL API sample](https://docs.databricks.com/aws/en/dev-tools/sql-execution-tutorial) | Same warehouse fixture blocker | Mira (GPT) |
 | DecentralandOASIS | Verified batch | Verified batch | Mira (GPT) |
 | DenoDeployOASIS | Yes | Declared | Mira (GPT) |
 | DiscordOASIS | Open | Open | Mira (GPT) |
