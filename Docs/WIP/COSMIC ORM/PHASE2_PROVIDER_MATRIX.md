@@ -326,13 +326,14 @@ Order: providers that run locally first (DuckDB, LocalFile and S3 through MinIO 
 | --- | --- | --- |
 | CargoOASIS | Finalized Cargo Gems transfers registered, CI pending | Transfer projection implemented, CI pending |
 | AnkrOASIS | Finalized public Celo blocks, [CI 49092038897](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49092038897) | Exact Celo block projection passed |
+| CovalentOASIS | Exact Ethereum transactions registered, protected GoldRush fixture pending | Typed transaction projection implemented, live CI pending |
 
 The [Track 4 ledger](GPT_TRACK4_IMPORT_VIRTUAL_MAPPING_LEDGER.md) accounts for 240/240 master-list provider projects. The source scan above records its own 248-project baseline.
 
 | Track 4 measure | Done/total |
 | --- | --- |
-| Caller-supplied native import registry | 205/240 |
-| Audited virtual query source coverage | 203/240 |
+| Caller-supplied native import registry | 206/240 |
+| Audited virtual query source coverage | 204/240 |
 | Providers with scoped engine evidence recorded | 186/240 |
 | Cited scope exclusions | 15/240 |
 
@@ -344,7 +345,7 @@ GaladrielOASIS retains its historical roster row. David approved removal of its 
 
 ZapperOASIS retains its historical roster row. OASIS removed the retired REST adapter in the same approved PR. [Official Zapper v2 balance sunset announcement](https://medium.com/zapper-protocol/zapper-api-update-new-improved-endpoints-for-nfts-balances-d77372c6d264) — Mira (GPT)
 
-Algolia, ZKsync SSO, Holochain and Cargo Gems are registered and await live qualification. The ledger distinguishes real engine and protocol fixtures from hosted acceptance. It records the tested providers, CI runs, and open scope.
+Algolia, ZKsync SSO, Holochain, Cargo Gems and GoldRush are registered and await live qualification. The ledger distinguishes real engine and protocol fixtures from hosted acceptance. It records the tested providers, CI runs, and open scope.
 
 Live native import and virtual mapping receipts for the 2026-12-13 follow-on batch — Mira (GPT)
 

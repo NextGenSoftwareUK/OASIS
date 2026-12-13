@@ -13,8 +13,8 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | Master provider inventory | 240/240 | Exact provider project name match |
 | Caller-supplied native import registration on audited Development baseline | 63/240 | `NativeImportReaders.SupportedTypes` mapped to project names |
 | LocalFile and Litestream provider integration checks | 3/3 | Real JSON and SQLite files, zero skipped |
-| Audited virtual query source coverage in the verified batch | 203/240 | Direct or derived query interfaces and audited inherited adapters. |
-| Caller-supplied native import registrations | 205/240 | Includes Algolia, ZKsync SSO, Holochain and Cargo Gems with live acceptance open. |
+| Audited virtual query source coverage in the verified batch | 204/240 | Direct or derived query interfaces and audited inherited adapters. |
+| Caller-supplied native import registrations | 206/240 | Includes Algolia, ZKsync SSO, Holochain, Cargo Gems and GoldRush with live acceptance open. |
 | Cited exclusions | 15/240 | Two Holochain platform wrappers, two Edge runtime components, a provider template, an inference runtime, two map renderers and the retired Defender, Ready Player Me and Niantic Unity Maps APIs, plus the retired Galadriel L1 and Zapper REST providers and the shared Web3Core EVM client and the Neo4j Aura compatibility constructor. |
 | Earlier paired engine receipts reconciled | 34/240 | Named engine fixture coverage linked below. |
 | Providers with scoped engine evidence recorded | 186/240 | 152 current-batch receipts and 34 earlier paired receipts. |
@@ -227,7 +227,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | CosmosBlockChainOASIS | Exact native transaction import, [CI 48963217281](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48963217281) | Scoped virtual mapping passed in the accepted engine run. | Mira (GPT) |
 | CouchDBOASIS | CouchDB 3.5.1, [CI 46555641020](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46555641020) | Scoped virtual projection passed in this fixture. | Mira (GPT) |
 | CouchbaseOASIS | Couchbase, [CI 46581828758](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46581828758) | Scoped virtual projection in the paired fixture. | Mira (GPT) |
-| CovalentOASIS | GoldRush Foundational API access requires a protected key and an approved catalogue. [Owner action](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#authorized-native-analytics-and-privy-teaching-access-for-web4-cql) | Hosted projection awaits the native fixture. | Mira (GPT) |
+| CovalentOASIS | Exact GoldRush Ethereum transactions registered. Protected Foundational API fixture pending. [Owner action](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#authorized-native-analytics-and-privy-teaching-access-for-web4-cql) | Exact transaction projection implemented. Live acceptance requires the protected key. | Mira (GPT) |
 | DaprOASIS | daprd and Redis, [CI 47479450103](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47479450103) | Scoped virtual projection in the paired fixture. | Mira (GPT) |
 | DatabricksOASIS | Blocked on managed acceptance. The Actions repository has no Databricks workspace, token or warehouse secret listed. Existing owner action records the access needed for a read-only Unity Catalog fixture. [Databricks SQL API sample](https://docs.databricks.com/aws/en/dev-tools/sql-execution-tutorial) | Same warehouse fixture blocker | Mira (GPT) |
 | DecentralandOASIS | Catalyst immutable scene manifests native import, [CI 47506585135](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47506585135) | Scoped virtual projection passed in the paired fixture. | Mira (GPT) |
@@ -471,3 +471,5 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 - 2026-12-13 — Mira (GPT) recorded passing live CI for QuickNode Solana, Onion over Tor and OrbitDB, and Ankr Celo. Holochain and current ZKsync OS failed at the engine-specific steps. The signed rows above link the exact runs.
 
 - 2026-12-13 — Mira (GPT) attached accepted fixture references to 20 further provider rows and preserved hosted scope notes.
+
+- 2026-12-13 — Mira (GPT) registered exact Ethereum transaction reads through GoldRush. Real-engine CI requires the protected Foundational API key in ACTIONS-FOR-DAVID.md. [GoldRush transactions](https://goldrush.dev/guides/comparing-covalent-s-transactions-api-to-rpc-providers/)
