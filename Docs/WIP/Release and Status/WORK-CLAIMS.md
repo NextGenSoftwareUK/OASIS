@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Verify visible HyperDrive routing in the owned WEB4 sandbox browser | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9-routing | 2026-12-13 UTC | IN PROGRESS — prove the existing owned three-store browser controls using real engines and exact outcomes. Sandy (GPT) |
 | Normal CI Microsoft.Bcl.Cryptography transitive security update | Track 4 merge CI | local: Mira (GPT) | work/mira-track4 | 2026-12-13T06:31:22.458Z | IN PROGRESS. Trace the failing advisory to its direct dependency and verify the patched restore. — Mira (GPT) |
 | CivicOASIS caller-supplied Polygon gateway network import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-13T06:26:49.944Z | IN PROGRESS. Add caller-supplied exact gateway network metadata import and general virtual projection. — Mira (GPT) |
 | FhenixOASIS finalized CoFHE contract import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-13T06:24:19.018Z | IN PROGRESS. Add a separate stateless reader for the public CoFHE Task Manager configuration on the reviewed chains. — Mira (GPT) |
