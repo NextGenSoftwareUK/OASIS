@@ -182,7 +182,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | ActivityPubOASIS | Yes | Declared | Mira (GPT) |
 | AkashOASIS | Committed CometBFT transaction import, [CI 48963217281](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48963217281) | Scoped virtual mapping passed in the accepted engine run. | Mira (GPT) |
 | AlchemyOASIS | Two Ethereum ERC-721 contracts, [CI 49079425770](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49079425770) | Exact token IDs, scoped cursors and cached metadata field projection passed | Mira (GPT) |
-| AlgoliaOASIS | Registered, live fixture pending | Reader implemented, live fixture pending | Mira (GPT) |
+| AlgoliaOASIS | Caller-owned index browse registered. Its protected fixture remains pending. Public Hacker News story imports are registered and have an independent live test. | Both profiles expose scoped virtual predicates and projections. | Mira (GPT) |
 | AlgorandOASIS | Confirmed round transaction import, [CI 48965510784](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48965510784) | Scoped virtual mapping passed in the accepted engine run. | Mira (GPT) |
 | AnkrOASIS | Finalized public Celo blocks, [CI 49092038897](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49092038897). Keyed Ethereum qualification remains in the [owner action](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#ankr-native-web4-cql-access). | Exact page identities, typed block projection and finality passed. Hosted teaching remains open. | Mira (GPT) |
 | AppwriteOASIS | official self-hosted Appwrite, [CI 47480087090](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47480087090) | Scoped virtual projection passed in this fixture. | Mira (GPT) |
@@ -491,3 +491,5 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 - 2026-12-13 — Mira (GPT) reproduced the Cargo archive throttling after the first page. The second page’s real chain ID, finality, and log requests received HTTP 429. Cargo now retries one transient HTTP response per read with a bounded delay and reports a sanitized HTTP status if the read still fails.
 
 - 2026-12-13 — Mira (GPT) qualified caller-selected public Loom video import and virtual mapping using two independent Atlassian documentation fixtures. [CI 49094511838](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49094511838)
+
+- 2026-12-13 — Mira (GPT) registered exact public Hacker News story metadata on Algolia’s documented API. The live fixture uses two published story IDs and exercises the normal Algolia reader. The approved owned index fixture remains separate. [Algolia Hacker News API](https://hn.algolia.com/api)

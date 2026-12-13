@@ -376,3 +376,5 @@ Live native import and virtual mapping receipts for the 2026-12-13 follow-on bat
 - QuickNode Solana [CI 49090695264](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49090695264), Onion Tor and OrbitDB [CI 49089324634](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49089324634), and Ankr Celo [CI 49092038897](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49092038897) passed native import and general virtual mapping. — Mira (GPT)
 
 - Holochain [CI 49093580424](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49093580424) and current ZKsync OS [CI 49093580425](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49093580425) passed native import and general virtual mapping. — Mira (GPT)
+
+- Algolia public Hacker News story metadata is registered and awaits live CI. The owned index browse fixture remains pending. — Mira (GPT) [Algolia Hacker News API](https://hn.algolia.com/api)

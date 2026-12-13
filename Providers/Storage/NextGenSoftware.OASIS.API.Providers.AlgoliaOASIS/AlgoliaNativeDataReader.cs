@@ -21,17 +21,22 @@ namespace NextGenSoftware.OASIS.API.Providers.AlgoliaOASIS;
 public sealed class AlgoliaNativeDataReader : INativeDataQueryProvider
 {
     private const int PageLimit = 100;
+    private static readonly AlgoliaHackerNewsReader HackerNews = new();
     private static readonly Regex AppId = new(@"\A[A-Za-z0-9]{4,32}\z", RegexOptions.CultureInvariant);
 
     public ProviderType NativeDataProviderType => ProviderType.AlgoliaOASIS;
 
-    public string DescribeNativeConnection(NativeConnection? connection) => "algolia:" + Settings.Capture(connection).ApplicationId;
+    public string DescribeNativeConnection(NativeConnection? connection) => connection?.ContainsKey("storyIds") == true
+        ? HackerNews.DescribeNativeConnection(connection)
+        : "algolia:" + Settings.Capture(connection).ApplicationId;
 
     public string DescribeVirtualQueryConnection(NativeConnection? connection) => DescribeNativeConnection(connection);
 
     public Task<OASISResult<IReadOnlyList<NativeDataSource>>> ListNativeDataSourcesAsync(
         NativeConnection? connection = null, CancellationToken cancellationToken = default) =>
-        ReadAsync<IReadOnlyList<NativeDataSource>>(connection, async (settings, client, token) =>
+        connection?.ContainsKey("storyIds") == true
+        ? HackerNews.ListNativeDataSourcesAsync(connection, cancellationToken)
+        : ReadAsync<IReadOnlyList<NativeDataSource>>(connection, async (settings, client, token) =>
         {
             await ReadPageAsync(settings, client, null, 1, token);
             return [new NativeDataSource(settings.Index, "Algolia index records")];
@@ -39,7 +44,9 @@ public sealed class AlgoliaNativeDataReader : INativeDataQueryProvider
 
     public Task<OASISResult<NativeRecordPage>> ReadNativeRecordsAsync(string sourceName, string? continuationToken,
         int pageSize, NativeConnection? connection = null, CancellationToken cancellationToken = default) =>
-        ReadAsync(connection, (settings, client, token) =>
+        connection?.ContainsKey("storyIds") == true
+        ? HackerNews.ReadNativeRecordsAsync(sourceName, continuationToken, pageSize, connection, cancellationToken)
+        : ReadAsync(connection, (settings, client, token) =>
         {
             if (sourceName != settings.Index || pageSize is < 1 or > 1000 ||
                 continuationToken is { Length: > 4096 })
