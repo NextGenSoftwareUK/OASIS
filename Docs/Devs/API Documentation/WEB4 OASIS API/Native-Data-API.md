@@ -23,7 +23,7 @@ is [WEB4-NativeData-Sandbox-CQL.postman_collection.json](WEB4-NativeData-Sandbox
 | `SQLLiteDBOASIS` | `fileName`, `fileBase64` (a read-only temporary copy, deleted after use) |
 | `AzureCosmosDBOASIS` | `endpoint`, `key`, `database`, optional `containers` |
 | `SOLIDOASIS` | `podUrl`, `containers`, optional `token` |
-| `ActivityPubOASIS` | `instanceUrl`, `accessToken` |
+| `ActivityPubOASIS` | Set the HTTPS `instanceUrl`. For public reads, set `publicStatusIds` to one to eight comma-separated status IDs. For owned-account reads, set `accessToken`. [Mastodon status API](https://docs.joinmastodon.org/methods/statuses/#get) |
 | `IPFSOASIS` | `apiUrl`, `paths` |
 | `SolanaOASIS` | `rpcUrl`, `programs` |
 | `DuckDBOASIS` | `fileName`, `fileBase64` |
@@ -120,6 +120,7 @@ is [WEB4-NativeData-Sandbox-CQL.postman_collection.json](WEB4-NativeData-Sandbox
 | `LoomOASIS` | Set `videoIds` to one to eight comma-separated 32-character public Loom video IDs. Reads the title and dimensions from Loom oEmbed and verifies the response belongs to the requested video. [Loom Embed SDK](https://dev.loom.com/docs/embed-sdk/api) |
 | `HEREMapsOASIS` | Set `styleId` and `styleJsonBase64` to a HERE Style Editor HARP JSON export up to 512 KiB. Imports its declared definitions, scalar values or JSON expressions, and base style metadata. [HERE Style Editor exports](https://docs.here.com/maps-api-for-js/docs/style-editor) |
 | `PrivyOASIS` | Set `appId` to the public Privy application ID. Imports verification-key metadata from that app’s public JWKS and exposes the key ID, curve, algorithm, key type and use. [Privy SDK JWKS route](https://github.com/privy-io/node-sdk/blob/b7392fac448b5caa1f20abff1d2b98db0d62c459/src/lib/auth.ts#L240) |
+| `InfuraOASIS` | Set `projectId`, optional `projectSecret`, and `heights` to one to eight comma-separated Ethereum mainnet block heights. Imports exact finalized block metadata from Infura. [Infura provider configuration](https://docs.ethers.org/v6/api/providers/thirdparty/) |
 | `DatabricksOASIS` | Set `notebookId`, `language` (Python, SQL, Scala or R), and `sourceBase64` to the Base64 Workspace SOURCE notebook export up to 512 KiB. Imports ordered cell source, language, cell kind and the optional magic directive. [Databricks notebook exports](https://docs.databricks.com/aws/en/notebooks/notebook-export-import) |
 | `GoogleMapsOASIS` | Set `styleId` to a stable identifier and `styleJsonBase64` to an embedded Google Maps JSON style up to 512 KiB. Imports ordered stylers with typed values and feature and element selectors. [Google Maps SDK style JSON](https://developers.google.com/maps/documentation/android-sdk/styling) |
 | `MapboxOASIS` | Set `styleId` to a stable style identifier and `styleJsonBase64` to a Mapbox v8 style JSON export up to 512 KiB. Imports inline layer IDs, rendering order, source aliases and legacy references. [Mapbox style layers](https://docs.mapbox.com/style-spec/reference/layers/) |
