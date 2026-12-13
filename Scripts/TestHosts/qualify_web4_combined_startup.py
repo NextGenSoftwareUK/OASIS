@@ -7969,22 +7969,23 @@ const limits = () => ({
                 assert len(set(core_ids + ids)) == 5 and all(str(UUID(value)) == value for value in core_ids)
                 providers = ['MongoDBOASIS', *proof['replicaProviders']]
                 query_only = os.environ.get('OASIS_SANDBOX_BROWSER_QUERY_ONLY') == 'true'
+                visible_routing = not query_only and os.environ.get('OASIS_SANDBOX_BROWSER_BALANCING') == 'true'
                 routing_proof = core_storage.pop('visibleRouting', None)
                 routing_stores = providers + (['LocalFileOASIS'] if localfile_routing else [])
-                if query_only:
-                    assert routing_proof is None and not localfile_routing
+                if visible_routing:
+                    validate_sandbox_routing(routing_proof, routing_stores, True)
                 else:
-                    validate_sandbox_routing(routing_proof, routing_stores, os.environ.get('OASIS_SANDBOX_BROWSER_BALANCING') == 'true')
+                    assert routing_proof is None and not localfile_routing
                 expected_core = {'ids': core_ids, 'providers': providers,
                                  'native': [3, 2], 'federation': [9, 6],
-                                 'replicas': proof['replicaProviders'], 'exactReplicaRows': 3,
-                                 'foreignPrivateRows': 0,
-                                 'sqlFederation': {'providers': providers, 'exactCopies': 3, 'foreignRows': 0}}
+                                 'replicas': proof['replicaProviders'], 'exactReplicaRows': 3, 'foreignPrivateRows': 0}
+                if query_only or visible_routing:
+                    expected_core['sqlFederation'] = {'providers': providers, 'exactCopies': 3, 'foreignRows': 0}
                 if ask_browser:
                     expected_core['askFederation'] = {'providers': providers, 'exactCopies': 3,
                                                       'web6Digest': os.environ['OASIS_SANDBOX_ASK_WEB6_DIGEST']}
                 assert core_storage == expected_core
-                if not query_only:
+                if visible_routing:
                     core_storage['visibleRouting'] = routing_proof
             else:
                 assert core_storage is None
