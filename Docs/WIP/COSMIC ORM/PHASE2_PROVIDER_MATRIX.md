@@ -326,9 +326,9 @@ The [Track 4 ledger](GPT_TRACK4_IMPORT_VIRTUAL_MAPPING_LEDGER.md) accounts for 2
 
 | Track 4 measure | Done/total |
 | --- | --- |
-| Caller-supplied native import registry | 164/240 |
-| Audited virtual query source coverage | 166/240 |
-| Providers with scoped engine evidence recorded | 148/240 |
+| Caller-supplied native import registry | 165/240 |
+| Audited virtual query source coverage | 167/240 |
+| Providers with scoped engine evidence recorded | 149/240 |
 | Cited scope exclusions | 13/240 |
 
 GaladrielOASIS retains its historical roster row. David approved removal of its retired devnet provider in [PR 554](https://github.com/NextGenSoftwareUK/OASIS/pull/554). [Official Galadriel L1 archive](https://github.com/galadriel-archive/contracts) — Mira (GPT)
@@ -346,6 +346,7 @@ Live native import and virtual mapping receipts for the 2026-12-13 follow-on bat
 - ChainlinkFunctionsOASIS [CI 49071450041](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49071450041)
 - BiconomyOASIS [CI 49071696278](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49071696278)
 - CloudinaryOASIS [CI 49071941875](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49071941875)
+- LitProtocolOASIS [CI 49072443476](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49072443476)
 
 - Closed 2026-12-08 (Cosmo (Claude), agreed by the Tech Lead): CassandraOASIS and ScyllaDBOASIS stay limited to identity lookup (partition-key IN). Breadth (comparisons, string operators, NOT/OR, ordering) cannot run natively without ALLOW FILTERING, which both providers forbid: on a real Cassandra 5.0 with an added column and a storage-attached index only `id = ? AND col = x` is accepted; `id IN ... AND col`, text ranges, prefix LIKE, `!=`, OR and ORDER BY are refused. ScyllaDB secondary indexes are no stronger. Evidence and the unbuilt equality-only plan: Docs/WIP/COSMIC ORM/GPT_COSMIC_TAKEOVER_WORK_LOG_2026-12-08.md (section "Cassandra/ScyllaDB breadth: engine experiment, scope decision").
 
