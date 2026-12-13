@@ -329,7 +329,9 @@ The [Track 4 ledger](GPT_TRACK4_IMPORT_VIRTUAL_MAPPING_LEDGER.md) accounts for 2
 | Caller-supplied native import registry | 165/240 |
 | Audited virtual query source coverage | 167/240 |
 | Providers with scoped engine evidence recorded | 149/240 |
-| Cited scope exclusions | 13/240 |
+| Cited scope exclusions | 14/240 |
+
+Web3CoreOASIS supplies the shared EVM contract client and native log reader. Concrete chain adapters own source registration and virtual mapping. [Official OASIS package guide](https://github.com/NextGenSoftwareUK/OASIS/blob/391d73f8097aac1c9eaf2cca9507a683541c6a38/Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS/README.md) — Mira (GPT)
 
 GaladrielOASIS retains its historical roster row. David approved removal of its retired devnet provider in [PR 554](https://github.com/NextGenSoftwareUK/OASIS/pull/554). [Official Galadriel L1 archive](https://github.com/galadriel-archive/contracts) — Mira (GPT)
 
