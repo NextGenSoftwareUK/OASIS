@@ -282,7 +282,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | LensOASIS | Verified batch | Verified batch | Mira (GPT) |
 | LensV2OASIS | Verified batch | Verified batch | Mira (GPT) |
 | LineaOASIS | Verified batch | Verified batch | Mira (GPT) |
-| LitProtocolOASIS | Open | Open | Mira (GPT) |
+| LitProtocolOASIS | Live CI pending | Live CI pending | Mira (GPT) |
 | LitestreamOASIS | Yes | Declared | Mira (GPT) |
 | LivepeerOASIS | Open | Open | Mira (GPT) |
 | LocalFileOASIS | Yes | Declared | Mira (GPT) |
