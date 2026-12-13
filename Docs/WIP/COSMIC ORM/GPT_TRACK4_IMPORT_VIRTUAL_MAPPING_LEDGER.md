@@ -178,7 +178,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | AlchemyOASIS | Two Ethereum ERC-721 contracts, [CI 49079425770](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49079425770) | Exact token IDs, scoped cursors and cached metadata field projection passed | Mira (GPT) |
 | AlgoliaOASIS | Registered, live fixture pending | Reader implemented, live fixture pending | Mira (GPT) |
 | AlgorandOASIS | Verified batch | Verified batch | Mira (GPT) |
-| AnkrOASIS | Open | Open | Mira (GPT) |
+| AnkrOASIS | The public Ethereum RPC requires a dedicated Ankr project key. [Owner action](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#ankr-native-web4-cql-access) | Hosted projection awaits the native fixture. | Mira (GPT) |
 | AppwriteOASIS | Yes | Declared | Mira (GPT) |
 | AptosOASIS | Verified batch | Verified batch | Mira (GPT) |
 | ArangoDBOASIS | Yes | Declared | Mira (GPT) |
@@ -202,7 +202,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | BlockscoutOASIS | Verified batch | Verified batch | Mira (GPT) |
 | BlueSkyOASIS | Yes | Declared | Mira (GPT) |
 | CardanoOASIS | Verified batch | Verified batch | Mira (GPT) |
-| CargoOASIS | Open | Open | Mira (GPT) |
+| CargoOASIS | The historical marketplace API host has no DNS record. A maintained native catalogue or roster decision is pending. [Owner action](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#cargo-native-nft-catalogue-for-web4-cql) | Hosted projection awaits the native fixture. | Mira (GPT) |
 | CassandraOASIS | Yes | Declared | Mira (GPT) |
 | CelestiaOASIS | Verified batch | Verified batch | Mira (GPT) |
 | CeramicOASIS | Owned Ceramic One signed stream, [CI 49083777605](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49083777605) | Bridge restart, exact stream binding, string values and scoped projection passed | Mira (GPT) |
@@ -221,7 +221,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | CosmosBlockChainOASIS | Verified batch | Verified batch | Mira (GPT) |
 | CouchDBOASIS | Yes | Declared | Mira (GPT) |
 | CouchbaseOASIS | Yes | Declared | Mira (GPT) |
-| CovalentOASIS | Open | Open | Mira (GPT) |
+| CovalentOASIS | GoldRush Foundational API access requires a protected key and an approved catalogue. [Owner action](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#authorized-native-analytics-and-privy-teaching-access-for-web4-cql) | Hosted projection awaits the native fixture. | Mira (GPT) |
 | DaprOASIS | Yes | Declared | Mira (GPT) |
 | DatabricksOASIS | Blocked on managed acceptance. The Actions repository has no Databricks workspace, token or warehouse secret listed. Existing owner action records the access needed for a read-only Unity Catalog fixture. [Databricks SQL API sample](https://docs.databricks.com/aws/en/dev-tools/sql-execution-tutorial) | Same warehouse fixture blocker | Mira (GPT) |
 | DecentralandOASIS | Verified batch | Verified batch | Mira (GPT) |
@@ -230,7 +230,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | DragonflyOASIS | Yes | Inherited | Mira (GPT) |
 | DruidOASIS | Yes | Declared | Mira (GPT) |
 | DuckDBOASIS | Yes | Declared | Mira (GPT) |
-| DuneAnalyticsOASIS | Open | Open | Mira (GPT) |
+| DuneAnalyticsOASIS | Native query results require a Dune API key and approved saved query IDs. [Owner action](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#authorized-native-analytics-and-privy-teaching-access-for-web4-cql) | Hosted projection awaits the native fixture. | Mira (GPT) |
 | DynamoDBOASIS | Yes | Declared | Mira (GPT) |
 | EASOASIS | Verified batch | Verified batch | Mira (GPT) |
 | ENSOASIS | Verified batch | Verified batch | Mira (GPT) |
@@ -260,8 +260,8 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | GitcoinPassportOASIS | Official Human Passport Optimism score schema, [CI 49079907678](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49079907678) | Real score values, typed decimal scale, scorer projection and foreign schema rejection passed | Mira (GPT) |
 | GoldskyOASIS | Verified batch | Verified batch | Mira (GPT) |
 | GoogleCloudOASIS | Yes | Declared | Mira (GPT) |
-| GoogleMapsOASIS | Open | Open | Mira (GPT) |
-| HEREMapsOASIS | Open | Open | Mira (GPT) |
+| GoogleMapsOASIS | Live routes and places require a billing-enabled Google test project and restricted API key. [Owner action](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#google-maps-and-here-api-keys-for-the-map-providers) | Hosted projection awaits the native fixture. | Mira (GPT) |
+| HEREMapsOASIS | Live routing and search require an authorized HERE application key. [Owner action](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#google-maps-and-here-api-keys-for-the-map-providers) | Hosted projection awaits the native fixture. | Mira (GPT) |
 | HashgraphOASIS | Verified batch | Verified batch | Mira (GPT) |
 | HoloOASIS | Open | Open | Mira (GPT) |
 | HoloOASIS.Desktop | Excluded: canonical HoloOASIS compatibility wrapper | Excluded: same Holochain conductor data | Mira (GPT) |
@@ -272,7 +272,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | IPFSOASIS | Yes | Declared | Mira (GPT) |
 | ImmutableZkEVMOASIS | Verified batch | Verified batch | Mira (GPT) |
 | InfluxDBOASIS | Yes | Declared | Mira (GPT) |
-| InfuraOASIS | Open | Open | Mira (GPT) |
+| InfuraOASIS | Ethereum native reads require a dedicated Infura project. The IPFS service has retired. [Owner action](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#infura-native-web4-cql-access-after-the-ipfs-sunset) | Hosted projection awaits the native fixture. | Mira (GPT) |
 | IntelOpenVINOOASIS | Excluded: inference runtime | Excluded: runtime version metadata only | Mira (GPT) |
 | KeyDBOASIS | Yes | Inherited | Mira (GPT) |
 | LanceDBOASIS | Configured embedded application-table import passed in [CI 48965578637](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48965578637). Managed scope remains open. | Embedded projection passed. Managed fixture is in ACTIONS-FOR-DAVID.md. | Mira (GPT) |
@@ -285,9 +285,9 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | LitestreamOASIS | Yes | Declared | Mira (GPT) |
 | LivepeerOASIS | Caller-selected Arbitrum orchestrators, [CI 49078220199](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49078220199) | Finalized BondingManager activity, scoped paging and field projection passed | Mira (GPT) |
 | LocalFileOASIS | Yes | Declared | Mira (GPT) |
-| LoomOASIS | Open | Open | Mira (GPT) |
+| LoomOASIS | Authenticated native `read_loom` metadata requires a dedicated Atlassian-linked workspace and owned fixtures. [Owner action](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#loom-read-fixture-2026-12-05--track-4-native-metadata-access-mira-gpt) | Hosted projection awaits the native fixture. | Mira (GPT) |
 | MapLibreOASIS | Excluded: map rendering, routing and place search | Excluded: map rendering, routing and place search | Mira (GPT) |
-| MapboxOASIS | Open | Open | Mira (GPT) |
+| MapboxOASIS | The Styles API requires an authorized public token with `styles:read`. [Owner action](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#authorized-mapbox-teaching-styles-for-web4-cql) | Hosted projection awaits the native fixture. | Mira (GPT) |
 | MarqoOASIS | Verified batch | Verified batch | Mira (GPT) |
 | MatrixOASIS | Yes | Declared | Mira (GPT) |
 | MeilisearchOASIS | Yes | Declared | Mira (GPT) |
@@ -297,12 +297,12 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | MinIOOASIS | Yes | Inherited | Mira (GPT) |
 | MonadOASIS | Verified batch | Verified batch | Mira (GPT) |
 | MongoDBOASIS | Yes | Declared | Mira (GPT) |
-| MoralisOASIS | Open | Open | Mira (GPT) |
-| MoralisStreamsOASIS | Open | Open | Mira (GPT) |
-| MotherDuckOASIS | Open | Open | Mira (GPT) |
+| MoralisOASIS | The Data API requires a protected Moralis API key and an approved catalogue. [Owner action](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#authorized-native-analytics-and-privy-teaching-access-for-web4-cql) | Hosted projection awaits the native fixture. | Mira (GPT) |
+| MoralisStreamsOASIS | Streams requires an isolated project, read access and approved stream IDs. [Owner action](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#authorized-native-analytics-and-privy-teaching-access-for-web4-cql) | Hosted projection awaits the native fixture. | Mira (GPT) |
+| MotherDuckOASIS | Managed reads require the dedicated MotherDuck database and reader token. [Owner action](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#hosted-only-providers-accounts-needed-for-native-storage-tests-cloud-hyperdrive-a-2026-11-25) | Hosted projection awaits the native fixture. | Mira (GPT) |
 | NATSJetStreamOASIS | Yes | Declared | Mira (GPT) |
 | NEAROASIS | Verified batch | Verified batch | Mira (GPT) |
-| NansenOASIS | Open | Open | Mira (GPT) |
+| NansenOASIS | The native API requires an entitled key and approved request allocation. [Owner action](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#authorized-native-analytics-and-privy-teaching-access-for-web4-cql) | Hosted projection awaits the native fixture. | Mira (GPT) |
 | Neo4jOASIS | Yes | Declared | Mira (GPT) |
 | Neo4jOASIS.Aura | Uses the canonical Neo4jOASIS identity. Separate registration excluded. [Neo4j .NET driver connection guide](https://neo4j.com/docs/dotnet-manual/current/connect/) | Inherited through canonical Neo4jOASIS. Hosted acceptance open. | Mira (GPT) |
 | Neo4jOASIS2 | Canonical Neo4j registration | Inherited | Mira (GPT) |
@@ -319,7 +319,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | OracleObjectStorageOASIS | Anonymous public object metadata, [CI 49084056139](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49084056139) | Exact object identity, metadata and scoped projection passed | Mira (GPT) |
 | OrbitDBOASIS | Owned OrbitDB + Helia, [CI 49079042118](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49079042118) | Restart persistence, prefix-scoped paging, address and token rejection, and string projection passed | Mira (GPT) |
 | OrionProtocolOASIS | Historical Ethereum Exchange settlements registered. Live CI pending. Hosted market data returns HTTP 521 and remains in ACTIONS-FOR-DAVID. | Caller-selected settlement projection pending CI | Mira (GPT) |
-| PLANOASIS | Open | Open | Mira (GPT) |
+| PLANOASIS | The shipping configuration has no confirmed API contract. A documented native test backend or roster decision is pending. [Owner action](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#planoasis-what-is-the-plan-backend-cloud-hyperdrive-a-2026-11-25) | Hosted projection awaits the native fixture. | Mira (GPT) |
 | PgVectorOASIS | Yes | Declared | Mira (GPT) |
 | PimlicoOASIS | [Live bundler CI 49073211993](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49073211993) | Exact chain paging and ERC-4337 EntryPoint field projection | Mira (GPT) |
 | PinataOASIS | Live raw blocks, [CI 49079367858](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49079367858) | CIDv0 and CIDv1 digest verification, paging and metadata projection passed | Mira (GPT) |
@@ -333,8 +333,8 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | PolygonOASIS | Verified batch | Verified batch | Mira (GPT) |
 | PostgreSQLOASIS | Yes | Declared | Mira (GPT) |
 | PouchDBOASIS | Yes | Declared | Mira (GPT) |
-| PrivyOASIS | Open | Open | Mira (GPT) |
-| PrivyServerWalletsOASIS | Open | Open | Mira (GPT) |
+| PrivyOASIS | Identity reads require an authorized test app and fixture identity IDs. [Owner action](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#authorized-native-analytics-and-privy-teaching-access-for-web4-cql) | Hosted projection awaits the native fixture. | Mira (GPT) |
+| PrivyServerWalletsOASIS | Server wallet reads require an authorized test app and fixture wallet IDs. [Owner action](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#authorized-native-analytics-and-privy-teaching-access-for-web4-cql) | Hosted projection awaits the native fixture. | Mira (GPT) |
 | ProofOfHumanityOASIS | Verified batch | Verified batch | Mira (GPT) |
 | ProviderNameOASIS | Excluded: provider template | Excluded: provider template | Mira (GPT) |
 | PushProtocolOASIS | Verified batch | Verified batch | Mira (GPT) |
@@ -407,7 +407,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | ZeroDevOASIS | [Live Base CI 49074773737](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49074773737) | Exact Kernel deployment metadata, factory identity and virtual field projection | Mira (GPT) |
 | ZillizOASIS | Yes | Declared | Mira (GPT) |
 | ZkSyncOASIS | Verified batch | Verified batch | Mira (GPT) |
-| ZkSyncSSOOASIS | Open | Open | Mira (GPT) |
+| ZkSyncSSOOASIS | A new scope needs a current official deployment. Earlier Track 9 evidence remains recorded. [ZKsync SSO deployments](https://github.com/matter-labs/zksync-sso) | New mapping scope awaits a current endpoint. | Mira (GPT) |
 | deBridgeOASIS | Verified batch | Verified batch | Mira (GPT) |
 | zkPassOASIS | Signature-verified Sepolia attestations, [CI 49081333603](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49081333603) | Contract and schema checks, paging and real signature verification passed | Mira (GPT) |
 
