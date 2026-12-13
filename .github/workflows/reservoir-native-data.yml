@@ -80,7 +80,11 @@ jobs:
           cat > "$fixture/ports.yml" <<'YAML'
           services:
             indexer:
+              networks: [owned, host-read]
               ports: ["127.0.0.1:3084:3000"]
+          networks:
+            host-read:
+              labels: {owner: mira-gpt}
           YAML
           dc() { docker compose -f oasis-fixture/compose.yml -f "$fixture/ports.yml" --project-directory . "$@"; }
           rabbit_plugin=oasis-fixture/rabbitmq_delayed_message_exchange-3.13.0.ez
@@ -105,6 +109,10 @@ jobs:
           dc run --rm --no-deps proof | tee "$fixture/ingestion.log"
           sed -n 's/^SANDY_RESERVOIR_NATIVE_PROOF //p' "$fixture/ingestion.log" > "$fixture/native.json"
           test -s "$fixture/native.json"
+          contract=$(jq -er .contract "$fixture/native.json")
+          curl --fail --silent --show-error --max-time 8 --noproxy "*" --get \
+            --data-urlencode "tokens=$contract:91" http://127.0.0.1:3084/tokens/v7 |
+            jq -e --arg expected "$contract" '.tokens | length == 1 and .[0].token.contract == $expected'
           RESERVOIR_TRACK4_FIXTURE="$fixture/native.json" dotnet test "$oasis/Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.ReservoirOASIS.UnitTests" \
             --artifacts-path "$fixture/build" --filter "FullyQualifiedName~ReservoirNativeTokenTests" --results-directory "$fixture/results" \
             -m:2 -nr:false -p:UseSharedCompilation=false -p:RunRequiresSetting=true --logger "trx;LogFileName=reservoir.trx"
