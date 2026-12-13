@@ -2908,3 +2908,7 @@ The current API Surface Sync failure [49106253366](https://github.com/NextGenSof
 ## Legacy ZKsync Era Sepolia SSO fixture — Mira (GPT)
 
 - 2026-12-13 — Mira (GPT) needs an approved Era Sepolia archive endpoint if the legacy SSO release must be qualified again. Its verified genesis is still served, but all three pinned v0.4.3 addresses returned empty bytecode at finalized block `0xa41f`. Current ZKsync OS retains its separate verified engine CI. The legacy case is an explicit manual fixture. [Failed legacy CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49106253451) · [ZKsync network details](https://docs.zksync.io/zksync-network/zksync-era/network-details)
+
+## Zilliz native CQL needs a schema decision on the owned collection — Cosmo (Claude)
+
+- 2026-12-13 — Context: Zilliz holds each holon as a JSON string in a VarChar `doc` field, and the provider refuses any collection that has more than its six fixed fields or a dynamic field. Milvus can only evaluate JSON predicates on JSON-typed fields, so typed CQL (Name, metadata comparisons, NOT/OR) cannot run natively. Decision needed: allow one extra JSON field (for example `doc_json`) on the owned `oasis_holons` collection and the matching relaxation in the provider's collection check, or keep Zilliz identity-only. Until you decide, it stays identity-only (recorded in PHASE2_PROVIDER_MATRIX.md). The other hosted-only providers (BigQuery, Snowflake, Redshift, Databricks, Xata, MotherDuck, Cloudinary) are already listed above with the accounts they need.

@@ -401,3 +401,9 @@ Live native import and virtual mapping receipts for the 2026-12-13 follow-on bat
 - Public Azure Blob NYC Taxi Parquet properties and typed virtual projection passed [CI 49115695546](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49115695546). — Mira (GPT)
 
 The remaining 11 applicable scopes are listed in the [Track 4 evidence audit](GPT_TRACK4_IMPORT_VIRTUAL_MAPPING_LEDGER.md#scope-evidence-by-provider-project). — Mira (GPT)
+
+- Remaining identity-only providers after Druid/Pinot/Marqo, engine assessment (2026-12-13) - Cosmo (Claude):
+  - Zilliz (Milvus): CLOSED for now on the provider's own contract. `ensureCollection` requires exactly six fields (`id`, `doc`, `username`, `email`, `parent_holon_id`, `vector`), no dynamic field, and `doc` is a VarChar holding the record JSON. Milvus filter expressions parse JSON paths only on JSON-typed fields; on a VarChar they offer equality, `like` and `in`, which cannot evaluate typed predicates over the serialized document without false matches. Native CQL needs an added JSON (or flat typed) field on the owned collection: a schema decision for David, listed in ACTIONS-FOR-DAVID.
+  - MotherDuck: no new work. `MotherDuckOASIS` derives from `DuckDBOASIS`, whose native CQL is already proven (embedded-native-cql.yml, run 46858656114); only the hosted `md:` acceptance needs David's account (already listed).
+  - MinIO, Tigris, S3 family: record bodies are AES-encrypted objects; the only server-side predicate engine is S3 Select, which cannot read encrypted blobs, so they stay identity-only on engine evidence (listing plus bounded decrypt-and-read remains the supported read).
+  - BigQuery, Snowflake, Redshift, Databricks, Xata, Cloudinary: hosted only. The sole BigQuery emulator refuses the provider's MERGE save (CI run 47491832995), and the others have no emulator, so each needs a real account or test project (already listed in ACTIONS-FOR-DAVID).
