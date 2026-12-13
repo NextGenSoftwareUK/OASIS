@@ -526,3 +526,4 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 - 2026-12-13 — Mira (GPT) passed all four 214-entry native reader registry tests with zero skips.
 - 2026-12-13 — Mira (GPT) preserves the existing CockroachDB import receipt [CI 46465576733](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46465576733). A separate real-engine test covers virtual predicates before the limit and exact projection.
 - 2026-12-13 — Mira (GPT) traced the normal GraphQL gate failure to WEB5 registering its query, mutation and middleware through `AddStarGraphQLServer`. The harness now calls the same production registration when present.
+- 2026-12-13 — Mira (GPT) passed the repaired production GraphQL compatibility harness locally for all seven schemas. WEB5 exposed 156 root fields and executed root query and introspection successfully. The local build and report files were removed.
