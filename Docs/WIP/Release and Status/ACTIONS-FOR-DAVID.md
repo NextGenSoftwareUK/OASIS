@@ -1337,6 +1337,8 @@ submission is requested or authorized by this entry.
 Open. Windows reported 6% battery and discharging. Connect the charger and close the low-battery alert if it persists. The alert blocks Edge input with the Fhenix two-network preset selected and unrun. The full preset already passed.
 ### BigQuery and Redshift teaching readers
 
+- 2026-12-13 — Mira (GPT) needs the approved `BIGQUERY_CI_SERVICE_ACCOUNT_JSON` for the separate Track 4 managed native read test. It lists and reads the official `bigquery-public-data.samples.shakespeare` table using the read-only Tabledata API, with no query job or fixture writes. [Published sample](https://docs.cloud.google.com/bigquery/docs/samples/bigquery-browse-table)
+
 Status on 9 November 2026. Deferred behind the priority WEB4 demo.
 The bounded readers passed their local build and admission checks.
 Managed verification is pending, and no paid resources were started.
