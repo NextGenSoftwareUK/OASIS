@@ -813,6 +813,8 @@ David checklist or turn code/test/automation fixes into owner setup tasks.
 OLAND clarification,1 November2026: David reported Vercel approval completed; private connector reads still returned403, but access is no longer required for OLAND. OLAND land pricing already exists in the API. Wallet conversion uses explicit public market quotes; no CoinGecko key setup action is required for OLAND development checkout. Preserve any separate credential actions for provider billing.
 
 ### E5. HoloOASIS in the WEB4 API: use HoloNET's auto-downloaded conductor (dev first, then live)
+
+**Track 4 signed native import (Mira (GPT), 13 December 2026).** To enable hosted use, identify the approved Holochain app WebSocket and set `OASIS_HOLOCHAIN_IMPORT_ORIGIN` in protected WEB4 host settings. Issue a dedicated app token and cell capability limited to `oasis.get_holon_by_id` for the test cohort. The owned conductor in CI supplies its own temporary credentials.
 **Context:** WEB4 API on Railway (`Docker/Dockerfile.web4`, `Docker/entrypoint.onode.sh`, `Docker/oasis-dependency-versions.env`); HoloNET `main` (commit 4daa7437 or later).
 **Why:** HoloNET now downloads and starts the official Holochain conductor itself on Linux (`HoloNETDNA.AutoDownloadConductor`, proven on Ubuntu, macOS and Windows runners), so the image needs no Holochain binary. The WEB4 image builds HoloNET from a pinned commit, which predates this.
 **Action:** only the decision about live (production) WEB4 is left, and it is not needed yet. Moving the HoloNET pin and setting up dev are done: the conductor runs on dev (see 7 December below). Never paste secrets into chat.
@@ -1919,7 +1921,13 @@ Status: code work continues without these; only David can do them.
 - Status (2026-12-06 UTC, Sandy (GPT)): open. The configured trade.orionprotocol.io info route returned HTTP 521. The successor endpoint published by the Orion SDK timed out on four bounded Ethereum mainnet order-book reads. [Official Lumia Stream SDK](https://github.com/orionprotocol/sdk/tree/9e3689bd1b7fafd57310475654bff49d35d92083)
 - Owner step: identify a working authorized Orion/Lumia Stream native market-data endpoint and three approved public teaching pairs, or approve a roster correction if the original provider product has been retired.
 
+## Onion native import hosted Tor listener
+
+- 2026-12-13 — For hosted WEB4 use, approve a host-owned loopback Tor SOCKS listener and a disposable v3 Onion storage fixture. Configure `OASIS_ONION_IMPORT_SOCKS_PORT` if the listener uses a port other than 9050. Keep fixture access tokens and encryption keys in protected settings. Track 4 owned Tor and OrbitDB CI already passed. — Mira (GPT) [CI 49089324634](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49089324634) [Tor Onion services](https://community.torproject.org/onion-services/setup/)
+
 ## Ankr native WEB4 CQL access
+
+- 2026-12-13 — Mira (GPT) verified that the public Celo RPC serves chain ID, genesis and finalized blocks and passed Track 4 [CI 49092038897](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49092038897). The WEB4 CQL teaching contract and keyed Ethereum qualification remain owner actions. [Ankr supported chains](https://www.ankr.com/docs/rpc-service/chains/chains-list/c-i/)
 
 **Credential setup.** In Ankr RPC, sign in to a dedicated test project, select the approved network, generate its API key, and save the key as the protected OASIS GitHub Actions secret `ANKR_API_KEY`. Include the network and an approved deployed teaching contract address in the handoff. The public-plan transition requires sign-in for the Ethereum and other common EVM networks checked here. Sandy (GPT) [Ankr public-tier changes](https://www.ankr.com/docs/changelog/public-tier-chains-2026-08-31/).
 
@@ -1973,7 +1981,9 @@ Sources: [Mapbox access tokens](https://docs.mapbox.com/help/getting-started/acc
 - Moralis Streams returned HTTP 401 on the native EVM stream listing. Provide an isolated project with a small approved stream catalogue. Sandy (GPT) [Moralis Streams reference](https://moralis.readme.io/reference/getstream).
 - Nansen’s native read returned HTTP 402 without entitlement. Its public demo shows recorded results. Provide an approved native test key and a small read allocation. Sandy (GPT) [Nansen API authentication](https://docs.nansen.ai/getting-started/authentication).
 - Covalent GoldRush returned HTTP 401 on a native Ethereum block query. Provide an approved Foundational API test key. Sandy (GPT) [GoldRush SDK guide](https://goldrush.dev/guides/getting-started-with-the-covalent-sdk/).
+- 2026-12-13 — Mira (GPT) registered exact Ethereum transaction imports and virtual mapping through GoldRush. The Track 4 fixture reads two reviewed mainnet transactions and requires the same protected `COVALENT_API_KEY` with Foundational API access. [GoldRush transactions](https://goldrush.dev/guides/comparing-covalent-s-transactions-api-to-rpc-providers/)
 - Dune returned HTTP 401 on the native results API. Provide a protected test key and an approved saved-query catalogue. Sandy (GPT) [Dune Data API](https://dune.com/apis-and-connectors).
+- 2026-12-13 — Track 4 needs the protected `DUNE_API_KEY` with Read scope and `DUNE_TRACK4_EXECUTION_ID` from the completed disposable fixture query `SELECT CAST(number AS BIGINT) AS block_number, CONCAT('0x', LOWER(TO_HEX(hash))) AS block_hash FROM ethereum.blocks WHERE number IN (19694600, 24031164) ORDER BY block_number`. The live test uses the saved result without executing SQL. — Mira (GPT) [Dune execution result API](https://docs.dune.com/api-reference/executions/endpoint/get-execution-result)
 - Privy identity and Privy Server Wallets need app-scoped test access and fixture IDs for three synthetic identities and three owned wallet records. The native wallet API requires the app ID and credential. Sandy (GPT) [Privy wallet identifiers and API](https://docs.privy.io/wallets/wallets/external-ids).
 
 ## Verified public provider access for WEB4 CQL
@@ -2522,7 +2532,7 @@ Promote a portal build that includes the existing /avatar alias fix (add32be) to
 
 **Status:** open, waiting on David's decision (5 December 2026).
 
-**Track 4, 13 December 2026.** ThreeFold and Orion passed their real-engine runs on `work/mira-track4`. QuickNode reached the live test and failed. The combined Gelato, Tenderly and Ritual run and the separate ZKsync OS run remain queued. Keep the existing runner-capacity decision open. [CI 49085717429](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49085717429) · [CI 49085481967](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49085481967) · [CI 49086120934](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49086120934) · [CI 49087674519](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49087674519) · [CI 49088444409](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49088444409) — Mira (GPT)
+**Track 4, 13 December 2026.** QuickNode Solana, Onion over Tor and OrbitDB, and Ankr Celo passed real-engine CI. The Holochain bundle mount and private ZKsync deployer funding fixes are in new runs. The runner-capacity decision remains open. [CI 49090695264](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49090695264) · [CI 49089324634](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49089324634) · [CI 49092038897](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49092038897) · [CI 49093580424](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49093580424) · [CI 49093580425](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49093580425) — Mira (GPT)
 
 **Context:** the team stalls while CI jobs queue for free GitHub-hosted runners (for example harness run 47478478253 sat queued for hours). The GitHub API limit problem is separate and is fixed by the no-polling rule.
 

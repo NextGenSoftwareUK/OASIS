@@ -326,12 +326,14 @@ The [Track 4 ledger](GPT_TRACK4_IMPORT_VIRTUAL_MAPPING_LEDGER.md) accounts for 2
 
 | Track 4 measure | Done/total |
 | --- | --- |
-| Caller-supplied native import registry | 174/240 |
-| Audited virtual query source coverage | 176/240 |
-| Providers with scoped engine evidence recorded | 158/240 |
-| Cited scope exclusions | 15/240 |
+| Caller-supplied native import registry | 182/240 |
+| Audited virtual query source coverage | 184/240 |
+| Providers with scoped engine evidence recorded | 166/240 |
+| Cited scope exclusions | 16/240 |
 
 Neo4jOASIS.Aura is a compatibility constructor over the canonical Neo4j provider and retains the `Neo4jOASIS` provider identity. WEB4 native import and virtual mapping use that identity with the Aura-issued secure URI. The compatibility constructor already has isolated Neo4j evidence in [CI 46202018213](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46202018213). Hosted Aura acceptance requires the dedicated AuraDB instance and protected credentials recorded in ACTIONS-FOR-DAVID. [Neo4j .NET driver connection guide](https://neo4j.com/docs/dotnet-manual/current/connect/) — Mira (GPT)
+
+VercelKVOASIS remains in the inventory as a compatibility provider for saved configurations. Vercel sunset its own KV product and moved existing stores to Upstash Redis in December 2024. The VercelKV native reader delegates to Upstash REST, so an independent Vercel-hosted engine qualification is excluded. [Vercel Redis migration](https://vercel.com/docs/redis) — Mira (GPT)
 
 Web3CoreOASIS supplies the shared EVM contract client and native log reader. Concrete chain adapters own source registration and virtual mapping. [Official OASIS package guide](https://github.com/NextGenSoftwareUK/OASIS/blob/391d73f8097aac1c9eaf2cca9507a683541c6a38/Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS/README.md) — Mira (GPT)
 
@@ -351,6 +353,14 @@ Live native import and virtual mapping receipts for the 2026-12-13 follow-on bat
 - BiconomyOASIS [CI 49071696278](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49071696278)
 - CloudinaryOASIS [CI 49071941875](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49071941875)
 - LitProtocolOASIS [CI 49072443476](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49072443476)
+- LivepeerOASIS [CI 49078220199](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49078220199) — Mira (GPT)
+- AztecOASIS [CI 49078401393](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49078401393) — Mira (GPT)
+- OrbitDBOASIS [CI 49079042118](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49079042118) — Mira (GPT)
+- PinataOASIS [CI 49079367858](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49079367858) — Mira (GPT)
+- AlchemyOASIS [CI 49079425770](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49079425770) — Mira (GPT)
+- GitcoinPassportOASIS [CI 49079907678](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49079907678) — Mira (GPT)
+- ConnextOASIS [CI 49080412531](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49080412531) — Mira (GPT)
+- ReclaimProtocolOASIS [CI 49080667325](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49080667325) — Mira (GPT)
 
 - Closed 2026-12-08 (Cosmo (Claude), agreed by the Tech Lead): CassandraOASIS and ScyllaDBOASIS stay limited to identity lookup (partition-key IN). Breadth (comparisons, string operators, NOT/OR, ordering) cannot run natively without ALLOW FILTERING, which both providers forbid: on a real Cassandra 5.0 with an added column and a storage-attached index only `id = ? AND col = x` is accepted; `id IN ... AND col`, text ranges, prefix LIKE, `!=`, OR and ORDER BY are refused. ScyllaDB secondary indexes are no stronger. Evidence and the unbuilt equality-only plan: Docs/WIP/COSMIC ORM/GPT_COSMIC_TAKEOVER_WORK_LOG_2026-12-08.md (section "Cassandra/ScyllaDB breadth: engine experiment, scope decision").
 
