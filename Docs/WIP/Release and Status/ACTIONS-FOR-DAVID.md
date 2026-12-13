@@ -2347,7 +2347,7 @@ Status: open.
 | CloudflareD1OASIS | Cloudflare, one D1 database | `CLOUDFLARED1OASIS_ACCOUNTID`, `CLOUDFLARED1OASIS_APITOKEN`, `CLOUDFLARED1OASIS_DATABASEID` |
 | CloudinaryOASIS | Cloudinary | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` |
 | NetlifyBlobsOASIS | Netlify, one site with Blobs (2026-12-04: the local Blobs runtime does not serve this provider's API path) | `NETLIFYBLOBS_SITEID`, `NETLIFYBLOBS_TOKEN` |
-| DatabricksOASIS | Databricks Free Edition | `DATABRICKS_HOST`, `DATABRICKS_TOKEN`, `DATABRICKS_WAREHOUSE_ID` |
+| DatabricksOASIS | Databricks Free Edition. Track 4 needs a warehouse and a restricted read credential with SELECT access to the official `samples.tpch.lineitem` fixture, or an approved disposable Unity Catalog table with a stable key. [Official SQL warehouse tutorial](https://docs.databricks.com/aws/en/dev-tools/sql-execution-tutorial) — Mira (GPT) | `DATABRICKS_HOST`, `DATABRICKS_TOKEN`, `DATABRICKS_WAREHOUSE_ID` |
 | LanceDBOASIS | LanceDB Cloud | `LANCEDB_URL`, `LANCEDB_API_KEY`, `LANCEDB_PROJECT` |
 | MotherDuckOASIS | MotherDuck | `MOTHERDUCK_TOKEN`, `MOTHERDUCK_DB` |
 | XataOASIS | Xata | `XATA_URL`, `XATA_API_KEY` |
@@ -2360,7 +2360,7 @@ Status: open.
 
 | Harness | What is needed | GitHub secret names |
 |---|---|---|
-| SnowflakeOASIS | Snowflake 30-day trial | `SNOWFLAKE_CONN` |
+| SnowflakeOASIS | Snowflake trial or approved warehouse. Track 4 needs a disposable application table with a stable key and a credential limited to warehouse use and SELECT on that fixture. [Snowflake .NET driver](https://docs.snowflake.com/en/developer-guide/dotnet/dotnet-driver) — Mira (GPT) | `SNOWFLAKE_CONN` |
 | FaunaOASIS | Fauna's hosted service has been discontinued: decide whether to retire the provider | none |
 | LensOASIS, LensV2OASIS, LoomOASIS, StoryProtocolOASIS | Developer access on each platform | `LENSOASIS_ACCESSTOKEN`, `LENSV2OASIS_ACCESSTOKEN`, `LOOMOASIS_ACCESSTOKEN`, `STORYPROTOCOLOASIS_APIKEY` |
 
@@ -2379,7 +2379,7 @@ serve the harness and the CQL check. Create only the ones you want; use an empty
 | Upstash | Create one free Redis database (the local emulator cannot return the sync token writes require) | `UPSTASH_CI_REST_URL`, `UPSTASH_CI_REST_TOKEN` |
 | Oracle Object Storage | Section "Pending Oracle Cloud test access": sign in, then give a test bucket and API key | `ORACLE_CI_OCI_CONFIG`, `ORACLE_CI_BUCKET` |
 | Mapbox, Niantic Lightship, WRLD 3D, ZeroDev | Create a developer account and key (ZeroDev: a project id) | `MAPBOX_API_KEY`, `NIANTIC_API_KEY`, `WRLD3D_API_KEY`, `ZERODEV_PROJECT_ID` |
-| Amazon Redshift | A small serverless workgroup (billed by AWS, so only if you want it) | `REDSHIFT_CONN` |
+| Amazon Redshift | Approved workgroup and disposable read fixture. Track 4 needs a host, database, restricted reader and VerifyFull TLS connection with an application table keyed by an immutable value. [Redshift Serverless connections](https://docs.aws.amazon.com/redshift/latest/mgmt/serverless-connecting.html) — Mira (GPT) | `REDSHIFT_CONN` |
 | Zilliz | A free Zilliz Cloud cluster (its query source accepts only that host) | `ZILLIZ_CI_URL`, `ZILLIZ_CI_TOKEN` |
 
 Then agent work: the CI step that passes each secret to that one provider's CQL test, and the CQL itself where it is not
@@ -2707,3 +2707,7 @@ Authorize the existing Universal credential for this scope or provision a dedica
 ## ALGOLIA-NATIVE-IMPORT-2026-12-12 — Track 4 hosted fixture (Mira (GPT))
 
 Set the repository variable `ALGOLIA_TRACK4_INDEX` to the owned Track 4 fixture index. The live test stopped because that variable was missing. [CI failure](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48967970076) The CI fixture needs `ALGOLIA_CI_APP_ID`, an index-restricted browse credential in `ALGOLIA_TRACK4_BROWSE_KEY` and the `ALGOLIA_TRACK4_INDEX` repository variable. The fixture expects objects `track4-alpha` and `track4-omega`.
+
+## WEB4 HoloNET SDK default-branch release approval — Mira (GPT)
+
+The API surface check on Development run [49073183522](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49073183522) reads the SDK default branch. The 11 missing HoloNET wrappers are ready in [SDK commit 7d3b606bab](https://github.com/NextGenSoftwareUK/OASIS-API-Javascipt-Package-WEB4/commit/7d3b606bab030f8b2234de84a156c5e134e4140c). The OASIS API surface script passes with that commit. Landing it on the SDK default branch can automatically publish the existing package version 2.4.0, which npm does not currently list. David needs to approve that release or direct the SDK maintainer to land the source without publishing it. — Mira (GPT)

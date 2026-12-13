@@ -326,14 +326,29 @@ The [Track 4 ledger](GPT_TRACK4_IMPORT_VIRTUAL_MAPPING_LEDGER.md) accounts for 2
 
 | Track 4 measure | Done/total |
 | --- | --- |
-| Caller-supplied native import registry | 157/240 |
-| Audited virtual query source coverage | 159/240 |
-| Providers with scoped engine evidence recorded | 141/240 |
-| Cited scope exclusions | 13/240 |
+| Caller-supplied native import registry | 165/240 |
+| Audited virtual query source coverage | 167/240 |
+| Providers with scoped engine evidence recorded | 149/240 |
+| Cited scope exclusions | 14/240 |
 
-Galadriel and Zapper retain historical rows after their approved removal in [PR 554](https://github.com/NextGenSoftwareUK/OASIS/pull/554). [Official Galadriel L1 archive](https://github.com/galadriel-archive/contracts) and [official Zapper REST balance sunset notice](https://medium.com/zapper-protocol/zapper-api-update-new-improved-endpoints-for-nfts-balances-d77372c6d264). — Mira (GPT)
+Web3CoreOASIS supplies the shared EVM contract client and native log reader. Concrete chain adapters own source registration and virtual mapping. [Official OASIS package guide](https://github.com/NextGenSoftwareUK/OASIS/blob/391d73f8097aac1c9eaf2cca9507a683541c6a38/Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS/README.md) — Mira (GPT)
+
+GaladrielOASIS retains its historical roster row. David approved removal of its retired devnet provider in [PR 554](https://github.com/NextGenSoftwareUK/OASIS/pull/554). [Official Galadriel L1 archive](https://github.com/galadriel-archive/contracts) — Mira (GPT)
+
+ZapperOASIS retains its historical roster row. OASIS removed the retired REST adapter in the same approved PR. [Official Zapper v2 balance sunset announcement](https://medium.com/zapper-protocol/zapper-api-update-new-improved-endpoints-for-nfts-balances-d77372c6d264) — Mira (GPT)
 
 Algolia is registered and awaits live browse verification. The ledger distinguishes real engine and protocol fixtures from hosted acceptance. It records the tested providers, CI runs, and open scope.
+
+Live native import and virtual mapping receipts for the 2026-12-13 follow-on batch — Mira (GPT)
+
+- WorldIDOASIS [CI 49070769730](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49070769730)
+- SuiZkLoginOASIS [CI 49070769755](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49070769755)
+- PolygonIDOASIS [CI 49070947006](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49070947006)
+- TheSandboxOASIS [CI 49071120678](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49071120678)
+- ChainlinkFunctionsOASIS [CI 49071450041](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49071450041)
+- BiconomyOASIS [CI 49071696278](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49071696278)
+- CloudinaryOASIS [CI 49071941875](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49071941875)
+- LitProtocolOASIS [CI 49072443476](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49072443476)
 
 - Closed 2026-12-08 (Cosmo (Claude), agreed by the Tech Lead): CassandraOASIS and ScyllaDBOASIS stay limited to identity lookup (partition-key IN). Breadth (comparisons, string operators, NOT/OR, ordering) cannot run natively without ALLOW FILTERING, which both providers forbid: on a real Cassandra 5.0 with an added column and a storage-attached index only `id = ? AND col = x` is accepted; `id IN ... AND col`, text ranges, prefix LIKE, `!=`, OR and ORDER BY are refused. ScyllaDB secondary indexes are no stronger. Evidence and the unbuilt equality-only plan: Docs/WIP/COSMIC ORM/GPT_COSMIC_TAKEOVER_WORK_LOG_2026-12-08.md (section "Cassandra/ScyllaDB breadth: engine experiment, scope decision").
 
