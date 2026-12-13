@@ -498,6 +498,8 @@ Current original `C:/Source/OASIS/Providers/Blockchain/TestProjects/NextGenSoftw
 
 ### Pending AWS S3 live acceptance access — added 23 October 2026
 
+- 2026-12-13 — Mira (GPT) qualified caller-selected public NOAA objects on the native AWS S3 service. The dedicated private application bucket and restricted reader below are still needed. [CI 49113471059](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49113471059)
+
 25 October update: the SAME runner now also supports `-RecordLifecycle -StorageEncryptionKeyEnvironmentVariable OASIS_AWS_S3_STORAGE_ENCRYPTION_KEY` with the existing region/bucket/profile and explicit cost-approval arguments. Reserve an initially EMPTY exclusive `oasis-provider-acceptance/` prefix; do not use customer data or concurrent writers. This invokes the actual encrypted public provider through the shared OCI/S3 acceptance body, not only object transport. Nine public mutations plus queries/index/history observations can issue many more SDK requests; this is not a fee cap. Current-object cleanup does not purge retained bucket versions/delete markers or certify zero storage cost. Keep secrets outside chat/Git. Controlled signed-SDK tests pass; hosted execution remains pending an approved test account/bucket/profile/cost scope.
 
 The guarded native transport entry point is prepared (not run against AWS): `Scripts/TestHosts/Run-AwsS3LiveAcceptance.ps1 -Region <region> -BucketName <isolated-test-bucket> -ProfileName <protected-profile> -ApproveCloudRequests`. Omit ProfileName only to use the explicitly configured SDK default credential chain. It reuses the existing .NET10 PowerShell/build outputs, checks source identity and requires deliberate cost approval; it does not install/build/provision. The fixed object is `oasis-acceptance/transport-probe`. Existing pending/success/interrupted-snapshot evidence blocks another run. Do not delete that evidence to force a retry. A successful transport probe is not full provider/IAM/billing/HyperDrive certification. S3 bucket versioning can retain billable versions even after the probe's current-object deletion; choose an appropriate isolated test bucket and review retention costs.
@@ -965,6 +967,8 @@ and hosted federation and replication verification.
 - Reviewable result and steps: [Algolia CQL native gate](https://github.com/NextGenSoftwareUK/OASIS/blob/8b9b13d270a1/Docs/WIP/COSMIC%20ORM/ALGOLIA_CQL_MVP.md), [qualification launcher](https://github.com/NextGenSoftwareUK/OASIS/blob/df6645f194b0/Scripts/TestHosts/Run-CosmicAlgoliaCqlNative.ps1).
 
 ## Tigris owned teaching source access - 2026-11-05
+
+- 2026-12-13 — Mira (GPT) verified general caller-selected native reads of the public Helios dataset and typed virtual mapping. The private owned teaching fixture below still needs a restricted credential. [CI 49113915438](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49113915438)
 
 - Status: pending owner access; no native Tigris acceptance or count increment.
 - Context: 14 scoped CQL/SDK/protocol controls pass; virtual-hosted addressing fixed. A read-only native fixture and opt-in launcher are prepared. No Tigris source descriptor or credentials were present in this laptop process environment.
