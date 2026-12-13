@@ -18,7 +18,15 @@ using NextGenSoftware.OASIS.API.Providers.ReservoirOASIS;
 using NextGenSoftware.OASIS.API.Providers.MidenOASIS;
 using NextGenSoftware.OASIS.API.Providers.EspressoSystemsOASIS;
 using NextGenSoftware.OASIS.API.Providers.FhenixOASIS;
+using NextGenSoftware.OASIS.API.Providers.AztecOASIS;
+using NextGenSoftware.OASIS.API.Providers.PinataOASIS;
+using NextGenSoftware.OASIS.API.Providers.OrbitDBOASIS;
+using NextGenSoftware.OASIS.API.Providers.AlchemyOASIS;
+using NextGenSoftware.OASIS.API.Providers.GitcoinPassportOASIS;
+using NextGenSoftware.OASIS.API.Providers.ConnextOASIS;
+using NextGenSoftware.OASIS.API.Providers.ReclaimProtocolOASIS;
 using NextGenSoftware.OASIS.API.Providers.CivicOASIS;
+using NextGenSoftware.OASIS.API.Providers.LivepeerOASIS;
 using NextGenSoftware.OASIS.API.Providers.AlgoliaOASIS;
 using NextGenSoftware.OASIS.API.Providers.ENSOASIS;
 using NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS;
@@ -187,7 +195,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.TigrisOASIS, ProviderType.UpstashOASIS, ProviderType.PineconeOASIS, ProviderType.PgVectorOASIS,
             ProviderType.VercelKVOASIS, ProviderType.LitestreamOASIS, ProviderType.QuestDBOASIS, ProviderType.BigQueryOASIS,
             ProviderType.RavenDBOASIS, ProviderType.OracleDBOASIS, ProviderType.CouchbaseOASIS,
-            ProviderType.HashgraphOASIS, ProviderType.SuiOASIS, ProviderType.ScrollOASIS, ProviderType.MonadOASIS, ProviderType.RoninOASIS, ProviderType.ArbitrumOASIS, ProviderType.AvalancheOASIS, ProviderType.FantomOASIS, ProviderType.BNBChainOASIS, ProviderType.BasechainOASIS, ProviderType.MarqoOASIS, ProviderType.ConvexOASIS, ProviderType.CosmosBlockChainOASIS, ProviderType.CelestiaOASIS, ProviderType.AkashOASIS, ProviderType.AxelarOASIS, ProviderType.deBridgeOASIS, ProviderType.HyperlaneOASIS, ProviderType.ChainLinkOASIS, ProviderType.ENSOASIS, ProviderType.LensOASIS, ProviderType.LensV2OASIS, ProviderType.SynapseOASIS, ProviderType.GoldskyOASIS, ProviderType.ProofOfHumanityOASIS, ProviderType.PushProtocolOASIS, ProviderType.ENSOffchainOASIS, ProviderType.WorldIDOASIS, ProviderType.SuiZkLoginOASIS, ProviderType.PolygonIDOASIS, ProviderType.TheSandboxOASIS, ProviderType.ChainlinkFunctionsOASIS, ProviderType.BiconomyOASIS, ProviderType.CloudinaryOASIS, ProviderType.LitProtocolOASIS, ProviderType.PimlicoOASIS, ProviderType.ZeroDevOASIS, ProviderType.XMTPOASIS, ProviderType.ReservoirOASIS, ProviderType.MidenOASIS, ProviderType.EspressoSystemsOASIS, ProviderType.FhenixOASIS, ProviderType.CivicOASIS, ProviderType.SafeOASIS, ProviderType.AlgoliaOASIS, ProviderType.EigenLayerOASIS, ProviderType.LayerZeroOASIS, ProviderType.EOSIOOASIS, ProviderType.TelosOASIS, ProviderType.BlockStackOASIS, ProviderType.ChainflipOASIS, ProviderType.SignProtocolOASIS, ProviderType.FilecoinOASIS, ProviderType.LayerZeroV2OASIS, ProviderType.StargateOASIS, ProviderType.GUNOASIS, ProviderType.FarcasterOASIS, ProviderType.BlockscoutOASIS, ProviderType.WormholeOASIS, ProviderType.PolybaseOASIS, ProviderType.EASOASIS, ProviderType.LineaOASIS, ProviderType.PolygonOASIS,
+            ProviderType.HashgraphOASIS, ProviderType.SuiOASIS, ProviderType.ScrollOASIS, ProviderType.MonadOASIS, ProviderType.RoninOASIS, ProviderType.ArbitrumOASIS, ProviderType.AvalancheOASIS, ProviderType.FantomOASIS, ProviderType.BNBChainOASIS, ProviderType.BasechainOASIS, ProviderType.MarqoOASIS, ProviderType.ConvexOASIS, ProviderType.CosmosBlockChainOASIS, ProviderType.CelestiaOASIS, ProviderType.AkashOASIS, ProviderType.AxelarOASIS, ProviderType.deBridgeOASIS, ProviderType.HyperlaneOASIS, ProviderType.ChainLinkOASIS, ProviderType.ENSOASIS, ProviderType.LensOASIS, ProviderType.LensV2OASIS, ProviderType.SynapseOASIS, ProviderType.GoldskyOASIS, ProviderType.ProofOfHumanityOASIS, ProviderType.PushProtocolOASIS, ProviderType.ENSOffchainOASIS, ProviderType.WorldIDOASIS, ProviderType.SuiZkLoginOASIS, ProviderType.PolygonIDOASIS, ProviderType.TheSandboxOASIS, ProviderType.ChainlinkFunctionsOASIS, ProviderType.BiconomyOASIS, ProviderType.CloudinaryOASIS, ProviderType.LitProtocolOASIS, ProviderType.PimlicoOASIS, ProviderType.ZeroDevOASIS, ProviderType.XMTPOASIS, ProviderType.ReservoirOASIS, ProviderType.MidenOASIS, ProviderType.EspressoSystemsOASIS, ProviderType.FhenixOASIS, ProviderType.CivicOASIS, ProviderType.LivepeerOASIS, ProviderType.PinataOASIS, ProviderType.OrbitDBOASIS, ProviderType.AlchemyOASIS, ProviderType.GitcoinPassportOASIS, ProviderType.ConnextOASIS, ProviderType.ReclaimProtocolOASIS, ProviderType.AztecOASIS, ProviderType.SafeOASIS, ProviderType.AlgoliaOASIS, ProviderType.EigenLayerOASIS, ProviderType.LayerZeroOASIS, ProviderType.EOSIOOASIS, ProviderType.TelosOASIS, ProviderType.BlockStackOASIS, ProviderType.ChainflipOASIS, ProviderType.SignProtocolOASIS, ProviderType.FilecoinOASIS, ProviderType.LayerZeroV2OASIS, ProviderType.StargateOASIS, ProviderType.GUNOASIS, ProviderType.FarcasterOASIS, ProviderType.BlockscoutOASIS, ProviderType.WormholeOASIS, ProviderType.PolybaseOASIS, ProviderType.EASOASIS, ProviderType.LineaOASIS, ProviderType.PolygonOASIS,
             ProviderType.AbstractOASIS, ProviderType.BerachainOASIS, ProviderType.SeiOASIS, ProviderType.ZkSyncOASIS, ProviderType.ImmutableZkEVMOASIS, ProviderType.TONOASIS, ProviderType.RadixOASIS, ProviderType.AlgorandOASIS,
             ProviderType.StarknetOASIS, ProviderType.PolkadotOASIS, ProviderType.BittensorOASIS, ProviderType.CardanoOASIS, ProviderType.StoryProtocolOASIS, ProviderType.RootstockOASIS, ProviderType.ElrondOASIS, ProviderType.ZcashOASIS
         };
@@ -266,6 +274,14 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.ProofOfHumanityOASIS => new ProofOfHumanityNativeRegistryReader(),
             ProviderType.PushProtocolOASIS => new PushProtocolNativeChannelReader(),
             ProviderType.CivicOASIS => new CivicNativeGatewayNetworkReader(),
+            ProviderType.LivepeerOASIS => new LivepeerNativeOrchestratorReader(),
+            ProviderType.PinataOASIS => new PinataNativeBlockReader(),
+            ProviderType.OrbitDBOASIS => new OrbitDbNativeKeyValueReader(),
+            ProviderType.AlchemyOASIS => new AlchemyNativeNftReader(),
+            ProviderType.GitcoinPassportOASIS => new HumanPassportNativeScoreReader(),
+            ProviderType.ConnextOASIS => new ConnextNativeOriginEventReader(),
+            ProviderType.ReclaimProtocolOASIS => new ReclaimNativeVerifierReader(),
+            ProviderType.AztecOASIS => new AztecNativeBlockReader(),
             ProviderType.FhenixOASIS => new FhenixNativeTaskManagerReader(),
             ProviderType.EspressoSystemsOASIS => new EspressoNativeBlockHeaderReader(),
             ProviderType.MidenOASIS => new MidenNativeBlockHeaderReader(),
