@@ -60,7 +60,8 @@ public sealed class EvmNativeLogReader(ProviderType provider) : INativeDataQuery
                 ? (object)new { address = settings.Contract, fromBlock = Quantity(settings.From), toBlock = Quantity(settings.To) }
                 : new { address = settings.Contract, blockHash = settings.BlockHash };
             var safe = NativeDataProviderType == ProviderType.SafeOASIS;
-            if (safe)
+            var cargo = NativeDataProviderType == ProviderType.CargoOASIS;
+            if (safe || cargo)
                 filter = new { address = settings.Contract, fromBlock = Quantity(settings.From),
                     toBlock = Quantity(settings.To), topics = new[] { safe ? SafeProxyCreationTopic : Erc20TransferTopic } };
             var rootstock = NativeDataProviderType == ProviderType.RootstockOASIS;
@@ -329,7 +330,9 @@ public sealed class EvmNativeLogReader(ProviderType provider) : INativeDataQuery
             _ => true
         };
         if (!matchesProvider)
-            throw new NativeConnectionRefusedException("The supplied EVM chain ID is outside the selected provider's supported networks.");
+            throw new NativeConnectionRefusedException(NativeDataProviderType == ProviderType.CargoOASIS
+                ? "Supply the original Cargo Gems contract on Ethereum mainnet."
+                : "The supplied EVM chain ID is outside the selected provider's supported networks.");
         return settings;
     }
 
