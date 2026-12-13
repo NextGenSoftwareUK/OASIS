@@ -82,6 +82,7 @@ is [WEB4-NativeData-Sandbox-CQL.postman_collection.json](WEB4-NativeData-Sandbox
 | `BiconomyOASIS` | Set `chainIds` to up to eight positive EVM chain IDs. Imports each matching chain ID and name from the public Biconomy MEE node catalogue. [Biconomy MEE client reference](https://github.com/bcnmy/abstract-docs/blob/main/docs/pages/sdk-reference/mee-client/index.md) |
 | `CloudinaryOASIS` | Set `assets` to up to eight exact lowercase `.jpg` filenames in Cloudinary’s public demo cloud. Imports delivery format, original dimensions and byte size via `fl_getinfo`. [Cloudinary metadata flag](https://cloudinary.com/documentation/transformation_reference#getinfo) |
 | `LitProtocolOASIS` | Set `addresses` to a comma-separated selection of the reviewed lowercase Chipotle release registry, account configuration and payment gateway contracts on Base. Reads finalized deployment metadata and verified code digests. [Lit Chipotle whitepaper, Table 2](https://litprotocol.com/whitepaper) |
+| `PimlicoOASIS` | Set `chainIds` to up to eight positive chain IDs. Imports supported ERC-4337 EntryPoint addresses from Pimlico’s public bundler. [Pimlico bundler reference](https://docs.pimlico.io/references/bundler/self-host) |
 | `PolybaseOASIS` | Polybase v0 `endpoint`, exact `collectionId`, and optional expiring `readSignature`. |
 | `AptosOASIS` | HTTPS Aptos REST `rpcUrl` ending in /v1, numeric `chainId`, and up to 16 comma-separated committed user `transactionHashes`. |
 | `UrbitOASIS` | HTTPS Eyre `endpoint`, `loginCode`, JSON `scryPath`, and `keyField`. |

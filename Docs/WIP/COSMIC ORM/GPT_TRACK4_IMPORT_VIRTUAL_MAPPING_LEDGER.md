@@ -322,7 +322,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | OrionProtocolOASIS | Open | Open | Mira (GPT) |
 | PLANOASIS | Open | Open | Mira (GPT) |
 | PgVectorOASIS | Yes | Declared | Mira (GPT) |
-| PimlicoOASIS | Open | Open | Mira (GPT) |
+| PimlicoOASIS | Live CI pending | Live CI pending | Mira (GPT) |
 | PinataOASIS | Open | Open | Mira (GPT) |
 | PineconeOASIS | Yes | Declared | Mira (GPT) |
 | PinotOASIS | Verified batch | Verified batch | Mira (GPT) |
@@ -436,3 +436,5 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 - 2026-12-13 — Mira (GPT) registered and verified seven new public source readers. WorldIDOASIS [CI 49070769730](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49070769730), SuiZkLoginOASIS [CI 49070769755](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49070769755), PolygonIDOASIS [CI 49070947006](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49070947006), TheSandboxOASIS [CI 49071120678](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49071120678), ChainlinkFunctionsOASIS [CI 49071450041](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49071450041), BiconomyOASIS [CI 49071696278](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49071696278), CloudinaryOASIS [CI 49071941875](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49071941875). The Web4 contract checks passed 2/2 after each addition. The staged Development and master batch preceding these seven remains limited to the four already verified providers.
 
 - 2026-12-13 — Mira (GPT) recorded the Lit Chipotle Base receipt [49072443476](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49072443476). The seven preceding sources passed the consolidated 164-reader registry suite 4/4 with zero skips. Private build outputs and Web4 scratch files were removed.
+
+- 2026-12-13 — Mira (GPT) published the first four-provider batch plus two cited exclusions and the WRLD owner action. Development 391d73f8097aac1c9eaf2cca9507a683541c6a38 and master 39d6b7e08cdedbb02edcaeb04c2be45da2d4c347. The follow-on eight providers have independent passing live receipts on the work branch.
