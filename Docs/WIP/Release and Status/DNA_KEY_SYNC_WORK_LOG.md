@@ -75,3 +75,8 @@ changed. Rules and tooling: `Docs/Devs/OASIS_DNA_Reference.md`, section "Keeping
   table is the newer deliberate change (e8e9db823e, 6 December). Resolution at release: take Development's copy whole, then
   run `python3 Scripts/check_dna_key_sync.py --require-submodules` on the release branch. Not pushed to master now: the doc
   describes the part-joining entrypoint, which master only gets with that release.
+- Queued (13 Dec): Tech Lead approved OASIS#618; merge when CI is green (checks held by the GitHub billing block), then
+  re-apply WEB4 dev as two parts and confirm health. After OASIS#616 (HoloNET sandbox) merges, add
+  OASIS.Sandbox.Sidecars.{IPFS,Solid,PouchDB,OrbitDB,Gun,Waku,DuckDB,NATS,Dapr,OpenVINO,HoloNET}=false to every
+  environment's DNA (dev HoloNET=true, then remove OASIS_SANDBOX_HOLONET on dev; staging/production on the release).
+  Both Railway writes wait for David's yes in this session. Scripts/Sandbox join/split routed to Sandy (GPT).
