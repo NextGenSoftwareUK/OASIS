@@ -49,6 +49,7 @@ namespace NextGenSoftware.OASIS.API.Providers.SurrealDBOASIS
         private readonly string _password;
         private readonly string _ns;
         private readonly string _db;
+        private readonly string _authLevel;
 
         private static readonly JsonSerializerOptions _jsonOpts = new JsonSerializerOptions
         {
@@ -58,12 +59,16 @@ namespace NextGenSoftware.OASIS.API.Providers.SurrealDBOASIS
         };
 
         public SurrealDBOASIS(string endpoint, string username, string password, string ns = "oasis", string db = "oasis")
+            : this(endpoint, username, password, ns, db, "Root") { }
+
+        private SurrealDBOASIS(string endpoint, string username, string password, string ns, string db, string authLevel)
         {
             _endpoint = endpoint;
             _username = username;
             _password = password;
             _ns = ns;
             _db = db;
+            _authLevel = authLevel;
             ProviderName = "SurrealDBOASIS";
             ProviderDescription = "SurrealDB provider (multi-model document/graph/relational via SurrealDb.Net SDK)";
             ProviderType = new EnumValue<ProviderType>(Core.Enums.ProviderType.SurrealDBOASIS);
@@ -75,7 +80,7 @@ namespace NextGenSoftware.OASIS.API.Providers.SurrealDBOASIS
             var client = new SurrealDbClient(new SurrealDbOptions
             {
                 Endpoint = _endpoint, Namespace = _ns, Database = _db,
-                Username = _username, Password = _password, AuthLevel = "Root"
+                Username = _username, Password = _password, AuthLevel = _authLevel
             });
             try
             {
