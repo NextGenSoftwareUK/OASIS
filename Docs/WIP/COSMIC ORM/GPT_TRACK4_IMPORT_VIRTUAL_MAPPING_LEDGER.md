@@ -184,7 +184,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | AlchemyOASIS | Two Ethereum ERC-721 contracts, [CI 49079425770](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49079425770) | Exact token IDs, scoped cursors and cached metadata field projection passed | Mira (GPT) |
 | AlgoliaOASIS | Registered, live fixture pending | Reader implemented, live fixture pending | Mira (GPT) |
 | AlgorandOASIS | Verified batch | Verified batch | Mira (GPT) |
-| AnkrOASIS | The public Ethereum RPC requires a dedicated Ankr project key. [Owner action](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#ankr-native-web4-cql-access) | Exact transfer projection implemented. Hosted marketplace projection awaits its own fixture. | Mira (GPT) |
+| AnkrOASIS | The public Ethereum RPC requires a dedicated Ankr project key. [Owner action](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#ankr-native-web4-cql-access) | Hosted projection awaits the native fixture. | Mira (GPT) |
 | AppwriteOASIS | Yes | Declared | Mira (GPT) |
 | AptosOASIS | Verified batch | Verified batch | Mira (GPT) |
 | ArangoDBOASIS | Yes | Declared | Mira (GPT) |
@@ -208,7 +208,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | BlockscoutOASIS | Verified batch | Verified batch | Mira (GPT) |
 | BlueSkyOASIS | Yes | Declared | Mira (GPT) |
 | CardanoOASIS | Verified batch | Verified batch | Mira (GPT) |
-| CargoOASIS | Original Ethereum Cargo Gems transfers registered. Live CI pending. The historical marketplace API host has no DNS record. A maintained native catalogue or roster decision is pending. [Owner action](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#cargo-native-nft-catalogue-for-web4-cql) | Hosted projection awaits the native fixture. | Mira (GPT) |
+| CargoOASIS | Original Ethereum Cargo Gems transfers registered. Live CI pending. The historical marketplace API host has no DNS record. A maintained native catalogue or roster decision is pending. [Owner action](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#cargo-native-nft-catalogue-for-web4-cql) | Exact transfer projection implemented. Hosted marketplace projection awaits its own fixture. | Mira (GPT) |
 | CassandraOASIS | Yes | Declared | Mira (GPT) |
 | CelestiaOASIS | Verified batch | Verified batch | Mira (GPT) |
 | CeramicOASIS | Owned Ceramic One signed stream, [CI 49083777605](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49083777605) | Bridge restart, exact stream binding, string values and scoped projection passed | Mira (GPT) |
