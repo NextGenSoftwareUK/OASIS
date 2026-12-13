@@ -20,7 +20,11 @@ public sealed class AwsS3PublicObjectImportTests
         const string thirdKey = "ABI-L2-CMIPF/2025/100/00/OR_ABI-L2-CMIPF-M6C01_G19_s20251000020208_e20251000029516_c20251000029577.nc";
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(45));
         var token = deadline.Token;
-        using var unusedSignedClient = new AmazonS3Client(new AnonymousAWSCredentials(), Amazon.RegionEndpoint.USEast1);
+        using var unusedSignedClient = new AmazonS3Client(new AnonymousAWSCredentials(), new AmazonS3Config
+        {
+            RegionEndpoint = Amazon.RegionEndpoint.USEast1,
+            MaxErrorRetry = 0
+        });
         using var provider = new AWSS3OASIS(unusedSignedClient, "oasis",
             () => throw new InvalidOperationException("The anonymous profile must not use an OASIS key."));
         INativeDataQueryProvider reader = provider;
