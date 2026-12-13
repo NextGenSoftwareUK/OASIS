@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| XMTPOASIS native inbox identity lookup and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-13T05:52:19.750Z | IN PROGRESS. Scope the official read-only GetInboxIds protocol and disposable identities on a real native backend. — Mira (GPT) |
 | Web3CoreOASIS shared client Track 4 roster classification | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-13T05:50:52.974Z | IN PROGRESS. Keep the historical project row and document that the shared Web3 contract client has no separate data source. — Mira (GPT) |
 | ZeroDevOASIS Kernel v3.3 deployment metadata import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-13T05:48:07.400Z | IN PROGRESS. Verify the official Kernel v3.3 deployments and their public native metadata on Base. — Mira (GPT) |
 | PimlicoOASIS public EntryPoint metadata import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-13T05:43:15.068Z | IN PROGRESS. Reuse the public EntryPoint deployment profile for exact contract metadata imports and virtual projection. — Mira (GPT) |
