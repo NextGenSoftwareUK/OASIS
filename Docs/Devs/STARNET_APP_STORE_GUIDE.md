@@ -153,6 +153,30 @@ const downloadConfig = {
 };
 ```
 
+### **Package Integrity and Install Folders**
+These rules hold for every STARNET package type (OAPPs, templates, runtimes, libraries, quests, NFTs and the rest):
+
+- **Hash recorded at publish.** When a version is published, STARNET records the SHA-256 of its package in the
+  published record's DNA (`PackageSHA256`, lower-case hex). The package's own DNA file never carries it (a file cannot
+  hold its own hash).
+- **Checked before use.** Every download, served package (`GET api/starnet/{type}/{id}/package`) and install compares
+  the package bytes with that hash and refuses a package that differs. A version published before hashes were recorded
+  has none, so it is refused as well; its author publishes it again to make it installable.
+- **Cloud copies are write-once.** A package is stored in the cloud bucket as `{id}_v{versionSequence}_{sha256}.{ext}`,
+  never under a name the author chose, and an existing object is never replaced. Only the creator of a package can
+  publish a version of it.
+- **Install folders come from the published record.** The folder is `{name}_v{version}` from the published record, made
+  into one safe file name (no separators, `..`, drive letters, device names or control characters) directly inside the
+  folder you chose. The package's DNA only names the version it claims to be; its id, version and version sequence
+  must match the published record.
+- **Only an earlier install is replaced.** An existing folder is replaced only when it is empty or holds an earlier
+  install of the same package. Archive entries that would land outside the install folder are refused, and dependencies
+  install only inside the package's own `Dependencies/STARNET` folder.
+- **Servers never use caller paths.** Every process except the STAR CLI keeps files in its own folders: the WEB4, WEB5
+  (STAR) and WEB6 hosts, including the hosted WEB6 MCP `web5_*_download` and `web5_*_download_and_install` tools,
+  refuse a download, install or export path that names any other folder. The STAR CLI, which runs on your own machine
+  for you alone, uses the folders you name.
+
 ### **Installation Types**
 - **Web Applications**: Run in browser
 - **Desktop Applications**: Native desktop apps
