@@ -1,5 +1,9 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 2026-12-13 — Developer Contact opened the correct Outlook draft
+
+13 December 2026, Mike (GPT). In regular Windows Edge, the shipping development Developer Portal at `/developer` opened Microsoft Outlook when I clicked the exact footer Contact control. Outlook opened a new unsent compose window. Its recipient chip showed NextGen World Enquiries, and its contact card showed `enquiries@nextgenworld.co.uk`. The subject and body were empty. I closed the compose window without sending. This completes one device handoff. Breadth is **2349/2369** and the roadmap is **19/24**. [Device evidence](Evidence/OPORTAL_DEVELOPER_CONTACT_DESKTOP_HANDOFF_2026-12-06.md)
+
 ## 2026-12-13 — Founder dev still cannot connect to Redis
 
 Founder dev source `2f3f0d9` already routes its public configuration, activation and resend through the reconnecting Redis client. Its public dev configuration still returns HTTP 503 with a Redis connection error. Restore and verify the isolated dev deployment’s `REDIS_URL` and service connectivity before issuing fresh and expired activation fixtures. OPORTAL dev still serves the activation page without the keyboard fix. Vercel returned HTTP 403 for the OASIS team, and GitHub reported zero self-hosted runners available to the portal repository. Breadth is **2348/2369** and the roadmap is **19/24**.
