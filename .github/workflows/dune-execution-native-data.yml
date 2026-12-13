@@ -2,14 +2,7 @@ name: Dune execution result native import and virtual mapping
 on:
   workflow_dispatch:
   push:
-    branches: [Development, work/mira-track4]
-    paths:
-      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core'
-      - 'Directory.Build.targets'
-      - 'Docker/oasis-dependency-versions.env'
-      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.DuneAnalyticsOASIS/**'
-      - 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.DuneAnalyticsOASIS.UnitTests/DuneNativeExecutionImportTests.cs'
-      - '.github/workflows/dune-execution-native-data.yml'
+    branches: [work/mira-track4-verify-dune]
 permissions:
   contents: read
 

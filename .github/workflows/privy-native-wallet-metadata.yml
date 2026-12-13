@@ -1,6 +1,8 @@
 name: Privy owned-wallet metadata import and virtual mapping
 on:
   workflow_dispatch:
+  push:
+    branches: [work/mira-track4-verify-privy-wallet]
 permissions:
   contents: read
 

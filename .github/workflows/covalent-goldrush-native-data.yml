@@ -2,14 +2,7 @@ name: GoldRush native Ethereum transaction import and virtual mapping
 on:
   workflow_dispatch:
   push:
-    branches: [Development, work/mira-track4]
-    paths:
-      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core'
-      - 'Directory.Build.targets'
-      - 'Docker/oasis-dependency-versions.env'
-      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.CovalentOASIS/**'
-      - 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.CovalentOASIS.UnitTests/GoldRushNativeTransactionImportTests.cs'
-      - '.github/workflows/covalent-goldrush-native-data.yml'
+    branches: [work/mira-track4-verify-goldrush]
 permissions:
   contents: read
 

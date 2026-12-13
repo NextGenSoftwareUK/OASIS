@@ -1,6 +1,8 @@
 name: Nansen historical balance import and virtual mapping
 on:
   workflow_dispatch:
+  push:
+    branches: [work/mira-track4-verify-nansen]
 permissions:
   contents: read
 
