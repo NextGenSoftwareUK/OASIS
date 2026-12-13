@@ -74,6 +74,7 @@
     <ProjectReference Include="../../Providers/Network/NextGenSoftware.OASIS.API.Providers.PushProtocolOASIS/NextGenSoftware.OASIS.API.Providers.PushProtocolOASIS.csproj" />
     <ProjectReference Include="../../Providers/Network/NextGenSoftware.OASIS.API.Providers.SuiZkLoginOASIS/NextGenSoftware.OASIS.API.Providers.SuiZkLoginOASIS.csproj" />
     <ProjectReference Include="../../Providers/Identity/NextGenSoftware.OASIS.API.Providers.PolygonIDOASIS/NextGenSoftware.OASIS.API.Providers.PolygonIDOASIS.csproj" />
+    <ProjectReference Include="../../Providers/Maps/NextGenSoftware.OASIS.API.Providers.TheSandboxOASIS/NextGenSoftware.OASIS.API.Providers.TheSandboxOASIS.csproj" />
     <ProjectReference Include="../../Providers/Social/NextGenSoftware.OASIS.API.Providers.WorldIDOASIS/NextGenSoftware.OASIS.API.Providers.WorldIDOASIS.csproj" />
     <ProjectReference Include="../../Providers/Identity/NextGenSoftware.OASIS.API.Providers.ENSOffchainOASIS/NextGenSoftware.OASIS.API.Providers.ENSOffchainOASIS.csproj" />
     <ProjectReference Include="../../Providers/Storage/NextGenSoftware.OASIS.API.Providers.AlgoliaOASIS/NextGenSoftware.OASIS.API.Providers.AlgoliaOASIS.csproj" />
