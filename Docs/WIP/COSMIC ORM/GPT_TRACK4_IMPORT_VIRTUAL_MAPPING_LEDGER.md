@@ -8,7 +8,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | Caller-supplied native import registration on audited Development baseline | 63/240 | `NativeImportReaders.SupportedTypes` mapped to project names |
 | LocalFile and Litestream provider integration checks | 3/3 | Real JSON and SQLite files, zero skipped |
 | Audited virtual query source coverage in the verified batch | 177/240 | Direct or derived query interfaces and audited inherited adapters. |
-| Caller-supplied native import registrations | 176/240 | Includes Algolia and Aztec, with live acceptance open. |
+| Caller-supplied native import registrations | 177/240 | Includes Algolia, Aztec and Pinata, with live acceptance open. |
 | Cited exclusions | 14/240 | Two Holochain platform wrappers, two Edge runtime components, a provider template, an inference runtime, two map renderers and the retired Defender, Ready Player Me and Niantic Unity Maps APIs, plus the retired Galadriel L1 and Zapper REST providers and the shared Web3Core EVM client. |
 | Provider-level real-engine checks in these batches | 57/240 | Passing CI receipts at the provider scope below. Earlier receipts are recorded separately below. |
 | Earlier paired engine receipts reconciled | 34/240 | Named engine fixture coverage linked below. |
@@ -323,7 +323,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | PLANOASIS | Open | Open | Mira (GPT) |
 | PgVectorOASIS | Yes | Declared | Mira (GPT) |
 | PimlicoOASIS | [Live bundler CI 49073211993](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49073211993) | Exact chain paging and ERC-4337 EntryPoint field projection | Mira (GPT) |
-| PinataOASIS | Open | Open | Mira (GPT) |
+| PinataOASIS | Public CID-addressed blocks registered. Live CI pending. | Digest-verified metadata projection pending CI | Mira (GPT) |
 | PineconeOASIS | Yes | Declared | Mira (GPT) |
 | PinotOASIS | Verified batch | Verified batch | Mira (GPT) |
 | PlanetScaleOASIS | Yes | Declared | Mira (GPT) |
