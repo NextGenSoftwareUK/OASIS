@@ -78,6 +78,9 @@ jobs:
           compose=(docker compose -f "$stack/docker-compose.stack.yml" -f "$fixture/owner.yml")
           cleanup() {
             status=$?
+            if (( status != 0 )); then
+              "${compose[@]}" logs --tail=40 l1 zksyncos 2>&1 | grep -Ei "error|warn|failed|reason" || true
+            fi
             "${compose[@]}" down --volumes --remove-orphans || status=1
             [[ "$fixture" == "$RUNNER_TEMP"/mira-zksync-sso.* ]] && rm -rf -- "$fixture"
             exit "$status"
@@ -85,6 +88,8 @@ jobs:
           cat > "$fixture/owner.yml" <<'YAML'
           services:
             l1:
+              volumes:
+                - ${MIRA_SSO_L1_STATE}:/l1-state.json:ro
               labels:
                 owner: mira-gpt
             zksyncos:
@@ -96,6 +101,9 @@ jobs:
                 owner: mira-gpt
           YAML
           trap cleanup EXIT
+          export MIRA_SSO_L1_STATE="$fixture/l1-state.json"
+          gzip -dc "$stack/dev/zksyncos/l1-state.json.gz" > "$MIRA_SSO_L1_STATE"
+          jq -e "type == \"object\"" "$MIRA_SSO_L1_STATE" >/dev/null
           "${compose[@]}" up -d l1 zksyncos
           rpc=http://127.0.0.1:3050
           for try in {1..60}; do
