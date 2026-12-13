@@ -260,11 +260,24 @@ public sealed class SnowflakeNativeTableReader : INativeDataQueryProvider
         return (response.StatusCode == HttpStatusCode.Accepted, document.RootElement.Clone(), (int)content.Length);
     }
 
+    private static bool TryReadExactFixed(string value, out decimal exact)
+    {
+        if (!decimal.TryParse(value, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint,
+            CultureInfo.InvariantCulture, out exact))
+            return false;
+
+        // Snowflake NUMBER has up to 38 digits. Decimal.TryParse can succeed after rounding.
+        var decimalPoint = value.IndexOf('.');
+        var scale = decimalPoint < 0 ? 0 : value.Length - decimalPoint - 1;
+        var format = FormattableString.Invariant($"F{scale}");
+        return scale <= 38 && string.Equals(value, exact.ToString(format, CultureInfo.InvariantCulture),
+            StringComparison.Ordinal);
+    }
+
     private static object ReadScalar(string value, string type) => type switch
     {
         "fixed" when long.TryParse(value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var integer) => integer,
-        "fixed" when decimal.TryParse(value, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint,
-            CultureInfo.InvariantCulture, out var exact) => exact,
+        "fixed" when TryReadExactFixed(value, out var exact) => exact,
         "real" when double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var number) && double.IsFinite(number) => number,
         "boolean" when bool.TryParse(value, out var boolean) => boolean,
         "date" or "timestamp_ntz" or "timestamp_ltz" or "timestamp_tz" when DateTimeOffset.TryParse(value, CultureInfo.InvariantCulture,

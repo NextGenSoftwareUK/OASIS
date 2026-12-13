@@ -171,7 +171,31 @@ public sealed class NansenNativeHistoricalBalanceReader : INativeDataQueryProvid
             return;
         if (value.ValueKind != JsonValueKind.Number)
             throw new InvalidDataException("Nansen returned an invalid balance number.");
-        fields[field] = value.TryGetDecimal(out var exact) ? exact : value.GetRawText();
+        var raw = value.GetRawText();
+        var digits = raw.AsSpan();
+        var exponentIndex = digits.IndexOfAny('e', 'E');
+        var exponent = 0;
+        if (exponentIndex >= 0)
+        {
+            if (!int.TryParse(digits[(exponentIndex + 1)..], NumberStyles.AllowLeadingSign,
+                CultureInfo.InvariantCulture, out exponent))
+            {
+                fields[field] = raw;
+                return;
+            }
+            digits = digits[..exponentIndex];
+        }
+
+        digits = digits.TrimStart('-');
+        var decimalPoint = digits.IndexOf('.');
+        var digitCount = digits.Length - (decimalPoint < 0 ? 0 : 1);
+        if (digits[0] == '0' && decimalPoint == 1)
+            digitCount--;
+        var fractionalDigits = decimalPoint < 0 ? 0 : digits.Length - decimalPoint - 1;
+        // TryGetDecimal may round a valid JSON number. Preserve its exact text outside the safe decimal range.
+        fields[field] = digitCount <= 28 && (long)fractionalDigits - exponent <= 28 && value.TryGetDecimal(out var exact)
+            ? exact
+            : raw;
     }
 
     private static OASISResult<T> Error<T>(string code, string message) => new()
