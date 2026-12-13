@@ -40,12 +40,15 @@ async function run(tls) {
   const coreStores = process.env.OASIS_SANDBOX_BROWSER_CORE_STORES === 'true';
   const queryOnly = process.env.OASIS_SANDBOX_BROWSER_QUERY_ONLY === 'true';
   if (queryOnly) assert.equal(coreStores, true);
+  const visibleRouting = coreStores && !queryOnly && process.env.OASIS_SANDBOX_BROWSER_BALANCING === 'true';
+  const routesPreparedCopy = process.env.OASIS_SANDBOX_BROWSER_PREPARED_ROUTING === 'true';
+  if (routesPreparedCopy) assert.ok(publicProfiles.length > 0 && !coreStores, 'Prepared routing requires an owned native example');
   assert.ok(!urbitState || !publicProfiles.length, 'Run the private Urbit browser separately');
   assert.ok(!coreStores || (!urbitState && !publicProfiles.length), 'Run the core stores separately');
   let origin;
   const expectedPosts = {
     '/api/sandbox/session': 2,
-    '/api/data/save-holon': 1 + 2 * (publicProfiles.length + Number(Boolean(urbitState)) + Number(coreStores)),
+    '/api/data/save-holon': 1 + 2 * (publicProfiles.length + Number(Boolean(urbitState)) + Number(coreStores)) + Number(visibleRouting),
     '/api/avatar/revoke-token': 2
   };
   const observedPosts = Object.fromEntries(Object.keys(expectedPosts).map(route => [route, 0]));
@@ -269,7 +272,7 @@ async function run(tls) {
       for (const provider of replicaProviders) {
         assert.deepEqual(copyFacts(await readReplicas(owner, ids, 2, provider)), copies);
       }
-      return { native: [3, 2], paired: [5, 4], copies: ids, replicaProviders };
+      return { native: [3, 2], paired: [5, 4], copies: ids, replicaProviders, copyFacts: copies };
     }
     async function waitForUrbitOwner(owner) {
       const state = await fs.realpath(urbitState);
@@ -432,6 +435,94 @@ async function run(tls) {
     }
 
 
+    async function verifyVisibleRouting(owner, visitor, prepared = null) {
+      const page = owner.page;
+      const routingProviders = allProviders;
+      let demoName = title + ' routing';
+      if (prepared) {
+        await page.locator('[data-tab="cql"]').click();
+        const direct = page.waitForResponse(reply => new URL(reply.url()).pathname === '/api/data/load-holon'
+          && reply.request().method() === 'POST');
+        await page.getByRole('button', { name: 'TRY HYPERDRIVE ON MY ' + prepared.provider + ' COPY' }).click();
+        const response = await direct;
+        const receipt = await response.json();
+        const id = response.request().postDataJSON().id;
+        const exact = prepared.copies.find(copy => copy.id === id);
+        assert.ok(exact, 'The routing control must use an acknowledged original-owner copy');
+        assert.equal(response.status(), 200);
+        assert.equal(receipt.result.result.id, exact.id);
+        assert.equal(receipt.result.result.name, exact.name);
+        assert.equal(receipt.result.result.createdByAvatarId, owner.avatarId);
+        assert.equal(receipt.result.result.isPublic, false);
+        demoName = exact.name;
+      } else {
+        await page.getByRole('tab', { name: 'Failover & Replication' }).click();
+        await page.locator('#fo-name').fill(demoName);
+        const write = page.waitForResponse(reply => new URL(reply.url()).pathname === '/api/data/save-holon'
+          && reply.request().method() === 'POST');
+        await page.locator('#fo-save').click();
+        assert.equal((await write).status(), 200, 'The visible replication save failed');
+      }
+      assert.deepEqual((await page.locator('#fo-provider option').allTextContents()).sort(), [...routingProviders].sort());
+      for (const provider of routingProviders) {
+        const row = page.locator('#fo-copies tbody tr').filter({ hasText: provider });
+        await row.getByText('STORED', { exact: true }).waitFor({ timeout: 30000 });
+        assert.equal(await row.getByText(demoName, { exact: true }).count(), 1);
+      }
+
+      const failoverSources = [];
+      for (const provider of routingProviders) {
+        await page.locator('#fo-provider').selectOption(provider);
+        try {
+          await page.locator('#fo-offline').click();
+          await page.locator('#fo-faults').getByText(new RegExp(provider + ' OFFLINE')).waitFor();
+          const visitorFaults = await visitor.page.waitForResponse(reply =>
+            new URL(reply.url()).pathname === '/api/sandbox/faults' && reply.request().method() === 'GET');
+          assert.equal(visitorFaults.status(), 200);
+          const visitorState = await visitorFaults.json();
+          assert.equal(visitorState.isError, false);
+          assert.deepEqual(visitorState.result, {}, 'A demo fault crossed browser sessions');
+          const read = page.waitForResponse(reply => new URL(reply.url()).pathname === '/api/data/load-holon'
+            && reply.request().method() === 'POST');
+          await page.locator('#fo-load').click();
+          const loaded = await read;
+          const result = (await loaded.json().catch(() => null))?.result;
+          const route = JSON.parse(result?.metaData?.hyperDriveRoute || 'null');
+          const failover = JSON.parse(result?.metaData?.hyperDriveFailoverDiagnostic || 'null');
+          const observed = {
+            attempts: failover?.Attempts?.map(attempt => ({ provider: attempt.Provider, errorCode: attempt.ErrorCode })),
+            status: loaded.status(),
+            requested: route?.RequestedProvider,
+            initial: route?.InitialProvider,
+            served: route?.ServingProvider,
+            succeeded: route?.Succeeded,
+            errorCode: result?.errorCode,
+          };
+          assert.equal(loaded.request().postDataJSON().providerType, provider);
+          assert.equal(loaded.status(), 200, JSON.stringify(observed));
+          assert.equal(route?.InitialProvider, provider, JSON.stringify(observed));
+          assert.ok(routingProviders.includes(route?.ServingProvider) && route.ServingProvider !== provider,
+            JSON.stringify(observed));
+          await page.locator('#fo-trace').getByText(new RegExp('Failover happened:.*' + provider + ' refused')).waitFor();
+          assert.ok((await page.locator('#fo-load-note').textContent()).includes('Loaded "' + demoName + '"'));
+          failoverSources.push(provider);
+        } finally {
+          await page.locator('#fo-online').click();
+          await page.locator('#fo-faults').getByText('All providers online', { exact: true }).waitFor();
+        }
+      }
+      let balancedReads;
+      if (process.env.OASIS_SANDBOX_BROWSER_BALANCING === 'true') {
+        await page.locator('#fo-balance').click();
+        await page.locator('#fo-balance-note').getByText(routingProviders.length + ' of ' + routingProviders.length + ' sandbox providers served these reads.', { exact: true }).waitFor();
+        balancedReads = await page.locator('#fo-balance-results tbody tr td:nth-child(2)').allTextContents();
+        assert.deepEqual([...balancedReads].sort(), [...routingProviders].sort());
+      }
+      return { storedCopies: routingProviders, failoverSources, visitorFaultsIsolated: true,
+        ...(balancedReads ? { balancedReads } : {}) };
+    }
+
+
     async function savePrivateRecord(id, name) {
       const saved = await owner.page.evaluate(async ({ id, name }) => {
         const response = await call('POST', 'data/save-holon', {
@@ -505,7 +596,7 @@ async function run(tls) {
           }
           assert.deepEqual(await read(visitor, ids, 'MongoDBOASIS', true), []);
           let sqlFederation;
-          if (queryOnly) {
+          if (queryOnly || visibleRouting) {
             const sqlCopies = await readSqlFederation(owner, id);
             assert.deepEqual(sqlCopies.map(copy => copy.provider).sort(), [...allProviders].sort());
             for (const copy of sqlCopies) exactCopy(copy.row);
@@ -515,13 +606,18 @@ async function run(tls) {
           coreStorage = { ids, providers: allProviders, native: [3, 2], federation: [9, 6],
             replicas: replicaProviders, exactReplicaRows: 3, foreignPrivateRows: 0,
             ...(sqlFederation ? { sqlFederation } : {}) };
+          if (visibleRouting) coreStorage.visibleRouting = await verifyVisibleRouting(owner, visitor);
         }
         if (process.env.OASIS_SANDBOX_BROWSER_NATIVE_GUID_FEDERATION === 'true') nativeGuidFederation = await verifyNativeGuidFederation(owner);
         for (const profile of publicProfiles) {
           const before = observedPosts['/api/data/save-holon'];
           let stage = 'native';
           try {
-            const result = await preparePublicCopies(owner, profile, current => { stage = current; });
+            const { copyFacts, ...result } = await preparePublicCopies(owner, profile, current => { stage = current; });
+            if (routesPreparedCopy) {
+              stage = 'prepared-copy-routing';
+              result.visibleRouting = await verifyVisibleRouting(owner, visitor, { provider: profile.provider, copies: copyFacts });
+            }
             stage = 'privacy';
             const foreign = await publicRows(visitor, profile, 'records', true);
             assert.equal(foreign.length, 3);

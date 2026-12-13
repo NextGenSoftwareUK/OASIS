@@ -61,6 +61,17 @@ def configuration(root, mongo, marker, profile='full'):
 
 
 
+def validate_sandbox_routing(proof, providers, require_balance):
+    assert proof['storedCopies'] == providers
+    assert proof['failoverSources'] == providers
+    assert proof['visitorFaultsIsolated'] is True
+    fields = {'storedCopies', 'failoverSources', 'visitorFaultsIsolated'}
+    if require_balance:
+        assert sorted(proof['balancedReads']) == sorted(providers)
+        fields.add('balancedReads')
+    assert set(proof) == fields
+
+
 def configure_sandbox_browser(environment, marker, neo_password):
     """Configure only the runner-owned sandbox stores and the exercised API routes."""
     sandbox_dna = json.loads(environment['OASIS_DNA_JSON'])
@@ -7949,15 +7960,24 @@ const limits = () => ({
                 expected_core = {'ids': core_ids, 'providers': providers, 'native': [3, 2],
                                  'federation': [9, 6], 'replicas': proof['replicaProviders'],
                                  'exactReplicaRows': 3, 'foreignPrivateRows': 0}
-                if os.environ.get('OASIS_SANDBOX_BROWSER_QUERY_ONLY') == 'true':
+                query_only = os.environ.get('OASIS_SANDBOX_BROWSER_QUERY_ONLY') == 'true'
+                visible_routing = not query_only and os.environ.get('OASIS_SANDBOX_BROWSER_BALANCING') == 'true'
+                if query_only or visible_routing:
                     expected_core['sqlFederation'] = {'providers': providers, 'exactCopies': 3, 'foreignRows': 0}
+                if visible_routing:
+                    routing_proof = core_storage['visibleRouting']
+                    validate_sandbox_routing(routing_proof, providers, True)
+                    expected_core['visibleRouting'] = routing_proof
                 assert core_storage == expected_core
             else:
                 assert core_storage is None
             assert bool(failed_public) == bool(browser.returncode)
             assert isinstance(failed_stages, dict) and set(failed_stages) == set(failed_public)
-            assert all(stage in ('native', 'preparation', 'pairing', 'repeat-preparation', 'replicas', 'privacy')
-                       for stage in failed_stages.values())
+            prepared_routes = os.environ.get('OASIS_SANDBOX_BROWSER_PREPARED_ROUTING') == 'true'
+            public_stages = ('native', 'preparation', 'pairing', 'repeat-preparation', 'replicas', 'privacy')
+            if prepared_routes:
+                public_stages += ('prepared-copy-routing',)
+            assert all(stage in public_stages for stage in failed_stages.values())
             assert isinstance(failed_queries, dict) and set(failed_queries) <= set(failed_public)
             for failure in failed_queries.values():
                 assert set(failure) == {'status', 'code'} and type(failure['status']) is int
@@ -7970,8 +7990,13 @@ const limits = () => ({
                 assert len(copies) == 2 and len(set(copies + ids)) == len(ids) + 2
                 assert all(re.fullmatch(r'[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}', value, re.IGNORECASE)
                            for value in copies)
-                assert provider_proof == {'copies': copies, 'native': [3, 2], 'paired': [5, 4],
-                                          'replicaProviders': proof['replicaProviders'], 'foreignPrivateRows': 0}
+                expected_public = {'copies': copies, 'native': [3, 2], 'paired': [5, 4],
+                                   'replicaProviders': proof['replicaProviders'], 'foreignPrivateRows': 0}
+                if prepared_routes:
+                    routing_proof = provider_proof['visibleRouting']
+                    validate_sandbox_routing(routing_proof, ['MongoDBOASIS', *proof['replicaProviders']], True)
+                    expected_public['visibleRouting'] = routing_proof
+                assert provider_proof == expected_public
                 ids.extend(copies)
             if urbit_source is not None:
                 assert private_urbit == {'native': [3, 2], 'paired': [5, 4], 'copies': private_urbit['copies'],
