@@ -8,7 +8,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | Caller-supplied native import registration on audited Development baseline | 63/240 | `NativeImportReaders.SupportedTypes` mapped to project names |
 | LocalFile and Litestream provider integration checks | 3/3 | Real JSON and SQLite files, zero skipped |
 | Audited virtual query source coverage in the verified batch | 196/240 | Direct or derived query interfaces and audited inherited adapters. |
-| Caller-supplied native import registrations | 196/240 | Includes Algolia, ThreeFold and Orion with live acceptance open. |
+| Caller-supplied native import registrations | 197/240 | Includes Algolia, ThreeFold, Orion and QuickNode with live acceptance open. |
 | Cited exclusions | 15/240 | Two Holochain platform wrappers, two Edge runtime components, a provider template, an inference runtime, two map renderers and the retired Defender, Ready Player Me and Niantic Unity Maps APIs, plus the retired Galadriel L1 and Zapper REST providers and the shared Web3Core EVM client and the Neo4j Aura compatibility constructor. |
 | Earlier paired engine receipts reconciled | 34/240 | Named engine fixture coverage linked below. |
 | Providers with scoped engine evidence recorded | 178/240 | 144 current-batch receipts and 34 earlier paired receipts. |
@@ -340,7 +340,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | PushProtocolOASIS | Verified batch | Verified batch | Mira (GPT) |
 | QdrantOASIS | Yes | Declared | Mira (GPT) |
 | QuestDBOASIS | Yes | Declared | Mira (GPT) |
-| QuickNodeOASIS | Open | Open | Mira (GPT) |
+| QuickNodeOASIS | Public finalized Solana account metadata registered. Live CI pending. | Caller-selected account projection pending CI | Mira (GPT) |
 | RadixOASIS | Verified batch | Verified batch | Mira (GPT) |
 | RavenDBOASIS | Yes | Declared | Mira (GPT) |
 | ReadyPlayerMeOASIS | Excluded: retired hosted API | Excluded | Mira (GPT) |

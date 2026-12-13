@@ -33,4 +33,8 @@
   <ItemGroup>
     <None Update="README.md"><PackagePath>\</PackagePath><Pack>True</Pack></None>
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../Blockchain/NextGenSoftware.OASIS.API.Providers.SOLANAOASIS/NextGenSoftware.OASIS.API.Providers.SOLANAOASIS.csproj" />
+    <Compile Include="../../Shared/NativeImport/NativeScanQuery.cs" Link="NativeImport/NativeScanQuery.cs" />
+  </ItemGroup>
 </Project>
