@@ -186,6 +186,10 @@
       "value": ""
     },
     {
+      "key": "redshiftCopyFileBase64",
+      "value": ""
+    },
+    {
       "key": "azureBlobUrl",
       "value": ""
     },
@@ -1029,6 +1033,33 @@
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"connection\": {\n    \"publicBucket\": \"cloud-samples-data\",\n    \"publicObjectNames\": \"[\\\"bigquery/us-states/us-states.csv\\\"]\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "List a table from Redshift COPY text",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{bearerToken}}"
+                  }
+                ],
+                "url": "{{web4BaseUrl}}/api/native-data/RedshiftOASIS/sources",
+                "description": "Use an uncompressed UTF-8 file with the default Redshift COPY pipe delimiter.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"connection\": {\n    \"table\": \"venue\",\n    \"keyColumn\": \"venueid\",\n    \"columns\": \"[\\\"venueid:smallint\\\",\\\"venuename:text\\\",\\\"venuecity:text\\\",\\\"venuestate:text\\\",\\\"venueseats:integer\\\"]\",\n    \"fileBase64\": \"{{redshiftCopyFileBase64}}\"\n  }\n}",
                   "options": {
                     "raw": {
                       "language": "json"

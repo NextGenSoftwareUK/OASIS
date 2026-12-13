@@ -201,6 +201,7 @@ is [WEB4-NativeData-Sandbox-CQL.postman_collection.json](WEB4-NativeData-Sandbox
 | `AWSS3OASIS` | `endpoint`, `accessKeyId`, `secretAccessKey`, optional `sessionToken`, `region`, `buckets`, `prefix` |
 | `TigrisOASIS` | `endpoint`, `accessKeyId`, `secretAccessKey`, optional `sessionToken`, `region`, `buckets`, `prefix` |
 | `GoogleCloudOASIS` | For public metadata, set `publicBucket` and a JSON array string `publicObjectNames` with one to eight exact names. For authenticated imports, set `serviceAccountJson` or `accessToken`, `projectId`, and optional `buckets`, `prefix`. [Cloud Storage object metadata](https://docs.cloud.google.com/storage/docs/json_api/v1/objects/get) |
+| `RedshiftOASIS` | Set `table`, `keyColumn`, `columns` as a JSON array of `name:type` strings, and `fileBase64` for an uncompressed UTF-8 pipe-delimited file. Supports `text`, `smallint`, `integer`, `bigint`, `decimal`, `boolean`, `date` and `timestamp`; 512 KiB and 5,000 rows per upload. The selected text or integer key must be unique and non-empty. [Amazon Redshift COPY format](https://docs.aws.amazon.com/redshift/latest/dg/copy-parameters-data-format.html) |
 | `AzureStorageOASIS` | `url`, `accountName` + `accountKey` or `sasToken`, optional `containers`, `prefix` |
 | `RedisOASIS` | `host`, `patterns`, optional `port`, `username`, `password`, `database`, `tls` |
 | `ValKeyOASIS`, `KeyDBOASIS`, `DragonflyOASIS`, `GarnetOASIS` | `host`, `patterns`, optional `port`, `username`, `password`, `database`, `tls` |

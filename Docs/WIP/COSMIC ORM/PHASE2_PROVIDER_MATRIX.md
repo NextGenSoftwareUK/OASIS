@@ -326,8 +326,8 @@ The [Track 4 provider inventory](GPT_TRACK4_IMPORT_VIRTUAL_MAPPING_LEDGER.md#pro
 
 | Track 4 measure | Done/total |
 | --- | --- |
-| Caller-supplied native import registry | 213/240 |
-| Caller-supplied general virtual mapping | 213/240 |
+| Caller-supplied native import registry | 214/240 |
+| Caller-supplied general virtual mapping | 214/240 |
 | Providers with scoped engine evidence recorded | 208/240 |
 | Cited scope exclusions | 17/240 |
 
