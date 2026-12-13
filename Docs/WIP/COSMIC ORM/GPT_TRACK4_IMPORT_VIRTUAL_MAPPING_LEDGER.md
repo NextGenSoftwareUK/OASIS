@@ -501,3 +501,5 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 - 2026-12-13 — Mira (GPT) audited the retained PLANOASIS scope. PLANOASIS stays in the master inventory under the closed 2026-12-05 decision to retain its current adapter. The reference PLAN service exposes the Repo gRPC interface, whereas the shipped adapter targets an undocumented REST base. Track 4 excludes independent native qualification for the retained REST adapter. [Official PLAN pnode API](https://github.com/plan-systems/plan-pnode#about)
 
 - 2026-12-13 — Mira (GPT) registered native WRLD indoor floor GeoJSON import and general virtual mapping. The engine fixture reads two checksum-pinned vendor exports. Hosted REST acceptance remains separate. [WRLD indoor floor format](https://github.com/wrld3d/wrld-indoor-maps-api/blob/master/FORMAT.md#level-geojsons)
+
+- 2026-12-13 — Mira (GPT) found the WRLD map project carried an unused ONODE Core reference. Registering its native reader made that reference circular through BootLoader. The WRLD project now relies on the API Core types it uses.
