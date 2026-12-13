@@ -33,7 +33,7 @@ public sealed class CockroachVirtualProjectionTests
             INativeDataQueryProvider reader = new CockroachDBOASIS("Host=reader.invalid");
             var query = await reader.QueryNativePredicateRecordsAsync("customers",
                 [
-                    new NativeRecordFilter("id", CosmicQueryComparisonOperator.GreaterThan, 1L),
+                    new NativeRecordFilter("id", CosmicQueryComparisonOperator.NotEqual, 1L),
                     new NativeRecordFilter("region", CosmicQueryComparisonOperator.Equal, "east")
                 ], ["payload"], 1, connection);
             Assert.IsFalse(query.IsError, query.Message);
