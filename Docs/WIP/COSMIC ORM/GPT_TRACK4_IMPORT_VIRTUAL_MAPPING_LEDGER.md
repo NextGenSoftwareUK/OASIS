@@ -7,12 +7,12 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | Master provider inventory | 240/240 | Exact provider project name match |
 | Caller-supplied native import registration on audited Development baseline | 63/240 | `NativeImportReaders.SupportedTypes` mapped to project names |
 | LocalFile and Litestream provider integration checks | 3/3 | Real JSON and SQLite files, zero skipped |
-| Audited virtual query source coverage in the verified batch | 195/240 | Direct or derived query interfaces and audited inherited adapters. |
-| Caller-supplied native import registrations | 194/240 | Includes Algolia and Oracle Object Storage with live acceptance open. |
+| Audited virtual query source coverage in the verified batch | 196/240 | Direct or derived query interfaces and audited inherited adapters. |
+| Caller-supplied native import registrations | 195/240 | Includes Algolia and ThreeFold with live acceptance open. |
 | Cited exclusions | 14/240 | Two Holochain platform wrappers, two Edge runtime components, a provider template, an inference runtime, two map renderers and the retired Defender, Ready Player Me and Niantic Unity Maps APIs, plus the retired Galadriel L1 and Zapper REST providers and the shared Web3Core EVM client. |
 | Earlier paired engine receipts reconciled | 34/240 | Named engine fixture coverage linked below. |
-| Providers with scoped engine evidence recorded | 177/240 | 143 current-batch receipts and 34 earlier paired receipts. |
-| Caller-supplied native import registration verified for the audited source scope | 192/240 | Adds LocalFile, JetStream, Cloudflare D1, Nostr, Matrix, Deno KV, Ethereum, Memcached, Workers KV, Dapr, Appwrite, Netlify Blobs, Bluesky, Base, Druid, Waku, Tableland, Optimism, Bitcoin Core, Stellar, NEAR, Aptos, Urbit, Pinot, XRP Ledger, Temporal, TRON, Fauna, Scroll, Linea, Polygon, Sui, Hedera, Monad, Ronin, Arbitrum, Avalanche, BNB Smart Chain, Basechain, Fantom Opera, Marqo, Convex, Xata Core, Cosmos Hub, Celestia, Abstract, Berachain, Sei, ZKsync Era, Immutable zkEVM, TON, Radix, Algorand, Starknet, Polkadot, Bittensor, Cardano, Story, Rootstock, MultiversX, Zcash, Flow, Decentraland, Eclipse, Akash, Polybase, Ethereum Attestation Service, Blockscout, Wormhole, GUN, Farcaster and LayerZero V2, Filecoin, Sign Protocol, Stacks, Chainflip, Chainlink, ENS, Vaulta, Telos, Axelar, Lens V3, Lens V2 EigenLayer and Goldsky to the audited baseline. |
+| Providers with scoped engine evidence recorded | 178/240 | 144 current-batch receipts and 34 earlier paired receipts. |
+| Caller-supplied native import registration verified for the audited source scope | 193/240 | Adds LocalFile, JetStream, Cloudflare D1, Nostr, Matrix, Deno KV, Ethereum, Memcached, Workers KV, Dapr, Appwrite, Netlify Blobs, Bluesky, Base, Druid, Waku, Tableland, Optimism, Bitcoin Core, Stellar, NEAR, Aptos, Urbit, Pinot, XRP Ledger, Temporal, TRON, Fauna, Scroll, Linea, Polygon, Sui, Hedera, Monad, Ronin, Arbitrum, Avalanche, BNB Smart Chain, Basechain, Fantom Opera, Marqo, Convex, Xata Core, Cosmos Hub, Celestia, Abstract, Berachain, Sei, ZKsync Era, Immutable zkEVM, TON, Radix, Algorand, Starknet, Polkadot, Bittensor, Cardano, Story, Rootstock, MultiversX, Zcash, Flow, Decentraland, Eclipse, Akash, Polybase, Ethereum Attestation Service, Blockscout, Wormhole, GUN, Farcaster and LayerZero V2, Filecoin, Sign Protocol, Stacks, Chainflip, Chainlink, ENS, Vaulta, Telos, Axelar, Lens V3, Lens V2 EigenLayer and Goldsky to the audited baseline. |
 
 - 2026-12-04 — Mira (GPT) claimed LocalFileOASIS in `80524d3c13`. The isolated branch adds native JSON file reading and virtual mapping through the existing provider registry. The claims log records provider-specific virtual mapping work after the three-provider baseline. Existing receipts need reconciliation before publishing a verified total.
 - 2026-12-04 — Mira (GPT) confirmed the Track 4 transfer and the restored roadmap on Development. LocalFileOASIS passed 2/2 isolated integration tests, with 0 skipped. The tests cover discovery, stable keys, paging, virtual filtering and projection, duplicate identities, and file-name validation. Hosted acceptance remains open.
@@ -316,7 +316,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | OpenZeppelinDefenderOASIS | Excluded: retired hosted operations API | Excluded: retired hosted operations API | Mira (GPT) |
 | OptimismOASIS | Yes | Declared | Mira (GPT) |
 | OracleDBOASIS | Yes | Declared | Mira (GPT) |
-| OracleObjectStorageOASIS | Anonymous public object metadata registered. Live CI pending. | Caller-selected bucket projection pending CI | Mira (GPT) |
+| OracleObjectStorageOASIS | Anonymous public object metadata, [CI 49084056139](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49084056139) | Exact object identity, metadata and scoped projection passed | Mira (GPT) |
 | OrbitDBOASIS | Owned OrbitDB + Helia, [CI 49079042118](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49079042118) | Restart persistence, prefix-scoped paging, address and token rejection, and string projection passed | Mira (GPT) |
 | OrionProtocolOASIS | Open | Open | Mira (GPT) |
 | PLANOASIS | Open | Open | Mira (GPT) |
@@ -384,7 +384,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | TenderlyOASIS | Open | Open | Mira (GPT) |
 | TheGraphOASIS | Real reviewed Studio deployments, [CI 49082221801](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49082221801) | Exact deployment CID and indexed-block field projection passed | Mira (GPT) |
 | TheSandboxOASIS | [Live Polygon CI 49071120678](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49071120678) | LAND, SAND and ASSET metadata import, scoped paging and token field projection | Mira (GPT) |
-| ThreeFoldOASIS | Open | Open | Mira (GPT) |
+| ThreeFoldOASIS | Public Grid Proxy node metadata registered, live CI pending | Caller-selected node projection pending CI | Mira (GPT) |
 | TigrisOASIS | Yes | Declared | Mira (GPT) |
 | TimescaleDBOASIS | Yes | Inherited | Mira (GPT) |
 | TursoOASIS | Yes | Declared | Mira (GPT) |
