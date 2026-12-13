@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Normal CI Microsoft.Bcl.Cryptography transitive security update | Track 4 merge CI | local: Mira (GPT) | work/mira-track4 | 2026-12-13T06:31:22.458Z | IN PROGRESS. Trace the failing advisory to its direct dependency and verify the patched restore. — Mira (GPT) |
 | CivicOASIS caller-supplied Polygon gateway network import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-13T06:26:49.944Z | IN PROGRESS. Add caller-supplied exact gateway network metadata import and general virtual projection. — Mira (GPT) |
 | FhenixOASIS finalized CoFHE contract import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-13T06:24:19.018Z | IN PROGRESS. Add a separate stateless reader for the public CoFHE Task Manager configuration on the reviewed chains. — Mira (GPT) |
 | StargateOASIS caller-supplied Ethereum message import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-13T06:19:46.434Z | IN PROGRESS. Add the separate caller-supplied exact message reader using the reviewed Stargate TokenMessaging receiver. — Mira (GPT) |
