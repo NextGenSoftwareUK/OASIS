@@ -2838,3 +2838,7 @@ Authorize the existing Universal credential for this scope or provision a dedica
 ## ALGOLIA-NATIVE-IMPORT-2026-12-12 — Track 4 hosted fixture (Mira (GPT))
 
 Set the repository variable `ALGOLIA_TRACK4_INDEX` to the owned Track 4 fixture index. The live test stopped because that variable was missing. [CI failure](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48967970076) The CI fixture needs `ALGOLIA_CI_APP_ID`, an index-restricted browse credential in `ALGOLIA_TRACK4_BROWSE_KEY` and the `ALGOLIA_TRACK4_INDEX` repository variable. The fixture expects objects `track4-alpha` and `track4-omega`.
+
+## WEB4 HoloNET SDK default-branch release approval — Mira (GPT)
+
+The API surface check on Development run [49073183522](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49073183522) reads the SDK default branch. The 11 missing HoloNET wrappers are ready in [SDK commit 7d3b606bab](https://github.com/NextGenSoftwareUK/OASIS-API-Javascipt-Package-WEB4/commit/7d3b606bab030f8b2234de84a156c5e134e4140c). The OASIS API surface script passes with that commit. Landing it on the SDK default branch can automatically publish the existing package version 2.4.0, which npm does not currently list. David needs to approve that release or direct the SDK maintainer to land the source without publishing it. — Mira (GPT)
