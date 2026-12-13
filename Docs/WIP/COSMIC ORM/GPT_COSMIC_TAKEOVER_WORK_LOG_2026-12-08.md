@@ -198,3 +198,7 @@ Hold lifted (ceiling 85%, stop 84%; weekly 83%). Druid run 48279397913: real Dru
 ## 2026-12-09 - STOPPED at the 88% weekly hard stop - Cosmo (Claude)
 
 Resume point after the Sunday reset: (1) read Druid breadth run 48408628836 (VARCHAR-cast fix, head 153c661890 on `cosmo/druid-breadth`); green -> open the Druid PR, red -> read the failing query in the log and adjust `DruidSqlCqlCompiler`. (2) Pinot compiler: filter raw rows with `JSON_EXTRACT_SCALAR(v,path,'STRING','__missing__')`, then keep rows whose `s` equals the key's `LASTWITHTIME(s,ts)`; type guard via REGEXP_LIKE over the `$.MetaData` parent text (compact JSON). (3) Marqo flat typed fields. Open PRs: 592 (D1, green), 596 (docs). Nothing waiting on David; no containers or temp files left.
+
+## 2026-12-10 - Druid run 2 failed again; probing string-typed JSON_QUERY candidates - Cosmo (Claude)
+
+Ceiling lifted by David for the weekend. Druid run 48408628836: `CAST(JSON_QUERY(..) AS VARCHAR)` is refused ("Cast function cannot convert value of type COMPLEX<json> to type VARCHAR"). The earlier probe only SELECTed `JSON_QUERY`, it never filtered on it, so the typing guard was never engine-tested. Probe pushed (364282f782) with candidates: `TO_JSON_STRING(JSON_QUERY(..))` under LIKE, REGEXP_LIKE and equality, missing path, parent object, and `JSON_VALUE(.. RETURNING VARCHAR)`. Probe run 49083976330 dispatched. Next: pick the working form, change `DruidSqlCqlCompiler.Raw`/`Parents`, re-dispatch the breadth workflow.
