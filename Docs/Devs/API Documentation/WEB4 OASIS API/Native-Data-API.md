@@ -19,6 +19,7 @@ is [WEB4-NativeData-Sandbox-CQL.postman_collection.json](WEB4-NativeData-Sandbox
 |---|---|
 | `MongoDBOASIS` | `uri`, `database` |
 | `Neo4jOASIS` | `uri`, `username`, `password`, optional `database`, `labels`. For Aura, use the Aura-issued `neo4j+s` URI with the same provider identity. [Neo4j .NET driver connection guide](https://neo4j.com/docs/dotnet-manual/current/connect/) |
+| `VercelKVOASIS` | Use the migrated Upstash Redis REST origin and read token for existing Vercel KV connections. [Vercel Redis migration](https://vercel.com/docs/redis) |
 | `SQLLiteDBOASIS` | `fileName`, `fileBase64` (a read-only temporary copy, deleted after use) |
 | `AzureCosmosDBOASIS` | `endpoint`, `key`, `database`, optional `containers` |
 | `SOLIDOASIS` | `podUrl`, `containers`, optional `token` |

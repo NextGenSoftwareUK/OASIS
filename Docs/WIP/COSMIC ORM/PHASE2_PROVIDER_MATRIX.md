@@ -336,9 +336,11 @@ The [Track 4 ledger](GPT_TRACK4_IMPORT_VIRTUAL_MAPPING_LEDGER.md) accounts for 2
 | Caller-supplied native import registry | 207/240 |
 | Audited virtual query source coverage | 205/240 |
 | Providers with scoped engine evidence recorded | 186/240 |
-| Cited scope exclusions | 15/240 |
+| Cited scope exclusions | 16/240 |
 
 Neo4jOASIS.Aura is a compatibility constructor over the canonical Neo4j provider and retains the `Neo4jOASIS` provider identity. WEB4 native import and virtual mapping use that identity with the Aura-issued secure URI. The compatibility constructor already has isolated Neo4j evidence in [CI 46202018213](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46202018213). Hosted Aura acceptance requires the dedicated AuraDB instance and protected credentials recorded in ACTIONS-FOR-DAVID. [Neo4j .NET driver connection guide](https://neo4j.com/docs/dotnet-manual/current/connect/) — Mira (GPT)
+
+VercelKVOASIS remains in the inventory as a compatibility provider for saved configurations. Vercel sunset its own KV product and moved existing stores to Upstash Redis in December 2024. The VercelKV native reader delegates to Upstash REST, so an independent Vercel-hosted engine qualification is excluded. [Vercel Redis migration](https://vercel.com/docs/redis) — Mira (GPT)
 
 Web3CoreOASIS supplies the shared EVM contract client and native log reader. Concrete chain adapters own source registration and virtual mapping. [Official OASIS package guide](https://github.com/NextGenSoftwareUK/OASIS/blob/391d73f8097aac1c9eaf2cca9507a683541c6a38/Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS/README.md) — Mira (GPT)
 
