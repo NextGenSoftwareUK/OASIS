@@ -194,7 +194,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | AvalancheOASIS | Finalized native log import, [CI 48966884847](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48966884847) | Scoped virtual mapping passed in the accepted engine run. | Mira (GPT) |
 | AxelarOASIS | Native committed CometBFT transaction import, [CI 48963217281](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48963217281) | Scoped virtual mapping passed in the accepted engine run. | Mira (GPT) |
 | AztecOASIS | Finalized testnet block metadata, [CI 49078401393](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49078401393) | Block identity, cursor binding, future height rejection and native field projection passed | Mira (GPT) |
-| AzureCosmosDBOASIS | Yes | Declared | Mira (GPT) |
+| AzureCosmosDBOASIS | Native container reads and virtual mapping have existing [emulator CI 47474774142](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47474774142) on Development `db41241060`. | Declared typed Cosmos projection. | Mira (GPT) |
 | AzureStorageOASIS | Azurite local Blob service, [CI 46851135449](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46851135449) | Scoped virtual projection in the paired fixture. | Mira (GPT) |
 | BNBChainOASIS | finalized BNB Smart Chain mainnet logs, [CI 49068129387](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49068129387) | Scoped virtual projection passed in this fixture. | Mira (GPT) |
 | BaseOASIS | scoped Base Anvil chain, [CI 47481260695](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47481260695) | Scoped virtual projection passed in this fixture. | Mira (GPT) |
@@ -378,7 +378,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | SubqueryOASIS | Real Arbitrum dictionary matches, [CI 49081993834](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49081993834) | Correct paging through an empty height, chain identity and native field projection passed | Mira (GPT) |
 | SuiOASIS | Native import, [CI 48967839653](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48967839653) | Scoped virtual mapping passed in the accepted engine run. | Mira (GPT) |
 | SuiZkLoginOASIS | [Live CI 49070769755](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49070769755) | Mainnet authenticator issuer summaries, scoped paging and virtual field projection | Mira (GPT) |
-| SupabaseOASIS | Yes | Declared | Mira (GPT) |
+| SupabaseOASIS | Native table import passed on PostgreSQL and PostgREST in [CI 46430838090](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46430838090). | The accepted virtual query work is recorded on Development `d3b99f2183ab`. Managed browser access remains a separate scope. | Mira (GPT) |
 | SurrealDBOASIS | SurrealDB 2 and 3, [CI 46651839163](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46651839163) | Scoped virtual projection in the paired fixture. | Mira (GPT) |
 | SynapseOASIS | Caller-owned native RFQ transaction import, [CI 48945193691](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48945193691) | Scoped virtual mapping passed in the accepted engine run. | Mira (GPT) |
 | TONOASIS | Bounded account transaction import, [CI 48965856279](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48965856279) | Scoped virtual mapping passed in the accepted engine run. | Mira (GPT) |
@@ -527,3 +527,4 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 - 2026-12-13 — Mira (GPT) preserves the existing CockroachDB import receipt [CI 46465576733](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46465576733). A separate real-engine test covers virtual predicates before the limit and exact projection.
 - 2026-12-13 — Mira (GPT) traced the normal GraphQL gate failure to WEB5 registering its query, mutation and middleware through `AddStarGraphQLServer`. The harness now calls the same production registration when present.
 - 2026-12-13 — Mira (GPT) passed the repaired production GraphQL compatibility harness locally for all seven schemas. WEB5 exposed 156 root fields and executed root query and introspection successfully. The local build and report files were removed.
+- 2026-12-13 — Mira (GPT) linked the existing Azure Cosmos emulator and Supabase qualifications to their ledger rows. Previously accepted counts and receipts were preserved.
