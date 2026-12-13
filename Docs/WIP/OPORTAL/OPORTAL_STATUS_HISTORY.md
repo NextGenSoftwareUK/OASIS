@@ -1,5 +1,9 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 2026-12-13 — Normal Mongo integration passed after fixture correction
+
+The normal Development run passed the OPORTAL merge’s MongoDB integration job. The standalone job excludes the replica-set-only name-claim tests, which remain in the dedicated native workflow. Security Scan, Solution Integrity, Weaviate and Qdrant still failed in that run. The portal remains **2348/2369** and the roadmap remains **19/24**. [Normal CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49070803219)
+
 ## 2026-12-12 — Scoped Subscription Admin verifier passed
 
 The shipping browser submitted the exact publish reason, activated the isolated WEB6 catalogue and matched the refreshed editor with an independent Mongo-backed API read. Hosted activation is open. Breadth is **2348/2369** and the roadmap is **19/24**. [Scoped integration CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48965055870)
