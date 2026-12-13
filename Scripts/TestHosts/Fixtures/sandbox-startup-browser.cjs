@@ -587,7 +587,9 @@ async function run(tls) {
             const copies = await readAskFederation(owner, id);
             assert.deepEqual(copies.map(copy => copy.provider).sort(), [...allProviders].sort());
             for (const copy of copies) exactCopy(copy.row);
-            askFederation = { providers: allProviders, exactCopies: copies.length };
+            const web6Digest = process.env.OASIS_SANDBOX_ASK_WEB6_DIGEST;
+            assert.match(web6Digest ?? "", /^sha256:[a-f0-9]{64}$/);
+            askFederation = { providers: allProviders, exactCopies: copies.length, web6Digest };
           }
           coreStorage = { ids, providers: allProviders, native: [3, 2], federation: [9, 6],
             ...(askFederation ? { askFederation } : {}),
