@@ -5,6 +5,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
+using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -39,7 +40,7 @@ public sealed class QuickNodeNativeSolanaReader : INativeDataQueryProvider
         NativeConnection? connection = null, CancellationToken cancellationToken = default) =>
         RunAsync<IReadOnlyList<NativeDataSource>>(connection, async (settings, reader, token) =>
         {
-            await SolanaPublicAccountMetadataSource.ReadFinalizedNativeRecordsAsync(reader, Endpoint, Genesis, Source, settings.Addresses[..1], token);
+            await ReadAccountsAsync(reader, settings.Addresses[..1], token);
             return [new NativeDataSource(Source, "finalized Solana account metadata through QuickNode")];
         }, cancellationToken);
 
@@ -51,8 +52,7 @@ public sealed class QuickNodeNativeSolanaReader : INativeDataQueryProvider
                 throw new ArgumentException("Select the QuickNode Solana accounts source and a page size from 1 to 1000.");
             var start = settings.Offset(continuationToken);
             var end = Math.Min(settings.Addresses.Length, start + pageSize);
-            var records = await SolanaPublicAccountMetadataSource.ReadFinalizedNativeRecordsAsync(
-                reader, Endpoint, Genesis, Source, settings.Addresses[start..end], token);
+            var records = await ReadAccountsAsync(reader, settings.Addresses[start..end], token);
             var next = end < settings.Addresses.Length ? settings.Scope + ":" + Number(end) : null;
             return new NativeRecordPage(records, next);
         }, cancellationToken);
@@ -83,6 +83,24 @@ public sealed class QuickNodeNativeSolanaReader : INativeDataQueryProvider
         NativeConnection? connection = null, CancellationToken cancellationToken = default) =>
         NativeScanQuery.RunAsync(this, sourceName, filters, fields, limit, connection, cancellationToken);
 
+    private static async Task<IReadOnlyList<NativeRecord>> ReadAccountsAsync(HttpClient client, string[] addresses,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await SolanaPublicAccountMetadataSource.ReadFinalizedNativeRecordsAsync(
+                client, Endpoint, Genesis, Source, addresses, cancellationToken);
+        }
+        catch (HttpRequestException error) when (error.StatusCode is HttpStatusCode.TooManyRequests or
+            HttpStatusCode.BadGateway or HttpStatusCode.ServiceUnavailable or HttpStatusCode.GatewayTimeout)
+        {
+            // The public demo can throttle a burst of exact lookups. This side-effect-free read has one bounded retry.
+            await Task.Delay(TimeSpan.FromSeconds(1), cancellationToken);
+            return await SolanaPublicAccountMetadataSource.ReadFinalizedNativeRecordsAsync(
+                client, Endpoint, Genesis, Source, addresses, cancellationToken);
+        }
+    }
+
     private static async Task<OASISResult<T>> RunAsync<T>(NativeConnection? connection,
         Func<Settings, HttpClient, CancellationToken, Task<T>> read, CancellationToken cancellationToken)
     {
@@ -105,6 +123,10 @@ public sealed class QuickNodeNativeSolanaReader : INativeDataQueryProvider
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
             return Error<T>("NATIVE_IMPORT_READ_FAILED", "The QuickNode Solana account read timed out.");
+        }
+        catch (HttpRequestException error) when (error.StatusCode is { } status)
+        {
+            return Error<T>("NATIVE_IMPORT_READ_FAILED", $"The QuickNode Solana endpoint returned HTTP {(int)status}.");
         }
         catch (Exception error) when (error is ArgumentException or InvalidOperationException or HttpRequestException or
             JsonException or InvalidDataException or IOException or FormatException or KeyNotFoundException)
