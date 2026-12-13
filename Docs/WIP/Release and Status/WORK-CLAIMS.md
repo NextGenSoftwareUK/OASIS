@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| DatabricksOASIS Unity Catalog native table import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-13T05:42:08.991Z | IN PROGRESS. Inspect the existing Statement Execution transport and the real warehouse fixture requirements for native import and projection. — Mira (GPT) |
 | WRLD3DOASIS native indoor-map service scope audit | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-13T05:39:22.987Z | IN PROGRESS. Record the documented WRLD indoor-map REST scope and the authorized fixture or roster decision needed. — Mira (GPT) |
 | LitProtocolOASIS Chipotle contract metadata import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-13T05:34:23.789Z | IN PROGRESS. Review the public Chipotle contract source and qualify native import and virtual field projection. — Mira (GPT) |
 | ZapperOASIS retired REST provider Track 4 scope audit | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-13T05:33:27.422Z | IN PROGRESS. Record the vendor’s retired v2 balance route and the approved provider removal against the historical roster. — Mira (GPT) |
