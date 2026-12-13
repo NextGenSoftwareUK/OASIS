@@ -5,6 +5,8 @@ half: it reads data that **other applications** already wrote into a provider's 
 table, a wallet's accounts, a SOLID pod) and turns it into holons. After that the data is ordinary OASIS data: CQL queries
 it, HyperDrive replicates it and fails over for it.
 
+The [Track 4 provider inventory](../WIP/COSMIC%20ORM/GPT_TRACK4_IMPORT_VIRTUAL_MAPPING_LEDGER.md#provider-inventory) lists the native import and general virtual mapping evidence for each master-list project, with official sources for exclusions. — Mira (GPT)
+
 ## One contract, two provider methods
 
 | Layer | Owner | File |
