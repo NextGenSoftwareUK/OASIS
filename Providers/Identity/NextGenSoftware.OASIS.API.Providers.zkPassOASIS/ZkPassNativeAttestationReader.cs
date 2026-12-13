@@ -43,7 +43,7 @@ public sealed class ZkPassNativeAttestationReader : INativeDataQueryProvider
 
     public Task<OASISResult<NativeRecordPage>> ReadNativeRecordsAsync(string sourceName, string? continuationToken,
         int pageSize, NativeConnection? connection = null, CancellationToken cancellationToken = default) =>
-        RunAsync(connection, async (settings, client, token) =>
+        RunAsync<NativeRecordPage>(connection, async (settings, client, verifier, token) =>
         {
             if (sourceName != Source || pageSize is < 1 or > 1000)
                 throw new ArgumentException("Select the zkPass Sepolia attestations source and a page size from 1 to 1000.");
