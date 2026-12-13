@@ -2840,6 +2840,8 @@ Steps:
 
 ## LOOM-READ-FIXTURE-2026-12-05 — Track 4 native metadata access (Mira (GPT))
 
+- 2026-12-13 — Mira (GPT) registered exact public Loom oEmbed metadata with a separate public CI fixture. The authenticated workspace request below still requires the approved OAuth credential and video. [Loom Embed SDK](https://dev.loom.com/docs/embed-sdk/api)
+
 Status: awaiting an approved disposable Loom workspace linked to an Atlassian site.
 
 Provide two owner-controlled test videos and enable protected CI access with the documented <code>read_loom</code> toolset. Keep the credential in protected CI settings. The existing OASIS adapter targets a Loom REST endpoint that Atlassian does not publish as an open API. Its supported authenticated route can read video metadata through Atlassian MCP. [Loom open API status](https://support.atlassian.com/loom/docs/does-loom-have-an-open-api/) · [Loom MCP read tools](https://support.atlassian.com/loom/docs/loom-mcp-tools/)

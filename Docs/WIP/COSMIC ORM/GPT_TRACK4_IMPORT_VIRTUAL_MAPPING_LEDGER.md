@@ -13,8 +13,8 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | Master provider inventory | 240/240 | Exact provider project name match |
 | Caller-supplied native import registration on audited Development baseline | 63/240 | `NativeImportReaders.SupportedTypes` mapped to project names |
 | LocalFile and Litestream provider integration checks | 3/3 | Real JSON and SQLite files, zero skipped |
-| Audited virtual query source coverage in the verified batch | 205/240 | Direct or derived query interfaces and audited inherited adapters. |
-| Caller-supplied native import registrations | 207/240 | Includes Algolia, ZKsync SSO, Holochain, Cargo Gems, GoldRush and Dune with live acceptance open. |
+| Audited virtual query source coverage in the verified batch | 206/240 | Direct or derived query interfaces and audited inherited adapters. |
+| Caller-supplied native import registrations | 208/240 | Includes Algolia, ZKsync SSO, Holochain, Cargo Gems, GoldRush, Dune and public Loom with live acceptance open. |
 | Cited exclusions | 16/240 | Two Holochain platform wrappers, two Edge runtime components, a provider template, an inference runtime, two map renderers and the retired Defender, Ready Player Me and Niantic Unity Maps APIs, plus the retired Galadriel L1 and Zapper REST providers and the shared Web3Core EVM client and the Neo4j Aura and Vercel KV compatibility identities. |
 | Earlier paired engine receipts reconciled | 34/240 | Named engine fixture coverage linked below. |
 | Providers with scoped engine evidence recorded | 186/240 | 152 current-batch receipts and 34 earlier paired receipts. |
@@ -291,7 +291,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | LitestreamOASIS | real SQLite files, [CI 47473060420](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47473060420) | Scoped virtual projection in the paired fixture. | Mira (GPT) |
 | LivepeerOASIS | Caller-selected Arbitrum orchestrators, [CI 49078220199](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49078220199) | Finalized BondingManager activity, scoped paging and field projection passed | Mira (GPT) |
 | LocalFileOASIS | real JSON files, [CI 47473060411](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47473060411) | Scoped virtual projection in the paired fixture. | Mira (GPT) |
-| LoomOASIS | Authenticated native `read_loom` metadata requires a dedicated Atlassian-linked workspace and owned fixtures. [Owner action](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#loom-read-fixture-2026-12-05--track-4-native-metadata-access-mira-gpt) | Hosted projection awaits the native fixture. | Mira (GPT) |
+| LoomOASIS | Caller-selected public oEmbed video metadata registered. Live CI pending. Authenticated workspace metadata requires the approved OAuth fixture. [Owner action](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#loom-read-fixture-2026-12-05--track-4-native-metadata-access-mira-gpt) | Exact public video projection implemented. Authenticated projection remains open. | Mira (GPT) |
 | MapLibreOASIS | Excluded: map rendering, routing and place search | Excluded: map rendering, routing and place search | Mira (GPT) |
 | MapboxOASIS | The Styles API requires an authorized public token with `styles:read`. [Owner action](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#authorized-mapbox-teaching-styles-for-web4-cql) | Hosted projection awaits the native fixture. | Mira (GPT) |
 | MarqoOASIS | official Marqo engine native import, [CI 47491747808](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47491747808) | Scoped virtual projection passed in the paired fixture. | Mira (GPT) |
@@ -481,3 +481,5 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 - 2026-12-13 — Mira (GPT) audited the Vercel KV provider identity. VercelKVOASIS remains in the inventory as a compatibility provider for saved configurations. Vercel sunset its own KV product and moved existing stores to Upstash Redis in December 2024. The VercelKV native reader delegates to Upstash REST, so an independent Vercel-hosted engine qualification is excluded. [Vercel Redis migration](https://vercel.com/docs/redis)
 
 - 2026-12-13 — Mira (GPT) verified the caller-supplied registry on source `fff468efe3`. All 4 focused tests passed for 207 entries with 0 skipped. The Dune and GoldRush project fixtures compiled. New live hosted qualifications remain gated by the protected credentials. Owned build artifacts were removed.
+
+- 2026-12-13 — Mira (GPT) registered caller-selected public Loom metadata and added a separate live qualification using two distinct first-party documentation videos. The approved OAuth workspace fixture remains in ACTIONS-FOR-DAVID.md. [Loom Embed SDK](https://dev.loom.com/docs/embed-sdk/api)
