@@ -38,13 +38,15 @@ async function run(tls) {
 
   const urbitState = process.env.OASIS_SANDBOX_URBIT_BROWSER_STATE;
   const coreStores = process.env.OASIS_SANDBOX_BROWSER_CORE_STORES === 'true';
+  const queryOnly = process.env.OASIS_SANDBOX_BROWSER_QUERY_ONLY === 'true';
+  if (queryOnly) assert.equal(coreStores, true);
   if (process.env.OASIS_SANDBOX_BROWSER_PREPARED_ROUTING === 'true') assert.deepEqual(publicProfiles.map(row => row.provider), ['LocalFileOASIS']);
   assert.ok(!urbitState || !publicProfiles.length, 'Run the private Urbit browser separately');
   assert.ok(!coreStores || (!urbitState && !publicProfiles.length), 'Run the core stores separately');
   let origin;
   const expectedPosts = {
     '/api/sandbox/session': 2,
-    '/api/data/save-holon': 1 + 2 * (publicProfiles.length + Number(Boolean(urbitState))) + 3 * Number(coreStores),
+    '/api/data/save-holon': 1 + 2 * (publicProfiles.length + Number(Boolean(urbitState))) + (queryOnly ? 2 : 3) * Number(coreStores),
     '/api/avatar/revoke-token': 2
   };
   const observedPosts = Object.fromEntries(Object.keys(expectedPosts).map(route => [route, 0]));
@@ -612,8 +614,8 @@ async function run(tls) {
           coreStorage = { ids, providers: allProviders, native: [3, 2], federation: [9, 6],
             ...(askFederation ? { askFederation } : {}),
             sqlFederation: { providers: allProviders, exactCopies: sqlCopies.length, foreignRows: 0 },
-            replicas: replicaProviders, exactReplicaRows: 3, foreignPrivateRows: 0,
-            visibleRouting: await verifyVisibleRouting(owner, visitor) };
+            replicas: replicaProviders, exactReplicaRows: 3, foreignPrivateRows: 0 };
+          if (!queryOnly) coreStorage.visibleRouting = await verifyVisibleRouting(owner, visitor);
         }
         for (const profile of publicProfiles) {
           const before = observedPosts['/api/data/save-holon'];
