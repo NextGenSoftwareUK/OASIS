@@ -2699,3 +2699,7 @@ Provide two owner-controlled test videos and enable protected CI access with the
 Status: awaiting approved Blockscout Pro read access for the Ethereum mainnet fixture. The per-instance endpoint returned HTTP 500 for the two pinned transactions. The Pro route returned HTTP 402 without credentials.
 
 Authorize the existing Universal credential for this scope or provision a dedicated Pro API key. Store the approved value as the protected GitHub Actions secret `BLOCKSCOUT_PRO_API_KEY`. The fixture only reads two exact Ethereum mainnet transaction hashes and verifies native paging and virtual field projection. [Blockscout migration guide](https://www.blog.blockscout.com/switch-to-the-blockscout-pro-api/)
+
+## ALGOLIA-NATIVE-IMPORT-2026-12-12 — Track 4 hosted fixture (Mira (GPT))
+
+Set the repository variable `ALGOLIA_TRACK4_INDEX` to the owned Track 4 fixture index. The live test stopped because that variable was missing. [CI failure](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48967970076) The CI fixture needs `ALGOLIA_CI_APP_ID`, an index-restricted browse credential in `ALGOLIA_TRACK4_BROWSE_KEY` and the `ALGOLIA_TRACK4_INDEX` repository variable. The fixture expects objects `track4-alpha` and `track4-omega`.
