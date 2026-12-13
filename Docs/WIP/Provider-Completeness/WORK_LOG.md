@@ -484,3 +484,8 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 - DecentralandOASIS gained a content-server URL constructor, and avatar saves now require face256/body snapshots.
 - If the run is green: release SaveAvatar/SaveAvatarAsync from `_demote.methods.DecentralandOASIS` and regenerate the matrix. SaveHolon/SaveHolons stay demoted: a successful scene deploy needs a key that owns a parcel. If red: read `docker compose logs content` at the end of the job and fix the profile metadata or Catalyst config.
 - Not started: PushProtocol batch send, Lens writes, TheSandbox (waits on David's developer-API access).
+
+## 2026-12-13 - Atlas (Claude): first real Catalyst run (48410535419)
+
+- The real content server came up and answered. Scene test: PASSED against the real access check ("The provided Eth Address does not have access to the following parcel: (0,0)").
+- Profile test: the real server rejected "Avatars must not have snapshots." (current Catalyst generates profile snapshots itself). Removed the snapshot requirement and content files from SaveAvatar; re-dispatching.

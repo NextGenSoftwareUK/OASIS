@@ -9,9 +9,6 @@ namespace NextGenSoftware.OASIS.API.Providers.DecentralandOASIS.IntegrationTests
 [TestClass]
 public class CatalystDeploymentTests
 {
-    // 1x1 PNG, used for both snapshots.
-    private const string Png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
-
     private static (string Url, string Key) Environment_()
     {
         var url = Environment.GetEnvironmentVariable("DECENTRALAND_LOCAL_CONTENT_URL");
@@ -28,7 +25,6 @@ public class CatalystDeploymentTests
         var provider = new DecentralandOASIS(url, url);
         provider.ConfigureDeployment(key);
         var avatar = new Avatar { Id = Guid.NewGuid(), Username = "atlas-ci" };
-        avatar.MetaData["SnapshotsBase64"] = "{\"face256\":\"" + Png + "\",\"body\":\"" + Png + "\"}";
         var saved = await provider.SaveAvatarAsync(avatar);
         Assert.IsFalse(saved.IsError, saved.Message);
         var entityId = avatar.ProviderUniqueStorageKey[Core.Enums.ProviderType.DecentralandOASIS];

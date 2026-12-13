@@ -193,13 +193,7 @@ namespace NextGenSoftware.OASIS.API.Providers.DecentralandOASIS
             try
             {
                 if (!TryGetSigner(out var signer, out var why)) { OASISErrorHandling.HandleError(ref r, why); return r; }
-                // A profile must reference its face256 and body snapshots as content files of the same deployment.
-                if (a.MetaData == null || !a.MetaData.TryGetValue("SnapshotsBase64", out var snapshotsValue) || string.IsNullOrWhiteSpace(snapshotsValue?.ToString()))
-                { OASISErrorHandling.HandleError(ref r, "A Decentraland profile needs MetaData[\"SnapshotsBase64\"] with \"face256\" and \"body\" images (base64)."); return r; }
-                var snapshots = JObject.Parse(snapshotsValue.ToString());
-                if (snapshots["face256"] == null || snapshots["body"] == null)
-                { OASISErrorHandling.HandleError(ref r, "MetaData[\"SnapshotsBase64\"] must contain both \"face256\" and \"body\"."); return r; }
-                var files = new Dictionary<string, byte[]> { ["face256.png"] = Convert.FromBase64String((string)snapshots["face256"]), ["body.png"] = Convert.FromBase64String((string)snapshots["body"]) };
+                // The Catalyst generates profile snapshots itself: a deployed profile must not carry any (verified against the real content server).
                 var color = new JObject { ["color"] = new JObject { ["r"] = 0.2, ["g"] = 0.2, ["b"] = 0.2 } };
                 var metadata = new JObject
                 {
@@ -210,7 +204,6 @@ namespace NextGenSoftware.OASIS.API.Providers.DecentralandOASIS
                         ["avatar"] = new JObject
                         {
                             ["bodyShape"] = "urn:decentraland:off-chain:base-avatars:BaseMale", ["wearables"] = new JArray(),
-                            ["snapshots"] = new JObject { ["face256"] = DecentralandContentId.Compute(files["face256.png"]), ["body"] = DecentralandContentId.Compute(files["body.png"]) },
                             ["eyes"] = color, ["hair"] = color, ["skin"] = new JObject { ["color"] = new JObject { ["r"] = 0.8, ["g"] = 0.6, ["b"] = 0.5 } }
                         }
                     })
@@ -218,7 +211,7 @@ namespace NextGenSoftware.OASIS.API.Providers.DecentralandOASIS
                 if (a.MetaData.TryGetValue("DecentralandProfileMetadata", out var supplied) && supplied != null)
                     metadata = JObject.Parse(supplied.ToString());
                 // A profile entity's pointer is the owner address, so only the key holder can write it.
-                var deployed = await DeployAsync(signer, DecentralandEntity.Build("profile", new[] { signer.Address }, metadata, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), files));
+                var deployed = await DeployAsync(signer, DecentralandEntity.Build("profile", new[] { signer.Address }, metadata, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()));
                 if (deployed.error != null) { OASISErrorHandling.HandleError(ref r, deployed.error); return r; }
                 a.ProviderUniqueStorageKey[Core.Enums.ProviderType.DecentralandOASIS] = deployed.entityId;
                 r.Result = a; r.IsSaved = true;
