@@ -461,3 +461,5 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 - 2026-12-13 — Mira (GPT) registered exact finalized Cargo Gems transfers from the original Ethereum deployment. CI checks exact log IDs, lossless amounts, pagination, field projection, and rejection of another contract. The historical NFT catalogue remains an owner action. [Verified Cargo Gems contract](https://etherscan.io/address/0x30b1efb052205e6ca3c4888c3c50c5b339cc0602#code)
 
 - 2026-12-13 — Mira (GPT) registered the public Ankr Celo endpoint for exact finalized block reads. Ethereum still returns JSON-RPC -32000 without a project key. [Ankr supported chains](https://www.ankr.com/docs/rpc-service/chains/chains-list/c-i/)
+
+- 2026-12-13 — Mira (GPT) attached 0 earlier CI receipts to their inventory rows. The row labels preserve virtual-only, emulator, and managed-service distinctions. Existing coverage totals and claims stand.
