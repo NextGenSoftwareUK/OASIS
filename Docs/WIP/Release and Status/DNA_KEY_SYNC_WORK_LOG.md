@@ -48,3 +48,10 @@ changed. Rules and tooling: `Docs/Devs/OASIS_DNA_Reference.md`, section "Keeping
 - Two-part Railway variables accepted by the Tech Lead; OASIS#583 and STAR-ODK#30 merged (6e7c465abb). On merged Development: check_dna_key_sync.py 26/26, DNA unit tests 22/22.
 - rotate_dna_secret.py (private security folder, not in git) now joins OASIS_DNA_JSON parts before replacing and re-splits on write: continuation parts first with skipDeploys, head last, never splitting the new value; refuses to shrink the part count. 7/7 unit tests (test_rotate_dna_secret.py). Not yet verified against Railway: that VariableUpsertInput accepts skipDeploys.
 - Still on hold: Railway dev waits for the Tech Lead to clear the Mongo password rotation and for confirmation that dev runs 6e7c465abb or later; staging and production wait for the next release.
+
+## 2026-12-13
+
+- Resumed (no usage ceiling this weekend). The Mongo rotation has not run yet (the backups are unchanged since 8 Dec); the rotation script handles parts, so dev goes first.
+- All 7 dev services run b6d10107df or 1d88828c6c (both contain 6e7c465abb); the WEB7 dev log shows `OASIS_DNA.json written (24976 bytes from 1 part(s))`.
+- Dev dry run: +240/241 keys each, WEB4 26,284 -> 35,020 chars, WEB5-WEB10 24,973 -> 33,886, 2 parts each; no existing value changes.
+- Blocked: the canary write (dev WEB10) was refused by the session's permission check. Nothing was written. Needs David to approve the Railway dev write in this session (ACTIONS-FOR-DAVID DNA-KEY-SYNC-RAILWAY-2026-12-13).

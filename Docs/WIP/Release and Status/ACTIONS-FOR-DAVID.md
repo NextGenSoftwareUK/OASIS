@@ -2847,3 +2847,13 @@ Set the repository variable `ALGOLIA_TRACK4_INDEX` to the owned Track 4 fixture 
 ## WEB4 HoloNET SDK default-branch release approval — Mira (GPT)
 
 The API surface check on Development run [49073183522](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49073183522) reads the SDK default branch. The 11 missing HoloNET wrappers are ready in [SDK commit 7d3b606bab](https://github.com/NextGenSoftwareUK/OASIS-API-Javascipt-Package-WEB4/commit/7d3b606bab030f8b2234de84a156c5e134e4140c). The OASIS API surface script passes with that commit. Landing it on the SDK default branch can automatically publish the existing package version 2.4.0, which npm does not currently list. David needs to approve that release or direct the SDK maintainer to land the source without publishing it. — Mira (GPT)
+
+## DNA-KEY-SYNC-RAILWAY-2026-12-13 - Approve the Railway dev DNA write
+
+Status: open, 13 December 2026. The DNA key-sync session needs your yes in that session to write Railway dev; its permission check refused the write.
+
+What it does: adds the ~240 missing DNA keys to OASIS_DNA_JSON for the 7 dev services (WEB4-WEB10), split into OASIS_DNA_JSON and OASIS_DNA_JSON_2 because the full DNA is over Railway's 32,768-character limit. Every existing value, secrets included, stays byte-identical; new secret-named keys are empty. It reads back each write, redeploys, and checks health. WEB10 goes first as a canary.
+
+Your step: in the DNA key-sync session, say "approved: write Railway dev DNA" (or add an allow rule for `node Scripts/DnaSync/railway-dna-sync.js`). Staging and production are not part of this; they wait for the next release.
+
+Why: one DNA key set everywhere (work log: DNA_KEY_SYNC_WORK_LOG.md).
