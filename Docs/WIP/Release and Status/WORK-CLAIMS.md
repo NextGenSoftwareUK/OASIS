@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| GaladrielOASIS retired L1 Track 4 scope audit | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-13T05:31:54.138Z | IN PROGRESS. Record the vendor’s L1 deprecation and approved provider removal against the historical master roster. — Mira (GPT) |
 | CloudinaryOASIS public delivery metadata import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-13T05:29:06.099Z | IN PROGRESS. Reuse the keyless Cloudinary public asset metadata source and qualify import and virtual projection. — Mira (GPT) |
 | BiconomyOASIS public smart account metadata import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-13T05:25:50.756Z | IN PROGRESS. Review the public chain source and verify bounded native import and virtual queries. — Mira (GPT) |
 | ChainlinkFunctionsOASIS historical native data scope audit | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-13T05:22:32.134Z | IN PROGRESS. Check the official Functions service lifecycle and historical on-chain read scope for native import. — Mira (GPT) |
