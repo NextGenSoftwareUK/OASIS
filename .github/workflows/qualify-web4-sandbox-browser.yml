@@ -22,7 +22,7 @@ on:
         default: false
         type: boolean
       routing_copy:
-        description: Route an existing owner-scoped LocalFile teaching snapshot in the browser
+        description: Route existing owner-scoped snapshots from the owned provider scenario
         default: false
         type: boolean
       waku_seed_run:
@@ -120,7 +120,7 @@ jobs:
           set -euo pipefail
           [[ "$ROUTING_SITE_SOURCE" =~ ^[0-9a-f]{40}$ ]]
           if [[ "$ROUTING_COPY" == true ]]; then
-            [[ "$ROUTING_SCENARIO" == localfile-native ]]
+            [[ "$ROUTING_SCENARIO" != core-stores && "$ROUTING_SCENARIO" != core-store-queries ]]
           else
             [[ "$ROUTING_SCENARIO" == core-stores || "$ROUTING_SCENARIO" == core-store-queries ]]
           fi

@@ -41,7 +41,8 @@ async function run(tls) {
   const queryOnly = process.env.OASIS_SANDBOX_BROWSER_QUERY_ONLY === 'true';
   if (queryOnly) assert.equal(coreStores, true);
   const visibleRouting = coreStores && !queryOnly && process.env.OASIS_SANDBOX_BROWSER_BALANCING === 'true';
-  if (process.env.OASIS_SANDBOX_BROWSER_PREPARED_ROUTING === 'true') assert.deepEqual(publicProfiles.map(row => row.provider), ['LocalFileOASIS']);
+  const routesPreparedCopy = process.env.OASIS_SANDBOX_BROWSER_PREPARED_ROUTING === 'true';
+  if (routesPreparedCopy) assert.ok(publicProfiles.length > 0 && !coreStores, 'Prepared routing requires an owned native example');
   assert.ok(!urbitState || !publicProfiles.length, 'Run the private Urbit browser separately');
   assert.ok(!coreStores || (!urbitState && !publicProfiles.length), 'Run the core stores separately');
   let origin;
@@ -629,9 +630,8 @@ async function run(tls) {
           let stage = 'native';
           try {
             const { copyFacts, ...result } = await preparePublicCopies(owner, profile, current => { stage = current; });
-            if (process.env.OASIS_SANDBOX_BROWSER_PREPARED_ROUTING === 'true') {
+            if (routesPreparedCopy) {
               stage = 'prepared-copy-routing';
-              assert.equal(profile.provider, 'LocalFileOASIS');
               result.visibleRouting = await verifyVisibleRouting(owner, visitor, { provider: profile.provider, copies: copyFacts });
             }
             stage = 'privacy';
