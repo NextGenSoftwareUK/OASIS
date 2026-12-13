@@ -564,3 +564,6 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 - 2026-12-13 — Mira (GPT) implemented Snowflake read-only table discovery, signed-integer keyset paging and typed projection. The published TPC-H fixture waits for the restricted CI credential recorded in ACTIONS-FOR-DAVID.md.
 - 2026-12-13 — Mira (GPT) compiled the Snowflake test project and passed both sandbox connection tests with zero skips. The form is on the Web4Site work branch at `be509a5bfe50`. The hosted engine test still needs the approved Snowflake role.
 - 2026-12-13 — Mira (GPT) confirmed native paging and exact virtual projection on MongoDB’s published postal-code dataset in [CI 49105519218](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49105519218).
+- 2026-12-13 — Mira (GPT) recorded the real-engine results for nine scoped providers. Exact CI receipts appear in the individual ledger rows.
+- 2026-12-13 — Mira (GPT) linked 121 existing accepted CI references directly to provider inventory rows. Prior accepted counts and claims stand.
+- 2026-12-13 — Mira (GPT) fixed the [normal CI GraphQL compatibility failure](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49095110300) by using WEB5’s shared production registration in the existing schema harness.
