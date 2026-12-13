@@ -1,0 +1,111 @@
+name: Reservoir v7 native token import and virtual mapping
+on:
+  workflow_dispatch:
+  push:
+    branches: [Development, work/mira-track4]
+    paths:
+      - ".github/workflows/reservoir-native-data.yml"
+      - "Core"
+      - "Docker/oasis-dependency-versions.env"
+      - "Scripts/TestHosts/Fixtures/ReservoirSandbox/**"
+      - "Providers/Network/NextGenSoftware.OASIS.API.Providers.ReservoirOASIS/ReservoirNativeTokenReader.cs"
+      - "Providers/Network/NextGenSoftware.OASIS.API.Providers.ReservoirOASIS/NextGenSoftware.OASIS.API.Providers.ReservoirOASIS.csproj"
+      - "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.ReservoirOASIS.UnitTests/ReservoirNativeTokenTests.cs"
+permissions:
+  contents: read
+
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    defaults:
+      run:
+        working-directory: OASIS
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the recorded Libraries revision
+        id: dependencies
+        run: |
+          revision="$(sed -n 's/^LIBRARIES_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$revision" >> "$GITHUB_OUTPUT"
+          holochain="$(sed -n 's/^HOLOCHAIN_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$holochain" =~ ^[a-f0-9]{40}$ ]]
+          echo "holochain=$holochain" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.holochain }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/checkout@v7
+        with:
+          repository: Octav-Labs/reservoir-indexer-public
+          ref: 9fd3f81164353f44b3c0d824fbdbe278effa75df
+          path: reservoir-reference
+          persist-credentials: false
+      - name: Verify native token import from the isolated Reservoir v7 indexer
+        run: |
+          set -euo pipefail
+          oasis="$PWD"
+          fixture="$(mktemp -d "$RUNNER_TEMP/reservoir-track4.XXXXXXXX")"
+          cd "$GITHUB_WORKSPACE/reservoir-reference"
+          cp -a "$oasis/Scripts/TestHosts/Fixtures/ReservoirSandbox" oasis-fixture
+          sha256sum --check <<'SOURCE'
+          4f89021926de43d26302cf4e973a9fa9c329ca8aefa36c1044db2a61e81fd4a8  packages/indexer/src/api/endpoints/tokens/get-tokens/v7.ts
+          6a842b5a28295baeccf249f8f4286205cb8059f018dd011a7f0ac307b302ce3c  packages/indexer/src/api/endpoints/admin/post-sync-events.ts
+          c8eeba40781d12a70084fdc82ffada36541333b024f475f88e54503de5b106da  DockerfileBase
+          SOURCE
+          printf '.git\nnode_modules\n' >> .dockerignore
+          sed -i 's/owner: sandy-gpt/owner: mira-gpt/g' oasis-fixture/compose.yml
+          export COMPOSE_PROJECT_NAME="mira-reservoir-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          export FIXTURE_PASSWORD=$(openssl rand -hex 32)
+          echo "::add-mask::$FIXTURE_PASSWORD"
+          cat > "$fixture/ports.yml" <<'YAML'
+          services:
+            indexer:
+              ports: ["127.0.0.1:3084:3000"]
+          YAML
+          dc() { docker compose -f oasis-fixture/compose.yml -f "$fixture/ports.yml" --project-directory . "$@"; }
+          rabbit_plugin=oasis-fixture/rabbitmq_delayed_message_exchange-3.13.0.ez
+          cleanup() {
+            status=$?
+            dc down --volumes --remove-orphans || status=1
+            for suffix in engine rabbit; do
+              image="$COMPOSE_PROJECT_NAME-$suffix"
+              if docker image inspect "$image" >/dev/null 2>&1; then
+                docker image rm "$image" || status=1
+              fi
+            done
+            rm -f -- "$rabbit_plugin"
+            [[ "$fixture" == "$RUNNER_TEMP"/reservoir-track4.* ]] && rm -rf -- "$fixture"
+            exit "$status"
+          }
+          trap cleanup EXIT
+          curl --fail --silent --show-error --location --proto '=https' --output "$rabbit_plugin" 'https://github.com/rabbitmq/rabbitmq-delayed-message-exchange/releases/download/v3.13.0/rabbitmq_delayed_message_exchange-3.13.0.ez'
+          echo "3479180df03fa830fd59ccf638a60eee8f0e8261524a8616685522d7b8d9a9ee  $rabbit_plugin" | sha256sum --check --status
+          dc build indexer rabbit
+          dc up -d postgres redis rabbit chain indexer
+          dc run --rm --no-deps proof | tee "$fixture/ingestion.log"
+          sed -n 's/^SANDY_RESERVOIR_NATIVE_PROOF //p' "$fixture/ingestion.log" > "$fixture/native.json"
+          test -s "$fixture/native.json"
+          RESERVOIR_TRACK4_FIXTURE="$fixture/native.json" dotnet test "$oasis/Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.ReservoirOASIS.UnitTests" \
+            --artifacts-path "$fixture/build" --filter "FullyQualifiedName~ReservoirNativeTokenTests" --results-directory "$fixture/results" \
+            -m:2 -nr:false -p:UseSharedCompilation=false --logger "trx;LogFileName=reservoir.trx"
+          grep -q 'total="1"[^>]*passed="1"' "$fixture/results/reservoir.trx"
