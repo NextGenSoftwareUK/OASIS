@@ -43,6 +43,20 @@ DELETE /api/holons/{holonId}
 Authorization: Bearer YOUR_TOKEN
 ```
 
+### List Holons by Type, Parent or Metadata
+```http
+GET /api/holons/by-type/{type}
+GET /api/holons/by-parent/{parentId}
+GET /api/holons/by-metadata?key={key}&value={value}
+Authorization: Bearer YOUR_TOKEN
+```
+
+These lists, the matching gRPC calls (`GetHolonsByType`, `GetHolonsByParent`, `GetHolonsByMetadata`) and the other STAR
+list routes built on them (celestial bodies, celestial spaces, GeoNFTs, parks and zomes) return only the holons the caller
+may see: their own, holons shared with them (directly, through a group or through a parent's grant) and public holons.
+Each holon is cut down to the fields the caller may read. A Wizard sees everything. A request without a signed-in avatar
+sees public holons only.
+
 ## Holon Operations
 
 ### Link Holons

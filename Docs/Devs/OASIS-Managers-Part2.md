@@ -27,6 +27,15 @@ public async Task<OASISResult<ISearchResults>> SearchAsync(ISearchParams searchP
 public async Task<OASISResult<List<IHolon>>> SearchHolonsAsync(string searchTerm)
 ```
 
+#### Who the list loaders read for
+
+`LoadAllHolons`, `LoadHolonsForParent` and `LoadHolonsByMetaData` (sync and async) take the reader as `avatarId` and
+return only what that avatar may see: their own holons, holons shared with them (directly, through a group or through a
+parent's grant) and, with `includePublic: true`, public holons, each cut down to the fields they may read. A Wizard sees
+everything. Leaving `avatarId` out (`Guid.Empty`) is an anonymous read: public holons only. API code passes the
+authenticated caller. OASIS's own internal reads (object graphs, indexes, managers that apply their own access rules)
+pass `systemRead: true`, which returns every matching holon; never use it for a request made on a caller's behalf.
+
 #### Usage Example:
 
 ```csharp

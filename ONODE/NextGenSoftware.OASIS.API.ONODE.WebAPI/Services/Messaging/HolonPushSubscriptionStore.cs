@@ -45,7 +45,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Messaging
         public async Task<OASISResult<List<MessagingPushSubscription>>> ListAsync(Guid avatarId)
         {
             var result = new OASISResult<List<MessagingPushSubscription>>();
-            var load = await _holons.LoadHolonsByMetaDataAsync(OwnerPrefix + avatarId, "1", loadChildren: false, recursive: false);
+            var load = await _holons.LoadHolonsByMetaDataAsync(OwnerPrefix + avatarId, "1", loadChildren: false, recursive: false, systemRead: true);
             if (load == null || load.IsError || load.Result == null)
             {
                 OASISErrorHandling.HandleError(ref result, $"Could not load push subscriptions: {load?.Message ?? "No load result was returned."}", load?.Exception);

@@ -973,6 +973,15 @@ Every save keeps the earlier version, and an API delete is a soft delete (a tomb
 Per-avatar and per-app settings: `GET|POST /api/avatar/version-purge` (`{"enabled":true|false|null,"days":0..3650|null}`) and the app-owner settings call (`versionPurgeEnabled`, `versionPurgeDays`).
 
 
+### Who the holon lists return
+
+`load-all-holons`, `load-holons-for-parent` and `load-holons-by-metadata` return only the holons the signed-in caller may
+see: their own holons, holons shared with them (directly, through a group or through a parent's grant) and, with
+`includePublic=true`, public holons. Each holon is cut down to the fields the caller may read. A Wizard sees everything.
+The same rule applies to the gRPC `DataService` list calls, the Wizard-only GraphQL `allHolons` and `holonsForParent`
+queries, and the MCP tool `web4_data_load_all_holons`. Inside OASIS, a list read with no reader id is anonymous and returns
+public holons only.
+
 ---
 
 ## Further endpoints (reference index)
