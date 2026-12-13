@@ -397,7 +397,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | WakuOASIS | Yes | Declared | Mira (GPT) |
 | WeaviateOASIS | Yes | Declared | Mira (GPT) |
 | Web3CoreOASIS | Open | Open | Mira (GPT) |
-| WorldIDOASIS | Open | Open | Mira (GPT) |
+| WorldIDOASIS | Live CI pending | Live CI pending | Mira (GPT) |
 | WormholeOASIS | Verified batch | Verified batch | Mira (GPT) |
 | XMTPOASIS | Open | Open | Mira (GPT) |
 | XRPLOASIS | Verified batch | Verified batch | Mira (GPT) |
