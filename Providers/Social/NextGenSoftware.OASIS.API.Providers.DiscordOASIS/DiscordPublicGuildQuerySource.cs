@@ -23,7 +23,7 @@ namespace NextGenSoftware.OASIS.API.Providers.DiscordOASIS;
 public sealed class DiscordPublicGuildQuerySource : KeyValueStorageProviderBase, ICosmicQueryStorageProvider,
     ICosmicReadOnlyQueryActivation, IDisposable
 {
-    private const string Source = "discord-public-guild";
+    internal const string Source = "discord-public-guild";
     private static readonly Dictionary<string, string> Invites = new(StringComparer.Ordinal)
     {
         ["267624335836053506"] = "python",
@@ -85,7 +85,7 @@ public sealed class DiscordPublicGuildQuerySource : KeyValueStorageProviderBase,
         backend.Dispose();
     }
 
-    private sealed class GuildBackend : IKeyValueBackend, IDisposable
+    internal sealed class GuildBackend : IKeyValueBackend, IDisposable
     {
         private static readonly SemaphoreSlim RequestSlot = new(1);
         private static DateTimeOffset blockedUntil;
@@ -104,14 +104,7 @@ public sealed class DiscordPublicGuildQuerySource : KeyValueStorageProviderBase,
 
             this.owner = owner;
             guilds = catalogue.ToDictionary(guild => LogicalId(owner, guild));
-            if (handler is null)
-            {
-                var transport = (SocketsHttpHandler)NativeConnectionGuard.CreateGuardedHttpHandler();
-                transport.UseCookies = false;
-                transport.UseProxy = NativeConnectionGuard.AllowPrivate;
-                handler = transport;
-            }
-            client = new HttpClient(handler);
+            client = CreateReadClient(handler);
         }
 
         public async Task<string> ReadAsync(Guid id, CancellationToken token)
@@ -119,13 +112,38 @@ public sealed class DiscordPublicGuildQuerySource : KeyValueStorageProviderBase,
             if (!guilds.TryGetValue(id, out var guildId))
                 throw new InvalidDataException("The selected ID is outside the reviewed Discord guild catalogue.");
 
-            var invite = Invites[guildId];
+            var record = await ReadNativeGuildAsync(client, guildId, Invites[guildId], token);
+            var mapped = NativeRecordHolonMapper.CreateHolon(owner, PType.DiscordOASIS, record, NativeDataMapping.ForSource(Source));
+            if (mapped.IsError) throw new InvalidDataException(mapped.ErrorCode);
+            var holon = mapped.Result;
+            holon.CreatedByAvatarId = owner;
+            holon.IsPublic = true;
+            holon.IsActive = true;
+            holon.Children = Array.Empty<IHolon>();
+            holon.ProviderUniqueStorageKey[PType.DiscordOASIS] = guildId;
+            return StoredRecordJson.Serialize<IHolon>(holon);
+        }
+
+        internal static HttpClient CreateReadClient(HttpMessageHandler? handler = null)
+        {
+            if (handler is null)
+            {
+                var transport = (SocketsHttpHandler)NativeConnectionGuard.CreateGuardedHttpHandler();
+                transport.UseCookies = false;
+                transport.UseProxy = NativeConnectionGuard.AllowPrivate;
+                handler = transport;
+            }
+            return new HttpClient(handler);
+        }
+
+        internal static async Task<NativeRecord> ReadNativeGuildAsync(HttpClient client, string guildId, string invite, CancellationToken token)
+        {
             using var request = new HttpRequestMessage(HttpMethod.Get,
                 $"https://discord.com/api/v10/invites/{invite}?with_counts=false");
             request.Headers.Accept.ParseAdd("application/json");
             request.Headers.UserAgent.ParseAdd("DiscordBot (https://oasisomniverse.one, 1.0)");
 
-            using var response = await SendAsync(request, token);
+            using var response = await SendAsync(client, request, token);
             response.EnsureSuccessStatusCode();
             if (response.Content.Headers.ContentType?.MediaType != "application/json")
                 throw new InvalidDataException("Unexpected Discord invite content type.");
@@ -143,23 +161,14 @@ public sealed class DiscordPublicGuildQuerySource : KeyValueStorageProviderBase,
                 string.IsNullOrWhiteSpace(name) || name.Any(char.IsControl))
                 throw new InvalidDataException("Discord must return the exact reviewed guild and a valid public name.");
 
-            var record = new NativeRecord(Source, guildId, new Dictionary<string, object>
+            return new NativeRecord(Source, guildId, new Dictionary<string, object>
             {
                 ["name"] = name,
                 ["DiscordGuildId"] = guildId
             });
-            var mapped = NativeRecordHolonMapper.CreateHolon(owner, PType.DiscordOASIS, record, NativeDataMapping.ForSource(Source));
-            if (mapped.IsError) throw new InvalidDataException(mapped.ErrorCode);
-            var holon = mapped.Result;
-            holon.CreatedByAvatarId = owner;
-            holon.IsPublic = true;
-            holon.IsActive = true;
-            holon.Children = Array.Empty<IHolon>();
-            holon.ProviderUniqueStorageKey[PType.DiscordOASIS] = guildId;
-            return StoredRecordJson.Serialize<IHolon>(holon);
         }
 
-        private async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
+        private static async Task<HttpResponseMessage> SendAsync(HttpClient client, HttpRequestMessage request, CancellationToken token)
         {
             await RequestSlot.WaitAsync(token);
             try

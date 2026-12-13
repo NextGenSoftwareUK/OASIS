@@ -1,5 +1,15 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 2026-12-13 — GitHub rejected portal checks before runner assignment
+
+GitHub rejected portal run 49083539059 before assigning a runner. The job has no executed steps or logs. Its startup annotation directs the organization owner to Billing & plans because account payments have failed or the spending limit needs to be increased. The annotation does not distinguish between the two. [Portal checks](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/49083539059) All 52 checks passed locally on Node 22. Breadth is **2348/2369** and the roadmap is **19/24**.
+
+Development contains the reviewed native WEB6 catalogue verifier in `68c69321d3` and the reviewed native WEB5 Our World verifier in `64ac3abc5b`. Those scoped merges carry the applicable changes from the original branches, whose histories also contain other work.
+
+## 2026-12-13 — Founder activation keyboard fix verified locally
+
+OPORTAL dev `2831491` restricts Enter submission to the password fields and respects the disabled Activate button. Headless Edge verified the exact committed file on loopback, and all 52 normal portal checks passed locally on Node 22. The Vercel preview failed, and hosted dev still serves the previous page. The Founders API returns HTTP 503 from its Redis-backed configuration. Hosted activation and resend remain open. Breadth is **2348/2369** and the roadmap is **19/24**. [Evidence](Evidence/OPORTAL_HOSTED_FOUNDER_ACTIVATION_DRAFTS_2026-12-06.md)
+
 ## 2026-12-13 — Normal Mongo integration passed after fixture correction
 
 The normal Development run passed the OPORTAL merge’s MongoDB integration job. The standalone job excludes the replica-set-only name-claim tests, which remain in the dedicated native workflow. Security Scan, Solution Integrity, Weaviate and Qdrant still failed in that run. The portal remains **2348/2369** and the roadmap remains **19/24**. [Normal CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49070803219)

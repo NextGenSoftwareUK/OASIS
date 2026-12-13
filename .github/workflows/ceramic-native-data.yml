@@ -1,0 +1,122 @@
+name: Ceramic caller-owned signed stream import and virtual mapping
+on:
+  workflow_dispatch:
+  push:
+    branches: [Development, work/mira-track4]
+    paths:
+      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core'
+      - 'Directory.Build.targets'
+      - 'Providers/Shared/NativeImport/NativeScanQuery.cs'
+      - 'Docker/oasis-dependency-versions.env'
+      - 'Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage/StorageServiceKeyValueBackend.cs'
+      - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.CeramicOASIS/StorageService/**'
+      - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.CeramicOASIS/NextGenSoftware.OASIS.API.Providers.CeramicOASIS.csproj'
+      - '.github/workflows/ceramic-native-data.yml'
+      - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.CeramicOASIS/CeramicNativeStreamReader.cs'
+      - 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.CeramicOASIS.IntegrationTests/CeramicNativeStreamImportTests.cs'
+permissions:
+  contents: read
+
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: OASIS
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the recorded Libraries revision
+        id: dependencies
+        run: |
+          revision="$(sed -n 's/^LIBRARIES_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$revision" >> "$GITHUB_OUTPUT"
+          holochain="$(sed -n 's/^HOLOCHAIN_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$holochain" =~ ^[a-f0-9]{40}$ ]]
+          echo "holochain=$holochain" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.holochain }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.x'
+      - name: Run a real Ceramic One node and qualify the imported signed stream
+        run: |
+          set -euo pipefail
+          fixture="$(mktemp -d "$RUNNER_TEMP/ceramic-track4.XXXXXXXX")"
+          pid=
+          node=
+          stop_bridge() {
+            if [[ -n "$pid" ]]; then
+              kill -TERM "$pid" 2>/dev/null || true
+              wait "$pid" || true
+              pid=
+            fi
+          }
+          cleanup() {
+            status=$?
+            stop_bridge
+            if (( status != 0 )); then tail -60 "$fixture/bridge.log" 2>/dev/null || true; fi
+            if [[ -n "$node" ]]; then docker rm -f -v "$node" >/dev/null || status=1; fi
+            [[ "$fixture" == "$RUNNER_TEMP"/ceramic-track4.* ]] && rm -rf -- "$fixture"
+            exit "$status"
+          }
+          trap cleanup EXIT
+          # The existing native storage workflow pins this Ceramic One 0.58.0 build.
+          image=docker.io/dclimate/ceramic-one@sha256:0fcad81010643b32a62ea7e1891842cbfaa880e92b54ff56eec57a5dfd095ef4
+          node="$(docker run -d --label owner=mira-gpt -p 127.0.0.1:15101:5101 "$image" \
+            --network in-memory --bind-address 0.0.0.0:5101 --store-dir /data --p2p-key-dir /data)"
+          ceramic_url=http://127.0.0.1:15101
+          for attempt in {1..60}; do
+            if curl -fsS "$ceramic_url/ceramic/liveness" >/dev/null 2>&1; then break; fi
+            test "$attempt" -lt 60
+            sleep 2
+          done
+          mkdir "$fixture/engine"
+          cp Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.CeramicOASIS/StorageService/{package.json,package-lock.json,storage-service.mjs} "$fixture/engine/"
+          npm ci --prefix "$fixture/engine" --no-audit --no-fund --ignore-scripts
+          export OASIS_CERAMIC_STORAGE_TOKEN="$(openssl rand -hex 24)"
+          echo "::add-mask::$OASIS_CERAMIC_STORAGE_TOKEN"
+          export OASIS_TRACK4_CERAMIC_URL=http://127.0.0.1:18931
+          service() { curl -fsS -H "Authorization: Bearer $OASIS_CERAMIC_STORAGE_TOKEN" "$@"; }
+          start_bridge() {
+            node "$fixture/engine/storage-service.mjs" "$fixture/signed" 18931 "$ceramic_url" >>"$fixture/bridge.log" 2>&1 &
+            pid=$!
+            for attempt in {1..60}; do
+              kill -0 "$pid"
+              if service "$OASIS_TRACK4_CERAMIC_URL/health" >"$fixture/health.json" 2>/dev/null; then return 0; fi
+              sleep 2
+            done
+            return 1
+          }
+          start_bridge
+          export OASIS_TRACK4_CERAMIC_STREAM="$(jq -er '.address | select(startswith("k"))' "$fixture/health.json")"
+          service -X PUT --data-binary alpha "$OASIS_TRACK4_CERAMIC_URL/kv?key=stream%2Fa"
+          service -X PUT --data-binary 'ceramic ☄' "$OASIS_TRACK4_CERAMIC_URL/kv?key=stream%2Fb"
+          stop_bridge
+          start_bridge
+          test "$(jq -er .address "$fixture/health.json")" = "$OASIS_TRACK4_CERAMIC_STREAM"
+          dotnet test Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.CeramicOASIS.IntegrationTests \
+            --artifacts-path "$fixture/build" --filter "FullyQualifiedName~CeramicNativeStreamImportTests" --results-directory "$fixture/results" \
+            -p:RunRequiresSetting=true -m:2 -nr:false -p:UseSharedCompilation=false --logger "trx;LogFileName=ceramic.trx"
+          grep -q 'total="1"[^>]*passed="1"' "$fixture/results/ceramic.trx"

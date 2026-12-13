@@ -119,3 +119,11 @@ event is logged as a warning.
 - Email: 0 names that collide once lower-cased. Username: 1 group, 5 avatars sharing one lower-cased name (starts "oas").
 - David decides what happens to that group before steps 2 to 5 (indexes, switch, backfill). Staging and production not read.
 - Nothing was written. Credentials stayed out of files and chat; the temporary copy was deleted.
+
+### Rollout step 2 decision: 13 December 2026 (Warp (Claude), relayed by the Tech Lead from David)
+
+- David's decision on the collision group (his words, 13 Dec): "yes its fine dont touch the 5".
+- The 5 dev avatars sharing one lower-cased username (starts "oas") stay exactly as they are. Nothing is renamed or merged.
+- The backfill (step 5) must skip those 5 and any other colliding name.
+- Steps 3 to 5 on dev write to the shared Atlas cluster (two indexes, the dev DNA switch, the paced backfill). They need David's own
+  yes in the session that runs them, with the exact operations named. Not started.

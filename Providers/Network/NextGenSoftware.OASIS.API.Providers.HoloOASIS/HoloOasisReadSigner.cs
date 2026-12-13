@@ -3,9 +3,9 @@ using System.Threading.Tasks;
 using NextGenSoftware.Holochain.HoloNET.Client;
 using NextGenSoftware.Holochain.HoloNET.Client.Data.Admin.Requests.Objects;
 
-namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Cql;
+namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS;
 
-internal sealed class HoloOasisReadSigner : IZomeCallSigner
+public sealed class HoloOasisReadSigner : IZomeCallSigner
 {
     private readonly byte[] _dnaHash;
     private readonly byte[] _agentKey;
