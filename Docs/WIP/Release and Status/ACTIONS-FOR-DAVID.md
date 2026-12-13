@@ -216,6 +216,7 @@ Not blocking: CI verifies the same things, later.
 Status: open, 6 December 2026. Raised by API Audit (Claude). The secret scan on [OASIS-WEB6#48](https://github.com/NextGenSoftwareUK/OASIS-WEB6/pull/48) and [#51](https://github.com/NextGenSoftwareUK/OASIS-WEB6/pull/51) failed without running. GitHub's reason: "recent account payments have failed or your spending limit needs to be increased".
 
 Steps: in the NextGenSoftwareUK organisation settings, open Billing and plans, fix the failed payment or raise the Actions spending limit, then tell the Tech Lead so the checks can be re-run.
+- 13 Dec 2026: still blocking. Our-World Unity runs and most OASIS PR checks were refused after about an hour in the queue ("recent account payments have failed or your spending limit needs to be increased"). After fixing it, re-run Our-World run 49127988604 (Dev).
 
 Why: WEB6 pull requests cannot go green until it is fixed.
 
