@@ -235,8 +235,8 @@ jobs:
           # Document and graph stores.
           - name: MongoDB
             project: Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.IntegrationTests
-            # MongoDB native storage runs this class against an isolated replica set.
-            filter: FullyQualifiedName!~MongoAvatarNameClaimTests
+            # The replica-set lane runs avatar claims. The postal lane loads the publisher dataset.
+            filter: 'FullyQualifiedName!~MongoAvatarNameClaimTests&FullyQualifiedName!~MongoPostalNativeImportTests'
             image: mongo:7
             ports: 27017:27017
             wait: 27017
