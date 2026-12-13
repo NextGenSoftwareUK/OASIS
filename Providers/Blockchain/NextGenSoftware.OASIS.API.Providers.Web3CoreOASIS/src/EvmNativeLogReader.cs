@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Net;
 using System.Net.Http;
 using System.Net.Http.Json;
 using System.Numerics;
@@ -67,7 +68,7 @@ public sealed class EvmNativeLogReader(ProviderType provider) : INativeDataQuery
             var rootstock = NativeDataProviderType == ProviderType.RootstockOASIS;
             var rows = rootstock
                 ? await ReadRootstockLogsAsync(settings, client, token)
-                : (await RpcAsync(client, "eth_getLogs", [filter], token)).EnumerateArray().ToArray();
+                : (await RpcAsync(client, "eth_getLogs", [filter], token, retryTransient: cargo)).EnumerateArray().ToArray();
             if (rows.Count > MaximumLogs)
                 throw new InvalidDataException("The range exceeds 5,000 logs. Narrow the block range.");
 
@@ -203,7 +204,8 @@ public sealed class EvmNativeLogReader(ProviderType provider) : INativeDataQuery
 
     private async Task VerifyChainAndRangeAsync(EvmSettings settings, HttpClient client, CancellationToken token)
     {
-        if (ReadQuantity(await RpcAsync(client, "eth_chainId", Array.Empty<object>(), token)) != settings.Chain)
+        var retryTransient = NativeDataProviderType == ProviderType.CargoOASIS;
+        if (ReadQuantity(await RpcAsync(client, "eth_chainId", Array.Empty<object>(), token, retryTransient)) != settings.Chain)
             throw new NativeConnectionRefusedException("The RPC node returned a different EVM chain ID.");
         if (settings.BlockHash != null)
         {
@@ -215,22 +217,34 @@ public sealed class EvmNativeLogReader(ProviderType provider) : INativeDataQuery
         }
         // Opera publishes only Lachesis-finalized blocks and exposes no "finalized" RPC tag.
         var opera = NativeDataProviderType == ProviderType.FantomOASIS;
-        var final = await RpcAsync(client, "eth_getBlockByNumber", new object[] { opera ? "latest" : "finalized", false }, token);
+        var final = await RpcAsync(client, "eth_getBlockByNumber", new object[] { opera ? "latest" : "finalized", false }, token, retryTransient);
         if (opera && (final.ValueKind != JsonValueKind.Object || !final.TryGetProperty("epoch", out var epoch) || ReadQuantity(epoch) < 1))
             throw new NativeConnectionRefusedException("The endpoint did not return a Fantom Opera consensus block.");
         if (final.ValueKind != JsonValueKind.Object || ReadQuantity(final.GetProperty("number")) < settings.To)
             throw new NativeConnectionRefusedException("The requested range must end at a finalized block.");
     }
 
-    internal static async Task<JsonElement> RpcAsync(HttpClient client, string method, object[] parameters, CancellationToken token)
+    internal static async Task<JsonElement> RpcAsync(HttpClient client, string method, object[] parameters,
+        CancellationToken token, bool retryTransient = false)
     {
-        using var response = await client.PostAsJsonAsync("", new { jsonrpc = "2.0", id = 1, method, @params = parameters }, token);
-        response.EnsureSuccessStatusCode();
-        using var document = JsonDocument.Parse(await response.Content.ReadAsByteArrayAsync(token));
-        var root = document.RootElement;
-        if (root.GetProperty("id").GetInt32() != 1 || root.TryGetProperty("error", out _))
-            throw new InvalidDataException("The node rejected the EVM RPC call.");
-        return root.GetProperty("result").Clone();
+        for (var attempt = 0; ; attempt++)
+        {
+            using var response = await client.PostAsJsonAsync("", new { jsonrpc = "2.0", id = 1, method, @params = parameters }, token);
+            if (retryTransient && attempt == 0 && response.StatusCode is
+                (HttpStatusCode.TooManyRequests or HttpStatusCode.BadGateway or HttpStatusCode.ServiceUnavailable or HttpStatusCode.GatewayTimeout))
+            {
+                var retrySeconds = response.Headers.RetryAfter?.Delta?.TotalSeconds ?? 1;
+                await Task.Delay(TimeSpan.FromSeconds(Math.Clamp(retrySeconds, 0.25, 2)), token);
+                continue;
+            }
+
+            response.EnsureSuccessStatusCode();
+            using var document = JsonDocument.Parse(await response.Content.ReadAsByteArrayAsync(token));
+            var root = document.RootElement;
+            if (root.GetProperty("id").GetInt32() != 1 || root.TryGetProperty("error", out _))
+                throw new InvalidDataException("The node rejected the EVM RPC call.");
+            return root.GetProperty("result").Clone();
+        }
     }
 
     private async Task<OASISResult<T>> ReadLogsAsync<T>(NativeConnection? connection,
@@ -259,7 +273,10 @@ public sealed class EvmNativeLogReader(ProviderType provider) : INativeDataQuery
         catch (Exception cause) when (cause is HttpRequestException or JsonException or InvalidDataException
             or InvalidOperationException or ArgumentException or FormatException or KeyNotFoundException)
         {
-            return Error<T>("NATIVE_IMPORT_READ_FAILED", "The finalized EVM log source could not be read.");
+            var message = NativeDataProviderType == ProviderType.CargoOASIS && cause is HttpRequestException { StatusCode: { } status }
+                ? $"The Cargo Gems RPC returned HTTP {(int)status}."
+                : "The finalized EVM log source could not be read.";
+            return Error<T>("NATIVE_IMPORT_READ_FAILED", message);
         }
     }
 

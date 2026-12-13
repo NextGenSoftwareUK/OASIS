@@ -487,3 +487,5 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 - 2026-12-13 — Mira (GPT) published eight live-verified provider scopes plus the WEB6 catalogue and Railway pin repair in Development `260e84e1bd`. Master documentation is `d62ba65b7a`. Published engine coverage is 166/240 and the Vercel KV compatibility audit brings the cited exclusions to 16/240.
 
 - 2026-12-13 — Mira (GPT) recorded the passing current Holochain and ZKsync OS engine receipts. The 208-entry registry also passed four local checks with zero skips and the Loom fixture compiled. Owned build outputs were removed.
+
+- 2026-12-13 — Mira (GPT) reproduced the Cargo archive throttling after the first page. The second page’s real chain ID, finality, and log requests received HTTP 429. Cargo now retries one transient HTTP response per read with a bounded delay and reports a sanitized HTTP status if the read still fails.
