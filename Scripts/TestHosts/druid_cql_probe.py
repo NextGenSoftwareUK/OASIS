@@ -30,25 +30,16 @@ for _ in range(60):
     r = sql('SELECT COUNT(*) c FROM probe')
     if isinstance(r, list) and r and r[0]['c'] == 4: break
     time.sleep(2)
+J = "PARSE_JSON(v)"
 Q = {
- 'name_eq': "SELECT k FROM probe WHERE JSON_VALUE(PARSE_JSON(v),'$.Name')='Apple'",
- 'name_prefix': "SELECT k FROM probe WHERE JSON_VALUE(PARSE_JSON(v),'$.Name') LIKE 'App%'",
- 'name_contains': "SELECT k FROM probe WHERE STRPOS(JSON_VALUE(PARSE_JSON(v),'$.Name'),'ple')>0",
- 'name_underscore_literal': "SELECT k FROM probe WHERE JSON_VALUE(PARSE_JSON(v),'$.Name') LIKE 'Dam\_son\%%' ESCAPE '\'",
- 'rank_bigint_eq10': "SELECT k FROM probe WHERE JSON_VALUE(PARSE_JSON(v),'$.MetaData.rank' RETURNING BIGINT)=10",
- 'rank_raw_text_eq10': "SELECT k FROM probe WHERE JSON_VALUE(PARSE_JSON(v),'$.MetaData.rank')='10'",
- 'n10_bigint': "SELECT k FROM probe WHERE JSON_VALUE(PARSE_JSON(v),'$.MetaData.n10' RETURNING BIGINT)=10",
- 'ripe_true_text': "SELECT k FROM probe WHERE JSON_VALUE(PARSE_JSON(v),'$.MetaData.ripe')='true'",
- 'json_query_scalar': "SELECT k, JSON_QUERY(PARSE_JSON(v),'$.MetaData.rank') q FROM probe",
- 'q_string': "SELECT k, JSON_QUERY(PARSE_JSON(v),'$.MetaData.tag') q FROM probe",
- 'q_bool': "SELECT k, JSON_QUERY(PARSE_JSON(v),'$.MetaData.ripe') q FROM probe",
- 'q_n10': "SELECT k, JSON_QUERY(PARSE_JSON(v),'$.MetaData.n10') q FROM probe",
- 'v_bool': "SELECT k, JSON_VALUE(PARSE_JSON(v),'$.MetaData.ripe') x FROM probe",
- 'prefix_substring': "SELECT k FROM probe WHERE SUBSTRING(JSON_VALUE(PARSE_JSON(v),'$.Name'),1,3)='App'",
- 'like_escape_simple': "SELECT k FROM probe WHERE JSON_VALUE(PARSE_JSON(v),'$.Name') LIKE 'Dam!_son!%' ESCAPE '!'",
- 'typeof': "SELECT k, TYPEOF(JSON_VALUE(PARSE_JSON(v),'$.MetaData.rank' RETURNING BIGINT)) t FROM probe",
- 'parse_json_type': "SELECT k, JSON_VALUE(PARSE_JSON(v),'$.MetaData.rank') x FROM probe",
- 'latest_by_group': "SELECT k, v FROM (SELECT k, LATEST_BY(v,__time,8000) v FROM probe WHERE k IN ('k1','k2') GROUP BY k) WHERE JSON_VALUE(PARSE_JSON(v),'$.Name')='Apple'",
+ 'tjs_rank': "SELECT k, TO_JSON_STRING(JSON_QUERY(%s,'$.MetaData.rank')) x FROM probe" % J,
+ 'tjs_like_quote': "SELECT k FROM probe WHERE TO_JSON_STRING(JSON_QUERY(%s,'$.MetaData.tag')) LIKE '\"%%'" % J,
+ 'tjs_regexp_long': "SELECT k FROM probe WHERE REGEXP_LIKE(TO_JSON_STRING(JSON_QUERY(%s,'$.MetaData.rank')),'^-?[0-9]{1,18}$')" % J,
+ 'tjs_bool': "SELECT k FROM probe WHERE TO_JSON_STRING(JSON_QUERY(%s,'$.MetaData.ripe'))='true'" % J,
+ 'tjs_missing': "SELECT k, TO_JSON_STRING(JSON_QUERY(%s,'$.MetaData.nope')) x FROM probe" % J,
+ 'tjs_parent_like': "SELECT k FROM probe WHERE TO_JSON_STRING(JSON_QUERY(%s,'$.MetaData')) LIKE '{%%'" % J,
+ 'tjs_n10_string': "SELECT k FROM probe WHERE TO_JSON_STRING(JSON_QUERY(%s,'$.MetaData.n10')) LIKE '\"%%'" % J,
+ 'json_value_ret_varchar': "SELECT k, JSON_VALUE(%s,'$.MetaData.n10' RETURNING VARCHAR) x FROM probe" % J,
 }
 for name, q in Q.items():
     print('==', name); print(json.dumps(sql(q))[:400])
