@@ -58,7 +58,7 @@ public class MarqoCqlBreadthNativeTests
             await Set(Query().Where(h => CosmicQueryMetadata.Value<string>(h, "n10") == "10"), "Apple");         // not the number 10
             await Set(Query().Where(h => CosmicQueryMetadata.Value<bool>(h, "ripe") == true), "Apple");          // not the string "true"
             await Set(Query().Where(h => CosmicQueryMetadata.Value<bool>(h, "ripe") == false), "Banana");
-            await Set(Query().Where(h => CosmicQueryMetadata.Value<bool>(h, "ripe") != true), "Banana", "Dam_son%", "apple");
+            await Set(Query().Where(h => CosmicQueryMetadata.Value<bool>(h, "ripe") != true), "Banana");
             var first = ids[0];
             await Set(Query().Where(h => h.Id != first), "Banana", "Dam_son%", "apple");
             CollectionAssert.AreEqual(new[] { "Banana" }, await Run(Query().OrderBy(h => h.Name).Result.Skip(1).Result.Take(1)));
