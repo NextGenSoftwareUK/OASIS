@@ -16,7 +16,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader.UnitTests
         public void EverySupportedTypeCreatesAReaderOfThatType()
         {
             var supported = NativeImportReaders.SupportedTypes;
-            Assert.Equal(165, supported.Count);
+            Assert.Equal(213, supported.Count);
             Assert.Equal(supported.Count, supported.Distinct().Count());
             foreach (var type in Enum.GetValues<ProviderType>().Distinct())
             {
@@ -26,7 +26,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader.UnitTests
                     Assert.Null(reader);
                     continue;
                 }
-                Assert.NotNull(reader);
+                Assert.True(reader is not null, $"No native reader is registered for {type}.");
                 Assert.Equal(type, reader.NativeDataProviderType);
             }
         }

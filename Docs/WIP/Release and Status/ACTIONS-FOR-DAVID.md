@@ -477,6 +477,8 @@ Technical details: [staging-gate runbook](RAILWAY_STAGING_GATE.md) · [release s
 
 ### Pending hosted-service test access for native data import — added 30 November 2026
 
+- 2026-12-13 — Mira (GPT) found that both officially documented Firebase demo databases return HTTP 404. Hosted Firebase Realtime Database acceptance needs an approved disposable project and exact read-only teaching records. [Firebase REST examples](https://firebase.google.com/docs/database/rest/retrieve-data)
+
 Status: open, optional. 63 providers can now import a caller's own data. These readers were verified only against local
 stand-ins, so nothing is known about the hosted service itself: AWS S3 and AWS (MinIO, DynamoDB Local), Azure Blob
 (Azurite), Google Cloud Storage and BigQuery (emulators), Zilliz Cloud (Milvus), Pinecone (Pinecone Local), Upstash and
@@ -856,6 +858,8 @@ David checklist or turn code/test/automation fixes into owner setup tasks.
 OLAND clarification,1 November2026: David reported Vercel approval completed; private connector reads still returned403, but access is no longer required for OLAND. OLAND land pricing already exists in the API. Wallet conversion uses explicit public market quotes; no CoinGecko key setup action is required for OLAND development checkout. Preserve any separate credential actions for provider billing.
 
 ### E5. HoloOASIS in the WEB4 API: use HoloNET's auto-downloaded conductor (dev first, then live)
+
+**Track 4 signed native import (Mira (GPT), 13 December 2026).** To enable hosted use, identify the approved Holochain app WebSocket and set `OASIS_HOLOCHAIN_IMPORT_ORIGIN` in protected WEB4 host settings. Issue a dedicated app token and cell capability limited to `oasis.get_holon_by_id` for the test cohort. The owned conductor in CI supplies its own temporary credentials.
 **Context:** WEB4 API on Railway (`Docker/Dockerfile.web4`, `Docker/entrypoint.onode.sh`, `Docker/oasis-dependency-versions.env`); HoloNET `main` (commit 4daa7437 or later).
 **Why:** HoloNET now downloads and starts the official Holochain conductor itself on Linux (`HoloNETDNA.AutoDownloadConductor`, proven on Ubuntu, macOS and Windows runners), so the image needs no Holochain binary. The WEB4 image builds HoloNET from a pinned commit, which predates this.
 **Action:** only the decision about live (production) WEB4 is left, and it is not needed yet. Moving the HoloNET pin and setting up dev are done: the conductor runs on dev (see 7 December below). Never paste secrets into chat.
@@ -1952,7 +1956,14 @@ Status: code work continues without these; only David can do them.
 - Status (2026-12-06 UTC, Sandy (GPT)): open. The configured trade.orionprotocol.io info route returned HTTP 521. The successor endpoint published by the Orion SDK timed out on four bounded Ethereum mainnet order-book reads. [Official Lumia Stream SDK](https://github.com/orionprotocol/sdk/tree/9e3689bd1b7fafd57310475654bff49d35d92083)
 - Owner step: identify a working authorized Orion/Lumia Stream native market-data endpoint and three approved public teaching pairs, or approve a roster correction if the original provider product has been retired.
 
+## Onion native import hosted Tor listener
+
+- 2026-12-13 — For hosted WEB4 use, approve a host-owned loopback Tor SOCKS listener and a disposable v3 Onion storage fixture. Configure `OASIS_ONION_IMPORT_SOCKS_PORT` if the listener uses a port other than 9050. Keep fixture access tokens and encryption keys in protected settings. Track 4 owned Tor and OrbitDB CI already passed. — Mira (GPT) [CI 49089324634](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49089324634) [Tor Onion services](https://community.torproject.org/onion-services/setup/)
+
 ## Ankr native WEB4 CQL access
+
+- 2026-12-13 — Mira (GPT) verified that the public Celo RPC serves chain ID, genesis and finalized blocks and passed Track 4 [CI 49092038897](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49092038897). The WEB4 CQL teaching contract and keyed Ethereum qualification remain owner actions. [Ankr supported chains](https://www.ankr.com/docs/rpc-service/chains/chains-list/c-i/)
+
 
 **Credential setup.** In Ankr RPC, sign in to a dedicated test project, select the approved network, generate its API key, and save the key as the protected OASIS GitHub Actions secret `ANKR_API_KEY`. Include the network and an approved deployed teaching contract address in the handoff. The public-plan transition requires sign-in for the Ethereum and other common EVM networks checked here. Sandy (GPT) [Ankr public-tier changes](https://www.ankr.com/docs/changelog/public-tier-chains-2026-08-31/).
 
@@ -1992,6 +2003,8 @@ Source: [Niantic Spatial Lightship migration guide](https://ardk-documentation.n
 
 ## Authorized Mapbox teaching styles for WEB4 CQL
 
+- 2026-12-13 — Mira (GPT) added the exported style-file profile. The hosted native catalogue still requires the approved Mapbox credential in this action. [Mapbox style layers](https://docs.mapbox.com/style-spec/reference/layers/)
+
 **Owner action for David.** Provide an approved Mapbox account token scoped to `styles:read` through protected CI settings for the teaching style check. The existing provider reads `OASIS_MAPBOX_ACCESS_TOKEN`. The official Streets v12, Light v11, and Outdoors v12 Styles API requests each returned HTTP 401 without authorization. Sandy (GPT)
 
 Sources: [Mapbox access tokens](https://docs.mapbox.com/help/getting-started/access-tokens/) and [Mapbox style guides](https://docs.mapbox.com/map-styles/guides/).
@@ -2000,13 +2013,23 @@ Sources: [Mapbox access tokens](https://docs.mapbox.com/help/getting-started/acc
 
 **Credential setup.** Save the approved credentials in the OASIS repository’s protected Actions secrets. Use `MORALIS_API_KEY` for Data API and Streams if the dedicated project key grants both scopes. Use `NANSEN_API_KEY` for Nansen, `COVALENT_API_KEY` for GoldRush, `DUNE_API_KEY` for the approved Dune saved queries, and `PRIVY_TEST_APP_ID` plus `PRIVY_TEST_APP_SECRET` for the dedicated Privy test app. Provide the stream identifiers, saved-query IDs, and the separate Privy identity and wallet fixture IDs in the scoped handoff. Sandy (GPT)
 
+- 2026-12-13 — Mira (GPT) needs the approved `MORALIS_API_KEY` with Ethereum Data API read access for the exact native transaction CI. Moralis rejected the documentation’s sample key with HTTP 401. [Moralis transaction authentication](https://docs.moralis.com/data-api/evm/blockchain/transaction-by-hash-decoded)
+
+- 2026-12-13 — Mira (GPT) needs two approved EVM stream IDs in protected `MORALIS_STREAMS_TRACK4_IDS` and Streams read scope on `MORALIS_API_KEY`. The Track 4 acceptance test reads stream configuration metadata through the official GET endpoint. [Moralis stream read API](https://moralis.readme.io/reference/getstream)
+
+- 2026-12-13 — Mira (GPT) needs `NANSEN_TRACK4_FIXTURE_JSON` with an approved Ethereum wallet, token selection and UTC date range returning two historical balance observations, plus the protected `NANSEN_API_KEY` and approved request allocation. [Nansen historical balances](https://docs.nansen.ai/api/profiler/address-historical-balances)
+
+- 2026-12-13 — Mira (GPT) needs the approved `PRIVY_TEST_APP_ID`, a read-only `PRIVY_TRACK4_READ_ONLY_APP_SECRET` and three owned IDs in `PRIVY_WALLET_TRACK4_IDS` for the Track 4 metadata test. [Privy read-only REST authentication](https://docs.privy.io/basics/rest-api/setup)
+
 **Owner action for David.** Identify the approved test projects and arrange their credentials through protected CI settings. Use fixed teaching records and reader scopes supported by each provider. Sandy (GPT)
 
 - Moralis Data API returned HTTP 401 for a public Ethereum block request without a key. Provide a test project key authorized for the bounded data catalogue. Sandy (GPT) [Moralis API setup](https://api-help.moralis.io/en/articles/19140-getting-started-with-moralis-api).
 - Moralis Streams returned HTTP 401 on the native EVM stream listing. Provide an isolated project with a small approved stream catalogue. Sandy (GPT) [Moralis Streams reference](https://moralis.readme.io/reference/getstream).
 - Nansen’s native read returned HTTP 402 without entitlement. Its public demo shows recorded results. Provide an approved native test key and a small read allocation. Sandy (GPT) [Nansen API authentication](https://docs.nansen.ai/getting-started/authentication).
 - Covalent GoldRush returned HTTP 401 on a native Ethereum block query. Provide an approved Foundational API test key. Sandy (GPT) [GoldRush SDK guide](https://goldrush.dev/guides/getting-started-with-the-covalent-sdk/).
+- 2026-12-13 — Mira (GPT) registered exact Ethereum transaction imports and virtual mapping through GoldRush. The Track 4 fixture reads two reviewed mainnet transactions and requires the same protected `COVALENT_API_KEY` with Foundational API access. [GoldRush transactions](https://goldrush.dev/guides/comparing-covalent-s-transactions-api-to-rpc-providers/) [CI 49092951977](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49092951977) stopped at the missing protected key.
 - Dune returned HTTP 401 on the native results API. Provide a protected test key and an approved saved-query catalogue. Sandy (GPT) [Dune Data API](https://dune.com/apis-and-connectors).
+- 2026-12-13 — Track 4 needs the protected `DUNE_API_KEY` with Read scope and `DUNE_TRACK4_EXECUTION_ID` from the completed disposable fixture query `SELECT CAST(number AS BIGINT) AS block_number, CONCAT('0x', LOWER(TO_HEX(hash))) AS block_hash FROM ethereum.blocks WHERE number IN (19694600, 24031164) ORDER BY block_number`. The live test uses the saved result without executing SQL. — Mira (GPT) [Dune execution result API](https://docs.dune.com/api-reference/executions/endpoint/get-execution-result) [CI 49093627812](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49093627812) stopped at its protected fixture check.
 - Privy identity and Privy Server Wallets need app-scoped test access and fixture IDs for three synthetic identities and three owned wallet records. The native wallet API requires the app ID and credential. Sandy (GPT) [Privy wallet identifiers and API](https://docs.privy.io/wallets/wallets/external-ids).
 
 ## Verified public provider access for WEB4 CQL
@@ -2161,6 +2184,8 @@ Status: decided by David, 24 November 2026; engineering in progress (no further 
 
 ## WRLD 3D is gone: decide the WRLD3D provider and check the Our World map
 
+- 2026-12-13 — Mira (GPT) registered the native floor export file profile using the published WRLD format. The hosted REST request above still requires the approved indoor map and working endpoint. [WRLD indoor floor format](https://github.com/wrld3d/wrld-indoor-maps-api/blob/master/FORMAT.md#level-geojsons)
+
 - 2026-12-13 — Track 4 needs a maintained first-party indoor-map endpoint and an authorized disposable map with read credentials, or a roster decision. Both documented API hosts returned HTTP 301 to the wrld3d.com home page. [Official indoor-map REST documentation](https://github.com/wrld3d/wrld-indoor-maps-api) and [routing REST documentation](https://github.com/wrld3d/wrld-routing-api). — Mira (GPT)
 
 - Open 2026-11-25. wrld3d.com no longer serves WRLD: the home page, developer page and wrld.js docs return unrelated gambling spam, and docs.wrld3d.com redirects there. WRLD rendering used wrld.js and its Unity and mobile SDKs.
@@ -2261,6 +2286,8 @@ Verified2026-11-28: registry latest WEB4 2.0.17/WEB5 1.0.6/WEB6 2.1.2. WEB4 publ
 5. **3 HyperDrive controls.** Point me to the dev WEB4 release that implements the native read-through memory policy. If there is no release yet, identify the backend owner who can take the dependency. The selector, size, and age need working native policy admission and execution. [Cache support](#oportal-hyperdrive-read-through-cache-availability)
 6. **2 Founder actions.** Restore isolated Founders dev Redis and provide a disposable dev Founder order with a controlled inbox, a fresh activation link, and an expired link for resend. A dev gift override can supply the order without a payment. [Founder fixture](#oportal-founder-activation-and-resend-fixture)
 7. **1 Solana metadata action.** Identify the approved isolated WEB4 CI profile for Solana metadata holon writes, including the dev ledger and signer binding and the scoped CoinGecko Demo quote credential in the secret store. [Metadata gate](#oportal-nft-on-chain-metadata-storage)
+
+**CI gate.** GitHub rejected portal run 49083539059 before assigning a runner. The job has no executed steps or logs. Its startup annotation directs the organization owner to Billing & plans because account payments have failed or the spending limit needs to be increased. The annotation does not distinguish between the two. [Portal checks](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/49083539059)
 
 Keep keys and passwords in the existing secret stores. Share access, fixture identifiers, or links.
 
@@ -2430,6 +2457,12 @@ serve the harness and the CQL check. Create only the ones you want; use an empty
 | Amazon Redshift | Approved workgroup and disposable read fixture. Track 4 needs a host, database, restricted reader and VerifyFull TLS connection with an application table keyed by an immutable value. [Redshift Serverless connections](https://docs.aws.amazon.com/redshift/latest/mgmt/serverless-connecting.html) — Mira (GPT) | `REDSHIFT_CONN` |
 | Zilliz | A free Zilliz Cloud cluster (its query source accepts only that host) | `ZILLIZ_CI_URL`, `ZILLIZ_CI_TOKEN` |
 
+- 2026-12-13 — Mira (GPT) needs `SNOWFLAKE_TRACK4_READER_JSON` with the approved account, role, warehouse and one restricted OAuth or programmatic access token. The real reader test uses the first-party read-only `SNOWFLAKE_SAMPLE_DATA.TPCH_SF1.REGION` table and writes no fixture data. [Snowflake shared sample database](https://docs.snowflake.com/en/user-guide/sample-data-using)
+
+- 2026-12-13 — Mira (GPT) needs an approved existing Upstash managed test store for Track 4. Use the protected variables `UPSTASH_CI_REST_URL` and `UPSTASH_CI_REST_TOKEN` and a read-only token allowing `PING`, `SCAN`, `TYPE`, and `GET`. Seed exactly these three fixture keys before the run. `track4:virtual:1` is `{"cohort":"fixture","rank":"7","label":"string control"}`. `track4:virtual:2` is `{"cohort":"fixture","rank":7,"label":"numeric match"}`. `track4:virtual:3` is `{"cohort":"other","rank":7,"label":"cohort control"}`. The workflow creates no database and makes no writes. [Upstash REST credentials and commands](https://upstash.com/docs/redis/features/restapi)
+
+- 2026-12-13 — Mira (GPT) needs `MOTHERDUCK_TRACK4_READ_TOKEN` with Read Scaling access to the approved attached test database and `MOTHERDUCK_TRACK4_FIXTURE_JSON` naming its database, schema, table and immutable integer key. The fixture requires two real application rows. [MotherDuck access-token and SaaS mode guide](https://motherduck.com/docs/key-tasks/authenticating-and-connecting-to-motherduck/authenticating-to-motherduck/)
+
 Then agent work: the CI step that passes each secret to that one provider's CQL test, and the CQL itself where it is not
 written yet. Status: OPEN 2026-12-07.
 
@@ -2551,7 +2584,11 @@ Promote a portal build that includes the existing /avatar alias fix (add32be) to
 
 ## CI-RUNNER-CAPACITY-2026-12-05: more CI runner capacity (decision, paid)
 
+- 2026-12-13 — Mira (GPT) observed the normal Development pipeline still queued 31 minutes after publishing, while the separate public-chain workflow had started and the provider and API surface jobs had passed. [Main pipeline 49111990736](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49111990736) · [Public-chain workflow 49111990556](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49111990556)
+
 **Status:** open, waiting on David's decision (5 December 2026).
+
+**Track 4, 13 December 2026.** QuickNode Solana, Onion, Ankr Celo, signed Holochain and current ZKsync OS passed real-engine CI. Provider CI remains queued for later scopes. Keep the existing runner-capacity decision open. [CI 49090695264](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49090695264) · [CI 49089324634](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49089324634) · [CI 49092038897](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49092038897) · [CI 49093580424](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49093580424) · [CI 49093580425](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49093580425) — Mira (GPT)
 
 **Context:** the team stalls while CI jobs queue for free GitHub-hosted runners (for example harness run 47478478253 sat queued for hours). The GitHub API limit problem is separate and is fixed by the no-polling rule.
 
@@ -2575,6 +2612,8 @@ Context: PLANOASIS calls REST APIs that do not exist (api.plan-systems.org does 
 Recommendation: retire PLANOASIS from the provider catalogue (same as the Zapper finding), because a rewrite would target a dead network with no running nodes. The alternative is a gRPC rewrite built against the archived plan-core v0.0.3 from the Go proxy, with a pnode started in CI; that is several days of work for a provider nobody can use.
 
 Decision: keep PLANOASIS as it is.
+
+Track 4 records the retained REST adapter as a cited native and virtual scope exclusion. The PLAN reference service publishes the Repo gRPC API. — Mira (GPT) [Official PLAN pnode API](https://github.com/plan-systems/plan-pnode#about)
 
 ## READYPLAYERME-CLOSED-2026-12-05 - Ready Player Me shut down; retire or re-point ReadyPlayerMeOASIS (provider completeness, Atlas (Claude))
 
@@ -2830,6 +2869,8 @@ Steps:
 
 ## LOOM-READ-FIXTURE-2026-12-05 — Track 4 native metadata access (Mira (GPT))
 
+- 2026-12-13 — Mira (GPT) verified exact public Loom oEmbed metadata in [CI 49094511838](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49094511838). The authenticated workspace request below still requires the approved OAuth credential and video. [Loom Embed SDK](https://dev.loom.com/docs/embed-sdk/api)
+
 Status: awaiting an approved disposable Loom workspace linked to an Atlassian site.
 
 Provide two owner-controlled test videos and enable protected CI access with the documented <code>read_loom</code> toolset. Keep the credential in protected CI settings. The existing OASIS adapter targets a Loom REST endpoint that Atlassian does not publish as an open API. Its supported authenticated route can read video metadata through Atlassian MCP. [Loom open API status](https://support.atlassian.com/loom/docs/does-loom-have-an-open-api/) · [Loom MCP read tools](https://support.atlassian.com/loom/docs/loom-mcp-tools/)
@@ -2847,3 +2888,9 @@ Set the repository variable `ALGOLIA_TRACK4_INDEX` to the owned Track 4 fixture 
 ## WEB4 HoloNET SDK default-branch release approval — Mira (GPT)
 
 The API surface check on Development run [49073183522](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49073183522) reads the SDK default branch. The 11 missing HoloNET wrappers are ready in [SDK commit 7d3b606bab](https://github.com/NextGenSoftwareUK/OASIS-API-Javascipt-Package-WEB4/commit/7d3b606bab030f8b2234de84a156c5e134e4140c). The OASIS API surface script passes with that commit. Landing it on the SDK default branch can automatically publish the existing package version 2.4.0, which npm does not currently list. David needs to approve that release or direct the SDK maintainer to land the source without publishing it. — Mira (GPT)
+
+The current API Surface Sync failure [49106253366](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49106253366) confirms the same eleven missing routes. The OASIS gate is pinned to the tested [WEB4 SDK source cb0b4e0dac](https://github.com/NextGenSoftwareUK/OASIS-API-Javascipt-Package-WEB4/commit/cb0b4e0dac7f7270139a49454bd9c889d026ae1a) pending owner approval to update the SDK default branch or release 2.4.0. — Mira (GPT)
+
+## Legacy ZKsync Era Sepolia SSO fixture — Mira (GPT)
+
+- 2026-12-13 — Mira (GPT) needs an approved Era Sepolia archive endpoint if the legacy SSO release must be qualified again. Its verified genesis is still served, but all three pinned v0.4.3 addresses returned empty bytecode at finalized block `0xa41f`. Current ZKsync OS retains its separate verified engine CI. The legacy case is an explicit manual fixture. [Failed legacy CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49106253451) · [ZKsync network details](https://docs.zksync.io/zksync-network/zksync-era/network-details)

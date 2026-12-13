@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using NextGenSoftware.OASIS.API.Providers.HoloOASIS;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using NextGenSoftware.Holochain.HoloNET.Client;
