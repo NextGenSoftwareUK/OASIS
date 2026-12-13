@@ -2784,3 +2784,9 @@ The current API Surface Sync failure [49106253366](https://github.com/NextGenSof
 ## Legacy ZKsync Era Sepolia SSO fixture — Mira (GPT)
 
 - 2026-12-13 — Mira (GPT) needs an approved Era Sepolia archive endpoint if the legacy SSO release must be qualified again. Its verified genesis is still served, but all three pinned v0.4.3 addresses returned empty bytecode at finalized block `0xa41f`. Current ZKsync OS retains its separate verified engine CI. The legacy case is an explicit manual fixture. [Failed legacy CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49106253451) · [ZKsync network details](https://docs.zksync.io/zksync-network/zksync-era/network-details)
+
+## GITHUB-ACTIONS-BILLING - Private-repo CI jobs are not starting
+
+Status: open, 13 December 2026 (Tech Lead). GitHub refuses jobs on the NextGenSoftwareUK private repos ("recent account payments have failed or your spending limit needs to be increased"). Our-World Unity runs and most OASIS PR checks are blocked.
+
+Steps: in the NextGenSoftwareUK organisation settings, open Billing and plans, fix the failed payment or raise the Actions spending limit, then re-run Our-World run 49127988604 (Dev) and tell the Tech Lead.
