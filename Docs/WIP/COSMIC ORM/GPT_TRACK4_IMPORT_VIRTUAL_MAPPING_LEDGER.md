@@ -8,7 +8,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | Caller-supplied native import registration on audited Development baseline | 63/240 | `NativeImportReaders.SupportedTypes` mapped to project names |
 | LocalFile and Litestream provider integration checks | 3/3 | Real JSON and SQLite files, zero skipped |
 | Audited virtual query source coverage in the verified batch | 184/240 | Direct or derived query interfaces and audited inherited adapters. |
-| Caller-supplied native import registrations | 183/240 | Includes Algolia and Self Protocol with live acceptance open. |
+| Caller-supplied native import registrations | 184/240 | Includes Algolia, Self Protocol and zkPass with live acceptance open. |
 | Cited exclusions | 14/240 | Two Holochain platform wrappers, two Edge runtime components, a provider template, an inference runtime, two map renderers and the retired Defender, Ready Player Me and Niantic Unity Maps APIs, plus the retired Galadriel L1 and Zapper REST providers and the shared Web3Core EVM client. |
 | Earlier paired engine receipts reconciled | 34/240 | Named engine fixture coverage linked below. |
 | Providers with scoped engine evidence recorded | 166/240 | 132 current-batch receipts and 34 earlier paired receipts. |
@@ -409,7 +409,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | ZkSyncOASIS | Verified batch | Verified batch | Mira (GPT) |
 | ZkSyncSSOOASIS | Open | Open | Mira (GPT) |
 | deBridgeOASIS | Verified batch | Verified batch | Mira (GPT) |
-| zkPassOASIS | Open | Open | Mira (GPT) |
+| zkPassOASIS | Confirmed Sepolia attestation metadata registered. Live CI pending. | Signature-verified record projection pending CI | Mira (GPT) |
 
 - 2026-12-12 — Mira (GPT) retained the registered Algolia reader in the merge. The registry has 153 entries, including Algolia. The 152 entries in the verified batch exclude that pending live fixture. [Algolia CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48967970076)
 
