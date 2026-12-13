@@ -327,8 +327,8 @@ The [Track 4 ledger](GPT_TRACK4_IMPORT_VIRTUAL_MAPPING_LEDGER.md) accounts for 2
 | Track 4 measure | Done/total |
 | --- | --- |
 | Caller-supplied native import registry | 171/240 |
-| Audited virtual query source coverage | 170/240 |
-| Providers with scoped engine evidence recorded | 152/240 |
+| Audited virtual query source coverage | 171/240 |
+| Providers with scoped engine evidence recorded | 153/240 |
 | Cited scope exclusions | 14/240 |
 
 Web3CoreOASIS supplies the shared EVM contract client and native log reader. Concrete chain adapters own source registration and virtual mapping. [Official OASIS package guide](https://github.com/NextGenSoftwareUK/OASIS/blob/391d73f8097aac1c9eaf2cca9507a683541c6a38/Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS/README.md) — Mira (GPT)
@@ -337,7 +337,7 @@ GaladrielOASIS retains its historical roster row. David approved removal of its 
 
 ZapperOASIS retains its historical roster row. OASIS removed the retired REST adapter in the same approved PR. [Official Zapper v2 balance sunset announcement](https://medium.com/zapper-protocol/zapper-api-update-new-improved-endpoints-for-nfts-balances-d77372c6d264) — Mira (GPT)
 
-Algolia, XMTP, Reservoir and Espresso are registered and await live qualification. The ledger distinguishes real engine and protocol fixtures from hosted acceptance. It records the tested providers, CI runs, and open scope.
+Algolia, Reservoir and Espresso are registered and await live qualification. The ledger distinguishes real engine and protocol fixtures from hosted acceptance. It records the tested providers, CI runs, and open scope.
 
 Live native import and virtual mapping receipts for the 2026-12-13 follow-on batch — Mira (GPT)
 
