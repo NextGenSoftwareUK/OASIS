@@ -202,6 +202,9 @@ jobs:
           if [[ "$OASIS_SANDBOX_BROWSER_PUBLIC_PROVIDERS" == "IPFSOASIS" ]]; then
             cp -r "$source/Fixtures/IpfsSandboxSeed" "$target/Fixtures/"
           fi
+          if [[ "$OASIS_SANDBOX_BROWSER_PUBLIC_PROVIDERS" == "RedisOASIS,ValKeyOASIS" ]]; then
+            cp -r "$source/Fixtures/RedisValkeySandboxSeed" "$target/Fixtures/"
+          fi
           case "$OASIS_SANDBOX_BROWSER_PUBLIC_PROVIDERS" in
             GOMapOASIS) fixture=GoMapSandboxSeed ;;
             HoloOASIS) fixture=HoloSandboxSeed ;;
