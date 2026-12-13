@@ -326,9 +326,9 @@ The [Track 4 ledger](GPT_TRACK4_IMPORT_VIRTUAL_MAPPING_LEDGER.md) accounts for 2
 
 | Track 4 measure | Done/total |
 | --- | --- |
-| Caller-supplied native import registry | 205/240 |
-| Caller-supplied general virtual mapping | 205/240 |
-| Providers with scoped engine evidence recorded | 189/240 |
+| Caller-supplied native import registry | 210/240 |
+| Caller-supplied general virtual mapping | 210/240 |
+| Providers with scoped engine evidence recorded | 195/240 |
 | Cited scope exclusions | 17/240 |
 
 Neo4jOASIS.Aura is a compatibility constructor over the canonical Neo4j provider and retains the `Neo4jOASIS` provider identity. WEB4 native import and virtual mapping use that identity with the Aura-issued secure URI. The compatibility constructor already has isolated Neo4j evidence in [CI 46202018213](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46202018213). Hosted Aura acceptance requires the dedicated AuraDB instance and protected credentials recorded in ACTIONS-FOR-DAVID. [Neo4j .NET driver connection guide](https://neo4j.com/docs/dotnet-manual/current/connect/) — Mira (GPT)
@@ -343,7 +343,7 @@ GaladrielOASIS retains its historical roster row. David approved removal of its 
 
 ZapperOASIS retains its historical roster row. OASIS removed the retired REST adapter in the same approved PR. [Official Zapper v2 balance sunset announcement](https://medium.com/zapper-protocol/zapper-api-update-new-improved-endpoints-for-nfts-balances-d77372c6d264) — Mira (GPT)
 
-Algolia is registered and awaits live qualification. The ledger distinguishes real engine and protocol fixtures from hosted acceptance. It records the tested providers, CI runs, and open scope.
+Public Algolia, Cargo Gems, WRLD native floor files, Mapbox styles, Google Maps embedded styles and HERE HARP definitions have paired import and virtual mapping receipts. The ledger distinguishes real engine and protocol fixtures from hosted acceptance. It records the tested providers, CI runs, and open scope.
 
 - TelegramOASIS [CI 49082988861](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49082988861) — Mira (GPT)
 - FastlyOASIS [CI 49083293231](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49083293231) — Mira (GPT)
@@ -373,14 +373,14 @@ Live native import and virtual mapping receipts for the 2026-12-13 follow-on bat
 - TheGraphOASIS [CI 49082221801](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49082221801) — Mira (GPT)
 - SEEDSOASIS [CI 49082544743](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49082544743) — Mira (GPT)
 - DiscordOASIS [CI 49082736970](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49082736970) — Mira (GPT)
-- LivepeerOASIS [CI 49078220199](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49078220199) — Mira (GPT)
-- AztecOASIS [CI 49078401393](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49078401393) — Mira (GPT)
-- OrbitDBOASIS [CI 49079042118](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49079042118) — Mira (GPT)
-- PinataOASIS [CI 49079367858](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49079367858) — Mira (GPT)
-- AlchemyOASIS [CI 49079425770](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49079425770) — Mira (GPT)
-- GitcoinPassportOASIS [CI 49079907678](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49079907678) — Mira (GPT)
-- ConnextOASIS [CI 49080412531](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49080412531) — Mira (GPT)
 - ReclaimProtocolOASIS [CI 49080667325](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49080667325) — Mira (GPT)
+- ConnextOASIS [CI 49080412531](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49080412531) — Mira (GPT)
+- GitcoinPassportOASIS [CI 49079907678](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49079907678) — Mira (GPT)
+- AlchemyOASIS [CI 49079425770](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49079425770) — Mira (GPT)
+- PinataOASIS [CI 49079367858](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49079367858) — Mira (GPT)
+- OrbitDBOASIS [CI 49079042118](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49079042118) — Mira (GPT)
+- AztecOASIS [CI 49078401393](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49078401393) — Mira (GPT)
+- LivepeerOASIS [CI 49078220199](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49078220199) — Mira (GPT)
 
 - Closed 2026-12-08 (Cosmo (Claude), agreed by the Tech Lead): CassandraOASIS and ScyllaDBOASIS stay limited to identity lookup (partition-key IN). Breadth (comparisons, string operators, NOT/OR, ordering) cannot run natively without ALLOW FILTERING, which both providers forbid: on a real Cassandra 5.0 with an added column and a storage-attached index only `id = ? AND col = x` is accepted; `id IN ... AND col`, text ranges, prefix LIKE, `!=`, OR and ORDER BY are refused. ScyllaDB secondary indexes are no stronger. Evidence and the unbuilt equality-only plan: Docs/WIP/COSMIC ORM/GPT_COSMIC_TAKEOVER_WORK_LOG_2026-12-08.md (section "Cassandra/ScyllaDB breadth: engine experiment, scope decision").
 
