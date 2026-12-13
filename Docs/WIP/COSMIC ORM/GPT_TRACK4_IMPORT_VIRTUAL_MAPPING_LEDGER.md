@@ -8,7 +8,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | Caller-supplied native import registration on audited Development baseline | 63/240 | `NativeImportReaders.SupportedTypes` mapped to project names |
 | LocalFile and Litestream provider integration checks | 3/3 | Real JSON and SQLite files, zero skipped |
 | Audited virtual query source coverage in the verified batch | 169/240 | Direct or derived query interfaces and audited inherited adapters. |
-| Caller-supplied native import registrations | 169/240 | Includes Algolia, XMTP and Reservoir, with live acceptance open. |
+| Caller-supplied native import registrations | 170/240 | Includes Algolia, XMTP, Reservoir and Miden, with live acceptance open. |
 | Cited exclusions | 14/240 | Two Holochain platform wrappers, two Edge runtime components, a provider template, an inference runtime, two map renderers and the retired Defender, Ready Player Me and Niantic Unity Maps APIs, plus the retired Galadriel L1 and Zapper REST providers and the shared Web3Core EVM client. |
 | Provider-level real-engine checks in these batches | 52/240 | Passing CI receipts at the provider scope below. Earlier receipts are recorded separately below. |
 | Earlier paired engine receipts reconciled | 34/240 | Named engine fixture coverage linked below. |
@@ -293,7 +293,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | MatrixOASIS | Yes | Declared | Mira (GPT) |
 | MeilisearchOASIS | Yes | Declared | Mira (GPT) |
 | MemcachedOASIS | Yes | Declared | Mira (GPT) |
-| MidenOASIS | Open | Open | Mira (GPT) |
+| MidenOASIS | Live public testnet CI pending | Live projection pending | Mira (GPT) |
 | MilvusOASIS | Yes | Declared | Mira (GPT) |
 | MinIOOASIS | Yes | Inherited | Mira (GPT) |
 | MonadOASIS | Verified batch | Verified batch | Mira (GPT) |

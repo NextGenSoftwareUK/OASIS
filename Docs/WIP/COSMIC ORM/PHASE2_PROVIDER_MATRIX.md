@@ -326,7 +326,7 @@ The [Track 4 ledger](GPT_TRACK4_IMPORT_VIRTUAL_MAPPING_LEDGER.md) accounts for 2
 
 | Track 4 measure | Done/total |
 | --- | --- |
-| Caller-supplied native import registry | 169/240 |
+| Caller-supplied native import registry | 170/240 |
 | Audited virtual query source coverage | 169/240 |
 | Providers with scoped engine evidence recorded | 151/240 |
 | Cited scope exclusions | 14/240 |
@@ -337,7 +337,7 @@ GaladrielOASIS retains its historical roster row. David approved removal of its 
 
 ZapperOASIS retains its historical roster row. OASIS removed the retired REST adapter in the same approved PR. [Official Zapper v2 balance sunset announcement](https://medium.com/zapper-protocol/zapper-api-update-new-improved-endpoints-for-nfts-balances-d77372c6d264) — Mira (GPT)
 
-Algolia, XMTP and Reservoir are registered and await live qualification. The ledger distinguishes real engine and protocol fixtures from hosted acceptance. It records the tested providers, CI runs, and open scope.
+Algolia, XMTP, Reservoir and Miden are registered and await live qualification. The ledger distinguishes real engine and protocol fixtures from hosted acceptance. It records the tested providers, CI runs, and open scope.
 
 Live native import and virtual mapping receipts for the 2026-12-13 follow-on batch — Mira (GPT)
 
