@@ -53,7 +53,7 @@ public class PinotCqlBreadthNativeTests
             await Set(Query().Where(h => h.Name.EndsWith("n%", StringComparison.Ordinal)), "Dam_son%");
             await Set(Query().Where(h => !(h.Name == "Apple" || h.Name == "Banana")), "Dam_son%", "apple");
             await Set(Query().Where(h => CosmicQueryMetadata.Value<string>(h, "tag") == "t1"), "Banana");
-            await Set(Query().Where(h => CosmicQueryMetadata.Value<string>(h, "n10") == "tenth"), "Banana");
+            await Set(Query().Where(h => CosmicQueryMetadata.Value<string>(h, "n10") == "tenth"), "Apple");
             var first = ids[0];
             await Set(Query().Where(h => h.Id != first), "Banana", "Dam_son%", "apple");
             // Number-like and boolean-like metadata strings cannot be told from JSON numbers and booleans: refused, never guessed.
