@@ -36,7 +36,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS
             var result = new OASISResult<IReadOnlyList<NativeDataSource>>();
             try
             {
-                await using var lease = await NativeLease.OpenAsync(connection, cancellationToken).ConfigureAwait(false);
+                await using var lease = await NativeLease.OpenAsync(this, connection, cancellationToken).ConfigureAwait(false);
                 var tables = await lease.TablesAsync(cancellationToken).ConfigureAwait(false);
                 result.Result = tables.Where(table => table.HasPrimaryKey)
                     .Select(table => new NativeDataSource(table.Name, "table", table.EstimatedRows)).ToList();
@@ -58,7 +58,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS
             try
             {
                 if (pageSize < 1) throw new ArgumentException("Page size must be at least 1.");
-                await using var lease = await NativeLease.OpenAsync(connection, cancellationToken).ConfigureAwait(false);
+                await using var lease = await NativeLease.OpenAsync(this, connection, cancellationToken).ConfigureAwait(false);
                 var table = (await lease.TablesAsync(cancellationToken).ConfigureAwait(false)).FirstOrDefault(item => item.Name == sourceName)
                     ?? throw new ArgumentException($"'{sourceName}' is not an importable table in schema '{lease.Target.Schema}'.");
                 if (!table.HasPrimaryKey)
@@ -173,20 +173,26 @@ namespace NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS
             }
         }
 
+        protected virtual NpgsqlDataSource? CreateNativeDataSource(NpgsqlConnectionStringBuilder settings) => null;
+
         private sealed class NativeLease : IAsyncDisposable
         {
             private readonly NpgsqlConnection _connection;
             private readonly NpgsqlTransaction _transaction;
+            private readonly NpgsqlDataSource? _dataSource;
             public NativeTarget Target { get; }
 
-            private NativeLease(NpgsqlConnection connection, NpgsqlTransaction transaction, NativeTarget target)
+            private NativeLease(NpgsqlConnection connection, NpgsqlTransaction transaction, NativeTarget target,
+                NpgsqlDataSource? dataSource)
             {
                 _connection = connection;
                 _transaction = transaction;
+                _dataSource = dataSource;
                 Target = target;
             }
 
-            public static async Task<NativeLease> OpenAsync(NativeConnection? supplied, CancellationToken cancellationToken)
+            public static async Task<NativeLease> OpenAsync(PostgreSQLOASIS reader, NativeConnection? supplied,
+                CancellationToken cancellationToken)
             {
                 if (supplied == null)
                     throw new NativeConnectionRefusedException("PostgreSQL native import has no configured store: send a connection.");
@@ -209,12 +215,13 @@ namespace NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS
                     Timeout = (int)Math.Ceiling(NativeImportOptions.ConnectTimeout.TotalSeconds),
                     CommandTimeout = (int)Math.Ceiling(NativeImportOptions.ReadTimeout.TotalSeconds)
                 };
-                var connection = new NpgsqlConnection(settings.ConnectionString);
+                var dataSource = reader.CreateNativeDataSource(settings);
+                var connection = dataSource?.CreateConnection() ?? new NpgsqlConnection(settings.ConnectionString);
                 try
                 {
                     await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
                     var transaction = await connection.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken).ConfigureAwait(false);
-                    var lease = new NativeLease(connection, transaction, target);
+                    var lease = new NativeLease(connection, transaction, target, dataSource);
                     // Fixed text formats keep keys identical from one import to the next, whatever the server's defaults are.
                     await using var session = lease.Command(
                         "SET TRANSACTION READ ONLY; SET LOCAL TimeZone = 'UTC'; SET LOCAL DateStyle = 'ISO'; SET LOCAL IntervalStyle = 'iso_8601'; " +
@@ -224,7 +231,8 @@ namespace NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS
                 }
                 catch
                 {
-                    await connection.DisposeAsync().ConfigureAwait(false);
+                    try { await connection.DisposeAsync().ConfigureAwait(false); }
+                    finally { if (dataSource != null) await dataSource.DisposeAsync().ConfigureAwait(false); }
                     throw;
                 }
             }
@@ -272,7 +280,11 @@ namespace NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS
             public async ValueTask DisposeAsync()
             {
                 try { await _transaction.DisposeAsync().ConfigureAwait(false); }
-                finally { await _connection.DisposeAsync().ConfigureAwait(false); }
+                finally
+                {
+                    try { await _connection.DisposeAsync().ConfigureAwait(false); }
+                    finally { if (_dataSource != null) await _dataSource.DisposeAsync().ConfigureAwait(false); }
+                }
             }
         }
     }

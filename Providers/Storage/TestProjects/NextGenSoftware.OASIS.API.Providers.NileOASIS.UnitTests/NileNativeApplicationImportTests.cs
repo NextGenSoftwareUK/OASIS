@@ -2,7 +2,6 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Objects.NativeData;
 using NextGenSoftware.OASIS.API.Core.Queries;
-using Npgsql;
 
 namespace NextGenSoftware.OASIS.API.Providers.NileOASIS.UnitTests;
 
@@ -18,25 +17,12 @@ public sealed class NileNativeApplicationImportTests
         const string password = "password";
         var portText = Environment.GetEnvironmentVariable("OASIS_NILE_TRACK4_PORT");
         Assert.IsTrue(int.TryParse(portText, out var port) && port is > 1023 and <= 65535, "The owned Nile container must supply its published port.");
-        var setup = new NpgsqlConnectionStringBuilder
-        {
-            Host = "127.0.0.1", Port = port, Database = "test", Username = user,
-            Password = password, SslMode = SslMode.Disable, Pooling = false
-        };
         Assert.AreEqual("1", Environment.GetEnvironmentVariable("OASIS_NILE_TRACK4_IMPORT"),
             "Run against the owned official Nile fixture supplied by CI.");
-        await using var writer = new NpgsqlConnection(setup.ConnectionString);
-        await writer.OpenAsync();
-        await ExecuteAsync(writer, "CREATE TABLE track4_customers (id bigint PRIMARY KEY, region text, payload text)");
         var previous = NativeConnectionGuard.AllowPrivateOverride;
         NativeConnectionGuard.AllowPrivateOverride = true;
         try
         {
-            await ExecuteAsync(writer, """
-                INSERT INTO track4_customers VALUES
-                    (1, 'east', 'excluded-by-id'), (2, 'west', 'excluded-by-region'),
-                    (10, 'east', 'first-match'), (11, 'east', 'second-match')
-                """);
             INativeDataQueryProvider reader = new NileOASIS("Host=reader.invalid");
             Assert.AreEqual(ProviderType.NileOASIS, reader.NativeDataProviderType);
             var settings = new NativeConnection
@@ -71,13 +57,6 @@ public sealed class NileNativeApplicationImportTests
         finally
         {
             NativeConnectionGuard.AllowPrivateOverride = previous;
-            await ExecuteAsync(writer, "DROP TABLE track4_customers");
         }
-    }
-
-    private static async Task ExecuteAsync(NpgsqlConnection connection, string sql)
-    {
-        await using var command = new NpgsqlCommand(sql, connection);
-        await command.ExecuteNonQueryAsync();
     }
 }

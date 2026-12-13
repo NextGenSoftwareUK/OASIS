@@ -84,6 +84,12 @@ jobs:
             [[ "$attempt" != 60 ]]
             sleep 2
           done
+          docker exec -i -e PGPASSWORD=password "$container" psql -h 127.0.0.1 \
+            -U 00000000-0000-0000-0000-000000000000 -d test -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE TABLE track4_customers (id bigint PRIMARY KEY, region text, payload text);
+          INSERT INTO track4_customers VALUES (1, 'east', 'excluded-by-id'), (2, 'west', 'excluded-by-region'),
+              (10, 'east', 'first-match'), (11, 'east', 'second-match');
+          SQL
           OASIS_NILE_TRACK4_IMPORT=1 OASIS_NILE_TRACK4_PORT="$port" dotnet test \
             Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.NileOASIS.UnitTests \
             --filter FullyQualifiedName~NileNativeApplicationImportTests --artifacts-path "$fixture/build" \
