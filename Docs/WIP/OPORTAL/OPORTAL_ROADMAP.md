@@ -29,7 +29,7 @@ The Developer Portal is **1154/1160** and Subscription is **61/66**. Their remai
 
 | Surface | Open | Verification needed |
 | --- | ---: | --- |
-| Founder activation | 2 | Activate and resend need an issued activation key and controlled mailbox. [Hosted draft fields](Evidence/OPORTAL_HOSTED_FOUNDER_ACTIVATION_DRAFTS_2026-12-06.md) |
+| Founder activation | 2 | Hosted dev Founders returns HTTP 503 from its Redis-backed configuration. Activate and resend also need fresh and expired keys in a controlled mailbox. [Hosted draft fields](Evidence/OPORTAL_HOSTED_FOUNDER_ACTIVATION_DRAFTS_2026-12-06.md) |
 | AI | 1 | Generate Image after the dev rollout, publication of an approved image unit in the active WEB6 catalogue, and confirmation of provider readiness. [Hosted receipt](Evidence/OPORTAL_HOSTED_WEB6_IMAGE_RECONCILIATION_2026-12-06.md) |
 | Developer Portal | 6 | [Exact GraphQL, repository, release, framework app and mail controls](Evidence/OPORTAL_DEVELOPER_REMAINING_RESOURCE_AUDIT_2026-12-06.md) |
 | HyperDrive | 3 | Read-cache selection, size, and age after the native capability is available |
