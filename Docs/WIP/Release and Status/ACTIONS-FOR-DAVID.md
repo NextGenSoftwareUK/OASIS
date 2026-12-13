@@ -1815,6 +1815,8 @@ Still not enabled: router models such as `openrouter/auto` and per-request fees,
 - The hosted tests also read a small JSON manifest of the seeded IDs, from `COSMIC_INFLUXDB_HOSTED_CQL_SOURCE` and `COSMIC_WEAVIATE_HOSTED_CQL_SOURCE`. Engineering writes that manifest once the sources exist.
 - Never put the tokens in Git or chat.
 
+- 2026-12-13 — Mira (GPT): hosted Weaviate acceptance requires the dedicated read-only source and manifest above. Isolated native and Mongo federation have separate real-engine CI jobs.
+
 ## Promote the cleaned WEB4 sandbox page to the public site
 
 - Open 2026-11-25. The public sandbox at https://web4.oasisomniverse.one/web4-sandbox.html still shows 49 "local demo" steps that tell visitors to run `pwsh -File Scripts/TestHosts/*.ps1` from `C:/Source/OASIS-cosmic`. Visitors cannot run those, and PowerShell is no longer used. Every provider those steps mention now runs live in the hosted CQL Playground.
