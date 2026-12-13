@@ -98,6 +98,70 @@ public sealed class AvatarSearchProjectionTests
         }
     }
 
+    /// <summary>
+    /// The storage provider is shared by every request on the node, so the provider routes of <c>api/avatar/search</c> and
+    /// <c>api/search</c> refuse a non-Wizard who names another provider or asks to switch it globally, before anything is
+    /// switched or searched.
+    /// </summary>
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task ProviderRoutesRefuseANonWizardWhoWouldSwitchTheNodesProvider(bool searchController, bool setGlobally)
+    {
+        var current = StorageReturning(new SearchResults(), ProviderType.MongoDBOASIS);
+        var other = StorageReturning(new SearchResults(), ProviderType.SQLLiteDBOASIS);
+        var dna = new OASISDNA
+        {
+            OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS
+            {
+                HyperDriveMode = HyperDriveModes.Legacy,
+                StorageProviders = new StorageProviderSettings { ProviderMethodCallTimeOutSeconds = 30, LogSwitchingProviders = false }
+            }
+        };
+        // A node of its own with two registered providers; the first is the one every request uses.
+        var node = new ProviderManager(null, dna);
+        Assert.True(node.RegisterProvider(current.Object));
+        Assert.True(node.RegisterProvider(other.Object));
+        Assert.False(node.SetAndActivateCurrentStorageProvider(current.Object).IsError);
+        node.OverrideProviderType = false;
+
+        var instance = typeof(ProviderManager).GetField("_instance", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!;
+        var booted = typeof(Boot).GetProperty(nameof(Boot.IsOASISBooted))!;
+        var previousManager = instance.GetValue(null);
+        var previousBooted = booted.GetValue(null);
+        var previousDna = Boot.OASISDNA;
+        instance.SetValue(null, node);
+        booted.SetValue(null, true);
+        Boot.OASISDNA = dna;
+        try
+        {
+            var context = new DefaultHttpContext();
+            context.Items["Avatar"] = new Avatar { Id = Guid.NewGuid(), Username = "caller", AvatarType = new EnumValue<AvatarType>(AvatarType.User) };
+            var controllerContext = new ControllerContext { HttpContext = context };
+            var body = new SearchParams { SearchOnlyForCurrentAvatar = false };
+
+            var result = searchController
+                ? await new SearchController { ControllerContext = controllerContext }.Get(body, ProviderType.SQLLiteDBOASIS, setGlobally)
+                : (await new AvatarProfileController(null!, null!, null!) { ControllerContext = controllerContext }
+                    .SearchAvatar(body, ProviderType.SQLLiteDBOASIS, setGlobally)).Result;
+
+            Assert.True(result.IsError);
+            Assert.Equal("NODE_ROUTING_FORBIDDEN", result.ErrorCode);
+            Assert.Same(current.Object, node.CurrentStorageProvider);
+            Assert.Null(node.DefaultGlobalStorageProvider);
+            Assert.False(node.OverrideProviderType);
+            Assert.DoesNotContain(current.Invocations.Concat(other.Invocations), call => call.Method.Name is "Search" or "SearchAsync");
+        }
+        finally
+        {
+            instance.SetValue(null, previousManager);
+            booted.SetValue(null, previousBooted);
+            Boot.OASISDNA = previousDna;
+        }
+    }
+
     private static JsonSerializerOptions WireOptions()
     {
         // The same options Startup gives MVC, so the assertion is on what clients receive.
@@ -113,14 +177,14 @@ public sealed class AvatarSearchProjectionTests
         return options;
     }
 
-    private static Mock<IOASISStorageProvider> StorageReturning(SearchResults stored)
+    private static Mock<IOASISStorageProvider> StorageReturning(SearchResults stored, ProviderType type = ProviderType.SQLLiteDBOASIS)
     {
         // A storage substitute standing in for the database; the controller, search boundary and managers are the shipping ones.
         var provider = new Mock<IOASISStorageProvider>();
         provider.SetupAllProperties();
-        provider.Object.ProviderType = new EnumValue<ProviderType>(ProviderType.SQLLiteDBOASIS);
+        provider.Object.ProviderType = new EnumValue<ProviderType>(type);
         provider.Object.ProviderCategory = new EnumValue<ProviderCategory>(ProviderCategory.Storage);
-        provider.Object.ProviderName = "avatar-search-fixture";
+        provider.Object.ProviderName = "avatar-search-fixture-" + type;
         provider.Object.IsProviderActivated = true;
         provider.Setup(p => p.ActivateProvider()).Returns(new OASISResult<bool>(true));
         provider.Setup(p => p.ActivateProviderAsync()).ReturnsAsync(new OASISResult<bool>(true));
