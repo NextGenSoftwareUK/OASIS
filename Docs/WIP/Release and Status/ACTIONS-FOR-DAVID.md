@@ -2012,6 +2012,8 @@ Sources: [Mapbox access tokens](https://docs.mapbox.com/help/getting-started/acc
 
 - 2026-12-13 — Mira (GPT) needs the approved `MORALIS_API_KEY` with Ethereum Data API read access for the exact native transaction CI. Moralis rejected the documentation’s sample key with HTTP 401. [Moralis transaction authentication](https://docs.moralis.com/data-api/evm/blockchain/transaction-by-hash-decoded)
 
+- 2026-12-13 — Mira (GPT) needs two approved EVM stream IDs in protected `MORALIS_STREAMS_TRACK4_IDS` and Streams read scope on `MORALIS_API_KEY`. The Track 4 acceptance test reads stream configuration metadata through the official GET endpoint. [Moralis stream read API](https://moralis.readme.io/reference/getstream)
+
 **Owner action for David.** Identify the approved test projects and arrange their credentials through protected CI settings. Use fixed teaching records and reader scopes supported by each provider. Sandy (GPT)
 
 - Moralis Data API returned HTTP 401 for a public Ethereum block request without a key. Provide a test project key authorized for the bounded data catalogue. Sandy (GPT) [Moralis API setup](https://api-help.moralis.io/en/articles/19140-getting-started-with-moralis-api).
