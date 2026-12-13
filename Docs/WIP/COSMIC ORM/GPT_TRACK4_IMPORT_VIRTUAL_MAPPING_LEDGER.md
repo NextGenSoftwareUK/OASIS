@@ -383,7 +383,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | TemporalOASIS | Verified batch | Verified batch | Mira (GPT) |
 | TenderlyOASIS | Open | Open | Mira (GPT) |
 | TheGraphOASIS | Open | Open | Mira (GPT) |
-| TheSandboxOASIS | Open | Open | Mira (GPT) |
+| TheSandboxOASIS | Live CI pending | Live CI pending | Mira (GPT) |
 | ThreeFoldOASIS | Open | Open | Mira (GPT) |
 | TigrisOASIS | Yes | Declared | Mira (GPT) |
 | TimescaleDBOASIS | Yes | Inherited | Mira (GPT) |
