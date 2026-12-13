@@ -7,7 +7,7 @@ using NextGenSoftware.OASIS.API.Core.Objects.NativeData;
 namespace NextGenSoftware.OASIS.API.Providers.SelfProtocolOASIS.UnitTests;
 
 [TestClass]
-public sealed class SelfNativeRegistryTests
+public sealed class SelfNativeRegistryImportTests
 {
     [TestMethod, TestCategory("RequiresSetting")]
     public async Task ImportsReviewedCeloRegistryRootsAndProjectsPinnedBlockIdentity()
