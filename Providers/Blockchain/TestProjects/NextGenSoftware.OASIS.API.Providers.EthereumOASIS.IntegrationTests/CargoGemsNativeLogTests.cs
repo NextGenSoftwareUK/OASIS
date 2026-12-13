@@ -18,7 +18,7 @@ public class CargoGemsNativeLogTests
         const string sender = "0xed0bd2cea114716a31555626173294715dab3b41";
         var connection = new NativeConnection
         {
-            ["rpcUrl"] = "https://docs-demo.quiknode.pro/",
+            ["rpcUrl"] = "https://1.rpc.thirdweb.com/",
             ["chainId"] = "1",
             ["contract"] = contract,
             ["fromBlock"] = "24031164",

@@ -475,3 +475,5 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 - 2026-12-13 — Mira (GPT) registered exact Ethereum transaction reads through GoldRush. Real-engine CI requires the protected Foundational API key in ACTIONS-FOR-DAVID.md. [GoldRush transactions](https://goldrush.dev/guides/comparing-covalent-s-transactions-api-to-rpc-providers/)
 
 - 2026-12-13 — Mira (GPT) registered Dune’s existing execution result API for native paging and scoped virtual projection. The live fixture needs a protected Read key and completed execution ID. [Dune execution result API](https://docs.dune.com/api-reference/executions/endpoint/get-execution-result)
+
+- 2026-12-13 — Mira (GPT) recorded Cargo Gems CI [CI 49092038881](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49092038881). Discovery and the first page passed, and the second live RPC read failed. The fixture now uses the working thirdweb Ethereum archive for the same contract, block, two logs and projection assertions.
