@@ -324,13 +324,13 @@ Order: providers that run locally first (DuckDB, LocalFile and S3 through MinIO 
 
 | Provider | Caller-supplied native import | General virtual mapping |
 | --- | --- | --- |
-| CargoOASIS | Finalized Cargo Gems transfers registered, CI pending | Transfer projection implemented, CI pending |
+| CargoOASIS | Finalized Cargo Gems transfers passed [CI 49095327916](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49095327916) | Exact typed transfer projection passed |
 | AnkrOASIS | Finalized public Celo blocks, [CI 49092038897](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49092038897) | Exact Celo block projection passed |
 | CovalentOASIS | Exact Ethereum transactions registered, protected GoldRush fixture pending | Typed transaction projection implemented, live CI pending |
 | DuneAnalyticsOASIS | Immutable execution rows registered, protected fixture pending | Exact scoped column projection implemented, CI pending |
 | LoomOASIS | Caller-selected public oEmbed video metadata, [CI 49094511838](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49094511838) | Exact title and dimensions projection passed |
 
-The [Track 4 ledger](GPT_TRACK4_IMPORT_VIRTUAL_MAPPING_LEDGER.md) accounts for 240/240 master-list provider projects. The source scan above records its own 248-project baseline.
+The [Track 4 ledger](GPT_TRACK4_IMPORT_VIRTUAL_MAPPING_LEDGER.md) accounts for 240/240 master-list provider projects. The direct-interface scan above covers 240 current projects. The historical baseline covered 248 projects.
 
 | Track 4 measure | Done/total |
 | --- | --- |
