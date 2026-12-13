@@ -28,7 +28,7 @@ namespace NextGenSoftware.OASIS.API.Providers.SubqueryOASIS;
 public sealed class SubqueryDictionaryBlockQuerySource : KeyValueStorageProviderBase,
     ICosmicQueryStorageProvider, ICosmicReadOnlyQueryActivation, IDisposable
 {
-    private const string Source = "subquery/arbitrum/transfer-block";
+    internal const string Source = "subquery/arbitrum/transfer-block";
     public const string ReportedGenesis = "0x7ee576b35482195fc49205cec9af72ce14f003b9ae69f6ba0faef4514be8b442";
     public const string TransferTopic = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
     private readonly DictionaryBackend backend;
@@ -80,9 +80,9 @@ public sealed class SubqueryDictionaryBlockQuerySource : KeyValueStorageProvider
 
     public void Dispose() { IsProviderActivated = false; backend.Dispose(); }
 
-    private sealed class DictionaryBackend : IKeyValueBackend, IDisposable
+    internal sealed class DictionaryBackend : IKeyValueBackend, IDisposable
     {
-        private static readonly Uri Endpoint = new("https://dict-tyk.subquery.network/query/arbitrum");
+        internal static readonly Uri Endpoint = new("https://dict-tyk.subquery.network/query/arbitrum");
         private readonly Guid owner;
         private readonly Dictionary<Guid, long> heights;
         private readonly HttpClient client;
@@ -97,19 +97,37 @@ public sealed class SubqueryDictionaryBlockQuerySource : KeyValueStorageProvider
             heights = selected.ToDictionary(height => LogicalId(owner, height));
             this.owner = owner;
             Probe = LogicalId(owner, selected[0]);
-            if (handler is null)
-            {
-                var transport = (SocketsHttpHandler)NativeConnectionGuard.CreateGuardedHttpHandler();
-                transport.AllowAutoRedirect = false; transport.UseCookies = false; transport.UseProxy = NativeConnectionGuard.AllowPrivate;
-                handler = transport;
-            }
-            client = new HttpClient(handler);
+            client = CreateReadClient(handler);
         }
 
         public async Task<string> ReadAsync(Guid id, CancellationToken token)
         {
             if (!heights.TryGetValue(id, out var height))
                 throw new InvalidDataException("The ID is outside the configured dictionary catalogue.");
+            var record = await ReadNativeMatchAsync(client, height, token);
+            if (record is null) return null!;
+            var key = record.NativeKey;
+            var mapped = NativeRecordHolonMapper.CreateHolon(owner, PType.SubqueryOASIS, record, NativeDataMapping.ForSource(Source));
+            if (mapped.IsError) throw new InvalidDataException(mapped.ErrorCode);
+            var row = mapped.Result;
+            row.CreatedByAvatarId = owner; row.IsPublic = true; row.IsActive = true; row.Children = Array.Empty<IHolon>();
+            row.ProviderUniqueStorageKey[PType.SubqueryOASIS] = key;
+            return StoredRecordJson.Serialize<IHolon>(row);
+        }
+
+        internal static HttpClient CreateReadClient(HttpMessageHandler? handler = null)
+        {
+            if (handler is null)
+            {
+                var transport = (SocketsHttpHandler)NativeConnectionGuard.CreateGuardedHttpHandler();
+                transport.AllowAutoRedirect = false; transport.UseCookies = false; transport.UseProxy = NativeConnectionGuard.AllowPrivate;
+                handler = transport;
+            }
+            return new HttpClient(handler);
+        }
+
+        internal static async Task<NativeRecord?> ReadNativeMatchAsync(HttpClient client, long height, CancellationToken token)
+        {
             var key = height.ToString(CultureInfo.InvariantCulture);
             var end = checked(height + 1).ToString(CultureInfo.InvariantCulture);
             // The pinned V1 SDK uses quoted decimal range boundaries and the
@@ -142,10 +160,10 @@ public sealed class SubqueryDictionaryBlockQuerySource : KeyValueStorageProvider
             var nodes = Object(data.GetProperty("evmLogs")).GetProperty("nodes");
             if (nodes.ValueKind != JsonValueKind.Array || nodes.GetArrayLength() > 1)
                 throw new InvalidDataException("The exact one-height query exceeded its bound.");
-            if (nodes.GetArrayLength() == 0) return null!;
+            if (nodes.GetArrayLength() == 0) return null;
             if (Object(nodes[0]).GetProperty("blockHeight").GetString() != key)
                 throw new InvalidDataException("Dictionary match differs from the selected height.");
-            var record = new NativeRecord(Source, key, new Dictionary<string, object>
+            return new NativeRecord(Source, key, new Dictionary<string, object>
             {
                 ["name"] = "SubQuery Transfer-topic block " + key,
                 ["SubqueryBlockHeight"] = key,
@@ -155,12 +173,6 @@ public sealed class SubqueryDictionaryBlockQuerySource : KeyValueStorageProvider
                 // of this historical match.
                 ["SubqueryReportedGenesisHash"] = ReportedGenesis
             });
-            var mapped = NativeRecordHolonMapper.CreateHolon(owner, PType.SubqueryOASIS, record, NativeDataMapping.ForSource(Source));
-            if (mapped.IsError) throw new InvalidDataException(mapped.ErrorCode);
-            var row = mapped.Result;
-            row.CreatedByAvatarId = owner; row.IsPublic = true; row.IsActive = true; row.Children = Array.Empty<IHolon>();
-            row.ProviderUniqueStorageKey[PType.SubqueryOASIS] = key;
-            return StoredRecordJson.Serialize<IHolon>(row);
         }
 
         private static JsonElement Object(JsonElement value)
