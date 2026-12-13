@@ -102,6 +102,7 @@
     <ProjectReference Include="../../Providers/Network/NextGenSoftware.OASIS.API.Providers.CovalentOASIS/NextGenSoftware.OASIS.API.Providers.CovalentOASIS.csproj" />
     <ProjectReference Include="../../Providers/Network/NextGenSoftware.OASIS.API.Providers.DuneAnalyticsOASIS/NextGenSoftware.OASIS.API.Providers.DuneAnalyticsOASIS.csproj" />
     <ProjectReference Include="../../Providers/Social/NextGenSoftware.OASIS.API.Providers.LoomOASIS/NextGenSoftware.OASIS.API.Providers.LoomOASIS.csproj" />
+    <ProjectReference Include="../../Providers/Maps/NextGenSoftware.OASIS.API.Providers.WRLD3DOASIS/NextGenSoftware.OASIS.API.Providers.WRLD3DOASIS.csproj" />
     <ProjectReference Include="../../Providers/Network/NextGenSoftware.OASIS.API.Providers.GitcoinPassportOASIS/NextGenSoftware.OASIS.API.Providers.GitcoinPassportOASIS.csproj" />
     <ProjectReference Include="../../Providers/Other/NextGenSoftware.OASIS.API.Providers.OrbitDBOASIS/NextGenSoftware.OASIS.API.Providers.OrbitDBOASIS.csproj" />
     <ProjectReference Include="../../Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.AztecOASIS/NextGenSoftware.OASIS.API.Providers.AztecOASIS.csproj" />

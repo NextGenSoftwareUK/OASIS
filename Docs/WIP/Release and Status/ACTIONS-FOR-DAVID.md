@@ -2172,6 +2172,7 @@ Status: decided by David, 24 November 2026; engineering in progress (no further 
 ## WRLD 3D is gone: decide the WRLD3D provider and check the Our World map
 
 - 2026-12-13 — Track 4 needs a maintained first-party indoor-map endpoint and an authorized disposable map with read credentials, or a roster decision. Both documented API hosts returned HTTP 301 to the wrld3d.com home page. [Official indoor-map REST documentation](https://github.com/wrld3d/wrld-indoor-maps-api) and [routing REST documentation](https://github.com/wrld3d/wrld-routing-api). — Mira (GPT)
+- 2026-12-13 — Mira (GPT) registered the native floor export file profile using the published WRLD format. The hosted REST request above still requires the approved indoor map and working endpoint. [WRLD indoor floor format](https://github.com/wrld3d/wrld-indoor-maps-api/blob/master/FORMAT.md#level-geojsons)
 
 - Open 2026-11-25. wrld3d.com no longer serves WRLD: the home page, developer page and wrld.js docs return unrelated gambling spam, and docs.wrld3d.com redirects there. WRLD rendering used wrld.js and its Unity and mobile SDKs.
 - Done by engineering: WRLD3DOASIS no longer reports success for map operations; each returns false with the reason in `LastError`. The Web4Site homepage no longer loads WRLD's logo from wrld3d.com (Web4Site main 065b4ee).
