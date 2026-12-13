@@ -13,8 +13,8 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | Master provider inventory | 240/240 | Exact provider project name match |
 | Caller-supplied native import registration on audited Development baseline | 63/240 | `NativeImportReaders.SupportedTypes` mapped to project names |
 | LocalFile and Litestream provider integration checks | 3/3 | Real JSON and SQLite files, zero skipped |
-| Caller-supplied general virtual mapping | 211/240 | Registered readers expose `INativeDataQueryProvider`. Live engine results are tracked separately. |
-| Caller-supplied native import registrations | 211/240 | Includes Cargo Gems, GoldRush, Dune, WRLD floor files and Google Maps embedded styles with live acceptance open. |
+| Caller-supplied general virtual mapping | 212/240 | Registered readers expose `INativeDataQueryProvider`. Live engine results are tracked separately. |
+| Caller-supplied native import registrations | 212/240 | Includes Cargo Gems, GoldRush, Dune, WRLD floor files, Google Maps embedded styles and HERE HARP styles with live acceptance open. |
 | Cited exclusions | 17/240 | Two Holochain platform wrappers, two Edge runtime components, a provider template, an inference runtime, two map renderers and the retired Defender, Ready Player Me and Niantic Unity Maps APIs, plus the retired Galadriel L1 and Zapper REST providers and the shared Web3Core EVM client and the Neo4j Aura and Vercel KV compatibility identities, plus the retained PLAN REST adapter. |
 | Earlier paired engine receipts reconciled | 34/240 | Named engine fixture coverage linked below. |
 | Providers with scoped engine evidence recorded | 191/240 | 157 current-batch receipts and 34 earlier paired receipts. |
@@ -267,7 +267,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | GoldskyOASIS | Native hosted GraphQL subgraph entity import, [CI 48965050509](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48965050509) | Scoped virtual mapping passed in the accepted engine run. | Mira (GPT) |
 | GoogleCloudOASIS | Yes | Declared | Mira (GPT) |
 | GoogleMapsOASIS | Embedded style JSON registered with pinned vendor fixtures pending in CI. Live routes and places require a billing-enabled Google test project and restricted API key. [Owner action](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#google-maps-and-here-api-keys-for-the-map-providers) | Embedded style predicates expose ordered rules and typed styler values. Hosted projection awaits the native fixture. | Mira (GPT) |
-| HEREMapsOASIS | Live routing and search require an authorized HERE application key. [Owner action](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#google-maps-and-here-api-keys-for-the-map-providers) | Hosted projection awaits the native fixture. | Mira (GPT) |
+| HEREMapsOASIS | The native HARP definitions reader is registered and awaits CI on a pinned export. Live routing and search require an authorized HERE application key. [Owner action](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#google-maps-and-here-api-keys-for-the-map-providers) | HARP definitions expose typed values and style metadata for predicate and projection reads. | Mira (GPT) |
 | HashgraphOASIS | Native import, [CI 48967073249](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48967073249) | Scoped virtual mapping passed in the accepted engine run. | Mira (GPT) |
 | HoloOASIS | Signed caller-owned public holon reads on the real Holochain conductor, [CI 49093580424](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49093580424) | Exact IDs, scoped paging, typed projection and missing-record failure passed. Hosted credential provisioning remains in ACTIONS-FOR-DAVID.md. | Mira (GPT) |
 | HoloOASIS.Desktop | Excluded: canonical HoloOASIS compatibility wrapper | Excluded: same Holochain conductor data | Mira (GPT) |
@@ -510,3 +510,5 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 - 2026-12-13 — Mira (GPT) passed all four 210-entry native registry tests locally and removed the shared build artifacts for the local WRLD and Mapbox fixture batch.
 - 2026-12-13 — Mira (GPT) added native embedded Google Maps style records. The reader exposes ordered selectors and typed styler values from the supplied file. [Google Maps SDK style JSON](https://developers.google.com/maps/documentation/android-sdk/styling)
 - 2026-12-13 — Mira (GPT) passed the pinned Google Maps file test and both sandbox connection contract tests locally. The test artifacts were removed. GitHub Actions acceptance is pending.
+- 2026-12-13 — Mira (GPT) registered caller-owned HERE HARP definition imports and virtual queries. The vendor Night style export contains 213 definitions. [HERE Style Editor exports](https://docs.here.com/maps-api-for-js/docs/style-editor)
+- 2026-12-13 — Mira (GPT) passed the HERE Night export test and both corresponding sandbox contract tests locally. Its pinned fixture CI result remains pending.
