@@ -7587,7 +7587,7 @@ def main():
             ask_browser = os.environ.get("OASIS_SANDBOX_BROWSER_ASK") == "true"
             if ask_browser:
                 if not sandbox_site or os.environ.get("OASIS_SANDBOX_BROWSER_BALANCING") != "true":
-                    raise RuntimeError("Owned Ask requires the pinned core-store browser candidate")
+                    raise RuntimeError("Owned Ask requires a pinned browser candidate")
                 from owned_sandbox_ask import start_model
                 start_model(docker, marker, network, created)
                 fixture_env["OASIS_WEB6_BASE_URL"] = "http://127.0.0.1:8081"
@@ -7969,7 +7969,10 @@ const limits = () => ({
             core_storage = proof.pop('coreStorage', None)
             native_guid_federation = proof.pop('nativeGuidFederation', None)
             if os.environ.get('OASIS_SANDBOX_BROWSER_NATIVE_GUID_FEDERATION') == 'true':
-                assert native_guid_federation == {'providers': ['LocalFileOASIS', 'ReservoirOASIS'], 'typedCqlCopies': 2, 'sqlCopies': 2}
+                expected_native = {'providers': ['LocalFileOASIS', 'ReservoirOASIS'], 'typedCqlCopies': 2, 'sqlCopies': 2}
+                if ask_browser:
+                    expected_native.update(askCopies=2, web6Digest=os.environ['OASIS_SANDBOX_ASK_WEB6_DIGEST'])
+                assert native_guid_federation == expected_native
             else:
                 assert native_guid_federation is None
             sqlite_readiness_retries = proof.pop('sqliteReadinessRetries')

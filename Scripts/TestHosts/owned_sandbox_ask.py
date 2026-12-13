@@ -2,13 +2,14 @@
 import json
 import os
 from pathlib import Path
+import re
 import tempfile
 import time
 
 _ML_IMAGE = 'ollama/ollama@sha256:2c9595c555fd70a28363489ac03bd5bf9e7c5bdf2890373c3a830ffd7252ce6d'
 _MODEL = 'llama3.2:latest'
 _MODEL_SHA = 'a80c4f17acd55265feec403c7aef86be0c25983ab279d83f3bcd3abbcb5b8b72'
-_WEB6_IMAGE = 'ghcr.io/nextgensoftwareuk/oasis-web6-places-ci@sha256:8dbc6ec430cd1a344b67d9d541f24c848024b98a4d44f09f0fbda53ba4a5a431'
+_WEB6_REPO = 'ghcr.io/nextgensoftwareuk/oasis-web6-places-ci'
 
 
 def start_model(docker, marker, network, created):
@@ -43,7 +44,11 @@ def start_model(docker, marker, network, created):
 
 def start_web6(docker, processes, marker, api, mongo_uri, fixture_env, created):
     web6 = marker+'_sandbox_web6'
-    docker('pull', _WEB6_IMAGE, timeout=240)
+    digest = os.environ.get('OASIS_SANDBOX_ASK_WEB6_DIGEST', '')
+    if not re.fullmatch(r'sha256:[a-f0-9]{64}', digest):
+        raise RuntimeError('The isolated Ask test requires an immutable WEB6 image digest')
+    image = _WEB6_REPO + '@' + digest
+    docker('pull', image, timeout=240)
     web6_env = {
         'OASIS_DNA_JSON': fixture_env['OASIS_DNA_JSON'],
         'PORT': '8081',
@@ -55,14 +60,14 @@ def start_web6(docker, processes, marker, api, mongo_uri, fixture_env, created):
         'SUBSCRIPTION_OUTBOX_MONGO_CONNECTION_STRING': mongo_uri,
         'SUBSCRIPTION_OUTBOX_DATABASE': marker+'_ask_outbox',
         'OLLAMA_BASE_URL': 'http://sandbox-ollama:11434',
-        'OLLAMA_FREE_MODEL': _MODEL,
+        'OLLAMA_FREE_MODEL': _MODEL.split(':', 1)[0],
     }
     directory = processes.enter_context(tempfile.TemporaryDirectory(prefix='oasis-ask-', dir=os.environ['RUNNER_TEMP']))
     envfile = Path(directory)/'web6-environment'
     envfile.touch(mode=0o600)
     envfile.write_text(''.join(k+'='+v+'\n' for k,v in web6_env.items()))
     docker('create', '--name', web6, '--label', 'oasis.startup.owner='+marker, '--label', 'owner=sandy-gpt',
-           '--network', 'container:'+api, '--env-file', str(envfile), _WEB6_IMAGE)
+           '--network', 'container:'+api, '--env-file', str(envfile), image)
     created.append(('container', web6))
     docker('start', web6)
     probe = ('fetch("http://127.0.0.1:8081/v1/health",{signal:AbortSignal.timeout(4000),'

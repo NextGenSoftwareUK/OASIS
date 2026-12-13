@@ -421,19 +421,34 @@ async function run(tls) {
       return executed;
     }
 
-    async function readAskFederation({ page }, record) {
+    async function readAskFederation({ page }, record, providers = allProviders) {
       const endpoint = '/api/data/query-cql/ask';
       await page.locator('[data-tab="ask"]').click();
       await page.locator('#ask-question').fill(
-        'Show all fields for the private record whose ID is ' + record + ' in '
-        + allProviders.join(', ') + '. Keep one copy per provider. Sort by ID and return up to three copies.');
+        'Show all fields for the record whose ID is ' + record + ' in ' + providers.join(', ') +
+        '. Keep one copy per provider and return up to ' + providers.length + ' copies.' +
+        (providers === allProviders ? ' Sort by ID.' : ''));
       const response = page.waitForResponse(reply => reply.url() === origin + endpoint
         && reply.request().method() === 'POST', { timeout: 47000 });
       await page.locator('#ask-generate').click();
       const reply = await response;
       const body = await reply.json().catch(() => null);
-      if (reply.status() !== 200)
-        throw cqlFailure(endpoint, reply.status(), body?.result?.errorCode ?? body?.errorCode);
+      if (reply.status() !== 200) {
+        const error = cqlFailure(endpoint, reply.status(), body?.result?.errorCode ?? body?.errorCode);
+        const message = body?.result?.message ?? body?.message ?? '';
+        const reasons = [
+          ['remaining daily AI token allowance', 'daily token allowance'],
+          ['Free AI drafting is temporarily unavailable', 'free route unavailable'],
+          ['could not confirm usage', 'usage settlement'],
+          ['did not answer in time', 'WEB6 deadline'],
+          ['WEB6 could not be reached', 'WEB6 connectivity'],
+          ['WEB6 returned no CQL statement', 'empty model response'],
+          ['The drafted statement is not valid CQL', 'model produced invalid CQL'],
+        ];
+        const reason = reasons.find(([phrase]) => message.includes(phrase))?.[1];
+        if (reason) error.message += ' (' + reason + ')';
+        throw error;
+      }
       await page.waitForFunction(() => document.querySelector('#ask-preview').disabled === false);
       await page.locator('#ask-preview').click();
       await page.getByText('POST /api/data/query-cql/federation', { exact: true }).waitFor();
@@ -463,7 +478,15 @@ async function run(tls) {
       await page.locator('#cql-request').fill(JSON.stringify(body));
       exact((await queryRows(page, '/api/data/query-cql/federation')).map(copy => copy.selected));
       exact(await readSqlFederation({ page }, record, providers));
-      return { providers, typedCqlCopies: 2, sqlCopies: 2 };
+      const receipt = { providers, typedCqlCopies: 2, sqlCopies: 2 };
+      if (process.env.OASIS_SANDBOX_BROWSER_ASK === 'true') {
+        exact(await readAskFederation({ page }, record, providers));
+        const web6Digest = process.env.OASIS_SANDBOX_ASK_WEB6_DIGEST;
+        assert.match(web6Digest ?? '', /^sha256:[a-f0-9]{64}$/);
+        receipt.askCopies = 2;
+        receipt.web6Digest = web6Digest;
+      }
+      return receipt;
     }
 
     async function verifyVisibleRouting(owner, visitor, prepared = null) {

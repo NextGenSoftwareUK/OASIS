@@ -14,6 +14,9 @@ on:
         description: Run the owned WEB6 inference and three-store Ask browser scenario
         default: false
         type: boolean
+      routing_web6_source:
+        description: Exact commit SHA of the built WEB6 image required for the Ask scenario
+        type: string
       routing_store:
         description: Add this owned native store to the browser routing cohort
         default: none
@@ -114,11 +117,14 @@ jobs:
           ROUTING_SITE_SOURCE: ${{ inputs.routing_site_source }}
           ROUTING_SCENARIO: ${{ inputs.direct_candidate }}
           ROUTING_COPY: ${{ inputs.routing_copy && 'true' || 'false' }}
+          ROUTING_ASK: ${{ inputs.routing_ask && 'true' || 'false' }}
         run: |
           set -euo pipefail
           [[ "$ROUTING_SITE_SOURCE" =~ ^[0-9a-f]{40}$ ]]
           if [[ "$ROUTING_COPY" == true ]]; then
             [[ "$ROUTING_SCENARIO" == localfile-native ]]
+          elif [[ "$ROUTING_SCENARIO" == native-guid-federation ]]; then
+            [[ "$ROUTING_ASK" == true ]]
           else
             [[ "$ROUTING_SCENARIO" == core-stores ]]
           fi
@@ -155,6 +161,17 @@ jobs:
           digest="$(docker buildx imagetools inspect "$image" | awk '$1 == "Digest:" && !seen++ { print $2 }')"
           [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
           printf 'API_DIGEST=%s\n' "$digest" >> "$GITHUB_ENV"
+      - name: Resolve the commit-only WEB6 image for Ask
+        if: inputs.routing_ask
+        env:
+          OWNED_WEB6_SOURCE: ${{ inputs.routing_web6_source }}
+        run: |
+          set -euo pipefail
+          [[ "$OWNED_WEB6_SOURCE" =~ ^[a-f0-9]{40}$ ]]
+          image="ghcr.io/nextgensoftwareuk/oasis-web6-places-ci:$OWNED_WEB6_SOURCE"
+          digest="$(docker buildx imagetools inspect "$image" | awk '$1 == "Digest:" && !seen++ { print $2 }')"
+          [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+          printf 'OASIS_SANDBOX_ASK_WEB6_DIGEST=%s\n' "$digest" >> "$GITHUB_ENV"
       - uses: actions/setup-dotnet@v4
         if: inputs.direct_candidate == 'temporal' || inputs.direct_candidate == 'holo' || inputs.direct_candidate == 'gomap' || inputs.direct_candidate == 'ipfs' || inputs.direct_candidate == 'solid' || inputs.direct_candidate == 'redis-valkey' || inputs.direct_candidate == 'lancedb' || inputs.direct_candidate == 'surrealdb' || inputs.direct_candidate == 'minio' || inputs.direct_candidate == 'scuttlebutt' || inputs.direct_candidate == 'redis-family' || inputs.direct_candidate == 'keydb' || inputs.direct_candidate == 'dragonfly' || inputs.direct_candidate == 'garnet'
         with:
