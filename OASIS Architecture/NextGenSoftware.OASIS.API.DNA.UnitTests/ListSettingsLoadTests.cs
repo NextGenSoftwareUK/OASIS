@@ -36,4 +36,11 @@ public class ListSettingsLoadTests
         var dna = JsonConvert.DeserializeObject<OASISDNA>("{\"OASIS\":{\"UsageVisibility\":{\"DefaultWarningPercents\":[90]}}}");
         Assert.Equal(new[] { 90 }, dna.OASIS.UsageVisibility.DefaultWarningPercents);
     }
+
+    [Fact]
+    public void AConfiguredPushHostListReplacesTheDefaultHosts()
+    {
+        var dna = JsonConvert.DeserializeObject<OASISDNA>("{\"OASIS\":{\"MessagingPush\":{\"AllowedEndpointHostSuffixes\":[\"push.example.org\"]}}}");
+        Assert.Equal(new[] { "push.example.org" }, dna.OASIS.MessagingPush.AllowedEndpointHostSuffixes);
+    }
 }
