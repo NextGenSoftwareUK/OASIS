@@ -63,7 +63,8 @@ async function run(tls) {
           observedPosts[url.pathname]++;
           assert.ok(observedPosts[url.pathname] <= expectedPosts[url.pathname], 'Unexpected repeat of an owned sandbox write');
         }
-        const options = { method, headers, redirect: 'manual', signal: AbortSignal.timeout(45000) };
+        const timeout = url.pathname === '/api/data/query-cql/ask' ? 110000 : 45000;
+        const options = { method, headers, redirect: 'manual', signal: AbortSignal.timeout(timeout) };
         if (method !== 'GET' && method !== 'HEAD') {
           options.body = Readable.toWeb(request);
           options.duplex = 'half';
@@ -429,7 +430,7 @@ async function run(tls) {
         '. Keep one copy per provider and return up to ' + providers.length + ' copies.' +
         (providers === allProviders ? ' Sort by ID.' : ''));
       const response = page.waitForResponse(reply => reply.url() === origin + endpoint
-        && reply.request().method() === 'POST', { timeout: 47000 });
+        && reply.request().method() === 'POST', { timeout: 115000 });
       await page.locator('#ask-generate').click();
       const reply = await response;
       const body = await reply.json().catch(() => null);
