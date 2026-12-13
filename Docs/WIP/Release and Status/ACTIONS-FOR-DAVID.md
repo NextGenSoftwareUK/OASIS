@@ -2565,7 +2565,7 @@ Promote a portal build that includes the existing /avatar alias fix (add32be) to
 
 **Status:** open, waiting on David's decision (5 December 2026).
 
-**Track 4, 13 December 2026.** QuickNode Solana, Onion over Tor and OrbitDB, and Ankr Celo passed their real-engine runs. The signed Holochain and current ZKsync OS tests failed in their engine steps. Keep the existing runner-capacity decision open for remaining fixtures. [CI 49090695264](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49090695264) · [CI 49089324634](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49089324634) · [CI 49092038897](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49092038897) · [CI 49090126155](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49090126155) · [CI 49090656689](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49090656689) — Mira (GPT)
+**Track 4, 13 December 2026.** QuickNode Solana, Onion, Ankr Celo, signed Holochain and current ZKsync OS passed real-engine CI. Provider CI remains queued for later scopes. Keep the existing runner-capacity decision open. [CI 49090695264](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49090695264) · [CI 49089324634](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49089324634) · [CI 49092038897](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49092038897) · [CI 49093580424](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49093580424) · [CI 49093580425](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49093580425) — Mira (GPT)
 
 **Context:** the team stalls while CI jobs queue for free GitHub-hosted runners (for example harness run 47478478253 sat queued for hours). The GitHub API limit problem is separate and is fixed by the no-polling rule.
 

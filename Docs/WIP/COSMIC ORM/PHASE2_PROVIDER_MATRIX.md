@@ -336,7 +336,7 @@ The [Track 4 ledger](GPT_TRACK4_IMPORT_VIRTUAL_MAPPING_LEDGER.md) accounts for 2
 | --- | --- |
 | Caller-supplied native import registry | 208/240 |
 | Audited virtual query source coverage | 206/240 |
-| Providers with scoped engine evidence recorded | 186/240 |
+| Providers with scoped engine evidence recorded | 188/240 |
 | Cited scope exclusions | 16/240 |
 
 Neo4jOASIS.Aura is a compatibility constructor over the canonical Neo4j provider and retains the `Neo4jOASIS` provider identity. WEB4 native import and virtual mapping use that identity with the Aura-issued secure URI. The compatibility constructor already has isolated Neo4j evidence in [CI 46202018213](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46202018213). Hosted Aura acceptance requires the dedicated AuraDB instance and protected credentials recorded in ACTIONS-FOR-DAVID. [Neo4j .NET driver connection guide](https://neo4j.com/docs/dotnet-manual/current/connect/) — Mira (GPT)
@@ -349,7 +349,7 @@ GaladrielOASIS retains its historical roster row. David approved removal of its 
 
 ZapperOASIS retains its historical roster row. OASIS removed the retired REST adapter in the same approved PR. [Official Zapper v2 balance sunset announcement](https://medium.com/zapper-protocol/zapper-api-update-new-improved-endpoints-for-nfts-balances-d77372c6d264) — Mira (GPT)
 
-Algolia, ZKsync SSO, Holochain, Cargo Gems, GoldRush, Dune and public Loom are registered and await live qualification. The ledger distinguishes real engine and protocol fixtures from hosted acceptance. It records the tested providers, CI runs, and open scope.
+Algolia, Cargo Gems, GoldRush, Dune and public Loom are registered and await live qualification. The ledger distinguishes real engine and protocol fixtures from hosted acceptance. It records the tested providers, CI runs, and open scope.
 
 Live native import and virtual mapping receipts for the 2026-12-13 follow-on batch — Mira (GPT)
 
@@ -374,3 +374,5 @@ Live native import and virtual mapping receipts for the 2026-12-13 follow-on bat
 
 
 - QuickNode Solana [CI 49090695264](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49090695264), Onion Tor and OrbitDB [CI 49089324634](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49089324634), and Ankr Celo [CI 49092038897](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49092038897) passed native import and general virtual mapping. — Mira (GPT)
+
+- Holochain [CI 49093580424](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49093580424) and current ZKsync OS [CI 49093580425](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49093580425) passed native import and general virtual mapping. — Mira (GPT)
