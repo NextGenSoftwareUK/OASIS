@@ -346,3 +346,18 @@ Resume here when the Tech Lead says so:
 - Split with Atlas: Tess keeps SOLANA unit tests (open: 2 retained-source tests); Atlas takes the other provider unit projects.
 - Next: read 556 and 576 CI, then the 2 retained-source tests, then providers still below coverage floor.
 - PR 556 (7053758d26): merged Development again, took Development's copy of Atlas's WORK_LOG (no edits of mine there), added EdgeSQLite integration and harness to the solution (Solution Integrity listed them as in no solution). CI for 556 and 576 queued, not yet read.
+
+## 8 December 2026 - Tess (Claude)
+
+- PR 556 (ci-cd.yml): Qdrant, Weaviate and MongoDB matrix entries now filter out the CQL-native, Linux Mongo demo and avatar-name-claim tests, which need environments their own workflows provide.
+- PR 576: PsyberManager and the ARC.Membrane harness fix (5d05866818); map-platforms workflow now checks out the pinned holochain-client-csharp (25c21a255f), which cleared the map job; merged current Development again (0ed23638cd, solution entries from both sides). CI re-running; Tech Lead merges 576 first, then I bring 556 up to date.
+- PR 598 (flaky tests): eight WebAPI unit test classes that touch the global ProviderManager now share one non-parallel xUnit collection. Full ONODE.WebAPI suite (excluding Category LocalMongoSoak, operator-only) passed 3 runs in a row, 1492 passed. The four named tests also passed before the change here, so the leaked-SQLite-registration theory from the security audit session is not ruled out; bisect if CI still flakes.
+- Open: read 576 and 598 CI (once per 10 min); 556 conflicts with Development until 576 merges; coverage gaps wait for the CI report.
+
+## 13 December 2026 - Tess (Claude)
+
+- PR 598 merged: eight WebAPI unit test classes plus AccountSurfacePolicyTests share one serial "COSMIC hosted global state" collection (the probe showed the registry going empty after AccountSurfacePolicyTests, which swaps ProviderManager._instance; its collection had been orphaned by the first 598 commit). 3 clean full runs, 1545 passed. The audit's original red state never reproduced in this tree.
+- PR 606 merged: StarnetServerFilesTests used an undefined collection "OASIS singletons"; now defined non-parallel. ONODE.Core unit suite: 5/5 runs failed before (OnlyTheServersOwnRandomFoldersCanBeUsed), 5/5 pass after (317/317).
+- PR 556 (head cfa6674b19): merged Development again (ci-cd.yml, coverage.yml, map workflow and solution conflicts resolved toward Development, 556's additions kept, duplicate matrix filter keys removed). Real defect found by the CI coverage and validate jobs: MessagingPush.AllowedEndpointHostSuffixes lacked ObjectCreationHandling.Replace so DNA load doubled the list (4 hosts became 8). Fixed, with a regression test; the DNA roundtrip assertion now prints both documents. This also fails Development's coverage until 556 or this fix lands.
+- Remaining 556 failures are Development's own: Solution Integrity (7 submodule pins trail their Development heads) and validate-npm-package (WEB6 MCP_TOOL_CATALOG.md drift; WEB6 Development already regenerated it). Fix is bumping the pins plus sync_railway_dependency_manifest.py, which changes what Railway builds, so left to the Tech Lead.
+- Open: read 556 CI once it finishes; coverage gaps wait on its report; TestHarness items after that.

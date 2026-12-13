@@ -121,7 +121,7 @@ jobs:
           catalogue="$RUNNER_TEMP/identity-source.json"
           printf '{"sourceOwner":"%s"}' "$(cat /proc/sys/kernel/random/uuid)" > "$catalogue"
           export "COSMIC_${CHAIN^^}_PUBLIC_SOURCE=$catalogue"
-          dotnet test "$PROJECT" -m:2 -nr:false -p:UseSharedCompilation=false --filter "FullyQualifiedName~PublicNativeTests" --results-directory "$RUNNER_TEMP/results" --logger "trx;LogFileName=identity.trx"
+          dotnet test "$PROJECT" -m:2 -nr:false -p:UseSharedCompilation=false -p:RunRequiresSetting=true --filter "FullyQualifiedName~PublicNativeTests" --results-directory "$RUNNER_TEMP/results" --logger "trx;LogFileName=identity.trx"
           python3 - "$RUNNER_TEMP/results/identity.trx" <<'PY'
           import sys, xml.etree.ElementTree as ET
           root = ET.parse(sys.argv[1])

@@ -32,7 +32,7 @@ on:
         required: true
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: public-component-${{ inputs.component }}-${{ inputs.version }}
@@ -42,6 +42,10 @@ jobs:
   mirror:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # The public mirror release is created in this repository with GITHUB_TOKEN; PRIVATE_SUBMODULE_PAT only
+    # reads the private source release.
+    permissions:
+      contents: write
     steps:
       - name: Download selected installer assets from the source release
         id: source
@@ -94,7 +98,7 @@ jobs:
         if: inputs.publish
         shell: bash
         env:
-          GH_TOKEN: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          GH_TOKEN: ${{ github.token }}
           VERSION: ${{ inputs.version }}
           COMPONENT: ${{ inputs.component }}
           TITLE: ${{ steps.source.outputs.title }}
@@ -106,7 +110,7 @@ jobs:
           tag="${COMPONENT//_/-}-v$VERSION"
           previous=$(mktemp -d)
           trap 'rm -rf "$previous"' EXIT
-          if gh release download "$tag" --repo NextGenSoftwareUK/OASIS --dir "$previous" --pattern SHA256SUMS; then
+          if gh release download "$tag" --repo "$GITHUB_REPOSITORY" --dir "$previous" --pattern SHA256SUMS; then
             cmp assets/SHA256SUMS "$previous/SHA256SUMS"
             echo "Verified the existing public mirror has the same checksums."
             exit 0
@@ -121,7 +125,7 @@ jobs:
             done
             printf '\n%s\n\nCompare the selected download against `SHA256SUMS` before installing.\n' "$INSTALL"
           } > release-notes.md
-          gh release create "$tag" assets/* --repo NextGenSoftwareUK/OASIS \
+          gh release create "$tag" assets/* --repo "$GITHUB_REPOSITORY" \
             --latest=false "${args[@]}" \
             --title "$TITLE v$VERSION" \
             --notes-file release-notes.md

@@ -10,7 +10,7 @@ namespace NextGenSoftware.OASIS.API.Providers.LivepeerOASIS;
 
 internal sealed class LivepeerBondingManagerReader : IDisposable
 {
-    private static readonly Uri Endpoint = new("https://arb1.arbitrum.io/rpc");
+    internal static readonly Uri Endpoint = new("https://arb1.arbitrum.io/rpc");
     private const string Contract = "0x35bcf3c30594191d53231e4ff333e8a770453e40";
     private const string Genesis = "0x7ee576b35482195fc49205cec9af72ce14f003b9ae69f6ba0faef4514be8b442";
     internal sealed record Observation(string Address, bool IsActive, string BlockNumber, string BlockHash);

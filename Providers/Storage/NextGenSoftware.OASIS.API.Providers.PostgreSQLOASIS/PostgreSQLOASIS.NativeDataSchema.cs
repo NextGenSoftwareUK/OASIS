@@ -17,7 +17,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS
                 return RefuseSchema("NATIVE_SCHEMA_INVALID", "Select a bounded native PostgreSQL table name.");
             try
             {
-                await using var lease = await NativeLease.OpenAsync(connection, cancellationToken).ConfigureAwait(false);
+                await using var lease = await NativeLease.OpenAsync(this, connection, cancellationToken).ConfigureAwait(false);
                 var table = (await lease.TablesAsync(cancellationToken).ConfigureAwait(false))
                     .FirstOrDefault(candidate => candidate.Name == sourceName && candidate.HasPrimaryKey);
                 if (table == null)
