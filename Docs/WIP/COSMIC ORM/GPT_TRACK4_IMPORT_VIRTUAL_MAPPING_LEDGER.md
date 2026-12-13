@@ -13,8 +13,8 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | Master provider inventory | 240/240 | Exact provider project name match |
 | Caller-supplied native import registration on audited Development baseline | 63/240 | `NativeImportReaders.SupportedTypes` mapped to project names |
 | LocalFile and Litestream provider integration checks | 3/3 | Real JSON and SQLite files, zero skipped |
-| Audited virtual query source coverage in the verified batch | 201/240 | Direct or derived query interfaces and audited inherited adapters. |
-| Caller-supplied native import registrations | 203/240 | Includes Algolia, QuickNode, ZKsync SSO, Onion and Holochain with live acceptance open. |
+| Audited virtual query source coverage in the verified batch | 202/240 | Direct or derived query interfaces and audited inherited adapters. |
+| Caller-supplied native import registrations | 204/240 | Includes Algolia, QuickNode, ZKsync SSO, Onion, Holochain and Cargo Gems with live acceptance open. |
 | Cited exclusions | 15/240 | Two Holochain platform wrappers, two Edge runtime components, a provider template, an inference runtime, two map renderers and the retired Defender, Ready Player Me and Niantic Unity Maps APIs, plus the retired Galadriel L1 and Zapper REST providers and the shared Web3Core EVM client and the Neo4j Aura compatibility constructor. |
 | Earlier paired engine receipts reconciled | 34/240 | Named engine fixture coverage linked below. |
 | Providers with scoped engine evidence recorded | 183/240 | 149 current-batch receipts and 34 earlier paired receipts. |
@@ -184,7 +184,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | AlchemyOASIS | Two Ethereum ERC-721 contracts, [CI 49079425770](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49079425770) | Exact token IDs, scoped cursors and cached metadata field projection passed | Mira (GPT) |
 | AlgoliaOASIS | Registered, live fixture pending | Reader implemented, live fixture pending | Mira (GPT) |
 | AlgorandOASIS | Verified batch | Verified batch | Mira (GPT) |
-| AnkrOASIS | The public Ethereum RPC requires a dedicated Ankr project key. [Owner action](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#ankr-native-web4-cql-access) | Hosted projection awaits the native fixture. | Mira (GPT) |
+| AnkrOASIS | The public Ethereum RPC requires a dedicated Ankr project key. [Owner action](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#ankr-native-web4-cql-access) | Exact transfer projection implemented. Hosted marketplace projection awaits its own fixture. | Mira (GPT) |
 | AppwriteOASIS | Yes | Declared | Mira (GPT) |
 | AptosOASIS | Verified batch | Verified batch | Mira (GPT) |
 | ArangoDBOASIS | Yes | Declared | Mira (GPT) |
@@ -208,7 +208,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | BlockscoutOASIS | Verified batch | Verified batch | Mira (GPT) |
 | BlueSkyOASIS | Yes | Declared | Mira (GPT) |
 | CardanoOASIS | Verified batch | Verified batch | Mira (GPT) |
-| CargoOASIS | The historical marketplace API host has no DNS record. A maintained native catalogue or roster decision is pending. [Owner action](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#cargo-native-nft-catalogue-for-web4-cql) | Hosted projection awaits the native fixture. | Mira (GPT) |
+| CargoOASIS | Original Ethereum Cargo Gems transfers registered. Live CI pending. The historical marketplace API host has no DNS record. A maintained native catalogue or roster decision is pending. [Owner action](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#cargo-native-nft-catalogue-for-web4-cql) | Hosted projection awaits the native fixture. | Mira (GPT) |
 | CassandraOASIS | Yes | Declared | Mira (GPT) |
 | CelestiaOASIS | Verified batch | Verified batch | Mira (GPT) |
 | CeramicOASIS | Owned Ceramic One signed stream, [CI 49083777605](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49083777605) | Bridge restart, exact stream binding, string values and scoped projection passed | Mira (GPT) |
@@ -457,3 +457,5 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 - 2026-12-13 — Mira (GPT) repaired the Security Scan, STAR solution coverage and Qdrant/Weaviate fixture routing failures exposed by [normal Development CI 49078248608](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49078248608). Core and KeyValueStorage restored the patched cryptography dependency. Local solution coverage passed. The dedicated vector and Mongo federation jobs passed in [Qdrant CI 49077678962](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49077678962) and [Weaviate CI 49077678957](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49077678957). Hosted Weaviate remains in the owner action register.
 
 - 2026-12-13 — Mira (GPT) published nine earlier verified provider scopes and the two remaining normal CI fixes in Development `da130e53c9`, with documentation mirrored to master `d5edf21cfd`. The failed normal run `49083489315` identified eight `.gitmodules` branch declarations and SubscriptionLedger.ProtocolTests resolving Microsoft.Bcl.Cryptography 10.0.2. All eight gitlinks matched their live Development refs, and the targeted local restore selected 10.0.16.
+
+- 2026-12-13 — Mira (GPT) registered exact finalized Cargo Gems transfers from the original Ethereum deployment. CI checks exact log IDs, lossless amounts, pagination, field projection, and rejection of another contract. The historical NFT catalogue remains an owner action. [Verified Cargo Gems contract](https://etherscan.io/address/0x30b1efb052205e6ca3c4888c3c50c5b339cc0602#code)
