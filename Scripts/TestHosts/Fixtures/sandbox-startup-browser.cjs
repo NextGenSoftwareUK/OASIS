@@ -410,6 +410,26 @@ async function run(tls) {
       return result.result.rows.map(item => item.selected);
     }
 
+    async function readAskFederation({ page }, record) {
+      const endpoint = '/api/data/query-cql/ask';
+      await page.locator('[data-tab="ask"]').click();
+      await page.locator('#ask-question').fill(
+        'Show all fields for the private record whose ID is ' + record + ' in '
+        + allProviders.join(', ') + '. Keep one copy per provider. Sort by ID and return up to three copies.');
+      const response = page.waitForResponse(reply => reply.url() === origin + endpoint
+        && reply.request().method() === 'POST', { timeout: 47000 });
+      await page.locator('#ask-generate').click();
+      const reply = await response;
+      const body = await reply.json().catch(() => null);
+      if (reply.status() !== 200)
+        throw cqlFailure(endpoint, reply.status(), body?.result?.errorCode ?? body?.errorCode);
+      await page.waitForFunction(() => document.querySelector('#ask-preview').disabled === false);
+      await page.locator('#ask-preview').click();
+      await page.getByText('POST /api/data/query-cql/federation', { exact: true }).waitFor();
+      const rows = await queryRows(page, '/api/data/query-cql/federation');
+      return rows.map(item => item.selected);
+    }
+
     async function verifyVisibleRouting(owner, visitor) {
       const page = owner.page;
       const demoName = title + ' routing';
@@ -518,7 +538,15 @@ async function run(tls) {
           assert.deepEqual(sqlCopies.map(copy => copy.provider).sort(), [...allProviders].sort());
           for (const copy of sqlCopies) exactCopy(copy.row);
           assert.deepEqual(await readSqlFederation(visitor, id), []);
+          let askFederation;
+          if (process.env.OASIS_SANDBOX_BROWSER_ASK === 'true') {
+            const copies = await readAskFederation(owner, id);
+            assert.deepEqual(copies.map(copy => copy.provider).sort(), [...allProviders].sort());
+            for (const copy of copies) exactCopy(copy.row);
+            askFederation = { providers: allProviders, exactCopies: copies.length };
+          }
           coreStorage = { ids, providers: allProviders, native: [3, 2], federation: [9, 6],
+            ...(askFederation ? { askFederation } : {}),
             sqlFederation: { providers: allProviders, exactCopies: sqlCopies.length, foreignRows: 0 },
             replicas: replicaProviders, exactReplicaRows: 3, foreignPrivateRows: 0,
             visibleRouting: await verifyVisibleRouting(owner, visitor) };

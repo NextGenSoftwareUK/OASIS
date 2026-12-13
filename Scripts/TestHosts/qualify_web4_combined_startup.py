@@ -7561,6 +7561,14 @@ def main():
                 for provider in ('KeyDBOASIS', 'DragonflyOASIS', 'GarnetOASIS', 'RedisOASIS', 'ValKeyOASIS') if provider in public_providers
             }
             fixture_env=configuration(root,mongo_uri,marker,o.profile)
+            ask_browser = os.environ.get("OASIS_SANDBOX_BROWSER_ASK") == "true"
+            if ask_browser:
+                if not sandbox_site or os.environ.get("OASIS_SANDBOX_BROWSER_BALANCING") != "true":
+                    raise RuntimeError("Owned Ask requires the pinned core-store browser candidate")
+                from owned_sandbox_ask import start_model
+                start_model(docker, marker, network, created)
+                fixture_env["OASIS_WEB6_BASE_URL"] = "http://127.0.0.1:8081"
+                fixture_env["SUBSCRIPTION_SERVICE_KEY_WEB6"] = secrets.token_hex(32)
             if sandbox_site:
                 configure_sandbox_browser(fixture_env, marker, neo_password)
                 if public_providers:
@@ -7860,8 +7868,12 @@ const limits = () => ({
             browser_env = dict(os.environ, OASIS_STARTUP_API_URL=bridge.url,
                                OASIS_SANDBOX_BROWSER_PUBLIC_PROFILES=json.dumps(browser_profiles))
             browser_env.pop('OASIS_SANDBOX_URBIT_BROWSER_SOURCE', None)
+            if ask_browser:
+                from owned_sandbox_ask import start_web6
+                start_web6(docker, processes, marker, api, mongo_uri, fixture_env, created)
             if urbit_source is None:
-                browser = run_owned_browser(browser_command, browser_env, timeout=150 + 70 * len(public_providers))
+                browser = run_owned_browser(browser_command, browser_env,
+                                            timeout=150 + 70 * len(public_providers) + (90 if ask_browser else 0))
             else:
                 owned_network = urbit_source['network']
                 info = json.loads(docker('network', 'inspect', owned_network).stdout)[0]
