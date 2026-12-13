@@ -203,7 +203,7 @@ namespace NextGenSoftware.OASIS.API.Providers.DecentralandOASIS
                         ["hasClaimedName"] = false, ["hasConnectedWeb3"] = true,
                         ["avatar"] = new JObject
                         {
-                            ["bodyShape"] = "urn:decentraland:off-chain:base-avatars:BaseMale", ["wearables"] = new JArray(),
+                            ["bodyShape"] = "urn:decentraland:off-chain:base-avatars:BaseMale", ["wearables"] = new JArray(), ["emotes"] = new JArray(),
                             ["eyes"] = color, ["hair"] = color, ["skin"] = new JObject { ["color"] = new JObject { ["r"] = 0.8, ["g"] = 0.6, ["b"] = 0.5 } }
                         }
                     })

@@ -489,3 +489,5 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 
 - The real content server came up and answered. Scene test: PASSED against the real access check ("The provided Eth Address does not have access to the following parcel: (0,0)").
 - Profile test: the real server rejected "Avatars must not have snapshots." (current Catalyst generates profile snapshots itself). Removed the snapshot requirement and content files from SaveAvatar; re-dispatching.
+
+- 2026-12-13 Catalyst run 49084068993: snapshots no longer rejected; the real validator now says "Profile must have emotes after ADR 74." Added an `emotes` array to the profile avatar; re-running.
