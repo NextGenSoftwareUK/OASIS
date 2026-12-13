@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Reconcile native HyperDrive demo eligibility against the Track 9 provider inventory | Track 9 WEB4 sandbox | local: Sandy (GPT) | work/sandy-track9-routing-coverage | 2026-12-13T22:45:29.664Z | IN PROGRESS. Match each inventory source to owned routing operations and existing receipts. Sandy (GPT) |
 | Verify real WEB6 Ask execution against owned sandbox records | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9-routing | 2026-12-13 UTC | IN PROGRESS — test the shipping WEB4-to-WEB6 Ask path with an isolated local model, owned stores and an exact result. Sandy (GPT) |
 | Verify exact three-store SQL federation and owner isolation in the WEB4 browser | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9-routing | 2026-12-13 UTC | IN PROGRESS — compare backend SQL federation against exact typed CQL copies for the same owned browser records. Sandy (GPT) |
 | Show request-scoped HyperDrive balanced reads in the WEB4 sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9-balancing | 2026-12-13 UTC | IN PROGRESS — show actual provider decisions for bounded, owned, request-scoped reads; the Track 5 routing engine remains separately owned. Sandy (GPT) |
