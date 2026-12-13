@@ -1095,6 +1095,33 @@
               }
             },
             {
+              "name": "List exact public AWS S3 object metadata",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{bearerToken}}"
+                  }
+                ],
+                "url": "{{web4BaseUrl}}/api/native-data/AWSS3OASIS/sources",
+                "description": "publicObjectKeys is a JSON array with one to eight exact public object keys. Uses S3 HeadObject.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"connection\": {\n    \"publicBucket\": \"noaa-goes19\",\n    \"publicRegion\": \"us-east-1\",\n    \"publicObjectKeys\": \"[\\\"ABI-L2-CMIPF/2025/100/00/OR_ABI-L2-CMIPF-M6C01_G19_s20251000000208_e20251000009516_c20251000009586.nc\\\"]\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
               "name": "List exact public Google Cloud Storage object metadata",
               "request": {
                 "method": "POST",
