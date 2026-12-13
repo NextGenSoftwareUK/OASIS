@@ -371,7 +371,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | StoryProtocolOASIS | Verified batch | Verified batch | Mira (GPT) |
 | SubqueryOASIS | Open | Open | Mira (GPT) |
 | SuiOASIS | Verified batch | Verified batch | Mira (GPT) |
-| SuiZkLoginOASIS | Live CI pending | Live CI pending | Mira (GPT) |
+| SuiZkLoginOASIS | [Live CI 49070769755](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49070769755) | Mainnet authenticator issuer summaries, scoped paging and virtual field projection | Mira (GPT) |
 | SupabaseOASIS | Yes | Declared | Mira (GPT) |
 | SurrealDBOASIS | Yes | Declared | Mira (GPT) |
 | SynapseOASIS | Verified batch | Verified batch | Mira (GPT) |
@@ -397,7 +397,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | WakuOASIS | Yes | Declared | Mira (GPT) |
 | WeaviateOASIS | Yes | Declared | Mira (GPT) |
 | Web3CoreOASIS | Open | Open | Mira (GPT) |
-| WorldIDOASIS | Live CI pending | Live CI pending | Mira (GPT) |
+| WorldIDOASIS | [Live CI 49070769730](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49070769730) | Finalized World Chain protocols, scoped paging and virtual field projection | Mira (GPT) |
 | WormholeOASIS | Verified batch | Verified batch | Mira (GPT) |
 | XMTPOASIS | Open | Open | Mira (GPT) |
 | XRPLOASIS | Verified batch | Verified batch | Mira (GPT) |
