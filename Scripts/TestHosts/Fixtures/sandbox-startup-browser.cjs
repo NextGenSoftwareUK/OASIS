@@ -432,7 +432,15 @@ async function run(tls) {
           await page.locator('#fo-faults').getByText('All providers online', { exact: true }).waitFor();
         }
       }
-      return { storedCopies: allProviders, failoverSources, visitorFaultsIsolated: true };
+      let balancedReads;
+      if (process.env.OASIS_SANDBOX_BROWSER_BALANCING === 'true') {
+        await page.locator('#fo-balance').click();
+        await page.locator('#fo-balance-note').getByText('3 of 3 sandbox providers served these reads.', { exact: true }).waitFor();
+        balancedReads = await page.locator('#fo-balance-results tbody tr td:nth-child(2)').allTextContents();
+        assert.deepEqual([...balancedReads].sort(), [...allProviders].sort());
+      }
+      return { storedCopies: allProviders, failoverSources, visitorFaultsIsolated: true,
+        ...(balancedReads ? { balancedReads } : {}) };
     }
 
     try {
