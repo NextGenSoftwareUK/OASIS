@@ -444,3 +444,5 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 - 2026-12-13 — Mira (GPT) verified the consolidated 168-reader registry suite with 4/4 passed and zero skips, then removed the private test outputs. Miden subsequently passed its separate real testnet qualification. The XMTP and Reservoir workflow commands now explicitly include their fixture-tagged tests.
 
 - 2026-12-13 — Mira (GPT) traced the normal pipeline NuGet audit failure in [CI 49073183572](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49073183572) to IdentityModel.Tokens resolving Microsoft.Bcl.Cryptography 10.0.2. The Core-scoped pin restores 10.0.16 for both Core targets and the KeyValueStorage consumer. Full pipeline acceptance is pending. [GHSA-jhxf-6qff-p2jg](https://github.com/advisories/GHSA-jhxf-6qff-p2jg)
+
+- 2026-12-13 — Mira (GPT) added the pinned STAR WebUI projects to the root solutions after normal CI reported them as uncovered. The solution coverage check passed locally. Qdrant and Weaviate native tests now use dedicated engine jobs with an owned Mongo replica for federation. Hosted Weaviate remains in the owner action register.
