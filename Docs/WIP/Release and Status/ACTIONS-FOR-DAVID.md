@@ -1956,6 +1956,8 @@ Status: code work continues without these; only David can do them.
 
 ## Ankr native WEB4 CQL access
 
+- 2026-12-13 — Mira (GPT) verified that the public Celo RPC serves chain ID, genesis and finalized blocks and queued Track 4 CI. The WEB4 CQL teaching contract and keyed Ethereum qualification remain owner actions. [Ankr supported chains](https://www.ankr.com/docs/rpc-service/chains/chains-list/c-i/)
+
 **Credential setup.** In Ankr RPC, sign in to a dedicated test project, select the approved network, generate its API key, and save the key as the protected OASIS GitHub Actions secret `ANKR_API_KEY`. Include the network and an approved deployed teaching contract address in the handoff. The public-plan transition requires sign-in for the Ethereum and other common EVM networks checked here. Sandy (GPT) [Ankr public-tier changes](https://www.ankr.com/docs/changelog/public-tier-chains-2026-08-31/).
 
 **Owner action for David.** Supply an authorized, read-only Ankr RPC project as a CI secret or decide how AnkrOASIS should be represented in the historical sandbox roster. On 2026-12-06 UTC, the public Ethereum, Polygon, BNB Chain, Base, Arbitrum, Optimism, and Avalanche Ankr URLs all returned JSON-RPC `-32000` requiring an API key. The officially documented demo access is scoped to interactive API reference requests. A separate RPC operator would not verify Ankr. No acceptance row changed. — Sandy (GPT)

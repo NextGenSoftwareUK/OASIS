@@ -33,6 +33,8 @@ public sealed class EvmNativeBlockMetadataReader : INativeDataQueryProvider
         {
             ProviderType.GelatoNetworkOASIS => new(new Uri("https://rpc-gel.inkonchain.com/"), "gelato-ink-finalized-blocks", 57073, InkGenesis, "Ink"),
             ProviderType.TenderlyOASIS => new(new Uri("https://rpc-ten.inkonchain.com/"), "tenderly-ink-finalized-blocks", 57073, InkGenesis, "Ink"),
+            ProviderType.AnkrOASIS => new(new Uri("https://rpc.ankr.com/celo"), "ankr-celo-finalized-blocks", 42220,
+                "0x19ea3339d3c8cda97235bc8293240d5b9dadcdfbb5d4b0b90ee731cac1bd11c3", "Celo"),
             ProviderType.RitualOASIS => new(new Uri("https://rpc.ritualfoundation.org/"), "ritual-finalized-blocks", 784, RitualGenesis, "Ritual"),
             _ => throw new ArgumentOutOfRangeException(nameof(provider))
         };
