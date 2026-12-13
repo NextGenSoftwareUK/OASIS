@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| ENSOffchainOASIS exact ENS profile import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-13T05:01:19.327Z | IN PROGRESS. Reuse the public name client for exact caller-supplied ENS profiles and verify paging and virtual field projection. — Mira (GPT) |
 | PushProtocolOASIS exact public channel import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-13T04:53:23.294Z | IN PROGRESS. Reuse the guarded public channel endpoint for exact caller-supplied Ethereum channel addresses and verify import paging and virtual projection in CI. — Mira (GPT) |
 | SafeOASIS finalized factory deployment import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-13T04:48:55.353Z | IN PROGRESS. Import finalized deployment events from the published Safe Ethereum factories and qualify native paging and typed projection in CI. — Mira (GPT) |
 | ProofOfHumanityOASIS finalized registry import and virtual mapping | Track 4 | local: Mira (GPT) | work/mira-track4 | 2026-12-13T04:44:54.984Z | IN PROGRESS. Read exact caller-supplied addresses through the public cross-chain registry proxies and verify native paging and typed virtual projection in CI. — Mira (GPT) |
