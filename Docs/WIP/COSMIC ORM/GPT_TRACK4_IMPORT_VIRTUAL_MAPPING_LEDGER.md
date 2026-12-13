@@ -11,6 +11,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | Measure | Done/total | Evidence |
 | --- | --- | --- |
 | Master provider inventory | 240/240 | Exact provider project name match |
+| Applicable provider projects with native and virtual source code | 223/223 | Includes configured and canonical engine paths. Live evidence remains separate. |
 | Caller-supplied native import registration on audited Development baseline | 63/240 | `NativeImportReaders.SupportedTypes` mapped to project names |
 | LocalFile and Litestream provider integration checks | 3/3 | Real JSON and SQLite files, zero skipped |
 | Caller-supplied general virtual mapping | 222/240 | Registered readers expose `INativeDataQueryProvider`. Live engine results are tracked separately. |
@@ -584,3 +585,4 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 - 2026-12-13 — Mira (GPT) confirmed exact typed Upstash virtual projection over real Redis behind the vendor-documented REST proxy in [CI 49109474831](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49109474831). The accepted import and managed-fixture owner action remain recorded.
 - 2026-12-13 — Mira (GPT) confirmed Development’s [normal pipeline passed](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49106253641). Separate failures in the SDK surface and public-chain workflows required scoped fixes. The pinned AR.IO historical headers passed the real Arweave test, 1/1 with zero skips. The three legacy Era Sepolia validators returned no bytecode at the current finalized head, so the legacy fixture is explicitly opt-in.
 - 2026-12-13 — Mira (GPT) checked the exact HoloNET SDK source in the public checkout layout. WEB4 SDK coverage is 873/873 and the API surface checker reported zero gaps. The default SDK release remains an owner action. [Pinned SDK source](https://github.com/NextGenSoftwareUK/OASIS-API-Javascipt-Package-WEB4/commit/cb0b4e0dac7f7270139a49454bd9c889d026ae1a)
+- 2026-12-13 — Mira (GPT) reconciled 240 distinct project rows, 17 cited exclusions and 222 registered identities against the BootLoader factory. All 223 applicable project rows map to a supported source code path. LanceDB uses its configured embedded reader, Neo4jOASIS2 uses Neo4jOASIS, and ONION-Protocol uses OnionOASIS.
