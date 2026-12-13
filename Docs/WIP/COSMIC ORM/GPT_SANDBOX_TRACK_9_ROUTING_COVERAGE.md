@@ -8,6 +8,12 @@ The shipping sandbox page currently enumerates MongoDBOASIS, Neo4jOASIS and SQLL
 
 Public query-only catalogue entries can show native CQL and eligible federated queries. Any routing on a saved private copy must identify the actual storage providers. Write or automatic replication support on the original source requires a native writable contract and separate evidence. Federated SQL needs a filter the named providers all accept, and Ask needs a real model response and exact query results. Sandy (GPT)
 
+## Accepted browser evidence
+
+[Owned browser CI 49177536847](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49177536847) verified MongoDB, Neo4j and SQLite on WEB4 image source `a9032d1c3a` and Web4Site `7eb1372ba0`. The original owner saw nine typed CQL copies across three records and six across the two-record subset. A SQL query entered in the browser matched the backend SQL response with one exact copy per store. The independent visitor saw zero private SQL and typed CQL rows. Both sessions were revoked and the owned containers, network and database volumes were removed. Sandy (GPT)
+
+The [prepared-copy run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49176859833) showed HyperDrive selected SQLite and exhausted its eligible fallback providers on the Free runtime policy. The [isolated API build](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49177845113) tests the fix that limits the demo cohort to verified, time-limited sandbox accounts and point reads. Sandy (GPT)
+
 ## Exact provider crosswalk
 
 Engine cells are copied from the signed reference matrix linked above. A dash indicates no exact identity in that snapshot. The browser ledger will cite the new browser receipt by provider when CI passes. Sandy (GPT)

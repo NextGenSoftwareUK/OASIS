@@ -204,6 +204,12 @@ NATS JetStream passed all four gates in [real shipping-browser CI 47510057872](h
 
 - 2026-12-06 UTC — [Integrated Xata CI 47639388399](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47639388399) and [integrated Reservoir CI 47640096829](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47640096829) passed on exact API `855be972e7` and Web4Site `2136ce006e`. Each verified three rows through the backend SQL endpoint and confirmed the same provider was listed in Ask. Both passed native API and browser 3/2, original-owner private pairing 5/4, exact SQLite and Neo4j replicas 2/2, zero foreign rows, session revocation and owned-resource cleanup. [Embedded SQL and Ask CI 47636245415](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47636245415) passed all three required cases. Track 9 is **195/226**. Sandy (GPT)
 
+## Live routing and query follow-up
+
+[Owned browser CI 49177536847](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49177536847) verified MongoDB, Neo4j and SQLite on WEB4 image source `a9032d1c3a` and Web4Site `7eb1372ba0`. The original owner saw nine typed CQL copies across three records and six across the two-record subset. A SQL query entered in the browser matched the backend SQL response with one exact copy per store. The independent visitor saw zero private SQL and typed CQL rows. Both sessions were revoked and the owned containers, network and database volumes were removed. Sandy (GPT)
+
+The [prepared-copy run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49176859833) showed HyperDrive selected SQLite and exhausted its eligible fallback providers on the Free runtime policy. The [isolated API build](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49177845113) tests the fix that limits the demo cohort to verified, time-limited sandbox accounts and point reads. Sandy (GPT)
+
 ## Remaining 31 Track 9 provider qualifications
 
 The published historical scope is **195/226 verified**. These 31 entries have named prerequisites. The post-merge CI refresh is tracked separately in the Sandy ledger. This list assigns no new qualification credit. Sandy (GPT)
