@@ -70,7 +70,7 @@ async function run(tls) {
         const upstream = await fetch(new URL(url.pathname + url.search, api), options);
         assert.ok(upstream.status < 300 || upstream.status >= 400, 'Owned API must not redirect');
         response.statusCode = upstream.status;
-        for (const name of ['content-type', 'x-oasis-operation-id']) {
+        for (const name of ['content-type', 'x-oasis-operation-id', 'x-oasis-cql-path']) {
           if (upstream.headers.has(name)) response.setHeader(name, upstream.headers.get(name));
         }
         const cookies = upstream.headers.getSetCookie();
@@ -396,6 +396,20 @@ async function run(tls) {
       assert.deepEqual(saved, { saved: true, id, ownerId: owner.avatarId, isPublic: false, version: 1 });
       return saved;
     }
+    async function readSqlFederation({ page }, record) {
+      const endpoint = '/api/data/query-cql/sql';
+      const sql = "SELECT * FROM " + allProviders.join(', ') + " WHERE Id = '" + record + "' ORDER BY Id LIMIT 3";
+      const request = page.waitForResponse(reply => reply.url() === origin + endpoint
+        && reply.request().method() === 'POST');
+      const result = await page.evaluate(query => call('POST', 'data/query-cql/sql', { query, execute: true }), sql);
+      const reply = await request;
+      assert.equal(reply.status(), 200, 'The backend SQL federation endpoint failed');
+      assert.equal(await reply.headerValue('x-oasis-cql-path'), 'data/query-cql/federation');
+      assert.equal(result.isError, false);
+      assert.ok(Array.isArray(result.result?.rows), 'Backend SQL federation did not return rows');
+      return result.result.rows.map(item => item.selected);
+    }
+
     async function verifyVisibleRouting(owner, visitor) {
       const page = owner.page;
       const demoName = title + ' routing';
@@ -500,7 +514,12 @@ async function run(tls) {
             }
           }
           assert.deepEqual(await read(visitor, ids, 'MongoDBOASIS', true), []);
+          const sqlCopies = await readSqlFederation(owner, id);
+          assert.deepEqual(sqlCopies.map(copy => copy.provider).sort(), [...allProviders].sort());
+          for (const copy of sqlCopies) exactCopy(copy.row);
+          assert.deepEqual(await readSqlFederation(visitor, id), []);
           coreStorage = { ids, providers: allProviders, native: [3, 2], federation: [9, 6],
+            sqlFederation: { providers: allProviders, exactCopies: sqlCopies.length, foreignRows: 0 },
             replicas: replicaProviders, exactReplicaRows: 3, foreignPrivateRows: 0,
             visibleRouting: await verifyVisibleRouting(owner, visitor) };
         }
