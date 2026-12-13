@@ -61,6 +61,17 @@ def configuration(root, mongo, marker, profile='full'):
 
 
 
+def validate_sandbox_routing(proof, providers, require_balance):
+    assert proof['storedCopies'] == providers
+    assert proof['failoverSources'] == providers
+    assert proof['visitorFaultsIsolated'] is True
+    fields = {'storedCopies', 'failoverSources', 'visitorFaultsIsolated'}
+    if require_balance:
+        assert sorted(proof['balancedReads']) == sorted(providers)
+        fields.add('balancedReads')
+    assert set(proof) == fields
+
+
 def configure_sandbox_browser(environment, marker, neo_password, *, routing_storage=None):
     """Configure only the runner-owned sandbox stores and the exercised API routes."""
     sandbox_dna = json.loads(environment['OASIS_DNA_JSON'])
@@ -7980,10 +7991,20 @@ const limits = () => ({
                 core_ids = core_storage['ids']
                 assert len(core_ids) == len(set(core_ids)) == 3 and core_ids[0] == cohort['recordId']
                 assert len(set(core_ids + ids)) == 5 and all(str(UUID(value)) == value for value in core_ids)
-                assert core_storage == {'ids': core_ids, 'providers': ['MongoDBOASIS', *proof['replicaProviders']],
-                                        'native': [3, 2], 'federation': [9, 6],
-                                        'replicas': proof['replicaProviders'], 'exactReplicaRows': 3,
-                                        'foreignPrivateRows': 0}
+                providers = ['MongoDBOASIS', *proof['replicaProviders']]
+                routing_proof = core_storage.pop('visibleRouting')
+                routing_stores = providers + list(routing_storage or {})
+                validate_sandbox_routing(routing_proof, routing_stores, os.environ.get('OASIS_SANDBOX_BROWSER_BALANCING') == 'true')
+                expected_core = {'ids': core_ids, 'providers': providers,
+                                 'native': [3, 2], 'federation': [9, 6],
+                                 'replicas': proof['replicaProviders'], 'exactReplicaRows': 3,
+                                 'foreignPrivateRows': 0,
+                                 'sqlFederation': {'providers': providers, 'exactCopies': 3, 'foreignRows': 0}}
+                if ask_browser:
+                    expected_core['askFederation'] = {'providers': providers, 'exactCopies': 3,
+                                                      'web6Digest': os.environ['OASIS_SANDBOX_ASK_WEB6_DIGEST']}
+                assert core_storage == expected_core
+                core_storage['visibleRouting'] = routing_proof
             else:
                 assert core_storage is None
             assert bool(failed_public) == bool(browser.returncode)

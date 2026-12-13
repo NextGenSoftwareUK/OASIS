@@ -134,10 +134,10 @@ async function run(tls) {
       error.cqlFailure = { status, code: safeCode };
       return error;
     }
-    async function queryRows(page, endpoint) {
+    async function queryRows(page, endpoint, trigger = "#cql-run") {
       const query = page.waitForResponse(response => response.url() === origin + endpoint
         && response.request().method() === 'POST', { timeout: 45000 });
-      await page.locator('#cql-run').click();
+      await page.locator(trigger).click();
       const reply = await query;
       if (reply.status() !== 200) {
         const body = await reply.json().catch(() => null);
@@ -408,7 +408,15 @@ async function run(tls) {
       assert.equal(await reply.headerValue('x-oasis-cql-path'), 'data/query-cql/federation');
       assert.equal(result.isError, false);
       assert.ok(Array.isArray(result.result?.rows), 'Backend SQL federation did not return rows');
-      return result.result.rows.map(item => item.selected);
+      const executed = result.result.rows.map(item => item.selected);
+      await page.locator('[data-tab="cql"]').click();
+      await page.locator('#cql-text-editor').evaluate(editor => { editor.open = true; });
+      await page.locator('#cql-text').fill(sql);
+      await page.locator('#cql-text-parameters').fill('');
+      const rendered = await queryRows(page, '/api/data/query-cql/federation', '#cql-run-text');
+      assert.deepEqual(rendered.map(item => item.selected), executed,
+        'SQL written in the browser must render the exact backend SQL result');
+      return executed;
     }
 
     async function readAskFederation({ page }, record) {
@@ -422,8 +430,22 @@ async function run(tls) {
       await page.locator('#ask-generate').click();
       const reply = await response;
       const body = await reply.json().catch(() => null);
-      if (reply.status() !== 200)
-        throw cqlFailure(endpoint, reply.status(), body?.result?.errorCode ?? body?.errorCode);
+      if (reply.status() !== 200) {
+        const error = cqlFailure(endpoint, reply.status(), body?.result?.errorCode ?? body?.errorCode);
+        const message = body?.result?.message ?? body?.message ?? '';
+        const reasons = [
+          ['remaining daily AI token allowance', 'daily token allowance'],
+          ['Free AI drafting is temporarily unavailable', 'free route unavailable'],
+          ['could not confirm usage', 'usage settlement'],
+          ['did not answer in time', 'WEB6 deadline'],
+          ['WEB6 could not be reached', 'WEB6 connectivity'],
+          ['WEB6 returned no CQL statement', 'empty model response'],
+          ['The drafted statement is not valid CQL', 'model produced invalid CQL'],
+        ];
+        const reason = reasons.find(([phrase]) => message.includes(phrase))?.[1];
+        if (reason) error.message += ' (' + reason + ')';
+        throw error;
+      }
       await page.waitForFunction(() => document.querySelector('#ask-preview').disabled === false);
       await page.locator('#ask-preview').click();
       await page.getByText('POST /api/data/query-cql/federation', { exact: true }).waitFor();
@@ -434,8 +456,7 @@ async function run(tls) {
     async function verifyVisibleRouting(owner, visitor, prepared = null) {
       const page = owner.page;
       const additionalStore = process.env.OASIS_SANDBOX_BROWSER_ROUTING_STORE;
-      const routingProviders = additionalStore && additionalStore !== 'none'
-        ? [...allProviders, additionalStore] : allProviders;
+      const routingProviders = additionalStore && additionalStore !== 'none' ? [...allProviders, additionalStore] : allProviders;
       let demoName = title + ' routing';
       if (prepared) {
         await page.locator('[data-tab="cql"]').click();
@@ -480,9 +501,27 @@ async function run(tls) {
           const visitorState = await visitorFaults.json();
           assert.equal(visitorState.isError, false);
           assert.deepEqual(visitorState.result, {}, 'A demo fault crossed browser sessions');
+          const read = page.waitForResponse(reply => new URL(reply.url()).pathname === '/api/data/load-holon'
+            && reply.request().method() === 'POST');
           await page.locator('#fo-load').click();
+          const loaded = await read;
+          const result = (await loaded.json().catch(() => null))?.result;
+          const route = JSON.parse(result?.metaData?.hyperDriveRoute || 'null');
+          const observed = {
+            status: loaded.status(),
+            requested: route?.RequestedProvider,
+            initial: route?.InitialProvider,
+            served: route?.ServingProvider,
+            succeeded: route?.Succeeded,
+            errorCode: result?.errorCode,
+          };
+          assert.equal(loaded.request().postDataJSON().providerType, provider);
+          assert.equal(loaded.status(), 200, JSON.stringify(observed));
+          assert.equal(route?.InitialProvider, provider, JSON.stringify(observed));
+          assert.ok(routingProviders.includes(route?.ServingProvider) && route.ServingProvider !== provider,
+            JSON.stringify(observed));
           await page.locator('#fo-trace').getByText(new RegExp('Failover happened:.*' + provider + ' refused')).waitFor();
-          assert.match(await page.locator('#fo-load-note').textContent(), new RegExp('Loaded "' + demoName + '"'));
+          assert.ok((await page.locator('#fo-load-note').textContent()).includes('Loaded "' + demoName + '"'));
           failoverSources.push(provider);
         } finally {
           await page.locator('#fo-online').click();
@@ -566,7 +605,9 @@ async function run(tls) {
             const copies = await readAskFederation(owner, id);
             assert.deepEqual(copies.map(copy => copy.provider).sort(), [...allProviders].sort());
             for (const copy of copies) exactCopy(copy.row);
-            askFederation = { providers: allProviders, exactCopies: copies.length };
+            const web6Digest = process.env.OASIS_SANDBOX_ASK_WEB6_DIGEST;
+            assert.match(web6Digest ?? "", /^sha256:[a-f0-9]{64}$/);
+            askFederation = { providers: allProviders, exactCopies: copies.length, web6Digest };
           }
           coreStorage = { ids, providers: allProviders, native: [3, 2], federation: [9, 6],
             ...(askFederation ? { askFederation } : {}),
