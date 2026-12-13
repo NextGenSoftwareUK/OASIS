@@ -31,7 +31,7 @@ public sealed class ZeroDevKernelNativeContractReader : INativeDataQueryProvider
         ["kernel"] = Kernel,
         ["factory"] = "0x2577507b78c2008ff367261cb6285d44ba5ef2e9",
         ["meta-factory"] = "0xd703aae79538628d27099b8c4f621be4ccd142d5"
-    };;
+    };
     public ProviderType NativeDataProviderType => ProviderType.ZeroDevOASIS;
 
     public string DescribeNativeConnection(NativeConnection? connection)
