@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Security.Cryptography;
 using System.Text.Json;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Objects.NativeData;
@@ -12,8 +11,6 @@ namespace NextGenSoftware.OASIS.API.Providers.WRLD3DOASIS;
 /// <summary>Reads the native WRLD GeoJSON export of one caller-selected indoor level.</summary>
 public sealed class WrldNativeFloorReader : INativeDataQueryProvider
 {
-    private const int MaxFileBytes = 512 * 1024;
-    private const int MaxFeatures = 5000;
     private const string Source = "wrld-floor-features";
 
     public ProviderType NativeDataProviderType => ProviderType.WRLD3DOASIS;
@@ -36,9 +33,9 @@ public sealed class WrldNativeFloorReader : INativeDataQueryProvider
         {
             if (sourceName != Source || pageSize is < 1 or > 1000)
                 throw new ArgumentException("Select the WRLD floor source and a page size from 1 to 1000.");
-            var bytes = Decode(selection);
-            var scope = CursorScope(selection, bytes);
-            var offset = Offset(continuationToken, scope);
+            var bytes = NativeJsonFile.Decode(selection.Encoded);
+            var scope = NativeJsonFile.Scope(selection.Identity, bytes);
+            var offset = NativeJsonFile.Offset(continuationToken, scope);
             var records = ParseFloor(selection, bytes, cancellationToken);
             if (offset != 0 && offset >= records.Count)
                 throw new ArgumentException("The cursor is beyond the end of this floor.");
@@ -75,14 +72,14 @@ public sealed class WrldNativeFloorReader : INativeDataQueryProvider
         NativeScanQuery.RunAsync(this, sourceName, filters, fields, limit, connection, cancellationToken);
 
     private static List<NativeRecord> ReadFloor(Selection selection, CancellationToken cancellationToken) =>
-        ParseFloor(selection, Decode(selection), cancellationToken);
+        ParseFloor(selection, NativeJsonFile.Decode(selection.Encoded), cancellationToken);
 
     private static List<NativeRecord> ParseFloor(Selection selection, byte[] bytes, CancellationToken token)
     {
         using var document = JsonDocument.Parse(bytes, new JsonDocumentOptions { MaxDepth = 16 });
         var root = document.RootElement;
         var features = root.GetProperty("features");
-        if (root.GetProperty("type").GetString() != "FeatureCollection" || features.GetArrayLength() > MaxFeatures)
+        if (root.GetProperty("type").GetString() != "FeatureCollection" || features.GetArrayLength() > NativeJsonFile.MaximumRecords)
             throw new InvalidDataException("Supply a WRLD GeoJSON FeatureCollection within the feature limit.");
 
         var records = new List<NativeRecord>(features.GetArrayLength());
@@ -167,36 +164,8 @@ public sealed class WrldNativeFloorReader : INativeDataQueryProvider
         if (!IsValidId(building) || !IsValidId(level))
             throw new NativeConnectionRefusedException("Send valid WRLD building and level IDs.");
         var encoded = connection.Require("floorGeoJsonBase64");
-        if (encoded.Length > (MaxFileBytes + 2) / 3 * 4)
-            throw new NativeConnectionRefusedException("The encoded WRLD floor exceeds the 512 KiB file limit.");
+        NativeJsonFile.ValidateSize(encoded);
         return new Selection(building, level, encoded);
-    }
-
-    private static byte[] Decode(Selection selection)
-    {
-        var bytes = Convert.FromBase64String(selection.Encoded);
-        if (bytes.Length is 0 or > MaxFileBytes)
-            throw new InvalidDataException("The WRLD floor must contain up to 512 KiB of GeoJSON.");
-        return bytes;
-    }
-
-    private static string CursorScope(Selection selection, byte[] bytes)
-    {
-        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-        hash.AppendData(System.Text.Encoding.UTF8.GetBytes(selection.Identity));
-        hash.AppendData(bytes);
-        return Convert.ToHexString(hash.GetHashAndReset());
-    }
-
-    private static int Offset(string? cursor, string scope)
-    {
-        if (cursor is null)
-            return 0;
-        if (cursor.Length is < 66 or > 69 || !cursor.StartsWith(scope + ":", StringComparison.Ordinal) ||
-            !int.TryParse(cursor.AsSpan(65), NumberStyles.None, CultureInfo.InvariantCulture, out var offset) ||
-            offset <= 0 || offset >= MaxFeatures)
-            throw new ArgumentException("The WRLD cursor belongs to another floor or export.");
-        return offset;
     }
 
     private static Task<OASISResult<T>> Run<T>(NativeConnection? connection, Func<Selection, T> read, CancellationToken token)

@@ -8,6 +8,7 @@ on:
       - 'Directory.Build.targets'
       - 'Docker/oasis-dependency-versions.env'
       - 'Providers/Maps/NextGenSoftware.OASIS.API.Providers.WRLD3DOASIS/**'
+      - 'Providers/Shared/NativeImport/NativeJsonFile.cs'
       - 'Providers/Maps/TestProjects/NextGenSoftware.OASIS.API.Providers.WRLD3DOASIS.UnitTests/WrldNativeFloorImportTests.cs'
       - '.github/workflows/wrld-floor-native-data.yml'
 permissions:

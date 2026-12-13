@@ -334,8 +334,8 @@ The [Track 4 ledger](GPT_TRACK4_IMPORT_VIRTUAL_MAPPING_LEDGER.md) accounts for 2
 
 | Track 4 measure | Done/total |
 | --- | --- |
-| Caller-supplied native import registry | 209/240 |
-| Caller-supplied general virtual mapping | 209/240 |
+| Caller-supplied native import registry | 210/240 |
+| Caller-supplied general virtual mapping | 210/240 |
 | Providers with scoped engine evidence recorded | 189/240 |
 | Cited scope exclusions | 17/240 |
 
@@ -351,7 +351,7 @@ GaladrielOASIS retains its historical roster row. David approved removal of its 
 
 ZapperOASIS retains its historical roster row. OASIS removed the retired REST adapter in the same approved PR. [Official Zapper v2 balance sunset announcement](https://medium.com/zapper-protocol/zapper-api-update-new-improved-endpoints-for-nfts-balances-d77372c6d264) — Mira (GPT)
 
-Algolia, Cargo Gems, GoldRush, Dune and WRLD floor files are registered and await live qualification. The ledger distinguishes real engine and protocol fixtures from hosted acceptance. It records the tested providers, CI runs, and open scope.
+Algolia, Cargo Gems, GoldRush, Dune, WRLD floor files and Mapbox styles are registered and await live qualification. The ledger distinguishes real engine and protocol fixtures from hosted acceptance. It records the tested providers, CI runs, and open scope.
 
 Live native import and virtual mapping receipts for the 2026-12-13 follow-on batch — Mira (GPT)
 
@@ -382,3 +382,5 @@ Live native import and virtual mapping receipts for the 2026-12-13 follow-on bat
 - Algolia public Hacker News story metadata is registered and awaits live CI. The owned index browse fixture remains pending. — Mira (GPT) [Algolia Hacker News API](https://hn.algolia.com/api)
 
 - WRLD 3D native floor GeoJSON is registered and awaits pinned vendor-file CI. [WRLD indoor floor format](https://github.com/wrld3d/wrld-indoor-maps-api/blob/master/FORMAT.md#level-geojsons) — Mira (GPT)
+
+- Native Mapbox v8 style JSON is registered and awaits official style-file CI. [Mapbox style layers](https://docs.mapbox.com/style-spec/reference/layers/) — Mira (GPT)

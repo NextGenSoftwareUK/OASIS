@@ -59,5 +59,6 @@
 
   <ItemGroup>
     <Compile Include="../../Shared/NativeImport/NativeScanQuery.cs" Link="NativeImport/NativeScanQuery.cs" />
+    <Compile Include="../../Shared/NativeImport/NativeJsonFile.cs" Link="NativeImport/NativeJsonFile.cs" />
   </ItemGroup>
 </Project>

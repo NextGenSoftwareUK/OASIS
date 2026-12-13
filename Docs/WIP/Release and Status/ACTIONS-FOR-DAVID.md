@@ -2000,6 +2000,8 @@ Source: [Niantic Spatial Lightship migration guide](https://ardk-documentation.n
 
 ## Authorized Mapbox teaching styles for WEB4 CQL
 
+- 2026-12-13 — Mira (GPT) added the exported style-file profile. The hosted native catalogue still requires the approved Mapbox credential in this action. [Mapbox style layers](https://docs.mapbox.com/style-spec/reference/layers/)
+
 **Owner action for David.** Provide an approved Mapbox account token scoped to `styles:read` through protected CI settings for the teaching style check. The existing provider reads `OASIS_MAPBOX_ACCESS_TOKEN`. The official Streets v12, Light v11, and Outdoors v12 Styles API requests each returned HTTP 401 without authorization. Sandy (GPT)
 
 Sources: [Mapbox access tokens](https://docs.mapbox.com/help/getting-started/access-tokens/) and [Mapbox style guides](https://docs.mapbox.com/map-styles/guides/).

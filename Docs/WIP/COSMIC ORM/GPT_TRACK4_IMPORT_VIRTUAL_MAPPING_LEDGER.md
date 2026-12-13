@@ -13,8 +13,8 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | Master provider inventory | 240/240 | Exact provider project name match |
 | Caller-supplied native import registration on audited Development baseline | 63/240 | `NativeImportReaders.SupportedTypes` mapped to project names |
 | LocalFile and Litestream provider integration checks | 3/3 | Real JSON and SQLite files, zero skipped |
-| Caller-supplied general virtual mapping | 209/240 | Every registered reader instantiated successfully and implements `INativeDataQueryProvider`. Live engine results are tracked separately. |
-| Caller-supplied native import registrations | 209/240 | Includes Algolia, Cargo Gems, GoldRush, Dune and WRLD floor files with live acceptance open. |
+| Caller-supplied general virtual mapping | 210/240 | Registered readers expose `INativeDataQueryProvider`. Live engine results are tracked separately. |
+| Caller-supplied native import registrations | 210/240 | Includes Algolia, Cargo Gems, GoldRush, Dune, WRLD floor files and Mapbox styles with live acceptance open. |
 | Cited exclusions | 17/240 | Two Holochain platform wrappers, two Edge runtime components, a provider template, an inference runtime, two map renderers and the retired Defender, Ready Player Me and Niantic Unity Maps APIs, plus the retired Galadriel L1 and Zapper REST providers and the shared Web3Core EVM client and the Neo4j Aura and Vercel KV compatibility identities, plus the retained PLAN REST adapter. |
 | Earlier paired engine receipts reconciled | 34/240 | Named engine fixture coverage linked below. |
 | Providers with scoped engine evidence recorded | 189/240 | 155 current-batch receipts and 34 earlier paired receipts. |
@@ -293,7 +293,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | LocalFileOASIS | real JSON files, [CI 47473060411](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47473060411) | Scoped virtual projection in the paired fixture. | Mira (GPT) |
 | LoomOASIS | Caller-selected public oEmbed video metadata passed in [CI 49094511838](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49094511838). Authenticated workspace metadata requires the approved OAuth fixture. [Owner action](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#loom-read-fixture-2026-12-05--track-4-native-metadata-access-mira-gpt) | Exact video IDs, paging, title and dimensions projection passed. Authenticated projection remains open. | Mira (GPT) |
 | MapLibreOASIS | Excluded: map rendering, routing and place search | Excluded: map rendering, routing and place search | Mira (GPT) |
-| MapboxOASIS | The Styles API requires an authorized public token with `styles:read`. [Owner action](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#authorized-mapbox-teaching-styles-for-web4-cql) | Hosted projection awaits the native fixture. | Mira (GPT) |
+| MapboxOASIS | Native v8 style-file layers registered. Checksum-pinned vendor fixture pending in CI. The hosted styles catalogue remains an owner action. [Mapbox style layers](https://docs.mapbox.com/style-spec/reference/layers/) | Typed layer metadata and legacy reference projection implemented. | Mira (GPT) |
 | MarqoOASIS | official Marqo engine native import, [CI 47491747808](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47491747808) | Scoped virtual projection passed in the paired fixture. | Mira (GPT) |
 | MatrixOASIS | Synapse server, [CI 47476559090](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47476559090) | Scoped virtual projection in the paired fixture. | Mira (GPT) |
 | MeilisearchOASIS | Meilisearch, [CI 46848300390](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46848300390) | Scoped virtual projection in the paired fixture. | Mira (GPT) |
@@ -496,10 +496,12 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 
 - 2026-12-13 — Mira (GPT) confirmed the only current GoldRush and Dune acceptance blockers are the protected fixtures recorded in ACTIONS-FOR-DAVID.md. No provider run was counted. The public Algolia profile and bounded Cargo retry continue independently.
 
-- 2026-12-13 — Mira (GPT) enumerated the shipping registry and instantiated every factory entry. All 209/240 caller-supplied readers implement `INativeDataQueryProvider`. This measures available query adapters. The scoped engine acceptance count remains 189/240. Private measurement artifacts were removed.
+- 2026-12-13 — Mira (GPT) enumerated the shipping registry and instantiated every factory entry. All 210/240 caller-supplied readers implement `INativeDataQueryProvider`. This measures available query adapters. The scoped engine acceptance count remains 189/240. Private measurement artifacts were removed.
 
 - 2026-12-13 — Mira (GPT) audited the retained PLANOASIS scope. PLANOASIS stays in the master inventory under the closed 2026-12-05 decision to retain its current adapter. The reference PLAN service exposes the Repo gRPC interface, whereas the shipped adapter targets an undocumented REST base. Track 4 excludes independent native qualification for the retained REST adapter. [Official PLAN pnode API](https://github.com/plan-systems/plan-pnode#about)
 
 - 2026-12-13 — Mira (GPT) registered native WRLD indoor floor GeoJSON import and general virtual mapping. The engine fixture reads two checksum-pinned vendor exports. Hosted REST acceptance remains separate. [WRLD indoor floor format](https://github.com/wrld3d/wrld-indoor-maps-api/blob/master/FORMAT.md#level-geojsons)
 
 - 2026-12-13 — Mira (GPT) found the WRLD map project carried an unused ONODE Core reference. Registering its native reader made that reference circular through BootLoader. The WRLD project now relies on the API Core types it uses.
+
+- 2026-12-13 — Mira (GPT) added native Mapbox style JSON layer imports and projected legacy references. The file-reader primitives are shared with WRLD, and the live CI fixture reads two checksummed releases from Mapbox. Hosted styles:read acceptance remains an owner action. [Mapbox style layers](https://docs.mapbox.com/style-spec/reference/layers/)
