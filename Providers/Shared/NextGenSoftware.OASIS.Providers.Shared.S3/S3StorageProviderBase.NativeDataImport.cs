@@ -34,16 +34,16 @@ namespace NextGenSoftware.OASIS.Providers.Shared.S3
         {
             if (connection == null)
                 return null!;
-            if (UsesPublicAwsObjects(connection))
-                return "s3://" + PublicAwsSelection.Parse(connection).Origin.Host;
+            if (UsesPublicS3Objects(connection))
+                return "s3://" + PublicS3Selection.Parse(connection, NativeDataProviderType).Origin.Host;
             return "s3://" + NativeTarget.Parse(connection).Endpoint.Authority.ToLowerInvariant();
         }
 
         public async Task<OASISResult<IReadOnlyList<NativeDataSource>>> ListNativeDataSourcesAsync(NativeConnection connection = null!,
             CancellationToken cancellationToken = default)
         {
-            if (UsesPublicAwsObjects(connection))
-                return await ListPublicAwsObjectsAsync(connection, cancellationToken).ConfigureAwait(false);
+            if (UsesPublicS3Objects(connection))
+                return await ListPublicS3ObjectsAsync(connection, cancellationToken).ConfigureAwait(false);
 
             var result = new OASISResult<IReadOnlyList<NativeDataSource>>();
             try
@@ -68,8 +68,8 @@ namespace NextGenSoftware.OASIS.Providers.Shared.S3
         public async Task<OASISResult<NativeRecordPage>> ReadNativeRecordsAsync(string sourceName, string continuationToken, int pageSize,
             NativeConnection connection = null!, CancellationToken cancellationToken = default)
         {
-            if (UsesPublicAwsObjects(connection))
-                return await ReadPublicAwsObjectsAsync(sourceName, continuationToken, pageSize, connection, cancellationToken).ConfigureAwait(false);
+            if (UsesPublicS3Objects(connection))
+                return await ReadPublicS3ObjectsAsync(sourceName, continuationToken, pageSize, connection, cancellationToken).ConfigureAwait(false);
 
             var result = new OASISResult<NativeRecordPage>();
             try

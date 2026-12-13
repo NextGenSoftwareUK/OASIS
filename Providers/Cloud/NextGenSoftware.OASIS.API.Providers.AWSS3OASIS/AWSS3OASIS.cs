@@ -9,8 +9,6 @@ namespace NextGenSoftware.OASIS.API.Providers.AWSS3OASIS;
 /// SDK transport is shared; canonical record/query/history/encryption handling is not duplicated.</summary>
 public sealed partial class AWSS3OASIS : S3StorageProviderBase
 {
-    protected override bool SupportsPublicAwsNativeObjects => true;
-
     public AWSS3OASIS(IAmazonS3 client, string bucketName, Func<byte[]> storageKeyResolver,
         string keyPrefix = "oasis/", bool ownsClient = false)
         : base(client, bucketName, storageKeyResolver, keyPrefix, ownsClient)

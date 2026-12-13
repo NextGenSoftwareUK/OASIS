@@ -257,6 +257,7 @@ string DescribeNativeConnection(NativeConnection connection);   // host + databa
 | AWS S3 (`AWSS3OASIS`) | The same settings as S3-compatible; `endpoint` is the regional https origin, for example `https://s3.eu-west-2.amazonaws.com`, with that `region` |
 | Public AWS S3 (`AWSS3OASIS`) | Set `publicBucket`, the bucket’s commercial AWS `publicRegion`, and `publicObjectKeys` as a JSON array of one to eight exact public keys. Uses anonymous HeadObject requests and exposes the key, byte size, UTC modification time, ETag and content type when available. [Amazon S3 HeadObject](https://docs.aws.amazon.com/AmazonS3/latest/API/API_HeadObject.html) |
 | Tigris (`TigrisOASIS`) | The same settings as S3-compatible; `endpoint` `https://fly.storage.tigris.dev`, `region` `auto`. Virtual mappings delegate to the shared S3 scan. The protocol fixture uses MinIO. |
+| Public Tigris (`TigrisOASIS`) | Set `publicBucket` and `publicObjectKeys` as a JSON array of one to eight exact keys. Reads the key, byte size, UTC modification time, ETag and content type from the bucket’s official public domain. [Tigris public buckets](https://fly.io/docs/tigris/#public-buckets) |
 | AWS DynamoDB through `AWSOASIS` | The same settings and behaviour as DynamoDB |
 | Azure Blob Storage | `url` (the https blob endpoint), `accountName` and `accountKey`, or `sasToken`, optional `containers`, `prefix`. A connection is required |
 | Milvus, Zilliz Cloud | `endpoint` (https origin), optional `token`, `database`, `collections` (comma-separated). A connection is required |

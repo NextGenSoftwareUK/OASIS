@@ -1095,6 +1095,33 @@
               }
             },
             {
+              "name": "List exact public Tigris object metadata",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{bearerToken}}"
+                  }
+                ],
+                "url": "{{web4BaseUrl}}/api/native-data/TigrisOASIS/sources",
+                "description": "publicObjectKeys selects one to eight exact keys served by the official Tigris public domain.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"connection\": {\n    \"publicBucket\": \"zeus-public\",\n    \"publicObjectKeys\": \"[\\\"helios/v1/helios-v1-historical-0.06-hourly.zarr/.zmetadata\\\"]\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
               "name": "List exact public AWS S3 object metadata",
               "request": {
                 "method": "POST",
