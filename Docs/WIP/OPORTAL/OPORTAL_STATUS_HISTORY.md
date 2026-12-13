@@ -1,5 +1,9 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 2026-12-13 — Founder dev still cannot connect to Redis
+
+Founder dev source `2f3f0d9` already routes its public configuration, activation and resend through the reconnecting Redis client. Its public dev configuration still returns HTTP 503 with a Redis connection error. Restore and verify the isolated dev deployment’s `REDIS_URL` and service connectivity before issuing fresh and expired activation fixtures. OPORTAL dev still serves the activation page without the keyboard fix. Vercel returned HTTP 403 for the OASIS team, and GitHub reported zero self-hosted runners available to the portal repository. Breadth is **2348/2369** and the roadmap is **19/24**.
+
 ## 2026-12-13 — GitHub rejected portal checks before runner assignment
 
 GitHub rejected portal run 49083539059 before assigning a runner. The job has no executed steps or logs. Its startup annotation directs the organization owner to Billing & plans because account payments have failed or the spending limit needs to be increased. The annotation does not distinguish between the two. [Portal checks](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/49083539059) All 52 checks passed locally on Node 22. Breadth is **2348/2369** and the roadmap is **19/24**.
