@@ -48,6 +48,7 @@ Each track covers a different part of this list, which is why their totals diffe
 | Track | Unit counted | Providers covered (of 240) | Gap |
 |---|---|---|---|
 | 3. COSMIC native CQL (201/233) | providers | 233 storage providers (240 listed in `PHASE2_PROVIDER_MATRIX.md`, less EdgeSQLite and HoloOASIS.Edge, which are not storage providers, and 5 confirmed retired: ReadyPlayerMe, Zapper, Reservoir, OpenZeppelinDefender, ProviderName; 8 more may follow) | none (denominator corrected on 2026-12-08) |
+| 4. Native import and virtual mapping (211/240) | provider projects | 211 with [accepted scoped evidence](WIP/COSMIC%20ORM/GPT_TRACK4_IMPORT_VIRTUAL_MAPPING_LEDGER.md#scope-evidence-by-provider-project), 17 with cited exclusions | 12 applicable projects await remaining evidence |
 | 5. HyperDrive (408/489) | providers × 3 features | 122 named in `CURRENT_STATUS.md` (the matrix counts 163) | 77–118 providers not yet in the matrix |
 | 6. Provider completeness (11791/12122) | interface methods | 238 | 2 |
 | 7. TestHarness (121/145) | harness projects | 240: 168 with a harness before 2026-12-04, 15 harnesses added that day, 55 left out with a written reason, 2 waiting on accounts (ledger: Providers with no harness project) | none; the applicable total grows when the new harnesses land |
