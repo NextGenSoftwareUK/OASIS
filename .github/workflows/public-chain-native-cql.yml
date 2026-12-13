@@ -2,6 +2,12 @@ name: Public-chain native CQL against live public networks
 
 on:
   workflow_dispatch:
+    inputs:
+      fixture:
+        description: Public fixture to qualify, including a deliberate legacy ZKsync run
+        type: choice
+        default: all
+        options: [all, arweave, legacy-zksync-sso]
   workflow_call:
     secrets:
       PRIVATE_SUBMODULE_PAT:
@@ -76,7 +82,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        chain: [solana, stellar, xrpl, bitcoin, cardano, arweave, tron, starknet, bittensor, algorand, elrond, hedera, cosmos, radix, eosio, ton, espresso, ritual, axelar, fhenix, eigenlayer, debridge, chainlink, eas, blockscout, wormhole, miden, flow, sign, stargate, gitcoin, lit, layerzerov2, lensv2, zksyncsso, ensoffchain, threefold, blockstack, tenderly, zcash, synapse]
+        # The old Era Sepolia endpoint no longer returns the pinned legacy bytecode at its finalized head.
+        # Keep that real check available explicitly and retain the separate current ZKsync OS qualification.
+        chain: ${{ inputs.fixture == 'legacy-zksync-sso' && fromJSON('["zksyncsso"]') || inputs.fixture == 'arweave' && fromJSON('["arweave"]') || fromJSON('["solana","stellar","xrpl","bitcoin","cardano","arweave","tron","starknet","bittensor","algorand","elrond","hedera","cosmos","radix","eosio","ton","espresso","ritual","axelar","fhenix","eigenlayer","debridge","chainlink","eas","blockscout","wormhole","miden","flow","sign","stargate","gitcoin","lit","layerzerov2","lensv2","ensoffchain","threefold","blockstack","tenderly","zcash","synapse"]') }}
     name: native-cql (${{ matrix.chain }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -167,14 +175,14 @@ jobs:
               blocks = get(root + "blocks?limit=3&offset=2400&select=hash")
               config = dict(schema=1, restUrl=root, networkMagic="764824073", blockHashes=[b["hash"] for b in blocks], sourceOwner=owner)
           elif chain == "arweave":
-              root = "https://arweave.net/"
-              height = int(get(root + "info")["height"])
-              # The gateway's block/height route returns 500 for runners; its GraphQL index lists the same independent hashes.
-              query = "query { blocks(first: 3, height: {max: %d}) { edges { node { id height } } } }" % (height - 50)
-              edges = get(root + "graphql", dict(query=query))["data"]["blocks"]["edges"]
-              hashes = [edge["node"]["id"] for edge in edges]
-              if len(hashes) != 3: raise SystemExit("Arweave GraphQL returned fewer than three blocks")
-              config = dict(schema=1, restUrl=root, network="arweave.N.1", blockHashes=hashes, sourceOwner=owner)
+              # 300000–300002 are immutable legacy headers in the admitted format range.
+              # Both arweave.net and AR.IO returned the same linked block hashes.
+              hashes = [
+                  "xQzmdNck2mCMU6x4KBFuZ_LSCAexVsTOnYGiv1eEIGiq4wt8CFjl3doSiWMrmEn7",
+                  "YJZsLumslLe-hLXRMg4bL3UCttMv9EkyAL9Ysl1uEFTRDR5g5OBiZZHwKVfkGscn",
+                  "7Yh3K-bQXqgYHLSqr9n9IJESh5ROBqOfC-_CYg_k5hV_aZNE_Wx6SsMnKQtriBd3",
+              ]
+              config = dict(schema=1, restUrl="https://ar-io.dev/", network="arweave.N.1", blockHashes=hashes, sourceOwner=owner)
           elif chain == "synapse":
               # Real RFQ transaction ids from the public indexer list the Synapse API publishes.
               rows = get("https://api.synapseprotocol.com/pending-transactions/missing-claim")
