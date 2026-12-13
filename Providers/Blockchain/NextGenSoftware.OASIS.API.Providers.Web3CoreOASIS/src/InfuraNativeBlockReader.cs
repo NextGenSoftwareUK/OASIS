@@ -24,6 +24,7 @@ namespace NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS;
 public sealed class InfuraNativeBlockReader : INativeDataQueryProvider
 {
     private const string Source = "infura-ethereum-finalized-blocks";
+    private const double RateLimitDelaySeconds = 8;
     private static readonly Uri Origin = new("https://mainnet.infura.io/");
 
     public ProviderType NativeDataProviderType => ProviderType.InfuraOASIS;
@@ -143,16 +144,16 @@ public sealed class InfuraNativeBlockReader : INativeDataQueryProvider
 
     private static async Task<long> VerifyNetworkAsync(HttpClient client, CancellationToken token)
     {
-        if (ReadQuantity(await RpcAsync(client, "eth_chainId", [], token, retryTransient: true)) != 1)
+        if (ReadQuantity(await RpcAsync(client, "eth_chainId", [], token, retryTransient: true, rateLimitDelaySeconds: RateLimitDelaySeconds)) != 1)
             throw new InvalidDataException("The node is outside the reviewed chain.");
-        var tip = await RpcAsync(client, "eth_getBlockByNumber", ["finalized", false], token, retryTransient: true);
+        var tip = await RpcAsync(client, "eth_getBlockByNumber", ["finalized", false], token, retryTransient: true, rateLimitDelaySeconds: RateLimitDelaySeconds);
         ReadHash(tip.GetProperty("hash"));
         return ReadQuantity(tip.GetProperty("number"));
     }
 
     private static async Task<JsonElement> ReadBlockAsync(HttpClient client, long height, CancellationToken token)
     {
-        var block = await RpcAsync(client, "eth_getBlockByNumber", [Quantity(height), false], token, retryTransient: true);
+        var block = await RpcAsync(client, "eth_getBlockByNumber", [Quantity(height), false], token, retryTransient: true, rateLimitDelaySeconds: RateLimitDelaySeconds);
         if (ReadQuantity(block.GetProperty("number")) != height)
             throw new InvalidDataException("The node returned a block outside the requested block height.");
         return block;
