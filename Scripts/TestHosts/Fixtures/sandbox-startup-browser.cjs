@@ -134,10 +134,10 @@ async function run(tls) {
       error.cqlFailure = { status, code: safeCode };
       return error;
     }
-    async function queryRows(page, endpoint) {
+    async function queryRows(page, endpoint, trigger = "#cql-run") {
       const query = page.waitForResponse(response => response.url() === origin + endpoint
         && response.request().method() === 'POST', { timeout: 45000 });
-      await page.locator('#cql-run').click();
+      await page.locator(trigger).click();
       const reply = await query;
       if (reply.status() !== 200) {
         const body = await reply.json().catch(() => null);
@@ -408,7 +408,15 @@ async function run(tls) {
       assert.equal(await reply.headerValue('x-oasis-cql-path'), 'data/query-cql/federation');
       assert.equal(result.isError, false);
       assert.ok(Array.isArray(result.result?.rows), 'Backend SQL federation did not return rows');
-      return result.result.rows.map(item => item.selected);
+      const executed = result.result.rows.map(item => item.selected);
+      await page.locator('[data-tab="cql"]').click();
+      await page.locator('#cql-text-editor').evaluate(editor => { editor.open = true; });
+      await page.locator('#cql-text').fill(sql);
+      await page.locator('#cql-text-parameters').fill('');
+      const rendered = await queryRows(page, '/api/data/query-cql/federation', '#cql-run-text');
+      assert.deepEqual(rendered.map(item => item.selected), executed,
+        'SQL written in the browser must render the exact backend SQL result');
+      return executed;
     }
 
     async function readAskFederation({ page }, record) {
