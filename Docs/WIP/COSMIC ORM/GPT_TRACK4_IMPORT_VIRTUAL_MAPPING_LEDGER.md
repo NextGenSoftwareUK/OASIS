@@ -190,7 +190,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | ArangoDBOASIS | ArangoDB, [CI 46583292526](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46583292526) | Scoped virtual projection in the paired fixture. | Mira (GPT) |
 | ArbitrumOASIS | Verified batch | Verified batch | Mira (GPT) |
 | ArcadeDBOASIS | ArcadeDB, [CI 46664016907](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46664016907) | Scoped virtual projection in the paired fixture. | Mira (GPT) |
-| ArweaveOASIS | Yes | arlocal virtual projection, [CI 47475896504](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47475896504) | Mira (GPT) |
+| ArweaveOASIS | arlocal wallet transactions native import, [CI 47475896504](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47475896504) | arlocal virtual projection, [CI 47475896504](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47475896504) | Mira (GPT) |
 | AvalancheOASIS | Verified batch | Verified batch | Mira (GPT) |
 | AxelarOASIS | Verified batch | Verified batch | Mira (GPT) |
 | AztecOASIS | Finalized testnet block metadata, [CI 49078401393](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49078401393) | Block identity, cursor binding, future height rejection and native field projection passed | Mira (GPT) |
@@ -203,17 +203,17 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | BiconomyOASIS | [Live CI 49071696278](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49071696278) | Public MEE chain identity, stable paging and virtual projection | Mira (GPT) |
 | BigQueryOASIS | BigQuery protocol emulator, [CI 46848299955](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46848299955) | Protocol projection only. Real engine acceptance remains open. | Mira (GPT) |
 | BitcoinOASIS | Verified batch | Verified batch | Mira (GPT) |
-| BittensorOASIS | Verified batch | Verified batch | Mira (GPT) |
+| BittensorOASIS | finalized Bittensor SCALE extrinsics native import, [CI 47505664740](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47505664740) | Scoped virtual projection passed in the paired fixture. | Mira (GPT) |
 | BlockStackOASIS | Verified batch | Verified batch | Mira (GPT) |
-| BlockscoutOASIS | Verified batch | Verified batch | Mira (GPT) |
+| BlockscoutOASIS | Blockscout Ethereum transaction index native import, [CI 47508386476](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47508386476) | Scoped virtual projection passed in the paired fixture. | Mira (GPT) |
 | BlueSkyOASIS | Yes | Declared | Mira (GPT) |
-| CardanoOASIS | Verified batch | Verified batch | Mira (GPT) |
+| CardanoOASIS | confirmed Cardano Koios transactions native import, [CI 47505829559](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47505829559) | Scoped virtual projection passed in the paired fixture. | Mira (GPT) |
 | CargoOASIS | Original Ethereum Cargo Gems transfers registered. Live CI pending. The historical marketplace API host has no DNS record. A maintained native catalogue or roster decision is pending. [Owner action](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#cargo-native-nft-catalogue-for-web4-cql) | Exact transfer projection implemented. Hosted marketplace projection awaits its own fixture. | Mira (GPT) |
 | CassandraOASIS | Apache Cassandra, [CI 46695782887](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46695782887) | Scoped virtual projection in the paired fixture. | Mira (GPT) |
 | CelestiaOASIS | Verified batch | Verified batch | Mira (GPT) |
 | CeramicOASIS | Owned Ceramic One signed stream, [CI 49083777605](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49083777605) | Bridge restart, exact stream binding, string values and scoped projection passed | Mira (GPT) |
 | ChainLinkOASIS | Verified batch | Verified batch | Mira (GPT) |
-| ChainflipOASIS | Verified batch | Verified batch | Mira (GPT) |
+| ChainflipOASIS | Chainflip Berghain finalized SCALE extrinsics native import, [CI 47509841806](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47509841806) | Scoped virtual projection passed in the paired fixture. | Mira (GPT) |
 | ChainlinkFunctionsOASIS | [Live Ethereum CI 49071450041](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49071450041) for surviving public subscriptions. Mainnet Functions service deprecated June 30, 2026. [Chainlink notice](https://docs.chain.link/chainlink-functions) | Finalized subscription metadata and virtual projection | Mira (GPT) |
 | ChromaOASIS | Chroma, [CI 46724890450](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46724890450) | Scoped virtual projection in the paired fixture. | Mira (GPT) |
 | CivicOASIS | Finalized Polygon gateway networks, [CI 49076769289](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49076769289) | Source discovery, record reads and mapped projection passed | Mira (GPT) |
@@ -223,26 +223,26 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | CloudinaryOASIS | [Live public demo CI 49071941875](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49071941875) | Exact JPEG metadata import, paging and virtual dimensions | Mira (GPT) |
 | CockroachDBOASIS | Yes | Inherited | Mira (GPT) |
 | ConnextOASIS | Historical Ethereum XCalled events, [CI 49080412531](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49080412531) | Exact origin identity, paging, foreign log rejection and projected fields passed | Mira (GPT) |
-| ConvexOASIS | Verified batch | Verified batch | Mira (GPT) |
+| ConvexOASIS | self-hosted Convex native import, [CI 47491747725](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47491747725) | Scoped virtual projection passed in the paired fixture. | Mira (GPT) |
 | CosmosBlockChainOASIS | Verified batch | Verified batch | Mira (GPT) |
 | CouchDBOASIS | Yes | Declared | Mira (GPT) |
 | CouchbaseOASIS | Couchbase, [CI 46581828758](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46581828758) | Scoped virtual projection in the paired fixture. | Mira (GPT) |
 | CovalentOASIS | GoldRush Foundational API access requires a protected key and an approved catalogue. [Owner action](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#authorized-native-analytics-and-privy-teaching-access-for-web4-cql) | Hosted projection awaits the native fixture. | Mira (GPT) |
 | DaprOASIS | daprd and Redis, [CI 47479450103](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47479450103) | Scoped virtual projection in the paired fixture. | Mira (GPT) |
 | DatabricksOASIS | Blocked on managed acceptance. The Actions repository has no Databricks workspace, token or warehouse secret listed. Existing owner action records the access needed for a read-only Unity Catalog fixture. [Databricks SQL API sample](https://docs.databricks.com/aws/en/dev-tools/sql-execution-tutorial) | Same warehouse fixture blocker | Mira (GPT) |
-| DecentralandOASIS | Verified batch | Verified batch | Mira (GPT) |
+| DecentralandOASIS | Catalyst immutable scene manifests native import, [CI 47506585135](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47506585135) | Scoped virtual projection passed in the paired fixture. | Mira (GPT) |
 | DenoDeployOASIS | standalone denokv engine, [CI 47477097863](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47477097863) | Scoped virtual projection in the paired fixture. | Mira (GPT) |
 | DiscordOASIS | Live public invite and guild identity pairs, [CI 49082736970](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49082736970) | Exact public names, foreign guild rejection and field projection passed | Mira (GPT) |
-| DragonflyOASIS | Yes | Dragonfly virtual projection, [CI 47475131622](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47475131622) | Mira (GPT) |
+| DragonflyOASIS | Dragonfly native import, [CI 47475131622](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47475131622) | Dragonfly virtual projection, [CI 47475131622](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47475131622) | Mira (GPT) |
 | DruidOASIS | Apache Druid, [CI 47482925280](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47482925280) | Scoped virtual projection in the paired fixture. | Mira (GPT) |
 | DuckDBOASIS | Yes | Declared | Mira (GPT) |
 | DuneAnalyticsOASIS | Native query results require a Dune API key and approved saved query IDs. [Owner action](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#authorized-native-analytics-and-privy-teaching-access-for-web4-cql) | Hosted projection awaits the native fixture. | Mira (GPT) |
 | DynamoDBOASIS | DynamoDB Local, [CI 46559968922](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46559968922) | Scoped virtual projection in the paired fixture. | Mira (GPT) |
-| EASOASIS | Verified batch | Verified batch | Mira (GPT) |
+| EASOASIS | EASScan production Ethereum index native import, [CI 47507869394](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47507869394) | Scoped virtual projection passed in the paired fixture. | Mira (GPT) |
 | ENSOASIS | Verified batch | Verified batch | Mira (GPT) |
 | ENSOffchainOASIS | Verified batch | Verified batch | Mira (GPT) |
 | EOSIOOASIS | Verified batch | Verified batch | Mira (GPT) |
-| EclipseOASIS | Verified batch | Verified batch | Mira (GPT) |
+| EclipseOASIS | finalized Eclipse SVM transactions native import, [CI 47506858659](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47506858659) | Scoped virtual projection passed in the paired fixture. | Mira (GPT) |
 | EdgeSQLiteOASIS | Excluded: internal Edge sync journal | Excluded: internal Edge sync journal | Mira (GPT) |
 | EigenLayerOASIS | Verified batch | Verified batch | Mira (GPT) |
 | ElasticsearchOASIS | Elasticsearch, [CI 46684674341](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46684674341) | Scoped virtual projection in the paired fixture. | Mira (GPT) |
@@ -250,18 +250,18 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | EspressoSystemsOASIS | [Live mainnet CI 49075938949](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49075938949) | Exact header paging, reported finalized Ethereum anchor and virtual projection | Mira (GPT) |
 | EthereumOASIS | Anvil finalized contract logs, [CI 47477603554](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47477603554) | Scoped virtual projection in the paired fixture. | Mira (GPT) |
 | FantomOASIS | Verified batch | Verified batch | Mira (GPT) |
-| FarcasterOASIS | Verified batch | Verified batch | Mira (GPT) |
+| FarcasterOASIS | public Snapchain-compatible Farcaster node native import, [CI 47508153358](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47508153358) | Scoped virtual projection passed in the paired fixture. | Mira (GPT) |
 | FastlyOASIS | Official Viceroy 0.22.0 Compute KV, [CI 49083293231](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49083293231) | Exact caller keys, scoped projection and native authorization checks passed | Mira (GPT) |
-| FaunaOASIS | Verified batch | Verified batch | Mira (GPT) |
+| FaunaOASIS | official self-hosted Fauna native import, [CI 47489631879](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47489631879) | Scoped virtual projection passed in the paired fixture. | Mira (GPT) |
 | FhenixOASIS | [Live CoFHE CI 49076553643](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49076553643) | Exact Task Manager reads on three chains and finalized block field projection | Mira (GPT) |
-| FilecoinOASIS | Verified batch | Verified batch | Mira (GPT) |
+| FilecoinOASIS | finalized Lotus message receipts native import, [CI 47509241884](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47509241884) | Scoped virtual projection passed in the paired fixture. | Mira (GPT) |
 | FirebaseOASIS | Firebase Realtime Database emulator, [CI 46851135380](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46851135380) | Scoped virtual projection in the paired fixture. | Mira (GPT) |
-| FlowOASIS | Verified batch | Verified batch | Mira (GPT) |
+| FlowOASIS | sealed Flow Access API events native import, [CI 47506419141](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47506419141) | Scoped virtual projection passed in the paired fixture. | Mira (GPT) |
 | FlyIOOASIS | Yes | Inherited | Mira (GPT) |
 | GOMapOASIS | Excluded: map rendering and public routing/search | Excluded: map rendering and public routing/search | Mira (GPT) |
-| GUNOASIS | Verified batch | Verified batch | Mira (GPT) |
+| GUNOASIS | pinned GUN relay native import, [CI 47508153264](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47508153264) | Scoped virtual projection passed in the paired fixture. | Mira (GPT) |
 | GaladrielOASIS | Excluded. OASIS removed the retired devnet provider in [PR 554](https://github.com/NextGenSoftwareUK/OASIS/pull/554) after David approved retirement. [Official Galadriel L1 archive](https://github.com/galadriel-archive/contracts) | Excluded for the retired devnet provider | Mira (GPT) |
-| GarnetOASIS | Yes | Garnet virtual projection, [CI 47475131622](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47475131622) | Mira (GPT) |
+| GarnetOASIS | Garnet native import, [CI 47475131622](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47475131622) | Garnet virtual projection, [CI 47475131622](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47475131622) | Mira (GPT) |
 | GelatoNetworkOASIS | Finalized Ink blocks from Gelato’s public RPC, [CI 49087674519](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49087674519) | Native chain identity, scoped paging and projection passed | Mira (GPT) |
 | GitcoinPassportOASIS | Official Human Passport Optimism score schema, [CI 49079907678](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49079907678) | Real score values, typed decimal scale, scorer projection and foreign schema rejection passed | Mira (GPT) |
 | GoldskyOASIS | Verified batch | Verified batch | Mira (GPT) |
@@ -275,15 +275,15 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | HoloOASIS.Unity | Excluded: canonical HoloOASIS Unity host wrapper | Excluded: same Holochain conductor data | Mira (GPT) |
 | HolonymOASIS | Production Human ID Optimism attestations, [CI 49081468823](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49081468823) | Exact schema, foreign issuer rejection and field projection passed | Mira (GPT) |
 | HyperlaneOASIS | Verified batch | Verified batch | Mira (GPT) |
-| IPFSOASIS | Yes | Kubo virtual projection, [CI 47475706053](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47475706053) | Mira (GPT) |
+| IPFSOASIS | Kubo directory entries and original-file reads native import, [CI 47475706053](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47475706053) | Kubo virtual projection, [CI 47475706053](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47475706053) | Mira (GPT) |
 | ImmutableZkEVMOASIS | Verified batch | Verified batch | Mira (GPT) |
 | InfluxDBOASIS | InfluxDB, [CI 46713323774](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46713323774) | Scoped virtual projection in the paired fixture. | Mira (GPT) |
 | InfuraOASIS | Ethereum native reads require a dedicated Infura project. The IPFS service has retired. [Owner action](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#infura-native-web4-cql-access-after-the-ipfs-sunset) | Hosted projection awaits the native fixture. | Mira (GPT) |
 | IntelOpenVINOOASIS | Excluded: inference runtime | Excluded: runtime version metadata only | Mira (GPT) |
-| KeyDBOASIS | Yes | KeyDB virtual projection, [CI 47475131622](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47475131622) | Mira (GPT) |
+| KeyDBOASIS | KeyDB native import, [CI 47475131622](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47475131622) | KeyDB virtual projection, [CI 47475131622](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47475131622) | Mira (GPT) |
 | LanceDBOASIS | Configured embedded application-table import passed in [CI 48965578637](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48965578637). Managed scope remains open. | Embedded projection passed. Managed fixture is in ACTIONS-FOR-DAVID.md. | Mira (GPT) |
 | LayerZeroOASIS | Verified batch | Verified batch | Mira (GPT) |
-| LayerZeroV2OASIS | Verified batch | Verified batch | Mira (GPT) |
+| LayerZeroV2OASIS | LayerZero V2 mainnet messages native import, [CI 47508987024](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47508987024) | Scoped virtual projection passed in the paired fixture. | Mira (GPT) |
 | LensOASIS | Verified batch | Verified batch | Mira (GPT) |
 | LensV2OASIS | Verified batch | Verified batch | Mira (GPT) |
 | LineaOASIS | Verified batch | Verified batch | Mira (GPT) |
@@ -294,7 +294,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | LoomOASIS | Authenticated native `read_loom` metadata requires a dedicated Atlassian-linked workspace and owned fixtures. [Owner action](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#loom-read-fixture-2026-12-05--track-4-native-metadata-access-mira-gpt) | Hosted projection awaits the native fixture. | Mira (GPT) |
 | MapLibreOASIS | Excluded: map rendering, routing and place search | Excluded: map rendering, routing and place search | Mira (GPT) |
 | MapboxOASIS | The Styles API requires an authorized public token with `styles:read`. [Owner action](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#authorized-mapbox-teaching-styles-for-web4-cql) | Hosted projection awaits the native fixture. | Mira (GPT) |
-| MarqoOASIS | Verified batch | Verified batch | Mira (GPT) |
+| MarqoOASIS | official Marqo engine native import, [CI 47491747808](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47491747808) | Scoped virtual projection passed in the paired fixture. | Mira (GPT) |
 | MatrixOASIS | Synapse server, [CI 47476559090](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47476559090) | Scoped virtual projection in the paired fixture. | Mira (GPT) |
 | MeilisearchOASIS | Meilisearch, [CI 46848300390](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46848300390) | Scoped virtual projection in the paired fixture. | Mira (GPT) |
 | MemcachedOASIS | Memcached, [CI 47478661745](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47478661745) | Scoped virtual projection in the paired fixture. | Mira (GPT) |
@@ -311,7 +311,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | NansenOASIS | The native API requires an entitled key and approved request allocation. [Owner action](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#authorized-native-analytics-and-privy-teaching-access-for-web4-cql) | Hosted projection awaits the native fixture. | Mira (GPT) |
 | Neo4jOASIS | Yes | Declared | Mira (GPT) |
 | Neo4jOASIS.Aura | Uses the canonical Neo4jOASIS identity. Separate registration excluded. [Neo4j .NET driver connection guide](https://neo4j.com/docs/dotnet-manual/current/connect/) | Inherited through canonical Neo4jOASIS. Hosted acceptance open. | Mira (GPT) |
-| Neo4jOASIS2 | Canonical Neo4j registration | Inherited | Mira (GPT) |
+| Neo4jOASIS2 | Neo4j V2 using the canonical Neo4jOASIS identity native import, [CI 47478155800](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47478155800) | Scoped virtual projection passed in the paired fixture. | Mira (GPT) |
 | NeonOASIS | Yes | Inherited | Mira (GPT) |
 | NetlifyBlobsOASIS | Yes | Declared | Mira (GPT) |
 | NianticLightshipOASIS | Excluded: retired Unity Maps SDK and endpoints | Excluded: retired Unity Maps SDK and endpoints | Mira (GPT) |
@@ -333,8 +333,8 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | PinotOASIS | Verified batch | Verified batch | Mira (GPT) |
 | PlanetScaleOASIS | MySQL and MariaDB fixture engines, [CI 46555391331](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46555391331) | Scoped virtual projection in the paired fixture. | Mira (GPT) |
 | PocketBaseOASIS | PocketBase, [CI 46662355711](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46662355711) | Scoped virtual projection in the paired fixture. | Mira (GPT) |
-| PolkadotOASIS | Verified batch | Verified batch | Mira (GPT) |
-| PolybaseOASIS | Verified batch | Verified batch | Mira (GPT) |
+| PolkadotOASIS | finalized Polkadot SCALE extrinsics native import, [CI 47505664740](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47505664740) | Scoped virtual projection passed in the paired fixture. | Mira (GPT) |
+| PolybaseOASIS | official self-hosted Polybase node native import, [CI 47506419115](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47506419115) | Scoped virtual projection passed in the paired fixture. | Mira (GPT) |
 | PolygonIDOASIS | [Live CI 49070947006](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49070947006) | Commit-pinned iden3 schemas and verified digest projection | Mira (GPT) |
 | PolygonOASIS | Verified batch | Verified batch | Mira (GPT) |
 | PostgreSQLOASIS | PostgreSQL, [CI 46410216371](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46410216371) | Scoped virtual projection in the paired fixture. | Mira (GPT) |
@@ -351,12 +351,12 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | RavenDBOASIS | RavenDB, [CI 46851135386](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46851135386) | Scoped virtual projection in the paired fixture. | Mira (GPT) |
 | ReadyPlayerMeOASIS | Excluded: retired hosted API | Excluded | Mira (GPT) |
 | ReclaimProtocolOASIS | Finalized verifier metadata on Base, Arbitrum and Polygon, [CI 49080667325](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49080667325) | Chain identity, verifier epoch, scoped paging and field projection passed | Mira (GPT) |
-| RedisOASIS | Yes | Redis virtual projection, [CI 47475131622](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47475131622) | Mira (GPT) |
+| RedisOASIS | Redis native import, [CI 47475131622](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47475131622) | Redis virtual projection, [CI 47475131622](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47475131622) | Mira (GPT) |
 | RedshiftOASIS | Blocked on managed acceptance. No Redshift CI secret is listed. The owner action specifies the approved workgroup and scoped TLS connection. [Amazon Redshift connection guide](https://docs.aws.amazon.com/redshift/latest/mgmt/serverless-connecting.html) | Same workgroup fixture blocker | Mira (GPT) |
 | ReservoirOASIS | Self-hosted Reservoir indexer, [CI 49076909919](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49076909919) | Collection discovery, token reads and mapped projection passed | Mira (GPT) |
 | RitualOASIS | Finalized Ritual Chain blocks from the public chain RPC, [CI 49087674519](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49087674519) | Native chain identity, scoped paging and projection passed | Mira (GPT) |
 | RoninOASIS | Verified batch | Verified batch | Mira (GPT) |
-| RootstockOASIS | Verified batch | Verified batch | Mira (GPT) |
+| RootstockOASIS | checkpointed Rootstock contract logs native import, [CI 47506059481](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47506059481) | Scoped virtual projection passed in the paired fixture. | Mira (GPT) |
 | SEEDSOASIS | Live Telos configuration table observations, [CI 49082544743](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49082544743) | Reviewed key paging, network check and observed-row field projection passed | Mira (GPT) |
 | SOLANAOASIS | Yes | Declared | Mira (GPT) |
 | SOLIDOASIS | Yes | Declared | Mira (GPT) |
@@ -368,13 +368,13 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | ScyllaDBOASIS | ScyllaDB, [CI 46695782887](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46695782887) | Scoped virtual projection in the paired fixture. | Mira (GPT) |
 | SeiOASIS | Verified batch | Verified batch | Mira (GPT) |
 | SelfProtocolOASIS | Pinned Celo registry roots, [CI 49081190556](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49081190556) | Historic block identity, exact root and mapped projection passed | Mira (GPT) |
-| SignProtocolOASIS | Verified batch | Verified batch | Mira (GPT) |
+| SignProtocolOASIS | SignScan mainnet attestation identities native import, [CI 47508714500](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47508714500) | Scoped virtual projection passed in the paired fixture. | Mira (GPT) |
 | SnowflakeOASIS | Blocked on managed acceptance. No Snowflake CI secret is listed. The owner action specifies the warehouse, restricted role and disposable fixture. [Snowflake .NET driver](https://docs.snowflake.com/en/developer-guide/dotnet/dotnet-driver) | Same warehouse fixture blocker | Mira (GPT) |
 | SolrOASIS | Apache Solr, [CI 46677677503](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46677677503) | Scoped virtual projection in the paired fixture. | Mira (GPT) |
 | StargateOASIS | [Live Scan CI 49076286110](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49076286110) | Exact Ethereum receiver scope, paging, projection and foreign receiver rejection | Mira (GPT) |
 | StarknetOASIS | Verified batch | Verified batch | Mira (GPT) |
 | StellarOASIS | Verified batch | Verified batch | Mira (GPT) |
-| StoryProtocolOASIS | Verified batch | Verified batch | Mira (GPT) |
+| StoryProtocolOASIS | finalized Story contract logs native import, [CI 47506059481](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47506059481) | Scoped virtual projection passed in the paired fixture. | Mira (GPT) |
 | SubqueryOASIS | Real Arbitrum dictionary matches, [CI 49081993834](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49081993834) | Correct paging through an empty height, chain identity and native field projection passed | Mira (GPT) |
 | SuiOASIS | Verified batch | Verified batch | Mira (GPT) |
 | SuiZkLoginOASIS | [Live CI 49070769755](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49070769755) | Mainnet authenticator issuer summaries, scoped paging and virtual field projection | Mira (GPT) |
@@ -382,7 +382,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | SurrealDBOASIS | SurrealDB 2 and 3, [CI 46651839163](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46651839163) | Scoped virtual projection in the paired fixture. | Mira (GPT) |
 | SynapseOASIS | Verified batch | Verified batch | Mira (GPT) |
 | TONOASIS | Verified batch | Verified batch | Mira (GPT) |
-| TRONOASIS | Verified batch | Verified batch | Mira (GPT) |
+| TRONOASIS | private Java-Tron solidified transfers native import, [CI 47488933640](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47488933640) | Scoped virtual projection passed in the paired fixture. | Mira (GPT) |
 | TablelandOASIS | Tableland, [CI 47482597509](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47482597509) | Scoped virtual projection in the paired fixture. | Mira (GPT) |
 | TelegramOASIS | Official widgets from two public channels, [CI 49082988861](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49082988861) | Exact post identities, UTC times, paging and field projection passed | Mira (GPT) |
 | TelosOASIS | Verified batch | Verified batch | Mira (GPT) |
@@ -397,19 +397,19 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | TypesenseOASIS | Typesense, [CI 46848299941](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46848299941) | Scoped virtual projection in the paired fixture. | Mira (GPT) |
 | UpstashOASIS | Yes | Declared | Mira (GPT) |
 | UrbitOASIS | Verified batch | Verified batch | Mira (GPT) |
-| ValKeyOASIS | Yes | Valkey virtual projection, [CI 47475131622](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47475131622) | Mira (GPT) |
+| ValKeyOASIS | Valkey native import, [CI 47475131622](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47475131622) | Valkey virtual projection, [CI 47475131622](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47475131622) | Mira (GPT) |
 | VercelKVOASIS | Yes | Declared | Mira (GPT) |
 | WRLD3DOASIS | Blocked. Documented endpoints redirect to the vendor home page. Awaiting a maintained first-party indoor-map endpoint with an authorized fixture or a roster decision in ACTIONS-FOR-DAVID. [Official indoor-map REST documentation](https://github.com/wrld3d/wrld-indoor-maps-api) | Same native endpoint and fixture blocker | Mira (GPT) |
 | WakuOASIS | Waku, [CI 47482925366](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47482925366) | Scoped virtual projection in the paired fixture. | Mira (GPT) |
 | WeaviateOASIS | Weaviate, [CI 46848299767](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46848299767) | Scoped virtual projection in the paired fixture. | Mira (GPT) |
 | Web3CoreOASIS | Excluded. Shared EVM contract client and native log reader used by chain providers. The project exposes no separate provider data source. [Official OASIS package guide](https://github.com/NextGenSoftwareUK/OASIS/blob/391d73f8097aac1c9eaf2cca9507a683541c6a38/Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS/README.md) | Mapping is provided by the concrete chain adapters | Mira (GPT) |
 | WorldIDOASIS | [Live CI 49070769730](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49070769730) | Finalized World Chain protocols, scoped paging and virtual field projection | Mira (GPT) |
-| WormholeOASIS | Verified batch | Verified batch | Mira (GPT) |
+| WormholeOASIS | Wormhole signed mainnet VAAs native import, [CI 47508555665](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47508555665) | Scoped virtual projection passed in the paired fixture. | Mira (GPT) |
 | XMTPOASIS | [Disposable native backend CI 49075793987](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49075793987) | Real SDK-created inbox identities, scoped paging and native field projection | Mira (GPT) |
 | XRPLOASIS | Verified batch | Verified batch | Mira (GPT) |
-| XataOASIS | Verified batch | Verified batch | Mira (GPT) |
+| XataOASIS | official Xata Core PostgreSQL branch SQL native import, [CI 47493233864](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47493233864) | Scoped virtual projection passed in the paired fixture. | Mira (GPT) |
 | ZapperOASIS | Excluded. OASIS removed the legacy REST adapter in [PR 554](https://github.com/NextGenSoftwareUK/OASIS/pull/554) after David approved retirement. [Official Zapper v2 balance sunset announcement](https://medium.com/zapper-protocol/zapper-api-update-new-improved-endpoints-for-nfts-balances-d77372c6d264) | Excluded for the retired REST adapter | Mira (GPT) |
-| ZcashOASIS | Verified batch | Verified batch | Mira (GPT) |
+| ZcashOASIS | mined Zcash confirmations native import, [CI 47506419134](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47506419134) | Scoped virtual projection passed in the paired fixture. | Mira (GPT) |
 | ZeroDevOASIS | [Live Base CI 49074773737](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49074773737) | Exact Kernel deployment metadata, factory identity and virtual field projection | Mira (GPT) |
 | ZillizOASIS | Zilliz identity on the Milvus engine, [CI 46848299831](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46848299831) | Scoped virtual projection in the paired fixture. | Mira (GPT) |
 | ZkSyncOASIS | Verified batch | Verified batch | Mira (GPT) |
@@ -463,3 +463,5 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 - 2026-12-13 — Mira (GPT) registered the public Ankr Celo endpoint for exact finalized block reads. Ethereum still returns JSON-RPC -32000 without a project key. [Ankr supported chains](https://www.ankr.com/docs/rpc-service/chains/chains-list/c-i/)
 
 - 2026-12-13 — Mira (GPT) attached existing CI evidence to 52 provider rows. The row labels preserve virtual-only, emulator, and managed-service distinctions. Existing coverage totals and claims stand.
+
+- 2026-12-13 — Mira (GPT) attached existing paired CI to 32 additional provider rows, including the five-engine Redis family. Coverage counts and historical qualifications were preserved.
