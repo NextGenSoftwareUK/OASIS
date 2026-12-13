@@ -1338,6 +1338,10 @@ submission is requested or authorized by this entry.
 Open. Windows reported 6% battery and discharging. Connect the charger and close the low-battery alert if it persists. The alert blocks Edge input with the Fhenix two-network preset selected and unrun. The full preset already passed.
 ### BigQuery and Redshift teaching readers
 
+- 2026-12-13 — Mira (GPT) needs the approved REDSHIFT_CONN with the exact warehouse host and port and a read-only user allowed to select from the official TICKIT venue table. The new native CI fixture uses the AWS schema with SMALLINT venueid and checks VerifyFull TLS. Set REDSHIFT_TRACK4_SCHEMA only if the fixture is outside public. [TICKIT sample database](https://docs.aws.amazon.com/redshift/latest/dg/c_sampledb.html)
+
+- 2026-12-13 — Mira (GPT) needs the approved `BIGQUERY_CI_SERVICE_ACCOUNT_JSON` for the separate Track 4 managed native read test. It lists and reads the official `bigquery-public-data.samples.shakespeare` table using the read-only Tabledata API, with no query job or fixture writes. [Published sample](https://docs.cloud.google.com/bigquery/docs/samples/bigquery-browse-table)
+
 Status on 9 November 2026. Deferred behind the priority WEB4 demo.
 The bounded readers passed their local build and admission checks.
 Managed verification is pending, and no paid resources were started.
@@ -1954,7 +1958,7 @@ Status: code work continues without these; only David can do them.
 
 - Status (2026-12-06 UTC, Sandy (GPT)): open. The shipping unauthenticated Ethereum RPC returned HTTP 401 invalid project ID. The previous Infura IPFS hostnames did not resolve. MetaMask ended all Infura IPFS access on 15 August 2026. [Official sunset notice](https://support.metamask.com/develop/ipfs)
 - Owner step: supply a dedicated read-only Infura Ethereum RPC project key through the protected CI and WEB4 development settings. This enables exact public Ethereum records over Infura’s own service; the retired IPFS surface needs a separate product decision if it remains in scope.
-- 2026-12-13 — Mira (GPT) recorded HTTP 429 from Infura’s shared Ethereum project during the Track 4 merge check. For a dedicated quota, the Track 4 workflow accepts the same approved `CQL_INFURA_API_KEY` and `CQL_INFURA_API_SECRET` in protected GitHub Actions settings. [Focused CI 49125462225](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49125462225) · [Infura throughput limits](https://docs.infura.io/how-to/avoid-rate-limiting/)
+- 2026-12-13 — Mira (GPT) recorded HTTP 429 from Infura’s shared Ethereum project during the Track 4 merge check. For a dedicated quota, the Track 4 work branch accepts the same approved `CQL_INFURA_API_KEY` and `CQL_INFURA_API_SECRET` in protected GitHub Actions settings. [Focused CI 49125462225](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49125462225) · [Infura throughput limits](https://docs.infura.io/how-to/avoid-rate-limiting/) The isolated follow-up also returned HTTP 429 after backoff. [Focused CI 49127510415](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49127510415)
 
 ## Orion Protocol market-data endpoint for WEB4 CQL
 
