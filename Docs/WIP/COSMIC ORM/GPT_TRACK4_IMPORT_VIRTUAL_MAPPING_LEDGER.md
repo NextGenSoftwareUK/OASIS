@@ -8,7 +8,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | Caller-supplied native import registration on audited Development baseline | 63/240 | `NativeImportReaders.SupportedTypes` mapped to project names |
 | LocalFile and Litestream provider integration checks | 3/3 | Real JSON and SQLite files, zero skipped |
 | Audited virtual query source coverage in the verified batch | 176/240 | Direct or derived query interfaces and audited inherited adapters. |
-| Caller-supplied native import registrations | 174/240 | Includes Algolia, with live acceptance open. |
+| Caller-supplied native import registrations | 175/240 | Includes Algolia and Livepeer, with live acceptance open. |
 | Cited exclusions | 14/240 | Two Holochain platform wrappers, two Edge runtime components, a provider template, an inference runtime, two map renderers and the retired Defender, Ready Player Me and Niantic Unity Maps APIs, plus the retired Galadriel L1 and Zapper REST providers and the shared Web3Core EVM client. |
 | Provider-level real-engine checks in these batches | 57/240 | Passing CI receipts at the provider scope below. Earlier receipts are recorded separately below. |
 | Earlier paired engine receipts reconciled | 34/240 | Named engine fixture coverage linked below. |
@@ -284,7 +284,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | LineaOASIS | Verified batch | Verified batch | Mira (GPT) |
 | LitProtocolOASIS | [Live Base CI 49072443476](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49072443476) | Finalized Chipotle deployment metadata, scoped paging and contract-role projection | Mira (GPT) |
 | LitestreamOASIS | Yes | Declared | Mira (GPT) |
-| LivepeerOASIS | Open | Open | Mira (GPT) |
+| LivepeerOASIS | Caller-selected Arbitrum orchestrators registered. Live CI pending. | Finalized activity projection pending CI | Mira (GPT) |
 | LocalFileOASIS | Yes | Declared | Mira (GPT) |
 | LoomOASIS | Open | Open | Mira (GPT) |
 | MapLibreOASIS | Excluded: map rendering, routing and place search | Excluded: map rendering, routing and place search | Mira (GPT) |
