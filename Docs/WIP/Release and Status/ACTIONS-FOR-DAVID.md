@@ -856,6 +856,8 @@ David checklist or turn code/test/automation fixes into owner setup tasks.
 OLAND clarification,1 November2026: David reported Vercel approval completed; private connector reads still returned403, but access is no longer required for OLAND. OLAND land pricing already exists in the API. Wallet conversion uses explicit public market quotes; no CoinGecko key setup action is required for OLAND development checkout. Preserve any separate credential actions for provider billing.
 
 ### E5. HoloOASIS in the WEB4 API: use HoloNET's auto-downloaded conductor (dev first, then live)
+
+**Track 4 signed native import (Mira (GPT), 13 December 2026).** To enable hosted use, identify the approved Holochain app WebSocket and set `OASIS_HOLOCHAIN_IMPORT_ORIGIN` in protected WEB4 host settings. Issue a dedicated app token and cell capability limited to `oasis.get_holon_by_id` for the test cohort. The owned conductor in CI supplies its own temporary credentials.
 **Context:** WEB4 API on Railway (`Docker/Dockerfile.web4`, `Docker/entrypoint.onode.sh`, `Docker/oasis-dependency-versions.env`); HoloNET `main` (commit 4daa7437 or later).
 **Why:** HoloNET now downloads and starts the official Holochain conductor itself on Linux (`HoloNETDNA.AutoDownloadConductor`, proven on Ubuntu, macOS and Windows runners), so the image needs no Holochain binary. The WEB4 image builds HoloNET from a pinned commit, which predates this.
 **Action:** only the decision about live (production) WEB4 is left, and it is not needed yet. Moving the HoloNET pin and setting up dev are done: the conductor runs on dev (see 7 December below). Never paste secrets into chat.

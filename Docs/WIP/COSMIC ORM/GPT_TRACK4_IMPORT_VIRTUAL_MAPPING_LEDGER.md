@@ -14,7 +14,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | Caller-supplied native import registration on audited Development baseline | 63/240 | `NativeImportReaders.SupportedTypes` mapped to project names |
 | LocalFile and Litestream provider integration checks | 3/3 | Real JSON and SQLite files, zero skipped |
 | Audited virtual query source coverage in the verified batch | 201/240 | Direct or derived query interfaces and audited inherited adapters. |
-| Caller-supplied native import registrations | 202/240 | Includes Algolia, QuickNode, ZKsync SSO and Onion with live acceptance open. |
+| Caller-supplied native import registrations | 203/240 | Includes Algolia, QuickNode, ZKsync SSO, Onion and Holochain with live acceptance open. |
 | Cited exclusions | 15/240 | Two Holochain platform wrappers, two Edge runtime components, a provider template, an inference runtime, two map renderers and the retired Defender, Ready Player Me and Niantic Unity Maps APIs, plus the retired Galadriel L1 and Zapper REST providers and the shared Web3Core EVM client and the Neo4j Aura compatibility constructor. |
 | Earlier paired engine receipts reconciled | 34/240 | Named engine fixture coverage linked below. |
 | Providers with scoped engine evidence recorded | 183/240 | 149 current-batch receipts and 34 earlier paired receipts. |
@@ -269,7 +269,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | GoogleMapsOASIS | Live routes and places require a billing-enabled Google test project and restricted API key. [Owner action](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#google-maps-and-here-api-keys-for-the-map-providers) | Hosted projection awaits the native fixture. | Mira (GPT) |
 | HEREMapsOASIS | Live routing and search require an authorized HERE application key. [Owner action](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#google-maps-and-here-api-keys-for-the-map-providers) | Hosted projection awaits the native fixture. | Mira (GPT) |
 | HashgraphOASIS | Verified batch | Verified batch | Mira (GPT) |
-| HoloOASIS | Open | Open | Mira (GPT) |
+| HoloOASIS | Signed caller-owned public holon import via the trusted app origin registered. Live CI pending. | Exact public record projection requires the app read capability and native CI | Mira (GPT) |
 | HoloOASIS.Desktop | Excluded: canonical HoloOASIS compatibility wrapper | Excluded: same Holochain conductor data | Mira (GPT) |
 | HoloOASIS.Edge | Excluded: Edge domain replication target | Excluded: Edge domain replication target | Mira (GPT) |
 | HoloOASIS.Unity | Excluded: canonical HoloOASIS Unity host wrapper | Excluded: same Holochain conductor data | Mira (GPT) |

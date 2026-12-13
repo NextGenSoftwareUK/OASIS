@@ -1,0 +1,123 @@
+name: Signed Holochain native record import and virtual mapping
+on:
+  workflow_dispatch:
+  push:
+    branches: [Development, work/mira-track4]
+    paths:
+      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core'
+      - 'Directory.Build.targets'
+      - 'Docker/oasis-dependency-versions.env'
+      - '.github/workflows/holochain-native-data.yml'
+      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.HoloOASIS/HolochainNativeHolonReader.cs'
+      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.HoloOASIS/HoloOasisReadSigner.cs'
+      - 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.HoloOASIS.IntegrationTests/HoloNativeImportTests.cs'
+      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.HoloOASIS/NextGenSoftware.OASIS.API.Providers.HoloOASIS.csproj'
+      - 'Scripts/TestHosts/Fixtures/HoloSandboxSeed/**'
+permissions:
+  contents: read
+
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: OASIS
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the recorded Libraries revision
+        id: dependencies
+        run: |
+          revision="$(sed -n 's/^LIBRARIES_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$revision" >> "$GITHUB_OUTPUT"
+          holochain="$(sed -n 's/^HOLOCHAIN_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$holochain" =~ ^[a-f0-9]{40}$ ]]
+          echo "holochain=$holochain" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.holochain }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Qualify signed exact reads on the owned Holochain conductor
+        run: |
+          set -euo pipefail
+          fixture="$(mktemp -d "$RUNNER_TEMP/mira-holo-import.XXXXXXXX")"
+          container="mira-holo-import-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          cleanup() {
+            status=$?
+            if docker container inspect "$container" >/dev/null 2>&1; then
+              docker rm -f "$container" >/dev/null || status=1
+            fi
+            [[ "$fixture" == "$RUNNER_TEMP"/mira-holo-import.* ]] && rm -rf -- "$fixture"
+            exit "$status"
+          }
+          trap cleanup EXIT
+          mkdir "$fixture/runtime" "$fixture/state"
+          chmod 700 "$fixture/state"
+          openssl rand -hex 32 > "$fixture/state/passphrase"
+          chmod 600 "$fixture/state/passphrase"
+          release=https://github.com/holochain/holochain/releases/download/holochain-0.7.1
+          curl -fsSL --max-time 120 "$release/hc-x86_64-unknown-linux-gnu" -o "$fixture/runtime/hc"
+          curl -fsSL --max-time 120 "$release/holochain-x86_64-unknown-linux-gnu" -o "$fixture/runtime/holochain"
+          (
+            cd "$fixture/runtime"
+            printf '%s\n' '56eb7de100a77a1883fd606a30b33bc2c17bd5b3bd32935304d4f6e34cbff718  hc' \
+              '0c14700874349c8417c4bfebfe845e7ab036757442e4388e50dd622bb3c89974  holochain' | sha256sum -c
+            chmod +x hc holochain
+          )
+
+          tests=Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.HoloOASIS.IntegrationTests
+          dotnet build "$tests" --artifacts-path "$fixture/build" -m:2 -nr:false -p:UseSharedCompilation=false
+          testdeps="$(find "$fixture/build/bin" -name NextGenSoftware.OASIS.API.Providers.HoloOASIS.IntegrationTests.deps.json -print -quit)"
+          testbin="$(dirname "$testdeps")"
+          test -s "$testdeps"
+          dotnet build Scripts/TestHosts/Fixtures/HoloSandboxSeed --artifacts-path "$fixture/seed-build" \
+            -p:OasisReferences="$testbin" -m:2 -nr:false -p:UseSharedCompilation=false
+          seed="$(find "$fixture/seed-build/bin" -name HoloSandboxSeed.dll -print -quit)"
+          test -s "$seed"
+          cp "$seed" "$testbin/HoloSandboxSeed.dll"
+          happ=Providers/Network/NextGenSoftware.OASIS.API.Providers.HoloOASIS/OASIS_hAPP/oasis.happ
+          printf '%s\n' "ce6d1c1665f5fb489f18f672608c2dbc11840ec6497d9cf406df630c378f0b60  $happ" | sha256sum -c
+          mkdir -p "$testbin/OASIS_hAPP"
+          cp "$happ" "$testbin/OASIS_hAPP/oasis.happ"
+
+          docker run -d --name "$container" --label owner=mira-gpt --network host --init \
+            --user "$(id -u):$(id -g)" -e HOME=/state \
+            --mount "type=bind,src=$fixture/runtime,dst=/runtime,readonly" \
+            --mount "type=bind,src=$fixture/state,dst=/state" \
+            --entrypoint /bin/bash mcr.microsoft.com/dotnet/aspnet:10.0 -c '
+              set -eu
+              cd /state
+              /runtime/hc sandbox --piped create --in-process-lair --root /state --directories conductor network mem < /state/passphrase
+              exec /runtime/hc sandbox --piped --holochain-path /runtime/holochain -f=65464 run 0 < /state/passphrase
+            '
+          for try in {1..90}; do
+            if bash -c ': </dev/tcp/127.0.0.1/65464' 2>/dev/null; then break; fi
+            [[ "$(docker inspect --format '{{.State.Running}}' "$container")" == true ]]
+            sleep 1
+          done
+          export OASIS_HOLOCHAIN_IMPORT_RECEIPT="$fixture/reader.json"
+          umask 077
+          dotnet exec --runtimeconfig "$testbin/NextGenSoftware.OASIS.API.Providers.HoloOASIS.IntegrationTests.runtimeconfig.json" \
+            --depsfile "$testdeps" "$testbin/HoloSandboxSeed.dll" ws://127.0.0.1:65464 "$OASIS_HOLOCHAIN_IMPORT_RECEIPT"
+          dotnet test "$tests" --no-build --artifacts-path "$fixture/build" --filter FullyQualifiedName~HoloNativeImportTests \
+            --results-directory "$fixture/results" --logger 'trx;LogFileName=holo.trx'
+          grep -q 'total="1"[^>]*passed="1"' "$fixture/results/holo.trx"
