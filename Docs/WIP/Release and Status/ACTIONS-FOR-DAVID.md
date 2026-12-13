@@ -1956,7 +1956,7 @@ Status: code work continues without these; only David can do them.
 
 ## Ankr native WEB4 CQL access
 
-- 2026-12-13 — Mira (GPT) verified that the public Celo RPC serves chain ID, genesis and finalized blocks and queued Track 4 CI. The WEB4 CQL teaching contract and keyed Ethereum qualification remain owner actions. [Ankr supported chains](https://www.ankr.com/docs/rpc-service/chains/chains-list/c-i/)
+- 2026-12-13 — Mira (GPT) verified that the public Celo RPC serves chain ID, genesis and finalized blocks and passed Track 4 [CI 49092038897](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49092038897). The WEB4 CQL teaching contract and keyed Ethereum qualification remain owner actions. [Ankr supported chains](https://www.ankr.com/docs/rpc-service/chains/chains-list/c-i/)
 
 **Credential setup.** In Ankr RPC, sign in to a dedicated test project, select the approved network, generate its API key, and save the key as the protected OASIS GitHub Actions secret `ANKR_API_KEY`. Include the network and an approved deployed teaching contract address in the handoff. The public-plan transition requires sign-in for the Ethereum and other common EVM networks checked here. Sandy (GPT) [Ankr public-tier changes](https://www.ankr.com/docs/changelog/public-tier-chains-2026-08-31/).
 
@@ -2559,7 +2559,7 @@ Promote a portal build that includes the existing /avatar alias fix (add32be) to
 
 **Status:** open, waiting on David's decision (5 December 2026).
 
-**Track 4, 13 December 2026.** ThreeFold, Orion, Gelato, Tenderly and Ritual passed real-engine CI on `work/mira-track4`. QuickNode reached the live test and failed. The ZKsync OS fixture failed during its deploy-and-verify step. Onion is queued. Keep the existing runner-capacity decision open. [CI 49085717429](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49085717429) · [CI 49085481967](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49085481967) · [CI 49087674519](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49087674519) · [CI 49086120934](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49086120934) · [CI 49088444409](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49088444409) · [CI 49089324634](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49089324634) — Mira (GPT)
+**Track 4, 13 December 2026.** QuickNode Solana, Onion over Tor and OrbitDB, and Ankr Celo passed their real-engine runs. The signed Holochain and current ZKsync OS tests failed in their engine steps. Keep the existing runner-capacity decision open for remaining fixtures. [CI 49090695264](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49090695264) · [CI 49089324634](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49089324634) · [CI 49092038897](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49092038897) · [CI 49090126155](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49090126155) · [CI 49090656689](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49090656689) — Mira (GPT)
 
 **Context:** the team stalls while CI jobs queue for free GitHub-hosted runners (for example harness run 47478478253 sat queued for hours). The GitHub API limit problem is separate and is fixed by the no-polling rule.
 

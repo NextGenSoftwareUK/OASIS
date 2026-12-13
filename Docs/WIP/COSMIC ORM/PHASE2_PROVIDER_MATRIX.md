@@ -325,7 +325,7 @@ Order: providers that run locally first (DuckDB, LocalFile and S3 through MinIO 
 | Provider | Caller-supplied native import | General virtual mapping |
 | --- | --- | --- |
 | CargoOASIS | Finalized Cargo Gems transfers registered, CI pending | Transfer projection implemented, CI pending |
-| AnkrOASIS | Finalized public Celo blocks registered, CI pending | Block projection implemented, CI pending |
+| AnkrOASIS | Finalized public Celo blocks, [CI 49092038897](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49092038897) | Exact Celo block projection passed |
 
 The [Track 4 ledger](GPT_TRACK4_IMPORT_VIRTUAL_MAPPING_LEDGER.md) accounts for 240/240 master-list provider projects. The source scan above records its own 248-project baseline.
 
@@ -333,7 +333,7 @@ The [Track 4 ledger](GPT_TRACK4_IMPORT_VIRTUAL_MAPPING_LEDGER.md) accounts for 2
 | --- | --- |
 | Caller-supplied native import registry | 205/240 |
 | Audited virtual query source coverage | 203/240 |
-| Providers with scoped engine evidence recorded | 183/240 |
+| Providers with scoped engine evidence recorded | 186/240 |
 | Cited scope exclusions | 15/240 |
 
 Neo4jOASIS.Aura is a compatibility constructor over the canonical Neo4j provider and retains the `Neo4jOASIS` provider identity. WEB4 native import and virtual mapping use that identity with the Aura-issued secure URI. The compatibility constructor already has isolated Neo4j evidence in [CI 46202018213](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46202018213). Hosted Aura acceptance requires the dedicated AuraDB instance and protected credentials recorded in ACTIONS-FOR-DAVID. [Neo4j .NET driver connection guide](https://neo4j.com/docs/dotnet-manual/current/connect/) — Mira (GPT)
@@ -344,7 +344,7 @@ GaladrielOASIS retains its historical roster row. David approved removal of its 
 
 ZapperOASIS retains its historical roster row. OASIS removed the retired REST adapter in the same approved PR. [Official Zapper v2 balance sunset announcement](https://medium.com/zapper-protocol/zapper-api-update-new-improved-endpoints-for-nfts-balances-d77372c6d264) — Mira (GPT)
 
-Algolia, QuickNode, ZKsync SSO, Onion and Holochain are registered and await live qualification. The ledger distinguishes real engine and protocol fixtures from hosted acceptance. It records the tested providers, CI runs, and open scope.
+Algolia, ZKsync SSO, Holochain and Cargo Gems are registered and await live qualification. The ledger distinguishes real engine and protocol fixtures from hosted acceptance. It records the tested providers, CI runs, and open scope.
 
 Live native import and virtual mapping receipts for the 2026-12-13 follow-on batch — Mira (GPT)
 
@@ -366,3 +366,6 @@ Live native import and virtual mapping receipts for the 2026-12-13 follow-on bat
 - PostgreSQL family conditional write, unit of work, unique keys and recovery (2026-12-08): inherited and proven locally for PostgreSQL, Neon, Timescale, Fly, Nile and CockroachDB (6/6, PRs 585-588). (Superseded: pgvector now shares the engine, 7/7, see work log.) PgVectorOASIS was excluded earlier because: it is its own `OASISStorageProviderBase` class with its own `oasis_holons` code, not a `PostgreSQLOASIS` inheritor, so it has no conditional write, unit of work or recovery until the shared code is extracted into a helper both classes call. Logged in the COSMIC work log (Fly and Nile entry).
 - Remaining identity-only providers, scope assessment (2026-12-08, source reading, no engine experiment yet): Pinot (`PinotKeyValueBackend`) and Druid (`DruidKeyValueBackend`) store holons as append-only key-value rows (newest row per key via LASTWITHTIME / LATEST_BY), so a content predicate must run over the latest row per key after a grouping subquery, and tombstones and eventual segment visibility make a row-level journey non-additive; they need an engine design decision (materialised current-state table) before work. The Redis family (Garnet, Dragonfly, KeyDB, ValKey, VercelKV) has no document predicate engine without optional modules. Algolia and Marqo expose their own filter DSLs that do not cover substring or arbitrary NOT/OR over JSON. None of these is claimed beyond identity lookup; an engine experiment (as done for Cassandra and Scylla) is the next step if the Tech Lead wants any of them pursued.
 - Redis family search mirror (2026-12-08): `RedisOASIS.UseSearchMirror(engine)` adds FT.SEARCH breadth for Dragonfly, Redis Stack and Valkey (valkey-search) over a plaintext RedisJSON mirror of PUBLIC non-deleted holons only (private holons stay identity-only; canonical encrypted record stays authoritative; mirror removed in the same write when a holon turns private or is deleted/tombstoned, a failure fails the write; results re-read and authorized from the canonical record, stale entries dropped; unrepresentable values fail loudly with CQL_QUERY_UNSUPPORTED_DATA). Admitted: Id and Name equality/not-equal/membership, Name StartsWith (plus EndsWith/Contains except Valkey, which returns nothing for tag suffix/infix and is refused), metadata string/bool/long equality and string StartsWith, And/Or/Not, ordering and paging (done after re-read). Refused: range comparisons, Description, nested metadata. Proven locally 3/3 on real engines (dragonfly, redis-stack-server, valkey-bundle); CI: `qualify-cosmic-redis-search-native.yml`. Opt-in per provider instance; Garnet and KeyDB remain identity-only pending the engine check.
+
+
+- QuickNode Solana [CI 49090695264](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49090695264), Onion Tor and OrbitDB [CI 49089324634](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49089324634), and Ankr Celo [CI 49092038897](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49092038897) passed native import and general virtual mapping. — Mira (GPT)

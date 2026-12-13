@@ -14,11 +14,11 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | Caller-supplied native import registration on audited Development baseline | 63/240 | `NativeImportReaders.SupportedTypes` mapped to project names |
 | LocalFile and Litestream provider integration checks | 3/3 | Real JSON and SQLite files, zero skipped |
 | Audited virtual query source coverage in the verified batch | 203/240 | Direct or derived query interfaces and audited inherited adapters. |
-| Caller-supplied native import registrations | 205/240 | Includes Algolia, QuickNode, ZKsync SSO, Onion, Holochain, Cargo Gems and Ankr Celo with live acceptance open. |
+| Caller-supplied native import registrations | 205/240 | Includes Algolia, ZKsync SSO, Holochain and Cargo Gems with live acceptance open. |
 | Cited exclusions | 15/240 | Two Holochain platform wrappers, two Edge runtime components, a provider template, an inference runtime, two map renderers and the retired Defender, Ready Player Me and Niantic Unity Maps APIs, plus the retired Galadriel L1 and Zapper REST providers and the shared Web3Core EVM client and the Neo4j Aura compatibility constructor. |
 | Earlier paired engine receipts reconciled | 34/240 | Named engine fixture coverage linked below. |
-| Providers with scoped engine evidence recorded | 183/240 | 149 current-batch receipts and 34 earlier paired receipts. |
-| Caller-supplied native import registration verified for the audited source scope | 198/240 | Adds LocalFile, JetStream, Cloudflare D1, Nostr, Matrix, Deno KV, Ethereum, Memcached, Workers KV, Dapr, Appwrite, Netlify Blobs, Bluesky, Base, Druid, Waku, Tableland, Optimism, Bitcoin Core, Stellar, NEAR, Aptos, Urbit, Pinot, XRP Ledger, Temporal, TRON, Fauna, Scroll, Linea, Polygon, Sui, Hedera, Monad, Ronin, Arbitrum, Avalanche, BNB Smart Chain, Basechain, Fantom Opera, Marqo, Convex, Xata Core, Cosmos Hub, Celestia, Abstract, Berachain, Sei, ZKsync Era, Immutable zkEVM, TON, Radix, Algorand, Starknet, Polkadot, Bittensor, Cardano, Story, Rootstock, MultiversX, Zcash, Flow, Decentraland, Eclipse, Akash, Polybase, Ethereum Attestation Service, Blockscout, Wormhole, GUN, Farcaster and LayerZero V2, Filecoin, Sign Protocol, Stacks, Chainflip, Chainlink, ENS, Vaulta, Telos, Axelar, Lens V3, Lens V2 EigenLayer and Goldsky to the audited baseline. |
+| Providers with scoped engine evidence recorded | 186/240 | 152 current-batch receipts and 34 earlier paired receipts. |
+| Caller-supplied native import registration verified for the audited source scope | 201/240 | Adds LocalFile, JetStream, Cloudflare D1, Nostr, Matrix, Deno KV, Ethereum, Memcached, Workers KV, Dapr, Appwrite, Netlify Blobs, Bluesky, Base, Druid, Waku, Tableland, Optimism, Bitcoin Core, Stellar, NEAR, Aptos, Urbit, Pinot, XRP Ledger, Temporal, TRON, Fauna, Scroll, Linea, Polygon, Sui, Hedera, Monad, Ronin, Arbitrum, Avalanche, BNB Smart Chain, Basechain, Fantom Opera, Marqo, Convex, Xata Core, Cosmos Hub, Celestia, Abstract, Berachain, Sei, ZKsync Era, Immutable zkEVM, TON, Radix, Algorand, Starknet, Polkadot, Bittensor, Cardano, Story, Rootstock, MultiversX, Zcash, Flow, Decentraland, Eclipse, Akash, Polybase, Ethereum Attestation Service, Blockscout, Wormhole, GUN, Farcaster and LayerZero V2, Filecoin, Sign Protocol, Stacks, Chainflip, Chainlink, ENS, Vaulta, Telos, Axelar, Lens V3, Lens V2 EigenLayer and Goldsky to the audited baseline. |
 
 - 2026-12-04 — Mira (GPT) claimed LocalFileOASIS in `80524d3c13`. The isolated branch adds native JSON file reading and virtual mapping through the existing provider registry. The claims log records provider-specific virtual mapping work after the three-provider baseline. Existing receipts need reconciliation before publishing a verified total.
 - 2026-12-04 — Mira (GPT) confirmed the Track 4 transfer and the restored roadmap on Development. LocalFileOASIS passed 2/2 isolated integration tests, with 0 skipped. The tests cover discovery, stable keys, paging, virtual filtering and projection, duplicate identities, and file-name validation. Hosted acceptance remains open.
@@ -184,7 +184,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | AlchemyOASIS | Two Ethereum ERC-721 contracts, [CI 49079425770](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49079425770) | Exact token IDs, scoped cursors and cached metadata field projection passed | Mira (GPT) |
 | AlgoliaOASIS | Registered, live fixture pending | Reader implemented, live fixture pending | Mira (GPT) |
 | AlgorandOASIS | Confirmed round transaction import, [CI 48965510784](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48965510784) | Scoped virtual mapping passed in the accepted engine run. | Mira (GPT) |
-| AnkrOASIS | Public Celo block metadata registered. Live CI pending. The Ethereum RPC requires a dedicated Ankr project key. [Owner action](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#ankr-native-web4-cql-access) | Celo field projection implemented. The hosted teaching fixture remains open. | Mira (GPT) |
+| AnkrOASIS | Finalized public Celo blocks, [CI 49092038897](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49092038897). Keyed Ethereum qualification remains in the [owner action](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#ankr-native-web4-cql-access). | Exact page identities, typed block projection and finality passed. Hosted teaching remains open. | Mira (GPT) |
 | AppwriteOASIS | Yes | Declared | Mira (GPT) |
 | AptosOASIS | Native import, [CI 48968638075](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48968638075) | Scoped virtual mapping passed in the accepted engine run. | Mira (GPT) |
 | ArangoDBOASIS | ArangoDB, [CI 46583292526](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46583292526) | Scoped virtual projection in the paired fixture. | Mira (GPT) |
@@ -269,7 +269,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | GoogleMapsOASIS | Live routes and places require a billing-enabled Google test project and restricted API key. [Owner action](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#google-maps-and-here-api-keys-for-the-map-providers) | Hosted projection awaits the native fixture. | Mira (GPT) |
 | HEREMapsOASIS | Live routing and search require an authorized HERE application key. [Owner action](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#google-maps-and-here-api-keys-for-the-map-providers) | Hosted projection awaits the native fixture. | Mira (GPT) |
 | HashgraphOASIS | Native import, [CI 48967073249](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48967073249) | Scoped virtual mapping passed in the accepted engine run. | Mira (GPT) |
-| HoloOASIS | Signed caller-owned public holon import via the trusted app origin registered. Live CI pending. | Exact public record projection requires the app read capability and native CI | Mira (GPT) |
+| HoloOASIS | Trusted signed public holon import registered. [CI 49090126155](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49090126155) failed at the owned conductor acceptance step. | Live exact record projection remains pending. | Mira (GPT) |
 | HoloOASIS.Desktop | Excluded: canonical HoloOASIS compatibility wrapper | Excluded: same Holochain conductor data | Mira (GPT) |
 | HoloOASIS.Edge | Excluded: Edge domain replication target | Excluded: Edge domain replication target | Mira (GPT) |
 | HoloOASIS.Unity | Excluded: canonical HoloOASIS Unity host wrapper | Excluded: same Holochain conductor data | Mira (GPT) |
@@ -317,7 +317,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | NianticLightshipOASIS | Excluded: retired Unity Maps SDK and endpoints | Excluded: retired Unity Maps SDK and endpoints | Mira (GPT) |
 | NileOASIS | Yes | Inherited | Mira (GPT) |
 | NostrOASIS | real relay, [CI 47475666980](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47475666980) | Scoped virtual projection in the paired fixture. | Mira (GPT) |
-| ONION-Protocol | Caller-owned encrypted record import over the host Tor listener registered. [CI 49089324634](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49089324634) queued. | Exact key and value projection pending Tor and OrbitDB CI | Mira (GPT) |
+| ONION-Protocol | Owned Tor and OrbitDB encrypted records, [CI 49089324634](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49089324634) | Exact native keys, encrypted values and scoped virtual projection passed. | Mira (GPT) |
 | OpenSearchOASIS | OpenSearch, [CI 46684674341](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46684674341) | Scoped virtual projection in the paired fixture. | Mira (GPT) |
 | OpenZeppelinDefenderOASIS | Excluded: retired hosted operations API | Excluded: retired hosted operations API | Mira (GPT) |
 | OptimismOASIS | Anvil Optimism fixture, [CI 47481260695](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47481260695) | Scoped virtual projection in the paired fixture. | Mira (GPT) |
@@ -346,7 +346,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | PushProtocolOASIS | Verified batch | Verified batch | Mira (GPT) |
 | QdrantOASIS | Qdrant, [CI 46691004933](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46691004933) | Scoped virtual projection in the paired fixture. | Mira (GPT) |
 | QuestDBOASIS | QuestDB, [CI 46701619146](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46701619146) | Scoped virtual projection in the paired fixture. | Mira (GPT) |
-| QuickNodeOASIS | Public finalized Solana account metadata registered. Live [CI 49086120934](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49086120934) failed and needs diagnosis. | Caller-selected account projection pending CI | Mira (GPT) |
+| QuickNodeOASIS | Public finalized Solana account metadata, [CI 49090695264](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49090695264) | Exact public accounts, paging and canonical field projection passed. | Mira (GPT) |
 | RadixOASIS | Committed ledger transaction import, [CI 48965510718](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48965510718) | Scoped virtual mapping passed in the accepted engine run. | Mira (GPT) |
 | RavenDBOASIS | RavenDB, [CI 46851135386](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46851135386) | Scoped virtual projection in the paired fixture. | Mira (GPT) |
 | ReadyPlayerMeOASIS | Excluded: retired hosted API | Excluded | Mira (GPT) |
@@ -413,7 +413,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | ZeroDevOASIS | [Live Base CI 49074773737](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49074773737) | Exact Kernel deployment metadata, factory identity and virtual field projection | Mira (GPT) |
 | ZillizOASIS | Zilliz identity on the Milvus engine, [CI 46848299831](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46848299831) | Scoped virtual projection in the paired fixture. | Mira (GPT) |
 | ZkSyncOASIS | Finalized native log import, [CI 48967610213](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48967610213) | Scoped virtual mapping passed in the accepted engine run. | Mira (GPT) |
-| ZkSyncSSOOASIS | Caller-owned current ZKsync OS ERC-7579 validator metadata registered. [CI 49088444409](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49088444409) failed during deploy and verification. Earlier Era fixture acceptance remains recorded in Track 9. | Caller-selected validator projection pending CI | Mira (GPT) |
+| ZkSyncSSOOASIS | Caller-owned current ZKsync OS validator metadata registered. [CI 49090656689](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49090656689) failed during isolated validator deploy and verification. Earlier Era acceptance remains in Track 9. | Current-stack validator projection pending live acceptance. | Mira (GPT) |
 | deBridgeOASIS | Caller-owned exact native DLN order import, [CI 48945193662](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48945193662) | Scoped virtual mapping passed in the accepted engine run. | Mira (GPT) |
 | zkPassOASIS | Signature-verified Sepolia attestations, [CI 49081333603](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49081333603) | Contract and schema checks, paging and real signature verification passed | Mira (GPT) |
 
@@ -467,3 +467,5 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 - 2026-12-13 — Mira (GPT) attached existing paired CI to 32 additional provider rows, including the five-engine Redis family. Coverage counts and historical qualifications were preserved.
 
 - 2026-12-13 — Mira (GPT) copied accepted engine references from 44 existing DONE claims to the matching inventory rows. The claims and coverage totals stand.
+
+- 2026-12-13 — Mira (GPT) recorded passing live CI for QuickNode Solana, Onion over Tor and OrbitDB, and Ankr Celo. Holochain and current ZKsync OS failed at the engine-specific steps. The signed rows above link the exact runs.
