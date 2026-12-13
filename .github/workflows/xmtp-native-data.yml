@@ -1,0 +1,135 @@
+name: XMTP native inbox identity import and virtual mapping
+on:
+  workflow_dispatch:
+  push:
+    branches: [Development, work/mira-track4]
+    paths:
+      - 'Core'
+      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.XMTPOASIS/XmtpInboxIdentity.proto'
+      - 'Docker/oasis-dependency-versions.env'
+      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.XMTPOASIS/NextGenSoftware.OASIS.API.Providers.XMTPOASIS.csproj'
+      - '.github/workflows/xmtp-native-data.yml'
+      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.XMTPOASIS/XmtpNativeInboxReader.cs'
+      - 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.XMTPOASIS.UnitTests/XmtpNativeInboxTests.cs'
+permissions:
+  contents: read
+
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: OASIS
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the recorded Libraries revision
+        id: dependencies
+        run: |
+          revision="$(sed -n 's/^LIBRARIES_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$revision" >> "$GITHUB_OUTPUT"
+          holochain="$(sed -n 's/^HOLOCHAIN_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$holochain" =~ ^[a-f0-9]{40}$ ]]
+          echo "holochain=$holochain" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.holochain }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Verify native inbox import against a disposable XMTP backend
+        run: |
+          fixture="$(mktemp -d "$RUNNER_TEMP/xmtp-track4.XXXXXXXX")"
+          project="xmtp-track4-$GITHUB_RUN_ID"
+          cleanup() {
+            status=$?
+            docker compose -f "$fixture/compose.yaml" -p "$project" down -v --remove-orphans || status=1
+            [[ "$fixture" == "$RUNNER_TEMP"/xmtp-track4.* ]] && rm -rf -- "$fixture"
+            exit "$status"
+          }
+          trap cleanup EXIT
+          cat > "$fixture/compose.yaml" <<'YAML'
+          services:
+            db:
+              image: postgres:18.6
+              labels: {owner: mira-gpt}
+              environment:
+                POSTGRES_USER: xmtp
+                POSTGRES_PASSWORD: xmtp
+                POSTGRES_DB: xmtp
+              volumes: [db-data:/var/lib/postgresql]
+              healthcheck:
+                test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U xmtp -d xmtp"]
+                interval: 1s
+                timeout: 3s
+                retries: 30
+            backend:
+              image: ghcr.io/xmtp/backend:8.0.0-rc5
+              labels: {owner: mira-gpt}
+              depends_on:
+                db: {condition: service_healthy}
+              environment:
+                XMTP_DATABASE_URL: postgres://xmtp:xmtp@db:5432/xmtp
+                XMTP_CONFIG: |
+                  [server]
+                  identifier = "local.xmtp.quickstart"
+                  [database]
+                  url = "env:XMTP_DATABASE_URL"
+              ports: ["127.0.0.1:5050:5050"]
+              healthcheck:
+                test: ["CMD", "/bin/grpc-health-probe", "-addr=127.0.0.1:5050"]
+                interval: 1s
+                timeout: 5s
+                retries: 30
+          volumes:
+            db-data:
+              labels: {owner: mira-gpt}
+          YAML
+          docker compose -f "$fixture/compose.yaml" -p "$project" up -d --wait
+          (
+            cd "$fixture"
+            npm init -y >/dev/null
+            npm install --save-exact --no-audit --no-fund @xmtp/node-sdk@8.0.0
+            node --input-type=module <<'JS'
+          import { Client } from "@xmtp/node-sdk";
+          import { writeFile } from "node:fs/promises";
+
+          const expected = {};
+          for (let count = 0; count < 2; count++) {
+            const client = await Client.create(await Client.generateKeys(), {
+              backend: { url: "http://127.0.0.1:5050" },
+              storage: { location: "inMemory" }
+            });
+            const state = await client.inboxState(true);
+            const address = state.identities[0].identifier.toLowerCase();
+            if (!/^0x[0-9a-f]{40}$/.test(address) || !/^[0-9a-f]{64}$/.test(client.inboxId))
+              throw new Error("XMTP did not register a disposable Ethereum identity.");
+            expected[address] = client.inboxId;
+          }
+          await writeFile("expected.json", JSON.stringify(expected));
+          JS
+          )
+          XMTP_TRACK4_FIXTURE="$fixture/expected.json" dotnet test Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.XMTPOASIS.UnitTests \
+            --artifacts-path "$fixture/build" --filter "FullyQualifiedName~XmtpNativeInboxTests" --results-directory "$fixture/results" \
+            -m:2 -nr:false -p:UseSharedCompilation=false --logger "trx;LogFileName=xmtp.trx"
+          grep -q 'total="1"[^>]*passed="1"' "$fixture/results/xmtp.trx"
