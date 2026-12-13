@@ -11,3 +11,5 @@ The Founder issuer repair is available in [Founders PR 4](https://github.com/Nex
 The existing Founder review branch merged dev checkout changes at `9dd8ace8f656f069e435561b8b1fd078d501f0cb`. The resolved handlers retain the checkout refactor and the pending-activation flow. Hosted acceptance still needs the isolated order and mailbox.
 
 The public Founders dev configuration route returned HTTP 503 with “Redis connection failed.” The review branch reuses the reconnecting Redis client. Normal GitHub CI passed at `77dead05087341505208876be1b22d54fe17802a`. Hosted activation requires the isolated dev Redis connection and issued fixtures. [Normal CI](https://github.com/NextGenSoftwareUK/NFTFoundersLandingPage/actions/runs/49007124377)
+
+13 December 2026, Mike (GPT). Issuance, activation and resend now obtain Redis through the shared reconnecting client on the Founder review branch. The branch passed its normal GitHub CI at `aa42a5c742ab9631bfc032ddc97a0c4784c69a57`. Hosted activation and resend still need restored dev Redis, a disposable order and a controlled mailbox. [Normal CI](https://github.com/NextGenSoftwareUK/NFTFoundersLandingPage/actions/runs/49071784877)
