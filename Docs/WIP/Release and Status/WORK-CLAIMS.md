@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Verify exact three-store SQL federation and owner isolation in the WEB4 browser | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9-routing | 2026-12-13 UTC | IN PROGRESS — compare backend SQL federation against exact typed CQL copies for the same owned browser records. Sandy (GPT) |
 | Show request-scoped HyperDrive balanced reads in the WEB4 sandbox | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9-balancing | 2026-12-13 UTC | IN PROGRESS — show actual provider decisions for bounded, owned, request-scoped reads; the Track 5 routing engine remains separately owned. Sandy (GPT) |
 | Verify visible HyperDrive routing in the owned WEB4 sandbox browser | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9-routing | 2026-12-13 UTC | IN PROGRESS — prove the existing owned three-store browser controls using real engines and exact outcomes. Sandy (GPT) |
 | Normal CI Microsoft.Bcl.Cryptography transitive security update | Track 4 merge CI | local: Mira (GPT) | work/mira-track4 | 2026-12-13T06:31:22.458Z | IN PROGRESS. Trace the failing advisory to its direct dependency and verify the patched restore. — Mira (GPT) |
