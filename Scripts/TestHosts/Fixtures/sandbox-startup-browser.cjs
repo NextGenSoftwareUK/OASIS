@@ -43,7 +43,7 @@ async function run(tls) {
   let origin;
   const expectedPosts = {
     '/api/sandbox/session': 2,
-    '/api/data/save-holon': 1 + 2 * (publicProfiles.length + Number(Boolean(urbitState)) + Number(coreStores)),
+    '/api/data/save-holon': 1 + 2 * (publicProfiles.length + Number(Boolean(urbitState))) + 3 * Number(coreStores),
     '/api/avatar/revoke-token': 2
   };
   const observedPosts = Object.fromEntries(Object.keys(expectedPosts).map(route => [route, 0]));
@@ -396,6 +396,41 @@ async function run(tls) {
       assert.deepEqual(saved, { saved: true, id, ownerId: owner.avatarId, isPublic: false, version: 1 });
       return saved;
     }
+    async function verifyVisibleRouting(owner, visitor) {
+      const page = owner.page;
+      const demoName = title + ' routing';
+      await page.getByRole('tab', { name: 'Failover & Replication' }).click();
+      await page.locator('#fo-name').fill(demoName);
+      const write = page.waitForResponse(reply => new URL(reply.url()).pathname === '/api/data/save-holon'
+        && reply.request().method() === 'POST');
+      await page.locator('#fo-save').click();
+      assert.equal((await write).status(), 200, 'The visible replication save failed');
+      for (const provider of allProviders) {
+        const row = page.locator('#fo-copies tbody tr').filter({ hasText: provider });
+        await row.getByText('STORED', { exact: true }).waitFor({ timeout: 30000 });
+        assert.equal(await row.getByText(demoName, { exact: true }).count(), 1);
+      }
+
+      const failoverSources = [];
+      for (const provider of allProviders) {
+        await page.locator('#fo-provider').selectOption(provider);
+        try {
+          await page.locator('#fo-offline').click();
+          await page.locator('#fo-faults').getByText(new RegExp(provider + ' OFFLINE')).waitFor();
+          const visitorFaults = await visitor.page.locator('#fo-faults').textContent();
+          assert.ok(!visitorFaults.includes(provider + ' OFFLINE'), 'A demo fault crossed browser sessions');
+          await page.locator('#fo-load').click();
+          await page.locator('#fo-trace').getByText(new RegExp('Failover happened:.*' + provider + ' refused')).waitFor();
+          assert.match(await page.locator('#fo-load-note').textContent(), new RegExp('Loaded "' + demoName + '"'));
+          failoverSources.push(provider);
+        } finally {
+          await page.locator('#fo-online').click();
+          await page.locator('#fo-faults').getByText('All providers online', { exact: true }).waitFor();
+        }
+      }
+      return { storedCopies: allProviders, failoverSources, visitorFaultsIsolated: true };
+    }
+
     try {
       if (urbitState) urbitIds = await waitForUrbitOwner(owner);
       const saved = await savePrivateRecord(id, title);
@@ -454,7 +489,8 @@ async function run(tls) {
           }
           assert.deepEqual(await read(visitor, ids, 'MongoDBOASIS', true), []);
           coreStorage = { ids, providers: allProviders, native: [3, 2], federation: [9, 6],
-            replicas: replicaProviders, exactReplicaRows: 3, foreignPrivateRows: 0 };
+            replicas: replicaProviders, exactReplicaRows: 3, foreignPrivateRows: 0,
+            visibleRouting: await verifyVisibleRouting(owner, visitor) };
         }
         for (const profile of publicProfiles) {
           const before = observedPosts['/api/data/save-holon'];
