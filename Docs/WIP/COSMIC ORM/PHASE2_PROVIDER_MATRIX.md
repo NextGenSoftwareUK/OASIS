@@ -326,9 +326,9 @@ The [Track 4 ledger](GPT_TRACK4_IMPORT_VIRTUAL_MAPPING_LEDGER.md) accounts for 2
 
 | Track 4 measure | Done/total |
 | --- | --- |
-| Caller-supplied native import registry | 153/240 |
-| Audited virtual query source coverage | 155/240 |
-| Providers with scoped engine evidence recorded | 137/240 |
+| Caller-supplied native import registry | 157/240 |
+| Audited virtual query source coverage | 159/240 |
+| Providers with scoped engine evidence recorded | 141/240 |
 | Cited scope exclusions | 11/240 |
 
 Algolia is registered and awaits live browse verification. The ledger distinguishes real engine and protocol fixtures from hosted acceptance. It records the tested providers, CI runs, and open scope.
