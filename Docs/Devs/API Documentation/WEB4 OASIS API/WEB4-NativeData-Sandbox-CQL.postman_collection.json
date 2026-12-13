@@ -410,6 +410,22 @@
       "value": ""
     },
     {
+      "key": "redshiftHost",
+      "value": ""
+    },
+    {
+      "key": "redshiftDatabase",
+      "value": ""
+    },
+    {
+      "key": "redshiftUsername",
+      "value": ""
+    },
+    {
+      "key": "redshiftPassword",
+      "value": ""
+    },
+    {
       "key": "pgHost",
       "value": ""
     },
@@ -1221,6 +1237,33 @@
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"connection\": {\n    \"account\": \"{{snowflakeAccount}}\",\n    \"warehouse\": \"{{snowflakeWarehouse}}\",\n    \"role\": \"{{snowflakeRole}}\",\n    \"programmaticAccessToken\": \"{{snowflakeProgrammaticAccessToken}}\",\n    \"database\": \"SNOWFLAKE_SAMPLE_DATA\",\n    \"schema\": \"TPCH_SF1\",\n    \"table\": \"REGION\",\n    \"key\": \"R_REGIONKEY\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "List a table in an owned Redshift warehouse",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{bearerToken}}"
+                  }
+                ],
+                "url": "{{web4BaseUrl}}/api/native-data/RedshiftOASIS/sources",
+                "description": "Use an approved read-only account and the managed AWS endpoint. TLS verifies the server hostname.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"connection\": {\n    \"host\": \"{{redshiftHost}}\",\n    \"database\": \"{{redshiftDatabase}}\",\n    \"username\": \"{{redshiftUsername}}\",\n    \"password\": \"{{redshiftPassword}}\",\n    \"schema\": \"public\",\n    \"table\": \"venue\",\n    \"keyColumn\": \"venueid\"\n  }\n}",
                   "options": {
                     "raw": {
                       "language": "json"

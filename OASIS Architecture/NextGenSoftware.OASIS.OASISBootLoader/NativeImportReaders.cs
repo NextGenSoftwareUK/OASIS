@@ -448,7 +448,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             ProviderType.QuestDBOASIS => new QuestDBOASIS(),
             ProviderType.BigQueryOASIS => new BigQueryOASIS("reader"),
             ProviderType.SnowflakeOASIS => new SnowflakeNativeTableReader(),
-            ProviderType.RedshiftOASIS => new RedshiftCopyFileReader(),
+            ProviderType.RedshiftOASIS => new RedshiftNativeReader(),
             ProviderType.MoralisOASIS => new MoralisNativeTransactionReader(),
             ProviderType.MoralisStreamsOASIS => new MoralisNativeStreamReader(),
             ProviderType.NansenOASIS => new NansenNativeHistoricalBalanceReader(),
