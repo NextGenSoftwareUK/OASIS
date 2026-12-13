@@ -194,7 +194,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | BaseOASIS | Yes | Declared | Mira (GPT) |
 | BasechainOASIS | Verified batch | Verified batch | Mira (GPT) |
 | BerachainOASIS | Verified batch | Verified batch | Mira (GPT) |
-| BiconomyOASIS | Open | Open | Mira (GPT) |
+| BiconomyOASIS | Live CI pending | Live CI pending | Mira (GPT) |
 | BigQueryOASIS | Yes | Declared | Mira (GPT) |
 | BitcoinOASIS | Verified batch | Verified batch | Mira (GPT) |
 | BittensorOASIS | Verified batch | Verified batch | Mira (GPT) |
@@ -383,7 +383,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | TemporalOASIS | Verified batch | Verified batch | Mira (GPT) |
 | TenderlyOASIS | Open | Open | Mira (GPT) |
 | TheGraphOASIS | Open | Open | Mira (GPT) |
-| TheSandboxOASIS | Live CI pending | Live CI pending | Mira (GPT) |
+| TheSandboxOASIS | [Live Polygon CI 49071120678](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49071120678) | LAND, SAND and ASSET metadata import, scoped paging and token field projection | Mira (GPT) |
 | ThreeFoldOASIS | Open | Open | Mira (GPT) |
 | TigrisOASIS | Yes | Declared | Mira (GPT) |
 | TimescaleDBOASIS | Yes | Inherited | Mira (GPT) |
