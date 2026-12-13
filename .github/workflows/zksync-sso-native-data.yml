@@ -1,0 +1,153 @@
+name: ZKsync OS finalized SSO validator import and virtual mapping
+on:
+  workflow_dispatch:
+  push:
+    branches: [Development, work/mira-track4]
+    paths:
+      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core'
+      - 'Directory.Build.targets'
+      - 'Docker/oasis-dependency-versions.env'
+      - '.github/workflows/zksync-sso-native-data.yml'
+      - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS/src/ZkSyncSsoNativeValidatorReader.cs'
+      - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS/src/EvmNativeLogReader.cs'
+      - 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS.UnitTests/ZkSyncSsoNativeValidatorImportTests.cs'
+permissions:
+  contents: read
+
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: OASIS
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the recorded Libraries revision
+        id: dependencies
+        run: |
+          revision="$(sed -n 's/^LIBRARIES_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$revision" >> "$GITHUB_OUTPUT"
+          holochain="$(sed -n 's/^HOLOCHAIN_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$holochain" =~ ^[a-f0-9]{40}$ ]]
+          echo "holochain=$holochain" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.holochain }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/checkout@v7
+        with:
+          repository: matter-labs/zksync-sso
+          ref: 32dfb9d2353bd209f502744735954337cf3488a2
+          path: SSO
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: matter-labs/zksync-sso-contracts
+          ref: 667073c92fa0c896f78fda97e63a85744c969d11
+          path: SSOContracts
+          persist-credentials: false
+      - uses: foundry-rs/foundry-toolchain@v1.5.0
+        with:
+          version: v1.5.1
+      - name: Deploy and verify official SSO validators on isolated ZKsync OS
+        run: |
+          set -euo pipefail
+          fixture="$(mktemp -d "$RUNNER_TEMP/mira-zksync-sso.XXXXXXXX")"
+          stack="$GITHUB_WORKSPACE/SSO"
+          export COMPOSE_PROJECT_NAME="mira-sso-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          compose=(docker compose -f "$stack/docker-compose.stack.yml" -f "$fixture/owner.yml")
+          cleanup() {
+            status=$?
+            "${compose[@]}" down --volumes --remove-orphans || status=1
+            [[ "$fixture" == "$RUNNER_TEMP"/mira-zksync-sso.* ]] && rm -rf -- "$fixture"
+            exit "$status"
+          }
+          cat > "$fixture/owner.yml" <<'YAML'
+          services:
+            l1:
+              labels:
+                owner: mira-gpt
+            zksyncos:
+              labels:
+                owner: mira-gpt
+          volumes:
+            zksyncos_db:
+              labels:
+                owner: mira-gpt
+          YAML
+          trap cleanup EXIT
+          "${compose[@]}" up -d l1 zksyncos
+          rpc=http://127.0.0.1:3050
+          for try in {1..60}; do
+            if [[ "$(cast chain-id --rpc-url "$rpc" 2>/dev/null || true)" == 6565 ]]; then break; fi
+            sleep 2
+          done
+          [[ "$(cast chain-id --rpc-url "$rpc")" == 6565 ]]
+
+          # The official stack funds this published development wallet on its private dev chain.
+          key="$(python3 -c 'import pathlib,re,sys; t=pathlib.Path(sys.argv[1]).read_text(); print(re.search(r"^PRIVATE_KEY=.*?(0x[0-9a-fA-F]{64})",t,re.M).group(1))' "$stack/scripts/deploy-sso-contracts.sh")"
+          cd "$GITHUB_WORKSPACE/SSOContracts"
+          forge soldeer install
+          forge build
+          for contract in EOAKeyValidator SessionKeyValidator WebAuthnValidator; do
+            target="src/modules/$contract.sol:$contract"
+            forge create "$target" --rpc-url "$rpc" --private-key "$key" --legacy --broadcast --json > "$fixture/$contract.deployment.json"
+            address="$(jq -er '.deployedTo | ascii_downcase' "$fixture/$contract.deployment.json")"
+            [[ "$address" =~ ^0x[0-9a-f]{40}$ ]]
+            forge inspect "$target" deployedBytecode > "$fixture/$contract.runtime"
+            printf '%s\n' "$address" >> "$fixture/validators"
+          done
+          unset key
+
+          mapfile -t validators < "$fixture/validators"
+          for try in {1..180}; do
+            code="$(cast code "${validators[2]}" --block finalized --rpc-url "$rpc" 2>/dev/null || true)"
+            if [[ "$code" == "$(cat "$fixture/WebAuthnValidator.runtime")" ]]; then break; fi
+            sleep 2
+          done
+          contracts=(EOAKeyValidator SessionKeyValidator WebAuthnValidator)
+          for index in 0 1 2; do
+            code="$(cast code "${validators[$index]}" --block finalized --rpc-url "$rpc")"
+            [[ "$code" == "$(cat "$fixture/${contracts[$index]}.runtime")" && "$code" != 0x ]]
+          done
+          genesis="$(cast block 0 --json --rpc-url "$rpc" | jq -er .hash)"
+          export ZKSYNC_SSO_TEST_CONNECTION="$(python3 - "$fixture" "$rpc" "$genesis" <<'PY'
+          import hashlib
+          import json
+          import pathlib
+          import sys
+          root = pathlib.Path(sys.argv[1])
+          addresses = (root / 'validators').read_text().splitlines()
+          contracts = ('EOAKeyValidator', 'SessionKeyValidator', 'WebAuthnValidator')
+          modules = []
+          for address, name in zip(addresses, contracts, strict=True):
+              code = (root / f'{name}.runtime').read_text().strip()
+              modules.append({'address': address, 'runtimeSha256': hashlib.sha256(bytes.fromhex(code[2:])).hexdigest()})
+          print(json.dumps({'rpcUrl': sys.argv[2], 'chainId': '6565', 'genesisHash': sys.argv[3], 'modules': json.dumps(modules)}))
+          PY
+          )"
+          cd "$GITHUB_WORKSPACE/OASIS"
+          dotnet test Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS.UnitTests \
+            --artifacts-path "$fixture/build" --filter 'FullyQualifiedName~ZkSyncSsoNativeValidatorImportTests' --results-directory "$fixture/results" \
+            -p:RunRequiresSetting=true -m:2 -nr:false -p:UseSharedCompilation=false --logger 'trx;LogFileName=sso.trx'
+          grep -q 'total="1"[^>]*passed="1"' "$fixture/results/sso.trx"

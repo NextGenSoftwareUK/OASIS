@@ -12,7 +12,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | Caller-supplied native import registration on audited Development baseline | 63/240 | `NativeImportReaders.SupportedTypes` mapped to project names |
 | LocalFile and Litestream provider integration checks | 3/3 | Real JSON and SQLite files, zero skipped |
 | Audited virtual query source coverage in the verified batch | 196/240 | Direct or derived query interfaces and audited inherited adapters. |
-| Caller-supplied native import registrations | 200/240 | Includes Algolia, ThreeFold, Orion, QuickNode, Gelato, Tenderly and Ritual with live acceptance open. |
+| Caller-supplied native import registrations | 201/240 | Includes Algolia, ThreeFold, Orion, QuickNode, Gelato, Tenderly, Ritual and ZKsync SSO with live acceptance open. |
 | Cited exclusions | 15/240 | Two Holochain platform wrappers, two Edge runtime components, a provider template, an inference runtime, two map renderers and the retired Defender, Ready Player Me and Niantic Unity Maps APIs, plus the retired Galadriel L1 and Zapper REST providers and the shared Web3Core EVM client and the Neo4j Aura compatibility constructor. |
 | Earlier paired engine receipts reconciled | 34/240 | Named engine fixture coverage linked below. |
 | Providers with scoped engine evidence recorded | 178/240 | 144 current-batch receipts and 34 earlier paired receipts. |
@@ -411,7 +411,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | ZeroDevOASIS | [Live Base CI 49074773737](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49074773737) | Exact Kernel deployment metadata, factory identity and virtual field projection | Mira (GPT) |
 | ZillizOASIS | Yes | Declared | Mira (GPT) |
 | ZkSyncOASIS | Verified batch | Verified batch | Mira (GPT) |
-| ZkSyncSSOOASIS | A new scope needs a current official deployment. Earlier Track 9 evidence remains recorded. [ZKsync SSO deployments](https://github.com/matter-labs/zksync-sso) | New mapping scope awaits a current endpoint. | Mira (GPT) |
+| ZkSyncSSOOASIS | Caller-owned current ZKsync OS ERC-7579 validator metadata registered. Live CI pending. Earlier Era fixture acceptance remains recorded in Track 9. | Caller-selected validator projection pending CI | Mira (GPT) |
 | deBridgeOASIS | Verified batch | Verified batch | Mira (GPT) |
 | zkPassOASIS | Signature-verified Sepolia attestations, [CI 49081333603](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49081333603) | Contract and schema checks, paging and real signature verification passed | Mira (GPT) |
 
