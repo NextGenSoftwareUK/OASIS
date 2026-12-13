@@ -208,7 +208,7 @@ The master roadmap on `origin/master` lists **240/240 provider projects** with a
 | CeramicOASIS | Open | Open | Mira (GPT) |
 | ChainLinkOASIS | Verified batch | Verified batch | Mira (GPT) |
 | ChainflipOASIS | Verified batch | Verified batch | Mira (GPT) |
-| ChainlinkFunctionsOASIS | Open | Open | Mira (GPT) |
+| ChainlinkFunctionsOASIS | Live CI pending for surviving public subscriptions. Mainnet Functions service deprecated June 30, 2026. [Chainlink notice](https://docs.chain.link/chainlink-functions) | Live CI pending | Mira (GPT) |
 | ChromaOASIS | Yes | Declared | Mira (GPT) |
 | CivicOASIS | Open | Open | Mira (GPT) |
 | ClickHouseOASIS | Yes | Declared | Mira (GPT) |
