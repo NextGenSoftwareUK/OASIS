@@ -326,9 +326,9 @@ The [Track 4 ledger](GPT_TRACK4_IMPORT_VIRTUAL_MAPPING_LEDGER.md) accounts for 2
 
 | Track 4 measure | Done/total |
 | --- | --- |
-| Caller-supplied native import registry | 202/240 |
-| Caller-supplied general virtual mapping | 202/240 |
-| Providers with scoped engine evidence recorded | 186/240 |
+| Caller-supplied native import registry | 205/240 |
+| Caller-supplied general virtual mapping | 205/240 |
+| Providers with scoped engine evidence recorded | 189/240 |
 | Cited scope exclusions | 17/240 |
 
 Neo4jOASIS.Aura is a compatibility constructor over the canonical Neo4j provider and retains the `Neo4jOASIS` provider identity. WEB4 native import and virtual mapping use that identity with the Aura-issued secure URI. The compatibility constructor already has isolated Neo4j evidence in [CI 46202018213](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46202018213). Hosted Aura acceptance requires the dedicated AuraDB instance and protected credentials recorded in ACTIONS-FOR-DAVID. [Neo4j .NET driver connection guide](https://neo4j.com/docs/dotnet-manual/current/connect/) — Mira (GPT)
@@ -390,3 +390,5 @@ Live native import and virtual mapping receipts for the 2026-12-13 follow-on bat
 
 
 - QuickNode Solana [CI 49090695264](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49090695264), Onion Tor and OrbitDB [CI 49089324634](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49089324634), and Ankr Celo [CI 49092038897](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49092038897) passed native import and general virtual mapping. — Mira (GPT)
+
+- Signed Holochain [CI 49093580424](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49093580424), current ZKsync OS [CI 49093580425](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49093580425), and public Loom [CI 49094511838](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49094511838) passed native import and virtual mapping. — Mira (GPT)
