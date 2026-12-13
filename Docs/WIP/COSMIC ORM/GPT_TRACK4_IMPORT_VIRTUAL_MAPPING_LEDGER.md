@@ -1,5 +1,7 @@
 # Track 4 native import and virtual mapping — Mira (GPT)
 
+- 2026-12-13 — Mira (GPT) verified the BootLoader caller-supplied registry at `49994596f9`. All 4 registry tests passed for 197 registered provider identities with zero skips. The real-engine workflows remain separate evidence for newly registered scopes.
+
 The master roadmap on `origin/master` lists **240/240 provider projects** with an exact name match against the provider project files in Development `d69e473b8f`. No provider is excluded from this inventory. The older Phase 2 matrix uses a broader 248-project scan.
 
 | Measure | Done/total | Evidence |
