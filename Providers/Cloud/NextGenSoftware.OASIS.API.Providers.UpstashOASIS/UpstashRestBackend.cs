@@ -18,7 +18,7 @@ namespace NextGenSoftware.OASIS.API.Providers.UpstashOASIS;
 
 /// <summary>Native REST only. Serialized commands forward the opaque session sync token;
 /// this is read-your-writes within this client, not cross-client linearizability.</summary>
-internal sealed class UpstashRestBackend : IConditionalKeyValueBackend
+internal sealed class UpstashRestBackend : IConditionalKeyValueBackend, IAtomicKeyValueBackend
 {
     private static readonly UTF8Encoding Utf8 = new(false, true);
     private readonly Uri _origin;
@@ -50,7 +50,7 @@ internal sealed class UpstashRestBackend : IConditionalKeyValueBackend
             throw new ArgumentException("Upstash key is outside the private storage namespace.", nameof(key));
         return key;
     }
-    private async Task<T> ExecuteAsync<T>(object[] command, bool mutation, Func<JsonElement, T> parse, CancellationToken token)
+    private async Task<T> ExecuteAsync<T>(object[] command, bool mutation, Func<JsonElement, T> parse, CancellationToken token, Func<JsonElement, bool>? requiresSyncToken = null)
     {
         await _session.WaitAsync(token).ConfigureAwait(false);
         try
@@ -88,7 +88,8 @@ internal sealed class UpstashRestBackend : IConditionalKeyValueBackend
                     if (values.Length != 1 || string.IsNullOrWhiteSpace(values[0])) throw new InvalidDataException("Upstash sync token is malformed.");
                     _syncToken = values[0];
                 }
-                else if (mutation) throw new InvalidDataException("Upstash mutation omitted its causal sync token.");
+                else if (mutation && (requiresSyncToken == null || requiresSyncToken(result)))
+                    throw new InvalidDataException("Upstash mutation omitted its causal sync token.");
                 return parse(result);
             }
             catch (StorageLifecycleConflictException) { throw; }
@@ -98,6 +99,73 @@ internal sealed class UpstashRestBackend : IConditionalKeyValueBackend
         }
         finally { _session.Release(); }
     }
+    private const string AtomicChangesScript = """
+        local writes = {}
+        local deletes = {}
+        for i, key in ipairs(KEYS) do
+            local offset = (i - 1) * 4
+            local current = redis.call('GET', key)
+            if ARGV[offset + 1] == 'absent' then
+                if current then return 0 end
+            elseif current ~= ARGV[offset + 2] then
+                return 0
+            end
+            local action = ARGV[offset + 3]
+            if action == 'put' then
+                writes[#writes + 1] = key
+                writes[#writes + 1] = ARGV[offset + 4]
+            elseif action == 'delete' then
+                deletes[#deletes + 1] = key
+            end
+        end
+        if #writes > 0 then redis.call('MSET', unpack(writes)) end
+        if #deletes > 0 then redis.call('DEL', unpack(deletes)) end
+        return 1
+        """;
+
+    public async Task<bool> ApplyAtomicChangesAsync(IReadOnlyList<AtomicKeyValueChange> changes,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(changes);
+        if (changes.Count is < 1 or > 512 || changes.All(change => change.Action == AtomicKeyValueAction.Check))
+            throw new ArgumentException("An atomic Upstash batch requires one to 512 keys and at least one mutation.", nameof(changes));
+        var keys = new HashSet<string>(StringComparer.Ordinal);
+        var command = new object[3 + changes.Count * 5];
+        command[0] = "EVAL";
+        command[1] = AtomicChangesScript;
+        command[2] = changes.Count;
+        for (var i = 0; i < changes.Count; i++)
+        {
+            var change = changes[i];
+            var key = Key(change.Key);
+            if (!keys.Add(key))
+                throw new ArgumentException("An atomic Upstash batch cannot use the same key twice.", nameof(changes));
+            var action = change.Action switch
+            {
+                AtomicKeyValueAction.Check when change.Value == null => "check",
+                AtomicKeyValueAction.Put when change.Value != null => "put",
+                AtomicKeyValueAction.Delete when change.Value == null && change.ExpectedRevision != null => "delete",
+                _ => throw new ArgumentException("Invalid atomic Upstash action or value.", nameof(changes))
+            };
+            command[3 + i] = key;
+            var offset = 3 + changes.Count + i * 4;
+            command[offset] = change.ExpectedRevision == null ? "absent" : "present";
+            command[offset + 1] = change.ExpectedRevision == null ? string.Empty :
+                Utf8.GetString(RedisStateComparison.Expected(key, change.ExpectedRevision));
+            command[offset + 2] = action;
+            command[offset + 3] = change.Value ?? string.Empty;
+        }
+
+        await AdmitAsync(cancellationToken).ConfigureAwait(false);
+        return await ExecuteAsync(command, true, result =>
+        {
+            if (result.ValueKind != JsonValueKind.Number || !result.TryGetInt32(out var count) || count is not (0 or 1))
+                throw new InvalidDataException("The native atomic Upstash acknowledgement is invalid.");
+            return count == 1;
+        }, cancellationToken, static result => result.ValueKind != JsonValueKind.Number ||
+            !result.TryGetInt32(out var resultCount) || resultCount != 0).ConfigureAwait(false);
+    }
+
     private async Task VerifyLegacyLayoutAsync()
     {
         foreach (var prefix in new[] { "avatar:", "avatars:", "detail:", "details:", "holon:", "holons:" })
