@@ -431,6 +431,46 @@ async function run(tls) {
       assertPublicKeys(rows, profile, 1);
       return { source: profile.provider, field: key, rows: rows.length };
     }
+    async function warmOwnedAsk(page, providers, publicExample = false) {
+      const bridge = new URL(process.env.OASIS_SANDBOX_OLLAMA_WARM_URL);
+      assert.equal(bridge.protocol, 'http:');
+      assert.equal(bridge.hostname, '127.0.0.1');
+      const catalogue = await page.evaluate(() => call('GET', 'data/query-cql/providers'));
+      assert.ok(Array.isArray(catalogue.result) && catalogue.result.some(source => source.available));
+      const webApi = path.resolve(__dirname, '../../../ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Cql');
+      const compiler = await fs.readFile(path.join(webApi, 'CqlTextCompiler.cs'), 'utf8');
+      const promptName = publicExample ? 'SystemPromptScript' : 'PointLookupPromptScript';
+      const compiled = compiler.match(new RegExp(String.raw`private const string ${promptName} = @"([\s\S]*?)";\r?\n`));
+      assert.ok(compiled, 'The owned fixture must use the shipped WEB4 Ask prompt');
+      const vm = require('node:vm');
+      const context = vm.createContext({ sourcesJson: JSON.stringify(catalogue.result),
+        pointProvidersJson: JSON.stringify(providers), only: providers[0], example: publicExample, mappingId: '' });
+      for (const filename of ['cql-text.js', 'cql-ask.js'])
+        vm.runInContext(await fs.readFile(path.join(webApi, 'Text', filename), 'utf8'), context);
+      const content = vm.runInContext(compiled[1].replace(/""/g, '"'), context);
+      assert.equal(typeof content, 'string');
+      assert.ok(publicExample ? content.includes('For this public example') && content.length <= 3500
+        : content.includes('For this ID lookup') && content.length <= 1400);
+      const health = await fetch(new URL('/api/tags', bridge), { signal: AbortSignal.timeout(10000) });
+      assert.equal(health.status, 200, 'The owned Ollama bridge did not reach the model runtime');
+      const started = Date.now();
+      const response = await fetch(new URL('/v1/chat/completions', bridge), {
+        method: 'POST', redirect: 'error', signal: AbortSignal.timeout(120000),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model: 'llama3.2', messages: [
+          { role: 'system', content }, { role: 'user', content: 'Say hello.' },
+        ], max_tokens: 1, temperature: 0, stream: false })
+      }).catch(error => {
+        throw new Error('Owned Ollama canonical-prompt warm-up failed after ' + Math.round((Date.now() - started) / 1000)
+          + 's for ' + content.length + ' characters (' + error.name + ')');
+      });
+      assert.equal(response.status, 200, 'The pinned runner model failed to warm with the canonical system prompt');
+      const warm = await response.json();
+      assert.ok(Number.isSafeInteger(warm.usage?.prompt_tokens) && warm.usage.prompt_tokens > 0
+        && warm.choices?.length === 1, 'The real model did not acknowledge the warm request');
+      return warm.usage.prompt_tokens;
+    }
+
     async function verifyFirebaseQueries(owner, id) {
       const provider = 'FirebaseOASIS';
       const name = 'Owned Firebase teaching record';
@@ -467,6 +507,7 @@ async function run(tls) {
       }));
       exact(await queryRows(page, '/api/data/query-cql'));
       const sql = await readNativeKeySql(owner, { provider, metadataKey: null, keys: [id] });
+      const warmPromptTokens = await warmOwnedAsk(page, [provider], true);
       await page.locator('[data-tab="ask"]').click();
       await page.locator('#ask-example-provider').selectOption(provider);
       await page.locator('#ask-use-example').click();
@@ -483,7 +524,7 @@ async function run(tls) {
       exact(await queryRows(page, '/api/data/query-cql'));
       const web6Digest = process.env.OASIS_SANDBOX_ASK_WEB6_DIGEST;
       assert.match(web6Digest, /^sha256:[a-f0-9]{64}$/);
-      return { source: provider, recordId: id, typedRows: 1, sqlRows: sql.rows, askRows: 1, web6Digest };
+      return { source: provider, recordId: id, typedRows: 1, sqlRows: sql.rows, askRows: 1, web6Digest, warmPromptTokens };
     }
 
     async function readSqlFederation({ page }, record, providers = allProviders) {
