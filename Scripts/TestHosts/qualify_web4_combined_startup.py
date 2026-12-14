@@ -51,7 +51,10 @@ def configuration(root, mongo, marker, profile='full'):
         'SUBSCRIPTION_MONGODB_DATABASE':marker+'_accounting',
         'SUBSCRIPTION_OUTBOX_MONGO_CONNECTION_STRING':mongo,'SUBSCRIPTION_OUTBOX_DATABASE':marker+'_outbox',
         'SUBSCRIPTION_LEDGER_INITIAL_STATE':'empty-new-installation',
-        'PORT':'8080','ASPNETCORE_URLS':'http://+:8080'}
+        'PORT':'8080','ASPNETCORE_URLS':'http://+:8080',
+        # Owned disposable host: positively dev-marked so register may return the verification token for the
+        # startup-authentication check. Honoured only for .invalid addresses (see ProgrammaticVerificationPolicy).
+        'OASIS_ENVIRONMENT':'development','OASIS_ALLOW_PROGRAMMATIC_VERIFICATION':'true'}
     if profile == 'full':
         env.update(OASIS_SANDBOX_OPENVINO='true', CQL_OPENVINO_MODEL_QUERY_SOURCE_OWNER='a5808c3e-7031-47e7-92de-48a659568f1b')
     else:
