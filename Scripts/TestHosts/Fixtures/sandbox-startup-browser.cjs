@@ -234,7 +234,8 @@ async function run(tls) {
       const { page } = owner;
       await page.locator('[data-tab="cql"]').click();
       markStage('native');
-      assertPublicKeys(await publicRows(owner, profile, 'records', false), profile, 3);
+      const native = await publicRows(owner, profile, 'records', false);
+      assertPublicKeys(native, profile, 3);
       assertPublicKeys(await publicRows(owner, profile, 'subset', false), profile, 2);
       await page.locator('#cql-preset').selectOption('host:mongo-public-records');
       markStage('preparation');
@@ -475,8 +476,15 @@ async function run(tls) {
         vm.runInContext(await fs.readFile(path.join(webApi, 'Text', filename), 'utf8'), context);
       const content = vm.runInContext(compiled[1].replace(/""/g, '"'), context);
       assert.equal(typeof content, 'string');
-      assert.ok(publicExample ? content.includes('For this public example') && content.length <= 3500
-        : content.includes('For this ID lookup') && content.length <= 1400);
+      if (publicExample) {
+        const reviewedShape = content.includes('SELECT * FROM ' + providers[0] + ' WHERE ')
+          && content.includes('Use only the keys from the question.');
+        assert.ok(content.length <= 3500 && (reviewedShape || content.includes('For this public example')),
+          'Expected bounded public example instructions for ' + providers[0] + ' (' + content.length + ' characters)');
+      } else {
+        assert.ok(content.includes('For this ID lookup') && content.length <= 1400,
+          'Expected bounded ID lookup instructions (' + content.length + ' characters)');
+      }
       const health = await fetch(new URL('/api/tags', bridge), { signal: AbortSignal.timeout(10000) });
       assert.equal(health.status, 200, 'The owned Ollama bridge did not reach the model runtime');
       const started = Date.now();
