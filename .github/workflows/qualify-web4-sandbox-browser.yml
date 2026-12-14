@@ -109,6 +109,10 @@ jobs:
           ROUTING_COPY: ${{ inputs.routing_copy && 'true' || 'false' }}
         run: |
           [[ "$API_SOURCE" =~ ^[0-9a-f]{40}$ ]]
+          if [[ "$DIRECT" == filecoin && "$ROUTING_BATCH" == none ]]; then
+            [[ "$ROUTING_ASK" == true && "$NATIVE_SQL" == true && "$ROUTING_COPY" == false ]] || exit 1
+            [[ "$REQUESTED_API_SOURCE" =~ ^[0-9a-f]{40}$ && "$REQUESTED_API_SOURCE" == "$API_SOURCE" ]] || exit 1
+          fi
           if [[ "$ROUTING_BATCH" == native-account-sql-ask || "$ROUTING_BATCH" == native-content-sql-ask ]]; then
             [[ "$ROUTING_ASK" == true && "$NATIVE_SQL" == true ]] || exit 1
             [[ "$REQUESTED_API_SOURCE" =~ ^[0-9a-f]{40}$ && "$REQUESTED_API_SOURCE" == "$API_SOURCE" ]] || exit 1
