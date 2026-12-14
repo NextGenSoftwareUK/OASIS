@@ -41,11 +41,15 @@ All responses are wrapped in `OASISResult<T>`.
 - **Link provider public key to avatar (by email)**
   - `POST /api/keys/link_provider_public_key_to_avatar_by_email`
 
+> A wallet linked by public key alone holds no private key, so it is address-only (watch-only) and is never made the avatar's default wallet, even when the avatar has no default for that provider.
+
 - **Link provider private key to avatar (by ID)**
   - `POST /api/keys/link_provider_private_key_to_avatar_by_id`
 
 - **Link provider private key to avatar (by username)**
   - `POST /api/keys/link_provider_private_key_to_avatar_by_username`
+
+> The new wallet holds its key, so it becomes the avatar's default wallet for the provider when the avatar has no default for it (address-only wallets do not count as a default). A key that a Wizard links for an avatar other than itself is never made that avatar's default (REST, GraphQL `linkProviderPrivateKey`, gRPC `LinkProviderPrivateKey` and the WEB6 MCP tools `web4_key_link_private_key_by_id` and `_by_username`; `KeyManager.LinkProviderPrivateKeyToAvatar*` take `linkedOnBehalfOfAnotherAvatar`).
 
 > The email-based private key endpoint is intentionally commented out for security reasons in the controller.
 
@@ -57,7 +61,7 @@ All responses are wrapped in `OASISResult<T>`.
   - Calls `KeyManager.LinkProviderWalletAddressToAvatar`
   - Only the avatar's owner or a Wizard may link.
   - **Idempotent for the same avatar:** linking an address that is already linked to that avatar succeeds and returns the existing wallet; nothing is saved.
-  - A newly linked wallet becomes the default only when the avatar has no wallet for that provider. A link never replaces an existing default wallet, and a link naming the default wallet's `WalletId` is refused.
+  - **A linked address never becomes the default wallet**, even when the avatar has no wallet or no default for that provider, whether the owner or a Wizard links it. The link proves no control of the address, and a mint or send to the avatar with no explicit address goes to the default, so an address linked for an unverified email (as the Founders site does for a paid order) must not receive those. To send to a linked address, name it explicitly (for example as `SendToAddressAfterMinting`). A link never replaces an existing default wallet, and a link naming the default wallet's `WalletId` is refused.
   - For `SolanaOASIS` the address must be a base58 encoded 32 byte public key, with no whitespace (it is stored and compared exactly as sent, case-sensitive, never trimmed).
   - Within one avatar an address can be on only one wallet per provider. It is not checked against other avatars: the same address can be linked to more than one avatar. This is deliberate. A link by address proves no ownership of the address, so a first-come rule across avatars would let anyone block another person's address by linking it first. The link gives no signing power (see below), and the NFT mint recipient rule only accepts an address linked to the recipient avatar itself.
   - A wallet linked by address holds no private key or recovery phrase. It can receive (for example as an NFT mint recipient) but cannot sign. Sends from it without explicit credentials are refused with an `OASISResult` error: error code `WALLET_ADDRESS_ONLY_CANNOT_SIGN` for NFT sends, bound sends and token sends between providers. A token send on one provider without credentials signs only with the avatar's default wallet for that provider when that wallet holds a private key, and is refused otherwise (message "Could not resolve the authenticated avatar's token signing wallet.", no error code).
@@ -65,6 +69,8 @@ All responses are wrapped in `OASISResult<T>`.
 ---
 
 ## Keypair & Wallet Address Generation
+
+> A generated wallet holds its key, so it becomes the avatar's default wallet for the provider when the avatar has no default for it, also when address-only wallets are already linked.
 
 - **Generate keypair and link provider keys to avatar (by ID)**
   - `POST /api/keys/generate_keypair_and_link_provider_keys_to_avatar_by_id`
