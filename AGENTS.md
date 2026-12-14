@@ -75,6 +75,10 @@ Everything built on OASIS (Our World, OLAND, games, apps, billing) is built on W
 
 Any exception needs David's explicit approval with a very good reason, recorded here.
 
+## All scripts live in the OASIS repo's Scripts folder (GOLDEN RULE, David, 14 December 2026)
+
+Every script for OASIS (build, deploy, release, DNA and secret rotation, Railway, test hosts, migrations, maintenance) lives in the OASIS repo under `Scripts/`, in the subfolder for its area (for example `Scripts/DnaSync`, `Scripts/Sandbox`, `Scripts/TestHosts`). Never put scripts in OASISDocs or other docs repos, scratch or temp folders, work logs, or one-off locations. Before writing a script, look in `Scripts/` for an existing one to extend. Scripts never contain secrets: they read them from the environment, the DNA or hidden input.
+
 ## Root cause only — no hacks, fallbacks, or workarounds (all code)
 
 Applies to **every change** in this repo — C#, C++, ZScript, HTTP/API, DB, scripts — not only packaging.
