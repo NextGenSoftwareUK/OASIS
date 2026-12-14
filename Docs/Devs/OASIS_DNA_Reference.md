@@ -208,6 +208,8 @@ The HyperDrive is the intelligent multi-provider orchestration layer — it sits
 | `"Legacy"` | **Current setting.** Uses the StorageProviders auto-failover/load-balance logic. HyperDrive config above is ignored. |
 | `"OASISHyperDrive2"` | Activates the v2 direct-provider routing pipeline. Keep this opt-in until the migration and release gates in `OASIS_EDGE_RUNTIME_OFFLINE_SYNC_ARCHITECTURE.md` pass. |
 
+**Bearer token protocol.** The mode also selects how WEB4 validates `Authorization: Bearer` tokens. In `Legacy` the token Core issues is unbound: after the signature check the avatar is loaded from the token subject and must be active and not deleted. In `OASISHyperDrive2` tokens are bound to an access session (`oasis_sid`) that is validated at the issuing provider, and an unbound token is refused. Exactly one protocol applies for the configured mode. Every refused bearer writes one Information log line (`Bearer refused: reason=... message=... path=... avatar=...`) without the token.
+
 ---
 
 ## ReplicationRules
