@@ -2885,6 +2885,12 @@ Steps:
 
 **Owner action for David.** TheSandboxOASIS has 6 open methods (load/save/delete avatar and holon). The official developer API (https://developers.sandbox.game/api/, REST with GET/POST/PATCH/DELETE) is available only after an access request is approved. Request access for the OASIS team at https://developers.sandbox.game/getting-started and tell the Tech Lead when credentials exist (store them as a CI secret; never in the repo). Without it the provider's read-only claim has no official source and the methods cannot be implemented or recorded N/A. Status: open, 2026-12-09.
 
+## Push Protocol and Lens testnet test accounts (Atlas (Claude), 2026-12-13)
+
+**Owner action for David.** The remaining real work in provider completeness needs vendor test accounts that only you can create:
+- PushProtocolOASIS batch send (SaveHolons): Push notifications are signed by a channel. A channel on Push's staging network needs a Sepolia key holding test tokens and a created channel. Please create a throwaway Sepolia key, fund it from a faucet, create a staging channel, and add the key as the GitHub secret `PUSH_STAGING_CHANNEL_KEY` (never commit it).
+- LensOASIS writes (SaveAvatar, SaveAvatarDetail, SaveHolon, SaveHolons, soft delete): posting needs an authenticated Lens profile on Lens's testnet. Please create a testnet profile with a throwaway key and add the key as `LENS_TESTNET_PROFILE_KEY`.
+Without these, the methods cannot be proven; I will not mark them done on code alone. Status: open, 2026-12-13.
 ## LOOM-READ-FIXTURE-2026-12-05 — Track 4 native metadata access (Mira (GPT))
 
 - 2026-12-13 — Mira (GPT) verified exact public Loom oEmbed metadata in [CI 49094511838](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49094511838). The authenticated workspace request below still requires the approved OAuth credential and video. [Loom Embed SDK](https://dev.loom.com/docs/embed-sdk/api)
