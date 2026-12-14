@@ -4,7 +4,7 @@ from pathlib import Path
 from contextlib import ExitStack, closing, contextmanager
 from concurrent.futures import ThreadPoolExecutor
 from http.client import HTTPConnection, HTTPException, HTTPSConnection
-from base64 import b64encode
+from base64 import b64decode, b64encode
 from hashlib import file_digest, sha256
 from uuid import UUID, uuid4
 import socket, ssl, threading
@@ -8246,9 +8246,18 @@ const limits = () => ({
                     validate_sandbox_routing(routing_proof, ['MongoDBOASIS', *proof['replicaProviders']], True)
                     expected_public['visibleRouting'] = routing_proof
                 if provider == 'MapboxOASIS':
+                    archive = b64decode(fixture_env['CQL_MAPBOX_BASIC_STYLE_BASE64'], validate=True)
+                    archive_digest = sha256(archive).hexdigest()
+                    layer_ids = ['background', 'landuse_overlay_national_park', 'landuse_park']
+                    scope = 'mapbox-style-layers:basic-v8:' + archive_digest
+                    source_ids = sorted(str(UUID(bytes=sha256((scope + ':' + layer).encode('ascii')).digest()[:16]))
+                                        for layer in layer_ids)
                     expected_public['mapboxExport'] = {'style': 'basic-v8', 'reviewedLayers': 3,
+                                                        'layerIds': layer_ids, 'sourceRecordIds': source_ids,
                                                         'exactReplicaPayloads': 2}
                 assert provider_proof == expected_public
+                if provider == 'MapboxOASIS':
+                    provider_proof['mapboxExport']['archiveSha256'] = archive_digest
                 ids.extend(copies)
             if urbit_source is not None:
                 expected_urbit = {'native': [3, 2], 'paired': [5, 4], 'copies': private_urbit['copies'],
