@@ -148,6 +148,16 @@ def mastodon_public_status_ids():
     return ids
 
 
+def configure_owned_ipfs_sandbox(environment, seed, *, enable_cid_key_sets):
+    environment.update(OASIS_SANDBOX_IPFS='true', OASIS_IPFS_STORAGE_ENCRYPTION_KEY=seed['key'],
+                       OASIS_SANDBOX_IPFS_BOOTSTRAP_JSON=seed['bundle'])
+    return {
+        'ConnectionString': 'http://127.0.0.1:5001',
+        'LookUpIPFSAddress': seed['catalogue'], 'EnableCqlCidKeySets': enable_cid_key_sets,
+        'CatalogueRootPointerPath': '/data/COSMIC/SandboxIPFS/catalogue-root',
+    }
+
+
 def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None, couchbase_seed=None, arangodb_seed=None, opensearch_seed=None, wide_column_seeds=None, duckdb_seed=None, sqlserver_seed=None, cockroach_seed=None, clickhouse_seed=None, influx_seed=None, weaviate_seed=None, ravendb_seed=None, memcached_seed=None, oracle_seed=None, solid_seed=None, ipfs_seed=None, temporal_seed=None, gomap_seed=None, appwrite_seed=None, holo_seed=None, supabase_seed=None, d1_seed=None, convex_seed=None, vitess_seed=None, tron_seed=None, tableland_seed=None, deno_seed=None, pinecone_seed=None, workers_kv_seed=None, fastly_seed=None, netlify_seed=None, fauna_seed=None, nile_seed=None, fly_seed=None, onion_seed=None, web3core_seed=None, polybase_seed=None, ceramic_seed=None, neon_seed=None, basechain_seed=None, reservoir_seed=None):
     """Enroll the selected reviewed read-only catalogues for the owned browser."""
     admission = json.loads(environment['PREPARED_STORAGE_ADMISSION_JSON'])
@@ -963,15 +973,9 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
             raise RuntimeError('Owned IPFS catalogue is required.')
         catalogues.append(('IPFSOASIS', None, 'IPFSRecordCid', ipfs_seed['cids'], 30000, {}))
         sandbox_dna = json.loads(environment['OASIS_DNA_JSON'])
-        sandbox_dna['OASIS']['StorageProviders']['IPFSOASIS'] = {
-            'ConnectionString': 'http://127.0.0.1:5001',
-            'LookUpIPFSAddress': ipfs_seed['catalogue'], 'EnableCqlCidKeySets': True,
-            'CatalogueRootPointerPath': '/data/COSMIC/SandboxIPFS/catalogue-root',
-        }
+        sandbox_dna['OASIS']['StorageProviders']['IPFSOASIS'] = configure_owned_ipfs_sandbox(
+            environment, ipfs_seed, enable_cid_key_sets=True)
         environment['OASIS_DNA_JSON'] = json.dumps(sandbox_dna, separators=(',', ':'))
-        environment['OASIS_SANDBOX_IPFS'] = 'true'
-        environment['OASIS_IPFS_STORAGE_ENCRYPTION_KEY'] = ipfs_seed['key']
-        environment['OASIS_SANDBOX_IPFS_BOOTSTRAP_JSON'] = ipfs_seed['bundle']
     if 'SOLIDOASIS' in requested:
         if solid_seed is None or len(solid_seed['ids']) != 3:
             raise RuntimeError('Owned SOLID catalogue is required.')
@@ -7622,9 +7626,14 @@ def main():
                         connection = seed_owned_sqlserver(docker, network, marker, created, routing_writer=True)
                     elif routed_store == 'OracleDBOASIS':
                         connection = seed_owned_oracle(docker, network, marker, created, routing_writer=True)
+                    elif routed_store == 'IPFSOASIS':
+                        seed = seed_owned_ipfs(docker, marker, created, tmp, image, root)
+                        routing_storage = {routed_store: configure_owned_ipfs_sandbox(
+                            fixture_env, seed, enable_cid_key_sets=False)}
                     else:
                         raise RuntimeError('Unknown additional routing store: ' + routed_store)
-                    routing_storage = {routed_store: {'ConnectionString': connection}}
+                    if routing_storage is None:
+                        routing_storage = {routed_store: {'ConnectionString': connection}}
                 configure_sandbox_browser(fixture_env, marker, neo_password, routing_storage=routing_storage)
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()

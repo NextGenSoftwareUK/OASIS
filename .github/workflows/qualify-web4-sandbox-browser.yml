@@ -13,7 +13,7 @@ on:
         description: Additional writable store for the isolated core browser cohort
         default: none
         type: choice
-        options: [none, SQLServerDBOASIS, OracleDBOASIS]
+        options: [none, SQLServerDBOASIS, OracleDBOASIS, IPFSOASIS]
       routing_copy:
         description: Route existing owner-scoped snapshots from the owned provider scenario
         default: false
@@ -227,7 +227,7 @@ jobs:
           if [[ "$OASIS_SANDBOX_BROWSER_PUBLIC_PROVIDERS" == "SOLIDOASIS" ]]; then
             cp -r "$source/Fixtures/SolidSandboxSeed" "$target/Fixtures/"
           fi
-          if [[ "$OASIS_SANDBOX_BROWSER_PUBLIC_PROVIDERS" == "IPFSOASIS" ]]; then
+          if [[ "$OASIS_SANDBOX_BROWSER_PUBLIC_PROVIDERS" == "IPFSOASIS" || "$OASIS_SANDBOX_BROWSER_ROUTING_STORE" == "IPFSOASIS" ]]; then
             cp -r "$source/Fixtures/IpfsSandboxSeed" "$target/Fixtures/"
           fi
           if [[ "$OASIS_SANDBOX_BROWSER_PUBLIC_PROVIDERS" == "RedisOASIS,ValKeyOASIS" ]]; then
