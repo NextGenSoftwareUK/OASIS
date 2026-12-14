@@ -41,16 +41,19 @@ internal sealed class ReviewedNativeCatalogueQuerySource : OASISProvider, ICosmi
         var root = document.RootElement;
         var owner = ProjectionOwner(root, 4);
         var modules = ThreeRecords(root, "modules");
+        var chainId = root.GetProperty("chainId").GetString()!;
+        var genesis = root.GetProperty("genesisHash").GetString()!;
         var connection = new NativeConnection
         {
             ["rpcUrl"] = root.GetProperty("rpcUrl").GetString()!,
-            ["chainId"] = root.GetProperty("chainId").GetString()!,
-            ["genesisHash"] = root.GetProperty("genesisHash").GetString()!,
+            ["chainId"] = chainId,
+            ["genesisHash"] = genesis,
             ["modules"] = modules.GetRawText()
         };
         return new(new ZkSyncSsoNativeValidatorReader(), "zksync-sso-finalized-validators", owner, connection,
             modules.EnumerateArray().Select(module => module.GetProperty("address").GetString()!),
-            "ZKsync OS validator", "Reviewed finalized ZKsync OS validator metadata.");
+            "ZKsync OS validator", "Reviewed finalized ZKsync OS validator metadata.",
+            $"zksync-sso-finalized-validators:{chainId}:{genesis}");
     }
 
     internal static ReviewedNativeCatalogueQuerySource OrionSettlements(string configuration)
@@ -67,7 +70,8 @@ internal sealed class ReviewedNativeCatalogueQuerySource : OASISProvider, ICosmi
     }
 
     private ReviewedNativeCatalogueQuerySource(INativeDataImportProvider reader, string source, Guid owner,
-        NativeConnection connection, IEnumerable<string> nativeKeys, string recordLabel, string description)
+        NativeConnection connection, IEnumerable<string> nativeKeys, string recordLabel, string description,
+        string? identityScope = null)
     {
         this.reader = reader;
         this.source = source;
@@ -75,7 +79,7 @@ internal sealed class ReviewedNativeCatalogueQuerySource : OASISProvider, ICosmi
         this.connection = connection;
         this.recordLabel = recordLabel;
         _ = reader.DescribeNativeConnection(connection);
-        identities = nativeKeys.ToDictionary(key => key, key => LogicalId(source, key), StringComparer.Ordinal);
+        identities = nativeKeys.ToDictionary(key => key, key => LogicalId(identityScope ?? source, key), StringComparer.Ordinal);
 
         ProviderType = new EnumValue<ProviderType>(QueryProviderType);
         ProviderName = QueryProviderType.ToString();

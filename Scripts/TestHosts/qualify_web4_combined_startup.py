@@ -167,7 +167,8 @@ def configure_owned_zksync_os(environment, deployment, endpoint):
     environment['CQL_ZKSYNC_OS_VALIDATORS_JSON'] = json.dumps(dict(
         deployment, rpcUrl=endpoint, sourceOwner=str(uuid4())), separators=(',', ':'))
     environment['SSL_CERT_FILE'] = '/run/oasis-zksync-os-ca.pem'
-    return [str(UUID(bytes=sha256(('zksync-sso-finalized-validators:' + address).encode('ascii')).digest()[:16]))
+    identity_scope = f"zksync-sso-finalized-validators:{deployment['chainId']}:{deployment['genesisHash']}"
+    return [str(UUID(bytes=sha256((identity_scope + ':' + address).encode('ascii')).digest()[:16]))
             for address in addresses]
 
 
