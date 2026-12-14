@@ -1,8 +1,10 @@
+using System.Text.Json;
 using DuckDB.NET.Data;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Queries;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Models.Data;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Cql;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests;
@@ -20,11 +22,18 @@ public class CqlMotherDuckHostedAdmissionTests
         using var container = services.BuildServiceProvider();
         var profile = Assert.Single(container.GetServices<CqlReadSourceProfile>(),
             source => source.Storage.ProviderType.Value == ProviderType.MotherDuckOASIS);
-        Assert.IsType<NextGenSoftware.OASIS.API.Providers.MotherDuckOASIS.MotherDuckQuerySource>(profile.Storage);
+        var adapter = Assert.IsType<NextGenSoftware.OASIS.API.Providers.MotherDuckOASIS.MotherDuckQuerySource>(profile.Storage);
         Assert.False(CqlV1Compiler.Supported(ProviderType.MotherDuckOASIS));
-        Assert.Equal(ProviderType.MotherDuckOASIS,
-            Assert.IsType<CqlPublicReadCatalogue>(container.GetRequiredKeyedService<ICqlReadAccessPolicy>(
-                ProviderType.MotherDuckOASIS)).Provider);
+        var catalogue = Assert.IsType<CqlPublicReadCatalogue>(container.GetRequiredKeyedService<ICqlReadAccessPolicy>(
+            ProviderType.MotherDuckOASIS));
+        Assert.Equal(ProviderType.MotherDuckOASIS, catalogue.Provider);
+        var actor = Guid.NewGuid();
+        var access = catalogue.Authorize(actor, catalogue.Provider);
+        Assert.False(access.IsError, access.ErrorCode);
+        var request = JsonSerializer.Deserialize<CqlV1Request>(
+            """{"provider":"MotherDuckOASIS","orderBy":"None","take":1,"filters":[{"field":"Id","scalar":"Guid","operator":"Equal","value":"3ffdabbb-f3d0-4076-b0dd-f7240a32f1a5"}]}""",
+            new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        Assert.True(adapter.AdmitsPublicIdentityLookup(CqlV1Compiler.Compile(request, actor, catalogue.Provider, access.Result)));
     }
 
     [Theory]
