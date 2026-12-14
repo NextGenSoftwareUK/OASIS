@@ -17,14 +17,12 @@ Status: waiting on David, updated 9 December 2026.
 
 There are seven steps in all: one account password change, key revocations and rotations, GitHub repository settings, and (new, urgent) rotating a database credential and two API keys for the Founders site. They are listed with full context in the private audit notes, OASISDocs `Security/Audit-2026-12-08-v3/ACTIONS.md`, items D-1 to D-7. The details stay private, so they are not repeated here. D-7 (the Founders site credential and keys) and D-1 (an account password change) are the most urgent. Please tell the Tech Lead when D-7 is done, because the related code fix is pushed only after it.
 
-## SECURITY-AUDIT-3-MCP-SIGNIN-2026-12-13 - One DNA check before the MCP sign-in change ships (Security audit 3 (Claude))
+## MFA-LIVE-SETTING-2026-12-13 - Live MFA setting, and the next MCP server release (Security audit 3 (Claude))
 
-Status: waiting on David, 13 December 2026. The code is on branch `security/mcp-auth-keys` in OASIS, Core, WEB6 and STAR ODK (not pushed).
+Status: waiting on David, 13 December 2026 (wording updated 14 December 2026). The code is on branch `security/mcp-auth-keys` in OASIS, Core, WEB6 and STAR ODK, and on `security/mcp-auth-keys-on-set2` merged onto the search projection set (not pushed).
 
-The second sign-in step (MFA) now runs in OASIS Core for every host, not only WEB4.
-
-1. Tell the Tech Lead whether `OASIS.Security.Mfa.Enabled` is `true` in the live `OASIS_DNA_JSON` of WEB4, WEB5 and WEB6 on Railway. Every DNA template in the repo has it `false`, and an agent may not read the live value. If it is on, WEB5 STAR and WEB6 sign-ins also ask avatars with MFA for the second step and need the MongoDB database named in the DNA. If they cannot reach it, they refuse the sign-in rather than skip the step.
-2. After the merge, approve a new MCP server release (`publish-mcp.yml`, next version after 3.1.0) so the npm and NuGet packages carry the token-first set-up guide and the shorter sign-in error. The hosted tool changes ship with the normal WEB6 deploy.
+1. Tell the Tech Lead whether `OASIS.Security.Mfa.Enabled` is `true` in the live `OASIS_DNA_JSON` of WEB4, WEB5 and WEB6 on Railway. Every DNA template in the repo has it `false`, and an agent may not read the live value. When it is `true`, the WEB5 and WEB6 services must be able to reach the MongoDB database named in their DNA once this change ships; if they cannot, sign-in returns an error. When it is `false`, nothing changes for anyone.
+2. After the merge, approve a new MCP server release (`publish-mcp.yml`, next version after 3.1.0) so the npm and NuGet packages carry the token-first set-up guide. The hosted tool changes ship with the normal WEB6 deploy.
 
 ## LEELA-WEB6-2026-12-08 - Leela on OASIS WEB6: an avatar and one decision (Leela WEB6 (Claude))
 
