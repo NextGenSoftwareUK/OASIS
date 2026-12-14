@@ -10,7 +10,7 @@ Public query-only catalogue entries can show native CQL and eligible federated q
 
 The focused ID lookup control is live on the public sandbox. The WEB4 backend deployment passed for OASIS 5c90e8fb85, and the public HTML and Ask asset match Web4Site b00be67adf. The exact real-model browser results below were verified in owned CI. Sandy (GPT)
 
-The roster has **17/226** providers with original qualification and receipts for all four additional browser categories in the table below: visible routing, typed CQL, SQL and real WEB6 Ask. Routing ran on the native engine for 4/226 providers in this intersection and on original-owner private snapshots for 13/226. The composed handoff receipt below covers the three core stores and ties all three query modes to the same routed private record. Sandy (GPT)
+The roster has **17/226** providers with original qualification and receipts for all four additional browser categories in the table below: visible routing, typed CQL, SQL and real WEB6 Ask. Routing ran on the native engine for 4/226 providers in this intersection and on original-owner private snapshots for 13/226. A single complete browser journey is verified for **3/226** providers. The handoff receipt below ties all three query modes to the same routed private record on MongoDB, Neo4j and SQLite. Sandy (GPT)
 
 ## Accepted browser evidence
 
