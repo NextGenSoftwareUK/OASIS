@@ -165,7 +165,8 @@ jobs:
             [[ ( "$ROUTING_SCENARIO" == postgres-search-federation || "$ROUTING_SCENARIO" == nostr-owned ) &&
                "$ROUTING_COPY" == false ]]
             if [[ "$ROUTING_SCENARIO" == nostr-owned ]]; then
-              [[ "$NATIVE_SQL" == false ]]
+              [[ "$NATIVE_SQL" == false && "$API_SOURCE" == 6d81e586eba4f99efd7721288666633b0427c19d &&
+                 "$ROUTING_SITE_SOURCE" == 72116d7245f006c9e32e5c968605492046cb5fbc ]]
             fi
           fi
           if [[ "$ROUTING_STORE" != none ]]; then
