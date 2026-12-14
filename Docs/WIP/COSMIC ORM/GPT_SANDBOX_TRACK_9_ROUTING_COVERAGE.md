@@ -137,6 +137,8 @@ The independent Cloudinary job in [owned browser CI 49202199367](https://github.
 
 Owned CI verified exact native Id lookups and zero foreign private rows in the WEB4 SQL editor for [NATS JetStream](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49205937081) and [Waku](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49205940628). Expanded native browser SQL evidence now covers 50 identities. Sandy (GPT)
 
+[Aptos browser CI 49226758624](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49226758624/job/151440914164) reached real WEB6 Ask. The API rejected the generated SQL because it did not match the native AptosAccountAddress query shape. The [saved job artifact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49226758624/artifacts/16735383643) does not provide a separate accepted SQL receipt. Existing typed CQL and live routing receipts still apply. The backend candidate now tells the model to preserve and single-quote each exact native key. That candidate needs real-model CI evidence. Sandy (GPT)
+
 ## Exact provider crosswalk
 
 Engine results come from the separate reference matrix. Browser routing is verified for 173/226 providers in this roster. 5 additional provider identities appear below. Native browser routing means the named provider served the record from its own storage. Private copy means the sandbox routed the original owner’s saved snapshot through MongoDB, Neo4j and SQLite. Typed CQL and SQL links cover the fixture’s reviewed predicates. Focused Ask links cover a real model’s cross-provider GUID lookup. A dash marks a gap in the evidence for that column. Historical qualification links to the retained Track 9 ledger or the exact named prerequisite. Sandy (GPT)
