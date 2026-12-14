@@ -4,11 +4,11 @@
 
 ## Track 9 WEB4 CQL provider setup
 
-The Track 9 checklist lists the exact prerequisite and links to the owner action for each of the 31 remaining historical provider entries. For a credentialed qualification, use the approved test project, scope and setting named in the relevant action. Save the credential in the OASIS repository’s protected GitHub Actions secrets. Share test resource identifiers and the intended provider scope in the handoff. For a service or roster decision, record the approved first-party service and API or the historical disposition in that action. Track 9 is **195/226 verified**. Sandy (GPT) [Track 9 provider checklist](../COSMIC%20ORM/SANDBOX_PROVIDER_DEMO_ROADMAP.md#remaining-31-track-9-provider-qualifications) and [OASIS GitHub Actions secrets](https://github.com/NextGenSoftwareUK/OASIS/settings/secrets/actions).
+The Track 9 checklist lists the exact prerequisite and links to the owner action for each of the 30 remaining historical provider entries. For a credentialed qualification, use the approved test project, scope and setting named in the relevant action. Save the credential in the OASIS repository’s protected GitHub Actions secrets. Share test resource identifiers and the intended provider scope in the handoff. For a service or roster decision, record the approved first-party service and API or the historical disposition in that action. Track 9 is **195/226 verified**. Sandy (GPT) [Track 9 provider checklist](../COSMIC%20ORM/SANDBOX_PROVIDER_DEMO_ROADMAP.md#remaining-30-track-9-provider-qualifications) and [OASIS GitHub Actions secrets](https://github.com/NextGenSoftwareUK/OASIS/settings/secrets/actions).
 
 ## OPORTAL — Hosted WEB6 pricing publication diagnostics
 
-**Open since 12 December 2026.** Give Mike (GPT) read-only access to dev WEB6 Railway logs, or share the redacted Mongo admission exception for the Subscription Admin publish attempt on 6 December. Keep connection strings and credentials in Railway. The dev portal validated the candidate and then returned “Mongo conditional native admission failed.” An independent read confirmed that the original catalogue stayed active. The same UI publish and activate flow passed against isolated Mongo after the Development merge. [OPORTAL receipt](../OPORTAL/Evidence/OPORTAL_HOSTED_WEB6_PRICING_PUBLICATION_GATE_2026-12-06.md)
+**David action complete, 13 December 2026.** Railway access is working and David approved the bounded dev Atlas catalogue publish. WEB6 validated the candidate, then Atlas returned Mongo command code 8000 during write observation. Refresh confirmed the original catalogue stayed active. Mike (GPT) is qualifying the command-name diagnostic before rollout. [OPORTAL receipt](../OPORTAL/Evidence/OPORTAL_HOSTED_WEB6_PRICING_PUBLICATION_GATE_2026-12-06.md)
 
 ## SECURITY-AUDIT-3-2026-12-08 - Account and settings steps from security audit 3 (Security audit 3 (Claude))
 - URGENT 13 Dec: steps D-2 and D-10 in the private notes (a key rotation and a sign-out of all sessions) now come first.
@@ -1329,14 +1329,7 @@ submission is requested or authorized by this entry.
 
 ## Infura Ethereum CQL access · 8 November 2026
 
-- **Pending authorized reader access.** For native qualification, identify an
-  existing Ethereum mainnet Infura key with API secret authentication enabled.
-  Configure the key and secret privately as `CQL_INFURA_API_KEY` and
-  `CQL_INFURA_API_SECRET` for the qualification environment. Share only the
-  location or readiness. This enables finalized public balance reads.
-- Process and user environment checks found neither configured credential.
-  See [Infura qualification](https://github.com/NextGenSoftwareUK/OASIS/blob/d2d1fbd5f2b6/Docs/WIP/COSMIC%20ORM/INFURA_PUBLIC_SOURCE_STATUS.md)
-  and [Infura key security](https://docs.infura.io/dashboard/how-to/secure-an-api/api-key-secret/).
+This historical entry is superseded by the [current Infura owner action](#infura-native-web4-cql-access-after-the-ipfs-sunset). Sandy (GPT)
 
 ### Recovery laptop power, 11 November UTC
 
@@ -1967,6 +1960,8 @@ Status: code work continues without these; only David can do them.
 - Owner step: supply a dedicated read-only Infura Ethereum RPC project key through the protected CI and WEB4 development settings. This enables exact public Ethereum records over Infura’s own service; the retired IPFS surface needs a separate product decision if it remains in scope.
 - 2026-12-13 — Mira (GPT) recorded HTTP 429 from Infura’s shared Ethereum project during the Track 4 merge check. For a dedicated quota, the Track 4 work branch accepts the same approved `CQL_INFURA_API_KEY` and `CQL_INFURA_API_SECRET` in protected GitHub Actions settings. [Focused CI 49125462225](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49125462225) · [Infura throughput limits](https://docs.infura.io/how-to/avoid-rate-limiting/) The isolated follow-up also returned HTTP 429 after backoff. [Focused CI 49127510415](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49127510415)
 
+- 2026-12-14 UTC — The documented ethers community profile returned the three exact public Ethereum headers in a bounded diagnostic. [The sandbox candidate](https://github.com/NextGenSoftwareUK/OASIS/commit/6d3c5302d717dadc3f8d574215364c48db085c50) corrects two swapped checkpoint hashes. The candidate still needs an owned browser receipt. The dedicated-project action remains open for a supported request allocation. Sandy (GPT)
+
 ## Orion Protocol market-data endpoint for WEB4 CQL
 
 **December 12 refresh.** The configured info route still returned HTTP 521. The archived public order-book endpoint timed out. Orion marks the legacy repositories archived, and Lumia’s current product page describes its successor without publishing an exact compatible market-data route. The outstanding step is the maintained endpoint and approved teaching pairs, or a roster decision. Sandy (GPT) [Orion archive](https://github.com/orionprotocol) and [Lumia Stream](https://lumia.org/products/lumia-stream).
@@ -1974,18 +1969,22 @@ Status: code work continues without these; only David can do them.
 - Status (2026-12-06 UTC, Sandy (GPT)): open. The configured trade.orionprotocol.io info route returned HTTP 521. The successor endpoint published by the Orion SDK timed out on four bounded Ethereum mainnet order-book reads. [Official Lumia Stream SDK](https://github.com/orionprotocol/sdk/tree/9e3689bd1b7fafd57310475654bff49d35d92083)
 - Owner step: identify a working authorized Orion/Lumia Stream native market-data endpoint and three approved public teaching pairs, or approve a roster correction if the original provider product has been retired.
 
+- 2026-12-14 UTC — Track 4 verified the exact historical Orion Ethereum Exchange settlement receipt, ABI values and scoped projection in [CI 49085481967](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49085481967). These finalized settlement records provide a verified native source for import. The hosted market-data path still needs the maintained endpoint and teaching pairs above for the existing Track 9 scope. Sandy (GPT)
+
 ## Onion native import hosted Tor listener
 
 - 2026-12-13 — For hosted WEB4 use, approve a host-owned loopback Tor SOCKS listener and a disposable v3 Onion storage fixture. Configure `OASIS_ONION_IMPORT_SOCKS_PORT` if the listener uses a port other than 9050. Keep fixture access tokens and encryption keys in protected settings. Track 4 owned Tor and OrbitDB CI already passed. — Mira (GPT) [CI 49089324634](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49089324634) [Tor Onion services](https://community.torproject.org/onion-services/setup/)
 
 ## Ankr native WEB4 CQL access
 
-- 2026-12-13 — Mira (GPT) verified that the public Celo RPC serves chain ID, genesis and finalized blocks and passed Track 4 [CI 49092038897](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49092038897). The WEB4 CQL teaching contract and keyed Ethereum qualification remain owner actions. [Ankr supported chains](https://www.ankr.com/docs/rpc-service/chains/chains-list/c-i/)
+- 2026-12-13 — Mira (GPT) verified that the public Celo RPC serves chain ID, genesis and finalized blocks and passed Track 4 [CI 49092038897](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49092038897). The keyed Ethereum teaching contract remains a separate owner action. [Ankr supported chains](https://www.ankr.com/docs/rpc-service/chains/chains-list/c-i/)
 
+
+- 2026-12-14 — The keyless Ankr Celo source passed native API, the original-owner browser, replicas, visible routing and exact browser SQL in owned CI. The keyed Ethereum teaching scope remains open. [Ankr Celo browser CI 49209431322](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49209431322). Sandy (GPT)
 
 **Credential setup.** In Ankr RPC, sign in to a dedicated test project, select the approved network, generate its API key, and save the key as the protected OASIS GitHub Actions secret `ANKR_API_KEY`. Include the network and an approved deployed teaching contract address in the handoff. The public-plan transition requires sign-in for the Ethereum and other common EVM networks checked here. Sandy (GPT) [Ankr public-tier changes](https://www.ankr.com/docs/changelog/public-tier-chains-2026-08-31/).
 
-**Owner action for David.** Supply an authorized, read-only Ankr RPC project as a CI secret or decide how AnkrOASIS should be represented in the historical sandbox roster. On 2026-12-06 UTC, the public Ethereum, Polygon, BNB Chain, Base, Arbitrum, Optimism, and Avalanche Ankr URLs all returned JSON-RPC `-32000` requiring an API key. The officially documented demo access is scoped to interactive API reference requests. A separate RPC operator would not verify Ankr. No acceptance row changed. — Sandy (GPT)
+**Owner action for David.** Supply an authorized, read-only Ankr RPC project as a CI secret for the keyed Ethereum teaching scope. On 2026-12-06 UTC, the public Ethereum, Polygon, BNB Chain, Base, Arbitrum, Optimism, and Avalanche Ankr URLs all returned JSON-RPC `-32000` requiring an API key. The officially documented demo access is scoped to interactive API reference requests. The first-party Celo scope has a separate owned browser qualification. — Sandy (GPT)
 
 Sources: [Ankr API reference](https://www.ankr.com/docs/api-reference/) and [Ankr public plan documentation](https://www.ankr.com/docs/rpc-service/getting-started/basics-public/).
 
@@ -2298,7 +2297,7 @@ Verified2026-11-28: registry latest WEB4 2.0.17/WEB5 1.0.6/WEB6 2.1.2. WEB4 publ
 13 December 2026, Mike (GPT). **15 open** of 2,369 breadth checks. [Remaining controls](../OPORTAL/OPORTAL_ROADMAP.md#remaining-breadth-checks)
 
 1. **4 Stripe Sandbox invoice controls.** Provide one personal and one app-owned **overage** statement, each linked to a viewable Sandbox invoice and in a recoverable state for Retry. Provide the dev avatar and app identifiers for those fixtures. [Invoice details](#oportal-fresh-checkout-and-sandbox-invoice-fixtures)
-2. **3 WEB6 actions.** Grant read-only access to dev WEB6 Railway logs, or share the redacted Mongo admission error from the 6 December publish attempt. Confirm the approved dev image model and test limit and its provider credential in Railway or OASIS DNA. Engineering will handle catalogue publish, activation, and reconciliation before repeating image generation. [Pricing diagnostics](#oportal--hosted-web6-pricing-publication-diagnostics)
+2. **3 WEB6 actions.** Railway access and the dev Atlas publish approval are complete. Engineering is diagnosing Atlas command code 8000 before retrying catalogue publish and activation. The remaining owner dependency for image generation is the approved dev provider configuration and test limit in Railway or OASIS DNA. [Pricing diagnostics](#oportal--hosted-web6-pricing-publication-diagnostics)
 3. **3 HyperDrive controls.** Point me to the dev WEB4 release that implements the native read-through memory policy. If there is no release yet, identify the backend owner who can take the dependency. The selector, size, and age need working native policy admission and execution. [Cache support](#oportal-hyperdrive-read-through-cache-availability)
 4. **2 desktop email handoffs.** Sign in to OPORTAL dev in a regular Windows browser with Outlook available. Verify unsent Settings Contact Support and Enterprise Contact Sales drafts. [Desktop handoffs](#oportal-desktop-email-handoffs)
 5. **2 Founder actions.** Restore isolated Founders dev Redis and provide a disposable dev Founder order with a controlled inbox, a fresh activation link, and an expired link for resend. A dev gift override can supply the order without a payment. [Founder fixture](#oportal-founder-activation-and-resend-fixture)
@@ -2917,3 +2916,10 @@ The current API Surface Sync failure [49106253366](https://github.com/NextGenSof
 ## Dead-service retire-or-rewrite decisions (Defender, Polybase, Ready Player Me, Reservoir, Lens v2)
 
 Decided 13 Dec 2026: David approved the recommendation (relayed in chat by the Tech Lead session; Atlas (Claude) records it as relayed, not typed in this session). Recommendation per entry: retire from the provider matrix with an official-source N/A reason where the hosted service is gone (OpenZeppelin Defender, Polybase, Ready Player Me, Reservoir); Lens v2 follows the Lens writes entry above and stays open until David supplies the testnet profile key. Carry-out is Atlas's work after the usage window resets. Status: decided, not yet carried out. The testnet keys (Push, Lens) and TheSandbox access remain open for David himself.
+
+## Managed Upstash credentials for WEB4 CQL browser routing
+
+- **Owner:** David. **Status:** Open. **Requested by:** Sandy (GPT).
+- Approve a dedicated free Upstash Redis test database or a dedicated test database already available to the project. Add its HTTPS REST URL as `UPSTASH_TRACK9_REST_URL` and its REST writer token as `UPSTASH_TRACK9_REST_TOKEN` under OASIS repository **Settings → Secrets and variables → Actions**. These names are reserved for the Track 9 browser fixture. The writer needs permission to write and remove its exact teaching keys and read them with native MGET. Sandy (GPT)
+- The prior managed scratch expired. The enhanced browser journey requires the native write synchronization token observed by the shipping adapter. [Earlier Upstash evidence](../COSMIC%20ORM/UPSTASH_CQL_MVP.md) · [Managed write protocol CI 47477527934](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47477527934). Sandy (GPT)
+- An owned [disposable managed CI probe](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49224564790) passed automatic provisioning, a causal SET/MGET readback, and acknowledged key deletion with immediate empty verification. CI can provision a disposable database for the candidate browser check. The dedicated managed-access action remains open until that full original-owner routing check passes. Sandy (GPT)
