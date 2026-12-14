@@ -7,7 +7,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Helpers;
 
 /// <summary>Never write an avatar's stored password hash or its reset and
 /// verification tokens into a JSON response. Only serialization is suppressed:
-/// request binding, storage and authentication still see the full avatar.</summary>
+/// request binding, storage and authentication still see the full avatar. The register routes are the one place a
+/// verification token is returned, and they write it through Models.Avatar.RegisteredAvatar (not an IAvatar), never
+/// through an avatar's own VerificationToken.</summary>
 public static class AvatarSecretJsonContracts
 {
     private static readonly string[] SecretProperties = { "Password", "ResetToken", "VerificationToken" };
