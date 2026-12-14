@@ -69,6 +69,16 @@ jobs:
             sleep 1
           done
           exit 1
+      - name: Start the real CockroachDB engine the CockroachDB provider unit tests require
+        run: |
+          set -euo pipefail
+          docker run --detach --name coverage-cockroach --network host cockroachdb/cockroach:v25.4.23 start-single-node --insecure --listen-addr=127.0.0.1:26257 --http-addr=127.0.0.1:8080
+          for attempt in $(seq 1 90); do
+            if docker exec coverage-cockroach ./cockroach sql --insecure --execute 'SELECT 1' >/dev/null 2>&1; then echo "OASIS_COCKROACH_TEST_CONNECTION=Host=127.0.0.1;Port=26257;Username=root;Database=defaultdb;SslMode=Disable;Pooling=false" >> "$GITHUB_ENV"; exit 0; fi
+            sleep 1
+          done
+          docker logs coverage-cockroach | tail -20
+          exit 1
       - name: Run the unit tests with coverage
         working-directory: OASIS
         env:
@@ -107,6 +117,7 @@ jobs:
             "Tools/MongoReplicaSetCoordinator.IntegrationTests/MongoReplicaSetCoordinator.IntegrationTests.csproj"
             "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.CosmosBlockChainOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.CosmosBlockChainOASIS.UnitTests.csproj"
             "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.SOLANAOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.SOLANAOASIS.UnitTests.csproj"
+            "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.AWSOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.AWSOASIS.UnitTests.csproj"
             "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.AWSS3OASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.AWSS3OASIS.UnitTests.csproj"
             "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.CloudflareD1OASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.CloudflareD1OASIS.UnitTests.csproj"
             "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.DynamoDBOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.DynamoDBOASIS.UnitTests.csproj"
@@ -161,6 +172,7 @@ jobs:
             # Native import tests need an owned engine fixture from the qualification workflows, never this offline run.
             filter=(--filter "TestCategory!=NativeEngineFixture")
             [[ "$project" != *CrossChain.ProtocolTests* ]] || filter=(--filter "TestCategory!=NativeEngineFixture&TestCategory!=LiveNetwork&TestCategory!=QualifiedCatalogue")
+            [[ "$project" != *AWSOASIS.UnitTests* ]] || filter=(--filter "TestCategory!=NativeEngineFixture&TestCategory!=LocalNative&TestCategory!=AwsS3PublicNative")
             [[ "$project" != *SOLANAOASIS.UnitTests* ]] || filter=(--filter "TestCategory!=NativeEngineFixture&TestCategory!=SolanaPublicAccountsNative&TestCategory!=SolanaPublicCSharpDemoNative")
             dotnet test "$project" --configuration Release -m:2 -nr:false -p:UseSharedCompilation=false "${filter[@]}" \
               --collect:"XPlat Code Coverage" --results-directory "$RUNNER_TEMP/coverage" || failed+=("$project")
