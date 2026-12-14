@@ -111,6 +111,7 @@ jobs:
           NATIVE_SQL: ${{ inputs.native_sql && 'true' || 'false' }}
           ROUTING_ASK: ${{ inputs.routing_ask && 'true' || 'false' }}
           ROUTING_COPY: ${{ inputs.routing_copy && 'true' || 'false' }}
+          ROUTING_SITE_SOURCE: ${{ inputs.routing_site_source }}
         run: |
           [[ "$API_SOURCE" =~ ^[0-9a-f]{40}$ ]]
           if [[ "$DIRECT" == monad && "$ROUTING_BATCH" == none ]]; then
