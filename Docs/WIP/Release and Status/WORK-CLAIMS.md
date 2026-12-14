@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Qualify Azure Blob, Oracle Object Storage, AWS S3 and Cloudinary owner-copy browser routing | Track 9 WEB4 sandbox | local: Sandy (GPT) | work/sandy-track9-routing-cohorts | 2026-12-14T02:03:04.429Z | IN PROGRESS. Exercise the reviewed provider objects and exact original-owner private routing on owned storage peers. Sandy (GPT) |
 | Qualify World ID, Reclaim, Gitcoin Passport and Holonym owner-copy browser routing | Track 9 WEB4 sandbox | local: Sandy (GPT) | work/sandy-track9-routing-cohorts | 2026-12-14T02:01:43.098Z | IN PROGRESS. Verify the reviewed public attestation records and exact original-owner copy, failover and balanced-read receipts. Sandy (GPT) |
 | Preserve exact GOMap and MapLibre metadata in original-owner browser snapshots | Track 9 WEB4 sandbox | local: Sandy (GPT) | work/sandy-track9-map-snapshot-metadata | 2026-12-14T01:58:12.740Z | IN PROGRESS. Preserve the reviewed native JSON and finite route metrics with bounded exact payload checks, then verify replicas in browser CI. Sandy (GPT) |
 | Qualify Dapr, Safe, Pinata and Alchemy owner-copy browser routing | Track 9 WEB4 sandbox | local: Sandy (GPT) | work/sandy-track9-routing-cohorts | 2026-12-14T01:39:39.482Z | DONE. Every provider passed owned browser run 49193193643 with exact original-owner replicas, isolated failover and distinct round-robin serving providers. Sandy (GPT) |
