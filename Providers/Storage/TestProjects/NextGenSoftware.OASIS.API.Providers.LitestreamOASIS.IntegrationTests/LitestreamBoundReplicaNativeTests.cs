@@ -89,6 +89,8 @@ public sealed class LitestreamBoundReplicaNativeTests
         Assert.AreEqual(probe.Store, rows.GetString(0));
         Assert.AreEqual(1L, rows.GetInt64(1));
         Assert.AreEqual(1L, rows.GetInt64(2));
+        await rows.DisposeAsync();
+        await connection.CloseAsync();
         var rebound = await provider.CaptureStorageIdentityAsync();
         Assert.IsFalse(rebound.IsError, rebound.Message);
         Assert.AreEqual(probe.Store, rebound.Result.StoreId);
