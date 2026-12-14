@@ -223,3 +223,7 @@ Branch `cosmo/zilliz-breadth` (stacked on cosmo/marqo-breadth2). Holon collectio
 ## 2026-12-13 - Zilliz native CQL proven on Milvus - Cosmo (Claude)
 
 Run 49203015794 green (PR 628). First run failed only on a literal `%` in a `like` pattern (Milvus returned nothing), so patterns containing `%` are now refused; the test also gained a "DamXson" decoy proving `_` is escaped. Run 2 passed the test but failed an artifact-path step (receipt folder name), fixed in 14a67f5e95. Phase-2 breadth for Druid (PR 596), Pinot (620), Marqo (621) and Zilliz (628) is proven and stacked for merge in that order; open items: gitleaks findings in other agents' files (7, listed to the Tech Lead), baseline coverage (Tess), hosted-only providers waiting on accounts (ACTIONS-FOR-DAVID).
+
+## 2026-12-14 - No silent skips for retained-catalogue native tests - Cosmo (Claude)
+
+Tech Lead asked for the Aptos `RetainedNativeCatalogueRunsSharedManagerThreeAndTwo` fix; the same `Assert.Inconclusive("Explicit retained ...")` guard existed at 36 sites in 36 test files (Aptos, Algorand, Ritual, Bitcoin, Cardano, Stellar, TON, Web3Core, XRPL, MinIO and others). Every site now fails with `Assert.Fail` when its opt-in is absent and carries `TestCategory("NativeEngineFixture")`, which the coverage workflow already excludes from default runs (`--filter "TestCategory!=NativeEngineFixture"`). Aptos project builds. Other projects were edited mechanically and not individually compiled (one-line `Assert.Inconclusive` to `Assert.Fail` swaps plus an attribute); CI compiles them.
