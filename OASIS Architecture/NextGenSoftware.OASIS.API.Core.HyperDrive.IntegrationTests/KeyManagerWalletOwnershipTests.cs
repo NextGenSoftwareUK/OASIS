@@ -5,6 +5,7 @@ using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Managers;
 using NextGenSoftware.OASIS.API.Core.Objects;
 using NextGenSoftware.OASIS.API.DNA;
+using NextGenSoftware.OASIS.Common;
 using NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS;
 using NextGenSoftware.Utilities;
 using Rijndael256;
@@ -203,9 +204,78 @@ public sealed class KeyManagerWalletOwnershipTests
         fixture.Keys.GetAvatarIdForProviderPublicKey(imported.PublicKey).Result.Should().Be(owner);
     });
 
-    private static string Username(Guid id) => "key-owner-" + id.ToString("N");
+    private const string NotProvenDefaultCode = "WALLET_NOT_PROVEN";
 
-    private static async Task WithKeysAsync(Func<Fixture, Task> verify)
+    public enum DefaultRoute { ById, ByUsername, ByEmail }
+
+    private static async Task<OASISResult<IProviderWallet>> SetDefaultAsync(Fixture fixture, DefaultRoute route, Guid avatarId, Guid walletId, ProviderType chain)
+        => route switch
+        {
+            DefaultRoute.ById => await fixture.Wallets.SetAvatarDefaultWalletByIdAsync(avatarId, walletId, chain),
+            DefaultRoute.ByUsername => await fixture.Wallets.SetAvatarDefaultWalletByUsernameAsync(Username(avatarId), walletId, chain),
+            _ => await fixture.Wallets.SetAvatarDefaultWalletByEmailAsync(Username(avatarId) + "@example.test", walletId, chain)
+        };
+
+    [Theory]
+    [InlineData(DefaultRoute.ById)]
+    [InlineData(DefaultRoute.ByUsername)]
+    [InlineData(DefaultRoute.ByEmail)]
+    public Task WatchOnlyWalletCannotBecomeTheDefault(DefaultRoute route) => WithKeysAsync(async fixture =>
+    {
+        var proven = fixture.ProvenWallet(ProviderType.EthereumOASIS, out _);
+        var watchOnly = new ProviderWallet
+        {
+            WalletId = Guid.NewGuid(), ProviderType = ProviderType.EthereumOASIS, WalletAddress = "watched-account", IsDefaultWallet = false
+        };
+        var owner = await fixture.SeedAvatarAsync(proven, watchOnly);
+
+        var result = await SetDefaultAsync(fixture, route, owner, watchOnly.WalletId, ProviderType.EthereumOASIS);
+
+        result.IsError.Should().BeTrue();
+        result.ErrorCode.Should().Be(NotProvenDefaultCode);
+        var stored = (await fixture.StoredWalletsAsync(owner))[ProviderType.EthereumOASIS];
+        stored.Single(w => w.WalletId == proven.WalletId).IsDefaultWallet.Should().BeTrue("the proven default is unchanged");
+        stored.Single(w => w.WalletId == watchOnly.WalletId).IsDefaultWallet.Should().BeFalse();
+    });
+
+    [Theory]
+    [InlineData(DefaultRoute.ById)]
+    [InlineData(DefaultRoute.ByUsername)]
+    [InlineData(DefaultRoute.ByEmail)]
+    public Task ProvenWalletCanBecomeTheDefault(DefaultRoute route) => WithKeysAsync(async fixture =>
+    {
+        var first = fixture.ProvenWallet(ProviderType.EthereumOASIS, out _);
+        var second = fixture.ProvenWallet(ProviderType.EthereumOASIS, out _);
+        second.IsDefaultWallet = false;
+        var owner = await fixture.SeedAvatarAsync(first, second);
+
+        var result = await SetDefaultAsync(fixture, route, owner, second.WalletId, ProviderType.EthereumOASIS);
+
+        result.IsError.Should().BeFalse(result.Message);
+        var stored = (await fixture.StoredWalletsAsync(owner))[ProviderType.EthereumOASIS];
+        stored.Single(w => w.WalletId == second.WalletId).IsDefaultWallet.Should().BeTrue();
+        stored.Single(w => w.WalletId == first.WalletId).IsDefaultWallet.Should().BeFalse();
+    });
+
+    [Fact]
+    public Task ImportingAPrivateKeyByEmailLinksTheWalletToThatAvatar() => WithKeysAsync(async fixture =>
+    {
+        var owner = await fixture.SeedAvatarAsync();
+        var imported = KeyHelper.GenerateKeyValuePairAndWalletAddress();
+        var email = Username(owner) + "@example.test";
+        email.Should().NotBe(Username(owner), "the email differs from the username, so a username lookup cannot find the avatar");
+
+        var linked = fixture.Wallets.ImportWalletUsingPrivateKeyByEmail(email, imported.PrivateKey, ProviderType.EthereumOASIS);
+
+        linked.IsError.Should().BeFalse(linked.Message);
+        linked.Result.WalletAddress.Should().Be(imported.WalletAddressLegacy);
+        var stored = (await fixture.StoredWalletsAsync(owner))[ProviderType.EthereumOASIS];
+        stored.Should().ContainSingle(w => w.WalletId == linked.Result.WalletId);
+    });
+
+    internal static string Username(Guid id) => "key-owner-" + id.ToString("N");
+
+    internal static async Task WithKeysAsync(Func<Fixture, Task> verify)
     {
         var folder = Directory.CreateTempSubdirectory("oasis-key-ownership-");
         try
@@ -239,7 +309,7 @@ public sealed class KeyManagerWalletOwnershipTests
         }
     }
 
-    private sealed record Fixture(SQLLiteDBOASIS Provider, KeyManager Keys, AvatarManager Avatars, WalletManager Wallets, string EncryptionKey)
+    internal sealed record Fixture(SQLLiteDBOASIS Provider, KeyManager Keys, AvatarManager Avatars, WalletManager Wallets, string EncryptionKey)
     {
         public ProviderWallet ProvenWallet(ProviderType chain, out IKeyPairAndWallet pair)
         {

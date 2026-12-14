@@ -107,6 +107,8 @@ Dictionary<ProviderType, List<IProviderWallet>>
 - **Set default wallet (by email)**
   - `POST /api/wallet/avatar/email/{email}/default-wallet/{walletId}`
 
+  All three set-default routes refuse a watch-only wallet (one OASIS holds no private key for, so control of its address is not proven) with error code `WALLET_NOT_PROVEN`; the stored default is left unchanged. Import the private key or generate the wallet with OASIS first.
+
 ---
 
 ## Import & Lookup
