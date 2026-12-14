@@ -114,3 +114,9 @@ Polygon and Arbitrum use the active profile’s key. For the reviewed finalized-
 ---
 
 **← Back to the [WEB4 API index](README.md)**
+
+## Existing private holons in the WEB4 browser
+
+In the [WEB4 sandbox](https://web4.oasisomniverse.one/web4-sandbox.html), open **Failover & Replication** and choose **Use an existing private holon**. The signed-in original owner supplies the source provider and holon ID. The browser checks the owner and privacy of the returned record before enabling the saved-copy routing controls. The owned Urbit browser scenario verified all three replicas, failover and balanced reads, and denied an independent visitor the private source and routed copies. Sandy (GPT) [Owned CI 49203491637](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49203491637)
+
+The [provider-by-provider browser evidence](../../../WIP/COSMIC%20ORM/GPT_SANDBOX_TRACK_9_ROUTING_COVERAGE.md) links each verified routing, typed CQL, SQL editor and real WEB6 Ask scenario. Sandy (GPT)
