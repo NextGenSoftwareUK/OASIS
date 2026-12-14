@@ -149,7 +149,7 @@ jobs:
           path: sandbox-api-source
           persist-credentials: false
       - name: Validate the owned routing website source
-        if: matrix.candidate == 'mapbox-export' || inputs.routing_ask || inputs.routing_site_source != '' || inputs.routing_copy || inputs.routing_store != 'none'
+        if: matrix.candidate == 'orion-settlements' || matrix.candidate == 'zksync-sso' || matrix.candidate == 'mapbox-export' || inputs.routing_ask || inputs.routing_site_source != '' || inputs.routing_copy || inputs.routing_store != 'none'
         env:
           ROUTING_SITE_SOURCE: ${{ inputs.routing_site_source }}
           ROUTING_SCENARIO: ${{ matrix.candidate }}
