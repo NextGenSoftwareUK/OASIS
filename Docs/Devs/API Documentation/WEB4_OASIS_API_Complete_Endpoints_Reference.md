@@ -234,10 +234,10 @@ POST   /api/nft/place-geo-nft                                                  #
 POST   /api/nft/mint-and-place-geo-nft                                         # Mint and place GeoNFT
 POST   /api/nft/remint-nft                                                     # Remint NFT
 POST   /api/nft/import-web3-nft                                                # Import Web3 NFT
-POST   /api/nft/import-web4-nft-from-file/{importedByAvatarId}/{fullPath}      # Import Web4 NFT from file
+POST   /api/nft/import-web4-nft-from-file/{importedByAvatarId}/{fullPath}      # Always errors on the hosted API (no caller file paths); use import-web4-nft
 POST   /api/nft/import-web4-nft/{importedByAvatarId}                           # Import Web4 NFT object
-POST   /api/nft/export-web4-nft-to-file/{oasisNFTId}/{fullPath}                # Export Web4 NFT to file
-POST   /api/nft/export-web4-nft                                                # Export Web4 NFT object
+POST   /api/nft/export-web4-nft-to-file/{oasisNFTId}/{fullPath}                # Always errors on the hosted API (no caller file paths); use load-nft-by-id
+POST   /api/nft/export-web4-nft                                                # Always errors on the hosted API (writes to a caller file path)
 GET    /api/nft/load-web3-nft-by-id/{id}                                       # Load Web3 NFT by ID
 GET    /api/nft/load-web3-nft-by-hash/{onChainNftHash}                         # Load Web3 NFT by hash
 GET    /api/nft/load-all-web3-nfts-for-avatar/{avatarId}                       # Web3 NFTs for avatar

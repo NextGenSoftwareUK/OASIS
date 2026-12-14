@@ -280,6 +280,12 @@ Create a new wallet for an avatar.
 
 ## WEB5 — Quests, Missions, OAPPs, Holons
 
+> **Download and install tools on the hosted server.** Every `web5_*_download` and `web5_*_download_and_install` tool
+> writes a package to a folder on the machine that runs the MCP server. The hosted OASIS MCP server never writes to, or
+> installs into, a folder a caller names, so there these tools always return an error (`IsError: true`). Get a package's
+> file from the STAR API (`GET /api/starnet/{type}/{id}/package`), and download or install it with the STAR CLI on your
+> own machine. A self-hosted MCP server that runs for one user on their own machine is not affected.
+
 ### Quest tools
 
 #### `web5_quest_load`
@@ -363,14 +369,14 @@ Get mission statistics.
 Load, list, or search OAPPs.
 
 #### `web5_oapp_download`
-Download an OAPP.
+Download an OAPP. Always returns an error on the hosted server (see the note at the start of WEB5).
 
 **Parameters:** `oappId` (string, GUID), `avatarId` (string, GUID)
 
 ---
 
 #### `web5_oapp_download_and_install`
-Download and install an OAPP in one step.
+Download and install an OAPP in one step. Always returns an error on the hosted server (see the note at the start of WEB5).
 
 **Parameters:** `oappId` (string, GUID), `avatarId` (string, GUID)
 

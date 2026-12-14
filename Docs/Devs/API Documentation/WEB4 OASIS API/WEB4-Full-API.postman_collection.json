@@ -13194,6 +13194,7 @@
               }
             ],
             "url": "{{web4BaseUrl}}/api/Nft/export-web4-nft",
+            "description": "Always returns an error (isError: true) on the hosted API: it never reads or writes a file at a path the caller names. Import with POST /api/nft/import-web4-nft/{importedByAvatarId} (the NFT JSON in the body); get an NFT's JSON with GET /api/nft/load-nft-by-id/{id}.",
             "body": {
               "mode": "raw",
               "raw": "{}",
@@ -13224,6 +13225,7 @@
               }
             ],
             "url": "{{web4BaseUrl}}/api/Nft/export-web4-nft-to-file/{{oasisNFTId}}/{{fullPathToExportTo}}",
+            "description": "Always returns an error (isError: true) on the hosted API: it never reads or writes a file at a path the caller names. Import with POST /api/nft/import-web4-nft/{importedByAvatarId} (the NFT JSON in the body); get an NFT's JSON with GET /api/nft/load-nft-by-id/{id}.",
             "body": {
               "mode": "raw",
               "raw": "{}",
@@ -13361,6 +13363,7 @@
               }
             ],
             "url": "{{web4BaseUrl}}/api/Nft/import-web4-nft-from-file/{{importedByAvatarId}}/{{fullPathToOASISNFTJsonFile}}",
+            "description": "Always returns an error (isError: true) on the hosted API: it never reads or writes a file at a path the caller names. Import with POST /api/nft/import-web4-nft/{importedByAvatarId} (the NFT JSON in the body); get an NFT's JSON with GET /api/nft/load-nft-by-id/{id}.",
             "body": {
               "mode": "raw",
               "raw": "{}",

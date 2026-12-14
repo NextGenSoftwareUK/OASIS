@@ -119,8 +119,8 @@ All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISRes
 | `web4_data_load_holons_for_parent` | WEB4 COSMIC ORM: loads all child holons of a given parent by its GUID id. holonType filters to a specific subtype. |
 | `web4_data_save` | WEB4: saves a custom key/value string to the current avatar's data store. avatarId must match the authenticated avatar. |
 | `web4_data_save_file` | WEB4: saves binary file data to OASIS storage and returns the holon GUID that identifies it. Provide the file bytes as a Base64-encoded string. |
-| `web4_data_save_holons_bulk` | WEB4: saves a collection of holons in a single bulk call. holonsJson should be a JSON array of Holon objects. |
-| `web4_data_set_provider_key` | WEB4: saves a holon identified by an existing GUID and associates it with the given provider key. holonJson should be a JSON Holon object including its Id. |
+| `web4_data_save_holons_bulk` | WEB4: saves a collection of holons in a single bulk call. holonsJson should be a JSON array of Holon objects. You can only save holons you created; every holon in the saved graphs, including children, must be new or yours. |
+| `web4_data_set_provider_key` | WEB4: saves a holon identified by an existing GUID and associates it with the given provider key. holonJson should be a JSON Holon object including its Id. You can only save holons you created. |
 | `web4_egg_discover` | WEB4: discovers a new egg for an avatar. avatarId is the GUID. eggType is an EggType enum value. name is the egg name. locationId is the GUID of the location. locationName is the display name of the location. discoveryMethod is an EggDiscoveryMethod value (default: 'Exploration'). |
 | `web4_egg_get_all` | WEB4: gets all eggs hidden in the OASIS. avatarId is the GUID of the requesting avatar. |
 | `web4_egg_get_current_quest_leaderboard` | WEB4: gets the leaderboard for the current egg quest(s) for an avatar by GUID id. |
@@ -166,9 +166,9 @@ All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISRes
 | `web4_holochain_get_avatar_id_for_agent_id` | WEB4 Holochain: looks up the OASIS Avatar GUID for a given Holochain agent ID. |
 | `web4_holochain_get_private_keys` | WEB4 Holochain: gets the Holochain agent private key(s) for a given avatar by GUID id. |
 | `web4_holochain_link_agent_id` | WEB4 Holochain: links a Holochain agent ID (public key) to an OASIS Avatar by GUID id. walletId is the GUID of the wallet to link to. |
-| `web4_holon_delete` | WEB4 COSMIC ORM: deletes (soft-deletes by default) a holon. |
+| `web4_holon_delete` | WEB4 COSMIC ORM: deletes (soft-deletes by default) a holon. You can only delete holons you created. |
 | `web4_holon_load` | WEB4 COSMIC ORM: loads a holon by id. |
-| `web4_holon_save` | WEB4 COSMIC ORM: saves (creates or updates) a holon. holonJson should be a JSON object matching the Holon shape (Id, Name, Description, HolonType, MetaData, etc). |
+| `web4_holon_save` | WEB4 COSMIC ORM: saves (creates or updates) a holon. holonJson should be a JSON object matching the Holon shape (Id, Name, Description, HolonType, MetaData, etc). You can only save holons you created, and every child holon in the saved graph must be new or yours; a holon with an Id that belongs to another avatar is refused. |
 | `web4_holon_search` | WEB4 COSMIC ORM: searches holons by a free-text search term. holonType defaults to 'All'. |
 | `web4_karma_activity_feed` | WEB4: gets a paged karma activity feed for an avatar, newest first. Defaults: limit=50, offset=0. |
 | `web4_karma_add` | WEB4: adds karma to an avatar. sourceType is a KarmaSourceType enum value (e.g. 'Action', 'Event', 'API'). |
@@ -182,7 +182,7 @@ All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISRes
 | `web4_key_clear_cache` | WEB4 Keys: clears the KeyManager's internal cache of resolved keys. |
 | `web4_key_create` | WEB4 Keys: creates a new key record (holon) for an avatar. avatarId is the owning avatar's GUID. keyName is the label. keyType is an arbitrary type string. |
 | `web4_key_decode_private_wif` | WEB4 Keys: decodes a private key from WIF (Wallet Import Format) encoding. data is the WIF-encoded string. |
-| `web4_key_delete` | WEB4 Keys: soft-deletes a key record holon by its GUID id. |
+| `web4_key_delete` | WEB4 Keys: soft-deletes a key record holon by its GUID id. You can only delete key records you created. |
 | `web4_key_encode_signature` | WEB4 Keys: encodes raw signature bytes into the OASIS signature string format. sourceBase64 is the Base64-encoded source bytes. |
 | `web4_key_generate_and_link_by_email` | WEB4: generates a key pair with a wallet address and links it to an avatar by email. |
 | `web4_key_generate_and_link_by_id` | WEB4: generates a key pair with a wallet address and links the keys to an avatar by GUID id. |
@@ -224,7 +224,7 @@ All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISRes
 | `web4_key_link_wallet_address_by_id` | WEB4 Keys: links a provider wallet address to an avatar by GUID id. providerType is a ProviderType enum (e.g. 'Ethereum', 'Solana'). |
 | `web4_key_link_wallet_address_by_username` | WEB4 Keys: links a provider wallet address to an avatar by username. |
 | `web4_key_list_all` | WEB4 Keys: lists all key record holons for an avatar by GUID id. Returns id, name, type, createdAt, isActive for each key. |
-| `web4_key_update` | WEB4 Keys: updates an existing key record holon. keyId is the GUID of the key holon. keyName and keyType are the new values. |
+| `web4_key_update` | WEB4 Keys: updates an existing key record holon. keyId is the GUID of the key holon; it must be a key record you created. keyName and keyType are the new values. |
 | `web4_level_calculate` | WEB4: calculates the OASIS level for a given karma value. |
 | `web4_level_lookup` | WEB4: returns the full karma-to-level lookup table: { level → minimumKarmaRequired }. |
 | `web4_map_draw_2d_sprite_hud` | WEB4/Map: draws a 2D sprite on the Our World HUD at position (x, y). |
@@ -334,7 +334,7 @@ All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISRes
 | `web4_provider_set_auto_replicate_all` | WEB4: enables or disables auto-replication across ALL registered providers. |
 | `web4_provider_set_auto_replicate_list` | WEB4: enables or disables auto-replication for a comma-separated list of provider type names (e.g. MongoDBOASIS,IPFSOASIS). |
 | `web4_provider_unregister_type` | WEB4: unregisters a provider by type name, removing it from the active provider list. |
-| `web4_search` | WEB4: searches real OASIS records. searchParamsJson matches SearchParams: searchOnlyForCurrentAvatar, recursive, filterByMetaData and searchGroups with kind text/number/date. Text groups carry searchQuery, searchHolons/searchAvatars and typed holonSearchParams/avatarSearchParams. Caller identity is authenticated; child graphs are not eagerly loaded. |
+| `web4_search` | WEB4: searches real OASIS records. searchParamsJson matches SearchParams: searchOnlyForCurrentAvatar, recursive, filterByMetaData and searchGroups with kind text/number/date. Text groups carry searchQuery, searchHolons/searchAvatars and typed holonSearchParams/avatarSearchParams. Runs as the authenticated caller: returns only holons the caller may read and other avatars as public directory entries (id, username, names), never tokens, password hashes or key material; child graphs are not eagerly loaded. |
 | `web4_seeds_get_transactions` | WEB4: retrieves all SEEDS transactions for the specified avatar GUID. |
 | `web4_seeds_save_transaction` | WEB4: saves a SEEDS token transaction for an avatar. avatarId (GUID) and avatarUserName identify the avatar; amount is the SEEDS amount; memo is optional. |
 | `web4_settings_get_all` | WEB4: gets all OASIS settings (HyperDrive, notifications, privacy, subscription, system) for an avatar by GUID id. |
@@ -391,15 +391,15 @@ All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISRes
 |---|---|
 | `web5_api_call` | WEB5: calls one REST route listed by web5_api_routes, as the authenticated caller. route is the template exactly as listed; pathParametersJson and queryJson are JSON objects; bodyJson is the request body. Prefer a dedicated tool when one exists. |
 | `web5_api_routes` | WEB5: lists the REST routes that web5_api_call can call. filter matches the verb or path, e.g. 'POST' or a resource name. Use this when no dedicated web5 tool fits. |
-| `web5_celestial_body_download` | WEB5 STARNET: downloads a celestial body package from STARNET to a local path. |
+| `web5_celestial_body_download` | WEB5 STARNET: downloads a celestial body package from STARNET to a folder on the machine that runs the MCP server. Not available on the hosted OASIS MCP server, which never writes to a folder a caller names: there it always returns an error. Get the package from the STAR API (GET /api/starnet/{type}/{id}/package) or download it with the STAR CLI. |
 | `web5_celestial_body_load` | WEB5 STARNET: loads a single celestial body (planet, moon, star, galaxy, dimension, etc.) by its GUID id. |
 | `web5_celestial_body_load_all_for_avatar` | WEB5 STARNET: loads every celestial body published by or visible to an avatar. |
 | `web5_celestial_body_search` | WEB5 STARNET: searches celestial bodies by a free-text search term. |
-| `web5_celestial_space_download` | WEB5 STARNET: downloads a celestial space package from STARNET to a local path. |
+| `web5_celestial_space_download` | WEB5 STARNET: downloads a celestial space package from STARNET to a folder on the machine that runs the MCP server. Not available on the hosted OASIS MCP server, which never writes to a folder a caller names: there it always returns an error. Get the package from the STAR API (GET /api/starnet/{type}/{id}/package) or download it with the STAR CLI. |
 | `web5_celestial_space_load` | WEB5 STARNET: loads a single celestial space (universe, multiverse, dimension, etc.) by its GUID id. |
 | `web5_celestial_space_load_all_for_avatar` | WEB5 STARNET: loads every celestial space published by or visible to an avatar. |
 | `web5_celestial_space_search` | WEB5 STARNET: searches celestial spaces by a free-text search term. |
-| `web5_chapter_download` | WEB5 STARNET: downloads a chapter from STARNET to a local path. |
+| `web5_chapter_download` | WEB5 STARNET: downloads a chapter from STARNET to a folder on the machine that runs the MCP server. Not available on the hosted OASIS MCP server, which never writes to a folder a caller names: there it always returns an error. Get the package from the STAR API (GET /api/starnet/{type}/{id}/package) or download it with the STAR CLI. |
 | `web5_chapter_load` | WEB5 STARNET: loads a single quest chapter by its GUID id. |
 | `web5_chapter_load_all_for_avatar` | WEB5 STARNET: loads every chapter published by or accessible to an avatar. |
 | `web5_chapter_search` | WEB5 STARNET: searches chapters on STARNET by a free-text search term. |
@@ -409,21 +409,21 @@ All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISRes
 | `web5_game_load` | WEB5 STARNET: loads a single game by its GUID id. |
 | `web5_game_load_all_for_avatar` | WEB5 STARNET: loads every game published by or accessible to an avatar. |
 | `web5_game_search` | WEB5 STARNET: searches games on STARNET by a free-text search term. |
-| `web5_geo_hotspot_download` | WEB5 STARNET: downloads a geo hotspot from STARNET to a local path. |
+| `web5_geo_hotspot_download` | WEB5 STARNET: downloads a geo hotspot from STARNET to a folder on the machine that runs the MCP server. Not available on the hosted OASIS MCP server, which never writes to a folder a caller names: there it always returns an error. Get the package from the STAR API (GET /api/starnet/{type}/{id}/package) or download it with the STAR CLI. |
 | `web5_geo_hotspot_load` | WEB5 STARNET: loads a single geo hotspot by its GUID id. |
 | `web5_geo_hotspot_load_all_for_avatar` | WEB5 STARNET: loads every geo hotspot published by or accessible to an avatar. |
 | `web5_geo_hotspot_search` | WEB5 STARNET: searches geo hotspots on STARNET by a free-text search term. |
-| `web5_holon_download` | WEB5 STARNET: downloads a STARNET holon by id and version to a local path. |
-| `web5_holon_download_and_install` | WEB5 STARNET: downloads and installs a STARNET holon in one step. fullInstallPath is the local installation directory. |
+| `web5_holon_download` | WEB5 STARNET: downloads a STARNET holon by id and version to a folder on the machine that runs the MCP server. Not available on the hosted OASIS MCP server, which never writes to a folder a caller names: there it always returns an error. Get the package from the STAR API (GET /api/starnet/{type}/{id}/package) or download it with the STAR CLI. |
+| `web5_holon_download_and_install` | WEB5 STARNET: downloads and installs a STARNET holon in one step. fullInstallPath is the installation folder on that machine. Not available on the hosted OASIS MCP server, which never installs into a folder a caller names: there it always returns an error. Install it with the STAR CLI on your own machine. |
 | `web5_holon_load` | WEB5 STARNET: loads a single STARNET holon by its GUID id. |
 | `web5_holon_load_all_for_avatar` | WEB5 STARNET: loads every STARNET holon published by or accessible to an avatar. |
 | `web5_holon_search` | WEB5 STARNET: searches STARNET holons by a free-text search term. |
-| `web5_inventory_item_download` | WEB5 STARNET: downloads an inventory item definition from STARNET to a local path. |
+| `web5_inventory_item_download` | WEB5 STARNET: downloads an inventory item definition from STARNET to a folder on the machine that runs the MCP server. Not available on the hosted OASIS MCP server, which never writes to a folder a caller names: there it always returns an error. Get the package from the STAR API (GET /api/starnet/{type}/{id}/package) or download it with the STAR CLI. |
 | `web5_inventory_item_load` | WEB5 STARNET: loads a single inventory item by its GUID id. |
 | `web5_inventory_item_load_all_for_avatar` | WEB5 STARNET: loads every inventory item owned by or accessible to an avatar. |
 | `web5_inventory_item_search` | WEB5 STARNET: searches inventory items on STARNET by a free-text search term. |
-| `web5_library_download` | WEB5 STARNET: downloads a library from STARNET to a local path. |
-| `web5_library_download_and_install` | WEB5 STARNET: downloads and installs a library from STARNET in one step. |
+| `web5_library_download` | WEB5 STARNET: downloads a library from STARNET to a folder on the machine that runs the MCP server. Not available on the hosted OASIS MCP server, which never writes to a folder a caller names: there it always returns an error. Get the package from the STAR API (GET /api/starnet/{type}/{id}/package) or download it with the STAR CLI. |
+| `web5_library_download_and_install` | WEB5 STARNET: downloads and installs a library from STARNET in one step. Not available on the hosted OASIS MCP server, which never installs into a folder a caller names: there it always returns an error. Install it with the STAR CLI on your own machine. |
 | `web5_library_load` | WEB5 STARNET: loads a single OASIS library by its GUID id. |
 | `web5_library_load_all_for_avatar` | WEB5 STARNET: loads every library published by or accessible to an avatar. |
 | `web5_library_search` | WEB5 STARNET: searches libraries on STARNET by a free-text search term. |
@@ -436,20 +436,20 @@ All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISRes
 | `web5_mission_search` | WEB5: searches missions on STARNET by a free-text search term. |
 | `web5_oapp_activate` | WEB5 STARNET: activates an installed OAPP for an avatar (makes it the live running version). |
 | `web5_oapp_deactivate` | WEB5 STARNET: deactivates a running OAPP for an avatar. |
-| `web5_oapp_download` | WEB5 STARNET: downloads an OAPP from STARNET to a local path. Leave fullDownloadPath empty for the default download directory. |
-| `web5_oapp_download_and_install` | WEB5 STARNET: downloads and installs an OAPP from STARNET in one step. fullInstallPath is the local installation directory. |
+| `web5_oapp_download` | WEB5 STARNET: downloads an OAPP from STARNET to a folder on the machine that runs the MCP server. Not available on the hosted OASIS MCP server, which never writes to a folder a caller names: there it always returns an error. Get the package from the STAR API (GET /api/starnet/{type}/{id}/package) or download it with the STAR CLI. |
+| `web5_oapp_download_and_install` | WEB5 STARNET: downloads and installs an OAPP from STARNET in one step. fullInstallPath is the installation folder on that machine. Not available on the hosted OASIS MCP server, which never installs into a folder a caller names: there it always returns an error. Install it with the STAR CLI on your own machine. |
 | `web5_oapp_is_installed` | WEB5 STARNET: checks whether a specific version of an OAPP is installed for an avatar. |
 | `web5_oapp_list_installed` | WEB5 STARNET: lists every OAPP currently installed for an avatar. |
 | `web5_oapp_load` | WEB5 STARNET: loads a single OAPP by its GUID id. |
 | `web5_oapp_load_all_for_avatar` | WEB5 STARNET: loads every OAPP published by or accessible to an avatar. |
 | `web5_oapp_search` | WEB5 STARNET: searches OAPPs on STARNET by a free-text search term. |
-| `web5_oapp_template_download` | WEB5 STARNET: downloads an OAPP template from STARNET to a local path. |
+| `web5_oapp_template_download` | WEB5 STARNET: downloads an OAPP template from STARNET to a folder on the machine that runs the MCP server. Not available on the hosted OASIS MCP server, which never writes to a folder a caller names: there it always returns an error. Get the package from the STAR API (GET /api/starnet/{type}/{id}/package) or download it with the STAR CLI. |
 | `web5_oapp_template_load` | WEB5 STARNET: loads a single OAPP template by its GUID id. |
 | `web5_oapp_template_load_all_for_avatar` | WEB5 STARNET: loads every OAPP template published by or accessible to an avatar. |
 | `web5_oapp_template_search` | WEB5 STARNET: searches OAPP templates on STARNET by a free-text search term. |
 | `web5_plugin_activate` | WEB5 STARNET: activates an installed plugin for an avatar. |
 | `web5_plugin_deactivate` | WEB5 STARNET: deactivates a running plugin for an avatar. |
-| `web5_plugin_download_and_install` | WEB5 STARNET: downloads and installs a plugin from STARNET in one step. |
+| `web5_plugin_download_and_install` | WEB5 STARNET: downloads and installs a plugin from STARNET in one step. Not available on the hosted OASIS MCP server, which never installs into a folder a caller names: there it always returns an error. Install it with the STAR CLI on your own machine. |
 | `web5_plugin_load` | WEB5 STARNET: loads a single OASIS plugin by its GUID id. |
 | `web5_plugin_load_all_for_avatar` | WEB5 STARNET: loads every plugin published by or accessible to an avatar. |
 | `web5_plugin_search` | WEB5 STARNET: searches plugins on STARNET by a free-text search term. |
@@ -459,30 +459,30 @@ All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISRes
 | `web5_quest_load_all_for_avatar` | WEB5: loads every quest available to/started by an avatar. |
 | `web5_quest_search` | WEB5: searches quests on STARNET by a free-text search term. |
 | `web5_quest_start` | WEB5: starts a quest for an avatar. |
-| `web5_runtime_download` | WEB5 STARNET: downloads a runtime from STARNET to a local path. |
-| `web5_runtime_download_and_install` | WEB5 STARNET: downloads and installs a runtime from STARNET in one step. |
+| `web5_runtime_download` | WEB5 STARNET: downloads a runtime from STARNET to a folder on the machine that runs the MCP server. Not available on the hosted OASIS MCP server, which never writes to a folder a caller names: there it always returns an error. Get the package from the STAR API (GET /api/starnet/{type}/{id}/package) or download it with the STAR CLI. |
+| `web5_runtime_download_and_install` | WEB5 STARNET: downloads and installs a runtime from STARNET in one step. Not available on the hosted OASIS MCP server, which never installs into a folder a caller names: there it always returns an error. Install it with the STAR CLI on your own machine. |
 | `web5_runtime_load` | WEB5 STARNET: loads a single OASIS runtime by its GUID id. |
 | `web5_runtime_load_all_for_avatar` | WEB5 STARNET: loads every runtime published by or accessible to an avatar. |
 | `web5_runtime_search` | WEB5 STARNET: searches runtimes on STARNET by a free-text search term. |
-| `web5_star_geo_nft_collection_download` | WEB5 STARNET: downloads a STAR geo-spatial NFT collection from STARNET to a local path. |
+| `web5_star_geo_nft_collection_download` | WEB5 STARNET: downloads a STAR geo-spatial NFT collection from STARNET to a folder on the machine that runs the MCP server. Not available on the hosted OASIS MCP server, which never writes to a folder a caller names: there it always returns an error. Get the package from the STAR API (GET /api/starnet/{type}/{id}/package) or download it with the STAR CLI. |
 | `web5_star_geo_nft_collection_load` | WEB5 STARNET: loads a single STAR geo-spatial NFT collection by its GUID id. |
 | `web5_star_geo_nft_collection_load_all_for_avatar` | WEB5 STARNET: loads every STAR geo-spatial NFT collection owned by an avatar. |
 | `web5_star_geo_nft_collection_search` | WEB5 STARNET: searches STAR geo-spatial NFT collections on STARNET by a free-text search term. |
 | `web5_star_geo_nft_delete` | WEB5 STARNET: soft-deletes a STAR geo-spatial NFT by id (set softDelete=false to hard delete). |
-| `web5_star_geo_nft_download` | WEB5 STARNET: downloads a STAR geo-spatial NFT from STARNET to a local path. |
+| `web5_star_geo_nft_download` | WEB5 STARNET: downloads a STAR geo-spatial NFT from STARNET to a folder on the machine that runs the MCP server. Not available on the hosted OASIS MCP server, which never writes to a folder a caller names: there it always returns an error. Get the package from the STAR API (GET /api/starnet/{type}/{id}/package) or download it with the STAR CLI. |
 | `web5_star_geo_nft_load` | WEB5 STARNET: loads a single STAR geo-spatial NFT by its GUID id. |
 | `web5_star_geo_nft_load_all_for_avatar` | WEB5 STARNET: loads every STAR geo-spatial NFT published by or owned by an avatar. |
 | `web5_star_geo_nft_search` | WEB5 STARNET: searches STAR geo-spatial NFTs on STARNET by a free-text search term. |
-| `web5_star_nft_collection_download` | WEB5 STARNET: downloads a STAR NFT collection from STARNET to a local path. |
+| `web5_star_nft_collection_download` | WEB5 STARNET: downloads a STAR NFT collection from STARNET to a folder on the machine that runs the MCP server. Not available on the hosted OASIS MCP server, which never writes to a folder a caller names: there it always returns an error. Get the package from the STAR API (GET /api/starnet/{type}/{id}/package) or download it with the STAR CLI. |
 | `web5_star_nft_collection_load` | WEB5 STARNET: loads a single STAR NFT collection by its GUID id. |
 | `web5_star_nft_collection_load_all_for_avatar` | WEB5 STARNET: loads every STAR NFT collection owned by an avatar. |
 | `web5_star_nft_collection_search` | WEB5 STARNET: searches STAR NFT collections on STARNET by a free-text search term. |
 | `web5_star_nft_delete` | WEB5 STARNET: soft-deletes a STAR NFT by id (set softDelete=false to hard delete). |
-| `web5_star_nft_download` | WEB5 STARNET: downloads a STAR NFT from STARNET to a local path. |
+| `web5_star_nft_download` | WEB5 STARNET: downloads a STAR NFT from STARNET to a folder on the machine that runs the MCP server. Not available on the hosted OASIS MCP server, which never writes to a folder a caller names: there it always returns an error. Get the package from the STAR API (GET /api/starnet/{type}/{id}/package) or download it with the STAR CLI. |
 | `web5_star_nft_load` | WEB5 STARNET: loads a single STAR NFT by its GUID id. |
 | `web5_star_nft_load_all_for_avatar` | WEB5 STARNET: loads every STAR NFT published by or owned by an avatar. |
 | `web5_star_nft_search` | WEB5 STARNET: searches STAR NFTs on STARNET by a free-text search term. |
-| `web5_star_zome_download` | WEB5 STARNET: downloads a STAR Zome from STARNET to a local path. |
+| `web5_star_zome_download` | WEB5 STARNET: downloads a STAR Zome from STARNET to a folder on the machine that runs the MCP server. Not available on the hosted OASIS MCP server, which never writes to a folder a caller names: there it always returns an error. Get the package from the STAR API (GET /api/starnet/{type}/{id}/package) or download it with the STAR CLI. |
 | `web5_star_zome_load` | WEB5 STARNET: loads a single STAR Zome by its GUID id. Zomes are the callable module containers inside Holochain OAPPs. |
 | `web5_star_zome_load_all_for_avatar` | WEB5 STARNET: loads every STAR Zome published by or accessible to an avatar. |
 | `web5_star_zome_search` | WEB5 STARNET: searches STAR Zomes on STARNET by a free-text search term. |
