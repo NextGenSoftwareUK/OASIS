@@ -57,7 +57,7 @@ permissions:
 jobs:
   owned-browser:
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ inputs.routing_ask && 35 || inputs.direct_candidate == 'polybase-native' && 45 || inputs.direct_candidate == 'onion-native' && 30 || 20 }}
+    timeout-minutes: ${{ matrix.candidate == 'zksync-sso' && 65 || inputs.routing_ask && 35 || inputs.direct_candidate == 'polybase-native' && 45 || inputs.direct_candidate == 'onion-native' && 30 || 20 }}
     name: Owned WEB4 browser (${{ matrix.candidate }})
     strategy:
       fail-fast: false
@@ -219,6 +219,35 @@ jobs:
           ref: 9fd3f81164353f44b3c0d824fbdbe278effa75df
           path: sandy-reservoir-reference
           persist-credentials: false
+      - uses: actions/checkout@v7
+        if: matrix.candidate == 'zksync-sso'
+        with:
+          repository: matter-labs/zksync-sso
+          ref: 32dfb9d2353bd209f502744735954337cf3488a2
+          path: SSO
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        if: matrix.candidate == 'zksync-sso'
+        with:
+          repository: matter-labs/zksync-sso-contracts
+          ref: 667073c92fa0c896f78fda97e63a85744c969d11
+          path: SSOContracts
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        if: matrix.candidate == 'zksync-sso'
+        with:
+          node-version: '24'
+      - uses: pnpm/action-setup@v4
+        if: matrix.candidate == 'zksync-sso'
+        with:
+          version: 10.20.0
+      - uses: foundry-rs/foundry-toolchain@v1.5.0
+        if: matrix.candidate == 'zksync-sso'
+        with:
+          version: v1.5.1
+      - name: Prepare the owned ZKsync OS validator engine
+        if: matrix.candidate == 'zksync-sso'
+        run: bash Scripts/TestHosts/owned_zksync_os_engine.sh prepare
       - name: Verify the pinned API and run the private browser journey
         working-directory: sandbox-api-source
         env:
@@ -284,6 +313,9 @@ jobs:
       - name: Diagnose the reviewed Fhenix public RPC reads
         if: failure() && matrix.candidate == 'integration-fhenix'
         run: python3 -B Scripts/TestHosts/diagnose_fhenix_public_rpc.py
+      - name: Clean up the owned ZKsync OS validator engine
+        if: always() && matrix.candidate == 'zksync-sso'
+        run: bash Scripts/TestHosts/owned_zksync_os_engine.sh cleanup
       - uses: actions/upload-artifact@v7
         if: always()
         with:
