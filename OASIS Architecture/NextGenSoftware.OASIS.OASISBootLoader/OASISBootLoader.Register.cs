@@ -142,6 +142,20 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
                                 overrideConnectionString ?? OASISDNA?.OASIS?.StorageProviders?.SQLServerDBOASIS?.ConnectionString);
                             break;
 
+                        case ProviderType.LitestreamOASIS:
+                        {
+                            var settings = OASISDNA.OASIS.StorageProviders.LitestreamOASIS;
+                            if (settings == null || string.IsNullOrWhiteSpace(settings.DatabasePath) ||
+                                !Path.IsPathFullyQualified(settings.DatabasePath) || overrideConnectionString != null)
+                                throw new InvalidOperationException("Litestream requires an explicitly configured absolute database path.");
+                            result.Result = new API.Providers.LitestreamOASIS.LitestreamOASIS(
+                                Path.GetFullPath(settings.DatabasePath))
+                            {
+                                IsVersionControlEnabled = settings.IsVersionControlEnabled
+                            };
+                            break;
+                        }
+
                         case ProviderType.SQLLiteDBOASIS:
                             {
                                 //TODO: need to fix or re-write SQLLiteDBOASIS Provider ASAP!
