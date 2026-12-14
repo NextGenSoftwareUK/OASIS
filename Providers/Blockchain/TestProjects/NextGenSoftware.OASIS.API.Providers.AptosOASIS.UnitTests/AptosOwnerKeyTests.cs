@@ -380,6 +380,46 @@ public class AptosOwnerKeyTests
     }
 
     [TestMethod]
+    public async Task TokenBurn_ShapedLikeTheWalletManagers_SignsWithTheBurnersOwnGeneratedWallet()
+    {
+        var (provider, hot, node) = await StartAsync();
+        using (node)
+        {
+            // WalletManager.BurnTokenAsync passes the burning avatar's own proven wallet: its decrypted private key,
+            // public key and address, in the formats this provider generated them.
+            var wallet = (await provider.GenerateKeyPairAsync()).Result;
+            var other = (await provider.GenerateKeyPairAsync()).Result;
+            var holder = Normalized(new Ed25519Account(new Ed25519PrivateKey(wallet.PrivateKey, strict: false)).Address);
+            node.Record = TokenRecord("OASIS", new Dictionary<string, decimal> { [Normalized(hot.Address)] = 10m, [holder] = 5m });
+
+            var wrongPublicKey = await provider.BurnTokenAsync(new BurnWeb3TokenRequest
+            {
+                BurntByAvatarId = Guid.NewGuid(), Amount = 1, TokenAddress = "OASIS", FromWalletAddress = wallet.WalletAddressLegacy,
+                OwnerPublicKey = other.PublicKey, OwnerPrivateKey = wallet.PrivateKey, OwnerSeedPhrase = null
+            });
+            Assert.AreEqual(OwnershipNotProven, wrongPublicKey.ErrorCode, wrongPublicKey.Message);
+            var wrongWallet = await provider.BurnTokenAsync(new BurnWeb3TokenRequest
+            {
+                BurntByAvatarId = Guid.NewGuid(), Amount = 1, TokenAddress = "OASIS", FromWalletAddress = other.WalletAddressLegacy,
+                OwnerPublicKey = wallet.PublicKey, OwnerPrivateKey = wallet.PrivateKey, OwnerSeedPhrase = null
+            });
+            Assert.AreEqual(OwnershipNotProven, wrongWallet.ErrorCode, wrongWallet.Message);
+            Assert.AreEqual(0, node.Requests.Count, string.Join(", ", node.Requests));
+
+            var burned = await provider.BurnTokenAsync(new BurnWeb3TokenRequest
+            {
+                BurntByAvatarId = Guid.NewGuid(), Amount = 2, TokenAddress = "OASIS", FromWalletAddress = wallet.WalletAddressLegacy,
+                OwnerPublicKey = wallet.PublicKey, OwnerPrivateKey = wallet.PrivateKey, OwnerSeedPhrase = null
+            });
+            Assert.IsFalse(burned.IsError, burned.Message);
+            Assert.AreEqual(1, node.Submissions);
+            var stored = SubmittedRecord(node);
+            Assert.AreEqual(3m, (decimal)stored["Balances"]![holder]!);
+            Assert.AreEqual(10m, (decimal)stored["Balances"]![Normalized(hot.Address)]!);
+        }
+    }
+
+    [TestMethod]
     public async Task Transfers_ToAnythingButAnAptosAddress_AreRefusedBeforeAnyRequest()
     {
         var (provider, hot, node) = await StartAsync();
