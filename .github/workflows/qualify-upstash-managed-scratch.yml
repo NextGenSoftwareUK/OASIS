@@ -1,0 +1,23 @@
+name: Qualify the managed Upstash scratch write protocol
+
+on:
+  push:
+    branches: [work/sandy-track9-upstash-bound-replica]
+    paths:
+      - '.github/workflows/qualify-upstash-managed-scratch.yml'
+      - 'Scripts/TestHosts/probe_owned_upstash_scratch.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native-scratch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify Upstash atomic replica writes, causal reads and immediate cleanup
+        run: python3 -B Scripts/TestHosts/probe_owned_upstash_scratch.py
