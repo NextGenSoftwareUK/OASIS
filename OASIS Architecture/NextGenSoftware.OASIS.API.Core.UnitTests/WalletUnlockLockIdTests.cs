@@ -73,12 +73,17 @@ public sealed class WalletUnlockLockIdTests
     [Fact]
     public async Task UnlockWithALockIdOnAnEscrowCapableProviderReachesTheProvider()
     {
-        var (manager, provider) = Build(escrowCapable: true);
+        // The release is signed with the signed-in owner's own proven key.
+        using var rig = new UnlockCallerRig();
+        var owner = Guid.NewGuid();
+        rig.AddWallet(owner, "0.0.1001", "owner-proven-key");
+        UnlockCallerRig.SignIn(owner);
         var request = Request(Guid.NewGuid());
+        request.UnlockedByAvatarId = owner;
 
-        var result = await manager.UnlockTokenAsync(request);
+        var result = await rig.Manager.UnlockTokenAsync(request);
 
-        Assert.False(result.IsError);
-        provider.Verify(p => p.UnlockTokenAsync(It.IsAny<IUnlockWeb3TokenRequest>()), Times.Once);
+        Assert.False(result.IsError, result.Message);
+        rig.Chain.Verify(p => p.UnlockTokenAsync(It.IsAny<IUnlockWeb3TokenRequest>()), Times.Once);
     }
 }

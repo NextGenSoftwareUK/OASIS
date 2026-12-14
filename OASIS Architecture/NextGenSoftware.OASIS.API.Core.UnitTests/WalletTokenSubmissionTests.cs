@@ -26,12 +26,10 @@ public sealed class WalletTokenSubmissionTests
     [InlineData(true, "throw")]
     public async Task UnlockPreservesOwnerAndSubmitsOnce(bool asynchronous, string outcome)
     {
-        var provider = new Mock<IOASISBlockchainStorageProvider>();
-        provider.As<IOASISIdBoundTokenEscrowProvider>();
-        provider.SetupGet(p => p.ProviderType).Returns(new EnumValue<ProviderType>(ProviderType.HashgraphOASIS));
+        var owner = Guid.NewGuid();
         var request = new UnlockWeb4TokenRequest
         {
-            ProviderType = new EnumValue<ProviderType>(ProviderType.HashgraphOASIS), UnlockedByAvatarId = Guid.NewGuid(),
+            ProviderType = new EnumValue<ProviderType>(ProviderType.HashgraphOASIS), UnlockedByAvatarId = owner,
             Web3TokenId = Guid.NewGuid(), LockId = Guid.NewGuid(), EscrowContractAddress = "0.0.9001",
             TokenAddress = "0.0.3001", WaitTillTokenUnlocked = true, AttemptToUnlockEveryXSeconds = 0
         };
@@ -46,12 +44,11 @@ public sealed class WalletTokenSubmissionTests
             if (outcome == "throw") throw new InvalidOperationException("original-unlock-id needs reconciliation");
             return outcome == "null" ? null! : expected;
         }
-        provider.Setup(p => p.UnlockToken(It.IsAny<IUnlockWeb3TokenRequest>())).Returns((IUnlockWeb3TokenRequest r) => Submit(r));
-        provider.Setup(p => p.UnlockTokenAsync(It.IsAny<IUnlockWeb3TokenRequest>())).Returns((IUnlockWeb3TokenRequest r) => Task.FromResult(Submit(r)));
-        var dna = new NextGenSoftware.OASIS.API.DNA.OASISDNA(); dna.OASIS.HyperDriveMode = HyperDriveModes.V2;
-        var providers = new ProviderManager(null, dna); Assert.True(providers.RegisterProvider(provider.Object));
-        var manager = new WalletManager(null, dna, providers);
-        var actual = asynchronous ? await manager.UnlockTokenAsync(request) : manager.UnlockToken(request);
+        // The unlock is signed with the signed-in owner's proven key, so the owner has one and is the caller.
+        using var rig = new UnlockCallerRig(ProviderType.HashgraphOASIS, Submit);
+        rig.AddWallet(owner, "0.0.1001", "owner-proven-key");
+        UnlockCallerRig.SignIn(owner);
+        var actual = asynchronous ? await rig.Manager.UnlockTokenAsync(request) : rig.Manager.UnlockToken(request);
         Assert.Equal(1, count);
         Assert.NotNull(submitted);
         Assert.Equal(request.UnlockedByAvatarId, submitted.UnlockedByAvatarId);
