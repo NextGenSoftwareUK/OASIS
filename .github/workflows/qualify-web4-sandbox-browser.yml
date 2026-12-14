@@ -161,6 +161,10 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$ROUTING_SITE_SOURCE" =~ ^[0-9a-f]{40}$ ]]
+          if [[ "$ROUTING_SCENARIO" == quicknode-solana || "$ROUTING_SCENARIO" == mapbox-export ]]; then
+            [[ "$ROUTING_SITE_SOURCE" == 9af2602593254ae589671c44f781540296387e1b &&
+               "$REQUESTED_API_SOURCE" == 745bc3293b66c68b8aca1eb27cb4bf9c4c60b484 ]]
+          fi
           if [[ "$ROUTING_SCENARIO" == zksync-sso || "$ROUTING_SCENARIO" == orion-settlements || "$ROUTING_SCENARIO" == mapbox-export || "$ROUTING_SCENARIO" == quicknode-solana ]]; then
             [[ "$ROUTING_ASK" == true && "$ROUTING_COPY" == true && "$NATIVE_SQL" == true ]]
             [[ "$REQUESTED_API_SOURCE" =~ ^[0-9a-f]{40}$ && "$API_SOURCE" == "$REQUESTED_API_SOURCE" ]]
