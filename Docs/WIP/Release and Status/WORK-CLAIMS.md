@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Qualify Farcaster, Lens, Sui and Aztec owner-copy browser routing | Track 9 WEB4 sandbox | local: Sandy (GPT) | work/sandy-track9-routing-cohorts | 2026-12-14T01:14:48.365Z | IN PROGRESS. Verify the reviewed public catalogues and exact original-owner private replicas, outage isolation and serving-provider rotation. Sandy (GPT) |
 | Qualify Cassandra, ScyllaDB, DuckDB and Turso owner-copy browser routing | Track 9 WEB4 sandbox | local: Sandy (GPT) | work/sandy-track9-routing-cohorts | 2026-12-14T01:07:58.047Z | IN PROGRESS. Exercise real engines and require exact native keys and visible private-copy replication, failover and round-robin routing. Sandy (GPT) |
 | Qualify Solana, Cosmos Hub, Polkadot and NEAR owner-copy browser routing | Track 9 WEB4 sandbox | local: Sandy (GPT) | work/sandy-track9-routing-cohorts | 2026-12-14T01:05:56.329Z | IN PROGRESS. Verify first-party public records and the owned storage replicas, failover and round-robin browser controls. Sandy (GPT) |
 | Qualify BNB Chain, Optimism, Linea and Scroll owner-copy browser routing | Track 9 WEB4 sandbox | local: Sandy (GPT) | work/sandy-track9-routing-cohorts | 2026-12-14T01:02:10.058Z | DONE. Run 49188976956 proved exact native preparation, owned replicas, isolated failover and round-robin read receipts for all four EVM sources. Sandy (GPT) |
