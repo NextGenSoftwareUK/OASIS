@@ -107,6 +107,8 @@ The [managed Upstash candidate](https://github.com/NextGenSoftwareUK/OASIS/commi
 
 [Infura browser CI 49209435019](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49209435019) failed during native activation. A bounded read through the official ethers community Infura profile returned the Ethereum headers at heights 19694600, 24031164 and 24031165. It showed that the code had swapped the pinned hashes for the first two heights. [Candidate 6d3c5302d7](https://github.com/NextGenSoftwareUK/OASIS/commit/6d3c5302d717dadc3f8d574215364c48db085c50) binds all three hashes to the observed heights and keeps the adjacent parent check. This fixes the rejected catalogue invariant and still needs an exact browser receipt. The separate dedicated Infura project scope is still open. Sandy (GPT)
 
+The Orion Exchange settlement browser case will reuse [the verified native reader](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49085481967). A bounded read found a third exact NewTrade receipt at Ethereum block 19178692 log 157 ([transaction](https://eth.blockscout.com/tx/0x5052282f46f1110912ab71d56e7d66013d2caa53c8420379687e52c1bc123576)). The native reader’s transaction-log endpoint returned the full log page and matched the proxy address, block hash, index and ABI shape. The distinct hosted market-data prerequisite remains open. Sandy (GPT)
+
 ## Browser query evidence
 
 | Exact source scope | SQL entered in the browser | Typed CQL | Real WEB6 Ask | Sign-off |
