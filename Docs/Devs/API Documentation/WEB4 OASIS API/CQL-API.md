@@ -103,6 +103,10 @@ The SQL request can use a named pattern parameter with execute:false to review t
 
 The typed filter accepts an optional escape string and a pattern of at most 512 UTF-16 code units. Selected-result and grouped filters retain their existing pattern subset. General patterns require a native stored-row provider. Virtual mapping filters have their own feature set.
 
+The bounded SQL-like named federation can include an admitted SQLServerDBOASIS source with the same Id GUID predicate as the other named providers. Use one equality or an IN list on Id, omit ORDER BY and aggregation, and stay within the advertised bounds. The original owner’s browser returned four exact copies across MongoDB, Neo4j, SQLite and SQL Server while an independent visitor returned zero private rows. Sandy (GPT) [Owned browser CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197389615)
+
+Polygon and Arbitrum use the active profile’s key. For the reviewed finalized-header source the native key is the logical Id GUID. An account profile uses its advertised account-address metadata field. Sandy (GPT) [Owned header browser CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49198727782)
+
 ## STAR CLI
 
 `star cql variants`, `star cql example`, `star cql run <variant> --file query.json [--web4 <url>] [--idempotency-key <key>]`.
@@ -110,3 +114,9 @@ The typed filter accepts an optional escape string and a pattern of at most 512 
 ---
 
 **← Back to the [WEB4 API index](README.md)**
+
+## Existing private holons in the WEB4 browser
+
+In the [WEB4 sandbox](https://web4.oasisomniverse.one/web4-sandbox.html), open **Failover & Replication** and choose **Use an existing private holon**. The signed-in original owner supplies the source provider and holon ID. The browser checks the owner and privacy of the returned record before enabling the saved-copy routing controls. The owned Urbit browser scenario verified all three replicas, failover and balanced reads, and denied an independent visitor the private source and routed copies. Sandy (GPT) [Owned CI 49203491637](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49203491637)
+
+The [provider-by-provider browser evidence](../../../WIP/COSMIC%20ORM/GPT_SANDBOX_TRACK_9_ROUTING_COVERAGE.md) links each verified routing, typed CQL, SQL editor and real WEB6 Ask scenario. Sandy (GPT)

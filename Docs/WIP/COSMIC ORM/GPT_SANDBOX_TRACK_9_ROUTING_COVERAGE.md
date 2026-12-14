@@ -32,7 +32,7 @@ Development `417d86e11e` integrated the verified routing and query changes and R
 
 [Owned SQL Server browser CI 49183949973](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183949973) verified real replica writes to SQL Server, MongoDB, Neo4j and SQLite, failover with each store offline in turn, and one round-robin read served by each store. The four-store test used WEB4 `30f3da0130` and Web4Site `eb113a1038`. The host still supplies the cohort and explicit tariffs for its configured stores. Sandy (GPT)
 
-The expanded browser routing evidence covers **89 providers**. 6 were writable HyperDrive targets in owned CI. The other 83 supplied original-owner private copies with verified replication, failover and round-robin reads. Historical provider qualification remains **195/226**. Sandy (GPT)
+The expanded browser routing evidence covers **124 provider identities**. 6 were writable HyperDrive targets in owned CI. The other 118 supplied original-owner private copies with verified replication, failover and round-robin reads. Historical provider qualification remains **195/226**. Sandy (GPT)
 
 ## Provider-level browser routing receipts
 
@@ -77,7 +77,25 @@ The expanded browser routing evidence covers **89 providers**. 6 were writable H
 | Original-owner copy | DaprOASIS, SafeOASIS, PinataOASIS, AlchemyOASIS | [49193193643](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49193193643) | Sandy (GPT) |
 | Original-owner copy | GOMapOASIS | [49195384223](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49195384223) | Sandy (GPT) |
 | Original-owner copy | WorldIDOASIS | [49195631152](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49195631152) | Sandy (GPT) |
+| Original-owner copy | MapLibreOASIS | [49195387154](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49195387154) | Sandy (GPT) |
+| Original-owner copy | GitcoinPassportOASIS, ReclaimProtocolOASIS | [49195631152](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49195631152) | Sandy (GPT) |
+| Original-owner copy | HolonymOASIS | [49199382311](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49199382311) | Sandy (GPT) |
+| Original-owner copy | AWSS3OASIS, OracleObjectStorageOASIS, AzureStorageOASIS, CloudinaryOASIS | [49195782480](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49195782480) | Sandy (GPT) |
+| Original-owner copy | GoldskyOASIS, AlgoliaOASIS, GelatoNetworkOASIS | [49196306706](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49196306706) | Sandy (GPT) |
+| Original-owner copy | LivepeerOASIS, FhenixOASIS, ImmutableZkEVMOASIS, ChainlinkFunctionsOASIS | [49197262573](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197262573) | Sandy (GPT) |
+| Original-owner copy | PushProtocolOASIS, DiscordOASIS, DecentralandOASIS | [49197895762](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197895762) | Sandy (GPT) |
+| Original-owner copy | GUNOASIS, LanceDBOASIS | [49200066651](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49200066651) | Sandy (GPT) |
+| Original-owner copy | IntelOpenVINOOASIS, OrbitDBOASIS | [49200066651](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49200066651) | Sandy (GPT) |
+| Original-owner copy | CloudflareOASIS, CloudflareD1OASIS, DenoDeployOASIS | [49201060560](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49201060560) | Sandy (GPT) |
+| Original-owner copy | TablelandOASIS | [49201060560](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49201060560) | Sandy (GPT) |
+| Original-owner copy | ProofOfHumanityOASIS | [49202095861](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49202095861) | Sandy (GPT) |
+| Original-owner copy | SelfProtocolOASIS | [49202095861](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49202095861) | Sandy (GPT) |
+| Original-owner copy | FlyIOOASIS, FastlyOASIS, NeonOASIS | [49203863113](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49203863113) | Sandy (GPT) |
+| Original-owner copy | UrbitOASIS | [49203491637](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49203491637) | Sandy (GPT) |
+| Original-owner copy | zkPassOASIS | [49202095861](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49202095861) | Sandy (GPT) |
 [Ritual browser CI 49195414154](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49195414154) returned HTTP 503 with CQL_QUERY_FAILED in the original-owner paired CQL request. Expanded routing evidence is pending a stable reviewed native RPC path. Sandy (GPT)
+
+[Owned Holonym browser CI 49199382311](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49199382311) preserved the reviewed native attestation fields exactly in the original owner’s two private replicas and verified all three visible routing behaviours. Sandy (GPT)
 
 ## Browser query evidence
 
@@ -86,243 +104,276 @@ The expanded browser routing evidence covers **89 providers**. 6 were writable H
 | MongoDBOASIS, Neo4jOASIS, SQLLiteDBOASIS | [One exact owner copy per store](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49177536847) | Nine exact copies across three records. Zero private results for the visitor. | [Three exact copies from real WEB6 inference](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49193338656) | Sandy (GPT) |
 | LocalFileOASIS, ReservoirOASIS | [Two exact native sources for one GUID](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49177739050) | Two exact native sources for the same GUID. | [Two exact native rows from real WEB6 inference](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192584865) | Sandy (GPT) |
 | OpenSearchOASIS | [Exact native GUID lookup](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49187992414) | Exact browser keys and subset | In progress | Sandy (GPT) |
-| ElasticsearchOASIS, PostgreSQLOASIS | [Two exact native sources for one GUID](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49188805480) | Two exact native sources for the same GUID. | In progress | Sandy (GPT) |
+| ElasticsearchOASIS, PostgreSQLOASIS | [Two exact native sources for one GUID](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49188805480) | Two exact native sources for the same GUID. | [Two exact native rows from real WEB6 inference](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197791327) | Sandy (GPT) |
+| MongoDBOASIS, Neo4jOASIS, SQLLiteDBOASIS, SQLServerDBOASIS | [Four exact native rows](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197389615) | Four exact owner copies and zero foreign rows. | Three-store focused Ask is verified separately. | Sandy (GPT) |
 
 Individual native SQL lookups also passed for [PostgreSQL, CouchDB, SurrealDB and CockroachDB](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49188808919). The EVM account jobs verified real [Ethereum, Base and Avalanche native SQL lookups](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189331369) using each provider’s own address field. Sandy (GPT)
 
 SOLID and IPFS also passed their native SQL jobs in [49189331369](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189331369). ArangoDB, Couchbase, PocketBase and Solr passed [49189334472](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189334472). [Appwrite native SQL](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192627960) also returned its exact reviewed GUID. The complete [object-storage SQL batch](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192627960) also verified MinIO, Google Cloud Storage and Tigris. The [public-protocol SQL run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192631534) verified EOSIO, TON, Hedera and ActivityPub. Sandy (GPT)
 
-[Time-series browser CI 49196698722](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49196698722) verified exact native SQL GUID results from TimescaleDB, ClickHouse and InfluxDB. [Vector browser CI 49196701603](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49196701603) verified the same operation on PgVector and Qdrant. Expanded native SQL browser evidence now covers 33 provider identities. Sandy (GPT)
+[Time-series browser CI 49196698722](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49196698722) verified exact native SQL GUID results from TimescaleDB, ClickHouse and InfluxDB. [Vector browser CI 49196701603](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49196701603) verified the same operation on PgVector and Qdrant. [Four-store SQL Server CI 49197389615](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197389615) adds native SQL Server to the verified SQL cohort. Druid and Milvus passed the remaining jobs in those two cohorts. [Owned Polygon and Arbitrum header browser CI 49198727782](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49198727782) verified each exact native header GUID through the SQL editor. Sandy (GPT)
+
+[Oracle browser CI 49201387327](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49201387327) and [DynamoDB browser CI 49201390499](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49201390499) each verified one exact native SQL GUID result, the native typed CQL catalogue and the original owner’s private copy routing. Sandy (GPT)
+
+The [Azure Blob job in cloud-object browser CI 49202199367](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49202199367) returned the exact native record GUID through the SQL editor. Sandy (GPT)
+
+The [cloud-object browser SQL gate 49202199367](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49202199367) returned the exact AWS S3 native object key and Oracle Object Storage native GUID through the SQL editor. Sandy (GPT)
+
+Verified browser SQL exact native Id lookups for GUN and Intel OpenVINO, with zero foreign private rows in each owned CI run [49203696652](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49203696652). Sandy (GPT)
+
+Owned browser CI [49203696652](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49203696652) verified an exact native LanceDB Id lookup in browser SQL with zero foreign private rows. Sandy (GPT)
+
+Retained browser CI [48963336710](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48963336710) pins the authoritative Xata API and site revisions, returned all three named native SQL rows and zero foreign private rows. Sandy (GPT)
+
+Some typed CQL links are marked Retained. Those runs are the accepted shipping-browser native and original-owner pairing journeys recorded in the [provider sandbox status](PROVIDER_CQL_AND_SANDBOX_STATUS.md). The shipping fixture ran native and paired queries through the typed CQL and federation endpoints. This links the original evidence without initiating new qualification runs. Sandy (GPT)
+
+The retained typed browser record still needs an exact owned CI link for Azure Cosmos DB, the legacy AWS DynamoDB identity, Firebase Realtime Database, RavenDB, Upstash and Litestream. Existing native or local-browser results remain attached to their original scope in the provider sandbox status. Sandy (GPT)
+
+Upstash enhanced routing needs native managed access with the REST write synchronization token. [Required Actions credentials](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#managed-upstash-credentials-for-web4-cql-browser-routing). Sandy (GPT)
+
+The independent Cloudinary job in [owned browser CI 49202199367](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49202199367) verified the exact native Id lookup and zero foreign private rows. Sandy (GPT)
+
+Owned CI verified exact native Id lookups and zero foreign private rows in the WEB4 SQL editor for [NATS JetStream](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49205937081) and [Waku](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49205940628). Expanded native browser SQL evidence now covers 50 identities. Sandy (GPT)
 
 ## Exact provider crosswalk
 
-Engine cells are copied from the signed reference matrix linked above. A dash indicates no exact identity in that snapshot. The browser ledger will cite the new browser receipt by provider when CI passes. Sandy (GPT)
+Engine results come from the separate reference matrix. Browser routing is verified for 119/226 providers in this roster. 5 additional provider identities appear below. Native browser routing means the named provider served the record from its own storage. Private copy means the sandbox routed the original owner’s saved snapshot through MongoDB, Neo4j and SQLite. Typed CQL and SQL links cover the fixture’s reviewed predicates. Focused Ask links cover a real model’s cross-provider GUID lookup. A dash marks a gap in the evidence for that column. Historical qualification links to the retained Track 9 ledger or the exact named prerequisite. Sandy (GPT)
 
-| Provider | Engine mode | Replication | Load balancing | Failover |
-| --- | --- | --- | --- | --- |
-| SolanaOASIS | native | pass | pass | pass |
-| ArbitrumOASIS | native | pass | pass | pass |
-| AvalancheOASIS | native | pass | pass | pass |
-| BaseOASIS | native | pass | pass | pass |
-| EthereumOASIS | native | pass | pass | pass |
-| PolygonOASIS | native | pass | pass | pass |
-| EOSIOOASIS | native | pass | pass | pass |
-| TelosOASIS | native | pass | pass | pass |
-| SEEDSOASIS | native | pass | pass | pass |
-| LoomOASIS | — | — | — | — |
-| TONOASIS | native | pass | pass | pass |
-| StellarOASIS | native | pass | pass | pass |
-| BlockStackOASIS | native | pass | pass | pass |
-| HashgraphOASIS | native | pass | pass | pass |
-| ElrondOASIS | native | pass | pass | pass |
-| TRONOASIS | native | pass | pass | pass |
-| CosmosBlockChainOASIS | native | pass | pass | pass |
-| RootstockOASIS | native | pass | pass | pass |
-| ChainLinkOASIS | — | — | — | — |
-| CardanoOASIS | native | pass | pass | pass |
-| PolkadotOASIS | — | — | — | — |
-| BitcoinOASIS | native | pass | pass | pass |
-| NEAROASIS | native | pass | pass | pass |
-| SuiOASIS | native | pass | pass | pass |
-| AptosOASIS | native | pass | pass | pass |
-| OptimismOASIS | native | pass | pass | pass |
-| AbstractOASIS | native | pass | pass | pass |
-| BNBChainOASIS | native | pass | pass | pass |
-| FantomOASIS | native | pass | pass | pass |
-| StarknetOASIS | native | pass | pass | pass |
-| AztecOASIS | native | pass | pass | pass |
-| MidenOASIS | native | pass | pass | pass |
-| ZcashOASIS | native | pass | pass | pass |
-| RadixOASIS | native | pass | pass | pass |
-| TelegramOASIS | native | pass | pass | pass |
-| XRPLOASIS | native | pass | pass | pass |
-| MonadOASIS | native | pass | pass | pass |
-| LineaOASIS | native | pass | pass | pass |
-| ScrollOASIS | native | pass | pass | pass |
-| ZkSyncOASIS | native | pass | pass | pass |
-| MoralisOASIS | — | — | — | — |
-| IPFSOASIS | native | pass | pass | pass |
-| PinataOASIS | — | — | — | — |
-| HoloOASIS | native | pass | pass | pass |
-| MongoDBOASIS | native | pass | pass | pass |
-| Neo4jOASIS | native | pass | pass | pass |
-| SQLLiteDBOASIS | native | pass | pass | pass |
-| SQLServerDBOASIS | native | pass | pass | pass |
-| OracleDBOASIS | native | pass | pass | pass |
-| GoogleCloudOASIS | native | pass | pass | pass |
-| AzureStorageOASIS | native | pass | pass | pass |
-| AzureCosmosDBOASIS | native | pass | pass | pass |
-| AWSOASIS | native | pass | pass | pass |
-| UrbitOASIS | native | pass | pass | pass |
-| ThreeFoldOASIS | native | pass | pass | pass |
-| ArweaveOASIS | native | pass | pass | pass |
-| PLANOASIS | — | — | — | — |
-| GOMapOASIS | — | — | — | — |
-| MapboxOASIS | — | — | — | — |
-| WRLD3DOASIS | — | — | — | — |
-| CargoOASIS | — | — | — | — |
-| OrionProtocolOASIS | — | — | — | — |
-| OnionOASIS | native | pass | pass | pass |
-| HoloWebOASIS | — | — | — | — |
-| SOLIDOASIS | native | pass | pass | pass |
-| ActivityPubOASIS | — | — | — | — |
-| ScuttlebuttOASIS | native | pass | pass | pass |
-| LocalFileOASIS | native | pass | pass | pass |
-| FarcasterOASIS | — | — | — | — |
-| NostrOASIS | native | pass | pass | pass |
-| LensOASIS | — | — | — | — |
-| BlueSkyOASIS | native | pass | pass | pass |
-| MatrixOASIS | native | pass | pass | pass |
-| FilecoinOASIS | native | pass | pass | pass |
-| AlgorandOASIS | native | pass | pass | pass |
-| CeramicOASIS | native | pass | pass | pass |
-| BasechainOASIS | native | pass | pass | pass |
-| DiscordOASIS | — | — | — | — |
-| TheGraphOASIS | — | — | — | — |
-| WorldIDOASIS | — | — | — | — |
-| LitProtocolOASIS | — | — | — | — |
-| StoryProtocolOASIS | — | — | — | — |
-| SeiOASIS | native | pass | pass | pass |
-| CelestiaOASIS | native | pass | pass | pass |
-| EclipseOASIS | native | pass | pass | pass |
-| PushProtocolOASIS | — | — | — | — |
-| ENSOASIS | — | — | — | — |
-| AlchemyOASIS | — | — | — | — |
-| InfuraOASIS | — | — | — | — |
-| SafeOASIS | — | — | — | — |
-| TablelandOASIS | native | pass | pass | pass |
-| WakuOASIS | — | — | — | — |
-| LivepeerOASIS | — | — | — | — |
-| AkashOASIS | — | — | — | — |
-| BerachainOASIS | native | pass | pass | pass |
-| PrivyOASIS | — | — | — | — |
-| LayerZeroOASIS | — | — | — | — |
-| GitcoinPassportOASIS | — | — | — | — |
-| PolybaseOASIS | — | — | — | — |
-| LensV2OASIS | — | — | — | — |
-| SuiZkLoginOASIS | — | — | — | — |
-| ZkSyncSSOOASIS | — | — | — | — |
-| PostgreSQLOASIS | native | pass | pass | pass |
-| FirebaseOASIS | native | pass | pass | pass |
-| SupabaseOASIS | native | pass | pass | pass |
-| CloudflareOASIS | — | — | — | — |
-| PocketBaseOASIS | native | pass | pass | pass |
-| TursoOASIS | native | pass | pass | pass |
-| AppwriteOASIS | native | pass | pass | pass |
-| PlanetScaleOASIS | native | pass | pass | pass |
-| OrbitDBOASIS | native | pass | pass | pass |
-| GUNOASIS | native | pass | pass | pass |
-| CockroachDBOASIS | native | pass | pass | pass |
-| SurrealDBOASIS | native | pass | pass | pass |
-| RavenDBOASIS | native | pass | pass | pass |
-| CassandraOASIS | native | pass | pass | pass |
-| CloudflareD1OASIS | native | pass | pass | pass |
-| ConvexOASIS | native | pass | pass | pass |
-| FaunaOASIS | native | pass | pass | pass |
-| NeonOASIS | native | pass | pass | pass |
-| QdrantOASIS | native | pass | pass | pass |
-| WeaviateOASIS | native | pass | pass | pass |
-| InfluxDBOASIS | native | pass | pass | pass |
-| TimescaleDBOASIS | native | pass | pass | pass |
-| ElasticsearchOASIS | native | pass | pass | pass |
-| DynamoDBOASIS | native | pass | pass | pass |
-| CouchbaseOASIS | native | pass | pass | pass |
-| UpstashOASIS | — | — | — | — |
-| ScyllaDBOASIS | native | pass | pass | pass |
-| MinIOOASIS | native | pass | pass | pass |
-| CloudinaryOASIS | — | — | — | — |
-| LitestreamOASIS | — | — | — | — |
-| PouchDBOASIS | native | pass | pass | pass |
-| MeilisearchOASIS | native | pass | pass | pass |
-| TypesenseOASIS | native | pass | pass | pass |
-| ClickHouseOASIS | native | pass | pass | pass |
-| RedisOASIS | native | pass | pass | pass |
-| MemcachedOASIS | native | pass | pass | pass |
-| KeyDBOASIS | native | pass | pass | pass |
-| OpenSearchOASIS | native | pass | pass | pass |
-| AlgoliaOASIS | — | — | — | — |
-| SolrOASIS | native | pass | pass | pass |
-| ArangoDBOASIS | native | pass | pass | pass |
-| QuestDBOASIS | native | pass | pass | pass |
-| CouchDBOASIS | native | pass | pass | pass |
-| XataOASIS | — | — | — | — |
-| PineconeOASIS | native | pass | pass | pass |
-| MilvusOASIS | native | pass | pass | pass |
-| ChromaOASIS | native | pass | pass | pass |
-| LanceDBOASIS | native | pass | pass | pass |
-| PgVectorOASIS | native | pass | pass | pass |
-| MarqoOASIS | native | pass | pass | pass |
-| ZillizOASIS | native | pass | pass | pass |
-| ArcadeDBOASIS | native | pass | pass | pass |
-| DuckDBOASIS | native | pass | pass | pass |
-| MotherDuckOASIS | — | — | — | — |
-| SnowflakeOASIS | — | — | — | — |
-| BigQueryOASIS | compatible | fail | fail | fail |
-| RedshiftOASIS | — | — | — | — |
-| DatabricksOASIS | — | — | — | — |
-| DruidOASIS | native | pass | pass | pass |
-| PinotOASIS | native | pass | pass | pass |
-| DragonflyOASIS | native | pass | pass | pass |
-| ValKeyOASIS | native | pass | pass | pass |
-| GarnetOASIS | native | pass | pass | pass |
-| AxelarOASIS | — | — | — | — |
-| WormholeOASIS | — | — | — | — |
-| FhenixOASIS | native | pass | pass | pass |
-| Web3CoreOASIS | native | pass | pass | pass |
-| FastlyOASIS | native | pass | pass | pass |
-| DenoDeployOASIS | native | pass | pass | pass |
-| GoogleMapsOASIS | — | — | — | — |
-| HEREMapsOASIS | — | — | — | — |
-| MapLibreOASIS | — | — | — | — |
-| NianticLightshipOASIS | — | — | — | — |
-| CivicOASIS | — | — | — | — |
-| ReclaimProtocolOASIS | — | — | — | — |
-| ChainflipOASIS | — | — | — | — |
-| deBridgeOASIS | — | — | — | — |
-| StargateOASIS | — | — | — | — |
-| SynapseOASIS | — | — | — | — |
-| PolygonIDOASIS | — | — | — | — |
-| zkPassOASIS | — | — | — | — |
-| HolonymOASIS | — | — | — | — |
-| VercelKVOASIS | — | — | — | — |
-| NetlifyBlobsOASIS | native | pass | pass | pass |
-| FlyIOOASIS | native | pass | pass | pass |
-| LayerZeroV2OASIS | — | — | — | — |
-| HyperlaneOASIS | — | — | — | — |
-| ConnextOASIS | — | — | — | — |
-| SelfProtocolOASIS | — | — | — | — |
-| ProofOfHumanityOASIS | — | — | — | — |
-| QuickNodeOASIS | — | — | — | — |
-| TenderlyOASIS | — | — | — | — |
-| MoralisStreamsOASIS | — | — | — | — |
-| SubqueryOASIS | — | — | — | — |
-| EigenLayerOASIS | — | — | — | — |
-| EspressoSystemsOASIS | — | — | — | — |
-| AnkrOASIS | — | — | — | — |
-| NansenOASIS | — | — | — | — |
-| GoldskyOASIS | — | — | — | — |
-| TigrisOASIS | compatible | pass | pass | pass |
-| NileOASIS | native | pass | pass | pass |
-| ENSOffchainOASIS | — | — | — | — |
-| PrivyServerWalletsOASIS | — | — | — | — |
-| NATSJetStreamOASIS | native | pass | pass | pass |
-| TemporalOASIS | — | — | — | — |
-| DaprOASIS | native | pass | pass | pass |
-| IntelOpenVINOOASIS | — | — | — | — |
-| CovalentOASIS | — | — | — | — |
-| DuneAnalyticsOASIS | — | — | — | — |
-| ReservoirOASIS | — | — | — | — |
-| BlockscoutOASIS | — | — | — | — |
-| ZapperOASIS | — | — | — | — |
-| OpenZeppelinDefenderOASIS | — | — | — | — |
-| GelatoNetworkOASIS | — | — | — | — |
-| ChainlinkFunctionsOASIS | — | — | — | — |
-| ReadyPlayerMeOASIS | — | — | — | — |
-| DecentralandOASIS | — | — | — | — |
-| TheSandboxOASIS | — | — | — | — |
-| BittensorOASIS | — | — | — | — |
-| GaladrielOASIS | — | — | — | — |
-| RitualOASIS | — | — | — | — |
-| HostedOASISSync | — | — | — | — |
-| OracleObjectStorageOASIS | — | — | — | — |
-| AWSS3OASIS | compatible | pass | pass | pass |
+| Provider | Engine mode | Replication | Load balancing | Failover | Browser routing | Typed CQL | Browser SQL | Real Ask | Historical qualification |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| SolanaOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189404895) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189404895) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| ArbitrumOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184013230) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184013230) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49198727782) | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| AvalancheOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184013230) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184013230) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189331369) | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| BaseOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184013230) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184013230) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189331369) | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| EthereumOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184013230) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184013230) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189331369) | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| PolygonOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184013230) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184013230) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49198727782) | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| EOSIOOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184428650) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184428650) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192631534) | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| TelosOASIS | native | pass | pass | pass | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47491266547) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| SEEDSOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192963559) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192963559) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| LoomOASIS | — | — | — | — | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47625642048) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| TONOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184428650) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184428650) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192631534) | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| StellarOASIS | native | pass | pass | pass | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47491266547) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| BlockStackOASIS | native | pass | pass | pass | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47495297064) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| HashgraphOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184428650) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184428650) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192631534) | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| ElrondOASIS | native | pass | pass | pass | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47494046878) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| TRONOASIS | native | pass | pass | pass | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47617377865) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| CosmosBlockChainOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189404895) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189404895) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| RootstockOASIS | native | pass | pass | pass | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47601404357) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| ChainLinkOASIS | — | — | — | — | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47507470554) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| CardanoOASIS | native | pass | pass | pass | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47494046878) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| PolkadotOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189404895) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189404895) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| BitcoinOASIS | native | pass | pass | pass | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47492167478) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| NEAROASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189404895) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189404895) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| SuiOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49190431724) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49190431724) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| AptosOASIS | native | pass | pass | pass | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47494383281) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| OptimismOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49188976956) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49188976956) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| AbstractOASIS | native | pass | pass | pass | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47496041463) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| BNBChainOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49188976956) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49188976956) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| FantomOASIS | native | pass | pass | pass | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47595590341) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| StarknetOASIS | native | pass | pass | pass | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47494046878) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| AztecOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49191227924) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49191227924) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| MidenOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192759372) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192759372) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| ZcashOASIS | native | pass | pass | pass | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47492535069) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| RadixOASIS | native | pass | pass | pass | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47492535069) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| TelegramOASIS | native | pass | pass | pass | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47619579302) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| XRPLOASIS | native | pass | pass | pass | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47494383281) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| MonadOASIS | native | pass | pass | pass | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47595592432) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| LineaOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49188976956) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49188976956) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| ScrollOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49188976956) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49188976956) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| ZkSyncOASIS | native | pass | pass | pass | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47496041463) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| MoralisOASIS | — | — | — | — | — | — | — | — | [Named prerequisite](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#authorized-native-analytics-and-privy-teaching-access-for-web4-cql) |
+| IPFSOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184013230) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184013230) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189331369) | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| PinataOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49193193643) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49193193643) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| HoloOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192494902) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192494902) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| MongoDBOASIS | native | pass | pass | pass | [Native](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183949973) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49177536847) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49177536847) | [Focused](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49193338656) | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| Neo4jOASIS | native | pass | pass | pass | [Native](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183949973) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49177536847) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49177536847) | [Focused](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49193338656) | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| SQLLiteDBOASIS | native | pass | pass | pass | [Native](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183949973) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49177536847) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49177536847) | [Focused](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49193338656) | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| SQLServerDBOASIS | native | pass | pass | pass | [Native](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183949973) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197389615) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197389615) | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| OracleDBOASIS | native | pass | pass | pass | [Native](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189154377) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49201387327) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49201387327) | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| GoogleCloudOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49185322033) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49185322033) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192627960) | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| AzureStorageOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49195782480) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49195782480) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49202199367) | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| AzureCosmosDBOASIS | native | pass | pass | pass | — | — | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| AWSOASIS | native | pass | pass | pass | — | — | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| UrbitOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49203491637) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49203491637) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| ThreeFoldOASIS | native | pass | pass | pass | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47505179303) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| ArweaveOASIS | native | pass | pass | pass | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47492535069) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| PLANOASIS | — | — | — | — | — | — | — | — | [Named prerequisite](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#planoasis-retire-or-rewrite-2026-12-05---decide-whether-to-retire-planoasis-provider-completeness-atlas-claude) |
+| GOMapOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49195384223) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49195384223) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| MapboxOASIS | — | — | — | — | — | — | — | — | [Named prerequisite](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#authorized-mapbox-teaching-styles-for-web4-cql) |
+| WRLD3DOASIS | — | — | — | — | — | — | — | — | [Named prerequisite](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#wrld-3d-is-gone-decide-the-wrld3d-provider-and-check-the-our-world-map) |
+| CargoOASIS | — | — | — | — | — | — | — | — | [Named prerequisite](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#cargo-native-nft-catalogue-for-web4-cql) |
+| OrionProtocolOASIS | — | — | — | — | — | — | — | — | [Named prerequisite](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#orion-protocol-market-data-endpoint-for-web4-cql) |
+| OnionOASIS | native | pass | pass | pass | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47619589750) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| HoloWebOASIS | — | — | — | — | — | — | — | — | [Named prerequisite](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#holoweboasis-roster-identity-for-web4-cql) |
+| SOLIDOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184013230) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184013230) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189331369) | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| ActivityPubOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184428650) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184428650) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192631534) | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| ScuttlebuttOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184125861) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184125861) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| LocalFileOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49180329960) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49180329960) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49177739050) | [Focused](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192584865) | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| FarcasterOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49190431724) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49190431724) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| NostrOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49206613502) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49206613502) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49206613502) | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| LensOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49190431724) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49190431724) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| BlueSkyOASIS | native | pass | pass | pass | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47505179303) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| MatrixOASIS | native | pass | pass | pass | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47506642846) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| FilecoinOASIS | native | pass | pass | pass | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47505179303) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| AlgorandOASIS | native | pass | pass | pass | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47492167478) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| CeramicOASIS | native | pass | pass | pass | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47616821813) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| BasechainOASIS | native | pass | pass | pass | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47619591983) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| DiscordOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197895762) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197895762) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| TheGraphOASIS | — | — | — | — | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47584320938) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| WorldIDOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49195631152) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49195631152) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| LitProtocolOASIS | — | — | — | — | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47618539346) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| StoryProtocolOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192759372) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192759372) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| SeiOASIS | native | pass | pass | pass | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47505997053) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| CelestiaOASIS | native | pass | pass | pass | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47495297064) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| EclipseOASIS | native | pass | pass | pass | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47507627413) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| PushProtocolOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197895762) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197895762) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| ENSOASIS | — | — | — | — | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47505179303) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| AlchemyOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49193193643) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49193193643) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| InfuraOASIS | — | — | — | — | — | — | — | — | [Named prerequisite](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#infura-native-web4-cql-access-after-the-ipfs-sunset) |
+| SafeOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49193193643) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49193193643) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| TablelandOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49201060560) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49201060560) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| WakuOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49190603885) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49190603885) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49205940628) | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| LivepeerOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197262573) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197262573) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| AkashOASIS | — | — | — | — | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47495297064) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| BerachainOASIS | native | pass | pass | pass | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47505997053) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| PrivyOASIS | — | — | — | — | — | — | — | — | [Named prerequisite](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#privy-test-app-2026-12-07---create-a-privy-test-app-provider-completeness-atlas-claude) |
+| LayerZeroOASIS | — | — | — | — | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47572936547) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| GitcoinPassportOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49195631152) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49195631152) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| PolybaseOASIS | — | — | — | — | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47619585712) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| LensV2OASIS | — | — | — | — | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47618569287) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| SuiZkLoginOASIS | — | — | — | — | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47624795696) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| ZkSyncSSOOASIS | — | — | — | — | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47618566339) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| PostgreSQLOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49181494147) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49181494147) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49188805480) | [Focused](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197791327) | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| FirebaseOASIS | native | pass | pass | pass | — | — | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| SupabaseOASIS | native | pass | pass | pass | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47605285586) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| CloudflareOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49201060560) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49201060560) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| PocketBaseOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49186238004) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49186238004) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189334472) | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| TursoOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189641774) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189641774) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| AppwriteOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49185322033) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49185322033) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192627960) | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| PlanetScaleOASIS | native | pass | pass | pass | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47616826421) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| OrbitDBOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49200066651) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49200066651) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| GUNOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49200066651) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49200066651) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49203696652) | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| CockroachDBOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49181494147) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49181494147) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49188808919) | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| SurrealDBOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183275957) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183275957) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49188808919) | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| RavenDBOASIS | native | pass | pass | pass | — | — | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| CassandraOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189641774) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189641774) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| CloudflareD1OASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49201060560) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49201060560) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| ConvexOASIS | native | pass | pass | pass | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47615354520) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| FaunaOASIS | native | pass | pass | pass | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47621104508) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| NeonOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49203863113) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49203863113) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| QdrantOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49185318524) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49185318524) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49196701603) | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| WeaviateOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49190684902) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49190684902) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| InfluxDBOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184346499) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184346499) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49196698722) | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| TimescaleDBOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184346499) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184346499) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49196698722) | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| ElasticsearchOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183279572) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183279572) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49188805480) | [Focused](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197791327) | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| DynamoDBOASIS | native | pass | pass | pass | [Native](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192026389) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49201390499) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49201390499) | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| CouchbaseOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49186238004) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49186238004) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189334472) | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| UpstashOASIS | — | — | — | — | — | — | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| ScyllaDBOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189641774) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189641774) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| MinIOOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49185322033) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49185322033) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192627960) | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| CloudinaryOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49195782480) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49195782480) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49202199367) | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| LitestreamOASIS | — | — | — | — | — | — | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| PouchDBOASIS | native | pass | pass | pass | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47576463381) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| MeilisearchOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183279572) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183279572) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| TypesenseOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183279572) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183279572) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| ClickHouseOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184346499) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184346499) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49196698722) | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| RedisOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49181762669) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49181762669) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| MemcachedOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49186241083) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49186241083) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| KeyDBOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49188691692) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49188691692) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| OpenSearchOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183279572) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183279572) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49187992414) | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| AlgoliaOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49196306706) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49196306706) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| SolrOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49186238004) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49186238004) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189334472) | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| ArangoDBOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49186238004) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49186238004) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189334472) | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| QuestDBOASIS | native | pass | pass | pass | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47505387174) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| CouchDBOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49181494147) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49181494147) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49188808919) | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| XataOASIS | — | — | — | — | — | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48963336710) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48963336710) | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| PineconeOASIS | native | pass | pass | pass | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47616819375) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| MilvusOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49185318524) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49185318524) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49196701603) | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| ChromaOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49191848816) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49191848816) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| LanceDBOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49200066651) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49200066651) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49203696652) | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| PgVectorOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49185318524) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49185318524) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49196701603) | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| MarqoOASIS | native | pass | pass | pass | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47586150160) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| ZillizOASIS | native | pass | pass | pass | — | — | — | — | [Named prerequisite](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#zilliz-cloud-teaching-reader) |
+| ArcadeDBOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49190684902) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49190684902) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| DuckDBOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189641774) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189641774) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| MotherDuckOASIS | — | — | — | — | — | — | — | — | [Named prerequisite](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#hosted-only-providers-accounts-needed-for-native-storage-tests-cloud-hyperdrive-a-2026-11-25) |
+| SnowflakeOASIS | — | — | — | — | — | — | — | — | [Named prerequisite](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#snowflake-teaching-reader) |
+| BigQueryOASIS | compatible | fail | fail | fail | — | — | — | — | [Named prerequisite](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#bigquery-and-redshift-teaching-readers) |
+| RedshiftOASIS | — | — | — | — | — | — | — | — | [Named prerequisite](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#bigquery-and-redshift-teaching-readers) |
+| DatabricksOASIS | — | — | — | — | — | — | — | — | [Named prerequisite](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#databricks-teaching-source) |
+| DruidOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184346499) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184346499) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49196698722) | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| PinotOASIS | native | pass | pass | pass | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47592821799) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| DragonflyOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49188691692) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49188691692) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| ValKeyOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49181762669) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49181762669) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| GarnetOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49188691692) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49188691692) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| AxelarOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192759372) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192759372) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| WormholeOASIS | — | — | — | — | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47505387174) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| FhenixOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197262573) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197262573) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| Web3CoreOASIS | native | pass | pass | pass | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47620550639) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| FastlyOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49203863113) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49203863113) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| DenoDeployOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49201060560) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49201060560) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| GoogleMapsOASIS | — | — | — | — | — | — | — | — | [Named prerequisite](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#google-maps-and-here-api-keys-for-the-map-providers) |
+| HEREMapsOASIS | — | — | — | — | — | — | — | — | [Named prerequisite](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#google-maps-and-here-api-keys-for-the-map-providers) |
+| MapLibreOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49195387154) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49195387154) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| NianticLightshipOASIS | — | — | — | — | — | — | — | — | [Named prerequisite](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#legacy-niantic-lightship-maps-identity-for-web4-cql) |
+| CivicOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192963559) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192963559) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| ReclaimProtocolOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49195631152) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49195631152) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| ChainflipOASIS | — | — | — | — | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47506348208) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| deBridgeOASIS | — | — | — | — | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47508897492) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| StargateOASIS | — | — | — | — | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47508766585) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| SynapseOASIS | — | — | — | — | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47509461925) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| PolygonIDOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49206743193) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49206743193) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| zkPassOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49202095861) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49202095861) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| HolonymOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49199382311) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49199382311) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| VercelKVOASIS | — | — | — | — | — | — | — | — | [Named prerequisite](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#migrated-vercel-kv-teaching-store-access---2026-11-06) |
+| NetlifyBlobsOASIS | native | pass | pass | pass | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47617219813) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| FlyIOOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49203863113) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49203863113) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| LayerZeroV2OASIS | — | — | — | — | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47508766585) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| HyperlaneOASIS | — | — | — | — | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47505387174) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| ConnextOASIS | — | — | — | — | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47509095503) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| SelfProtocolOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49202095861) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49202095861) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| ProofOfHumanityOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49202095861) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49202095861) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| QuickNodeOASIS | — | — | — | — | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47625645077) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| TenderlyOASIS | — | — | — | — | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47607266489) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| MoralisStreamsOASIS | — | — | — | — | — | — | — | — | [Named prerequisite](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#authorized-native-analytics-and-privy-teaching-access-for-web4-cql) |
+| SubqueryOASIS | — | — | — | — | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47571222613) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| EigenLayerOASIS | — | — | — | — | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47508257275) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| EspressoSystemsOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192759372) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192759372) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| AnkrOASIS | — | — | — | — | — | — | — | — | [Named prerequisite](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#ankr-native-web4-cql-access) |
+| NansenOASIS | — | — | — | — | — | — | — | — | [Named prerequisite](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#authorized-native-analytics-and-privy-teaching-access-for-web4-cql) |
+| GoldskyOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49196306706) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49196306706) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| TigrisOASIS | compatible | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49185322033) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49185322033) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192627960) | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| NileOASIS | native | pass | pass | pass | — | — | — | — | [Named prerequisite](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#nile-restricted-database-credentials-for-web4-cql) |
+| ENSOffchainOASIS | — | — | — | — | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47510696817) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| PrivyServerWalletsOASIS | — | — | — | — | — | — | — | — | [Named prerequisite](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#privy-test-app-2026-12-07---create-a-privy-test-app-provider-completeness-atlas-claude) |
+| NATSJetStreamOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49190600812) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49190600812) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49205937081) | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| TemporalOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192494902) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192494902) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| DaprOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49193193643) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49193193643) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| IntelOpenVINOOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49200066651) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49200066651) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49203696652) | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| CovalentOASIS | — | — | — | — | — | — | — | — | [Named prerequisite](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#authorized-native-analytics-and-privy-teaching-access-for-web4-cql) |
+| DuneAnalyticsOASIS | — | — | — | — | — | — | — | — | [Named prerequisite](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#authorized-native-analytics-and-privy-teaching-access-for-web4-cql) |
+| ReservoirOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49180340717) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49180340717) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49177739050) | [Focused](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192584865) | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| BlockscoutOASIS | — | — | — | — | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47506545706) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| ZapperOASIS | — | — | — | — | — | — | — | — | [Named prerequisite](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#zapper-studio-base-token-pricing-access-for-web4-cql) |
+| OpenZeppelinDefenderOASIS | — | — | — | — | — | — | — | — | [Named prerequisite](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#retired-openzeppelin-defender-in-the-historical-web4-cql-roster) |
+| GelatoNetworkOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49196306706) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49196306706) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| ChainlinkFunctionsOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197262573) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197262573) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| ReadyPlayerMeOASIS | — | — | — | — | — | — | — | — | [Named prerequisite](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#readyplayerme-closed-2026-12-05---ready-player-me-shut-down-retire-or-re-point-readyplayermeoasis-provider-completeness-atlas-claude) |
+| DecentralandOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197895762) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197895762) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| TheSandboxOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192963559) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192963559) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| BittensorOASIS | — | — | — | — | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47508369144) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| GaladrielOASIS | — | — | — | — | — | — | — | — | [Named prerequisite](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#galadriel-devnet-native-state-for-web4-cql) |
+| RitualOASIS | — | — | — | — | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47508257536) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| HostedOASISSync | — | — | — | — | — | — | — | — | [Named prerequisite](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#hostedoasissync-identity-in-the-historical-web4-cql-roster) |
+| OracleObjectStorageOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49195782480) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49195782480) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49202199367) | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| AWSS3OASIS | compatible | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49195782480) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49195782480) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49202199367) | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+
+## Additional provider identities outside the 226-provider crosswalk
+
+| Provider | Engine mode | Replication | Load balancing | Failover | Browser routing | Typed CQL | Browser SQL | Real Ask | Historical qualification |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| EASOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192081842) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192081842) | — | — | Outside roster |
+| FlowOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192081842) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192081842) | — | — | Outside roster |
+| ImmutableZkEVMOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197262573) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197262573) | — | — | Outside roster |
+| RoninOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192081842) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192081842) | — | — | Outside roster |
+| SignProtocolOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192081842) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192081842) | — | — | Outside roster |
