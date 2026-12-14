@@ -104,13 +104,15 @@ jobs:
           DIRECT: ${{ matrix.candidate }}
           ROUTING_ASK: ${{ inputs.routing_ask && 'true' || 'false' }}
           ROUTING_SITE_SOURCE: ${{ inputs.routing_site_source }}
+          REQUESTED_API_SOURCE: ${{ inputs.api_source }}
           ROUTING_BATCH: ${{ inputs.routing_batch }}
           NATIVE_SQL: ${{ inputs.native_sql && 'true' || 'false' }}
           ROUTING_COPY: ${{ inputs.routing_copy && 'true' || 'false' }}
         run: |
           [[ "$API_SOURCE" =~ ^[0-9a-f]{40}$ ]]
           if [[ "$DIRECT" == four-native-guid-federation ]]; then
-            [[ "$ROUTING_ASK" == true && "$ROUTING_SITE_SOURCE" =~ ^[0-9a-f]{40}$ ]] || exit 1
+            [[ "$ROUTING_ASK" == true && "$ROUTING_SITE_SOURCE" =~ ^[0-9a-f]{40}$ &&
+               "$REQUESTED_API_SOURCE" =~ ^[0-9a-f]{40}$ && "$REQUESTED_API_SOURCE" == "$API_SOURCE" ]] || exit 1
           fi
           if [[ "$ROUTING_BATCH" != none && "$ROUTING_COPY" != true ]]; then
             [[ "$NATIVE_SQL" == true && ( "$ROUTING_BATCH" == time-series || "$ROUTING_BATCH" == vector ||
