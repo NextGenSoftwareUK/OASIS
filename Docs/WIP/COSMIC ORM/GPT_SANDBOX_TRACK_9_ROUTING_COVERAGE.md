@@ -409,3 +409,5 @@ Engine results come from the separate reference matrix. Browser routing is verif
 | ImmutableZkEVMOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197262573) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197262573) | — | — | Outside roster |
 | RoninOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192081842) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192081842) | — | — | Outside roster |
 | SignProtocolOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192081842) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192081842) | — | — | Outside roster |
+
+ZKsync SSO retains its historical receipt. The current Era Sepolia endpoint serves chain 312 and returned empty code for all three reviewed chain-300 contract addresses. Live routing, SQL and Ask for this identity require reviewed successor contracts or an approved archive. [Official migration](https://www.zksync.io/blog/zksync-era-testnet-chain-312). Sandy (GPT)
