@@ -771,7 +771,7 @@ async function run(tls) {
             assert.deepEqual(await readSqlFederation(visitor, id), []);
             sqlFederation = { providers: allProviders, exactCopies: sqlCopies.length, foreignRows: 0 };
           }
-          let ordinarySqlServerFederation;
+          let ordinarySqlServerFederation, fourStoreAsk;
           if (process.env.OASIS_SANDBOX_BROWSER_ROUTING_STORE === 'SQLServerDBOASIS') {
             const providers = [...allProviders, 'SQLServerDBOASIS'];
             for (const copies of [await readTypedSqlServerCohort(owner, id, providers), await readSqlFederation(owner, id, providers)]) {
@@ -781,6 +781,17 @@ async function run(tls) {
             assert.deepEqual(await readTypedSqlServerCohort(visitor, id, providers), []);
             assert.deepEqual(await readSqlFederation(visitor, id, providers), []);
             ordinarySqlServerFederation = { providers, sqlCopies: 4, typedCqlCopies: 4, foreignRows: 0 };
+            if (process.env.OASIS_SANDBOX_BROWSER_ASK === 'true') {
+              const { copies, statement, warmPromptTokens } = await readAskFederation(owner, id, providers);
+              assert.deepEqual(copies.map(copy => copy.provider).sort(), [...providers].sort());
+              for (const copy of copies) exactCopy(copy.row);
+              await visitor.page.locator('[data-tab="cql"]').click();
+              await visitor.page.locator('#cql-text-editor').evaluate(editor => { editor.open = true; });
+              await visitor.page.locator('#cql-text').fill(statement);
+              assert.deepEqual(await queryRows(visitor.page, '/api/data/query-cql/federation', '#cql-run-text'), []);
+              fourStoreAsk = { providers, exactCopies: 4, foreignRows: 0, warmPromptTokens,
+                web6Digest: process.env.OASIS_SANDBOX_ASK_WEB6_DIGEST };
+            }
           }
           let rowSearchAsk;
           if (queryOnly && process.env.OASIS_SANDBOX_BROWSER_ASK === 'true') {
@@ -801,6 +812,7 @@ async function run(tls) {
             replicas: replicaProviders, exactReplicaRows: 3, foreignPrivateRows: 0,
             ...(sqlFederation ? { sqlFederation } : {}),
             ...(rowSearchAsk ? { rowSearchAsk } : {}),
+            ...(fourStoreAsk ? { fourStoreAsk } : {}),
             ...(ordinarySqlServerFederation ? { ordinarySqlServerFederation } : {}) };
           if (visibleRouting) coreStorage.visibleRouting = await verifyVisibleRouting(owner, visitor);
         }

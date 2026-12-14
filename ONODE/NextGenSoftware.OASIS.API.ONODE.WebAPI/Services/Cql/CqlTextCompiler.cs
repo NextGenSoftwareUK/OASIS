@@ -141,7 +141,7 @@ public sealed class CqlTextCompiler
   const sources = JSON.parse(sourcesJson);
   const providers = JSON.parse(pointProvidersJson);
   const profiles = CqlText.discoverKeyProfiles(sources);
-  const stored = new Set(['MongoDBOASIS', 'Neo4jOASIS', 'SQLLiteDBOASIS']);
+  const stored = new Set(['MongoDBOASIS', 'Neo4jOASIS', 'SQLLiteDBOASIS', 'SQLServerDBOASIS']);
   if (!providers.every(provider => sources.some(source => source.provider === provider && source.available)
       && (stored.has(provider) || profiles[provider]?.scalar === 'Guid'))) return null;
   return CqlAsk.pointLookupInstructions(providers);
