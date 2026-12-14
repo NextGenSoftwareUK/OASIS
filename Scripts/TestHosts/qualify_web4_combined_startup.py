@@ -2704,6 +2704,94 @@ def seed_owned_postgres_variant(sql, reader, password, provider):
     return {'ids': ids[:3], 'password': password}
 
 
+def seed_owned_firebase(docker, network, marker, created, directory):
+    from urllib.request import urlopen
+
+    work = Path(directory) / 'firebase'
+    work.mkdir(mode=0o700)
+    jar = work / 'database.jar'
+    url = 'https://storage.googleapis.com/firebase-preview-drop/emulator/firebase-database-emulator-v4.11.2.jar'
+    with urlopen(url, timeout=60) as response:
+        archive = response.read(100 * 1024 * 1024 + 1)
+    if sha256(archive).hexdigest() != 'b70d99344caf17c98b6f910fa8f6edf32a7c016cb1035e8915f70d38901eb97f':
+        raise RuntimeError('The first-party Realtime Database emulator failed the exact JAR check.')
+    jar.write_bytes(archive)
+    java = 'docker.io/library/eclipse-temurin:25-jdk-jammy@sha256:43d6f1775a0660b561c1c42edfdf8538a89672a040961acb3730c3ccc53c53de'
+    nginx = 'docker.io/library/nginx@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10'
+    for image in (java, nginx):
+        docker('pull', image, timeout=180)
+
+    labels = ['--label', 'oasis.startup.owner=' + marker, '--label', 'owner=sandy-gpt']
+    engine = marker + '_firebase'
+    docker('create', '--name', engine, *labels, '--network', network, '--network-alias', 'firebase-engine',
+           '--mount', f'type=bind,src={jar},dst=/fixture/database.jar,readonly', '--entrypoint', 'java', java,
+           '-Xms64m', '-Xmx256m', '-jar', '/fixture/database.jar', '--host', '0.0.0.0', '--port', '19091',
+           '--single_project_mode', 'Error')
+    created.append(('container', engine))
+    docker('start', engine)
+
+    host = 'firebase-owned'
+    tls, ca = owned_fixture_tls(work, host)
+    config = work / 'nginx.conf'
+    config.write_text('events {}\nhttp { server { listen 8443 ssl; server_name ' + host + ';\n'
+                      'ssl_certificate /fixture/tls/server.pem; ssl_certificate_key /fixture/tls/server.key;\n'
+                      'location / { proxy_pass http://firebase-engine:19091; } } }\n')
+    proxy = marker + '_firebase_tls'
+    docker('create', '--name', proxy, *labels, '--network', network, '--network-alias', host,
+           '--mount', f'type=bind,src={config},dst=/etc/nginx/nginx.conf,readonly',
+           '--mount', f'type=bind,src={tls},dst=/fixture/tls,readonly', nginx)
+    created.append(('container', proxy))
+    docker('start', proxy)
+    state = json.loads(docker('inspect', proxy).stdout)[0]
+    address = str(ipaddress.IPv4Address(state['NetworkSettings']['Networks'][network]['IPAddress']))
+    namespace = 'cosmic-cql-demo'
+    endpoint = 'https://' + host + ':8443'
+
+    def request(resource, *, authorized=True, rules=None):
+        args = ['curl', '--silent', '--show-error', '--noproxy', '*', '--max-time', '5',
+                '--cacert', str(ca), '--resolve', f'{host}:8443:{address}',
+                '--write-out', '\n%{http_code}']
+        if authorized:
+            args += ['--header', 'Authorization: Bearer owner']
+        if rules is not None:
+            args += ['--request', 'PUT', '--header', 'Content-Type: application/json', '--data', json.dumps(rules)]
+        result = subprocess.run([*args, endpoint + resource + '?ns=' + namespace],
+                                capture_output=True, text=True, timeout=8)
+        if result.returncode:
+            return None, None
+        body, _, status = result.stdout.rpartition('\n')
+        return int(status), body
+
+    for _ in range(60):
+        if request('/.json')[0] == 200:
+            break
+        time.sleep(1)
+    else:
+        raise RuntimeError('The owned Firebase Realtime Database did not become ready over verified TLS.')
+    if request('/.settings/rules.json', rules={'rules': {'.read': False, '.write': False}})[0] != 200:
+        raise RuntimeError('The native Firebase privacy rules were not installed.')
+    if request('/.json', authorized=False)[0] not in (401, 403):
+        raise RuntimeError('The native Firebase origin did not reject an anonymous read.')
+    return {'storage': {'ConnectionString': endpoint, 'DatabaseNamespace': namespace, 'BearerToken': 'owner'},
+            'ca': ca, 'request': request}
+
+
+def verify_owned_firebase_row(seed, record, owner):
+    if set(record) != {'id', 'name'} or str(UUID(record['id'])) != record['id']:
+        raise RuntimeError('Firebase requires the exact browser save receipt.')
+    resource = '/oasis_holons/' + record['id'] + '.json'
+    status, raw = seed['request'](resource)
+    if status != 200 or seed['request'](resource, authorized=False)[0] not in (401, 403):
+        raise RuntimeError('The exact private Firebase row did not enforce native authentication.')
+    document = json.loads(raw)
+    if not isinstance(document, dict) or (
+            document.get('id'), document.get('name'), document.get('createdByAvatarId'), document.get('isPublic')) != (
+                record['id'], record['name'], owner, False):
+        raise RuntimeError('The Firebase RTDB engine did not retain the exact private browser-created row.')
+    return {'runtime': 'Realtime Database emulator 4.11.2', 'source': 'FirebaseOASIS',
+            'exactNativeRow': True, 'anonymousNativeReadDenied': True}
+
+
 def verify_owned_litestream_replica(work, record, owner):
     import io
     import sqlite3
@@ -7514,6 +7602,7 @@ def main():
                 mongo_uri='mongodb://'+selected_ip+':27017/?replicaSet=rs0&directConnection=true'
             data_mount = []
             litestream_work = None
+            firebase_seed = None
             gun_ids = None
             orbit_seed = None
             teaching = tuple(provider for provider in public_providers if provider in ('GUNOASIS', 'OrbitDBOASIS'))
@@ -7696,6 +7785,10 @@ def main():
                             storage_schema=root / 'Providers/Cloud/NextGenSoftware.OASIS.API.Providers.SupabaseOASIS')
                         fixture_env['SSL_CERT_FILE'] = '/run/oasis-supabase-ca.pem'
                         routing_storage = {routed_store: supabase_seed['storage']}
+                    elif routed_store == 'FirebaseOASIS':
+                        firebase_seed = seed_owned_firebase(docker, network, marker, created, tmp)
+                        fixture_env['SSL_CERT_FILE'] = '/run/oasis-firebase-ca.pem'
+                        routing_storage = {routed_store: firebase_seed['storage']}
                     elif routed_store == 'LitestreamOASIS':
                         import sqlite3
                         from contextlib import closing
@@ -7888,12 +7981,14 @@ def main():
                 result = json.loads(docker('start', '--attach', provisioner, timeout=180).stdout)
                 assert result == {'ids': [dapr_plan['prefix'] + suffix for suffix in ('e', '1', '2')],
                                   'records': 4, 'recoveryVerified': True}
+            firebase_mount = [] if firebase_seed is None else [
+                '--mount', f"type=bind,src={firebase_seed['ca']},dst=/run/oasis-firebase-ca.pem,readonly"]
             litestream_mount = [] if litestream_work is None else [
                 '--mount', f'type=bind,src={litestream_work},dst=/run/oasis-litestream']
             supabase_mount = [] if supabase_seed is None else [
                 '--mount', f"type=bind,src={supabase_seed['ca']},dst=/run/oasis-supabase-ca.pem,readonly"]
             docker('create','--name',api,'--label','oasis.startup.owner='+marker,'--network',network,
-                '--memory','3g','--cpus','2','--env-file',str(envfile),*data_mount,*lance_mount,*cockroach_mount,*ravendb_mounts,*gomap_mount,*holo_mount,*supabase_mount,*litestream_mount,*d1_mount,*convex_mount,*vitess_mount,*tron_mount,*tableland_mount,*deno_mount,*pinecone_mount,*workers_kv_mount,*fastly_mount,*netlify_mount,*polybase_mount,*fauna_mount,*fly_mount,*ceramic_mount,*neon_mount,*basechain_mount,*reservoir_mount,image)
+                '--memory','3g','--cpus','2','--env-file',str(envfile),*data_mount,*lance_mount,*cockroach_mount,*ravendb_mounts,*gomap_mount,*holo_mount,*supabase_mount,*litestream_mount,*firebase_mount,*d1_mount,*convex_mount,*vitess_mount,*tron_mount,*tableland_mount,*deno_mount,*pinecone_mount,*workers_kv_mount,*fastly_mount,*netlify_mount,*polybase_mount,*fauna_mount,*fly_mount,*ceramic_mount,*neon_mount,*basechain_mount,*reservoir_mount,image)
             created.append(('container', api))
             if lance_seed is not None:
                 docker('cp', str(lance_seed['managedProbe']), api + ':/app/LanceSdkProbe.dll')
@@ -8109,8 +8204,8 @@ const limits = () => ({
                     expected_core['sqlFederation'] = {'providers': providers, 'exactCopies': 3, 'foreignRows': 0}
                 if visible_routing:
                     routing_proof = core_storage['visibleRouting']
-                    if litestream_work is not None:
-                        litestream_record = routing_proof.pop('litestreamRow')
+                    if litestream_work is not None or firebase_seed is not None:
+                        native_record = routing_proof.pop('nativeRoutingRow')
                     validate_sandbox_routing(routing_proof, providers + list(routing_storage or {}), True)
                     expected_core['visibleRouting'] = routing_proof
                 if os.environ.get('OASIS_SANDBOX_BROWSER_ROUTING_STORE') == 'SQLServerDBOASIS':
@@ -8180,7 +8275,9 @@ const limits = () => ({
                 proof['dynamoPricing'] = verify_owned_dynamo_pricing(docker, mongo, marker)
             if litestream_work is not None:
                 proof['litestreamReplica'] = verify_owned_litestream_replica(
-                    litestream_work, litestream_record, cohort['ownerAvatarId'])
+                    litestream_work, native_record, cohort['ownerAvatarId'])
+            if firebase_seed is not None:
+                proof['firebaseNative'] = verify_owned_firebase_row(firebase_seed, native_record, cohort['ownerAvatarId'])
             proof['sqliteReadinessRetries'] = sqlite_readiness_retries
             if core_storage is not None:
                 proof['coreStorage'] = core_storage
