@@ -1,0 +1,29 @@
+# All data as holons: plan (Three-databases session, Claude, 14 Dec 2026)
+
+Red line (AGENTS.md, David): no raw Mongo collections, not even inside the main database. This replaces the interim "prefixed collections" step in PR #651 (held, will not merge as is).
+
+## What Core already has (found 14 Dec)
+- `CosmicSession` (Core/Queries): POCO holons, `Add/Attach/SaveChangesAsync`, native transactions, `HasUniqueKey<T>(scope, selector)` (unique claims inside the same native transaction, COSMIC_UNIQUE_KEY_CONFLICT), queries (`Query<T>`, indexed reads, aggregates, grouped).
+- `ConditionalHolonUnitOfWorkRequest` + `OASISHyperDrive.ExecuteConditionalUnitOfWorkAsync`: saves and deletes in ONE native transaction, per-holon `ExpectedRevisionId` conditions (optimistic revision checks), unique-key claims, deterministic operation ids (idempotent receipts). Needs a provider implementing `IConditionalHolonUnitOfWorkStorageProvider` (Mongo does; replica set required).
+- `ICosmicUniqueKeyStorageProvider.FindUniqueKeyHolderAsync` for lookup by alternate key.
+- B4 messaging (PR #595) adds `HolonManager.UpdateSystemRecordAsync` for revision-checked system writes; check it is on Development before use.
+
+## Mapping
+| Today (raw collection) | Holon design | Core capability |
+|---|---|---|
+| Usage outbox (`subscription_usage_outbox_v1_*`, unique operation id, leases, state transitions) | `UsageOutboxOperation` holon, id = operation id; transitions via revision-checked conditional writes | unit of work + revision condition |
+| Subscription ledger (records, usage, audit, receipts, checkout journal, grants, app accounts: ~30 files in `Services/Subscription`, `$inc` balances, snapshot transactions, unique indexes) | one holon type per collection; balance changes and audit rows in one unit of work; unique keys for idempotency ids | unit of work + HasUniqueKey + revision condition |
+| Gardens (plants, gardeners, care, reward outbox; 2dsphere `location`; transaction) | holons per aggregate; planting + reward outbox in one unit of work; gardener aggregate revision-checked | unit of work + revision condition; geo nearby query is a likely Core gap |
+| Places credit budget (daily counter, `$inc` bounded) | one holon per pool/day; reserve = revision-checked read-modify-write with retry (bounded by limit) | revision condition |
+| OLAND (orders, parcel claims unique, payment receipts) | order holons; parcel claim = unique key claim; receipts keyed by payment id unique key | HasUniqueKey + unit of work |
+
+## Likely Core gaps to add properly (review each with a fresh Sonnet High)
+1. Geo-near query on a holon field for gardens (check Core/Queries for spatial predicates first; none found by name).
+2. A small helper for bounded atomic counters over revision-checked updates (retry on conflict).
+3. Billing: check money precision/decimal handling and query shapes in the COSMIC layer before moving ledger reads.
+
+## Order (Tech Lead, 14 Dec)
+1. Core capabilities. 2. Billing and outboxes (staging/prod depend on them). 3. Gardens, places, OLAND. One PR, all holons; tell the Tech Lead before it is ready to merge.
+
+## Progress (done/total)
+Survey 1/1. Core gaps 0/3. Outboxes 0/1. Billing ledger 0/30 files. Gardens/places/OLAND 0/3. Tests, docs 0/3.
