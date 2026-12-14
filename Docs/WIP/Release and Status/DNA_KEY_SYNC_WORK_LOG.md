@@ -15,7 +15,7 @@ changed. Rules and tooling: `Docs/Devs/OASIS_DNA_Reference.md`, section "Keeping
 | STAR ODK copies (STARDNA Default, NuGet OAPP template) | 2/2 on STAR ODK branch `work/dna-key-sync` (641e1c5), PR pending |
 | Provider test-project copies (every key; their own extras kept) | 18/18 |
 | `C:\Source\BACKUP` DEV and LIVE (comments kept, dated `.pre-2026-12-08.bak` beside each) | 2/2 |
-| Railway dev WEB4-WEB10 | 6/7 (WEB5-WEB10, two parts, healthy). WEB4 rolled back to its exact original single part: its sandbox hosts read OASIS_DNA_JSON directly (fixed in OASIS#618) and the hosted-sandbox publish scripts still read and write one value |
+| Railway dev WEB4-WEB10 | 7/7 on the full key set, two parts each, healthy (14 Dec). Hosted-sandbox publish scripts (Scripts/Sandbox) still read/write one value: Sandy (GPT) |
 | Railway staging WEB4-WEB10 | 0/7: waits for a release carrying the entrypoint (staging deploys only on release) |
 | Railway production WEB4-WEB10 | 0/7: same as staging |
 | `OASIS_DNA_SYSTEM.json` | not applicable: encrypted system DNA, not JSON by design |
@@ -103,3 +103,9 @@ changed. Rules and tooling: `Docs/Devs/OASIS_DNA_Reference.md`, section "Keeping
   coverage no-drop gate (ten providers below baseline; Tess's PR 638 adds their test projects to the coverage run).
 - Next: once WEB4 dev runs a build from 2ade4ddec6 or later, write its full DNA as two parts, set
   OASIS.Sandbox.Sidecars.HoloNET = true, remove OASIS_SANDBOX_HOLONET, then confirm health.
+- WEB4 dev done: +251 keys, two parts (36,062 bytes joined), OASIS.Sandbox.Sidecars.HoloNET = true, OASIS_SANDBOX_HOLONET
+  (was true) removed. Read back exact; deployment 94fa4bdc2d logs "from 2 part(s)", /api/health 200, no parse error.
+  Railway dev is 7/7. Pre-change copy deleted after verification.
+- railway-dna-sync.js gains --set Dotted.Path=json (one existing scalar, in place, verified): OASIS#640.
+- Left: staging and production on the next release (normal release hold); Scripts/Sandbox join/split (Sandy (GPT));
+  OASIS_DNA_Reference.md on master taken whole from Development at the release merge.
