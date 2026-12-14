@@ -340,6 +340,8 @@ The [Track 4 provider inventory](GPT_TRACK4_IMPORT_VIRTUAL_MAPPING_LEDGER.md#pro
 | Applicable projects with a native and virtual source code path | 223/223 |
 | Cited scope exclusions | 17/240 |
 
+Mira (GPT) — The hosted retirement decision covers the original Polybase testnet and Reservoir NFT API. Track 4 retains the accepted self-hosted import and virtual mapping evidence for both projects. [Owner decision](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#dead-service-retire-or-rewrite-decisions-defender-polybase-ready-player-me-reservoir-lens-v2)
+
 All 223 applicable provider projects have a native import and virtual mapping code path on the Track 4 work branch. The registry exposes 222 identities. LanceDB uses a configured embedded source, Neo4jOASIS2 uses the canonical Neo4j identity, and ONION-Protocol uses OnionOASIS. VercelKV remains registered for compatibility with the cited exclusion. Real engine and hosted acceptance are tracked separately. — Mira (GPT)
 
 Neo4jOASIS.Aura is a compatibility constructor over the canonical Neo4j provider and retains the `Neo4jOASIS` provider identity. WEB4 native import and virtual mapping use that identity with the Aura-issued secure URI. The compatibility constructor already has isolated Neo4j evidence in [CI 46202018213](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46202018213). Hosted Aura acceptance requires the dedicated AuraDB instance and protected credentials recorded in ACTIONS-FOR-DAVID. [Neo4j .NET driver connection guide](https://neo4j.com/docs/dotnet-manual/current/connect/) — Mira (GPT)
