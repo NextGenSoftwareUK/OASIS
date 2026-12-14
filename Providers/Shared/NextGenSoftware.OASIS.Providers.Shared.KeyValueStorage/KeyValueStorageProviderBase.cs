@@ -57,10 +57,10 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
         private string EmailKey(string email) => $"{KeyPrefix}avatar-email/{Encode(email)}";
         protected string HolonKey(Guid id) => RecordKey("holon",id);
         private string ParentPrefix(Guid parentId) => $"{KeyPrefix}holon-parent/{parentId:N}/";
-        private string ParentKey(Guid parentId, Guid id) => $"{ParentPrefix(parentId)}{id:N}";
+        protected string ParentKey(Guid parentId, Guid id) => $"{ParentPrefix(parentId)}{id:N}";
         // Versions live outside the record prefixes so listing avatars or holons never returns old versions.
-        private string VersionPrefix(string recordKey) => $"{KeyPrefix}version/{recordKey[KeyPrefix.Length..]}/";
-        private string VersionKey(string recordKey, int version) => $"{VersionPrefix(recordKey)}{version:D10}";
+        protected string VersionPrefix(string recordKey) => $"{KeyPrefix}version/{recordKey[KeyPrefix.Length..]}/";
+        protected string VersionKey(string recordKey, int version) => $"{VersionPrefix(recordKey)}{version:D10}";
 
         private async Task StampVersionAsync(string recordKey, IHolonBase entity, IHolonBase previous,List<string> acknowledged=null,IConditionalKeyValueBackend conditionalArchive=null)
         {
