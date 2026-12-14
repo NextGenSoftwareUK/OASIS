@@ -9,6 +9,10 @@ on:
       routing_site_source:
         description: Exact Web4Site commit SHA for the expanded routing browser scenario
         type: string
+      routing_handoff:
+        description: Verify the original-owner route-to-query controls in the real browser
+        default: false
+        type: boolean
       routing_ask:
         description: Run real WEB6 Ask against the owned PostgreSQL and Elasticsearch fixtures
         default: false
@@ -154,13 +158,17 @@ jobs:
           ROUTING_STORE: ${{ inputs.routing_store }}
           NATIVE_SQL: ${{ inputs.native_sql && 'true' || 'false' }}
           ROUTING_COPY: ${{ inputs.routing_copy && 'true' || 'false' }}
+          ROUTING_HANDOFF: ${{ inputs.routing_handoff && 'true' || 'false' }}
           ROUTING_ASK: ${{ inputs.routing_ask && 'true' || 'false' }}
         run: |
           set -euo pipefail
           [[ "$ROUTING_SITE_SOURCE" =~ ^[0-9a-f]{40}$ ]]
+          if [[ "$ROUTING_HANDOFF" == true ]]; then
+            [[ "$ROUTING_ASK" == true && "$ROUTING_SCENARIO" == core-stores && "$ROUTING_STORE" == none && "$ROUTING_COPY" == false ]]
+          fi
           if [[ "$ROUTING_ASK" == true ]]; then
             [[ ( "$ROUTING_SCENARIO" == postgres-search-federation || "$ROUTING_SCENARIO" == core-store-queries ||
-                 ( "$ROUTING_SCENARIO" == core-stores && "$ROUTING_STORE" == SQLServerDBOASIS ) ) && "$ROUTING_COPY" == false ]]
+                 ( "$ROUTING_SCENARIO" == core-stores && ( "$ROUTING_STORE" == SQLServerDBOASIS || "$ROUTING_HANDOFF" == true ) ) ) && "$ROUTING_COPY" == false ]]
           fi
           if [[ "$ROUTING_STORE" != none ]]; then
             [[ "$ROUTING_SCENARIO" == core-stores && "$ROUTING_COPY" == false ]]
@@ -230,6 +238,7 @@ jobs:
           OASIS_SANDBOX_BROWSER_QUERY_ONLY: ${{ matrix.candidate == 'core-store-queries' && 'true' || 'false' }}
           OASIS_SANDBOX_BROWSER_ROUTING_STORE: ${{ inputs.routing_store }}
           OASIS_SANDBOX_BROWSER_BALANCING: ${{ inputs.routing_site_source != '' && 'true' || 'false' }}
+          OASIS_SANDBOX_BROWSER_QUERY_HANDOFF: ${{ inputs.routing_handoff && 'true' || 'false' }}
           OASIS_SANDBOX_BROWSER_ASK: ${{ inputs.routing_ask && 'true' || 'false' }}
           OASIS_SANDBOX_BROWSER_NATIVE_SQL: ${{ inputs.native_sql && 'true' || 'false' }}
           OASIS_SANDBOX_BROWSER_PREPARED_ROUTING: ${{ inputs.routing_copy && 'true' || 'false' }}

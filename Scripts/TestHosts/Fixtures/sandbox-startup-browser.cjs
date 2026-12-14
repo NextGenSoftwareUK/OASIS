@@ -511,22 +511,29 @@ async function run(tls) {
       return warm.usage.prompt_tokens;
     }
 
-    async function readAskFederation({ page }, record, providers = allProviders, question = null) {
+    async function readAskFederation({ page }, record, providers = allProviders, question = null, fromHandoff = false) {
       const endpoint = '/api/data/query-cql/ask';
       const warmPromptTokens = await warmOwnedAsk(page, providers, question !== null);
       await page.locator('[data-tab="ask"]').click();
       const selected = page.locator('#ask-point-lookup-providers');
-      await selected.locator('..').locator('summary').click();
-      if (question) await page.locator('#ask-scope-mode').selectOption('rows');
-      assert.equal((await selected.selectOption(providers)).length, providers.length);
-      await page.locator('#ask-question').fill(question ??
-        'Show all fields for the record whose ID is ' + record + ' in ' + providers.join(', ') +
-        '. Keep one copy per provider and return up to ' + providers.length + ' copies.');
+      if (fromHandoff) {
+        assert.deepEqual((await selected.evaluate(select => Array.from(select.selectedOptions, option => option.value))).sort(),
+          [...providers].sort());
+        assert.equal(await page.locator('#ask-question').inputValue(), 'Find the record with ID ' + record + ' across the selected providers.');
+      } else {
+        await selected.locator('..').locator('summary').click();
+        if (question) await page.locator('#ask-scope-mode').selectOption('rows');
+        assert.equal((await selected.selectOption(providers)).length, providers.length);
+        await page.locator('#ask-question').fill(question ??
+          'Show all fields for the record whose ID is ' + record + ' in ' + providers.join(', ') +
+          '. Keep one copy per provider and return up to ' + providers.length + ' copies.');
+      }
       const response = page.waitForResponse(reply => reply.url() === origin + endpoint
         && reply.request().method() === 'POST', { timeout: 115000 });
       await page.locator('#ask-generate').click();
       const reply = await response;
       if (question) assert.deepEqual(reply.request().postDataJSON().rowSearchProviders, providers);
+      if (fromHandoff) assert.deepEqual(reply.request().postDataJSON().pointLookupProviders.slice().sort(), [...providers].sort());
       const body = await reply.json().catch(() => null);
       if (reply.status() !== 200) {
         const error = cqlFailure(endpoint, reply.status(), body?.result?.errorCode ?? body?.errorCode);
@@ -607,6 +614,8 @@ async function run(tls) {
       const additionalStore = process.env.OASIS_SANDBOX_BROWSER_ROUTING_STORE;
       const routingProviders = additionalStore && additionalStore !== 'none' ? [...allProviders, additionalStore] : allProviders;
       let demoName = title + ' routing';
+      let handoffId;
+      const queryHandoff = process.env.OASIS_SANDBOX_BROWSER_QUERY_HANDOFF === 'true';
       if (prepared) {
         await page.locator('[data-tab="cql"]').click();
         const direct = page.waitForResponse(reply => new URL(reply.url()).pathname === '/api/data/load-holon'
@@ -629,7 +638,16 @@ async function run(tls) {
         const write = page.waitForResponse(reply => new URL(reply.url()).pathname === '/api/data/save-holon'
           && reply.request().method() === 'POST');
         await page.locator('#fo-save').click();
-        assert.equal((await write).status(), 200, 'The visible replication save failed');
+        const written = await write;
+        assert.equal(written.status(), 200, 'The visible replication save failed');
+        if (queryHandoff) {
+          const payload = await written.json();
+          const row = payload.result?.result ?? payload.result;
+          assert.match(row.id, /^[a-f0-9-]{36}$/i);
+          assert.equal(row.createdByAvatarId, owner.avatarId);
+          assert.equal(row.isPublic, false);
+          handoffId = row.id;
+        }
       }
       assert.deepEqual((await page.locator('#fo-provider option').allTextContents()).sort(), [...routingProviders].sort());
       for (const provider of routingProviders) {
@@ -686,8 +704,56 @@ async function run(tls) {
         balancedReads = await page.locator('#fo-balance-results tbody tr td:nth-child(2)').allTextContents();
         assert.deepEqual([...balancedReads].sort(), [...routingProviders].sort());
       }
+      let ownerQueryHandoff;
+      if (queryHandoff) {
+        assert.ok(!prepared && handoffId, 'The handoff scenario requires the exact newly routed private record.');
+        const exactRows = copies => {
+          assert.deepEqual(copies.map(copy => copy.provider).sort(), [...routingProviders].sort());
+          for (const { row } of copies) {
+            assert.equal(row.id, handoffId);
+            assert.equal(row.name, demoName);
+            assert.equal(row.createdByAvatarId, owner.avatarId);
+            assert.equal(row.isPublic, false);
+          }
+        };
+        const preview = page.waitForResponse(reply => reply.url() === origin + '/api/data/query-cql/sql'
+          && reply.request().method() === 'POST');
+        await page.locator('#fo-query-copy').click();
+        const compiled = await preview;
+        assert.equal(compiled.status(), 200);
+        assert.equal(compiled.request().postDataJSON().execute, false);
+        assert.match(compiled.request().postDataJSON().query, new RegExp(handoffId));
+        await page.getByText('POST /api/data/query-cql/federation', { exact: true }).waitFor();
+        const typed = JSON.parse(await page.locator('#cql-request').inputValue());
+        assert.equal(typed.identityMode, 'PreserveCopies');
+        assert.deepEqual(typed.providers.slice().sort(), [...routingProviders].sort());
+        assert.equal(typed.source.filters[0].value, handoffId);
+        exactRows((await queryRows(page, '/api/data/query-cql/federation')).map(item => item.selected));
+        exactRows((await queryRows(page, '/api/data/query-cql/federation', '#cql-run-text')).map(item => item.selected));
+
+        await page.locator('[data-tab="failover"]').click();
+        await page.locator('#fo-ask-copy').click();
+        const { copies, statement, warmPromptTokens } = await readAskFederation(owner, handoffId, routingProviders, null, true);
+        exactRows(copies);
+        assert.equal(typeof statement, 'string');
+        assert.match(statement, new RegExp(handoffId));
+
+        await visitor.page.locator('[data-tab="failover"]').click();
+        await visitor.page.locator('#fo-private-id').fill(handoffId);
+        await visitor.page.locator('#fo-private-load').click();
+        await visitor.page.waitForFunction(() => document.querySelector('#fo-save-note').textContent.includes('is missing from one or more demo stores.'));
+        assert.equal(await visitor.page.locator('#fo-query-copy').isDisabled(), true);
+        assert.equal(await visitor.page.locator('#fo-ask-copy').isDisabled(), true);
+        await visitor.page.locator('[data-tab="cql"]').click();
+        await visitor.page.locator('#cql-text-editor').evaluate(editor => { editor.open = true; });
+        await visitor.page.locator('#cql-text').fill(statement);
+        assert.deepEqual(await queryRows(visitor.page, '/api/data/query-cql/federation', '#cql-run-text'), []);
+        ownerQueryHandoff = { providers: routingProviders, typedCopies: 3, sqlCopies: 3, askCopies: 3,
+          foreignRows: 0, foreignControlsDenied: true, warmPromptTokens,
+          web6Digest: process.env.OASIS_SANDBOX_ASK_WEB6_DIGEST };
+      }
       return { storedCopies: routingProviders, failoverSources, visitorFaultsIsolated: true,
-        ...(balancedReads ? { balancedReads } : {}) };
+        ...(balancedReads ? { balancedReads } : {}), ...(ownerQueryHandoff ? { ownerQueryHandoff } : {}) };
     }
 
 

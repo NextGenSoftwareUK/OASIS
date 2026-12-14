@@ -7618,6 +7618,9 @@ def main():
             }
             fixture_env=configuration(root,mongo_uri,marker,o.profile)
             ask_browser = os.environ.get("OASIS_SANDBOX_BROWSER_ASK") == "true"
+            query_handoff = os.environ.get("OASIS_SANDBOX_BROWSER_QUERY_HANDOFF") == "true"
+            if query_handoff and not ask_browser:
+                raise RuntimeError("The provider routing handoff requires real WEB6 Ask.")
             if ask_browser:
                 if not sandbox_site or os.environ.get("OASIS_SANDBOX_BROWSER_BALANCING") != "true":
                     raise RuntimeError("Owned Ask requires a pinned browser candidate")
@@ -7960,7 +7963,8 @@ const limits = () => ({
                     state = Path(state)
                     browser_env['OASIS_SANDBOX_URBIT_BROWSER_STATE'] = str(state)
                     with ThreadPoolExecutor(max_workers=1) as executor:
-                        running = executor.submit(run_owned_browser, browser_command, browser_env, timeout=255)
+                        duration = 420 if query_handoff else 255
+                        running = executor.submit(run_owned_browser, browser_command, browser_env, timeout=duration)
                         deadline = time.monotonic() + 45
                         owner_file = state / 'owner.json'
                         while not owner_file.is_file():
@@ -8049,7 +8053,16 @@ const limits = () => ({
                     expected_core['sqlFederation'] = {'providers': providers, 'exactCopies': 3, 'foreignRows': 0}
                 if visible_routing:
                     routing_proof = core_storage['visibleRouting']
-                    validate_sandbox_routing(routing_proof, providers + list(routing_storage or {}), True)
+                    routing_checks = dict(routing_proof)
+                    if query_handoff:
+                        handoff = routing_checks.pop('ownerQueryHandoff')
+                        tokens = handoff['warmPromptTokens']
+                        assert type(tokens) is int and tokens > 0
+                        assert handoff == {'providers': providers, 'typedCopies': 3, 'sqlCopies': 3,
+                                           'askCopies': 3, 'foreignRows': 0, 'foreignControlsDenied': True,
+                                           'warmPromptTokens': tokens,
+                                           'web6Digest': os.environ['OASIS_SANDBOX_ASK_WEB6_DIGEST']}
+                    validate_sandbox_routing(routing_checks, providers + list(routing_storage or {}), True)
                     expected_core['visibleRouting'] = routing_proof
                 if os.environ.get('OASIS_SANDBOX_BROWSER_ROUTING_STORE') == 'SQLServerDBOASIS':
                     expected_core['ordinarySqlServerFederation'] = {
