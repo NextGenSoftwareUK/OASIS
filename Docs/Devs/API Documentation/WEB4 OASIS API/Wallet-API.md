@@ -22,7 +22,9 @@ Provider-wallet reads preserve native errors. A failed read does not mean an emp
 - Wallet reads (lists, default wallet, lookup by public key) are for the wallet owner or a Wizard. Anyone else gets `403` with `ErrorCode` `AVATAR_OPERATION_FORBIDDEN`, whether or not keys were requested.
 - Responses never carry a private key or recovery phrase, and never their stored ciphertext. Two exceptions, both for the owner only: a read with `decryptPrivateKeys=true` returns that owner's decrypted private keys, and `create-wallet` with `showPrivateKey` or `showSecretRecoveryPhase` returns the new wallet's key or phrase once. A Wizard cannot request another avatar's keys.
 - Use the key endpoints (`/api/keys`) to manage keys.
-- The same rules apply to the gRPC and GraphQL wallet reads (Wizard-only) and to the MCP wallet tools.
+- The same rules apply to the gRPC and GraphQL wallet reads (Wizard-only).
+- The MCP wallet tools never decrypt or return a private key or recovery phrase, or their stored ciphertext, for the
+  owner either. Owners get their keys from the REST routes above.
 
 All endpoints live under:
 

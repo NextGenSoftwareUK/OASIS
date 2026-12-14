@@ -374,8 +374,8 @@ All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISRes
 | `web4_wallet_get_tokens` | WEB4: gets tokens held in a specific wallet. Returns sample data when UseTestDataWhenLiveDataNotAvailable is enabled on the server. |
 | `web4_wallet_get_total_balance` | WEB4: gets an avatar's total balance summed across every provider wallet. |
 | `web4_wallet_import_key` | WEB4: imports a wallet using a private key for an avatar. Provide avatarId, privateKey, and the providerType to import to, e.g. 'EthereumOASIS'. |
-| `web4_wallet_load_by_email` | WEB4: loads all provider wallets for an avatar by email address. Private keys are returned only when decryptPrivateKeys=true and the email is the caller's own; recovery phrases are never returned. |
-| `web4_wallet_load_by_username` | WEB4: loads all provider wallets for an avatar by username. Private keys are returned only when decryptPrivateKeys=true and the username is the caller's own; recovery phrases are never returned. |
+| `web4_wallet_load_by_email` | WEB4: loads all provider wallets for an avatar by email address. Private keys are never decrypted or returned. |
+| `web4_wallet_load_by_username` | WEB4: loads all provider wallets for an avatar by username. Private keys are never decrypted or returned. |
 | `web4_wallet_load_provider_wallets` | WEB4: loads every provider wallet for an avatar, grouped by provider type. Set showOnlyDefault=true to return only the default wallet per provider. Never returns private keys or recovery phrases. |
 | `web4_wallet_set_default` | WEB4: sets the default wallet for an avatar by avatarId and walletId. Provide providerType name, e.g. 'EthereumOASIS'. |
 | `web4_wallet_token_burn` | WEB4: burns (destroys) a token on the specified blockchain provider. requestJson must match BurnWeb4TokenRequest: { AvatarId, TokenId, Amount, ProviderType, etc. }. |
