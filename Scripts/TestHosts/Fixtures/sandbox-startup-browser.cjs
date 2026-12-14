@@ -40,6 +40,7 @@ async function run(tls) {
 
   const urbitState = process.env.OASIS_SANDBOX_URBIT_BROWSER_STATE;
   const coreStores = process.env.OASIS_SANDBOX_BROWSER_CORE_STORES === 'true';
+  const managedUpstashQueryId = process.env.OASIS_SANDBOX_UPSTASH_QUERY_ID;
   const queryOnly = process.env.OASIS_SANDBOX_BROWSER_QUERY_ONLY === 'true';
   if (queryOnly) assert.equal(coreStores, true);
   const visibleRouting = coreStores && !queryOnly && process.env.OASIS_SANDBOX_BROWSER_BALANCING === 'true';
@@ -50,7 +51,7 @@ async function run(tls) {
   let origin;
   const expectedPosts = {
     '/api/sandbox/session': 2,
-    '/api/data/save-holon': 1 + 2 * (publicProfiles.length + Number(Boolean(urbitState)) + Number(coreStores)) + Number(visibleRouting),
+    '/api/data/save-holon': 1 + 2 * (publicProfiles.length + Number(Boolean(urbitState)) + Number(coreStores)) + Number(visibleRouting) + Number(Boolean(managedUpstashQueryId)),
     '/api/avatar/revoke-token': 2
   };
   const observedPosts = Object.fromEntries(Object.keys(expectedPosts).map(route => [route, 0]));
@@ -468,6 +469,51 @@ async function run(tls) {
       assertPublicKeys(rows, profile, 1);
       return { source: profile.provider, field: key, rows: rows.length };
     }
+    async function verifyManagedUpstashQueries(owner, id) {
+      const provider = 'UpstashOASIS';
+      const name = 'Owned Upstash teaching record';
+      const written = await owner.page.evaluate(async ({ id, name, provider }) => {
+        const response = await call('POST', 'data/save-holon', {
+          operationId: crypto.randomUUID(),
+          holon: { id, name, isPublic: true },
+          providerType: provider, expectedRevisions: { [id]: null },
+          saveChildren: false, autoReplicationMode: 'OFF'
+        });
+        return { saved: response.isSaved, id: response.result?.id, isPublic: response.result?.isPublic };
+      }, { id, name, provider });
+      assert.deepEqual(written, { saved: true, id, isPublic: true });
+      const { page } = owner;
+      const exact = rows => assert.deepEqual(rows.map(item => {
+        const row = item.selected?.row ?? item;
+        return { id: row.id, name: row.name, isPublic: row.isPublic };
+      }), [{ id, name, isPublic: true }]);
+      await page.locator('[data-tab="cql"]').click();
+      await page.locator('#cql-provider').selectOption(provider);
+      await page.locator('#cql-request').fill(JSON.stringify({
+        provider, orderBy: 'None', take: 1, includeMetadata: true,
+        filters: [{ field: 'Id', scalar: 'Guid', operator: 'Equal', value: id }]
+      }));
+      exact(await queryRows(page, '/api/data/query-cql'));
+      const sql = await readNativeKeySql(owner, { provider, metadataKey: null, keys: [id] });
+      await page.locator('[data-tab="ask"]').click();
+      await page.locator('#ask-example-provider').selectOption(provider);
+      await page.locator('#ask-use-example').click();
+      const question = await page.locator('#ask-question').inputValue();
+      assert.ok(question.includes(id));
+      const asked = page.waitForResponse(reply => reply.url() === origin + '/api/data/query-cql/ask'
+        && reply.request().method() === 'POST', { timeout: 115000 });
+      await page.locator('#ask-generate').click();
+      const reply = await asked;
+      assert.deepEqual(reply.request().postDataJSON(), { question, execute: false, provider, publicExample: true });
+      assert.equal(reply.status(), 200, 'Real WEB6 did not draft the reviewed Upstash example');
+      await page.waitForFunction(() => !document.querySelector('#ask-preview').disabled);
+      await page.locator('#ask-preview').click();
+      exact(await queryRows(page, '/api/data/query-cql'));
+      const web6Digest = process.env.OASIS_SANDBOX_ASK_WEB6_DIGEST;
+      assert.match(web6Digest, /^sha256:[a-f0-9]{64}$/);
+      return { source: provider, recordId: id, typedRows: 1, sqlRows: sql.rows, askRows: 1, web6Digest };
+    }
+
     async function readSqlFederation({ page }, record, providers = allProviders) {
       const endpoint = '/api/data/query-cql/sql';
       const sql = "SELECT * FROM " + providers.join(', ') + " WHERE Id = '" + record + "'"
@@ -831,6 +877,7 @@ async function run(tls) {
             ...(sqlFederation ? { sqlFederation } : {}),
             ...(ordinarySqlServerFederation ? { ordinarySqlServerFederation } : {}) };
           if (visibleRouting) coreStorage.visibleRouting = await verifyVisibleRouting(owner, visitor);
+          if (managedUpstashQueryId) coreStorage.upstashQueries = await verifyManagedUpstashQueries(owner, managedUpstashQueryId);
         }
         if (process.env.OASIS_SANDBOX_BROWSER_NATIVE_GUID_FEDERATION === 'true') nativeGuidFederation = await verifyNativeGuidFederation(owner);
         for (const profile of publicProfiles) {

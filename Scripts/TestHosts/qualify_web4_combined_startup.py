@@ -7729,6 +7729,15 @@ def main():
                     if routing_storage is None:
                         routing_storage = {routed_store: {'ConnectionString': connection}}
                 configure_sandbox_browser(fixture_env, marker, neo_password, routing_storage=routing_storage)
+                upstash_query_id = None
+                if upstash_fixture and os.environ.get('OASIS_SANDBOX_BROWSER_ASK') == 'true':
+                    upstash_query_id = str(uuid4())
+                    fixture_env['CQL_PUBLIC_READ_CATALOGUES_JSON'] = json.dumps({'UpstashOASIS': [upstash_query_id]})
+                    selection = {'provider': 'UpstashOASIS', 'orderBy': 'None', 'take': 1,
+                                 'includeMetadata': True, 'filters': [{'field': 'Id', 'scalar': 'Guid',
+                                     'operator': 'Equal', 'value': upstash_query_id}]}
+                    fixture_env['CQL_HOSTED_QUERY_EXAMPLES__UpstashOASIS'] = json.dumps([{
+                        'id': 'public-records', 'label': 'Owned Upstash teaching record', 'request': selection}])
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
                     if nostr_seed is not None:
@@ -8028,6 +8037,8 @@ const limits = () => ({
             browser_env = dict(os.environ, OASIS_STARTUP_API_URL=bridge.url,
                                OASIS_SANDBOX_BROWSER_PUBLIC_PROFILES=json.dumps(browser_profiles))
             browser_env.pop('OASIS_SANDBOX_URBIT_BROWSER_SOURCE', None)
+            if upstash_query_id:
+                browser_env['OASIS_SANDBOX_UPSTASH_QUERY_ID'] = upstash_query_id
             if ask_browser:
                 from owned_sandbox_ask import start_web6
                 start_web6(docker, processes, marker, api, mongo_uri, fixture_env, created)
