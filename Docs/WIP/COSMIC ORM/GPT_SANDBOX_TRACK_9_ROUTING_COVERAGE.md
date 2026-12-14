@@ -115,6 +115,8 @@ The combined image contains the current ZKsync OS validator catalogue, exact Ori
 
 The [Firebase emulator browser candidate](https://github.com/NextGenSoftwareUK/OASIS/commit/c116d97ea6afbefaa1ee8f0198cb0bff476aa1db) verifies the public teaching record through typed CQL, SQL, and real WEB6 Ask, independently verifies the private routing record in Realtime Database, and checks that anonymous native access is denied. It needs the combined [WEB4 API image](https://github.com/NextGenSoftwareUK/OASIS/commit/9992bf97cf54ffffbc6a7a586aeaa66fa760a429), plus one browser run with `direct_candidate=core-stores`, `routing_store=FirebaseOASIS`, the pinned site, and `routing_ask=true`. The local compiler accepted its reviewed GUID scope. No Firebase browser receipt has been credited for these gates. Sandy (GPT)
 
+For ordinary private reads, SQL Server currently admits bounded exact IDs. The four-store Ask example therefore uses a record GUID. The three core stores also share the Name field for free-text matching. Extending that Name search to SQL Server requires an admitted bounded source and owned browser evidence. Sandy (GPT)
+
 ## Browser query evidence
 
 | Exact source scope | SQL entered in the browser | Typed CQL | Real WEB6 Ask | Sign-off |
