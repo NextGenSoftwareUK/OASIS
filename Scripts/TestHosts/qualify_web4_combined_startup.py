@@ -2704,6 +2704,76 @@ def seed_owned_postgres_variant(sql, reader, password, provider):
     return {'ids': ids[:3], 'password': password}
 
 
+def seed_owned_azure_cosmos(docker, network, marker, created, directory, source):
+    work = Path(directory) / 'azure-cosmos'
+    work.mkdir(mode=0o700)
+    bootstrap = (source / 'Scripts/CI/chains/cosmosdb.sh').read_text()
+    public_key = re.search(r'OASIS_COSMOSDB_KEY=([A-Za-z0-9+/=]{80,100})', bootstrap)
+    if public_key is None:
+        raise RuntimeError('The reviewed Cosmos DB emulator fixture credential is missing.')
+
+    image = ('mcr.microsoft.com/cosmosdb/linux/azure-cosmos-emulator'
+             '@sha256:9a4f69121f20c1d6502db84625c71ebb441ab61b01880a7b2d3d8031c6dac429')
+    nginx = 'docker.io/library/nginx@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10'
+    for dependency in (image, nginx):
+        docker('pull', dependency, timeout=240)
+    labels = ['--label', 'oasis.startup.owner=' + marker, '--label', 'owner=sandy-gpt']
+    engine = marker + '_cosmos'
+    docker('create', '--name', engine, *labels, '--network', network, '--network-alias', 'cosmos-engine',
+           '--memory', '3g', '--cpus', '2',
+           '--env', 'AZURE_COSMOS_EMULATOR_PARTITION_COUNT=6',
+           '--env', 'AZURE_COSMOS_EMULATOR_ENABLE_DATA_PERSISTENCE=false',
+           '--env', 'AZURE_COSMOS_EMULATOR_IP_ADDRESS_OVERRIDE=127.0.0.1', image)
+    created.append(('container', engine))
+    docker('start', engine)
+    state = json.loads(docker('inspect', engine).stdout)[0]
+    address = ipaddress.IPv4Address(state['NetworkSettings']['Networks'][network]['IPAddress'])
+    if not address.is_private or state['Config']['Labels']['oasis.startup.owner'] != marker:
+        raise RuntimeError('Cosmos DB emulator certificate bootstrap requires the exact owned engine.')
+    emulator_cert = work / 'emulator.pem'
+    for _ in range(160):
+        imported = subprocess.run(['curl', '--fail', '--silent', '--noproxy', '*', '--insecure', '--max-time', '4',
+                                   'https://' + str(address) + ':8081/_explorer/emulator.pem'],
+                                  capture_output=True, timeout=6)
+        if imported.returncode == 0 and imported.stdout.startswith(b'-----BEGIN CERTIFICATE-----'):
+            emulator_cert.write_bytes(imported.stdout)
+            break
+        time.sleep(2)
+    else:
+        raise RuntimeError('The first-party Azure Cosmos emulator did not publish its owned certificate.')
+    verified = subprocess.run(['openssl', 'x509', '-in', str(emulator_cert), '-noout', '-checkhost', 'localhost'],
+                              capture_output=True, text=True, timeout=10)
+    if verified.returncode or 'does match' not in verified.stdout:
+        raise RuntimeError('The Azure Cosmos emulator certificate did not verify its expected name.')
+
+    host = 'cosmos-owned'
+    tls, ca = owned_fixture_tls(work, host)
+    config = work / 'nginx.conf'
+    config.write_text('events {}\nhttp { server { listen 8443 ssl; server_name ' + host + ';\n'
+                      'ssl_certificate /fixture/tls/server.pem; ssl_certificate_key /fixture/tls/server.key;\n'
+                      'location / { proxy_pass https://cosmos-engine:8081; proxy_set_header Host $http_host;\n'
+                      'proxy_ssl_server_name on; proxy_ssl_name localhost; proxy_ssl_verify on;\n'
+                      'proxy_ssl_trusted_certificate /fixture/emulator.pem; } } }\n')
+    proxy = marker + '_cosmos_tls'
+    docker('create', '--name', proxy, *labels, '--network', network, '--network-alias', host,
+           '--mount', f'type=bind,src={config},dst=/etc/nginx/nginx.conf,readonly',
+           '--mount', f'type=bind,src={tls},dst=/fixture/tls,readonly',
+           '--mount', f'type=bind,src={emulator_cert},dst=/fixture/emulator.pem,readonly', nginx)
+    created.append(('container', proxy))
+    docker('start', proxy)
+    state = json.loads(docker('inspect', proxy).stdout)[0]
+    proxy_ip = ipaddress.IPv4Address(state['NetworkSettings']['Networks'][network]['IPAddress'])
+    endpoint = 'https://' + host + ':8443'
+    ready = subprocess.run(['curl', '--fail', '--silent', '--noproxy', '*', '--cacert', str(ca), '--max-time', '15',
+                            '--resolve', f'{host}:8443:{proxy_ip}', endpoint + '/_explorer/emulator.pem'],
+                           capture_output=True, timeout=20)
+    if ready.returncode or ready.stdout != emulator_cert.read_bytes():
+        raise RuntimeError('The owned Cosmos DB gateway did not preserve the verified native TLS endpoint.')
+    return {'storage': {'ServiceEndpoint': endpoint, 'AuthKey': public_key.group(1),
+                        'DBName': 'oasis-sandy-track9-' + uuid4().hex,
+                        'CollectionNames': 'avatarItems,avatarDetailItems,holonItems'}, 'ca': ca}
+
+
 def seed_owned_firebase(docker, network, marker, created, directory):
     from urllib.request import urlopen
 
@@ -7603,6 +7673,7 @@ def main():
             data_mount = []
             litestream_work = None
             firebase_seed = None
+            azure_cosmos_seed = None
             gun_ids = None
             orbit_seed = None
             teaching = tuple(provider for provider in public_providers if provider in ('GUNOASIS', 'OrbitDBOASIS'))
@@ -7785,6 +7856,10 @@ def main():
                             storage_schema=root / 'Providers/Cloud/NextGenSoftware.OASIS.API.Providers.SupabaseOASIS')
                         fixture_env['SSL_CERT_FILE'] = '/run/oasis-supabase-ca.pem'
                         routing_storage = {routed_store: supabase_seed['storage']}
+                    elif routed_store == 'AzureCosmosDBOASIS':
+                        azure_cosmos_seed = seed_owned_azure_cosmos(docker, network, marker, created, tmp, root)
+                        fixture_env['SSL_CERT_FILE'] = '/run/oasis-cosmos-ca.pem'
+                        routing_storage = {routed_store: azure_cosmos_seed['storage']}
                     elif routed_store == 'FirebaseOASIS':
                         firebase_seed = seed_owned_firebase(docker, network, marker, created, tmp)
                         fixture_env['SSL_CERT_FILE'] = '/run/oasis-firebase-ca.pem'
@@ -7981,6 +8056,8 @@ def main():
                 result = json.loads(docker('start', '--attach', provisioner, timeout=180).stdout)
                 assert result == {'ids': [dapr_plan['prefix'] + suffix for suffix in ('e', '1', '2')],
                                   'records': 4, 'recoveryVerified': True}
+            azure_cosmos_mount = [] if azure_cosmos_seed is None else [
+                '--mount', f"type=bind,src={azure_cosmos_seed['ca']},dst=/run/oasis-cosmos-ca.pem,readonly"]
             firebase_mount = [] if firebase_seed is None else [
                 '--mount', f"type=bind,src={firebase_seed['ca']},dst=/run/oasis-firebase-ca.pem,readonly"]
             litestream_mount = [] if litestream_work is None else [
@@ -7988,7 +8065,7 @@ def main():
             supabase_mount = [] if supabase_seed is None else [
                 '--mount', f"type=bind,src={supabase_seed['ca']},dst=/run/oasis-supabase-ca.pem,readonly"]
             docker('create','--name',api,'--label','oasis.startup.owner='+marker,'--network',network,
-                '--memory','3g','--cpus','2','--env-file',str(envfile),*data_mount,*lance_mount,*cockroach_mount,*ravendb_mounts,*gomap_mount,*holo_mount,*supabase_mount,*litestream_mount,*firebase_mount,*d1_mount,*convex_mount,*vitess_mount,*tron_mount,*tableland_mount,*deno_mount,*pinecone_mount,*workers_kv_mount,*fastly_mount,*netlify_mount,*polybase_mount,*fauna_mount,*fly_mount,*ceramic_mount,*neon_mount,*basechain_mount,*reservoir_mount,image)
+                '--memory','3g','--cpus','2','--env-file',str(envfile),*data_mount,*lance_mount,*cockroach_mount,*ravendb_mounts,*gomap_mount,*holo_mount,*supabase_mount,*litestream_mount,*firebase_mount,*azure_cosmos_mount,*d1_mount,*convex_mount,*vitess_mount,*tron_mount,*tableland_mount,*deno_mount,*pinecone_mount,*workers_kv_mount,*fastly_mount,*netlify_mount,*polybase_mount,*fauna_mount,*fly_mount,*ceramic_mount,*neon_mount,*basechain_mount,*reservoir_mount,image)
             created.append(('container', api))
             if lance_seed is not None:
                 docker('cp', str(lance_seed['managedProbe']), api + ':/app/LanceSdkProbe.dll')
@@ -8204,7 +8281,7 @@ const limits = () => ({
                     expected_core['sqlFederation'] = {'providers': providers, 'exactCopies': 3, 'foreignRows': 0}
                 if visible_routing:
                     routing_proof = core_storage['visibleRouting']
-                    if litestream_work is not None or firebase_seed is not None or 'AWSOASIS' in (routing_storage or {}):
+                    if litestream_work is not None or firebase_seed is not None or any(p in (routing_storage or {}) for p in ('AWSOASIS', 'AzureCosmosDBOASIS')):
                         native_record = routing_proof.pop('nativeRoutingRow')
                     validate_sandbox_routing(routing_proof, providers + list(routing_storage or {}), True)
                     expected_core['visibleRouting'] = routing_proof
@@ -8278,10 +8355,12 @@ const limits = () => ({
                     litestream_work, native_record, cohort['ownerAvatarId'])
             if firebase_seed is not None:
                 proof['firebaseNative'] = verify_owned_firebase_row(firebase_seed, native_record, cohort['ownerAvatarId'])
-            if 'AWSOASIS' in (routing_storage or {}):
-                if set(native_record) != {'id', 'name'} or str(UUID(native_record['id'])) != native_record['id']:
-                    raise RuntimeError('AWSOASIS requires the exact browser-native row receipt.')
-                proof['legacyAwsNative'] = {'source': 'AWSOASIS', 'exactNativeRow': True, 'foreignPrivateRows': 0}
+            for provider, receipt_key in (('AWSOASIS', 'legacyAwsNative'),
+                                          ('AzureCosmosDBOASIS', 'azureCosmosNative')):
+                if provider in (routing_storage or {}):
+                    if set(native_record) != {'id', 'name'} or str(UUID(native_record['id'])) != native_record['id']:
+                        raise RuntimeError(provider + ' requires the exact browser-native row receipt.')
+                    proof[receipt_key] = {'source': provider, 'exactNativeRow': True, 'foreignPrivateRows': 0}
             proof['sqliteReadinessRetries'] = sqlite_readiness_retries
             if core_storage is not None:
                 proof['coreStorage'] = core_storage
