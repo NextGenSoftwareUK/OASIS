@@ -8087,7 +8087,7 @@ const limits = () => ({
                     routing_proof = provider_proof['visibleRouting']
                     validate_sandbox_routing(routing_proof, ['MongoDBOASIS', *proof['replicaProviders']], True)
                     expected_public['visibleRouting'] = routing_proof
-                if provider in ('ConnextOASIS', 'BlockscoutOASIS'):
+                if provider in ('ConnextOASIS', 'BlockscoutOASIS', 'StellarOASIS'):
                     expected_public['exactNativeReplicaPayloads'] = 2
                 assert provider_proof == expected_public
                 ids.extend(copies)
