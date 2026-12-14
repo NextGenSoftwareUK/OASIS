@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Bound real WEB6 Ask prompts for explicitly selected cross-provider ID lookups | Track 9 WEB4 sandbox | local: Sandy (GPT) | work/sandy-track9-focused-ask | 2026-12-14T00:55:24.258Z | IN PROGRESS. Qualify real inference and exact browser results for a dedicated bounded federated ID scope using the existing backend parser and CQL admission. Sandy (GPT) |
 | Qualify anonymous Ankr Celo finalized blocks in the WEB4 CQL sandbox | Track 9 WEB4 sandbox | local: Sandy (GPT) | work/sandy-track9-ankr-celo | 2026-12-14T00:49:29.503Z | IN PROGRESS. Reuse the merged first-party public Celo adapter for the shipping API, browser, original-owner private pairing and exact replica checks. Sandy (GPT) |
 | Verify native PostgreSQL and Elasticsearch federation in the WEB4 browser | Track 9 WEB4 sandbox | local: Sandy (GPT) | work/sandy-track9-postgres-search-federation | 2026-12-14T00:47:13.534Z | IN PROGRESS. Seed a shared logical GUID in two distinct owned engines and require exact native copies in browser SQL and typed CQL. Sandy (GPT) |
 | Verify native keyed SQL in the WEB4 provider browser demos | Track 9 WEB4 sandbox | local: Sandy (GPT) | work/sandy-track9-native-browser-sql | 2026-12-14T00:41:54.455Z | IN PROGRESS. Require SQL entered in the browser to return the expected original native provider records and exact key subset. Sandy (GPT) |
