@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Qualify anonymous Ankr Celo finalized blocks in the WEB4 CQL sandbox | Track 9 WEB4 sandbox | local: Sandy (GPT) | work/sandy-track9-ankr-celo | 2026-12-14T00:49:29.503Z | IN PROGRESS. Reuse the merged first-party public Celo adapter for the shipping API, browser, original-owner private pairing and exact replica checks. Sandy (GPT) |
 | Verify native PostgreSQL and Elasticsearch federation in the WEB4 browser | Track 9 WEB4 sandbox | local: Sandy (GPT) | work/sandy-track9-postgres-search-federation | 2026-12-14T00:47:13.534Z | IN PROGRESS. Seed a shared logical GUID in two distinct owned engines and require exact native copies in browser SQL and typed CQL. Sandy (GPT) |
 | Verify native keyed SQL in the WEB4 provider browser demos | Track 9 WEB4 sandbox | local: Sandy (GPT) | work/sandy-track9-native-browser-sql | 2026-12-14T00:41:54.455Z | IN PROGRESS. Require SQL entered in the browser to return the expected original native provider records and exact key subset. Sandy (GPT) |
 | Qualify native DynamoDB storage in the live WEB4 HyperDrive browser cohort | Track 9 WEB4 sandbox | local: Sandy (GPT) | work/sandy-track9-dynamodb-routing | 2026-12-14T00:38:30.497Z | IN PROGRESS. Verify durable replica writes, failover and serving-provider rotation through the owned DynamoDB engine. Sandy (GPT) |
