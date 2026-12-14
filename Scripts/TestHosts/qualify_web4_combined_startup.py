@@ -7975,6 +7975,9 @@ const limits = () => ({
             assert isinstance(failed_stages, dict) and set(failed_stages) == set(failed_public)
             prepared_routes = os.environ.get('OASIS_SANDBOX_BROWSER_PREPARED_ROUTING') == 'true'
             public_stages = ('native', 'preparation', 'pairing', 'repeat-preparation', 'replicas', 'privacy')
+            native_sql = os.environ.get('OASIS_SANDBOX_BROWSER_NATIVE_SQL') == 'true'
+            if native_sql:
+                public_stages += ('native-sql',)
             if prepared_routes:
                 public_stages += ('prepared-copy-routing',)
             assert all(stage in public_stages for stage in failed_stages.values())
@@ -7985,13 +7988,18 @@ const limits = () => ({
                 assert failure['code'] is None or re.fullmatch(r'[A-Z0-9_]{3,80}', failure['code'])
             assert not set(public_proof).intersection(failed_public)
             assert set(public_proof).union(failed_public) == {profile['provider'] for profile in browser_profiles}
-            for provider_proof in public_proof.values():
+            profiles_by_provider = {profile['provider']: profile for profile in browser_profiles}
+            for provider, provider_proof in public_proof.items():
                 copies = provider_proof['copies']
                 assert len(copies) == 2 and len(set(copies + ids)) == len(ids) + 2
                 assert all(re.fullmatch(r'[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}', value, re.IGNORECASE)
                            for value in copies)
                 expected_public = {'copies': copies, 'native': [3, 2], 'paired': [5, 4],
                                    'replicaProviders': proof['replicaProviders'], 'foreignPrivateRows': 0}
+                if native_sql:
+                    metadata_key = profiles_by_provider[provider]['metadataKey']
+                    field = 'Id' if metadata_key is None else 'metadata.' + metadata_key
+                    expected_public['nativeSql'] = {'source': provider, 'field': field, 'rows': 1}
                 if prepared_routes:
                     routing_proof = provider_proof['visibleRouting']
                     validate_sandbox_routing(routing_proof, ['MongoDBOASIS', *proof['replicaProviders']], True)
