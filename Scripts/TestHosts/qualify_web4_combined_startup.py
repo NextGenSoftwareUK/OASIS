@@ -1326,6 +1326,23 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
                            CQL_NATS_PUBLIC_SOURCE_PASSWORD=secrets.token_urlsafe(32),
                            CQL_NATS_PUBLIC_SOURCE_JSON=descriptor,
                            OASIS_SANDBOX_NATS_BOOTSTRAP_JSON=bootstrap)
+    if 'OrionProtocolOASIS' in requested:
+        events = [
+            {'transactionHash': '0xa51fad3a95a6b1e2054e76d7ffb7e00be95afde4d212966dab64653aa508599b',
+             'blockHash': '0x0b12c8ef990702d986fbee23380d6df337110223c908a82fcb64e525578eb51f',
+             'blockNumber': 15500684, 'logIndex': 65},
+            {'transactionHash': '0x5defa3704b8ee53b1cab33d0721ad14c2160da6a308f2fcc709dcfcc2f83b80e',
+             'blockHash': '0xba65a75d0797079fa28beb4ed97e6cdfe0f93fe4c1eb7c2a304cb7d308e7d6f6',
+             'blockNumber': 15503530, 'logIndex': 690},
+            {'transactionHash': '0x5052282f46f1110912ab71d56e7d66013d2caa53c8420379687e52c1bc123576',
+             'blockHash': '0xd24425742e284a21097b486da4914f4fc78982197ea9d518c35c8a70820fe409',
+             'blockNumber': 19178692, 'logIndex': 157},
+        ]
+        keys = [str(UUID(bytes=sha256(('orion-ethereum-trades:' + event['transactionHash'] + ':' +
+                                      str(event['logIndex'])).encode('ascii')).digest()[:16])) for event in events]
+        environment['CQL_ORION_SETTLEMENTS_JSON'] = json.dumps(
+            {'sourceOwner': str(uuid4()), 'events': events}, separators=(',', ':'))
+        catalogues.append(('OrionProtocolOASIS', None, None, keys, 30000, {}))
     if zksync_os_seed is not None:
         provider = 'ZkSyncSSOOASIS'
         if provider not in requested:

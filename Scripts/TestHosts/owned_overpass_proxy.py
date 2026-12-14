@@ -48,6 +48,7 @@ class OwnedOverpassProxy:
             'ENSOASIS': ('ethereum-rpc.publicnode.com:443',),
             'ChainLinkOASIS': ('eth.drpc.org:443',),
             'BlockscoutOASIS': ('eth.blockscout.com:443',),
+            'OrionProtocolOASIS': ('eth.blockscout.com:443', 'ethereum-rpc.publicnode.com:443'),
             'ThreeFoldOASIS': ('gridproxy.grid.tf:443',),
             'NostrOASIS': ('relay.damus.io:443',),
             'ChainflipOASIS': ('chainflip-swap.chainflip.io:443',),
