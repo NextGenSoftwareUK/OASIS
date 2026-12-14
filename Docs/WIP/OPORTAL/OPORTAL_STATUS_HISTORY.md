@@ -1,5 +1,9 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 2026-12-13 — Five hosted companion links verified
+
+All four deployed companion clients signed in to dev WEB4 and displayed the same numeric Karma balance. The five exact links opened their intended apps from shipping OPORTAL dev. Breadth is **2354/2369** and the roadmap is **19/24**. [Hosted companion evidence](Evidence/OPORTAL_COMPANION_DEPLOYMENT_SCOPE_2026-12-06.md)
+
 ## 2026-12-13 — Fixed portal preview build inputs and identified Founder Redis authentication failure
 
 OPORTAL dev `4c282dd` keeps the endpoint-drift script and its allowlist in Vercel’s build input. A clean checkout filtered by the updated ignore rules passed installation and the full build. Vercel blocked automatic deployment because it could not match the commit author email to a GitHub account. A manual Preview redeploy is awaiting Vercel identity verification. [Deployment](https://vercel.com/oasis-team/oportal/HDEyBhDKadHAXXwE245dvnQkEsxp)
