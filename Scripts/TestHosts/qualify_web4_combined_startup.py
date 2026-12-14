@@ -7802,7 +7802,7 @@ def main():
                                 raise RuntimeError('Native Litestream requires SQLite WAL mode.')
                         litestream_database.chmod(0o666)
                         routing_storage = {routed_store: {'DatabasePath': '/run/oasis-litestream/source.db'}}
-                    elif routed_store == 'DynamoDBOASIS':
+                    elif routed_store in ('DynamoDBOASIS', 'AWSOASIS'):
                         routing_storage = {routed_store: seed_owned_dynamodb(
                             docker, network, marker, created, routing_writer=True)}
                     else:
@@ -8204,7 +8204,7 @@ const limits = () => ({
                     expected_core['sqlFederation'] = {'providers': providers, 'exactCopies': 3, 'foreignRows': 0}
                 if visible_routing:
                     routing_proof = core_storage['visibleRouting']
-                    if litestream_work is not None or firebase_seed is not None:
+                    if litestream_work is not None or firebase_seed is not None or 'AWSOASIS' in (routing_storage or {}):
                         native_record = routing_proof.pop('nativeRoutingRow')
                     validate_sandbox_routing(routing_proof, providers + list(routing_storage or {}), True)
                     expected_core['visibleRouting'] = routing_proof
@@ -8278,6 +8278,10 @@ const limits = () => ({
                     litestream_work, native_record, cohort['ownerAvatarId'])
             if firebase_seed is not None:
                 proof['firebaseNative'] = verify_owned_firebase_row(firebase_seed, native_record, cohort['ownerAvatarId'])
+            if 'AWSOASIS' in (routing_storage or {}):
+                if set(native_record) != {'id', 'name'} or str(UUID(native_record['id'])) != native_record['id']:
+                    raise RuntimeError('AWSOASIS requires the exact browser-native row receipt.')
+                proof['legacyAwsNative'] = {'source': 'AWSOASIS', 'exactNativeRow': True, 'foreignPrivateRows': 0}
             proof['sqliteReadinessRetries'] = sqlite_readiness_retries
             if core_storage is not None:
                 proof['coreStorage'] = core_storage

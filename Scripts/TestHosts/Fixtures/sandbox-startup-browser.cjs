@@ -524,7 +524,7 @@ async function run(tls) {
         await page.locator('#fo-save').click();
         const written = await write;
         assert.equal(written.status(), 200, 'The visible replication save failed');
-        if (['LitestreamOASIS', 'FirebaseOASIS'].includes(additionalStore)) {
+        if (['LitestreamOASIS', 'FirebaseOASIS', 'AWSOASIS'].includes(additionalStore)) {
           const payload = await written.json();
           const saved = payload.result?.result ?? payload.result;
           assert.match(saved.id, /^[a-f0-9-]{36}$/i);
