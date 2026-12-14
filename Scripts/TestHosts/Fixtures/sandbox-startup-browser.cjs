@@ -514,6 +514,8 @@ async function run(tls) {
       'ActivityPubOASIS', 'SolanaOASIS', 'CosmosBlockChainOASIS', 'PolkadotOASIS', 'NEAROASIS',
       'AzureStorageOASIS', 'OracleObjectStorageOASIS', 'AWSS3OASIS', 'CloudinaryOASIS',
       'TimescaleDBOASIS', 'ClickHouseOASIS', 'InfluxDBOASIS', 'DruidOASIS',
+      'HashgraphOASIS', 'EOSIOOASIS', 'TONOASIS', 'EthereumOASIS', 'BaseOASIS',
+      'AvalancheOASIS', 'PolygonOASIS', 'ArbitrumOASIS',
     ]);
     if (process.env.OASIS_SANDBOX_BROWSER_ASK === 'true' && !coreStores &&
         process.env.OASIS_SANDBOX_BROWSER_NATIVE_GUID_FEDERATION !== 'true') {
