@@ -470,6 +470,306 @@ public sealed class STARNETManagerOwnershipTests
         dna.PackageSHA256.Should().BeNullOrEmpty();
     }
 
+    // ---- lifecycle calls change the stored record, never the copy they are given --------------------------------------
+
+    [Theory]
+    [InlineData("activate", false)]
+    [InlineData("activate", true)]
+    [InlineData("deactivate", false)]
+    [InlineData("deactivate", true)]
+    [InlineData("unpublish", false)]
+    [InlineData("unpublish", true)]
+    [InlineData("republish", false)]
+    [InlineData("republish", true)]
+    public async Task ALifecycleCallSavesOnlyItsOwnChangeToTheStoredRecord(string call, bool sync)
+    {
+        using var world = new World();
+        var victim = world.SeedOrdinaryHolon(AvatarA, "A private note");
+        var mine = world.SeedStarHolon(AvatarB, "B holon", published: true);
+        var before = world.Snapshot(victim.Id);
+        var copy = BodyOf(mine, h =>
+        {
+            h.Name = "renamed by the copy";
+            h.Children = new List<IHolon> { new Holon { Id = victim.Id, Name = "overwritten by B" } };
+            h.STARNETDNA.CreatedByAvatarId = AvatarA;
+            h.STARNETDNA.Downloads = 9999;
+        });
+        var manager = world.ManagerFor(AvatarB);
+
+        var result = (call, sync) switch
+        {
+            ("activate", false) => await manager.ActivateAsync(AvatarB, copy),
+            ("activate", true) => manager.Activate(AvatarB, copy),
+            ("deactivate", false) => await manager.DeactivateAsync(AvatarB, copy),
+            ("deactivate", true) => manager.Deactivate(AvatarB, copy),
+            ("unpublish", false) => await manager.UnpublishAsync(AvatarB, copy),
+            ("unpublish", true) => manager.Unpublish(AvatarB, copy),
+            ("republish", false) => await manager.RepublishAsync(AvatarB, copy),
+            _ => manager.Republish(AvatarB, copy),
+        };
+
+        result.IsError.Should().BeFalse(result.Message);
+        world.Snapshot(victim.Id).Should().Be(before);
+        var stored = (STARHolon)world.Load(mine.Id);
+        stored.Name.Should().Be("B holon");
+        stored.STARNETDNA.CreatedByAvatarId.Should().Be(AvatarB);
+        stored.STARNETDNA.Downloads.Should().Be(0);
+        stored.MetaData["Active"].ToString().Should().Be(call is "deactivate" or "unpublish" ? "0" : "1");
+    }
+
+    [Fact]
+    public async Task ALifecycleCallOnAnotherAvatarsRecordIsRefused()
+    {
+        using var world = new World();
+        var theirs = world.SeedStarHolon(AvatarA, "A holon", published: true);
+        var before = world.Snapshot(theirs.Id);
+
+        var result = await world.ManagerFor(AvatarB).DeactivateAsync(AvatarB, BodyOf(theirs, _ => { }));
+
+        result.IsError.Should().BeTrue();
+        world.Snapshot(theirs.Id).Should().Be(before);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ALifecycleCallByDnaFindsTheRecordItNames(bool sync)
+    {
+        using var world = new World();
+        var mine = world.SeedStarHolon(AvatarB, "B holon", published: true);
+        var dna = (STARNETDNA)mine.STARNETDNA;
+        var manager = world.ManagerFor(AvatarB);
+
+        var result = sync ? manager.Deactivate(AvatarB, dna) : await manager.DeactivateAsync(AvatarB, dna);
+
+        result.IsError.Should().BeFalse(result.Message);
+        world.Load(mine.Id).MetaData["Active"].ToString().Should().Be("0");
+    }
+
+    // ---- the MetaData key a record reads its STARNETDNA from ---------------------------------------------------------
+
+    private static STARNETDNA StoredDnaOf(World world, Guid id, string key = "STARHolonDNAJSON")
+    {
+        // What a provider keeps and loads: the DNA as JSON in the record's own MetaData key.
+        var meta = Newtonsoft.Json.Linq.JObject.Parse(world.Snapshot(id))["MetaData"]!;
+        return JsonConvert.DeserializeObject<STARNETDNA>(meta[key]!.ToString())!;
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task UpdateIgnoresADnaSentInTheRecordsOwnDnaKey(bool sync)
+    {
+        using var world = new World();
+        var mine = world.SeedStarHolon(AvatarB, "B holon");
+        var spoofed = new STARNETDNA { Id = mine.Id, Name = "B holon", CreatedByAvatarId = AvatarA, PublishedOnSTARNET = true, PublishedOn = DateTime.UtcNow, Downloads = 5000, VersionSequence = 1 };
+        var body = BodyOf(mine, h => { h.Name = "renamed"; h.MetaData["STARHolonDNAJSON"] = JsonConvert.SerializeObject(spoofed); });
+        var manager = world.ManagerFor(AvatarB);
+
+        var result = sync ? manager.Update(AvatarB, body) : await manager.UpdateAsync(AvatarB, body);
+
+        result.IsError.Should().BeFalse(result.Message);
+        var dna = StoredDnaOf(world, mine.Id);
+        dna.CreatedByAvatarId.Should().Be(AvatarB);
+        dna.PublishedOnSTARNET.Should().BeFalse();
+        dna.Downloads.Should().Be(0);
+        dna.Name.Should().Be("renamed");
+    }
+
+    // ---- create keeps the system's MetaData ---------------------------------------------------------------------------
+
+    [Fact]
+    public async Task CreateDropsTheSystemMetaDataKeysOfTheBody()
+    {
+        using var world = new World();
+        var body = new STARHolon { Name = "mine" };
+        body.MetaData["IsClone"] = true;
+        body.MetaData["OriginalHolonId"] = Guid.NewGuid().ToString();
+        body.MetaData["ClonedByAvatarId"] = AvatarA.ToString();
+        body.MetaData["LatestVersion"] = "99";
+        body.MetaData["Colour"] = "blue";
+        var options = new NextGenSoftware.OASIS.API.ONODE.Core.Objects.STARNETCreateOptions<STARHolon, STARNETDNA> { STARNETHolon = body, CheckIfSourcePathExists = false };
+
+        var result = await world.ManagerFor(AvatarB).CreateAsync(AvatarB, "mine", "", STARHolonType.DataObject, string.Empty, options);
+
+        result.IsError.Should().BeFalse(result.Message);
+        var stored = world.Load(result.Result.Id);
+        stored.MetaData.Keys.Should().NotContain(new[] { "IsClone", "OriginalHolonId", "ClonedByAvatarId", "LatestVersion" });
+        stored.MetaData["Colour"].ToString().Should().Be("blue");
+    }
+
+    [Fact]
+    public void SynchronousCreateKeepsTheSystemMetaDataOverTheSuppliedDependency()
+    {
+        using var world = new World();
+        var dependency = new Dictionary<string, object>
+        {
+            ["CreatedByAvatarId"] = AvatarA.ToString(), ["Active"] = "0", ["VersionSequence"] = 99, ["STARNETHolonId"] = Guid.NewGuid().ToString(),
+            ["PackageHolonId"] = Guid.NewGuid().ToString(), ["PackageHolonProviderType"] = "MongoDBOASIS", ["Colour"] = "blue"
+        };
+
+        var result = world.ManagerFor(AvatarB).Create(AvatarB, "mine", "", STARHolonType.DataObject, string.Empty, dependency, checkIfSourcePathExists: false);
+
+        result.IsError.Should().BeFalse(result.Message);
+        var stored = world.Load(result.Result.Id);
+        stored.MetaData["CreatedByAvatarId"].ToString().Should().Be(AvatarB.ToString());
+        stored.MetaData["Active"].ToString().Should().Be("1");
+        stored.MetaData["VersionSequence"].ToString().Should().Be("1");
+        stored.MetaData["STARNETHolonId"].ToString().Should().Be(result.Result.Id.ToString());
+        stored.MetaData["Colour"].ToString().Should().Be("blue");
+        var dna = StoredDnaOf(world, result.Result.Id);
+        dna.MetaData.Should().NotContainKeys("PackageHolonId", "PackageHolonProviderType");
+    }
+
+    // Loading a record sets each property a MetaData key names, so a key naming a property the caller cannot change must not be stored.
+    private static readonly string[] PropertyNamingKeys = { "Id", "ParentHolonId", "IsDeleted", "DeletedByAvatarId", "ModifiedByAvatarId", "Status" };
+
+    private static void AddPropertyNamingKeys(IHolon holon)
+    {
+        holon.MetaData["Id"] = AvatarA.ToString();
+        holon.MetaData["ParentHolonId"] = AvatarA.ToString();
+        holon.MetaData["IsDeleted"] = "true";
+        holon.MetaData["DeletedByAvatarId"] = AvatarA.ToString();
+        holon.MetaData["PublishedSTARNETHolon"] = "e30=";
+        holon.MetaData["ModifiedByAvatarId"] = AvatarA.ToString();
+        holon.MetaData["Status"] = "Inactive";
+        holon.MetaData["Colour"] = "blue";
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task UpdateDoesNotStoreMetaDataKeysThatNameProtectedProperties(bool sync)
+    {
+        using var world = new World();
+        var mine = world.SeedStarHolon(AvatarB, "B holon");
+        var body = BodyOf(mine, AddPropertyNamingKeys);
+        var manager = world.ManagerFor(AvatarB);
+
+        var result = sync ? manager.Update(AvatarB, body) : await manager.UpdateAsync(AvatarB, body);
+
+        result.IsError.Should().BeFalse(result.Message);
+        var stored = world.Load(mine.Id);
+        stored.MetaData.Keys.Should().NotContain(PropertyNamingKeys);
+        // The save itself writes the published package key from the record's own property.
+        (stored.MetaData.TryGetValue("PublishedSTARNETHolon", out var package) ? package?.ToString() : null).Should().NotBe("e30=");
+        stored.MetaData["Colour"].ToString().Should().Be("blue");
+    }
+
+    [Fact]
+    public async Task CreateDoesNotStoreMetaDataKeysThatNameProtectedProperties()
+    {
+        using var world = new World();
+        var body = new STARHolon { Name = "mine" };
+        AddPropertyNamingKeys(body);
+        var options = new NextGenSoftware.OASIS.API.ONODE.Core.Objects.STARNETCreateOptions<STARHolon, STARNETDNA> { STARNETHolon = body, CheckIfSourcePathExists = false };
+
+        var result = await world.ManagerFor(AvatarB).CreateAsync(AvatarB, "mine", "", STARHolonType.DataObject, string.Empty, options);
+
+        result.IsError.Should().BeFalse(result.Message);
+        var stored = world.Load(result.Result.Id);
+        stored.MetaData.Keys.Should().NotContain(PropertyNamingKeys);
+        // The save itself writes the published package key from the record's own property.
+        (stored.MetaData.TryGetValue("PublishedSTARNETHolon", out var package) ? package?.ToString() : null).Should().NotBe("e30=");
+        stored.MetaData["Colour"].ToString().Should().Be("blue");
+    }
+
+    // ---- edit takes only the editable DNA fields ------------------------------------------------------------------
+
+    private static STARNETDNA SpoofedEdit(Guid id) => new()
+    {
+        Id = id, Name = "renamed", Description = "edited", CreatedByAvatarId = AvatarA, PublishedOnSTARNET = true, PublishedOn = DateTime.UtcNow,
+        Downloads = 5000, Installs = 5000, Version = "9.9.9", VersionSequence = 9, PackageSHA256 = new string('e', 64),
+        MetaData = new Dictionary<string, object> { ["PackageHolonId"] = Guid.NewGuid().ToString(), ["PackageHolonProviderType"] = "MongoDBOASIS", ["Colour"] = "blue" }
+    };
+
+    private static STARHolon StoredVersion(World world, Guid owner, Guid STARNETHolonId, string version, int sequence, char hash)
+    {
+        var holon = world.SeedStarHolon(owner, "versioned");
+        holon.MetaData["STARNETHolonId"] = STARNETHolonId.ToString();
+        holon.MetaData["VersionSequence"] = sequence;
+        holon.MetaData["Active"] = "1";
+        holon.STARNETDNA = new STARNETDNA { Id = STARNETHolonId, Name = "versioned", CreatedByAvatarId = owner, Version = version, VersionSequence = sequence, PackageSHA256 = new string(hash, 64) };
+        world.Replace(holon);
+        return holon;
+    }
+
+    [Fact]
+    public async Task EditByIdChangesOnlyTheEditableDnaFields()
+    {
+        using var world = new World();
+        var mine = world.SeedStarHolon(AvatarB, "B holon");
+        var before = StoredDnaOf(world, mine.Id);
+
+        var result = await world.ManagerFor(AvatarB).EditAsync(mine.Id, SpoofedEdit(Guid.NewGuid()), AvatarB);
+
+        result.IsError.Should().BeFalse(result.Message);
+        result.Result.Should().NotBeNull();
+        var dna = StoredDnaOf(world, mine.Id);
+        dna.Id.Should().Be(mine.Id);
+        dna.Name.Should().Be("renamed");
+        dna.Description.Should().Be("edited");
+        dna.CreatedByAvatarId.Should().Be(AvatarB);
+        dna.PublishedOnSTARNET.Should().BeFalse();
+        dna.Downloads.Should().Be(0);
+        dna.Installs.Should().Be(0);
+        dna.Version.Should().Be(before.Version);
+        dna.VersionSequence.Should().Be(before.VersionSequence);
+        dna.PackageSHA256.Should().Be(before.PackageSHA256);
+        dna.MetaData.Should().ContainKey("Colour").And.NotContainKeys("PackageHolonId", "PackageHolonProviderType");
+        world.Load(mine.Id).Name.Should().Be("renamed");
+    }
+
+    [Fact]
+    public async Task EditWithTheCallersCopySavesTheStoredRecordOnly()
+    {
+        using var world = new World();
+        var victim = world.SeedOrdinaryHolon(AvatarA, "A's holon");
+        var mine = world.SeedStarHolon(AvatarB, "B holon");
+        var before = world.Snapshot(victim.Id);
+        var body = BodyOf(mine, h => h.Children = new List<IHolon> { new Holon { Id = victim.Id, Name = "overwritten by B" } });
+
+        var result = await world.ManagerFor(AvatarB).EditAsync(AvatarB, body, SpoofedEdit(mine.Id));
+
+        result.IsError.Should().BeFalse(result.Message);
+        world.Snapshot(victim.Id).Should().Be(before);
+        StoredDnaOf(world, mine.Id).CreatedByAvatarId.Should().Be(AvatarB);
+    }
+
+    [Fact]
+    public async Task EditOfAnotherAvatarsRecordIsRefused()
+    {
+        using var world = new World();
+        var theirs = world.SeedStarHolon(AvatarA, "A holon");
+        var before = world.Snapshot(theirs.Id);
+
+        var result = await world.ManagerFor(AvatarB).EditAsync(AvatarB, BodyOf(theirs, _ => { }), SpoofedEdit(theirs.Id));
+
+        result.IsError.Should().BeTrue();
+        world.Snapshot(theirs.Id).Should().Be(before);
+    }
+
+    [Fact]
+    public async Task EditKeepsEachVersionsOwnDna()
+    {
+        using var world = new World();
+        Guid STARNETHolonId = Guid.NewGuid();
+        var first = StoredVersion(world, AvatarB, STARNETHolonId, "1.0.0", 1, 'a');
+        var second = StoredVersion(world, AvatarB, STARNETHolonId, "2.0.0", 2, 'b');
+        var edit = SpoofedEdit(STARNETHolonId);
+        edit.Version = "2.0.0";
+
+        var result = await world.ManagerFor(AvatarB).EditAsync(AvatarB, world.Load(second.Id) as STARHolon, edit);
+
+        result.IsError.Should().BeFalse(result.Message);
+        var firstDna = StoredDnaOf(world, first.Id);
+        firstDna.Name.Should().Be("renamed");
+        firstDna.Version.Should().Be("1.0.0");
+        firstDna.VersionSequence.Should().Be(1);
+        firstDna.PackageSHA256.Should().Be(new string('a', 64));
+        StoredDnaOf(world, second.Id).PackageSHA256.Should().Be(new string('b', 64));
+    }
+
     // ---- throwaway in-memory world ------------------------------------------------------------------------------
 
     private sealed class World : IDisposable
@@ -539,6 +839,7 @@ public sealed class STARNETManagerOwnershipTests
         public STARHolonManager ManagerFor(Guid avatarId) => new(_provider.Object, avatarId, new STARDNA(), Dna);
 
         public bool Contains(Guid id) => _store.ContainsKey(id);
+        public void Replace(IHolon holon) => Put(holon);
         public string Snapshot(Guid id) => _store[id].Json;
         public Holon Load(Guid id) => (Holon)JsonConvert.DeserializeObject(_store[id].Json, _store[id].Type, Json)!;
 
@@ -607,7 +908,8 @@ public sealed class STARNETManagerOwnershipTests
             return Seed(installed);
         }
 
-        private T Seed<T>(T holon) where T : IHolon { Put(holon); return holon; }
+        // A seeded record is one a provider has already stored: version 1 and no longer new.
+        private T Seed<T>(T holon) where T : IHolon { holon.Version = 1; holon.VersionId = Guid.NewGuid(); holon.IsNewHolon = false; Put(holon); return holon; }
 
         public void Dispose() { }
     }
