@@ -229,6 +229,7 @@ async function run(tls) {
     }
     async function preparePublicCopies(owner, profile, markStage) {
       const { page } = owner;
+      await page.locator('[data-tab="cql"]').click();
       markStage('native');
       assertPublicKeys(await publicRows(owner, profile, 'records', false), profile, 3);
       assertPublicKeys(await publicRows(owner, profile, 'subset', false), profile, 2);
