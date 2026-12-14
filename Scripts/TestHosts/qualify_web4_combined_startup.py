@@ -8097,7 +8097,8 @@ const limits = () => ({
                     validate_sandbox_routing(routing_proof, ['MongoDBOASIS', *proof['replicaProviders']], True)
                     expected_public['visibleRouting'] = routing_proof
                 if provider == 'FilecoinOASIS':
-                    expected_public['finalizedFilecoin'] = {'nativeRows': 3, 'replicaPayloads': 2}
+                    expected_public['finalizedFilecoin'] = {'nativeRows': 3, 'replicaPayloads': 2,
+                                                           'ownerPrivate': True}
                 assert provider_proof == expected_public
                 ids.extend(copies)
             if urbit_source is not None:
