@@ -112,6 +112,7 @@ public sealed class CqlTextCompiler
             if (!body.TryGetProperty("providers", out var list) ||
                 !list.EnumerateArray().Select(item => item.GetString()).ToHashSet(StringComparer.Ordinal).SetEquals(providers) ||
                 !body.TryGetProperty("scope", out var scope) || scope.GetString() != "Named" ||
+                !body.TryGetProperty("identityMode", out var mode) || mode.GetString() != "PreserveCopies" ||
                 !body.TryGetProperty("source", out body)) return false;
         }
         else if (query.Path != "data/query-cql" || providers.Length != 1 ||
