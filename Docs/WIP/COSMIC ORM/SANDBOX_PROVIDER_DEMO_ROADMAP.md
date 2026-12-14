@@ -234,6 +234,11 @@ Verified typed CQL covers **190/226** providers in the historical roster, browse
 
 [Real WEB6 Ask browser CI 49192584865](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192584865) drafted a focused GUID query across the native LocalFile and Reservoir sources and returned both exact original records. The warm-up used 136 canonical prompt tokens with the same pinned WEB6/Ollama configuration as the core-store proof. Sandy (GPT)
 
+
+### SQL Server private browser continuation
+
+The [integrated Web4Site candidate](https://github.com/NextGenSoftwareUK/Web4Site/commit/29f6a85ebda1d37378db34e0f2f9c1b886ac1a69) is ready for browser verification once the fixture is compliant. The existing runner also provisions a hardcoded SQL Server routing database, in addition to the MongoDB avatar, subscription accounting and outbox databases. Its billing probes inspect MongoDB collections directly. Use the approved DNA configuration and public manager-backed APIs for setup and assertions before dispatching this journey. Preserve the four-store exact-ID check and original-owner and second-session checks. Sandy (GPT)
+
 ## Remaining 30 Track 9 provider qualifications
 
 The published historical scope is **196/226 verified**. These 30 entries have named prerequisites. New provider credit requires the exact owned CI evidence recorded in the Sandy ledger. Sandy (GPT)
