@@ -472,7 +472,7 @@ async function run(tls) {
       return warm.usage.prompt_tokens;
     }
 
-    async function verifyOwnedStorageQueries(owner, provider, id) {
+    async function verifyOwnedStorageQueries(owner, visitor, provider, id) {
       assert.ok(['FirebaseOASIS', 'LitestreamOASIS', 'RavenDBOASIS', 'AzureCosmosDBOASIS', 'AWSOASIS', 'SupabaseOASIS'].includes(provider));
       const name = 'Owned ' + provider.replace(/OASIS$/, '') + ' teaching record';
       const written = await owner.page.evaluate(async ({ id, name, provider }) => {
@@ -501,13 +501,23 @@ async function run(tls) {
       assert.ok(exposed?.available, 'The owned storage adapter must be available after the native write');
       assert.ok(exposed.examples?.some(example => example.id === 'public-records'
         && example.text && example.request?.filters?.[0]?.value === id));
-      await page.locator('#cql-provider').selectOption(provider);
-      await page.locator('#cql-request').fill(JSON.stringify({
-        provider, orderBy: 'None', take: 1, includeMetadata: true,
-        filters: [{ field: 'Id', scalar: 'Guid', operator: 'Equal', value: id }]
-      }));
-      exact(await queryRows(page, '/api/data/query-cql'));
-      const sql = await readNativeKeySql(owner, { provider, metadataKey: null, keys: [id] });
+      async function typed({ page: browser }) {
+        await browser.locator('[data-tab="cql"]').click();
+        await browser.locator('#cql-provider').selectOption(provider);
+        await browser.locator('#cql-request').fill(JSON.stringify({
+          provider, orderBy: 'None', take: 1, includeMetadata: true,
+          filters: [{ field: 'Id', scalar: 'Guid', operator: 'Equal', value: id }]
+        }));
+        const rows = await queryRows(browser, '/api/data/query-cql');
+        exact(rows);
+        return rows.length;
+      }
+      assert.notEqual(owner.avatarId, visitor.avatarId);
+      const keyProfile = { provider, metadataKey: null, keys: [id] };
+      const typedRows = await typed(owner);
+      const sql = await readNativeKeySql(owner, keyProfile);
+      const visitorTypedRows = await typed(visitor);
+      const visitorSql = await readNativeKeySql(visitor, keyProfile);
       const warmPromptTokens = await warmOwnedAsk(page, [provider], true);
       await page.locator('[data-tab="ask"]').click();
       await page.locator('#ask-example-provider').selectOption(provider);
@@ -525,7 +535,8 @@ async function run(tls) {
       exact(await queryRows(page, '/api/data/query-cql'));
       const web6Digest = process.env.OASIS_SANDBOX_ASK_WEB6_DIGEST;
       assert.match(web6Digest, /^sha256:[a-f0-9]{64}$/);
-      return { source: provider, recordId: id, typedRows: 1, sqlRows: sql.rows, askRows: 1, web6Digest, warmPromptTokens };
+      return { source: provider, recordId: id, typedRows, sqlRows: sql.rows, askRows: 1,
+        visitorTypedRows, visitorSqlRows: visitorSql.rows, web6Digest, warmPromptTokens };
     }
 
     async function readSqlFederation({ page }, record, providers = allProviders) {
@@ -795,7 +806,7 @@ async function run(tls) {
             ...(sqlFederation ? { sqlFederation } : {}),
             ...(ordinarySqlServerFederation ? { ordinarySqlServerFederation } : {}) };
           if (visibleRouting) coreStorage.visibleRouting = await verifyVisibleRouting(owner, visitor);
-          if (storageQueryId) coreStorage.nativeStorageQueries = await verifyOwnedStorageQueries(owner, additionalStore, storageQueryId);
+          if (storageQueryId) coreStorage.nativeStorageQueries = await verifyOwnedStorageQueries(owner, visitor, additionalStore, storageQueryId);
         }
         if (process.env.OASIS_SANDBOX_BROWSER_NATIVE_GUID_FEDERATION === 'true') nativeGuidFederation = await verifyNativeGuidFederation(owner);
         for (const profile of publicProfiles) {

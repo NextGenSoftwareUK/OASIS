@@ -8543,7 +8543,8 @@ const limits = () => ({
                     assert type(warm_tokens) is int and warm_tokens > 0
                     expected_core['nativeStorageQueries'] = {
                         'source': routed_store, 'recordId': storage_query_id, 'typedRows': 1,
-                        'sqlRows': 1, 'askRows': 1, 'warmPromptTokens': warm_tokens,
+                        'sqlRows': 1, 'askRows': 1, 'visitorTypedRows': 1, 'visitorSqlRows': 1,
+                        'warmPromptTokens': warm_tokens,
                         'web6Digest': os.environ['OASIS_SANDBOX_ASK_WEB6_DIGEST']}
                 assert core_storage == expected_core
             else:
