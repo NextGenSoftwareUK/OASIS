@@ -226,7 +226,7 @@ Development `417d86e11e` integrated the verified routing and query changes and R
 
 [Owned SQL Server browser CI 49183949973](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183949973) verified real replica writes to SQL Server, MongoDB, Neo4j and SQLite, failover with each store offline in turn, and one round-robin read served by each store. The four-store test used WEB4 `30f3da0130` and Web4Site `eb113a1038`. The host still supplies the cohort and explicit tariffs for its configured stores. Sandy (GPT)
 
-The expanded browser routing evidence covers **124 provider identities**. Verified routing covers **119/226** providers in the historical roster plus 5 additional identities. Six providers were used as native writable targets and 118 provided original-owner snapshots. Historical end-to-end qualification remains **195/226**. Sandy (GPT)
+The expanded browser routing evidence covers **127 provider identities**. Verified routing covers **122/226** providers in the historical roster plus 5 additional identities. Six providers were used as native writable targets and 121 provided original-owner snapshots. Historical end-to-end qualification remains **195/226**. Sandy (GPT)
 
 Verified typed CQL covers **189/226** providers in the historical roster, browser SQL **51/226**, and real WEB6 Ask **7/226**. The per-provider receipt names the exact browser scenario and predicate. Sandy (GPT)
 
