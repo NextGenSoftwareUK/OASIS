@@ -8,16 +8,20 @@ the submodule commits it pins (`.csproj` files; archived, sample and template pr
 
 | Kind | Done/total |
 |---|---|
-| Unit test project | 216/309 |
-| Integration test project | 188/309 |
+| Unit test project | 217/309 |
+| Integration test project | 189/309 |
 | Test harness project | 194/309 |
-| All three | 174/309 |
+| All three | 175/309 |
 | Line coverage measured | 0/309 (coverlet report not set up yet) |
 
 A test project counts when its name is the component's name plus `.UnitTests`/`.Tests`, `.IntegrationTests` or `.TestHarness`.
 The test counts are `[Fact]`, `[Theory]`, `[Test]`, `[TestCase]` and `[TestMethod]` attributes in that project. They show how much
 testing exists, not line coverage. Not covered here yet: the npm SDKs (`@oasisomniverse/web4-api` to `web10-api`), the
 JavaScript sites and the Python tools, which will be added as their own rows.
+
+Updated 2026-12-14: Native EndPoint gained `.UnitTests` (7 test methods, 50 cases with theory rows; no OASIS boot) and `.IntegrationTests`
+(13; boots the real endpoint on a throwaway SQLite store). Both run in the `test-native-endpoint` job in `ci-cd.yml` with coverlet, and the
+unit project is in the `coverage.yml` gate list. Its coverage baseline entry appears after the next `update_baseline` dispatch.
 
 ## By area
 
@@ -41,7 +45,7 @@ JavaScript sites and the Python tools, which will be added as their own rows.
 | Providers/AI | 3 | 1/3 | 0/3 | 0/3 |
 | Scripts | 3 | 1/3 | 0/3 | 0/3 |
 | Tools | 3 | 1/3 | 0/3 | 0/3 |
-| Native EndPoint | 2 | 0/2 | 0/2 | 1/2 |
+| Native EndPoint | 2 | 1/2 | 1/2 | 1/2 |
 | WEB10 | 2 | 1/2 | 0/2 | 0/2 |
 | WEB7 | 2 | 1/2 | 0/2 | 0/2 |
 | WEB8 | 2 | 1/2 | 0/2 | 0/2 |
@@ -66,7 +70,7 @@ Unit and integration columns give the number of test methods; harness projects a
 | Spectre.Console | `External Libs/Spectre.Console/Spectre.Console` | 450 | - | - |
 | NextGenSoftware.Holochain.HoloNET.ORM | `HoloNET-ORM` | - | - | - |
 | NextGenSoftware.OASIS.API.Native.Integrated.EndPoint.Edge | `Native EndPoint/NextGenSoftware.OASIS.API.Native.Integrated.EndPoint.Edge` | - | - | - |
-| NextGenSoftware.OASIS.API.Native.Integrated.EndPoint | `Native EndPoint/NextGenSoftware.OASIS.API.Native.Integrated.EndPoint` | - | - | yes |
+| NextGenSoftware.OASIS.API.Native.Integrated.EndPoint | `Native EndPoint/NextGenSoftware.OASIS.API.Native.Integrated.EndPoint` | 7 | 13 | yes |
 | NextGenSoftware.OASIS.API.Contracts | `OASIS Architecture/NextGenSoftware.OASIS.API.Contracts` | 11 | 7 | yes |
 | NextGenSoftware.OASIS.API.Core | `OASIS Architecture/NextGenSoftware.OASIS.API.Core` | 2678 | - | yes |
 | NextGenSoftware.OASIS.API.DNA | `OASIS Architecture/NextGenSoftware.OASIS.API.DNA` | 17 | 23 | yes |
