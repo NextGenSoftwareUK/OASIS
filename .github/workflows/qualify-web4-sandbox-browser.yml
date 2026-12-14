@@ -17,7 +17,7 @@ on:
         description: Run the existing owned cases in this bounded batch
         default: none
         type: choice
-        options: [none, databases, search, public-networks, time-series, vector, object-storage, document-stores, key-value, evm-layers, public-chains]
+        options: [none, databases, search, public-networks, time-series, vector, object-storage, document-stores, key-value, evm-layers, public-chains, local-databases]
       waku_seed_run:
         description: Successful owned Waku Store native archive run ID
         required: false
@@ -63,6 +63,7 @@ jobs:
             inputs.routing_batch == 'key-value' && '["redis-family","memcached","dynamodb"]' ||
             inputs.routing_batch == 'evm-layers' && '["bnb-chain","optimism","linea","scroll"]' ||
             inputs.routing_batch == 'public-chains' && '["solana","cosmos","polkadot","near"]' ||
+            inputs.routing_batch == 'local-databases' && '["cassandra","scylladb","duckdb","turso"]' ||
             format('["{0}"]', inputs.direct_candidate)
           ) }}
     concurrency:
