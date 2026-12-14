@@ -116,7 +116,11 @@ jobs:
           ROUTING_COPY: ${{ inputs.routing_copy && 'true' || 'false' }}
         run: |
           [[ "$API_SOURCE" =~ ^[0-9a-f]{40}$ ]]
-          if [[ "$DIRECT" == connext-direct || "$DIRECT" == blockscout-direct ]]; then
+          if [[ "$DIRECT" == connext-direct && "$ROUTING_ASK" == true ]]; then
+            [[ "$ROUTING_BATCH" == none && "$ROUTING_COPY" == true && "$NATIVE_SQL" == true &&
+               "$REQUESTED_API_SOURCE" == 745bc3293b66c68b8aca1eb27cb4bf9c4c60b484 && "$API_SOURCE" == "$REQUESTED_API_SOURCE" &&
+               "$REQUESTED_SITE_SOURCE" == 973da4fcd47bea8a95d69e0f7bdb88d2013b1420 ]] || exit 1
+          elif [[ "$DIRECT" == connext-direct || "$DIRECT" == blockscout-direct ]]; then
             readonly reviewed_revision='807a0fddf61210f34421002c9cd1191ea34cc5b5'
             [[ "$ROUTING_BATCH" == none && "$ROUTING_ASK" == false && ( "$ROUTING_COPY" == true || "$NATIVE_SQL" == true ) &&
                "$REQUESTED_API_SOURCE" == "$reviewed_revision" && "$API_SOURCE" == "$REQUESTED_API_SOURCE" &&
@@ -186,7 +190,8 @@ jobs:
           set -euo pipefail
           [[ "$ROUTING_SITE_SOURCE" =~ ^[0-9a-f]{40}$ ]]
           if [[ "$ROUTING_ASK" == true ]]; then
-            [[ "$ROUTING_SCENARIO" == postgres-search-federation && "$ROUTING_COPY" == false ]]
+            [[ ( "$ROUTING_SCENARIO" == postgres-search-federation && "$ROUTING_COPY" == false ) ||
+               ( "$ROUTING_SCENARIO" == connext-direct && "$ROUTING_COPY" == true && "$NATIVE_SQL" == true ) ]]
           fi
           if [[ "$ROUTING_STORE" != none ]]; then
             [[ "$ROUTING_SCENARIO" == core-stores && "$ROUTING_COPY" == false ]]

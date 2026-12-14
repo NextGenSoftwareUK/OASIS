@@ -324,7 +324,7 @@ async function run(tls) {
       for (const provider of replicaProviders) {
         assert.deepEqual(copyFacts(await readReplicas(owner, ids, 2, provider)), copies);
       }
-      return { native: [3, 2], paired: [5, 4], copies: ids, replicaProviders, copyFacts: copies,
+      return { native: [3, 2], paired: [5, 4], copies: ids, replicaProviders, copyFacts: copies, stableNativeRecords,
         ...(stableFields ? { exactNativeReplicaPayloads: copies.length } : {}) };
     }
     async function waitForUrbitOwner(owner) {
@@ -509,7 +509,7 @@ async function run(tls) {
       return executed;
     }
 
-    async function warmOwnedAsk(page, providers) {
+    async function warmOwnedAsk(page, providers, publicExample = false) {
       const bridge = new URL(process.env.OASIS_SANDBOX_OLLAMA_WARM_URL);
       assert.equal(bridge.protocol, 'http:');
       assert.equal(bridge.hostname, '127.0.0.1');
@@ -517,14 +517,25 @@ async function run(tls) {
       assert.ok(Array.isArray(catalogue.result) && catalogue.result.some(source => source.available));
       const webApi = path.resolve(__dirname, '../../../ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Cql');
       const compiler = await fs.readFile(path.join(webApi, 'CqlTextCompiler.cs'), 'utf8');
-      const compiled = compiler.match(/private const string PointLookupPromptScript = @"([\s\S]*?)";\r?\n/);
+      const promptName = publicExample ? 'SystemPromptScript' : 'PointLookupPromptScript';
+      const compiled = compiler.match(new RegExp(String.raw`private const string ${promptName} = @"([\s\S]*?)";\r?\n`));
       assert.ok(compiled, 'The owned fixture must use the shipped WEB4 Ask prompt');
       const vm = require('node:vm');
-      const context = vm.createContext({ sourcesJson: JSON.stringify(catalogue.result), pointProvidersJson: JSON.stringify(providers) });
+      const context = vm.createContext({ sourcesJson: JSON.stringify(catalogue.result),
+        pointProvidersJson: JSON.stringify(providers), only: providers[0], example: publicExample, mappingId: '' });
       for (const filename of ['cql-text.js', 'cql-ask.js'])
         vm.runInContext(await fs.readFile(path.join(webApi, 'Text', filename), 'utf8'), context);
       const content = vm.runInContext(compiled[1].replace(/""/g, '"'), context);
-      assert.ok(typeof content === 'string' && content.includes('For this ID lookup') && content.length <= 1400);
+      assert.equal(typeof content, 'string');
+      if (publicExample) {
+        const reviewedShape = content.includes('SELECT * FROM ' + providers[0] + ' WHERE ')
+          && content.includes('Use only the keys from the question.');
+        assert.ok(content.length <= 3500 && (reviewedShape || content.includes('For this public example')),
+          'Expected bounded public example instructions for ' + providers[0] + ' (' + content.length + ' characters)');
+      } else {
+        assert.ok(content.includes('For this ID lookup') && content.length <= 1400,
+          'Expected bounded ID lookup instructions (' + content.length + ' characters)');
+      }
       const health = await fetch(new URL('/api/tags', bridge), { signal: AbortSignal.timeout(10000) });
       assert.equal(health.status, 200, 'The owned Ollama bridge did not reach the model runtime');
       const started = Date.now();
@@ -543,6 +554,45 @@ async function run(tls) {
       assert.ok(Number.isSafeInteger(warm.usage?.prompt_tokens) && warm.usage.prompt_tokens > 0
         && warm.choices?.length === 1, 'The real model did not acknowledge the warm request');
       return warm.usage.prompt_tokens;
+    }
+
+    async function verifyConnextAsk({ page }, profile, nativeRecords) {
+      const field = profile.metadataKey === null ? 'Id' : 'metadata.' + profile.metadataKey;
+      if (profile.metadataKey !== null) assert.match(profile.metadataKey, /^[A-Za-z][A-Za-z0-9_]*$/);
+      const warmPromptTokens = await warmOwnedAsk(page, [profile.provider], true);
+      await page.locator('[data-tab="ask"]').click();
+      await page.locator('#ask-example-provider').selectOption(profile.provider);
+      await page.locator('#ask-use-example').click();
+      const question = await page.locator('#ask-question').inputValue();
+      const keys = profile.keys.filter(key => question.includes(JSON.stringify(key)));
+      assert.ok(keys.length > 0, 'The public example should name actual fixture keys');
+      const asked = page.waitForResponse(reply => reply.url() === origin + '/api/data/query-cql/ask'
+        && reply.request().method() === 'POST', { timeout: 55000 });
+      await page.locator('#ask-generate').click();
+      const reply = await asked;
+      assert.deepEqual(reply.request().postDataJSON(), { question, execute: false, provider: profile.provider, publicExample: true });
+      assert.equal(reply.status(), 200, 'Real WEB6 did not draft the public native query: ' + await page.locator('#ask-status').textContent());
+      const statement = (await reply.json()).result?.sql;
+      assert.ok(typeof statement === 'string' && statement.trim());
+      await page.waitForFunction(() => !document.querySelector('#ask-preview').disabled);
+      const compiled = page.waitForResponse(response => response.url() === origin + '/api/data/query-cql/sql'
+        && response.request().method() === 'POST' && response.request().postDataJSON()?.execute === false);
+      await page.locator('#ask-preview').click();
+      const compilation = await compiled;
+      assert.equal(compilation.status(), 200);
+      assert.equal(compilation.request().postDataJSON().query, statement);
+      await page.waitForFunction(text => document.querySelector('#cql-text').value === text, statement);
+      await page.getByText('POST /api/data/query-cql', { exact: true }).waitFor();
+      const rows = await queryRows(page, '/api/data/query-cql');
+      assertPublicKeys(rows, { ...profile, keys }, keys.length);
+      for (const row of rows) {
+        const fields = nativePayloadFields[profile.provider];
+        const payload = fields.map(name => row.metadata?.[name]);
+        assert.ok(nativeRecords.has(payload[0]), 'Ask returned an unreviewed native Connext transfer');
+        assert.deepEqual(payload, nativeRecords.get(payload[0]));
+      }
+      return { source: profile.provider, field, rows: rows.length, warmPromptTokens,
+        exactNativePayloads: rows.length, web6Digest: process.env.OASIS_SANDBOX_ASK_WEB6_DIGEST };
     }
 
     async function readAskFederation({ page }, record, providers = allProviders) {
@@ -825,7 +875,7 @@ async function run(tls) {
           const before = observedPosts['/api/data/save-holon'];
           let stage = 'native';
           try {
-            const { copyFacts, ...result } = await preparePublicCopies(owner, profile, current => { stage = current; });
+            const { copyFacts, stableNativeRecords, ...result } = await preparePublicCopies(owner, profile, current => { stage = current; });
             if (process.env.OASIS_SANDBOX_BROWSER_NATIVE_SQL === 'true') {
               stage = 'native-sql';
               result.nativeSql = await readNativeKeySql(owner, profile, copyFacts);
@@ -833,6 +883,10 @@ async function run(tls) {
             if (routesPreparedCopy) {
               stage = 'prepared-copy-routing';
               result.visibleRouting = await verifyVisibleRouting(owner, visitor, { provider: profile.provider, copies: copyFacts });
+            }
+            if (profile.provider === 'ConnextOASIS' && process.env.OASIS_SANDBOX_BROWSER_ASK === 'true') {
+              stage = 'public-ask';
+              result.publicAsk = await verifyConnextAsk(owner, profile, stableNativeRecords);
             }
             stage = 'privacy';
             const foreign = await publicRows(visitor, profile, 'records', true);

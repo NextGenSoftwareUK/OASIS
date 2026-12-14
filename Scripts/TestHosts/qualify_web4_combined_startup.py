@@ -8085,6 +8085,17 @@ const limits = () => ({
                         expected_public['nativeSql']['stellarLedgerHash'] = 'c8deae88416e676c30358bef81cfbb7aa78546a7713d3c252653591e3c3340ce'
                     if provider in ('ConnextOASIS', 'BlockscoutOASIS'):
                         expected_public['nativeSql']['exactNativeReplicaPayload'] = True
+                if ask_browser and provider == 'ConnextOASIS':
+                    public_ask = provider_proof['publicAsk']
+                    assert type(public_ask['rows']) is int and 1 <= public_ask['rows'] <= 3
+                    assert type(public_ask['warmPromptTokens']) is int and public_ask['warmPromptTokens'] > 0
+                    assert public_ask == {
+                        'source': provider, 'field': 'metadata.ConnextTransferId',
+                        'rows': public_ask['rows'], 'warmPromptTokens': public_ask['warmPromptTokens'],
+                        'exactNativePayloads': public_ask['rows'],
+                        'web6Digest': os.environ['OASIS_SANDBOX_ASK_WEB6_DIGEST'],
+                    }
+                    expected_public['publicAsk'] = public_ask
                 if prepared_routes:
                     routing_proof = provider_proof['visibleRouting']
                     validate_sandbox_routing(routing_proof, ['MongoDBOASIS', *proof['replicaProviders']], True)
