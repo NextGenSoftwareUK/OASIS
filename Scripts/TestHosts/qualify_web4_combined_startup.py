@@ -2066,7 +2066,7 @@ def seed_owned_appwrite(docker, network, marker, created):
     return {'ids': [str(record_id) for record_id in ids], 'key': reader}
 
 
-def seed_owned_supabase(docker, network, marker, created, directory):
+def seed_owned_supabase(docker, network, marker, created, directory, *, storage_schema=None):
     import base64
     import hashlib
     import hmac
@@ -2131,6 +2131,13 @@ def seed_owned_supabase(docker, network, marker, created, directory):
                           'isPublic': True, 'isDeleted': False}, separators=(',', ':'))
         reader_subject = subject if key != unrelated else owner
         ddl.append(f"INSERT INTO public.oasis_holons VALUES ('{key}', NULL, 0, false, '{doc}', '{reader_subject}');")
+    if storage_schema is not None:
+        ddl = ddl[:4] + [
+            'CREATE ROLE service_role NOLOGIN BYPASSRLS;',
+            'GRANT service_role TO fixture_login;',
+        ]
+        for part in ('storage', 'replication', 'outbound'):
+            ddl.append((storage_schema / f'supabase-{part}-schema.sql').read_text(encoding='utf-8'))
     seeded = subprocess.run(['docker', 'exec', '-i', database, 'psql', '-X', '-v', 'ON_ERROR_STOP=1',
                              '-U', 'postgres', '-d', 'oasis'], input='\n'.join(ddl),
                             text=True, capture_output=True, timeout=35)
@@ -2146,7 +2153,9 @@ def seed_owned_supabase(docker, network, marker, created, directory):
         sig = hmac.new(jwt_secret.encode('ascii'), body.encode('ascii'), hashlib.sha256).digest()
         return body + '.' + encode(sig)
 
-    anon, reader = jwt('anon'), jwt('authenticated')
+    anon = jwt('anon')
+    reader = jwt('service_role' if storage_schema is not None else 'authenticated')
+    print('::add-mask::' + reader, flush=True)
     rest = marker + '_supabase_rest'
     docker('create', '--name', rest, *labels, '--network-alias', 'supabase-rest',
            '--memory', '512m', '--cpus', '1', '--mount', f'type=bind,src={binary},dst=/engine,readonly',
@@ -2160,12 +2169,15 @@ def seed_owned_supabase(docker, network, marker, created, directory):
     host = 'supabase-owned'
     tls, ca = owned_fixture_tls(work, host)
     config = tls / 'owned.conf'
+    location = (
+        '  location /rest/v1/ {\n    proxy_pass http://supabase-rest:3000/;\n  }\n'
+        if storage_schema is not None else
+        '  location = /rest/v1/oasis_holons {\n    proxy_pass http://supabase-rest:3000/oasis_holons;\n  }\n'
+    )
     config.write_text(
         'server {\n  listen 8443 ssl;\n  server_name supabase-owned;\n'
         '  ssl_certificate /owned/server.pem;\n  ssl_certificate_key /owned/server.key;\n'
-        '  location = /rest/v1/oasis_holons {\n'
-        '    proxy_pass http://supabase-rest:3000/oasis_holons;\n'
-        '  }\n}\n'
+        + location + '}\n'
     )
     gateway = marker + '_supabase_https'
     nginx = 'docker.io/library/nginx@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10'
@@ -2202,6 +2214,10 @@ def seed_owned_supabase(docker, network, marker, created, directory):
         if time.monotonic() >= max_ready:
             raise RuntimeError(f'The owned Supabase data plane did not become ready (HTTP {status}).')
         time.sleep(1)
+    if storage_schema is not None:
+        if rows != [] or request(ids, token=anon)[0] not in (401, 403):
+            raise RuntimeError('The isolated writable Supabase role must see the empty store and reject anonymous reads.')
+        return {'ca': ca, 'storage': {'ConnectionString': f'https://{host}:8443', 'ApiKey': reader}}
     if sorted(row['id'] for row in rows) != sorted(ids):
         raise RuntimeError('The real PostgREST row policy did not restrict the native data plane to three exact records.')
     denied_write, _ = request(ids, method='PATCH')
@@ -7627,6 +7643,11 @@ def main():
                         connection = seed_owned_sqlserver(docker, network, marker, created, routing_writer=True)
                     elif routed_store == 'OracleDBOASIS':
                         connection = seed_owned_oracle(docker, network, marker, created, routing_writer=True)
+                    elif routed_store == 'SupabaseOASIS':
+                        supabase_seed = seed_owned_supabase(docker, network, marker, created, tmp,
+                            storage_schema=root / 'Providers/Cloud/NextGenSoftware.OASIS.API.Providers.SupabaseOASIS')
+                        fixture_env['SSL_CERT_FILE'] = '/run/oasis-supabase-ca.pem'
+                        routing_storage = {routed_store: supabase_seed['storage']}
                     elif routed_store == 'DynamoDBOASIS':
                         routing_storage = {routed_store: seed_owned_dynamodb(
                             docker, network, marker, created, routing_writer=True)}
