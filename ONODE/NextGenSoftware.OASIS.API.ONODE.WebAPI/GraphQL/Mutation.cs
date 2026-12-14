@@ -469,7 +469,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
         {
             var manager = CreateKeyManager();
             var pt = Enum.TryParse<ProviderType>(providerType, true, out var parsed) ? parsed : ProviderType.Default;
-            var result = manager.GenerateKeyPairWithWalletAddressAndLinkProviderKeysToAvatarById(avatarId, pt);
+            // A Wizard-only surface: a key pair generated for any avatar other than the caller is linked on its behalf and never becomes its default.
+            var result = manager.GenerateKeyPairWithWalletAddressAndLinkProviderKeysToAvatarById(avatarId, pt,
+                linkedOnBehalfOfAnotherAvatar: NextGenSoftware.OASIS.API.Core.OASISRequestContext.CurrentAvatarId != avatarId);
             return !result.IsError;
         }
 

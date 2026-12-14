@@ -31,6 +31,10 @@ public sealed class KeysControllerLinkWalletAddressTests
             .Returns((Guid id, int v) => avatars.TryGetValue(id, out var a) ? new OASISResult<IAvatar>(a) : new OASISResult<IAvatar> { IsError = true, Message = "not found" });
         provider.Setup(p => p.LoadAvatarAsync(It.IsAny<Guid>(), It.IsAny<int>()))
             .ReturnsAsync((Guid id, int v) => avatars.TryGetValue(id, out var a) ? new OASISResult<IAvatar>(a) : new OASISResult<IAvatar> { IsError = true, Message = "not found" });
+        provider.Setup(p => p.LoadAvatarByUsername(It.IsAny<string>(), It.IsAny<int>()))
+            .Returns((string username, int v) => avatars.Values.FirstOrDefault(a => a.Username == username) is IAvatar a ? new OASISResult<IAvatar>(a) : new OASISResult<IAvatar> { IsError = true, Message = "not found" });
+        provider.Setup(p => p.LoadAvatarByEmail(It.IsAny<string>(), It.IsAny<int>()))
+            .Returns((string email, int v) => avatars.Values.FirstOrDefault(a => a.Email == email) is IAvatar a ? new OASISResult<IAvatar>(a) : new OASISResult<IAvatar> { IsError = true, Message = "not found" });
         provider.Setup(p => p.SaveAvatar(It.IsAny<IAvatar>())).Returns((IAvatar a) => new OASISResult<IAvatar>(a));
         provider.Setup(p => p.SaveAvatarAsync(It.IsAny<IAvatar>())).ReturnsAsync((IAvatar a) => new OASISResult<IAvatar>(a));
         local.Setup(p => p.SaveProviderWalletsForAvatarById(It.IsAny<Guid>(), It.IsAny<Dictionary<ProviderType, List<IProviderWallet>>>()))
@@ -46,6 +50,8 @@ public sealed class KeysControllerLinkWalletAddressTests
         provider.Setup(p => p.ActivateProvider()).Returns(new OASISResult<bool>(true));
         var dna = new OASISDNA();
         dna.OASIS.StorageProviders = new StorageProviderSettings { LogSwitchingProviders = false };
+        dna.OASIS.Security ??= new SecuritySettings();
+        dna.OASIS.Security.OASISProviderPrivateKeys = new EncryptionSettings { Rijndael256EncryptionEnabled = true, Rijndael256Key = new string('k', 32) };
         var providers = new ProviderManager(null, dna) { IsAutoFailOverEnabled = false, IsAutoLoadBalanceEnabled = false };
         providers.RegisterProvider(provider.Object);
         providers.SetAndActivateCurrentStorageProvider(provider.Object);
@@ -116,6 +122,50 @@ public sealed class KeysControllerLinkWalletAddressTests
         var wallets = buyer.ProviderWallets[ProviderType.SolanaOASIS];
         Assert.Contains(wallets, w => w.WalletAddress == "11111111111111111111111111111111");
         Assert.DoesNotContain(wallets, w => w.IsDefaultWallet);
+    }
+
+    private static OASISResult<IProviderWallet> Generate(KeysController controller, string route, IAvatar target)
+    {
+        var p = new LinkProviderKeyToAvatarParams { ProviderType = "SolanaOASIS", AvatarID = target.Id.ToString(), AvatarUsername = target.Username, AvatarEmail = target.Email };
+        return route switch
+        {
+            "id" => controller.GenerateKeyPairAndLinkProviderKeysToAvatarByAvatarId(p),
+            "username" => controller.GenerateKeyPairAndLinkProviderKeysToAvatarByAvatarUsername(p),
+            "email" => controller.GenerateKeyPairAndLinkProviderKeysToAvatarByAvatarEmail(p),
+            "with-wallet-address-by-id" => controller.GenerateKeyPairWithWalletAddressAndLinkProviderKeysToAvatarById(p),
+            "with-wallet-address-by-username" => controller.GenerateKeyPairWithWalletAddressAndLinkProviderKeysToAvatarByUsername(p),
+            _ => controller.GenerateKeyPairWithWalletAddressAndLinkProviderKeysToAvatarByEmail(p),
+        };
+    }
+
+    // A key pair a Wizard generates for another avatar is linked like a key the Wizard links for it: it is never made
+    // that avatar's default, even when the avatar has no default for the provider (all six generate routes).
+    [Theory]
+    [InlineData("id")] [InlineData("username")] [InlineData("email")]
+    [InlineData("with-wallet-address-by-id")] [InlineData("with-wallet-address-by-username")] [InlineData("with-wallet-address-by-email")]
+    public void AKeyPairAWizardGeneratesForAnotherAvatarIsLinkedButNeverItsDefault(string route)
+    {
+        var wizard = Caller(AvatarType.Wizard);
+        var buyer = new CoreAvatar { Id = Guid.NewGuid(), Username = "buyer", Email = "buyer@example.test" };
+
+        var result = Generate(NewController(wizard, buyer), route, buyer);
+
+        Assert.False(result.IsError, result.Message);
+        Assert.False(result.Result.IsDefaultWallet);
+        Assert.False(Assert.Single(buyer.ProviderWallets[ProviderType.SolanaOASIS]).IsDefaultWallet);
+    }
+
+    [Theory]
+    [InlineData("id")] [InlineData("username")] [InlineData("email")]
+    [InlineData("with-wallet-address-by-id")] [InlineData("with-wallet-address-by-username")] [InlineData("with-wallet-address-by-email")]
+    public void AKeyPairTheOwnerGeneratesWithNoDefaultBecomesTheDefault(string route)
+    {
+        var owner = Caller(AvatarType.User);
+
+        var result = Generate(NewController(owner, owner), route, owner);
+
+        Assert.False(result.IsError, result.Message);
+        Assert.True(Assert.Single(owner.ProviderWallets[ProviderType.SolanaOASIS]).IsDefaultWallet);
     }
 
     [Fact]
