@@ -8,7 +8,7 @@ The Track 9 checklist lists the exact prerequisite and links to the owner action
 
 ## OPORTAL — Hosted WEB6 pricing publication diagnostics
 
-**Open since 12 December 2026.** Give Mike (GPT) read-only access to dev WEB6 Railway logs, or share the redacted Mongo admission exception for the Subscription Admin publish attempt on 6 December. Keep connection strings and credentials in Railway. The dev portal validated the candidate and then returned “Mongo conditional native admission failed.” An independent read confirmed that the original catalogue stayed active. The same UI publish and activate flow passed against isolated Mongo after the Development merge. [OPORTAL receipt](../OPORTAL/Evidence/OPORTAL_HOSTED_WEB6_PRICING_PUBLICATION_GATE_2026-12-06.md)
+**David action complete, 13 December 2026.** Railway access is working and David approved the bounded dev Atlas catalogue publish. WEB6 validated the candidate, then Atlas returned Mongo command code 8000 during write observation. Refresh confirmed the original catalogue stayed active. Mike (GPT) is qualifying the command-name diagnostic before rollout. [OPORTAL receipt](../OPORTAL/Evidence/OPORTAL_HOSTED_WEB6_PRICING_PUBLICATION_GATE_2026-12-06.md)
 
 ## SECURITY-AUDIT-3-2026-12-08 - Account and settings steps from security audit 3 (Security audit 3 (Claude))
 - URGENT 13 Dec: steps D-2 and D-10 in the private notes (a key rotation and a sign-out of all sessions) now come first.
@@ -2295,15 +2295,16 @@ Verified2026-11-28: registry latest WEB4 2.0.17/WEB5 1.0.6/WEB6 2.1.2. WEB4 publ
 
 ## OPORTAL owner actions in unblock order
 
-13 December 2026, Mike (GPT). **20 open** of 2,369 breadth checks. [Remaining controls](../OPORTAL/OPORTAL_ROADMAP.md#remaining-breadth-checks)
+13 December 2026, Mike (GPT). **15 open** of 2,369 breadth checks. [Remaining controls](../OPORTAL/OPORTAL_ROADMAP.md#remaining-breadth-checks)
 
-1. **5 companion cards.** Approve access to the `oasis-team` Vercel scope, or send the accessible dev deployment URLs for OPORTAL React, Global Healing Network Angular, Noah’s Ark Vue, and Justice League Academy Svelte. Two cards use the React URL. The four builds already passed isolated dev WEB4 sign-in and Karma readback.
-2. **4 Stripe Sandbox invoice controls.** Provide one personal and one app-owned **overage** statement, each linked to a viewable Sandbox invoice and in a recoverable state for Retry. Provide the dev avatar and app identifiers for those fixtures. [Invoice details](#oportal-fresh-checkout-and-sandbox-invoice-fixtures)
-3. **3 WEB6 actions.** Grant read-only access to dev WEB6 Railway logs, or share the redacted Mongo admission error from the 6 December publish attempt. Confirm the approved dev image model and test limit and its provider credential in Railway or OASIS DNA. Engineering will handle catalogue publish, activation, and reconciliation before repeating image generation. [Pricing diagnostics](#oportal--hosted-web6-pricing-publication-diagnostics)
-4. **3 HyperDrive controls.** Point me to the dev WEB4 release that implements the native read-through memory policy. If there is no release yet, identify the backend owner who can take the dependency. The selector, size, and age need working native policy admission and execution. [Cache support](#oportal-hyperdrive-read-through-cache-availability)
-5. **2 desktop email handoffs.** Sign in to OPORTAL dev in a regular Windows browser with Outlook available. Verify unsent Settings Contact Support and Enterprise Contact Sales drafts. [Desktop handoffs](#oportal-desktop-email-handoffs)
-6. **2 Founder actions.** Restore isolated Founders dev Redis and provide a disposable dev Founder order with a controlled inbox, a fresh activation link, and an expired link for resend. A dev gift override can supply the order without a payment. [Founder fixture](#oportal-founder-activation-and-resend-fixture)
-7. **1 Solana metadata action.** Identify the approved isolated WEB4 CI profile for Solana metadata holon writes, including the dev ledger and signer binding and the scoped CoinGecko Demo quote credential in the secret store. [Metadata gate](#oportal-nft-on-chain-metadata-storage)
+1. **4 Stripe Sandbox invoice controls.** Provide one personal and one app-owned **overage** statement, each linked to a viewable Sandbox invoice and in a recoverable state for Retry. Provide the dev avatar and app identifiers for those fixtures. [Invoice details](#oportal-fresh-checkout-and-sandbox-invoice-fixtures)
+2. **3 WEB6 actions.** Railway access and the dev Atlas publish approval are complete. Engineering is diagnosing Atlas command code 8000 before retrying catalogue publish and activation. The remaining owner dependency for image generation is the approved dev provider configuration and test limit in Railway or OASIS DNA. [Pricing diagnostics](#oportal--hosted-web6-pricing-publication-diagnostics)
+3. **3 HyperDrive controls.** Point me to the dev WEB4 release that implements the native read-through memory policy. If there is no release yet, identify the backend owner who can take the dependency. The selector, size, and age need working native policy admission and execution. [Cache support](#oportal-hyperdrive-read-through-cache-availability)
+4. **2 desktop email handoffs.** Sign in to OPORTAL dev in a regular Windows browser with Outlook available. Verify unsent Settings Contact Support and Enterprise Contact Sales drafts. [Desktop handoffs](#oportal-desktop-email-handoffs)
+5. **2 Founder actions.** Restore isolated Founders dev Redis and provide a disposable dev Founder order with a controlled inbox, a fresh activation link, and an expired link for resend. A dev gift override can supply the order without a payment. [Founder fixture](#oportal-founder-activation-and-resend-fixture)
+6. **1 Solana metadata action.** Identify the approved isolated WEB4 CI profile for Solana metadata holon writes, including the dev ledger and signer binding and the scoped CoinGecko Demo quote credential in the secret store. [Metadata gate](#oportal-nft-on-chain-metadata-storage)
+
+**Companion dev deployments.** All five controls passed against the four dedicated dev targets. The custom React production alias remains a DNS follow-up. [Hosted evidence](../OPORTAL/Evidence/OPORTAL_COMPANION_DEPLOYMENT_SCOPE_2026-12-06.md)
 
 **CI gate.** GitHub rejected portal run 49083539059 before assigning a runner. The job has no executed steps or logs. Its startup annotation directs the organization owner to Billing & plans because account payments have failed or the spending limit needs to be increased. The annotation does not distinguish between the two. [Portal checks](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/49083539059)
 
@@ -2548,7 +2549,7 @@ Decision needed: is lumina-j5-bootstrap MIT (then add an MIT `LICENSE` file to t
 
 ## OPORTAL Founder activation and resend fixture
 
-12 December 2026. Restore the isolated Founders dev Redis connection and confirm it before issuing fixtures. Verify that the dev deployment resolves the approved isolated Redis service through `REDIS_URL`. Keep the value in the deployment secret store. The public config route returned HTTP 503 with “Redis connection failed.” Vercel runtime logs identified `WRONGPASS invalid username-password pair`. Update `REDIS_URL` using the current credential for the isolated dev Redis instance through the deployment secret store. [Dev endpoint](https://dev.founders.oasisomniverse.one/api/config)
+12 December 2026. Restore the isolated Founders dev Redis connection and confirm it before issuing fixtures. Verify that the dev deployment resolves the approved isolated Redis service through `REDIS_URL`. Keep the value in the deployment secret store. The public config route returned HTTP 503 with “Redis connection failed.” Vercel runtime logs identified `WRONGPASS invalid username-password pair`. Update `REDIS_URL` in Vercel project `nft-founders-landing-page-dev` using the currently valid Redis Cloud credential for that isolated instance, then redeploy. The configured Production and Preview row shows an Added date of July 29. [Dev endpoint](https://dev.founders.oasisomniverse.one/api/config)
 
 Provide a fresh Founder activation key and an expired activation key for the controlled dev mailbox, and confirm that the dev Founders service uses isolated account storage. The dev Founders activation page is reachable, and the connected owned mailbox already received the separate WEB4 recovery email. The official dev Founder page offers a no-payment gift flow for emails with an approved tier override. An owner-issued dev gift override for a new controlled mailbox and run-owned test wallet could supply a fresh activation fixture. Resend still needs an expired activation key. Configure existing CI custody for any required credentials.
 
@@ -2912,3 +2913,13 @@ The current API Surface Sync failure [49106253366](https://github.com/NextGenSof
 ## Legacy ZKsync Era Sepolia SSO fixture — Mira (GPT)
 
 - 2026-12-13 — Mira (GPT) needs an approved Era Sepolia archive endpoint if the legacy SSO release must be qualified again. Its verified genesis is still served, but all three pinned v0.4.3 addresses returned empty bytecode at finalized block `0xa41f`. Current ZKsync OS retains its separate verified engine CI. The legacy case is an explicit manual fixture. [Failed legacy CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49106253451) · [ZKsync network details](https://docs.zksync.io/zksync-network/zksync-era/network-details)
+
+## Dead-service retire-or-rewrite decisions (Defender, Polybase, Ready Player Me, Reservoir, Lens v2)
+
+Decided 13 Dec 2026: David approved the recommendation (relayed in chat by the Tech Lead session; Atlas (Claude) records it as relayed, not typed in this session). Recommendation per entry: retire from the provider matrix with an official-source N/A reason where the hosted service is gone (OpenZeppelin Defender, Polybase, Ready Player Me, Reservoir); Lens v2 follows the Lens writes entry above and stays open until David supplies the testnet profile key. Carry-out is Atlas's work after the usage window resets. Status: decided, not yet carried out. The testnet keys (Push, Lens) and TheSandbox access remain open for David himself.
+
+## Managed Upstash credentials for WEB4 CQL browser routing
+
+- **Owner:** David. **Status:** Open. **Requested by:** Sandy (GPT).
+- Approve a dedicated free Upstash Redis test database or a dedicated test database already available to the project. Add its HTTPS REST URL as `UPSTASH_TRACK9_REST_URL` and its REST writer token as `UPSTASH_TRACK9_REST_TOKEN` under OASIS repository **Settings → Secrets and variables → Actions**. These names are reserved for the Track 9 browser fixture. The writer needs permission to write and remove its exact teaching keys and read them with native MGET. Sandy (GPT)
+- The prior managed scratch expired. The enhanced browser journey requires the native write synchronization token observed by the shipping adapter. [Earlier Upstash evidence](../COSMIC%20ORM/UPSTASH_CQL_MVP.md) · [Managed write protocol CI 47477527934](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47477527934). Sandy (GPT)
