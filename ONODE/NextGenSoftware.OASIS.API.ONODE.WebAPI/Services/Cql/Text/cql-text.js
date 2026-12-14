@@ -2193,10 +2193,13 @@
         return (filter.operator === 'In' && values.length > maximumKeys) || values.some(value => !accepts(value)) ||
           (requiresSingleKeyFilter && new Set(values).size !== values.length);
       });
-      if (operation || body.orderBy !== 'None' || relationships.length || invalidFilter) {
-        throw new Error(accountProvider + ' supports row queries with ' + key +
-          ' equality or IN (up to ' + maximumKeys + ' keys), LIMIT, and OFFSET.');
-      }
+      if (operation || relationships.length)
+        throw new Error(accountProvider + ' supports row queries without aggregation or relationship filters.');
+      if (body.orderBy !== 'None')
+        throw new Error(accountProvider + ' does not support ORDER BY for native key queries.');
+      if (invalidFilter)
+        throw new Error(accountProvider + ' requires valid quoted keys in metadata.' + key +
+          ' equality or IN filters (up to ' + maximumKeys + ' keys).');
     }
     if (columns.length) {
       delete body.includeMetadata;
