@@ -183,19 +183,37 @@ These rules hold for every STARNET package type (OAPPs, templates, runtimes, lib
 - **Updates save only the editable fields.** An update (STAR API `PUT`, or the manager's `UpdateAsync`) loads the stored
   record, checks that you own it, copies only the editable fields (name, description, and the like) from your body onto
   it and saves that record alone. The body's children, DNA (id, author, publish, download and hash fields), `HolonType`
-  and the protected MetaData keys are ignored, and holons the body names as children are never written.
+  and the protected MetaData keys are ignored, and holons the body names as children are never written. Protected
+  MetaData keys are the STARNET keys (`STARNETHolonId`, `VersionSequence`, `Active`, `CreatedByAvatarId`, the clone
+  keys and the like), the keys the DNA is kept under, and any key that names a field you cannot change (`Id`,
+  `ParentHolonId`, `IsDeleted` and so on), because loading a record sets the field a MetaData key names.
+- **Edit changes only the editable DNA fields.** Edit (STAR API `POST .../{id}/edit`, or the manager's `EditAsync`)
+  loads your stored record, checks that you own it, and takes only the editable fields (name, description, launch
+  target, dependencies, tags and non-system MetaData) from the new DNA. The item's other versions and your installs of
+  it get the same edit, and each keeps its own id, author, version, publish, download, install and hash fields.
+- **Activate, deactivate, unpublish and republish change only the lifecycle fields.** Each loads your stored record by
+  id, checks that you own it, and saves the lifecycle change on that record; nothing else from the object you pass in
+  is saved. Deactivate and unpublish mark the record inactive.
 - **Create takes no graph or DNA state from the body.** A new record has no children from the body, its DNA is built
-  fresh (the author is you, and the publish, download, install and hash fields start empty), and an existing id is
-  refused.
+  fresh (the author is you, and the publish, download, install and hash fields start empty), the body's protected
+  MetaData keys are dropped, and an existing id is refused.
 - **A downloaded or installed version is never rebuilt.** Publishing with `edit` set rebuilds the package and records a
   new hash, so it is refused once the version has been downloaded or installed: publish the change as a new version.
   Until then an edit can still change the version.
 - **A publish names its folder.** A publish that builds a package needs `fullPathToPublishTo`; an empty one is refused
   instead of writing beside the working folder.
-- **The package has its own record.** Publishing to a storage provider saves the package as a new record (bytes as base64
-  text in its MetaData, `PackageForSTARNETHolonId` naming the version) and links it from the version's DNA MetaData
-  (`PackageHolonId`, `PackageHolonProviderType`). A download uses it when the record itself holds no bytes; the hash
-  check above still applies.
+- **The package has its own record.** Publishing to a storage provider saves the package as a new plain holon (bytes as
+  base64 text in its MetaData, `PackageForSTARNETHolonId` naming the version), so it is never listed as an OAPP,
+  template or other item, and links it from the version's DNA MetaData (`PackageHolonId`, `PackageHolonProviderType`).
+  Only the version's main package uses those keys; another package of the same version (a self-contained build) is
+  linked as `PackageHolonId:<file name>` and `PackageHolonProviderType:<file name>`.
+- **Large packages go to cloud storage.** A package record holds at most 10 MiB of package (14 MiB once base64 encoded,
+  inside MongoDB's 16 MiB document limit). A bigger package is refused at upload with an error and no record is saved;
+  publish it with `uploadToCloud` instead. When the package reaches neither the record nor the cloud store, the
+  version is not shown as on STARNET.
+- **Every download reads the stored package.** Download, download-and-install and the package endpoint all read the
+  package in the same order: the bytes held on the record, the server's package store, the linked package record, then
+  cloud storage. The hash check above applies to every source.
 
 ### **Installation Types**
 - **Web Applications**: Run in browser
