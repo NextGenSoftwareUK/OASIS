@@ -1329,14 +1329,7 @@ submission is requested or authorized by this entry.
 
 ## Infura Ethereum CQL access · 8 November 2026
 
-- **Pending authorized reader access.** For native qualification, identify an
-  existing Ethereum mainnet Infura key with API secret authentication enabled.
-  Configure the key and secret privately as `CQL_INFURA_API_KEY` and
-  `CQL_INFURA_API_SECRET` for the qualification environment. Share only the
-  location or readiness. This enables finalized public balance reads.
-- Process and user environment checks found neither configured credential.
-  See [Infura qualification](https://github.com/NextGenSoftwareUK/OASIS/blob/d2d1fbd5f2b6/Docs/WIP/COSMIC%20ORM/INFURA_PUBLIC_SOURCE_STATUS.md)
-  and [Infura key security](https://docs.infura.io/dashboard/how-to/secure-an-api/api-key-secret/).
+This historical entry is superseded by the [current Infura owner action](#infura-native-web4-cql-access-after-the-ipfs-sunset). Sandy (GPT)
 
 ### Recovery laptop power, 11 November UTC
 
@@ -1966,6 +1959,8 @@ Status: code work continues without these; only David can do them.
 - Status (2026-12-06 UTC, Sandy (GPT)): open. The shipping unauthenticated Ethereum RPC returned HTTP 401 invalid project ID. The previous Infura IPFS hostnames did not resolve. MetaMask ended all Infura IPFS access on 15 August 2026. [Official sunset notice](https://support.metamask.com/develop/ipfs)
 - Owner step: supply a dedicated read-only Infura Ethereum RPC project key through the protected CI and WEB4 development settings. This enables exact public Ethereum records over Infura’s own service; the retired IPFS surface needs a separate product decision if it remains in scope.
 - 2026-12-13 — Mira (GPT) recorded HTTP 429 from Infura’s shared Ethereum project during the Track 4 merge check. For a dedicated quota, the Track 4 work branch accepts the same approved `CQL_INFURA_API_KEY` and `CQL_INFURA_API_SECRET` in protected GitHub Actions settings. [Focused CI 49125462225](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49125462225) · [Infura throughput limits](https://docs.infura.io/how-to/avoid-rate-limiting/) The isolated follow-up also returned HTTP 429 after backoff. [Focused CI 49127510415](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49127510415)
+
+- 2026-12-14 UTC — The documented ethers community profile returned the three exact public Ethereum headers in a bounded diagnostic. [The sandbox candidate](https://github.com/NextGenSoftwareUK/OASIS/commit/6d3c5302d717dadc3f8d574215364c48db085c50) corrects two swapped checkpoint hashes. The candidate still needs an owned browser receipt. The dedicated-project action remains open for a supported request allocation. Sandy (GPT)
 
 ## Orion Protocol market-data endpoint for WEB4 CQL
 
