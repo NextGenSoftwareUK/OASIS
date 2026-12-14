@@ -163,7 +163,7 @@ jobs:
             if [[ "$ROUTING_SCENARIO" == core-store-queries || "$ROUTING_SCENARIO" == core-stores ]]; then
               readonly reviewed_revision='3ffa6b7ce59836ce1c02381eeccd343574b6afb2'
               [[ "$REQUESTED_API_SOURCE" == "$reviewed_revision" && "$REQUESTED_API_SOURCE" == "$API_SOURCE" &&
-                 "$ROUTING_SITE_SOURCE" == 9ad9ce4e6cf4c862c08a09ae323eebee343e848e && "$NATIVE_SQL" == false ]] || exit 1
+                 "$ROUTING_SITE_SOURCE" == 03bf597db96fcb12d2ba34f411e8689c0e3185fe && "$NATIVE_SQL" == false ]] || exit 1
             fi
             [[ ( "$ROUTING_SCENARIO" == postgres-search-federation || "$ROUTING_SCENARIO" == core-store-queries ||
                  ( "$ROUTING_SCENARIO" == core-stores && "$ROUTING_STORE" == SQLServerDBOASIS ) ) && "$ROUTING_COPY" == false ]]
