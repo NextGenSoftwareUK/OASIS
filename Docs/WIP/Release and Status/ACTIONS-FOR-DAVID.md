@@ -2912,3 +2912,7 @@ The current API Surface Sync failure [49106253366](https://github.com/NextGenSof
 ## Legacy ZKsync Era Sepolia SSO fixture — Mira (GPT)
 
 - 2026-12-13 — Mira (GPT) needs an approved Era Sepolia archive endpoint if the legacy SSO release must be qualified again. Its verified genesis is still served, but all three pinned v0.4.3 addresses returned empty bytecode at finalized block `0xa41f`. Current ZKsync OS retains its separate verified engine CI. The legacy case is an explicit manual fixture. [Failed legacy CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49106253451) · [ZKsync network details](https://docs.zksync.io/zksync-network/zksync-era/network-details)
+
+## Dead-service retire-or-rewrite decisions (Defender, Polybase, Ready Player Me, Reservoir, Lens v2)
+
+Decided 13 Dec 2026: David approved the recommendation (relayed in chat by the Tech Lead session; Atlas (Claude) records it as relayed, not typed in this session). Recommendation per entry: retire from the provider matrix with an official-source N/A reason where the hosted service is gone (OpenZeppelin Defender, Polybase, Ready Player Me, Reservoir); Lens v2 follows the Lens writes entry above and stays open until David supplies the testnet profile key. Carry-out is Atlas's work after the usage window resets. Status: decided, not yet carried out. The testnet keys (Push, Lens) and TheSandbox access remain open for David himself.
