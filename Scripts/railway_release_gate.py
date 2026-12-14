@@ -98,7 +98,20 @@ def preflight(environment, token):
 
 def service_variables(environment, service, token):
     variables = {"project": CONFIG["projectId"], "environment": CONFIG["environments"][environment], "service": service}
-    return api("query($project:String!,$environment:String!,$service:String!){variables(projectId:$project,environmentId:$environment,serviceId:$service)}", variables, token)["variables"]
+    return joined_dna(api("query($project:String!,$environment:String!,$service:String!){variables(projectId:$project,environmentId:$environment,serviceId:$service)}", variables, token)["variables"])
+
+
+def joined_dna(values):
+    """Railway caps a variable at 32,768 characters, so the DNA may be split into OASIS_DNA_JSON, OASIS_DNA_JSON_2, ...
+    (joined in order by Docker/entrypoint*.sh). Returns the variables with the whole DNA in OASIS_DNA_JSON."""
+    values = dict(values or {})
+    if not values.get("OASIS_DNA_JSON"):
+        return values
+    part = 2
+    while values.get(f"OASIS_DNA_JSON_{part}"):
+        values["OASIS_DNA_JSON"] += values.pop(f"OASIS_DNA_JSON_{part}")
+        part += 1
+    return values
 
 
 def mongo_database(values):
