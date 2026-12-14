@@ -637,6 +637,7 @@ async function run(tls) {
       const additionalStore = process.env.OASIS_SANDBOX_BROWSER_ROUTING_STORE;
       const routingProviders = additionalStore && additionalStore !== 'none' ? [...allProviders, additionalStore] : allProviders;
       let demoName = title + ' routing';
+      let routedRecordId;
       if (prepared) {
         if (prepared.privateRecord) {
           await page.getByRole('tab', { name: 'Failover & Replication' }).click();
@@ -660,6 +661,7 @@ async function run(tls) {
         assert.equal(receipt.result.result.createdByAvatarId, owner.avatarId);
         assert.equal(receipt.result.result.isPublic, false);
         demoName = exact.name;
+        routedRecordId = exact.id;
       } else {
         await page.getByRole('tab', { name: 'Failover & Replication' }).click();
         await page.locator('#fo-name').fill(demoName);
@@ -724,7 +726,8 @@ async function run(tls) {
         assert.deepEqual([...balancedReads].sort(), [...routingProviders].sort());
       }
       return { storedCopies: routingProviders, failoverSources, visitorFaultsIsolated: true,
-        ...(balancedReads ? { balancedReads } : {}) };
+        ...(balancedReads ? { balancedReads } : {}),
+        ...(prepared?.reportRecordId ? { recordId: routedRecordId } : {}) };
     }
 
 
@@ -836,18 +839,22 @@ async function run(tls) {
               stage = 'native-sql';
               result.nativeSql = await readNativeKeySql(owner, profile);
             }
+            const fourSources = nativeGuidFederation?.providers.length === 4;
             if (routesPreparedCopy) {
               stage = 'prepared-copy-routing';
-              result.visibleRouting = await verifyVisibleRouting(owner, visitor, { provider: profile.provider, copies: copyFacts });
+              result.visibleRouting = await verifyVisibleRouting(owner, visitor, {
+                provider: profile.provider, copies: copyFacts, reportRecordId: fourSources
+              });
             }
-            if (nativeGuidFederation?.providers.length === 4) {
+            if (fourSources) {
               stage = 'private-snapshot-query';
-              const expected = copyFacts[0];
+              const expected = copyFacts.find(copy => copy.id === result.visibleRouting?.recordId);
+              assert.ok(expected, 'The private queries must use the exact routed snapshot');
               const queries = [
                 ['typedCqlCopies', session => readNamedTypedFederation(session, expected.id, allProviders)],
                 ['sqlCopies', session => readSqlFederation(session, expected.id)],
               ];
-              const ownerSnapshot = { replicaProviders: allProviders, foreignPrivateRows: 0 };
+              const ownerSnapshot = { recordId: expected.id, replicaProviders: allProviders, foreignPrivateRows: 0 };
               const assertOwnedCopies = copies => {
                 assert.deepEqual(copies.map(copy => copy.provider).sort(), [...allProviders].sort());
                 for (const { row } of copies) {
