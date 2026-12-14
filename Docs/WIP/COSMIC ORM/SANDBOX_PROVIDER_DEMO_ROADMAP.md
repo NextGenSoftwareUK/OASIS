@@ -236,7 +236,7 @@ Verified typed CQL covers **190/226** providers in the historical roster, browse
 
 ## Remaining 30 Track 9 provider qualifications
 
-The published historical scope is **196/226 verified**. These 30 entries have named prerequisites. The post-merge CI refresh is tracked separately in the Sandy ledger. This list assigns no new qualification credit. Sandy (GPT)
+The published historical scope is **196/226 verified**. These 30 entries have named prerequisites. New provider credit requires the exact owned CI evidence recorded in the Sandy ledger. Sandy (GPT)
 
 | Provider | Qualification prerequisite |
 | --- | --- |
