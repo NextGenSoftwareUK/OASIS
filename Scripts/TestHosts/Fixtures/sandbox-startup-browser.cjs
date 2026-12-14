@@ -677,8 +677,12 @@ async function run(tls) {
       assert.deepEqual([...plan.body.providers].sort(), [...providers].sort());
       const handedOff = await queryRows(page, '/api/data/query-cql/federation', '#cql-run-text');
       exact(handedOff.map(item => item.selected));
+      await page.locator('[data-tab="ask"]').click();
+      await page.locator('#ask-scope-mode').selectOption('rows');
+      assert.equal(await page.locator('#ask-scope-mode').inputValue(), 'rows');
       await page.getByRole('tab', { name: 'Failover & Replication' }).click();
       await page.locator('#fo-ask-copy').click();
+      assert.equal(await page.locator('#ask-scope-mode').inputValue(), 'guid');
       await page.waitForFunction(id => document.querySelector('#ask-question').value.includes(id)
         && document.activeElement?.id === 'ask-question', route.recordId);
       const draft = await readAskFederation(owner, route.recordId, providers, true);
