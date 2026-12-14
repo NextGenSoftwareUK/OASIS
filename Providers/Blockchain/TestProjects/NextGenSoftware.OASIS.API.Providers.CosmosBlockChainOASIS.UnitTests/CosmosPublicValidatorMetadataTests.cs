@@ -124,12 +124,12 @@ public sealed class CosmosPublicValidatorMetadataTests
         Assert.ThrowsException<ArgumentException>(() => CosmosPublicValidatorMetadataSource.FromJson("{\"privateKey\":\"forbidden\"}"));
     }
 
-    [TestMethod]
+    [TestMethod, TestCategory("NativeEngineFixture")]
     [TestCategory("NativeCosmosPublic")]
     public async Task ConfiguredRealEndpointReturnsThreeAndFilteredTwo()
     {
         string? path = Environment.GetEnvironmentVariable("COSMIC_COSMOS_PUBLIC_SOURCE");
-        if (string.IsNullOrEmpty(path)) Assert.Inconclusive("Explicit retained source configuration required.");
+        if (string.IsNullOrEmpty(path)) Assert.Fail("Explicit retained source configuration required. Set the opt-in and run the NativeEngineFixture category.");
         using var output = new StringWriter();
         var result = await CosmicCqlDemo.CosmosPublicWalkthrough.RunAsync(path!, output);
         Assert.AreEqual((3, 2), result);
