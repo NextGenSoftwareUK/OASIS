@@ -1,75 +1,144 @@
 using System.Reflection;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
-using NextGenSoftware.OASIS.API.Core.Interfaces.NFT.Requests;
-using NextGenSoftware.OASIS.API.Core.Objects.NFT.Requests;
 using NextGenSoftware.OASIS.API.Core.Objects;
 using NextGenSoftware.OASIS.API.ONODE.Core.Managers;
 using NextGenSoftware.OASIS.Common;
-using NextGenSoftware.Utilities;
 
 namespace NextGenSoftware.OASIS.API.ONODE.Core.UnitTests;
 
+// Mint recipient rule: avatar id, username and email must name one avatar; an explicit address must be ANY wallet
+// linked to that avatar for the mint provider; without an address the avatar's default wallet is used. Every
+// refusal is an OASISResult error, never an exception.
 public sealed class NFTRecipientWalletTests
 {
+    private const string Default = "DefaultWalletAddress111111111111111111111";
+    private const string Linked = "LinkedWalletAddress1111111111111111111111";
+    private const string Stranger = "StrangerWalletAddress11111111111111111111";
+    private static readonly ProviderType Provider = ProviderType.SolanaOASIS;
+
     [Fact]
-    public void DifferentAvatarSelectorsCannotOverwriteTheFirstRecipient()
+    public void AvatarSelectorsMustNameTheSameAvatarAndNeverThrow()
     {
         var id = Guid.NewGuid();
-        var method = typeof(NFTManager).GetMethod("MergeMintRecipientAvatarId", BindingFlags.Static | BindingFlags.NonPublic)!;
-        Assert.Equal(id, method.Invoke(null, new object[] { Guid.Empty, id }));
-        Assert.Equal(id, method.Invoke(null, new object[] { id, id }));
+        Assert.Equal(id, Merge(Guid.Empty, id).Result);
+        Assert.Equal(id, Merge(id, id).Result);
         foreach (var other in new[] { Guid.Empty, Guid.NewGuid() })
-            Assert.IsType<InvalidOperationException>(Assert.Throws<TargetInvocationException>(() => method.Invoke(null, new object[] { id, other })).InnerException);
-    }
-
-    [Theory]
-    [InlineData(null, "wallet", false)]
-    [InlineData("wallet", "wallet", false)]
-    [InlineData("different", "wallet", true)]
-    [InlineData("wallet", "", true)]
-    public void ExplicitAddressMustAgreeWithDefaultRecipientWallet(string? selected, string resolved, bool rejected)
-    {
-        var method = typeof(NFTManager).GetMethod("MergeMintRecipientAddress", BindingFlags.Static | BindingFlags.NonPublic)!;
-        if (rejected)
-            Assert.IsType<InvalidOperationException>(Assert.Throws<TargetInvocationException>(() => method.Invoke(null, new object?[] { selected, resolved })).InnerException);
-        else Assert.Equal(resolved, method.Invoke(null, new object?[] { selected, resolved }));
+        {
+            var mismatch = Merge(id, other);
+            Assert.True(mismatch.IsError);
+            Assert.Contains("same existing avatar", mismatch.Message);
+        }
     }
 
     [Fact]
-    public async Task LookupUsesRecipientNotMintingAvatarAndDoesNotModifyEitherIdentity()
+    public async Task LinkedNonDefaultAddressPasses()
     {
-        var request = new MintWeb4NFTRequest { MintedByAvatarId = Guid.NewGuid(), SendToAvatarAfterMintingId = Guid.NewGuid(),
-            OnChainProvider = new EnumValue<ProviderType>(ProviderType.SuiOASIS) };
-        var actor = request.MintedByAvatarId;
-        var recipient = request.SendToAvatarAfterMintingId;
+        var result = await Resolve(Guid.NewGuid(), Linked, Wallets(Wallet(Default, true), Wallet(Linked, false)));
+        Assert.False(result.IsError, result.Message);
+        Assert.Equal(Linked, result.Result);
+    }
+
+    [Fact]
+    public async Task LinkedDefaultAddressPasses()
+    {
+        var result = await Resolve(Guid.NewGuid(), Default, Wallets(Wallet(Default, true), Wallet(Linked, false)));
+        Assert.False(result.IsError, result.Message);
+        Assert.Equal(Default, result.Result);
+    }
+
+    [Fact]
+    public async Task UnlinkedAddressIsRefused()
+    {
+        var result = await Resolve(Guid.NewGuid(), Stranger, Wallets(Wallet(Default, true)));
+        Assert.True(result.IsError);
+        Assert.Contains("not linked", result.Message);
+        Assert.Null(result.Result);
+    }
+
+    [Fact]
+    public async Task NewAvatarWithNoWalletAndAnUnlinkedAddressIsRefused()
+    {
+        var result = await Resolve(Guid.NewGuid(), Stranger, new Dictionary<ProviderType, List<IProviderWallet>>());
+        Assert.True(result.IsError);
+        Assert.Contains("not linked", result.Message);
+    }
+
+    [Fact]
+    public async Task AddressLinkedForAnotherProviderIsRefused()
+    {
+        var wallets = new Dictionary<ProviderType, List<IProviderWallet>> { [ProviderType.EthereumOASIS] = new() { Wallet(Linked, true) } };
+        var result = await Resolve(Guid.NewGuid(), Linked, wallets);
+        Assert.True(result.IsError);
+    }
+
+    [Fact]
+    public async Task NoAddressUsesTheDefaultWallet()
+    {
+        var result = await Resolve(Guid.NewGuid(), null, Wallets(Wallet(Linked, false), Wallet(Default, true)));
+        Assert.False(result.IsError, result.Message);
+        Assert.Equal(Default, result.Result);
+    }
+
+    [Fact]
+    public async Task NoAddressAndNoWalletIsRefused()
+    {
+        var result = await Resolve(Guid.NewGuid(), "", new Dictionary<ProviderType, List<IProviderWallet>>());
+        Assert.True(result.IsError);
+        Assert.Contains("no default wallet", result.Message);
+    }
+
+    [Fact]
+    public async Task NoAddressAndNoDefaultWalletIsRefusedEvenWithLinkedWallets()
+    {
+        var result = await Resolve(Guid.NewGuid(), null, Wallets(Wallet(Linked, false)));
+        Assert.True(result.IsError);
+    }
+
+    [Fact]
+    public async Task FailedOrMissingLookupIsAnErrorNotAnException()
+    {
+        var avatar = Guid.NewGuid();
+        var failed = await NFTResolve(avatar, Linked, (_, _) => Task.FromResult(new OASISResult<Dictionary<ProviderType, List<IProviderWallet>>> { IsError = true, Message = "store down" }));
+        var missing = await NFTResolve(avatar, Linked, (_, _) => Task.FromResult<OASISResult<Dictionary<ProviderType, List<IProviderWallet>>>>(null!));
+        var thrown = await NFTResolve(avatar, Linked, (_, _) => throw new IOException("boom"));
+        foreach (var r in new[] { failed, missing, thrown })
+        {
+            Assert.True(r.IsError);
+            Assert.Null(r.Result);
+        }
+    }
+
+    [Fact]
+    public async Task LookupUsesTheRecipientAvatarAndProvider()
+    {
+        var recipient = Guid.NewGuid();
         var calls = 0;
-        var address = await Resolve(request, (id, provider) => {
+        var result = await NFTResolve(recipient, null, (id, provider) =>
+        {
             calls++;
             Assert.Equal(recipient, id);
-            Assert.NotEqual(actor, id);
-            Assert.Equal(ProviderType.SuiOASIS, provider);
-            return Task.FromResult(new OASISResult<IProviderWallet> { Result = new ProviderWallet { IsDefaultWallet = true, WalletAddress = "recipient-wallet" } });
+            Assert.Equal(Provider, provider);
+            return Task.FromResult(new OASISResult<Dictionary<ProviderType, List<IProviderWallet>>>(Wallets(Wallet(Default, true))));
         });
-        Assert.Equal("recipient-wallet", address);
+        Assert.Equal(Default, result.Result);
         Assert.Equal(1, calls);
-        Assert.Equal(actor, request.MintedByAvatarId);
-        Assert.Equal(recipient, request.SendToAvatarAfterMintingId);
     }
 
-    [Theory]
-    [InlineData(false, "wallet", false)]
-    [InlineData(true, "", false)]
-    [InlineData(true, "wallet", true)]
-    public async Task MissingDefaultAddressOrFailedLookupNeverSelectsAnotherWallet(bool isDefault, string address, bool failed)
-    {
-        var request = new MintWeb4NFTRequest { SendToAvatarAfterMintingId = Guid.NewGuid(), OnChainProvider = new EnumValue<ProviderType>(ProviderType.SuiOASIS) };
-        await Assert.ThrowsAsync<InvalidOperationException>(() => Resolve(request, (_, _) => Task.FromResult(
-            new OASISResult<IProviderWallet> { IsError = failed, Result = new ProviderWallet { IsDefaultWallet = isDefault, WalletAddress = address } })));
-        Assert.Null(request.SendToAddressAfterMinting);
-    }
+    private static ProviderWallet Wallet(string address, bool isDefault) => new() { WalletAddress = address, IsDefaultWallet = isDefault, ProviderType = Provider };
 
-    private static Task<string> Resolve(IMintWeb4NFTRequest request, Func<Guid, ProviderType, Task<OASISResult<IProviderWallet>>> lookup)
-        => (Task<string>)typeof(NFTManager).GetMethod("ResolveDefaultMintRecipientAsync", BindingFlags.Static | BindingFlags.NonPublic)!
-            .Invoke(null, new object[] { request.SendToAvatarAfterMintingId, request.OnChainProvider.Value, lookup })!;
+    private static Dictionary<ProviderType, List<IProviderWallet>> Wallets(params ProviderWallet[] wallets)
+        => new() { [Provider] = wallets.Cast<IProviderWallet>().ToList() };
+
+    private static OASISResult<Guid> Merge(Guid selected, Guid resolved)
+        => (OASISResult<Guid>)typeof(NFTManager).GetMethod("MergeMintRecipientAvatarId", BindingFlags.Static | BindingFlags.NonPublic)!
+            .Invoke(null, new object[] { selected, resolved })!;
+
+    private static Task<OASISResult<string>> Resolve(Guid avatar, string? address, Dictionary<ProviderType, List<IProviderWallet>> stored)
+        => NFTResolve(avatar, address, (_, _) => Task.FromResult(new OASISResult<Dictionary<ProviderType, List<IProviderWallet>>>(stored)));
+
+    private static Task<OASISResult<string>> NFTResolve(Guid avatar, string? address,
+        Func<Guid, ProviderType, Task<OASISResult<Dictionary<ProviderType, List<IProviderWallet>>>>> lookup)
+        => (Task<OASISResult<string>>)typeof(NFTManager).GetMethod("ResolveMintRecipientAddressAsync", BindingFlags.Static | BindingFlags.NonPublic)!
+            .Invoke(null, new object?[] { avatar, Provider, address, lookup })!;
 }
