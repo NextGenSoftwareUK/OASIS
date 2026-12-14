@@ -60,7 +60,7 @@ All responses are wrapped in `OASISResult<T>`.
   - **Recipient rule** (web4, geo and collection mints all use it):
     - `SendToAvatarAfterMintingId`, `SendToAvatarAfterMintingUsername` and `SendToAvatarAfterMintingEmail` must name the same avatar.
     - With a recipient avatar and an explicit `SendToAddressAfterMinting`, the address must be **any wallet linked to that avatar for the mint's `OnChainProvider`** (it does not have to be the default wallet). It is compared exactly (case-sensitive, not trimmed), and an address linked only to another avatar does not count. Link it first with `POST /api/keys/link-provider-wallet-address-to-avatar-by-id|username|email`. An address that is not linked, including for an avatar with no wallets, is refused.
-    - With a recipient avatar and no address, the avatar's default wallet for the provider is used. If it has none, or more than one, the mint is refused.
+    - With a recipient avatar and no address, the avatar's default wallet for the provider is used. If it has none, or more than one, the mint is refused ("Avatar ... has no default wallet for provider ..."). Linking an address never makes it the default, so an avatar whose only wallet for the provider was linked by address has no default: mint to it by naming the linked address.
     - Every refusal is an `OASISResult` error (`isError: true` with a message such as "The recipient address ... is not linked to avatar ..."), never an exception, and nothing is sent to the chain.
     - `SendToAddressAfterMinting` without any recipient avatar is used as given.
 
