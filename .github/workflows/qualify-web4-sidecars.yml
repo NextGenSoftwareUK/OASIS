@@ -7,6 +7,9 @@ on:
       - '.github/workflows/qualify-web4-sidecars.yml'
       - 'Docker/host-sandbox-*.cjs'
       - 'Scripts/Sandbox/test_on_demand_sidecars.cjs'
+      - 'Scripts/Sandbox/test_sidecar_switches.cjs'
+      - 'Docker/sandbox-sidecar-switches.cjs'
+      - 'Docker/entrypoint.onode.sh'
       - 'OASIS Architecture/NextGenSoftware.OASIS.API.DNA/**'
       - 'OASIS Architecture/NextGenSoftware.OASIS.OASISBootLoader/**'
       - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Cql/CqlSandboxSidecar.cs'
@@ -66,7 +69,7 @@ jobs:
           dotnet-version: 10.0.x
       - name: Sidecar supervisor tests
         working-directory: OASIS
-        run: node --test Scripts/Sandbox/test_on_demand_sidecars.cjs
+        run: node --test Scripts/Sandbox/test_on_demand_sidecars.cjs Scripts/Sandbox/test_sidecar_switches.cjs
       - name: Qualify owned native PouchDB on-demand sidecar
         working-directory: OASIS
         env:
