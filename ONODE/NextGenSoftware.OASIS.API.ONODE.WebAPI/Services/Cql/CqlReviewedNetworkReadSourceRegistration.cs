@@ -748,6 +748,19 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 Providers.FlyIOOASIS.FlyIOOASIS.ForOwnedSandboxQueries(flyPostgresReader)));
         }
 
+        var motherDuckDatabase = configuration["CQL_MOTHERDUCK_QUERY_DATABASE"];
+        var motherDuckReader = configuration["CQL_MOTHERDUCK_QUERY_READER_TOKEN"];
+        var motherDuckProbe = configuration["CQL_MOTHERDUCK_QUERY_PROBE_ID"];
+        if (motherDuckDatabase != null || motherDuckReader != null || motherDuckProbe != null)
+        {
+            if (!sandboxEnabled || string.IsNullOrWhiteSpace(motherDuckDatabase) ||
+                string.IsNullOrWhiteSpace(motherDuckReader) ||
+                !Guid.TryParseExact(motherDuckProbe, "D", out var probeId) || probeId == Guid.Empty)
+                throw new InvalidOperationException("The MotherDuck query source requires sandbox mode, an explicit database, a restricted reader and a public probe.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new Providers.MotherDuckOASIS.MotherDuckQuerySource(motherDuckDatabase, motherDuckReader, probeId)));
+        }
+
         var xataHostname = configuration["CQL_XATA_OWNED_HOSTNAME"];
         var xataReader = configuration["CQL_XATA_OWNED_READER"];
         var xataBranch = configuration["CQL_XATA_OWNED_BRANCH_MARKER"];
