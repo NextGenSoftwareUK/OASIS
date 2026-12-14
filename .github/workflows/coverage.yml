@@ -146,8 +146,9 @@ jobs:
               npm ci --prefix "$(dirname "$project")/bin/Release/net10.0/CosmosSdkBridge" --no-audit --no-fund
             fi
             # The public-network tests need a retained source catalogue, so they are not part of this offline run.
-            filter=()
-            [[ "$project" != *SOLANAOASIS.UnitTests* ]] || filter=(--filter "TestCategory!=SolanaPublicAccountsNative&TestCategory!=SolanaPublicCSharpDemoNative")
+            # Native import tests need an owned engine fixture from the qualification workflows, never this offline run.
+            filter=(--filter "TestCategory!=NativeEngineFixture")
+            [[ "$project" != *SOLANAOASIS.UnitTests* ]] || filter=(--filter "TestCategory!=NativeEngineFixture&TestCategory!=SolanaPublicAccountsNative&TestCategory!=SolanaPublicCSharpDemoNative")
             dotnet test "$project" --configuration Release -m:2 -nr:false -p:UseSharedCompilation=false "${filter[@]}" \
               --collect:"XPlat Code Coverage" --results-directory "$RUNNER_TEMP/coverage" || failed+=("$project")
           done
