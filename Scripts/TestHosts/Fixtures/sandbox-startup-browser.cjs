@@ -571,8 +571,10 @@ async function run(tls) {
       await page.locator('#ask-generate').click();
       const reply = await asked;
       assert.deepEqual(reply.request().postDataJSON(), { question, execute: false, provider: profile.provider, publicExample: true });
-      assert.equal(reply.status(), 200, 'Real WEB6 did not draft the public native query: ' + await page.locator('#ask-status').textContent());
-      const statement = (await reply.json()).result?.sql;
+      const askBody = await reply.json().catch(() => null);
+      if (reply.status() !== 200)
+        throw cqlFailure('/api/data/query-cql/ask', reply.status(), askBody?.result?.errorCode ?? askBody?.errorCode);
+      const statement = askBody?.result?.sql;
       assert.ok(typeof statement === 'string' && statement.trim());
       await page.waitForFunction(() => !document.querySelector('#ask-preview').disabled);
       const compiled = page.waitForResponse(response => response.url() === origin + '/api/data/query-cql/sql'
