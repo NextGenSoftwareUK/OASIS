@@ -539,6 +539,18 @@ async function run(tls) {
       const compiled = await compileResponse;
       assert.equal(compiled.status(), 200);
       assert.equal(compiled.request().postDataJSON().query, statement);
+      if (profile.provider === 'TablelandOASIS') {
+        const plan = (await compiled.json()).result;
+        assert.equal(plan.path, 'data/query-cql');
+        assert.equal(plan.body.provider, profile.provider);
+        assert.equal(plan.body.filters.length, 1);
+        const [filter] = plan.body.filters;
+        assert.equal(filter.field, 'Id');
+        assert.equal(filter.scalar, 'Guid');
+        assert.ok(filter.operator === 'Equal' || filter.operator === 'In');
+        const plannedIds = filter.operator === 'Equal' ? [filter.value] : filter.value;
+        assert.deepEqual([...plannedIds].sort(), [...keys].sort());
+      }
       await page.waitForFunction(text => document.querySelector('#cql-text').value === text, statement);
       await page.getByText('POST /api/data/query-cql', { exact: true }).waitFor();
       const rows = await queryRows(page, '/api/data/query-cql');
