@@ -75,7 +75,7 @@ def seed_owned_reservoir(docker, network, marker, created, directory, source, pr
             raise RuntimeError('The owned Reservoir containers were not fully removed.')
 
     def engine_failure(label, result):
-        diagnostics = compose('logs', '--no-color', '--tail', '20', 'postgres', 'redis', 'rabbit', 'indexer')
+        diagnostics = compose('logs', '--no-color', '--tail', '20', 'reservoir-postgres', 'redis', 'rabbit', 'indexer')
         summary = '\n'.join((result.stderr + diagnostics.stdout).splitlines()[-35:])
         for value in (admin, reader):
             summary = summary.replace(value, '[redacted]')
@@ -85,7 +85,7 @@ def seed_owned_reservoir(docker, network, marker, created, directory, source, pr
     processes.callback(cleanup)
     for label, operation, limit in (
         ('native image build', ('build', 'indexer', 'rabbit'), 1200),
-        ('native engine start', ('up', '-d', 'postgres', 'redis', 'rabbit', 'chain', 'indexer'), 240),
+        ('native engine start', ('up', '-d', 'reservoir-postgres', 'redis', 'rabbit', 'chain', 'indexer'), 240),
     ):
         result = compose(*operation, timeout=limit)
         if result.returncode:

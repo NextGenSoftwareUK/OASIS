@@ -5,7 +5,7 @@ x-engine: &engine
   networks: [owned]
 
 services:
-  postgres:
+  reservoir-postgres:
     image: postgres@sha256:2c70671424b21cc706545c364bc96d12ea1526d6080e29abf7e25b50b28ba97b
     environment:
       POSTGRES_PASSWORD: ${FIXTURE_PASSWORD:?}
@@ -61,9 +61,9 @@ services:
       CHAIN_ID: '1'
       GENESIS_BLOCK: '1'
       ADMIN_API_KEY: ${FIXTURE_PASSWORD:?}
-      DATABASE_URL: postgres://postgres:${FIXTURE_PASSWORD:?}@postgres:5432/reservoir
-      READ_REPLICA_DATABASE_URL: postgres://postgres:${FIXTURE_PASSWORD:?}@postgres:5432/reservoir
-      WRITE_REPLICA_DATABASE_URL: postgres://postgres:${FIXTURE_PASSWORD:?}@postgres:5432/reservoir
+      DATABASE_URL: postgres://postgres:${FIXTURE_PASSWORD:?}@reservoir-postgres:5432/reservoir
+      READ_REPLICA_DATABASE_URL: postgres://postgres:${FIXTURE_PASSWORD:?}@reservoir-postgres:5432/reservoir
+      WRITE_REPLICA_DATABASE_URL: postgres://postgres:${FIXTURE_PASSWORD:?}@reservoir-postgres:5432/reservoir
       REDIS_URL: redis://redis:6379
       RABBIT_HOSTNAME: rabbit
       RABBIT_USERNAME: oasis
@@ -79,7 +79,7 @@ services:
       DISABLE_SYNC_TRACES: '1'
       FORCE_ENABLE_RABBIT_JOBS_CONSUMER: '1'
     depends_on:
-      postgres: {condition: service_healthy}
+      reservoir-postgres: {condition: service_healthy}
       redis: {condition: service_healthy}
       rabbit: {condition: service_healthy}
       chain: {condition: service_started}
