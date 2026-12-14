@@ -80,3 +80,16 @@ changed. Rules and tooling: `Docs/Devs/OASIS_DNA_Reference.md`, section "Keeping
   OASIS.Sandbox.Sidecars.{IPFS,Solid,PouchDB,OrbitDB,Gun,Waku,DuckDB,NATS,Dapr,OpenVINO,HoloNET}=false to every
   environment's DNA (dev HoloNET=true, then remove OASIS_SANDBOX_HOLONET on dev; staging/production on the release).
   Both Railway writes wait for David's yes in this session. Scripts/Sandbox join/split routed to Sandy (GPT).
+
+## 14 December 2026
+
+- OASIS#616 merged (HoloNET sandbox). With David's yes for dev, added its 11 switches
+  OASIS.Sandbox.Sidecars.{IPFS,Solid,PouchDB,OrbitDB,Gun,Waku,DuckDB,NATS,Dapr,OpenVINO,HoloNET} = false to dev WEB5-WEB10
+  (+11 keys each, 33886 -> 34044 chars, two parts). Read back exact, redeployed, all six health routes 200. 6/6.
+  Pre-change copies kept in the scratchpad until verified, then deleted.
+- railway-dna-sync.js: --service now takes the short name (WEB5) and fails when nothing matches (it was a silent no-op).
+  Commit 04b4999b60 on the OASIS#618 branch.
+- OASIS#618: earlier failure was a DNA test fixed on Development (branch updated); then Solution Integrity failed on a
+  transient submodule-pin drift (no drift now). CI re-running.
+- Still open: WEB4 dev (full key set as two parts, then Sidecars.HoloNET = true and remove OASIS_SANDBOX_HOLONET) waits
+  for #618 to merge and deploy. Staging/production on the release.
