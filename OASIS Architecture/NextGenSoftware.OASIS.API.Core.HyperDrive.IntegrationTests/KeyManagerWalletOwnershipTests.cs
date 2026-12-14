@@ -257,6 +257,32 @@ public sealed class KeyManagerWalletOwnershipTests
         stored.Single(w => w.WalletId == first.WalletId).IsDefaultWallet.Should().BeFalse();
     });
 
+    // The REST routes bind an omitted providerType query parameter to ProviderType.None, which selects wallets on
+    // every chain. Making one wallet the default must still only move the default on that wallet's own chain.
+    [Theory]
+    [InlineData(DefaultRoute.ById, ProviderType.None)]
+    [InlineData(DefaultRoute.ByUsername, ProviderType.None)]
+    [InlineData(DefaultRoute.ByEmail, ProviderType.None)]
+    [InlineData(DefaultRoute.ById, ProviderType.All)]
+    [InlineData(DefaultRoute.ById, ProviderType.Default)]
+    public Task ChangingTheDefaultLeavesOtherChainsDefaultsAlone(DefaultRoute route, ProviderType selector) => WithKeysAsync(async fixture =>
+    {
+        var ethereumDefault = fixture.ProvenWallet(ProviderType.EthereumOASIS, out _);
+        var ethereumOther = fixture.ProvenWallet(ProviderType.EthereumOASIS, out _);
+        ethereumOther.IsDefaultWallet = false;
+        var solanaDefault = fixture.ProvenWallet(ProviderType.SolanaOASIS, out _);
+        var owner = await fixture.SeedAvatarAsync(ethereumDefault, ethereumOther, solanaDefault);
+
+        var result = await SetDefaultAsync(fixture, route, owner, ethereumOther.WalletId, selector);
+
+        result.IsError.Should().BeFalse(result.Message);
+        var stored = await fixture.StoredWalletsAsync(owner);
+        stored[ProviderType.EthereumOASIS].Single(w => w.WalletId == ethereumOther.WalletId).IsDefaultWallet.Should().BeTrue();
+        stored[ProviderType.EthereumOASIS].Single(w => w.WalletId == ethereumDefault.WalletId).IsDefaultWallet.Should().BeFalse();
+        stored[ProviderType.SolanaOASIS].Single(w => w.WalletId == solanaDefault.WalletId).IsDefaultWallet
+            .Should().BeTrue("a new default on one chain leaves the default on another chain in place");
+    });
+
     [Fact]
     public Task ImportingAPrivateKeyByEmailLinksTheWalletToThatAvatar() => WithKeysAsync(async fixture =>
     {
