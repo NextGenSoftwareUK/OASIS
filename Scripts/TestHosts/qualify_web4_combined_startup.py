@@ -7643,7 +7643,7 @@ def main():
                     if routing_storage is None:
                         routing_storage = {routed_store: {'ConnectionString': connection}}
                 configure_sandbox_browser(fixture_env, marker, neo_password, routing_storage=routing_storage,
-                                          public_federation=public_providers if native_guid_federation else ())
+                                          public_federation=public_providers if shared_native_id is not None else ())
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
                     browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids,
