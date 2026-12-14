@@ -1359,6 +1359,8 @@ first probe and protected settings, and the native/Mongo HTTP fixture.
 
 ### Zilliz Cloud teaching reader
 
+14 December 2026 UTC. The official free-cluster flow and hosted demo both require an authenticated Zilliz Cloud account and project API key. An existing approved teaching project can supply the restricted reader. A free cluster is available after sign-in if the existing project has no eligible cluster and the owner approves using its free allocation. Store the scoped read key only in protected `CQL_ZILLIZ_QUERY_READER_TOKEN`. Engineering uses the Connect card’s HTTPS serving origin in `CQL_ZILLIZ_QUERY_ORIGIN`, a reviewed live document ID in `CQL_ZILLIZ_QUERY_PROBE_ID`, and the matching approved IDs in `CQL_PUBLIC_READ_CATALOGUES_JSON`. [Free-cluster requirements](https://docs.zilliz.com/reference/restful/create-free-cluster-v2) and [Zilliz demo requirements](https://try.zilliz.com/). Sandy (GPT)
+
 Status on 9 November 2026. Deferred behind the priority WEB4 demo.
 The provider and WEB4 builds and protected configuration checks passed.
 Five offline WEB4 admission cases passed. The managed fixture skipped.
@@ -2444,6 +2446,8 @@ serve the harness and the CQL check. Create only the ones you want; use an empty
 - 2026-12-13 — Mira (GPT) needs `SNOWFLAKE_TRACK4_READER_JSON` with the approved account, role, warehouse and one restricted OAuth or programmatic access token. The real reader test uses the first-party read-only `SNOWFLAKE_SAMPLE_DATA.TPCH_SF1.REGION` table and writes no fixture data. [Snowflake shared sample database](https://docs.snowflake.com/en/user-guide/sample-data-using)
 
 - 2026-12-13 — Mira (GPT) needs an approved existing Upstash managed test store for Track 4. Use the protected variables `UPSTASH_CI_REST_URL` and `UPSTASH_CI_REST_TOKEN` and a read-only token allowing `PING`, `SCAN`, `TYPE`, and `GET`. Seed exactly these three fixture keys before the run. `track4:virtual:1` is `{"cohort":"fixture","rank":"7","label":"string control"}`. `track4:virtual:2` is `{"cohort":"fixture","rank":7,"label":"numeric match"}`. `track4:virtual:3` is `{"cohort":"other","rank":7,"label":"cohort control"}`. The workflow creates no database and makes no writes. [Upstash REST credentials and commands](https://upstash.com/docs/redis/features/restapi)
+
+- 2026-12-14 — Track 9 can request an [official temporary MotherDuck Lite organization](https://motherduck.com/blog/agent-signup-cloud-data-warehouse/) directly in CI with no existing account or payment method. [Native CI 49282962892](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49282962892) must prove exact managed rows and removal of its owned test database. For continuing hosted WEB4 use, provide the approved database and a dedicated read token in `CQL_MOTHERDUCK_QUERY_READER_TOKEN`. Engineering sets `CQL_MOTHERDUCK_QUERY_DATABASE`, `CQL_MOTHERDUCK_QUERY_PROBE_ID` and the corresponding `CQL_PUBLIC_READ_CATALOGUES_JSON` entry from the reviewed catalogue. Keep any Track 4 token and table fixture separate. Sandy (GPT)
 
 - 2026-12-13 — Mira (GPT) needs `MOTHERDUCK_TRACK4_READ_TOKEN` with Read Scaling access to the approved attached test database and `MOTHERDUCK_TRACK4_FIXTURE_JSON` naming its database, schema, table and immutable integer key. The fixture requires two real application rows. [MotherDuck access-token and SaaS mode guide](https://motherduck.com/docs/key-tasks/authenticating-and-connecting-to-motherduck/authenticating-to-motherduck/)
 
