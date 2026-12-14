@@ -141,16 +141,53 @@ public sealed class WalletLinkAddressTests
         Assert.Equal(0, rig.WalletSaves);
     }
 
+    // The stored address is compared byte for byte (mint recipient check, idempotent link) and sent to the chain
+    // as stored, so a Solana address with whitespace around or inside it is refused, not trimmed or decoded leniently.
+    [Theory]
+    [InlineData(" " + SolB)]
+    [InlineData(SolB + " ")]
+    [InlineData("\t" + SolB + "\n")]
+    public void SolanaAddressWithWhitespaceIsRefusedWithAnError(string address)
+    {
+        var rig = NewRig();
+        var avatar = NewAvatar(rig);
+
+        var result = rig.Keys.LinkProviderWalletAddressToAvatar(Guid.Empty, avatar, ProviderType.SolanaOASIS, address);
+
+        Assert.True(result.IsError);
+        Assert.False(avatar.ProviderWallets.ContainsKey(ProviderType.SolanaOASIS) && avatar.ProviderWallets[ProviderType.SolanaOASIS].Count > 0);
+        Assert.Equal(0, rig.WalletSaves);
+    }
+
     [Fact]
     public void AddressLinkedToAnotherAvatarIsStillLinkable()
     {
-        // Current behaviour, kept unchanged: uniqueness is checked per avatar only, never across avatars.
+        // Kept on purpose: a link by address proves no ownership, so first-come uniqueness across avatars would let
+        // anyone squat another person's address. Uniqueness is checked within one avatar only.
         var rig = NewRig();
         var first = NewAvatar(rig);
         var second = NewAvatar(rig);
 
         Assert.False(rig.Keys.LinkProviderWalletAddressToAvatar(Guid.Empty, first, ProviderType.SolanaOASIS, SolA).IsError);
         Assert.False(rig.Keys.LinkProviderWalletAddressToAvatar(Guid.Empty, second, ProviderType.SolanaOASIS, SolA).IsError);
+    }
+
+    [Fact]
+    public void MovingAnAddressOntoASecondWalletOfTheSameAvatarIsRefusedWithAnAccurateMessage()
+    {
+        var rig = NewRig();
+        var holder = new ProviderWallet { Id = Guid.NewGuid(), WalletAddress = SolA, IsDefaultWallet = true };
+        var other = new ProviderWallet { Id = Guid.NewGuid(), WalletAddress = SolB };
+        var avatar = NewAvatar(rig, holder, other);
+
+        var result = rig.Keys.LinkProviderWalletAddressToAvatar(other.Id, avatar, ProviderType.SolanaOASIS, SolA);
+
+        Assert.True(result.IsError);
+        Assert.Equal(SolB, other.WalletAddress);
+        Assert.Equal(0, rig.WalletSaves);
+        // The check is per avatar; the message must not claim a per-provider (cross-avatar) uniqueness that is not enforced.
+        Assert.DoesNotContain("unique per provider", result.Message);
+        Assert.Contains("other avatars may link the same address", result.Message);
     }
 
     [Fact]
