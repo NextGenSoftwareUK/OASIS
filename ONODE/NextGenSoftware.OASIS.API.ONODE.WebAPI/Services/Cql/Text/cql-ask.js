@@ -66,16 +66,24 @@
     [['NostrOASIS'], 'NostrOASIS supports SELECT * with equality or IN on metadata.NostrEventId, LIMIT and OFFSET. Use only supplied 64-character lowercase hexadecimal event IDs, at most eight. Omit COUNT and ORDER BY.'],
   ];
 
-  function publicExampleInstructions(provider, field) {
+  function publicExampleInstructions(provider, field, reviewedTimeout) {
     const prefix = 'SELECT * FROM ' + provider + ' WHERE ' + field;
-    return instructions + ' For this public example use exactly one of the following statement forms.\n'
-      + prefix + " = '<key>' LIMIT <count>\n"
-      + prefix + " IN ('<first key>', '<second key>') LIMIT <count>\n"
-      + "Copy each key verbatim from the question, including GUID hyphens, letter case and leading zeros. Put single quotes around every key, even GUIDs and numeric-looking keys. "
-      + 'Use one IN list for multiple keys. Replace <count> with the requested number without quotes. '
-      + 'Keep the provider and field unquoted. Do not use markdown, aliases, sorting, aggregation or a second condition. '
-      + 'Numeric-looking keys are string values, so a key of 123 is written as \'123\'. Do not turn it into a number. '
-      + 'A requested timeout is required in the statement, after LIMIT. For example, a limit of 3 and a timeout of 30000 milliseconds end with LIMIT 3 TIMEOUT 30000. Use the actual values from the question.';
+    const timeout = Number.isInteger(reviewedTimeout) && reviewedTimeout > 0 && reviewedTimeout <= 30000
+      ? ' TIMEOUT ' + reviewedTimeout : '';
+    const examples = field === 'Id'
+      ? prefix + " = 'aaaaaaaa-0000-4000-8000-000000000001' LIMIT 1" + timeout + "\n"
+        + prefix + " IN ('aaaaaaaa-0000-4000-8000-000000000001', 'bbbbbbbb-0000-4000-8000-000000000002', "
+        + "'cccccccc-0000-4000-8000-000000000003') LIMIT 3" + timeout + "\n"
+      : prefix + " = '<key>' LIMIT <count>" + timeout + "\n"
+        + prefix + " IN ('<first key>', '<second key>') LIMIT <count>" + timeout + "\n";
+    const deadline = timeout ? 'End this example with' + timeout + ', as shown. '
+      : reviewedTimeout === null ? 'This reviewed example has no TIMEOUT clause. '
+      : 'If the question requests a timeout, append TIMEOUT followed by its milliseconds after LIMIT. ';
+    return instructions + ' Use the following CQL shape. The sample keys are illustrative.\n' + examples
+      + "Use only the keys from the question. Copy case, GUID hyphens and leading zeros exactly. Enclose each key in single quotes. "
+      + 'Use one IN list for multiple keys and the requested unquoted LIMIT. '
+      + deadline
+      + 'Keep the provider and field unquoted. Omit markdown, aliases, sorting, aggregation and other conditions.';
   }
 
   function rowSearchInstructions(providers, fields) {

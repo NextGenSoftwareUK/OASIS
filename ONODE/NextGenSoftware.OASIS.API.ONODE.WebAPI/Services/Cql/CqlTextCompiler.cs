@@ -28,13 +28,14 @@ public sealed class CqlTextCompiler
   const keys = Object.entries(profiles).filter(([provider]) => !example || provider === only).map(([provider, { key, scalar, maximumKeys }]) => provider + ':' + (scalar === 'Guid' ? key : 'metadata.' + key) + '(' + maximumKeys + ')');
   if (example && only) {
     const source = sources.find(source => source.provider === only);
-    const preset = source?.examples?.find(item => item.available !== false && item.operation === 'Rows'
-      && ['public-records', 'public-posts', 'public-subset'].includes(item.id) && item.request?.filters?.length === 1);
-    const filter = preset?.request?.filters?.[0];
+    const reviewed = source?.examples?.filter(item => item.available !== false && item.operation === 'Rows'
+      && ['public-records', 'public-posts', 'public-subset'].includes(item.id) && item.request?.filters?.length === 1) ?? [];
+    const filter = reviewed[0]?.request.filters[0];
+    const deadlines = new Set(reviewed.map(item => item.request.maximumDurationMilliseconds ?? null));
     const field = filter?.field === 'Id' ? 'Id'
       : filter?.metadataPath?.length === 1 && /^[A-Za-z][A-Za-z0-9_]*$/.test(filter.metadataPath[0])
         ? 'metadata.' + filter.metadataPath[0] : null;
-    if (field) return CqlAsk.publicExampleInstructions(only, field) +
+    if (field) return CqlAsk.publicExampleInstructions(only, field, deadlines.size === 1 ? [...deadlines][0] : undefined) +
       (keys.length ? '\nReviewed source: ' + keys.join(', ') + '.' : '');
   }
   const headerProviders = ready.filter(provider => profiles[provider]?.scalar === 'Guid');

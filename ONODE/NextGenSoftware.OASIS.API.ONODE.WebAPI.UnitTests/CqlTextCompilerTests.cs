@@ -226,7 +226,12 @@ public class CqlTextCompilerTests
         compiler.MatchesPublicExample(compiled, sources, "XataOASIS").Should().BeTrue();
         compiler.SystemPrompt(sources, "XataOASIS", publicExample: true).Should()
             .Contain("XataOASIS:Id(40)").And.NotContain("XataOASIS:metadata.Id")
-            .And.Contain("SELECT * FROM XataOASIS WHERE Id IN (");
+            .And.Contain("SELECT * FROM XataOASIS WHERE Id IN ('aaaaaaaa-0000-4000-8000-000000000001',")
+            .And.Contain("This reviewed example has no TIMEOUT clause.")
+            .And.NotContain("11111111-1111-4111-8111-111111111111");
+        var deadlineSource = sources.Replace("\"orderBy\":\"None\",", "\"orderBy\":\"None\",\"maximumDurationMilliseconds\":30000,");
+        compiler.SystemPrompt(deadlineSource, "XataOASIS", publicExample: true).Should()
+            .Contain("LIMIT 3 TIMEOUT 30000").And.Contain("End this example with TIMEOUT 30000");
 
         Action unbounded = () => compiler.Compile("SELECT * FROM XataOASIS LIMIT 2", sourcesJson: sources);
         unbounded.Should().Throw<CqlTextException>().WithMessage("*bounded Id*");
