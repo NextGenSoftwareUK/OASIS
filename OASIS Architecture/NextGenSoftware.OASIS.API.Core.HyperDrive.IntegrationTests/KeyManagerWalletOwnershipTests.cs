@@ -299,6 +299,30 @@ public sealed class KeyManagerWalletOwnershipTests
         stored.Should().ContainSingle(w => w.WalletId == linked.Result.WalletId);
     });
 
+    [Fact]
+    public Task ExportingAWalletByEmailFindsTheAvatarByItsEmail() => WithKeysAsync(async fixture =>
+    {
+        var wallet = fixture.ProvenWallet(ProviderType.EthereumOASIS, out _);
+        var owner = await fixture.SeedAvatarAsync(wallet);
+        var email = Username(owner) + "@example.test";
+        var folder = Directory.CreateTempSubdirectory("oasis-wallet-export-");
+        try
+        {
+            var path = Path.Combine(folder.FullName, "wallet.json");
+
+            // The single-wallet loaders read their last argument as the chain filter, so All selects every chain.
+            var exported = await fixture.Wallets.ExportWalletByEmailAsync(email, wallet.WalletId, path, providerTypeToLoadFrom: ProviderType.All);
+
+            exported.IsError.Should().BeFalse(exported.Message);
+            exported.Result.WalletId.Should().Be(wallet.WalletId);
+            File.ReadAllText(path).Should().Contain(wallet.WalletAddress);
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    });
+
     internal static string Username(Guid id) => "key-owner-" + id.ToString("N");
 
     internal static async Task WithKeysAsync(Func<Fixture, Task> verify)
