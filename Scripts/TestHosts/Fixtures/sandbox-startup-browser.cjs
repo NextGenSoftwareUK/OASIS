@@ -8,7 +8,7 @@ const path = require('node:path');
 const { once } = require('node:events');
 const { Readable } = require('node:stream');
 const { pipeline } = require('node:stream/promises');
-const { randomUUID } = require('node:crypto');
+const { createHash, randomUUID } = require('node:crypto');
 const { setTimeout: delay } = require('node:timers/promises');
 
 const developmentOrigin = 'https://dev.api.web4.oasisomniverse.one';
@@ -263,13 +263,30 @@ async function run(tls) {
       }[profile.provider] ?? [];
       const mapPayload = row => Object.fromEntries(mapFields.map(key => [key, row.metadata?.[key]]));
       const observedMaps = new Map(mapFields.length ? native.map(row => [row.metadata[mapFields[0]], mapPayload(row)]) : []);
+      const checkHolonym = profile.provider === 'HolonymOASIS';
+      const holonymFields = ['HolonymNativeId', 'HolonymSchemaId', 'HolonymChainId', 'HolonymAttester',
+        'HolonymCircuitIdRaw', 'HolonymPublicValuesJson', 'HolonymDataHex', 'HolonymTransactionHash',
+        'HolonymAttestTimestamp', 'HolonymValidUntil', 'HolonymRevoked', 'HolonymRevokeTimestamp', 'HolonymRecipientsJson'];
+      const holonymPayload = row => {
+        const fields = holonymFields.map(key => {
+          assert.ok(Object.hasOwn(row.metadata, key), 'Missing reviewed attestation field ' + key);
+          return row.metadata[key];
+        });
+        return { id: fields[0], digest: createHash('sha256').update(JSON.stringify(fields)).digest('hex') };
+      };
+      const nativeHolonym = new Map(checkHolonym ? native.map(row => {
+        const payload = holonymPayload(row);
+        return [payload.id, payload.digest];
+      }) : []);
       const copyFacts = rows => rows.map(row => ({
         id: row.id, name: row.name, description: row.description, version: row.version,
         ...(profile.provider === 'ActivityPubOASIS' ? { repliesCount: row.metadata?.MastodonRepliesCount } : {}),
+        ...(checkHolonym ? { holonym: holonymPayload(row) } : {}),
         ...(mapFields.length ? { mapPayload: mapPayload(row) } : {}),
       })).sort((a, b) => a.id.localeCompare(b.id));
       const copies = copyFacts(picked(all, 'MongoDBOASIS'));
       assert.equal(copies.length, 2);
+      if (checkHolonym) for (const row of copies) assert.equal(row.holonym.digest, nativeHolonym.get(row.holonym.id));
       if (mapFields.length) {
         for (const copy of copies) {
           assert.equal(typeof copy.mapPayload[mapFields[1]], 'string');
