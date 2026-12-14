@@ -37,6 +37,17 @@ Base: /api/wallet
   - Body: `SendWeb4TokenRequest`
   - Delegates to `WalletManager.SendTokenAsync` for the authenticated avatar; provider capability, authorization and native transaction outcome apply.
 
+### Who signs EVM transactions
+
+On the EVM providers (Ethereum, Arbitrum, Avalanche, Optimism and the shared Web3Core providers) a transaction is signed only with the key of the avatar that makes the request. No provider-wide key signs on a user's behalf.
+
+- **Sends from a default wallet** (by avatar id, username or email) load the sender's own wallet for the provider's own chain, decrypted only for the call, and only when the sender is the signed-in avatar. Another avatar's wallet is refused with `OASIS_PRIVATE_KEY_ACCESS_DENIED`. A wallet linked by address only is refused with `WALLET_ADDRESS_ONLY_CANNOT_SIGN`.
+- **Sends given only a from-address** (`SendTransactionAsync(fromAddress, toAddress, amount, memo)`) carry no key, so they are refused with `OWNER_KEY_REQUIRED` before any chain call.
+- **Token burns and NFT sends and burns** are signed with the owner's key from the request. The key's address must equal the request's `FromWalletAddress`, and for NFTs also the on-chain `ownerOf(tokenId)`. A missing key gives `OWNER_KEY_REQUIRED`; a burn amount of zero or less is refused. NFT sends carry no ETH value.
+- **Token mints, NFT mints and escrow releases** are signed with the caller's own keys. The wallet and NFT managers resolve them for the signed-in avatar and pass them in the request's `SigningPrivateKeys` (`IMintWeb3TokenRequest`, `IMintWeb3NFTRequest`, `IUnlockWeb3TokenRequest`). The property is never serialised, so it cannot be sent in a request body. Minting or unlocking for another avatar is refused with `OASIS_PRIVATE_KEY_ACCESS_DENIED`, and a caller with no signing wallet with `OWNER_KEY_REQUIRED`.
+- **Token and NFT lock and unlock** on providers without an escrow contract return `OASIS_ESCROW_CAPABILITY_REQUIRED`; they no longer move funds from a hot wallet.
+- **Results report the chain outcome.** A transaction whose receipt status is not 1 (reverted) returns `IsError` with `NATIVE_TRANSACTION_REVERTED`, including bridge withdrawals and deposits.
+
 ---
 
 ## Avatar Wallet Management
