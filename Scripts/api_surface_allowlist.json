@@ -8,7 +8,18 @@
    "WEB4 * /api/stripe/webhook*": "payment provider callback",
    "WEB4 * /api/subscription/webhook*": "payment provider callback",
    "WEB6 * /v1/channels/webhooks/{provider}*": "inbound channel webhook",
-   "WEB6 GET /.well-known/*": "discovery document"
+   "WEB6 GET /.well-known/*": "discovery document",
+   "WEB4 POST /api/avatar/authenticate*": "signs in and returns session tokens; MCP callers are already signed in by their bearer token",
+   "WEB4 POST /api/avatar/refresh-token*": "returns session tokens, which never go through MCP",
+   "WEB5 POST /api/avatar/authenticate*": "signs in and returns session tokens; MCP callers are already signed in by their bearer token",
+   "WEB5 POST /api/star/beam-in*": "signs in with a password; MCP callers are already signed in by their bearer token",
+   "WEB4 * *private-key*": "private keys stay out of MCP; they are only available through the REST API",
+   "WEB4 GET *{decryptprivatekeys}*": "can return decrypted private keys; MCP uses the wallet tools, which never decrypt them",
+   "WEB4 * *private-wif*": "converts private keys to and from WIF; private keys stay out of MCP",
+   "WEB4 * /oauth/authorize*": "issues an authorization code for the caller; token issuance stays with the REST API",
+   "WEB4 * /oauth/token*": "exchanges a code or refresh token for new tokens; token issuance stays with the REST API",
+   "WEB4 POST /api/avatar/mfa/*": "turns the second sign-in step on or off and returns its secret and recovery codes; owner only, through the REST API",
+   "WEB5 POST /api/star/ignite*": "signs in with a password; MCP callers are already signed in by their bearer token"
   },
   "postman": {
    "WEB4 POST /api/subscription/usage/allowance-delegated": "internal: consuming services only, authenticated by service identity"

@@ -352,8 +352,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
 
             if (!result.IsError && result.Result != null)
             {
-                if (!string.IsNullOrEmpty(result.Result.RefreshToken)) // empty while a second sign-in step (MFA) is pending
-                    setTokenCookie(result.Result.RefreshToken);
+                SetSessionCookieWhenIssued(HttpContext, result.Result);
                 return HttpResponseHelper.FormatResponse(result, HttpStatusCode.OK, request.ShowDetailedSettings);
             }
             else
@@ -467,7 +466,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
 
             if (!result.IsError && result.Result != null)
             {
-                setTokenCookie(result.Result.RefreshToken);
+                SetSessionCookieWhenIssued(HttpContext, result.Result);
                 return HttpResponseHelper.FormatResponse(result, HttpStatusCode.OK);
             }
 
@@ -639,6 +638,16 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
 
         private void setTokenCookie(string token)
             => AvatarSessionCookie.Append(HttpContext, token);
+
+        /// <summary>
+        /// Sets the refresh cookie for a sign-in that issued a session. While a second sign-in step (MFA) is pending the
+        /// avatar is a token-free challenge, so there is no cookie to set and the challenge is returned as it is.
+        /// </summary>
+        internal static void SetSessionCookieWhenIssued(HttpContext context, IAvatar signedIn)
+        {
+            if (!string.IsNullOrEmpty(signedIn?.RefreshToken))
+                AvatarSessionCookie.Append(context, signedIn.RefreshToken);
+        }
 
         private string ipAddress()
         {

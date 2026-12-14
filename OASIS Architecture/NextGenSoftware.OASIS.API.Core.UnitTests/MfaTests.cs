@@ -5,23 +5,33 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using NextGenSoftware.OASIS.API.DNA;
-using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Mfa;
+using NextGenSoftware.OASIS.API.Core.Interfaces;
+using NextGenSoftware.OASIS.API.Core.Security.Mfa;
+using NextGenSoftware.OASIS.Common;
 using Xunit;
 
-namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests;
+namespace NextGenSoftware.OASIS.API.Core.UnitTests;
 
 public sealed class MfaTests
 {
     private sealed class MemoryStore : IMfaStore
     {
         public int Calls; public readonly Dictionary<Guid, MfaRecord> Records = new(); public readonly Dictionary<string, MfaChallenge> Challenges = new(); public readonly List<MfaEvent> Events = new();
-        public Task<MfaRecord> GetAsync(Guid id, CancellationToken c) { Calls++; return Task.FromResult(Records.TryGetValue(id, out var r) ? Clone(r) : null); }
-        public Task SaveAsync(MfaRecord r, CancellationToken c) { Calls++; Records[r.AvatarId] = Clone(r); return Task.CompletedTask; }
+        /// <summary>While set, a record read returns what was stored at the moment of the read only once the gate opens, as a
+        /// database read whose answer arrives after other requests have written.</summary>
+        public Task Gate = Task.CompletedTask;
+        public async Task<MfaRecord> GetAsync(Guid id, CancellationToken c) { Calls++; var snapshot = Records.TryGetValue(id, out var r) ? Clone(r) : null; await Gate; return snapshot; }
+        public Task SaveAsync(MfaRecord r, CancellationToken c) { Calls++; var copy = Clone(r); if (Records.TryGetValue(r.AvatarId, out var had)) copy.LastStep = Math.Max(copy.LastStep, had.LastStep); Records[r.AvatarId] = copy; return Task.CompletedTask; }
         public Task DeleteAsync(Guid id, CancellationToken c) { Calls++; Records.Remove(id); return Task.CompletedTask; }
         public Task SaveChallengeAsync(MfaChallenge ch, CancellationToken c) { Calls++; Challenges[ch.Id] = ch; return Task.CompletedTask; }
         public Task<MfaChallenge> GetChallengeAsync(string id, CancellationToken c) { Calls++; return Task.FromResult(Challenges.TryGetValue(id, out var ch) ? ch : null); }
         public Task<int> AddChallengeAttemptAsync(string id, CancellationToken c) { if (!Challenges.TryGetValue(id, out var ch)) return Task.FromResult(0); return Task.FromResult(++ch.Attempts); }
         public Task<bool> ConsumeChallengeAsync(string id, CancellationToken c) => Task.FromResult(Challenges.Remove(id));
+        public Task<bool> ClaimStepAsync(Guid id, long step, CancellationToken c) { if (!Records.TryGetValue(id, out var r) || r.LastStep >= step) return Task.FromResult(false); r.LastStep = step; return Task.FromResult(true); }
+        public Task<bool> ClaimRecoveryCodeAsync(Guid id, string hash, CancellationToken c) => Task.FromResult(Records.TryGetValue(id, out var r) && r.RecoveryHashes.Remove(hash));
+        public Task<int> AddFailedCodeAsync(Guid id, CancellationToken c) => Task.FromResult(Records.TryGetValue(id, out var r) ? ++r.FailedCount : 0);
+        public Task LockUntilAsync(Guid id, DateTime until, CancellationToken c) { if (Records.TryGetValue(id, out var r) && (r.LockedUntil == null || r.LockedUntil < until)) r.LockedUntil = until; return Task.CompletedTask; }
+        public Task ClearFailuresAsync(Guid id, DateTime now, CancellationToken c) { if (Records.TryGetValue(id, out var r)) { r.FailedCount = 0; r.LockedUntil = null; r.UpdatedAt = now; } return Task.CompletedTask; }
         public Task AddEventAsync(MfaEvent e, CancellationToken c) { Events.Add(e); return Task.CompletedTask; }
         public Task<IReadOnlyList<MfaEvent>> GetEventsAsync(Guid id, int l, CancellationToken c) => Task.FromResult<IReadOnlyList<MfaEvent>>(Events.Where(e => e.AvatarId == id).ToList());
         private static MfaRecord Clone(MfaRecord r) => new() { AvatarId = r.AvatarId, Enabled = r.Enabled, SecretCipher = r.SecretCipher, PendingSecretCipher = r.PendingSecretCipher, RecoveryHashes = r.RecoveryHashes.ToList(), LastStep = r.LastStep, FailedCount = r.FailedCount, LockedUntil = r.LockedUntil, UpdatedAt = r.UpdatedAt };
@@ -140,6 +150,80 @@ public sealed class MfaTests
     }
 
     [Fact]
+    public async Task ParallelWrongCodesCannotCheckMoreCodesThanTheChallengeAllows()
+    {
+        var (service, store, _, _) = await Enrolled(s => { s.MaxChallengeAttempts = 3; s.MaxFailedCodes = 99; });
+        var token = await service.CreateChallengeAsync(Avatar, null);
+        var gate = new TaskCompletionSource();
+        store.Gate = gate.Task;
+        var guesses = Enumerable.Range(0, 10).Select(i => service.VerifyAsync(token, (100000 + i).ToString(), null)).ToList();
+        gate.SetResult();
+        var results = await Task.WhenAll(guesses);
+
+        Assert.DoesNotContain(results, r => r.Success);
+        Assert.Equal(3, store.Events.Count(e => e.Kind == "verify-failed"));
+        Assert.Equal(3, store.Records[Avatar].FailedCount);
+    }
+
+    [Fact]
+    public async Task ParallelWrongCodesOnSeveralChallengesAreAllCountedTowardTheCooldown()
+    {
+        var (service, store, _, _) = await Enrolled(s => { s.MaxFailedCodes = 4; s.CooldownSeconds = 60; });
+        var tokens = new List<string>();
+        for (var i = 0; i < 6; i++) tokens.Add(await service.CreateChallengeAsync(Avatar, null));
+        var gate = new TaskCompletionSource();
+        store.Gate = gate.Task;
+        var guesses = tokens.Select(token => service.VerifyAsync(token, "000000", null)).ToList();
+        gate.SetResult();
+        await Task.WhenAll(guesses);
+
+        Assert.Equal(6, store.Records[Avatar].FailedCount);
+        Assert.True(store.Records[Avatar].LockedUntil > _now);
+    }
+
+    [Fact]
+    public async Task ACodeUsedOnTwoChallengesAtOnceSignsInOnlyOnce()
+    {
+        var (service, store, secret, _) = await Enrolled();
+        var code = CodeNow(secret);
+        var t1 = await service.CreateChallengeAsync(Avatar, null);
+        var t2 = await service.CreateChallengeAsync(Avatar, null);
+        var gate = new TaskCompletionSource();
+        store.Gate = gate.Task;
+        var both = new[] { service.VerifyAsync(t1, code, null), service.VerifyAsync(t2, code, null) };
+        gate.SetResult();
+
+        Assert.Single(await Task.WhenAll(both), r => r.Success);
+    }
+
+    [Fact]
+    public async Task ARecoveryCodeUsedOnTwoChallengesAtOnceSignsInOnlyOnce()
+    {
+        var (service, store, _, recovery) = await Enrolled();
+        var t1 = await service.CreateChallengeAsync(Avatar, null);
+        var t2 = await service.CreateChallengeAsync(Avatar, null);
+        var gate = new TaskCompletionSource();
+        store.Gate = gate.Task;
+        var both = new[] { service.VerifyAsync(t1, null, recovery[0]), service.VerifyAsync(t2, null, recovery[0]) };
+        gate.SetResult();
+
+        Assert.Single(await Task.WhenAll(both), r => r.Success);
+        Assert.Equal(recovery.Count - 1, store.Records[Avatar].RecoveryHashes.Count);
+    }
+
+    [Fact]
+    public async Task WithoutAnEncryptionSecretNothingIsEnrolled()
+    {
+        // An empty Security.SecretKey would give every node the same, public key for the stored secrets.
+        foreach (var missing in new[] { null, "", "  " })
+        {
+            var service = new MfaService(() => new MfaSettings { Enabled = true }, new MemoryStore(), missing, () => _now);
+            var error = await Assert.ThrowsAsync<InvalidOperationException>(() => service.BeginEnrolAsync(Avatar, "alice"));
+            Assert.Contains("SecretKey", error.Message);
+        }
+    }
+
+    [Fact]
     public async Task AvatarCooldownStartsAfterRepeatedWrongCodesAndEnds()
     {
         var (service, _, secret, _) = await Enrolled(s => { s.MaxFailedCodes = 2; s.CooldownSeconds = 60; s.MaxChallengeAttempts = 99; });
@@ -208,4 +292,33 @@ public sealed class MfaTests
     }
 
     [Fact] public void DnaDefaultsAreOff() { var s = new MfaSettings(); Assert.False(s.Enabled); Assert.Empty(s.Apps); Assert.Empty(s.AvatarTypesThatCannotDisable); Assert.Equal(6, s.CodeDigits); }
+
+    [Fact]
+    public void AHostThatCannotAskForTheCodeRefusesAPendingSecondStep()
+    {
+        var challenge = new OASISResult<IAvatar>
+        {
+            Result = new Holons.Avatar { Id = Avatar, MetaData = new Dictionary<string, object> { [AvatarSecondFactor.RequiredKey] = true, [AvatarSecondFactor.ChallengeKey] = "challenge" } }
+        };
+
+        var refused = AvatarSecondFactor.RefuseChallenge(challenge, "STAR beam-in");
+
+        Assert.True(refused.IsError);
+        Assert.Null(refused.Result);
+        Assert.Contains("second sign-in step", refused.Message);
+        Assert.Contains("STAR beam-in", refused.Message);
+    }
+
+    [Fact]
+    public void ASignInWithoutASecondStepIsLeftAsItIs()
+    {
+        var avatar = new Holons.Avatar { Id = Avatar, JwtToken = "jwt" };
+        var signedIn = AvatarSecondFactor.RefuseChallenge(new OASISResult<IAvatar> { Result = avatar }, "STAR beam-in");
+        Assert.False(signedIn.IsError);
+        Assert.Same(avatar, signedIn.Result);
+
+        var failed = AvatarSecondFactor.RefuseChallenge(new OASISResult<IAvatar> { IsError = true, Message = "wrong password" }, "STAR beam-in");
+        Assert.True(failed.IsError);
+        Assert.Equal("wrong password", failed.Message);
+    }
 }

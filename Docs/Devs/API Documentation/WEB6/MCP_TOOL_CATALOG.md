@@ -1,21 +1,25 @@
 # OASIS MCP Tool Catalog
 
-This catalog is generated from the `[McpServerTool]` registrations in the OASIS MCP Server. It is the authoritative inventory for the 531 callable commands shipped across WEB4–WEB10.
+This catalog is generated from the `[McpServerTool]` registrations in the OASIS MCP Server. It is the authoritative inventory for the 518 callable commands shipped across WEB4–WEB10.
 
 | Layer | Tools | Scope |
 |---|---:|---|
-| WEB4 | 365 | Identity, avatars, karma, holons, search, chat, wallets, keys, NFTs, data, providers and HyperDrive |
+| WEB4 | 352 | Identity, avatars, karma, holons, search, chat, wallets, keys, NFTs, data, providers and HyperDrive |
 | WEB5 | 97 | STAR, OAPPs, quests, missions, inventory, NFTs, zomes, templates, libraries, runtimes and games |
 | WEB6 | 44 | AI providers, completion, embeddings, FAHRN agents, BRAID memory, orchestration, DID/VC and external memory |
 | WEB7 | 9 | Consent-based symbiosis sessions, bio-signals and collective-consciousness spaces |
 | WEB8 | 10 | Galactic mesh nodes, routing, relay and protocol translation |
 | WEB9 | 3 | Singularity state and convergence |
 | WEB10 | 3 | Source connection and universal state |
-| **Total** | **531** | |
+| **Total** | **518** | |
 
 All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISResult<T>` envelope: successful calls set `isError` to `false` and place data in `result`; failures set `isError` to `true` and explain the cause in `message`.
 
-## WEB4 commands (365)
+Every command carries the MCP tool annotations `readOnlyHint`, `destructiveHint`, `idempotentHint` and `openWorldHint`, so a client can tell reads from writes. Commands that send, burn, bridge, transfer, mint, purchase or delete, and the generic `web<n>_api_call` gateways, are marked destructive: configure your client to ask you before it runs them.
+
+MCP callers are already signed in by their bearer token, so there is no sign-in or token command. Results never carry passwords, session or access tokens, second sign-in step secrets or recovery codes, private keys or recovery phrases; wallet private keys stay available to their owner through the REST API only.
+
+## WEB4 commands (352)
 
 | Command | Description |
 |---|---|
@@ -25,7 +29,6 @@ All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISRes
 | `web4_avatar_add_karma` | WEB4: adds positive karma to an avatar via AvatarManager. karmaType is KarmaTypePositive (e.g. 'JoinOASIS'), sourceType is KarmaSourceType (e.g. 'API'). |
 | `web4_avatar_add_karma_to_avatar` | WEB4: adds positive karma to an avatar. karmaType is a KarmaTypePositive value (e.g. 'JoinOASIS'). karmaSourceType is a KarmaSourceType value (e.g. 'API'). karmaSourceTitle and karmaSourceDesc are free-text labels. |
 | `web4_avatar_add_xp` | WEB4: adds experience points (XP) to an avatar. avatarId is the GUID of the avatar. amount must be >= 0 (0 returns current XP without changing it). |
-| `web4_avatar_authenticate` | WEB4: authenticates an avatar by username/password and returns the avatar (including its JWT token) on success. |
 | `web4_avatar_delete` | WEB4: deletes (soft-deletes by default) an avatar by id. |
 | `web4_avatar_delete_by_email` | WEB4: deletes (soft-deletes) an avatar by email address. |
 | `web4_avatar_delete_by_username` | WEB4: deletes (soft-deletes) an avatar by username. |
@@ -63,12 +66,12 @@ All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISRes
 | `web4_avatar_reset_password` | WEB4: resets an avatar's password using a valid token issued by web4_avatar_forgot_password. |
 | `web4_avatar_save` | WEB4: saves (creates or updates) an avatar. avatarJson should be a JSON object with fields: Id (omit for create), Username, Email, FirstName, LastName, Password, AvatarType, etc. |
 | `web4_avatar_search` | WEB4: searches avatars using OASIS search parameters. searchParamsJson is a JSON object matching SearchParams (searchGroups with kind text/number/date, searchQuery, searchAvatars, searchHolons, etc.). Runs as the caller, like web4_search: returns holons the caller may read and other avatars as public directory entries (id, username, names), never tokens, password hashes or key material. |
-| `web4_avatar_session_create` | WEB4: creates a new session for the given avatar. requestJson is a JSON object matching CreateSessionRequest (DeviceId, DeviceName, IpAddress, etc.). |
+| `web4_avatar_session_create` | WEB4: creates a new session for the given avatar. requestJson is a JSON object matching CreateSessionRequest (DeviceId, DeviceName, etc.). The session's IpAddress is your connection's address; a value in requestJson is ignored. |
 | `web4_avatar_session_get` | WEB4: retrieves all active sessions for the given avatar ID. |
 | `web4_avatar_session_logout` | WEB4: logs the avatar out of the specified session IDs. sessionIdsJson is a JSON array of session ID strings. |
 | `web4_avatar_session_logout_all` | WEB4: logs the avatar out of all active sessions. |
 | `web4_avatar_session_stats` | WEB4: retrieves session statistics (counts, last-login etc.) for the given avatar ID. |
-| `web4_avatar_session_update` | WEB4: updates an existing avatar session. requestJson is a JSON object matching UpdateSessionRequest. |
+| `web4_avatar_session_update` | WEB4: updates an existing avatar session. requestJson is a JSON object matching UpdateSessionRequest. The session's IpAddress is your connection's address; a value in requestJson is ignored. |
 | `web4_avatar_session_validate_token` | WEB4: validates an OASIS JWT account token and returns the validation result. |
 | `web4_avatar_set_active_quest` | WEB4: sets the active quest and objective for an avatar. avatarId is the GUID. activeQuestId and activeObjectiveId are nullable GUIDs (pass null or empty string to clear). |
 | `web4_avatar_update_by_email` | WEB4: updates an avatar's profile fields by email address. updateJson is the same shape as web4_avatar_update_by_id. |
@@ -134,7 +137,6 @@ All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISRes
 | `web4_eosio_get_avatar_id_for_account_name` | WEB4 EOSIO: looks up the OASIS Avatar GUID for a given EOSIO account name. |
 | `web4_eosio_get_balance_for_account` | WEB4 EOSIO: gets the EOSIO token balance for a given account name. code is the token contract (e.g. 'eosio.token'), symbol is the token symbol (e.g. 'EOS'). |
 | `web4_eosio_get_balance_for_avatar` | WEB4 EOSIO: gets the EOSIO token balance for a given OASIS Avatar by GUID id. code is the token contract, symbol is the token symbol. |
-| `web4_eosio_get_private_key` | WEB4 EOSIO: gets the EOSIO account private key for a given OASIS Avatar by GUID id. |
 | `web4_file_delete` | WEB4: deletes a file by its GUID id for a given avatar. |
 | `web4_file_download` | WEB4: downloads a file by its GUID id for a given avatar. |
 | `web4_file_get_all` | WEB4: gets all files stored for an avatar by GUID id. |
@@ -164,7 +166,6 @@ All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISRes
 | `web4_holochain_get_agent_ids` | WEB4 Holochain: gets the Holochain agent ID(s) (public keys) for a given avatar by GUID id. |
 | `web4_holochain_get_avatar_for_agent_id` | WEB4 Holochain: loads the full OASIS Avatar for a given Holochain agent ID. |
 | `web4_holochain_get_avatar_id_for_agent_id` | WEB4 Holochain: looks up the OASIS Avatar GUID for a given Holochain agent ID. |
-| `web4_holochain_get_private_keys` | WEB4 Holochain: gets the Holochain agent private key(s) for a given avatar by GUID id. |
 | `web4_holochain_link_agent_id` | WEB4 Holochain: links a Holochain agent ID (public key) to an OASIS Avatar by GUID id. walletId is the GUID of the wallet to link to. |
 | `web4_holon_delete` | WEB4 COSMIC ORM: deletes (soft-deletes by default) a holon. You can only delete holons you created. |
 | `web4_holon_load` | WEB4 COSMIC ORM: loads a holon by id. |
@@ -181,15 +182,11 @@ All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISRes
 | `web4_key_base58_check_decode` | WEB4 Keys: decodes a Base58Check-encoded string to raw bytes. |
 | `web4_key_clear_cache` | WEB4 Keys: clears the KeyManager's internal cache of resolved keys. |
 | `web4_key_create` | WEB4 Keys: creates a new key record (holon) for an avatar. avatarId is the owning avatar's GUID. keyName is the label. keyType is an arbitrary type string. |
-| `web4_key_decode_private_wif` | WEB4 Keys: decodes a private key from WIF (Wallet Import Format) encoding. data is the WIF-encoded string. |
 | `web4_key_delete` | WEB4 Keys: soft-deletes a key record holon by its GUID id. You can only delete key records you created. |
 | `web4_key_encode_signature` | WEB4 Keys: encodes raw signature bytes into the OASIS signature string format. sourceBase64 is the Base64-encoded source bytes. |
-| `web4_key_generate_and_link_by_email` | WEB4: generates a key pair with a wallet address and links it to an avatar by email. |
-| `web4_key_generate_and_link_by_id` | WEB4: generates a key pair with a wallet address and links the keys to an avatar by GUID id. |
-| `web4_key_generate_and_link_by_username` | WEB4: generates a key pair with a wallet address and links it to an avatar by username. |
-| `web4_key_generate_keypair_with_wallet` | WEB4: generates a standalone key pair plus a wallet address for a given provider type (does not link to any avatar). |
-| `web4_key_get_all_private_keys_by_id` | WEB4 Keys: gets private keys across all providers for an avatar by GUID id. |
-| `web4_key_get_all_private_keys_by_username` | WEB4 Keys: gets private keys across all providers for an avatar by username. |
+| `web4_key_generate_and_link_by_email` | WEB4: generates a key pair with a wallet address and links it to an avatar by email. The response carries the public key and wallet address, never the private key or recovery words. |
+| `web4_key_generate_and_link_by_id` | WEB4: generates a key pair with a wallet address and links the keys to an avatar by GUID id. The response carries the public key and wallet address, never the private key or recovery words. |
+| `web4_key_generate_and_link_by_username` | WEB4: generates a key pair with a wallet address and links it to an avatar by username. The response carries the public key and wallet address, never the private key or recovery words. |
 | `web4_key_get_all_public_keys_by_email` | WEB4 Keys: gets public keys across all providers for an avatar by email address. |
 | `web4_key_get_all_public_keys_by_id` | WEB4: gets public keys across all providers for an avatar by GUID id. |
 | `web4_key_get_all_public_keys_by_username` | WEB4 Keys: gets public keys across all providers for an avatar by username. |
@@ -204,10 +201,6 @@ All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISRes
 | `web4_key_get_avatar_id_for_storage_key` | WEB4: looks up the avatar GUID id from a provider unique storage key. |
 | `web4_key_get_avatar_username_for_public_key` | WEB4: looks up the avatar username from a provider public key. |
 | `web4_key_get_avatar_username_for_storage_key` | WEB4 Keys: looks up the avatar username from a provider unique storage key. |
-| `web4_key_get_private_keys_by_email` | WEB4 Keys: gets an avatar's private keys for a provider (e.g. SolanaOASIS, EthereumOASIS) by the avatar's email address. |
-| `web4_key_get_private_keys_by_id` | WEB4: gets provider private keys for an avatar by GUID id. |
-| `web4_key_get_private_keys_by_username` | WEB4: gets provider private keys for an avatar by username. |
-| `web4_key_get_private_wif` | WEB4 Keys: derives the private WIF string from raw key bytes. sourceBase64 is the Base64-encoded source bytes. |
 | `web4_key_get_public_keys_by_email` | WEB4: gets provider public keys for an avatar by email. |
 | `web4_key_get_public_keys_by_id` | WEB4: gets provider public keys for an avatar by GUID id. |
 | `web4_key_get_public_keys_by_username` | WEB4: gets provider public keys for an avatar by username. |
@@ -215,8 +208,8 @@ All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISRes
 | `web4_key_get_unique_storage_key_by_email` | WEB4: gets the provider-specific unique storage key for an avatar by email. |
 | `web4_key_get_unique_storage_key_by_id` | WEB4: gets the provider-specific unique storage key for an avatar by GUID id. |
 | `web4_key_get_unique_storage_key_by_username` | WEB4: gets the provider-specific unique storage key for an avatar by username. |
-| `web4_key_link_private_key_by_id` | WEB4: links a provider private key to an avatar by GUID id. Set showPrivateKey=true to return the key in the response. |
-| `web4_key_link_private_key_by_username` | WEB4: links a provider private key to an avatar by username. |
+| `web4_key_link_private_key_by_id` | WEB4: links a provider private key to an avatar by GUID id. The response never contains the key. |
+| `web4_key_link_private_key_by_username` | WEB4: links a provider private key to an avatar by username. The response never contains the key. |
 | `web4_key_link_public_key_by_email` | WEB4: links a provider public key to an avatar by email address. |
 | `web4_key_link_public_key_by_id` | WEB4: links a provider public key to an avatar by GUID id. providerType is a ProviderType enum (e.g. 'Ethereum', 'Solana'). |
 | `web4_key_link_public_key_by_username` | WEB4: links a provider public key to an avatar by username. |
@@ -268,10 +261,8 @@ All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISRes
 | `web4_nft_send` | WEB4: sends (transfers) a Web4 NFT to another wallet. sendRequestJson fields: NFTId (GUID), ToWalletAddress or ToAvatarId, optionally Message. |
 | `web4_notification_get` | WEB4: retrieves notifications for an avatar, newest first (paginated). |
 | `web4_notification_mark_read` | WEB4: marks a set of notifications as read. notificationIdsJson is a JSON array of GUID strings. |
-| `web4_oidc_authorize` | WEB4 OIDC: runs the authorization-code step for an already-authenticated avatar and returns the redirect location carrying the short-lived code (and state). responseType must be 'code'. |
 | `web4_oidc_discovery` | WEB4 OIDC: returns the OpenID Connect discovery document (/.well-known/openid-configuration). Requires OIDC to be enabled in OASISDNA. |
 | `web4_oidc_jwks` | WEB4 OIDC: returns the JSON Web Key Set (JWKS) used to verify OASIS-issued tokens. |
-| `web4_oidc_token` | WEB4 OIDC: exchanges an authorization code or refresh token for a JWT access token. grantType is 'authorization_code' (needs code, clientId, redirectUri) or 'refresh_token' (needs refreshToken). |
 | `web4_oidc_userinfo` | WEB4 OIDC: returns the UserInfo claims (sub, name, email, id, did, herzid, herzid_clearance) for the avatar the bearer token belongs to. |
 | `web4_oland_delete` | WEB4/OLand: deletes an OLand parcel by olandId on behalf of avatarId. |
 | `web4_oland_get_price` | WEB4/OLand: gets the price for purchasing a given count of OLand parcels. couponCode is optional. |
@@ -496,7 +487,7 @@ All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISRes
 | `web6_braid_find_graph` | WEB6 Holonic BRAID: looks up the shared reasoning graph already generated for a task type, if any (lookup-or-create pattern - zero generation cost on a hit). |
 | `web6_braid_record_outcome` | WEB6 Holonic BRAID: feeds a real solver outcome back into a graph's quality metadata via EMA (updates avg_solver_accuracy). |
 | `web6_braid_save_graph` | WEB6 Holonic BRAID: stores a newly generated Mermaid reasoning graph in the shared library for a task type (the Generator step of the two-stage BRAID protocol). |
-| `web6_complete` | WEB6: routes a unified chat completion request to whichever AI provider/model best fits (98 integrated providers, 27 billable today with reviewed prices: OpenAI, Anthropic, Gemini, Groq, Mistral, XAI, Ollama, Cohere, AzureOpenAI, HuggingFace, AWSBedrock, Cerebras, TogetherAI, Perplexity, SambaNova, OpenRouter, DeepSeek, ElevenLabs, RunwayML, Black Forest Labs, Bittensor, GaiaNet, Venice AI, Alibaba Qwen, Doubao, MiniMax, Zhipu AI, Baidu ERNIE, Naver HyperCLOVA X, and 70+ more, or 'auto'). 531 MCP tools total across WEB4–WEB10. |
+| `web6_complete` | WEB6: routes a unified chat completion request to whichever AI provider/model best fits (98 integrated providers, 27 billable today with reviewed prices: OpenAI, Anthropic, Gemini, Groq, Mistral, XAI, Ollama, Cohere, AzureOpenAI, HuggingFace, AWSBedrock, Cerebras, TogetherAI, Perplexity, SambaNova, OpenRouter, DeepSeek, ElevenLabs, RunwayML, Black Forest Labs, Bittensor, GaiaNet, Venice AI, Alibaba Qwen, Doubao, MiniMax, Zhipu AI, Baidu ERNIE, Naver HyperCLOVA X, and 70+ more, or 'auto'). 518 MCP tools total across WEB4–WEB10. |
 | `web6_embed` | WEB6: generates embeddings for one or more texts via the configured provider (OpenAI, Cohere, or HuggingFace). Returns float arrays suitable for semantic search, RAG pipelines, or cosine-similarity comparisons. |
 | `web6_estimate_cost` | WEB6: estimates the USD cost of a completion call before executing it, based on expected token counts and the provider's current pricing. Use this before long or expensive calls. |
 | `web6_fahrn_dispatch` | WEB6 FAHRN: dispatches a problem to the reasoning network. The controller agent scores eligible agents, picks Serial/Parallel/Decomposed execution, runs loop detection, assembles the final Mermaid plan and updates every involved agent's score via EMA. |

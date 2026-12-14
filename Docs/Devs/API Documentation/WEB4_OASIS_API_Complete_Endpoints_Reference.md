@@ -301,50 +301,49 @@ PUT    /api/wallet/avatar/email/{email}/wallet/{walletId}             # Update w
 
 ### **Keys Controller**
 ```http
-POST   /api/keys/clear_cache                                         # Clear key cache
-POST   /api/keys/link_provider_public_key_to_avatar_by_id            # Link provider public key by ID
-POST   /api/keys/link_provider_public_key_to_avatar_by_username      # Link provider public key by username
-POST   /api/keys/link_provider_public_key_to_avatar_by_email         # Link provider public key by email
-POST   /api/keys/link_provider_private_key_to_avatar_by_id           # Link provider private key by ID
-POST   /api/keys/link_provider_private_key_to_avatar_by_username     # Link provider private key by username
-POST   /api/keys/generate_keypair_and_link_provider_keys_to_avatar_by_id        # Generate keypair & link (ID)
-POST   /api/keys/generate_keypair_and_link_provider_keys_to_avatar_by_username  # Generate keypair & link (username)
-POST   /api/keys/generate_keypair_and_link_provider_keys_to_avatar_by_email     # Generate keypair & link (email)
-POST   /api/keys/generate_keypair_with_wallet_address_and_link_provider_keys_to_avatar_by_id       # Keypair+wallet & link (ID)
-POST   /api/keys/generate_keypair_with_wallet_address_and_link_provider_keys_to_avatar_by_username # Keypair+wallet & link (username)
-POST   /api/keys/generate_keypair_with_wallet_address_and_link_provider_keys_to_avatar_by_email    # Keypair+wallet & link (email)
-POST   /api/keys/generate_keypair_for_provider/{providerType}         # Generate keypair for provider
-POST   /api/keys/generate_keypair/{keyPrefix}                        # Generate keypair with prefix
-POST   /api/keys/generate_keypair_with_wallet_address_for_provider/{providerType} # Keypair+wallet for provider
-GET    /api/keys/get_provider_unique_storage_key_for_avatar_by_id    # Get unique storage key (ID)
-GET    /api/keys/get_provider_unique_storage_key_for_avatar_by_username # Get unique storage key (username)
-GET    /api/keys/get_provider_unique_storage_key_for_avatar_by_email    # Get unique storage key (email)
-GET    /api/keys/get_provider_private_key_for_avatar_by_id           # Get private keys (ID)
-GET    /api/keys/get_provider_private_key_for_avatar_by_username     # Get private keys (username)
-GET    /api/keys/get_provider_public_keys_for_avatar_by_id           # Get public keys (ID)
-GET    /api/keys/get_provider_public_keys_for_avatar_by_username     # Get public keys (username)
-GET    /api/keys/get_provider_public_keys_for_avatar_by_email        # Get public keys (email)
-GET    /api/keys/get_all_provider_public_keys_for_avatar_by_id/{id}  # All public keys (ID)
-GET    /api/keys/get_all_provider_public_keys_for_avatar_by_username/{username} # All public keys (username)
-GET    /api/keys/get_all_provider_public_keys_for_avatar_by_email/{email}      # All public keys (email)
-GET    /api/keys/get_all_provider_private_keys_for_avatar_by_id/{id} # All private keys (ID)
-GET    /api/keys/get_all_provider_private_keys_for_avatar_by_username/{username} # All private keys (username)
-GET    /api/keys/get_all_provider_unique_storage_keys_for_avatar_by_id/{id}    # All storage keys (ID)
-GET    /api/keys/get_all_provider_unique_storage_keys_for_avatar_by_username/{username} # All storage keys (username)
-GET    /api/keys/get_all_provider_unique_storage_keys_for_avatar_by_email/{email}      # All storage keys (email)
-GET    /api/keys/get_avatar_id_for_provider_unique_storage_key/{providerKey}   # Avatar by unique storage key
-GET    /api/keys/get_avatar_username_for_provider_unique_storage_key/{providerKey}
-GET    /api/keys/get_avatar_email_for_provider_unique_storage_key/{providerKey}
-GET    /api/keys/get_avatar_for_provider_unique_storage_key/{providerKey}
-GET    /api/keys/get_avatar_id_for_provider_public_key/{providerKey}           # Avatar by public key
-GET    /api/keys/get_avatar_username_for_provider_public_key/{providerKey}
-GET    /api/keys/get_avatar_email_for_provider_public_key/{providerKey}
-GET    /api/keys/get_avatar_for_provider_public_key/{providerKey}
-POST   /api/keys/get_private_wifi/{source}                                     # Get private WIF
-POST   /api/keys/get_public_wifi                                              # Get public WIF
-POST   /api/keys/decode_private_wif/{data}                                     # Decode private WIF
-POST   /api/keys/base58_check_decode/{data}                                    # Base58 check decode
-POST   /api/keys/encode_signature/{source}                                     # Encode signature
+POST   /api/keys/clear-cache                                         # Clear key cache
+POST   /api/keys/link-provider-public-key-to-avatar-by-id            # Link provider public key by ID
+POST   /api/keys/link-provider-public-key-to-avatar-by-username      # Link provider public key by username
+POST   /api/keys/link-provider-public-key-to-avatar-by-email         # Link provider public key by email
+POST   /api/keys/link-provider-private-key-to-avatar-by-id           # Link provider private key by ID
+POST   /api/keys/link-provider-private-key-to-avatar-by-username     # Link provider private key by username
+POST   /api/keys/generate-keypair-and-link-provider-keys-to-avatar-by-id        # Generate keypair & link (ID)
+POST   /api/keys/generate-keypair-and-link-provider-keys-to-avatar-by-username  # Generate keypair & link (username)
+POST   /api/keys/generate-keypair-and-link-provider-keys-to-avatar-by-email     # Generate keypair & link (email)
+POST   /api/keys/generate-keypair-with-wallet-address-and-link-provider-keys-to-avatar-by-id       # Keypair+wallet & link (ID)
+POST   /api/keys/generate-keypair-with-wallet-address-and-link-provider-keys-to-avatar-by-username # Keypair+wallet & link (username)
+POST   /api/keys/generate-keypair-with-wallet-address-and-link-provider-keys-to-avatar-by-email    # Keypair+wallet & link (email)
+POST   /api/keys/generate-keypair-for-provider/{providerType}         # Generate keypair for provider
+POST   /api/keys/generate-keypair-with-wallet-address-for-provider/{providerType} # Keypair+wallet for provider
+GET    /api/keys/get-provider-unique-storage-key-for-avatar-by-id    # Get unique storage key (ID)
+GET    /api/keys/get-provider-unique-storage-key-for-avatar-by-username # Get unique storage key (username)
+GET    /api/keys/get-provider-unique-storage-key-for-avatar-by-email    # Get unique storage key (email)
+GET    /api/keys/get-provider-private-key-for-avatar-by-id           # Get private keys (ID)
+GET    /api/keys/get-provider-private-key-for-avatar-by-username     # Get private keys (username)
+GET    /api/keys/get-provider-public-keys-for-avatar-by-id           # Get public keys (ID)
+GET    /api/keys/get-provider-public-keys-for-avatar-by-username     # Get public keys (username)
+GET    /api/keys/get-provider-public-keys-for-avatar-by-email        # Get public keys (email)
+GET    /api/keys/get-all-provider-public-keys-for-avatar-by-id/{id}  # All public keys (ID)
+GET    /api/keys/get-all-provider-public-keys-for-avatar-by-username/{username} # All public keys (username)
+GET    /api/keys/get-all-provider-public-keys-for-avatar-by-email/{email}      # All public keys (email)
+GET    /api/keys/get-all-provider-private-keys-for-avatar-by-id/{id} # All private keys (ID)
+GET    /api/keys/get-all-provider-private-keys-for-avatar-by-username/{username} # All private keys (username)
+GET    /api/keys/get-all-provider-unique-storage-keys-for-avatar-by-id/{id}    # All storage keys (ID)
+GET    /api/keys/get-all-provider-unique-storage-keys-for-avatar-by-username/{username} # All storage keys (username)
+GET    /api/keys/get-all-provider-unique-storage-keys-for-avatar-by-email/{email}      # All storage keys (email)
+GET    /api/keys/get-avatar-id-for-provider-unique-storage-key/{providerKey}   # Avatar by unique storage key
+GET    /api/keys/get-avatar-username-for-provider-unique-storage-key/{providerKey}
+GET    /api/keys/get-avatar-email-for-provider-unique-storage-key/{providerKey}
+GET    /api/keys/get-avatar-for-provider-unique-storage-key/{providerKey}
+GET    /api/keys/get-avatar-id-for-provider-public-key/{providerKey}           # Avatar by public key
+GET    /api/keys/get-avatar-username-for-provider-public-key/{providerKey}
+GET    /api/keys/get-avatar-email-for-provider-public-key/{providerKey}
+GET    /api/keys/get-avatar-for-provider-public-key/{providerKey}
+POST   /api/keys/get-private-wifi                                              # Get private WIF (private key in the JSON body: source)
+POST   /api/keys/get-public-wifi                                              # Get public WIF
+POST   /api/keys/decode-private-wif                                            # Decode private WIF (WIF in the JSON body: data)
+POST   /api/keys/base58-check-decode/{data}                                    # Base58 check decode
+POST   /api/keys/encode-signature/{source}                                     # Encode signature
 ```
 
 ### **OLand Controller**
@@ -553,13 +552,11 @@ POST   /api/files/share                               # Share file
 
 ### **Keys Controller**
 ```http
-GET    /api/keys/load-all-keys/{avatarId}             # Get all keys for avatar
-POST   /api/keys/generate-key                         # Generate new key
-POST   /api/keys/import-key                           # Import key
-POST   /api/keys/export-key                           # Export key
-DELETE /api/keys/delete-key/{keyId}                   # Delete key
-POST   /api/keys/backup-keys                          # Backup keys
-POST   /api/keys/restore-keys                         # Restore keys
+GET    /api/keys/all                                  # List key records (labels only, no key material)
+POST   /api/keys/create                               # Create a key record
+PUT    /api/keys/{keyId}                              # Update a key record
+DELETE /api/keys/{keyId}                              # Delete a key record
+GET    /api/keys/stats                                # Key record statistics
 ```
 
 ### **Provider Controller**

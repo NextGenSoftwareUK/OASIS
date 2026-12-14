@@ -2231,7 +2231,7 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
         [GraphQLName("keysDecodePrivateWif")]
         public Task<RestOperationResult> KeysDecodePrivateWif([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
             string? path = null, string? query = null, string? body = null)
-            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/Keys/decode-private-wif/{data}") },
+            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/Keys/decode-private-wif") },
                 RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
         [GraphQLName("keysEncodeSignature")]
         public Task<RestOperationResult> KeysEncodeSignature([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
@@ -2281,7 +2281,7 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
         [GraphQLName("keysGetPrivateWif")]
         public Task<RestOperationResult> KeysGetPrivateWif([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
             string? path = null, string? query = null, string? body = null)
-            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/Keys/get-private-wifi/{source}") },
+            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/Keys/get-private-wifi") },
                 RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
         [GraphQLName("keysGetPublicWif")]
         public Task<RestOperationResult> KeysGetPublicWif([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,

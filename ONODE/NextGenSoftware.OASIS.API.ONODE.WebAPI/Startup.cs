@@ -484,8 +484,8 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
             services.AddSingleton<Services.Purge.HolonPurgeService>();
             services.AddHostedService<Services.Purge.HolonPurgeHostedService>();
             services.AddScoped<Services.AccessLog.AccessLogFilter>();
-            services.AddSingleton(_ => new Services.Mfa.MfaService(() => OASISBootLoader.OASISBootLoader.OASISDNA?.OASIS?.Security?.Mfa,
-                new Services.Mfa.MongoMfaStore(() => OASISBootLoader.OASISBootLoader.OASISDNA), OASISBootLoader.OASISBootLoader.OASISDNA?.OASIS?.Security?.SecretKey));
+            // The second sign-in step lives in Core (AvatarManager applies it for every host); the MFA endpoints use the same service.
+            services.AddSingleton(_ => NextGenSoftware.OASIS.API.Core.Security.Mfa.AvatarSecondFactor.Service);
             NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.ConfiguredHolonReplicationRegistration.AddConfiguredCosmicHolonReplicationFromServices(
                 services, Configuration["COSMIC_HOLON_REPLICATION_JSON"], provider =>
                     new NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.HolonReplicationProviderResolver(
@@ -1061,11 +1061,6 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
             //app.UseCors(MyAllowSpecificOrigins);
 
             // Rate limiting: per-IP sliding window, config via OASISDNA.OASIS.Security.RateLimiting
-            // Second sign-in step hook (does nothing unless OASIS.Security.Mfa.Enabled is true).
-            NextGenSoftware.OASIS.API.Core.Managers.AvatarManager.SecondFactorGate = (avatar, ip) =>
-                Services.Mfa.MfaGate.Create(app.ApplicationServices.GetRequiredService<Services.Mfa.MfaService>(),
-                    app.ApplicationServices.GetRequiredService<Microsoft.AspNetCore.Http.IHttpContextAccessor>())(avatar, ip);
-
             app.UseMiddleware<RequestTimingMiddleware>();
             app.UseRateLimiter();
 
@@ -1079,8 +1074,10 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
 
             app.UseMiddleware<OASISRequestContextMiddleware>();
             // The calling app (verified elsewhere; here it can only ADD sealing) flows to the storage write so an app's sealed-history switch applies.
+            // It also scopes the second sign-in step (OASIS.Security.Mfa.Apps), which Core applies inside AvatarManager.
             app.Use(async (context, next) =>
             {
+                NextGenSoftware.OASIS.API.Core.OASISRequestContext.AppId = context.Request.Headers["X-OASIS-App-Id"].ToString();
                 if (context.Request.Headers.TryGetValue("X-OASIS-App-Id", out var sealAppId)) NextGenSoftware.OASIS.API.Core.Holons.HolonSealing.CurrentAppId = sealAppId.ToString();
                 await next();
             });
