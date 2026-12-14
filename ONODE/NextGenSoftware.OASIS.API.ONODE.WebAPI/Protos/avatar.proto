@@ -7,7 +7,7 @@ import "google/protobuf/timestamp.proto";
 import "Protos/common.proto";
 
 service AvatarService {
-  rpc Register (RegisterAvatarRequest) returns (AvatarResponse);
+  rpc Register (RegisterAvatarRequest) returns (RegisterAvatarResponse);
   rpc Authenticate (AuthenticateAvatarRequest) returns (AuthenticateAvatarResponse);
   rpc GetById (GetAvatarByIdRequest) returns (AvatarResponse);
   rpc GetByEmail (GetAvatarByEmailRequest) returns (AvatarResponse);
@@ -109,6 +109,16 @@ message AvatarResponse {
   bool          is_error = 1;
   string        message = 2;
   AvatarMessage avatar = 3;
+}
+
+// Register's own response. Fields 1-3 match AvatarResponse, so a client built against the old definition still reads
+// them. verification_token is set only when the caller may verify the avatar without the emailed link (a Wizard, or a
+// permitted programmatic signup); it is empty otherwise, and no other response carries it.
+message RegisterAvatarResponse {
+  bool          is_error = 1;
+  string        message = 2;
+  AvatarMessage avatar = 3;
+  string        verification_token = 4;
 }
 
 message AuthenticateAvatarResponse {

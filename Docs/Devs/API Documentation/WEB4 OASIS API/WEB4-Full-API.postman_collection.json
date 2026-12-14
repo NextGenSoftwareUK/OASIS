@@ -346,9 +346,10 @@
               }
             ],
             "url": "{{web4BaseUrl}}/api/avatar/register",
+            "description": "Returns the new avatar at result.result. result.result.verificationToken is included only for a Wizard caller, or when suppressVerificationEmail:true was honoured (operator switch OASIS_ALLOW_PROGRAMMATIC_VERIFICATION on, a development server and a .invalid email); POST it to /api/avatar/verify-email. Every other registration gets no token and verifies through the emailed link.",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"title\": \"Mx\",\n  \"firstName\": \"Test\",\n  \"lastName\": \"Buyer\",\n  \"email\": \"buyer01@yourapp.invalid\",\n  \"username\": \"test_buyer_01\",\n  \"password\": \"a-long-test-password\",\n  \"confirmPassword\": \"a-long-test-password\",\n  \"acceptTerms\": true,\n  \"suppressVerificationEmail\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -376,6 +377,7 @@
               }
             ],
             "url": "{{web4BaseUrl}}/api/avatar/register/{{providerType}}/{{setGlobally}}",
+            "description": "Returns the new avatar at result.result. result.result.verificationToken is included only for a Wizard caller, or when suppressVerificationEmail:true was honoured (operator switch OASIS_ALLOW_PROGRAMMATIC_VERIFICATION on, a development server and a .invalid email); POST it to /api/avatar/verify-email. Every other registration gets no token and verifies through the emailed link.",
             "body": {
               "mode": "raw",
               "raw": "{}",
@@ -3918,7 +3920,7 @@
               }
             ],
             "url": "{{web4BaseUrl}}/api/data/query-cql/ask",
-            "description": "Set pointLookupProviders to two to eight ready providers and include one record GUID in question to draft an exact federated lookup. This scope is exclusive with publicExample and virtualMappingId.",
+            "description": "Set execute to false to review the generated SQL. Point lookup uses pointLookupProviders with two to eight distinct ready providers and one record GUID in question. On releases with row-search Ask, rowSearchProviders accepts one to eight distinct ready providers with shared searchable fields. Choose only one drafting scope. Public examples use provider and publicExample; saved virtual mappings use provider and virtualMappingId. See the WEB4 Native Data, Sandbox and CQL collection for executable private examples.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"question\": \"Show five records from MongoDB\",\n  \"execute\": false\n}",

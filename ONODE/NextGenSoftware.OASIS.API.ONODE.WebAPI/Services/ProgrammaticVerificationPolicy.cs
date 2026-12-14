@@ -1,4 +1,5 @@
 using System;
+using Microsoft.Extensions.Configuration;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services
 {
@@ -75,6 +76,33 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services
         /// </summary>
         public static bool ShouldSuppress(bool requested, bool callerIsWizard, string email, bool programmaticVerificationEnabled, Func<string, string> env = null) =>
             requested && (callerIsWizard || Honour(email, programmaticVerificationEnabled, env));
+
+        /// <summary>The operator switch's environment variable; <see cref="ConfigurationKey"/> is the same switch in app settings.</summary>
+        public const string OperatorSwitchVariable = "OASIS_ALLOW_PROGRAMMATIC_VERIFICATION";
+        public const string ConfigurationKey = "OASIS:AllowProgrammaticVerification";
+
+        /// <summary>
+        /// The operator switch for programmatic signup: <c>OASIS_ALLOW_PROGRAMMATIC_VERIFICATION=true</c> in the server's
+        /// environment, or <c>OASIS:AllowProgrammaticVerification=true</c> in its configuration. Every register surface
+        /// (REST and gRPC) reads it here. On its own it allows nothing; see <see cref="Honour"/>.
+        /// </summary>
+        public static bool OperatorEnabled(IConfiguration configuration, Func<string, string> env = null)
+        {
+            env ??= Environment.GetEnvironmentVariable;
+            if (bool.TryParse(env(OperatorSwitchVariable), out var fromEnv) && fromEnv)
+                return true;
+
+            return configuration?.GetValue<bool>(ConfigurationKey, false) ?? false;
+        }
+
+        /// <summary>
+        /// Whether a registration response may carry the new avatar's verification token: only for a Wizard caller, or when
+        /// <see cref="ShouldSuppress"/> honoured the request to skip the email (so the caller is the one who verifies).
+        /// Core also keeps the token on the avatar when an email could not be sent; that is for in-process callers only and
+        /// never reaches an ordinary API caller, who verifies through the emailed link.
+        /// </summary>
+        public static bool MayReceiveVerificationToken(bool callerIsWizard, bool verificationEmailSuppressed) =>
+            callerIsWizard || verificationEmailSuppressed;
 
         private static string Norm(string value) => string.IsNullOrWhiteSpace(value) ? "" : value.Trim().ToLowerInvariant();
     }
