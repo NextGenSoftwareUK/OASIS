@@ -1,5 +1,9 @@
 using System.Text.Json;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NextGenSoftware.OASIS.API.Core.Enums;
+using NextGenSoftware.OASIS.API.Core.Holons;
+using NextGenSoftware.OASIS.API.Core.Interfaces;
+using NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
 using NextGenSoftware.OASIS.Providers.TestSupport;
 using Raven.Client.Documents;
 using Raven.Client.Documents.Operations;
@@ -43,6 +47,93 @@ public sealed class RavenNativeStorageConformanceTests
             Assert.IsFalse(second.IsError, second.Message);
             Assert.AreEqual(first.Result!.BindingFingerprint, second.Result!.BindingFingerprint);
             Assert.AreEqual(native.DatabaseId, first.Result.StoreId);
+        }
+        finally
+        {
+            await provider.DeActivateProviderAsync();
+        }
+    }
+
+    [TestMethod]
+    public async Task CoreStorageSuiteAgainstRavenCommitsAndReplaysBoundReplica()
+    {
+        var fixture = Environment.GetEnvironmentVariable("OASIS_RAVEN_CI_FIXTURE");
+        Assert.IsFalse(string.IsNullOrEmpty(fixture), "Requires the disposable RavenDB CI fixture.");
+        Assert.AreEqual("true", Environment.GetEnvironmentVariable("GITHUB_ACTIONS"));
+        var directory = Path.GetFullPath(fixture!);
+        StringAssert.StartsWith(Path.GetFileName(directory), "oasis-raven.");
+        Assert.AreEqual(Path.GetFullPath(Environment.GetEnvironmentVariable("RUNNER_TEMP")!), Path.GetDirectoryName(directory));
+
+        var urls = new[] { "http://127.0.0.1:18003" };
+        const string database = "oasis_bound_replica";
+        using var store = new DocumentStore { Urls = urls, Database = database }.Initialize();
+        await store.Maintenance.Server.SendAsync(new CreateDatabaseOperation(new DatabaseRecord(database)));
+        var provider = new RavenDBOASIS(urls, database);
+        try
+        {
+            Assert.IsFalse((await provider.ActivateProviderAsync()).IsError);
+            var captured = await provider.CaptureStorageIdentityAsync();
+            Assert.IsFalse(captured.IsError, captured.Message);
+            var identity = captured.Result!;
+            var owner = Guid.NewGuid();
+            var current = new Holon { Id = Guid.NewGuid(), Name = "private RavenDB replica", IsActive = true,
+                IsPublic = false, Version = 1, VersionId = Guid.NewGuid(), CreatedByAvatarId = owner };
+            CommittedHolonReplicaRequest Request(Holon snapshot, ConditionalHolonOperation operation)
+            {
+                CosmicConcurrency.SetProviderRevisionId(snapshot, ProviderType.MongoDBOASIS, Guid.NewGuid());
+                return new(Guid.NewGuid(), "owned-mongo", ProviderType.MongoDBOASIS, owner,
+                    operation, new[] { snapshot }, saveChildren: false);
+            }
+
+            var committed = Request(current, ConditionalHolonOperation.Save);
+            var foreignBinding = new CosmicStorageIdentity(identity.Authority, identity.EndpointFingerprint, Guid.NewGuid());
+            Assert.AreEqual("COSMIC_REPLICA_STORAGE_BINDING_MISMATCH",
+                (await provider.ApplyBoundCommittedHolonReplicaAsync(committed, foreignBinding)).ErrorCode);
+            Assert.AreEqual(ConditionalHolonReceiptState.Absent, (await provider.ReadCommittedHolonReplicaReceiptAsync(
+                new CommittedHolonReplicaReceiptReadRequest(committed, identity))).Result!.ReceiptState);
+
+            var applied = await provider.ApplyBoundCommittedHolonReplicaAsync(committed, identity);
+            Assert.IsFalse(applied.IsError, applied.Message + " " + applied.Exception);
+            var replay = await provider.ApplyBoundCommittedHolonReplicaAsync(committed, identity);
+            Assert.IsFalse(replay.IsError, replay.Message);
+            var first = applied.Result.Single();
+            var repeated = replay.Result.Single();
+            Assert.AreEqual(owner, repeated.CreatedByAvatarId);
+            Assert.IsFalse(repeated.IsPublic);
+            Assert.AreEqual(current.VersionId, repeated.VersionId);
+            var revision = CosmicConcurrency.GetProviderRevisionId(first, ProviderType.RavenDBOASIS);
+            Assert.IsNotNull(revision);
+            Assert.AreEqual(revision, CosmicConcurrency.GetProviderRevisionId(repeated, ProviderType.RavenDBOASIS));
+            Assert.AreEqual(ConditionalHolonReceiptState.Committed, (await provider.ReadCommittedHolonReplicaReceiptAsync(
+                new CommittedHolonReplicaReceiptReadRequest(committed, identity))).Result!.ReceiptState);
+            Assert.AreEqual("COSMIC_REPLICA_RECEIPT_STORAGE_MISMATCH", (await provider.ReadCommittedHolonReplicaReceiptAsync(
+                new CommittedHolonReplicaReceiptReadRequest(committed, foreignBinding))).ErrorCode);
+
+            var successor = new Holon { Id = current.Id, Name = "updated private RavenDB replica", IsActive = true,
+                IsPublic = false, Version = 2, VersionId = Guid.NewGuid(), PreviousVersionId = Guid.NewGuid(), CreatedByAvatarId = owner };
+            var divergent = Request(successor, ConditionalHolonOperation.Save);
+            Assert.AreEqual("COSMIC_REPLICA_LINEAGE_CONFLICT",
+                (await provider.ApplyBoundCommittedHolonReplicaAsync(divergent, identity)).ErrorCode);
+            Assert.AreEqual(ConditionalHolonReceiptState.Absent, (await provider.ReadCommittedHolonReplicaReceiptAsync(
+                new CommittedHolonReplicaReceiptReadRequest(divergent, identity))).Result!.ReceiptState);
+            Assert.AreEqual(current.VersionId, (await provider.LoadHolonAsync(current.Id, loadChildren: false)).Result?.VersionId);
+
+            successor.PreviousVersionId = current.VersionId;
+            var advanced = await provider.ApplyBoundCommittedHolonReplicaAsync(
+                Request(successor, ConditionalHolonOperation.Save), identity);
+            Assert.IsFalse(advanced.IsError, advanced.Message + " " + advanced.Exception);
+            Assert.AreEqual(successor.VersionId, (await provider.LoadHolonAsync(current.Id, loadChildren: false)).Result?.VersionId);
+
+            var tombstone = new Holon { Id = current.Id, Name = successor.Name, IsActive = false, IsPublic = false,
+                Version = 3, VersionId = Guid.NewGuid(), PreviousVersionId = successor.VersionId,
+                CreatedByAvatarId = owner, DeletedByAvatarId = owner, DeletedDate = DateTime.UtcNow };
+            var deletion = Request(tombstone, ConditionalHolonOperation.HardDelete);
+            var deleted = await provider.ApplyBoundCommittedHolonReplicaAsync(deletion, identity);
+            Assert.IsTrue(!deleted.IsError && deleted.IsDeleted, deleted.Message + " " + deleted.Exception);
+            using var session = store.OpenAsyncSession();
+            Assert.IsNull(await session.LoadAsync<StoredHolon>($"OasisHolons/{current.Id:D}"));
+            Assert.AreEqual(ConditionalHolonReceiptState.Committed, (await provider.ReadCommittedHolonReplicaReceiptAsync(
+                new CommittedHolonReplicaReceiptReadRequest(deletion, identity))).Result!.ReceiptState);
         }
         finally
         {

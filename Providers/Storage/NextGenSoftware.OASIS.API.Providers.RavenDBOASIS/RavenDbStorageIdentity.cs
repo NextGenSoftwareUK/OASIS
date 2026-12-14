@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.Common;
 using Raven.Client.Documents.Operations;
+using Raven.Client.Exceptions;
 
 namespace NextGenSoftware.OASIS.API.Providers.RavenDBOASIS;
 
@@ -23,7 +24,30 @@ public partial class RavenDBOASIS : ICosmicStorageIdentityProvider
 
         try
         {
-            return new(await ReadReplicaStorageIdentityAsync(cancellationToken).ConfigureAwait(false));
+            var identity = await ReadReplicaStorageIdentityAsync(cancellationToken).ConfigureAwait(false);
+            using var session = GetStore().OpenAsyncSession();
+            session.Advanced.UseOptimisticConcurrency = true;
+            var binding = await session.LoadAsync<ReplicaJournalDoc>(ReplicaBindingId, cancellationToken).ConfigureAwait(false);
+            if (binding == null)
+            {
+                try
+                {
+                    await session.StoreAsync(new ReplicaJournalDoc { Fingerprint = identity.BindingFingerprint },
+                        string.Empty, ReplicaBindingId, cancellationToken).ConfigureAwait(false);
+                    await session.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+                }
+                catch (ConcurrencyException)
+                {
+                    using var retry = GetStore().OpenAsyncSession();
+                    binding = await retry.LoadAsync<ReplicaJournalDoc>(ReplicaBindingId, cancellationToken).ConfigureAwait(false);
+                    if (binding?.Fingerprint != identity.BindingFingerprint) throw;
+                }
+            }
+            else if (binding.Fingerprint != identity.BindingFingerprint)
+            {
+                throw new InvalidDataException("RavenDB replica binding belongs to a different database incarnation.");
+            }
+            return new(identity);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
         catch (Exception cause)
