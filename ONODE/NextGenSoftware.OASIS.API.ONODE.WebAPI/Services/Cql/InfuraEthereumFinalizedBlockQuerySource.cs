@@ -25,8 +25,9 @@ internal sealed class InfuraEthereumFinalizedBlockQuerySource : OASISProvider, I
     ICosmicReadOnlyQueryActivation
 {
     private const string Source = "infura-ethereum-finalized-blocks";
-    private const string FirstHash = "0x0e42ed6929ae5178e03ad73fec225dd0dceace864efda637a64b7d6074ab04bc";
-    private const string EarlierHash = "0xe52523d65054dcb0285fee8409e42de0dd8a237dce8689d2778ef3d84c309156";
+    private const string EarlierHash = "0x0e42ed6929ae5178e03ad73fec225dd0dceace864efda637a64b7d6074ab04bc";
+    private const string FirstAdjacentHash = "0xe52523d65054dcb0285fee8409e42de0dd8a237dce8689d2778ef3d84c309156";
+    private const string SecondAdjacentHash = "0xf6a00ec06b11da4a8a449feb5ffa63b5511b42b391798a70a5c356ba8fb21168";
     private static readonly long[] Heights = [19694600, 24031164, 24031165];
     private readonly Guid owner;
     private readonly NativeConnection connection;
@@ -70,13 +71,19 @@ internal sealed class InfuraEthereumFinalizedBlockQuerySource : OASISProvider, I
             {
                 var result = await reader.ReadNativeRecordsAsync(Source, null, Heights.Length, connection, cancellationToken);
                 cancellationToken.ThrowIfCancellationRequested();
+                if (result.IsError)
+                    return new(false) { IsError = true, ErrorCode = result.ErrorCode,
+                        Message = "The native Infura finalized block read failed." };
+
                 var rows = result.Result?.Records;
-                if (result.IsError || rows == null || rows.Count != Heights.Length ||
+                if (rows == null || rows.Count != Heights.Length ||
                     !rows.Select(row => row.NativeKey).SequenceEqual(Heights.Select(HeightText)) ||
-                    !Equals(rows[1].Fields["EthereumBlockHash"], FirstHash) ||
-                    !Equals(rows[2].Fields["EthereumParentHash"], FirstHash) ||
+                    !Equals(rows[1].Fields["EthereumBlockHash"], FirstAdjacentHash) ||
+                    !Equals(rows[2].Fields["EthereumParentHash"], FirstAdjacentHash) ||
+                    !Equals(rows[2].Fields["EthereumBlockHash"], SecondAdjacentHash) ||
                     !Equals(rows[0].Fields["EthereumBlockHash"], EarlierHash))
-                    return new(false) { IsError = true, Message = "Infura did not return the reviewed finalized Ethereum block catalogue." };
+                    return new(false) { IsError = true, ErrorCode = "CQL_INFURA_CATALOGUE_MISMATCH",
+                        Message = "Infura did not return the reviewed finalized Ethereum block catalogue." };
 
                 verified = Heights.Zip(rows, (height, row) => new
                 {
