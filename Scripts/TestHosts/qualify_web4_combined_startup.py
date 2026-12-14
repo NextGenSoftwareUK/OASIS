@@ -8055,6 +8055,8 @@ const limits = () => ({
                 public_stages += ('native-sql',)
             if prepared_routes:
                 public_stages += ('prepared-copy-routing',)
+            if ask_browser:
+                public_stages += ('public-metadata-ask',)
             assert all(stage in public_stages for stage in failed_stages.values())
             assert isinstance(failed_queries, dict) and set(failed_queries) <= set(failed_public)
             for failure in failed_queries.values():
