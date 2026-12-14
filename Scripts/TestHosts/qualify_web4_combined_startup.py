@@ -8063,6 +8063,7 @@ const limits = () => ({
                         expected_core['fourStoreAsk'] = {'providers': providers + ['SQLServerDBOASIS'],
                             'exactCopies': 4, 'foreignRows': 0, 'warmPromptTokens': tokens,
                             'routedRecordId': cohort['recordId'], 'foreignRoutingDenied': True,
+                            'handoff': {'before': 'rows', 'after': 'guid'},
                             'web6Digest': os.environ['OASIS_SANDBOX_ASK_WEB6_DIGEST']}
                 assert core_storage == expected_core
             else:
