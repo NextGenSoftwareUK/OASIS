@@ -49,7 +49,7 @@ internal sealed class InfuraEthereumFinalizedBlockQuerySource : OASISProvider, I
         ProviderType = new EnumValue<ProviderType>(QueryProviderType);
         ProviderName = QueryProviderType.ToString();
         ProviderDescription = "Reviewed finalized Ethereum block metadata read through Infura.";
-        ProviderCategory = new EnumValue<ProviderCategory>(global::NextGenSoftware.OASIS.API.Core.Enums.ProviderType.StorageAndNetwork);
+        ProviderCategory = new EnumValue<ProviderCategory>(global::NextGenSoftware.OASIS.API.Core.Enums.ProviderCategory.StorageAndNetwork);
         query = new BoundedPublicKeyValueQuery(QueryProviderType, ReadVerifiedAsync, Heights.Length,
             Heights.Select(LogicalId).ToHashSet());
     }
