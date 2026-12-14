@@ -32,6 +32,33 @@ namespace NextGenSoftware.OASIS.OASISBootLoader.UnitTests
         }
 
         [Fact]
+        public async Task ActivityPubReaderValidatesThePublicOriginAndExactStatusSelection()
+        {
+            var reader = Assert.IsAssignableFrom<INativeDataQueryProvider>(
+                NativeImportReaders.Create(ProviderType.ActivityPubOASIS));
+            using var lifetime = Assert.IsAssignableFrom<IDisposable>(reader);
+            var connection = new NativeConnection
+            {
+                ["instanceUrl"] = "https://mastodon.example/",
+                ["publicStatusIds"] = "200,100"
+            };
+
+            Assert.Equal("https://mastodon.example/", reader.DescribeNativeConnection(connection));
+            Assert.Equal("https://mastodon.example/", reader.DescribeVirtualQueryConnection(connection));
+
+            var wrongSource = await reader.ReadNativeRecordsAsync("unrelated", null!, 1, connection);
+            Assert.Equal("NATIVE_IMPORT_READ_FAILED", wrongSource.ErrorCode);
+            var foreignCursor = await reader.ReadNativeRecordsAsync("mastodon-public-statuses", "foreign", 1, connection);
+            Assert.Equal("NATIVE_IMPORT_READ_FAILED", foreignCursor.ErrorCode);
+
+            connection["publicStatusIds"] = "100,100";
+            Assert.Throws<NativeConnectionRefusedException>(() => reader.DescribeNativeConnection(connection));
+            connection["publicStatusIds"] = "100";
+            connection["instanceUrl"] = "https://mastodon.example/api/";
+            Assert.Throws<NativeConnectionRefusedException>(() => reader.DescribeNativeConnection(connection));
+        }
+
+        [Fact]
         public async Task MongoReaderDescribesTheApplicationDatabaseAndRejectsSystemSources()
         {
             var reader = NativeImportReaders.Create(ProviderType.MongoDBOASIS)!;
