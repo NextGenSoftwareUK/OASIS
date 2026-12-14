@@ -1038,7 +1038,8 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
                 digest[8] = (digest[8] & 0x3F) | 0x80
                 ids.append(str(UUID(bytes_le=bytes(digest))))
             catalogues.append((provider, None, None, ids, 30000, {}))
-            environment[key] = json.dumps(dict(source, schema=1, sourceOwner=owner), separators=(',', ':'))
+            environment[key] = owner if source is None else json.dumps(
+                dict(source, schema=1, sourceOwner=owner), separators=(',', ':'))
     if 'OracleDBOASIS' in requested:
         if oracle_seed is None or len(oracle_seed['ids']) != 3:
             raise RuntimeError('Owned Oracle Database catalogue is required.')
@@ -8264,8 +8265,12 @@ const limits = () => ({
                     for row in native_accounts:
                         assert set(row) == {'address', 'owner', 'executable', 'slot', 'recordId'}
                         assert re.fullmatch(r'[1-9][0-9]*', row['slot'])
-                        key = ('quicknode-solana-finalized-accounts:' + row['address']).encode('ascii')
-                        assert row['recordId'] == str(UUID(bytes=sha256(key).digest()[:16]))
+                        owner = fixture_env['CQL_QUICKNODE_SOLANA_CATALOGUE_OWNER']
+                        material = f"oasis-native-import\n{owner}\nQuickNodeOASIS\nquicknode-solana-finalized-accounts\n{row['address']}"
+                        identity = bytearray(sha256(material.encode()).digest()[:16])
+                        identity[7] = (identity[7] & 0x0F) | 0x80
+                        identity[8] = (identity[8] & 0x3F) | 0x80
+                        assert row['recordId'] == str(UUID(bytes_le=bytes(identity)))
                     expected_public['quickNodeSolana'] = {'commitment': 'finalized', 'accounts': 3,
                                                           'nativeAccounts': native_accounts,
                                                           'exactReplicaPayloads': 2}
