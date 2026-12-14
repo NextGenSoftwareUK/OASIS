@@ -8077,20 +8077,27 @@ const limits = () => ({
                     metadata_key = profiles_by_provider[provider]['metadataKey']
                     field = 'Id' if metadata_key is None else 'metadata.' + metadata_key
                     expected_public['nativeSql'] = {'source': provider, 'field': field, 'rows': 1}
+                    if provider == 'MonadOASIS':
+                        expected_public['nativeSql']['finalizedMonadAccounts'] = 1
                 if ask_browser and not native_guid_federation:
                     public_ask = provider_proof['publicAsk']
                     metadata_key = profiles_by_provider[provider]['metadataKey']
                     expected_field = 'Id' if metadata_key is None else 'metadata.' + metadata_key
                     assert type(public_ask['rows']) is int and 1 <= public_ask['rows'] <= 3
                     assert type(public_ask['warmPromptTokens']) is int and public_ask['warmPromptTokens'] > 0
-                    assert public_ask == {'source': provider, 'field': expected_field,
-                                          'rows': public_ask['rows'], 'warmPromptTokens': public_ask['warmPromptTokens'],
-                                          'web6Digest': os.environ['OASIS_SANDBOX_ASK_WEB6_DIGEST']}
+                    expected_ask = {'source': provider, 'field': expected_field, 'rows': public_ask['rows'],
+                                    'warmPromptTokens': public_ask['warmPromptTokens'],
+                                    'web6Digest': os.environ['OASIS_SANDBOX_ASK_WEB6_DIGEST']}
+                    if provider == 'MonadOASIS':
+                        expected_ask['finalizedMonadAccounts'] = public_ask['rows']
+                    assert public_ask == expected_ask
                     expected_public['publicAsk'] = public_ask
                 if prepared_routes:
                     routing_proof = provider_proof['visibleRouting']
                     validate_sandbox_routing(routing_proof, ['MongoDBOASIS', *proof['replicaProviders']], True)
                     expected_public['visibleRouting'] = routing_proof
+                if provider == 'MonadOASIS':
+                    expected_public['exactMonadReplicaAccounts'] = 2
                 assert provider_proof == expected_public
                 ids.extend(copies)
             if urbit_source is not None:
