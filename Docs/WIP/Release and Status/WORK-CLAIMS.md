@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Qualify ArcadeDB, RavenDB, Weaviate and Chroma owner-copy browser routing | Track 9 WEB4 sandbox | local: Sandy (GPT) | work/sandy-track9-routing-cohorts | 2026-12-14T01:16:59.310Z | IN PROGRESS. Verify reviewed native records and exact private-copy replication, failover and round robin in the browser. Sandy (GPT) |
 | Qualify NATS JetStream and Waku owner-copy browser routing | Track 9 WEB4 sandbox | local: Sandy (GPT) | work/sandy-track9-routing-cohorts | 2026-12-14T01:16:26.680Z | IN PROGRESS. Reuse the passing native seed artifacts and verify the new visible routing scope in the exact browser. Sandy (GPT) |
 | Qualify Farcaster, Lens, Sui and Aztec owner-copy browser routing | Track 9 WEB4 sandbox | local: Sandy (GPT) | work/sandy-track9-routing-cohorts | 2026-12-14T01:14:48.365Z | IN PROGRESS. Verify the reviewed public catalogues and exact original-owner private replicas, outage isolation and serving-provider rotation. Sandy (GPT) |
 | Qualify Cassandra, ScyllaDB, DuckDB and Turso owner-copy browser routing | Track 9 WEB4 sandbox | local: Sandy (GPT) | work/sandy-track9-routing-cohorts | 2026-12-14T01:07:58.047Z | IN PROGRESS. Exercise real engines and require exact native keys and visible private-copy replication, failover and round-robin routing. Sandy (GPT) |
