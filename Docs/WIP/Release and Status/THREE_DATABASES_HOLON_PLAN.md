@@ -33,3 +33,6 @@ Survey 1/1. Core gaps 0/3. Outboxes 0/1. Billing ledger 0/30 files. Gardens/plac
 - Validate MongoDBOASIS.DBName eagerly at WEB4-WEB10 startup (clear failure, not a 500 from a singleton).
 - Drain pending/executing/recovery-required outbox operations before dropping old outbox databases (idempotency records).
 - Check nothing enumerates the whole database (CQL "Ask your data", native import) now that more data shares it.
+
+## State at pause (14 Dec 2026, weekly usage 86%, ceiling 88%)
+Batch 1 (Core gaps) was stopped mid-way: WIP committed on Core branch chore/three-databases (HolonManager-BoundedCounter.cs, GeoHelper.cs change, tests/CosmicBoundedCounterTests.cs in Core.UnitTests): unfinished and untested. Geo-near query and decimal-precision test not started. Resume the builder agent or start a fresh one with the batch 1 brief (see plan above). Nothing in billing/outboxes/gardens/places/OLAND is converted; PR #651 is the held interim step. Progress: 1/8 steps.
