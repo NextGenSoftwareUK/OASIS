@@ -8,7 +8,7 @@ const path = require('node:path');
 const { once } = require('node:events');
 const { Readable } = require('node:stream');
 const { pipeline } = require('node:stream/promises');
-const { randomUUID } = require('node:crypto');
+const { createHash, randomUUID } = require('node:crypto');
 const { setTimeout: delay } = require('node:timers/promises');
 
 const developmentOrigin = 'https://dev.api.web4.oasisomniverse.one';
@@ -233,7 +233,8 @@ async function run(tls) {
       const { page } = owner;
       await page.locator('[data-tab="cql"]').click();
       markStage('native');
-      assertPublicKeys(await publicRows(owner, profile, 'records', false), profile, 3);
+      const native = await publicRows(owner, profile, 'records', false);
+      assertPublicKeys(native, profile, 3);
       assertPublicKeys(await publicRows(owner, profile, 'subset', false), profile, 2);
       await page.locator('#cql-preset').selectOption('host:mongo-public-records');
       markStage('preparation');
@@ -256,12 +257,45 @@ async function run(tls) {
       assert.equal(subset.length, 4);
       assertPublicKeys(picked(all, profile.provider), profile, 3);
       assertPublicKeys(picked(subset, profile.provider), profile, 2);
+      const mapFields = {
+        GOMapOASIS: ['GOMapRouteKey', 'GOMapRouteJson', 'GOMapResponseSha256', 'GOMapDistanceMetres', 'GOMapDurationSeconds'],
+        MapLibreOASIS: ['MapLibreStyleKey', 'MapLibreStyleJson', 'MapLibreStyleJsonSha256', 'MapLibreContentBytes'],
+      }[profile.provider] ?? [];
+      const mapPayload = row => Object.fromEntries(mapFields.map(key => [key, row.metadata?.[key]]));
+      const observedMaps = new Map(mapFields.length ? native.map(row => [row.metadata[mapFields[0]], mapPayload(row)]) : []);
+      const checkHolonym = profile.provider === 'HolonymOASIS';
+      const holonymFields = ['HolonymNativeId', 'HolonymSchemaId', 'HolonymChainId', 'HolonymAttester',
+        'HolonymCircuitIdRaw', 'HolonymPublicValuesJson', 'HolonymDataHex', 'HolonymTransactionHash',
+        'HolonymAttestTimestamp', 'HolonymValidUntil', 'HolonymRevoked', 'HolonymRevokeTimestamp', 'HolonymRecipientsJson'];
+      const holonymPayload = row => {
+        const fields = holonymFields.map(key => {
+          assert.ok(Object.hasOwn(row.metadata, key), 'Missing reviewed attestation field ' + key);
+          return row.metadata[key];
+        });
+        return { id: fields[0], digest: createHash('sha256').update(JSON.stringify(fields)).digest('hex') };
+      };
+      const nativeHolonym = new Map(checkHolonym ? native.map(row => {
+        const payload = holonymPayload(row);
+        return [payload.id, payload.digest];
+      }) : []);
       const copyFacts = rows => rows.map(row => ({
         id: row.id, name: row.name, description: row.description, version: row.version,
         ...(profile.provider === 'ActivityPubOASIS' ? { repliesCount: row.metadata?.MastodonRepliesCount } : {}),
+        ...(checkHolonym ? { holonym: holonymPayload(row) } : {}),
+        ...(mapFields.length ? { mapPayload: mapPayload(row) } : {}),
       })).sort((a, b) => a.id.localeCompare(b.id));
       const copies = copyFacts(picked(all, 'MongoDBOASIS'));
       assert.equal(copies.length, 2);
+      if (checkHolonym) for (const row of copies) assert.equal(row.holonym.digest, nativeHolonym.get(row.holonym.id));
+      if (mapFields.length) {
+        for (const copy of copies) {
+          assert.equal(typeof copy.mapPayload[mapFields[1]], 'string');
+          assert.ok(copy.mapPayload[mapFields[1]].length > 0);
+          assert.match(copy.mapPayload[mapFields[2]], /^[0-9a-f]{64}$/i);
+          assert.ok(mapFields.slice(3).every(key => Number.isFinite(copy.mapPayload[key])));
+          assert.deepEqual(copy.mapPayload, observedMaps.get(copy.mapPayload[mapFields[0]]));
+        }
+      }
       assert.deepEqual(copyFacts(picked(subset, 'MongoDBOASIS')), copies);
       const ids = copies.map(row => row.id);
       assert.equal(new Set(ids).size, 2);
@@ -399,12 +433,17 @@ async function run(tls) {
       assert.deepEqual(JSON.parse(await page.locator('#cql-text-parameters').inputValue()), {});
       const response = page.waitForResponse(reply => reply.url() === origin + endpoint
         && reply.request().method() === 'POST');
-      const rows = await queryRows(page, '/api/data/query-cql', '#cql-run-text');
+      await page.locator('#cql-compile').click();
       const reply = await response;
-      assert.equal(reply.status(), 200);
-      const compiled = (await reply.json()).result;
+      const responseBody = await reply.json();
+      if (reply.status() !== 200)
+        throw cqlFailure(endpoint, reply.status(), responseBody?.result?.errorCode ?? responseBody?.errorCode);
+      const compiled = responseBody.result;
       assert.equal(compiled?.path, 'data/query-cql');
       assert.equal(compiled?.body?.provider, profile.provider);
+      await page.waitForFunction(expected => JSON.stringify(JSON.parse(document.querySelector('#cql-request').value))
+        === JSON.stringify(expected), compiled.body);
+      const rows = await queryRows(page, '/api/data/query-cql');
       assertPublicKeys(rows, profile, 1);
       return { source: profile.provider, field: key, rows: rows.length };
     }
@@ -461,6 +500,16 @@ async function run(tls) {
       return { providers, typedCqlCopies: 2, sqlCopies: 2 };
     }
 
+    async function readTypedSqlServerCohort({ page }, record, providers) {
+      const body = { scope: 'Named', providers, identityMode: 'PreserveCopies',
+        take: providers.length, maximumProviderAttempts: providers.length,
+        source: { orderBy: 'None', includeMetadata: true, take: 1,
+          filters: [{ field: 'Id', scalar: 'Guid', operator: 'Equal', value: record }] } };
+      await page.locator('[data-tab="cql"]').click();
+      await page.locator('#cql-preset').selectOption('federation');
+      await page.locator('#cql-request').fill(JSON.stringify(body));
+      return (await queryRows(page, '/api/data/query-cql/federation')).map(item => item.selected);
+    }
 
     async function verifyVisibleRouting(owner, visitor, prepared = null) {
       const page = owner.page;
@@ -631,9 +680,21 @@ async function run(tls) {
             assert.deepEqual(await readSqlFederation(visitor, id), []);
             sqlFederation = { providers: allProviders, exactCopies: sqlCopies.length, foreignRows: 0 };
           }
+          let ordinarySqlServerFederation;
+          if (process.env.OASIS_SANDBOX_BROWSER_ROUTING_STORE === 'SQLServerDBOASIS') {
+            const providers = [...allProviders, 'SQLServerDBOASIS'];
+            for (const copies of [await readTypedSqlServerCohort(owner, id, providers), await readSqlFederation(owner, id, providers)]) {
+              assert.deepEqual(copies.map(copy => copy.provider).sort(), [...providers].sort());
+              for (const copy of copies) exactCopy(copy.row);
+            }
+            assert.deepEqual(await readTypedSqlServerCohort(visitor, id, providers), []);
+            assert.deepEqual(await readSqlFederation(visitor, id, providers), []);
+            ordinarySqlServerFederation = { providers, sqlCopies: 4, typedCqlCopies: 4, foreignRows: 0 };
+          }
           coreStorage = { ids, providers: allProviders, native: [3, 2], federation: [9, 6],
             replicas: replicaProviders, exactReplicaRows: 3, foreignPrivateRows: 0,
-            ...(sqlFederation ? { sqlFederation } : {}) };
+            ...(sqlFederation ? { sqlFederation } : {}),
+            ...(ordinarySqlServerFederation ? { ordinarySqlServerFederation } : {}) };
           if (visibleRouting) coreStorage.visibleRouting = await verifyVisibleRouting(owner, visitor);
         }
         if (process.env.OASIS_SANDBOX_BROWSER_NATIVE_GUID_FEDERATION === 'true') nativeGuidFederation = await verifyNativeGuidFederation(owner);

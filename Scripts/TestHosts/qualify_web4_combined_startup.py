@@ -88,6 +88,8 @@ def configure_sandbox_browser(environment, marker, neo_password, *, routing_stor
                              'Password': neo_password}
     if routing_storage:
         storage.update(routing_storage)
+        if 'SQLServerDBOASIS' in routing_storage:
+            oasis.setdefault('Cql', {})['SharedReads'] = False
     hyperdrive = oasis['OASISHyperDriveConfig']
     for key in ('EnabledProviders', 'AutoFailoverProviders', 'AutoReplicationProviders', 'LoadBalancingProviders'):
         hyperdrive[key] = stores
@@ -110,7 +112,7 @@ def configure_sandbox_browser(environment, marker, neo_password, *, routing_stor
         {'method': 'POST', 'path': '/api/data/save-holon',
          'policy': dict(query, maximumProviderAttempts=16)},
         {'method': 'POST', 'path': '/api/data/query-cql/federation',
-         'policy': dict(query, maximumProviderAttempts=3)},
+         'policy': dict(query, maximumProviderAttempts=len(stores))},
     ]
     environment['PREPARED_STORAGE_ADMISSION_JSON'] = json.dumps(sandbox_admission, separators=(',', ':'))
 
@@ -8023,6 +8025,10 @@ const limits = () => ({
                     routing_proof = core_storage['visibleRouting']
                     validate_sandbox_routing(routing_proof, providers + list(routing_storage or {}), True)
                     expected_core['visibleRouting'] = routing_proof
+                if os.environ.get('OASIS_SANDBOX_BROWSER_ROUTING_STORE') == 'SQLServerDBOASIS':
+                    expected_core['ordinarySqlServerFederation'] = {
+                        'providers': providers + ['SQLServerDBOASIS'], 'sqlCopies': 4,
+                        'typedCqlCopies': 4, 'foreignRows': 0}
                 assert core_storage == expected_core
             else:
                 assert core_storage is None

@@ -1,5 +1,11 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 2026-12-13 — Fixed portal preview build inputs and identified Founder Redis authentication failure
+
+OPORTAL dev `4c282dd` keeps the endpoint-drift script and its allowlist in Vercel’s build input. A clean checkout filtered by the updated ignore rules passed installation and the full build. Vercel blocked automatic deployment because it could not match the commit author email to a GitHub account. A manual Preview redeploy is awaiting Vercel identity verification. [Deployment](https://vercel.com/oasis-team/oportal/HDEyBhDKadHAXXwE245dvnQkEsxp)
+
+13 December 2026, Mike (GPT). The active Founders dev Vercel deployment `48CEaspz62JVXEbg8kXDbTdZ39X7` uses Founders source `2f3f0d9`. Its runtime logs report Redis `WRONGPASS invalid username-password pair`, including calls to `/api/sendEmail`. The dev project lists no marketplace storage integration. Update the deployment secret with the current credential for the approved isolated Redis instance, then verify the config route returns HTTP 200 before issuing fixtures. [Runtime logs](https://vercel.com/oasis-team/nft-founders-landing-page-dev/logs?deploymentIds=dpl_48CEaspz62JVXEbg8kXDbTdZ39X7) Breadth is **2349/2369** and the roadmap is **19/24**.
+
 ## 2026-12-13 — Developer Contact opened the correct Outlook draft
 
 13 December 2026, Mike (GPT). In regular Windows Edge, the shipping development Developer Portal at `/developer` opened Microsoft Outlook when I clicked the exact footer Contact control. Outlook opened a new unsent compose window. Its recipient chip showed NextGen World Enquiries, and its contact card showed `enquiries@nextgenworld.co.uk`. The subject and body were empty. I closed the compose window without sending. This completes one device handoff. Breadth is **2349/2369** and the roadmap is **19/24**. [Device evidence](Evidence/OPORTAL_DEVELOPER_CONTACT_DESKTOP_HANDOFF_2026-12-06.md)
