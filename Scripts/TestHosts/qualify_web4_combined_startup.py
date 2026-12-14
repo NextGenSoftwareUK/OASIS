@@ -8008,11 +8008,13 @@ const limits = () => ({
             core_storage = proof.pop('coreStorage', None)
             native_guid_federation = proof.pop('nativeGuidFederation', None)
             if os.environ.get('OASIS_SANDBOX_BROWSER_NATIVE_GUID_FEDERATION') == 'true':
-                expected_native = {'providers': sorted(public_providers), 'typedCqlCopies': 2, 'sqlCopies': 2}
+                source_count = len(public_providers)
+                expected_native = {'providers': sorted(public_providers),
+                                   'typedCqlCopies': source_count, 'sqlCopies': source_count}
                 if ask_browser:
                     warm_tokens = native_guid_federation['warmPromptTokens']
                     assert type(warm_tokens) is int and warm_tokens > 0
-                    expected_native.update(askCopies=2, web6Digest=os.environ['OASIS_SANDBOX_ASK_WEB6_DIGEST'],
+                    expected_native.update(askCopies=source_count, web6Digest=os.environ['OASIS_SANDBOX_ASK_WEB6_DIGEST'],
                                            warmPromptTokens=warm_tokens)
                 assert native_guid_federation == expected_native
             else:
