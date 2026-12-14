@@ -101,7 +101,7 @@ The expanded browser routing evidence covers **178 provider identities**. 6 were
 
 [Java-TRON CI 49215859762](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49215859762/job/151483928473) and [LayerZero v1 CI 49215863052](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49215863052/job/151491327642) were canceled during queue cleanup before either provider job had a runner step. The completed sibling-provider receipts remain valid. TRON and LayerZero still need their own live routing receipts; their historical end-to-end evidence is retained. Sandy (GPT)
 
-The Upstash storage candidate can exercise visible routing separately from native querying. The provider implements bounded GUID queries via the shared identity compiler, while WEB4 CqlV1Compiler does not enroll Upstash as a standalone native read profile. Its next native-query proof needs explicit enrollment, the same authorized record ID through typed CQL and browser SQL, and a real Ask draft that returns that exact record. Sandy (GPT)
+The Upstash storage candidate can exercise visible routing separately from native querying. The provider implements bounded GUID queries via the shared identity compiler, and WEB4 CqlV1Compiler already enrolls Upstash for standalone unordered reads. The remaining work is to expose the configured adapter through the hosted catalogue and text discovery where authorized, then verify the same authorized record ID through typed CQL and browser SQL and a real Ask draft. Sandy (GPT)
 
 ## Browser query evidence
 
