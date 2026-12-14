@@ -118,8 +118,8 @@ jobs:
           [[ "$API_SOURCE" =~ ^[0-9a-f]{40}$ ]]
           if [[ "$DIRECT" == connext-direct && "$ROUTING_ASK" == true ]]; then
             [[ "$ROUTING_BATCH" == none && "$ROUTING_COPY" == true && "$NATIVE_SQL" == true &&
-               "$REQUESTED_API_SOURCE" == 745bc3293b66c68b8aca1eb27cb4bf9c4c60b484 && "$API_SOURCE" == "$REQUESTED_API_SOURCE" &&
-               "$REQUESTED_SITE_SOURCE" == 973da4fcd47bea8a95d69e0f7bdb88d2013b1420 ]] || exit 1
+               "$REQUESTED_API_SOURCE" == 3ffa6b7ce59836ce1c02381eeccd343574b6afb2 && "$API_SOURCE" == "$REQUESTED_API_SOURCE" &&
+               "$REQUESTED_SITE_SOURCE" == 72116d7245f006c9e32e5c968605492046cb5fbc ]] || exit 1
           elif [[ "$DIRECT" == connext-direct || "$DIRECT" == blockscout-direct ]]; then
             readonly reviewed_revision='807a0fddf61210f34421002c9cd1191ea34cc5b5'
             [[ "$ROUTING_BATCH" == none && "$ROUTING_ASK" == false && ( "$ROUTING_COPY" == true || "$NATIVE_SQL" == true ) &&
