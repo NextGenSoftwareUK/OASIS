@@ -27,8 +27,11 @@ const only = arg('--service');
 // exist with a scalar value, and the read-back must show that only these paths changed.
 const SETS = process.argv.flatMap((a, i) => a === '--set' ? [process.argv[i + 1]] : []).map(s => {
   const eq = s.indexOf('=');
-  if (eq < 1 || s.startsWith('/')) throw new Error(`--set ${s}: use Dotted.Path.To.Key=json`);
-  return { path: '/' + s.slice(0, eq).split('.').join('/'), value: JSON.stringify(JSON.parse(s.slice(eq + 1))) };
+  if (eq < 1 || s.startsWith('/')) throw new Error('--set: use Dotted.Path.To.Key=json');
+  const path = '/' + s.slice(0, eq).split('.').join('/');
+  let value;
+  try { value = JSON.stringify(JSON.parse(s.slice(eq + 1))); } catch { throw new Error(`--set ${path}: the value is not valid JSON (value not printed)`); }
+  return { path, value };
 });
 
 // On Windows the npm shim (railway.cmd) needs a shell, which would re-parse arguments; call the real binary instead.
@@ -108,7 +111,7 @@ for (const service of selected) {
   verify(service, before, text);
   const parts = split(text);
   console.log(`${ENV} ${service.padEnd(22)} +${String(added.length).padStart(3)} keys, ${before.length} -> ${text.length} chars, ${parts.length} part(s)` +
-    (SETS.length ? `, set ${SETS.map(x => x.path + '=' + x.value).join(' ')}` : '') + (text === before ? ' (already complete)' : ''));
+    (SETS.length ? `, set ${SETS.map(x => x.path).join(' ')} (values not printed)` : '') + (text === before ? ' (already complete)' : ''));
   if (!APPLY || text === before) continue;
   if (parts.length > 1 && !JOINS) throw new Error(`${service}: needs ${parts.length} parts; confirm the deployed image joins parts with --image-joins-parts`);
   if (BACKUP) fs.writeFileSync(path.join(BACKUP, `${ENV}__${service.split(' ')[0]}__${new Date().toISOString().slice(0, 10)}.json`), before, { mode: 0o600 });
