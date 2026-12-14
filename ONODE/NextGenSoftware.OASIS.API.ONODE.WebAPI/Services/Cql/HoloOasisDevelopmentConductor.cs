@@ -36,10 +36,18 @@ internal sealed class HoloOasisDevelopmentConductor
     private static readonly TimeSpan PersistedCellReadinessBudget = TimeSpan.FromSeconds(480);
 
     private const string StateDirectory = "/data/COSMIC/HoloOasisCql";
+    /// <summary>
+    /// The conductor's data root. It is thrown away and created empty at every start: re-opening a kept one made Holochain's
+    /// SQLite workers re-read the saved, encrypted databases for about three minutes (dev, 13 December 2026), while an empty
+    /// one is ready in about 20 seconds. ProvisionAsync re-creates the three teaching records, so nothing of value is lost.
+    /// </summary>
+    internal const string ConductorDataDirectory = StateDirectory + "/state";
+    // The data root used before ConductorDataDirectory; removed once when found.
+    private static readonly string[] RetiredDataDirectories = [StateDirectory + "/databases", StateDirectory + "/ks"];
     private const string AdminEndpoint = "ws://127.0.0.1:65464";
     private const string ConductorConfiguration = """
         tracing_override: "warn,holochain::conductor::conductor=info"
-        data_root_path: /data/COSMIC/HoloOasisCql
+        data_root_path: /data/COSMIC/HoloOasisCql/state
         keystore:
           type: lair_server_in_proc
         admin_interfaces:
@@ -161,6 +169,11 @@ internal sealed class HoloOasisDevelopmentConductor
             FileAccess.ReadWrite, FileShare.None);
         try
         {
+            // Under the lease, before the conductor runs: nothing else can have these folders open.
+            foreach (var retired in RetiredDataDirectories)
+                RemoveTeachingDirectory(retired);
+            RemoveTeachingDirectory(ConductorDataDirectory);
+            Directory.CreateDirectory(ConductorDataDirectory);
             var configPath = Path.Combine(StateDirectory, "conductor-config.yaml");
             await IoFile.WriteAllTextAsync(configPath, ConductorConfiguration, cancellationToken);
             _admin = new TeachingAdmin(new HoloNETDNA
@@ -354,6 +367,23 @@ internal sealed class HoloOasisDevelopmentConductor
         {
             throw new InvalidOperationException("Managed HoloOASIS BootLoader mode requires the managed admin URI, local conductor mode and the reviewed ORM mapping.");
         }
+    }
+
+    /// <summary>
+    /// Deletes one of the teaching conductor's own folders. Only the exact folders named in this class are accepted, and never
+    /// through a link, so no other /data path (the user conductor, avatars' data) can be removed by a wrong value.
+    /// </summary>
+    internal static void RemoveTeachingDirectory(string path)
+    {
+        var full = Path.GetFullPath(path);
+        if (full != ConductorDataDirectory && !RetiredDataDirectories.Contains(full))
+            throw new InvalidOperationException($"Refusing to delete {full}: it is not a HoloOASIS teaching conductor folder.");
+        var folder = new DirectoryInfo(full);
+        if (!folder.Exists)
+            return;
+        if (folder.LinkTarget != null || new DirectoryInfo(StateDirectory).LinkTarget != null)
+            throw new InvalidOperationException($"Refusing to delete {full}: it is reached through a link.");
+        folder.Delete(recursive: true);
     }
 
     public async Task StopAsync()
