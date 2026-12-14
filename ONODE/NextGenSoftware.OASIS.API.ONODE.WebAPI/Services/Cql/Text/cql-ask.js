@@ -74,7 +74,8 @@
       + "Copy each key verbatim from the question, including GUID hyphens, letter case and leading zeros. Put single quotes around every key, even GUIDs and numeric-looking keys. "
       + 'Use one IN list for multiple keys. Replace <count> with the requested number without quotes. '
       + 'Keep the provider and field unquoted. Do not use markdown, aliases, sorting, aggregation or a second condition. '
-      + 'If the question names a timeout, append TIMEOUT followed by the numeric milliseconds without a unit.';
+      + 'Numeric-looking keys are string values, so a key of 123 is written as \'123\'. Do not turn it into a number. '
+      + 'A requested timeout is required in the statement, after LIMIT. For example, a limit of 3 and a timeout of 30000 milliseconds end with LIMIT 3 TIMEOUT 30000. Use the actual values from the question.';
   }
 
   function rowSearchInstructions(providers, fields) {
