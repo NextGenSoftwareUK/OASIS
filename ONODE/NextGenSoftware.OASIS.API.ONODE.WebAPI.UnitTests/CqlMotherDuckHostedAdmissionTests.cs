@@ -39,6 +39,22 @@ public class CqlMotherDuckHostedAdmissionTests
         Assert.DoesNotContain(services, descriptor => descriptor.ServiceType == typeof(CqlReadSourceProfile));
     }
 
+    [Theory]
+    [InlineData("{}", typeof(InvalidOperationException))]
+    [InlineData("""{"MotherDuckOASIS":["f94dc748-ee10-4d4e-8c19-8252d07456fb"]}""", typeof(ArgumentException))]
+    public void MotherDuckRequiresTheProbeToBeInThePublicCatalogue(string catalogue, Type exceptionType)
+    {
+        var configuration = new ConfigurationBuilder().AddConfiguration(MotherDuckConfiguration())
+            .AddInMemoryCollection(new Dictionary<string, string?> { [CqlPublicReadCatalogue.ConfigurationKey] = catalogue })
+            .Build();
+        var services = new ServiceCollection();
+        services.AddReviewedNetworkReadSources(configuration, sandboxEnabled: true);
+        CqlPublicReadCatalogue.Enroll(services, configuration);
+        using var container = services.BuildServiceProvider();
+
+        Assert.Throws(exceptionType, () => { _ = container.GetServices<CqlReadSourceProfile>(); });
+    }
+
     [Fact]
     public async Task Web4DuckDbClientOpensARealEngineAndReadsABoundValue()
     {
