@@ -530,7 +530,16 @@ async function run(tls) {
       const reply = await asked;
       assert.deepEqual(reply.request().postDataJSON(), { question, execute: false, provider: profile.provider, publicExample: true });
       assert.equal(reply.status(), 200, 'Real WEB6 did not draft the public native query: ' + await page.locator('#ask-status').textContent());
+      const statement = (await reply.json()).result?.sql;
+      assert.ok(typeof statement === 'string' && statement.trim());
+      await page.waitForFunction(() => !document.querySelector('#ask-preview').disabled);
+      const compileResponse = page.waitForResponse(response => response.url() === origin + '/api/data/query-cql/sql'
+        && response.request().method() === 'POST' && response.request().postDataJSON()?.execute === false);
       await page.locator('#ask-preview').click();
+      const compiled = await compileResponse;
+      assert.equal(compiled.status(), 200);
+      assert.equal(compiled.request().postDataJSON().query, statement);
+      await page.waitForFunction(text => document.querySelector('#cql-text').value === text, statement);
       await page.getByText('POST /api/data/query-cql', { exact: true }).waitFor();
       const rows = await queryRows(page, '/api/data/query-cql');
       assertPublicKeys(rows, { ...profile, keys }, keys.length);
