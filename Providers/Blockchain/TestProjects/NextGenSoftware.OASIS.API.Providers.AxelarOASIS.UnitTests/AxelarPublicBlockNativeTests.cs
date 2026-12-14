@@ -9,12 +9,12 @@ namespace NextGenSoftware.OASIS.API.Providers.AxelarOASIS.UnitTests;
 [TestClass]
 public sealed class AxelarPublicBlockNativeTests
 {
-    [TestMethod]
+    [TestMethod, TestCategory("NativeEngineFixture")]
     [TestCategory("NativeAxelarPublic")]
     public async Task RetainedNativeCatalogueRunsSharedManagerThreeAndTwo()
     {
         string? path = Environment.GetEnvironmentVariable("COSMIC_AXELAR_PUBLIC_SOURCE");
-        if (string.IsNullOrEmpty(path)) Assert.Inconclusive("Explicit retained catalogue required.");
+        if (string.IsNullOrEmpty(path)) Assert.Fail("Explicit retained catalogue required. Set the opt-in and run the NativeEngineFixture category.");
         string json = await File.ReadAllTextAsync(path!);
         using var source = AxelarPublicBlockSource.FromJson(json);
         using var configuration = JsonDocument.Parse(json);

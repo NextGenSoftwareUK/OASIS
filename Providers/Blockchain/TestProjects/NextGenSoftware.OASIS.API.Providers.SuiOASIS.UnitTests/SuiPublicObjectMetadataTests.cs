@@ -133,12 +133,12 @@ public sealed class SuiPublicObjectMetadataTests
         Assert.ThrowsException<ArgumentException>(() => SuiPublicObjectMetadataSource.FromJson("{\"round\":123}"));
     }
 
-    [TestMethod]
+    [TestMethod, TestCategory("NativeEngineFixture")]
     [TestCategory("NativeSuiPublic")]
     public async Task RetainedNativeCatalogueRunsSharedManagerThreeAndTwo()
     {
         string? path = Environment.GetEnvironmentVariable("COSMIC_SUI_PUBLIC_SOURCE");
-        if (string.IsNullOrEmpty(path)) Assert.Inconclusive("Explicit retained catalogue required.");
+        if (string.IsNullOrEmpty(path)) Assert.Fail("Explicit retained catalogue required. Set the opt-in and run the NativeEngineFixture category.");
         string json = await File.ReadAllTextAsync(path!);
         using var source = SuiPublicObjectMetadataSource.FromJson(json);
         using var configuration = JsonDocument.Parse(json);
