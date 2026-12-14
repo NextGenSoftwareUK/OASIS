@@ -510,8 +510,12 @@ async function run(tls) {
       return { copies: rows.map(item => item.selected), warmPromptTokens };
     }
 
+    const publicMetadataAskProviders = new Set([
+      'ActivityPubOASIS', 'SolanaOASIS', 'CosmosBlockChainOASIS', 'PolkadotOASIS', 'NEAROASIS',
+    ]);
+
     async function verifyPublicMetadataAsk({ page }, profile) {
-      assert.equal(profile.provider, 'ActivityPubOASIS');
+      assert.match(profile.metadataKey, /^[A-Za-z][A-Za-z0-9_]*$/);
       const warmPromptTokens = await warmOwnedAsk(page, [profile.provider], true);
       await page.locator('[data-tab="ask"]').click();
       await page.locator('#ask-example-provider').selectOption(profile.provider);
@@ -762,7 +766,7 @@ async function run(tls) {
               stage = 'prepared-copy-routing';
               result.visibleRouting = await verifyVisibleRouting(owner, visitor, { provider: profile.provider, copies: copyFacts });
             }
-            if (process.env.OASIS_SANDBOX_BROWSER_ASK === 'true' && profile.provider === 'ActivityPubOASIS') {
+            if (process.env.OASIS_SANDBOX_BROWSER_ASK === 'true' && publicMetadataAskProviders.has(profile.provider)) {
               stage = 'public-metadata-ask';
               result.publicAsk = await verifyPublicMetadataAsk(owner, profile);
             }

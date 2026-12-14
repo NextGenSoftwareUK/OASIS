@@ -98,10 +98,13 @@ jobs:
           NATS_SEED: ${{ inputs.nats_seed_run }}
           DIRECT: ${{ matrix.candidate }}
           ROUTING_BATCH: ${{ inputs.routing_batch }}
+          ROUTING_ASK: ${{ inputs.routing_ask && 'true' || 'false' }}
           ROUTING_COPY: ${{ inputs.routing_copy && 'true' || 'false' }}
         run: |
           [[ "$API_SOURCE" =~ ^[0-9a-f]{40}$ ]]
-          if [[ "$ROUTING_BATCH" != none ]]; then [[ "$ROUTING_COPY" == true ]] || exit 1; fi
+          if [[ "$ROUTING_BATCH" != none && "$ROUTING_COPY" != true ]]; then
+            [[ "$ROUTING_BATCH" == public-chains && "$ROUTING_ASK" == true ]] || exit 1
+          fi
           count=0
           if [[ "$STORY" == true ]]; then count=$((count + 1)); fi
           if [[ -n "$NATS_SEED" ]]; then count=$((count + 1)); fi
@@ -152,7 +155,7 @@ jobs:
           set -euo pipefail
           [[ "$ROUTING_SITE_SOURCE" =~ ^[0-9a-f]{40}$ ]]
           if [[ "$ROUTING_ASK" == true ]]; then
-            [[ ( "$ROUTING_SCENARIO" == postgres-search-federation || "$ROUTING_SCENARIO" == activitypub ) && "$ROUTING_COPY" == false ]]
+            [[ ( "$ROUTING_SCENARIO" == postgres-search-federation || "$ROUTING_SCENARIO" == activitypub || "$ROUTING_SCENARIO" == solana || "$ROUTING_SCENARIO" == cosmos || "$ROUTING_SCENARIO" == polkadot || "$ROUTING_SCENARIO" == near ) && "$ROUTING_COPY" == false ]]
           fi
           if [[ "$ROUTING_STORE" != none ]]; then
             [[ "$ROUTING_SCENARIO" == core-stores && "$ROUTING_COPY" == false ]]
