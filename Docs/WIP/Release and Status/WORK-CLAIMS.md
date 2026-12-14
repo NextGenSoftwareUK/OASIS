@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Qualify Flow, Ronin, EAS and Sign Protocol owner-copy browser routing | Track 9 WEB4 sandbox | local: Sandy (GPT) | work/sandy-track9-routing-cohorts | 2026-12-14T01:29:41.117Z | IN PROGRESS. Verify the reviewed public native records and exact owner-copy delivery, failover and rotation in the browser. Sandy (GPT) |
 | Restore the owned Chroma read gate for WEB4 browser routing | Track 9 WEB4 sandbox | local: Sandy (GPT) | work/sandy-track9-routing-cohorts | 2026-12-14T01:27:27.765Z | IN PROGRESS. Restore the original bounded read gate and verify the failed real Chroma case. Sandy (GPT) |
 | Bind Polygon and Arbitrum SQL to the active reviewed header catalogue | Track 9 WEB4 sandbox | local: Sandy (GPT) | work/sandy-track9-header-sql | 2026-12-14T01:23:10.152Z | IN PROGRESS. Honor the host’s reviewed GUID header contract while preserving native account-address SQL on hosts using account profiles. Sandy (GPT) |
 | Qualify ArcadeDB, RavenDB, Weaviate and Chroma owner-copy browser routing | Track 9 WEB4 sandbox | local: Sandy (GPT) | work/sandy-track9-routing-cohorts | 2026-12-14T01:16:59.310Z | IN PROGRESS. Verify reviewed native records and exact private-copy replication, failover and round robin in the browser. Sandy (GPT) |
