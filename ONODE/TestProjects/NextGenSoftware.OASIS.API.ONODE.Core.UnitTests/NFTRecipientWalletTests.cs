@@ -1,9 +1,14 @@
 using System.Reflection;
+using Moq;
 using NextGenSoftware.OASIS.API.Core.Enums;
+using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
+using NextGenSoftware.OASIS.API.Core.Managers;
 using NextGenSoftware.OASIS.API.Core.Objects;
+using NextGenSoftware.OASIS.API.DNA;
 using NextGenSoftware.OASIS.API.ONODE.Core.Managers;
 using NextGenSoftware.OASIS.Common;
+using NextGenSoftware.Utilities;
 
 namespace NextGenSoftware.OASIS.API.ONODE.Core.UnitTests;
 
@@ -145,6 +150,59 @@ public sealed class NFTRecipientWalletTests
         });
         Assert.Equal(Default, result.Result);
         Assert.Equal(1, calls);
+    }
+
+    // An avatar whose only Solana wallet was linked by address (as the Founders site does for a paid order) has no
+    // default wallet: a mint with no explicit address is refused, and a mint to the linked address still passes.
+    private const string LinkedSolana = "So11111111111111111111111111111111111111112";
+
+    [Fact]
+    public async Task NoAddressMintToAnAvatarWhoseOnlyWalletWasLinkedByAddressIsRefused()
+    {
+        var avatar = AvatarWithLinkedAddressOnly();
+        var result = await Resolve(avatar.Id, null, avatar.ProviderWallets);
+        Assert.True(result.IsError);
+        Assert.Null(result.Result);
+        Assert.Contains("no default wallet", result.Message);
+    }
+
+    [Fact]
+    public async Task MintToTheLinkedAddressOfAnAvatarWithNoDefaultPasses()
+    {
+        var avatar = AvatarWithLinkedAddressOnly();
+        var result = await Resolve(avatar.Id, LinkedSolana, avatar.ProviderWallets);
+        Assert.False(result.IsError, result.Message);
+        Assert.Equal(LinkedSolana, result.Result);
+    }
+
+    private static IAvatar AvatarWithLinkedAddressOnly()
+    {
+        var provider = new Mock<IOASISStorageProvider>();
+        provider.SetupAllProperties();
+        var local = provider.As<IOASISLocalStorageProvider>();
+        provider.Object.ProviderType = new EnumValue<ProviderType>(ProviderType.SQLLiteDBOASIS);
+        provider.Object.ProviderCategory = new EnumValue<ProviderCategory>(ProviderCategory.StorageLocal);
+        provider.Object.ProviderName = "nft-recipient-link-test";
+        provider.Object.IsProviderActivated = true;
+        provider.Setup(p => p.ActivateProvider()).Returns(new OASISResult<bool>(true));
+        local.Setup(p => p.SaveProviderWalletsForAvatarById(It.IsAny<Guid>(), It.IsAny<Dictionary<ProviderType, List<IProviderWallet>>>()))
+            .Returns(new OASISResult<bool>(true));
+        var avatar = new Avatar { Id = Guid.NewGuid(), Username = "buyer", Email = "buyer@example.test" };
+        provider.Setup(p => p.SaveAvatar(It.IsAny<IAvatar>())).Returns((IAvatar a) => new OASISResult<IAvatar>(a));
+        provider.Setup(p => p.SaveAvatarAsync(It.IsAny<IAvatar>())).ReturnsAsync((IAvatar a) => new OASISResult<IAvatar>(a));
+        provider.Setup(p => p.LoadAvatar(avatar.Id, It.IsAny<int>())).Returns(new OASISResult<IAvatar>(avatar));
+        provider.Setup(p => p.LoadAvatarAsync(avatar.Id, It.IsAny<int>())).ReturnsAsync(new OASISResult<IAvatar>(avatar));
+        var dna = new OASISDNA();
+        dna.OASIS.StorageProviders = new StorageProviderSettings { LogSwitchingProviders = false };
+        var providers = new ProviderManager(null, dna) { IsAutoFailOverEnabled = false, IsAutoLoadBalanceEnabled = false };
+        providers.RegisterProvider(provider.Object);
+        Assert.False(providers.SetAndActivateCurrentStorageProvider(provider.Object).IsError);
+        var keys = (KeyManager)Activator.CreateInstance(typeof(KeyManager), BindingFlags.NonPublic | BindingFlags.Instance, null,
+            new object?[] { null, dna, providers, null, null }, null)!;
+
+        var linked = keys.LinkProviderWalletAddressToAvatar(Guid.Empty, avatar, Provider, LinkedSolana);
+        Assert.False(linked.IsError, linked.Message);
+        return avatar;
     }
 
     private static ProviderWallet Wallet(string address, bool isDefault) => new() { WalletAddress = address, IsDefaultWallet = isDefault, ProviderType = Provider };

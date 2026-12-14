@@ -82,7 +82,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
                 if (!Guid.TryParse(request.AvatarId, out var avatarId)) return Task.FromResult(new OASISGrpcResponse { IsError = true, Message = "Invalid avatar ID." });
                 var pt = ParseEnum(request.ProviderType, ProviderType.Default);
                 var manager = CreateKeyManager();
-                var result = manager.LinkProviderPrivateKeyToAvatarById(walletId, avatarId, pt, request.ProviderPrivateKey);
+                // A Wizard-only surface: a key linked for any avatar other than the caller is linked on its behalf and never becomes its default.
+                var result = manager.LinkProviderPrivateKeyToAvatarById(walletId, avatarId, pt, request.ProviderPrivateKey,
+                    linkedOnBehalfOfAnotherAvatar: NextGenSoftware.OASIS.API.Core.OASISRequestContext.CurrentAvatarId != avatarId);
                 return Task.FromResult(result.IsError ? new OASISGrpcResponse { IsError = true, Message = result.Message } : new OASISGrpcResponse());
             }
             catch (Exception ex) { return Task.FromResult(new OASISGrpcResponse { IsError = true, Message = ex.Message }); }
