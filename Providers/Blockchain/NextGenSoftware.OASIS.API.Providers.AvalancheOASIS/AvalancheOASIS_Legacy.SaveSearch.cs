@@ -88,7 +88,7 @@ public sealed partial class AvalancheOASIS_Legacy
             int avatarEntityId = HashUtility.GetNumericHash(avatar.Id.ToString());
             string avatarId = avatar.Username;
 
-            OASISResult<IProviderWallet> fromAccountWallet = await WalletManager.Instance.GetAvatarDefaultWalletByIdAsync(avatar.Id, this.ProviderType.Value);
+            OASISResult<IProviderWallet> fromAccountWallet = WalletManager.RequireDefaultWallet(await WalletManager.Instance.GetAvatarDefaultWalletByIdAsync(avatar.Id, this.ProviderType.Value), avatar.Id.ToString(), this.ProviderType.Value);
 
             if (fromAccountWallet.IsError)
             {
@@ -160,7 +160,7 @@ public sealed partial class AvalancheOASIS_Legacy
             int avatarDetailEntityId = HashUtility.GetNumericHash(avatarDetail.Id.ToString());
             string avatarDetailId = avatarDetail.Id.ToString();
 
-            OASISResult<IProviderWallet> fromAccountWallet = await WalletManager.Instance.GetAvatarDefaultWalletByIdAsync(avatarDetail.Id, this.ProviderType.Value);
+            OASISResult<IProviderWallet> fromAccountWallet = WalletManager.RequireDefaultWallet(await WalletManager.Instance.GetAvatarDefaultWalletByIdAsync(avatarDetail.Id, this.ProviderType.Value), avatarDetail.Id.ToString(), this.ProviderType.Value);
 
             if (fromAccountWallet.IsError)
             {
@@ -213,7 +213,7 @@ public sealed partial class AvalancheOASIS_Legacy
             int holonEntityId = HashUtility.GetNumericHash(holon.Id.ToString());
             string holonId = holon.Id.ToString();
 
-            OASISResult<IProviderWallet> fromAccountWallet = await WalletManager.Instance.GetAvatarDefaultWalletByIdAsync(holon.Id, this.ProviderType.Value);
+            OASISResult<IProviderWallet> fromAccountWallet = WalletManager.RequireDefaultWallet(await WalletManager.Instance.GetAvatarDefaultWalletByIdAsync(holon.Id, this.ProviderType.Value), holon.Id.ToString(), this.ProviderType.Value);
             if (fromAccountWallet.IsError)
             {
                 OASISErrorHandling.HandleError(
@@ -410,8 +410,8 @@ public sealed partial class AvalancheOASIS_Legacy
         OASISResult<ITransactionResponse> result = new();
         string errorMessage = "Error in SendTransactionByDefaultWalletAsync method in EthereumOASIS sending transaction. Reason: ";
 
-        OASISResult<IProviderWallet> senderAvatarPrivateKeysResult = await WalletManager.Instance.GetAvatarDefaultWalletByIdAsync(fromAvatarId, Core.Enums.ProviderType.EthereumOASIS);
-        OASISResult<IProviderWallet> receiverAvatarAddressesResult = await WalletManager.Instance.GetAvatarDefaultWalletByIdAsync(toAvatarId, Core.Enums.ProviderType.EthereumOASIS);
+        OASISResult<IProviderWallet> senderAvatarPrivateKeysResult = WalletManager.RequireDefaultWallet(await WalletManager.Instance.GetAvatarDefaultWalletByIdAsync(fromAvatarId, Core.Enums.ProviderType.EthereumOASIS), fromAvatarId.ToString(), Core.Enums.ProviderType.EthereumOASIS);
+        OASISResult<IProviderWallet> receiverAvatarAddressesResult = WalletManager.RequireDefaultWallet(await WalletManager.Instance.GetAvatarDefaultWalletByIdAsync(toAvatarId, Core.Enums.ProviderType.EthereumOASIS), toAvatarId.ToString(), Core.Enums.ProviderType.EthereumOASIS);
 
         if (senderAvatarPrivateKeysResult.IsError)
         {
@@ -529,7 +529,7 @@ public sealed partial class AvalancheOASIS_Legacy
 
             // Get avatar wallets by ID
             var fromWalletResult = await WalletManager.Instance.GetAvatarDefaultWalletByIdAsync(fromAvatarId, this.ProviderType.Value);
-            var toWalletResult = await WalletManager.Instance.GetAvatarDefaultWalletByIdAsync(toAvatarId, this.ProviderType.Value);
+            var toWalletResult = WalletManager.RequireDefaultWallet(await WalletManager.Instance.GetAvatarDefaultWalletByIdAsync(toAvatarId, this.ProviderType.Value), toAvatarId.ToString(), this.ProviderType.Value);
 
             if (fromWalletResult.IsError || toWalletResult.IsError)
             {

@@ -49,7 +49,7 @@ All responses are wrapped in `OASISResult<T>`.
 - **Link provider private key to avatar (by username)**
   - `POST /api/keys/link_provider_private_key_to_avatar_by_username`
 
-> The new wallet holds its key, so it becomes the avatar's default wallet for the provider when the avatar has no default for it (address-only wallets do not count as a default). A key that a Wizard links for an avatar other than itself is never made that avatar's default (REST, GraphQL `linkProviderPrivateKey`, gRPC `LinkProviderPrivateKey` and the WEB6 MCP tools `web4_key_link_private_key_by_id` and `_by_username`; `KeyManager.LinkProviderPrivateKeyToAvatar*` take `linkedOnBehalfOfAnotherAvatar`).
+> The new wallet holds its key, so it becomes the avatar's default wallet for the provider when the avatar has no default for it (address-only wallets do not count as a default). A key that a Wizard links for an avatar other than itself is never made that avatar's default (REST, GraphQL `linkProviderPrivateKey`, gRPC `LinkProviderPrivateKey` and the WEB6 MCP tools `web4_key_link_private_key_by_id` and `_by_username`; `KeyManager.LinkProviderPrivateKeyToAvatar*` take `linkedOnBehalfOfAnotherAvatar`). The same holds for a key a Wizard imports for another avatar (WEB6 MCP tool `web4_wallet_import_key`; `WalletManager.ImportWalletUsingPrivateKey*` take `linkedOnBehalfOfAnotherAvatar`).
 
 > The email-based private key endpoint is intentionally commented out for security reasons in the controller.
 
@@ -70,7 +70,7 @@ All responses are wrapped in `OASISResult<T>`.
 
 ## Keypair & Wallet Address Generation
 
-> A generated wallet holds its key, so it becomes the avatar's default wallet for the provider when the avatar has no default for it, also when address-only wallets are already linked.
+> A generated wallet holds its key, so it becomes the avatar's default wallet for the provider when the avatar has no default for it, also when address-only wallets are already linked. A key pair a Wizard generates for an avatar other than itself is linked but never made that avatar's default (REST `generate-keypair-and-link-provider-keys-to-avatar-by-id|username|email` and `generate-keypair-with-wallet-address-and-link-provider-keys-to-avatar-by-id|username|email`, GraphQL `generateKeyPairAndLink`, gRPC `GenerateKeyPairAndLink` and the WEB6 MCP tools `web4_key_generate_and_link_by_id`, `_by_username` and `_by_email`; `KeyManager.GenerateKeyPairWithWalletAddressAndLinkProviderKeysToAvatar*` take `linkedOnBehalfOfAnotherAvatar`).
 
 - **Generate keypair and link provider keys to avatar (by ID)**
   - `POST /api/keys/generate_keypair_and_link_provider_keys_to_avatar_by_id`

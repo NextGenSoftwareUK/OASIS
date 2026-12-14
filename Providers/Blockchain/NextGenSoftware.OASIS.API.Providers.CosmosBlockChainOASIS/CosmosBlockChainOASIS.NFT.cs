@@ -34,42 +34,6 @@ public partial class CosmosBlockChainOASIS
         return (parts[0], parts[1], address);
     }
 
-    private async Task<string> MintRecipientAsync(IMintWeb3NFTRequest request, string signer)
-    {
-        var addresses = new List<string>();
-        if (!string.IsNullOrWhiteSpace(request.SendToAddressAfterMinting)) addresses.Add(request.SendToAddressAfterMinting);
-        if (request.SendToAvatarAfterMintingId != Guid.Empty)
-        {
-            var wallet = await WalletManager.GetAvatarDefaultWalletByIdAsync(request.SendToAvatarAfterMintingId, Core.Enums.ProviderType.CosmosBlockChainOASIS);
-            if (wallet.IsError || wallet.Result == null) throw new InvalidOperationException(wallet.Message);
-            addresses.Add(wallet.Result.WalletAddress);
-        }
-        if (!string.IsNullOrWhiteSpace(request.SendToAvatarAfterMintingUsername))
-        {
-            var wallet = await WalletManager.GetAvatarDefaultWalletByUsernameAsync(request.SendToAvatarAfterMintingUsername, providerType: Core.Enums.ProviderType.CosmosBlockChainOASIS);
-            if (wallet.IsError || wallet.Result == null) throw new InvalidOperationException(wallet.Message);
-            addresses.Add(wallet.Result.WalletAddress);
-        }
-        if (!string.IsNullOrWhiteSpace(request.SendToAvatarAfterMintingEmail))
-        {
-            var wallet = await WalletManager.GetAvatarDefaultWalletByEmailAsync(request.SendToAvatarAfterMintingEmail, Core.Enums.ProviderType.CosmosBlockChainOASIS);
-            if (wallet.IsError || wallet.Result == null) throw new InvalidOperationException(wallet.Message);
-            addresses.Add(wallet.Result.WalletAddress);
-        }
-        return ResolveMintRecipientAddresses(addresses, signer);
-    }
-
-    private static string ResolveMintRecipientAddresses(IReadOnlyCollection<string> addresses, string signer)
-    {
-        if (addresses.Any(string.IsNullOrWhiteSpace))
-            throw new InvalidOperationException("Recipient Cosmos wallet has no address.");
-        if (addresses.Distinct(StringComparer.Ordinal).Count() > 1)
-            throw new ArgumentException("Recipient address and avatar identifiers resolve to different Cosmos wallets.");
-        var recipient = addresses.Count == 0 ? signer : addresses.First();
-        if (string.IsNullOrWhiteSpace(recipient)) throw new InvalidOperationException("Cosmos signer has no address.");
-        return recipient;
-    }
-
     public OASISResult<IWeb3NFTTransactionResponse> MintNFT(IMintWeb3NFTRequest request)
         => MintNFTAsync(request).GetAwaiter().GetResult();
 
@@ -118,7 +82,11 @@ public partial class CosmosBlockChainOASIS
             }
             var key = await SigningKeyAsync(actor, suppliedKey);
             var signer = await SignerAddressAsync(key);
-            var recipient = await MintRecipientAsync(request, signer);
+            // NFTManager.ValidateNFTRequest is the one recipient rule and sets SendToAddressAfterMinting.
+            var resolvedRecipient = NftMintRecipient.Resolve(request, signer);
+            if (resolvedRecipient.IsError)
+                return OASISResultHelper.CopyOASISResultOnlyWithNoInnerResult<string,IWeb3NFTTransactionResponse>(resolvedRecipient);
+            var recipient = resolvedRecipient.Result;
             var contract = string.IsNullOrWhiteSpace(request.CollectionPublicKey) ? _contractAddress : request.CollectionPublicKey;
             if (string.IsNullOrWhiteSpace(contract)) throw new InvalidOperationException("CosmWasm asset contract is required.");
             var id = Guid.NewGuid();

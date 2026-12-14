@@ -1,50 +1,32 @@
 using System;
-using System.Collections.Generic;
-using System.Threading.Tasks;
 using NextGenSoftware.OASIS.API.Core.Helpers;
-using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Interfaces.NFT.Requests;
 using NextGenSoftware.OASIS.Common;
 
 namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
 
-/// <summary>Coordinates existing wallet lookups, not signing, authorization or address syntax validation.
-/// The minter address is used only when no recipient selector was supplied, never after lookup failure.</summary>
+/// <summary>Picks the address a provider mints to. NFTManager.ValidateNFTRequest is the one recipient rule: with a
+/// recipient avatar it checks an explicit address is one of that avatar's linked wallets for the chain (any linked
+/// wallet, not only the default) or, with no address, resolves the avatar's single default wallet, and it sets
+/// SendToAddressAfterMinting. A provider therefore never looks up recipient wallets itself. It mints to the address
+/// the manager set, refuses a recipient avatar that arrives without one, and mints to the minter only when no
+/// recipient was given. Address syntax stays with each provider.</summary>
 public static class NftMintRecipient
 {
-    public static async Task<OASISResult<string>> ResolveAsync(IMintWeb3NFTRequest request,string minterAddress,
-        Func<Guid,Task<OASISResult<IProviderWallet>>> byId,
-        Func<string,Task<OASISResult<IProviderWallet>>> byUsername,
-        Func<string,Task<OASISResult<IProviderWallet>>> byEmail,
-        Func<string,string,bool> sameAddress=null)
+    public static OASISResult<string> Resolve(IMintWeb3NFTRequest request,string minterAddress)
     {
         var result=new OASISResult<string>();
-        try {
-            ArgumentNullException.ThrowIfNull(request);
-            // Own all selectors before the first wallet await.
-            var address=request.SendToAddressAfterMinting;var id=request.SendToAvatarAfterMintingId;
-            var username=request.SendToAvatarAfterMintingUsername;var email=request.SendToAvatarAfterMintingEmail;
-            var addresses=new List<string>();
-            if(!string.IsNullOrWhiteSpace(address))addresses.Add(address);
-            var lookups=new List<Func<Task<OASISResult<IProviderWallet>>>>();
-            if(id!=Guid.Empty)lookups.Add(()=>byId(id));
-            if(!string.IsNullOrWhiteSpace(username))lookups.Add(()=>byUsername(username));
-            if(!string.IsNullOrWhiteSpace(email))lookups.Add(()=>byEmail(email));
-            foreach(var lookup in lookups){
-                var wallet=await lookup();
-                if(wallet==null)throw new InvalidOperationException("Recipient wallet lookup returned no result envelope.");
-                if(wallet.IsError)return OASISResultHelper.CopyOASISResultOnlyWithNoInnerResult<IProviderWallet,string>(wallet);
-                if(wallet.Result==null||string.IsNullOrWhiteSpace(wallet.Result.WalletAddress))
-                    throw new InvalidOperationException("Recipient wallet lookup returned no wallet address.");
-                addresses.Add(wallet.Result.WalletAddress);
-            }
-            sameAddress??=(left,right)=>StringComparer.Ordinal.Equals(left,right);
-            foreach(var candidate in addresses)
-                if(!sameAddress(addresses[0],candidate))throw new ArgumentException("Recipient selectors resolve to different wallets.");
-            var selected=addresses.Count==0?minterAddress:addresses[0];
-            if(string.IsNullOrWhiteSpace(selected))throw new InvalidOperationException("No recipient or minter wallet address is available.");
-            result.Result=selected;
-        }catch(Exception error){OASISErrorHandling.HandleError(ref result,"NFT recipient resolution failed.",error);}
+        if(request==null){OASISErrorHandling.HandleError(ref result,"The NFT mint request is required.");return result;}
+        if(!string.IsNullOrWhiteSpace(request.SendToAddressAfterMinting)){result.Result=request.SendToAddressAfterMinting;return result;}
+        if(request.SendToAvatarAfterMintingId!=Guid.Empty||!string.IsNullOrWhiteSpace(request.SendToAvatarAfterMintingUsername)
+            ||!string.IsNullOrWhiteSpace(request.SendToAvatarAfterMintingEmail))
+        {
+            OASISErrorHandling.HandleError(ref result,"A recipient avatar was given without SendToAddressAfterMinting. Mint through the NFT manager: "
+                +"it checks the address is linked to the recipient avatar (or uses the avatar's default wallet) and sets SendToAddressAfterMinting.");
+            return result;
+        }
+        if(string.IsNullOrWhiteSpace(minterAddress)){OASISErrorHandling.HandleError(ref result,"No recipient or minter wallet address is available.");return result;}
+        result.Result=minterAddress;
         return result;
     }
 }
