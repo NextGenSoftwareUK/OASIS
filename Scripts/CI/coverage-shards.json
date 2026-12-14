@@ -6,6 +6,7 @@
   "max_projects_per_shard": 40,
   "default_filter": "TestCategory!=NativeEngineFixture",
   "filters": {
+    "Providers/Identity/TestProjects/NextGenSoftware.OASIS.API.Providers.ENSOffchainOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.ENSOffchainOASIS.UnitTests.csproj": "TestCategory!=NativeEngineFixture&TestCategory!=LiveNetwork",
     "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.CrossChain.ProtocolTests/NextGenSoftware.OASIS.API.Providers.CrossChain.ProtocolTests.csproj": "TestCategory!=NativeEngineFixture&TestCategory!=LiveNetwork&TestCategory!=QualifiedCatalogue",
     "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.SOLANAOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.SOLANAOASIS.UnitTests.csproj": "TestCategory!=NativeEngineFixture&TestCategory!=SolanaPublicAccountsNative&TestCategory!=SolanaPublicCSharpDemoNative",
     "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.AWSOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.AWSOASIS.UnitTests.csproj": "TestCategory!=NativeEngineFixture&TestCategory!=LocalNative&TestCategory!=AwsS3PublicNative"

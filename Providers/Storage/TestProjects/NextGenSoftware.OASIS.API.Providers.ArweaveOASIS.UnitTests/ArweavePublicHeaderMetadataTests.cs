@@ -159,12 +159,14 @@ public sealed class ArweavePublicHeaderMetadataTests
             new Uri(ArweavePublicHeaderMetadataSource.PublicEndpoint), new[] { "invalid" }, Guid.NewGuid()));
     }
 
+    // Opt-in native/fixture test: needs its explicit env/catalogue; fails loudly (not skipped) without it; excluded by the shard default filter.
     [TestMethod]
+    [TestCategory("NativeEngineFixture")]
     [TestCategory("NativeArweavePublic")]
     public async Task NativeExplicitCatalogueReturnsThreeAndTwo()
     {
         string? path = Environment.GetEnvironmentVariable("COSMIC_ARWEAVE_PUBLIC_SOURCE");
-        if (string.IsNullOrEmpty(path)) Assert.Inconclusive("Explicit retained catalogue required.");
+        if (string.IsNullOrEmpty(path)) Assert.Fail("Explicit retained catalogue required.");
         string json = await File.ReadAllTextAsync(path!);
         using var configuration = JsonDocument.Parse(json);
         var keys = configuration.RootElement.GetProperty("blockHashes").EnumerateArray().Select(x => x.GetString()!).ToArray();

@@ -18,11 +18,13 @@ namespace NextGenSoftware.OASIS.API.Providers.AWSOASIS.UnitTests;
 [DoNotParallelize]
 public class AwsS3MongoCqlNativeTests
 {
+    // Opt-in native/fixture test: needs its explicit env/catalogue; fails loudly (not skipped) without it; excluded by the shard default filter.
     [TestMethod]
+    [TestCategory("NativeEngineFixture")]
     public async Task NativeAwsS3MongoFederationRunsSdkAndHttpWithProviderProvenance()
     {
         if (Environment.GetEnvironmentVariable("OASIS_S3_CQL_PAIRED") != "1")
-            Assert.Inconclusive("Explicit existing-source S3/Mongo opt-in required.");
+            Assert.Fail("Explicit existing-source S3/Mongo opt-in required.");
         static string Required(string name) => Environment.GetEnvironmentVariable(name) is { Length: > 0 } value
             ? value : throw new InvalidOperationException($"Missing {name}.");
         const string mongoUri = "mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";

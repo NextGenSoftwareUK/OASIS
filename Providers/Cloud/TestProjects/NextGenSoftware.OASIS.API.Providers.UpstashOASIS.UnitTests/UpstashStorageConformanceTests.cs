@@ -10,11 +10,13 @@ public class UpstashStorageConformanceTests
 {
     private static string Required(string name) => Environment.GetEnvironmentVariable(name) is { Length: > 0 } value
         ? value : throw new InvalidOperationException("Missing " + name);
+    // Opt-in native/fixture test: needs its explicit env/catalogue; fails loudly (not skipped) without it; excluded by the shard default filter.
     [DataTestMethod, DataRow(false), DataRow(true)]
+    [TestCategory("NativeEngineFixture")]
     public async Task ShippingProviderPassesTheSharedStorageSuite(bool synchronous)
     {
         if (Environment.GetEnvironmentVariable("OASIS_UPSTASH_STORAGE_CONFORMANCE") != "1")
-            Assert.Inconclusive("Dedicated owned Upstash native resource opt-in required.");
+            Assert.Fail("Dedicated owned Upstash native resource opt-in required.");
         var url = Required("OASIS_UPSTASH_CONFORMANCE_URL");
         var token = Required("OASIS_UPSTASH_CONFORMANCE_TOKEN");
         var root = new DirectoryInfo(AppContext.BaseDirectory);

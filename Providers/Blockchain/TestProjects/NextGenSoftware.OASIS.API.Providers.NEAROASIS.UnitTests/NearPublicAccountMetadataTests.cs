@@ -107,12 +107,14 @@ public sealed class NearPublicAccountMetadataTests
             new Uri("https://example.invalid/"),"mainnet",new[] { "Upper.Near" },Guid.NewGuid()));
     }
 
+    // Opt-in native/fixture test: needs its explicit env/catalogue; fails loudly (not skipped) without it; excluded by the shard default filter.
     [TestMethod]
+    [TestCategory("NativeEngineFixture")]
     [TestCategory("NativeNearPublic")]
     public async Task ExistingConfiguredNativeSourceReturnsThreeAndFilteredTwo()
     {
         var path = Environment.GetEnvironmentVariable("COSMIC_NEAR_PUBLIC_SOURCE");
-        if (string.IsNullOrEmpty(path)) Assert.Inconclusive("Explicit retained native catalogue required.");
+        if (string.IsNullOrEmpty(path)) Assert.Fail("Explicit retained native catalogue required.");
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(60));
         using var output = new StringWriter();
         var result = await CosmicCqlDemo.NearPublicWalkthrough.RunAsync(path!,output,deadline.Token);

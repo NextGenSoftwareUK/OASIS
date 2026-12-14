@@ -129,12 +129,14 @@ public sealed class AlgorandPublicAccountMetadataTests
         Assert.ThrowsException<ArgumentException>(() => AlgorandPublicAccountMetadataSource.FromJson("{\"round\":123}"));
     }
 
+    // Opt-in native/fixture test: needs its explicit env/catalogue; fails loudly (not skipped) without it; excluded by the shard default filter.
     [TestMethod]
+    [TestCategory("NativeEngineFixture")]
     [TestCategory("NativeAlgorandPublic")]
     public async Task RetainedNativeCatalogueRunsSharedManagerThreeAndTwo()
     {
         string? path = Environment.GetEnvironmentVariable("COSMIC_ALGORAND_PUBLIC_SOURCE");
-        if (string.IsNullOrEmpty(path)) Assert.Inconclusive("Explicit retained catalogue required.");
+        if (string.IsNullOrEmpty(path)) Assert.Fail("Explicit retained catalogue required.");
         string json = await File.ReadAllTextAsync(path!);
         using var source = AlgorandPublicAccountMetadataSource.FromJson(json);
         using var configuration = JsonDocument.Parse(json);

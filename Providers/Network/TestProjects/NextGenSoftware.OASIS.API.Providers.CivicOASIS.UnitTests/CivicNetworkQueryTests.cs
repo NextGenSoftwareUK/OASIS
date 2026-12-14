@@ -112,12 +112,14 @@ public class CivicNetworkQueryTests
         Assert.AreNotEqual(CivicNetworkQuerySource.LogicalId(Owner, 1), CivicNetworkQuerySource.LogicalId(Guid.NewGuid(), 1));
     }
 
+    // Opt-in native/fixture test: needs its explicit env/catalogue; fails loudly (not skipped) without it; excluded by the shard default filter.
     [TestMethod, TestCategory("CivicNetworkNative")]
+    [TestCategory("NativeEngineFixture")]
     public async Task PublicNetworkCqlReturnsThreeAndTwoReviewedRegistryNames()
     {
         if (Environment.GetEnvironmentVariable("COSMIC_CIVIC_VERIFY_PUBLIC") != "1")
         {
-            Assert.Inconclusive("Explicitly opt in to this public read-only native schedule."); return;
+            Assert.Fail("Explicitly opt in to this public read-only native schedule."); return;
         }
         using var source = CivicNetworkQuerySource.ForReviewedTeachingCatalogue(Owner);
         var activated = await source.ActivateQuerySourceAsync();

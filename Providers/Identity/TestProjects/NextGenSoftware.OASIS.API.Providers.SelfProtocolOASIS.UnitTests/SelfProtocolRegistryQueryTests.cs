@@ -110,12 +110,14 @@ public class SelfProtocolRegistryQueryTests
         Assert.ThrowsException<ArgumentException>(() => new SelfProtocolRegistryQuerySource(Guid.Empty, Attestations));
     }
 
+    // Opt-in native/fixture test: needs its explicit env/catalogue; fails loudly (not skipped) without it; excluded by the shard default filter.
     [TestMethod, TestCategory("SelfProtocolRegistryNative")]
+    [TestCategory("NativeEngineFixture")]
     public async Task PublicRegistryCqlReturnsThreeAndTwoExactCanonicalObservations()
     {
         if (Environment.GetEnvironmentVariable("COSMIC_SELF_PROTOCOL_VERIFY_PUBLIC") != "1")
         {
-            Assert.Inconclusive("Explicitly opt in to this public read-only native schedule."); return;
+            Assert.Fail("Explicitly opt in to this public read-only native schedule."); return;
         }
         using var source = SelfProtocolRegistryQuerySource.ForReviewedTeachingCatalogue(Owner);
         var activated = await source.ActivateQuerySourceAsync();

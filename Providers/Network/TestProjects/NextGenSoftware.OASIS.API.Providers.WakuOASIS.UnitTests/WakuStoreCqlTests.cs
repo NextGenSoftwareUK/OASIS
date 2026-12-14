@@ -46,13 +46,15 @@ public sealed class WakuStoreCqlTests
         StringAssert.Contains(result.Exception?.Message, "does not match the requested hash");
     }
 
+    // Opt-in native/fixture test: needs its explicit env/catalogue; fails loudly (not skipped) without it; excluded by the shard default filter.
     [TestMethod, TestCategory("WakuStoreCqlNative")]
+    [TestCategory("NativeEngineFixture")]
     public async Task IsolatedStoreReturnsExactThreeTwoAndZero()
     {
         var configured = Environment.GetEnvironmentVariable("COSMIC_WAKU_STORE_HASHES");
         if (string.IsNullOrEmpty(configured))
         {
-            Assert.Inconclusive("An owned Waku Store fixture is required.");
+            Assert.Fail("An owned Waku Store fixture is required.");
             return;
         }
 

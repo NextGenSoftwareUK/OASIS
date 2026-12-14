@@ -9,12 +9,14 @@ namespace NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS.UnitTests;
 [TestClass]
 public sealed class BlockscoutPublicAddressNativeTests
 {
+    // Opt-in native/fixture test: needs its explicit env/catalogue; fails loudly (not skipped) without it; excluded by the shard default filter.
     [TestMethod]
+    [TestCategory("NativeEngineFixture")]
     [TestCategory("NativeBlockscoutPublic")]
     public async Task RetainedNativeCatalogueRunsSharedManagerThreeAndTwo()
     {
         string? path = Environment.GetEnvironmentVariable("COSMIC_BLOCKSCOUT_PUBLIC_SOURCE");
-        if (string.IsNullOrEmpty(path)) Assert.Inconclusive("Explicit retained catalogue required.");
+        if (string.IsNullOrEmpty(path)) Assert.Fail("Explicit retained catalogue required.");
         string json = await File.ReadAllTextAsync(path!);
         using var source = BlockscoutOASIS.FromPublicQueryConfiguration(json);
         using var configuration = JsonDocument.Parse(json);

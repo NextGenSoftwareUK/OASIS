@@ -10,11 +10,13 @@ namespace NextGenSoftware.OASIS.API.Providers.AWSOASIS.UnitTests;
 [TestClass, DoNotParallelize]
 public class S3CompatibleStorageConformanceTests
 {
+    // Opt-in native/fixture test: needs its explicit env/catalogue; fails loudly (not skipped) without it; excluded by the shard default filter.
     [DataTestMethod, DataRow(false), DataRow(true)]
+    [TestCategory("NativeEngineFixture")]
     public async Task SharedMinioStorageInterface(bool synchronous)
     {
         if (Environment.GetEnvironmentVariable("OASIS_MINIO_STORAGE_CONFORMANCE") != "1")
-            Assert.Inconclusive("Explicit retained MinIO conformance opt-in required.");
+            Assert.Fail("Explicit retained MinIO conformance opt-in required.");
         static string Required(string name) => Environment.GetEnvironmentVariable(name) is { Length: > 0 } value
             ? value : throw new InvalidOperationException($"Missing {name}.");
         var endpoint = Required("OASIS_MINIO_CONFORMANCE_ENDPOINT");

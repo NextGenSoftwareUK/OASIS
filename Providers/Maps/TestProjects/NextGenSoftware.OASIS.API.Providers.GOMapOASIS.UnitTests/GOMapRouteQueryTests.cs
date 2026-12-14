@@ -117,11 +117,13 @@ public sealed class GOMapRouteQueryTests
         var result=CosmicQueryPlanner.Plan(query,Provider,new[]{new CosmicQueryTarget(Provider,source.QueryCapabilities)});
         Assert.IsTrue(result.IsError);
     }
+    // Opt-in native/fixture test: needs its explicit env/catalogue; fails loudly (not skipped) without it; excluded by the shard default filter.
     [TestMethod,TestCategory("GOMapRouteNative")]
+    [TestCategory("NativeEngineFixture")]
     public async Task FixedPublicNativeCqlReturnsThreeAndTwoAttributedRoutes()
     {
         if (Environment.GetEnvironmentVariable("COSMIC_GOMAP_NATIVE_CQL") != "fixed-public-berlin")
-            Assert.Inconclusive("Native CQL routing requires explicit cloud qualification (COSMIC_GOMAP_NATIVE_CQL=fixed-public-berlin).");
+            Assert.Fail("Native CQL routing requires explicit cloud qualification (COSMIC_GOMAP_NATIVE_CQL=fixed-public-berlin).");
         Assert.AreEqual("true",Environment.GetEnvironmentVariable("GITHUB_ACTIONS"));
         var directory=Path.GetFullPath(Environment.GetEnvironmentVariable("COSMIC_GOMAP_NATIVE_CQL_EVIDENCE_DIRECTORY")!);
         Assert.AreEqual(Path.GetFullPath(Path.Combine(Environment.GetEnvironmentVariable("GITHUB_WORKSPACE")!,"OASIS","TestResults","GOMapRouteQueryCurrent","native")),directory);

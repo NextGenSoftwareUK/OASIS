@@ -106,11 +106,13 @@ public class OpenVinoVersionQueryTests
         Assert.AreNotEqual(Ids[0], OpenVinoVersionQuerySource.LogicalId(Guid.NewGuid(), "1"));
     }
 
+    // Opt-in native/fixture test: needs its explicit env/catalogue; fails loudly (not skipped) without it; excluded by the shard default filter.
     [TestMethod, TestCategory("OpenVinoModelNative")]
+    [TestCategory("NativeEngineFixture")]
     public async Task OpenVinoModelNativeReturnsThreeAndTwoThroughCql()
     {
         if (Environment.GetEnvironmentVariable("COSMIC_OPENVINO_MODEL_NATIVE") != "owned-loopback-28000")
-        { Assert.Inconclusive("Explicit owned OVMS fixture required."); return; }
+        { Assert.Fail("Explicit owned OVMS fixture required."); return; }
         using var source = OpenVinoVersionQuerySource.ForReviewedTeachingCatalogue(Owner);
         var activation = await source.ActivateQuerySourceAsync(); Assert.IsFalse(activation.IsError, activation.Exception?.ToString());
         Check(await Read(source, Ids), Ids); Check(await Read(source, Ids.Take(2).ToArray()), Ids.Take(2).ToArray());

@@ -129,12 +129,14 @@ public sealed class StarknetPublicHeaderMetadataTests
         Assert.ThrowsException<ArgumentException>(() => new StarknetPublicHeaderMetadataSource(client,
             new Uri("https://example.invalid/"), StarknetPublicHeaderMetadataSource.Genesis, Keys, Guid.NewGuid()));
     }
+    // Opt-in native/fixture test: needs its explicit env/catalogue; fails loudly (not skipped) without it; excluded by the shard default filter.
     [TestMethod]
+    [TestCategory("NativeEngineFixture")]
     [TestCategory("NativeStarknetPublic")]
     public async Task RetainedNativeCatalogueReturnsThreeAndFilteredTwo()
     {
         string? path = Environment.GetEnvironmentVariable("COSMIC_STARKNET_PUBLIC_SOURCE");
-        if (string.IsNullOrEmpty(path)) Assert.Inconclusive("Explicit retained public source required.");
+        if (string.IsNullOrEmpty(path)) Assert.Fail("Explicit retained public source required.");
         string json = await File.ReadAllTextAsync(path!);
         using var configuration = JsonDocument.Parse(json);
         var keys = configuration.RootElement.GetProperty("blockHashes").EnumerateArray().Select(row => row.GetString()!).ToArray();

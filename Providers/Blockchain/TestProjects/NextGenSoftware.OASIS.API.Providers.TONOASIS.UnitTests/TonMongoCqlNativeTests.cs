@@ -18,12 +18,14 @@ namespace NextGenSoftware.OASIS.API.Providers.TONOASIS.UnitTests;
 [DoNotParallelize]
 public class TonMongoCqlNativeTests
 {
+    // Opt-in native/fixture test: needs its explicit env/catalogue; fails loudly (not skipped) without it; excluded by the shard default filter.
     [TestMethod]
+    [TestCategory("NativeEngineFixture")]
     public async Task NativeTonMongoFederationRunsSdkAndHttpWithProviderProvenance()
     {
 
         if (Environment.GetEnvironmentVariable("OASIS_TON_CQL_MODE") != "owned-local-tvm-demo")
-            Assert.Inconclusive("Explicit retained TON/Mongo runner required.");
+            Assert.Fail("Explicit retained TON/Mongo runner required.");
         const string mongoUri = "mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
         const string database = "cosmic_cql_mongo_ton_demo";
         Assert.AreEqual(mongoUri, Environment.GetEnvironmentVariable("OASIS_MONGO_REPLICA_SET_CONNECTION"));

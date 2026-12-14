@@ -9,7 +9,9 @@ namespace NextGenSoftware.OASIS.API.Providers.ENSOffchainOASIS.UnitTests;
 [TestClass]
 public sealed class ENSOffchainNativeNameTests
 {
+    // Reads public ENS names over the live network; excluded from offline runs by TestCategory!=LiveNetwork.
     [TestMethod]
+    [TestCategory("LiveNetwork")]
     public async Task ImportsExactProfilesAndProjectsENSIdentityFields()
     {
         Assert.AreEqual("true", Environment.GetEnvironmentVariable("GITHUB_ACTIONS"));

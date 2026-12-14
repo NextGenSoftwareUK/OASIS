@@ -9,12 +9,14 @@ namespace NextGenSoftware.OASIS.API.Providers.FhenixOASIS.UnitTests;
 [TestClass]
 public sealed class FhenixPublicTaskManagerNativeTests
 {
+    // Opt-in native/fixture test: needs its explicit env/catalogue; fails loudly (not skipped) without it; excluded by the shard default filter.
     [TestMethod]
+    [TestCategory("NativeEngineFixture")]
     [TestCategory("NativeFhenixPublic")]
     public async Task RetainedNativeCatalogueRunsSharedManagerThreeAndTwo()
     {
         string? path = Environment.GetEnvironmentVariable("COSMIC_FHENIX_PUBLIC_SOURCE");
-        if (string.IsNullOrEmpty(path)) Assert.Inconclusive("Explicit retained catalogue required.");
+        if (string.IsNullOrEmpty(path)) Assert.Fail("Explicit retained catalogue required.");
         string json = await File.ReadAllTextAsync(path!);
         using var source = FhenixPublicTaskManagerSource.FromJson(json);
         using var configuration = JsonDocument.Parse(json);

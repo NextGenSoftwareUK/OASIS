@@ -205,12 +205,14 @@ namespace NextGenSoftware.OASIS.API.Providers.StarknetOASIS.UnitTests
 
         // ── live read-only checks against Starknet (opt-in: OASIS_STARKNET_LIVE=1) ────────────
 
+        // Opt-in native/fixture test: needs its explicit env/catalogue; fails loudly (not skipped) without it; excluded by the shard default filter.
         [TestMethod]
+        [TestCategory("NativeEngineFixture")]
         [TestCategory("Live")]
         public async Task LiveSepoliaVerifiesAccountsAndEstimatesDeployFees()
         {
             if (Environment.GetEnvironmentVariable("OASIS_STARKNET_LIVE") != "1")
-                Assert.Inconclusive("Set OASIS_STARKNET_LIVE=1 to run live Starknet reads.");
+                Assert.Fail("Set OASIS_STARKNET_LIVE=1 to run live Starknet reads.");
             var provider = RealBridgeProvider();
             var keys = await provider.GenerateKeyPairAsync();
             var status = await provider.GetAccountStatusAsync(keys.Result.WalletAddressLegacy);

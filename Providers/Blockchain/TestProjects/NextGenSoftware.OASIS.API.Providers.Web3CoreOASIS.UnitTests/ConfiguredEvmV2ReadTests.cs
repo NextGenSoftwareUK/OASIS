@@ -112,11 +112,13 @@ public class ConfiguredEvmV2ReadTests
         Assert.IsFalse(mongo.IsProviderActivated);
     }
 
+    // Opt-in native/fixture test: needs its explicit env/catalogue; fails loudly (not skipped) without it; excluded by the shard default filter.
     [TestMethod]
+    [TestCategory("NativeEngineFixture")]
     public async Task ExplicitConfiguredV2SourceRunsReadOnlyTeachingConsumer()
     {
         if (Environment.GetEnvironmentVariable("OASIS_EVM_V2_CONFIGURED_READ") != "1")
-            Assert.Inconclusive("Explicit compatible retained configuration required.");
+            Assert.Fail("Explicit compatible retained configuration required.");
         var path = Environment.GetEnvironmentVariable("OASIS_EVM_V2_SOURCE_CONFIG")!;
         var original = await File.ReadAllBytesAsync(path);
         var source = JsonSerializer.Deserialize<EvmV2ReadSource>(original)!;

@@ -66,11 +66,13 @@ public class OpenVinoMetadataTests
         Assert.AreEqual(0, handler.Calls);
     }
 
+    // Opt-in native/fixture test: needs its explicit env/catalogue; fails loudly (not skipped) without it; excluded by the shard default filter.
     [TestMethod, TestCategory("OpenVinoClientNative")]
+    [TestCategory("NativeEngineFixture")]
     public async Task OpenVinoClientNativeMetadataAndInferenceUseRealOwnedModelVersions()
     {
         if (Environment.GetEnvironmentVariable("COSMIC_OPENVINO_CLIENT_NATIVE") != "owned-loopback-28000")
-        { Assert.Inconclusive("Explicitly owned OVMS cloud fixture required."); return; }
+        { Assert.Fail("Explicitly owned OVMS cloud fixture required."); return; }
         var path = Environment.GetEnvironmentVariable("COSMIC_OPENVINO_PIN_FILE");
         Assert.IsTrue(Path.IsPathFullyQualified(path));
         using var pinsDocument = JsonDocument.Parse(File.ReadAllBytes(path));

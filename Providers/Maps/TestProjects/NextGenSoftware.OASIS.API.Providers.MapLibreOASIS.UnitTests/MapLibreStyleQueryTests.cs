@@ -114,12 +114,14 @@ public class MapLibreStyleQueryTests
         Assert.AreNotEqual(MapLibreStyleQuerySource.LogicalId(Owner, "world"), MapLibreStyleQuerySource.LogicalId(Guid.NewGuid(), "world"));
     }
 
+    // Opt-in native/fixture test: needs its explicit env/catalogue; fails loudly (not skipped) without it; excluded by the shard default filter.
     [TestMethod, TestCategory("MapLibreStyleNative")]
+    [TestCategory("NativeEngineFixture")]
     public async Task PublicStyleCqlReturnsThreeAndTwoWholeNativeDocuments()
     {
         if (Environment.GetEnvironmentVariable("COSMIC_MAPLIBRE_VERIFY_PUBLIC") != "1")
         {
-            Assert.Inconclusive("Explicitly opt in to this public read-only native schedule."); return;
+            Assert.Fail("Explicitly opt in to this public read-only native schedule."); return;
         }
         using var source = MapLibreStyleQuerySource.ForReviewedTeachingCatalogue(Owner);
         var activated = await source.ActivateQuerySourceAsync();

@@ -19,11 +19,13 @@ public class AwsS3CqlNativeTests
 {
     private sealed record Seed(Guid Actor, Guid[] Ids);
 
+    // Opt-in native/fixture test: needs its explicit env/catalogue; fails loudly (not skipped) without it; excluded by the shard default filter.
     [TestMethod, TestCategory("LocalNative")]
+    [TestCategory("NativeEngineFixture")]
     public async Task EncryptedNativeSourceFiltersThreeToTwoAndPreservesObjects()
     {
         if (Environment.GetEnvironmentVariable("OASIS_S3_CQL_NATIVE") != "1")
-            Assert.Inconclusive("Explicit existing-service S3 CQL opt-in required.");
+            Assert.Fail("Explicit existing-service S3 CQL opt-in required.");
         static string Required(string name) => Environment.GetEnvironmentVariable(name) is { Length: > 0 } value
             ? value : throw new InvalidOperationException($"Missing {name}.");
         var endpoint = new Uri(Required("OASIS_S3_CQL_ENDPOINT"));

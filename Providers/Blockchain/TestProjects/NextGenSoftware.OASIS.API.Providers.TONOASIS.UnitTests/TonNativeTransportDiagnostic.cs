@@ -57,14 +57,16 @@ public sealed class TonNativeTransportDiagnostic
         }
     }
 
+    // Opt-in native/fixture test: needs its explicit env/catalogue; fails loudly (not skipped) without it; excluded by the shard default filter.
     [TestMethod]
+    [TestCategory("NativeEngineFixture")]
     [TestCategory("NativeTonTransportDiagnostic")]
     public async Task CaptureOneActivationWithoutReplayingTheQueryFlow()
     {
         string? sourcePath = Environment.GetEnvironmentVariable("COSMIC_TON_PUBLIC_SOURCE");
         string? directory = Environment.GetEnvironmentVariable("COSMIC_TON_TRACE_DIRECTORY");
         if (string.IsNullOrEmpty(sourcePath) || string.IsNullOrEmpty(directory))
-            Assert.Inconclusive("Explicit retained catalogue and diagnostic output required.");
+            Assert.Fail("Explicit retained catalogue and diagnostic output required.");
         Assert.IsTrue(Directory.Exists(directory));
         Assert.AreEqual(0, Directory.GetFiles(directory!).Length, "Retain the original diagnostic; do not replay.");
 

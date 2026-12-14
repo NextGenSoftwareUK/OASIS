@@ -117,7 +117,8 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.UnitTests
             Assert.Equal(ProviderCategory.StorageLocalAndNetwork, holoProvider.ProviderCategory.Value);
         }
 
-        [Fact(Skip = "Needs a running Holochain conductor: activation starts or connects to one.")]
+        // Needs a running Holochain conductor (activation starts or connects to one); fails loudly without it and is excluded by the shard default filter.
+        [Fact, Trait("TestCategory", "NativeEngineFixture")]
         public async Task ActivateProviderAsync_ShouldReturnSuccess()
         {
             // Arrange
@@ -132,7 +133,8 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.UnitTests
             Assert.Contains("Holo provider activated successfully", result.Message);
         }
 
-        [Fact(Skip = "Needs a running Holochain conductor: activation starts or connects to one.")]
+        // Needs a running Holochain conductor (activation starts or connects to one); fails loudly without it and is excluded by the shard default filter.
+        [Fact, Trait("TestCategory", "NativeEngineFixture")]
         public async Task DeActivateProviderAsync_ShouldReturnSuccess()
         {
             // Arrange

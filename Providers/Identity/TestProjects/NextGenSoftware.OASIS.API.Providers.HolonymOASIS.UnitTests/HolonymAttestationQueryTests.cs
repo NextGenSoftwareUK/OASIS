@@ -107,11 +107,13 @@ public class HolonymAttestationQueryTests
         Assert.ThrowsException<ArgumentException>(() => new HolonymAttestationQuerySource(Guid.Empty, Keys));
     }
 
+    // Opt-in native/fixture test: needs its explicit env/catalogue; fails loudly (not skipped) without it; excluded by the shard default filter.
     [TestMethod, TestCategory("HolonymAttestationNative")]
+    [TestCategory("NativeEngineFixture")]
     public async Task RealCurrentAttestationCqlReturnsThreeAndTwoExactRecords()
     {
         if (Environment.GetEnvironmentVariable("COSMIC_HOLONYM_VERIFY_PUBLIC") != "1")
-        { Assert.Inconclusive("Explicitly opt in to this read-only native schedule."); return; }
+        { Assert.Fail("Explicitly opt in to this read-only native schedule."); return; }
         using var source = HolonymAttestationQuerySource.ForReviewedTeachingCatalogue(Owner);
         var activation = await source.ActivateQuerySourceAsync();
         Assert.IsFalse(activation.IsError, activation.Exception?.ToString());

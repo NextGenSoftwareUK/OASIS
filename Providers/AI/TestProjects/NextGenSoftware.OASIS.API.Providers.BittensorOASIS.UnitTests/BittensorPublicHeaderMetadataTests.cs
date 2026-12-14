@@ -150,14 +150,16 @@ public sealed class BittensorPublicHeaderMetadataTests
         Assert.AreEqual(1, rpc.Requests);
     }
 
+    // Opt-in native/fixture test: needs its explicit env/catalogue; fails loudly (not skipped) without it; excluded by the shard default filter.
     [TestMethod]
+    [TestCategory("NativeEngineFixture")]
     [TestCategory("NativeBittensorPublic")]
     public async Task RetainedCatalogueReturnsThreeThenFilteredTwoThroughHolonManager()
     {
         var config = Environment.GetEnvironmentVariable("COSMIC_BITTENSOR_PUBLIC_SOURCE");
         var intent = Environment.GetEnvironmentVariable("COSMIC_BITTENSOR_CQL_INTENT");
         if (string.IsNullOrEmpty(config) || string.IsNullOrEmpty(intent))
-            Assert.Inconclusive("Explicit retained configuration and unused durable CQL intent required.");
+            Assert.Fail("Explicit retained configuration and unused durable CQL intent required.");
 
         // Separate from the consumed readiness intent; never replay this acceptance.
         using (var stream = new FileStream(intent!, FileMode.CreateNew, FileAccess.Write))

@@ -107,12 +107,14 @@ public class PolygonIdSchemaQueryTests
             PolygonIdSchemaQuerySource.LogicalId(Guid.NewGuid(), Keys[0]));
     }
 
+    // Opt-in native/fixture test: needs its explicit env/catalogue; fails loudly (not skipped) without it; excluded by the shard default filter.
     [TestMethod, TestCategory("PolygonIdSchemaNative")]
+    [TestCategory("NativeEngineFixture")]
     public async Task OfficialPinnedSchemasReturnThreeAndTwoThroughCql()
     {
         if (Environment.GetEnvironmentVariable("COSMIC_POLYGON_ID_SCHEMA_VERIFY_PUBLIC") != "1")
         {
-            Assert.Inconclusive("Explicit opt-in to the reviewed public schema schedule is required."); return;
+            Assert.Fail("Explicit opt-in to the reviewed public schema schedule is required."); return;
         }
         using var source = PolygonIdSchemaQuerySource.ForReviewedTeachingCatalogue(Owner);
         var activation = await source.ActivateQuerySourceAsync();

@@ -13,12 +13,14 @@ namespace NextGenSoftware.OASIS.API.Providers.TONOASIS.UnitTests;
 [DoNotParallelize]
 public class TonNativeStorageTests
 {
+    // Opt-in native/fixture test: needs its explicit env/catalogue; fails loudly (not skipped) without it; excluded by the shard default filter.
     [TestMethod]
+    [TestCategory("NativeEngineFixture")]
     [TestCategory("NativeTonTVM")]
     public async Task CanonicalEncryptedHolonsSurviveIndependentNativeWorkersAndReadOnlyReopen()
     {
         var root = Environment.GetEnvironmentVariable("OASIS_TON_NATIVE_ROOT");
-        if (string.IsNullOrWhiteSpace(root)) Assert.Inconclusive("Native TVM acceptance requires the explicit native runner.");
+        if (string.IsNullOrWhiteSpace(root)) Assert.Fail("Native TVM acceptance requires the explicit native runner.");
         var directory = Path.Combine(root!, "TestResults/TonCqlCurrent/csharp-store-tests");
         Assert.IsFalse(Directory.Exists(directory), "Preserve an unfinished fixture; never reset it.");
         Directory.CreateDirectory(directory);

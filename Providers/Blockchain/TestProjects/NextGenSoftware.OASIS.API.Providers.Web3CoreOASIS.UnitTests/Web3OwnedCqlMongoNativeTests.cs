@@ -14,11 +14,13 @@ namespace NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS.UnitTests;
 [TestClass, DoNotParallelize]
 public class Web3OwnedCqlMongoNativeTests
 {
+    // Opt-in native/fixture test: needs its explicit env/catalogue; fails loudly (not skipped) without it; excluded by the shard default filter.
     [TestMethod]
+    [TestCategory("NativeEngineFixture")]
     public async Task ReconcileOriginalV2MongoFixtureAndVerifyMissingReadContract()
     {
         if (Environment.GetEnvironmentVariable("OASIS_EVM_V2_MONGO_RECONCILE") != "1")
-            Assert.Inconclusive("Explicit original-fixture reconciliation required.");
+            Assert.Fail("Explicit original-fixture reconciliation required.");
         var root = Environment.GetEnvironmentVariable("OASIS_EVM_V2_WORKTREE")!;
         var state = Path.Combine(root, "LocalState", "COSMIC", "ArbitrumV2MongoCurrent");
         Assert.IsFalse(File.Exists(Path.Combine(state, "fixture.cleaned.json")));
@@ -66,11 +68,13 @@ public class Web3OwnedCqlMongoNativeTests
         finally { Assert.IsFalse((await mongo.DeActivateProviderAsync()).IsError); }
     }
 
+    // Opt-in native/fixture test: needs its explicit env/catalogue; fails loudly (not skipped) without it; excluded by the shard default filter.
     [TestMethod]
+    [TestCategory("NativeEngineFixture")]
     public async Task ExistingV2ArbitrumAndOwnedMongoCopiesFederateFiveToFour()
     {
         if (Environment.GetEnvironmentVariable("OASIS_EVM_V2_MONGO") != "1")
-            Assert.Inconclusive("Explicit retained paired environment required.");
+            Assert.Fail("Explicit retained paired environment required.");
 
         const string uri = "mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
         const string database = "cosmic_cql_mongo_arbitrum_demo";

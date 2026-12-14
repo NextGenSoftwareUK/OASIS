@@ -7,11 +7,13 @@ namespace NextGenSoftware.OASIS.API.Providers.FirebaseOASIS.UnitTests;
 [TestClass, DoNotParallelize]
 public class FirebaseStorageConformanceTests
 {
+    // Opt-in native/fixture test: needs its explicit env/catalogue; fails loudly (not skipped) without it; excluded by the shard default filter.
     [DataTestMethod, DataRow(false), DataRow(true)]
+    [TestCategory("NativeEngineFixture")]
     public async Task ShippingRealtimeDatabaseRunsSharedStorageSuite(bool synchronous)
     {
         if (Environment.GetEnvironmentVariable("OASIS_FIREBASE_STORAGE_CONFORMANCE") != "1")
-            Assert.Inconclusive("Explicit isolated Realtime Database opt-in required; Firestore is not this service.");
+            Assert.Fail("Explicit isolated Realtime Database opt-in required; Firestore is not this service.");
         var endpoint = new Uri(Environment.GetEnvironmentVariable("OASIS_FIREBASE_CONFORMANCE_DATABASE_URL")
             ?? throw new InvalidOperationException("Explicit isolated database URL required."));
         Assert.IsTrue(endpoint.IsAbsoluteUri && endpoint.UserInfo == "" && endpoint.Query == ""

@@ -9,12 +9,14 @@ namespace NextGenSoftware.OASIS.API.Providers.MidenOASIS.UnitTests;
 [TestClass]
 public sealed class MidenPublicHeaderNativeTests
 {
+    // Opt-in native/fixture test: needs its explicit env/catalogue; fails loudly (not skipped) without it; excluded by the shard default filter.
     [TestMethod]
+    [TestCategory("NativeEngineFixture")]
     [TestCategory("NativeMidenPublic")]
     public async Task RetainedNativeCatalogueRunsSharedManagerThreeAndTwo()
     {
         string? path = Environment.GetEnvironmentVariable("COSMIC_MIDEN_PUBLIC_SOURCE");
-        if (string.IsNullOrEmpty(path)) Assert.Inconclusive("Explicit retained catalogue required.");
+        if (string.IsNullOrEmpty(path)) Assert.Fail("Explicit retained catalogue required.");
         string json = await File.ReadAllTextAsync(path!);
         using var source = MidenPublicBlockHeaderSource.FromJson(json);
         using var configuration = JsonDocument.Parse(json);

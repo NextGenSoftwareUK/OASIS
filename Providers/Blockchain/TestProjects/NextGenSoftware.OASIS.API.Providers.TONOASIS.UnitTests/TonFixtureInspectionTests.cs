@@ -13,12 +13,14 @@ namespace NextGenSoftware.OASIS.API.Providers.TONOASIS.UnitTests;
 [DoNotParallelize]
 public class TonFixtureInspectionTests
 {
+    // Opt-in native/fixture test: needs its explicit env/catalogue; fails loudly (not skipped) without it; excluded by the shard default filter.
     [TestMethod]
+    [TestCategory("NativeEngineFixture")]
     [TestCategory("ManualFixtureMaintenance")]
     public async Task VerifyCompleteSyntheticFixtureBeforeOwnedTeardown()
     {
         if (Environment.GetEnvironmentVariable("OASIS_TON_FIXTURE_INSPECTION") != "verify-complete-synthetic-fixture")
-            Assert.Inconclusive("Fixture maintenance requires explicit operator selection; never run it as routine unit cleanup.");
+            Assert.Fail("Fixture maintenance requires explicit operator selection; never run it as routine unit cleanup.");
         var root = Environment.GetEnvironmentVariable("OASIS_TON_NATIVE_ROOT")!;
         var directory = Path.Combine(root, "TestResults/TonCqlCurrent/csharp-store-tests");
         CollectionAssert.AreEquivalent(new[] { "operations", "source.json", "source.lock" },

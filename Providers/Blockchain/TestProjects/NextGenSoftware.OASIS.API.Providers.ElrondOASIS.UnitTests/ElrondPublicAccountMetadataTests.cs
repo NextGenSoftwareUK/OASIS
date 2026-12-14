@@ -12,15 +12,6 @@ using Xunit;
 
 namespace NextGenSoftware.OASIS.API.Providers.ElrondOASIS.UnitTests;
 
-public sealed class ElrondPublicFactAttribute : FactAttribute
-{
-    public ElrondPublicFactAttribute()
-    {
-        if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("COSMIC_ELROND_PUBLIC_SOURCE")))
-            Skip = "Explicit retained public ELROND catalogue required.";
-    }
-}
-
 public class ElrondPublicAccountMetadataTests
 {
     private static readonly string[] Keys = {
@@ -161,9 +152,11 @@ public class ElrondPublicAccountMetadataTests
         Assert.Throws<ArgumentException>(() => ElrondPublicAccountMetadataSource.FromJson("{\"signer\":123}"));
     }
 
-    [ElrondPublicFact]
+    // Opt-in native test: needs COSMIC_ELROND_PUBLIC_SOURCE (retained public ELROND catalogue); fails loudly without it and is excluded by the shard default filter.
+    [Fact, Trait("TestCategory", "NativeEngineFixture")]
     public async Task RetainedNativeCatalogueRunsSharedManagerThreeAndTwo()
     {
+        Assert.False(string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("COSMIC_ELROND_PUBLIC_SOURCE")), "COSMIC_ELROND_PUBLIC_SOURCE must name the explicit retained public ELROND catalogue.");
         string json = await File.ReadAllTextAsync(Environment.GetEnvironmentVariable("COSMIC_ELROND_PUBLIC_SOURCE")!);
         using var source = ElrondPublicAccountMetadataSource.FromJson(json);
         using var config = JsonDocument.Parse(json);

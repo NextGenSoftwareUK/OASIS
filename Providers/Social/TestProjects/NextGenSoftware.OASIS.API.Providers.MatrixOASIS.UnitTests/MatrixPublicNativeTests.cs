@@ -9,12 +9,14 @@ namespace NextGenSoftware.OASIS.API.Providers.MatrixOASIS.UnitTests;
 [TestClass]
 public sealed class MatrixPublicNativeTests
 {
+    // Opt-in native/fixture test: needs its explicit env/catalogue; fails loudly (not skipped) without it; excluded by the shard default filter.
     [TestMethod]
+    [TestCategory("NativeEngineFixture")]
     [TestCategory("NativeMatrixPublicRooms")]
     public async Task RetainedNativeCatalogueRunsSharedManagerThreeAndTwo()
     {
         string? path = Environment.GetEnvironmentVariable("COSMIC_MATRIX_PUBLIC_SOURCE");
-        if (string.IsNullOrEmpty(path)) Assert.Inconclusive("Explicit retained catalogue required.");
+        if (string.IsNullOrEmpty(path)) Assert.Fail("Explicit retained catalogue required.");
         string json = await File.ReadAllTextAsync(path!);
         using var source = MatrixPublicRoomMetadataSource.FromJson(json);
         using var configuration = JsonDocument.Parse(json);

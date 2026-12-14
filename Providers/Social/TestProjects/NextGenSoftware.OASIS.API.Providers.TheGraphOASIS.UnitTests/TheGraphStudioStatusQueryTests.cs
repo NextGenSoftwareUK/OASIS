@@ -84,12 +84,14 @@ public class TheGraphStudioStatusQueryTests
         Assert.ThrowsException<ArgumentException>(() => new TheGraphStudioStatusQuerySource(Guid.Empty));
     }
 
+    // Opt-in native/fixture test: needs its explicit env/catalogue; fails loudly (not skipped) without it; excluded by the shard default filter.
     [TestMethod, TestCategory("TheGraphStudioNative")]
+    [TestCategory("NativeEngineFixture")]
     public async Task PublicStudioReturnsThreeAndTwoPinnedDeployments()
     {
         if (Environment.GetEnvironmentVariable("COSMIC_THE_GRAPH_VERIFY_PUBLIC") != "1")
         {
-            Assert.Inconclusive("Opt in to the reviewed public Studio query schedule.");
+            Assert.Fail("Opt in to the reviewed public Studio query schedule.");
             return;
         }
 

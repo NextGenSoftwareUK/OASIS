@@ -39,12 +39,14 @@ public sealed class LayerZeroV1EndpointCqlTests
         CollectionAssert.AreEqual(new[] { "eth_chainId", "eth_getBlockByNumber" }, transport.Methods.ToArray());
     }
 
+    // Opt-in native/fixture test: needs its explicit env/catalogue; fails loudly (not skipped) without it; excluded by the shard default filter.
     [TestMethod, TestCategory("LayerZeroV1EndpointNative")]
+    [TestCategory("NativeEngineFixture")]
     public async Task DeployedEndpointsReturnThreeAndTwoFinalizedConfigurationRows()
     {
         if (Environment.GetEnvironmentVariable("COSMIC_LAYERZERO_V1_ENDPOINT_VERIFY") != "1")
         {
-            Assert.Inconclusive("Enable the reviewed public LayerZero v1 endpoint reads explicitly.");
+            Assert.Fail("Enable the reviewed public LayerZero v1 endpoint reads explicitly.");
             return;
         }
 

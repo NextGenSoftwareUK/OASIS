@@ -99,12 +99,14 @@ public class SubqueryDictionaryBlockQueryTests
         Assert.ThrowsException<ArgumentException>(() => new SubqueryDictionaryBlockQuerySource(Guid.Empty, Heights));
     }
 
+    // Opt-in native/fixture test: needs its explicit env/catalogue; fails loudly (not skipped) without it; excluded by the shard default filter.
     [TestMethod, TestCategory("SubqueryDictionaryNative")]
+    [TestCategory("NativeEngineFixture")]
     public async Task PublicDictionaryReturnsThreeAndTwoConfiguredBlockMatches()
     {
         if (Environment.GetEnvironmentVariable("COSMIC_SUBQUERY_VERIFY_PUBLIC") != "1")
         {
-            Assert.Inconclusive("Explicitly opt in to this public read-only dictionary schedule.");
+            Assert.Fail("Explicitly opt in to this public read-only dictionary schedule.");
             return;
         }
         using var source = new SubqueryDictionaryBlockQuerySource(Owner, Heights);

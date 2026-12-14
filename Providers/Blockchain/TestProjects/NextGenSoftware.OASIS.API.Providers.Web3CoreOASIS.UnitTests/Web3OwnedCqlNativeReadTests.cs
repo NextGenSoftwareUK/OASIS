@@ -10,11 +10,13 @@ namespace NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS.UnitTests;
 [TestClass, DoNotParallelize]
 public class Web3OwnedCqlNativeReadTests
 {
+    // Opt-in native/fixture test: needs its explicit env/catalogue; fails loudly (not skipped) without it; excluded by the shard default filter.
     [TestMethod]
+    [TestCategory("NativeEngineFixture")]
     public async Task ExistingArbitrumV2RecordsRunManagerLinqThreeToTwoWithoutWrites()
     {
         if (Environment.GetEnvironmentVariable("OASIS_EVM_V2_READ_ONLY") != "1")
-            Assert.Inconclusive("Explicit retained V2 read-only environment required.");
+            Assert.Fail("Explicit retained V2 read-only environment required.");
 
         var state = Environment.GetEnvironmentVariable("OASIS_EVM_V2_READ_STATE")
             ?? throw new InvalidOperationException("Select the preserved Arbitrum seed directory.");

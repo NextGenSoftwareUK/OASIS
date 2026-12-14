@@ -10,11 +10,13 @@ public class CloudflareStorageConformanceTests
 {
     private static string Required(string name) => Environment.GetEnvironmentVariable(name) is { Length: > 0 } value
         ? value : throw new InvalidOperationException("Missing " + name);
+    // Opt-in native/fixture test: needs its explicit env/catalogue; fails loudly (not skipped) without it; excluded by the shard default filter.
     [DataTestMethod, DataRow(false), DataRow(true)]
+    [TestCategory("NativeEngineFixture")]
     public async Task ShippingProviderPassesTheSharedStorageSuite(bool synchronous)
     {
         if (Environment.GetEnvironmentVariable("OASIS_CLOUDFLARE_STORAGE_CONFORMANCE") != "1")
-            Assert.Inconclusive("Dedicated owned Cloudflare native namespace opt-in required; no namespace is provisioned by this test.");
+            Assert.Fail("Dedicated owned Cloudflare native namespace opt-in required; no namespace is provisioned by this test.");
         var account = Required("OASIS_CLOUDFLARE_CONFORMANCE_ACCOUNT");
         var space = Required("OASIS_CLOUDFLARE_CONFORMANCE_NAMESPACE");
         var token = Required("OASIS_CLOUDFLARE_CONFORMANCE_TOKEN");

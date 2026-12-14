@@ -17,7 +17,7 @@ public class ConvexStorageConformanceTests
     private static (string Url, string Admin) Configuration()
     {
         if (Environment.GetEnvironmentVariable("OASIS_CONVEX_STORAGE_CONFORMANCE") != "1")
-            Assert.Inconclusive("Explicit owned Convex native conformance opt-in required.");
+            Assert.Fail("Explicit owned Convex native conformance opt-in required.");
         var url = Required("OASIS_CONVEX_CONFORMANCE_URL");
         var uri = new Uri(url);
         Assert.IsTrue(uri.Scheme == "http" && uri.Host == "127.0.0.1" && uri.AbsolutePath == "/" && uri.UserInfo == "" && uri.Query == "" && uri.Fragment == "");
@@ -31,7 +31,9 @@ public class ConvexStorageConformanceTests
         return Path.Combine(root.FullName, "TestResults", "ProviderConformanceCurrent", "ConvexOASIS");
     }
 
+    // Opt-in native fixture: needs OASIS_CONVEX_STORAGE_CONFORMANCE=1 plus an owned local Convex; fails loudly without it.
     [DataTestMethod, DataRow(false), DataRow(true)]
+    [TestCategory("NativeEngineFixture")]
     public async Task ShippingProviderPassesTheSharedStorageSuite(bool synchronous)
     {
         var config = Configuration();
@@ -60,7 +62,9 @@ public class ConvexStorageConformanceTests
         finally { CryptographicOperations.ZeroMemory(key); }
     }
 
+    // Opt-in native fixture: needs OASIS_CONVEX_STORAGE_CONFORMANCE=1 plus an owned local Convex; fails loudly without it.
     [TestMethod]
+    [TestCategory("NativeEngineFixture")]
     public async Task NativeRevisionsRejectStaleAndMissingMutations()
     {
         var config = Configuration();
@@ -89,7 +93,9 @@ public class ConvexStorageConformanceTests
         await File.WriteAllTextAsync(Path.Combine(directory, "conditional-complete.json"), "{\"succeeded\":true,\"nativeRowsAfter\":0}");
     }
 
+    // Opt-in native fixture: needs OASIS_CONVEX_STORAGE_CONFORMANCE=1 plus an owned local Convex; fails loudly without it.
     [TestMethod]
+    [TestCategory("NativeEngineFixture")]
     public async Task NativeListingSpansPagesAndCleansOnlyItsFixture()
     {
         var config = Configuration();
@@ -115,11 +121,15 @@ public class ConvexStorageConformanceTests
         await File.WriteAllTextAsync(Path.Combine(directory, "pagination-complete.json"), "{\"succeeded\":true,\"records\":105,\"nativeRowsAfter\":0}");
     }
 
+    // Opt-in native/fixture test: needs its explicit env/catalogue; fails loudly (not skipped) without it; excluded by the shard default filter.
+    // Opt-in native fixture: needs OASIS_CONVEX_STORAGE_CONFORMANCE=1 plus an owned local Convex; fails loudly without it.
     [TestMethod]
+    [TestCategory("NativeEngineFixture")]
+    [TestCategory("NativeEngineFixture")]
     public async Task InspectOrCleanupPreservedPublicationFixture()
     {
         var action = Environment.GetEnvironmentVariable("OASIS_CONVEX_RECOVERY_ACTION");
-        if (action is not ("inspect" or "cleanup")) Assert.Inconclusive("Explicit publication-fixture inspection/cleanup required.");
+        if (action is not ("inspect" or "cleanup")) Assert.Fail("Explicit publication-fixture inspection/cleanup required.");
         var config = Configuration();
         var pending = Path.Combine(Work(), "async", "report.json.next");
         var pendingBytes = await File.ReadAllBytesAsync(pending);

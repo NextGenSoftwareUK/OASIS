@@ -100,12 +100,14 @@ public sealed class PolkadotPublicHeaderMetadataTests
             new Uri("https://example.invalid/"),PolkadotPublicHeaderMetadataSource.Genesis,new[] { "0xAB" },Guid.NewGuid()));
     }
 
+    // Opt-in native/fixture test: needs its explicit env/catalogue; fails loudly (not skipped) without it; excluded by the shard default filter.
     [TestMethod]
+    [TestCategory("NativeEngineFixture")]
     [TestCategory("NativePolkadotPublic")]
     public async Task ExistingConfiguredSourceReturnsThreeAndFilteredTwo()
     {
         var path = Environment.GetEnvironmentVariable("COSMIC_POLKADOT_PUBLIC_SOURCE");
-        if (string.IsNullOrEmpty(path)) Assert.Inconclusive("Explicit retained native catalogue required.");
+        if (string.IsNullOrEmpty(path)) Assert.Fail("Explicit retained native catalogue required.");
         using var output = new StringWriter();
         var result = await CosmicCqlDemo.PolkadotPublicWalkthrough.RunAsync(path!, output);
         Assert.AreEqual((3,2),result);

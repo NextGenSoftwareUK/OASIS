@@ -12,15 +12,6 @@ using Xunit;
 
 namespace NextGenSoftware.OASIS.API.Providers.TRONOASIS.UnitTests;
 
-public sealed class TronPublicFactAttribute : FactAttribute
-{
-    public TronPublicFactAttribute()
-    {
-        if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("COSMIC_TRON_PUBLIC_SOURCE")))
-            Skip = "Explicit retained public TRON catalogue required.";
-    }
-}
-
 public class TronPublicHeaderMetadataTests
 {
     private static readonly string[] Keys = { "1", "2", "3" };
@@ -219,9 +210,11 @@ public class TronPublicHeaderMetadataTests
         Assert.Throws<ArgumentException>(() => TronPublicHeaderMetadataSource.FromAuthenticatedJson(keyed, "reader-key"));
     }
 
-    [TronPublicFact]
+    // Opt-in native test: needs COSMIC_TRON_PUBLIC_SOURCE (retained public TRON catalogue); fails loudly without it and is excluded by the shard default filter.
+    [Fact, Trait("TestCategory", "NativeEngineFixture")]
     public async Task RetainedNativeCatalogueRunsSharedManagerThreeAndTwo()
     {
+        Assert.False(string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("COSMIC_TRON_PUBLIC_SOURCE")), "COSMIC_TRON_PUBLIC_SOURCE must name the explicit retained public TRON catalogue.");
         string json = await File.ReadAllTextAsync(Environment.GetEnvironmentVariable("COSMIC_TRON_PUBLIC_SOURCE")!);
         // Anonymous TronGrid answers 429 from shared CI runner IPs; a dedicated reader key selects the authenticated mode.
         var readerKey = Environment.GetEnvironmentVariable("COSMIC_TRON_READER_KEY");

@@ -40,10 +40,12 @@ public partial class Web3NativeStorageTests
 [DoNotParallelize]
 public class Web3RecoveryProcessTests
 {
+    // Opt-in native/fixture test: needs its explicit env/catalogue; fails loudly (not skipped) without it; excluded by the shard default filter.
     [TestMethod]
+    [TestCategory("NativeEngineFixture")]
     public async Task RecoverPreparedAttemptInFreshProcess()
     {
-        if(Environment.GetEnvironmentVariable("OASIS_WEB3_RECOVERY_CHILD")!="1") Assert.Inconclusive("Run only as the bounded reusable real-outbox child fixture.");
+        if(Environment.GetEnvironmentVariable("OASIS_WEB3_RECOVERY_CHILD")!="1") Assert.Fail("Run only as the bounded reusable real-outbox child fixture.");
         var uri=Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI");
         Assert.IsTrue(uri?.StartsWith("mongodb://127.0.0.1:27029/",StringComparison.Ordinal)==true);
         var operation=Environment.GetEnvironmentVariable("OASIS_WEB3_RECOVERY_OPERATION")!;

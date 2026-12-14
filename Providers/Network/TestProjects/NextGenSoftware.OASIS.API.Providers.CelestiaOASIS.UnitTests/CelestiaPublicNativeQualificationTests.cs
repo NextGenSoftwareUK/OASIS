@@ -72,11 +72,13 @@ public class CelestiaPublicNativeQualificationTests
         else Assert.ThrowsException<AssertFailedException>(() => Height(document.RootElement, 123));
     }
 
+    // Opt-in native/fixture test: needs its explicit env/catalogue; fails loudly (not skipped) without it; excluded by the shard default filter.
     [TestMethod]
+    [TestCategory("NativeEngineFixture")]
     public async Task OriginalAnonymousMainnetExtendedHeadersUseGuardedTransportWithoutWrites()
     {
         if (Environment.GetEnvironmentVariable("COSMIC_CELESTIA_NATIVE") != "original-header-qualification")
-            Assert.Inconclusive("Explicit native qualification only; consumed intent must never be replayed.");
+            Assert.Fail("Explicit native qualification only; consumed intent must never be replayed.");
 
         var root = Root();
         var state = Path.Combine(root, "LocalState/COSMIC/CelestiaPublicQualificationCurrent");

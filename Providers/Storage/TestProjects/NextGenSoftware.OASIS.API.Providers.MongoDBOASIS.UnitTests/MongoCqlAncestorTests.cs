@@ -77,11 +77,13 @@ public sealed class MongoCqlAncestorTests
         };
     }
 
+    // Opt-in native/fixture test: needs its explicit env/catalogue; fails loudly (not skipped) without it; excluded by the shard default filter.
     [TestMethod]
+    [TestCategory("NativeEngineFixture")]
     public void NativeWalkAdmitsExactlyWhatTheRuleDescribes()
     {
         var uri = Environment.GetEnvironmentVariable(NativeUri);
-        if (string.IsNullOrEmpty(uri)) Assert.Inconclusive($"Set {NativeUri} to a throwaway mongod to run the native check.");
+        if (string.IsNullOrEmpty(uri)) Assert.Fail($"Set {NativeUri} to a throwaway mongod to run the native check.");
 
         var client = new MongoClient(uri);
         const string databaseName = "cosmic_cql_ancestor_tests";

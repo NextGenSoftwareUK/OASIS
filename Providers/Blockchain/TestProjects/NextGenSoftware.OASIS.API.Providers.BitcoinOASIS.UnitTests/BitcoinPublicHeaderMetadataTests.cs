@@ -116,12 +116,14 @@ public sealed class BitcoinPublicHeaderMetadataTests
         StringAssert.Contains(result.Exception!.Message,"proof-of-work");
     }
 
+    // Opt-in native/fixture test: needs its explicit env/catalogue; fails loudly (not skipped) without it; excluded by the shard default filter.
     [TestMethod]
+    [TestCategory("NativeEngineFixture")]
     [TestCategory("NativeBitcoinPublic")]
     public async Task NativeCatalogueRunsSharedManagerDemoThreeAndTwo()
     {
         var path=Environment.GetEnvironmentVariable("COSMIC_BITCOIN_PUBLIC_SOURCE");
-        if(string.IsNullOrEmpty(path)) Assert.Inconclusive("Explicit retained native catalogue required.");
+        if(string.IsNullOrEmpty(path)) Assert.Fail("Explicit retained native catalogue required.");
         using var output=new StringWriter();
         var result=await CosmicCqlDemo.BitcoinPublicWalkthrough.RunAsync(path!,output);
         Assert.AreEqual((3,2),result);

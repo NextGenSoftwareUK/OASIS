@@ -113,12 +113,14 @@ public sealed class HederaPublicAccountMetadataTests
         Assert.ThrowsException<ArgumentException>(() => HederaPublicAccountMetadataSource.FromJson("{\"round\":123}"));
     }
 
+    // Opt-in native/fixture test: needs its explicit env/catalogue; fails loudly (not skipped) without it; excluded by the shard default filter.
     [TestMethod]
+    [TestCategory("NativeEngineFixture")]
     [TestCategory("NativeHederaPublic")]
     public async Task RetainedNativeCatalogueRunsSharedManagerThreeAndTwo()
     {
         string? path = Environment.GetEnvironmentVariable("COSMIC_HEDERA_PUBLIC_SOURCE");
-        if (string.IsNullOrEmpty(path)) Assert.Inconclusive("Explicit retained catalogue required.");
+        if (string.IsNullOrEmpty(path)) Assert.Fail("Explicit retained catalogue required.");
         string json = await File.ReadAllTextAsync(path!);
         using var source = HederaPublicAccountMetadataSource.FromJson(json);
         using var configuration = JsonDocument.Parse(json);
