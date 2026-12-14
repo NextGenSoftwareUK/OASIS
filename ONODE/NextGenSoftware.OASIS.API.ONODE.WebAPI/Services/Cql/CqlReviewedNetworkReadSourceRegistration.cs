@@ -513,6 +513,14 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 new AnkrCeloFinalizedBlockQuerySource(owner)));
         }
 
+        if (configuration["CQL_ZKSYNC_OS_VALIDATORS_JSON"] is string ssoValidators)
+        {
+            if (!sandboxEnabled || configuration["CQL_ZKSYNC_SSO_PUBLIC_SOURCE_JSON"] != null)
+                throw new InvalidOperationException("Select only one reviewed ZKsync SSO source in sandbox mode.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new ZkSyncOsValidatorQuerySource(ssoValidators)));
+        }
+
         if (configuration["CQL_INFURA_ETHEREUM_CATALOGUE_OWNER"] is string infuraOwner)
         {
             if (!sandboxEnabled || !Guid.TryParseExact(infuraOwner, "D", out var owner) || owner == Guid.Empty)
