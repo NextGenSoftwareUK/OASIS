@@ -3750,6 +3750,17 @@ def seed_owned_tableland(docker, network, marker, created, directory, source):
            './node_modules/.bin/hardhat compile', timeout=180)
     created.append(('container', installer))
     docker('start', '-a', installer, timeout=270)
+
+    # Snapshot preparation and verification share the validator's one-second budget
+    # with fixture probes. Keep a finite limit sized for the owned browser cohort.
+    validator_config_path = work / 'node_modules/@tableland/local/validator/clean/config.json'
+    validator_config = json.loads(validator_config_path.read_text())
+    http = validator_config['HTTP']
+    if (http['Port'], http['RateLimInterval'], http['MaxRequestPerInterval']) != ('8080', '1s', 10):
+        raise RuntimeError('The pinned Local Tableland validator rate-limit defaults changed.')
+    http['MaxRequestPerInterval'] = 60
+    validator_config_path.write_text(json.dumps(validator_config, indent=2) + '\n')
+
     native = marker + '_tableland_runtime'
     docker('create', '--name', native, *labels, *runner, '--network', network, '--network-alias', 'tableland-native',
            '--memory', '1650m', '--cpus', '2', image, 'node', 'node_modules/.bin/local-tableland', '--silent', timeout=180)
