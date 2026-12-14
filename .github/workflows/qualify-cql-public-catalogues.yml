@@ -16,6 +16,10 @@ on:
       - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Cql/CqlV1Providers.cs'
   workflow_dispatch:
     inputs:
+      motherduck_runtime:
+        description: Verify the MotherDuck WEB4 reader registration and native DuckDB regression cases
+        type: boolean
+        default: false
       evm_shipping:
         description: Verify shipping Ethereum, Polygon, Arbitrum, NEAR and EOSIO CQL admission
         required: false
@@ -67,7 +71,26 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
+      - name: Verify MotherDuck registration and DuckDB admission
+        if: inputs.motherduck_runtime
+        working-directory: OASIS
+        shell: bash
+        run: |
+          set -euo pipefail
+          dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests \
+            -m:2 -nr:false -p:UseSharedCompilation=false \
+            --filter 'FullyQualifiedName~CqlMotherDuckHostedAdmissionTests|FullyQualifiedName~CqlDuckDbHostedAdmissionTests' \
+            --results-directory TestResults/CqlPublicReadCatalogueCurrent --logger 'trx;LogFileName=motherduck.trx'
+          python3 -B - <<'PY'
+          import xml.etree.ElementTree as ET
+          root = ET.parse('TestResults/CqlPublicReadCatalogueCurrent/motherduck.trx').getroot()
+          results = root.findall('.//{*}UnitTestResult')
+          assert results and all(result.get('outcome') == 'Passed' for result in results)
+          assert sum('CqlMotherDuckHostedAdmissionTests' in result.get('testName', '') for result in results) == 4
+          assert any('CqlDuckDbHostedAdmissionTests' in result.get('testName', '') for result in results)
+          PY
       - name: Verify catalogues, DuckDB admission and native failure diagnostics
+        if: "!inputs.motherduck_runtime"
         working-directory: OASIS
         shell: pwsh
         run: |
@@ -80,7 +103,7 @@ jobs:
             }
           }
       - name: Verify shipping Solana CQL on public mainnet
-        if: inputs.solana_native
+        if: inputs.solana_native && !inputs.motherduck_runtime
         working-directory: OASIS
         shell: pwsh
         run: |
@@ -111,7 +134,7 @@ jobs:
             Remove-Item -LiteralPath $fixture.FullName -ErrorAction Stop
           }
       - name: Verify shipping EVM, NEAR and EOSIO CQL admission
-        if: inputs.evm_shipping == true
+        if: inputs.evm_shipping && !inputs.motherduck_runtime
         working-directory: OASIS
         shell: pwsh
         run: |
@@ -124,6 +147,7 @@ jobs:
             }
           }
       - name: Verify Moralis activation and unsupported NFT burns
+        if: "!inputs.motherduck_runtime"
         working-directory: OASIS
         shell: pwsh
         run: |
@@ -141,6 +165,7 @@ jobs:
           name: cql-public-catalogue-regression
           path: |
             OASIS/TestResults/CqlPublicReadCatalogueCurrent/catalogue.trx
+            OASIS/TestResults/CqlPublicReadCatalogueCurrent/motherduck.trx
             OASIS/TestResults/CqlPublicReadCatalogueCurrent/evm-shipping.trx
             OASIS/TestResults/MoralisBurnCapabilityCurrent/capability.trx
           if-no-files-found: error
