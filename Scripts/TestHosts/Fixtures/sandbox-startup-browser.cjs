@@ -888,6 +888,10 @@ async function run(tls) {
                 .map(item => item.selected);
               assert.deepEqual(handoffCopies.map(copy => copy.provider).sort(), [...providers].sort());
               for (const copy of handoffCopies) exactCopy(copy.row);
+              const typedHandoffCopies = (await queryRows(page, '/api/data/query-cql/federation'))
+                .map(item => item.selected);
+              assert.deepEqual(typedHandoffCopies.map(copy => copy.provider).sort(), [...providers].sort());
+              for (const copy of typedHandoffCopies) exactCopy(copy.row);
               await page.getByRole('tab', { name: 'Failover & Replication' }).click();
               await page.locator('#fo-ask-copy').click();
               await owner.page.waitForFunction(recordId => document.querySelector('#ask-scope-mode').value === 'guid'
@@ -903,7 +907,7 @@ async function run(tls) {
                 assert.deepEqual(await queryRows(visitor.page, '/api/data/query-cql/federation', '#cql-run-text'), []);
               }
               fourStoreAsk = { providers, exactCopies: 4, foreignRows: 0, warmPromptTokens,
-                handoffSqlCopies: handoffCopies.length,
+                handoffSqlCopies: handoffCopies.length, handoffTypedCopies: typedHandoffCopies.length,
                 handoff: { before: previousAskMode, after: handoffMode },
                 web6Digest: process.env.OASIS_SANDBOX_ASK_WEB6_DIGEST };
             }
