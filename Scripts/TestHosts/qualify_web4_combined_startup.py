@@ -8256,7 +8256,18 @@ const limits = () => ({
                     validate_sandbox_routing(routing_proof, ['MongoDBOASIS', *proof['replicaProviders']], True)
                     expected_public['visibleRouting'] = routing_proof
                 if provider == 'QuickNodeOASIS' and os.environ.get('OASIS_SANDBOX_BROWSER_QUICKNODE_SOLANA') == 'true':
+                    native_accounts = provider_proof['quickNodeSolana']['nativeAccounts']
+                    addresses = {'11111111111111111111111111111111',
+                                 'SysvarRent111111111111111111111111111111111',
+                                 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA'}
+                    assert len(native_accounts) == 3 and {row['address'] for row in native_accounts} == addresses
+                    for row in native_accounts:
+                        assert set(row) == {'address', 'owner', 'executable', 'slot', 'recordId'}
+                        assert re.fullmatch(r'[1-9][0-9]*', row['slot'])
+                        key = ('quicknode-solana-finalized-accounts:' + row['address']).encode('ascii')
+                        assert row['recordId'] == str(UUID(bytes=sha256(key).digest()[:16]))
                     expected_public['quickNodeSolana'] = {'commitment': 'finalized', 'accounts': 3,
+                                                          'nativeAccounts': native_accounts,
                                                           'exactReplicaPayloads': 2}
                 if provider == 'MapboxOASIS':
                     expected_public['mapboxExport'] = {'style': 'basic-v8', 'reviewedLayers': 3,
