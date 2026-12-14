@@ -1,5 +1,6 @@
 using Moq;
 using NextGenSoftware.OASIS.API.Core.Enums;
+using NextGenSoftware.OASIS.API.Core.Helpers;
 using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Managers;
@@ -28,10 +29,11 @@ public sealed partial class HyperDriveProviderExecutionTests
         providers.RegisterProvider(provider.Object);
         providers.SetAndActivateCurrentStorageProvider(provider.Object);
         var manager = new AvatarManager(provider.Object, dna, providers);
-        var token = new RefreshToken { Token = "controlled-refresh", Expires = DateTime.UtcNow.AddHours(1) };
+        // The avatar keeps only the hash of the token the client holds.
+        var token = new RefreshToken { Token = RefreshCredentialStorage.StoredForm("controlled-refresh"), Expires = DateTime.UtcNow.AddHours(1) };
         var stored = new Avatar { Id = Guid.NewGuid(), RefreshTokens = new() { token },
             Password = "$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy" };
-        provider.Setup(value => value.LoadAvatarByRefreshToken("controlled-refresh", 0))
+        provider.Setup(value => value.LoadAvatarByRefreshToken(RefreshCredentialStorage.StoredForm("controlled-refresh"), 0))
             .Returns(new OASISResult<IAvatar>(stored));
         provider.Setup(value => value.SaveAvatar(It.IsAny<IAvatar>()))
             .Returns((IAvatar value) => new OASISResult<IAvatar>(value) { IsSaved = true });

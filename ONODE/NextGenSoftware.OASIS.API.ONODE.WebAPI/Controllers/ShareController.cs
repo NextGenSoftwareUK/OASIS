@@ -116,7 +116,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
 
             try
             {
-                var all = await HolonManager.LoadAllHolonsAsync(HolonType.All, loadChildren: false, recursive: false);
+                var all = await HolonManager.LoadAllHolonsAsync(HolonType.All, loadChildren: false, recursive: false, systemRead: true);
                 if (all.IsError && all.Result == null)
                 {
                     OASISErrorHandling.HandleError(ref result, $"Unable to load holons. Reason: {all.Message}");

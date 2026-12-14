@@ -27,7 +27,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
                 var result = await manager.LoadProviderWalletsForAvatarByIdAsync(avatarId, request.ShowOnlyDefault);
                 return result.IsError
                     ? new JsonResponse { IsError = true, Message = result.Message }
-                    : new JsonResponse { Json = JsonSerializer.Serialize(result.Result) };
+                    : new JsonResponse { Json = JsonSerializer.Serialize(manager.WithoutKeyMaterial(result.Result)) };
             }
             catch (Exception ex) { return new JsonResponse { IsError = true, Message = ex.Message }; }
         }
@@ -40,7 +40,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
                 var result = await manager.LoadProviderWalletsForAvatarByUsernameAsync(request.Username, request.ShowOnlyDefault);
                 return result.IsError
                     ? new JsonResponse { IsError = true, Message = result.Message }
-                    : new JsonResponse { Json = JsonSerializer.Serialize(result.Result) };
+                    : new JsonResponse { Json = JsonSerializer.Serialize(manager.WithoutKeyMaterial(result.Result)) };
             }
             catch (Exception ex) { return new JsonResponse { IsError = true, Message = ex.Message }; }
         }
@@ -53,7 +53,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
                 var result = await manager.LoadProviderWalletsForAvatarByEmailAsync(request.Email);
                 return result.IsError
                     ? new JsonResponse { IsError = true, Message = result.Message }
-                    : new JsonResponse { Json = JsonSerializer.Serialize(result.Result) };
+                    : new JsonResponse { Json = JsonSerializer.Serialize(manager.WithoutKeyMaterial(result.Result)) };
             }
             catch (Exception ex) { return new JsonResponse { IsError = true, Message = ex.Message }; }
         }
@@ -69,7 +69,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
                 var result = await manager.CreateWalletForAvatarByIdAsync(avatarId, request.Name, request.Description, pt);
                 return result.IsError
                     ? new JsonResponse { IsError = true, Message = result.Message }
-                    : new JsonResponse { Json = JsonSerializer.Serialize(result.Result) };
+                    : new JsonResponse { Json = JsonSerializer.Serialize(manager.WithoutKeyMaterial(result.Result)) };
             }
             catch (Exception ex) { return new JsonResponse { IsError = true, Message = ex.Message }; }
         }
@@ -83,7 +83,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
                 var result = await manager.CreateWalletForAvatarByUsernameAsync(request.Username, request.Name, request.Description, pt);
                 return result.IsError
                     ? new JsonResponse { IsError = true, Message = result.Message }
-                    : new JsonResponse { Json = JsonSerializer.Serialize(result.Result) };
+                    : new JsonResponse { Json = JsonSerializer.Serialize(manager.WithoutKeyMaterial(result.Result)) };
             }
             catch (Exception ex) { return new JsonResponse { IsError = true, Message = ex.Message }; }
         }
@@ -97,7 +97,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
                 var result = await manager.CreateWalletForAvatarByEmailAsync(request.Email, request.Name, request.Description, pt);
                 return result.IsError
                     ? new JsonResponse { IsError = true, Message = result.Message }
-                    : new JsonResponse { Json = JsonSerializer.Serialize(result.Result) };
+                    : new JsonResponse { Json = JsonSerializer.Serialize(manager.WithoutKeyMaterial(result.Result)) };
             }
             catch (Exception ex) { return new JsonResponse { IsError = true, Message = ex.Message }; }
         }

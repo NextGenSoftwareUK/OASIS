@@ -655,9 +655,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                     Message = "Use between 2 and 80 characters to search the avatar directory."
                 });
 
-            var search = await SearchManager.Instance.SearchAsync(new SearchParams
+            // Runs as the caller: other avatars come back as public directory entries only.
+            var search = await SearchManager.Instance.SearchForCallerAsync(AvatarId, new SearchParams
             {
-                AvatarId = AvatarId,
                 SearchOnlyForCurrentAvatar = false,
                 SearchGroups =
                 [
@@ -674,7 +674,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                         }
                     }
                 ]
-            }, allowDuplicates: false, loadChildren: false, recursive: false, continueOnError: false);
+            }, recursive: false);
             if (search.IsError || search.Result == null)
                 return StatusCode(StatusCodes.Status503ServiceUnavailable, new OASISResult<AvatarDirectoryEntry[]>
                 {

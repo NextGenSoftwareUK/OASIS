@@ -62,7 +62,7 @@ All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISRes
 | `web4_avatar_remove_karma_from_avatar` | WEB4: removes karma from an avatar. karmaType is a KarmaTypeNegative value (e.g. 'Hacking'). karmaSourceType is a KarmaSourceType value. |
 | `web4_avatar_reset_password` | WEB4: resets an avatar's password using a valid token issued by web4_avatar_forgot_password. |
 | `web4_avatar_save` | WEB4: saves (creates or updates) an avatar. avatarJson should be a JSON object with fields: Id (omit for create), Username, Email, FirstName, LastName, Password, AvatarType, etc. |
-| `web4_avatar_search` | WEB4: searches avatars using OASIS search parameters. searchParamsJson is a JSON object matching SearchParams (fields: SearchQuery, SearchAvatars, SearchHolons, SearchAll, etc.). |
+| `web4_avatar_search` | WEB4: searches avatars using OASIS search parameters. searchParamsJson is a JSON object matching SearchParams (searchGroups with kind text/number/date, searchQuery, searchAvatars, searchHolons, etc.). Runs as the caller, like web4_search: returns holons the caller may read and other avatars as public directory entries (id, username, names), never tokens, password hashes or key material. |
 | `web4_avatar_session_create` | WEB4: creates a new session for the given avatar. requestJson is a JSON object matching CreateSessionRequest (DeviceId, DeviceName, IpAddress, etc.). |
 | `web4_avatar_session_get` | WEB4: retrieves all active sessions for the given avatar ID. |
 | `web4_avatar_session_logout` | WEB4: logs the avatar out of the specified session IDs. sessionIdsJson is a JSON array of session ID strings. |
@@ -374,9 +374,9 @@ All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISRes
 | `web4_wallet_get_tokens` | WEB4: gets tokens held in a specific wallet. Returns sample data when UseTestDataWhenLiveDataNotAvailable is enabled on the server. |
 | `web4_wallet_get_total_balance` | WEB4: gets an avatar's total balance summed across every provider wallet. |
 | `web4_wallet_import_key` | WEB4: imports a wallet using a private key for an avatar. Provide avatarId, privateKey, and the providerType to import to, e.g. 'EthereumOASIS'. |
-| `web4_wallet_load_by_email` | WEB4: loads all provider wallets for an avatar by email address. |
-| `web4_wallet_load_by_username` | WEB4: loads all provider wallets for an avatar by username. |
-| `web4_wallet_load_provider_wallets` | WEB4: loads every provider wallet for an avatar, grouped by provider type. Set showOnlyDefault=true to return only the default wallet per provider. |
+| `web4_wallet_load_by_email` | WEB4: loads all provider wallets for an avatar by email address. Private keys are returned only when decryptPrivateKeys=true and the email is the caller's own; recovery phrases are never returned. |
+| `web4_wallet_load_by_username` | WEB4: loads all provider wallets for an avatar by username. Private keys are returned only when decryptPrivateKeys=true and the username is the caller's own; recovery phrases are never returned. |
+| `web4_wallet_load_provider_wallets` | WEB4: loads every provider wallet for an avatar, grouped by provider type. Set showOnlyDefault=true to return only the default wallet per provider. Never returns private keys or recovery phrases. |
 | `web4_wallet_set_default` | WEB4: sets the default wallet for an avatar by avatarId and walletId. Provide providerType name, e.g. 'EthereumOASIS'. |
 | `web4_wallet_token_burn` | WEB4: burns (destroys) a token on the specified blockchain provider, signed by your own proven wallet. requestJson must match BurnWeb4TokenRequest: { BurntByAvatarId, Web3TokenId, TokenAddress, Amount, ProviderType, etc. }. BurntByAvatarId defaults to you; burning another avatar's tokens requires Wizard. |
 | `web4_wallet_token_import_by_email` | WEB4: imports a wallet for an avatar (by email) using a secret phrase. providerType defaults to 'Default'. |

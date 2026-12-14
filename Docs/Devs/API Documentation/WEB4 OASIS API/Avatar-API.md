@@ -1002,6 +1002,26 @@ The same second step applies to `authenticate-did`. gRPC `Authenticate` cannot c
 - A code cannot be reused (replay protection), a challenge is single use, and wrong codes trigger a per-challenge limit and a per-avatar cool-down.
 - Not covered: someone with direct database access plus the DNA secret key could read secrets; a lost device and lost recovery codes need an administrator reset. Disabling currently needs a signed-in session plus a code (no extra password prompt).
 
+## Credentials in avatar responses, and refresh tokens
+
+Every avatar the API writes as JSON (REST, the gRPC and GraphQL replays, and the MCP tools) follows one contract, whoever
+reads it, the avatar themselves and Wizards included:
+
+- never the password hash, the reset or verification token, or the stored refresh credentials (`refreshTokens`);
+- never a wallet private key or recovery phrase, encrypted or not. Avatar reads list wallets with their public keys and
+  addresses only; the owner gets their own keys only from the wallet key routes (see Wallet-API);
+- the `jwtToken` and `refreshToken` only on the response of the call that issued them: `authenticate`,
+  `authenticate-mfa`, `authenticate-did` and `refresh-token`. Get-by-id, get-all-avatars and every other read leave them
+  out.
+
+Refresh tokens are stored only as a one-way hash (SHA-256, stored with the prefix `h1-`). The client keeps the token it was
+given, in the `refreshToken` cookie or from the sign-in response, and sends it to `refresh-token` or `revoke-token`; OASIS
+hashes it to find the session. Each refresh revokes the token it used and issues a new one (rotation on use). gRPC
+`Authenticate` returns the same refresh token as REST.
+
+After an upgrade from a version that stored refresh tokens in plain text, those stored tokens no longer match: each user
+signs in again once their current JWT expires.
+
 ## Data history settings (sealed history and version purge)
 
 Both are opt-in, off by default, and apply to the signed-in avatar's own data.

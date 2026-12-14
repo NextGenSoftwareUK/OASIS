@@ -472,13 +472,14 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
         }
 
         // ── Wallet ────────────────────────────────────────────────────────────────
+        // Wizard-only (ApiSurfaceAuthorization). The new wallet comes back without its private key or recovery phrase.
 
         public async Task<IProviderWallet?> CreateWallet(Guid avatarId, string name, string description, string walletProviderType)
         {
             var manager = CreateWalletManager();
             var pt = Enum.TryParse<ProviderType>(walletProviderType, true, out var parsed) ? parsed : ProviderType.Default;
             var result = await manager.CreateWalletForAvatarByIdAsync(avatarId, name, description, pt);
-            return result.IsError ? null : result.Result;
+            return result.IsError ? null : manager.WithoutKeyMaterial(result.Result);
         }
 
         public async Task<IProviderWallet?> CreateWalletByUsername(string username, string name, string description, string walletProviderType)
@@ -486,7 +487,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
             var manager = CreateWalletManager();
             var pt = Enum.TryParse<ProviderType>(walletProviderType, true, out var parsed) ? parsed : ProviderType.Default;
             var result = await manager.CreateWalletForAvatarByUsernameAsync(username, name, description, pt);
-            return result.IsError ? null : result.Result;
+            return result.IsError ? null : manager.WithoutKeyMaterial(result.Result);
         }
 
         public async Task<IProviderWallet?> CreateWalletByEmail(string email, string name, string description, string walletProviderType)
@@ -494,7 +495,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
             var manager = CreateWalletManager();
             var pt = Enum.TryParse<ProviderType>(walletProviderType, true, out var parsed) ? parsed : ProviderType.Default;
             var result = await manager.CreateWalletForAvatarByEmailAsync(email, name, description, pt);
-            return result.IsError ? null : result.Result;
+            return result.IsError ? null : manager.WithoutKeyMaterial(result.Result);
         }
 
         // ── Competition ───────────────────────────────────────────────────────────
