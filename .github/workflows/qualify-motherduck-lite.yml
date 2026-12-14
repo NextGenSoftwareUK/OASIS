@@ -1,0 +1,29 @@
+name: Qualify owned MotherDuck Lite warehouse
+on:
+  push:
+    branches: [work/sandy-track9-motherduck-lite]
+    paths:
+      - .github/workflows/qualify-motherduck-lite.yml
+      - Scripts/TestHosts/qualify_owned_motherduck_lite.py
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: owned-motherduck-lite
+  cancel-in-progress: false
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify the managed engine and remove the owned database
+        run: python3 -B Scripts/TestHosts/qualify_owned_motherduck_lite.py
+      - uses: actions/upload-artifact@v7
+        with:
+          name: owned-motherduck-lite-native
+          path: ${{ runner.temp }}/oasis-motherduck-lite-receipt/native.json
+          if-no-files-found: error
+          retention-days: 2
