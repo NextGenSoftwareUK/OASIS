@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Qualify Dapr, Safe, Pinata and Alchemy owner-copy browser routing | Track 9 WEB4 sandbox | local: Sandy (GPT) | work/sandy-track9-routing-cohorts | 2026-12-14T01:39:39.482Z | IN PROGRESS. Verify the owned Dapr runtime and reviewed public catalogues, then prove exact replica delivery and routed reads in the browser. Sandy (GPT) |
 | Qualify SEEDS, MapLibre, Civic and The Sandbox owner-copy browser routing | Track 9 WEB4 sandbox | local: Sandy (GPT) | work/sandy-track9-routing-cohorts | 2026-12-14T01:37:31.177Z | IN PROGRESS. Verify the reviewed public records and exact original-owner routing receipts using real native sources. Sandy (GPT) |
 | Qualify Miden, Espresso, Axelar, Ritual and Story owner-copy browser routing | Track 9 WEB4 sandbox | local: Sandy (GPT) | work/sandy-track9-routing-cohorts | 2026-12-14T01:35:38.015Z | IN PROGRESS. Check the reviewed native public chain records and real private-copy replication, outage isolation and round-robin routing. Sandy (GPT) |
 | Qualify Temporal, GOMap, Holo and OpenVINO owner-copy browser routing | Track 9 WEB4 sandbox | local: Sandy (GPT) | work/sandy-track9-routing-cohorts | 2026-12-14T01:33:18.924Z | IN PROGRESS. Exercise the reviewed owned runtimes and verify real original-owner copies, replicas, failover and rotation in the browser. Sandy (GPT) |
