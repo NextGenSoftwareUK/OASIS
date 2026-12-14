@@ -118,12 +118,18 @@
   function rowSearchInstructions(providers, fields) {
     const list = providers.join(', ');
     const choices = fields.join(', ');
+    const prefix = 'SELECT * FROM ' + list + ' WHERE ';
+    const examples = [];
+    if (fields.includes('Id')) examples.push(prefix + "Id = 'aaaaaaaa-0000-4000-8000-000000000001' LIMIT " + providers.length);
+    if (fields.includes('Name')) examples.push(prefix + "Name LIKE '%coffee%' LIMIT " + providers.length);
+    if (examples.length === 0) examples.push(prefix + fields[0] + " = '<supplied key>' LIMIT " + providers.length);
     return instructions + ' For this row search, use all and only these providers: ' + list + '. '
-      + 'Write SELECT * FROM ' + list + ' WHERE <field> = \'<value>\' LIMIT <count>. '
-      + 'Replace the placeholders using the exact requested text or key and a count from 1 to 100. '
-      + 'The shared searchable fields are ' + choices + '. Use IN for an explicit list of exact values. '
-      + (fields.includes('Name') ? " Use Name LIKE '%text%' when the question asks for names containing text." : '')
-      + ' Keep one row per provider copy. Do not add sorting, a projection, another condition or a virtual mapping. '
+      + 'The shared searchable fields are ' + choices + '. Use one filter and a LIMIT from 1 to 100. '
+      + 'Use the exact requested text or key, enclosing each value in single quotes. Use IN for a list of exact values. '
+      + (fields.includes('Name') ? "Use Name LIKE '%text%' when the question asks for names containing text. " : '')
+      + 'These examples show the syntax. Replace the illustrative values with values from the question.\n'
+      + examples.join('\n') + '\n'
+      + 'Keep one row per provider copy. Do not add sorting, a projection, another condition or a virtual mapping. '
       + 'If the question needs another field or operation, output UNSUPPORTED.';
   }
 
