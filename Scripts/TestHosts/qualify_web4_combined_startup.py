@@ -8164,11 +8164,13 @@ const limits = () => ({
                     expected_public['nativeSql'] = {'source': provider, 'field': field, 'rows': 1}
                 if ask_owned_nostr and provider == 'NostrOASIS':
                     public_ask = provider_proof['publicAsk']
-                    assert type(public_ask['rows']) is int and 1 <= public_ask['rows'] <= 3
+                    expected_event_ids = sorted(profiles_by_provider[provider]['keys'])
+                    assert len(expected_event_ids) == 3
                     warm_tokens = public_ask['warmPromptTokens']
                     assert type(warm_tokens) is int and warm_tokens > 0
                     assert public_ask == {'source': provider, 'field': 'metadata.NostrEventId',
-                                          'rows': public_ask['rows'], 'warmPromptTokens': warm_tokens,
+                                          'rows': len(expected_event_ids), 'warmPromptTokens': warm_tokens,
+                                          'eventIds': expected_event_ids,
                                           'web6Digest': os.environ['OASIS_SANDBOX_ASK_WEB6_DIGEST']}
                     expected_public['publicAsk'] = public_ask
                 if prepared_routes:

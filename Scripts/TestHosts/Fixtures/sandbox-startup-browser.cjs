@@ -586,18 +586,28 @@ async function run(tls) {
       await page.locator('#ask-use-example').click();
       const question = await page.locator('#ask-question').inputValue();
       const keys = profile.keys.filter(key => question.includes("'" + key.replace(/'/g, "''") + "'"));
-      assert.ok(keys.length > 0, 'The public example should name actual fixture keys');
+      assert.deepEqual(keys, profile.keys, 'The reviewed Nostr example must name every fixture event');
       const asked = page.waitForResponse(reply => reply.url() === origin + '/api/data/query-cql/ask'
-        && reply.request().method() === 'POST');
+        && reply.request().method() === 'POST', { timeout: 115000 });
       await page.locator('#ask-generate').click();
       const reply = await asked;
       assert.deepEqual(reply.request().postDataJSON(), { question, execute: false, provider: profile.provider, publicExample: true });
-      assert.equal(reply.status(), 200, 'Real WEB6 did not draft the public native query: ' + await page.locator('#ask-status').textContent());
+      const body = await reply.json().catch(() => null);
+      if (reply.status() !== 200)
+        throw cqlFailure('/api/data/query-cql/ask', reply.status(), body?.result?.errorCode ?? body?.errorCode);
+      const statement = body?.result?.sql;
+      assert.ok(typeof statement === 'string' && statement.trim());
+      const compiled = page.waitForResponse(response => response.url() === origin + '/api/data/query-cql/sql'
+        && response.request().method() === 'POST' && response.request().postDataJSON()?.execute === false);
       await page.locator('#ask-preview').click();
+      const compilation = await compiled;
+      assert.equal(compilation.status(), 200);
+      assert.equal(compilation.request().postDataJSON().query, statement);
       await page.getByText('POST /api/data/query-cql', { exact: true }).waitFor();
       const rows = await queryRows(page, '/api/data/query-cql');
       assertPublicKeys(rows, { ...profile, keys }, keys.length);
       return { source: profile.provider, field, rows: rows.length, warmPromptTokens,
+        eventIds: rows.map(row => row.metadata.NostrEventId).sort(),
         web6Digest: process.env.OASIS_SANDBOX_ASK_WEB6_DIGEST };
     }
 
