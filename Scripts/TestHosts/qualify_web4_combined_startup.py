@@ -8139,6 +8139,9 @@ const limits = () => ({
                 public_stages += ('native-sql',)
             if prepared_routes:
                 public_stages += ('prepared-copy-routing',)
+            ask_owned_nostr = ask_browser and os.environ.get('OASIS_SANDBOX_OWNED_NOSTR') == 'true'
+            if ask_owned_nostr:
+                public_stages += ('public-metadata-ask',)
             assert all(stage in public_stages for stage in failed_stages.values())
             assert isinstance(failed_queries, dict) and set(failed_queries) <= set(failed_public)
             for failure in failed_queries.values():
@@ -8159,6 +8162,15 @@ const limits = () => ({
                     metadata_key = profiles_by_provider[provider]['metadataKey']
                     field = 'Id' if metadata_key is None else 'metadata.' + metadata_key
                     expected_public['nativeSql'] = {'source': provider, 'field': field, 'rows': 1}
+                if ask_owned_nostr and provider == 'NostrOASIS':
+                    public_ask = provider_proof['publicAsk']
+                    assert type(public_ask['rows']) is int and 1 <= public_ask['rows'] <= 3
+                    warm_tokens = public_ask['warmPromptTokens']
+                    assert type(warm_tokens) is int and warm_tokens > 0
+                    assert public_ask == {'source': provider, 'field': 'metadata.NostrEventId',
+                                          'rows': public_ask['rows'], 'warmPromptTokens': warm_tokens,
+                                          'web6Digest': os.environ['OASIS_SANDBOX_ASK_WEB6_DIGEST']}
+                    expected_public['publicAsk'] = public_ask
                 if prepared_routes:
                     routing_proof = provider_proof['visibleRouting']
                     validate_sandbox_routing(routing_proof, ['MongoDBOASIS', *proof['replicaProviders']], True)
