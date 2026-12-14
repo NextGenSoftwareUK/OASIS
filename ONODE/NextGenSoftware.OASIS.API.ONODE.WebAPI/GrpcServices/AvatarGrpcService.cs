@@ -67,7 +67,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
                 {
                     Avatar = MapAvatar(result.Result),
                     JwtToken = result.Result?.JwtToken ?? string.Empty,
-                    RefreshToken = result.Result?.RefreshTokens?.LastOrDefault()?.Token ?? string.Empty
+                    // The token the client presents later; the avatar keeps only its hash.
+                    RefreshToken = result.Result?.RefreshToken ?? string.Empty
                 };
             }
             catch (Exception ex)

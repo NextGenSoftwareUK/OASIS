@@ -128,10 +128,16 @@ The `SearchManager` provides comprehensive search capabilities across the OASIS 
 
 #### Main Methods:
 
+Searches run as a caller. `SearchForCallerAsync` returns only the holons the caller may read, cut down to the fields
+they may read, and other avatars as public directory entries (id, username, first and last name), never tokens, password
+hashes or key material. A caller id is required (`Guid.Empty` is refused). The unscoped `Search` and `SearchAsync` are
+internal to Core, for OASIS's own reads.
+
 ```csharp
-// Global Search
-public async Task<OASISResult<ISearchResults>> SearchAsync(ISearchParams searchParams)
-public async Task<OASISResult<ISearchResults>> SearchAvatarsAsync(string searchTerm)
+// Search as the caller
+public async Task<OASISResult<ISearchResults>> SearchForCallerAsync(Guid callerId, ISearchParams searchParams, ProviderType providerType = ProviderType.Default, bool recursive = true)
+// AvatarManager: avatars by username or name, as the caller may see them
+public async Task<OASISResult<IEnumerable<IAvatar>>> SearchAvatarsAsync(Guid callerId, string searchTerm, ProviderType providerType = ProviderType.Default)
 public async Task<OASISResult<ISearchResults>> SearchHolonsAsync(string searchTerm)
 
 // Advanced Search
@@ -149,7 +155,7 @@ var searchParams = new SearchParams
     SearchType = SearchType.Avatar
 };
 
-var searchResult = await SearchManager.Instance.SearchAsync(searchParams);
+var searchResult = await SearchManager.Instance.SearchForCallerAsync(callerId, searchParams);
 
 if (!searchResult.IsError && searchResult.Result != null)
 {

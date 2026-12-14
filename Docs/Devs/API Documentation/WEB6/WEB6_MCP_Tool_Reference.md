@@ -1069,6 +1069,13 @@ Marks a set of notifications as read. `notificationIdsJson` is a JSON array of G
 
 #### `web4_search`
 Full cross-entity OASIS search. `searchParamsJson` is a JSON object matching `SearchParams` (fields: `SearchQuery`, `SearchAvatars`, `SearchHolons`, `SearchAll`, etc.).
+Runs as the caller: holons the caller may read and other avatars as public directory entries (id, username, names), never
+tokens, password hashes or key material. `web4_avatar_search` (Wizard only) runs the same way. `searchOnlyForCurrentAvatar`
+defaults to true (only the caller's own records); set it to false to search other avatars and shared holons.
+
+Every tool result that contains an avatar follows the avatar response contract (see the WEB4 Avatar API, "Credentials in
+avatar responses"): no password hash, reset or verification token, stored refresh credentials or wallet key material, and
+the JWT and refresh token only on the sign-in response that issued them.
 **Parameters:** `searchParamsJson` (string)
 
 ---
