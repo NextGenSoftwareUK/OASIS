@@ -278,6 +278,7 @@ namespace NextGenSoftware.OASIS.API.DNA
 
     public class FirebaseOASISSettings : ProviderSettingsBase
     {
+        public bool IsVersionControlEnabled { get; set; }
         public string DatabaseNamespace { get; set; }
         public string DatabaseAuthToken { get; set; }
         public string BearerToken { get; set; }
@@ -285,6 +286,7 @@ namespace NextGenSoftware.OASIS.API.DNA
 
     public class RavenDBOASISSettings : ProviderSettingsBase
     {
+        public bool IsVersionControlEnabled { get; set; }
         public string DatabaseName { get; set; }
         public string ClientCertificatePath { get; set; }
         public string ClientCertificatePassword { get; set; }
@@ -293,6 +295,7 @@ namespace NextGenSoftware.OASIS.API.DNA
 
     public class LitestreamOASISSettings : ProviderSettingsBase
     {
+        public bool IsVersionControlEnabled { get; set; }
         public string DatabasePath { get; set; }
     }
 
