@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Net.Http;
 using System.Linq;
 using System.Globalization;
 using System.Text.Json;
@@ -8,6 +9,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Text;
 
+using NextGenSoftware.Logging;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Objects.NativeData;
 using NextGenSoftware.OASIS.API.Core.Queries;
@@ -118,7 +120,14 @@ public sealed class RitualPublicBlockSource : KeyValueStorageProviderBase,
             return new(Array.AsReadOnly(rows)) { IsLoaded = true, LoadedCount = rows.Length };
         }
         catch (OperationCanceledException error) { return Failure("CQL_QUERY_CANCELLED", "Ritual query cancelled; no partial rows.", error); }
-        catch (Exception error) { return Failure("CQL_QUERY_FAILED", "Public Ritual header query failed; no partial rows.", error); }
+        catch (Exception error)
+        {
+            var status = error is HttpRequestException { StatusCode: { } httpStatus }
+                ? ((int)httpStatus).ToString(CultureInfo.InvariantCulture) : "none";
+            LoggingManager.Log($"Ritual public header query failed. Error type: {error.GetType().Name}. Native HTTP status: {status}.",
+                LogType.Warning);
+            return Failure("CQL_QUERY_FAILED", "Public Ritual header query failed; no partial rows.", error);
+        }
     }
 
     public void Dispose()

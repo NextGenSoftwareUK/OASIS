@@ -51,7 +51,7 @@ namespace NextGenSoftware.OASIS.API.Providers.LitestreamOASIS
 
         public LitestreamOASIS(string databasePath)
         {
-            _connectionString = $"Data Source={databasePath}";
+            _connectionString = new SqliteConnectionStringBuilder { DataSource = databasePath }.ToString();
             ProviderName = "LitestreamOASIS";
             ProviderDescription = "Litestream provider (continuously replicated SQLite via Microsoft.Data.Sqlite)";
             ProviderType = new EnumValue<ProviderType>(Core.Enums.ProviderType.LitestreamOASIS);

@@ -15,4 +15,6 @@ public sealed class CqlAskRequest
     public bool PublicExample { get; set; }
     /// <summary>Two to eight ready providers for an exact record GUID lookup across sources.</summary>
     public string[]? PointLookupProviders { get; set; }
+    /// <summary>One to eight ready providers for a bounded row search across shared searchable fields.</summary>
+    public string[]? RowSearchProviders { get; set; }
 }

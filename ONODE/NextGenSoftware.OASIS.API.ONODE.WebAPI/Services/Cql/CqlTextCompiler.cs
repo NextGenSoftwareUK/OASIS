@@ -26,6 +26,17 @@ public sealed class CqlTextCompiler
     .filter(provider => !only || provider === only);
   if (!ready.length) return null;
   const keys = Object.entries(profiles).filter(([provider]) => !example || provider === only).map(([provider, { key, scalar, maximumKeys }]) => provider + ':' + (scalar === 'Guid' ? key : 'metadata.' + key) + '(' + maximumKeys + ')');
+  if (example && only) {
+    const source = sources.find(source => source.provider === only);
+    const preset = source?.examples?.find(item => item.available !== false && item.operation === 'Rows'
+      && ['public-records', 'public-posts', 'public-subset'].includes(item.id) && item.request?.filters?.length === 1);
+    const filter = preset?.request?.filters?.[0];
+    const field = filter?.field === 'Id' ? 'Id'
+      : filter?.metadataPath?.length === 1 && /^[A-Za-z][A-Za-z0-9_]*$/.test(filter.metadataPath[0])
+        ? 'metadata.' + filter.metadataPath[0] : null;
+    if (field) return CqlAsk.publicExampleInstructions(only, field) +
+      (keys.length ? '\nReviewed source: ' + keys.join(', ') + '.' : '');
+  }
   const headerProviders = ready.filter(provider => profiles[provider]?.scalar === 'Guid');
   return CqlAsk.queryInstructions(ready, headerProviders) + '\n' + 'Use only these currently available WEB4 providers: ' + ready.join(', ') + '.' +
     (keys.length ? '\nAdditional ready sources (provider:field, maximum IN keys). Use SELECT * and one equality on a supplied quoted key. IN is allowed only when the bound is positive. No ORDER BY or aggregation. ' + keys.join(', ') : '') +
@@ -69,11 +80,80 @@ public sealed class CqlTextCompiler
     });
 
 
+    private const string RowSearchPromptScript = @"(() => {
+  const sources = JSON.parse(sourcesJson);
+  const providers = JSON.parse(rowProvidersJson);
+  const stored = new Set(['MongoDBOASIS', 'Neo4jOASIS', 'SQLLiteDBOASIS']);
+  const profiles = CqlText.discoverKeyProfiles(sources);
+  const fields = providers.map(provider => {
+    const source = sources.find(source => source.provider === provider && source.available);
+    if (!source) return [];
+    if (stored.has(provider)) return ['Id', 'Name'];
+    if (provider === 'SQLServerDBOASIS' || profiles[provider]?.scalar === 'Guid') return ['Id'];
+    const example = source.examples?.find(example => example.available !== false &&
+      example.operation === 'Rows' && ['public-records', 'public-posts', 'public-subset'].includes(example.id));
+    const path = example?.request?.filters?.[0]?.metadataPath;
+    return path?.length === 1 && /^[A-Za-z][A-Za-z0-9_]*$/.test(path[0]) ? ['metadata.' + path[0]] : [];
+  });
+  const common = (fields[0] ?? []).filter(field => fields.every(items => items.includes(field)));
+  return common.length ? JSON.stringify({ prompt: CqlAsk.rowSearchInstructions(providers, common), fields: common }) : null;
+})()";
+
+    /// <summary>Prompt for a bounded row search over fields supported by every selected provider.</summary>
+    public (string Prompt, string[] Fields)? RowSearchPrompt(string sourcesJson, string[] providers) =>
+        Run<(string Prompt, string[] Fields)?>(engine =>
+    {
+        engine.SetValue("sourcesJson", sourcesJson);
+        engine.SetValue("rowProvidersJson", JsonSerializer.Serialize(providers));
+        var value = engine.Evaluate(RowSearchPromptScript);
+        if (value.IsNull()) return null;
+        using var document = JsonDocument.Parse(value.AsString());
+        var root = document.RootElement;
+        return (root.GetProperty("prompt").GetString(),
+            root.GetProperty("fields").EnumerateArray().Select(field => field.GetString()).ToArray());
+    });
+
+    public static bool MatchesRowSearch(CqlTextQuery query, string[] providers, string[] fields)
+    {
+        var body = query.Body;
+        if (query.Path == "data/query-cql/federation")
+        {
+            if (!body.TryGetProperty("take", out var total) || total.GetInt32() is < 1 or > 100 ||
+                (body.TryGetProperty("skip", out var offset) && offset.GetInt32() != 0)) return false;
+            if (!body.TryGetProperty("providers", out var list) ||
+                !list.EnumerateArray().Select(item => item.GetString()).ToHashSet(StringComparer.Ordinal).SetEquals(providers) ||
+                !body.TryGetProperty("scope", out var scope) || scope.GetString() != "Named" ||
+                !body.TryGetProperty("identityMode", out var mode) || mode.GetString() != "PreserveCopies" ||
+                !body.TryGetProperty("source", out body)) return false;
+        }
+        else if (query.Path != "data/query-cql" || providers.Length != 1 ||
+                 !body.TryGetProperty("provider", out var target) || target.GetString() != providers[0])
+            return false;
+        if (body.TryGetProperty("virtualMappingId", out _) || body.TryGetProperty("selection", out _) ||
+            body.TryGetProperty("projection", out _) || body.TryGetProperty("where", out _) ||
+            body.TryGetProperty("anyOf", out _) || body.TryGetProperty("relationships", out _) ||
+            (body.TryGetProperty("skip", out var skip) && skip.GetInt32() != 0) ||
+            !body.TryGetProperty("take", out var take) || take.GetInt32() is < 1 or > 100 ||
+            !body.TryGetProperty("filters", out var filters) || filters.GetArrayLength() != 1)
+            return false;
+        var filter = filters[0];
+        var field = filter.TryGetProperty("field", out var direct) ? direct.GetString()
+            : filter.TryGetProperty("metadataPath", out var path) && path.GetArrayLength() == 1
+                ? "metadata." + path[0].GetString() : null;
+        if (!fields.Contains(field, StringComparer.Ordinal)) return false;
+        return filter.GetProperty("operator").GetString() switch
+        {
+            "Equal" or "In" => true,
+            "Like" or "Contains" => field == "Name",
+            _ => false
+        };
+    }
+
     private const string PointLookupPromptScript = @"(() => {
   const sources = JSON.parse(sourcesJson);
   const providers = JSON.parse(pointProvidersJson);
   const profiles = CqlText.discoverKeyProfiles(sources);
-  const stored = new Set(['MongoDBOASIS', 'Neo4jOASIS', 'SQLLiteDBOASIS']);
+  const stored = new Set(['MongoDBOASIS', 'Neo4jOASIS', 'SQLLiteDBOASIS', 'SQLServerDBOASIS']);
   if (!providers.every(provider => sources.some(source => source.provider === provider && source.available)
       && (stored.has(provider) || profiles[provider]?.scalar === 'Guid'))) return null;
   return CqlAsk.pointLookupInstructions(providers);

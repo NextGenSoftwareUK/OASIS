@@ -8,6 +8,40 @@ import unittest
 
 class StartupProbeTests(unittest.TestCase):
 
+    def test_quicknode_solana_catalogue_enrolls_an_owner_and_exact_public_guids(self):
+        import json
+        import runpy
+        from uuid import UUID
+
+        root = Path(__file__).resolve().parents[2]
+        startup = runpy.run_path(str(Path(__file__).with_name('qualify_web4_combined_startup.py')))
+        marker = 'oasis_startup_1_1'
+        env = startup['configuration'](root, 'mongodb://mongo:27017/?replicaSet=rs0', marker, 'cql-api')
+        startup['configure_sandbox_browser'](env, marker, 'owned-ci-password')
+        flag = 'OASIS_SANDBOX_BROWSER_QUICKNODE_SOLANA'
+        previous = os.environ.get(flag)
+        os.environ[flag] = 'true'
+        try:
+            profile, = startup['configure_public_browser'](env, ['QuickNodeOASIS'])
+        finally:
+            if previous is None:
+                os.environ.pop(flag)
+            else:
+                os.environ[flag] = previous
+
+        owner = env['CQL_QUICKNODE_SOLANA_CATALOGUE_OWNER']
+        self.assertEqual(owner, str(UUID(owner)))
+        self.assertNotIn('CQL_QUICKNODE_PUBLIC_SOURCE_JSON', env)
+        self.assertEqual('QuickNodeOASIS', profile['provider'])
+        self.assertIsNone(profile['metadataKey'])
+        keys = profile['keys']
+        self.assertEqual(3, len(keys))
+        self.assertEqual(3, len(set(keys)))
+        self.assertTrue(all(key == str(UUID(key)) for key in keys))
+        self.assertEqual(keys, json.loads(env['CQL_PUBLIC_READ_CATALOGUES_JSON'])['QuickNodeOASIS'])
+        examples = json.loads(env['CQL_HOSTED_QUERY_EXAMPLES__QuickNodeOASIS'])
+        self.assertEqual(keys, examples[0]['request']['filters'][0]['value'])
+
     def test_sandbox_browser_configuration_admits_only_owned_stores(self):
         import json
         import runpy

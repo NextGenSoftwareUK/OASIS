@@ -40,6 +40,25 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 NextGenSoftware.OASIS.API.Providers.PgVectorOASIS.PgVectorOASIS.ForOwnedSandboxQueries(pgVectorSecret)));
         }
 
+        var zillizOrigin = configuration["CQL_ZILLIZ_QUERY_ORIGIN"];
+        var zillizReader = configuration["CQL_ZILLIZ_QUERY_READER_TOKEN"];
+        var zillizProbe = configuration["CQL_ZILLIZ_QUERY_PROBE_ID"];
+        if (zillizOrigin != null || zillizReader != null || zillizProbe != null)
+        {
+            if (string.IsNullOrWhiteSpace(zillizOrigin) || string.IsNullOrWhiteSpace(zillizReader) ||
+                !Guid.TryParseExact(zillizProbe, "D", out var zillizProbeId) || zillizProbeId == Guid.Empty)
+                throw new InvalidOperationException("Managed Zilliz CQL requires its reviewed origin, restricted reader and probe.");
+
+            services.AddSingleton<CqlReadSourceProfile>(sp =>
+            {
+                var catalogue = sp.GetServices<CqlPublicReadCatalogue>()
+                    .SingleOrDefault(policy => policy.Provider == ProviderType.ZillizOASIS)
+                    ?? throw new InvalidOperationException("Managed Zilliz CQL requires an explicit public read catalogue.");
+                return new CqlReadSourceProfile(new Providers.ZillizOASIS.ZillizQuerySource(
+                    zillizOrigin, zillizReader, zillizProbeId, catalogue.CopyRecordIds().ToHashSet()));
+            });
+        }
+
         if (configuration["CQL_MILVUS_LOCAL_READER_PASSWORD"] is string milvusSecret)
         {
             if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(milvusSecret, @"\AAa7![0-9a-f]{24}\z"))
@@ -503,6 +522,61 @@ public static class CqlReviewedNetworkReadSourceRegistration
             services.AddSingleton<CqlReadSourceProfile>(provider => new CqlReadSourceProfile(
                 NextGenSoftware.OASIS.API.Providers.AppwriteOASIS.AppwriteOASIS.ForOwnedSandboxQueries(
                     provider.GetRequiredKeyedService<System.Net.Http.HttpClient>(appwriteClientKey), appwriteReader, appwriteProbe)));
+        }
+
+        if (configuration["CQL_ANKR_CELO_CATALOGUE_OWNER"] is string ankrOwner)
+        {
+            if (!sandboxEnabled || !Guid.TryParseExact(ankrOwner, "D", out var owner) || owner == Guid.Empty)
+                throw new InvalidOperationException("Ankr Celo metadata requires sandbox mode and a projection owner.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new AnkrCeloFinalizedBlockQuerySource(owner)));
+        }
+
+        if (configuration["CQL_ZKSYNC_OS_VALIDATORS_JSON"] is string ssoValidators)
+        {
+            if (!sandboxEnabled || configuration["CQL_ZKSYNC_SSO_PUBLIC_SOURCE_JSON"] != null)
+                throw new InvalidOperationException("Select only one reviewed ZKsync SSO source in sandbox mode.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                ReviewedNativeCatalogueQuerySource.ZkSyncOs(ssoValidators)));
+        }
+
+        var mapboxExport = configuration["CQL_MAPBOX_BASIC_STYLE_BASE64"];
+        var mapboxOwnerSetting = configuration["CQL_MAPBOX_BASIC_STYLE_OWNER"];
+        if (mapboxExport != null || mapboxOwnerSetting != null)
+        {
+            if (!sandboxEnabled || mapboxExport == null ||
+                !Guid.TryParseExact(mapboxOwnerSetting, "D", out var mapboxOwner) ||
+                mapboxOwner == Guid.Empty)
+                throw new InvalidOperationException("The Mapbox export reader requires sandbox mode and an explicit owner.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                ReviewedNativeCatalogueQuerySource.MapboxBasicStyle(mapboxOwner, mapboxExport)));
+        }
+
+        if (configuration["CQL_ORION_SETTLEMENTS_JSON"] is string orionSettlements)
+        {
+            if (!sandboxEnabled)
+                throw new InvalidOperationException("Reviewed Orion settlement metadata requires sandbox mode.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                ReviewedNativeCatalogueQuerySource.OrionSettlements(orionSettlements)));
+        }
+
+        if (configuration["CQL_INFURA_ETHEREUM_CATALOGUE_OWNER"] is string infuraOwner)
+        {
+            if (!sandboxEnabled || !Guid.TryParseExact(infuraOwner, "D", out var owner) || owner == Guid.Empty)
+                throw new InvalidOperationException("Infura Ethereum metadata requires sandbox mode and a projection owner.");
+            var project = configuration["CQL_INFURA_API_KEY"]
+                ?? throw new InvalidOperationException("An Infura project ID is required for the reviewed Ethereum catalogue.");
+            var projectSecret = configuration["CQL_INFURA_API_SECRET"];
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new InfuraEthereumFinalizedBlockQuerySource(owner, project, projectSecret)));
+        }
+
+        if (configuration["CQL_QUICKNODE_SOLANA_CATALOGUE_OWNER"] is string quickNodeOwner)
+        {
+            if (!sandboxEnabled || !Guid.TryParseExact(quickNodeOwner, "D", out var owner) || owner == Guid.Empty ||
+                configuration["CQL_QUICKNODE_PUBLIC_SOURCE_JSON"] != null)
+                throw new InvalidOperationException("QuickNode Solana requires sandbox mode, a catalogue owner and exclusive source selection.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(new QuickNodeSolanaAccountQuerySource(owner)));
         }
 
         if (configuration["CQL_AZTEC_FINALIZED_CATALOGUE_OWNER"] is string aztecOwner)
