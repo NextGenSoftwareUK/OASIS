@@ -30,7 +30,7 @@ on:
         description: Run the existing owned cases in this bounded batch
         default: none
         type: choice
-        options: [none, databases, search, public-networks, time-series, vector, object-storage, document-stores, key-value, evm-layers, public-chains, local-databases, public-catalogues, network-ecosystems, integration-sources, public-attestations, cloud-objects, chain-oracle-media]
+        options: [none, databases, search, public-networks, time-series, vector, object-storage, document-stores, key-value, evm-layers, public-chains, local-databases, public-catalogues, network-ecosystems, integration-sources, public-attestations, cloud-objects, chain-oracle-media, teaching-runtimes, edge-key-value]
       waku_seed_run:
         description: Successful owned Waku Store native archive run ID
         required: false
@@ -83,6 +83,8 @@ jobs:
             inputs.routing_batch == 'public-attestations' && '["world-id","reclaim","human-passport","holonym"]' ||
             inputs.routing_batch == 'cloud-objects' && '["azure-blob-public","oracle-objects","aws-s3","cloudinary"]' ||
             inputs.routing_batch == 'chain-oracle-media' && '["immutable-zkevm","integration-fhenix","livepeer","chainlink-functions"]' ||
+            inputs.routing_batch == 'teaching-runtimes' && '["lancedb","openvino","gun","orbitdb"]' ||
+            inputs.routing_batch == 'edge-key-value' && '["deno-kv","workers-kv","cloudflare-d1","tableland"]' ||
             format('["{0}"]', inputs.direct_candidate)
           ) }}
     concurrency:
