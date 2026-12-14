@@ -135,6 +135,20 @@ def railway_copies():
             yield name, value, None if value is not None else 'OASIS_DNA_JSON not set'
 
 
+# Repo copies are public: they must hold no secret values. Railway and the private backups are excluded (they hold the
+# real values on purpose). Findings name the key and the file, never the value.
+SECRET_ALWAYS_EMPTY = {'QeaPrivateSeed'}
+CREDENTIALED = re.compile(r'[a-z][a-z0-9+.-]*://[^/@\s:"]+:[^/@\s"]+@|(?:password|pwd|accountkey|sharedaccesskey)\s*=\s*[^;"\s]+', re.I)
+
+
+def secret_findings(text):
+    found = []
+    for key, value in re.findall(r'"([A-Za-z0-9_]+)"\s*:\s*"((?:[^"\\]|\\.)*)"', text):
+        if (key in SECRET_ALWAYS_EMPTY and value) or CREDENTIALED.search(value):
+            found.append(key)
+    return found
+
+
 def main(argv):
     listing = '--list' in argv
     sources = []
@@ -191,6 +205,11 @@ def main(argv):
         if error:
             print(f'FAIL  {name}: {error}')
             continue
+        if not name.startswith(('backup:', 'railway')):
+            secrets = secret_findings(text)
+            if secrets:
+                print(f'FAIL  {name}: secret value committed in {", ".join(sorted(set(secrets)))} (value not shown)')
+                continue
         missing, extra = sorted(reference - keys), sorted(keys - reference)
         if name.startswith('harness:'):
             extra = []
