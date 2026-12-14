@@ -385,4 +385,39 @@ public sealed class WalletLinkAddressTests
         Assert.Null(result.Result);
         // SendBoundNFTAsync and SendBoundTokenAsync both resolve their signer through this single method.
     }
+
+    // A default-wallet lookup succeeds with no wallet (a warning) when the avatar has no default for the provider.
+    // RequireDefaultWallet turns that into an OASISResult error, so a caller never reads a missing wallet.
+    [Fact]
+    public async Task RequireDefaultWalletRefusesAnAvatarWithNoDefaultWithAnOASISResultError()
+    {
+        var rig = NewRig();
+        var avatar = NewAvatar(rig);
+        Assert.False(rig.Keys.LinkProviderWalletAddressToAvatar(Guid.Empty, avatar, ProviderType.SolanaOASIS, SolA).IsError);
+
+        var lookup = await rig.Wallets.GetAvatarDefaultWalletByIdAsync(avatar.Id, ProviderType.SolanaOASIS);
+        var required = WalletManager.RequireDefaultWallet(lookup, avatar.Id.ToString(), ProviderType.SolanaOASIS);
+
+        Assert.False(lookup.IsError);
+        Assert.Null(lookup.Result);
+        Assert.True(required.IsError);
+        Assert.Null(required.Result);
+        Assert.Contains("has no default wallet for provider SolanaOASIS", required.Message);
+    }
+
+    [Fact]
+    public void RequireDefaultWalletKeepsALookupErrorAndPassesAFoundWallet()
+    {
+        var failed = WalletManager.RequireDefaultWallet(new OASISResult<IProviderWallet> { IsError = true, Message = "store down", ErrorCode = "STORE" }, "a", ProviderType.SolanaOASIS);
+        Assert.True(failed.IsError);
+        Assert.Contains("store down", failed.Message);
+        Assert.Equal("STORE", failed.ErrorCode);
+
+        Assert.True(WalletManager.RequireDefaultWallet(null, "a", ProviderType.SolanaOASIS).IsError);
+
+        var wallet = new ProviderWallet { WalletAddress = SolA, IsDefaultWallet = true };
+        var found = WalletManager.RequireDefaultWallet(new OASISResult<IProviderWallet>(wallet), "a", ProviderType.SolanaOASIS);
+        Assert.False(found.IsError, found.Message);
+        Assert.Same(wallet, found.Result);
+    }
 }

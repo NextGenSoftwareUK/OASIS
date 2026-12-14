@@ -110,7 +110,7 @@ public sealed partial class AvalancheOASIS_Legacy
 
             // Get avatar wallets by username
             var fromWalletResult = await WalletManager.Instance.GetAvatarDefaultWalletByUsernameAsync(fromAvatarUsername, false, false, false, this.ProviderType.Value);
-            var toWalletResult = await WalletManager.Instance.GetAvatarDefaultWalletByUsernameAsync(toAvatarUsername, false, false, false, this.ProviderType.Value);
+            var toWalletResult = WalletManager.RequireDefaultWallet(await WalletManager.Instance.GetAvatarDefaultWalletByUsernameAsync(toAvatarUsername, false, false, false, this.ProviderType.Value), toAvatarUsername, this.ProviderType.Value);
 
             if (fromWalletResult.IsError || toWalletResult.IsError)
             {

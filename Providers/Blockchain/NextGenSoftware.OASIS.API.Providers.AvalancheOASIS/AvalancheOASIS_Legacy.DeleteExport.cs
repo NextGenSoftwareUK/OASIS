@@ -380,7 +380,7 @@ public sealed partial class AvalancheOASIS_Legacy
 
             int holonEntityId = HashUtility.GetNumericHash(id.ToString());
 
-            OASISResult<IProviderWallet> fromAccountWallet = await WalletManager.Instance.GetAvatarDefaultWalletByIdAsync(id, this.ProviderType.Value);
+            OASISResult<IProviderWallet> fromAccountWallet = WalletManager.RequireDefaultWallet(await WalletManager.Instance.GetAvatarDefaultWalletByIdAsync(id, this.ProviderType.Value), id.ToString(), this.ProviderType.Value);
             if (fromAccountWallet.IsError)
             {
                 OASISErrorHandling.HandleError(
