@@ -4,8 +4,9 @@ name: NFT mint devnet end to end (linked buyer wallet)
 # links the buyer's wallet to the buyer avatar before it mints, signed in as the platform Wizard (a new avatar cannot sign
 # in until its email is verified), so the mint passes the rule that an explicit recipient address must be a wallet linked
 # to the recipient avatar. Also checks that an unlinked address is refused with an OASISResult error and no chain call,
-# and that a User cannot link an address to another avatar. The original test/nft-mint-devnet-e2e workflow stays as the
-# before picture.
+# and that a User cannot link an address to another avatar. A linked address is never made the avatar's default wallet
+# (even for an avatar with no default), so a mint with no explicit address to that avatar is refused before any chain
+# call. The original test/nft-mint-devnet-e2e workflow stays as the before picture.
 # Every key is generated in the job and discarded with it. No repository secret is used except the private submodule token.
 
 on:
@@ -149,7 +150,7 @@ jobs:
             const oasis = newKeypair();
             const buyer = newKeypair();
             mask(oasis.privateKey);
-            const buyerDefault = newKeypair();   // an existing default wallet of the buyer, so the Founders wallet is linked as a non default one
+            const buyerDefault = newKeypair();   // another address the buyer linked earlier (a returning buyer); never a default
             const stranger = newKeypair();       // an address that is never linked to anyone
             fs.writeFileSync(`${DIR}/keys.json`, JSON.stringify({ oasisAddress: oasis.address, oasisPrivateKey: oasis.privateKey, buyerAddress: buyer.address, buyerDefaultAddress: buyerDefault.address, strangerAddress: stranger.address }), { mode: 0o600 });
             console.log(`OASIS devnet account: ${oasis.address}`);
@@ -234,14 +235,14 @@ jobs:
             const buyer = await register('buyer register', platformJwt, buyerEmail, `buyer${rand}`);
             summary.avatarId = buyer.id;
 
-            // 2b. The Founders link step, signed in as the platform Wizard while the buyer avatar is still unverified. The
-            //     first linked wallet for a provider becomes the default, so an ordinary default wallet is linked first (a
-            //     returning buyer); the Founders wallet is then linked and must stay non default.
+            // 2b. The Founders link step, signed in as the platform Wizard while the buyer avatar is still unverified. A
+            //     returning buyer has linked another address first; the Founders wallet is then linked. A linked address is
+            //     never made the default, even when the avatar has none, so neither is the default.
             const ZERO = '00000000-0000-0000-0000-000000000000';
             const link = (step, jwt, avatarId, address) => http(step, 'POST', '/api/keys/link-provider-wallet-address-to-avatar-by-id', { jwt,
               okStatuses: [200, 400, 401, 403],
               body: { WalletId: ZERO, AvatarId: avatarId, ProviderType: 'SolanaOASIS', WalletAddress: address } });
-            ok('link default wallet (wizard)', await link('link default wallet (wizard)', platformJwt, buyer.id, keys.buyerDefaultAddress));
+            ok('link earlier address (wizard)', await link('link earlier address (wizard)', platformJwt, buyer.id, keys.buyerDefaultAddress));
             ok('link founders wallet (wizard)', await link('link founders wallet (wizard)', platformJwt, buyer.id, keys.buyerAddress));
             // A retry of the same order: idempotent for the same avatar.
             ok('link founders wallet again (wizard)', await link('link founders wallet again (wizard)', platformJwt, buyer.id, keys.buyerAddress));
@@ -263,9 +264,10 @@ jobs:
             const founders = solWallets.filter((w) => g(w, 'walletAddress') === keys.buyerAddress);
             const defaults = solWallets.filter((w) => g(w, 'isDefaultWallet') === true);
             if (founders.length !== 1) fail('wallet assertion', walletsRes.status, `expected the buyer address once among the avatar's SolanaOASIS wallets, found ${founders.length}`);
-            if (defaults.length !== 1 || g(defaults[0], 'walletAddress') !== keys.buyerDefaultAddress) fail('wallet assertion', walletsRes.status, 'the avatar default SolanaOASIS wallet is not the first linked wallet');
+            if (!solWallets.some((w) => g(w, 'walletAddress') === keys.buyerDefaultAddress)) fail('wallet assertion', walletsRes.status, 'the first linked address is not among the avatar SolanaOASIS wallets');
             if (g(founders[0], 'isDefaultWallet') === true) fail('wallet assertion', walletsRes.status, 'the linked Founders wallet must not be the default wallet');
-            console.log(`Buyer address is one of ${solWallets.length} SolanaOASIS wallets and is not the default`);
+            if (defaults.length !== 0) fail('wallet assertion', walletsRes.status, `a linked address became the avatar default SolanaOASIS wallet (${defaults.length} defaults)`);
+            console.log(`Buyer address is one of ${solWallets.length} SolanaOASIS wallets; no linked address is the default`);
 
             // 2c. Negative: a mint to an address that is NOT linked to the avatar is an OASISResult error and sends nothing.
             const basePayload = (extra) => ({
@@ -280,6 +282,14 @@ jobs:
             const strangerTokens = await rpc('getTokenAccountsByOwner', [keys.strangerAddress, { programId: TOKEN_PROGRAM }, { encoding: 'jsonParsed', commitment: 'confirmed' }]);
             if ((strangerTokens.result?.value ?? []).length !== 0) fail('negative mint (unlinked address)', undefined, 'the unlinked address holds a token on devnet');
             console.log(`Unlinked address refused with an OASISResult error: ${String(refusedMint.message).slice(0, 160)}`);
+
+            // 2d. Negative: a mint with no explicit address needs a real default wallet. The avatar has only linked addresses,
+            //     so it has none, and the mint is an OASISResult error before any chain call.
+            const noAddressMint = await http('negative mint (no address, no default)', 'POST', '/api/nft/mint-nft', { jwt: platformJwt, okStatuses: [200, 400, 401, 403, 404], timeoutMs: 120000,
+              body: basePayload({}) });
+            if (!noAddressMint.env || g(noAddressMint.env, 'isError') !== true) fail('negative mint (no address, no default)', noAddressMint.status, 'a mint with no address to an avatar with no default wallet was not refused');
+            if (!/no default wallet/i.test(noAddressMint.message || '')) fail('negative mint (no address, no default)', noAddressMint.status, `refused, but not for the missing default: ${noAddressMint.message}`);
+            console.log(`No-address mint refused with an OASISResult error: ${String(noAddressMint.message).slice(0, 160)}`);
 
             // 3. The mint request: buildMintPayload (lib/mint.js) plus the fields prepare() in api/oasis.js adds.
             //    No CollectionPublicKey: the Founders devnet collection is not available to a throwaway account.
