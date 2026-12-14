@@ -381,7 +381,13 @@ redeploys each service. Go dev, then staging, then production.
 
 Railway refuses a variable longer than 32,768 characters, and the full key set is about 34,000 characters. So the DNA may be
 split into `OASIS_DNA_JSON`, `OASIS_DNA_JSON_2`, `OASIS_DNA_JSON_3` ...: the Docker entrypoints (`Docker/entrypoint*.sh`) join
-them in order into `/app/OASIS_DNA.json` and log `OASIS_DNA.json written (N bytes from M part(s))`. The sync script splits
+them in order into `/app/OASIS_DNA.json` and log `OASIS_DNA.json written (N bytes from M part(s))`. They then hand the whole DNA to the
+process they start as `OASIS_DNA_JSON` and remove the part variables, so code inside the container (the API, the sandbox
+hosts in `Docker/host-sandbox-*.cjs`) always reads one complete `OASIS_DNA_JSON`. Code outside the container that reads
+Railway variables must join the parts itself (`Scripts/railway_release_gate.py` `joined_dna`, `Scripts/DnaSync/railway-dna-sync.js`).
+The hosted-sandbox publish scripts in `Scripts/Sandbox/` (shared `variables()`/`apply_values` in
+`Publish-HostedSolidConfiguration.py`) still read and write `OASIS_DNA_JSON` as one value, so WEB4 keeps a single-part DNA
+until they join and split parts. The sync script splits
 only when given `--image-joins-parts`, which must be true for the environment: an image without the joining entrypoint would
 read the first part alone and fail to start. When editing the DNA by hand in the Railway UI, edit the part that holds the key
 and keep the parts in order.
