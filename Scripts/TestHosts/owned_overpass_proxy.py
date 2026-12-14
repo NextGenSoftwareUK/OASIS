@@ -72,6 +72,7 @@ class OwnedOverpassProxy:
             'SignProtocolOASIS': ('mainnet-rpc.sign.global:443',),
             'RoninOASIS': ('api.roninchain.com:443',),
             'AztecOASIS': ('aztec-mainnet.drpc.org:443',),
+            'AnkrOASIS': ('rpc.ankr.com:443',),
             'FarcasterOASIS': ('haatz.quilibrium.com:443',),
             'TenderlyOASIS': ('tenderly.rpc.polygon.community:443',),
             'LensOASIS': ('rpc.lens.xyz:443',),
