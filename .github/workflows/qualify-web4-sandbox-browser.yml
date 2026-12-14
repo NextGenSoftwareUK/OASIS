@@ -108,7 +108,8 @@ jobs:
         run: |
           [[ "$API_SOURCE" =~ ^[0-9a-f]{40}$ ]]
           if [[ "$ROUTING_BATCH" != none && "$ROUTING_COPY" != true ]]; then
-            [[ "$NATIVE_SQL" == true && ( "$ROUTING_BATCH" == time-series || "$ROUTING_BATCH" == vector ) ]] || exit 1
+            [[ "$NATIVE_SQL" == true && ( "$ROUTING_BATCH" == time-series || "$ROUTING_BATCH" == vector ||
+               "$ROUTING_BATCH" == cloud-objects || "$ROUTING_BATCH" == teaching-runtimes ) ]] || exit 1
           fi
           count=0
           if [[ "$STORY" == true ]]; then count=$((count + 1)); fi
