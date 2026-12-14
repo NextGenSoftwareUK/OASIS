@@ -279,13 +279,7 @@ async function run(tls) {
         const payload = holonymPayload(row);
         return [payload.id, payload.digest];
       }) : []);
-      const stableFields = {
-        StellarOASIS: ['StellarLedgerSequence', 'StellarLedgerHash', 'StellarParentHash', 'StellarNetworkPassphrase'],
-        ConnextOASIS: ['ConnextTransferId', 'ConnextOriginChainId', 'ConnextOriginTransactionHash',
-          'ConnextOriginBlockHash', 'ConnextOriginBlockNumber', 'ConnextOriginLogIndex'],
-        BlockscoutOASIS: ['BlockscoutAddress', 'BlockscoutReportedAddress', 'BlockscoutIsContract',
-          'BlockscoutObservationPolicy', 'BlockscoutConsensusVerified']
-      }[profile.provider];
+      const stableFields = nativePayloadFields[profile.provider];
       const stableNativePayload = row => stableFields.map(field => {
         assert.ok(Object.hasOwn(row.metadata, field), 'Missing reviewed native field ' + field);
         return row.metadata[field];
@@ -445,7 +439,15 @@ async function run(tls) {
     const publicFailures = [];
     const failedPublicStages = {};
     const failedPublicQueries = {};
-    async function readNativeKeySql({ page }, profile) {
+    const nativePayloadFields = {
+      StellarOASIS: ['StellarLedgerSequence', 'StellarLedgerHash', 'StellarParentHash', 'StellarNetworkPassphrase'],
+      ConnextOASIS: ['ConnextTransferId', 'ConnextOriginChainId', 'ConnextOriginTransactionHash',
+        'ConnextOriginBlockHash', 'ConnextOriginBlockNumber', 'ConnextOriginLogIndex'],
+      BlockscoutOASIS: ['BlockscoutAddress', 'BlockscoutReportedAddress', 'BlockscoutIsContract',
+        'BlockscoutObservationPolicy', 'BlockscoutConsensusVerified']
+    };
+
+    async function readNativeKeySql({ page }, profile, copyFacts) {
       const key = profile.metadataKey === null ? 'Id' : 'metadata.' + profile.metadataKey;
       const value = profile.keys[0].replace(/'/g, "''");
       const endpoint = '/api/data/query-cql/sql';
@@ -467,6 +469,12 @@ async function run(tls) {
         === JSON.stringify(expected), compiled.body);
       const rows = await queryRows(page, '/api/data/query-cql');
       assertPublicKeys(rows, profile, 1);
+      const checksBridgePayload = ['ConnextOASIS', 'BlockscoutOASIS'].includes(profile.provider);
+      if (checksBridgePayload) {
+        const expected = copyFacts.find(copy => copy.nativePayload?.[0] === profile.keys[0]);
+        assert.ok(expected, 'The first reviewed native key must have an exact private replica');
+        assert.deepEqual(nativePayloadFields[profile.provider].map(field => rows[0].metadata?.[field]), expected.nativePayload);
+      }
       let stellarLedgerHash;
       if (profile.provider === 'StellarOASIS') {
         stellarLedgerHash = rows[0].metadata?.StellarLedgerHash;
@@ -475,7 +483,8 @@ async function run(tls) {
         assert.equal(rows[0].metadata?.StellarNetworkPassphrase, 'Public Global Stellar Network ; September 2015');
       }
       return { source: profile.provider, field: key, rows: rows.length,
-        ...(stellarLedgerHash ? { stellarLedgerHash } : {}) };
+        ...(stellarLedgerHash ? { stellarLedgerHash } : {}),
+        ...(checksBridgePayload ? { exactNativeReplicaPayload: true } : {}) };
     }
     async function readSqlFederation({ page }, record, providers = allProviders) {
       const endpoint = '/api/data/query-cql/sql';
@@ -819,7 +828,7 @@ async function run(tls) {
             const { copyFacts, ...result } = await preparePublicCopies(owner, profile, current => { stage = current; });
             if (process.env.OASIS_SANDBOX_BROWSER_NATIVE_SQL === 'true') {
               stage = 'native-sql';
-              result.nativeSql = await readNativeKeySql(owner, profile);
+              result.nativeSql = await readNativeKeySql(owner, profile, copyFacts);
             }
             if (routesPreparedCopy) {
               stage = 'prepared-copy-routing';
