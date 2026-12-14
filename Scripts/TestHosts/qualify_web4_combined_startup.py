@@ -8159,9 +8159,17 @@ const limits = () => ({
                 if upstash_query_id:
                     assert upstash_fixture is not None
                     assert upstash_query_id != routing_proof['recordId']
+                    warm_tokens = core_storage['upstashQueries']['warmPromptTokens']
+                    federation_tokens = core_storage['upstashFederation']['warmPromptTokens']
+                    assert type(warm_tokens) is int and warm_tokens > 0
+                    assert type(federation_tokens) is int and federation_tokens > 0
                     expected_core['upstashQueries'] = {
                         'source': 'UpstashOASIS', 'recordId': upstash_query_id, 'typedRows': 1,
-                        'sqlRows': 1, 'askRows': 1,
+                        'sqlRows': 1, 'askRows': 1, 'visitorTypedRows': 1, 'visitorSqlRows': 1,
+                        'warmPromptTokens': warm_tokens, 'web6Digest': os.environ['OASIS_SANDBOX_ASK_WEB6_DIGEST']}
+                    expected_core['upstashFederation'] = {
+                        'providers': providers + ['UpstashOASIS'], 'typedCqlCopies': 4, 'sqlCopies': 4,
+                        'askCopies': 4, 'foreignPrivateRows': 0, 'warmPromptTokens': federation_tokens,
                         'web6Digest': os.environ['OASIS_SANDBOX_ASK_WEB6_DIGEST']}
                     proof['upstashNativeTeachingRecord'] = upstash_fixture.verify_native_record(upstash_query_id)
                 assert core_storage == expected_core

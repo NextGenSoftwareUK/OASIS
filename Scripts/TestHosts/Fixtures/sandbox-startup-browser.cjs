@@ -469,9 +469,9 @@ async function run(tls) {
       assertPublicKeys(rows, profile, 1);
       return { source: profile.provider, field: key, rows: rows.length };
     }
-    async function verifyManagedUpstashQueries(owner, id) {
+    async function verifyManagedUpstashQueries(owner, visitor, id) {
       const provider = 'UpstashOASIS';
-      const name = 'Owned Upstash teaching record';
+      const name = 'Owned ' + provider.replace(/OASIS$/, '') + ' teaching record';
       const written = await owner.page.evaluate(async ({ id, name, provider }) => {
         const response = await call('POST', 'data/save-holon', {
           operationId: crypto.randomUUID(),
@@ -495,16 +495,27 @@ async function run(tls) {
       assert.equal(catalogueResponse.status(), 200);
       const catalogue = (await catalogueResponse.json()).result;
       const exposed = catalogue.find(entry => entry.provider === provider);
-      assert.ok(exposed?.available, 'The managed Upstash adapter must be available after the native write');
+      assert.ok(exposed?.available, 'The owned storage adapter must be available after the native write');
       assert.ok(exposed.examples?.some(example => example.id === 'public-records'
         && example.text && example.request?.filters?.[0]?.value === id));
-      await page.locator('#cql-provider').selectOption(provider);
-      await page.locator('#cql-request').fill(JSON.stringify({
-        provider, orderBy: 'None', take: 1, includeMetadata: true,
-        filters: [{ field: 'Id', scalar: 'Guid', operator: 'Equal', value: id }]
-      }));
-      exact(await queryRows(page, '/api/data/query-cql'));
-      const sql = await readNativeKeySql(owner, { provider, metadataKey: null, keys: [id] });
+      async function typed({ page: browser }) {
+        await browser.locator('[data-tab="cql"]').click();
+        await browser.locator('#cql-provider').selectOption(provider);
+        await browser.locator('#cql-request').fill(JSON.stringify({
+          provider, orderBy: 'None', take: 1, includeMetadata: true,
+          filters: [{ field: 'Id', scalar: 'Guid', operator: 'Equal', value: id }]
+        }));
+        const rows = await queryRows(browser, '/api/data/query-cql');
+        exact(rows);
+        return rows.length;
+      }
+      assert.notEqual(owner.avatarId, visitor.avatarId);
+      const keyProfile = { provider, metadataKey: null, keys: [id] };
+      const typedRows = await typed(owner);
+      const sql = await readNativeKeySql(owner, keyProfile);
+      const visitorTypedRows = await typed(visitor);
+      const visitorSql = await readNativeKeySql(visitor, keyProfile);
+      const warmPromptTokens = await warmOwnedAsk(page, [provider], true);
       await page.locator('[data-tab="ask"]').click();
       await page.locator('#ask-example-provider').selectOption(provider);
       await page.locator('#ask-use-example').click();
@@ -515,13 +526,14 @@ async function run(tls) {
       await page.locator('#ask-generate').click();
       const reply = await asked;
       assert.deepEqual(reply.request().postDataJSON(), { question, execute: false, provider, publicExample: true });
-      assert.equal(reply.status(), 200, 'Real WEB6 did not draft the reviewed Upstash example');
+      assert.equal(reply.status(), 200, 'Real WEB6 did not draft the reviewed storage example');
       await page.waitForFunction(() => !document.querySelector('#ask-preview').disabled);
       await page.locator('#ask-preview').click();
       exact(await queryRows(page, '/api/data/query-cql'));
       const web6Digest = process.env.OASIS_SANDBOX_ASK_WEB6_DIGEST;
       assert.match(web6Digest, /^sha256:[a-f0-9]{64}$/);
-      return { source: provider, recordId: id, typedRows: 1, sqlRows: sql.rows, askRows: 1, web6Digest };
+      return { source: provider, recordId: id, typedRows, sqlRows: sql.rows, askRows: 1,
+        visitorTypedRows, visitorSqlRows: visitorSql.rows, web6Digest, warmPromptTokens };
     }
 
     async function readSqlFederation({ page }, record, providers = allProviders) {
@@ -547,7 +559,7 @@ async function run(tls) {
       return executed;
     }
 
-    async function warmOwnedAsk(page, providers) {
+    async function warmOwnedAsk(page, providers, publicExample = false) {
       const bridge = new URL(process.env.OASIS_SANDBOX_OLLAMA_WARM_URL);
       assert.equal(bridge.protocol, 'http:');
       assert.equal(bridge.hostname, '127.0.0.1');
@@ -555,14 +567,18 @@ async function run(tls) {
       assert.ok(Array.isArray(catalogue.result) && catalogue.result.some(source => source.available));
       const webApi = path.resolve(__dirname, '../../../ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Cql');
       const compiler = await fs.readFile(path.join(webApi, 'CqlTextCompiler.cs'), 'utf8');
-      const compiled = compiler.match(/private const string PointLookupPromptScript = @"([\s\S]*?)";\r?\n/);
+      const promptName = publicExample ? 'SystemPromptScript' : 'PointLookupPromptScript';
+      const compiled = compiler.match(new RegExp(String.raw`private const string ${promptName} = @"([\s\S]*?)";\r?\n`));
       assert.ok(compiled, 'The owned fixture must use the shipped WEB4 Ask prompt');
       const vm = require('node:vm');
-      const context = vm.createContext({ sourcesJson: JSON.stringify(catalogue.result), pointProvidersJson: JSON.stringify(providers) });
+      const context = vm.createContext({ sourcesJson: JSON.stringify(catalogue.result),
+        pointProvidersJson: JSON.stringify(providers), only: providers[0], example: publicExample, mappingId: '' });
       for (const filename of ['cql-text.js', 'cql-ask.js'])
         vm.runInContext(await fs.readFile(path.join(webApi, 'Text', filename), 'utf8'), context);
       const content = vm.runInContext(compiled[1].replace(/""/g, '"'), context);
-      assert.ok(typeof content === 'string' && content.includes('For this ID lookup') && content.length <= 1400);
+      assert.equal(typeof content, 'string');
+      assert.ok(publicExample ? content.includes('For this public example') && content.length <= 3500
+        : content.includes('For this ID lookup') && content.length <= 1400);
       const health = await fetch(new URL('/api/tags', bridge), { signal: AbortSignal.timeout(10000) });
       assert.equal(health.status, 200, 'The owned Ollama bridge did not reach the model runtime');
       const started = Date.now();
@@ -588,7 +604,8 @@ async function run(tls) {
       const warmPromptTokens = await warmOwnedAsk(page, providers);
       await page.locator('[data-tab="ask"]').click();
       const selected = page.locator('#ask-point-lookup-providers');
-      await selected.locator('..').locator('summary').click();
+      const disclosure = selected.locator('xpath=ancestor::details[1]');
+      if (!await disclosure.evaluate(details => details.open)) await disclosure.locator('summary').click();
       assert.equal((await selected.selectOption(providers)).length, providers.length);
       await page.locator('#ask-question').fill(
         'Show all fields for the record whose ID is ' + record + ' in ' + providers.join(', ') +
@@ -597,6 +614,9 @@ async function run(tls) {
         && reply.request().method() === 'POST', { timeout: 115000 });
       await page.locator('#ask-generate').click();
       const reply = await response;
+      const input = reply.request().postDataJSON();
+      assert.equal(input.execute, false);
+      assert.deepEqual(input.pointLookupProviders.slice().sort(), [...providers].sort());
       const body = await reply.json().catch(() => null);
       if (reply.status() !== 200) {
         const error = cqlFailure(endpoint, reply.status(), body?.result?.errorCode ?? body?.errorCode);
@@ -618,7 +638,7 @@ async function run(tls) {
       await page.locator('#ask-preview').click();
       await page.getByText('POST /api/data/query-cql/federation', { exact: true }).waitFor();
       const rows = await queryRows(page, '/api/data/query-cql/federation');
-      return { copies: rows.map(item => item.selected), warmPromptTokens };
+      return { copies: rows.map(item => item.selected), warmPromptTokens, statement: body?.result?.sql };
     }
 
     async function verifyNativeGuidFederation({ page }) {
@@ -661,7 +681,7 @@ async function run(tls) {
       return receipt;
     }
 
-    async function readTypedSqlServerCohort({ page }, record, providers) {
+    async function readTypedStorageFederation({ page }, record, providers) {
       const body = { scope: 'Named', providers, identityMode: 'PreserveCopies',
         take: providers.length, maximumProviderAttempts: providers.length,
         source: { orderBy: 'None', includeMetadata: true, take: 1,
@@ -681,6 +701,38 @@ async function run(tls) {
       assert.equal(await visitorPage.getByRole('cell', { name: 'STORED', exact: true }).count(), 0);
       assert.equal(await visitorPage.locator('#fo-load').isDisabled(), true);
       assert.equal(await visitorPage.locator('#fo-balance').isDisabled(), true);
+    }
+
+    async function verifyManagedUpstashFederation(owner, visitor, record) {
+      const providers = [...allProviders, 'UpstashOASIS'];
+      const exact = copies => {
+        assert.deepEqual(copies.map(copy => copy.provider).sort(), [...providers].sort());
+        for (const { row } of copies) {
+          assert.equal(row.id, record);
+          assert.equal(row.name, title + ' routing');
+          assert.equal(row.createdByAvatarId, owner.avatarId);
+          assert.equal(row.isPublic, false);
+        }
+      };
+
+      exact(await readTypedStorageFederation(owner, record, providers));
+      exact(await readSqlFederation(owner, record, providers));
+      assert.deepEqual(await readTypedStorageFederation(visitor, record, providers), []);
+      assert.deepEqual(await readSqlFederation(visitor, record, providers), []);
+
+      const { copies, statement, warmPromptTokens } = await readAskFederation(owner, record, providers);
+      exact(copies);
+      assert.match(statement, /^SELECT\s/i);
+      const { page } = visitor;
+      await page.locator('[data-tab="cql"]').click();
+      await page.locator('#cql-text-editor').evaluate(editor => { editor.open = true; });
+      await page.locator('#cql-text').fill(statement);
+      assert.deepEqual(await queryRows(page, '/api/data/query-cql/federation', '#cql-run-text'), []);
+
+      const web6Digest = process.env.OASIS_SANDBOX_ASK_WEB6_DIGEST;
+      assert.match(web6Digest, /^sha256:[a-f0-9]{64}$/);
+      return { providers, typedCqlCopies: 4, sqlCopies: 4, askCopies: 4,
+        foreignPrivateRows: 0, warmPromptTokens, web6Digest };
     }
 
     async function verifyVisibleRouting(owner, visitor, prepared = null) {
@@ -874,11 +926,11 @@ async function run(tls) {
           let ordinarySqlServerFederation;
           if (process.env.OASIS_SANDBOX_BROWSER_ROUTING_STORE === 'SQLServerDBOASIS') {
             const providers = [...allProviders, 'SQLServerDBOASIS'];
-            for (const copies of [await readTypedSqlServerCohort(owner, id, providers), await readSqlFederation(owner, id, providers)]) {
+            for (const copies of [await readTypedStorageFederation(owner, id, providers), await readSqlFederation(owner, id, providers)]) {
               assert.deepEqual(copies.map(copy => copy.provider).sort(), [...providers].sort());
               for (const copy of copies) exactCopy(copy.row);
             }
-            assert.deepEqual(await readTypedSqlServerCohort(visitor, id, providers), []);
+            assert.deepEqual(await readTypedStorageFederation(visitor, id, providers), []);
             assert.deepEqual(await readSqlFederation(visitor, id, providers), []);
             ordinarySqlServerFederation = { providers, sqlCopies: 4, typedCqlCopies: 4, foreignRows: 0 };
           }
@@ -887,7 +939,11 @@ async function run(tls) {
             ...(sqlFederation ? { sqlFederation } : {}),
             ...(ordinarySqlServerFederation ? { ordinarySqlServerFederation } : {}) };
           if (visibleRouting) coreStorage.visibleRouting = await verifyVisibleRouting(owner, visitor);
-          if (managedUpstashQueryId) coreStorage.upstashQueries = await verifyManagedUpstashQueries(owner, managedUpstashQueryId);
+          if (managedUpstashQueryId) {
+            coreStorage.upstashQueries = await verifyManagedUpstashQueries(owner, visitor, managedUpstashQueryId);
+            coreStorage.upstashFederation = await verifyManagedUpstashFederation(
+              owner, visitor, coreStorage.visibleRouting.recordId);
+          }
         }
         if (process.env.OASIS_SANDBOX_BROWSER_NATIVE_GUID_FEDERATION === 'true') nativeGuidFederation = await verifyNativeGuidFederation(owner);
         for (const profile of publicProfiles) {

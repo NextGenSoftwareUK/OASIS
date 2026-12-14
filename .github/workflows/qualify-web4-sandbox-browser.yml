@@ -163,10 +163,14 @@ jobs:
           NATIVE_SQL: ${{ inputs.native_sql && 'true' || 'false' }}
           ROUTING_COPY: ${{ inputs.routing_copy && 'true' || 'false' }}
           ROUTING_ASK: ${{ inputs.routing_ask && 'true' || 'false' }}
+          REQUESTED_API_SOURCE: ${{ inputs.api_source }}
         run: |
           set -euo pipefail
           [[ "$ROUTING_SITE_SOURCE" =~ ^[0-9a-f]{40}$ ]]
-          if [[ "$ROUTING_ASK" == true ]]; then
+          if [[ "$ROUTING_ASK" == true && "$ROUTING_STORE" == UpstashOASIS ]]; then
+            [[ "$ROUTING_SCENARIO" == core-stores && "$ROUTING_COPY" == false ]]
+            [[ "$REQUESTED_API_SOURCE" =~ ^[0-9a-f]{40}$ && "$API_SOURCE" == "$REQUESTED_API_SOURCE" ]]
+          elif [[ "$ROUTING_ASK" == true ]]; then
             [[ "$ROUTING_SCENARIO" == postgres-search-federation && "$ROUTING_COPY" == false ]]
           fi
           if [[ "$ROUTING_STORE" != none ]]; then
