@@ -14,6 +14,8 @@ The roster has **17/226** providers with original qualification and receipts for
 
 The [public WEB6 sandbox](https://web6.oasisomniverse.one/web6-sandbox.html) serves the verified wait-control fix from [Web6Site 98325a3](https://github.com/NextGenSoftwareUK/Web6Site/commit/98325a302adf9878ab6c9ae2f1ee548e0dcc5d3e). Edge verified immediate progress, duplicate suppression, preserved control eligibility and a visible Retry after an error in both WEB6 and the staged OPORTAL copy. These UI checks did not change provider qualification. Sandy (GPT)
 
+The [Connext Ask attempt](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49362481661) reached the receipt verifier, which rejected the browser’s `public-ask` failure stage before it wrote the provider receipt. The downloaded artifact contains no browser receipt. [The focused workflow fix](https://github.com/NextGenSoftwareUK/OASIS/commit/839533cde2a14c6235412d42d54b4ce95e9a4fdc) preserves that diagnostic while retaining a failing job outcome. A compliant run still needs to prove the exact native result from real WEB6 Ask. Sandy (GPT)
+
 ## Accepted browser evidence
 
 [Owned original-owner handoff CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49259532379/job/151549714816) opened the same private routed record in typed CQL, SQL and real WEB6 Ask. Each returned three exact physical copies across MongoDB, Neo4j and SQLite. The independent visitor saw zero private rows and was denied the owner controls. The same receipt verified replica delivery, failover and balanced reads on all three stores. Sandy (GPT)
