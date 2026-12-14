@@ -854,7 +854,25 @@ async function run(tls) {
               sqlServerRouting = await verifyVisibleRouting(owner, visitor, {
                 privateRecord: true, copies: [{ id, name: title }]
               });
-              await owner.page.locator('#fo-ask-copy').click();
+              const { page } = owner;
+              const handoffCompile = page.waitForResponse(response => response.url() === origin + '/api/data/query-cql/sql'
+                && response.request().method() === 'POST' && response.request().postDataJSON()?.execute === false);
+              await page.locator('#fo-query-copy').click();
+              const handoffReply = await handoffCompile;
+              assert.equal(handoffReply.status(), 200);
+              await page.waitForFunction(recordId => document.querySelector('#cql-text').value.includes(recordId)
+                && document.activeElement?.id === 'cql-text', id);
+              const handoffSql = await page.locator('#cql-text').inputValue();
+              assert.equal(handoffReply.request().postDataJSON().query, handoffSql);
+              const handoffPlan = (await handoffReply.json()).result;
+              assert.equal(handoffPlan.path, 'data/query-cql/federation');
+              assert.deepEqual([...handoffPlan.body.providers].sort(), [...providers].sort());
+              const handoffCopies = (await queryRows(page, '/api/data/query-cql/federation', '#cql-run-text'))
+                .map(item => item.selected);
+              assert.deepEqual(handoffCopies.map(copy => copy.provider).sort(), [...providers].sort());
+              for (const copy of handoffCopies) exactCopy(copy.row);
+              await page.getByRole('tab', { name: 'Failover & Replication' }).click();
+              await page.locator('#fo-ask-copy').click();
               await owner.page.waitForFunction(recordId => document.querySelector('#ask-scope-mode').value === 'guid'
                 && document.querySelector('#ask-question').value.includes(recordId)
                 && document.activeElement?.id === 'ask-question', id);
@@ -863,9 +881,12 @@ async function run(tls) {
               for (const copy of copies) exactCopy(copy.row);
               await visitor.page.locator('[data-tab="cql"]').click();
               await visitor.page.locator('#cql-text-editor').evaluate(editor => { editor.open = true; });
-              await visitor.page.locator('#cql-text').fill(statement);
-              assert.deepEqual(await queryRows(visitor.page, '/api/data/query-cql/federation', '#cql-run-text'), []);
+              for (const query of [handoffSql, statement]) {
+                await visitor.page.locator('#cql-text').fill(query);
+                assert.deepEqual(await queryRows(visitor.page, '/api/data/query-cql/federation', '#cql-run-text'), []);
+              }
               fourStoreAsk = { providers, exactCopies: 4, foreignRows: 0, warmPromptTokens,
+                handoffSqlCopies: handoffCopies.length,
                 handoff: { before: previousAskMode, after: handoffMode },
                 web6Digest: process.env.OASIS_SANDBOX_ASK_WEB6_DIGEST };
             }
