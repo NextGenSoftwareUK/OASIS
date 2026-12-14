@@ -3,8 +3,13 @@ using System.Net.Http.Headers;
 using System.Security.Claims;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Logging;
 using Microsoft.IdentityModel.Tokens;
 using NextGenSoftware.OASIS.API.Core;
+using NextGenSoftware.OASIS.API.Core.Enums;
+using NextGenSoftware.OASIS.API.Core.Interfaces;
+using NextGenSoftware.OASIS.API.DNA;
+using NextGenSoftware.OASIS.Common;
 using NextGenSoftware.OASIS.API.Core.Helpers;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Middleware
@@ -14,7 +19,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Middleware
         public const string ValidatedPrincipalKey = "OASIS.ValidatedPrincipal";
         public const string AuthenticationErrorItemKey = "OASIS.AuthenticationError";
         private readonly RequestDelegate _next;
-        public JwtMiddleware(RequestDelegate next) { _next = next; }
+        private readonly ILogger<JwtMiddleware> _logger;
+        public JwtMiddleware(RequestDelegate next, ILogger<JwtMiddleware> logger) { _next = next; _logger = logger; }
 
         public async Task Invoke(HttpContext context)
         {
@@ -26,7 +32,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Middleware
                 {
                     if (!protocol.StartsWith("oasis-jwt.", StringComparison.Ordinal)) continue;
                     if (credential != null || headers.Count != 0)
-                    { await Reject(context, 401, "INVALID_AUTHORIZATION_HEADER", "A single WebSocket bearer credential is required."); return; }
+                    { LogRefused(context, "INVALID_AUTHORIZATION_HEADER", "A single WebSocket bearer credential is required.", null); await Reject(context, 401, "INVALID_AUTHORIZATION_HEADER", "A single WebSocket bearer credential is required."); return; }
                     credential = protocol.Substring("oasis-jwt.".Length);
                 }
                 if (credential != null)
@@ -35,7 +41,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Middleware
             if (headers.Count == 0) { await _next(context); return; }
             if (headers.Count != 1 || !AuthenticationHeaderValue.TryParse(headers[0], out var header) ||
                 !string.Equals(header.Scheme, "Bearer", StringComparison.OrdinalIgnoreCase) || string.IsNullOrWhiteSpace(header.Parameter))
-            { await Reject(context, 401, "INVALID_AUTHORIZATION_HEADER", "A single Bearer authorization value is required."); return; }
+            { LogRefused(context, "INVALID_AUTHORIZATION_HEADER", "A single Bearer authorization value is required.", null); await Reject(context, 401, "INVALID_AUTHORIZATION_HEADER", "A single Bearer authorization value is required."); return; }
             context.User = new ClaimsPrincipal(new ClaimsIdentity());
             context.Items.Remove(ValidatedPrincipalKey);
             context.Items.Remove(AuthenticationErrorItemKey);
@@ -55,31 +61,71 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Middleware
                 // Authentication policy belongs to the endpoint/filter. Continuing without an authenticated
                 // principal lets the HyperDrive exchange validate its signed offline-session grant while
                 // authorized bearer-only endpoints are still rejected by their authorization filter.
-                context.Items[AuthenticationErrorItemKey] = ex.Message;
+                // The exception text can quote the token, so only its type is recorded or logged.
+                const string invalid = "The bearer token failed validation.";
+                context.Items[AuthenticationErrorItemKey] = invalid;
+                LogRefused(context, "TOKEN_INVALID", invalid + " (" + ex.GetType().Name + ")", null);
                 await _next(context);
                 return;
             }
             var id = Guid.Parse(principal.FindFirst("sub").Value);
-            if (!AvatarSessionIdentity.TryReadBinding(principal, out var sessionId, out var authority))
-            {
-                context.Items[AuthenticationErrorItemKey] = "The access token has no valid session binding.";
-                await _next(context);
-                return;
-            }
+            // The configured HyperDrive mode selects the token protocol. V2 issues and requires session-bound
+            // tokens; Legacy (V1) issues unbound tokens that identify the avatar by `sub`. This is a mode
+            // switch, never a try-one-then-the-other.
+            var sessionBound = OASISBootLoader.OASISBootLoader.OASISDNA?.OASIS?.HyperDriveMode == HyperDriveModes.V2;
+            OASISResult<IAvatar> avatar;
             RequestTimingMiddleware.Mark(context, RequestTimingMiddleware.Phase.AvatarLookup);
-            var avatar = await Program.AvatarManager.LoadAvatarForAccessSessionAsync(id, sessionId, authority);
-            if (avatar.IsError)
+            if (sessionBound)
             {
-                if (avatar.ErrorCode == "ACCESS_SESSION_AUTHORITY_UNAVAILABLE" || avatar.ErrorCode == "ACCESS_SESSION_MODE_UNSUPPORTED")
-                    await Reject(context, 503, avatar.ErrorCode, avatar.Message);
-                else
+                if (!AvatarSessionIdentity.TryReadBinding(principal, out var sessionId, out var authority))
                 {
-                    // Bearer-only filters refuse the unauthenticated request. Signed offline-grant
-                    // exchange retains its separately specified endpoint authentication policy.
-                    context.Items[AuthenticationErrorItemKey] = avatar.Message;
+                    const string unbound = "The access token has no valid session binding.";
+                    context.Items[AuthenticationErrorItemKey] = unbound;
+                    LogRefused(context, "TOKEN_NOT_SESSION_BOUND", unbound, id);
                     await _next(context);
+                    return;
                 }
-                return;
+                avatar = await Program.AvatarManager.LoadAvatarForAccessSessionAsync(id, sessionId, authority);
+                if (avatar.IsError)
+                {
+                    if (avatar.ErrorCode == "ACCESS_SESSION_AUTHORITY_UNAVAILABLE" || avatar.ErrorCode == "ACCESS_SESSION_MODE_UNSUPPORTED")
+                    {
+                        LogRefused(context, avatar.ErrorCode, avatar.Message, id);
+                        await Reject(context, 503, avatar.ErrorCode, avatar.Message);
+                    }
+                    else
+                    {
+                        // Bearer-only filters refuse the unauthenticated request. Signed offline-grant
+                        // exchange retains its separately specified endpoint authentication policy.
+                        context.Items[AuthenticationErrorItemKey] = avatar.Message;
+                        LogRefused(context, avatar.ErrorCode ?? "ACCESS_SESSION_REFUSED", avatar.Message, id);
+                        await _next(context);
+                    }
+                    return;
+                }
+            }
+            else
+            {
+                avatar = await Program.AvatarManager.LoadAvatarAsync(id);
+                if (avatar.IsError)
+                {
+                    const string unavailable = "The avatar record could not be read.";
+                    LogRefused(context, "AVATAR_LOOKUP_UNAVAILABLE", unavailable, id);
+                    await Reject(context, 503, "AVATAR_LOOKUP_UNAVAILABLE", unavailable);
+                    return;
+                }
+                var loaded = avatar.Result;
+                if (loaded == null || loaded.Id != id || !loaded.IsActive || loaded.DeletedDate != DateTime.MinValue)
+                {
+                    const string inactive = "The avatar is missing, inactive or deleted.";
+                    context.Items[AuthenticationErrorItemKey] = inactive;
+                    LogRefused(context, "AVATAR_NOT_ACTIVE", inactive, id);
+                    await _next(context);
+                    return;
+                }
+                // Same request identity as the session-bound path: no credentials, no issued token.
+                avatar.Result = Program.AvatarManager.HideAuthDetails(loaded, true, true, true, true);
+                avatar.Result.JwtToken = null;
             }
             context.User = principal;
             context.Items[ValidatedPrincipalKey] = principal;
@@ -89,11 +135,17 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Middleware
             // The avatar's saved HyperDrive settings override the DNA defaults for its own requests only.
             var routing = NextGenSoftware.OASIS.API.Core.Configuration.AvatarHyperDriveSettings.FromAvatar(avatar.Result);
             if (routing.IsError)
-            { await Reject(context, 409, routing.ErrorCode, routing.Message); return; }
+            { LogRefused(context, routing.ErrorCode, routing.Message, id); await Reject(context, 409, routing.ErrorCode, routing.Message); return; }
             OASISRequestContext.AvatarRoutingOverrides = routing.Result;
             RequestTimingMiddleware.Mark(context, RequestTimingMiddleware.Phase.Endpoint);
             await _next(context);
         }
+
+        // One line per refusal: a stable reason code, the message, the path and the avatar id when known.
+        // Never the token, the Authorization header or claim values.
+        private void LogRefused(HttpContext context, string reason, string message, Guid? avatarId) =>
+            _logger.LogInformation("Bearer refused: reason={Reason} message={Message} path={Path} avatar={AvatarId}",
+                reason, message, context.Request.Path.Value, avatarId?.ToString() ?? "unknown");
 
         private static Task Reject(HttpContext context, int status, string code, string message)
         {
