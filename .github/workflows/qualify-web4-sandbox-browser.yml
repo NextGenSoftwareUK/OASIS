@@ -104,6 +104,7 @@ jobs:
           ROUTING_STORE: ${{ inputs.routing_store }}
           ROUTING_SITE_SOURCE: ${{ inputs.routing_site_source }}
           REQUESTED_API_SOURCE: ${{ inputs.api_source }}
+          ROUTING_ASK: ${{ inputs.routing_ask && 'true' || 'false' }}
           DIRECT: ${{ matrix.candidate }}
           ROUTING_BATCH: ${{ inputs.routing_batch }}
           NATIVE_SQL: ${{ inputs.native_sql && 'true' || 'false' }}
@@ -111,8 +112,9 @@ jobs:
         run: |
           [[ "$API_SOURCE" =~ ^[0-9a-f]{40}$ ]]
           if [[ "$ROUTING_STORE" == PostgreSQLOASIS ]]; then
-            [[ "$DIRECT" == core-stores && "$ROUTING_SITE_SOURCE" == 9af2602593254ae589671c44f781540296387e1b &&
-               "$REQUESTED_API_SOURCE" == b7740fe00d4b1800363c2a2ef5a82a8165b46a67 && "$API_SOURCE" == "$REQUESTED_API_SOURCE" ]] || exit 1
+            [[ "$DIRECT" == core-stores && "$ROUTING_ASK" == true && "$NATIVE_SQL" == false && "$ROUTING_COPY" == false &&
+               "$ROUTING_SITE_SOURCE" == 9af2602593254ae589671c44f781540296387e1b &&
+               "$REQUESTED_API_SOURCE" == 4ebe56b62e6c29c6f4363bc0616905614831ce78 && "$API_SOURCE" == "$REQUESTED_API_SOURCE" ]] || exit 1
           fi
           if [[ "$ROUTING_BATCH" != none && "$ROUTING_COPY" != true ]]; then
             [[ "$NATIVE_SQL" == true && ( "$ROUTING_BATCH" == time-series || "$ROUTING_BATCH" == vector ||
@@ -169,7 +171,8 @@ jobs:
           set -euo pipefail
           [[ "$ROUTING_SITE_SOURCE" =~ ^[0-9a-f]{40}$ ]]
           if [[ "$ROUTING_ASK" == true ]]; then
-            [[ "$ROUTING_SCENARIO" == postgres-search-federation && "$ROUTING_COPY" == false ]]
+            [[ ( "$ROUTING_SCENARIO" == postgres-search-federation ||
+                 ( "$ROUTING_SCENARIO" == core-stores && "$ROUTING_STORE" == PostgreSQLOASIS ) ) && "$ROUTING_COPY" == false ]]
           fi
           if [[ "$ROUTING_STORE" != none ]]; then
             [[ "$ROUTING_SCENARIO" == core-stores && "$ROUTING_COPY" == false ]]
