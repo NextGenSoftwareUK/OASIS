@@ -7615,6 +7615,14 @@ def main():
                 for provider in ('KeyDBOASIS', 'DragonflyOASIS', 'GarnetOASIS', 'RedisOASIS', 'ValKeyOASIS') if provider in public_providers
             }
             fixture_env=configuration(root,mongo_uri,marker,o.profile)
+            ask_browser = os.environ.get("OASIS_SANDBOX_BROWSER_ASK") == "true"
+            if ask_browser:
+                if not sandbox_site or os.environ.get("OASIS_SANDBOX_BROWSER_BALANCING") != "true":
+                    raise RuntimeError("Owned Ask requires a pinned browser candidate")
+                from owned_sandbox_ask import start_model
+                model_address = start_model(docker, marker, network, created)
+                fixture_env["OASIS_WEB6_BASE_URL"] = "http://127.0.0.1:8081"
+                fixture_env["SUBSCRIPTION_SERVICE_KEY_WEB6"] = secrets.token_hex(32)
             if sandbox_site:
                 routed_store = os.environ.get('OASIS_SANDBOX_BROWSER_ROUTING_STORE') or 'none'
                 routing_storage = None
@@ -7930,8 +7938,14 @@ const limits = () => ({
             browser_env = dict(os.environ, OASIS_STARTUP_API_URL=bridge.url,
                                OASIS_SANDBOX_BROWSER_PUBLIC_PROFILES=json.dumps(browser_profiles))
             browser_env.pop('OASIS_SANDBOX_URBIT_BROWSER_SOURCE', None)
+            if ask_browser:
+                from owned_sandbox_ask import start_web6
+                start_web6(docker, processes, marker, api, mongo_uri, fixture_env, created)
+                model_bridge = processes.enter_context(OwnedApiBridge(model_address, port=11434))
+                browser_env['OASIS_SANDBOX_OLLAMA_WARM_URL'] = model_bridge.url
             if urbit_source is None:
-                browser = run_owned_browser(browser_command, browser_env, timeout=150 + 70 * len(public_providers))
+                browser = run_owned_browser(browser_command, browser_env,
+                                            timeout=150 + 70 * len(public_providers) + (300 if ask_browser else 0))
             else:
                 owned_network = urbit_source['network']
                 info = json.loads(docker('network', 'inspect', owned_network).stdout)[0]
@@ -7991,7 +8005,13 @@ const limits = () => ({
             core_storage = proof.pop('coreStorage', None)
             native_guid_federation = proof.pop('nativeGuidFederation', None)
             if os.environ.get('OASIS_SANDBOX_BROWSER_NATIVE_GUID_FEDERATION') == 'true':
-                assert native_guid_federation == {'providers': sorted(public_providers), 'typedCqlCopies': 2, 'sqlCopies': 2}
+                expected_native = {'providers': sorted(public_providers), 'typedCqlCopies': 2, 'sqlCopies': 2}
+                if ask_browser:
+                    warm_tokens = native_guid_federation['warmPromptTokens']
+                    assert type(warm_tokens) is int and warm_tokens > 0
+                    expected_native.update(askCopies=2, web6Digest=os.environ['OASIS_SANDBOX_ASK_WEB6_DIGEST'],
+                                           warmPromptTokens=warm_tokens)
+                assert native_guid_federation == expected_native
             else:
                 assert native_guid_federation is None
             sqlite_readiness_retries = proof.pop('sqliteReadinessRetries')
