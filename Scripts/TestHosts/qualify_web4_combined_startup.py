@@ -2066,7 +2066,7 @@ def seed_owned_appwrite(docker, network, marker, created):
     return {'ids': [str(record_id) for record_id in ids], 'key': reader}
 
 
-def seed_owned_supabase(docker, network, marker, created, directory):
+def seed_owned_supabase(docker, network, marker, created, directory, *, storage_schema=None):
     import base64
     import hashlib
     import hmac
@@ -2131,6 +2131,13 @@ def seed_owned_supabase(docker, network, marker, created, directory):
                           'isPublic': True, 'isDeleted': False}, separators=(',', ':'))
         reader_subject = subject if key != unrelated else owner
         ddl.append(f"INSERT INTO public.oasis_holons VALUES ('{key}', NULL, 0, false, '{doc}', '{reader_subject}');")
+    if storage_schema is not None:
+        ddl = ddl[:4] + [
+            'CREATE ROLE service_role NOLOGIN BYPASSRLS;',
+            'GRANT service_role TO fixture_login;',
+        ]
+        for part in ('storage', 'replication', 'outbound'):
+            ddl.append((storage_schema / f'supabase-{part}-schema.sql').read_text(encoding='utf-8'))
     seeded = subprocess.run(['docker', 'exec', '-i', database, 'psql', '-X', '-v', 'ON_ERROR_STOP=1',
                              '-U', 'postgres', '-d', 'oasis'], input='\n'.join(ddl),
                             text=True, capture_output=True, timeout=35)
@@ -2146,7 +2153,9 @@ def seed_owned_supabase(docker, network, marker, created, directory):
         sig = hmac.new(jwt_secret.encode('ascii'), body.encode('ascii'), hashlib.sha256).digest()
         return body + '.' + encode(sig)
 
-    anon, reader = jwt('anon'), jwt('authenticated')
+    anon = jwt('anon')
+    reader = jwt('service_role' if storage_schema is not None else 'authenticated')
+    print('::add-mask::' + reader, flush=True)
     rest = marker + '_supabase_rest'
     docker('create', '--name', rest, *labels, '--network-alias', 'supabase-rest',
            '--memory', '512m', '--cpus', '1', '--mount', f'type=bind,src={binary},dst=/engine,readonly',
@@ -2160,12 +2169,15 @@ def seed_owned_supabase(docker, network, marker, created, directory):
     host = 'supabase-owned'
     tls, ca = owned_fixture_tls(work, host)
     config = tls / 'owned.conf'
+    location = (
+        '  location /rest/v1/ {\n    proxy_pass http://supabase-rest:3000/;\n  }\n'
+        if storage_schema is not None else
+        '  location = /rest/v1/oasis_holons {\n    proxy_pass http://supabase-rest:3000/oasis_holons;\n  }\n'
+    )
     config.write_text(
         'server {\n  listen 8443 ssl;\n  server_name supabase-owned;\n'
         '  ssl_certificate /owned/server.pem;\n  ssl_certificate_key /owned/server.key;\n'
-        '  location = /rest/v1/oasis_holons {\n'
-        '    proxy_pass http://supabase-rest:3000/oasis_holons;\n'
-        '  }\n}\n'
+        + location + '}\n'
     )
     gateway = marker + '_supabase_https'
     nginx = 'docker.io/library/nginx@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10'
@@ -2202,6 +2214,17 @@ def seed_owned_supabase(docker, network, marker, created, directory):
         if time.monotonic() >= max_ready:
             raise RuntimeError(f'The owned Supabase data plane did not become ready (HTTP {status}).')
         time.sleep(1)
+    if storage_schema is not None:
+        if rows != [] or request(ids, token=anon)[0] not in (401, 403):
+            raise RuntimeError('The isolated writable Supabase role must see the empty store and reject anonymous reads.')
+        def read_native(identifier):
+            query = f"SELECT data_json FROM public.oasis_holons WHERE id = '{identifier}' AND NOT is_deleted"
+            result = docker('exec', database, 'psql', '-X', '-v', 'ON_ERROR_STOP=1',
+                            '-U', 'postgres', '-d', 'oasis', '-At', '-c', query, timeout=12)
+            return result.stdout.strip()
+
+        return {'ca': ca, 'storage': {'ConnectionString': f'https://{host}:8443', 'ApiKey': reader},
+                'read': request, 'read_native': read_native, 'anonymous': anon}
     if sorted(row['id'] for row in rows) != sorted(ids):
         raise RuntimeError('The real PostgREST row policy did not restrict the native data plane to three exact records.')
     denied_write, _ = request(ids, method='PATCH')
@@ -2210,6 +2233,24 @@ def seed_owned_supabase(docker, network, marker, created, directory):
     if denied_write not in (401, 403) or denied_anon not in (401, 403) or denied_bad_signature != 401:
         raise RuntimeError('The real PostgREST endpoint did not deny mutation, anonymous or invalid credentials.')
     return {'ids': ids, 'gateway': anon, 'reader': reader, 'ca': ca}
+
+
+def verify_owned_supabase_row(seed, record, owner, *, is_public=False):
+    if set(record) != {'id', 'name'} or str(UUID(record['id'])) != record['id']:
+        raise RuntimeError('Supabase requires the exact browser save receipt.')
+    identifier = record['id']
+    status, rows = seed['read']([identifier])
+    anonymous, _ = seed['read']([identifier], token=seed['anonymous'])
+    if status != 200 or anonymous not in (401, 403) or not isinstance(rows, list) or len(rows) != 1:
+        raise RuntimeError('Native Supabase readback failed or did not enforce anonymous isolation.')
+    physical = seed['read_native'](identifier)
+    if rows[0]['id'] != identifier or not physical or rows[0]['data_json'] != physical:
+        raise RuntimeError('The exact PostgREST row did not match the native PostgreSQL storage.')
+    document = json.loads(physical)
+    if (document.get('id'), document.get('name'), document.get('createdByAvatarId'), document.get('isPublic')) != (
+            identifier, record['name'], owner, is_public):
+        raise RuntimeError('The native Supabase record did not preserve the exact browser owner and visibility.')
+    return {'source': 'SupabaseOASIS', 'exactPostgreSqlRow': True, 'unauthenticatedNativeReadDenied': True}
 
 
 def seed_owned_basechain(docker, network, marker, created, directory):
@@ -2686,6 +2727,374 @@ def seed_owned_postgres_variant(sql, reader, password, provider):
     if verified.returncode or verified.stdout.strip() != '5':
         raise RuntimeError(f'The {provider} owner could not independently verify unchanged native records.')
     return {'ids': ids[:3], 'password': password}
+
+
+def seed_owned_raven_gateway(docker, network, marker, created, directory):
+    work = Path(directory) / 'raven-gateway'
+    work.mkdir(mode=0o700)
+    host = 'raven-owned-gateway'
+    tls, ca = owned_fixture_tls(work, host)
+    client_pem, client_key, client_pfx = (work / name for name in ('client.pem', 'client.key', 'client.pfx'))
+    client_csr = work / 'client.csr'
+    client_extensions = work / 'client.cnf'
+    client_extensions.write_text('basicConstraints=critical,CA:FALSE\n'
+                                 'keyUsage=critical,digitalSignature\nextendedKeyUsage=clientAuth\n')
+    for command in (
+        ['req', '-new', '-newkey', 'rsa:3072', '-nodes', '-subj', '/CN=Sandy-owned-test-client',
+         '-keyout', client_key, '-out', client_csr],
+        ['x509', '-req', '-in', client_csr, '-CA', ca, '-CAkey', work / 'ca.key',
+         '-CAcreateserial', '-days', '1', '-sha256', '-extfile', client_extensions, '-out', client_pem],
+        ['pkcs12', '-export', '-in', client_pem, '-inkey', client_key, '-certfile', ca,
+         '-passout', 'pass:', '-out', client_pfx],
+    ):
+        subprocess.run(['openssl', *map(str, command)], check=True, capture_output=True, timeout=35)
+
+    raven = 'docker.io/ravendb/ravendb@sha256:92bd726e9d0031f48c8203c9be660c9f9b361ff11b6b352a17ca4a861e366471'
+    nginx = 'docker.io/library/nginx@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10'
+    for image in (raven, nginx):
+        docker('pull', image, timeout=180)
+    labels = ['--label', 'oasis.startup.owner=' + marker, '--label', 'owner=sandy-gpt']
+    engine = marker + '_raven_gateway_engine'
+    volume = marker + '_raven_gateway_data'
+    docker('volume', 'create', *labels, volume)
+    created.append(('volume', volume))
+    docker('create', '--name', engine, *labels, '--network', network, '--network-alias', host,
+           '--mount', f'type=volume,src={volume},dst=/var/lib/ravendb/data',
+           '--env', 'RAVEN_Setup_Mode=None', '--env', 'RAVEN_Security_UnsecuredAccessAllowed=Local',
+           '--env', 'RAVEN_License_Eula_Accepted=true', '--env', 'RAVEN_ServerUrl=http://127.0.0.1:18003',
+           '--env', 'RAVEN_ServerUrl_Tcp=tcp://127.0.0.1:18888', raven)
+    created.append(('container', engine))
+    docker('start', engine)
+
+    config = work / 'nginx.conf'
+    config.write_text('events {}\nhttp { server { listen 8443 ssl; server_name ' + host + ';\n'
+                      'ssl_certificate /fixture/tls/server.pem; ssl_certificate_key /fixture/tls/server.key;\n'
+                      'ssl_client_certificate /fixture/ca.pem; ssl_verify_client on;\n'
+                      'location / { proxy_pass http://127.0.0.1:18003; } } }\n')
+    proxy = marker + '_raven_mtls'
+    docker('create', '--name', proxy, *labels, '--network', 'container:' + engine,
+           '--mount', f'type=bind,src={config},dst=/etc/nginx/nginx.conf,readonly',
+           '--mount', f'type=bind,src={tls},dst=/fixture/tls,readonly',
+           '--mount', f'type=bind,src={ca},dst=/fixture/ca.pem,readonly', nginx)
+    created.append(('container', proxy))
+    docker('start', proxy)
+    state = json.loads(docker('inspect', engine).stdout)[0]
+    address = ipaddress.IPv4Address(state['NetworkSettings']['Networks'][network]['IPAddress'])
+    if not address.is_private or state['Config']['Labels']['oasis.startup.owner'] != marker:
+        raise RuntimeError('The RavenDB client gateway requires the exact owned private network.')
+    endpoint = 'https://' + host + ':8443'
+    database = 'oasis-sandy-' + uuid4().hex
+
+    def request(resource, *, data=None, authorized=True):
+        args = ['curl', '--silent', '--show-error', '--noproxy', '*', '--max-time', '5',
+                '--cacert', str(ca), '--resolve', f'{host}:8443:{address}', '--write-out', '\n%{http_code}']
+        if authorized:
+            args += ['--cert', str(client_pem), '--key', str(client_key)]
+        if data is not None:
+            args += ['--request', 'PUT', '--header', 'Content-Type: application/json', '--data', json.dumps(data)]
+        result = subprocess.run([*args, endpoint + resource], capture_output=True, text=True, timeout=8)
+        if result.returncode:
+            return 0, None
+        body, _, status = result.stdout.rpartition('\n')
+        return int(status), body
+
+    for _ in range(90):
+        if request('/databases')[0] == 200:
+            break
+        time.sleep(1)
+    else:
+        raise RuntimeError('The native RavenDB engine did not acknowledge the authenticated gateway.')
+    if request('/databases', authorized=False)[0] not in (0, 400, 401, 403):
+        raise RuntimeError('The owned RavenDB gateway accepted an unauthenticated client.')
+    status, _ = request(f'/admin/databases?name={database}&replicationFactor=1&raft-request-id={uuid4()}',
+                        data={'DatabaseName': database, 'Settings': {}})
+    if status not in (200, 201):
+        raise RuntimeError('The owned RavenDB database was not created by the first-party engine.')
+    return {'storage': {'ConnectionString': endpoint, 'DatabaseName': database, 'UseConfiguredGateway': True,
+                        'ClientCertificatePath': '/run/oasis-raven-client.pfx'},
+            'ca': ca, 'pfx': client_pfx, 'request': request, 'database': database}
+
+
+def verify_owned_raven_row(seed, record, owner, *, is_public=False):
+    if set(record) != {'id', 'name'} or str(UUID(record['id'])) != record['id']:
+        raise RuntimeError('RavenDB requires the exact browser save receipt.')
+    path = '/databases/' + seed['database'] + '/docs?id=OasisHolons%2F' + record['id']
+    status, raw = seed['request'](path)
+    if status != 200 or seed['request'](path, authorized=False)[0] not in (0, 400, 401, 403):
+        raise RuntimeError('The native RavenDB document did not enforce the owned gateway certificate.')
+    records = json.loads(raw)['Results']
+    if len(records) != 1:
+        raise RuntimeError('The native RavenDB document did not resolve exactly one browser record.')
+    document = json.loads(records[0]['DataJson'])
+    if (document.get('id'), document.get('name'), document.get('createdByAvatarId'), document.get('isPublic')) != (
+            record['id'], record['name'], owner, is_public):
+        raise RuntimeError('The native RavenDB engine did not retain the exact reviewed browser record and visibility.')
+    return {'source': 'RavenDBOASIS', 'exactNativeRow': True, 'unauthenticatedNativeReadDenied': True}
+
+
+def seed_owned_azure_cosmos(docker, network, marker, created, directory, source):
+    work = Path(directory) / 'azure-cosmos'
+    work.mkdir(mode=0o700)
+    bootstrap = (source / 'Scripts/CI/chains/cosmosdb.sh').read_text()
+    public_key = re.search(r'OASIS_COSMOSDB_KEY=([A-Za-z0-9+/=]{80,100})', bootstrap)
+    if public_key is None:
+        raise RuntimeError('The reviewed Cosmos DB emulator fixture credential is missing.')
+
+    image = ('mcr.microsoft.com/cosmosdb/linux/azure-cosmos-emulator'
+             '@sha256:9a4f69121f20c1d6502db84625c71ebb441ab61b01880a7b2d3d8031c6dac429')
+    nginx = 'docker.io/library/nginx@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10'
+    for dependency in (image, nginx):
+        docker('pull', dependency, timeout=240)
+    labels = ['--label', 'oasis.startup.owner=' + marker, '--label', 'owner=sandy-gpt']
+    engine = marker + '_cosmos'
+    docker('create', '--name', engine, *labels, '--network', network, '--network-alias', 'cosmos-engine',
+           '--memory', '3g', '--cpus', '2',
+           '--env', 'AZURE_COSMOS_EMULATOR_PARTITION_COUNT=6',
+           '--env', 'AZURE_COSMOS_EMULATOR_ENABLE_DATA_PERSISTENCE=false',
+           '--env', 'AZURE_COSMOS_EMULATOR_IP_ADDRESS_OVERRIDE=127.0.0.1', image)
+    created.append(('container', engine))
+    docker('start', engine)
+    state = json.loads(docker('inspect', engine).stdout)[0]
+    address = ipaddress.IPv4Address(state['NetworkSettings']['Networks'][network]['IPAddress'])
+    if not address.is_private or state['Config']['Labels']['oasis.startup.owner'] != marker:
+        raise RuntimeError('Cosmos DB emulator certificate bootstrap requires the exact owned engine.')
+    emulator_cert = work / 'emulator.pem'
+    for _ in range(160):
+        imported = subprocess.run(['curl', '--fail', '--silent', '--noproxy', '*', '--insecure', '--max-time', '4',
+                                   'https://' + str(address) + ':8081/_explorer/emulator.pem'],
+                                  capture_output=True, timeout=6)
+        if imported.returncode == 0 and imported.stdout.startswith(b'-----BEGIN CERTIFICATE-----'):
+            emulator_cert.write_bytes(imported.stdout)
+            break
+        time.sleep(2)
+    else:
+        raise RuntimeError('The first-party Azure Cosmos emulator did not publish its owned certificate.')
+    verified = subprocess.run(['openssl', 'x509', '-in', str(emulator_cert), '-noout', '-checkhost', 'localhost'],
+                              capture_output=True, text=True, timeout=10)
+    if verified.returncode or 'does match' not in verified.stdout:
+        raise RuntimeError('The Azure Cosmos emulator certificate did not verify its expected name.')
+
+    host = 'cosmos-owned'
+    tls, ca = owned_fixture_tls(work, host)
+    config = work / 'nginx.conf'
+    config.write_text('events {}\nhttp { server { listen 8443 ssl; server_name ' + host + ';\n'
+                      'ssl_certificate /fixture/tls/server.pem; ssl_certificate_key /fixture/tls/server.key;\n'
+                      'location / { proxy_pass https://cosmos-engine:8081; proxy_set_header Host $http_host;\n'
+                      'proxy_ssl_server_name on; proxy_ssl_name localhost; proxy_ssl_verify on;\n'
+                      'proxy_ssl_trusted_certificate /fixture/emulator.pem; } } }\n')
+    proxy = marker + '_cosmos_tls'
+    docker('create', '--name', proxy, *labels, '--network', network, '--network-alias', host,
+           '--mount', f'type=bind,src={config},dst=/etc/nginx/nginx.conf,readonly',
+           '--mount', f'type=bind,src={tls},dst=/fixture/tls,readonly',
+           '--mount', f'type=bind,src={emulator_cert},dst=/fixture/emulator.pem,readonly', nginx)
+    created.append(('container', proxy))
+    docker('start', proxy)
+    state = json.loads(docker('inspect', proxy).stdout)[0]
+    proxy_ip = ipaddress.IPv4Address(state['NetworkSettings']['Networks'][network]['IPAddress'])
+    endpoint = 'https://' + host + ':8443'
+    ready = subprocess.run(['curl', '--fail', '--silent', '--noproxy', '*', '--cacert', str(ca), '--max-time', '15',
+                            '--resolve', f'{host}:8443:{proxy_ip}', endpoint + '/_explorer/emulator.pem'],
+                           capture_output=True, timeout=20)
+    if ready.returncode or ready.stdout != emulator_cert.read_bytes():
+        raise RuntimeError('The owned Cosmos DB gateway did not preserve the verified native TLS endpoint.')
+    return {'storage': {'ServiceEndpoint': endpoint, 'AuthKey': public_key.group(1),
+                        'DBName': 'oasis-sandy-track9-' + uuid4().hex,
+                        'CollectionNames': 'avatarItems,avatarDetailItems,holonItems'},
+            'ca': ca, 'proxy_ip': proxy_ip}
+
+
+def verify_owned_cosmos_row(seed, record, owner, *, is_public=False):
+    import base64
+    import hmac
+    from email.utils import formatdate
+    from urllib.parse import quote
+
+    if set(record) != {'id', 'name'} or str(UUID(record['id'])) != record['id']:
+        raise RuntimeError('Azure Cosmos DB requires the exact browser save receipt.')
+    identifier = record['id']
+    storage = seed['storage']
+    database = storage['DBName']
+    if not re.fullmatch(r'oasis-sandy-track9-[0-9a-f]{32}', database):
+        raise RuntimeError('Native Cosmos readback requires the isolated fixture database.')
+    endpoint = 'https://cosmos-owned:8443'
+    if storage['ServiceEndpoint'] != endpoint or not seed['proxy_ip'].is_private:
+        raise RuntimeError('Native Cosmos readback requires the isolated emulator gateway.')
+    resource = f'dbs/{database}/colls/holonItems/docs/{identifier}'
+    date = formatdate(usegmt=True)
+    message = f'get\ndocs\n{resource}\n{date.lower()}\n\n'.encode('ascii')
+    signature = base64.b64encode(hmac.digest(base64.b64decode(storage['AuthKey'], validate=True),
+                                             message, 'sha256')).decode('ascii')
+    authorization = quote('type=master&ver=1.0&sig=' + signature, safe='')
+    args = ['curl', '--silent', '--show-error', '--noproxy', '*', '--max-time', '8',
+            '--cacert', str(seed['ca']), '--resolve', f'cosmos-owned:8443:{seed["proxy_ip"]}',
+            '--header', 'x-ms-date: ' + date, '--header', 'x-ms-version: 2018-12-31',
+            '--header', 'x-ms-documentdb-partitionkey: ' + json.dumps([identifier]),
+            '--write-out', '\n%{http_code}']
+
+    def read(*headers):
+        reply = subprocess.run([*args, *headers, endpoint + '/' + resource], capture_output=True,
+                               text=True, timeout=12)
+        if reply.returncode:
+            raise RuntimeError(f'Native Cosmos readback transport failed (curl exit {reply.returncode}).')
+        body, _, status = reply.stdout.rpartition('\n')
+        return int(status), body
+
+    status, body = read('--header', 'Authorization: ' + authorization)
+    anonymous, _ = read()
+    if status != 200 or anonymous not in (401, 403):
+        raise RuntimeError(f'Native Cosmos readback or authentication failed (HTTP {status}, {anonymous}).')
+    row = json.loads(body)
+    if (row.get('id'), row.get('Id'), row.get('Name'), row.get('CreatedByAvatarId'), row.get('IsPublic')) != (
+            identifier, identifier, record['name'], owner, is_public):
+        raise RuntimeError('The native Cosmos DB document did not preserve the exact reviewed browser identity.')
+    return {'source': 'AzureCosmosDBOASIS', 'exactNativeRow': True, 'unauthenticatedNativeReadDenied': True}
+
+
+def seed_owned_firebase(docker, network, marker, created, directory):
+    from urllib.request import urlopen
+
+    work = Path(directory) / 'firebase'
+    work.mkdir(mode=0o700)
+    jar = work / 'database.jar'
+    url = 'https://storage.googleapis.com/firebase-preview-drop/emulator/firebase-database-emulator-v4.11.2.jar'
+    with urlopen(url, timeout=60) as response:
+        archive = response.read(100 * 1024 * 1024 + 1)
+    if sha256(archive).hexdigest() != 'b70d99344caf17c98b6f910fa8f6edf32a7c016cb1035e8915f70d38901eb97f':
+        raise RuntimeError('The first-party Realtime Database emulator failed the exact JAR check.')
+    jar.write_bytes(archive)
+    java = 'docker.io/library/eclipse-temurin:25-jdk-jammy@sha256:43d6f1775a0660b561c1c42edfdf8538a89672a040961acb3730c3ccc53c53de'
+    nginx = 'docker.io/library/nginx@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10'
+    for image in (java, nginx):
+        docker('pull', image, timeout=180)
+
+    labels = ['--label', 'oasis.startup.owner=' + marker, '--label', 'owner=sandy-gpt']
+    engine = marker + '_firebase'
+    docker('create', '--name', engine, *labels, '--network', network, '--network-alias', 'firebase-engine',
+           '--mount', f'type=bind,src={jar},dst=/fixture/database.jar,readonly', '--entrypoint', 'java', java,
+           '-Xms64m', '-Xmx256m', '-jar', '/fixture/database.jar', '--host', '0.0.0.0', '--port', '19091',
+           '--single_project_mode', 'Error')
+    created.append(('container', engine))
+    docker('start', engine)
+
+    host = 'firebase-owned'
+    tls, ca = owned_fixture_tls(work, host)
+    config = work / 'nginx.conf'
+    config.write_text('events {}\nhttp { server { listen 8443 ssl; server_name ' + host + ';\n'
+                      'ssl_certificate /fixture/tls/server.pem; ssl_certificate_key /fixture/tls/server.key;\n'
+                      'location / { proxy_pass http://firebase-engine:19091; } } }\n')
+    proxy = marker + '_firebase_tls'
+    docker('create', '--name', proxy, *labels, '--network', network, '--network-alias', host,
+           '--mount', f'type=bind,src={config},dst=/etc/nginx/nginx.conf,readonly',
+           '--mount', f'type=bind,src={tls},dst=/fixture/tls,readonly', nginx)
+    created.append(('container', proxy))
+    docker('start', proxy)
+    state = json.loads(docker('inspect', proxy).stdout)[0]
+    address = str(ipaddress.IPv4Address(state['NetworkSettings']['Networks'][network]['IPAddress']))
+    namespace = 'cosmic-cql-demo'
+    endpoint = 'https://' + host + ':8443'
+
+    def request(resource, *, authorized=True, rules=None):
+        args = ['curl', '--silent', '--show-error', '--noproxy', '*', '--max-time', '5',
+                '--cacert', str(ca), '--resolve', f'{host}:8443:{address}',
+                '--write-out', '\n%{http_code}']
+        if authorized:
+            args += ['--header', 'Authorization: Bearer owner']
+        if rules is not None:
+            args += ['--request', 'PUT', '--header', 'Content-Type: application/json', '--data', json.dumps(rules)]
+        result = subprocess.run([*args, endpoint + resource + '?ns=' + namespace],
+                                capture_output=True, text=True, timeout=8)
+        if result.returncode:
+            return None, None
+        body, _, status = result.stdout.rpartition('\n')
+        return int(status), body
+
+    for _ in range(60):
+        if request('/.json')[0] == 200:
+            break
+        time.sleep(1)
+    else:
+        raise RuntimeError('The owned Firebase Realtime Database did not become ready over verified TLS.')
+    if request('/.settings/rules.json', rules={'rules': {'.read': False, '.write': False}})[0] != 200:
+        raise RuntimeError('The native Firebase privacy rules were not installed.')
+    if request('/.json', authorized=False)[0] not in (401, 403):
+        raise RuntimeError('The native Firebase origin did not reject an anonymous read.')
+    return {'storage': {'ConnectionString': endpoint, 'DatabaseNamespace': namespace, 'BearerToken': 'owner'},
+            'ca': ca, 'request': request}
+
+
+def verify_owned_firebase_row(seed, record, owner, *, is_public=False):
+    if set(record) != {'id', 'name'} or str(UUID(record['id'])) != record['id']:
+        raise RuntimeError('Firebase requires the exact browser save receipt.')
+    resource = '/oasis_holons/' + record['id'] + '.json'
+    status, raw = seed['request'](resource)
+    if status != 200 or seed['request'](resource, authorized=False)[0] not in (401, 403):
+        raise RuntimeError('The exact private Firebase row did not enforce native authentication.')
+    document = json.loads(raw)
+    if not isinstance(document, dict) or (
+            document.get('id'), document.get('name'), document.get('createdByAvatarId'), document.get('isPublic')) != (
+                record['id'], record['name'], owner, is_public):
+        raise RuntimeError('The Firebase RTDB engine did not retain the exact browser-created row.')
+    return {'runtime': 'Realtime Database emulator 4.11.2', 'source': 'FirebaseOASIS',
+            'exactNativeRow': True, 'anonymousNativeReadDenied': True}
+
+
+def verify_owned_litestream_replica(work, record, owner, teaching_id=None):
+    import io
+    import sqlite3
+    import tarfile
+    from contextlib import closing
+    from urllib.request import urlopen
+
+    if set(record) != {'id', 'name'} or str(UUID(record['id'])) != record['id']:
+        raise RuntimeError('Litestream requires the exact browser save receipt.')
+    archive_url = ('https://github.com/benbjohnson/litestream/releases/download/v0.5.17/'
+                   'litestream-0.5.17-linux-x86_64.tar.gz')
+    with urlopen(archive_url, timeout=60) as response:
+        archive = response.read(32 * 1024 * 1024 + 1)
+    if sha256(archive).hexdigest() != 'cfb371176d164437ae869f8351cfde49bd1804ae71c61923f75c9cba9c9c006d':
+        raise RuntimeError('The native Litestream archive failed its exact digest check.')
+    runtime = work / 'litestream'
+    with tarfile.open(fileobj=io.BytesIO(archive), mode='r:gz') as bundle:
+        member = bundle.getmember('litestream')
+        if not member.isfile():
+            raise RuntimeError('Expected the first-party Litestream executable.')
+        with bundle.extractfile(member) as executable:
+            runtime.write_bytes(executable.read())
+    runtime.chmod(0o700)
+
+    source, replica, restored = work / 'source.db', work / 'replica', work / 'restored.db'
+    def row(database, row_id):
+        with closing(sqlite3.connect(database.as_uri() + '?mode=ro', uri=True)) as connection:
+            return connection.execute('SELECT data_json FROM oasis_holons WHERE id = ? AND is_deleted = 0',
+                                      (row_id,)).fetchone()
+
+    original = row(source, record['id'])
+    if original is None:
+        raise RuntimeError('The browser row was not written to the native Litestream storage target.')
+    projection = json.loads(original[0])
+    if (projection.get('id'), projection.get('name'), projection.get('createdByAvatarId'), projection.get('isPublic', False)) != (
+            record['id'], record['name'], owner, False):
+        raise RuntimeError('The native Litestream row did not preserve the private browser identity.')
+    replication = subprocess.run([str(runtime), 'replicate', '-exec', '/usr/bin/sleep 5',
+                                  str(source), replica.as_uri()], capture_output=True, text=True, timeout=80)
+    if replication.returncode or re.search(r'level=ERROR|shutdown sync failed', replication.stdout + replication.stderr):
+        raise RuntimeError('The native Litestream daemon did not acknowledge replication.')
+    subprocess.run([str(runtime), 'restore', '-o', str(restored), replica.as_uri()],
+                   check=True, capture_output=True, text=True, timeout=80)
+    if row(restored, record['id']) != original:
+        raise RuntimeError('The restored Litestream replica did not contain the exact original browser row.')
+    proof = {'runtime': '0.5.17', 'source': 'LitestreamOASIS', 'exactRestoredRow': True,
+             'privateOwnerPreserved': True}
+    if teaching_id is not None:
+        teaching = row(source, teaching_id)
+        if teaching is None or row(restored, teaching_id) != teaching:
+            raise RuntimeError('The public teaching row was missing from the native Litestream source or replica.')
+        projection = json.loads(teaching[0])
+        if (projection.get('id'), projection.get('name'), projection.get('createdByAvatarId'),
+                projection.get('isPublic')) != (teaching_id, 'Owned Litestream teaching record', owner, True):
+            raise RuntimeError('The native Litestream teaching row did not preserve the public record identity.')
+        proof['exactRestoredTeachingRow'] = True
+    return proof
 
 
 def seed_owned_polybase(docker, network, marker, created, directory, source):
@@ -7152,6 +7561,7 @@ def seed_owned_dynamodb(docker, network, marker, created, *, routing_writer=Fals
     state = json.loads(docker('inspect', name).stdout)[0]
     assert state['Config']['Labels']['oasis.startup.owner'] == marker
     assert set(state['NetworkSettings']['Networks']) == {network}
+    assert not state['HostConfig']['PortBindings']
     address = ipaddress.IPv4Address(state['NetworkSettings']['Networks'][network]['IPAddress'])
     assert address.is_private and not address.is_loopback
     credentials = dict(os.environ, AWS_ACCESS_KEY_ID='sandbox', AWS_SECRET_ACCESS_KEY='sandboxLocal1',
@@ -7172,8 +7582,14 @@ def seed_owned_dynamodb(docker, network, marker, created, *, routing_writer=Fals
             raise RuntimeError('Owned DynamoDB Local was not ready.')
         time.sleep(1)
     if routing_writer:
-        return {'ServiceUrl': 'http://dynamodb:8000', 'Region': 'us-east-1',
-                'AccessKey': credentials['AWS_ACCESS_KEY_ID'], 'SecretKey': credentials['AWS_SECRET_ACCESS_KEY']}
+        def read(identifier):
+            key = json.dumps({'id': {'S': identifier}})
+            return json.loads(request('get-item', '--table-name', 'OasisHolons', '--key', key,
+                                      '--consistent-read').stdout).get('Item')
+
+        return {'storage': {'ServiceUrl': 'http://dynamodb:8000', 'Region': 'us-east-1',
+                            'AccessKey': credentials['AWS_ACCESS_KEY_ID'],
+                            'SecretKey': credentials['AWS_SECRET_ACCESS_KEY']}, 'read': read}
     table = json.loads(request('create-table', '--table-name', 'OasisHolons', '--billing-mode', 'PAY_PER_REQUEST',
                               '--key-schema', 'AttributeName=id,KeyType=HASH',
                               '--attribute-definitions', 'AttributeName=id,AttributeType=S').stdout)
@@ -7200,6 +7616,19 @@ def seed_owned_dynamodb(docker, network, marker, created, *, routing_writer=Fals
     capacity, = batch['ConsumedCapacity']
     assert capacity['TableName'] == 'OasisHolons' and capacity['CapacityUnits'] > 0
     return ids
+
+
+def verify_owned_legacy_aws_row(seed, record, owner, *, is_public=False):
+    if set(record) != {'id', 'name'} or str(UUID(record['id'])) != record['id']:
+        raise RuntimeError('Legacy AWS requires the exact browser save receipt.')
+    item = seed['read'](record['id'])
+    if item is None or item['id']['S'] != record['id']:
+        raise RuntimeError('The owned DynamoDB Local table does not contain the exact AWSOASIS item.')
+    document = json.loads(item['data_json']['S'])
+    if (document.get('Id'), document.get('Name'), document.get('CreatedByAvatarId'), document.get('IsPublic')) != (
+            record['id'], record['name'], owner, is_public):
+        raise RuntimeError('The native AWSOASIS item did not preserve the exact browser identity and visibility.')
+    return {'source': 'AWSOASIS', 'exactNativeRow': True, 'consistentNativeRead': True}
 
 
 def read_urbit_browser_source():
@@ -7448,6 +7877,12 @@ def main():
                 assert ipaddress.ip_address(selected_ip).version==4 and ipaddress.ip_address(selected_ip).is_private
                 mongo_uri='mongodb://'+selected_ip+':27017/?replicaSet=rs0&directConnection=true'
             data_mount = []
+            litestream_work = None
+            firebase_seed = None
+            azure_cosmos_seed = None
+            routing_dynamo_seed = None
+            raven_gateway_seed = None
+            storage_query_id = None
             gun_ids = None
             orbit_seed = None
             teaching = tuple(provider for provider in public_providers if provider in ('GUNOASIS', 'OrbitDBOASIS'))
@@ -7565,8 +8000,6 @@ def main():
             d1_mount = [] if d1_seed is None else [
                 '--mount', f"type=bind,src={d1_seed['ca']},dst=/run/oasis-d1-ca.pem,readonly"]
             supabase_seed = seed_owned_supabase(docker, network, marker, created, tmp) if 'SupabaseOASIS' in public_providers else None
-            supabase_mount = [] if supabase_seed is None else [
-                '--mount', f"type=bind,src={supabase_seed['ca']},dst=/run/oasis-supabase-ca.pem,readonly"]
             holo_seed = seed_owned_holo(docker, network, marker, created, tmp, image, root) if 'HoloOASIS' in public_providers else None
             holo_mount = [] if holo_seed is None else [
                 '--mount', f"type=bind,src={holo_seed['ca']},dst=/run/oasis-holo-ca.pem,readonly"]
@@ -7617,6 +8050,14 @@ def main():
                 for provider in ('KeyDBOASIS', 'DragonflyOASIS', 'GarnetOASIS', 'RedisOASIS', 'ValKeyOASIS') if provider in public_providers
             }
             fixture_env=configuration(root,mongo_uri,marker,o.profile)
+            ask_browser = os.environ.get('OASIS_SANDBOX_BROWSER_ASK') == 'true'
+            if ask_browser:
+                if not sandbox_site or os.environ.get('OASIS_SANDBOX_BROWSER_BALANCING') != 'true':
+                    raise RuntimeError('Owned Ask requires a pinned browser candidate.')
+                from owned_sandbox_ask import start_model
+                model_address = start_model(docker, marker, network, created)
+                fixture_env['OASIS_WEB6_BASE_URL'] = 'http://127.0.0.1:8081'
+                fixture_env['SUBSCRIPTION_SERVICE_KEY_WEB6'] = secrets.token_hex(32)
             if sandbox_site:
                 routed_store = os.environ.get('OASIS_SANDBOX_BROWSER_ROUTING_STORE') or 'none'
                 routing_storage = None
@@ -7627,14 +8068,53 @@ def main():
                         connection = seed_owned_sqlserver(docker, network, marker, created, routing_writer=True)
                     elif routed_store == 'OracleDBOASIS':
                         connection = seed_owned_oracle(docker, network, marker, created, routing_writer=True)
-                    elif routed_store == 'DynamoDBOASIS':
-                        routing_storage = {routed_store: seed_owned_dynamodb(
-                            docker, network, marker, created, routing_writer=True)}
+                    elif routed_store == 'SupabaseOASIS':
+                        supabase_seed = seed_owned_supabase(docker, network, marker, created, tmp,
+                            storage_schema=root / 'Providers/Cloud/NextGenSoftware.OASIS.API.Providers.SupabaseOASIS')
+                        fixture_env['SSL_CERT_FILE'] = '/run/oasis-supabase-ca.pem'
+                        routing_storage = {routed_store: supabase_seed['storage']}
+                    elif routed_store == 'RavenDBOASIS':
+                        raven_gateway_seed = seed_owned_raven_gateway(docker, network, marker, created, tmp)
+                        fixture_env['SSL_CERT_FILE'] = '/run/oasis-raven-gateway-ca.pem'
+                        routing_storage = {routed_store: raven_gateway_seed['storage']}
+                    elif routed_store == 'AzureCosmosDBOASIS':
+                        azure_cosmos_seed = seed_owned_azure_cosmos(docker, network, marker, created, tmp, root)
+                        fixture_env['SSL_CERT_FILE'] = '/run/oasis-cosmos-ca.pem'
+                        routing_storage = {routed_store: azure_cosmos_seed['storage']}
+                    elif routed_store == 'FirebaseOASIS':
+                        firebase_seed = seed_owned_firebase(docker, network, marker, created, tmp)
+                        fixture_env['SSL_CERT_FILE'] = '/run/oasis-firebase-ca.pem'
+                        routing_storage = {routed_store: firebase_seed['storage']}
+                    elif routed_store == 'LitestreamOASIS':
+                        import sqlite3
+                        from contextlib import closing
+
+                        litestream_work = Path(tmp) / 'owned-litestream'
+                        litestream_work.mkdir(mode=0o777)
+                        litestream_work.chmod(0o777)
+                        litestream_database = litestream_work / 'source.db'
+                        with closing(sqlite3.connect(litestream_database)) as database:
+                            if database.execute('PRAGMA journal_mode=WAL').fetchone() != ('wal',):
+                                raise RuntimeError('Native Litestream requires SQLite WAL mode.')
+                        litestream_database.chmod(0o666)
+                        routing_storage = {routed_store: {'DatabasePath': '/run/oasis-litestream/source.db'}}
+                    elif routed_store in ('DynamoDBOASIS', 'AWSOASIS'):
+                        routing_dynamo_seed = seed_owned_dynamodb(docker, network, marker, created, routing_writer=True)
+                        routing_storage = {routed_store: routing_dynamo_seed['storage']}
                     else:
                         raise RuntimeError('Unknown additional routing store: ' + routed_store)
                     if routing_storage is None:
                         routing_storage = {routed_store: {'ConnectionString': connection}}
                 configure_sandbox_browser(fixture_env, marker, neo_password, routing_storage=routing_storage)
+                if routed_store in ('FirebaseOASIS', 'LitestreamOASIS', 'RavenDBOASIS', 'AzureCosmosDBOASIS', 'AWSOASIS', 'SupabaseOASIS') and os.environ.get('OASIS_SANDBOX_BROWSER_ASK') == 'true':
+                    storage_query_id = str(uuid4())
+                    fixture_env['CQL_PUBLIC_READ_CATALOGUES_JSON'] = json.dumps({routed_store: [storage_query_id]})
+                    request = {'provider': routed_store, 'orderBy': 'None', 'take': 1, 'includeMetadata': True,
+                               'filters': [{'field': 'Id', 'scalar': 'Guid', 'operator': 'Equal',
+                                            'value': storage_query_id}]}
+                    fixture_env['CQL_HOSTED_QUERY_EXAMPLES__' + routed_store] = json.dumps([{
+                        'id': 'public-records', 'label': 'Owned ' + routed_store.removesuffix('OASIS') + ' teaching record',
+                        'request': request}])
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
                     browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids,
@@ -7806,8 +8286,19 @@ def main():
                 result = json.loads(docker('start', '--attach', provisioner, timeout=180).stdout)
                 assert result == {'ids': [dapr_plan['prefix'] + suffix for suffix in ('e', '1', '2')],
                                   'records': 4, 'recoveryVerified': True}
+            raven_gateway_mount = [] if raven_gateway_seed is None else [
+                '--mount', f"type=bind,src={raven_gateway_seed['ca']},dst=/run/oasis-raven-gateway-ca.pem,readonly",
+                '--mount', f"type=bind,src={raven_gateway_seed['pfx']},dst=/run/oasis-raven-client.pfx,readonly"]
+            azure_cosmos_mount = [] if azure_cosmos_seed is None else [
+                '--mount', f"type=bind,src={azure_cosmos_seed['ca']},dst=/run/oasis-cosmos-ca.pem,readonly"]
+            firebase_mount = [] if firebase_seed is None else [
+                '--mount', f"type=bind,src={firebase_seed['ca']},dst=/run/oasis-firebase-ca.pem,readonly"]
+            litestream_mount = [] if litestream_work is None else [
+                '--mount', f'type=bind,src={litestream_work},dst=/run/oasis-litestream']
+            supabase_mount = [] if supabase_seed is None else [
+                '--mount', f"type=bind,src={supabase_seed['ca']},dst=/run/oasis-supabase-ca.pem,readonly"]
             docker('create','--name',api,'--label','oasis.startup.owner='+marker,'--network',network,
-                '--memory','3g','--cpus','2','--env-file',str(envfile),*data_mount,*lance_mount,*cockroach_mount,*ravendb_mounts,*gomap_mount,*holo_mount,*supabase_mount,*d1_mount,*convex_mount,*vitess_mount,*tron_mount,*tableland_mount,*deno_mount,*pinecone_mount,*workers_kv_mount,*fastly_mount,*netlify_mount,*polybase_mount,*fauna_mount,*fly_mount,*ceramic_mount,*neon_mount,*basechain_mount,*reservoir_mount,image)
+                '--memory','3g','--cpus','2','--env-file',str(envfile),*data_mount,*lance_mount,*cockroach_mount,*ravendb_mounts,*gomap_mount,*holo_mount,*supabase_mount,*litestream_mount,*firebase_mount,*azure_cosmos_mount,*raven_gateway_mount,*d1_mount,*convex_mount,*vitess_mount,*tron_mount,*tableland_mount,*deno_mount,*pinecone_mount,*workers_kv_mount,*fastly_mount,*netlify_mount,*polybase_mount,*fauna_mount,*fly_mount,*ceramic_mount,*neon_mount,*basechain_mount,*reservoir_mount,image)
             created.append(('container', api))
             if lance_seed is not None:
                 docker('cp', str(lance_seed['managedProbe']), api + ':/app/LanceSdkProbe.dll')
@@ -7932,8 +8423,16 @@ const limits = () => ({
             browser_env = dict(os.environ, OASIS_STARTUP_API_URL=bridge.url,
                                OASIS_SANDBOX_BROWSER_PUBLIC_PROFILES=json.dumps(browser_profiles))
             browser_env.pop('OASIS_SANDBOX_URBIT_BROWSER_SOURCE', None)
+            if storage_query_id:
+                browser_env['OASIS_SANDBOX_STORAGE_QUERY_ID'] = storage_query_id
+            if ask_browser:
+                from owned_sandbox_ask import start_web6
+                start_web6(docker, processes, marker, api, mongo_uri, fixture_env, created)
+                model_bridge = processes.enter_context(OwnedApiBridge(model_address, port=11434))
+                browser_env['OASIS_SANDBOX_OLLAMA_WARM_URL'] = model_bridge.url
             if urbit_source is None:
-                browser = run_owned_browser(browser_command, browser_env, timeout=150 + 70 * len(public_providers))
+                browser = run_owned_browser(browser_command, browser_env,
+                                            timeout=150 + 70 * len(public_providers) + (300 if ask_browser else 0))
             else:
                 owned_network = urbit_source['network']
                 info = json.loads(docker('network', 'inspect', owned_network).stdout)[0]
@@ -7993,7 +8492,13 @@ const limits = () => ({
             core_storage = proof.pop('coreStorage', None)
             native_guid_federation = proof.pop('nativeGuidFederation', None)
             if os.environ.get('OASIS_SANDBOX_BROWSER_NATIVE_GUID_FEDERATION') == 'true':
-                assert native_guid_federation == {'providers': sorted(public_providers), 'typedCqlCopies': 2, 'sqlCopies': 2}
+                expected_native = {'providers': sorted(public_providers), 'typedCqlCopies': 2, 'sqlCopies': 2}
+                if ask_browser:
+                    warm_tokens = native_guid_federation['warmPromptTokens']
+                    assert type(warm_tokens) is int and warm_tokens > 0
+                    expected_native.update(askCopies=2, web6Digest=os.environ['OASIS_SANDBOX_ASK_WEB6_DIGEST'],
+                                           warmPromptTokens=warm_tokens)
+                assert native_guid_federation == expected_native
             else:
                 assert native_guid_federation is None
             sqlite_readiness_retries = proof.pop('sqliteReadinessRetries')
@@ -8023,13 +8528,34 @@ const limits = () => ({
                     expected_core['sqlFederation'] = {'providers': providers, 'exactCopies': 3, 'foreignRows': 0}
                 if visible_routing:
                     routing_proof = core_storage['visibleRouting']
+                    if any(p in (routing_storage or {}) for p in ('LitestreamOASIS', 'FirebaseOASIS', 'AWSOASIS',
+                                                                 'AzureCosmosDBOASIS', 'RavenDBOASIS', 'SupabaseOASIS')):
+                        native_record = routing_proof.pop('nativeRoutingRow')
                     validate_sandbox_routing(routing_proof, providers + list(routing_storage or {}), True)
                     expected_core['visibleRouting'] = routing_proof
                 if os.environ.get('OASIS_SANDBOX_BROWSER_ROUTING_STORE') == 'SQLServerDBOASIS':
                     expected_core['ordinarySqlServerFederation'] = {
                         'providers': providers + ['SQLServerDBOASIS'], 'sqlCopies': 4,
                         'typedCqlCopies': 4, 'foreignRows': 0}
+                if storage_query_id:
+                    assert native_record['id'] != storage_query_id
+                    assert native_record['foreignRecordDenied'] is True
+                    warm_tokens = core_storage['nativeStorageQueries']['warmPromptTokens']
+                    assert type(warm_tokens) is int and warm_tokens > 0
+                    expected_core['nativeStorageQueries'] = {
+                        'source': routed_store, 'recordId': storage_query_id, 'typedRows': 1,
+                        'sqlRows': 1, 'askRows': 1, 'visitorTypedRows': 1, 'visitorSqlRows': 1,
+                        'warmPromptTokens': warm_tokens,
+                        'web6Digest': os.environ['OASIS_SANDBOX_ASK_WEB6_DIGEST']}
+                    federation_tokens = core_storage['nativeStorageFederation']['warmPromptTokens']
+                    assert type(federation_tokens) is int and federation_tokens > 0
+                    expected_core['nativeStorageFederation'] = {
+                        'providers': providers + [routed_store], 'typedCqlCopies': 4, 'sqlCopies': 4,
+                        'askCopies': 4, 'foreignPrivateRows': 0, 'warmPromptTokens': federation_tokens,
+                        'web6Digest': os.environ['OASIS_SANDBOX_ASK_WEB6_DIGEST']}
                 assert core_storage == expected_core
+                if storage_query_id:
+                    core_storage['visibleRouting']['nativeRoutingRow'] = native_record
             else:
                 assert core_storage is None
             assert bool(failed_public) == bool(browser.returncode)
@@ -8090,6 +8616,43 @@ const limits = () => ({
                 proof['memcachedNativeValuesAndCasUnchanged'] = True
             if 'DynamoDBOASIS' in public_proof:
                 proof['dynamoPricing'] = verify_owned_dynamo_pricing(docker, mongo, marker)
+            if litestream_work is not None:
+                proof['litestreamReplica'] = verify_owned_litestream_replica(
+                    litestream_work, native_record, cohort['ownerAvatarId'], storage_query_id)
+            if firebase_seed is not None:
+                proof['firebaseNative'] = verify_owned_firebase_row(firebase_seed, native_record, cohort['ownerAvatarId'])
+                if storage_query_id:
+                    proof['firebaseNativeTeachingRecord'] = verify_owned_firebase_row(firebase_seed,
+                        {'id': storage_query_id, 'name': 'Owned Firebase teaching record'},
+                        cohort['ownerAvatarId'], is_public=True)
+            if 'AWSOASIS' in (routing_storage or {}):
+                proof['legacyAwsNative'] = verify_owned_legacy_aws_row(
+                    routing_dynamo_seed, native_record, cohort['ownerAvatarId'])
+                if storage_query_id:
+                    proof['legacyAwsNativeTeachingRecord'] = verify_owned_legacy_aws_row(routing_dynamo_seed,
+                        {'id': storage_query_id, 'name': 'Owned AWS teaching record'},
+                        cohort['ownerAvatarId'], is_public=True)
+            if azure_cosmos_seed is not None:
+                proof['azureCosmosNative'] = verify_owned_cosmos_row(
+                    azure_cosmos_seed, native_record, cohort['ownerAvatarId'])
+                if storage_query_id:
+                    proof['azureCosmosNativeTeachingRecord'] = verify_owned_cosmos_row(azure_cosmos_seed,
+                        {'id': storage_query_id, 'name': 'Owned AzureCosmosDB teaching record'},
+                        cohort['ownerAvatarId'], is_public=True)
+            if 'SupabaseOASIS' in (routing_storage or {}):
+                proof['nativeSupabase'] = verify_owned_supabase_row(
+                    supabase_seed, native_record, cohort['ownerAvatarId'])
+                if storage_query_id:
+                    proof['nativeSupabaseTeachingRecord'] = verify_owned_supabase_row(supabase_seed,
+                        {'id': storage_query_id, 'name': 'Owned Supabase teaching record'},
+                        cohort['ownerAvatarId'], is_public=True)
+            if raven_gateway_seed is not None:
+                proof['nativeRavenGateway'] = verify_owned_raven_row(
+                    raven_gateway_seed, native_record, cohort['ownerAvatarId'])
+                if storage_query_id:
+                    proof['nativeRavenTeachingRecord'] = verify_owned_raven_row(raven_gateway_seed,
+                        {'id': storage_query_id, 'name': 'Owned RavenDB teaching record'},
+                        cohort['ownerAvatarId'], is_public=True)
             proof['sqliteReadinessRetries'] = sqlite_readiness_retries
             if core_storage is not None:
                 proof['coreStorage'] = core_storage

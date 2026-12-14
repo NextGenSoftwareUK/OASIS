@@ -365,6 +365,22 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
                             }
                             break;
 
+                        case ProviderType.SupabaseOASIS:
+                        {
+                            var settings = OASISDNA.OASIS.StorageProviders.SupabaseOASIS
+                                ?? throw new InvalidOperationException("Supabase storage settings are required.");
+                            if (overrideConnectionString != null &&
+                                !string.Equals(overrideConnectionString, settings.ConnectionString, StringComparison.Ordinal))
+                                throw new ArgumentException("Supabase storage requires the configured endpoint.",
+                                    nameof(overrideConnectionString));
+                            result.Result = new API.Providers.SupabaseOASIS.SupabaseOASIS(
+                                settings.ConnectionString, settings.ApiKey)
+                            {
+                                IsVersionControlEnabled = settings.IsVersionControlEnabled
+                            };
+                            break;
+                        }
+
                         case ProviderType.DynamoDBOASIS:
                             result.Result = CloudProviderFactory.CreateDynamo(OASISDNA.OASIS.StorageProviders.DynamoDBOASIS, overrideConnectionString);
                             break;
