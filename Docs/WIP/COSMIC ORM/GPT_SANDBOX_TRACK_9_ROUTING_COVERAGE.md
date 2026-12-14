@@ -14,6 +14,8 @@ The roster has **16/226** providers with original qualification and receipts for
 
 ## Accepted browser evidence
 
+[Owned original-owner handoff CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49259532379/job/151549714816) opened the same private routed record in typed CQL, SQL and real WEB6 Ask. Each returned three exact physical copies across MongoDB, Neo4j and SQLite. The independent visitor saw zero private rows and was denied the owner controls. The same receipt verified replica delivery, failover and balanced reads on all three stores. Sandy (GPT)
+
 [Owned browser CI 49177536847](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49177536847) verified MongoDB, Neo4j and SQLite on WEB4 image source `a9032d1c3a` and Web4Site `7eb1372ba0`. The original owner saw nine typed CQL copies across three records and six across the two-record subset. A SQL query entered in the browser matched the backend SQL response with one exact copy per store. The independent visitor saw zero private SQL and typed CQL rows. Both sessions were revoked and the owned containers, network and database volumes were removed. Sandy (GPT)
 
 The [prepared-copy run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49176859833) showed HyperDrive selected SQLite and exhausted its eligible fallback providers on the Free runtime policy. The [isolated API build](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49177845113) tests the fix that limits the demo cohort to verified, time-limited sandbox accounts and point reads. Sandy (GPT)
