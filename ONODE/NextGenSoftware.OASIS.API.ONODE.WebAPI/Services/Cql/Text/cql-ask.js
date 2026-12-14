@@ -76,6 +76,7 @@
       'resource_rdx1ngqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqznwvwtp',
       'resource_rdx1ngqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqrwccmkn',
     ],
+    'metadata.NostrEventId': ['1', '2', '3'].map(digit => digit.repeat(64)),
     'metadata.ZcashBlockHash': ['1', '2', '3'].map(digit => digit.repeat(64)),
     'metadata.PolkadotBlockHash': ['1', '2', '3'].map(digit => '0x' + digit.repeat(64)),
     'metadata.NearAccountId': ['example-one.near', 'example-two.near', 'example-three.near'],
