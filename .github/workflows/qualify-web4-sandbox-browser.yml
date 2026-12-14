@@ -156,7 +156,7 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$ROUTING_SITE_SOURCE" =~ ^[0-9a-f]{40}$ ]]
-          if [[ "$ROUTING_ASK" == true && ( "$ROUTING_STORE" == FirebaseOASIS || "$ROUTING_STORE" == LitestreamOASIS || "$ROUTING_STORE" == RavenDBOASIS || "$ROUTING_STORE" == AzureCosmosDBOASIS || "$ROUTING_STORE" == AWSOASIS ) ]]; then
+          if [[ "$ROUTING_ASK" == true && ( "$ROUTING_STORE" == FirebaseOASIS || "$ROUTING_STORE" == LitestreamOASIS || "$ROUTING_STORE" == RavenDBOASIS || "$ROUTING_STORE" == AzureCosmosDBOASIS || "$ROUTING_STORE" == AWSOASIS || "$ROUTING_STORE" == SupabaseOASIS ) ]]; then
             [[ "$ROUTING_SCENARIO" == core-stores && "$ROUTING_COPY" == false ]]
             [[ "$REQUESTED_API_SOURCE" =~ ^[0-9a-f]{40}$ && "$API_SOURCE" == "$REQUESTED_API_SOURCE" ]]
           elif [[ "$ROUTING_ASK" == true ]]; then

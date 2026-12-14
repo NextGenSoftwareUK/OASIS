@@ -2217,7 +2217,14 @@ def seed_owned_supabase(docker, network, marker, created, directory, *, storage_
     if storage_schema is not None:
         if rows != [] or request(ids, token=anon)[0] not in (401, 403):
             raise RuntimeError('The isolated writable Supabase role must see the empty store and reject anonymous reads.')
-        return {'ca': ca, 'storage': {'ConnectionString': f'https://{host}:8443', 'ApiKey': reader}}
+        def read_native(identifier):
+            query = f"SELECT data_json FROM public.oasis_holons WHERE id = '{identifier}' AND NOT is_deleted"
+            result = docker('exec', database, 'psql', '-X', '-v', 'ON_ERROR_STOP=1',
+                            '-U', 'postgres', '-d', 'oasis', '-At', '-c', query, timeout=12)
+            return result.stdout.strip()
+
+        return {'ca': ca, 'storage': {'ConnectionString': f'https://{host}:8443', 'ApiKey': reader},
+                'read': request, 'read_native': read_native, 'anonymous': anon}
     if sorted(row['id'] for row in rows) != sorted(ids):
         raise RuntimeError('The real PostgREST row policy did not restrict the native data plane to three exact records.')
     denied_write, _ = request(ids, method='PATCH')
@@ -2226,6 +2233,24 @@ def seed_owned_supabase(docker, network, marker, created, directory, *, storage_
     if denied_write not in (401, 403) or denied_anon not in (401, 403) or denied_bad_signature != 401:
         raise RuntimeError('The real PostgREST endpoint did not deny mutation, anonymous or invalid credentials.')
     return {'ids': ids, 'gateway': anon, 'reader': reader, 'ca': ca}
+
+
+def verify_owned_supabase_row(seed, record, owner, *, is_public=False):
+    if set(record) != {'id', 'name'} or str(UUID(record['id'])) != record['id']:
+        raise RuntimeError('Supabase requires the exact browser save receipt.')
+    identifier = record['id']
+    status, rows = seed['read']([identifier])
+    anonymous, _ = seed['read']([identifier], token=seed['anonymous'])
+    if status != 200 or anonymous not in (401, 403) or not isinstance(rows, list) or len(rows) != 1:
+        raise RuntimeError('Native Supabase readback failed or did not enforce anonymous isolation.')
+    physical = seed['read_native'](identifier)
+    if rows[0]['id'] != identifier or not physical or rows[0]['data_json'] != physical:
+        raise RuntimeError('The exact PostgREST row did not match the native PostgreSQL storage.')
+    document = json.loads(physical)
+    if (document.get('id'), document.get('name'), document.get('createdByAvatarId'), document.get('isPublic')) != (
+            identifier, record['name'], owner, is_public):
+        raise RuntimeError('The native Supabase record did not preserve the exact browser owner and visibility.')
+    return {'source': 'SupabaseOASIS', 'exactPostgreSqlRow': True, 'unauthenticatedNativeReadDenied': True}
 
 
 def seed_owned_basechain(docker, network, marker, created, directory):
@@ -8081,7 +8106,7 @@ def main():
                     if routing_storage is None:
                         routing_storage = {routed_store: {'ConnectionString': connection}}
                 configure_sandbox_browser(fixture_env, marker, neo_password, routing_storage=routing_storage)
-                if routed_store in ('FirebaseOASIS', 'LitestreamOASIS', 'RavenDBOASIS', 'AzureCosmosDBOASIS', 'AWSOASIS') and os.environ.get('OASIS_SANDBOX_BROWSER_ASK') == 'true':
+                if routed_store in ('FirebaseOASIS', 'LitestreamOASIS', 'RavenDBOASIS', 'AzureCosmosDBOASIS', 'AWSOASIS', 'SupabaseOASIS') and os.environ.get('OASIS_SANDBOX_BROWSER_ASK') == 'true':
                     storage_query_id = str(uuid4())
                     fixture_env['CQL_PUBLIC_READ_CATALOGUES_JSON'] = json.dumps({routed_store: [storage_query_id]})
                     request = {'provider': routed_store, 'orderBy': 'None', 'take': 1, 'includeMetadata': True,
@@ -8503,7 +8528,8 @@ const limits = () => ({
                     expected_core['sqlFederation'] = {'providers': providers, 'exactCopies': 3, 'foreignRows': 0}
                 if visible_routing:
                     routing_proof = core_storage['visibleRouting']
-                    if litestream_work is not None or firebase_seed is not None or any(p in (routing_storage or {}) for p in ('AWSOASIS', 'AzureCosmosDBOASIS', 'RavenDBOASIS')):
+                    if any(p in (routing_storage or {}) for p in ('LitestreamOASIS', 'FirebaseOASIS', 'AWSOASIS',
+                                                                 'AzureCosmosDBOASIS', 'RavenDBOASIS', 'SupabaseOASIS')):
                         native_record = routing_proof.pop('nativeRoutingRow')
                     validate_sandbox_routing(routing_proof, providers + list(routing_storage or {}), True)
                     expected_core['visibleRouting'] = routing_proof
@@ -8602,6 +8628,13 @@ const limits = () => ({
                 if storage_query_id:
                     proof['azureCosmosNativeTeachingRecord'] = verify_owned_cosmos_row(azure_cosmos_seed,
                         {'id': storage_query_id, 'name': 'Owned AzureCosmosDB teaching record'},
+                        cohort['ownerAvatarId'], is_public=True)
+            if 'SupabaseOASIS' in (routing_storage or {}):
+                proof['nativeSupabase'] = verify_owned_supabase_row(
+                    supabase_seed, native_record, cohort['ownerAvatarId'])
+                if storage_query_id:
+                    proof['nativeSupabaseTeachingRecord'] = verify_owned_supabase_row(supabase_seed,
+                        {'id': storage_query_id, 'name': 'Owned Supabase teaching record'},
                         cohort['ownerAvatarId'], is_public=True)
             if raven_gateway_seed is not None:
                 proof['nativeRavenGateway'] = verify_owned_raven_row(

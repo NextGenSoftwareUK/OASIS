@@ -473,7 +473,7 @@ async function run(tls) {
     }
 
     async function verifyOwnedStorageQueries(owner, provider, id) {
-      assert.ok(['FirebaseOASIS', 'LitestreamOASIS', 'RavenDBOASIS', 'AzureCosmosDBOASIS', 'AWSOASIS'].includes(provider));
+      assert.ok(['FirebaseOASIS', 'LitestreamOASIS', 'RavenDBOASIS', 'AzureCosmosDBOASIS', 'AWSOASIS', 'SupabaseOASIS'].includes(provider));
       const name = 'Owned ' + provider.replace(/OASIS$/, '') + ' teaching record';
       const written = await owner.page.evaluate(async ({ id, name, provider }) => {
         const response = await call('POST', 'data/save-holon', {
@@ -621,7 +621,7 @@ async function run(tls) {
         await page.locator('#fo-save').click();
         const written = await write;
         assert.equal(written.status(), 200, 'The visible replication save failed');
-        if (['LitestreamOASIS', 'FirebaseOASIS', 'AWSOASIS', 'AzureCosmosDBOASIS', 'RavenDBOASIS'].includes(additionalStore)) {
+        if (['LitestreamOASIS', 'FirebaseOASIS', 'AWSOASIS', 'AzureCosmosDBOASIS', 'RavenDBOASIS', 'SupabaseOASIS'].includes(additionalStore)) {
           const payload = await written.json();
           const saved = payload.result?.result ?? payload.result;
           assert.match(saved.id, /^[a-f0-9-]{36}$/i);
