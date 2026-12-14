@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Qualify Solana, Cosmos Hub, Polkadot and NEAR owner-copy browser routing | Track 9 WEB4 sandbox | local: Sandy (GPT) | work/sandy-track9-routing-cohorts | 2026-12-14T01:05:56.329Z | IN PROGRESS. Verify first-party public records and the owned storage replicas, failover and round-robin browser controls. Sandy (GPT) |
 | Qualify BNB Chain, Optimism, Linea and Scroll owner-copy browser routing | Track 9 WEB4 sandbox | local: Sandy (GPT) | work/sandy-track9-routing-cohorts | 2026-12-14T01:02:10.058Z | IN PROGRESS. Verify the real public account readers and owner-copy replication, failover and round-robin receipts. Sandy (GPT) |
 | Restore the native Redis-family seed for the WEB4 browser routing batch | Track 9 WEB4 sandbox | local: Sandy (GPT) | work/sandy-track9-routing-cohorts | 2026-12-14T00:59:46.862Z | IN PROGRESS. Restore the original reviewed writer used by KeyDB, Dragonfly and Garnet and verify the failed cohort on owned engines. Sandy (GPT) |
 | Bound real WEB6 Ask prompts for explicitly selected cross-provider ID lookups | Track 9 WEB4 sandbox | local: Sandy (GPT) | work/sandy-track9-focused-ask | 2026-12-14T00:55:24.258Z | IN PROGRESS. Qualify real inference and exact browser results for a dedicated bounded federated ID scope using the existing backend parser and CQL admission. Sandy (GPT) |
