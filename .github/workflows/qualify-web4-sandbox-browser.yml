@@ -107,6 +107,7 @@ jobs:
           NATS_SEED: ${{ inputs.nats_seed_run }}
           DIRECT: ${{ matrix.candidate }}
           ROUTING_BATCH: ${{ inputs.routing_batch }}
+          REQUESTED_API_SOURCE: ${{ inputs.api_source }}
           NATIVE_SQL: ${{ inputs.native_sql && 'true' || 'false' }}
           ROUTING_ASK: ${{ inputs.routing_ask && 'true' || 'false' }}
           ROUTING_COPY: ${{ inputs.routing_copy && 'true' || 'false' }}
@@ -117,6 +118,9 @@ jobs:
           fi
           if [[ "$ROUTING_BATCH" == native-identity-ask || "$ROUTING_BATCH" == native-evm-layer-ask ]]; then
             [[ "$ROUTING_ASK" == true && "$NATIVE_SQL" == false && "$ROUTING_COPY" == false ]] || exit 1
+          fi
+          if [[ "$ROUTING_BATCH" == native-evm-layer-ask ]]; then
+            [[ "$REQUESTED_API_SOURCE" =~ ^[0-9a-f]{40}$ && "$REQUESTED_API_SOURCE" == "$API_SOURCE" ]] || exit 1
           fi
           if [[ "$ROUTING_BATCH" != none && "$ROUTING_COPY" != true ]]; then
             [[ "$ROUTING_BATCH" =~ ^(public-chains|cloud-objects|time-series|object-storage|document-stores|database-native-ask|search-native-ask|native-account-sql-ask|native-content-sql-ask|native-public-app-sql-ask|native-identity-ask|native-header-sql-ask|native-evm-layer-ask)$ && "$ROUTING_ASK" == true ]] || exit 1
