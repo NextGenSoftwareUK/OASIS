@@ -102,6 +102,7 @@ jobs:
             "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.DynamoDBOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.DynamoDBOASIS.UnitTests.csproj"
             "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.NeonOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.NeonOASIS.UnitTests.csproj"
             "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.PocketBaseOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.PocketBaseOASIS.UnitTests.csproj"
+            "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.TursoOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.TursoOASIS.UnitTests.csproj"
             "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS.UnitTests.csproj"
             "Providers/Other/TestProjects/NextGenSoftware.OASIS.API.Providers.UrbitOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.UrbitOASIS.UnitTests.csproj"
             "Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.UnitTests/NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.UnitTests.csproj"
@@ -135,6 +136,7 @@ jobs:
             "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.TimescaleDBOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.TimescaleDBOASIS.UnitTests.csproj"
             "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.TypesenseOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.TypesenseOASIS.UnitTests.csproj"
             "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.ValKeyOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.ValKeyOASIS.UnitTests.csproj"
+            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.VercelKVOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.VercelKVOASIS.UnitTests.csproj"
             "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.WeaviateOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.WeaviateOASIS.UnitTests.csproj"
           )
           # Every project runs even when one fails, so a single run reports every failure; the step then fails.
