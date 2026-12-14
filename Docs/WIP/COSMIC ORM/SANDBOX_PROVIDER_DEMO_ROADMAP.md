@@ -216,7 +216,7 @@ The [prepared-copy run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/
 
 [LocalFile CI 49180329960](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49180329960) and [Reservoir CI 49180340717](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49180340717) exercised the same three routing behaviours on each source’s original-owner private copy. The three sandbox storage providers served those copies. Sandy (GPT)
 
-Native LocalFile routing as a writable storage target needs a durable conditional replica apply contract and ordinary storage tariff support. The original-owner prepared-copy browser journey is verified. Native SQL Server routing passed in the owned four-store cohort. Real WEB6 Ask verification remains in progress. Sandy (GPT)
+Native LocalFile routing as a writable storage target needs a durable conditional replica apply contract and ordinary storage tariff support. The original-owner prepared-copy browser journey is verified. Native SQL Server routing passed in the owned four-store cohort. Focused real WEB6 Ask passed on both the core-store and mixed-native scopes. Sandy (GPT)
 
 Original-owner snapshots from CouchDB, PostgreSQL and CockroachDB passed in their separate jobs in the [database routing batch](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49181494147). The restored real SurrealDB seed then passed [49183275957](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183275957). Each receipt proves actual replica delivery, failover and round-robin reads on the three sandbox storage providers. Sandy (GPT)
 
@@ -229,6 +229,8 @@ Development `417d86e11e` integrated the verified routing and query changes and R
 The expanded browser routing evidence covers **75 providers**. 6 were writable HyperDrive targets in owned CI. The other 69 supplied original-owner private copies with verified replication, failover and round-robin reads. Historical provider qualification remains **195/226**. Sandy (GPT)
 
 [Real WEB6 Ask browser CI 49193338656](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49193338656) drafted an exact GUID lookup across MongoDB, Neo4j and SQLite and returned one exact copy per store. The owned WEB6 service used the pinned Ollama model. The focused canonical prompt used 150 tokens in the warm-up request. Sandy (GPT)
+
+[Real WEB6 Ask browser CI 49192584865](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192584865) drafted a focused GUID query across the native LocalFile and Reservoir sources and returned both exact original records. The warm-up used 136 canonical prompt tokens with the same pinned WEB6/Ollama configuration as the core-store proof. Sandy (GPT)
 
 ## Remaining 31 Track 9 provider qualifications
 

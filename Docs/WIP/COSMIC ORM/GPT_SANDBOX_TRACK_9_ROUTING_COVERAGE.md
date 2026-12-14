@@ -20,7 +20,7 @@ The [prepared-copy run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/
 
 [LocalFile CI 49180329960](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49180329960) and [Reservoir CI 49180340717](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49180340717) exercised the same three routing behaviours on each source’s original-owner private copy. The three sandbox storage providers served those copies. Sandy (GPT)
 
-Native LocalFile routing as a writable storage target needs a durable conditional replica apply contract and ordinary storage tariff support. The original-owner prepared-copy browser journey is verified. Native SQL Server routing passed in the owned four-store cohort. Real WEB6 Ask verification remains in progress. Sandy (GPT)
+Native LocalFile routing as a writable storage target needs a durable conditional replica apply contract and ordinary storage tariff support. The original-owner prepared-copy browser journey is verified. Native SQL Server routing passed in the owned four-store cohort. Focused real WEB6 Ask passed on both the core-store and mixed-native scopes. Sandy (GPT)
 
 Original-owner snapshots from CouchDB, PostgreSQL and CockroachDB passed in their separate jobs in the [database routing batch](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49181494147). The restored real SurrealDB seed then passed [49183275957](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183275957). Each receipt proves actual replica delivery, failover and round-robin reads on the three sandbox storage providers. Sandy (GPT)
 
@@ -75,13 +75,13 @@ The expanded browser routing evidence covers **75 providers**. 6 were writable H
 | Exact source scope | SQL entered in the browser | Typed CQL | Real WEB6 Ask | Sign-off |
 | --- | --- | --- | --- | --- |
 | MongoDBOASIS, Neo4jOASIS, SQLLiteDBOASIS | [One exact owner copy per store](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49177536847) | Nine exact copies across three records. Zero private results for the visitor. | [Three exact copies from real WEB6 inference](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49193338656) | Sandy (GPT) |
-| LocalFileOASIS, ReservoirOASIS | [Two exact native sources for one GUID](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49177739050) | Two exact native sources for the same GUID. | In progress | Sandy (GPT) |
+| LocalFileOASIS, ReservoirOASIS | [Two exact native sources for one GUID](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49177739050) | Two exact native sources for the same GUID. | [Two exact native rows from real WEB6 inference](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192584865) | Sandy (GPT) |
 | OpenSearchOASIS | [Exact native GUID lookup](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49187992414) | Exact browser keys and subset | In progress | Sandy (GPT) |
 | ElasticsearchOASIS, PostgreSQLOASIS | [Two exact native sources for one GUID](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49188805480) | Two exact native sources for the same GUID. | In progress | Sandy (GPT) |
 
 Individual native SQL lookups also passed for [PostgreSQL, CouchDB, SurrealDB and CockroachDB](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49188808919). The EVM account jobs verified real [Ethereum, Base and Avalanche native SQL lookups](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189331369) using each provider’s own address field. Sandy (GPT)
 
-SOLID and IPFS also passed their native SQL jobs in [49189331369](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189331369). ArangoDB, Couchbase, PocketBase and Solr passed [49189334472](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189334472). [Appwrite native SQL](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192627960) also returned its exact reviewed GUID. Expanded native SQL browser evidence covers **21 provider identities**. Sandy (GPT)
+SOLID and IPFS also passed their native SQL jobs in [49189331369](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189331369). ArangoDB, Couchbase, PocketBase and Solr passed [49189334472](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189334472). [Appwrite native SQL](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192627960) also returned its exact reviewed GUID. The complete [object-storage SQL batch](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192627960) also verified MinIO, Google Cloud Storage and Tigris. The [public-protocol SQL run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192631534) verified EOSIO, TON, Hedera and ActivityPub. Expanded native SQL browser evidence covers **28 provider identities**. Sandy (GPT)
 
 ## Exact provider crosswalk
 
