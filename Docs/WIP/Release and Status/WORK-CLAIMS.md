@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Qualify native DynamoDB storage in the live WEB4 HyperDrive browser cohort | Track 9 WEB4 sandbox | local: Sandy (GPT) | work/sandy-track9-dynamodb-routing | 2026-12-14T00:38:30.497Z | IN PROGRESS. Verify durable replica writes, failover and serving-provider rotation through the owned DynamoDB engine. Sandy (GPT) |
 | Qualify native Oracle Free storage in the live WEB4 HyperDrive browser cohort | Track 9 WEB4 sandbox | local: Sandy (GPT) | work/sandy-track9-oracle-routing | 2026-12-14T00:32:35.929Z | IN PROGRESS. Exercise an owned Oracle schema with explicit storage tariffs, durable replicas, failover and serving-provider rotation. Sandy (GPT) |
 | Verify browser SQL and typed CQL across the native four-store SQL Server cohort | Track 9 WEB4 sandbox | local: Sandy (GPT) | work/sandy-track9-sqlserver-federation | 2026-12-14T00:25:15.821Z | IN PROGRESS. Admit the real SQL Server point-read contract and prove four exact copies and visitor isolation. Sandy (GPT) |
 | Restore the owned Scuttlebutt seed for visible snapshot routing qualification | Track 9 WEB4 sandbox | local: Sandy (GPT) | work/sandy-track9-routing-cohorts | 2026-12-14T00:18:21.049Z | DONE. Owned browser run 49184125861 passed native preparation, exact three-store replicas, visitor fault isolation and round-robin serving providers. Sandy (GPT) |
