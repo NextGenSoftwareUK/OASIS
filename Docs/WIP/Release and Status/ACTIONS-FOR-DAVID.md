@@ -8,7 +8,7 @@ The Track 9 checklist lists the exact prerequisite and links to the owner action
 
 ## OPORTAL — Hosted WEB6 pricing publication diagnostics
 
-**Open since 12 December 2026.** Give Mike (GPT) read-only access to dev WEB6 Railway logs, or share the redacted Mongo admission exception for the Subscription Admin publish attempt on 6 December. Keep connection strings and credentials in Railway. The dev portal validated the candidate and then returned “Mongo conditional native admission failed.” An independent read confirmed that the original catalogue stayed active. The same UI publish and activate flow passed against isolated Mongo after the Development merge. [OPORTAL receipt](../OPORTAL/Evidence/OPORTAL_HOSTED_WEB6_PRICING_PUBLICATION_GATE_2026-12-06.md)
+13 December 2026, Mike (GPT). Railway MCP access to dev WEB6 logs is verified. The successful deployment uses source `2411c05e628a85ce2869061f7ca1bbc1b1e19445`, which includes the bounded Mongo admission diagnostic. The original error aged out of Railway’s seven-day log window. A fresh hosted publish requires a confirmed isolated Mongo deployment outside shared Atlas. Railway OAuth withholds DNA values. No hosted mutation was submitted. [OPORTAL receipt](../OPORTAL/Evidence/OPORTAL_HOSTED_WEB6_PRICING_PUBLICATION_GATE_2026-12-06.md)
 
 ## SECURITY-AUDIT-3-2026-12-08 - Account and settings steps from security audit 3 (Security audit 3 (Claude))
 - URGENT 13 Dec: steps D-2 and D-10 in the private notes (a key rotation and a sign-out of all sessions) now come first.
