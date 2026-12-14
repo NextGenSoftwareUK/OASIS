@@ -72,7 +72,7 @@ jobs:
         if: always()
         with:
           name: zilliz-cql-breadth
-          path: zilliz-native-receipt/
+          path: zilliz-cql-receipt/
           if-no-files-found: error
           retention-days: 14
       - name: Remove uploaded compact receipt
@@ -80,8 +80,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          target="$GITHUB_WORKSPACE/zilliz-native-receipt"
-          test "$(realpath -m "$target")" = "$(realpath "$GITHUB_WORKSPACE")/zilliz-native-receipt"
+          target="$GITHUB_WORKSPACE/zilliz-cql-receipt"
+          test "$(realpath -m "$target")" = "$(realpath "$GITHUB_WORKSPACE")/zilliz-cql-receipt"
           test ! -L "$target"
           if test -d "$target"; then rm -r -- "$target"; fi
           test ! -e "$target"
