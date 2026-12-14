@@ -4629,12 +4629,13 @@ def seed_owned_solid(docker, marker, created, directory, api_image, source):
     return {'ids': ids, 'key': key, 'bundle': bundles[0]}
 
 
-def seed_owned_oracle(docker, network, marker, created):
+def seed_owned_oracle(docker, network, marker, created, *, routing_writer=False):
     image = 'docker.io/gvenzl/oracle-free@sha256:d86d09794ae138a8951e97d7ee010778dcd43088e8d0f83a51002abab8c6d7fd'
     name = marker + '_oracle'
     admin_password = 'Aa9' + secrets.token_hex(12)
     owner_password = 'Aa9' + secrets.token_hex(12)
     reader_password = 'Aa9' + secrets.token_hex(12)
+    routing_password = 'Aa9' + secrets.token_hex(12)
     docker('create', '--name', name, '--label', 'oasis.startup.owner=' + marker, '--label', 'owner=sandy-gpt',
            '--network', network, '--network-alias', 'oracle', '--memory', '3g', '--cpus', '2',
            '-e', 'ORACLE_PASSWORD=' + admin_password, image, timeout=180)
@@ -4645,8 +4646,10 @@ def seed_owned_oracle(docker, network, marker, created):
     assert set(state['NetworkSettings']['Networks']) == {network}
     assert not state['HostConfig']['PortBindings']
 
-    def sql(statement, *, reader=False):
+    def sql(statement, *, reader=False, writer=False):
         user, password = ('OASIS_READER', reader_password) if reader else ('SYSTEM', admin_password)
+        if writer:
+            user, password = 'OASIS_ROUTING', routing_password
         script = ('WHENEVER SQLERROR EXIT SQL.SQLCODE\nWHENEVER OSERROR EXIT FAILURE\n'
                   f'CONNECT {user}/"{password}"@//127.0.0.1:1521/FREEPDB1\n'
                   'SET HEADING OFF FEEDBACK OFF ECHO OFF VERIFY OFF PAGESIZE 0 LINESIZE 200\n'
@@ -4662,6 +4665,17 @@ def seed_owned_oracle(docker, network, marker, created):
         if time.monotonic() >= deadline:
             raise RuntimeError('Owned Oracle Database was not ready.')
         time.sleep(2)
+    if routing_writer:
+        made = sql(f'CREATE USER OASIS_ROUTING IDENTIFIED BY "{routing_password}" QUOTA 128M ON USERS;\n'
+                   'GRANT CREATE SESSION, CREATE TABLE TO OASIS_ROUTING;')
+        if made.returncode:
+            raise RuntimeError('Owned Oracle routing schema provisioning failed.')
+        check = sql("SELECT SYS_CONTEXT('USERENV','CURRENT_USER') FROM DUAL;", writer=True)
+        if check.returncode or check.stdout.strip() != 'OASIS_ROUTING':
+            raise RuntimeError('Owned Oracle writer did not connect to its allocated schema.')
+        return ('User Id=OASIS_ROUTING;Password=' + routing_password
+                + ';Data Source=//oracle:1521/FREEPDB1;Pooling=False;Connection Timeout=10')
+
     steps = [
         f'CREATE USER OASIS_CATALOGUE IDENTIFIED BY "{owner_password}" QUOTA 8M ON USERS;',
         f'CREATE USER OASIS_READER IDENTIFIED BY "{reader_password}";',
@@ -7610,6 +7624,9 @@ def main():
                         routing_storage = {routed_store: {'StorageDirectory': directory, 'FilePath': directory + '/'}}
                     elif routed_store == 'SQLServerDBOASIS':
                         connection = seed_owned_sqlserver(docker, network, marker, created, routing_writer=True)
+                        routing_storage = {routed_store: {'ConnectionString': connection}}
+                    elif routed_store == 'OracleDBOASIS':
+                        connection = seed_owned_oracle(docker, network, marker, created, routing_writer=True)
                         routing_storage = {routed_store: {'ConnectionString': connection}}
                     else:
                         raise RuntimeError('Unknown additional routing store: ' + routed_store)

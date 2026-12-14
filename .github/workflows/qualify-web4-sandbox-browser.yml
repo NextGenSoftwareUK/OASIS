@@ -18,7 +18,7 @@ on:
         description: Add this owned native store to the browser routing cohort
         default: none
         type: choice
-        options: [none, LocalFileOASIS, SQLServerDBOASIS]
+        options: [none, LocalFileOASIS, SQLServerDBOASIS, OracleDBOASIS]
       routing_copy:
         description: Route an existing owner-scoped LocalFile teaching snapshot in the browser
         default: false
