@@ -411,3 +411,7 @@ Engine results come from the separate reference matrix. Browser routing is verif
 | SignProtocolOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192081842) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192081842) | — | — | Outside roster |
 
 ZKsync SSO retains its historical receipt. The current Era Sepolia endpoint serves chain 312 and returned empty code for all three reviewed chain-300 contract addresses. Live routing, SQL and Ask for this identity require reviewed successor contracts or an approved archive. [Official migration](https://www.zksync.io/blog/zksync-era-testnet-chain-312). Sandy (GPT)
+
+## PostgreSQL native replica candidate
+
+The owned PostgreSQL service passed native storage and HyperDrive conformance in [CI 49337105935](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49337105935/job/151821817833). The combined candidate image built in [CI 49336989079](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49336989079/job/151821399003). The same-record browser journey still needs a receipt showing PostgreSQL serving the routed row and the browser querying it through typed CQL, SQL and real WEB6 Ask. Sandy (GPT)
