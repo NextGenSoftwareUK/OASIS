@@ -641,6 +641,11 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         catalogues.append(('AppwriteOASIS', None, None, appwrite_seed['ids'], 30000, {}))
         environment['CQL_APPWRITE_LOCAL_DOCUMENT_READER'] = appwrite_seed['key']
         environment['CQL_APPWRITE_LOCAL_PROBE'] = appwrite_seed['ids'][0]
+    if 'AnkrOASIS' in requested:
+        environment['CQL_ANKR_CELO_CATALOGUE_OWNER'] = str(uuid4())
+        ankr_ids = [str(UUID(bytes=sha256(f'ankr-celo-finalized-blocks:{height}'.encode()).digest()[:16]))
+                    for height in (85000000, 85000001, 85000002)]
+        catalogues.append(('AnkrOASIS', None, None, ankr_ids, 30000, {}))
     if 'AztecOASIS' in requested:
         environment['CQL_AZTEC_FINALIZED_CATALOGUE_OWNER'] = str(uuid4())
         aztec_ids = ['2292b1f1-0069-b433-619b-128600dd787a', '0ab9ffd9-0816-a399-0323-24f690486a59', '187eb252-7ed9-f8af-3c59-5724adc9bafc']

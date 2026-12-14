@@ -231,7 +231,16 @@ async function run(tls) {
       const { page } = owner;
       await page.locator('[data-tab="cql"]').click();
       markStage('native');
-      assertPublicKeys(await publicRows(owner, profile, 'records', false), profile, 3);
+      const native = await publicRows(owner, profile, 'records', false);
+      assertPublicKeys(native, profile, 3);
+      if (profile.provider === 'AnkrOASIS') {
+        const byHeight = native.sort((left, right) => left.metadata.CeloBlockNumber - right.metadata.CeloBlockNumber);
+        assert.deepEqual(byHeight.map(row => row.metadata.CeloBlockNumber), [85000000, 85000001, 85000002]);
+        assert.deepEqual(byHeight.map(row => row.metadata.CeloChainId), [42220, 42220, 42220]);
+        assert.equal(byHeight[0].metadata.CeloBlockHash, '0xe62a27faead1b293986fea1263f3a173136ae45f052917ada437172f961cb681');
+        assert.equal(byHeight[1].metadata.CeloBlockHash, '0x910063e1efb9c2a1f2cec2001ec0d6bcd74c1e266a1861ba492fbf64d6540d6b');
+        assert.equal(byHeight[2].metadata.CeloParentHash, byHeight[1].metadata.CeloBlockHash);
+      }
       assertPublicKeys(await publicRows(owner, profile, 'subset', false), profile, 2);
       await page.locator('#cql-preset').selectOption('host:mongo-public-records');
       markStage('preparation');
@@ -256,6 +265,7 @@ async function run(tls) {
       assertPublicKeys(picked(subset, profile.provider), profile, 2);
       const copyFacts = rows => rows.map(row => ({
         id: row.id, name: row.name, description: row.description, version: row.version,
+        ...(profile.provider === 'AnkrOASIS' ? { blockHash: row.metadata?.CeloBlockHash, chainId: row.metadata?.CeloChainId } : {}),
         ...(profile.provider === 'ActivityPubOASIS' ? { repliesCount: row.metadata?.MastodonRepliesCount } : {}),
       })).sort((a, b) => a.id.localeCompare(b.id));
       const copies = copyFacts(picked(all, 'MongoDBOASIS'));
@@ -264,6 +274,8 @@ async function run(tls) {
       const ids = copies.map(row => row.id);
       assert.equal(new Set(ids).size, 2);
       assert.ok(copies.every(row => /^[a-f0-9-]{36}$/i.test(row.id) && row.version === 1));
+      if (profile.provider === 'AnkrOASIS')
+        assert.ok(copies.every(row => row.chainId === 42220 && /^0x[0-9a-f]{64}$/.test(row.blockHash)));
       if (profile.provider === 'ActivityPubOASIS')
         assert.ok(copies.every(row => Number.isSafeInteger(row.repliesCount) && row.repliesCount >= 0));
       markStage('repeat-preparation');

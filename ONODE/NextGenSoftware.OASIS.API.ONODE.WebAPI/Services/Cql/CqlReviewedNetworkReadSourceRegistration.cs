@@ -505,6 +505,14 @@ public static class CqlReviewedNetworkReadSourceRegistration
                     provider.GetRequiredKeyedService<System.Net.Http.HttpClient>(appwriteClientKey), appwriteReader, appwriteProbe)));
         }
 
+        if (configuration["CQL_ANKR_CELO_CATALOGUE_OWNER"] is string ankrOwner)
+        {
+            if (!sandboxEnabled || !Guid.TryParseExact(ankrOwner, "D", out var owner) || owner == Guid.Empty)
+                throw new InvalidOperationException("Ankr Celo metadata requires sandbox mode and a projection owner.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new AnkrCeloFinalizedBlockQuerySource(owner)));
+        }
+
         if (configuration["CQL_AZTEC_FINALIZED_CATALOGUE_OWNER"] is string aztecOwner)
         {
             if (!sandboxEnabled || !Guid.TryParseExact(aztecOwner, "D", out var owner) || owner == Guid.Empty)
