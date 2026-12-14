@@ -263,13 +263,28 @@ async function run(tls) {
       }[profile.provider] ?? [];
       const mapPayload = row => Object.fromEntries(mapFields.map(key => [key, row.metadata?.[key]]));
       const observedMaps = new Map(mapFields.length ? native.map(row => [row.metadata[mapFields[0]], mapPayload(row)]) : []);
+      const checkInfura = profile.provider === 'InfuraOASIS';
+      const ethereumFields = ['EthereumChainId', 'EthereumBlockNumber', 'EthereumBlockHash',
+        'EthereumParentHash', 'EthereumTimestampUnix', 'EthereumTransactionCount'];
+      const ethereumPayload = row => Object.fromEntries(ethereumFields.map(key => [key, row.metadata?.[key]]));
+      const infuraNative = new Map(checkInfura ? picked(all, profile.provider).map(row =>
+        [row.metadata.EthereumBlockNumber, ethereumPayload(row)]) : []);
       const copyFacts = rows => rows.map(row => ({
         id: row.id, name: row.name, description: row.description, version: row.version,
         ...(profile.provider === 'ActivityPubOASIS' ? { repliesCount: row.metadata?.MastodonRepliesCount } : {}),
         ...(mapFields.length ? { mapPayload: mapPayload(row) } : {}),
+        ...(checkInfura ? { ethereumBlock: ethereumPayload(row) } : {}),
       })).sort((a, b) => a.id.localeCompare(b.id));
       const copies = copyFacts(picked(all, 'MongoDBOASIS'));
       assert.equal(copies.length, 2);
+      if (checkInfura) {
+        assert.equal(infuraNative.size, 3);
+        for (const row of copies) {
+          assert.equal(row.ethereumBlock.EthereumChainId, 1);
+          assert.match(row.ethereumBlock.EthereumBlockHash, /^0x[0-9a-f]{64}$/);
+          assert.deepEqual(row.ethereumBlock, infuraNative.get(row.ethereumBlock.EthereumBlockNumber));
+        }
+      }
       if (mapFields.length) {
         for (const copy of copies) {
           assert.equal(typeof copy.mapPayload[mapFields[1]], 'string');

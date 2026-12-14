@@ -505,6 +505,17 @@ public static class CqlReviewedNetworkReadSourceRegistration
                     provider.GetRequiredKeyedService<System.Net.Http.HttpClient>(appwriteClientKey), appwriteReader, appwriteProbe)));
         }
 
+        if (configuration["CQL_INFURA_ETHEREUM_CATALOGUE_OWNER"] is string infuraOwner)
+        {
+            if (!sandboxEnabled || !Guid.TryParseExact(infuraOwner, "D", out var owner) || owner == Guid.Empty)
+                throw new InvalidOperationException("Infura Ethereum metadata requires sandbox mode and a projection owner.");
+            var project = configuration["CQL_INFURA_API_KEY"]
+                ?? throw new InvalidOperationException("An Infura project ID is required for the reviewed Ethereum catalogue.");
+            var projectSecret = configuration["CQL_INFURA_API_SECRET"];
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new InfuraEthereumFinalizedBlockQuerySource(owner, project, projectSecret)));
+        }
+
         if (configuration["CQL_AZTEC_FINALIZED_CATALOGUE_OWNER"] is string aztecOwner)
         {
             if (!sandboxEnabled || !Guid.TryParseExact(aztecOwner, "D", out var owner) || owner == Guid.Empty)

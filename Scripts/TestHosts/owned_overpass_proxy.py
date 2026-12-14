@@ -109,6 +109,7 @@ class OwnedOverpassProxy:
             'OptimismOASIS': ('optimism-rpc.publicnode.com:443',),
             'LineaOASIS': ('linea-rpc.publicnode.com:443',),
             'EthereumOASIS': ('eth.drpc.org:443',),
+            'InfuraOASIS': ('mainnet.infura.io:443',),
             'BaseOASIS': ('mainnet.base.org:443',),
             'AvalancheOASIS': ('api.avax.network:443',),
             'PolygonOASIS': ('polygon-bor-rpc.publicnode.com:443',),
