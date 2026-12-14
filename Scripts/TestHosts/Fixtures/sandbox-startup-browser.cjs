@@ -302,6 +302,47 @@ async function run(tls) {
         return [validator.address, validator];
       }) : []);
       if (checkZkSyncOS) assert.equal(nativeValidators.size, 3);
+      const checkMapbox = profile.provider === 'MapboxOASIS';
+      const mapboxLayerFacts = row => {
+        const metadata = row.metadata;
+        assert.equal(metadata?.MapboxStyleId, 'basic-v8');
+        const expected = {
+          background: ['background', 0, null, null],
+          landuse_overlay_national_park: ['fill', 1, 'mapbox', 'landuse_overlay'],
+          landuse_park: ['fill', 2, 'mapbox', 'landuse'],
+        };
+        const layer = metadata.MapboxLayerId;
+        assert.ok(Object.hasOwn(expected, layer), 'Unreviewed Mapbox layer');
+        assert.equal(row.name, 'Mapbox Basic style layer ' + layer);
+        const values = [metadata.MapboxLayerType, Number(metadata.MapboxLayerOrder),
+          metadata.MapboxLayerSource ?? null, metadata.MapboxSourceLayer ?? null];
+        assert.deepEqual(values, expected[layer]);
+        return { style: metadata.MapboxStyleId, layer, values };
+      };
+      const nativeMapbox = new Map(checkMapbox ? native.map(row => {
+        const layer = mapboxLayerFacts(row);
+        return [layer.layer, layer];
+      }) : []);
+      if (checkMapbox) assert.equal(nativeMapbox.size, 3);
+      const checkQuickNode = profile.provider === 'QuickNodeOASIS' &&
+        process.env.OASIS_SANDBOX_BROWSER_QUICKNODE_SOLANA === 'true';
+      const quickNodeAccount = row => {
+        const metadata = row.metadata;
+        const byAddress = {
+          '11111111111111111111111111111111': ['NativeLoader1111111111111111111111111111111', true],
+          SysvarRent111111111111111111111111111111111: ['Sysvar1111111111111111111111111111111111', false],
+          TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA: ['BPFLoaderUpgradeab1e11111111111111111111111', true],
+        };
+        const address = metadata?.SolanaAccountAddress;
+        assert.ok(Object.hasOwn(byAddress, address), 'Unexpected reviewed QuickNode account');
+        assert.equal(metadata.SolanaGenesisHash, '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d');
+        assert.equal(metadata.SolanaCommitment, 'finalized');
+        assert.deepEqual([metadata.SolanaAccountOwner, metadata.SolanaExecutable], byAddress[address]);
+        const slot = String(metadata.SolanaSlot);
+        assert.match(slot, /^[1-9][0-9]*$/);
+        return { address, owner: metadata.SolanaAccountOwner, executable: metadata.SolanaExecutable, slot };
+      };
+      if (checkQuickNode) assert.equal(new Set(native.map(row => quickNodeAccount(row).address)).size, 3);
       const checkOrion = profile.provider === 'OrionProtocolOASIS';
       const settlementFacts = row => {
         const metadata = row.metadata;
@@ -336,6 +377,8 @@ async function run(tls) {
         ...(checkHolonym ? { holonym: holonymPayload(row) } : {}),
         ...(checkZkSyncOS ? { validator: validatorFacts(row) } : {}),
         ...(checkOrion ? { settlement: settlementFacts(row) } : {}),
+        ...(checkQuickNode ? { quickNodeAccount: quickNodeAccount(row) } : {}),
+        ...(checkMapbox ? { mapbox: mapboxLayerFacts(row) } : {}),
         ...(mapFields.length ? { mapPayload: mapPayload(row) } : {}),
       })).sort((a, b) => a.id.localeCompare(b.id));
       const copies = copyFacts(picked(all, 'MongoDBOASIS'));
@@ -346,6 +389,9 @@ async function run(tls) {
       }
       if (checkOrion) for (const row of copies) {
         assert.deepEqual(row.settlement, nativeSettlements.get(row.settlement.event));
+      }
+      if (checkMapbox) for (const row of copies) {
+        assert.deepEqual(row.mapbox, nativeMapbox.get(row.mapbox.layer));
       }
       if (mapFields.length) {
         for (const copy of copies) {
@@ -369,7 +415,9 @@ async function run(tls) {
       for (const provider of replicaProviders) {
         assert.deepEqual(copyFacts(await readReplicas(owner, ids, 2, provider)), copies);
       }
-      return { native: [3, 2], paired: [5, 4], copies: ids, replicaProviders, copyFacts: copies };
+      return { native: [3, 2], paired: [5, 4], copies: ids, replicaProviders, copyFacts: copies,
+        ...(checkMapbox ? { mapboxExport: { style: 'basic-v8', reviewedLayers: 3, exactReplicaPayloads: copies.length } } : {}),
+        ...(checkQuickNode ? { quickNodeSolana: { commitment: 'finalized', accounts: 3, exactReplicaPayloads: copies.length } } : {}) };
     }
     async function waitForUrbitOwner(owner) {
       const state = await fs.realpath(urbitState);

@@ -1010,7 +1010,15 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         environment['OASIS_SANDBOX_SOLID'] = 'true'
         environment['OASIS_SOLID_STORAGE_KEY'] = solid_seed['key']
         environment['OASIS_SANDBOX_SOLID_BOOTSTRAP_JSON'] = solid_seed['bundle']
+    quicknode_solana = os.environ.get('OASIS_SANDBOX_BROWSER_QUICKNODE_SOLANA') == 'true'
+    if quicknode_solana:
+        if requested != {'QuickNodeOASIS'}:
+            raise RuntimeError('The QuickNode Solana proof requires exactly one source profile.')
+        catalogues = [profile for profile in catalogues if profile[0] != 'QuickNodeOASIS']
     for provider, scope, key, native_ids, source in (
+        ('QuickNodeOASIS', 'quicknode-solana-finalized-accounts', 'CQL_QUICKNODE_SOLANA_CATALOGUE_OWNER',
+         ['11111111111111111111111111111111', 'SysvarRent111111111111111111111111111111111',
+          'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA'], None),
         ('FlowOASIS', 'flow-mainnet-sealed-headers', 'CQL_FLOW_PUBLIC_SOURCE_JSON', ["d2c8b6372967bb6fd4e365b1ac86d16f7ff09563d3266d716775a5b79f92a681","99461afdd053f4972b575f02a0669c0493994fbbff5115834812f993775500b8","a9de9944c05497da5289b14c20adb17e0bca116d2ca94b30da10af23240ac21a"],
          {"origin":"https://rest-mainnet.onflow.org/","blocks":[{"id":"d2c8b6372967bb6fd4e365b1ac86d16f7ff09563d3266d716775a5b79f92a681","height":"173423667"},{"id":"99461afdd053f4972b575f02a0669c0493994fbbff5115834812f993775500b8","height":"173423668"},{"id":"a9de9944c05497da5289b14c20adb17e0bca116d2ca94b30da10af23240ac21a","height":"173423669"}]}),
         ('EASOASIS', 'eas-ethereum-attestation-metadata', 'CQL_EAS_PUBLIC_SOURCE_JSON', ["0x2e16187d005d69c97acc8d3df80f4a1283b7d4b9c8f63527d0b4a5715ab68ae2","0x1185986e1c044870f6d92afe1339567d246bc1337be1f7654c5a76e6aba57a00","0xc22ce5f00528b36af5cccd5b127eef1f1453a343bc4d54a51149963a2076c4f9"],
@@ -1018,6 +1026,8 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         ('SignProtocolOASIS', 'sign-base-attestation-metadata', 'CQL_SIGN_PUBLIC_SOURCE_JSON', ["onchain_evm_8453_0x1","onchain_evm_8453_0x2","onchain_evm_8453_0x3"],
          {"origin":"https://mainnet-rpc.sign.global/api/","uids":["onchain_evm_8453_0x1","onchain_evm_8453_0x2","onchain_evm_8453_0x3"]}),
     ):
+        if provider == 'QuickNodeOASIS' and not quicknode_solana:
+            continue
         if provider in requested:
             owner = str(uuid4())
             ids = []
@@ -1327,6 +1337,24 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
                            CQL_NATS_PUBLIC_SOURCE_PASSWORD=secrets.token_urlsafe(32),
                            CQL_NATS_PUBLIC_SOURCE_JSON=descriptor,
                            OASIS_SANDBOX_NATS_BOOTSTRAP_JSON=bootstrap)
+    if 'MapboxOASIS' in requested:
+        from urllib.request import urlopen
+
+        url = ('https://raw.githubusercontent.com/mapbox/mapbox-gl-styles/'
+               'cdaa4c195b007a59129c812843be141c4d9a1978/styles/basic-v8.json')
+        digest = '8809296411421fa35d2e07c4d5cc8a729b33b721abae3a8d7b065e7348204582'
+        with urlopen(url, timeout=25) as response:
+            if response.geturl() != url:
+                raise RuntimeError('Mapbox Basic style export redirected from its pinned official URL.')
+            archive = response.read(24577)
+        if len(archive) != 23859 or sha256(archive).hexdigest() != digest:
+            raise RuntimeError('The official Mapbox Basic v8 export digest does not match the reviewed source.')
+        scope = 'mapbox-style-layers:basic-v8:' + digest
+        layer_ids = ('background', 'landuse_overlay_national_park', 'landuse_park')
+        keys = [str(UUID(bytes=sha256((scope + ':' + layer).encode('ascii')).digest()[:16])) for layer in layer_ids]
+        environment.update(CQL_MAPBOX_BASIC_STYLE_OWNER=str(uuid4()),
+                           CQL_MAPBOX_BASIC_STYLE_BASE64=b64encode(archive).decode('ascii'))
+        catalogues.append(('MapboxOASIS', None, None, keys, 30000, {}))
     if 'OrionProtocolOASIS' in requested:
         events = [
             {'transactionHash': '0xa51fad3a95a6b1e2054e76d7ffb7e00be95afde4d212966dab64653aa508599b',
@@ -7399,7 +7427,7 @@ def main():
         'PgVectorOASIS', 'ArcadeDBOASIS', 'MilvusOASIS', 'MinIOOASIS',
         'LanceDBOASIS', 'MarqoOASIS', 'PostgreSQLOASIS', 'TursoOASIS',
         'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'GarnetOASIS', 'PocketBaseOASIS', 'MeilisearchOASIS', 'TypesenseOASIS', 'QdrantOASIS', 'SolrOASIS', 'ChromaOASIS', 'SurrealDBOASIS', 'ElasticsearchOASIS', 'CouchDBOASIS', 'TimescaleDBOASIS', 'CouchbaseOASIS', 'ArangoDBOASIS', 'OpenSearchOASIS', 'CassandraOASIS', 'ScyllaDBOASIS', 'DuckDBOASIS', 'SQLServerDBOASIS', 'CockroachDBOASIS', 'ClickHouseOASIS', 'InfluxDBOASIS', 'WeaviateOASIS', 'RavenDBOASIS', 'MemcachedOASIS', 'OracleDBOASIS', 'SOLIDOASIS', 'IPFSOASIS', 'TemporalOASIS', 'GOMapOASIS', 'AppwriteOASIS', 'RedisOASIS', 'ValKeyOASIS', 'HoloOASIS', 'SupabaseOASIS', 'CloudflareD1OASIS', 'ConvexOASIS', 'PlanetScaleOASIS', 'TRONOASIS', 'TablelandOASIS', 'DenoDeployOASIS', 'PineconeOASIS', 'CloudflareOASIS', 'FastlyOASIS', 'CeramicOASIS', 'NeonOASIS', 'BasechainOASIS',
-        'NetlifyBlobsOASIS', 'FaunaOASIS', 'NileOASIS', 'FlyIOOASIS', 'OnionOASIS', 'Web3CoreOASIS', 'PolybaseOASIS', 'LocalFileOASIS', 'ReservoirOASIS',
+        'NetlifyBlobsOASIS', 'FaunaOASIS', 'NileOASIS', 'FlyIOOASIS', 'OnionOASIS', 'Web3CoreOASIS', 'PolybaseOASIS', 'LocalFileOASIS', 'ReservoirOASIS', 'MapboxOASIS',
     }
     zksync_os_deployment = None
     if descriptor := os.environ.get('OASIS_SANDBOX_ZKSYNC_OS_DEPLOYMENT'):
@@ -8227,6 +8255,12 @@ const limits = () => ({
                     routing_proof = provider_proof['visibleRouting']
                     validate_sandbox_routing(routing_proof, ['MongoDBOASIS', *proof['replicaProviders']], True)
                     expected_public['visibleRouting'] = routing_proof
+                if provider == 'QuickNodeOASIS' and os.environ.get('OASIS_SANDBOX_BROWSER_QUICKNODE_SOLANA') == 'true':
+                    expected_public['quickNodeSolana'] = {'commitment': 'finalized', 'accounts': 3,
+                                                          'exactReplicaPayloads': 2}
+                if provider == 'MapboxOASIS':
+                    expected_public['mapboxExport'] = {'style': 'basic-v8', 'reviewedLayers': 3,
+                                                        'exactReplicaPayloads': 2}
                 assert provider_proof == expected_public
                 ids.extend(copies)
             if urbit_source is not None:
