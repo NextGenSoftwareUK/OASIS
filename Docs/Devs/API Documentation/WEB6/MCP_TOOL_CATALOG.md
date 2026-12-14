@@ -95,7 +95,7 @@ All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISRes
 | `web4_chat_end_session` | WEB4: ends and closes a chat session. |
 | `web4_chat_get_active_sessions` | WEB4: lists all active chat sessions for an avatar. |
 | `web4_chat_get_history` | WEB4: retrieves paginated message history for a chat session. |
-| `web4_chat_send_message` | WEB4: sends a message into an existing chat session. sessionId is the string returned by web4_chat_start_session. |
+| `web4_chat_send_message` | WEB4: sends a message as the calling avatar into an existing chat session. sessionId is the string returned by web4_chat_start_session. |
 | `web4_chat_start_session` | WEB4: creates a new chat session. participantIdsJson is a JSON array of GUID strings. Returns the new session id. |
 | `web4_clan_create` | WEB4: creates a new clan. The ownerAvatarId becomes the owner and first member. Provide name and optional description. |
 | `web4_clan_delete` | WEB4: deletes (soft-deletes by default) a clan by its GUID id. Only the clan's owner (or a Wizard) can delete it. |
@@ -119,8 +119,8 @@ All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISRes
 | `web4_data_load_holons_for_parent` | WEB4 COSMIC ORM: loads all child holons of a given parent by its GUID id. holonType filters to a specific subtype. |
 | `web4_data_save` | WEB4: saves a custom key/value string to the current avatar's data store. avatarId must match the authenticated avatar. |
 | `web4_data_save_file` | WEB4: saves binary file data to OASIS storage and returns the holon GUID that identifies it. Provide the file bytes as a Base64-encoded string. |
-| `web4_data_save_holons_bulk` | WEB4: saves a collection of holons in a single bulk call. holonsJson should be a JSON array of Holon objects. |
-| `web4_data_set_provider_key` | WEB4: saves a holon identified by an existing GUID and associates it with the given provider key. holonJson should be a JSON Holon object including its Id. |
+| `web4_data_save_holons_bulk` | WEB4: saves a collection of holons in a single bulk call. holonsJson should be a JSON array of Holon objects. You can only save holons you created; every holon in the saved graphs, including children, must be new or yours. |
+| `web4_data_set_provider_key` | WEB4: saves a holon identified by an existing GUID and associates it with the given provider key. holonJson should be a JSON Holon object including its Id. You can only save holons you created. |
 | `web4_egg_discover` | WEB4: discovers a new egg for an avatar. avatarId is the GUID. eggType is an EggType enum value. name is the egg name. locationId is the GUID of the location. locationName is the display name of the location. discoveryMethod is an EggDiscoveryMethod value (default: 'Exploration'). |
 | `web4_egg_get_all` | WEB4: gets all eggs hidden in the OASIS. avatarId is the GUID of the requesting avatar. |
 | `web4_egg_get_current_quest_leaderboard` | WEB4: gets the leaderboard for the current egg quest(s) for an avatar by GUID id. |
@@ -166,9 +166,9 @@ All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISRes
 | `web4_holochain_get_avatar_id_for_agent_id` | WEB4 Holochain: looks up the OASIS Avatar GUID for a given Holochain agent ID. |
 | `web4_holochain_get_private_keys` | WEB4 Holochain: gets the Holochain agent private key(s) for a given avatar by GUID id. |
 | `web4_holochain_link_agent_id` | WEB4 Holochain: links a Holochain agent ID (public key) to an OASIS Avatar by GUID id. walletId is the GUID of the wallet to link to. |
-| `web4_holon_delete` | WEB4 COSMIC ORM: deletes (soft-deletes by default) a holon. |
+| `web4_holon_delete` | WEB4 COSMIC ORM: deletes (soft-deletes by default) a holon. You can only delete holons you created. |
 | `web4_holon_load` | WEB4 COSMIC ORM: loads a holon by id. |
-| `web4_holon_save` | WEB4 COSMIC ORM: saves (creates or updates) a holon. holonJson should be a JSON object matching the Holon shape (Id, Name, Description, HolonType, MetaData, etc). |
+| `web4_holon_save` | WEB4 COSMIC ORM: saves (creates or updates) a holon. holonJson should be a JSON object matching the Holon shape (Id, Name, Description, HolonType, MetaData, etc). You can only save holons you created, and every child holon in the saved graph must be new or yours; a holon with an Id that belongs to another avatar is refused. |
 | `web4_holon_search` | WEB4 COSMIC ORM: searches holons by a free-text search term. holonType defaults to 'All'. |
 | `web4_karma_activity_feed` | WEB4: gets a paged karma activity feed for an avatar, newest first. Defaults: limit=50, offset=0. |
 | `web4_karma_add` | WEB4: adds karma to an avatar. sourceType is a KarmaSourceType enum value (e.g. 'Action', 'Event', 'API'). |
@@ -182,7 +182,7 @@ All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISRes
 | `web4_key_clear_cache` | WEB4 Keys: clears the KeyManager's internal cache of resolved keys. |
 | `web4_key_create` | WEB4 Keys: creates a new key record (holon) for an avatar. avatarId is the owning avatar's GUID. keyName is the label. keyType is an arbitrary type string. |
 | `web4_key_decode_private_wif` | WEB4 Keys: decodes a private key from WIF (Wallet Import Format) encoding. data is the WIF-encoded string. |
-| `web4_key_delete` | WEB4 Keys: soft-deletes a key record holon by its GUID id. |
+| `web4_key_delete` | WEB4 Keys: soft-deletes a key record holon by its GUID id. You can only delete key records you created. |
 | `web4_key_encode_signature` | WEB4 Keys: encodes raw signature bytes into the OASIS signature string format. sourceBase64 is the Base64-encoded source bytes. |
 | `web4_key_generate_and_link_by_email` | WEB4: generates a key pair with a wallet address and links it to an avatar by email. |
 | `web4_key_generate_and_link_by_id` | WEB4: generates a key pair with a wallet address and links the keys to an avatar by GUID id. |
@@ -224,7 +224,7 @@ All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISRes
 | `web4_key_link_wallet_address_by_id` | WEB4 Keys: links a provider wallet address to an avatar by GUID id. providerType is a ProviderType enum (e.g. 'Ethereum', 'Solana'). |
 | `web4_key_link_wallet_address_by_username` | WEB4 Keys: links a provider wallet address to an avatar by username. |
 | `web4_key_list_all` | WEB4 Keys: lists all key record holons for an avatar by GUID id. Returns id, name, type, createdAt, isActive for each key. |
-| `web4_key_update` | WEB4 Keys: updates an existing key record holon. keyId is the GUID of the key holon. keyName and keyType are the new values. |
+| `web4_key_update` | WEB4 Keys: updates an existing key record holon. keyId is the GUID of the key holon; it must be a key record you created. keyName and keyType are the new values. |
 | `web4_level_calculate` | WEB4: calculates the OASIS level for a given karma value. |
 | `web4_level_lookup` | WEB4: returns the full karma-to-level lookup table: { level → minimumKarmaRequired }. |
 | `web4_map_draw_2d_sprite_hud` | WEB4/Map: draws a 2D sprite on the Our World HUD at position (x, y). |
@@ -248,7 +248,7 @@ All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISRes
 | `web4_message_get` | WEB4: retrieves messages for an avatar, newest first (paginated). |
 | `web4_message_get_conversation` | WEB4: retrieves the conversation thread between two avatars, newest first (paginated). |
 | `web4_message_mark_read` | WEB4: marks a set of messages as read. messageIdsJson is a JSON array of GUID strings. |
-| `web4_message_send` | WEB4: sends a direct message from one avatar to another. messageType is a MessagingType value (e.g. 'Direct', 'Broadcast'). |
+| `web4_message_send` | WEB4: sends a direct message from the calling avatar to another. messageType is a MessagingType value (e.g. 'Direct', 'Broadcast'). |
 | `web4_nft_collect` | WEB4 NFT: marks an NFT as collected by an avatar. collectRequestJson fields: NFTId, CollectedByAvatarId, and optional collection metadata. |
 | `web4_nft_collect_geo` | WEB4 NFT: collects a Geo-Spatial NFT placement for an avatar. collectRequestJson fields: NFTId, CollectedByAvatarId, Lat, Long. |
 | `web4_nft_collection_create` | WEB4 NFT: creates a new Web4 NFT collection. collectionJson fields: Name, Description, OnChainProvider, OffChainProvider, and optional metadata. |
@@ -334,7 +334,7 @@ All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISRes
 | `web4_provider_set_auto_replicate_all` | WEB4: enables or disables auto-replication across ALL registered providers. |
 | `web4_provider_set_auto_replicate_list` | WEB4: enables or disables auto-replication for a comma-separated list of provider type names (e.g. MongoDBOASIS,IPFSOASIS). |
 | `web4_provider_unregister_type` | WEB4: unregisters a provider by type name, removing it from the active provider list. |
-| `web4_search` | WEB4: searches real OASIS records. searchParamsJson matches SearchParams: searchOnlyForCurrentAvatar, recursive, filterByMetaData and searchGroups with kind text/number/date. Text groups carry searchQuery, searchHolons/searchAvatars and typed holonSearchParams/avatarSearchParams. Caller identity is authenticated; child graphs are not eagerly loaded. |
+| `web4_search` | WEB4: searches real OASIS records. searchParamsJson matches SearchParams: searchOnlyForCurrentAvatar, recursive, filterByMetaData and searchGroups with kind text/number/date. Text groups carry searchQuery, searchHolons/searchAvatars and typed holonSearchParams/avatarSearchParams. Runs as the authenticated caller: returns only holons the caller may read and other avatars as public directory entries (id, username, names), never tokens, password hashes or key material; child graphs are not eagerly loaded. |
 | `web4_seeds_get_transactions` | WEB4: retrieves all SEEDS transactions for the specified avatar GUID. |
 | `web4_seeds_save_transaction` | WEB4: saves a SEEDS token transaction for an avatar. avatarId (GUID) and avatarUserName identify the avatar; amount is the SEEDS amount; memo is optional. |
 | `web4_settings_get_all` | WEB4: gets all OASIS settings (HyperDrive, notifications, privacy, subscription, system) for an avatar by GUID id. |

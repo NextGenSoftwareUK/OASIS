@@ -32,6 +32,8 @@ public sealed class MessagingStoreFixture : IAsyncLifetime
     public HolonManager Holons { get; private set; } = null!;
     /// <summary>Legacy (non-V2) manager: SQLite is the write authority, a local file store is its failover.</summary>
     public HolonManager LegacyHolons { get; private set; } = null!;
+    /// <summary>The provider manager behind <see cref="LegacyHolons"/>.</summary>
+    public ProviderManager LegacyProviders { get; private set; } = null!;
     public NextGenSoftware.OASIS.API.Providers.LocalFileOASIS.LocalFileOASIS Failover { get; private set; } = null!;
 
     public async Task InitializeAsync()
@@ -63,6 +65,7 @@ public sealed class MessagingStoreFixture : IAsyncLifetime
         var listed = legacy.SetAndReplaceAutoFailOverListForProviders("SQLLiteDBOASIS,LocalFileOASIS");
         Assert.False(listed.IsError, listed.Message);
         LegacyHolons = new HolonManager(_provider, legacyDna, legacy);
+        LegacyProviders = legacy;
     }
 
     public Task DisposeAsync()
@@ -83,6 +86,7 @@ public sealed partial class MessagingSqliteTests
     private readonly NextGenSoftware.OASIS.API.Providers.LocalFileOASIS.LocalFileOASIS _failover;
     private readonly SQLLiteDBOASIS _provider;
     private readonly ProviderManager _providers;
+    private readonly ProviderManager _legacyProviders;
     private readonly Guid _alice = Guid.NewGuid();
     private readonly Guid _bob = Guid.NewGuid();
     private readonly Guid _carol = Guid.NewGuid();
@@ -91,7 +95,7 @@ public sealed partial class MessagingSqliteTests
     {
         (_messaging, _holons, _database, _legacy, _failover) =
             (fixture.Messaging, fixture.Holons, fixture.DatabaseConnection, fixture.LegacyHolons, fixture.Failover);
-        (_provider, _providers) = (fixture.Provider, fixture.Providers);
+        (_provider, _providers, _legacyProviders) = (fixture.Provider, fixture.Providers, fixture.LegacyProviders);
     }
 
     /// <summary>A second messaging manager over the same real store, with its own limits and clock.</summary>

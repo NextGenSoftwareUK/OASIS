@@ -84,9 +84,40 @@ Note: on 8 December the ledger on Development still showed the 29 November list.
   newest message and activity time, written at send time.
 - Send limits: `OASIS.Messaging` DNA (60 a minute, 5000 a day, 200 invitations a day), counted from stored records;
   `MESSAGE_RATE_LIMITED` is HTTP 429 with `Retry-After` on WEB4.
-- Open: messages stored before this change have no `messageReceivedTicks` and need a one-off backfill to appear in
-  paged reads; two ONODE instances can still race on one conversation record (single-process lock only); OChat and the
-  UI kits must show invitations; the gRPC and GraphQL chat/message sends take a caller-supplied sender id.
+- Open at the end of the build (all closed in the review entry below): records stored before this change lacked the new
+  keys; two ONODE instances could race on one conversation record; clients had to show invitations; the gRPC and GraphQL
+  sends took a caller-supplied sender id.
+
+### 2026-12-14, B4 review (independent reviewer, same branch `security/a3-b4-messaging`)
+- Older records: a store upgrade runs once per manager before any paged read. It selects only records still missing a
+  key (typed query on `Exists`), stamps each message's receipt time, creates the direct-conversation record and the
+  newest-message fields from the messages themselves, stamps groups with no message yet, and stamps chat messages'
+  `TimestampTicks` so they count towards the send limit. Each write is conditional, so it is idempotent and safe on
+  several instances. One read path only. SQLite test stores records in the older shape and reads them through sync,
+  lists, conversation list, conversation and group reads.
+- Several instances: WEB4 can run more than one Railway replica, so the process lock was replaced by optimistic writes.
+  `HolonManager.UpdateSystemRecordAsync` reads the record with its provider revision, decides, and writes against that
+  revision (create-only for new records); a conflict re-reads and decides again (8 attempts, then
+  `SYSTEM_RECORD_WRITE_CONTENDED`). Used for group create/accept/decline/leave/invite, conversation activity, receipts,
+  device keys and new messages. SQLite tests interleave a second instance's commit (V2 and Legacy) and prove it is kept.
+- Sender is always the caller: gRPC `SendMessageRequest.from_avatar_id` and `SendChatMessageRequest.sender_id` are
+  reserved, the GraphQL `sendMessage`/`sendChatMessage` mutations lost their sender argument, and MCP
+  `web4_message_send`/`web4_chat_send_message` lost `fromAvatarId`/`avatarId` (Wizards included). Catalogues, tool
+  reference and READMEs updated; tests check the proto descriptors, the GraphQL schema and the tool parameters.
+- Paging bounds: every message page is clamped to 1..500 with offset >= 0; sync no longer splits messages that share
+  one receipt instant across a page boundary.
+- Deployed store: WEB4 runs on MongoDBOASIS; a test plans every query messaging runs against the MongoDB capabilities.
+  A store without typed queries (LocalFile) answers an error, never an empty inbox (tested).
+- Send limits: chat and messages share one allowance, invitations are counted separately, every surface reaches the
+  same Core check, and there are no system sends to block. Residual: concurrent requests at the limit can each pass
+  the count before either is stored, so a burst can overshoot by the number of requests in flight.
+- Clients: SDK, OChat and OPORTAL-JS show invitations with accept and decline (branches `security/a3-b4-messaging`, not
+  pushed); the STAR WebUI downloadable client gained the invitation calls and its chat calls now use the real routes.
+- Still open: push the SDK branch so OChat and OPORTAL `npm ci` resolve it; publish the SDK so the UI libraries pick
+  up the invitation screen; notification and chat-history caches are per process (a second instance sees them only
+  after a store read); the first messaging call after a deploy waits for the upgrade, which is long on a big history.
+- Docs in this entry are on the task branch only; this reviewer may not push, so they reach `Development` and `master`
+  with the batch merge.
 
 ### 2026-12-09 (OChat batch 3: push to a closed app)
 - WEB4 (OASIS branch `work/messaging-safety-ui`): `api/messaging/push-subscriptions` (POST register, GET list, DELETE one,

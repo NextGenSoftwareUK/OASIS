@@ -88,10 +88,11 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
         {
             try
             {
-                if (!Guid.TryParse(request.FromAvatarId, out var fromId)) return new OASISGrpcResponse { IsError = true, Message = "Invalid from avatar ID." };
                 if (!Guid.TryParse(request.ToAvatarId, out var toId)) return new OASISGrpcResponse { IsError = true, Message = "Invalid to avatar ID." };
+                // The sender is always the authenticated caller; the request has no sender field.
+                var fromId = Helpers.AuthenticatedRequestAvatar.RequireId(context.GetHttpContext());
                 NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Messaging.MessagingPushService.EnsureSubscribed(MessagingManager.Instance);
-            var result = await MessagingManager.Instance.SendMessageToAvatarAsync(fromId, toId, request.Content);
+                var result = await MessagingManager.Instance.SendMessageToAvatarAsync(fromId, toId, request.Content);
                 return result.IsError ? new OASISGrpcResponse { IsError = true, Message = result.Message } : new OASISGrpcResponse();
             }
             catch (Exception ex) { return new OASISGrpcResponse { IsError = true, Message = ex.Message }; }

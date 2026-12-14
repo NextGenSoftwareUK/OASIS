@@ -1004,8 +1004,8 @@ Creates a new chat session. `participantIdsJson` is a JSON array of GUID strings
 ---
 
 #### `web4_chat_send_message`
-Sends a message into an existing chat session.
-**Parameters:** `sessionId` (string), `avatarId` (string, GUID), `message` (string)
+Sends a message as the calling avatar into an existing chat session. The sender is always the caller.
+**Parameters:** `sessionId` (string), `message` (string)
 
 ---
 
@@ -1030,8 +1030,8 @@ Ends and closes a chat session.
 ## WEB4 — Messaging tools
 
 #### `web4_message_send`
-Sends a direct message from one avatar to another. `messageType` is a `MessagingType` value (e.g. `Direct`, `Broadcast`).
-**Parameters:** `fromAvatarId`, `toAvatarId`, `content`, `messageType` (default `Direct`)
+Sends a direct message from the calling avatar to another. The sender is always the caller. `messageType` is a `MessagingType` value (e.g. `Direct`, `Broadcast`).
+**Parameters:** `toAvatarId`, `content`, `messageType` (default `Direct`)
 
 ---
 

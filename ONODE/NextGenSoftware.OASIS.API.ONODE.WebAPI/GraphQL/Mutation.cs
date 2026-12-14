@@ -329,9 +329,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
             return result.IsError ? null : result.Result;
         }
 
-        public async Task<bool> SendChatMessage(string sessionId, Guid senderId, string message)
+        /// <summary>Sends as the authenticated caller: there is no sender argument to name anyone else.</summary>
+        public async Task<bool> SendChatMessage(string sessionId, string message, [Service] Microsoft.AspNetCore.Http.IHttpContextAccessor httpContext)
         {
-            var result = await ChatManager.Instance.SendMessageAsync(sessionId, senderId, message);
+            var result = await ChatManager.Instance.SendMessageAsync(sessionId, Helpers.AuthenticatedRequestAvatar.RequireId(httpContext.HttpContext), message);
             return !result.IsError;
         }
 
@@ -343,10 +344,11 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
 
         // ── Messaging ─────────────────────────────────────────────────────────────
 
-        public async Task<bool> SendMessage(Guid fromAvatarId, Guid toAvatarId, string content)
+        /// <summary>Sends as the authenticated caller: there is no sender argument to name anyone else.</summary>
+        public async Task<bool> SendMessage(Guid toAvatarId, string content, [Service] Microsoft.AspNetCore.Http.IHttpContextAccessor httpContext)
         {
             NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Messaging.MessagingPushService.EnsureSubscribed(MessagingManager.Instance);
-            var result = await MessagingManager.Instance.SendMessageToAvatarAsync(fromAvatarId, toAvatarId, content);
+            var result = await MessagingManager.Instance.SendMessageToAvatarAsync(Helpers.AuthenticatedRequestAvatar.RequireId(httpContext.HttpContext), toAvatarId, content);
             return !result.IsError;
         }
 
