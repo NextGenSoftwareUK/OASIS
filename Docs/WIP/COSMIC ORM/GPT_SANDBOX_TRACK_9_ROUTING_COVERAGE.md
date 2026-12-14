@@ -32,7 +32,7 @@ Development `417d86e11e` integrated the verified routing and query changes and R
 
 [Owned SQL Server browser CI 49183949973](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183949973) verified real replica writes to SQL Server, MongoDB, Neo4j and SQLite, failover with each store offline in turn, and one round-robin read served by each store. The four-store test used WEB4 `30f3da0130` and Web4Site `eb113a1038`. The host still supplies the cohort and explicit tariffs for its configured stores. Sandy (GPT)
 
-The expanded browser routing evidence covers **109 provider identities**. 6 were writable HyperDrive targets in owned CI. The other 103 supplied original-owner private copies with verified replication, failover and round-robin reads. Historical provider qualification remains **195/226**. Sandy (GPT)
+The expanded browser routing evidence covers **116 provider identities**. 6 were writable HyperDrive targets in owned CI. The other 110 supplied original-owner private copies with verified replication, failover and round-robin reads. Historical provider qualification remains **195/226**. Sandy (GPT)
 
 ## Provider-level browser routing receipts
 
@@ -85,6 +85,10 @@ The expanded browser routing evidence covers **109 provider identities**. 6 were
 | Original-owner copy | LivepeerOASIS, FhenixOASIS, ImmutableZkEVMOASIS, ChainlinkFunctionsOASIS | [49197262573](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197262573) | Sandy (GPT) |
 | Original-owner copy | PushProtocolOASIS, DiscordOASIS, DecentralandOASIS | [49197895762](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197895762) | Sandy (GPT) |
 | Original-owner copy | GUNOASIS, LanceDBOASIS | [49200066651](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49200066651) | Sandy (GPT) |
+| Original-owner copy | IntelOpenVINOOASIS, OrbitDBOASIS | [49200066651](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49200066651) | Sandy (GPT) |
+| Original-owner copy | CloudflareOASIS, CloudflareD1OASIS, DenoDeployOASIS | [49201060560](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49201060560) | Sandy (GPT) |
+| Original-owner copy | TablelandOASIS | [49201060560](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49201060560) | Sandy (GPT) |
+| Original-owner copy | ProofOfHumanityOASIS | [49202095861](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49202095861) | Sandy (GPT) |
 [Ritual browser CI 49195414154](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49195414154) returned HTTP 503 with CQL_QUERY_FAILED in the original-owner paired CQL request. Expanded routing evidence is pending a stable reviewed native RPC path. Sandy (GPT)
 
 [Owned Holonym browser CI 49199382311](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49199382311) preserved the reviewed native attestation fields exactly in the original owner’s two private replicas and verified all three visible routing behaviours. Sandy (GPT)
@@ -103,11 +107,13 @@ Individual native SQL lookups also passed for [PostgreSQL, CouchDB, SurrealDB an
 
 SOLID and IPFS also passed their native SQL jobs in [49189331369](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189331369). ArangoDB, Couchbase, PocketBase and Solr passed [49189334472](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189334472). [Appwrite native SQL](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192627960) also returned its exact reviewed GUID. The complete [object-storage SQL batch](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192627960) also verified MinIO, Google Cloud Storage and Tigris. The [public-protocol SQL run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192631534) verified EOSIO, TON, Hedera and ActivityPub. Sandy (GPT)
 
-[Time-series browser CI 49196698722](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49196698722) verified exact native SQL GUID results from TimescaleDB, ClickHouse and InfluxDB. [Vector browser CI 49196701603](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49196701603) verified the same operation on PgVector and Qdrant. [Four-store SQL Server CI 49197389615](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197389615) adds native SQL Server to the verified SQL cohort. Druid and Milvus passed the remaining jobs in those two cohorts. [Owned Polygon and Arbitrum header browser CI 49198727782](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49198727782) verified each exact native header GUID through the SQL editor. Expanded native SQL browser evidence now covers 38 provider identities. Sandy (GPT)
+[Time-series browser CI 49196698722](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49196698722) verified exact native SQL GUID results from TimescaleDB, ClickHouse and InfluxDB. [Vector browser CI 49196701603](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49196701603) verified the same operation on PgVector and Qdrant. [Four-store SQL Server CI 49197389615](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197389615) adds native SQL Server to the verified SQL cohort. Druid and Milvus passed the remaining jobs in those two cohorts. [Owned Polygon and Arbitrum header browser CI 49198727782](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49198727782) verified each exact native header GUID through the SQL editor. Sandy (GPT)
+
+[Oracle browser CI 49201387327](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49201387327) and [DynamoDB browser CI 49201390499](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49201390499) each verified one exact native SQL GUID result, the native typed CQL catalogue and the original owner’s private copy routing. Expanded native browser SQL evidence now covers 40 identities. Sandy (GPT)
 
 ## Exact provider crosswalk
 
-Engine results come from the separate reference matrix. Browser routing is verified for 104/226 providers in this roster. 5 additional provider identities appear below. Native browser routing means the named provider served the record from its own storage. Private copy means the sandbox routed the original owner’s saved snapshot through MongoDB, Neo4j and SQLite. Typed CQL and SQL links cover the fixture’s reviewed predicates. Focused Ask links cover a real model’s cross-provider GUID lookup. A dash marks a gap in the evidence for that column. Sandy (GPT)
+Engine results come from the separate reference matrix. Browser routing is verified for 111/226 providers in this roster. 5 additional provider identities appear below. Native browser routing means the named provider served the record from its own storage. Private copy means the sandbox routed the original owner’s saved snapshot through MongoDB, Neo4j and SQLite. Typed CQL and SQL links cover the fixture’s reviewed predicates. Focused Ask links cover a real model’s cross-provider GUID lookup. A dash marks a gap in the evidence for that column. Sandy (GPT)
 
 | Provider | Engine mode | Replication | Load balancing | Failover | Browser routing | Typed CQL | Browser SQL | Real Ask |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -159,7 +165,7 @@ Engine results come from the separate reference matrix. Browser routing is verif
 | Neo4jOASIS | native | pass | pass | pass | [Native](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183949973) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49177536847) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49177536847) | [Focused](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49193338656) |
 | SQLLiteDBOASIS | native | pass | pass | pass | [Native](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183949973) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49177536847) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49177536847) | [Focused](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49193338656) |
 | SQLServerDBOASIS | native | pass | pass | pass | [Native](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183949973) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197389615) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197389615) | — |
-| OracleDBOASIS | native | pass | pass | pass | [Native](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189154377) | — | — | — |
+| OracleDBOASIS | native | pass | pass | pass | [Native](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189154377) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49201387327) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49201387327) | — |
 | GoogleCloudOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49185322033) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49185322033) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192627960) | — |
 | AzureStorageOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49195782480) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49195782480) | — | — |
 | AzureCosmosDBOASIS | native | pass | pass | pass | — | — | — | — |
@@ -201,7 +207,7 @@ Engine results come from the separate reference matrix. Browser routing is verif
 | AlchemyOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49193193643) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49193193643) | — | — |
 | InfuraOASIS | — | — | — | — | — | — | — | — |
 | SafeOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49193193643) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49193193643) | — | — |
-| TablelandOASIS | native | pass | pass | pass | — | — | — | — |
+| TablelandOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49201060560) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49201060560) | — | — |
 | WakuOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49190603885) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49190603885) | — | — |
 | LivepeerOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197262573) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197262573) | — | — |
 | AkashOASIS | — | — | — | — | — | — | — | — |
@@ -216,18 +222,18 @@ Engine results come from the separate reference matrix. Browser routing is verif
 | PostgreSQLOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49181494147) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49181494147) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49188805480) | [Focused](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197791327) |
 | FirebaseOASIS | native | pass | pass | pass | — | — | — | — |
 | SupabaseOASIS | native | pass | pass | pass | — | — | — | — |
-| CloudflareOASIS | — | — | — | — | — | — | — | — |
+| CloudflareOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49201060560) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49201060560) | — | — |
 | PocketBaseOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49186238004) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49186238004) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189334472) | — |
 | TursoOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189641774) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189641774) | — | — |
 | AppwriteOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49185322033) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49185322033) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192627960) | — |
 | PlanetScaleOASIS | native | pass | pass | pass | — | — | — | — |
-| OrbitDBOASIS | native | pass | pass | pass | — | — | — | — |
+| OrbitDBOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49200066651) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49200066651) | — | — |
 | GUNOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49200066651) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49200066651) | — | — |
 | CockroachDBOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49181494147) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49181494147) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49188808919) | — |
 | SurrealDBOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183275957) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183275957) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49188808919) | — |
 | RavenDBOASIS | native | pass | pass | pass | — | — | — | — |
 | CassandraOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189641774) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189641774) | — | — |
-| CloudflareD1OASIS | native | pass | pass | pass | — | — | — | — |
+| CloudflareD1OASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49201060560) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49201060560) | — | — |
 | ConvexOASIS | native | pass | pass | pass | — | — | — | — |
 | FaunaOASIS | native | pass | pass | pass | — | — | — | — |
 | NeonOASIS | native | pass | pass | pass | — | — | — | — |
@@ -236,7 +242,7 @@ Engine results come from the separate reference matrix. Browser routing is verif
 | InfluxDBOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184346499) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184346499) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49196698722) | — |
 | TimescaleDBOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184346499) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184346499) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49196698722) | — |
 | ElasticsearchOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183279572) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183279572) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49188805480) | [Focused](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197791327) |
-| DynamoDBOASIS | native | pass | pass | pass | [Native](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192026389) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49186241083) | — | — |
+| DynamoDBOASIS | native | pass | pass | pass | [Native](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192026389) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49201390499) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49201390499) | — |
 | CouchbaseOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49186238004) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49186238004) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189334472) | — |
 | UpstashOASIS | — | — | — | — | — | — | — | — |
 | ScyllaDBOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189641774) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189641774) | — | — |
@@ -281,7 +287,7 @@ Engine results come from the separate reference matrix. Browser routing is verif
 | FhenixOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197262573) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197262573) | — | — |
 | Web3CoreOASIS | native | pass | pass | pass | — | — | — | — |
 | FastlyOASIS | native | pass | pass | pass | — | — | — | — |
-| DenoDeployOASIS | native | pass | pass | pass | — | — | — | — |
+| DenoDeployOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49201060560) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49201060560) | — | — |
 | GoogleMapsOASIS | — | — | — | — | — | — | — | — |
 | HEREMapsOASIS | — | — | — | — | — | — | — | — |
 | MapLibreOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49195387154) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49195387154) | — | — |
@@ -302,7 +308,7 @@ Engine results come from the separate reference matrix. Browser routing is verif
 | HyperlaneOASIS | — | — | — | — | — | — | — | — |
 | ConnextOASIS | — | — | — | — | — | — | — | — |
 | SelfProtocolOASIS | — | — | — | — | — | — | — | — |
-| ProofOfHumanityOASIS | — | — | — | — | — | — | — | — |
+| ProofOfHumanityOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49202095861) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49202095861) | — | — |
 | QuickNodeOASIS | — | — | — | — | — | — | — | — |
 | TenderlyOASIS | — | — | — | — | — | — | — | — |
 | MoralisStreamsOASIS | — | — | — | — | — | — | — | — |
@@ -319,7 +325,7 @@ Engine results come from the separate reference matrix. Browser routing is verif
 | NATSJetStreamOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49190600812) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49190600812) | — | — |
 | TemporalOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192494902) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192494902) | — | — |
 | DaprOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49193193643) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49193193643) | — | — |
-| IntelOpenVINOOASIS | — | — | — | — | — | — | — | — |
+| IntelOpenVINOOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49200066651) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49200066651) | — | — |
 | CovalentOASIS | — | — | — | — | — | — | — | — |
 | DuneAnalyticsOASIS | — | — | — | — | — | — | — | — |
 | ReservoirOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49180340717) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49180340717) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49177739050) | [Focused](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192584865) |
