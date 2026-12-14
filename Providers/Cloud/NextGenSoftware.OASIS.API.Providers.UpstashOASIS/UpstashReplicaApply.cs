@@ -151,7 +151,7 @@ public partial class UpstashOASIS : IBoundCommittedHolonReplicaStorageProvider
         }
         else
         {
-            changes.Add(new AtomicKeyValueChange(recordKey, observed?.Revision, AtomicKeyValueAction.Put, OasisJson.Serialize(stored)));
+            changes.Add(new AtomicKeyValueChange(recordKey, observed?.Revision, AtomicKeyValueAction.Put, OasisJson.Serialize<IHolon>(stored)));
             if (IsVersionControlEnabled && current != null)
             {
                 var key = VersionKey(recordKey, current.Version);

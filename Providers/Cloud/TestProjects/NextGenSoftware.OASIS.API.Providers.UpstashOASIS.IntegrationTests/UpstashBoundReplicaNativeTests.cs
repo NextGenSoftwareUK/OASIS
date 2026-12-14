@@ -53,7 +53,9 @@ public sealed class UpstashBoundReplicaNativeTests
         var revision = CosmicConcurrency.GetProviderRevisionId(applied.Result.Single(), ProviderType.UpstashOASIS);
         Assert.IsNotNull(revision);
         Assert.AreEqual(revision, CosmicConcurrency.GetProviderRevisionId(replay.Result.Single(), ProviderType.UpstashOASIS));
-        var row = (await provider.LoadHolonAsync(id, loadChildren: false)).Result;
+        var loaded = await provider.LoadHolonAsync(id, loadChildren: false);
+        Assert.IsFalse(loaded.IsError, loaded.ErrorCode + ": " + loaded.Message);
+        var row = loaded.Result;
         Assert.IsNotNull(row);
         Assert.AreEqual(first.VersionId, row.VersionId);
         Assert.AreEqual(actor, row.CreatedByAvatarId);
