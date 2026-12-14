@@ -10,7 +10,7 @@ Public query-only catalogue entries can show native CQL and eligible federated q
 
 The focused ID lookup control is live on the public sandbox. The WEB4 backend deployment passed for OASIS 5c90e8fb85, and the public HTML and Ask asset match Web4Site b00be67adf. The exact real-model browser results below were verified in owned CI. Sandy (GPT)
 
-The roster has **15/226** providers with original qualification and receipts for all four additional browser categories in the table below: visible routing, typed CQL, SQL and real WEB6 Ask. Deno KV has receipts for three of the four categories and still needs native browser SQL. Sandy (GPT)
+The roster has **16/226** providers with original qualification and receipts for all four additional browser categories in the table below: visible routing, typed CQL, SQL and real WEB6 Ask. Deno KV has receipts for three of the four categories and still needs native browser SQL. Sandy (GPT)
 
 ## Accepted browser evidence
 
@@ -243,7 +243,7 @@ Engine results come from the separate reference matrix. Browser routing is verif
 | BlueSkyOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49210074213) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49210074213) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
 | MatrixOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49210074213) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49210074213) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
 | FilecoinOASIS | native | pass | pass | pass | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47505179303) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
-| AlgorandOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49210589889) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49210589889) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
+| AlgorandOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49210589889) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49210589889) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49219841956/job/151418736230) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49219841956/job/151418736230) | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
 | CeramicOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49215859762) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49215859762) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
 | BasechainOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49208839102) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49208839102) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
 | DiscordOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197895762) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197895762) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
