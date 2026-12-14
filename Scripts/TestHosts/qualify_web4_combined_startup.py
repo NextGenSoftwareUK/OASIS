@@ -7264,6 +7264,9 @@ def image_health_ready(state):
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--digest',required=True);p.add_argument('--profile',choices=['full','tron-api','maplibre','cql-api'],default='full');o=p.parse_args()
     assert os.environ.get('GITHUB_ACTIONS')=='true' and re.fullmatch('sha256:[a-f0-9]{64}',o.digest)
+    routed_store = os.environ.get('OASIS_SANDBOX_BROWSER_ROUTING_STORE') or 'none'
+    sqlserver_connection = (sqlserver_routing_connection(os.environ.get('OASIS_DNA_JSON'))
+                            if routed_store == 'SQLServerDBOASIS' else None)
     root=Path(__file__).resolve().parents[2];out=root/'TestResults/Web4CombinedStartup';out.mkdir(parents=True,exist_ok=False)
     package=json.loads((root/'TestResults/Web4FullPackage/acknowledged.json').read_text())
     assert package['profile'] == o.profile, 'Package/startup profiles differ.'
@@ -7622,13 +7625,12 @@ def main():
                 fixture_env["OASIS_WEB6_BASE_URL"] = "http://127.0.0.1:8081"
                 fixture_env["SUBSCRIPTION_SERVICE_KEY_WEB6"] = secrets.token_hex(32)
             if sandbox_site:
-                routed_store = os.environ.get('OASIS_SANDBOX_BROWSER_ROUTING_STORE') or 'none'
                 routing_storage = None
                 if routed_store != 'none':
                     if public_providers or not core_stores:
                         raise RuntimeError('An additional routing store requires the separate core-store scenario')
                     if routed_store == 'SQLServerDBOASIS':
-                        connection = sqlserver_routing_connection(os.environ.get('OASIS_DNA_JSON'))
+                        connection = sqlserver_connection
                     elif routed_store == 'OracleDBOASIS':
                         connection = seed_owned_oracle(docker, network, marker, created, routing_writer=True)
                     elif routed_store == 'DynamoDBOASIS':
