@@ -988,7 +988,15 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         environment['OASIS_SANDBOX_SOLID'] = 'true'
         environment['OASIS_SOLID_STORAGE_KEY'] = solid_seed['key']
         environment['OASIS_SANDBOX_SOLID_BOOTSTRAP_JSON'] = solid_seed['bundle']
+    quicknode_solana = os.environ.get('OASIS_SANDBOX_BROWSER_QUICKNODE_SOLANA') == 'true'
+    if quicknode_solana:
+        if requested != {'QuickNodeOASIS'}:
+            raise RuntimeError('The QuickNode Solana proof requires exactly one source profile.')
+        catalogues = [profile for profile in catalogues if profile[0] != 'QuickNodeOASIS']
     for provider, scope, key, native_ids, source in (
+        ('QuickNodeOASIS', 'quicknode-solana-finalized-accounts', 'CQL_QUICKNODE_SOLANA_CATALOGUE_OWNER',
+         ['11111111111111111111111111111111', 'SysvarRent111111111111111111111111111111111',
+          'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA'], None),
         ('FlowOASIS', 'flow-mainnet-sealed-headers', 'CQL_FLOW_PUBLIC_SOURCE_JSON', ["d2c8b6372967bb6fd4e365b1ac86d16f7ff09563d3266d716775a5b79f92a681","99461afdd053f4972b575f02a0669c0493994fbbff5115834812f993775500b8","a9de9944c05497da5289b14c20adb17e0bca116d2ca94b30da10af23240ac21a"],
          {"origin":"https://rest-mainnet.onflow.org/","blocks":[{"id":"d2c8b6372967bb6fd4e365b1ac86d16f7ff09563d3266d716775a5b79f92a681","height":"173423667"},{"id":"99461afdd053f4972b575f02a0669c0493994fbbff5115834812f993775500b8","height":"173423668"},{"id":"a9de9944c05497da5289b14c20adb17e0bca116d2ca94b30da10af23240ac21a","height":"173423669"}]}),
         ('EASOASIS', 'eas-ethereum-attestation-metadata', 'CQL_EAS_PUBLIC_SOURCE_JSON', ["0x2e16187d005d69c97acc8d3df80f4a1283b7d4b9c8f63527d0b4a5715ab68ae2","0x1185986e1c044870f6d92afe1339567d246bc1337be1f7654c5a76e6aba57a00","0xc22ce5f00528b36af5cccd5b127eef1f1453a343bc4d54a51149963a2076c4f9"],
@@ -996,6 +1004,8 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         ('SignProtocolOASIS', 'sign-base-attestation-metadata', 'CQL_SIGN_PUBLIC_SOURCE_JSON', ["onchain_evm_8453_0x1","onchain_evm_8453_0x2","onchain_evm_8453_0x3"],
          {"origin":"https://mainnet-rpc.sign.global/api/","uids":["onchain_evm_8453_0x1","onchain_evm_8453_0x2","onchain_evm_8453_0x3"]}),
     ):
+        if provider == 'QuickNodeOASIS' and not quicknode_solana:
+            continue
         if provider in requested:
             owner = str(uuid4())
             ids = []
@@ -1006,7 +1016,8 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
                 digest[8] = (digest[8] & 0x3F) | 0x80
                 ids.append(str(UUID(bytes_le=bytes(digest))))
             catalogues.append((provider, None, None, ids, 30000, {}))
-            environment[key] = json.dumps(dict(source, schema=1, sourceOwner=owner), separators=(',', ':'))
+            environment[key] = owner if source is None else json.dumps(
+                dict(source, schema=1, sourceOwner=owner), separators=(',', ':'))
     if 'OracleDBOASIS' in requested:
         if oracle_seed is None or len(oracle_seed['ids']) != 3:
             raise RuntimeError('Owned Oracle Database catalogue is required.')

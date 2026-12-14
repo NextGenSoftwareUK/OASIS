@@ -82,7 +82,7 @@ class OwnedOverpassProxy:
             'GoogleCloudOASIS': ('storage.googleapis.com:443',),
             'TigrisOASIS': ('small-sky-6309.fly.storage.tigris.dev:443',),
             'LoomOASIS': ('www.loom.com:443',),
-            'QuickNodeOASIS': ('docs-demo.quiknode.pro:443',),
+            'QuickNodeOASIS': ('docs-demo.quiknode.pro:443', 'docs-demo.solana-mainnet.quiknode.pro:443'),
             'GelatoNetworkOASIS': ('mainnet.base.org:443',),
             'GitcoinPassportOASIS': ('mainnet.base.org:443',),
             'TelegramOASIS': ('t.me:443',),
