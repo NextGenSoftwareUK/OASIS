@@ -210,7 +210,7 @@ public sealed class CqlHostedSources : BackgroundService
             IReadOnlyList<CqlHostedQueryExample> selected = Array.Empty<CqlHostedQueryExample>();
             var needsReviewedCatalogue = !queryOnly.Contains(type) && type is (ProviderType.UpstashOASIS or ProviderType.FirebaseOASIS
                 or ProviderType.LitestreamOASIS or ProviderType.RavenDBOASIS or ProviderType.AzureCosmosDBOASIS
-                or ProviderType.AWSOASIS or ProviderType.SupabaseOASIS);
+                or ProviderType.AWSOASIS or ProviderType.SupabaseOASIS or ProviderType.PostgreSQLOASIS);
             if (available && (!needsReviewedCatalogue || publicCatalogues.ContainsKey(type)))
             {
                 try { selected = examples.For(type, adapter.QueryCapabilities,
