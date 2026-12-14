@@ -5245,7 +5245,18 @@ def seed_owned_cockroach(docker, network, marker, created, directory):
     return {'ids': ids, 'password': password, 'certificate': reader_cert}
 
 
-def seed_owned_sqlserver(docker, network, marker, created, *, routing_writer=False):
+def sqlserver_routing_connection(dna_json):
+    try:
+        provider = json.loads(dna_json or '{}')['OASIS']['StorageProviders']['SQLServerDBOASIS']
+        connection = provider['ConnectionString']
+    except (ValueError, TypeError, KeyError):
+        raise RuntimeError('The existing isolated SQL Server routing fixture must be configured in protected OASIS DNA.') from None
+    if not isinstance(connection, str) or not connection.strip():
+        raise RuntimeError('The isolated SQL Server routing provider needs a connection string in protected OASIS DNA.')
+    return connection
+
+
+def seed_owned_sqlserver(docker, network, marker, created):
     image = 'mcr.microsoft.com/mssql/server@sha256:46e454273ee7f971f804cfc367b2f0aeaafd258f65b77d34ac6acca85fcb8bc9'
     name = marker + '_sqlserver'
     writer, reader = ('Owned1!Aa-' + secrets.token_hex(26) for _ in range(2))
@@ -5271,21 +5282,6 @@ def seed_owned_sqlserver(docker, network, marker, created, *, routing_writer=Fal
         if time.monotonic() >= deadline:
             raise RuntimeError('The owned SQL Server engine did not reach readiness.')
         time.sleep(1)
-
-    if routing_writer:
-        database = 'oasis_routing'
-        if execute('CREATE DATABASE oasis_routing;').returncode:
-            raise RuntimeError('The owned SQL Server routing database was not created.')
-        password = 'Owned1!Aa-' + secrets.token_hex(26)
-        if execute(f"CREATE LOGIN oasis_routing_writer WITH PASSWORD = '{password}';").returncode:
-            raise RuntimeError('The owned SQL Server routing login was not created.')
-        rights = ('CREATE USER oasis_routing_writer FOR LOGIN oasis_routing_writer; '
-                  'ALTER ROLE db_owner ADD MEMBER oasis_routing_writer;')
-        if execute(rights, database=database).returncode:
-            raise RuntimeError('The owned SQL Server writer was not confined to its disposable database.')
-        if execute('SELECT DB_NAME();', 'oasis_routing_writer', password, database).stdout.strip() != database:
-            raise RuntimeError('The owned SQL Server routing writer did not connect to its database.')
-        return 'Server=sqlserver,1433;Database=oasis_routing;User ID=oasis_routing_writer;Password=' + password + ';Encrypt=True;TrustServerCertificate=True'
 
     # The login is isolated to the fixture and has select permission only on the teaching table.
     if execute('CREATE DATABASE oasis_sandbox;').returncode:
@@ -7632,7 +7628,7 @@ def main():
                     if public_providers or not core_stores:
                         raise RuntimeError('An additional routing store requires the separate core-store scenario')
                     if routed_store == 'SQLServerDBOASIS':
-                        connection = seed_owned_sqlserver(docker, network, marker, created, routing_writer=True)
+                        connection = sqlserver_routing_connection(os.environ.get('OASIS_DNA_JSON'))
                     elif routed_store == 'OracleDBOASIS':
                         connection = seed_owned_oracle(docker, network, marker, created, routing_writer=True)
                     elif routed_store == 'DynamoDBOASIS':
