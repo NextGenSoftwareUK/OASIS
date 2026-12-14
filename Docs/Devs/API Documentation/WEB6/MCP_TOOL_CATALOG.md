@@ -377,12 +377,12 @@ All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISRes
 | `web4_wallet_load_by_email` | WEB4: loads all provider wallets for an avatar by email address. |
 | `web4_wallet_load_by_username` | WEB4: loads all provider wallets for an avatar by username. |
 | `web4_wallet_load_provider_wallets` | WEB4: loads every provider wallet for an avatar, grouped by provider type. Set showOnlyDefault=true to return only the default wallet per provider. |
-| `web4_wallet_set_default` | WEB4: sets the default wallet for an avatar by avatarId and walletId. Provide providerType name, e.g. 'EthereumOASIS'. |
+| `web4_wallet_set_default` | WEB4: sets the default wallet for an avatar by avatarId and walletId; only that wallet's own chain gets a new default. Provide providerType name, e.g. 'EthereumOASIS'. A watch-only wallet (no private key held by OASIS) is refused with error code WALLET_NOT_PROVEN. |
 | `web4_wallet_token_burn` | WEB4: burns (destroys) a token on the specified blockchain provider. requestJson must match BurnWeb4TokenRequest: { AvatarId, TokenId, Amount, ProviderType, etc. }. |
 | `web4_wallet_token_import_by_email` | WEB4: imports a wallet for an avatar (by email) using a secret phrase. providerType defaults to 'Default'. |
 | `web4_wallet_token_import_by_id` | WEB4: imports a wallet for an avatar (by avatar ID) using a secret phrase. providerType defaults to 'Default'. |
 | `web4_wallet_token_import_by_username` | WEB4: imports a wallet for an avatar (by username) using a secret phrase. providerType defaults to 'Default'. |
-| `web4_wallet_token_lock` | WEB4: locks a token on the specified blockchain provider so it cannot be transferred. requestJson must match LockWeb4TokenRequest. |
+| `web4_wallet_token_lock` | WEB4: locks a token in an escrow keyed by its lock id on the specified blockchain provider, so it can later be unlocked by that id. Providers without that escrow return error code OASIS_ESCROW_CAPABILITY_REQUIRED and submit nothing. requestJson must match LockWeb4TokenRequest. |
 | `web4_wallet_token_unlock` | WEB4: unlocks a previously locked token on the specified blockchain provider. requestJson must match UnlockWeb4TokenRequest. |
 
 ## WEB5 commands (97)

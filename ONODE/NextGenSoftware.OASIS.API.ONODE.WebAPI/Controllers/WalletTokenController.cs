@@ -97,7 +97,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         // ─────────────────────────────────────────────────────────────────────────
 
         /// <summary>
-        /// Locks a token on the given blockchain provider so it cannot be transferred.
+        /// Locks a token in an escrow keyed by its lock id on the given blockchain provider, so it can be unlocked by that id.
+        /// Providers without that escrow return error code OASIS_ESCROW_CAPABILITY_REQUIRED and submit nothing.
         /// </summary>
         [Authorize]
         [HttpPost("lock-token")]
