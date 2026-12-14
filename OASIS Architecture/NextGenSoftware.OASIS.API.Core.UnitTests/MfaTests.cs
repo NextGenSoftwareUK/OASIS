@@ -20,20 +20,25 @@ public sealed class MfaTests
         /// <summary>While set, a record read returns what was stored at the moment of the read only once the gate opens, as a
         /// database read whose answer arrives after other requests have written.</summary>
         public Task Gate = Task.CompletedTask;
-        public async Task<MfaRecord> GetAsync(Guid id, CancellationToken c) { Calls++; var snapshot = Records.TryGetValue(id, out var r) ? Clone(r) : null; await Gate; return snapshot; }
-        public Task SaveAsync(MfaRecord r, CancellationToken c) { Calls++; var copy = Clone(r); if (Records.TryGetValue(r.AvatarId, out var had)) copy.LastStep = Math.Max(copy.LastStep, had.LastStep); Records[r.AvatarId] = copy; return Task.CompletedTask; }
-        public Task DeleteAsync(Guid id, CancellationToken c) { Calls++; Records.Remove(id); return Task.CompletedTask; }
-        public Task SaveChallengeAsync(MfaChallenge ch, CancellationToken c) { Calls++; Challenges[ch.Id] = ch; return Task.CompletedTask; }
-        public Task<MfaChallenge> GetChallengeAsync(string id, CancellationToken c) { Calls++; return Task.FromResult(Challenges.TryGetValue(id, out var ch) ? ch : null); }
-        public Task<int> AddChallengeAttemptAsync(string id, CancellationToken c) { if (!Challenges.TryGetValue(id, out var ch)) return Task.FromResult(0); return Task.FromResult(++ch.Attempts); }
-        public Task<bool> ConsumeChallengeAsync(string id, CancellationToken c) => Task.FromResult(Challenges.Remove(id));
-        public Task<bool> ClaimStepAsync(Guid id, long step, CancellationToken c) { if (!Records.TryGetValue(id, out var r) || r.LastStep >= step) return Task.FromResult(false); r.LastStep = step; return Task.FromResult(true); }
-        public Task<bool> ClaimRecoveryCodeAsync(Guid id, string hash, CancellationToken c) => Task.FromResult(Records.TryGetValue(id, out var r) && r.RecoveryHashes.Remove(hash));
-        public Task<int> AddFailedCodeAsync(Guid id, CancellationToken c) => Task.FromResult(Records.TryGetValue(id, out var r) ? ++r.FailedCount : 0);
-        public Task LockUntilAsync(Guid id, DateTime until, CancellationToken c) { if (Records.TryGetValue(id, out var r) && (r.LockedUntil == null || r.LockedUntil < until)) r.LockedUntil = until; return Task.CompletedTask; }
-        public Task ClearFailuresAsync(Guid id, DateTime now, CancellationToken c) { if (Records.TryGetValue(id, out var r)) { r.FailedCount = 0; r.LockedUntil = null; r.UpdatedAt = now; } return Task.CompletedTask; }
-        public Task AddEventAsync(MfaEvent e, CancellationToken c) { Events.Add(e); return Task.CompletedTask; }
-        public Task<IReadOnlyList<MfaEvent>> GetEventsAsync(Guid id, int l, CancellationToken c) => Task.FromResult<IReadOnlyList<MfaEvent>>(Events.Where(e => e.AvatarId == id).ToList());
+        /// <summary>Each operation runs as one step, as a database applies a single-document update, because requests released
+        /// together by <see cref="Gate"/> continue on several threads at once.</summary>
+        private readonly object _sync = new();
+        private T Atomic<T>(Func<T> step) { lock (_sync) { Calls++; return step(); } }
+        private Task Atomic(Action step) { lock (_sync) { Calls++; step(); } return Task.CompletedTask; }
+        public async Task<MfaRecord> GetAsync(Guid id, CancellationToken c) { var snapshot = Atomic(() => Records.TryGetValue(id, out var r) ? Clone(r) : null); await Gate; return snapshot; }
+        public Task SaveAsync(MfaRecord r, CancellationToken c) => Atomic(() => { var copy = Clone(r); if (Records.TryGetValue(r.AvatarId, out var had)) copy.LastStep = Math.Max(copy.LastStep, had.LastStep); Records[r.AvatarId] = copy; });
+        public Task DeleteAsync(Guid id, CancellationToken c) => Atomic(() => { Records.Remove(id); });
+        public Task SaveChallengeAsync(MfaChallenge ch, CancellationToken c) => Atomic(() => { Challenges[ch.Id] = ch; });
+        public Task<MfaChallenge> GetChallengeAsync(string id, CancellationToken c) => Task.FromResult(Atomic(() => Challenges.TryGetValue(id, out var ch) ? ch : null));
+        public Task<int> AddChallengeAttemptAsync(string id, CancellationToken c) => Task.FromResult(Atomic(() => Challenges.TryGetValue(id, out var ch) ? ++ch.Attempts : 0));
+        public Task<bool> ConsumeChallengeAsync(string id, CancellationToken c) => Task.FromResult(Atomic(() => Challenges.Remove(id)));
+        public Task<bool> ClaimStepAsync(Guid id, long step, CancellationToken c) => Task.FromResult(Atomic(() => { if (!Records.TryGetValue(id, out var r) || r.LastStep >= step) return false; r.LastStep = step; return true; }));
+        public Task<bool> ClaimRecoveryCodeAsync(Guid id, string hash, CancellationToken c) => Task.FromResult(Atomic(() => Records.TryGetValue(id, out var r) && r.RecoveryHashes.Remove(hash)));
+        public Task<int> AddFailedCodeAsync(Guid id, CancellationToken c) => Task.FromResult(Atomic(() => Records.TryGetValue(id, out var r) ? ++r.FailedCount : 0));
+        public Task LockUntilAsync(Guid id, DateTime until, CancellationToken c) => Atomic(() => { if (Records.TryGetValue(id, out var r) && (r.LockedUntil == null || r.LockedUntil < until)) r.LockedUntil = until; });
+        public Task ClearFailuresAsync(Guid id, DateTime now, CancellationToken c) => Atomic(() => { if (Records.TryGetValue(id, out var r)) { r.FailedCount = 0; r.LockedUntil = null; r.UpdatedAt = now; } });
+        public Task AddEventAsync(MfaEvent e, CancellationToken c) => Atomic(() => { Events.Add(e); });
+        public Task<IReadOnlyList<MfaEvent>> GetEventsAsync(Guid id, int l, CancellationToken c) => Task.FromResult<IReadOnlyList<MfaEvent>>(Atomic(() => Events.Where(e => e.AvatarId == id).ToList()));
         private static MfaRecord Clone(MfaRecord r) => new() { AvatarId = r.AvatarId, Enabled = r.Enabled, SecretCipher = r.SecretCipher, PendingSecretCipher = r.PendingSecretCipher, RecoveryHashes = r.RecoveryHashes.ToList(), LastStep = r.LastStep, FailedCount = r.FailedCount, LockedUntil = r.LockedUntil, UpdatedAt = r.UpdatedAt };
     }
 
