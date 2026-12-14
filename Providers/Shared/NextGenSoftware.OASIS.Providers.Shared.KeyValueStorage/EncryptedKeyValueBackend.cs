@@ -73,6 +73,23 @@ public class EncryptedKeyValueBackend : IKeyValueBackend, IDisposable
         _codec.Dispose();
     }
 
+    internal Task<bool> ApplyAtomicChangesAsync(IReadOnlyList<AtomicKeyValueChange> changes, CancellationToken token)
+    {
+        if (_inner is not IAtomicKeyValueBackend native)
+            throw new NotSupportedException("This encrypted store has no native atomic multi-key contract.");
+        var encrypted = new AtomicKeyValueChange[changes.Count];
+        for (var i = 0; i < changes.Count; i++)
+        {
+            var change = changes[i];
+            ValidateKey(change.Key);
+            encrypted[i] = change.Action == AtomicKeyValueAction.Put
+                ? change with { Value = _codec.Encrypt(change.Key, change.Value ??
+                    throw new ArgumentException("A put requires a value.", nameof(changes)), token) }
+                : change;
+        }
+        return native.ApplyAtomicChangesAsync(encrypted, token);
+    }
+
     private sealed class Conditional:EncryptedKeyValueBackend,IConditionalKeyValueBackend
     {
         private readonly IConditionalKeyValueBackend _native;
