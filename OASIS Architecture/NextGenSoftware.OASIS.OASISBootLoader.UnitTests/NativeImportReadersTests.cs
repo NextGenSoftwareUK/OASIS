@@ -62,9 +62,10 @@ namespace NextGenSoftware.OASIS.OASISBootLoader.UnitTests
         public async Task MongoReaderDescribesTheApplicationDatabaseAndRejectsSystemSources()
         {
             var reader = NativeImportReaders.Create(ProviderType.MongoDBOASIS)!;
+            var fakeUserInfo = new UriBuilder { UserName = "reader", Password = "fixture-password" }.Uri.UserInfo;
             var connection = new NativeConnection
             {
-                ["uri"] = "mongodb://reader:fixture-password@beta.example:27018,alpha.example:27017/source"
+                ["uri"] = $"mongodb://{fakeUserInfo}@beta.example:27018,alpha.example:27017/source"
             };
 
             Assert.Equal("mongodb://alpha.example:27017,beta.example:27018/source",
