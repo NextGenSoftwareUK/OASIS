@@ -17,7 +17,7 @@ on:
         description: Run the existing owned cases in this bounded batch
         default: none
         type: choice
-        options: [none, databases, search, public-networks, time-series, vector, object-storage, document-stores, key-value, evm-layers, public-chains, local-databases, public-catalogues, indexed-stores, network-ecosystems, service-runtimes, chain-headers, public-applications, integration-sources, public-attestations, cloud-objects, teaching-runtimes, public-infrastructure, chain-oracle-media, social-sources, edge-key-value, public-identity-registries, postgres-edge-vector, public-block-ledgers, reviewed-public-content, additional-evm-ledgers, document-analytics, public-native-chains, public-bridge-snapshots, public-discovery-snapshots, public-account-networks, public-evm-accounts, public-decentralized-infrastructure, additional-bridge-records, public-record-networks]
+        options: [none, databases, search, public-networks, time-series, vector, object-storage, document-stores, key-value, evm-layers, public-chains, local-databases, public-catalogues, indexed-stores, network-ecosystems, service-runtimes, chain-headers, public-applications, integration-sources, public-attestations, cloud-objects, teaching-runtimes, public-infrastructure, chain-oracle-media, social-sources, edge-key-value, public-identity-registries, postgres-edge-vector, public-block-ledgers, reviewed-public-content, additional-evm-ledgers, document-analytics, public-native-chains, public-bridge-snapshots, public-discovery-snapshots, public-account-networks, public-evm-accounts, public-decentralized-infrastructure, additional-bridge-records, public-record-networks, operated-native-sources, public-index-and-bridge]
       waku_seed_run:
         description: Successful owned Waku Store native archive run ID
         required: false
@@ -81,6 +81,8 @@ jobs:
             inputs.routing_batch == 'public-identity-registries' && '["proof-of-humanity","self-protocol","polygon-id","zkpass-attestations"]' ||
             inputs.routing_batch == 'postgres-edge-vector' && '["neon-native","fly-postgres","fastly-kv","pinecone"]' ||
             inputs.routing_batch == 'public-block-ledgers' && '["bitcoin","cardano","xrpl","stellar"]' ||
+            inputs.routing_batch == 'operated-native-sources' && '["netlify-blobs","convex","ceramic-native","java-tron"]' ||
+            inputs.routing_batch == 'public-index-and-bridge' && '["graph-studio","subquery","tenderly","layerzero-v1"]' ||
             inputs.routing_batch == 'additional-bridge-records' && '["stargate","debridge","synapse","connext"]' ||
             inputs.routing_batch == 'public-record-networks' && '["arweave","bittensor","ens-offchain","monad"]' ||
             inputs.routing_batch == 'public-account-networks' && '["zcash","radix","algorand","filecoin"]' ||
