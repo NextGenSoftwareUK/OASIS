@@ -91,6 +91,18 @@ jobs:
                      for result in results)
           assert any('CqlDuckDbHostedAdmissionTests' in result.get('testName', '') for result in results)
           PY
+      - name: Qualify typed WEB4 CQL against an owned MotherDuck warehouse
+        if: inputs.motherduck_runtime
+        working-directory: OASIS
+        shell: bash
+        run: |
+          set -euo pipefail
+          host="$(mktemp -d "$RUNNER_TEMP/oasis-motherduck-app.XXXXXXXX")"
+          trap 'rm -rf -- "$host"' EXIT
+          dotnet build Scripts/TestHosts/Verify-OwnedMotherDuckWeb4.cs --output "$host" \
+            -m:2 -nr:false -p:UseSharedCompilation=false
+          python3 -B Scripts/TestHosts/qualify_owned_motherduck_lite.py \
+            --web4-host "$host/Verify-OwnedMotherDuckWeb4.dll"
       - name: Verify catalogues, DuckDB admission and native failure diagnostics
         if: "!inputs.motherduck_runtime"
         working-directory: OASIS
@@ -168,6 +180,7 @@ jobs:
           path: |
             OASIS/TestResults/CqlPublicReadCatalogueCurrent/catalogue.trx
             OASIS/TestResults/CqlPublicReadCatalogueCurrent/motherduck.trx
+            ${{ runner.temp }}/oasis-motherduck-lite-receipt/native.json
             OASIS/TestResults/CqlPublicReadCatalogueCurrent/evm-shipping.trx
             OASIS/TestResults/MoralisBurnCapabilityCurrent/capability.trx
           if-no-files-found: error
