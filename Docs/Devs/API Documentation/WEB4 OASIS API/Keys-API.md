@@ -49,6 +49,19 @@ All responses are wrapped in `OASISResult<T>`.
 
 > The email-based private key endpoint is intentionally commented out for security reasons in the controller.
 
+- **Link provider wallet address to avatar (by ID, username or email)**
+  - `POST /api/keys/link-provider-wallet-address-to-avatar-by-id`
+  - `POST /api/keys/link-provider-wallet-address-to-avatar-by-username`
+  - `POST /api/keys/link-provider-wallet-address-to-avatar-by-email`
+  - Body: `LinkProviderKeyToAvatarParams` (`WalletId` empty to create a new wallet, the avatar selector, `ProviderType`, `WalletAddress`)
+  - Calls `KeyManager.LinkProviderWalletAddressToAvatar`
+  - Only the avatar's owner or a Wizard may link.
+  - **Idempotent for the same avatar:** linking an address that is already linked to that avatar succeeds and returns the existing wallet; nothing is saved.
+  - A newly linked wallet becomes the default only when the avatar has no wallet for that provider. A link never replaces an existing default wallet, and a link naming the default wallet's `WalletId` is refused.
+  - For `SolanaOASIS` the address must be a base58 encoded 32 byte public key.
+  - The address is not checked against other avatars: the same address can be linked to more than one avatar (unchanged behaviour).
+  - A wallet linked by address holds no private key or recovery phrase. It can receive (for example as an NFT mint recipient) but cannot sign: sends from it without explicit credentials are refused with an OASISResult error (`WALLET_ADDRESS_ONLY_CANNOT_SIGN` for NFT and bound sends, `WALLET_OWNERSHIP_NOT_PROVEN` for token sends and burns).
+
 ---
 
 ## Keypair & Wallet Address Generation
