@@ -35,15 +35,22 @@ async function run(tls) {
       ? keys.every(key => /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(key))
       : typeof metadataKey === 'string' && /^[A-Za-z][A-Za-z0-9_.]{0,63}$/.test(metadataKey))));
   assert.equal(new Set(publicProfiles.map(row => row.provider)).size, publicProfiles.length);
+  if (process.env.OASIS_SANDBOX_BROWSER_NATIVE_SQL === 'true')
+    assert.ok(publicProfiles.length > 0, 'Native SQL requires at least one owned provider profile');
 
   const urbitState = process.env.OASIS_SANDBOX_URBIT_BROWSER_STATE;
   const coreStores = process.env.OASIS_SANDBOX_BROWSER_CORE_STORES === 'true';
+  const queryOnly = process.env.OASIS_SANDBOX_BROWSER_QUERY_ONLY === 'true';
+  if (queryOnly) assert.equal(coreStores, true);
+  const visibleRouting = coreStores && !queryOnly && process.env.OASIS_SANDBOX_BROWSER_BALANCING === 'true';
+  const routesPreparedCopy = process.env.OASIS_SANDBOX_BROWSER_PREPARED_ROUTING === 'true';
+  if (routesPreparedCopy) assert.ok(publicProfiles.length > 0 && !coreStores, 'Prepared routing requires an owned native example');
   assert.ok(!urbitState || !publicProfiles.length, 'Run the private Urbit browser separately');
   assert.ok(!coreStores || (!urbitState && !publicProfiles.length), 'Run the core stores separately');
   let origin;
   const expectedPosts = {
     '/api/sandbox/session': 2,
-    '/api/data/save-holon': 1 + 2 * (publicProfiles.length + Number(Boolean(urbitState)) + Number(coreStores)),
+    '/api/data/save-holon': 1 + 2 * (publicProfiles.length + Number(Boolean(urbitState)) + Number(coreStores)) + Number(visibleRouting),
     '/api/avatar/revoke-token': 2
   };
   const observedPosts = Object.fromEntries(Object.keys(expectedPosts).map(route => [route, 0]));
@@ -70,7 +77,7 @@ async function run(tls) {
         const upstream = await fetch(new URL(url.pathname + url.search, api), options);
         assert.ok(upstream.status < 300 || upstream.status >= 400, 'Owned API must not redirect');
         response.statusCode = upstream.status;
-        for (const name of ['content-type', 'x-oasis-operation-id']) {
+        for (const name of ['content-type', 'x-oasis-operation-id', 'x-oasis-cql-path']) {
           if (upstream.headers.has(name)) response.setHeader(name, upstream.headers.get(name));
         }
         const cookies = upstream.headers.getSetCookie();
@@ -133,10 +140,10 @@ async function run(tls) {
       error.cqlFailure = { status, code: safeCode };
       return error;
     }
-    async function queryRows(page, endpoint) {
+    async function queryRows(page, endpoint, trigger = "#cql-run") {
       const query = page.waitForResponse(response => response.url() === origin + endpoint
         && response.request().method() === 'POST', { timeout: 45000 });
-      await page.locator('#cql-run').click();
+      await page.locator(trigger).click();
       const reply = await query;
       if (reply.status() !== 200) {
         const body = await reply.json().catch(() => null);
@@ -224,6 +231,7 @@ async function run(tls) {
     }
     async function preparePublicCopies(owner, profile, markStage) {
       const { page } = owner;
+      await page.locator('[data-tab="cql"]').click();
       markStage('native');
       assertPublicKeys(await publicRows(owner, profile, 'records', false), profile, 3);
       assertPublicKeys(await publicRows(owner, profile, 'subset', false), profile, 2);
@@ -267,7 +275,7 @@ async function run(tls) {
       for (const provider of replicaProviders) {
         assert.deepEqual(copyFacts(await readReplicas(owner, ids, 2, provider)), copies);
       }
-      return { native: [3, 2], paired: [5, 4], copies: ids, replicaProviders };
+      return { native: [3, 2], paired: [5, 4], copies: ids, replicaProviders, copyFacts: copies };
     }
     async function waitForUrbitOwner(owner) {
       const state = await fs.realpath(urbitState);
@@ -373,7 +381,7 @@ async function run(tls) {
     const owner = await session();
     let urbitIds;
     let privateUrbit;
-    let coreStorage;
+    let coreStorage, nativeGuidFederation;
     const id = randomUUID();
     let visitorId;
     let version;
@@ -381,6 +389,168 @@ async function run(tls) {
     const publicFailures = [];
     const failedPublicStages = {};
     const failedPublicQueries = {};
+    async function readNativeKeySql({ page }, profile) {
+      const key = profile.metadataKey === null ? 'Id' : 'metadata.' + profile.metadataKey;
+      const value = profile.keys[0].replace(/'/g, "''");
+      const endpoint = '/api/data/query-cql/sql';
+      await page.locator('[data-tab="cql"]').click();
+      await page.locator('#cql-text-editor').evaluate(editor => { editor.open = true; });
+      await page.locator('#cql-text').fill("SELECT * FROM " + profile.provider + " WHERE " + key + " = '" + value + "' LIMIT 1");
+      assert.deepEqual(JSON.parse(await page.locator('#cql-text-parameters').inputValue()), {});
+      const response = page.waitForResponse(reply => reply.url() === origin + endpoint
+        && reply.request().method() === 'POST');
+      const rows = await queryRows(page, '/api/data/query-cql', '#cql-run-text');
+      const reply = await response;
+      assert.equal(reply.status(), 200);
+      const compiled = (await reply.json()).result;
+      assert.equal(compiled?.path, 'data/query-cql');
+      assert.equal(compiled?.body?.provider, profile.provider);
+      assertPublicKeys(rows, profile, 1);
+      return { source: profile.provider, field: key, rows: rows.length };
+    }
+    async function readSqlFederation({ page }, record, providers = allProviders) {
+      const endpoint = '/api/data/query-cql/sql';
+      const sql = "SELECT * FROM " + providers.join(', ') + " WHERE Id = '" + record + "'"
+        + (providers === allProviders ? ' ORDER BY Id' : '') + ' LIMIT ' + providers.length;
+      const request = page.waitForResponse(reply => reply.url() === origin + endpoint
+        && reply.request().method() === 'POST');
+      const result = await page.evaluate(query => call('POST', 'data/query-cql/sql', { query, execute: true }), sql);
+      const reply = await request;
+      assert.equal(reply.status(), 200, 'The backend SQL federation endpoint failed');
+      assert.equal(await reply.headerValue('x-oasis-cql-path'), 'data/query-cql/federation');
+      assert.equal(result.isError, false);
+      assert.ok(Array.isArray(result.result?.rows), 'Backend SQL federation did not return rows');
+      const executed = result.result.rows.map(item => item.selected);
+      await page.locator('[data-tab="cql"]').click();
+      await page.locator('#cql-text-editor').evaluate(editor => { editor.open = true; });
+      await page.locator('#cql-text').fill(sql);
+      assert.deepEqual(JSON.parse(await page.locator('#cql-text-parameters').inputValue()), {});
+      const rendered = await queryRows(page, '/api/data/query-cql/federation', '#cql-run-text');
+      assert.deepEqual(rendered.map(item => item.selected), executed,
+        'SQL written in the browser must render the exact backend SQL result');
+      return executed;
+    }
+
+    async function verifyNativeGuidFederation({ page }) {
+      const names = publicProfiles.some(profile => profile.provider === 'PostgreSQLOASIS')
+        ? { ElasticsearchOASIS: 'Owned Elasticsearch record 1', PostgreSQLOASIS: 'Owned postgres record 1' }
+        : { LocalFileOASIS: 'LocalFile teaching row 1' };
+      const providers = names.PostgreSQLOASIS ? Object.keys(names) : ['LocalFileOASIS', 'ReservoirOASIS'];
+      assert.deepEqual(publicProfiles.map(profile => profile.provider).sort(), providers);
+      const record = publicProfiles.find(profile => profile.provider === providers[0]).keys[0];
+      assert.equal(publicProfiles.find(profile => profile.provider === providers[1]).keys[0], record);
+      const exact = copies => {
+        assert.deepEqual(copies.map(copy => copy.provider).sort(), providers);
+        for (const copy of copies) {
+          assert.equal(copy.row.id, record);
+          assert.equal(copy.row.isPublic, true);
+        }
+        for (const [provider, name] of Object.entries(names))
+          assert.equal(copies.find(copy => copy.provider === provider).row.name, name);
+        if (providers.includes('ReservoirOASIS'))
+          assert.equal(copies.find(copy => copy.provider === 'ReservoirOASIS').row.metadata?.ReservoirTokenId, '91');
+      };
+      await page.locator('[data-tab="cql"]').click();
+      await page.locator('#cql-preset').selectOption('federation');
+      const body = { scope: 'Named', providers, identityMode: 'PreserveCopies', take: 2,
+        maximumProviderAttempts: 2, source: { orderBy: 'None', take: 2, includeMetadata: true,
+          filters: [{ field: 'Id', scalar: 'Guid', operator: 'Equal', value: record }] } };
+      await page.locator('#cql-request').fill(JSON.stringify(body));
+      exact((await queryRows(page, '/api/data/query-cql/federation')).map(copy => copy.selected));
+      exact(await readSqlFederation({ page }, record, providers));
+      return { providers, typedCqlCopies: 2, sqlCopies: 2 };
+    }
+
+
+    async function verifyVisibleRouting(owner, visitor, prepared = null) {
+      const page = owner.page;
+      const additionalStore = process.env.OASIS_SANDBOX_BROWSER_ROUTING_STORE;
+      const routingProviders = additionalStore && additionalStore !== 'none' ? [...allProviders, additionalStore] : allProviders;
+      let demoName = title + ' routing';
+      if (prepared) {
+        await page.locator('[data-tab="cql"]').click();
+        const direct = page.waitForResponse(reply => new URL(reply.url()).pathname === '/api/data/load-holon'
+          && reply.request().method() === 'POST');
+        await page.getByRole('button', { name: 'TRY HYPERDRIVE ON MY ' + prepared.provider + ' COPY' }).click();
+        const response = await direct;
+        const receipt = await response.json();
+        const id = response.request().postDataJSON().id;
+        const exact = prepared.copies.find(copy => copy.id === id);
+        assert.ok(exact, 'The routing control must use an acknowledged original-owner copy');
+        assert.equal(response.status(), 200);
+        assert.equal(receipt.result.result.id, exact.id);
+        assert.equal(receipt.result.result.name, exact.name);
+        assert.equal(receipt.result.result.createdByAvatarId, owner.avatarId);
+        assert.equal(receipt.result.result.isPublic, false);
+        demoName = exact.name;
+      } else {
+        await page.getByRole('tab', { name: 'Failover & Replication' }).click();
+        await page.locator('#fo-name').fill(demoName);
+        const write = page.waitForResponse(reply => new URL(reply.url()).pathname === '/api/data/save-holon'
+          && reply.request().method() === 'POST');
+        await page.locator('#fo-save').click();
+        assert.equal((await write).status(), 200, 'The visible replication save failed');
+      }
+      assert.deepEqual((await page.locator('#fo-provider option').allTextContents()).sort(), [...routingProviders].sort());
+      for (const provider of routingProviders) {
+        const row = page.locator('#fo-copies tbody tr').filter({ hasText: provider });
+        await row.getByText('STORED', { exact: true }).waitFor({ timeout: 30000 });
+        assert.equal(await row.getByText(demoName, { exact: true }).count(), 1);
+      }
+
+      const failoverSources = [];
+      for (const provider of routingProviders) {
+        await page.locator('#fo-provider').selectOption(provider);
+        try {
+          await page.locator('#fo-offline').click();
+          await page.locator('#fo-faults').getByText(new RegExp(provider + ' OFFLINE')).waitFor();
+          const visitorFaults = await visitor.page.waitForResponse(reply =>
+            new URL(reply.url()).pathname === '/api/sandbox/faults' && reply.request().method() === 'GET');
+          assert.equal(visitorFaults.status(), 200);
+          const visitorState = await visitorFaults.json();
+          assert.equal(visitorState.isError, false);
+          assert.deepEqual(visitorState.result, {}, 'A demo fault crossed browser sessions');
+          const read = page.waitForResponse(reply => new URL(reply.url()).pathname === '/api/data/load-holon'
+            && reply.request().method() === 'POST');
+          await page.locator('#fo-load').click();
+          const loaded = await read;
+          const result = (await loaded.json().catch(() => null))?.result;
+          const route = JSON.parse(result?.metaData?.hyperDriveRoute || 'null');
+          const failover = JSON.parse(result?.metaData?.hyperDriveFailoverDiagnostic || 'null');
+          const observed = {
+            attempts: failover?.Attempts?.map(attempt => ({ provider: attempt.Provider, errorCode: attempt.ErrorCode })),
+            status: loaded.status(),
+            requested: route?.RequestedProvider,
+            initial: route?.InitialProvider,
+            served: route?.ServingProvider,
+            succeeded: route?.Succeeded,
+            errorCode: result?.errorCode,
+          };
+          assert.equal(loaded.request().postDataJSON().providerType, provider);
+          assert.equal(loaded.status(), 200, JSON.stringify(observed));
+          assert.equal(route?.InitialProvider, provider, JSON.stringify(observed));
+          assert.ok(routingProviders.includes(route?.ServingProvider) && route.ServingProvider !== provider,
+            JSON.stringify(observed));
+          await page.locator('#fo-trace').getByText(new RegExp('Failover happened:.*' + provider + ' refused')).waitFor();
+          assert.ok((await page.locator('#fo-load-note').textContent()).includes('Loaded "' + demoName + '"'));
+          failoverSources.push(provider);
+        } finally {
+          await page.locator('#fo-online').click();
+          await page.locator('#fo-faults').getByText('All providers online', { exact: true }).waitFor();
+        }
+      }
+      let balancedReads;
+      if (process.env.OASIS_SANDBOX_BROWSER_BALANCING === 'true') {
+        await page.locator('#fo-balance').click();
+        await page.locator('#fo-balance-note').getByText(routingProviders.length + ' of ' + routingProviders.length + ' sandbox providers served these reads.', { exact: true }).waitFor();
+        balancedReads = await page.locator('#fo-balance-results tbody tr td:nth-child(2)').allTextContents();
+        assert.deepEqual([...balancedReads].sort(), [...routingProviders].sort());
+      }
+      return { storedCopies: routingProviders, failoverSources, visitorFaultsIsolated: true,
+        ...(balancedReads ? { balancedReads } : {}) };
+    }
+
+
     async function savePrivateRecord(id, name) {
       const saved = await owner.page.evaluate(async ({ id, name }) => {
         const response = await call('POST', 'data/save-holon', {
@@ -453,14 +623,33 @@ async function run(tls) {
             }
           }
           assert.deepEqual(await read(visitor, ids, 'MongoDBOASIS', true), []);
+          let sqlFederation;
+          if (queryOnly || visibleRouting) {
+            const sqlCopies = await readSqlFederation(owner, id);
+            assert.deepEqual(sqlCopies.map(copy => copy.provider).sort(), [...allProviders].sort());
+            for (const copy of sqlCopies) exactCopy(copy.row);
+            assert.deepEqual(await readSqlFederation(visitor, id), []);
+            sqlFederation = { providers: allProviders, exactCopies: sqlCopies.length, foreignRows: 0 };
+          }
           coreStorage = { ids, providers: allProviders, native: [3, 2], federation: [9, 6],
-            replicas: replicaProviders, exactReplicaRows: 3, foreignPrivateRows: 0 };
+            replicas: replicaProviders, exactReplicaRows: 3, foreignPrivateRows: 0,
+            ...(sqlFederation ? { sqlFederation } : {}) };
+          if (visibleRouting) coreStorage.visibleRouting = await verifyVisibleRouting(owner, visitor);
         }
+        if (process.env.OASIS_SANDBOX_BROWSER_NATIVE_GUID_FEDERATION === 'true') nativeGuidFederation = await verifyNativeGuidFederation(owner);
         for (const profile of publicProfiles) {
           const before = observedPosts['/api/data/save-holon'];
           let stage = 'native';
           try {
-            const result = await preparePublicCopies(owner, profile, current => { stage = current; });
+            const { copyFacts, ...result } = await preparePublicCopies(owner, profile, current => { stage = current; });
+            if (process.env.OASIS_SANDBOX_BROWSER_NATIVE_SQL === 'true') {
+              stage = 'native-sql';
+              result.nativeSql = await readNativeKeySql(owner, profile);
+            }
+            if (routesPreparedCopy) {
+              stage = 'prepared-copy-routing';
+              result.visibleRouting = await verifyVisibleRouting(owner, visitor, { provider: profile.provider, copies: copyFacts });
+            }
             stage = 'privacy';
             const foreign = await publicRows(visitor, profile, 'records', true);
             assert.equal(foreign.length, 3);
@@ -487,7 +676,7 @@ async function run(tls) {
     if (!publicFailures.length) assert.deepEqual(observedPosts, expectedPosts);
     process.stdout.write(JSON.stringify({ originalOwnerRenderedPrivateRow: true, pairedPhysicalCopies: 3,
       replicaProviders, sqliteReadinessRetries, foreignPrivateRows: 0, sandboxSessionsRevoked: 2,
-      publicSources, ...(privateUrbit ? { privateUrbit } : {}), ...(coreStorage ? { coreStorage } : {}),
+      publicSources, ...(nativeGuidFederation ? { nativeGuidFederation } : {}), ...(privateUrbit ? { privateUrbit } : {}), ...(coreStorage ? { coreStorage } : {}),
       failedPublicSources: publicFailures, failedPublicStages, failedPublicQueries,
       cohort: { ownerAvatarId: owner.avatarId, visitorAvatarId: visitorId, recordId: id, version } }) + '\n');
     if (publicFailures.length) {

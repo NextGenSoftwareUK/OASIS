@@ -47,7 +47,7 @@ source, followed by Development HTTP and browser acceptance. See the
    Azure Cosmos DB,AWS DynamoDB,Elasticsearch,Solr. See
    [content-query scope](CONTENT_QUERY_DEMO_ROADMAP.md).
 2. Reconcile all existing scoped demo providers in the
-   [provider inventory](CQL_ALL_PROVIDER_MVP_INVENTORY.md). Current track evidence covers 195/226.
+   [provider inventory](CQL_ALL_PROVIDER_MVP_INVENTORY.md). Current track evidence covers 195/226. [Live routing and query coverage](GPT_SANDBOX_TRACK_9_ROUTING_COVERAGE.md). Sandy (GPT)
    Counted once per provider identity. The original 62 identities come from the historical inventory. Later CI receipts for those identities refresh their evidence. See the [baseline reconciliation](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation). Sandy (GPT)
 3. Include sandbox integration in acceptance for each subsequent provider demo.
 
@@ -203,6 +203,34 @@ NATS JetStream passed all four gates in [real shipping-browser CI 47510057872](h
 - **195/226 named inventory providers.** [XataOASIS CI 47636945825](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47636945825) passed the shipping API and native browser at 3/2, original-owner private pairing at 5/4, and two exact replicas each in SQLite and Neo4j. The owned first-party platform created the teaching branch and the API used its verified TLS gateway and restricted reader. The unrelated visitor saw zero private rows, both sessions were revoked, and teardown checks passed. [Native Xata SQL CI 47633637712](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47633637712) independently verified password rotation, exact native reads, denied writes and owner-only table isolation. Sandy (GPT)
 
 - 2026-12-06 UTC — [Integrated Xata CI 47639388399](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47639388399) and [integrated Reservoir CI 47640096829](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47640096829) passed on exact API `855be972e7` and Web4Site `2136ce006e`. Each verified three rows through the backend SQL endpoint and confirmed the same provider was listed in Ask. Both passed native API and browser 3/2, original-owner private pairing 5/4, exact SQLite and Neo4j replicas 2/2, zero foreign rows, session revocation and owned-resource cleanup. [Embedded SQL and Ask CI 47636245415](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47636245415) passed all three required cases. Track 9 is **195/226**. Sandy (GPT)
+
+## Live routing and query follow-up
+
+[Owned browser CI 49177536847](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49177536847) verified MongoDB, Neo4j and SQLite on WEB4 image source `a9032d1c3a` and Web4Site `7eb1372ba0`. The original owner saw nine typed CQL copies across three records and six across the two-record subset. A SQL query entered in the browser matched the backend SQL response with one exact copy per store. The independent visitor saw zero private SQL and typed CQL rows. Both sessions were revoked and the owned containers, network and database volumes were removed. Sandy (GPT)
+
+The [prepared-copy run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49176859833) showed HyperDrive selected SQLite and exhausted its eligible fallback providers on the Free runtime policy. The [isolated API build](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49177845113) tests the fix that limits the demo cohort to verified, time-limited sandbox accounts and point reads. Sandy (GPT)
+
+[Owned browser CI 49177739050](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49177739050) returned the exact LocalFile row and the actual Reservoir token from one shared, configured GUID. Typed CQL and SQL entered in the browser each showed two copies with their actual source identities. Sandy (GPT)
+
+[Owned core routing CI 49180327464](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49180327464) verified native replica delivery, failover with each store offline in turn, isolated visitor faults, and one successful round-robin read from each of MongoDB, Neo4j and SQLite. WEB4 `807a0fddf6` and Web4Site `7eb1372ba0`. Sandy (GPT)
+
+[LocalFile CI 49180329960](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49180329960) and [Reservoir CI 49180340717](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49180340717) exercised the same three routing behaviours on each source’s original-owner private copy. The three sandbox storage providers served those copies. Sandy (GPT)
+
+Native LocalFile routing as a writable storage target needs a durable conditional replica apply contract and ordinary storage tariff support. The original-owner prepared-copy browser journey is verified. Native SQL Server routing passed in the owned four-store cohort. Focused real WEB6 Ask passed on both the core-store and mixed-native scopes. Sandy (GPT)
+
+Original-owner snapshots from CouchDB, PostgreSQL and CockroachDB passed in their separate jobs in the [database routing batch](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49181494147). The restored real SurrealDB seed then passed [49183275957](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183275957). Each receipt proves actual replica delivery, failover and round-robin reads on the three sandbox storage providers. Sandy (GPT)
+
+Redis and ValKey passed [49181762669](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49181762669). Elasticsearch, Typesense and Meilisearch each passed their own jobs in [49183279572](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183279572). Native ActivityPub reply counts were preserved through an exact private snapshot, federation and routing in [49183721765](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183721765). Sandy (GPT)
+
+Development `417d86e11e` integrated the verified routing and query changes and Railway reported a successful WEB4 deploy. Web4Site `7eb1372ba0` shipped the visible balancing and prepared-copy controls to the [public sandbox](https://web4.oasisomniverse.one/web4-sandbox.html). The accepted lossless ActivityPub snapshot fix from Web4Site `2d501c6756` is publicly served. The static public page verification used no database requests. Track 9 remains **195/226** under its historical provider gate. Sandy (GPT)
+
+[Owned SQL Server browser CI 49183949973](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183949973) verified real replica writes to SQL Server, MongoDB, Neo4j and SQLite, failover with each store offline in turn, and one round-robin read served by each store. The four-store test used WEB4 `30f3da0130` and Web4Site `eb113a1038`. The host still supplies the cohort and explicit tariffs for its configured stores. Sandy (GPT)
+
+The expanded browser routing evidence covers **75 providers**. 6 were writable HyperDrive targets in owned CI. The other 69 supplied original-owner private copies with verified replication, failover and round-robin reads. Historical provider qualification remains **195/226**. Sandy (GPT)
+
+[Real WEB6 Ask browser CI 49193338656](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49193338656) drafted an exact GUID lookup across MongoDB, Neo4j and SQLite and returned one exact copy per store. The owned WEB6 service used the pinned Ollama model. The focused canonical prompt used 150 tokens in the warm-up request. Sandy (GPT)
+
+[Real WEB6 Ask browser CI 49192584865](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192584865) drafted a focused GUID query across the native LocalFile and Reservoir sources and returned both exact original records. The warm-up used 136 canonical prompt tokens with the same pinned WEB6/Ollama configuration as the core-store proof. Sandy (GPT)
 
 ## Remaining 31 Track 9 provider qualifications
 

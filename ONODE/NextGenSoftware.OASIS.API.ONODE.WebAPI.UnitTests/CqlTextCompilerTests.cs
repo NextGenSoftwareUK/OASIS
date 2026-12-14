@@ -12,6 +12,30 @@ public class CqlTextCompilerTests
     private readonly CqlTextCompiler compiler = new();
 
     [Fact]
+    public void FocusedAskUsesOnlyReadyGuidSourcesAndRetainsTheExactLookup()
+    {
+        var providers = new[] { "MongoDBOASIS", "Neo4jOASIS" };
+        const string sources = """
+            [{"provider":"MongoDBOASIS","available":true},
+             {"provider":"Neo4jOASIS","available":true},
+             {"provider":"SQLLiteDBOASIS","available":false}]
+            """;
+        var prompt = compiler.PointLookupPrompt(sources, providers);
+        prompt.Should().Contain("MongoDBOASIS, Neo4jOASIS").And.NotContain("UNION").And.NotContain("SQLLiteDBOASIS");
+        compiler.PointLookupPrompt(sources, ["MongoDBOASIS", "SQLLiteDBOASIS"]).Should().BeNull();
+        compiler.PointLookupPrompt(sources, ["MongoDBOASIS", "UnknownOASIS"]).Should().BeNull();
+
+        var expectedId = Guid.Parse("1b216cb4-9d2a-4594-b08d-a12de58db311");
+        var otherId = Guid.Parse("26ec08ed-fb88-4fa5-8040-e80be5682723");
+        var exact = compiler.Compile($"SELECT * FROM MongoDBOASIS, Neo4jOASIS WHERE Id = '{expectedId:D}' LIMIT 2");
+        CqlTextCompiler.MatchesPointLookup(exact, providers, expectedId).Should().BeTrue();
+        CqlTextCompiler.MatchesPointLookup(exact, providers, otherId).Should().BeFalse();
+        CqlTextCompiler.MatchesPointLookup(exact, ["MongoDBOASIS", "SQLLiteDBOASIS"], expectedId).Should().BeFalse();
+        var broader = compiler.Compile($"SELECT * FROM MongoDBOASIS, Neo4jOASIS WHERE Id IN ('{expectedId:D}', '{otherId:D}') LIMIT 2");
+        CqlTextCompiler.MatchesPointLookup(broader, providers, expectedId).Should().BeFalse();
+    }
+
+    [Fact]
     public void NamedLikeCollationsMatchNativeWireOperations()
     {
         const string prefix = "SELECT * FROM MongoDBOASIS WHERE Name ";

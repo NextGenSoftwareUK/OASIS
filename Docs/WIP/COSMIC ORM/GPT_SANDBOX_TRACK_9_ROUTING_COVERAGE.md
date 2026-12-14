@@ -1,0 +1,317 @@
+# Track 9 live routing and query coverage
+
+The historical [Track 9 ledger](GPT_SANDBOX_TRACK_9_LEDGER.md) records 195/226 provider qualifications. The [remaining 31 prerequisites](SANDBOX_PROVIDER_DEMO_ROADMAP.md#remaining-31-track-9-provider-qualifications) are retained. The new browser scenario requires visible routing and real SQL, typed CQL and WEB6 Ask results. Sandy (GPT)
+
+The [HyperDrive feature matrix](../HyperDrive-Providers/HYPERDRIVE_FEATURE_MATRIX.md) pairs real providers with SQLite. Exact identity matching finds 131/226 inventory providers with a matrix row, including 130/226 with all three checks passing. BigQuery has three failing cells in that snapshot. These engine tests do not exercise the WEB4 sandbox browser. Sandy (GPT)
+
+The shipping sandbox uses the routing providers issued with its session. The default roster is MongoDBOASIS, Neo4jOASIS and SQLLiteDBOASIS. Owned CI also tested an explicitly configured four-store roster. Extending the demo requires a provider in the issued session’s routing settings, admitted read/write operations, and a matching record delivered to an owned peer. Sandy (GPT)
+
+Public query-only catalogue entries can show native CQL and eligible federated queries. Any routing on a saved private copy must identify the actual storage providers. Write or automatic replication support on the original source requires a native writable contract and separate evidence. Federated SQL needs a filter the named providers all accept, and Ask needs a real model response and exact query results. Sandy (GPT)
+
+## Accepted browser evidence
+
+[Owned browser CI 49177536847](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49177536847) verified MongoDB, Neo4j and SQLite on WEB4 image source `a9032d1c3a` and Web4Site `7eb1372ba0`. The original owner saw nine typed CQL copies across three records and six across the two-record subset. A SQL query entered in the browser matched the backend SQL response with one exact copy per store. The independent visitor saw zero private SQL and typed CQL rows. Both sessions were revoked and the owned containers, network and database volumes were removed. Sandy (GPT)
+
+The [prepared-copy run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49176859833) showed HyperDrive selected SQLite and exhausted its eligible fallback providers on the Free runtime policy. The [isolated API build](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49177845113) tests the fix that limits the demo cohort to verified, time-limited sandbox accounts and point reads. Sandy (GPT)
+
+[Owned browser CI 49177739050](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49177739050) returned the exact LocalFile row and the actual Reservoir token from one shared, configured GUID. Typed CQL and SQL entered in the browser each showed two copies with their actual source identities. Sandy (GPT)
+
+[Owned core routing CI 49180327464](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49180327464) verified native replica delivery, failover with each store offline in turn, isolated visitor faults, and one successful round-robin read from each of MongoDB, Neo4j and SQLite. WEB4 `807a0fddf6` and Web4Site `7eb1372ba0`. Sandy (GPT)
+
+[LocalFile CI 49180329960](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49180329960) and [Reservoir CI 49180340717](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49180340717) exercised the same three routing behaviours on each source’s original-owner private copy. The three sandbox storage providers served those copies. Sandy (GPT)
+
+Native LocalFile routing as a writable storage target needs a durable conditional replica apply contract and ordinary storage tariff support. The original-owner prepared-copy browser journey is verified. Native SQL Server routing passed in the owned four-store cohort. Focused real WEB6 Ask passed on both the core-store and mixed-native scopes. Sandy (GPT)
+
+Original-owner snapshots from CouchDB, PostgreSQL and CockroachDB passed in their separate jobs in the [database routing batch](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49181494147). The restored real SurrealDB seed then passed [49183275957](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183275957). Each receipt proves actual replica delivery, failover and round-robin reads on the three sandbox storage providers. Sandy (GPT)
+
+Redis and ValKey passed [49181762669](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49181762669). Elasticsearch, Typesense and Meilisearch each passed their own jobs in [49183279572](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183279572). Native ActivityPub reply counts were preserved through an exact private snapshot, federation and routing in [49183721765](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183721765). Sandy (GPT)
+
+Development `417d86e11e` integrated the verified routing and query changes and Railway reported a successful WEB4 deploy. Web4Site `7eb1372ba0` shipped the visible balancing and prepared-copy controls to the [public sandbox](https://web4.oasisomniverse.one/web4-sandbox.html). The accepted lossless ActivityPub snapshot fix from Web4Site `2d501c6756` is publicly served. The static public page verification used no database requests. Track 9 remains **195/226** under its historical provider gate. Sandy (GPT)
+
+[Owned SQL Server browser CI 49183949973](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183949973) verified real replica writes to SQL Server, MongoDB, Neo4j and SQLite, failover with each store offline in turn, and one round-robin read served by each store. The four-store test used WEB4 `30f3da0130` and Web4Site `eb113a1038`. The host still supplies the cohort and explicit tariffs for its configured stores. Sandy (GPT)
+
+The expanded browser routing evidence covers **75 providers**. 6 were writable HyperDrive targets in owned CI. The other 69 supplied original-owner private copies with verified replication, failover and round-robin reads. Historical provider qualification remains **195/226**. Sandy (GPT)
+
+## Provider-level browser routing receipts
+
+| Mode | Provider identities | Owned CI | Sign-off |
+| --- | --- | --- | --- |
+| Native writable cohort | MongoDBOASIS, Neo4jOASIS, SQLLiteDBOASIS, SQLServerDBOASIS | [49183949973](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183949973) | Sandy (GPT) |
+| Original-owner copy | LocalFileOASIS | [49180329960](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49180329960) | Sandy (GPT) |
+| Original-owner copy | ReservoirOASIS | [49180340717](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49180340717) | Sandy (GPT) |
+| Original-owner copy | CouchDBOASIS, PostgreSQLOASIS, CockroachDBOASIS | [49181494147](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49181494147) | Sandy (GPT) |
+| Original-owner copy | SurrealDBOASIS | [49183275957](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183275957) | Sandy (GPT) |
+| Original-owner copy | RedisOASIS, ValKeyOASIS | [49181762669](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49181762669) | Sandy (GPT) |
+| Original-owner copy | ElasticsearchOASIS, MeilisearchOASIS, OpenSearchOASIS, TypesenseOASIS | [49183279572](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183279572) | Sandy (GPT) |
+| Original-owner copy | EthereumOASIS, BaseOASIS, AvalancheOASIS, IPFSOASIS, PolygonOASIS, ArbitrumOASIS, SOLIDOASIS | [49184013230](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184013230) | Sandy (GPT) |
+| Original-owner copy | ClickHouseOASIS, DruidOASIS, InfluxDBOASIS, TimescaleDBOASIS | [49184346499](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184346499) | Sandy (GPT) |
+| Original-owner copy | EOSIOOASIS, TONOASIS, HashgraphOASIS, ActivityPubOASIS | [49184428650](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184428650) | Sandy (GPT) |
+| Original-owner copy | ScuttlebuttOASIS | [49184125861](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184125861) | Sandy (GPT) |
+| Original-owner copy | MilvusOASIS, PgVectorOASIS | [49185318524](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49185318524) | Sandy (GPT) |
+| Original-owner copy | GoogleCloudOASIS | [49185322033](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49185322033) | Sandy (GPT) |
+| Original-owner copy | QdrantOASIS | [49185318524](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49185318524) | Sandy (GPT) |
+| Original-owner copy | AppwriteOASIS, MinIOOASIS, TigrisOASIS | [49185322033](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49185322033) | Sandy (GPT) |
+| Original-owner copy | CouchbaseOASIS, PocketBaseOASIS, ArangoDBOASIS, SolrOASIS | [49186238004](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49186238004) | Sandy (GPT) |
+| Original-owner copy | DynamoDBOASIS, MemcachedOASIS | [49186241083](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49186241083) | Sandy (GPT) |
+| Original-owner copy | KeyDBOASIS, DragonflyOASIS, GarnetOASIS | [49188691692](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49188691692) | Sandy (GPT) |
+| Original-owner copy | BNBChainOASIS, LineaOASIS, OptimismOASIS, ScrollOASIS | [49188976956](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49188976956) | Sandy (GPT) |
+| Original-owner copy | CosmosBlockChainOASIS, PolkadotOASIS, SolanaOASIS | [49189404895](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189404895) | Sandy (GPT) |
+| Original-owner copy | DuckDBOASIS, ScyllaDBOASIS | [49189641774](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189641774) | Sandy (GPT) |
+| Native writable cohort | OracleDBOASIS | [49189154377](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189154377) | Sandy (GPT) |
+| Original-owner copy | FarcasterOASIS, LensOASIS, SuiOASIS | [49190431724](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49190431724) | Sandy (GPT) |
+| Original-owner copy | NATSJetStreamOASIS | [49190600812](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49190600812) | Sandy (GPT) |
+| Original-owner copy | WakuOASIS | [49190603885](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49190603885) | Sandy (GPT) |
+| Original-owner copy | NEAROASIS | [49189404895](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189404895) | Sandy (GPT) |
+| Original-owner copy | CassandraOASIS, TursoOASIS | [49189641774](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189641774) | Sandy (GPT) |
+| Original-owner copy | ArcadeDBOASIS, WeaviateOASIS | [49190684902](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49190684902) | Sandy (GPT) |
+| Original-owner copy | AztecOASIS | [49191227924](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49191227924) | Sandy (GPT) |
+| Native writable cohort | DynamoDBOASIS | [49192026389](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192026389) | Sandy (GPT) |
+| Original-owner copy | ChromaOASIS | [49191848816](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49191848816) | Sandy (GPT) |
+| Original-owner copy | EASOASIS, FlowOASIS, RoninOASIS | [49192081842](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192081842) | Sandy (GPT) |
+| Original-owner copy | HoloOASIS, TemporalOASIS | [49192494902](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192494902) | Sandy (GPT) |
+
+## Browser query evidence
+
+| Exact source scope | SQL entered in the browser | Typed CQL | Real WEB6 Ask | Sign-off |
+| --- | --- | --- | --- | --- |
+| MongoDBOASIS, Neo4jOASIS, SQLLiteDBOASIS | [One exact owner copy per store](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49177536847) | Nine exact copies across three records. Zero private results for the visitor. | [Three exact copies from real WEB6 inference](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49193338656) | Sandy (GPT) |
+| LocalFileOASIS, ReservoirOASIS | [Two exact native sources for one GUID](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49177739050) | Two exact native sources for the same GUID. | [Two exact native rows from real WEB6 inference](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192584865) | Sandy (GPT) |
+| OpenSearchOASIS | [Exact native GUID lookup](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49187992414) | Exact browser keys and subset | In progress | Sandy (GPT) |
+| ElasticsearchOASIS, PostgreSQLOASIS | [Two exact native sources for one GUID](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49188805480) | Two exact native sources for the same GUID. | In progress | Sandy (GPT) |
+
+Individual native SQL lookups also passed for [PostgreSQL, CouchDB, SurrealDB and CockroachDB](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49188808919). The EVM account jobs verified real [Ethereum, Base and Avalanche native SQL lookups](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189331369) using each provider’s own address field. Sandy (GPT)
+
+SOLID and IPFS also passed their native SQL jobs in [49189331369](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189331369). ArangoDB, Couchbase, PocketBase and Solr passed [49189334472](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189334472). [Appwrite native SQL](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192627960) also returned its exact reviewed GUID. The complete [object-storage SQL batch](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192627960) also verified MinIO, Google Cloud Storage and Tigris. The [public-protocol SQL run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192631534) verified EOSIO, TON, Hedera and ActivityPub. Expanded native SQL browser evidence covers **28 provider identities**. Sandy (GPT)
+
+## Exact provider crosswalk
+
+Engine cells are copied from the signed reference matrix linked above. A dash indicates no exact identity in that snapshot. The browser ledger will cite the new browser receipt by provider when CI passes. Sandy (GPT)
+
+| Provider | Engine mode | Replication | Load balancing | Failover |
+| --- | --- | --- | --- | --- |
+| SolanaOASIS | native | pass | pass | pass |
+| ArbitrumOASIS | native | pass | pass | pass |
+| AvalancheOASIS | native | pass | pass | pass |
+| BaseOASIS | native | pass | pass | pass |
+| EthereumOASIS | native | pass | pass | pass |
+| PolygonOASIS | native | pass | pass | pass |
+| EOSIOOASIS | native | pass | pass | pass |
+| TelosOASIS | native | pass | pass | pass |
+| SEEDSOASIS | native | pass | pass | pass |
+| LoomOASIS | — | — | — | — |
+| TONOASIS | native | pass | pass | pass |
+| StellarOASIS | native | pass | pass | pass |
+| BlockStackOASIS | native | pass | pass | pass |
+| HashgraphOASIS | native | pass | pass | pass |
+| ElrondOASIS | native | pass | pass | pass |
+| TRONOASIS | native | pass | pass | pass |
+| CosmosBlockChainOASIS | native | pass | pass | pass |
+| RootstockOASIS | native | pass | pass | pass |
+| ChainLinkOASIS | — | — | — | — |
+| CardanoOASIS | native | pass | pass | pass |
+| PolkadotOASIS | — | — | — | — |
+| BitcoinOASIS | native | pass | pass | pass |
+| NEAROASIS | native | pass | pass | pass |
+| SuiOASIS | native | pass | pass | pass |
+| AptosOASIS | native | pass | pass | pass |
+| OptimismOASIS | native | pass | pass | pass |
+| AbstractOASIS | native | pass | pass | pass |
+| BNBChainOASIS | native | pass | pass | pass |
+| FantomOASIS | native | pass | pass | pass |
+| StarknetOASIS | native | pass | pass | pass |
+| AztecOASIS | native | pass | pass | pass |
+| MidenOASIS | native | pass | pass | pass |
+| ZcashOASIS | native | pass | pass | pass |
+| RadixOASIS | native | pass | pass | pass |
+| TelegramOASIS | native | pass | pass | pass |
+| XRPLOASIS | native | pass | pass | pass |
+| MonadOASIS | native | pass | pass | pass |
+| LineaOASIS | native | pass | pass | pass |
+| ScrollOASIS | native | pass | pass | pass |
+| ZkSyncOASIS | native | pass | pass | pass |
+| MoralisOASIS | — | — | — | — |
+| IPFSOASIS | native | pass | pass | pass |
+| PinataOASIS | — | — | — | — |
+| HoloOASIS | native | pass | pass | pass |
+| MongoDBOASIS | native | pass | pass | pass |
+| Neo4jOASIS | native | pass | pass | pass |
+| SQLLiteDBOASIS | native | pass | pass | pass |
+| SQLServerDBOASIS | native | pass | pass | pass |
+| OracleDBOASIS | native | pass | pass | pass |
+| GoogleCloudOASIS | native | pass | pass | pass |
+| AzureStorageOASIS | native | pass | pass | pass |
+| AzureCosmosDBOASIS | native | pass | pass | pass |
+| AWSOASIS | native | pass | pass | pass |
+| UrbitOASIS | native | pass | pass | pass |
+| ThreeFoldOASIS | native | pass | pass | pass |
+| ArweaveOASIS | native | pass | pass | pass |
+| PLANOASIS | — | — | — | — |
+| GOMapOASIS | — | — | — | — |
+| MapboxOASIS | — | — | — | — |
+| WRLD3DOASIS | — | — | — | — |
+| CargoOASIS | — | — | — | — |
+| OrionProtocolOASIS | — | — | — | — |
+| OnionOASIS | native | pass | pass | pass |
+| HoloWebOASIS | — | — | — | — |
+| SOLIDOASIS | native | pass | pass | pass |
+| ActivityPubOASIS | — | — | — | — |
+| ScuttlebuttOASIS | native | pass | pass | pass |
+| LocalFileOASIS | native | pass | pass | pass |
+| FarcasterOASIS | — | — | — | — |
+| NostrOASIS | native | pass | pass | pass |
+| LensOASIS | — | — | — | — |
+| BlueSkyOASIS | native | pass | pass | pass |
+| MatrixOASIS | native | pass | pass | pass |
+| FilecoinOASIS | native | pass | pass | pass |
+| AlgorandOASIS | native | pass | pass | pass |
+| CeramicOASIS | native | pass | pass | pass |
+| BasechainOASIS | native | pass | pass | pass |
+| DiscordOASIS | — | — | — | — |
+| TheGraphOASIS | — | — | — | — |
+| WorldIDOASIS | — | — | — | — |
+| LitProtocolOASIS | — | — | — | — |
+| StoryProtocolOASIS | — | — | — | — |
+| SeiOASIS | native | pass | pass | pass |
+| CelestiaOASIS | native | pass | pass | pass |
+| EclipseOASIS | native | pass | pass | pass |
+| PushProtocolOASIS | — | — | — | — |
+| ENSOASIS | — | — | — | — |
+| AlchemyOASIS | — | — | — | — |
+| InfuraOASIS | — | — | — | — |
+| SafeOASIS | — | — | — | — |
+| TablelandOASIS | native | pass | pass | pass |
+| WakuOASIS | — | — | — | — |
+| LivepeerOASIS | — | — | — | — |
+| AkashOASIS | — | — | — | — |
+| BerachainOASIS | native | pass | pass | pass |
+| PrivyOASIS | — | — | — | — |
+| LayerZeroOASIS | — | — | — | — |
+| GitcoinPassportOASIS | — | — | — | — |
+| PolybaseOASIS | — | — | — | — |
+| LensV2OASIS | — | — | — | — |
+| SuiZkLoginOASIS | — | — | — | — |
+| ZkSyncSSOOASIS | — | — | — | — |
+| PostgreSQLOASIS | native | pass | pass | pass |
+| FirebaseOASIS | native | pass | pass | pass |
+| SupabaseOASIS | native | pass | pass | pass |
+| CloudflareOASIS | — | — | — | — |
+| PocketBaseOASIS | native | pass | pass | pass |
+| TursoOASIS | native | pass | pass | pass |
+| AppwriteOASIS | native | pass | pass | pass |
+| PlanetScaleOASIS | native | pass | pass | pass |
+| OrbitDBOASIS | native | pass | pass | pass |
+| GUNOASIS | native | pass | pass | pass |
+| CockroachDBOASIS | native | pass | pass | pass |
+| SurrealDBOASIS | native | pass | pass | pass |
+| RavenDBOASIS | native | pass | pass | pass |
+| CassandraOASIS | native | pass | pass | pass |
+| CloudflareD1OASIS | native | pass | pass | pass |
+| ConvexOASIS | native | pass | pass | pass |
+| FaunaOASIS | native | pass | pass | pass |
+| NeonOASIS | native | pass | pass | pass |
+| QdrantOASIS | native | pass | pass | pass |
+| WeaviateOASIS | native | pass | pass | pass |
+| InfluxDBOASIS | native | pass | pass | pass |
+| TimescaleDBOASIS | native | pass | pass | pass |
+| ElasticsearchOASIS | native | pass | pass | pass |
+| DynamoDBOASIS | native | pass | pass | pass |
+| CouchbaseOASIS | native | pass | pass | pass |
+| UpstashOASIS | — | — | — | — |
+| ScyllaDBOASIS | native | pass | pass | pass |
+| MinIOOASIS | native | pass | pass | pass |
+| CloudinaryOASIS | — | — | — | — |
+| LitestreamOASIS | — | — | — | — |
+| PouchDBOASIS | native | pass | pass | pass |
+| MeilisearchOASIS | native | pass | pass | pass |
+| TypesenseOASIS | native | pass | pass | pass |
+| ClickHouseOASIS | native | pass | pass | pass |
+| RedisOASIS | native | pass | pass | pass |
+| MemcachedOASIS | native | pass | pass | pass |
+| KeyDBOASIS | native | pass | pass | pass |
+| OpenSearchOASIS | native | pass | pass | pass |
+| AlgoliaOASIS | — | — | — | — |
+| SolrOASIS | native | pass | pass | pass |
+| ArangoDBOASIS | native | pass | pass | pass |
+| QuestDBOASIS | native | pass | pass | pass |
+| CouchDBOASIS | native | pass | pass | pass |
+| XataOASIS | — | — | — | — |
+| PineconeOASIS | native | pass | pass | pass |
+| MilvusOASIS | native | pass | pass | pass |
+| ChromaOASIS | native | pass | pass | pass |
+| LanceDBOASIS | native | pass | pass | pass |
+| PgVectorOASIS | native | pass | pass | pass |
+| MarqoOASIS | native | pass | pass | pass |
+| ZillizOASIS | native | pass | pass | pass |
+| ArcadeDBOASIS | native | pass | pass | pass |
+| DuckDBOASIS | native | pass | pass | pass |
+| MotherDuckOASIS | — | — | — | — |
+| SnowflakeOASIS | — | — | — | — |
+| BigQueryOASIS | compatible | fail | fail | fail |
+| RedshiftOASIS | — | — | — | — |
+| DatabricksOASIS | — | — | — | — |
+| DruidOASIS | native | pass | pass | pass |
+| PinotOASIS | native | pass | pass | pass |
+| DragonflyOASIS | native | pass | pass | pass |
+| ValKeyOASIS | native | pass | pass | pass |
+| GarnetOASIS | native | pass | pass | pass |
+| AxelarOASIS | — | — | — | — |
+| WormholeOASIS | — | — | — | — |
+| FhenixOASIS | native | pass | pass | pass |
+| Web3CoreOASIS | native | pass | pass | pass |
+| FastlyOASIS | native | pass | pass | pass |
+| DenoDeployOASIS | native | pass | pass | pass |
+| GoogleMapsOASIS | — | — | — | — |
+| HEREMapsOASIS | — | — | — | — |
+| MapLibreOASIS | — | — | — | — |
+| NianticLightshipOASIS | — | — | — | — |
+| CivicOASIS | — | — | — | — |
+| ReclaimProtocolOASIS | — | — | — | — |
+| ChainflipOASIS | — | — | — | — |
+| deBridgeOASIS | — | — | — | — |
+| StargateOASIS | — | — | — | — |
+| SynapseOASIS | — | — | — | — |
+| PolygonIDOASIS | — | — | — | — |
+| zkPassOASIS | — | — | — | — |
+| HolonymOASIS | — | — | — | — |
+| VercelKVOASIS | — | — | — | — |
+| NetlifyBlobsOASIS | native | pass | pass | pass |
+| FlyIOOASIS | native | pass | pass | pass |
+| LayerZeroV2OASIS | — | — | — | — |
+| HyperlaneOASIS | — | — | — | — |
+| ConnextOASIS | — | — | — | — |
+| SelfProtocolOASIS | — | — | — | — |
+| ProofOfHumanityOASIS | — | — | — | — |
+| QuickNodeOASIS | — | — | — | — |
+| TenderlyOASIS | — | — | — | — |
+| MoralisStreamsOASIS | — | — | — | — |
+| SubqueryOASIS | — | — | — | — |
+| EigenLayerOASIS | — | — | — | — |
+| EspressoSystemsOASIS | — | — | — | — |
+| AnkrOASIS | — | — | — | — |
+| NansenOASIS | — | — | — | — |
+| GoldskyOASIS | — | — | — | — |
+| TigrisOASIS | compatible | pass | pass | pass |
+| NileOASIS | native | pass | pass | pass |
+| ENSOffchainOASIS | — | — | — | — |
+| PrivyServerWalletsOASIS | — | — | — | — |
+| NATSJetStreamOASIS | native | pass | pass | pass |
+| TemporalOASIS | — | — | — | — |
+| DaprOASIS | native | pass | pass | pass |
+| IntelOpenVINOOASIS | — | — | — | — |
+| CovalentOASIS | — | — | — | — |
+| DuneAnalyticsOASIS | — | — | — | — |
+| ReservoirOASIS | — | — | — | — |
+| BlockscoutOASIS | — | — | — | — |
+| ZapperOASIS | — | — | — | — |
+| OpenZeppelinDefenderOASIS | — | — | — | — |
+| GelatoNetworkOASIS | — | — | — | — |
+| ChainlinkFunctionsOASIS | — | — | — | — |
+| ReadyPlayerMeOASIS | — | — | — | — |
+| DecentralandOASIS | — | — | — | — |
+| TheSandboxOASIS | — | — | — | — |
+| BittensorOASIS | — | — | — | — |
+| GaladrielOASIS | — | — | — | — |
+| RitualOASIS | — | — | — | — |
+| HostedOASISSync | — | — | — | — |
+| OracleObjectStorageOASIS | — | — | — | — |
+| AWSS3OASIS | compatible | pass | pass | pass |

@@ -63,6 +63,15 @@
     [['NostrOASIS'], 'NostrOASIS supports SELECT * with equality or IN on metadata.NostrEventId, LIMIT and OFFSET. Use only supplied 64-character lowercase hexadecimal event IDs, at most eight. Omit COUNT and ORDER BY.'],
   ];
 
+  function pointLookupInstructions(providers) {
+    const sources = providers.join(', ');
+    return instructions + ' For this ID lookup, select all fields from these sources in one statement: ' + sources + '.'
+      + " Copy the user's exact GUID into a single Id equality. Retain one result per source."
+      + " Use this format: SELECT * FROM " + sources
+      + " WHERE Id = '<exact GUID>' LIMIT " + providers.length + '.'
+      + ' If the question needs another operation or field, output UNSUPPORTED.';
+  }
+
   function queryInstructions(providers) {
     const ready = new Set(providers);
     const joinProvider = databaseProviders.find(provider => ready.has(provider));
@@ -327,5 +336,5 @@
       }
     };
   }
-  root.CqlAsk = { init, queryInstructions };
+  root.CqlAsk = { init, queryInstructions, pointLookupInstructions };
 })(globalThis);
