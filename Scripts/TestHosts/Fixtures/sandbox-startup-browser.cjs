@@ -560,6 +560,18 @@ async function run(tls) {
       await page.waitForFunction(() => document.querySelector('#ask-preview').disabled === false);
       await page.locator('#ask-preview').click();
       await page.getByText('POST /api/data/query-cql/federation', { exact: true }).waitFor();
+      await page.waitForFunction(({ record, providers }) => {
+        try {
+          const request = JSON.parse(document.querySelector('#cql-request').value);
+          return request.identityMode === 'PreserveCopies'
+            && Array.isArray(request.providers)
+            && request.providers.length === providers.length
+            && providers.every(provider => request.providers.includes(provider))
+            && request.source?.filters?.some(filter => filter.field === 'Id' && filter.value === record);
+        } catch {
+          return false;
+        }
+      }, { record, providers });
       const query = await page.locator('#cql-request').inputValue();
       const rows = await queryRows(page, '/api/data/query-cql/federation');
       return { copies: rows.map(item => item.selected), query, warmPromptTokens };
