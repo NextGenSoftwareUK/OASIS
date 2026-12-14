@@ -58,9 +58,9 @@ All responses are wrapped in `OASISResult<T>`.
   - Only the avatar's owner or a Wizard may link.
   - **Idempotent for the same avatar:** linking an address that is already linked to that avatar succeeds and returns the existing wallet; nothing is saved.
   - A newly linked wallet becomes the default only when the avatar has no wallet for that provider. A link never replaces an existing default wallet, and a link naming the default wallet's `WalletId` is refused.
-  - For `SolanaOASIS` the address must be a base58 encoded 32 byte public key.
-  - The address is not checked against other avatars: the same address can be linked to more than one avatar (unchanged behaviour).
-  - A wallet linked by address holds no private key or recovery phrase. It can receive (for example as an NFT mint recipient) but cannot sign: sends from it without explicit credentials are refused with an OASISResult error (`WALLET_ADDRESS_ONLY_CANNOT_SIGN` for NFT and bound sends, `WALLET_OWNERSHIP_NOT_PROVEN` for token sends and burns).
+  - For `SolanaOASIS` the address must be a base58 encoded 32 byte public key, with no whitespace (it is stored and compared exactly as sent, case-sensitive, never trimmed).
+  - Within one avatar an address can be on only one wallet per provider. It is not checked against other avatars: the same address can be linked to more than one avatar. This is deliberate. A link by address proves no ownership of the address, so a first-come rule across avatars would let anyone block another person's address by linking it first. The link gives no signing power (see below), and the NFT mint recipient rule only accepts an address linked to the recipient avatar itself.
+  - A wallet linked by address holds no private key or recovery phrase. It can receive (for example as an NFT mint recipient) but cannot sign. Sends from it without explicit credentials are refused with an `OASISResult` error: error code `WALLET_ADDRESS_ONLY_CANNOT_SIGN` for NFT sends and bound sends, and `WALLET_OWNERSHIP_NOT_PROVEN` for burns. Token sends accept only a sender wallet that OASIS holds the private key for, and refuse any other with a message and no error code.
 
 ---
 
