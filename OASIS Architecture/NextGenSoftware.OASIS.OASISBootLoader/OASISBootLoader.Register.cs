@@ -365,6 +365,9 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
                             }
                             break;
 
+                        case ProviderType.DynamoDBOASIS:
+                            result.Result = CloudProviderFactory.CreateDynamo(OASISDNA.OASIS.StorageProviders.DynamoDBOASIS, overrideConnectionString);
+                            break;
                         case ProviderType.AWSOASIS:
                             result.Result = CloudProviderFactory.CreateAws(OASISDNA.OASIS.StorageProviders.AWSOASIS,overrideConnectionString);
                             break;

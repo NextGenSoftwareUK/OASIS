@@ -7139,7 +7139,7 @@ print(JSON.stringify(priced));
             'usdPerUnit': str(rate), 'actualCostUsd': str(total_cost)}
 
 
-def seed_owned_dynamodb(docker, network, marker, created):
+def seed_owned_dynamodb(docker, network, marker, created, *, routing_writer=False):
     name = marker + '_dynamo'
     docker('create', '--name', name, '--label', 'oasis.startup.owner=' + marker,
            '--label', 'owner=sandy-gpt', '--network', network, '--network-alias', 'dynamodb',
@@ -7169,6 +7169,9 @@ def seed_owned_dynamodb(docker, network, marker, created):
         if time.monotonic() >= deadline:
             raise RuntimeError('Owned DynamoDB Local was not ready.')
         time.sleep(1)
+    if routing_writer:
+        return {'ServiceUrl': 'http://dynamodb:8000', 'Region': 'us-east-1',
+                'AccessKey': credentials['AWS_ACCESS_KEY_ID'], 'SecretKey': credentials['AWS_SECRET_ACCESS_KEY']}
     table = json.loads(request('create-table', '--table-name', 'OasisHolons', '--billing-mode', 'PAY_PER_REQUEST',
                               '--key-schema', 'AttributeName=id,KeyType=HASH',
                               '--attribute-definitions', 'AttributeName=id,AttributeType=S').stdout)
@@ -7622,9 +7625,13 @@ def main():
                         connection = seed_owned_sqlserver(docker, network, marker, created, routing_writer=True)
                     elif routed_store == 'OracleDBOASIS':
                         connection = seed_owned_oracle(docker, network, marker, created, routing_writer=True)
+                    elif routed_store == 'DynamoDBOASIS':
+                        routing_storage = {routed_store: seed_owned_dynamodb(
+                            docker, network, marker, created, routing_writer=True)}
                     else:
                         raise RuntimeError('Unknown additional routing store: ' + routed_store)
-                    routing_storage = {routed_store: {'ConnectionString': connection}}
+                    if routing_storage is None:
+                        routing_storage = {routed_store: {'ConnectionString': connection}}
                 configure_sandbox_browser(fixture_env, marker, neo_password, routing_storage=routing_storage)
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()

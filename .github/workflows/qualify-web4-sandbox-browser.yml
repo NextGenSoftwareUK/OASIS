@@ -13,7 +13,7 @@ on:
         description: Additional writable store for the isolated core browser cohort
         default: none
         type: choice
-        options: [none, SQLServerDBOASIS, OracleDBOASIS]
+        options: [none, SQLServerDBOASIS, OracleDBOASIS, DynamoDBOASIS]
       routing_copy:
         description: Route existing owner-scoped snapshots from the owned provider scenario
         default: false
@@ -233,6 +233,9 @@ jobs:
           fi
           if [[ "$OASIS_SANDBOX_BROWSER_PUBLIC_PROVIDERS" == "RedisOASIS,ValKeyOASIS" ]]; then
             cp -r "$source/Fixtures/RedisValkeySandboxSeed" "$target/Fixtures/"
+          fi
+          if [[ "$OASIS_SANDBOX_BROWSER_PUBLIC_PROVIDERS" == "ChromaOASIS" ]]; then
+            cp "$source/Fixtures/ChromaSandboxReadGate.mjs" "$target/Fixtures/"
           fi
           case "$OASIS_SANDBOX_BROWSER_PUBLIC_PROVIDERS" in
             GOMapOASIS) fixture=GoMapSandboxSeed ;;
