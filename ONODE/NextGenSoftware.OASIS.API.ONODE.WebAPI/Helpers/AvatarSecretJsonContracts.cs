@@ -11,4 +11,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Helpers;
 public static class AvatarSecretJsonContracts
 {
     public static void Configure(JsonSerializerOptions options) => AvatarJsonContracts.Configure(options);
+
+    /// <summary>For WEB4 code that writes JSON itself (the gRPC lookups that answer with a JSON avatar).</summary>
+    public static JsonSerializerOptions Options { get; } = AvatarJsonContracts.CreateOptions();
 }
