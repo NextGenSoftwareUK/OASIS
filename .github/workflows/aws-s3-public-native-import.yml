@@ -1,0 +1,69 @@
+name: Public AWS S3 object metadata import and virtual mapping
+on:
+  workflow_dispatch:
+  push:
+    branches: [Development, work/mira-track4]
+    paths:
+      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core'
+      - 'Directory.Build.targets'
+      - 'Docker/oasis-dependency-versions.env'
+      - 'Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.S3/**'
+      - 'Providers/Cloud/NextGenSoftware.OASIS.API.Providers.AWSS3OASIS/**'
+      - 'Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.AWSS3OASIS.IntegrationTests/AwsS3PublicObjectImportTests.cs'
+      - '.github/workflows/aws-s3-public-native-import.yml'
+permissions:
+  contents: read
+
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: OASIS
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the recorded Libraries revision
+        id: dependencies
+        run: |
+          revision="$(sed -n 's/^LIBRARIES_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$revision" >> "$GITHUB_OUTPUT"
+          holochain="$(sed -n 's/^HOLOCHAIN_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$holochain" =~ ^[a-f0-9]{40}$ ]]
+          echo "holochain=$holochain" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.holochain }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Verify exact object metadata on the NOAA GOES-19 public S3 bucket
+        run: |
+          fixture="$(mktemp -d "$RUNNER_TEMP/aws-s3-public-track4.XXXXXXXX")"
+          cleanup() {
+            status=$?
+            [[ "$fixture" == "$RUNNER_TEMP"/aws-s3-public-track4.* ]] && rm -rf -- "$fixture"
+            exit "$status"
+          }
+          trap cleanup EXIT
+          dotnet test Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.AWSS3OASIS.IntegrationTests \
+            --artifacts-path "$fixture/build" --filter "FullyQualifiedName~AwsS3PublicObjectImportTests" --results-directory "$fixture/results" \
+            -p:RunRequiresSetting=true -m:2 -nr:false -p:UseSharedCompilation=false --logger "trx;LogFileName=aws-s3-public.trx"
+          grep -q 'total="1"[^>]*passed="1"' "$fixture/results/aws-s3-public.trx"

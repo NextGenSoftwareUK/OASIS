@@ -155,6 +155,10 @@ Complete documentation for every setting in `OASIS_DNA.json`. Status column indi
 
 ---
 
+### DynamoDB storage
+
+Configure `OASIS.StorageProviders.DynamoDBOASIS` to enroll the DynamoDB provider by its own identity. Set `Region` and either `AccessKey` and `SecretKey`, with `SessionToken` when issued, or set `UseDefaultCredentials`. Add `ServiceUrl` when the host should target a dedicated endpoint such as the owned DynamoDB Local instance used in [browser CI 49192026389](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192026389). A sandbox host also needs the provider in its routing roster and an applicable storage tariff. Sandy (GPT)
+
 ## OASISHyperDriveConfig
 
 The HyperDrive is the intelligent multi-provider orchestration layer — it sits above the raw `StorageProviders` config and applies scoring-based provider selection.

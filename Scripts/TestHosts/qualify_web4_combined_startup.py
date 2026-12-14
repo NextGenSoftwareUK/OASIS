@@ -61,10 +61,23 @@ def configuration(root, mongo, marker, profile='full'):
 
 
 
-def configure_sandbox_browser(environment, marker, neo_password):
+def validate_sandbox_routing(proof, providers, require_balance):
+    assert proof['storedCopies'] == providers
+    assert proof['failoverSources'] == providers
+    assert proof['visitorFaultsIsolated'] is True
+    fields = {'storedCopies', 'failoverSources', 'visitorFaultsIsolated'}
+    if require_balance:
+        assert sorted(proof['balancedReads']) == sorted(providers)
+        fields.add('balancedReads')
+    assert set(proof) == fields
+
+
+def configure_sandbox_browser(environment, marker, neo_password, *, routing_storage=None):
     """Configure only the runner-owned sandbox stores and the exercised API routes."""
     sandbox_dna = json.loads(environment['OASIS_DNA_JSON'])
     stores = ['MongoDBOASIS', 'SQLLiteDBOASIS', 'Neo4jOASIS']
+    if routing_storage:
+        stores.extend(routing_storage)
     oasis = sandbox_dna['OASIS']
     oasis['Sandbox']['Providers'] = ','.join(stores)
     # Both browser contexts and their discovery requests share one owned runner address.
@@ -73,6 +86,10 @@ def configure_sandbox_browser(environment, marker, neo_password):
     storage['SQLLiteDBOASIS'] = {'ConnectionString': 'Data Source=/tmp/' + marker + '_sandbox.sqlite;Pooling=False'}
     storage['Neo4jOASIS'] = {'ConnectionString': 'bolt://neo4j:7687', 'Username': 'neo4j',
                              'Password': neo_password}
+    if routing_storage:
+        storage.update(routing_storage)
+        if 'SQLServerDBOASIS' in routing_storage:
+            oasis.setdefault('Cql', {})['SharedReads'] = False
     hyperdrive = oasis['OASISHyperDriveConfig']
     for key in ('EnabledProviders', 'AutoFailoverProviders', 'AutoReplicationProviders', 'LoadBalancingProviders'):
         hyperdrive[key] = stores
@@ -95,7 +112,7 @@ def configure_sandbox_browser(environment, marker, neo_password):
         {'method': 'POST', 'path': '/api/data/save-holon',
          'policy': dict(query, maximumProviderAttempts=16)},
         {'method': 'POST', 'path': '/api/data/query-cql/federation',
-         'policy': dict(query, maximumProviderAttempts=3)},
+         'policy': dict(query, maximumProviderAttempts=len(stores))},
     ]
     environment['PREPARED_STORAGE_ADMISSION_JSON'] = json.dumps(sandbox_admission, separators=(',', ':'))
 
@@ -471,6 +488,10 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
          ens_offchain_names, 30000, {'origin': 'https://api.web3.bio/', 'names': ens_offchain_names}),
     ]
     requested = set(selected_providers)
+    mixed_native = os.environ.get('OASIS_SANDBOX_BROWSER_NATIVE_GUID_FEDERATION') == 'true'
+    if mixed_native and requested not in ({'LocalFileOASIS', 'ReservoirOASIS'}, {'ElasticsearchOASIS', 'PostgreSQLOASIS'}):
+        raise RuntimeError('The exact native GUID federation needs an approved pair')
+    shared_native_id = str(uuid4()) if mixed_native and 'LocalFileOASIS' in requested else None
     if 'HolonymOASIS' in requested:
         # Stable HolonymAttestationQuerySource.LogicalId values for the three reviewed public attestations.
         ids = ['273e1902-e327-87f7-8b20-d9df9ab70322', 'ab332d6f-860f-889b-b9da-5cb77786495e',
@@ -708,7 +729,7 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         owner = str(uuid4())
         records = []
         for index in range(3):
-            record_id = str(uuid4())
+            record_id = shared_native_id if index == 0 and shared_native_id else str(uuid4())
             payload = json.dumps({
                 'Id': record_id, 'CreatedByAvatarId': owner, 'IsPublic': True,
                 'Name': f'LocalFile teaching row {index + 1}',
@@ -761,7 +782,7 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
     if 'ReservoirOASIS' in requested:
         if reservoir_seed is None:
             raise RuntimeError('The proven owned Reservoir catalogue is required.')
-        reservoir_ids = [str(uuid4()) for _ in range(3)]
+        reservoir_ids = [shared_native_id or str(uuid4()), str(uuid4()), str(uuid4())]
         catalogues.append(('ReservoirOASIS', None, None, reservoir_ids, 30000, {}))
         environment.update(CQL_RESERVOIR_OWNED_OWNER=str(uuid4()),
                            CQL_RESERVOIR_OWNED_CONTRACT=reservoir_seed['contract'],
@@ -4614,12 +4635,13 @@ def seed_owned_solid(docker, marker, created, directory, api_image, source):
     return {'ids': ids, 'key': key, 'bundle': bundles[0]}
 
 
-def seed_owned_oracle(docker, network, marker, created):
+def seed_owned_oracle(docker, network, marker, created, *, routing_writer=False):
     image = 'docker.io/gvenzl/oracle-free@sha256:d86d09794ae138a8951e97d7ee010778dcd43088e8d0f83a51002abab8c6d7fd'
     name = marker + '_oracle'
     admin_password = 'Aa9' + secrets.token_hex(12)
     owner_password = 'Aa9' + secrets.token_hex(12)
     reader_password = 'Aa9' + secrets.token_hex(12)
+    routing_password = 'Aa9' + secrets.token_hex(12)
     docker('create', '--name', name, '--label', 'oasis.startup.owner=' + marker, '--label', 'owner=sandy-gpt',
            '--network', network, '--network-alias', 'oracle', '--memory', '3g', '--cpus', '2',
            '-e', 'ORACLE_PASSWORD=' + admin_password, image, timeout=180)
@@ -4630,8 +4652,10 @@ def seed_owned_oracle(docker, network, marker, created):
     assert set(state['NetworkSettings']['Networks']) == {network}
     assert not state['HostConfig']['PortBindings']
 
-    def sql(statement, *, reader=False):
+    def sql(statement, *, reader=False, writer=False):
         user, password = ('OASIS_READER', reader_password) if reader else ('SYSTEM', admin_password)
+        if writer:
+            user, password = 'OASIS_ROUTING', routing_password
         script = ('WHENEVER SQLERROR EXIT SQL.SQLCODE\nWHENEVER OSERROR EXIT FAILURE\n'
                   f'CONNECT {user}/"{password}"@//127.0.0.1:1521/FREEPDB1\n'
                   'SET HEADING OFF FEEDBACK OFF ECHO OFF VERIFY OFF PAGESIZE 0 LINESIZE 200\n'
@@ -4647,6 +4671,17 @@ def seed_owned_oracle(docker, network, marker, created):
         if time.monotonic() >= deadline:
             raise RuntimeError('Owned Oracle Database was not ready.')
         time.sleep(2)
+    if routing_writer:
+        made = sql(f'CREATE USER OASIS_ROUTING IDENTIFIED BY "{routing_password}" QUOTA 128M ON USERS;\n'
+                   'GRANT CREATE SESSION, CREATE TABLE TO OASIS_ROUTING;')
+        if made.returncode:
+            raise RuntimeError('Owned Oracle routing schema provisioning failed.')
+        check = sql("SELECT SYS_CONTEXT('USERENV','CURRENT_USER') FROM DUAL;", writer=True)
+        if check.returncode or check.stdout.strip() != 'OASIS_ROUTING':
+            raise RuntimeError('Owned Oracle writer did not connect to its allocated schema.')
+        return ('User Id=OASIS_ROUTING;Password=' + routing_password
+                + ';Data Source=//oracle:1521/FREEPDB1;Pooling=False;Connection Timeout=10')
+
     steps = [
         f'CREATE USER OASIS_CATALOGUE IDENTIFIED BY "{owner_password}" QUOTA 8M ON USERS;',
         f'CREATE USER OASIS_READER IDENTIFIED BY "{reader_password}";',
@@ -5210,7 +5245,7 @@ def seed_owned_cockroach(docker, network, marker, created, directory):
     return {'ids': ids, 'password': password, 'certificate': reader_cert}
 
 
-def seed_owned_sqlserver(docker, network, marker, created):
+def seed_owned_sqlserver(docker, network, marker, created, *, routing_writer=False):
     image = 'mcr.microsoft.com/mssql/server@sha256:46e454273ee7f971f804cfc367b2f0aeaafd258f65b77d34ac6acca85fcb8bc9'
     name = marker + '_sqlserver'
     writer, reader = ('Owned1!Aa-' + secrets.token_hex(26) for _ in range(2))
@@ -5236,6 +5271,21 @@ def seed_owned_sqlserver(docker, network, marker, created):
         if time.monotonic() >= deadline:
             raise RuntimeError('The owned SQL Server engine did not reach readiness.')
         time.sleep(1)
+
+    if routing_writer:
+        database = 'oasis_routing'
+        if execute('CREATE DATABASE oasis_routing;').returncode:
+            raise RuntimeError('The owned SQL Server routing database was not created.')
+        password = 'Owned1!Aa-' + secrets.token_hex(26)
+        if execute(f"CREATE LOGIN oasis_routing_writer WITH PASSWORD = '{password}';").returncode:
+            raise RuntimeError('The owned SQL Server routing login was not created.')
+        rights = ('CREATE USER oasis_routing_writer FOR LOGIN oasis_routing_writer; '
+                  'ALTER ROLE db_owner ADD MEMBER oasis_routing_writer;')
+        if execute(rights, database=database).returncode:
+            raise RuntimeError('The owned SQL Server writer was not confined to its disposable database.')
+        if execute('SELECT DB_NAME();', 'oasis_routing_writer', password, database).stdout.strip() != database:
+            raise RuntimeError('The owned SQL Server routing writer did not connect to its database.')
+        return 'Server=sqlserver,1433;Database=oasis_routing;User ID=oasis_routing_writer;Password=' + password + ';Encrypt=True;TrustServerCertificate=True'
 
     # The login is isolated to the fixture and has select permission only on the teaching table.
     if execute('CREATE DATABASE oasis_sandbox;').returncode:
@@ -5752,7 +5802,7 @@ def seed_owned_couchdb(docker, network, marker, created):
     return {'ids': ids, 'password': reader}
 
 
-def seed_owned_elasticsearch(docker, network, marker, created):
+def seed_owned_elasticsearch(docker, network, marker, created, *, shared_id=None):
     image = 'docker.elastic.co/elasticsearch/elasticsearch@sha256:13b4a40bb095774f5fda635e45fd5677cc6a26565e42b24997b0c72b88e75984'
     name = marker + '_elasticsearch'
     writer, reader = secrets.token_hex(32), secrets.token_hex(32)
@@ -5795,7 +5845,7 @@ def seed_owned_elasticsearch(docker, network, marker, created):
     assert request('PUT', '/_security/role/oasisreader', 'elastic', writer, role)['role']['created']
     assert request('PUT', '/_security/user/oasisreader', 'elastic', writer,
                    {'password': reader, 'roles': ['oasisreader']})['created']
-    ids = [str(uuid4()) for _ in range(3)]
+    ids = [shared_id or str(uuid4()), str(uuid4()), str(uuid4())]
     actor = str(uuid4())
     for index, identity in enumerate(ids):
         row = {'Id': identity, 'Name': f'Owned Elasticsearch record {index + 1}',
@@ -6958,7 +7008,7 @@ process.once('SIGTERM', () => server.close());
     return {'ids': ids, 'password': reader_password}
 
 
-def seed_owned_postgres(docker, network, marker, created, *, vector, timescale=False):
+def seed_owned_postgres(docker, network, marker, created, *, vector, timescale=False, shared_id=None):
     assert not (vector and timescale)
     provider = 'timescale' if timescale else 'pgvector' if vector else 'postgres'
     image = 'pgvector/pgvector:pg17' if vector else 'postgres:17'
@@ -6985,7 +7035,7 @@ def seed_owned_postgres(docker, network, marker, created, *, vector, timescale=F
             raise RuntimeError(f'Owned {provider} engine was not ready.')
         time.sleep(1)
     owner = str(uuid4())
-    ids = [str(uuid4()) for _ in range(3)]
+    ids = [shared_id or str(uuid4()), str(uuid4()), str(uuid4())]
     if vector:
         document_column = 'doc'
         statements = [
@@ -7091,7 +7141,7 @@ print(JSON.stringify(priced));
             'usdPerUnit': str(rate), 'actualCostUsd': str(total_cost)}
 
 
-def seed_owned_dynamodb(docker, network, marker, created):
+def seed_owned_dynamodb(docker, network, marker, created, *, routing_writer=False):
     name = marker + '_dynamo'
     docker('create', '--name', name, '--label', 'oasis.startup.owner=' + marker,
            '--label', 'owner=sandy-gpt', '--network', network, '--network-alias', 'dynamodb',
@@ -7121,6 +7171,9 @@ def seed_owned_dynamodb(docker, network, marker, created):
         if time.monotonic() >= deadline:
             raise RuntimeError('Owned DynamoDB Local was not ready.')
         time.sleep(1)
+    if routing_writer:
+        return {'ServiceUrl': 'http://dynamodb:8000', 'Region': 'us-east-1',
+                'AccessKey': credentials['AWS_ACCESS_KEY_ID'], 'SecretKey': credentials['AWS_SECRET_ACCESS_KEY']}
     table = json.loads(request('create-table', '--table-name', 'OasisHolons', '--billing-mode', 'PAY_PER_REQUEST',
                               '--key-schema', 'AttributeName=id,KeyType=HASH',
                               '--attribute-definitions', 'AttributeName=id,AttributeType=S').stdout)
@@ -7232,6 +7285,9 @@ def main():
     core_stores = os.environ.get('OASIS_SANDBOX_BROWSER_CORE_STORES') == 'true'
     selection = '' if core_stores else os.environ.get('OASIS_SANDBOX_BROWSER_PUBLIC_PROVIDERS', '')
     public_providers = tuple(selection.split(',')) if selection else ()
+    search_guid_pair = (os.environ.get('OASIS_SANDBOX_BROWSER_NATIVE_GUID_FEDERATION') == 'true'
+                        and set(public_providers) == {'ElasticsearchOASIS', 'PostgreSQLOASIS'})
+    shared_search_id = str(uuid4()) if search_guid_pair else None
     urbit_source = read_urbit_browser_source()
     assert urbit_source is None or (sandbox_site and not public_providers and o.profile == 'cql-api')
     local_providers = {
@@ -7445,7 +7501,7 @@ def main():
             minio_seed = seed_owned_minio(docker, network, marker, created, tmp, image, root) if 'MinIOOASIS' in public_providers else None
             lance_seed = seed_owned_lancedb(docker, marker, created, tmp, image) if 'LanceDBOASIS' in public_providers else None
             marqo_ids = seed_owned_marqo(docker, network, marker, created) if 'MarqoOASIS' in public_providers else None
-            postgres_seed = seed_owned_postgres(docker, network, marker, created, vector=False) if 'PostgreSQLOASIS' in public_providers else None
+            postgres_seed = seed_owned_postgres(docker, network, marker, created, vector=False, shared_id=shared_search_id) if 'PostgreSQLOASIS' in public_providers else None
             turso_seed = seed_owned_turso(docker, network, marker, created, tmp) if 'TursoOASIS' in public_providers else None
             druid_ids = seed_owned_analytical_provider(seed_owned_druid, 'druid', docker, network, marker, created, tmp, out) if 'DruidOASIS' in public_providers else None
             pinot_ids = seed_owned_analytical_provider(seed_owned_pinot, 'pinot', docker, network, marker, created, tmp, out) if 'PinotOASIS' in public_providers else None
@@ -7548,7 +7604,7 @@ def main():
             couchbase_seed = seed_owned_couchbase(docker, network, marker, created) if 'CouchbaseOASIS' in public_providers else None
             timescale_seed = seed_owned_postgres(docker, network, marker, created, vector=False, timescale=True) if 'TimescaleDBOASIS' in public_providers else None
             couchdb_seed = seed_owned_couchdb(docker, network, marker, created) if 'CouchDBOASIS' in public_providers else None
-            elasticsearch_seed = seed_owned_elasticsearch(docker, network, marker, created) if 'ElasticsearchOASIS' in public_providers else None
+            elasticsearch_seed = seed_owned_elasticsearch(docker, network, marker, created, shared_id=shared_search_id) if 'ElasticsearchOASIS' in public_providers else None
             surrealdb_seed = seed_owned_surrealdb(docker, network, marker, created, tmp, image, root) if 'SurrealDBOASIS' in public_providers else None
             chroma_seed = seed_owned_chroma(docker, network, marker, created, tmp, root) if 'ChromaOASIS' in public_providers else None
             solr_seed = seed_owned_solr(docker, network, marker, created, tmp) if 'SolrOASIS' in public_providers else None
@@ -7562,7 +7618,23 @@ def main():
             }
             fixture_env=configuration(root,mongo_uri,marker,o.profile)
             if sandbox_site:
-                configure_sandbox_browser(fixture_env, marker, neo_password)
+                routed_store = os.environ.get('OASIS_SANDBOX_BROWSER_ROUTING_STORE') or 'none'
+                routing_storage = None
+                if routed_store != 'none':
+                    if public_providers or not core_stores:
+                        raise RuntimeError('An additional routing store requires the separate core-store scenario')
+                    if routed_store == 'SQLServerDBOASIS':
+                        connection = seed_owned_sqlserver(docker, network, marker, created, routing_writer=True)
+                    elif routed_store == 'OracleDBOASIS':
+                        connection = seed_owned_oracle(docker, network, marker, created, routing_writer=True)
+                    elif routed_store == 'DynamoDBOASIS':
+                        routing_storage = {routed_store: seed_owned_dynamodb(
+                            docker, network, marker, created, routing_writer=True)}
+                    else:
+                        raise RuntimeError('Unknown additional routing store: ' + routed_store)
+                    if routing_storage is None:
+                        routing_storage = {routed_store: {'ConnectionString': connection}}
+                configure_sandbox_browser(fixture_env, marker, neo_password, routing_storage=routing_storage)
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
                     browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids,
@@ -7919,6 +7991,11 @@ const limits = () => ({
             failed_queries = proof.pop('failedPublicQueries')
             private_urbit = proof.pop('privateUrbit', None)
             core_storage = proof.pop('coreStorage', None)
+            native_guid_federation = proof.pop('nativeGuidFederation', None)
+            if os.environ.get('OASIS_SANDBOX_BROWSER_NATIVE_GUID_FEDERATION') == 'true':
+                assert native_guid_federation == {'providers': sorted(public_providers), 'typedCqlCopies': 2, 'sqlCopies': 2}
+            else:
+                assert native_guid_federation is None
             sqlite_readiness_retries = proof.pop('sqliteReadinessRetries')
             assert type(sqlite_readiness_retries) is int and 0 <= sqlite_readiness_retries <= 30 * (2 * len(browser_profiles) + 1)
             assert set(cohort) == {'ownerAvatarId', 'visitorAvatarId', 'recordId', 'version'}
@@ -7936,16 +8013,35 @@ const limits = () => ({
                 core_ids = core_storage['ids']
                 assert len(core_ids) == len(set(core_ids)) == 3 and core_ids[0] == cohort['recordId']
                 assert len(set(core_ids + ids)) == 5 and all(str(UUID(value)) == value for value in core_ids)
-                assert core_storage == {'ids': core_ids, 'providers': ['MongoDBOASIS', *proof['replicaProviders']],
-                                        'native': [3, 2], 'federation': [9, 6],
-                                        'replicas': proof['replicaProviders'], 'exactReplicaRows': 3,
-                                        'foreignPrivateRows': 0}
+                providers = ['MongoDBOASIS', *proof['replicaProviders']]
+                expected_core = {'ids': core_ids, 'providers': providers, 'native': [3, 2],
+                                 'federation': [9, 6], 'replicas': proof['replicaProviders'],
+                                 'exactReplicaRows': 3, 'foreignPrivateRows': 0}
+                query_only = os.environ.get('OASIS_SANDBOX_BROWSER_QUERY_ONLY') == 'true'
+                visible_routing = not query_only and os.environ.get('OASIS_SANDBOX_BROWSER_BALANCING') == 'true'
+                if query_only or visible_routing:
+                    expected_core['sqlFederation'] = {'providers': providers, 'exactCopies': 3, 'foreignRows': 0}
+                if visible_routing:
+                    routing_proof = core_storage['visibleRouting']
+                    validate_sandbox_routing(routing_proof, providers + list(routing_storage or {}), True)
+                    expected_core['visibleRouting'] = routing_proof
+                if os.environ.get('OASIS_SANDBOX_BROWSER_ROUTING_STORE') == 'SQLServerDBOASIS':
+                    expected_core['ordinarySqlServerFederation'] = {
+                        'providers': providers + ['SQLServerDBOASIS'], 'sqlCopies': 4,
+                        'typedCqlCopies': 4, 'foreignRows': 0}
+                assert core_storage == expected_core
             else:
                 assert core_storage is None
             assert bool(failed_public) == bool(browser.returncode)
             assert isinstance(failed_stages, dict) and set(failed_stages) == set(failed_public)
-            assert all(stage in ('native', 'preparation', 'pairing', 'repeat-preparation', 'replicas', 'privacy')
-                       for stage in failed_stages.values())
+            prepared_routes = os.environ.get('OASIS_SANDBOX_BROWSER_PREPARED_ROUTING') == 'true'
+            public_stages = ('native', 'preparation', 'pairing', 'repeat-preparation', 'replicas', 'privacy')
+            native_sql = os.environ.get('OASIS_SANDBOX_BROWSER_NATIVE_SQL') == 'true'
+            if native_sql:
+                public_stages += ('native-sql',)
+            if prepared_routes:
+                public_stages += ('prepared-copy-routing',)
+            assert all(stage in public_stages for stage in failed_stages.values())
             assert isinstance(failed_queries, dict) and set(failed_queries) <= set(failed_public)
             for failure in failed_queries.values():
                 assert set(failure) == {'status', 'code'} and type(failure['status']) is int
@@ -7953,13 +8049,23 @@ const limits = () => ({
                 assert failure['code'] is None or re.fullmatch(r'[A-Z0-9_]{3,80}', failure['code'])
             assert not set(public_proof).intersection(failed_public)
             assert set(public_proof).union(failed_public) == {profile['provider'] for profile in browser_profiles}
-            for provider_proof in public_proof.values():
+            profiles_by_provider = {profile['provider']: profile for profile in browser_profiles}
+            for provider, provider_proof in public_proof.items():
                 copies = provider_proof['copies']
                 assert len(copies) == 2 and len(set(copies + ids)) == len(ids) + 2
                 assert all(re.fullmatch(r'[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}', value, re.IGNORECASE)
                            for value in copies)
-                assert provider_proof == {'copies': copies, 'native': [3, 2], 'paired': [5, 4],
-                                          'replicaProviders': proof['replicaProviders'], 'foreignPrivateRows': 0}
+                expected_public = {'copies': copies, 'native': [3, 2], 'paired': [5, 4],
+                                   'replicaProviders': proof['replicaProviders'], 'foreignPrivateRows': 0}
+                if native_sql:
+                    metadata_key = profiles_by_provider[provider]['metadataKey']
+                    field = 'Id' if metadata_key is None else 'metadata.' + metadata_key
+                    expected_public['nativeSql'] = {'source': provider, 'field': field, 'rows': 1}
+                if prepared_routes:
+                    routing_proof = provider_proof['visibleRouting']
+                    validate_sandbox_routing(routing_proof, ['MongoDBOASIS', *proof['replicaProviders']], True)
+                    expected_public['visibleRouting'] = routing_proof
+                assert provider_proof == expected_public
                 ids.extend(copies)
             if urbit_source is not None:
                 assert private_urbit == {'native': [3, 2], 'paired': [5, 4], 'copies': private_urbit['copies'],
@@ -7987,6 +8093,8 @@ const limits = () => ({
             proof['sqliteReadinessRetries'] = sqlite_readiness_retries
             if core_storage is not None:
                 proof['coreStorage'] = core_storage
+            if native_guid_federation is not None:
+                proof['nativeGuidFederation'] = native_guid_federation
             proof['publicSources'] = public_proof
             proof['failedPublicSources'] = failed_public
             proof['failedPublicStages'] = failed_stages
