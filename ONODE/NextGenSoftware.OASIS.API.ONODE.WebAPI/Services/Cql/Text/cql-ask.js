@@ -69,6 +69,10 @@
   const publicKeyExamples = {
     Id: ['aaaaaaaa-0000-4000-8000-000000000001', 'bbbbbbbb-0000-4000-8000-000000000002',
       'cccccccc-0000-4000-8000-000000000003'],
+    'metadata.SolanaAccountAddress': ['2', '3', '4'].map(digit => '1'.repeat(31) + digit),
+    'metadata.CosmosValidatorAddress': ["cosmosvaloper1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqptpqlku","cosmosvaloper1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqz9j4fcr","cosmosvaloper1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqrcypu93"],
+    'metadata.PolkadotBlockHash': ['1', '2', '3'].map(digit => '0x' + digit.repeat(64)),
+    'metadata.NearAccountId': ['example-one.near', 'example-two.near', 'example-three.near'],
     'metadata.HederaAccountId': ['0.0.12345', '0.0.12346', '0.0.12347'],
     'metadata.EOSIOAccountName': ['example11111', 'example22222', 'example33333'],
     'metadata.TonBlockRootHash': ['A'.repeat(43) + '=', 'B'.repeat(42) + 'A=', 'C'.repeat(42) + 'A='],
