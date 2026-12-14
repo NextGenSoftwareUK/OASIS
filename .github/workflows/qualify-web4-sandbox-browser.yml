@@ -224,6 +224,7 @@ jobs:
             ReservoirOASIS) fixture=ReservoirSandbox ;;
             SurrealDBOASIS) fixture=SurrealSandboxSeed ;;
             ScuttlebuttOASIS) fixture=ScuttlebuttSandboxSeed ;;
+            KeyDBOASIS|DragonflyOASIS|GarnetOASIS|KeyDBOASIS,DragonflyOASIS,GarnetOASIS) fixture=RedisFamilySandboxSeed ;;
             *) fixture= ;;
           esac
           if [[ -n "$fixture" ]]; then cp -r "$source/Fixtures/$fixture" "$target/Fixtures/"; fi
