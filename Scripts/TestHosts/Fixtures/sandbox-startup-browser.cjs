@@ -424,7 +424,7 @@ async function run(tls) {
       return executed;
     }
 
-    async function warmOwnedAsk(page) {
+    async function warmOwnedAsk(page, providers) {
       const bridge = new URL(process.env.OASIS_SANDBOX_OLLAMA_WARM_URL);
       assert.equal(bridge.protocol, 'http:');
       assert.equal(bridge.hostname, '127.0.0.1');
@@ -432,19 +432,19 @@ async function run(tls) {
       assert.ok(Array.isArray(catalogue.result) && catalogue.result.some(source => source.available));
       const webApi = path.resolve(__dirname, '../../../ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Cql');
       const compiler = await fs.readFile(path.join(webApi, 'CqlTextCompiler.cs'), 'utf8');
-      const compiled = compiler.match(/private const string SystemPromptScript = @"([\s\S]*?)";\r?\n/);
+      const compiled = compiler.match(/private const string PointLookupPromptScript = @"([\s\S]*?)";\r?\n/);
       assert.ok(compiled, 'The owned fixture must use the shipped WEB4 Ask prompt');
       const vm = require('node:vm');
-      const context = vm.createContext({ sourcesJson: JSON.stringify(catalogue.result), only: '', mappingId: '', example: false });
+      const context = vm.createContext({ sourcesJson: JSON.stringify(catalogue.result), pointProvidersJson: JSON.stringify(providers) });
       for (const filename of ['cql-text.js', 'cql-ask.js'])
         vm.runInContext(await fs.readFile(path.join(webApi, 'Text', filename), 'utf8'), context);
       const content = vm.runInContext(compiled[1].replace(/""/g, '"'), context);
-      assert.ok(typeof content === 'string' && content.includes('currently available WEB4 providers'));
+      assert.ok(typeof content === 'string' && content.includes('For this ID lookup') && content.length <= 1400);
       const health = await fetch(new URL('/api/tags', bridge), { signal: AbortSignal.timeout(10000) });
       assert.equal(health.status, 200, 'The owned Ollama bridge did not reach the model runtime');
       const started = Date.now();
       const response = await fetch(new URL('/v1/chat/completions', bridge), {
-        method: 'POST', redirect: 'error', signal: AbortSignal.timeout(420000),
+        method: 'POST', redirect: 'error', signal: AbortSignal.timeout(120000),
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ model: 'llama3.2', messages: [
           { role: 'system', content }, { role: 'user', content: 'Say hello.' },
@@ -462,8 +462,11 @@ async function run(tls) {
 
     async function readAskFederation({ page }, record) {
       const endpoint = '/api/data/query-cql/ask';
-      const warmPromptTokens = await warmOwnedAsk(page);
+      const warmPromptTokens = await warmOwnedAsk(page, providers);
       await page.locator('[data-tab="ask"]').click();
+      const selected = page.locator('#ask-point-lookup-providers');
+      await selected.locator('..').locator('summary').click();
+      assert.equal((await selected.selectOption(providers)).length, providers.length);
       await page.locator('#ask-question').fill(
         'Show all fields for the private record whose ID is ' + record + ' in '
         + allProviders.join(', ') + '. Keep one copy per provider. Sort by ID and return up to three copies.');
