@@ -63,6 +63,7 @@ All responses are wrapped in `OASISResult<T>`.
     - With a recipient avatar and no address, the avatar's default wallet for the provider is used. If it has none, or more than one, the mint is refused ("Avatar ... has no default wallet for provider ..."). Linking an address never makes it the default, so an avatar whose only wallet for the provider was linked by address has no default: mint to it by naming the linked address.
     - Every refusal is an `OASISResult` error (`isError: true` with a message such as "The recipient address ... is not linked to avatar ..."), never an exception, and nothing is sent to the chain.
     - `SendToAddressAfterMinting` without any recipient avatar is used as given.
+    - The rule is checked once, in `NFTManager`, before any provider is called, and the manager then sets `SendToAddressAfterMinting`. Providers mint to that address; a provider reached with a recipient avatar but no address refuses the mint with an `OASISResult` error and never falls back to the minter's wallet.
 
 - **Remint NFT**
   - `POST /api/nft/remint-nft`
