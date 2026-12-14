@@ -488,6 +488,16 @@ async function run(tls) {
         return { id: row.id, name: row.name, isPublic: row.isPublic };
       }), [{ id, name, isPublic: true }]);
       await page.locator('[data-tab="cql"]').click();
+      const refreshed = page.waitForResponse(reply => new URL(reply.url()).pathname === '/api/data/query-cql/providers'
+        && reply.request().method() === 'GET');
+      await page.locator('#cql-refresh').click();
+      const catalogueResponse = await refreshed;
+      assert.equal(catalogueResponse.status(), 200);
+      const catalogue = (await catalogueResponse.json()).result;
+      const exposed = catalogue.find(entry => entry.provider === provider);
+      assert.ok(exposed?.available, 'The managed Upstash adapter must be available after the native write');
+      assert.ok(exposed.examples?.some(example => example.id === 'public-records'
+        && example.text && example.request?.filters?.[0]?.value === id));
       await page.locator('#cql-provider').selectOption(provider);
       await page.locator('#cql-request').fill(JSON.stringify({
         provider, orderBy: 'None', take: 1, includeMetadata: true,
