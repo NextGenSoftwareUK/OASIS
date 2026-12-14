@@ -25,7 +25,8 @@ public class ZillizCqlBreadthNativeTests
         var banana = Make("Banana", new() { ["rank"] = 10L, ["ripe"] = false, ["tag"] = "t1", ["n10"] = 10L });
         var lower = Make("apple", new() { ["rank"] = 10.5, ["ripe"] = "true", ["tag"] = "t3" });
         var odd = Make("Dam_son%", new());
-        var all = new[] { apple, banana, lower, odd };
+        var decoy = Make("DamXson", new());
+        var all = new[] { apple, banana, lower, odd, decoy };
         try
         {
             foreach (var holon in all)
@@ -43,15 +44,17 @@ public class ZillizCqlBreadthNativeTests
                 return result.Result.Select(h => h.Name).ToArray();
             }
             async Task Set(OASISResult<CosmicQuery<Holon>> query, params string[] expected) { var actual = await Run(query); CollectionAssert.AreEquivalent(expected, actual, "Actual: " + string.Join(",", actual)); }
-            await Set(Query().OrderBy(h => h.Name), "Apple", "Banana", "Dam_son%", "apple");
+            await Set(Query().OrderBy(h => h.Name), "Apple", "Banana", "DamXson", "Dam_son%", "apple");
             await Set(Query().Where(h => h.Name == "Apple"), "Apple");
-            await Set(Query().Where(h => h.Name != "Apple"), "Banana", "Dam_son%", "apple");
+            await Set(Query().Where(h => h.Name != "Apple"), "Banana", "DamXson", "Dam_son%", "apple");
             await Set(Query().Where(h => h.Name.StartsWith("App", StringComparison.Ordinal)), "Apple");
             await Set(Query().Where(h => h.Name.EndsWith("ple", StringComparison.Ordinal)), "Apple", "apple");
             await Set(Query().Where(h => h.Name.Contains("nan", StringComparison.Ordinal)), "Banana");
             await Set(Query().Where(h => h.Name.StartsWith("Dam_", StringComparison.Ordinal)), "Dam_son%");
-            await Set(Query().Where(h => h.Name.EndsWith("n%", StringComparison.Ordinal)), "Dam_son%");
-            await Set(Query().Where(h => !(h.Name == "Apple" || h.Name == "Banana")), "Dam_son%", "apple");
+            Assert.IsTrue(CosmicQueryPlanner.Plan(Query().Where(h => h.Name.EndsWith("n%", StringComparison.Ordinal)).Result, ProviderType.ZillizOASIS, new[] { new CosmicQueryTarget(ProviderType.ZillizOASIS, provider.QueryCapabilities) }).IsError
+                || (await provider.ExecuteCosmicQueryAsync(CosmicQueryPlanner.Plan(Query().Where(h => h.Name.EndsWith("n%", StringComparison.Ordinal)).Result, ProviderType.ZillizOASIS, new[] { new CosmicQueryTarget(ProviderType.ZillizOASIS, provider.QueryCapabilities) }).Result)).IsError,
+                "A literal percent in a Milvus like pattern is refused, never guessed.");
+            await Set(Query().Where(h => !(h.Name == "Apple" || h.Name == "Banana")), "DamXson", "Dam_son%", "apple");
             await Set(Query().Where(h => CosmicQueryMetadata.Value<string>(h, "tag") == "t1"), "Banana");
             await Set(Query().Where(h => CosmicQueryMetadata.Value<long>(h, "rank") == 10), "Banana");          // not the double 10.5
             Assert.IsTrue(CosmicQueryPlanner.Plan(Query().Where(h => CosmicQueryMetadata.Value<long>(h, "rank") >= 10).Result, ProviderType.ZillizOASIS, new[] { new CosmicQueryTarget(ProviderType.ZillizOASIS, provider.QueryCapabilities) }).IsError,
@@ -62,12 +65,12 @@ public class ZillizCqlBreadthNativeTests
             await Set(Query().Where(h => CosmicQueryMetadata.Value<bool>(h, "ripe") == false), "Banana");
             await Set(Query().Where(h => CosmicQueryMetadata.Value<bool>(h, "ripe") != true), "Banana");
             var first = ids[0];
-            await Set(Query().Where(h => h.Id != first), "Banana", "Dam_son%", "apple");
+            await Set(Query().Where(h => h.Id != first), "Banana", "DamXson", "Dam_son%", "apple");
             CollectionAssert.AreEqual(new[] { "Banana" }, await Run(Query().OrderBy(h => h.Name).Result.Skip(1).Result.Take(1)));
-            CollectionAssert.AreEqual(new[] { "apple", "Dam_son%", "Banana", "Apple" }, await Run(Query().OrderByDescending(h => h.Name)));
+            CollectionAssert.AreEqual(new[] { "apple", "Dam_son%", "DamXson", "Banana", "Apple" }, await Run(Query().OrderByDescending(h => h.Name)));
             // A deleted holon (tombstone row) disappears.
             Assert.IsFalse((await provider.DeleteHolonAsync(banana.Id)).IsError);
-            await Set(Query().OrderBy(h => h.Name), "Apple", "Dam_son%", "apple");
+            await Set(Query().OrderBy(h => h.Name), "Apple", "DamXson", "Dam_son%", "apple");
         }
         finally
         {

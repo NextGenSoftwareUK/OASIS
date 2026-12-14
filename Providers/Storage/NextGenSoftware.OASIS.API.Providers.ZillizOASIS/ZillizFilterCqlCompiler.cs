@@ -43,8 +43,8 @@ internal static class ZillizFilterCqlCompiler
 
     private static string LikeLiteral(string value, string prefix, string suffix)
     {
-        if (value.Length == 0 || value.Any(c => char.IsControl(c) || c is '\\' or '"')) throw new ArgumentException("This string operand is not admitted in a pattern.");
-        return "\"" + prefix + value.Replace("%", "\\\\%").Replace("_", "\\\\_") + suffix + "\"";
+        if (value.Length == 0 || value.Any(c => char.IsControl(c) || c is '\\' or '"' or '%')) throw new ArgumentException("This string operand is not admitted in a pattern.");
+        return "\"" + prefix + value.Replace("_", "\\\\_") + suffix + "\"";
     }
 
     public static OASISResult<string> Compile<T>(CosmicQuery<T> query, ProviderType authority, IReadOnlyCollection<Guid> catalogue) where T : IHolon
