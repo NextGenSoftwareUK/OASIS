@@ -118,10 +118,10 @@ jobs:
         working-directory: OASIS
         run: >
           dotnet test Providers/Maps/TestProjects/NextGenSoftware.OASIS.API.Providers.WRLD3DOASIS.UnitTests
-          /m:2 /nr:false /p:UseSharedCompilation=false --logger "console;verbosity=normal"
+          /m:2 /nr:false /p:UseSharedCompilation=false --filter "TestCategory!=NativeEngineFixture" --logger "console;verbosity=normal"
       - name: Test GO Map
         working-directory: OASIS
-        # Cloud-qualified native route tests report inconclusive without their qualification variables.
+        # Cloud-qualified native route tests carry NativeEngineFixture and fail loudly without their qualification variables.
         run: >
           dotnet test Providers/Maps/TestProjects/NextGenSoftware.OASIS.API.Providers.GOMapOASIS.UnitTests
-          /m:2 /nr:false /p:UseSharedCompilation=false --logger "console;verbosity=normal"
+          /m:2 /nr:false /p:UseSharedCompilation=false --filter "TestCategory!=NativeEngineFixture&TestCategory!=GOMapRouteNative" --logger "console;verbosity=normal"
