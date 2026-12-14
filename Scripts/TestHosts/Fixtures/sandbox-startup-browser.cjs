@@ -929,6 +929,8 @@ async function run(tls) {
             assert.equal(await guest.getByRole('cell', { name: 'STORED', exact: true }).count(), 0);
             assert.equal(await guest.locator('#fo-load').isDisabled(), true);
             assert.equal(await guest.locator('#fo-balance').isDisabled(), true);
+            assert.equal(await guest.locator('#fo-query-copy').isDisabled(), true);
+            assert.equal(await guest.locator('#fo-ask-copy').isDisabled(), true);
             fourStoreAsk.routedRecordId = id;
             fourStoreAsk.foreignRoutingDenied = true;
           } else if (visibleRouting) {
