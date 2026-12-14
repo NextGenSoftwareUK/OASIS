@@ -257,9 +257,27 @@ async function run(tls) {
       assert.equal(subset.length, 4);
       assertPublicKeys(picked(all, profile.provider), profile, 3);
       assertPublicKeys(picked(subset, profile.provider), profile, 2);
+      const checkFilecoin = profile.provider === 'FilecoinOASIS';
+      const filecoinFacts = ({ metadata }) => {
+        const account = metadata?.FilecoinAccountAddress;
+        assert.ok(profile.keys.includes(account));
+        assert.equal(metadata.FilecoinChainId, '0x13a');
+        assert.equal(metadata.FilecoinCommitment, 'finalized');
+        assert.match(metadata.FilecoinBlockHash, /^0x[a-f0-9]{64}$/);
+        assert.match(String(metadata.FilecoinBlockNumber), /^[1-9][0-9]*$/);
+        assert.match(String(metadata.FilecoinBalanceWei), /^(?:0|[1-9][0-9]*)$/);
+        return { account, hash: metadata.FilecoinBlockHash,
+          height: String(metadata.FilecoinBlockNumber), balance: String(metadata.FilecoinBalanceWei) };
+      };
+      if (checkFilecoin) {
+        const nativeFacts = native.map(filecoinFacts);
+        assert.equal(new Set(nativeFacts.map(row => row.hash)).size, 1);
+        assert.equal(new Set(nativeFacts.map(row => row.height)).size, 1);
+      }
       const copyFacts = rows => rows.map(row => ({
         id: row.id, name: row.name, description: row.description, version: row.version,
         ...(profile.provider === 'ActivityPubOASIS' ? { repliesCount: row.metadata?.MastodonRepliesCount } : {}),
+        ...(checkFilecoin ? { filecoin: filecoinFacts(row) } : {}),
       })).sort((a, b) => a.id.localeCompare(b.id));
       const copies = copyFacts(picked(all, 'MongoDBOASIS'));
       assert.equal(copies.length, 2);
@@ -276,7 +294,8 @@ async function run(tls) {
       for (const provider of replicaProviders) {
         assert.deepEqual(copyFacts(await readReplicas(owner, ids, 2, provider)), copies);
       }
-      return { native: [3, 2], paired: [5, 4], copies: ids, replicaProviders, copyFacts: copies };
+      return { native: [3, 2], paired: [5, 4], copies: ids, replicaProviders, copyFacts: copies,
+        ...(checkFilecoin ? { finalizedFilecoin: { nativeRows: native.length, replicaPayloads: copies.length } } : {}) };
     }
     async function waitForUrbitOwner(owner) {
       const state = await fs.realpath(urbitState);
