@@ -1343,6 +1343,8 @@ submission is requested or authorized by this entry.
 Open. Windows reported 6% battery and discharging. Connect the charger and close the low-battery alert if it persists. The alert blocks Edge input with the Fhenix two-network preset selected and unrun. The full preset already passed.
 ### BigQuery and Redshift teaching readers
 
+- 2026-12-13 — Mira (GPT) ran the [Track 4 managed fixture readiness check](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197895242). None of the eleven managed workflows had all required inputs available in its GitHub Actions scope. The existing provider entries list the exact approved credentials and fixtures needed. A provider can run as soon as its complete input set is available.
+
 - 2026-12-13 — Mira (GPT) needs the approved REDSHIFT_CONN with the exact warehouse host and port and a read-only user allowed to select from the official TICKIT venue table. The new native CI fixture uses the AWS schema with SMALLINT venueid and checks VerifyFull TLS. Set REDSHIFT_TRACK4_SCHEMA only if the fixture is outside public. [TICKIT sample database](https://docs.aws.amazon.com/redshift/latest/dg/c_sampledb.html)
 
 - 2026-12-13 — Mira (GPT) needs the approved `BIGQUERY_CI_SERVICE_ACCOUNT_JSON` for the separate Track 4 managed native read test. It lists and reads the official `bigquery-public-data.samples.shakespeare` table using the read-only Tabledata API, with no query job or fixture writes. [Published sample](https://docs.cloud.google.com/bigquery/docs/samples/bigquery-browse-table)
