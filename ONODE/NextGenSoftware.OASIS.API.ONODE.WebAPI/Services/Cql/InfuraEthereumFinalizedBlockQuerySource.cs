@@ -70,13 +70,18 @@ internal sealed class InfuraEthereumFinalizedBlockQuerySource : OASISProvider, I
             {
                 var result = await reader.ReadNativeRecordsAsync(Source, null, Heights.Length, connection, cancellationToken);
                 cancellationToken.ThrowIfCancellationRequested();
+                if (result.IsError)
+                    return new(false) { IsError = true, ErrorCode = result.ErrorCode,
+                        Message = "The native Infura finalized block read failed." };
+
                 var rows = result.Result?.Records;
-                if (result.IsError || rows == null || rows.Count != Heights.Length ||
+                if (rows == null || rows.Count != Heights.Length ||
                     !rows.Select(row => row.NativeKey).SequenceEqual(Heights.Select(HeightText)) ||
                     !Equals(rows[1].Fields["EthereumBlockHash"], FirstHash) ||
                     !Equals(rows[2].Fields["EthereumParentHash"], FirstHash) ||
                     !Equals(rows[0].Fields["EthereumBlockHash"], EarlierHash))
-                    return new(false) { IsError = true, Message = "Infura did not return the reviewed finalized Ethereum block catalogue." };
+                    return new(false) { IsError = true, ErrorCode = "CQL_INFURA_CATALOGUE_MISMATCH",
+                        Message = "Infura did not return the reviewed finalized Ethereum block catalogue." };
 
                 verified = Heights.Zip(rows, (height, row) => new
                 {
