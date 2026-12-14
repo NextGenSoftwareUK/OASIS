@@ -111,7 +111,8 @@ jobs:
         run: |
           [[ "$API_SOURCE" =~ ^[0-9a-f]{40}$ ]]
           if [[ "$DIRECT" == four-native-guid-federation ]]; then
-            [[ "$ROUTING_ASK" == true && "$ROUTING_SITE_SOURCE" =~ ^[0-9a-f]{40}$ &&
+            [[ "$ROUTING_ASK" == true && "$ROUTING_COPY" == true &&
+               "$ROUTING_SITE_SOURCE" == 9af2602593254ae589671c44f781540296387e1b &&
                "$REQUESTED_API_SOURCE" =~ ^[0-9a-f]{40}$ && "$REQUESTED_API_SOURCE" == "$API_SOURCE" ]] || exit 1
           fi
           if [[ "$ROUTING_BATCH" != none && "$ROUTING_COPY" != true ]]; then
@@ -169,7 +170,8 @@ jobs:
           set -euo pipefail
           [[ "$ROUTING_SITE_SOURCE" =~ ^[0-9a-f]{40}$ ]]
           if [[ "$ROUTING_ASK" == true ]]; then
-            [[ ( "$ROUTING_SCENARIO" == postgres-search-federation || "$ROUTING_SCENARIO" == four-native-guid-federation ) && "$ROUTING_COPY" == false ]]
+            [[ ( "$ROUTING_SCENARIO" == postgres-search-federation && "$ROUTING_COPY" == false ) ||
+               ( "$ROUTING_SCENARIO" == four-native-guid-federation && "$ROUTING_COPY" == true ) ]]
           fi
           if [[ "$ROUTING_STORE" != none ]]; then
             [[ "$ROUTING_SCENARIO" == core-stores && "$ROUTING_COPY" == false ]]
