@@ -514,16 +514,23 @@ async function run(tls) {
       return warm.usage.prompt_tokens;
     }
 
-    async function readAskFederation({ page }, record, providers = allProviders) {
+    async function readAskFederation({ page }, record, providers = allProviders, fromPrivateHandoff = false) {
       const endpoint = '/api/data/query-cql/ask';
       const warmPromptTokens = await warmOwnedAsk(page, providers);
       await page.locator('[data-tab="ask"]').click();
       const selected = page.locator('#ask-point-lookup-providers');
-      await selected.locator('..').locator('summary').click();
-      assert.equal((await selected.selectOption(providers)).length, providers.length);
-      await page.locator('#ask-question').fill(
-        'Show all fields for the record whose ID is ' + record + ' in ' + providers.join(', ') +
-        '. Keep one copy per provider and return up to ' + providers.length + ' copies.');
+      if (fromPrivateHandoff) {
+        assert.equal(await page.locator('#ask-scope-mode').inputValue(), 'guid');
+        assert.ok((await page.locator('#ask-question').inputValue()).includes(record));
+        const chosen = await selected.evaluate(element => Array.from(element.selectedOptions, option => option.value));
+        assert.deepEqual(chosen.sort(), [...providers].sort());
+      } else {
+        await selected.locator('..').locator('summary').click();
+        assert.equal((await selected.selectOption(providers)).length, providers.length);
+        await page.locator('#ask-question').fill(
+          'Show all fields for the record whose ID is ' + record + ' in ' + providers.join(', ') +
+          '. Keep one copy per provider and return up to ' + providers.length + ' copies.');
+      }
       const response = page.waitForResponse(reply => reply.url() === origin + endpoint
         && reply.request().method() === 'POST', { timeout: 115000 });
       await page.locator('#ask-generate').click();
@@ -654,7 +661,18 @@ async function run(tls) {
       exact(await readSqlFederation(owner, route.recordId, providers));
       assert.deepEqual(await readNamedTypedFederation(visitor, route.recordId, providers), []);
       assert.deepEqual(await readSqlFederation(visitor, route.recordId, providers), []);
-      const draft = await readAskFederation(owner, route.recordId, providers);
+      const { page } = owner;
+      await page.getByRole('tab', { name: 'Failover & Replication' }).click();
+      await page.locator('#fo-query-copy').click();
+      await page.waitForFunction(id => document.querySelector('#cql-text').value.includes(id)
+        && document.activeElement?.id === 'cql-text', route.recordId);
+      const handedOff = await queryRows(page, '/api/data/query-cql/federation', '#cql-run-text');
+      exact(handedOff.map(item => item.selected));
+      await page.getByRole('tab', { name: 'Failover & Replication' }).click();
+      await page.locator('#fo-ask-copy').click();
+      await page.waitForFunction(id => document.querySelector('#ask-question').value.includes(id)
+        && document.activeElement?.id === 'ask-question', route.recordId);
+      const draft = await readAskFederation(owner, route.recordId, providers, true);
       exact(draft.copies);
       const { page: guest } = visitor;
       await guest.locator('[data-tab="cql"]').click();
@@ -664,7 +682,8 @@ async function run(tls) {
       const web6Digest = process.env.OASIS_SANDBOX_ASK_WEB6_DIGEST;
       assert.match(web6Digest, /^sha256:[a-f0-9]{64}$/);
       return { recordId: route.recordId, providers, typedCqlCopies: 4, sqlCopies: 4,
-        askCopies: draft.copies.length, foreignPrivateRows: 0, warmPromptTokens: draft.warmPromptTokens, web6Digest };
+        askCopies: draft.copies.length, foreignPrivateRows: 0, warmPromptTokens: draft.warmPromptTokens,
+        handoffSqlCopies: handedOff.length, handoffAskMode: 'guid', web6Digest };
     }
 
     async function verifyVisitorCannotRoute(visitorPage, recordId) {
