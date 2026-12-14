@@ -38,7 +38,10 @@ public static class SqlServerCqlCompiler
         => BoundedIdentityCqlCompiler.Compile(query, authority, ProviderType.SQLServerDBOASIS);
     public sealed record NativeCommand(SqlCommand Command, int SourceCount);
 
-    /// <summary>One native command, always restricted to the trusted catalogue.
+    private static bool IsIdentity(CosmicQueryPath path) => !path.IsMetadata
+        && path.Segments.Count == 1 && path.Segments[0] == "Id";
+
+    /// <summary>One native command, restricted to the trusted catalogue or a bounded owner/public identity lookup.
     /// OPENJSON preserves full strings instead of JSON_VALUE's4000-character limit.</summary>
     public static OASISResult<NativeCommand> CompileNative<T>(CosmicQuery<T> query, ProviderType authority) where T : IHolon
     {
@@ -47,12 +50,38 @@ public static class SqlServerCqlCompiler
         if (query == null) return Error("CQL_CAPABILITY_UNSUPPORTED", "A captured query is required.");
         var admitted = Capabilities.Admit(query);
         if (admitted.IsError) return Error(admitted.ErrorCode, admitted.Message);
-        if (authority != ProviderType.SQLServerDBOASIS || query.ReadAccess?.Authority != authority)
-            return Error("CQL_ACCESS_INVALID", "An explicit SQL Server-authorized catalogue is required.");
-        var source = CosmicQuery<T>.Create(query.Scope).WithReadAccess(query.ReadAccess);
-        if (source.IsError) return Error(source.ErrorCode, source.Message);
-        var keys = BoundedIdentityCqlCompiler.Compile(source.Result, authority, ProviderType.SQLServerDBOASIS);
-        if (keys.IsError) return Error(keys.ErrorCode, keys.Message);
+        var access = query.ReadAccess;
+        if (authority != ProviderType.SQLServerDBOASIS || access == null)
+            return Error("CQL_ACCESS_INVALID", "An exact SQL Server read authority is required.");
+
+        IReadOnlyList<Guid> keys;
+        var ownerOrPublic = access.Authority == null;
+        if (ownerOrPublic)
+        {
+            var ordinary = CosmicQueryReadAccess.OwnerOrPublic(access.ActorId);
+            if (ordinary.IsError || !access.SamePolicy(ordinary.Result))
+                return Error("CQL_ACCESS_INVALID", "SQL Server point reads require the exact owner/public visibility policy.");
+            var predicates = query.BusinessPredicates.ToArray();
+            CosmicQueryLiteral[] selectedIds = predicates.Length == 1 ? predicates[0] switch
+            {
+                CosmicQueryComparison c when IsIdentity(c.Path) && c.Operator == CosmicQueryComparisonOperator.Equal
+                    => new[] { c.Literal },
+                CosmicQueryMembership membership when IsIdentity(membership.Path) => membership.Values.ToArray(),
+                _ => Array.Empty<CosmicQueryLiteral>()
+            } : Array.Empty<CosmicQueryLiteral>();
+            if (selectedIds.Length is < 1 or > 100 || selectedIds.Any(value =>
+                value.Kind != CosmicQueryScalarKind.Guid || value.Value is not Guid id || id == Guid.Empty))
+                return Error("CQL_CAPABILITY_UNSUPPORTED", "SQL Server point reads require one Id equality or IN of up to 100 identities.");
+            keys = selectedIds.Select(value => (Guid)value.Value).Distinct().ToArray();
+        }
+        else
+        {
+            var source = CosmicQuery<T>.Create(query.Scope).WithReadAccess(access);
+            if (source.IsError) return Error(source.ErrorCode, source.Message);
+            var catalogue = BoundedIdentityCqlCompiler.Compile(source.Result, authority, ProviderType.SQLServerDBOASIS);
+            if (catalogue.IsError) return Error(catalogue.ErrorCode, catalogue.Message);
+            keys = catalogue.Result;
+        }
         var command = new SqlCommand();
         try {
             var number = 0;
@@ -156,15 +185,21 @@ public static class SqlServerCqlCompiler
                 return "CASE WHEN " + key + " IS NULL THEN 0 ELSE 1 END" + (ordering.Descending ? " DESC," : " ASC,") + key + binary + (ordering.Descending ? " DESC" : " ASC");
             }
             var conditions = query.BusinessPredicates.Select(Predicate).ToArray();
-            var names = keys.Result.Select((id, index) => "@id" + index).ToArray();
+            var names = keys.Select((id, index) => "@id" + index).ToArray();
             var catalogue = names.Length == 0 ? "1=0" : "Id IN (" + string.Join(",", names) + ")";
-            command.CommandText = "SELECT Id,DataJson,IsDeleted FROM OASISHolons WHERE (" + catalogue + ") AND IsDeleted=0" +
+            var visibility = ownerOrPublic
+                ? " AND EXISTS (SELECT 1 FROM OPENJSON(DataJson) AS visibility WHERE " +
+                    "(visibility.[key]" + binary + "=N'isPublic' AND visibility.[type]=3 AND visibility.[value]=N'true') OR " +
+                    "(visibility.[key]" + binary + "=N'createdByAvatarId' AND visibility.[type]=1 AND " +
+                    "TRY_CONVERT(uniqueidentifier,visibility.[value])=" + Parameter(access.ActorId, SqlDbType.UniqueIdentifier) + "))"
+                : "";
+            command.CommandText = "SELECT Id,DataJson,IsDeleted FROM OASISHolons WHERE (" + catalogue + ") AND IsDeleted=0" + visibility +
                 (conditions.Length == 0 ? "" : " AND (" + string.Join(" AND ", conditions) + ")") +
                 " ORDER BY " + string.Concat(query.Orderings.Select(ordering => Order(ordering) + ",")) + "CONVERT(char(36),Id) COLLATE Latin1_General_100_BIN2 OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY";
-            for (var index = 0; index < names.Length; index++) command.Parameters.Add(names[index], SqlDbType.UniqueIdentifier).Value = keys.Result[index];
-            command.Parameters.Add("@take", SqlDbType.Int).Value = query.Limit ?? keys.Result.Count;
+            for (var index = 0; index < names.Length; index++) command.Parameters.Add(names[index], SqlDbType.UniqueIdentifier).Value = keys[index];
+            command.Parameters.Add("@take", SqlDbType.Int).Value = query.Limit ?? keys.Count;
             command.Parameters.Add("@skip", SqlDbType.Int).Value = query.Offset;
-            return new(new NativeCommand(command, keys.Result.Count));
+            return new(new NativeCommand(command, keys.Count));
         }
         catch (ArgumentException error) {
             command.Dispose();

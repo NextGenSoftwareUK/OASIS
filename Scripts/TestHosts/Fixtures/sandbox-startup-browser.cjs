@@ -397,9 +397,10 @@ async function run(tls) {
       assert.deepEqual(saved, { saved: true, id, ownerId: owner.avatarId, isPublic: false, version: 1 });
       return saved;
     }
-    async function readSqlFederation({ page }, record) {
+    async function readSqlFederation({ page }, record, providers = allProviders) {
       const endpoint = '/api/data/query-cql/sql';
-      const sql = "SELECT * FROM " + allProviders.join(', ') + " WHERE Id = '" + record + "' ORDER BY Id LIMIT 3";
+      const sql = "SELECT * FROM " + providers.join(', ') + " WHERE Id = '" + record + "'"
+        + (providers === allProviders ? ' ORDER BY Id' : '') + ' LIMIT ' + providers.length;
       const request = page.waitForResponse(reply => reply.url() === origin + endpoint
         && reply.request().method() === 'POST');
       const result = await page.evaluate(query => call('POST', 'data/query-cql/sql', { query, execute: true }), sql);
@@ -451,6 +452,17 @@ async function run(tls) {
       await page.getByText('POST /api/data/query-cql/federation', { exact: true }).waitFor();
       const rows = await queryRows(page, '/api/data/query-cql/federation');
       return rows.map(item => item.selected);
+    }
+
+    async function readTypedSqlServerCohort({ page }, record, providers) {
+      const body = { scope: 'Named', providers, identityMode: 'PreserveCopies',
+        take: providers.length, maximumProviderAttempts: providers.length,
+        source: { orderBy: 'None', includeMetadata: true, take: 1,
+          filters: [{ field: 'Id', scalar: 'Guid', operator: 'Equal', value: record }] } };
+      await page.locator('[data-tab="cql"]').click();
+      await page.locator('#cql-preset').selectOption('federation');
+      await page.locator('#cql-request').fill(JSON.stringify(body));
+      return (await queryRows(page, '/api/data/query-cql/federation')).map(item => item.selected);
     }
 
     async function verifyVisibleRouting(owner, visitor, prepared = null) {
@@ -600,6 +612,17 @@ async function run(tls) {
           assert.deepEqual(sqlCopies.map(copy => copy.provider).sort(), [...allProviders].sort());
           for (const copy of sqlCopies) exactCopy(copy.row);
           assert.deepEqual(await readSqlFederation(visitor, id), []);
+          let ordinarySqlServerFederation;
+          if (process.env.OASIS_SANDBOX_BROWSER_ROUTING_STORE === 'SQLServerDBOASIS') {
+            const providers = [...allProviders, 'SQLServerDBOASIS'];
+            for (const copies of [await readTypedSqlServerCohort(owner, id, providers), await readSqlFederation(owner, id, providers)]) {
+              assert.deepEqual(copies.map(copy => copy.provider).sort(), [...providers].sort());
+              for (const copy of copies) exactCopy(copy.row);
+            }
+            assert.deepEqual(await readTypedSqlServerCohort(visitor, id, providers), []);
+            assert.deepEqual(await readSqlFederation(visitor, id, providers), []);
+            ordinarySqlServerFederation = { providers, sqlCopies: 4, typedCqlCopies: 4, foreignRows: 0 };
+          }
           let askFederation;
           if (process.env.OASIS_SANDBOX_BROWSER_ASK === 'true') {
             const copies = await readAskFederation(owner, id);
@@ -611,6 +634,7 @@ async function run(tls) {
           }
           coreStorage = { ids, providers: allProviders, native: [3, 2], federation: [9, 6],
             ...(askFederation ? { askFederation } : {}),
+            ...(ordinarySqlServerFederation ? { ordinarySqlServerFederation } : {}),
             sqlFederation: { providers: allProviders, exactCopies: sqlCopies.length, foreignRows: 0 },
             replicas: replicaProviders, exactReplicaRows: 3, foreignPrivateRows: 0,
             visibleRouting: await verifyVisibleRouting(owner, visitor) };
