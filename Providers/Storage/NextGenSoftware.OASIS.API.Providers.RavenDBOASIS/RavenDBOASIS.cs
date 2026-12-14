@@ -44,6 +44,7 @@ namespace NextGenSoftware.OASIS.API.Providers.RavenDBOASIS
         private readonly string _database;
         private IDocumentStore? _store;
         private readonly X509Certificate2? _clientCertificate;
+        public bool UseConfiguredGateway { get; init; }
 
         private static readonly JsonSerializerOptions _jsonOpts = new JsonSerializerOptions
         {
@@ -87,6 +88,11 @@ namespace NextGenSoftware.OASIS.API.Providers.RavenDBOASIS
                 var store = new DocumentStore { Urls = _serverUrls, Database = _database, Certificate = _clientCertificate };
                 // The caller owns credentials across SDK store disposal/recreation.
                 store.Conventions.DisposeCertificate = false;
+                if (UseConfiguredGateway)
+                {
+                    store.Conventions.DisableTopologyUpdates = true;
+                    store.Conventions.DisableTopologyCache = true;
+                }
                 try
                 {
                     store.Initialize();

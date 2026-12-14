@@ -57,6 +57,7 @@ namespace NextGenSoftware.OASIS.API.DNA
         public SQLLiteDBOASISSettings SQLLiteDBOASIS { get; set; }
         public FirebaseOASISSettings FirebaseOASIS { get; set; }
         public LitestreamOASISSettings LitestreamOASIS { get; set; }
+        public RavenDBOASISSettings RavenDBOASIS { get; set; }
         public OracleDBOASISSettings OracleDBOASIS { get; set; }
         public OracleObjectStorageOASISSettings OracleObjectStorageOASIS { get; set; }
         public IPFSOASISSettings IPFSOASIS { get; set; }
@@ -273,6 +274,14 @@ namespace NextGenSoftware.OASIS.API.DNA
         public string DatabaseNamespace { get; set; }
         public string DatabaseAuthToken { get; set; }
         public string BearerToken { get; set; }
+    }
+
+    public class RavenDBOASISSettings : ProviderSettingsBase
+    {
+        public string DatabaseName { get; set; }
+        public string ClientCertificatePath { get; set; }
+        public string ClientCertificatePassword { get; set; }
+        public bool UseConfiguredGateway { get; set; }
     }
 
     public class LitestreamOASISSettings : ProviderSettingsBase
