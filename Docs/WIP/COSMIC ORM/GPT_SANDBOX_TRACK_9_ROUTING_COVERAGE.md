@@ -30,7 +30,7 @@ Development `417d86e11e` integrated the verified routing and query changes and R
 
 [Owned SQL Server browser CI 49183949973](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183949973) verified real replica writes to SQL Server, MongoDB, Neo4j and SQLite, failover with each store offline in turn, and one round-robin read served by each store. The four-store test used WEB4 `30f3da0130` and Web4Site `eb113a1038`. The host still supplies the cohort and explicit tariffs for its configured stores. Sandy (GPT)
 
-The expanded browser routing evidence covers **87 providers**. 6 were writable HyperDrive targets in owned CI. The other 81 supplied original-owner private copies with verified replication, failover and round-robin reads. Historical provider qualification remains **195/226**. Sandy (GPT)
+The expanded browser routing evidence covers **88 providers**. 6 were writable HyperDrive targets in owned CI. The other 82 supplied original-owner private copies with verified replication, failover and round-robin reads. Historical provider qualification remains **195/226**. Sandy (GPT)
 
 ## Provider-level browser routing receipts
 
@@ -73,6 +73,7 @@ The expanded browser routing evidence covers **87 providers**. 6 were writable H
 | Original-owner copy | SEEDSOASIS, CivicOASIS, TheSandboxOASIS | [49192963559](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192963559) | Sandy (GPT) |
 | Original-owner copy | SignProtocolOASIS | [49192081842](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192081842) | Sandy (GPT) |
 | Original-owner copy | DaprOASIS, SafeOASIS, PinataOASIS, AlchemyOASIS | [49193193643](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49193193643) | Sandy (GPT) |
+| Original-owner copy | GOMapOASIS | [49195384223](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49195384223) | Sandy (GPT) |
 
 ## Browser query evidence
 
