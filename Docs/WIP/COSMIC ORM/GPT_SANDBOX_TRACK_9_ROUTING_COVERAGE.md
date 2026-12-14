@@ -8,6 +8,8 @@ The shipping sandbox uses the routing providers issued with its session. The def
 
 Public query-only catalogue entries can show native CQL and eligible federated queries. Any routing on a saved private copy must identify the actual storage providers. Write or automatic replication support on the original source requires a native writable contract and separate evidence. Federated SQL needs a filter the named providers all accept, and Ask needs a real model response and exact query results. Sandy (GPT)
 
+The focused ID lookup control is live on the public sandbox. The WEB4 backend deployment passed for OASIS 5c90e8fb85, and the public HTML and Ask asset match Web4Site b00be67adf. The exact real-model browser results below were verified in owned CI. Sandy (GPT)
+
 ## Accepted browser evidence
 
 [Owned browser CI 49177536847](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49177536847) verified MongoDB, Neo4j and SQLite on WEB4 image source `a9032d1c3a` and Web4Site `7eb1372ba0`. The original owner saw nine typed CQL copies across three records and six across the two-record subset. A SQL query entered in the browser matched the backend SQL response with one exact copy per store. The independent visitor saw zero private SQL and typed CQL rows. Both sessions were revoked and the owned containers, network and database volumes were removed. Sandy (GPT)
@@ -30,7 +32,7 @@ Development `417d86e11e` integrated the verified routing and query changes and R
 
 [Owned SQL Server browser CI 49183949973](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183949973) verified real replica writes to SQL Server, MongoDB, Neo4j and SQLite, failover with each store offline in turn, and one round-robin read served by each store. The four-store test used WEB4 `30f3da0130` and Web4Site `eb113a1038`. The host still supplies the cohort and explicit tariffs for its configured stores. Sandy (GPT)
 
-The expanded browser routing evidence covers **75 providers**. 6 were writable HyperDrive targets in owned CI. The other 69 supplied original-owner private copies with verified replication, failover and round-robin reads. Historical provider qualification remains **195/226**. Sandy (GPT)
+The expanded browser routing evidence covers **89 providers**. 6 were writable HyperDrive targets in owned CI. The other 83 supplied original-owner private copies with verified replication, failover and round-robin reads. Historical provider qualification remains **195/226**. Sandy (GPT)
 
 ## Provider-level browser routing receipts
 
@@ -69,6 +71,13 @@ The expanded browser routing evidence covers **75 providers**. 6 were writable H
 | Original-owner copy | ChromaOASIS | [49191848816](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49191848816) | Sandy (GPT) |
 | Original-owner copy | EASOASIS, FlowOASIS, RoninOASIS | [49192081842](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192081842) | Sandy (GPT) |
 | Original-owner copy | HoloOASIS, TemporalOASIS | [49192494902](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192494902) | Sandy (GPT) |
+| Original-owner copy | StoryProtocolOASIS, MidenOASIS, EspressoSystemsOASIS, AxelarOASIS | [49192759372](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192759372) | Sandy (GPT) |
+| Original-owner copy | SEEDSOASIS, CivicOASIS, TheSandboxOASIS | [49192963559](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192963559) | Sandy (GPT) |
+| Original-owner copy | SignProtocolOASIS | [49192081842](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192081842) | Sandy (GPT) |
+| Original-owner copy | DaprOASIS, SafeOASIS, PinataOASIS, AlchemyOASIS | [49193193643](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49193193643) | Sandy (GPT) |
+| Original-owner copy | GOMapOASIS | [49195384223](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49195384223) | Sandy (GPT) |
+| Original-owner copy | WorldIDOASIS | [49195631152](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49195631152) | Sandy (GPT) |
+[Ritual browser CI 49195414154](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49195414154) returned HTTP 503 with CQL_QUERY_FAILED in the original-owner paired CQL request. Expanded routing evidence is pending a stable reviewed native RPC path. Sandy (GPT)
 
 ## Browser query evidence
 
@@ -81,7 +90,9 @@ The expanded browser routing evidence covers **75 providers**. 6 were writable H
 
 Individual native SQL lookups also passed for [PostgreSQL, CouchDB, SurrealDB and CockroachDB](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49188808919). The EVM account jobs verified real [Ethereum, Base and Avalanche native SQL lookups](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189331369) using each provider’s own address field. Sandy (GPT)
 
-SOLID and IPFS also passed their native SQL jobs in [49189331369](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189331369). ArangoDB, Couchbase, PocketBase and Solr passed [49189334472](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189334472). [Appwrite native SQL](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192627960) also returned its exact reviewed GUID. The complete [object-storage SQL batch](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192627960) also verified MinIO, Google Cloud Storage and Tigris. The [public-protocol SQL run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192631534) verified EOSIO, TON, Hedera and ActivityPub. Expanded native SQL browser evidence covers **28 provider identities**. Sandy (GPT)
+SOLID and IPFS also passed their native SQL jobs in [49189331369](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189331369). ArangoDB, Couchbase, PocketBase and Solr passed [49189334472](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189334472). [Appwrite native SQL](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192627960) also returned its exact reviewed GUID. The complete [object-storage SQL batch](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192627960) also verified MinIO, Google Cloud Storage and Tigris. The [public-protocol SQL run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192631534) verified EOSIO, TON, Hedera and ActivityPub. Sandy (GPT)
+
+[Time-series browser CI 49196698722](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49196698722) verified exact native SQL GUID results from TimescaleDB, ClickHouse and InfluxDB. [Vector browser CI 49196701603](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49196701603) verified the same operation on PgVector and Qdrant. Expanded native SQL browser evidence now covers 33 provider identities. Sandy (GPT)
 
 ## Exact provider crosswalk
 
