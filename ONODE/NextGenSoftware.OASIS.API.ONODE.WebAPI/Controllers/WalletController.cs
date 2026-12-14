@@ -258,6 +258,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         ///     cannot set or replace them); a wallet OASIS holds the private key for keeps its address, public key and
         ///     chain (a change is refused with ErrorCode WALLET_REWRITE_REFUSED); a new wallet in the list is
         ///     watch-only and may not carry a private key. Use the keys API to link a private key.
+        ///     Only a wallet OASIS holds the private key for can become a default: a new or watch-only wallet sent with
+        ///     IsDefaultWallet set (unless it already is its chain's default) is refused with ErrorCode WALLET_NOT_PROVEN.
         /// </summary>
         /// <param name="id">The avatar ID.</param>
         /// <param name="wallets">The wallets to save.</param>
@@ -285,6 +287,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         ///     cannot set or replace them); a wallet OASIS holds the private key for keeps its address, public key and
         ///     chain (a change is refused with ErrorCode WALLET_REWRITE_REFUSED); a new wallet in the list is
         ///     watch-only and may not carry a private key. Use the keys API to link a private key.
+        ///     Only a wallet OASIS holds the private key for can become a default: a new or watch-only wallet sent with
+        ///     IsDefaultWallet set (unless it already is its chain's default) is refused with ErrorCode WALLET_NOT_PROVEN.
         /// </summary>
         /// <param name="username">The avatar username.</param>
         /// <param name="wallets">The wallets to save.</param>
@@ -312,6 +316,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         ///     cannot set or replace them); a wallet OASIS holds the private key for keeps its address, public key and
         ///     chain (a change is refused with ErrorCode WALLET_REWRITE_REFUSED); a new wallet in the list is
         ///     watch-only and may not carry a private key. Use the keys API to link a private key.
+        ///     Only a wallet OASIS holds the private key for can become a default: a new or watch-only wallet sent with
+        ///     IsDefaultWallet set (unless it already is its chain's default) is refused with ErrorCode WALLET_NOT_PROVEN.
         /// </summary>
         /// <param name="email">The avatar email.</param>
         /// <param name="wallets">The wallets to save.</param>
@@ -972,6 +978,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
 
         /// <summary>
         ///     Create a new wallet for an avatar by ID.
+        ///     A wallet created without a key pair (GenerateKeyPair false) is watch-only and cannot be the default:
+        ///     IsDefaultWallet true with GenerateKeyPair false is refused with ErrorCode WALLET_NOT_PROVEN.
         /// </summary>
         /// <param name="avatarId">The avatar ID.</param>
         /// <param name="name">The wallet name.</param>
@@ -998,6 +1006,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
 
         /// <summary>
         ///     Create a new wallet for an avatar by username.
+        ///     A wallet created without a key pair (GenerateKeyPair false) is watch-only and cannot be the default:
+        ///     IsDefaultWallet true with GenerateKeyPair false is refused with ErrorCode WALLET_NOT_PROVEN.
         /// </summary>
         /// <param name="username">The avatar username.</param>
         /// <param name="request">The wallet creation request.</param>
@@ -1018,6 +1028,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
 
         /// <summary>
         ///     Create a new wallet for an avatar by email.
+        ///     A wallet created without a key pair (GenerateKeyPair false) is watch-only and cannot be the default:
+        ///     IsDefaultWallet true with GenerateKeyPair false is refused with ErrorCode WALLET_NOT_PROVEN.
         /// </summary>
         /// <param name="email">The avatar email.</param>
         /// <param name="request">The wallet creation request.</param>
