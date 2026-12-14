@@ -371,6 +371,10 @@ Authorization: Bearer YOUR_TOKEN
 **Parameters:**
 - `avatarId` (string): Avatar UUID
 
+### Avatar types at registration
+
+`POST /api/avatar/register` (and the gRPC `Register` and MCP `web4_avatar_register` calls) creates a `User` avatar for anyone. Only an authenticated Wizard can register a `Wizard` avatar: send the Wizard's bearer token with `"avatarType": "Wizard"`. The GraphQL `register` mutation always creates a `User` avatar. The Wizard role is read from storage, never taken from the request. No API can register a `System` avatar; the OASIS creates its own system account at boot. A refused type returns error code `AVATAR_REGISTRATION_TYPE_FORBIDDEN` and nothing is saved.
+
 ### Registering without a verification email (development test accounts only)
 
 `POST /api/avatar/register` accepts `"suppressVerificationEmail": true`. It is honoured only in these cases; everywhere else it is silently ignored, so the verification email is sent and no token is returned:

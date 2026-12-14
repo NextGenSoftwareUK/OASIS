@@ -10,6 +10,19 @@ Complete documentation for every setting in `OASIS_DNA.json`. Status column indi
 
 ---
 
+## Which DNA file is used
+
+OASIS reads and writes one DNA file, and never switches to another one on its own.
+
+- **`OASIS_DNA_PATH` (environment variable).** When it is set, the boot loader loads this file (both `BootOASIS` and `BootOASISAsync`), and every later save (the generated JWT `Security.SecretKey`, `OASISSystemAccountId`, HyperDrive and ONET settings) writes to it. Use a full path.
+- **Otherwise** the app's DNA path (usually `DNA/OASIS_DNA.json`) under the app folder (`AppContext.BaseDirectory`). A rooted path is used as given.
+- **Read-only installs.** An app installed where users cannot write (for example the STAR CLI under `/usr/local/lib/oasis-star-cli` or `Program Files`) sets `OASIS_DNA_PATH` to a writable copy. The STAR CLI installers do this: the Linux and macOS `star` wrappers set it to `~/.local/share/oasis-star-cli/DNA/OASIS_DNA.json` (macOS: `~/Library/Application Support/oasis-star-cli/DNA/OASIS_DNA.json`) and copy the shipped DNA there on first run; the Windows installer copies it to `%LOCALAPPDATA%\oasis-star-cli\DNA\OASIS_DNA.json` and sets the user variable. These are the same per-user files earlier versions used, so existing keys are kept.
+- **A save to a read-only file fails** with an error that names the file and `OASIS_DNA_PATH`. A JWT secret key that cannot be written is used in memory only and reported as a warning (sessions then end on restart).
+
+Until December 2026 OASIS silently loaded and saved a per-user copy whenever the app folder was not writable. That fallback is gone: an app that relied on it sets `OASIS_DNA_PATH`.
+
+---
+
 ## Top-Level Fields
 
 | Setting | Current Value | Status | Description |
@@ -471,7 +484,7 @@ WEB6 is the unified AI gateway — the intelligence layer that routes requests a
 |---|---|---|
 | `EMAAlpha` | `0.2` | 🔧 | Exponential moving average decay for performance scoring. Lower = slower to adapt. |
 | `DefaultDispatchMode` | `Serial` | 🔧 | `Serial` = one sub-problem at a time. `Parallel` = concurrent. Serial when FAHRN is enabled. |
-| `AutoSeedOpenServAgentsOnStartup` | `true` | 🔧 | Pre-register OASIS agents into OpenServ on boot. |
+| `AutoSeedOpenServAgentsOnStartup` | `true` | ✅ | Registers one FAHRN reasoning agent per OpenServ catalogue model when WEB6 starts (only when an OpenServ key is configured). This startup seeding is the only way to seed without a Wizard: the register and seed endpoints and tools require the caller's stored role to be Wizard, and agent scores are clamped to 0-1. |
 | `MaxDecomposedSubProblems` | `3` | 🔧 | Max number of sub-problems FAHRN decomposes a request into. |
 
 ### Web6.HolonicBraid

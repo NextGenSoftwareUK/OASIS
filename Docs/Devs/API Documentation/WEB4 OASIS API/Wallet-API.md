@@ -37,6 +37,11 @@ Base: /api/wallet
   - Body: `SendWeb4TokenRequest`
   - Delegates to `WalletManager.SendTokenAsync` for the authenticated avatar; provider capability, authorization and native transaction outcome apply.
 
+- **Burn, lock and unlock tokens**
+  - `POST /api/wallet/burn-token`, `POST /api/wallet/lock-token`, `POST /api/wallet/unlock-token`
+  - Body: `BurnWeb4TokenRequest`, `LockWeb4TokenRequest` or `UnlockWeb4TokenRequest`
+  - These sign with the named avatar's own stored wallet key, so the avatar in `burntByAvatarId`, `lockedByAvatarId` or `unlockedByAvatarId` must be the authenticated caller (on REST, send your own avatar id; the MCP tools fill it in for you). Naming another avatar needs a caller whose stored role is Wizard; otherwise the call is refused before anything is signed (REST returns 403 `AVATAR_OPERATION_FORBIDDEN`; the manager's code is `WALLET_TOKEN_OPERATION_FORBIDDEN`). The MCP tools `web4_wallet_token_burn`, `web4_wallet_token_lock` and `web4_wallet_token_unlock` follow the same rule.
+
 ---
 
 ## Avatar Wallet Management
