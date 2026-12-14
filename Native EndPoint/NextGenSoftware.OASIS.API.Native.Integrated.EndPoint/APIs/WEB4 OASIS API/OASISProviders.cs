@@ -15,6 +15,7 @@ using NextGenSoftware.OASIS.API.Providers.TelosOASIS;
 using NextGenSoftware.OASIS.API.Providers.SOLANAOASIS;
 using NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS;
 using NextGenSoftware.OASIS.API.Providers.Neo4jOASIS;
+using NextGenSoftware.OASIS.API.Core.Exceptions;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Providers.ArbitrumOASIS;
 using NextGenSoftware.OASIS.API.Providers.RootstockOASIS;
@@ -72,20 +73,7 @@ namespace NextGenSoftware.OASIS.API.Native.EndPoint
         {
             get
             {
-                if (_IPFS == null)
-                {
-                    Task.Run(async () =>
-                    {
-                        OASISResult<IOASISStorageProvider> result = await OASISBootLoader.OASISBootLoader.RegisterProviderAsync(ProviderType.IPFSOASIS);
-
-                        if (result != null && !result.IsError)
-                            _IPFS = (IPFSOASIS)result.Result;
-                        else
-                            OASISErrorHandling.HandleError(ref result, $"Error Occured In OASISAPIProviders In IPFS Property Getter. Reason: {result.Message}");
-                    });
-                }
-
-                return _IPFS;
+                return Resolve(ref _IPFS, ProviderType.IPFSOASIS);
             }
         }
 
@@ -93,20 +81,7 @@ namespace NextGenSoftware.OASIS.API.Native.EndPoint
         {
             get
             {
-                if (_EOSIO == null)
-                {
-                    Task.Run(async () =>
-                    {
-                        OASISResult<IOASISStorageProvider> result = await OASISBootLoader.OASISBootLoader.RegisterProviderAsync(ProviderType.EOSIOOASIS);
-
-                        if (result != null && !result.IsError)
-                            _EOSIO = (EOSIOOASIS)result.Result;
-                        else
-                            OASISErrorHandling.HandleError(ref result, $"Error Occured In OASISAPIProviders In EOSIO Property Getter. Reason: {result.Message}");
-                    });
-                }
-
-                return _EOSIO;
+                return Resolve(ref _EOSIO, ProviderType.EOSIOOASIS);
             }
         }
 
@@ -114,20 +89,7 @@ namespace NextGenSoftware.OASIS.API.Native.EndPoint
         {
             get
             {
-                if (_solana == null)
-                {
-                    Task.Run(async () =>
-                    {
-                        OASISResult<IOASISStorageProvider> result = await OASISBootLoader.OASISBootLoader.RegisterProviderAsync(ProviderType.SolanaOASIS);
-
-                        if (result != null && !result.IsError)
-                            _solana = (SolanaOASIS)result.Result;
-                        else
-                            OASISErrorHandling.HandleError(ref result, $"Error Occured In OASISAPIProviders In Solana Property Getter. Reason: {result.Message}");
-                    });
-                }
-
-                return _solana;
+                return Resolve(ref _solana, ProviderType.SolanaOASIS);
             }
         }
 
@@ -135,20 +97,7 @@ namespace NextGenSoftware.OASIS.API.Native.EndPoint
         {
             get
             {
-                if (_ethereum == null)
-                {
-                    Task.Run(async () =>
-                    {
-                        OASISResult<IOASISStorageProvider> result = await OASISBootLoader.OASISBootLoader.RegisterProviderAsync(ProviderType.EthereumOASIS);
-
-                        if (result != null && !result.IsError)
-                            _ethereum = (EthereumOASIS)result.Result;
-                        else
-                            OASISErrorHandling.HandleError(ref result, $"Error Occured In OASISAPIProviders In Ethereum Property Getter. Reason: {result.Message}");
-                    });
-                }
-
-                return _ethereum;
+                return Resolve(ref _ethereum, ProviderType.EthereumOASIS);
             }
         }
 
@@ -156,20 +105,7 @@ namespace NextGenSoftware.OASIS.API.Native.EndPoint
         {
             get
             {
-                if (_arbitrum == null)
-                {
-                    Task.Run(async () =>
-                    {
-                        OASISResult<IOASISStorageProvider> result = await OASISBootLoader.OASISBootLoader.RegisterProviderAsync(ProviderType.ArbitrumOASIS);
-
-                        if (result != null && !result.IsError)
-                            _arbitrum = (ArbitrumOASIS)result.Result;
-                        else
-                            OASISErrorHandling.HandleError(ref result, $"Error Occured In OASISAPIProviders In Arbitrum Property Getter. Reason: {result.Message}");
-                    });
-                }
-
-                return _arbitrum;
+                return Resolve(ref _arbitrum, ProviderType.ArbitrumOASIS);
             }
         }
 
@@ -177,20 +113,7 @@ namespace NextGenSoftware.OASIS.API.Native.EndPoint
         {
             get
             {
-                if (_polygon == null)
-                {
-                    Task.Run(async () =>
-                    {
-                        OASISResult<IOASISStorageProvider> result = await OASISBootLoader.OASISBootLoader.RegisterProviderAsync(ProviderType.PolygonOASIS);
-
-                        if (result != null && !result.IsError)
-                            _polygon = (PolygonOASIS)result.Result;
-                        else
-                            OASISErrorHandling.HandleError(ref result, $"Error Occured In OASISAPIProviders In Polygon Property Getter. Reason: {result.Message}");
-                    });
-                }
-
-                return _polygon;
+                return Resolve(ref _polygon, ProviderType.PolygonOASIS);
             }
         }
 
@@ -198,20 +121,7 @@ namespace NextGenSoftware.OASIS.API.Native.EndPoint
         {
             get
             {
-                if (_rootstock == null)
-                {
-                    Task.Run(async () =>
-                    {
-                        OASISResult<IOASISStorageProvider> result = await OASISBootLoader.OASISBootLoader.RegisterProviderAsync(ProviderType.RootstockOASIS);
-
-                        if (result != null && !result.IsError)
-                            _rootstock = (RootstockOASIS)result.Result;
-                        else
-                            OASISErrorHandling.HandleError(ref result, $"Error Occured In OASISAPIProviders In Rootstock Property Getter. Reason: {result.Message}");
-                    });
-                }
-
-                return _rootstock;
+                return Resolve(ref _rootstock, ProviderType.RootstockOASIS);
             }
         }
 
@@ -219,20 +129,7 @@ namespace NextGenSoftware.OASIS.API.Native.EndPoint
         {
             get
             {
-                if (_telos == null)
-                {
-                    Task.Run(async () =>
-                    {
-                        OASISResult<IOASISStorageProvider> result = await OASISBootLoader.OASISBootLoader.RegisterProviderAsync(ProviderType.TelosOASIS);
-
-                        if (result != null && !result.IsError)
-                            _telos = (TelosOASIS)result.Result;
-                        else
-                            OASISErrorHandling.HandleError(ref result, $"Error Occured In OASISAPIProviders In Telos Property Getter. Reason: {result.Message}");
-                    });
-                }
-
-                return _telos;
+                return Resolve(ref _telos, ProviderType.TelosOASIS);
             }
         }
 
@@ -240,20 +137,7 @@ namespace NextGenSoftware.OASIS.API.Native.EndPoint
         {
             get
             {
-                if (_holochain == null)
-                {
-                    Task.Run(async () =>
-                    {
-                        OASISResult<IOASISStorageProvider> result = await OASISBootLoader.OASISBootLoader.RegisterProviderAsync(ProviderType.HoloOASIS);
-
-                        if (result != null && !result.IsError)
-                            _holochain = (HoloOASIS)result.Result;
-                        else
-                            OASISErrorHandling.HandleError(ref result, $"Error Occured In OASISAPIProviders In Holochain Property Getter. Reason: {result.Message}");
-                    });
-                }
-
-                return _holochain;
+                return Resolve(ref _holochain, ProviderType.HoloOASIS);
             }
         }
 
@@ -261,20 +145,7 @@ namespace NextGenSoftware.OASIS.API.Native.EndPoint
         {
             get
             {
-                if (_mongoDB == null)
-                {
-                    Task.Run(async () =>
-                    {
-                        OASISResult<IOASISStorageProvider> result = await OASISBootLoader.OASISBootLoader.RegisterProviderAsync(ProviderType.MongoDBOASIS);
-
-                        if (result != null && !result.IsError)
-                            _mongoDB = (MongoDBOASIS)result.Result;
-                        else
-                            OASISErrorHandling.HandleError(ref result, $"Error Occured In OASISAPIProviders In MongoDB Property Getter. Reason: {result.Message}");
-                    });
-                }
-
-                return _mongoDB;
+                return Resolve(ref _mongoDB, ProviderType.MongoDBOASIS);
             }
         }
 
@@ -282,20 +153,7 @@ namespace NextGenSoftware.OASIS.API.Native.EndPoint
         {
             get
             {
-                if (_neo4j == null)
-                {
-                    Task.Run(async () =>
-                    {
-                        OASISResult<IOASISStorageProvider> result = await OASISBootLoader.OASISBootLoader.RegisterProviderAsync(ProviderType.Neo4jOASIS);
-
-                        if (result != null && !result.IsError)
-                            _neo4j = (Neo4jOASIS)result.Result;
-                        else
-                            OASISErrorHandling.HandleError(ref result, $"Error Occured In OASISAPIProviders In Neo4j Property Getter. Reason: {result.Message}");
-                    });
-                }
-
-                return _neo4j;
+                return Resolve(ref _neo4j, ProviderType.Neo4jOASIS);
             }
         }
 
@@ -303,20 +161,7 @@ namespace NextGenSoftware.OASIS.API.Native.EndPoint
         {
             get
             {
-                if (_sqlLiteDb == null)
-                {
-                    Task.Run(async () =>
-                    {
-                        OASISResult<IOASISStorageProvider> result = await OASISBootLoader.OASISBootLoader.RegisterProviderAsync(ProviderType.SQLLiteDBOASIS);
-
-                        if (result != null && !result.IsError)
-                            _sqlLiteDb = (SQLLiteDBOASIS)result.Result;
-                        else
-                            OASISErrorHandling.HandleError(ref result, $"Error Occured In OASISAPIProviders In SQLLiteDB Property Getter. Reason: {result.Message}");
-                    });
-                }
-
-                return _sqlLiteDb;
+                return Resolve(ref _sqlLiteDb, ProviderType.SQLLiteDBOASIS);
             }
         }
 
@@ -324,20 +169,7 @@ namespace NextGenSoftware.OASIS.API.Native.EndPoint
         {
             get
             {
-                if (_threeFold == null)
-                {
-                    Task.Run(async () =>
-                    {
-                        OASISResult<IOASISStorageProvider> result = await OASISBootLoader.OASISBootLoader.RegisterProviderAsync(ProviderType.ThreeFoldOASIS);
-
-                        if (result != null && !result.IsError)
-                            _threeFold = (ThreeFoldOASIS)result.Result;
-                        else
-                            OASISErrorHandling.HandleError(ref result, $"Error Occured In OASISAPIProviders In ThreeFold Property Getter. Reason: {result.Message}");
-                    });
-                }
-
-                return _threeFold;
+                return Resolve(ref _threeFold, ProviderType.ThreeFoldOASIS);
             }
         }
 
@@ -345,21 +177,35 @@ namespace NextGenSoftware.OASIS.API.Native.EndPoint
         {
             get
             {
-                if (_activityPub == null)
-                {
-                    Task.Run(async () =>
-                    {
-                        OASISResult<IOASISStorageProvider> result = await OASISBootLoader.OASISBootLoader.RegisterProviderAsync(ProviderType.ActivityPubOASIS);
-
-                        if (result != null && !result.IsError)
-                            _activityPub = (ActivityPubOASIS)result.Result;
-                        else
-                            OASISErrorHandling.HandleError(ref result, $"Error Occured In OASISAPIProviders In ActivityPub Property Getter. Reason: {result.Message}");
-                    });
-                }
-
-                return _activityPub;
+                return Resolve(ref _activityPub, ProviderType.ActivityPubOASIS);
             }
+        }
+
+        /// <summary>
+        /// Returns the typed provider, registering it with the boot loader the first time it is read. The result is
+        /// available on that first read; a provider that cannot be registered is an error the caller sees, never a null.
+        /// </summary>
+        private static T Resolve<T>(ref T field, ProviderType providerType) where T : class, IOASISStorageProvider
+        {
+            if (field != null)
+                return field;
+
+            IOASISStorageProvider provider = ProviderManager.Instance.IsProviderRegistered(providerType)
+                ? ProviderManager.Instance.GetStorageProvider(providerType)
+                : null;
+
+            if (provider == null)
+            {
+                OASISResult<IOASISStorageProvider> registered = OASISBootLoader.OASISBootLoader.RegisterProvider(providerType);
+
+                if (registered == null || registered.IsError || registered.Result == null)
+                    throw new OASISException($"Error Occured In OASISProviders registering {providerType}. Reason: {registered?.Message}");
+
+                provider = registered.Result;
+            }
+
+            field = provider as T ?? throw new OASISException($"The registered {providerType} provider is a {provider.GetType().Name}, not a {typeof(T).Name}.");
+            return field;
         }
 
         public OASISProviders(OASISDNA OASISDNA)
