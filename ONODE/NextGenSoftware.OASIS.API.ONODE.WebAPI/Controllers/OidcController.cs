@@ -8,10 +8,12 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.IdentityModel.Tokens;
 using NextGenSoftware.OASIS.API.Core.Managers;
 using NextGenSoftware.OASIS.API.DNA;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Models;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Oidc;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
 {
@@ -23,6 +25,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
     public class OidcController : OASISControllerBase
     {
         private AvatarManager AvatarManager => Program.AvatarManager;
+
+        /// <summary>The authorisation codes this instance has issued.</summary>
+        internal static OidcAuthorizationCodeStore CodeStore { get; set; } = OidcAuthorizationCodeStore.Shared;
 
         private bool OidcEnabled =>
             OASISDNAManager.OASISDNA?.OASIS?.Security?.Oidc?.Enabled == true;
@@ -53,11 +58,12 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 token_endpoint                 = $"{issuer}/oauth/token",
                 userinfo_endpoint              = $"{issuer}/oauth/userinfo",
                 jwks_uri                       = $"{issuer}/oauth/jwks",
-                response_types_supported       = new[] { "code", "token" },
+                response_types_supported       = new[] { "code" },
                 subject_types_supported        = new[] { "public" },
                 id_token_signing_alg_values_supported = new[] { "HS256" },
                 scopes_supported               = new[] { "openid", "profile", "email", "herzid" },
-                token_endpoint_auth_methods_supported = new[] { "client_secret_post", "client_secret_basic" },
+                token_endpoint_auth_methods_supported = new[] { "client_secret_post", "client_secret_basic", "none" },
+                code_challenge_methods_supported = new[] { "S256" },
                 claims_supported               = new[] { "sub", "iss", "name", "email", "id", "did", "herzid", "herzid_clearance" },
                 grant_types_supported          = new[] { "authorization_code", "refresh_token" },
             };
@@ -135,10 +141,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         // ── Authorize (redirect) ──────────────────────────────────────────────
 
         /// <summary>
-        /// OAuth 2.0 authorization endpoint. Redirects unauthenticated users to the OASIS login
-        /// page which POSTs back to this endpoint with credentials, then issues a code.
-        /// For Phase 1, issues the code immediately when the caller is already authenticated via
-        /// the OASIS bearer token so HERZ sub-apps can exchange tokens without a browser redirect.
+        /// OAuth 2.0 authorization endpoint. Serves only registered clients (OASIS.Security.Oidc.Clients) and redirects only to a
+        /// redirect URI registered for the client, matched exactly; any other request gets an error and is never redirected.
+        /// Unauthenticated users go to the OASIS login page and return here. A signed-in caller gets a single-use, short-lived
+        /// code bound to the client and redirect URI. Public clients must use PKCE (S256).
         /// </summary>
         [HttpGet("oauth/authorize")]
         [AllowAnonymous]
@@ -147,35 +153,57 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             [FromQuery] string client_id,
             [FromQuery] string redirect_uri,
             [FromQuery] string scope,
-            [FromQuery] string state)
+            [FromQuery] string state,
+            [FromQuery] string code_challenge = null,
+            [FromQuery] string code_challenge_method = null)
         {
             if (!OidcEnabled)
                 return NotFound(new { error = "OIDC not enabled on this OASIS instance." });
 
+            var oidc = OASISDNAManager.OASISDNA?.OASIS?.Security?.Oidc;
+
+            // Only a registered client, and only a redirect URI registered for it (exact match), is ever answered by a redirect.
+            // Anything else gets an error here, so this endpoint can never send a browser to an address the caller chose.
+            var client = OidcClientRegistry.Find(oidc, client_id);
+            if (client == null)
+                return BadRequest(new { error = "unauthorized_client", error_description = "The client is not registered." });
+            if (!OidcClientRegistry.IsRegisteredRedirectUri(client, redirect_uri))
+                return BadRequest(new { error = "invalid_request", error_description = "redirect_uri is not registered for this client." });
+
             if (response_type != "code")
                 return BadRequest(new { error = "unsupported_response_type" });
+
+            // PKCE: S256 only. A public client has no secret to prove who it is, so it must use it.
+            if (!string.IsNullOrEmpty(code_challenge) || !string.IsNullOrEmpty(code_challenge_method))
+            {
+                if (code_challenge_method != "S256" || string.IsNullOrEmpty(code_challenge) || code_challenge.Length < 43 || code_challenge.Length > 128)
+                    return BadRequest(new { error = "invalid_request", error_description = "code_challenge must be given with code_challenge_method=S256." });
+            }
+            else if (!OidcClientRegistry.IsConfidential(client))
+                return BadRequest(new { error = "invalid_request", error_description = "A public client must use PKCE (code_challenge with code_challenge_method=S256)." });
 
             var avatar = Avatar;
             if (avatar == null)
             {
-                // Not authenticated — redirect to login page with return URL
+                // Not authenticated: the request is valid, so go to the login page and come back here afterwards.
                 var returnUrl = Uri.EscapeDataString(Request.QueryString.Value ?? "");
                 return Redirect($"/login?returnUrl=/oauth/authorize{returnUrl}");
             }
 
-            // Avatar is authenticated — issue a short-lived authorization code
-            // The code is a signed JWT carrying the avatar ID (expires in 60 s)
-            var code = GenerateAuthCode(avatar.Id.ToString(), client_id, redirect_uri);
-            var location = $"{redirect_uri}?code={Uri.EscapeDataString(code)}" +
-                           (string.IsNullOrEmpty(state) ? "" : $"&state={Uri.EscapeDataString(state)}");
+            var lifetime = oidc?.AuthorizationCodeLifetimeSeconds > 0 ? oidc.AuthorizationCodeLifetimeSeconds : 60;
+            var code = CodeStore.Issue(avatar.Id, client.ClientId, redirect_uri, code_challenge, lifetime);
+            var location = QueryHelpers.AddQueryString(redirect_uri, "code", code);
+            if (!string.IsNullOrEmpty(state))
+                location = QueryHelpers.AddQueryString(location, "state", state);
             return Redirect(location);
         }
 
         // ── Token endpoint ────────────────────────────────────────────────────
 
         /// <summary>
-        /// OAuth 2.0 token endpoint.  Accepts authorization_code and refresh_token grant types.
-        /// Returns a JWT access token plus (for code grants) a refresh token.
+        /// OAuth 2.0 token endpoint.  Accepts authorization_code and refresh_token grant types, for a registered client that
+        /// authenticates (secret for a confidential client). A code is exchanged once, for the client and redirect URI it was
+        /// issued to, and starts a new session: the refresh token returned is a new one, never a stored credential.
         /// </summary>
         [HttpPost("oauth/token")]
         [AllowAnonymous]
@@ -189,27 +217,35 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             var key      = Encoding.ASCII.GetBytes(security?.SecretKey ?? "");
             var issuer   = ResolveIssuer();
 
+            // The client authenticates first, on every grant: a registered client, and its secret when it has one.
+            var client = AuthenticateClient(security?.Oidc, form);
+            if (client == null)
+            {
+                Response.Headers["WWW-Authenticate"] = "Basic realm=\"oauth\"";
+                return StatusCode(StatusCodes.Status401Unauthorized, new { error = "invalid_client" });
+            }
+
+            var lifetimeSecs = security?.Oidc?.AccessTokenLifetimeSeconds > 0
+                ? security.Oidc.AccessTokenLifetimeSeconds
+                : (security?.JwtTokenExpirationMinutes ?? 15) * 60;
+            var ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+
             if (form.grant_type == "authorization_code")
             {
-                Guid avatarId;
-                try
-                {
-                    avatarId = ValidateAuthCode(form.code, form.client_id, form.redirect_uri);
-                }
-                catch
-                {
+                // The code is taken (and so spent) once; it must have been issued to this client for this redirect_uri.
+                var grant = CodeStore.TryTake(form.code);
+                if (grant == null ||
+                    !string.Equals(grant.ClientId, client.ClientId, StringComparison.Ordinal) ||
+                    !string.Equals(grant.RedirectUri, form.redirect_uri ?? "", StringComparison.Ordinal) ||
+                    (!string.IsNullOrEmpty(grant.CodeChallenge) && !OidcAuthorizationCodeStore.VerifierMatches(grant.CodeChallenge, form.code_verifier)))
                     return BadRequest(new { error = "invalid_grant" });
-                }
 
-                var loadResult = await AvatarManager.LoadAvatarAsync(avatarId);
-                if (loadResult.IsError || loadResult.Result == null)
-                    return BadRequest(new { error = "invalid_grant", error_description = "Avatar not found." });
+                // A new session for the avatar: a new refresh token whose hash is stored. The stored credentials are never returned.
+                var session = await AvatarManager.IssueSessionAsync(grant.AvatarId, ip);
+                if (session.IsError || session.Result == null || string.IsNullOrEmpty(session.Result.RefreshToken))
+                    return BadRequest(new { error = "invalid_grant", error_description = "A session could not be started for the avatar." });
 
-                var avatar = loadResult.Result;
-                var lifetimeSecs = security?.Oidc?.AccessTokenLifetimeSeconds > 0
-                    ? security.Oidc.AccessTokenLifetimeSeconds
-                    : (security?.JwtTokenExpirationMinutes ?? 15) * 60;
-
+                var avatar = session.Result;
                 var accessToken = BuildAccessToken(avatar.Id.ToString(), avatar.Email, avatar.FullName,
                     avatar.DID, avatar.HerzId, avatar.HerzClearanceLevel, issuer, key, lifetimeSecs);
 
@@ -218,7 +254,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                     access_token  = accessToken,
                     token_type    = "Bearer",
                     expires_in    = lifetimeSecs,
-                    refresh_token = avatar.RefreshToken ?? "",
+                    refresh_token = avatar.RefreshToken,
                     scope         = form.scope ?? "openid profile email herzid",
                 });
             }
@@ -228,16 +264,11 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 if (string.IsNullOrEmpty(form.refresh_token))
                     return BadRequest(new { error = "invalid_request", error_description = "refresh_token required." });
 
-                var ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
                 var refreshResult = AvatarManager.RefreshToken(form.refresh_token, ip);
                 if (refreshResult.IsError || refreshResult.Result == null)
                     return BadRequest(new { error = "invalid_grant" });
 
                 var avatar = refreshResult.Result;
-                var lifetimeSecs = security?.Oidc?.AccessTokenLifetimeSeconds > 0
-                    ? security.Oidc.AccessTokenLifetimeSeconds
-                    : (security?.JwtTokenExpirationMinutes ?? 15) * 60;
-
                 var accessToken = BuildAccessToken(avatar.Id.ToString(), avatar.Email, avatar.FullName,
                     avatar.DID, avatar.HerzId, avatar.HerzClearanceLevel, issuer, key, lifetimeSecs);
 
@@ -254,51 +285,36 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             return BadRequest(new { error = "unsupported_grant_type" });
         }
 
+        /// <summary>The registered client the request is from, or null: its id (form, or HTTP Basic) must be registered, and a
+        /// confidential client must present its secret.</summary>
+        private OidcClientSettings AuthenticateClient(OidcSettings oidc, OidcTokenRequest form)
+        {
+            string clientId = form?.client_id, secret = form?.client_secret;
+            string authorization = Request.Headers.Authorization.ToString();
+            if (authorization.StartsWith("Basic ", StringComparison.OrdinalIgnoreCase))
+            {
+                try
+                {
+                    var pair = Encoding.UTF8.GetString(Convert.FromBase64String(authorization.Substring(6).Trim()));
+                    int colon = pair.IndexOf(':');
+                    if (colon < 0) return null;
+                    string basicId = Uri.UnescapeDataString(pair.Substring(0, colon)), basicSecret = Uri.UnescapeDataString(pair.Substring(colon + 1));
+                    if (!string.IsNullOrEmpty(clientId) && clientId != basicId) return null;
+                    clientId = basicId;
+                    secret = basicSecret;
+                }
+                catch (FormatException) { return null; }
+            }
+
+            var client = OidcClientRegistry.Find(oidc, clientId);
+            if (client == null)
+                return null;
+            if (OidcClientRegistry.IsConfidential(client) && !OidcClientRegistry.SecretMatches(client, secret))
+                return null;
+            return client;
+        }
+
         // ── Helpers ───────────────────────────────────────────────────────────
-
-        private string GenerateAuthCode(string avatarId, string clientId, string redirectUri)
-        {
-            var key = Encoding.ASCII.GetBytes(OASISDNAManager.OASISDNA?.OASIS?.Security?.SecretKey ?? "");
-            var claims = new[]
-            {
-                new Claim("sub",          avatarId),
-                new Claim("client_id",    clientId   ?? ""),
-                new Claim("redirect_uri", redirectUri ?? ""),
-                new Claim("nonce",        Guid.NewGuid().ToString()),
-            };
-            var descriptor = new SecurityTokenDescriptor
-            {
-                Subject            = new ClaimsIdentity(claims),
-                Expires            = DateTime.UtcNow.AddSeconds(60),
-                Issuer             = ResolveIssuer(),
-                SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(key), SecurityAlgorithms.HmacSha256Signature)
-            };
-            var handler = new JwtSecurityTokenHandler();
-            return handler.WriteToken(handler.CreateToken(descriptor));
-        }
-
-        private Guid ValidateAuthCode(string code, string clientId, string redirectUri)
-        {
-            var key     = Encoding.ASCII.GetBytes(OASISDNAManager.OASISDNA?.OASIS?.Security?.SecretKey ?? "");
-            var handler = new JwtSecurityTokenHandler();
-            var principal = handler.ValidateToken(code, new TokenValidationParameters
-            {
-                ValidateIssuerSigningKey = true,
-                IssuerSigningKey         = new SymmetricSecurityKey(key),
-                ValidateIssuer           = false,
-                ValidateAudience         = false,
-                ClockSkew                = TimeSpan.Zero
-            }, out _);
-
-            var sub      = principal.FindFirstValue("sub");
-            var cid      = principal.FindFirstValue("client_id");
-            var ruri     = principal.FindFirstValue("redirect_uri");
-
-            if (cid != (clientId ?? "") || ruri != (redirectUri ?? ""))
-                throw new SecurityTokenException("client_id or redirect_uri mismatch.");
-
-            return Guid.Parse(sub);
-        }
 
         private static string BuildAccessToken(string avatarId, string email, string name,
             string did, string herzId, int herzClearance,

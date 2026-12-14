@@ -82,9 +82,18 @@ GET /oauth/authorize
   &response_type=code
   &scope=openid email profile herzid
   &state=RANDOM_CSRF_TOKEN
+  &code_challenge=BASE64URL_SHA256_OF_VERIFIER
+  &code_challenge_method=S256
 ```
 
-The user logs in on the OASIS side. OASIS redirects back to your `redirect_uri` with `?code=AUTH_CODE`.
+Your client must be registered in `OASIS.Security.Oidc.Clients` (a `ClientId`, its `RedirectUris`, and for a server-side app the
+SHA-256 of its `client_secret` as `ClientSecretSha256`). `redirect_uri` must equal one of the registered URIs exactly (scheme,
+host, port, path and query, case-sensitive): there is no prefix or wildcard matching, and a request that does not match gets a
+400 error and is never redirected. A public client (no secret, such as a mobile or single-page app) must use PKCE: send
+`code_challenge` with `code_challenge_method=S256`. PKCE is optional, and recommended, for a confidential client.
+
+The user logs in on the OASIS side. OASIS redirects back to your `redirect_uri` with `?code=AUTH_CODE&state=...`. The code
+works once, for 60 seconds (`AuthorizationCodeLifetimeSeconds`), for that client and redirect URI.
 
 Exchange the code:
 
@@ -97,9 +106,12 @@ grant_type=authorization_code
 &client_id=YOUR_CLIENT_ID
 &client_secret=YOUR_CLIENT_SECRET
 &redirect_uri=https://yourapp.com/auth/callback
+&code_verifier=PKCE_VERIFIER
 ```
 
-You receive an `access_token` and an `id_token` (a signed JWT). The `id_token` contains:
+A confidential client authenticates with `client_secret` (form field or HTTP Basic); a public client sends `code_verifier`
+instead. The `refresh_token` grant needs the same client authentication. The response carries a new `refresh_token` for the
+session; a stored credential is never returned. You receive an `access_token` and an `id_token` (a signed JWT). The `id_token` contains:
 
 ```json
 {

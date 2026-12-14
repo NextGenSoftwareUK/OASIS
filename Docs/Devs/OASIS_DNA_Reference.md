@@ -697,6 +697,12 @@ keys invalidates every existing subscription (browsers re-subscribe on their nex
 | `OASIS.Security.Oidc.Issuer` | string | `""` |
 | `OASIS.Security.Oidc.ProviderName` | string | `"OASIS"` |
 | `OASIS.Security.Oidc.AccessTokenLifetimeSeconds` | number | `0` |
+| `OASIS.Security.Oidc.AuthorizationCodeLifetimeSeconds` | number | `60` |
+| `OASIS.Security.Oidc.Clients` | list | `[]` |
+| `OASIS.Security.Oidc.Clients[].ClientId` | string | `""` |
+| `OASIS.Security.Oidc.Clients[].Name` | string | `""` |
+| `OASIS.Security.Oidc.Clients[].ClientSecretSha256` | string | `""` |
+| `OASIS.Security.Oidc.Clients[].RedirectUris` | list | `[]` |
 | `OASIS.Security.HerzId` | section |  |
 | `OASIS.Security.HerzId.Enabled` | bool | `false` |
 | `OASIS.Security.HerzId.QeaPrivateSeed` | string | (secret: set per environment) |

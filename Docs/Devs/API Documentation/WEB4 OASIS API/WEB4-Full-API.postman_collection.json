@@ -13207,7 +13207,7 @@
           }
         },
         {
-          "name": "Export Web4 N F T To File  [POST /api/Nft/export-web4-nft-to-file/{oasisNFTId}/{fullPathToExportTo}]",
+          "name": "Export Web4 N F T To File  [POST /api/Nft/export-web4-nft-to-file/{oasisNFTId}]",
           "request": {
             "method": "POST",
             "header": [
@@ -13224,7 +13224,7 @@
                 "value": "{{$guid}}"
               }
             ],
-            "url": "{{web4BaseUrl}}/api/Nft/export-web4-nft-to-file/{{oasisNFTId}}/{{fullPathToExportTo}}",
+            "url": "{{web4BaseUrl}}/api/Nft/export-web4-nft-to-file/{{oasisNFTId}}",
             "body": {
               "mode": "raw",
               "raw": "{}",

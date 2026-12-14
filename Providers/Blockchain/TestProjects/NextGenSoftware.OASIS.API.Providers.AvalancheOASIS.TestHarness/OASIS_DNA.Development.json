@@ -132,7 +132,9 @@
         "Enabled": false,
         "Issuer": "",
         "ProviderName": "OASIS",
-        "AccessTokenLifetimeSeconds": 0
+        "AccessTokenLifetimeSeconds": 0,
+        "AuthorizationCodeLifetimeSeconds": 60,
+        "Clients": []
       },
       "HerzId": {
         "Enabled": false,

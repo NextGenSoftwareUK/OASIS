@@ -76,12 +76,13 @@ All responses are wrapped in `OASISResult<T>`.
   - `POST /api/nft/import-web4-nft/{importedByAvatarId}`
   - Body: `IWeb4NFT`
 
-- **Export Web4 NFT to JSON file**
-  - `POST /api/nft/export-web4-nft-to-file/{oasisNFTId}/{fullPathToExportTo}`
+- **Export Web4 NFT as JSON**
+  - `POST /api/nft/export-web4-nft-to-file/{oasisNFTId}`
+  - The NFT is returned in the response; the server writes no file. There is no path to send, so save the result on your side.
 
 - **Export Web4 NFT object**
   - `POST /api/nft/export-web4-nft`
-  - Body: `IWeb4NFT` + `fullPathToExportTo`
+  - Body: `IWeb4NFT`. The NFT is returned in the response; the server writes no file.
 
 - **Load Web3 NFT by ID**
   - `GET /api/nft/load-web3-nft-by-id/{id}`

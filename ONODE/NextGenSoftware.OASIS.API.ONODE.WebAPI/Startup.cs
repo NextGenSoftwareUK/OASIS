@@ -1074,10 +1074,13 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
 
             app.UseMiddleware<OASISRequestContextMiddleware>();
             // The calling app (verified elsewhere; here it can only ADD sealing) flows to the storage write so an app's sealed-history switch applies.
-            // It also scopes the second sign-in step (OASIS.Security.Mfa.Apps), which Core applies inside AvatarManager.
+            // The second sign-in step (OASIS.Security.Mfa.Apps), which Core applies inside AvatarManager, is scoped by the app's
+            // VERIFIED id (id and key checked against the app accounts), never by the bare header a client can set.
             app.Use(async (context, next) =>
             {
-                NextGenSoftware.OASIS.API.Core.OASISRequestContext.AppId = context.Request.Headers["X-OASIS-App-Id"].ToString();
+                NextGenSoftware.OASIS.API.Core.OASISRequestContext.AppId = await Services.Subscription.VerifiedAppIdentity.ResolveAsync(
+                    context.Request.Headers, context.RequestServices.GetService<Services.Subscription.IAppAccountRepository>(),
+                    NextGenSoftware.OASIS.API.DNA.OASISDNAManager.OASISDNA?.OASIS?.Security?.Mfa, context.RequestAborted);
                 if (context.Request.Headers.TryGetValue("X-OASIS-App-Id", out var sealAppId)) NextGenSoftware.OASIS.API.Core.Holons.HolonSealing.CurrentAppId = sealAppId.ToString();
                 await next();
             });

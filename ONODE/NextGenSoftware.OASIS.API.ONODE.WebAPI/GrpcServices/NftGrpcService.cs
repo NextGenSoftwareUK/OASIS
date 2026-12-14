@@ -195,14 +195,25 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
             return Task.FromResult(new JsonResponse { IsError = true, Message = "Not yet implemented." });
         }
 
-        public override Task<JsonResponse> ExportWeb4NFTToFile(ExportNftRequest request, ServerCallContext context)
+        public override async Task<JsonResponse> ExportWeb4NFTToFile(ExportNftRequest request, ServerCallContext context)
         {
-            return Task.FromResult(new JsonResponse { IsError = true, Message = "Not yet implemented." });
+            try
+            {
+                if (!Guid.TryParse(request.NftId, out var nftId)) return new JsonResponse { IsError = true, Message = "nft_id must be a GUID." };
+                var result = await CreateNFTManager().LoadWeb4NftAsync(nftId, Enum.TryParse<NextGenSoftware.OASIS.API.Core.Enums.ProviderType>(request.ProviderType, true, out var provider) ? provider : NextGenSoftware.OASIS.API.Core.Enums.ProviderType.Default);
+                return result.IsError ? new JsonResponse { IsError = true, Message = result.Message } : new JsonResponse { Json = JsonSerializer.Serialize(result.Result) };
+            }
+            catch (Exception ex) { return new JsonResponse { IsError = true, Message = ex.Message }; }
         }
 
         public override Task<JsonResponse> ExportWeb4NFT(ExportNftObjectRequest request, ServerCallContext context)
         {
-            return Task.FromResult(new JsonResponse { IsError = true, Message = "Not yet implemented." });
+            try
+            {
+                var nft = JsonSerializer.Deserialize<NextGenSoftware.OASIS.API.Core.Objects.NFT.Web4NFT>(request.Json ?? "");
+                return Task.FromResult(nft == null ? new JsonResponse { IsError = true, Message = "Invalid request." } : new JsonResponse { Json = JsonSerializer.Serialize(nft) });
+            }
+            catch (Exception ex) { return Task.FromResult(new JsonResponse { IsError = true, Message = ex.Message }); }
         }
 
         public override Task<JsonResponse> SearchWeb4GeoNFTs(SearchNftRequest request, ServerCallContext context)

@@ -20,8 +20,8 @@
 
 ```
 1. User clicks "Login with OASIS" on your app
-2. Your app redirects to GET /oauth/authorize?client_id=...&redirect_uri=...
-3. OASIS validates the user, issues a short-lived signed auth code, redirects back
+2. Your app redirects to GET /oauth/authorize?client_id=...&redirect_uri=... (a registered client and a registered redirect URI)
+3. OASIS validates the user, issues a single-use code (60 seconds) for that client and redirect URI, redirects back
 4. Your app exchanges the code via POST /oauth/token → gets access_token + id_token
 5. Your app can call GET /oauth/userinfo with the access_token to get the user's identity
 ```
@@ -35,8 +35,8 @@ The `id_token` is a signed JWT that includes standard claims: `sub` (user ID), `
 | `GET /.well-known/openid-configuration` | Discovery document — tells clients where everything is |
 | `GET /oauth/jwks` | Public keys for verifying tokens |
 | `GET /oauth/userinfo` | Returns the logged-in user's identity claims |
-| `GET /oauth/authorize` | Starts the login flow, issues auth code |
-| `POST /oauth/token` | Exchanges code for tokens |
+| `GET /oauth/authorize` | Starts the login flow, issues auth code (registered clients and exact redirect URIs only) |
+| `POST /oauth/token` | Exchanges code for tokens (the client authenticates; the refresh token is a new one) |
 
 All gated by `OASIS.Security.Oidc.Enabled = true` in `OASIS_DNA.json`.
 

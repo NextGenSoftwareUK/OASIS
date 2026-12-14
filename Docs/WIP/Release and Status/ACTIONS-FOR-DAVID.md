@@ -2919,3 +2919,13 @@ The current API Surface Sync failure [49106253366](https://github.com/NextGenSof
 ## Legacy ZKsync Era Sepolia SSO fixture — Mira (GPT)
 
 - 2026-12-13 — Mira (GPT) needs an approved Era Sepolia archive endpoint if the legacy SSO release must be qualified again. Its verified genesis is still served, but all three pinned v0.4.3 addresses returned empty bytecode at finalized block `0xa41f`. Current ZKsync OS retains its separate verified engine CI. The legacy case is an explicit manual fixture. [Failed legacy CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49106253451) · [ZKsync network details](https://docs.zksync.io/zksync-network/zksync-era/network-details)
+
+## OIDC-CLIENTS-2026-12-14 - Register the OAuth clients in the live DNA (Security audit 3 (Claude))
+
+Status: waiting on David, 14 December 2026. Code is on branch `security/oidc-signin-checks` (not pushed).
+
+`/oauth/authorize` and `/oauth/token` now serve only clients registered in `OASIS.Security.Oidc.Clients`, so with the default empty list nothing can sign in through OAuth (the secure default). If any app uses "Login with OASIS" today (HerzID sub-apps, the SSO sample pack), it stops until registered.
+
+1. In the live `OASIS_DNA_JSON` of WEB4 on Railway (dev first), set under `OASIS.Security.Oidc`: `"AuthorizationCodeLifetimeSeconds": 60` and `"Clients": [ { "ClientId": "<id>", "Name": "<app>", "ClientSecretSha256": "<sha256 hex of the client secret, or empty for a public client>", "RedirectUris": [ "<exact callback URL>" ] } ]`. A public client (mobile or single-page app, no secret) must use PKCE S256.
+2. Tell the Tech Lead which apps use it, so each gets its client entry. Never send the client secrets themselves; send only their SHA-256.
+3. The other changes in this branch need no setting. `OASIS.Security.Mfa.Apps`: an app listed there now has to send `X-OASIS-App-Id` together with its `X-OASIS-App-Key` to be scoped; without both, sign-in asks for the second step.

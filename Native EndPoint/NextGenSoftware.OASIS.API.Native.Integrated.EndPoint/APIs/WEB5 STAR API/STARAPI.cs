@@ -2,6 +2,8 @@ using System.Threading.Tasks;
 using NextGenSoftware.OASIS.Common;
 using NextGenSoftware.OASIS.API.DNA;
 using NextGenSoftware.OASIS.API.Core.Managers;
+using NextGenSoftware.OASIS.API.Core.Interfaces;
+using NextGenSoftware.OASIS.API.Core.Security.Mfa;
 using NextGenSoftware.OASIS.API.Core.Exceptions;
 using NextGenSoftware.OASIS.API.ONODE.Core.Managers;
 using NextGenSoftware.OASIS.API.ONODE.Core.Managers;
@@ -558,6 +560,33 @@ namespace NextGenSoftware.OASIS.API.Native.EndPoint
         public OASISResult<bool> BootOASISAPI(string userName, string password, string OASISDNAPath = "OASIS_DNA.json", bool startApolloServer = true)
         {
             return OASISAPI.BootOASIS(userName, password, OASISDNAPath, startApolloServer);
+        }
+
+        /// <summary>
+        /// Signs an avatar in through the same Core sign-in as WEB4 (AvatarManager.AuthenticateAsync): the username and password
+        /// must be right, the avatar active and verified, and an avatar with a second sign-in step is refused here, since the
+        /// STAR hosts cannot ask for the code (it is completed through the WEB4 API). Boots OASIS first when it is not booted.
+        /// </summary>
+        public async Task<OASISResult<IAvatar>> AuthenticateAvatarAsync(string userName, string password, string ipAddress, string host)
+        {
+            var result = new OASISResult<IAvatar>();
+            if (string.IsNullOrWhiteSpace(userName) || string.IsNullOrEmpty(password))
+            {
+                OASISErrorHandling.HandleError(ref result, "A username and password are required.");
+                return result;
+            }
+
+            if (!IsOASISBooted)
+            {
+                var boot = await BootOASISAsync(userName, password);
+                if (boot.IsError)
+                {
+                    OASISErrorHandling.HandleError(ref result, boot.Message);
+                    return result;
+                }
+            }
+
+            return AvatarSecondFactor.RefuseChallenge(await OASISAPI.Avatars.AuthenticateAsync(userName, password, string.IsNullOrWhiteSpace(ipAddress) ? "unknown" : ipAddress), host);
         }
 
         public async Task<OASISResult<bool>> BootOASISAsync(string userName, string password, string OASISDNAPath = "OASIS_DNA.json", bool startApolloServer = true)

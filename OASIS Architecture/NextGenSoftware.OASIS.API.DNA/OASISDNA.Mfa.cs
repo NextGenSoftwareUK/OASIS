@@ -16,7 +16,7 @@ namespace NextGenSoftware.OASIS.API.DNA
         public string Issuer { get; set; } = "OASIS";
         /// <summary>Avatar types that cannot turn MFA off themselves once enrolled (e.g. ["Wizard"]); an administrator reset is needed. Empty = anyone can disable their own.</summary>
         public List<string> AvatarTypesThatCannotDisable { get; set; } = new List<string>();
-        /// <summary>App ids (X-OASIS-App-Id) whose sign-ins require MFA for every avatar that has enrolled. Empty = all apps.</summary>
+        /// <summary>App ids whose sign-ins require MFA for every avatar that has enrolled. Empty = all apps. When set, only a request from a verified app (X-OASIS-App-Id with its matching X-OASIS-App-Key) is scoped by this list; a request with no verified app always needs the second step.</summary>
         public List<string> Apps { get; set; } = new List<string>();
         public int CodeDigits { get; set; } = 6;
         public int TimeStepSeconds { get; set; } = 30;

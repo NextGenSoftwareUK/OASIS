@@ -236,7 +236,7 @@ POST   /api/nft/remint-nft                                                     #
 POST   /api/nft/import-web3-nft                                                # Import Web3 NFT
 POST   /api/nft/import-web4-nft-from-file/{importedByAvatarId}/{fullPath}      # Import Web4 NFT from file
 POST   /api/nft/import-web4-nft/{importedByAvatarId}                           # Import Web4 NFT object
-POST   /api/nft/export-web4-nft-to-file/{oasisNFTId}/{fullPath}                # Export Web4 NFT to file
+POST   /api/nft/export-web4-nft-to-file/{oasisNFTId}                            # Export Web4 NFT (returned as JSON, no server file)
 POST   /api/nft/export-web4-nft                                                # Export Web4 NFT object
 GET    /api/nft/load-web3-nft-by-id/{id}                                       # Load Web3 NFT by ID
 GET    /api/nft/load-web3-nft-by-hash/{onChainNftHash}                         # Load Web3 NFT by hash

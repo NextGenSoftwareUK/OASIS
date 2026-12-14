@@ -831,39 +831,38 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         }
 
         /// <summary>
-        /// Exports a Web4 NFT to a JSON file.
+        /// Exports a Web4 NFT as JSON returned in the result; the server writes no file.
         /// </summary>
+        /// <remarks>The caller saves the returned NFT where it likes. A server path chosen by the caller is no longer accepted.</remarks>
         /// <param name="oasisNFTId">The ID of the NFT to export.</param>
-        /// <param name="fullPathToExportTo">Full path where the JSON file should be saved.</param>
         /// <param name="providerType">The provider type to use.</param>
-        /// <returns>OASIS result containing the exported NFT or error information.</returns>
+        /// <returns>OASIS result whose Result is the exported NFT, or error information.</returns>
         [Authorize]
         [HttpPost]
-        [Route("export-web4-nft-to-file/{oasisNFTId}/{fullPathToExportTo}")]
+        [Route("export-web4-nft-to-file/{oasisNFTId}")]
         [ProducesResponseType(typeof(OASISResult<IWeb4NFT>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(OASISResult<string>), StatusCodes.Status400BadRequest)]
-        public async Task<OASISResult<IWeb4NFT>> ExportWeb4NFTToFileAsync(Guid oasisNFTId, string fullPathToExportTo, ProviderType providerType = ProviderType.Default)
+        public async Task<OASISResult<IWeb4NFT>> ExportWeb4NFTToFileAsync(Guid oasisNFTId, ProviderType providerType = ProviderType.Default)
         {
-            return await NFTManager.ExportWeb4NFTAsync(oasisNFTId, fullPathToExportTo, providerType, Core.Enums.ResponseFormatType.SimpleText);
+            return await NFTManager.LoadWeb4NftAsync(oasisNFTId, providerType);
         }
 
         /// <summary>
-        /// Exports a Web4 NFT object.
+        /// Exports a Web4 NFT object as JSON returned in the result; the server writes no file.
         /// </summary>
         /// <param name="oasisNFT">The Web4 NFT object to export.</param>
-        /// <param name="fullPathToExportTo">Full path where the JSON file should be saved.</param>
         /// <param name="providerType">The provider type to use.</param>
-        /// <returns>OASIS result containing the exported NFT or error information.</returns>
+        /// <returns>OASIS result whose Result is the exported NFT, or error information.</returns>
         [Authorize]
         [HttpPost]
         [Route("export-web4-nft")]
         [ProducesResponseType(typeof(OASISResult<IWeb4NFT>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(OASISResult<string>), StatusCodes.Status400BadRequest)]
-        public async Task<OASISResult<IWeb4NFT>> ExportWeb4NFTAsync([FromBody] Web4NFT oasisNFT, string fullPathToExportTo, ProviderType providerType = ProviderType.Default)
+        public Task<OASISResult<IWeb4NFT>> ExportWeb4NFTAsync([FromBody] Web4NFT oasisNFT, ProviderType providerType = ProviderType.Default)
         {
             if (oasisNFT == null)
-                return new OASISResult<IWeb4NFT> { IsError = true, Message = "The request body is required. Please provide a valid Web4 NFT object to export." };
-            return await NFTManager.ExportWeb4NFTAsync(oasisNFT, fullPathToExportTo, providerType, Core.Enums.ResponseFormatType.SimpleText);
+                return Task.FromResult(new OASISResult<IWeb4NFT> { IsError = true, Message = "The request body is required. Please provide a valid Web4 NFT object to export." });
+            return Task.FromResult(new OASISResult<IWeb4NFT>(oasisNFT));
         }
 
         /// <summary>
