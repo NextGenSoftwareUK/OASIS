@@ -28,12 +28,22 @@ public partial class AptosOASIS
         public string Title { get; set; }
         public string Description { get; set; }
         public decimal Supply { get; set; }
+        /// <summary>Set only by earlier releases, which froze a token for every holder. Nothing sets it now: Aptos has no
+        /// id-bound escrow, so a lock is refused. A token already frozen stays frozen; releasing it needs the issuer's
+        /// explicit key, which no request carries.</summary>
         public bool Locked { get; set; }
         public Dictionary<string, decimal> Balances { get; set; } = new(StringComparer.OrdinalIgnoreCase);
         public Dictionary<string, string> MetaData { get; set; } = new();
     }
 
+    internal const string EscrowCapabilityRequiredErrorCode = "OASIS_ESCROW_CAPABILITY_REQUIRED";
+    internal const string OwnershipNotProvenErrorCode = "WALLET_OWNERSHIP_NOT_PROVEN";
+    internal const string AddressInvalidErrorCode = "APTOS_ADDRESS_INVALID";
+    internal const string TransactionHashInvalidErrorCode = "APTOS_TRANSACTION_HASH_INVALID";
+
     private static OASISResult<ITransactionResponse> TxError(string message, Exception ex = null) => new() { IsError = true, Message = message, Exception = ex };
+    private static OASISResult<ITransactionResponse> TxRefused(string errorCode, string message, Exception ex = null) =>
+        new() { IsError = true, ErrorCode = errorCode, Message = message, Exception = ex };
     private static OASISResult<ITransactionResponse> TxOk(string hash, string message) => new(new OasisTransactionResponse { TransactionResult = hash }) { Message = message };
     private static string NormalizeAddress(string value)
     {
@@ -47,6 +57,39 @@ public partial class AptosOASIS
         return $"0x{(normalized.Length == 0 ? "0" : normalized)}";
     }
 
+    /// <summary>The canonical 32-byte form of an account address written as 0x and 1 to 64 hex digits, checked by the
+    /// provider's one address validator; null for anything else.</summary>
+    internal static string CanonicalAccountAddress(string value)
+    {
+        if (value == null || value.Length is < 3 or > 66 || !value.StartsWith("0x", StringComparison.Ordinal))
+            return null;
+        try { return AptosPublicAccountMetadataSource.ValidateAddress("0x" + value[2..].ToLowerInvariant().PadLeft(64, '0')); }
+        catch (ArgumentException) { return null; }
+    }
+
+    /// <summary>Builds the signer from the request's own private key and proves it controls the named wallet. The
+    /// configured account's key is never a substitute: an operation on someone's asset is signed with their key.</summary>
+    private static OASISResult<Ed25519Account> ProveOwnerKey(string privateKey, string walletAddress, string operation)
+    {
+        if (string.IsNullOrWhiteSpace(privateKey))
+            return OwnershipNotProven<Ed25519Account>($"An Aptos {operation} must be signed with the holder's private key (OwnerPrivateKey).");
+        Ed25519Account signer;
+        try { signer = new Ed25519Account(new Ed25519PrivateKey(privateKey, strict: false)); }
+        catch (Exception ex) { return OwnershipNotProven<Ed25519Account>("OwnerPrivateKey is not a valid Aptos private key.", ex); }
+        if (!string.IsNullOrWhiteSpace(walletAddress) && NormalizeAddress(walletAddress) != NormalizeAddress(signer.Address.ToString()))
+            return OwnershipNotProven<Ed25519Account>($"OwnerPrivateKey does not control the wallet named for this {operation}.");
+        return new OASISResult<Ed25519Account>(signer);
+    }
+
+    private static OASISResult<T> OwnershipNotProven<T>(string message, Exception ex = null) =>
+        new() { IsError = true, ErrorCode = OwnershipNotProvenErrorCode, Message = message, Exception = ex };
+
+    private static string NormalizePublicKey(string value)
+    {
+        var key = (value ?? string.Empty).Trim().ToLowerInvariant();
+        return key.StartsWith("0x", StringComparison.Ordinal) ? key[2..] : key;
+    }
+
     public OASISResult<ITransactionResponse> SendToken(ISendWeb3TokenRequest request) => SendTokenAsync(request).Result;
     public async Task<OASISResult<ITransactionResponse>> SendTokenAsync(ISendWeb3TokenRequest request)
     {
@@ -56,15 +99,9 @@ public partial class AptosOASIS
             if (request.Amount <= 0 || string.IsNullOrWhiteSpace(request.ToWalletAddress)) return TxError("A positive amount and destination address are required.");
             // A requested send is signed only by the key the request supplies. The configured account never signs one:
             // it would pay from the platform's own funds for whoever named its public address as the sender.
-            if (string.IsNullOrWhiteSpace(request.OwnerPrivateKey))
-                return TxError("An Aptos send must be signed with the sender's private key (OwnerPrivateKey).");
-            Ed25519Account signer;
-            try { signer = new Ed25519Account(new Ed25519PrivateKey(request.OwnerPrivateKey, strict: false)); }
-            catch (Exception ex) { return TxError($"OwnerPrivateKey is not a valid Aptos private key: {ex.Message}", ex); }
-            if (!string.IsNullOrWhiteSpace(request.FromWalletAddress)
-                && NormalizeAddress(request.FromWalletAddress) != NormalizeAddress(signer.Address.ToString()))
-                return TxError("OwnerPrivateKey does not control FromWalletAddress.");
-            return await TransferAsync(signer, request.ToWalletAddress, request.Amount, request.FromTokenAddress);
+            var signer = ProveOwnerKey(request.OwnerPrivateKey, request.FromWalletAddress, "send");
+            if (signer.IsError) return TxRefused(signer.ErrorCode, signer.Message, signer.Exception);
+            return await TransferAsync(signer.Result, request.ToWalletAddress, request.Amount, request.FromTokenAddress);
         }
         catch (Exception ex) { return TxError($"Error sending Aptos token: {ex.Message}", ex); }
     }
@@ -120,22 +157,17 @@ public partial class AptosOASIS
             if (string.IsNullOrWhiteSpace(request.TokenAddress)) throw new ArgumentException("Token identity is required.");
             if (!string.IsNullOrWhiteSpace(request.OwnerSeedPhrase))
                 throw new ArgumentException("Recover an Aptos signing key explicitly before burning.");
-            EnsureTransactionAccount();
-            if (!string.IsNullOrWhiteSpace(request.OwnerPrivateKey))
-            {
-                var supplied = new Ed25519Account(new Ed25519PrivateKey(request.OwnerPrivateKey, strict: false));
-                if (NormalizeAddress(supplied.Address.ToString()) != NormalizeAddress(_account.Address.ToString()))
-                    throw new ArgumentException("Signing key does not match the configured Aptos account.");
-            }
+            // A burn debits only the wallet whose own key is in the request, never the configured account's balance.
+            var signer = ProveOwnerKey(request.OwnerPrivateKey, request.FromWalletAddress, "burn");
+            if (signer.IsError) return TxRefused(signer.ErrorCode, signer.Message, signer.Exception);
             if (!string.IsNullOrWhiteSpace(request.OwnerPublicKey)
-                && !string.Equals(request.OwnerPublicKey, _account.PublicKey.ToString(), StringComparison.OrdinalIgnoreCase))
-                throw new ArgumentException("Public key does not match the configured Aptos account.");
-            if (request.BurntByAvatarId != Guid.Empty)
-                throw new ArgumentException("Avatar-addressed Aptos burns require wallet resolution; use the configured holder account explicitly.");
+                && NormalizePublicKey(request.OwnerPublicKey) != NormalizePublicKey(signer.Result.PublicKey.ToString()))
+                return TxRefused(OwnershipNotProvenErrorCode, "OwnerPublicKey does not belong to OwnerPrivateKey.");
+            EnsureTransactionAccount();
             var state = await GetRecordAsync<AptosTokenState>(TokenRecordType, request.TokenAddress);
             if (state == null) return TxError("The requested custom token does not exist.");
             if (state.Locked) return TxError("The custom token is locked.");
-            var holder = NormalizeAddress(_account.Address.ToString());
+            var holder = NormalizeAddress(signer.Result.Address.ToString());
             state.Balances.TryGetValue(holder, out var balance);
             if (balance < request.Amount || state.Supply < request.Amount) return TxError("Insufficient token balance or supply.");
             state.Balances[holder] = balance - request.Amount;
@@ -166,22 +198,18 @@ public partial class AptosOASIS
         }
     }
 
-    private async Task<OASISResult<ITransactionResponse>> SetTokenLockAsync(string symbol, bool locked)
+    /// <summary>A lock must be undoable by its owner through its lock id. Aptos has no id-bound token escrow, so it
+    /// cannot lock or unlock tokens; nothing is read or submitted.</summary>
+    private static OASISResult<T> EscrowCapabilityRequired<T>(string operation) => new()
     {
-        try
-        {
-            var state = await GetRecordAsync<AptosTokenState>(TokenRecordType, symbol);
-            if (state == null) return TxError($"Custom Aptos token '{symbol}' was not found.");
-            state.Locked = locked;
-            var hash = await UpsertRecordWithHashAsync(TokenRecordType, symbol, state);
-            return TxOk(hash, locked ? "Custom Aptos token locked." : "Custom Aptos token unlocked.");
-        }
-        catch (Exception ex) { return TxError(ex.Message, ex); }
-    }
-    public OASISResult<ITransactionResponse> LockToken(ILockWeb3TokenRequest request) => LockTokenAsync(request).Result;
-    public Task<OASISResult<ITransactionResponse>> LockTokenAsync(ILockWeb3TokenRequest request) => SetTokenLockAsync(request.TokenAddress, true);
-    public OASISResult<ITransactionResponse> UnlockToken(IUnlockWeb3TokenRequest request) => UnlockTokenAsync(request).Result;
-    public Task<OASISResult<ITransactionResponse>> UnlockTokenAsync(IUnlockWeb3TokenRequest request) => SetTokenLockAsync(request.TokenAddress, false);
+        IsError = true, ErrorCode = EscrowCapabilityRequiredErrorCode,
+        Message = $"The Aptos provider does not support id-bound escrow, so it cannot {operation}; no transaction was submitted.",
+        Exception = new NotSupportedException("Aptos has no id-bound escrow; a lock must be recoverable by its lock id.")
+    };
+    public OASISResult<ITransactionResponse> LockToken(ILockWeb3TokenRequest request) => EscrowCapabilityRequired<ITransactionResponse>("lock tokens");
+    public Task<OASISResult<ITransactionResponse>> LockTokenAsync(ILockWeb3TokenRequest request) => Task.FromResult(LockToken(request));
+    public OASISResult<ITransactionResponse> UnlockToken(IUnlockWeb3TokenRequest request) => EscrowCapabilityRequired<ITransactionResponse>("unlock tokens");
+    public Task<OASISResult<ITransactionResponse>> UnlockTokenAsync(IUnlockWeb3TokenRequest request) => Task.FromResult(UnlockToken(request));
 
     public OASISResult<double> GetBalance(IGetWeb3WalletBalanceRequest request) => GetBalanceAsync(request).Result;
     public async Task<OASISResult<double>> GetBalanceAsync(IGetWeb3WalletBalanceRequest request)
@@ -194,9 +222,12 @@ public partial class AptosOASIS
     public async Task<OASISResult<IList<IWalletTransaction>>> GetTransactionsAsync(IGetWeb3TransactionsRequest request)
     {
         var result = new OASISResult<IList<IWalletTransaction>>();
+        var address = CanonicalAccountAddress(request?.WalletAddress);
+        if (address == null)
+            return new() { IsError = true, ErrorCode = AddressInvalidErrorCode, Message = "WalletAddress must be an Aptos account address: 0x and 1 to 64 hex digits." };
         try
         {
-            using var response = await _httpClient.GetAsync($"/v1/accounts/{request.WalletAddress}/transactions?limit=100"); response.EnsureSuccessStatusCode();
+            using var response = await _httpClient.GetAsync($"/v1/accounts/{Uri.EscapeDataString(address)}/transactions?limit=100"); response.EnsureSuccessStatusCode();
             using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync()); var list = new List<IWalletTransaction>();
             foreach (var tx in json.RootElement.EnumerateArray())
             {

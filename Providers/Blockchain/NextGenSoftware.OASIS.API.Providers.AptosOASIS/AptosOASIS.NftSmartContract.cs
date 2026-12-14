@@ -24,6 +24,25 @@ public partial class AptosOASIS
     private static OASISResult<IWeb3NFTTransactionResponse> NftError(string message, Exception ex = null) =>
         new() { IsError = true, Message = message, Exception = ex };
 
+    /// <summary>The NFT's holder in its OASIS Move record: the address it was last sent to (or delivered to by its
+    /// mint), else the account that minted it.</summary>
+    private static string NftHolder(Web3NFT nft) =>
+        string.IsNullOrWhiteSpace(nft.SendToAddressAfterMinting) ? nft.NFTMintedUsingWalletAddress : nft.SendToAddressAfterMinting;
+
+    /// <summary>Loads the NFT and proves the request's own key controls its holder. The record write that follows is
+    /// OASIS's own index entry and stays signed by the configured account, but only after this proof.</summary>
+    private async Task<OASISResult<Web3NFT>> LoadNftHeldByKeyAsync(string key, string privateKey, string walletAddress, string operation)
+    {
+        var signer = ProveOwnerKey(privateKey, walletAddress, operation);
+        if (signer.IsError) return OwnershipNotProven<Web3NFT>(signer.Message, signer.Exception);
+        if (string.IsNullOrWhiteSpace(key)) return new() { IsError = true, Message = "The NFT token address or id is required." };
+        var loaded = await LoadOnChainNFTDataAsync(key);
+        if (loaded.Result is not Web3NFT nft) return new() { IsError = true, Message = loaded.Message, Exception = loaded.Exception };
+        if (NormalizeAddress(NftHolder(nft)) != NormalizeAddress(signer.Result.Address.ToString()))
+            return OwnershipNotProven<Web3NFT>($"OwnerPrivateKey does not control the wallet that holds this NFT; the {operation} was not submitted.");
+        return new(nft);
+    }
+
     private async Task<(Web3NFT Nft, string Hash)> SaveNftAsync(Web3NFT nft)
     {
         var hash = await UpsertRecordWithHashAsync(NftRecordType, nft.NFTTokenAddress, nft);
@@ -36,6 +55,8 @@ public partial class AptosOASIS
         try
         {
             if (!_isActivated) return NftError("Aptos provider is not activated.");
+            if (!string.IsNullOrWhiteSpace(request.SendToAddressAfterMinting) && CanonicalAccountAddress(request.SendToAddressAfterMinting) == null)
+                return new() { IsError = true, ErrorCode = AddressInvalidErrorCode, Message = "SendToAddressAfterMinting must be an Aptos account address." };
             var id = Guid.NewGuid();
             var nft = new Web3NFT
             {
@@ -49,7 +70,15 @@ public partial class AptosOASIS
             };
             var saved = await SaveNftAsync(nft);
             nft.MintTransactionHash = saved.Hash;
-            return new(new Web3NFTTransactionResponse { Web3NFT = nft, TransactionResult = saved.Hash }) { Message = "OASIS NFT minted into the Aptos Move contract by a signed SDK transaction." };
+            // The one record write both mints and, when a recipient is named, makes it the holder: that transaction is the delivery.
+            var delivered = !string.IsNullOrWhiteSpace(nft.SendToAddressAfterMinting);
+            if (delivered) nft.SendNFTTransactionHash = saved.Hash;
+            return new(new Web3NFTTransactionResponse { Web3NFT = nft, TransactionResult = saved.Hash, SendNFTTransactionResult = delivered ? saved.Hash : null })
+            {
+                Message = delivered
+                    ? "OASIS NFT minted into the Aptos Move contract and delivered by one signed SDK transaction."
+                    : "OASIS NFT minted into the Aptos Move contract by a signed SDK transaction."
+            };
         }
         catch (Exception ex) { return NftError($"Error minting Aptos NFT: {ex.Message}", ex); }
     }
@@ -70,9 +99,12 @@ public partial class AptosOASIS
     {
         try
         {
+            if (CanonicalAccountAddress(request.ToWalletAddress) == null)
+                return new() { IsError = true, ErrorCode = AddressInvalidErrorCode, Message = "ToWalletAddress must be an Aptos account address." };
             var key = string.IsNullOrWhiteSpace(request.TokenId) ? request.TokenAddress : request.TokenId;
-            var loaded = await LoadOnChainNFTDataAsync(key);
-            if (loaded.Result is not Web3NFT nft) return NftError(loaded.Message);
+            var held = await LoadNftHeldByKeyAsync(key, request.OwnerPrivateKey, request.FromWalletAddress, "NFT send");
+            if (held.IsError) return new() { IsError = true, ErrorCode = held.ErrorCode, Message = held.Message, Exception = held.Exception };
+            var nft = held.Result;
             nft.SendToAddressAfterMinting = request.ToWalletAddress;
             var saved = await SaveNftAsync(nft); nft.SendNFTTransactionHash = saved.Hash;
             return new(new Web3NFTTransactionResponse { Web3NFT = nft, TransactionResult = saved.Hash, SendNFTTransactionResult = saved.Hash }) { Message = "Aptos NFT ownership updated by a signed SDK transaction." };
@@ -86,31 +118,42 @@ public partial class AptosOASIS
         try
         {
             var key = string.IsNullOrWhiteSpace(request.NFTTokenAddress) ? request.Web3NFTId.ToString("N") : request.NFTTokenAddress;
-            var loaded = await LoadOnChainNFTDataAsync(key);
-            if (loaded.Result == null) return NftError(loaded.Message);
+            var held = await LoadNftHeldByKeyAsync(key, request.OwnerPrivateKey, null, "NFT burn");
+            if (held.IsError) return new() { IsError = true, ErrorCode = held.ErrorCode, Message = held.Message, Exception = held.Exception };
             var hash = await DeleteRecordWithHashAsync(NftRecordType, key);
-            return new(new Web3NFTTransactionResponse { Web3NFT = loaded.Result, TransactionResult = hash }) { Message = "Aptos NFT burned by a signed SDK transaction." };
+            return new(new Web3NFTTransactionResponse { Web3NFT = held.Result, TransactionResult = hash }) { Message = "Aptos NFT burned by a signed SDK transaction." };
         }
         catch (Exception ex) { return NftError($"Error burning Aptos NFT: {ex.Message}", ex); }
     }
 
-    private async Task<OASISResult<IWeb3NFTTransactionResponse>> SetNftLockAsync(string key, Guid avatarId, bool locked)
-    {
-        var loaded = await LoadOnChainNFTDataAsync(key);
-        if (loaded.Result is not Web3NFT nft) return NftError(loaded.Message);
-        nft.MetaData ??= new(); nft.MetaData["aptos:locked"] = locked.ToString(); nft.MetaData["aptos:lock-avatar"] = avatarId.ToString();
-        var saved = await SaveNftAsync(nft);
-        return new(new Web3NFTTransactionResponse { Web3NFT = nft, TransactionResult = saved.Hash }) { Message = locked ? "Aptos NFT locked." : "Aptos NFT unlocked." };
-    }
-    public OASISResult<IWeb3NFTTransactionResponse> LockNFT(ILockWeb3NFTRequest request) => LockNFTAsync(request).Result;
-    public Task<OASISResult<IWeb3NFTTransactionResponse>> LockNFTAsync(ILockWeb3NFTRequest request) => SetNftLockAsync(string.IsNullOrWhiteSpace(request.NFTTokenAddress) ? request.Web3NFTId.ToString("N") : request.NFTTokenAddress, request.LockedByAvatarId, true);
-    public OASISResult<IWeb3NFTTransactionResponse> UnlockNFT(IUnlockWeb3NFTRequest request) => UnlockNFTAsync(request).Result;
-    public Task<OASISResult<IWeb3NFTTransactionResponse>> UnlockNFTAsync(IUnlockWeb3NFTRequest request) => SetNftLockAsync(string.IsNullOrWhiteSpace(request.NFTTokenAddress) ? request.Web3NFTId.ToString("N") : request.NFTTokenAddress, request.UnlockedByAvatarId, false);
+    // Lock and unlock requests carry no owner key, and Aptos has no id-bound escrow to hold an NFT under a lock id,
+    // so both are refused before any read or submission.
+    public OASISResult<IWeb3NFTTransactionResponse> LockNFT(ILockWeb3NFTRequest request) => EscrowCapabilityRequired<IWeb3NFTTransactionResponse>("lock NFTs");
+    public Task<OASISResult<IWeb3NFTTransactionResponse>> LockNFTAsync(ILockWeb3NFTRequest request) => Task.FromResult(LockNFT(request));
+    public OASISResult<IWeb3NFTTransactionResponse> UnlockNFT(IUnlockWeb3NFTRequest request) => EscrowCapabilityRequired<IWeb3NFTTransactionResponse>("unlock NFTs");
+    public Task<OASISResult<IWeb3NFTTransactionResponse>> UnlockNFTAsync(IUnlockWeb3NFTRequest request) => Task.FromResult(UnlockNFT(request));
 
+    /// <summary>Bridge leg out of Aptos: marks the NFT withdrawn, only for the holder proven by its own key.</summary>
     public async Task<OASISResult<BridgeTransactionResponse>> WithdrawNFTAsync(string nftTokenAddress, string tokenId, string senderAccountAddress, string senderPrivateKey)
-    { var r = await SetNftLockAsync(string.IsNullOrWhiteSpace(tokenId) ? nftTokenAddress : tokenId, Guid.Empty, true); return BridgeResult(r.Result?.TransactionResult, r.IsError, r.Message); }
-    public async Task<OASISResult<BridgeTransactionResponse>> DepositNFTAsync(string nftTokenAddress, string tokenId, string receiverAccountAddress, string sourceTransactionHash = null)
-    { var r = await SetNftLockAsync(string.IsNullOrWhiteSpace(tokenId) ? nftTokenAddress : tokenId, Guid.Empty, false); return BridgeResult(r.Result?.TransactionResult, r.IsError, r.Message); }
+    {
+        try
+        {
+            var held = await LoadNftHeldByKeyAsync(string.IsNullOrWhiteSpace(tokenId) ? nftTokenAddress : tokenId, senderPrivateKey, senderAccountAddress, "NFT withdrawal");
+            if (held.IsError) return BridgeResult(null, true, held.Message, held.ErrorCode);
+            var nft = held.Result;
+            nft.MetaData ??= new(); nft.MetaData["aptos:locked"] = bool.TrueString; nft.MetaData["aptos:lock-avatar"] = Guid.Empty.ToString();
+            var saved = await SaveNftAsync(nft);
+            return BridgeResult(saved.Hash, false, "Aptos NFT withdrawn by its holder.");
+        }
+        catch (Exception ex) { return BridgeResult(null, true, $"Error withdrawing Aptos NFT: {ex.Message}"); }
+    }
+
+    /// <summary>A custody payout. Aptos holds no NFT in id-bound escrow to release, so it is refused before any request.</summary>
+    public Task<OASISResult<BridgeTransactionResponse>> DepositNFTAsync(string nftTokenAddress, string tokenId, string receiverAccountAddress, string sourceTransactionHash = null)
+    {
+        var refused = EscrowCapabilityRequired<BridgeTransactionResponse>("release NFTs from custody");
+        return Task.FromResult(BridgeResult(null, true, refused.Message, refused.ErrorCode));
+    }
 
     public async Task<OASISResult<BridgeTransactionResponse>> WithdrawAsync(decimal amount, string senderAccountAddress, string senderPrivateKey)
     {
@@ -149,9 +192,12 @@ public partial class AptosOASIS
 
     public async Task<OASISResult<BridgeTransactionStatus>> GetTransactionStatusAsync(string transactionHash, CancellationToken token = default)
     {
+        var hash = transactionHash?.ToLowerInvariant();
+        if (hash == null || !AptosNativeDataReader.HashPattern.IsMatch(hash))
+            return new() { IsError = true, ErrorCode = TransactionHashInvalidErrorCode, Message = "The transaction hash must be 0x and 64 hex digits." };
         try
         {
-            using var response = await _httpClient.GetAsync($"/v1/transactions/by_hash/{transactionHash}", token);
+            using var response = await _httpClient.GetAsync($"/v1/transactions/by_hash/{Uri.EscapeDataString(hash)}", token);
             if (response.StatusCode == System.Net.HttpStatusCode.NotFound) return new(BridgeTransactionStatus.NotFound);
             response.EnsureSuccessStatusCode();
             using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync(token));
@@ -161,8 +207,10 @@ public partial class AptosOASIS
         catch (Exception ex) { return new() { IsError = true, Message = ex.Message, Exception = ex }; }
     }
 
-    public OASISResult<string> SendSmartContractFunction(string contractAddress, string functionName, params object[] parameters) => SendSmartContractFunctionAsync(contractAddress, functionName, parameters).Result;
-    public async Task<OASISResult<string>> SendSmartContractFunctionAsync(string contractAddress, string functionName, params object[] parameters)
+    // Runs any entry function signed by the configured account, so it is internal: only the provider's own
+    // integration tests reach it (InternalsVisibleTo), never a caller acting for an avatar.
+    internal OASISResult<string> SendSmartContractFunction(string contractAddress, string functionName, params object[] parameters) => SendSmartContractFunctionAsync(contractAddress, functionName, parameters).Result;
+    internal async Task<OASISResult<string>> SendSmartContractFunctionAsync(string contractAddress, string functionName, params object[] parameters)
     {
         try
         {
@@ -174,6 +222,6 @@ public partial class AptosOASIS
         catch (Exception ex) { return new() { IsError = true, Message = ex.Message, Exception = ex }; }
     }
 
-    private static OASISResult<BridgeTransactionResponse> BridgeResult(string hash, bool error, string message) => new(new BridgeTransactionResponse
-    { TransactionId = hash ?? string.Empty, IsSuccessful = !error, ErrorMessage = error ? message : null, Status = error ? BridgeTransactionStatus.NotFound : BridgeTransactionStatus.Completed }) { IsError = error, Message = message };
+    private static OASISResult<BridgeTransactionResponse> BridgeResult(string hash, bool error, string message, string errorCode = null) => new(new BridgeTransactionResponse
+    { TransactionId = hash ?? string.Empty, IsSuccessful = !error, ErrorMessage = error ? message : null, Status = error ? BridgeTransactionStatus.NotFound : BridgeTransactionStatus.Completed }) { IsError = error, ErrorCode = errorCode, Message = message };
 }

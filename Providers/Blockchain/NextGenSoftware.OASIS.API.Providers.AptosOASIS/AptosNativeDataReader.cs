@@ -22,7 +22,8 @@ public sealed class AptosNativeDataReader : INativeDataQueryProvider
 {
     private const string Source = "account-transactions";
     private const int MaximumHashes = 16;
-    private static readonly Regex HashPattern = new(@"\A0x[0-9a-f]{64}\z", RegexOptions.CultureInvariant);
+    /// <summary>A committed Aptos transaction hash in canonical lowercase form.</summary>
+    internal static readonly Regex HashPattern = new(@"\A0x[0-9a-f]{64}\z", RegexOptions.CultureInvariant);
 
     public ProviderType NativeDataProviderType => ProviderType.AptosOASIS;
 
