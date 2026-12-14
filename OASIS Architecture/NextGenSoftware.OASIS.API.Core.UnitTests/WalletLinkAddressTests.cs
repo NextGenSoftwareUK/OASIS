@@ -386,6 +386,106 @@ public sealed class WalletLinkAddressTests
         // SendBoundNFTAsync and SendBoundTokenAsync both resolve their signer through this single method.
     }
 
+    // The address OASIS derives from PrivateKeyWif (the form a private-key link stores as the wallet address). A provider
+    // with no fixed address format is used, so the derived form can first be linked by address.
+    private static (string PublicKey, string Address) DerivedIdentity()
+    {
+        Assert.True(KeyManager.TryDeriveSecp256k1Identity(PrivateKeyWif, out string publicKey, out string address, out _));
+        return (publicKey, address);
+    }
+
+    // The owner links an address watch-only first and proves control later by linking the key for it: the watch-only
+    // wallet is upgraded to a proven one (the key stored encrypted), not refused as a duplicate.
+    [Fact]
+    public void LinkingTheKeyForAnAddressTheAvatarLinkedWatchOnlyUpgradesThatWalletToProven()
+    {
+        var rig = NewRig();
+        var avatar = NewAvatar(rig);
+        var (publicKey, address) = DerivedIdentity();
+        var watchOnly = rig.Keys.LinkProviderWalletAddressToAvatar(Guid.Empty, avatar, ProviderType.EthereumOASIS, address);
+        Assert.False(watchOnly.IsError, watchOnly.Message);
+
+        var proven = rig.Keys.LinkProviderPrivateKeyToAvatarById(Guid.Empty, avatar.Id, ProviderType.EthereumOASIS, PrivateKeyWif);
+
+        Assert.False(proven.IsError, proven.Message);
+        var wallet = Assert.Single(avatar.ProviderWallets[ProviderType.EthereumOASIS]);
+        Assert.Equal(watchOnly.Result.Id, wallet.Id);
+        Assert.Equal(address, wallet.WalletAddress);
+        Assert.Equal(publicKey, wallet.PublicKey);
+        Assert.Contains(wallet.Id, rig.KeyedWalletsAtLastSave);
+        Assert.NotEqual(PrivateKeyWif, wallet.PrivateKey);
+        Assert.True(wallet.IsDefaultWallet);
+        Assert.Equal(wallet.Id, proven.Result.Id);
+        Assert.Null(proven.Result.PrivateKey);
+    }
+
+    [Fact]
+    public void AWizardProvingAWatchOnlyAddressForAnotherAvatarUpgradesItButNeverMakesItTheDefault()
+    {
+        var rig = NewRig();
+        var avatar = NewAvatar(rig);
+        var (_, address) = DerivedIdentity();
+        Assert.False(rig.Keys.LinkProviderWalletAddressToAvatar(Guid.Empty, avatar, ProviderType.EthereumOASIS, address).IsError);
+
+        var proven = rig.Keys.LinkProviderPrivateKeyToAvatarById(Guid.Empty, avatar.Id, ProviderType.EthereumOASIS, PrivateKeyWif, linkedOnBehalfOfAnotherAvatar: true);
+
+        Assert.False(proven.IsError, proven.Message);
+        var wallet = Assert.Single(avatar.ProviderWallets[ProviderType.EthereumOASIS]);
+        Assert.Contains(wallet.Id, rig.KeyedWalletsAtLastSave);
+        Assert.False(wallet.IsDefaultWallet);
+    }
+
+    // Proof is per avatar: another avatar that linked the same address watch-only keeps its own, unproven link.
+    [Fact]
+    public void ProvingAnAddressLeavesAnotherAvatarsWatchOnlyLinkOfItSeparateAndUnproven()
+    {
+        var rig = NewRig();
+        var owner = NewAvatar(rig);
+        var other = NewAvatar(rig);
+        var (_, address) = DerivedIdentity();
+        Assert.False(rig.Keys.LinkProviderWalletAddressToAvatar(Guid.Empty, owner, ProviderType.EthereumOASIS, address).IsError);
+        Assert.False(rig.Keys.LinkProviderWalletAddressToAvatar(Guid.Empty, other, ProviderType.EthereumOASIS, address).IsError);
+
+        Assert.False(rig.Keys.LinkProviderPrivateKeyToAvatarById(Guid.Empty, owner.Id, ProviderType.EthereumOASIS, PrivateKeyWif).IsError);
+
+        var othersWallet = Assert.Single(other.ProviderWallets[ProviderType.EthereumOASIS]);
+        Assert.True(WalletManager.IsAddressOnlyWallet(othersWallet));
+        Assert.False(othersWallet.IsDefaultWallet);
+    }
+
+    [Fact]
+    public void AKeyAlreadyProvenOnTheAvatarIsStillRefused()
+    {
+        var rig = NewRig();
+        var avatar = NewAvatar(rig);
+        Assert.False(rig.Keys.LinkProviderPrivateKeyToAvatarById(Guid.Empty, avatar.Id, ProviderType.EthereumOASIS, PrivateKeyWif).IsError);
+
+        var again = rig.Keys.LinkProviderPrivateKeyToAvatarById(Guid.Empty, avatar.Id, ProviderType.EthereumOASIS, PrivateKeyWif);
+
+        Assert.True(again.IsError);
+        Assert.Single(avatar.ProviderWallets[ProviderType.EthereumOASIS]);
+    }
+
+    // A watch-only wallet linked by the same public key but another address is not upgraded: OASIS would have to
+    // replace the address the avatar chose, so the link is refused and nothing is saved.
+    [Fact]
+    public void AWatchOnlyWalletWithTheSamePublicKeyButAnotherAddressIsNotRewritten()
+    {
+        var rig = NewRig();
+        var avatar = NewAvatar(rig);
+        var (publicKey, _) = DerivedIdentity();
+        Assert.False(rig.Keys.LinkProviderPublicKeyToAvatar(Guid.Empty, avatar, ProviderType.EthereumOASIS, publicKey, "chosen-address").IsError);
+        int saves = rig.WalletSaves;
+
+        var result = rig.Keys.LinkProviderPrivateKeyToAvatarById(Guid.Empty, avatar.Id, ProviderType.EthereumOASIS, PrivateKeyWif);
+
+        Assert.True(result.IsError);
+        var wallet = Assert.Single(avatar.ProviderWallets[ProviderType.EthereumOASIS]);
+        Assert.Equal("chosen-address", wallet.WalletAddress);
+        Assert.True(WalletManager.IsAddressOnlyWallet(wallet));
+        Assert.Equal(saves, rig.WalletSaves);
+    }
+
     // Generating a key pair for another avatar (a Wizard acting on its behalf) links it the same way as linking a key
     // on its behalf: the wallet is never made that avatar's default.
     [Fact]

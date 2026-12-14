@@ -119,9 +119,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         }
 
         /// <summary>
-        /// Links a private key: OASIS derives the public key and address from the key (secp256k1, hex or WIF) and stores a new
-        /// proven wallet, which public-key lookups resolve to. A walletId is refused with ErrorCode WALLET_REWRITE_REFUSED: a key
-        /// is never attached to an existing wallet.
+        /// Links a private key: OASIS derives the public key and address from the key (secp256k1, hex or WIF) and stores a
+        /// proven wallet, which public-key lookups resolve to. The avatar's own watch-only wallet for exactly the derived address
+        /// is upgraded in place; otherwise a new wallet is added. A walletId is refused with ErrorCode WALLET_REWRITE_REFUSED: a
+        /// key is never attached to a wallet the caller names.
         /// </summary>
         [Authorize]
         [HttpPost("link-provider-private-key-to-avatar-by-id")]
@@ -137,9 +138,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         }
 
         /// <summary>
-        /// Links a private key: OASIS derives the public key and address from the key (secp256k1, hex or WIF) and stores a new
-        /// proven wallet, which public-key lookups resolve to. A walletId is refused with ErrorCode WALLET_REWRITE_REFUSED: a key
-        /// is never attached to an existing wallet.
+        /// Links a private key: OASIS derives the public key and address from the key (secp256k1, hex or WIF) and stores a
+        /// proven wallet, which public-key lookups resolve to. The avatar's own watch-only wallet for exactly the derived address
+        /// is upgraded in place; otherwise a new wallet is added. A walletId is refused with ErrorCode WALLET_REWRITE_REFUSED: a
+        /// key is never attached to a wallet the caller names.
         /// </summary>
         [Authorize]
         [HttpPost("link-provider-private-key-to-avatar-by-username")]
