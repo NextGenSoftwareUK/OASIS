@@ -186,3 +186,14 @@ covers only `.github/workflows/mongo-atlas-smoke.yml` and `MongoAtlasSmokeTests`
 dedicated database `oasis_ci_smoke`, one run at a time, with the repository secret `ATLAS_SMOKE_MONGODB_URI`. Do not
 widen it (more reads, writes, other databases, loops or local runs against Atlas) without his approval. A run that
 reports "NOT RUN" is not a pass. After deploying a change to the Mongo path, check the deployed logs for Mongo errors.
+
+## Every UI shows what it is doing while it waits (required)
+
+Applies to every website, sandbox, portal, app and CLI.
+
+- Any action that can take more than about a second shows a busy indicator (spinner or progress bar) straight away, and disables the button so it isn't pressed twice.
+- Show a status message for each real stage, not one generic "Loading...". For example: "Waking the service...", "Starting the Holochain conductor...", "Saving...", "Loading...", "Done".
+- Drive the stages from the real state where possible (a status endpoint or progress events), not timers that guess.
+- Where a first call can be slow (a sleeping service, a cold conductor or engine), say so up front with the expected wait and why.
+- A long wait never fails silently: show elapsed time, keep the client timeout longer than the real worst case, and on failure show a clear error with a retry.
+- New UI ships with this in the same piece of work. Existing UI without it is a defect: fix it.

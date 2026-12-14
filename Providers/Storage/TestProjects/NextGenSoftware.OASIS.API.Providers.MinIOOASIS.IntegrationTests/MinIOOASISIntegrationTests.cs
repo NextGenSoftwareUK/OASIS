@@ -14,7 +14,7 @@ public class MinIOOASISIntegrationTests
     public async Task SharedMinioStorageInterface(bool synchronous)
     {
         if (Environment.GetEnvironmentVariable("OASIS_MINIO_STORAGE_CONFORMANCE") != "1")
-            Assert.Inconclusive("Explicit retained MinIO conformance opt-in required.");
+            Assert.Fail("Explicit retained MinIO conformance opt-in required. Set the opt-in and run the NativeEngineFixture category.");
         static string Required(string name) => Environment.GetEnvironmentVariable(name) is { Length: > 0 } value
             ? value : throw new InvalidOperationException($"Missing {name}.");
         var endpoint = Required("OASIS_MINIO_CONFORMANCE_ENDPOINT");
