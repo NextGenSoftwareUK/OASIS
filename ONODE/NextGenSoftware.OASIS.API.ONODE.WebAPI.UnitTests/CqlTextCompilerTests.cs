@@ -11,6 +11,31 @@ public class CqlTextCompilerTests
 {
     private readonly CqlTextCompiler compiler = new();
 
+    [Fact]
+    public void NamedAskRowSearchRequiresTheSelectedSourcesAndSharedPredicate()
+    {
+        var providers = new[] { "MongoDBOASIS", "Neo4jOASIS" };
+        var catalogue = System.Text.Json.JsonSerializer.Serialize(providers.Select(provider => new
+        {
+            provider, available = true
+        }));
+        var scope = compiler.RowSearchPrompt(catalogue, providers);
+        scope.Should().NotBeNull();
+        scope.Value.Fields.Should().Equal("Id", "Name");
+        scope.Value.Prompt.Should().Contain("MongoDBOASIS, Neo4jOASIS");
+
+        CqlTextCompiler.MatchesRowSearch(
+            compiler.Compile("SELECT * FROM MongoDBOASIS, Neo4jOASIS WHERE Name LIKE '%orchard%' LIMIT 2"),
+            providers, scope.Value.Fields).Should().BeTrue();
+        CqlTextCompiler.MatchesRowSearch(
+            compiler.Compile("SELECT * FROM MongoDBOASIS WHERE Name = 'Orchard' LIMIT 1"),
+            providers, scope.Value.Fields).Should().BeFalse();
+        CqlTextCompiler.MatchesRowSearch(
+            compiler.Compile("SELECT * FROM MongoDBOASIS, Neo4jOASIS WHERE Version = 1 LIMIT 2"),
+            providers, scope.Value.Fields).Should().BeFalse();
+        compiler.RowSearchPrompt(catalogue, ["MongoDBOASIS", "SQLServerDBOASIS"]).Should().BeNull();
+    }
+
     [Theory]
     [InlineData("PolygonOASIS", "PolygonAccountAddress", "218da804-89fd-863e-9df4-cb8ff525994d")]
     [InlineData("ArbitrumOASIS", "ArbitrumAccountAddress", "5b2c001e-bf19-8ef7-8988-2b12937ac5a5")]
@@ -200,7 +225,8 @@ public class CqlTextCompilerTests
         filter.GetProperty("value").GetArrayLength().Should().Be(2);
         compiler.MatchesPublicExample(compiled, sources, "XataOASIS").Should().BeTrue();
         compiler.SystemPrompt(sources, "XataOASIS", publicExample: true).Should()
-            .Contain("XataOASIS:Id(40)").And.NotContain("XataOASIS:metadata.Id");
+            .Contain("XataOASIS:Id(40)").And.NotContain("XataOASIS:metadata.Id")
+            .And.Contain("SELECT * FROM XataOASIS WHERE Id IN (");
 
         Action unbounded = () => compiler.Compile("SELECT * FROM XataOASIS LIMIT 2", sourcesJson: sources);
         unbounded.Should().Throw<CqlTextException>().WithMessage("*bounded Id*");
