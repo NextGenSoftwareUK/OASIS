@@ -8126,6 +8126,7 @@ const limits = () => ({
                     expected_core['postgreSqlPrivateQueries'] = {
                         'recordId': routing_proof['recordId'], 'providers': providers + ['PostgreSQLOASIS'],
                         'typedCqlCopies': 4, 'sqlCopies': 4, 'askCopies': 4, 'foreignPrivateRows': 0,
+                        'handoffSqlCopies': 4, 'handoffAskMode': 'guid',
                         'warmPromptTokens': warm_tokens, 'web6Digest': os.environ['OASIS_SANDBOX_ASK_WEB6_DIGEST'],
                     }
                 assert core_storage == expected_core
