@@ -556,7 +556,7 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
 
             // SQL-like and free-text CQL (api/data/query-cql/sql and /ask).
             services.AddSingleton<Services.Cql.CqlTextCompiler>();
-            services.AddHttpClient(Services.Cql.CqlTextMiddleware.Web6Client, client => client.Timeout = TimeSpan.FromSeconds(30))
+            services.AddHttpClient(Services.Cql.CqlTextMiddleware.Web6Client, client => client.Timeout = TimeSpan.FromSeconds(90))
                 .ConfigurePrimaryHttpMessageHandler(() => new System.Net.Http.HttpClientHandler { AllowAutoRedirect = false });
             // What owners shared with a caller (and their groups) is part of every CQL query, per OASIS.Cql in the DNA.
             Services.Cql.CqlV1Compiler.SharedReads = new Services.Cql.DnaCqlSharedReads();
