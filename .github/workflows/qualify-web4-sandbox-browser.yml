@@ -30,7 +30,7 @@ on:
         description: Run the existing owned cases in this bounded batch
         default: none
         type: choice
-        options: [none, databases, search, public-networks, time-series, vector, object-storage, document-stores, key-value, evm-layers, public-chains, local-databases, public-catalogues, network-ecosystems, integration-sources, public-attestations, cloud-objects, chain-oracle-media]
+        options: [none, databases, search, public-networks, time-series, vector, object-storage, document-stores, key-value, evm-layers, public-chains, local-databases, public-catalogues, network-ecosystems, integration-sources, public-attestations, cloud-objects, chain-oracle-media, teaching-runtimes]
       waku_seed_run:
         description: Successful owned Waku Store native archive run ID
         required: false
@@ -83,6 +83,7 @@ jobs:
             inputs.routing_batch == 'public-attestations' && '["world-id","reclaim","human-passport","holonym"]' ||
             inputs.routing_batch == 'cloud-objects' && '["azure-blob-public","oracle-objects","aws-s3","cloudinary"]' ||
             inputs.routing_batch == 'chain-oracle-media' && '["immutable-zkevm","integration-fhenix","livepeer","chainlink-functions"]' ||
+            inputs.routing_batch == 'teaching-runtimes' && '["lancedb","openvino","gun","orbitdb"]' ||
             format('["{0}"]', inputs.direct_candidate)
           ) }}
     concurrency:
@@ -106,7 +107,7 @@ jobs:
         run: |
           [[ "$API_SOURCE" =~ ^[0-9a-f]{40}$ ]]
           if [[ "$ROUTING_BATCH" != none && "$ROUTING_COPY" != true ]]; then
-            [[ "$NATIVE_SQL" == true && ( "$ROUTING_BATCH" == time-series || "$ROUTING_BATCH" == vector ) ]] || exit 1
+            [[ "$NATIVE_SQL" == true && ( "$ROUTING_BATCH" == time-series || "$ROUTING_BATCH" == vector || "$ROUTING_BATCH" == teaching-runtimes ) ]] || exit 1
           fi
           count=0
           if [[ "$STORY" == true ]]; then count=$((count + 1)); fi
