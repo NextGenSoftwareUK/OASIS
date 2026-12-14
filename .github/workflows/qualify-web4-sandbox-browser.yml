@@ -116,7 +116,9 @@ jobs:
             [[ "$NATIVE_SQL" == true && "$ROUTING_ASK" == true && "$ROUTING_COPY" == false ]] || exit 1
           fi
           if [[ "$DIRECT" == tableland ]]; then
-            [[ "$ROUTING_ASK" == true && "$NATIVE_SQL" == true && "$ROUTING_COPY" == false ]] || exit 1
+            readonly reviewed_revision='745bc3293b66c68b8aca1eb27cb4bf9c4c60b484'
+            [[ "$ROUTING_ASK" == true && "$NATIVE_SQL" == true && "$ROUTING_COPY" == false &&
+               "$API_SOURCE" == "$reviewed_revision" ]] || exit 1
           fi
           if [[ "$ROUTING_BATCH" == native-identity-ask || "$ROUTING_BATCH" == native-edge-store-ask ]]; then
             [[ "$ROUTING_ASK" == true && "$NATIVE_SQL" == false && "$ROUTING_COPY" == false ]] || exit 1
