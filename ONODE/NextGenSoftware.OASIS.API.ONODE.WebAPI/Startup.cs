@@ -988,6 +988,16 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
                 LoggingManager.Log($"Could not validate email configuration at startup: {emailCfgEx.Message}", LogType.Error);
             }
 
+            // OAuth sign-in serves only registered clients and usable redirect URIs; say at startup what it will refuse.
+            var oidcSettings = NextGenSoftware.OASIS.API.DNA.OASISDNAManager.OASISDNA?.OASIS?.Security?.Oidc;
+            if (oidcSettings?.Enabled == true)
+            {
+                if (oidcSettings.Clients == null || oidcSettings.Clients.Count == 0)
+                    LoggingManager.Log("OIDC: no client is registered in OASIS.Security.Oidc.Clients, so /oauth/authorize and /oauth/token refuse every request.", LogType.Warning);
+                foreach (var problem in NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Oidc.OidcClientRegistry.Validate(oidcSettings))
+                    LoggingManager.Log("OIDC CLIENT SETTINGS: " + problem, LogType.Error);
+            }
+
             // Wire up the DID challenge nonce store based on OASISDNA config
             var didStoreCfg = NextGenSoftware.OASIS.API.DNA.OASISDNAManager.OASISDNA?.OASIS?.Security?.DIDChallengeStore;
             if (didStoreCfg?.Provider?.Equals("Redis", StringComparison.OrdinalIgnoreCase) == true

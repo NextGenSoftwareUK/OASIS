@@ -26,12 +26,29 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Oidc
         public static bool IsConfidential(OidcClientSettings client) => !string.IsNullOrWhiteSpace(client?.ClientSecretSha256);
 
         /// <summary>Exact, ordinal match against the client's registered redirect URIs. No prefix, substring, case-folding or
-        /// URI normalisation: the string the client sends must be one of the strings registered.</summary>
+        /// URI normalisation: the string the client sends must be one of the strings registered, and a registered URI that
+        /// breaks the redirect URI rules (<see cref="IsUsableRedirectUri"/>) is never used.</summary>
         public static bool IsRegisteredRedirectUri(OidcClientSettings client, string redirectUri)
         {
-            if (client?.RedirectUris == null || string.IsNullOrEmpty(redirectUri))
+            if (client?.RedirectUris == null || !IsUsableRedirectUri(redirectUri))
                 return false;
             return client.RedirectUris.Any(registered => string.Equals(registered, redirectUri, StringComparison.Ordinal));
+        }
+
+        /// <summary>True when a URI may be a redirect URI at all: absolute, without a fragment, and https, http on a loopback
+        /// host, or a native app's private-use scheme in reverse-domain form (RFC 8252 7.1, for example
+        /// com.example.app:/callback). No other scheme (javascript, data, file and the like) is ever redirected to.</summary>
+        public static bool IsUsableRedirectUri(string uri)
+        {
+            // A rooted path parses as an absolute file URI on Linux, so the text itself must start with its scheme.
+            if (string.IsNullOrEmpty(uri) || uri.Contains('#') || !Uri.TryCreate(uri, UriKind.Absolute, out var parsed) ||
+                parsed.IsFile || parsed.IsUnc || !uri.StartsWith(parsed.Scheme + ":", StringComparison.OrdinalIgnoreCase))
+                return false;
+            if (parsed.Scheme == Uri.UriSchemeHttps)
+                return parsed.Host.Length > 0;
+            if (parsed.Scheme == Uri.UriSchemeHttp)
+                return parsed.IsLoopback;
+            return parsed.Scheme.Contains('.');
         }
 
         /// <summary>True when the secret presented by a confidential client is the registered one.</summary>
@@ -44,8 +61,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Oidc
             return CryptographicOperations.FixedTimeEquals(presented, registered);
         }
 
-        /// <summary>The problems with the registered clients (empty when they are usable): a duplicate id, no redirect URI, a
-        /// redirect URI that is not absolute, has a fragment, or uses http anywhere but localhost.</summary>
+        /// <summary>The problems with the registered clients (empty when they are usable): a duplicate id, no redirect URI, or a
+        /// redirect URI that breaks the rules of <see cref="IsUsableRedirectUri"/>. WEB4 logs them at startup.</summary>
         public static IReadOnlyList<string> Validate(OidcSettings settings)
         {
             var problems = new List<string>();
@@ -57,10 +74,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Oidc
                 if (client.RedirectUris == null || client.RedirectUris.Count == 0) problems.Add($"Client '{client.ClientId}' has no RedirectUris.");
                 foreach (var uri in client.RedirectUris ?? new List<string>())
                 {
-                    if (!Uri.TryCreate(uri, UriKind.Absolute, out var parsed) || parsed.Fragment.Length > 0 || uri.Contains('#'))
-                        problems.Add($"Client '{client.ClientId}': redirect URI '{uri}' must be absolute and have no fragment.");
-                    else if (parsed.Scheme == Uri.UriSchemeHttp && !parsed.IsLoopback)
-                        problems.Add($"Client '{client.ClientId}': redirect URI '{uri}' uses http; only localhost may.");
+                    if (!IsUsableRedirectUri(uri))
+                        problems.Add($"Client '{client.ClientId}': redirect URI '{uri}' is never used. It must be absolute with no fragment, " +
+                            "and https, http on localhost, or a reverse-domain app scheme such as com.example.app:/callback.");
                 }
             }
             return problems;

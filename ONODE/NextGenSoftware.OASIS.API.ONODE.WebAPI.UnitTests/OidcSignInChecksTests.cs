@@ -111,14 +111,18 @@ public sealed class OidcSignInChecksTests
     }
 
     [Fact]
-    public void A_signed_out_caller_with_a_valid_request_goes_to_the_sign_in_page()
+    public void A_signed_out_caller_with_a_valid_request_goes_back_to_the_client_with_login_required()
     {
+        // WEB4 has no sign-in page: the client signs the avatar in first and calls authorize with its bearer token.
         using var host = new OidcTestHost();
 
-        var redirect = Assert.IsType<RedirectResult>(Authorize(host, OidcTestHost.ConfidentialId, OidcTestHost.Registered, signedIn: false));
+        var redirect = Assert.IsType<RedirectResult>(Authorize(host, OidcTestHost.ConfidentialId, OidcTestHost.Registered, state: "st-4", signedIn: false));
 
-        Assert.StartsWith("/login?", redirect.Url);
-        Assert.DoesNotContain("code=", redirect.Url.Replace("response_type=code", ""));
+        Assert.StartsWith(OidcTestHost.Registered + "?", redirect.Url);
+        var query = QueryHelpers.ParseQuery(new Uri(redirect.Url).Query);
+        Assert.Equal("login_required", query["error"].ToString());
+        Assert.Equal("st-4", query["state"].ToString());
+        Assert.False(query.ContainsKey("code"));
     }
 
     // ── token: the code grant ─────────────────────────────────────────────────

@@ -78,4 +78,104 @@ public sealed class OidcProtocolTests
         Assert.Equal("invalid_grant", OidcTestHost.Error(result));
         Assert.Equal("no-store", controller.Response.Headers.CacheControl.ToString());
     }
+
+    // ── authorize: errors go back to the registered redirect URI ──────────────
+
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData(null, "S256")]
+    [InlineData(Verifier, "plain")]
+    [InlineData("short", "S256")]
+    public void A_public_client_without_S256_gets_the_error_at_its_registered_redirect_uri_with_the_state(string? challenge, string? method)
+    {
+        using var host = new OidcTestHost();
+
+        var result = host.Controller(host.Signer).Authorize("code", OidcTestHost.PublicId, OidcTestHost.PublicRegistered, "openid", "st-9", challenge, method);
+
+        var redirect = Assert.IsType<RedirectResult>(result);
+        Assert.StartsWith(OidcTestHost.PublicRegistered + "?", redirect.Url);
+        var query = QueryHelpers.ParseQuery(new Uri(redirect.Url).Query);
+        Assert.Equal("invalid_request", query["error"].ToString());
+        Assert.Equal("st-9", query["state"].ToString());
+        Assert.False(query.ContainsKey("code"));
+    }
+
+    [Fact]
+    public void An_unsupported_response_type_goes_back_to_the_registered_redirect_uri()
+    {
+        using var host = new OidcTestHost();
+
+        var result = host.Controller(host.Signer).Authorize("token", OidcTestHost.ConfidentialId, OidcTestHost.Registered, "openid", "st-2");
+
+        var query = QueryHelpers.ParseQuery(new Uri(Assert.IsType<RedirectResult>(result).Url).Query);
+        Assert.Equal("unsupported_response_type", query["error"].ToString());
+        Assert.Equal("st-2", query["state"].ToString());
+        Assert.False(query.ContainsKey("code"));
+    }
+
+    [Fact]
+    public void An_error_for_a_signed_out_caller_also_goes_back_to_the_client_and_never_to_the_sign_in_page()
+    {
+        using var host = new OidcTestHost();
+
+        var result = host.Controller().Authorize("token", OidcTestHost.ConfidentialId, OidcTestHost.Registered, "openid", "st-3");
+
+        Assert.StartsWith(OidcTestHost.Registered + "?", Assert.IsType<RedirectResult>(result).Url);
+    }
+
+    // ── authorize: what a registered redirect URI may be ──────────────────────
+
+    [Theory]
+    [InlineData("http://app.example/callback")]   // http on a public host
+    [InlineData("https://app.example/callback#x")] // fragment
+    [InlineData("app.example/callback")]           // not absolute
+    [InlineData("/callback")]                      // a rooted path (an absolute file URI on Linux)
+    [InlineData("javascript:alert(1)")]            // not a callback scheme
+    [InlineData("data:text/html,x")]
+    [InlineData("file:///etc/passwd")]
+    [InlineData("myapp:/callback")]                // a private-use scheme must be in reverse-domain form (RFC 8252 7.1)
+    public void A_registered_redirect_uri_that_breaks_the_rules_is_never_followed(string registered)
+    {
+        using var host = new OidcTestHost(oidc => oidc.Clients[0].RedirectUris = new() { registered });
+
+        var result = host.Controller(host.Signer).Authorize("code", OidcTestHost.ConfidentialId, registered, "openid", "s");
+
+        Assert.IsNotType<RedirectResult>(result);
+        Assert.Equal("invalid_request", OidcTestHost.Error(result));
+    }
+
+    [Theory]
+    [InlineData("http://localhost:5173/callback")]
+    [InlineData("http://127.0.0.1:8080/cb")]
+    [InlineData("com.example.app:/oauth/callback")] // a native app's private-use scheme (RFC 8252 7.1)
+    public void A_loopback_http_or_native_app_redirect_uri_may_be_registered(string registered)
+    {
+        using var host = new OidcTestHost(oidc => oidc.Clients[0].RedirectUris = new() { registered });
+
+        var result = host.Controller(host.Signer).Authorize("code", OidcTestHost.ConfidentialId, registered, "openid", "s");
+
+        Assert.StartsWith(registered + "?code=", Assert.IsType<RedirectResult>(result).Url);
+    }
+
+    [Fact]
+    public void The_client_settings_check_names_every_redirect_uri_that_is_never_used()
+    {
+        var settings = new OidcSettings
+        {
+            Clients = new()
+            {
+                new() { ClientId = "a", RedirectUris = new() { "https://ok.example/cb", "javascript:alert(1)", "http://public.example/cb" } },
+                new() { ClientId = "a", RedirectUris = new() { "com.example.app:/cb" } },
+                new() { ClientId = "b" },
+            }
+        };
+
+        var problems = OidcClientRegistry.Validate(settings);
+
+        Assert.Equal(4, problems.Count);
+        Assert.Contains(problems, p => p.Contains("'javascript:alert(1)'"));
+        Assert.Contains(problems, p => p.Contains("'http://public.example/cb'"));
+        Assert.Contains(problems, p => p.Contains("registered twice"));
+        Assert.Contains(problems, p => p.Contains("'b' has no RedirectUris"));
+    }
 }

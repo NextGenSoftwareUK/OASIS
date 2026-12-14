@@ -125,8 +125,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
 
         /// <summary>
         /// OAuth 2.0 authorization endpoint. Serves only registered clients (OASIS.Security.Oidc.Clients) and redirects only to a
-        /// redirect URI registered for the client, matched exactly; any other request gets an error and is never redirected.
-        /// Unauthenticated users go to the OASIS login page and return here. A signed-in caller gets a single-use, short-lived
+        /// redirect URI registered for the client, matched exactly; a request for another client or redirect URI gets a 400
+        /// error and is never redirected. Once both are known, every other error goes back to that redirect URI with the
+        /// state (RFC 6749 4.1.2.1). The caller is an avatar signed in to OASIS (its bearer token); without one the answer is
+        /// login_required, because OASIS has no sign-in page of its own. A signed-in caller gets a single-use, short-lived
         /// code bound to the client and redirect URI. Public clients must use PKCE (S256).
         /// </summary>
         [HttpGet("oauth/authorize")]
@@ -153,25 +155,22 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             if (!OidcClientRegistry.IsRegisteredRedirectUri(client, redirect_uri))
                 return BadRequest(new { error = "invalid_request", error_description = "redirect_uri is not registered for this client." });
 
+            // From here the client and its redirect URI are known, so every error goes back to that URI with the state.
             if (response_type != "code")
-                return BadRequest(new { error = "unsupported_response_type" });
+                return ErrorRedirect(redirect_uri, state, "unsupported_response_type", "Only response_type=code is supported.");
 
             // PKCE: S256 only. A public client has no secret to prove who it is, so it must use it.
             if (!string.IsNullOrEmpty(code_challenge) || !string.IsNullOrEmpty(code_challenge_method))
             {
                 if (code_challenge_method != "S256" || string.IsNullOrEmpty(code_challenge) || code_challenge.Length < 43 || code_challenge.Length > 128)
-                    return BadRequest(new { error = "invalid_request", error_description = "code_challenge must be given with code_challenge_method=S256." });
+                    return ErrorRedirect(redirect_uri, state, "invalid_request", "code_challenge must be given with code_challenge_method=S256.");
             }
             else if (!OidcClientRegistry.IsConfidential(client))
-                return BadRequest(new { error = "invalid_request", error_description = "A public client must use PKCE (code_challenge with code_challenge_method=S256)." });
+                return ErrorRedirect(redirect_uri, state, "invalid_request", "A public client must use PKCE (code_challenge with code_challenge_method=S256).");
 
             var avatar = Avatar;
             if (avatar == null)
-            {
-                // Not authenticated: the request is valid, so go to the login page and come back here afterwards.
-                var returnUrl = Uri.EscapeDataString(Request.QueryString.Value ?? "");
-                return Redirect($"/login?returnUrl=/oauth/authorize{returnUrl}");
-            }
+                return ErrorRedirect(redirect_uri, state, "login_required", "Sign the avatar in to OASIS and send its access token with this request.");
 
             var lifetime = oidc?.AuthorizationCodeLifetimeSeconds > 0 ? oidc.AuthorizationCodeLifetimeSeconds : 60;
             var code = CodeStore.Issue(avatar.Id, client.ClientId, redirect_uri, code_challenge, lifetime);
@@ -302,6 +301,16 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         }
 
         // ── Helpers ───────────────────────────────────────────────────────────
+
+        /// <summary>An error for a known client, sent to its registered redirect URI with the state (RFC 6749 4.1.2.1).</summary>
+        private RedirectResult ErrorRedirect(string redirectUri, string state, string error, string description)
+        {
+            var location = QueryHelpers.AddQueryString(redirectUri, "error", error);
+            location = QueryHelpers.AddQueryString(location, "error_description", description);
+            if (!string.IsNullOrEmpty(state))
+                location = QueryHelpers.AddQueryString(location, "state", state);
+            return Redirect(location);
+        }
 
         private static string BuildAccessToken(string avatarId, string email, string name,
             string did, string herzId, int herzClearance,

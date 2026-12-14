@@ -41,9 +41,12 @@ public sealed class OidcPkceTests
 
         var result = Authorize(host, challenge, method);
 
-        Assert.IsNotType<RedirectResult>(result);
-        Assert.Equal(400, Assert.IsAssignableFrom<ObjectResult>(result).StatusCode);
-        Assert.Equal("invalid_request", OidcTestHost.Error(result));
+        // The client and its redirect URI are registered, so the error goes back to that URI (RFC 6749 4.1.2.1), with no code.
+        var redirect = Assert.IsType<RedirectResult>(result);
+        Assert.StartsWith(OidcTestHost.PublicRegistered + "?", redirect.Url);
+        var query = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(new Uri(redirect.Url).Query);
+        Assert.Equal("invalid_request", query["error"].ToString());
+        Assert.False(query.ContainsKey("code"));
     }
 
     [Theory]
