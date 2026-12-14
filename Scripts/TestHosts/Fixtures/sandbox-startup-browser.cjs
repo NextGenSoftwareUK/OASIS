@@ -617,6 +617,7 @@ async function run(tls) {
       const additionalStore = process.env.OASIS_SANDBOX_BROWSER_ROUTING_STORE;
       const routingProviders = additionalStore && additionalStore !== 'none' ? [...allProviders, additionalStore] : allProviders;
       let demoName = title + ' routing';
+      let routedMonadId;
       if (prepared) {
         await page.locator('[data-tab="cql"]').click();
         const direct = page.waitForResponse(reply => new URL(reply.url()).pathname === '/api/data/load-holon'
@@ -633,6 +634,7 @@ async function run(tls) {
         assert.equal(receipt.result.result.createdByAvatarId, owner.avatarId);
         assert.equal(receipt.result.result.isPublic, false);
         demoName = exact.name;
+        if (prepared.provider === 'MonadOASIS') routedMonadId = exact.id;
       } else {
         await page.getByRole('tab', { name: 'Failover & Replication' }).click();
         await page.locator('#fo-name').fill(demoName);
@@ -678,6 +680,11 @@ async function run(tls) {
           };
           assert.equal(loaded.request().postDataJSON().providerType, provider);
           assert.equal(loaded.status(), 200, JSON.stringify(observed));
+          if (routedMonadId) {
+            assert.equal(loaded.request().postDataJSON().id, routedMonadId);
+            assert.equal(result?.result?.id, routedMonadId);
+            assert.equal(route?.Succeeded, true);
+          }
           assert.equal(route?.InitialProvider, provider, JSON.stringify(observed));
           assert.ok(routingProviders.includes(route?.ServingProvider) && route.ServingProvider !== provider,
             JSON.stringify(observed));
@@ -697,7 +704,7 @@ async function run(tls) {
         assert.deepEqual([...balancedReads].sort(), [...routingProviders].sort());
       }
       return { storedCopies: routingProviders, failoverSources, visitorFaultsIsolated: true,
-        ...(balancedReads ? { balancedReads } : {}) };
+        ...(balancedReads ? { balancedReads } : {}), ...(routedMonadId ? { routedMonadId } : {}) };
     }
 
 
@@ -798,7 +805,29 @@ async function run(tls) {
             }
             if (routesPreparedCopy) {
               stage = 'prepared-copy-routing';
-              result.visibleRouting = await verifyVisibleRouting(owner, visitor, { provider: profile.provider, copies: copyFacts });
+              const { routedMonadId, ...routing } = await verifyVisibleRouting(owner, visitor,
+                { provider: profile.provider, copies: copyFacts });
+              result.visibleRouting = routing;
+              if (routedMonadId) {
+                const reviewed = copyFacts.find(copy => copy.id === routedMonadId);
+                const exactCopies = copies => {
+                  assert.deepEqual(copies.map(copy => copy.provider).sort(), [...allProviders].sort());
+                  for (const { row } of copies) {
+                    assert.equal(row.id, reviewed.id);
+                    assert.equal(row.name, reviewed.name);
+                    assert.equal(row.createdByAvatarId, owner.avatarId);
+                    assert.equal(row.isPublic, false);
+                    assert.deepEqual(monadAccount(profile, row), reviewed.monad);
+                  }
+                };
+                const typed = (await read(owner, routedMonadId, 'MongoDBOASIS', true)).map(item => item.selected);
+                const sql = await readSqlFederation(owner, routedMonadId);
+                for (const copies of [typed, sql]) exactCopies(copies);
+                assert.deepEqual(await read(visitor, routedMonadId, 'MongoDBOASIS', true), []);
+                assert.deepEqual(await readSqlFederation(visitor, routedMonadId), []);
+                result.routedMonadQueries = { recordId: routedMonadId, typedCopies: typed.length,
+                  sqlCopies: sql.length, foreignRows: 0 };
+              }
             }
             if (publicMetadataAsk) {
               stage = 'public-metadata-ask';
