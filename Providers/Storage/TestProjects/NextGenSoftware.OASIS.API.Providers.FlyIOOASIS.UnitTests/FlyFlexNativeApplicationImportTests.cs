@@ -9,7 +9,7 @@ namespace NextGenSoftware.OASIS.API.Providers.FlyIOOASIS.UnitTests;
 [DoNotParallelize]
 public sealed class FlyFlexNativeApplicationImportTests
 {
-    [TestMethod]
+    [TestMethod, TestCategory("NativeEngineFixture")]
     public async Task ReadsAndProjectsFlyFlexRowsThroughVerifyFullWithARestrictedRole()
     {
         const string source = "fly_track4_records";
