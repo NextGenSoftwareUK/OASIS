@@ -606,13 +606,7 @@ async function run(tls) {
           assert.equal(copies.find(copy => copy.provider === 'ReservoirOASIS').row.metadata?.ReservoirTokenId, '91');
       };
       async function assertExactPublicCopies(context) {
-        await context.locator('[data-tab="cql"]').click();
-        await context.locator('#cql-preset').selectOption('federation');
-        const body = { scope: 'Named', providers, identityMode: 'PreserveCopies', take: providers.length,
-          maximumProviderAttempts: providers.length, source: { orderBy: 'None', take: 1, includeMetadata: true,
-            filters: [{ field: 'Id', scalar: 'Guid', operator: 'Equal', value: record }] } };
-        await context.locator('#cql-request').fill(JSON.stringify(body));
-        exact((await queryRows(context, '/api/data/query-cql/federation')).map(copy => copy.selected));
+        exact(await readNamedTypedFederation({ page: context }, record, providers));
         exact(await readSqlFederation({ page: context }, record, providers));
       }
       await assertExactPublicCopies(page);
@@ -639,6 +633,8 @@ async function run(tls) {
         source: { orderBy: 'None', includeMetadata: true, take: 1,
           filters: [{ field: 'Id', scalar: 'Guid', operator: 'Equal', value: record }] } };
       await page.locator('[data-tab="cql"]').click();
+      // The built-in editor preset belongs to the three core provider options. The request body supplies the native targets.
+      await page.locator('#cql-provider').selectOption('MongoDBOASIS');
       await page.locator('#cql-preset').selectOption('federation');
       await page.locator('#cql-request').fill(JSON.stringify(body));
       return (await queryRows(page, '/api/data/query-cql/federation')).map(item => item.selected);
