@@ -142,6 +142,42 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
                                 overrideConnectionString ?? OASISDNA?.OASIS?.StorageProviders?.SQLServerDBOASIS?.ConnectionString);
                             break;
 
+                        case ProviderType.FirebaseOASIS:
+                        {
+                            var settings = OASISDNA.OASIS.StorageProviders.FirebaseOASIS;
+                            if (settings == null || overrideConnectionString != null ||
+                                !Uri.TryCreate(settings.ConnectionString, UriKind.Absolute, out var endpoint) ||
+                                endpoint.Scheme != Uri.UriSchemeHttps || endpoint.UserInfo.Length != 0 ||
+                                endpoint.AbsolutePath != "/" || endpoint.Query.Length != 0 || endpoint.Fragment.Length != 0 ||
+                                string.IsNullOrWhiteSpace(settings.DatabaseAuthToken) == string.IsNullOrWhiteSpace(settings.BearerToken))
+                                throw new InvalidOperationException("Firebase requires an explicit HTTPS database and one configured credential.");
+
+                            var client = new System.Net.Http.HttpClient(new System.Net.Http.HttpClientHandler { AllowAutoRedirect = false });
+                            if (!string.IsNullOrWhiteSpace(settings.BearerToken))
+                                client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue(
+                                    "Bearer", settings.BearerToken);
+                            result.Result = new API.Providers.FirebaseOASIS.FirebaseOASIS(
+                                endpoint.AbsoluteUri, settings.DatabaseAuthToken, client, settings.DatabaseNamespace)
+                            {
+                                IsVersionControlEnabled = settings.IsVersionControlEnabled
+                            };
+                            break;
+                        }
+
+                        case ProviderType.LitestreamOASIS:
+                        {
+                            var settings = OASISDNA.OASIS.StorageProviders.LitestreamOASIS;
+                            if (settings == null || string.IsNullOrWhiteSpace(settings.DatabasePath) ||
+                                !Path.IsPathFullyQualified(settings.DatabasePath) || overrideConnectionString != null)
+                                throw new InvalidOperationException("Litestream requires an explicitly configured absolute database path.");
+                            result.Result = new API.Providers.LitestreamOASIS.LitestreamOASIS(
+                                Path.GetFullPath(settings.DatabasePath))
+                            {
+                                IsVersionControlEnabled = settings.IsVersionControlEnabled
+                            };
+                            break;
+                        }
+
                         case ProviderType.SQLLiteDBOASIS:
                             {
                                 //TODO: need to fix or re-write SQLLiteDBOASIS Provider ASAP!
