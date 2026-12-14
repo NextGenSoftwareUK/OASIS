@@ -22,3 +22,7 @@
 - Supabase is not a quick copy: it reads through its REST API, not Npgsql, so it needs its own PostgREST filter compiler (own item).
 - Cassandra and ScyllaDB are not a quick copy either: holon content is a JSON text blob in `oasis_holons` and the provider forbids ALLOW FILTERING, so native breadth needs new columns/SAI indexes and a schema migration. Needs a design decision before work.
 - X10 isolated run 48177932300 still queued at 23:xx UTC; next check at least 10 minutes later.
+
+## 2026-12-14 - No silent skips for retained-catalogue native tests - Cosmo (Claude)
+
+Tech Lead asked for the Aptos `RetainedNativeCatalogueRunsSharedManagerThreeAndTwo` fix; the same `Assert.Inconclusive("Explicit retained ...")` guard existed at 36 sites in 36 test files (Aptos, Algorand, Ritual, Bitcoin, Cardano, Stellar, TON, Web3Core, XRPL, MinIO and others). Every site now fails with `Assert.Fail` when its opt-in is absent and carries `TestCategory("NativeEngineFixture")`, which the coverage workflow already excludes from default runs (`--filter "TestCategory!=NativeEngineFixture"`). Aptos project builds. Other projects were edited mechanically and not individually compiled (one-line `Assert.Inconclusive` to `Assert.Fail` swaps plus an attribute); CI compiles them.
