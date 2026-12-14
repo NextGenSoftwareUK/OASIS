@@ -243,6 +243,7 @@ public class CqlTextCompilerTests
     [InlineData("LitestreamOASIS")]
     [InlineData("RavenDBOASIS")]
     [InlineData("AzureCosmosDBOASIS")]
+    [InlineData("AWSOASIS")]
     public void OrdinaryTextRequiresAReadyReviewedIdentityCatalogue(string provider)
     {
         const string id = "11111111-1111-4111-8111-111111111111";
