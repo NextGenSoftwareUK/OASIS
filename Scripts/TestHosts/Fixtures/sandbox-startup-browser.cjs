@@ -592,7 +592,7 @@ async function run(tls) {
       return { providers, typedCqlCopies: 2, sqlCopies: 2 };
     }
 
-    async function readTypedSqlServerCohort({ page }, record, providers) {
+    async function readTypedStorageFederation({ page }, record, providers) {
       const body = { scope: 'Named', providers, identityMode: 'PreserveCopies',
         take: providers.length, maximumProviderAttempts: providers.length,
         source: { orderBy: 'None', includeMetadata: true, take: 1,
@@ -601,6 +601,61 @@ async function run(tls) {
       await page.locator('#cql-preset').selectOption('federation');
       await page.locator('#cql-request').fill(JSON.stringify(body));
       return (await queryRows(page, '/api/data/query-cql/federation')).map(item => item.selected);
+    }
+
+    async function verifyOwnedStorageFederation(owner, visitor, record, provider) {
+      const providers = [...allProviders, provider];
+      const exact = copies => {
+        assert.deepEqual(copies.map(copy => copy.provider).sort(), [...providers].sort());
+        for (const { row } of copies) {
+          assert.equal(row.id, record.id);
+          assert.equal(row.name, record.name);
+          assert.equal(row.createdByAvatarId, owner.avatarId);
+          assert.equal(row.isPublic, false);
+        }
+      };
+
+      exact(await readTypedStorageFederation(owner, record.id, providers));
+      exact(await readSqlFederation(owner, record.id, providers));
+      assert.deepEqual(await readTypedStorageFederation(visitor, record.id, providers), []);
+      assert.deepEqual(await readSqlFederation(visitor, record.id, providers), []);
+
+      const { page } = owner;
+      const warmPromptTokens = await warmOwnedAsk(page, providers);
+      await page.locator('[data-tab="ask"]').click();
+      const selected = page.locator('#ask-point-lookup-providers');
+      const disclosure = selected.locator('xpath=ancestor::details[1]');
+      if (!await disclosure.evaluate(details => details.open)) await disclosure.locator('summary').click();
+      assert.equal((await selected.selectOption(providers)).length, providers.length);
+      const question = 'Show the record with ID ' + record.id + ' in all selected providers. Return four copies.';
+      await page.locator('#ask-question').fill(question);
+      const asked = page.waitForResponse(reply => reply.url() === origin + '/api/data/query-cql/ask'
+        && reply.request().method() === 'POST', { timeout: 115000 });
+      await page.locator('#ask-generate').click();
+      const reply = await asked;
+      const input = reply.request().postDataJSON();
+      assert.equal(input.question, question);
+      assert.equal(input.execute, false);
+      assert.deepEqual(input.pointLookupProviders.slice().sort(), [...providers].sort());
+      const drafted = await reply.json();
+      if (reply.status() !== 200)
+        throw cqlFailure('/api/data/query-cql/ask', reply.status(), drafted?.result?.errorCode ?? drafted?.errorCode);
+      assert.match(drafted.result.sql, /^SELECT\s/i);
+      await page.waitForFunction(() => !document.querySelector('#ask-preview').disabled);
+      await page.locator('#ask-preview').click();
+      await page.getByText('POST /api/data/query-cql/federation', { exact: true }).waitFor();
+      exact((await queryRows(page, '/api/data/query-cql/federation')).map(item => item.selected));
+
+      const { page: guest } = visitor;
+      await guest.locator('[data-tab="cql"]').click();
+      await guest.locator('#cql-text-editor').evaluate(editor => { editor.open = true; });
+      await guest.locator('#cql-text').fill(drafted.result.sql);
+      assert.deepEqual(await queryRows(guest, '/api/data/query-cql/federation', '#cql-run-text'), []);
+
+      const web6Digest = process.env.OASIS_SANDBOX_ASK_WEB6_DIGEST;
+      assert.match(web6Digest, /^sha256:[a-f0-9]{64}$/);
+      return { providers, typedCqlCopies: 4, sqlCopies: 4, askCopies: 4,
+        foreignPrivateRows: 0, warmPromptTokens, web6Digest };
     }
 
     async function verifyVisibleRouting(owner, visitor, prepared = null) {
@@ -793,11 +848,11 @@ async function run(tls) {
           let ordinarySqlServerFederation;
           if (process.env.OASIS_SANDBOX_BROWSER_ROUTING_STORE === 'SQLServerDBOASIS') {
             const providers = [...allProviders, 'SQLServerDBOASIS'];
-            for (const copies of [await readTypedSqlServerCohort(owner, id, providers), await readSqlFederation(owner, id, providers)]) {
+            for (const copies of [await readTypedStorageFederation(owner, id, providers), await readSqlFederation(owner, id, providers)]) {
               assert.deepEqual(copies.map(copy => copy.provider).sort(), [...providers].sort());
               for (const copy of copies) exactCopy(copy.row);
             }
-            assert.deepEqual(await readTypedSqlServerCohort(visitor, id, providers), []);
+            assert.deepEqual(await readTypedStorageFederation(visitor, id, providers), []);
             assert.deepEqual(await readSqlFederation(visitor, id, providers), []);
             ordinarySqlServerFederation = { providers, sqlCopies: 4, typedCqlCopies: 4, foreignRows: 0 };
           }
@@ -806,7 +861,11 @@ async function run(tls) {
             ...(sqlFederation ? { sqlFederation } : {}),
             ...(ordinarySqlServerFederation ? { ordinarySqlServerFederation } : {}) };
           if (visibleRouting) coreStorage.visibleRouting = await verifyVisibleRouting(owner, visitor);
-          if (storageQueryId) coreStorage.nativeStorageQueries = await verifyOwnedStorageQueries(owner, visitor, additionalStore, storageQueryId);
+          if (storageQueryId) {
+            coreStorage.nativeStorageQueries = await verifyOwnedStorageQueries(owner, visitor, additionalStore, storageQueryId);
+            coreStorage.nativeStorageFederation = await verifyOwnedStorageFederation(
+              owner, visitor, coreStorage.visibleRouting.nativeRoutingRow, additionalStore);
+          }
         }
         if (process.env.OASIS_SANDBOX_BROWSER_NATIVE_GUID_FEDERATION === 'true') nativeGuidFederation = await verifyNativeGuidFederation(owner);
         for (const profile of publicProfiles) {
