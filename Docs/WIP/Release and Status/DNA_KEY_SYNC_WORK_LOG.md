@@ -98,3 +98,8 @@ changed. Rules and tooling: `Docs/Devs/OASIS_DNA_Reference.md`, section "Keeping
 - sync-dna-copies.js fixed (commit 53b32b8603 on the #618 branch): it wrote Railway dev OASIS_DNA_JSON as one value, which
   would break services now split into parts. It now writes local files only; railway-dna-sync.js is the one Railway
   writer. Its WEB4 key read joins parts and names the project/environment; absent local copies are reported by name.
+- OASIS#618 merged (2ade4ddec6) on the Tech Lead's approval with 2 of 60 checks red, both pre-existing on Development and
+  not from #618: Solution Integrity (NostrSandboxSeed.csproj in no solution; ignore entry in #619, ce5592e2) and the
+  coverage no-drop gate (ten providers below baseline; Tess's PR 638 adds their test projects to the coverage run).
+- Next: once WEB4 dev runs a build from 2ade4ddec6 or later, write its full DNA as two parts, set
+  OASIS.Sandbox.Sidecars.HoloNET = true, remove OASIS_SANDBOX_HOLONET, then confirm health.
