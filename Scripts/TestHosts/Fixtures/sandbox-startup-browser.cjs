@@ -460,7 +460,7 @@ async function run(tls) {
       return warm.usage.prompt_tokens;
     }
 
-    async function readAskFederation({ page }, record) {
+    async function readAskFederation({ page }, record, providers = allProviders) {
       const endpoint = '/api/data/query-cql/ask';
       const warmPromptTokens = await warmOwnedAsk(page, providers);
       await page.locator('[data-tab="ask"]').click();
