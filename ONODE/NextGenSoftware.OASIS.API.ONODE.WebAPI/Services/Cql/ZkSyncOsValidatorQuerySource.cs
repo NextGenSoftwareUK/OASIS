@@ -45,6 +45,8 @@ internal sealed class ZkSyncOsValidatorQuerySource : OASISProvider, ICosmicQuery
 
         owner = sourceOwner;
         var modules = root.GetProperty("modules");
+        if (modules.ValueKind != JsonValueKind.Array || modules.GetArrayLength() != 3)
+            throw new ArgumentException("The browser catalogue requires exactly three reviewed validators.");
         connection = new NativeConnection
         {
             ["rpcUrl"] = root.GetProperty("rpcUrl").GetString()!,
@@ -76,6 +78,7 @@ internal sealed class ZkSyncOsValidatorQuerySource : OASISProvider, ICosmicQuery
         await activationGate.WaitAsync(cancellationToken);
         try
         {
+            IsProviderActivated = false;
             var result = await reader.ReadNativeRecordsAsync(Source, null, identities.Count, connection, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             if (result.IsError)
