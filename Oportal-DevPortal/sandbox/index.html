@@ -669,24 +669,20 @@ for await (const chunk of stream) {
         if (confirmRetry && !window.confirm('The previous request may have completed. Check the result before retrying. Retry this action?')) return;
         void run(label, button, work, confirmRetry);
       };
-      if (button) busyButtons.add(button);
+      if (button) {
+        busyButtons.add(button);
+        button.setAttribute('aria-busy', 'true');
+      }
       const done = start(label, again);
-      // Let the handler initialize its own controls before guarding repeat clicks.
-      let disabledByWait = false;
       try {
-        const result = work();
-        if (button && !button.disabled && busyButtons.has(button)) {
-          button.disabled = true;
-          disabledByWait = true;
-        }
-        await result;
+        await work();
         done();
       } catch (error) {
         done(error);
       } finally {
         if (button) {
           busyButtons.delete(button);
-          if (disabledByWait) button.disabled = false;
+          button.removeAttribute('aria-busy');
         }
       }
     }
