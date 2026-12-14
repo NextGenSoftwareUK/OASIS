@@ -83,7 +83,9 @@
     const profiles = Object.create(null);
     for (const source of sources) {
       const { provider, textKeyProfile } = source;
-      if (!source.available || !source.queryOnly ||
+      // Ordinary Upstash uses the same bounded ID contract when its host publishes reviewed examples.
+      const upstashCatalogue = provider === 'UpstashOASIS' && source.federationAvailable && !textKeyProfile;
+      if (!source.available || (!source.queryOnly && !upstashCatalogue) ||
           (providers.includes(provider) && !dualModeHeaders.has(provider)) ||
           !/^[A-Za-z][A-Za-z0-9]{0,39}$/.test(provider) || ['Default', 'None'].includes(provider)) continue;
       if (!textKeyProfile) {

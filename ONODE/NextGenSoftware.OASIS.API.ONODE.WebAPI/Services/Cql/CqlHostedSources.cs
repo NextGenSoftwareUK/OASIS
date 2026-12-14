@@ -208,7 +208,7 @@ public sealed class CqlHostedSources : BackgroundService
             var adapter = ReadyAdapter(type);
             var available = adapter != null;
             IReadOnlyList<CqlHostedQueryExample> selected = Array.Empty<CqlHostedQueryExample>();
-            if (available)
+            if (available && (type != ProviderType.UpstashOASIS || publicCatalogues.ContainsKey(type)))
             {
                 try { selected = examples.For(type, adapter.QueryCapabilities,
                     target => ReadyAdapter(target)?.QueryCapabilities,
