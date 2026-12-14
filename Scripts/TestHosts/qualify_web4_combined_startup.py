@@ -7008,8 +7008,9 @@ process.once('SIGTERM', () => server.close());
     return {'ids': ids, 'password': reader_password}
 
 
-def seed_owned_postgres(docker, network, marker, created, *, vector, timescale=False, shared_id=None):
+def seed_owned_postgres(docker, network, marker, created, *, vector, timescale=False, shared_id=None, routing_writer=False):
     assert not (vector and timescale)
+    assert not routing_writer or not (vector or timescale or shared_id)
     provider = 'timescale' if timescale else 'pgvector' if vector else 'postgres'
     image = 'pgvector/pgvector:pg17' if vector else 'postgres:17'
     tune = []
@@ -7034,6 +7035,19 @@ def seed_owned_postgres(docker, network, marker, created, *, vector, timescale=F
         if time.monotonic() >= deadline:
             raise RuntimeError(f'Owned {provider} engine was not ready.')
         time.sleep(1)
+    if routing_writer:
+        print("::add-mask::" + password, flush=True)
+        statements = (f"CREATE ROLE oasis_routing_writer LOGIN PASSWORD '{password}';\n"
+                      "CREATE DATABASE oasis_routing OWNER oasis_routing_writer;\n"
+                      "SELECT NOT rolsuper AND NOT rolcreaterole AND NOT rolcreatedb "
+                      "FROM pg_roles WHERE rolname = 'oasis_routing_writer';")
+        result = subprocess.run(['docker', 'exec', '-i', name, 'psql', '-qAt', '-v', 'ON_ERROR_STOP=1',
+                                 '-U', 'postgres', '-d', database], input=statements, text=True,
+                                capture_output=True, timeout=35)
+        if result.returncode or result.stdout.strip() != 't':
+            raise RuntimeError('The owned PostgreSQL routing role was not restricted to its database.')
+        return ('Host=postgres;Port=5432;Database=oasis_routing;Username=oasis_routing_writer;Password='
+                + password + ';SSL Mode=Disable;Pooling=false')
     owner = str(uuid4())
     ids = [shared_id or str(uuid4()), str(uuid4()), str(uuid4())]
     if vector:
@@ -7056,7 +7070,7 @@ def seed_owned_postgres(docker, network, marker, created, *, vector, timescale=F
             'CREATE TABLE oasis_holons (id uuid NOT NULL, parent_holon_id uuid, holon_type int NOT NULL DEFAULT 0, '
             'is_deleted boolean NOT NULL DEFAULT false, created_date timestamptz NOT NULL DEFAULT now(), '
             'modified_date timestamptz NOT NULL DEFAULT now(), data_json text NOT NULL, PRIMARY KEY (id, created_date));',
-            "DO $$ BEGIN PERFORM create_hypertable('oasis_holons', 'created_date'); END; $$;",
+            "DO $ BEGIN PERFORM create_hypertable('oasis_holons', 'created_date'); END; $;",
         ]
     statements.extend([
         "CREATE ROLE oasis_reader LOGIN PASSWORD '" + password + "';",
@@ -7088,6 +7102,39 @@ def seed_owned_postgres(docker, network, marker, created, *, vector, timescale=F
                            f'SQLSTATE {codes}, read-only marker {rows[:1] == ["f"]}, '
                            f'exact identities {sum(row in ids for row in rows)}/{len(ids)}.')
     return {'ids': ids, 'password': password}
+
+
+def configure_owned_postgres_routing_catalogue(environment, record_id):
+    provider = 'PostgreSQLOASIS'
+    if str(UUID(record_id)) != record_id or UUID(record_id).int == 0:
+        raise ValueError('The owned PostgreSQL catalogue requires one exact public GUID.')
+    catalogues = json.loads(environment.get('CQL_PUBLIC_READ_CATALOGUES_JSON', '{}'))
+    if provider in catalogues:
+        raise ValueError('The owned PostgreSQL catalogue was already configured.')
+    catalogues[provider] = [record_id]
+    environment['CQL_PUBLIC_READ_CATALOGUES_JSON'] = json.dumps(catalogues)
+    environment['CQL_HOSTED_QUERY_EXAMPLES__' + provider] = json.dumps([{
+        'id': 'public-records', 'label': 'Owned PostgreSQL teaching record',
+        'request': {'provider': provider, 'orderBy': 'None', 'take': 1, 'includeMetadata': True,
+                    'filters': [{'field': 'Id', 'scalar': 'Guid', 'operator': 'Equal', 'value': record_id}]},
+    }])
+
+
+def verify_owned_postgres_routing(docker, marker, record_id, record_name, owner_id, *, is_public=False):
+    if str(UUID(record_id)) != record_id:
+        raise RuntimeError('The browser did not identify the exact PostgreSQL routing record.')
+    raw = docker('exec', marker + '_postgres', 'psql', '-qAt', '-v', 'ON_ERROR_STOP=1',
+                 '-U', 'postgres', '-d', 'oasis_routing', '-c',
+                 f"SELECT data_json FROM oasis_holons WHERE id = '{record_id}'::uuid AND NOT is_deleted;",
+                 timeout=15)
+    rows = raw.stdout.splitlines()
+    if len(rows) != 1:
+        raise RuntimeError('PostgreSQL did not store exactly the routed browser record.')
+    data = {key.casefold(): value for key, value in json.loads(rows[0]).items()}
+    if (data.get('id'), data.get('name'), data.get('createdbyavatarid'), data.get('ispublic')) != (
+            record_id, record_name, owner_id, is_public):
+        raise RuntimeError('The native PostgreSQL copy does not match the exact browser record and visibility.')
+    return {'recordId': record_id, 'nativeRows': 1, 'originalOwnerMatched': True, 'private': not is_public}
 
 
 def verify_owned_dynamo_pricing(docker, mongo, marker):
@@ -7617,6 +7664,7 @@ def main():
                 for provider in ('KeyDBOASIS', 'DragonflyOASIS', 'GarnetOASIS', 'RedisOASIS', 'ValKeyOASIS') if provider in public_providers
             }
             fixture_env=configuration(root,mongo_uri,marker,o.profile)
+            postgres_query_id = None
             ask_browser = os.environ.get("OASIS_SANDBOX_BROWSER_ASK") == "true"
             if ask_browser:
                 if not sandbox_site or os.environ.get("OASIS_SANDBOX_BROWSER_BALANCING") != "true":
@@ -7635,6 +7683,9 @@ def main():
                         connection = seed_owned_sqlserver(docker, network, marker, created, routing_writer=True)
                     elif routed_store == 'OracleDBOASIS':
                         connection = seed_owned_oracle(docker, network, marker, created, routing_writer=True)
+                    elif routed_store == 'PostgreSQLOASIS':
+                        connection = seed_owned_postgres(docker, network, marker, created, vector=False,
+                                                         routing_writer=True)
                     elif routed_store == 'DynamoDBOASIS':
                         routing_storage = {routed_store: seed_owned_dynamodb(
                             docker, network, marker, created, routing_writer=True)}
@@ -7643,6 +7694,9 @@ def main():
                     if routing_storage is None:
                         routing_storage = {routed_store: {'ConnectionString': connection}}
                 configure_sandbox_browser(fixture_env, marker, neo_password, routing_storage=routing_storage)
+                if routed_store == 'PostgreSQLOASIS' and ask_browser:
+                    postgres_query_id = str(uuid4())
+                    configure_owned_postgres_routing_catalogue(fixture_env, postgres_query_id)
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
                     browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids,
@@ -7940,6 +7994,8 @@ const limits = () => ({
             browser_env = dict(os.environ, OASIS_STARTUP_API_URL=bridge.url,
                                OASIS_SANDBOX_BROWSER_PUBLIC_PROFILES=json.dumps(browser_profiles))
             browser_env.pop('OASIS_SANDBOX_URBIT_BROWSER_SOURCE', None)
+            if postgres_query_id:
+                browser_env['OASIS_SANDBOX_POSTGRES_ROUTING_QUERY_ID'] = postgres_query_id
             if ask_browser:
                 from owned_sandbox_ask import start_web6
                 start_web6(docker, processes, marker, api, mongo_uri, fixture_env, created)
@@ -8044,12 +8100,35 @@ const limits = () => ({
                     expected_core['sqlFederation'] = {'providers': providers, 'exactCopies': 3, 'foreignRows': 0}
                 if visible_routing:
                     routing_proof = core_storage['visibleRouting']
-                    validate_sandbox_routing(routing_proof, providers + list(routing_storage or {}), True)
+                    route_fields = routing_proof
+                    if routed_store == 'PostgreSQLOASIS':
+                        extra = {'recordId', 'recordName', 'foreignRecordDenied'}
+                        assert extra <= routing_proof.keys() and routing_proof['foreignRecordDenied'] is True
+                        assert routing_proof['recordId'] not in (*ids, *core_ids)
+                        proof['postgreSqlNativeRouting'] = verify_owned_postgres_routing(
+                            docker, marker, routing_proof['recordId'], routing_proof['recordName'], cohort['ownerAvatarId'])
+                        route_fields = {key: value for key, value in routing_proof.items() if key not in extra}
+                        if postgres_query_id:
+                            assert postgres_query_id != routing_proof['recordId']
+                            proof['postgreSqlNativeTeaching'] = verify_owned_postgres_routing(
+                                docker, marker, postgres_query_id, 'Owned PostgreSQL teaching record',
+                                cohort['ownerAvatarId'], is_public=True)
+                    validate_sandbox_routing(route_fields, providers + list(routing_storage or {}), True)
                     expected_core['visibleRouting'] = routing_proof
                 if os.environ.get('OASIS_SANDBOX_BROWSER_ROUTING_STORE') == 'SQLServerDBOASIS':
                     expected_core['ordinarySqlServerFederation'] = {
                         'providers': providers + ['SQLServerDBOASIS'], 'sqlCopies': 4,
                         'typedCqlCopies': 4, 'foreignRows': 0}
+                if postgres_query_id:
+                    private_queries = core_storage['postgreSqlPrivateQueries']
+                    warm_tokens = private_queries['warmPromptTokens']
+                    assert type(warm_tokens) is int and warm_tokens > 0
+                    expected_core['postgreSqlPrivateQueries'] = {
+                        'recordId': routing_proof['recordId'], 'providers': providers + ['PostgreSQLOASIS'],
+                        'typedCqlCopies': 4, 'sqlCopies': 4, 'askCopies': 4, 'foreignPrivateRows': 0,
+                        'handoffSqlCopies': 4, 'handoffAskMode': 'guid', 'handoffForeignRows': 0,
+                        'warmPromptTokens': warm_tokens, 'web6Digest': os.environ['OASIS_SANDBOX_ASK_WEB6_DIGEST'],
+                    }
                 assert core_storage == expected_core
             else:
                 assert core_storage is None

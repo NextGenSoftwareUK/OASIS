@@ -17,7 +17,7 @@ on:
         description: Additional writable store for the isolated core browser cohort
         default: none
         type: choice
-        options: [none, SQLServerDBOASIS, OracleDBOASIS, DynamoDBOASIS]
+        options: [none, SQLServerDBOASIS, OracleDBOASIS, DynamoDBOASIS, PostgreSQLOASIS]
       routing_copy:
         description: Route existing owner-scoped snapshots from the owned provider scenario
         default: false
@@ -101,12 +101,22 @@ jobs:
           STORY: ${{ inputs.story_candidate }}
           WAKU_SEED: ${{ inputs.waku_seed_run }}
           NATS_SEED: ${{ inputs.nats_seed_run }}
+          ROUTING_STORE: ${{ inputs.routing_store }}
+          ROUTING_SITE_SOURCE: ${{ inputs.routing_site_source }}
+          REQUESTED_API_SOURCE: ${{ inputs.api_source }}
+          ROUTING_ASK: ${{ inputs.routing_ask && 'true' || 'false' }}
           DIRECT: ${{ matrix.candidate }}
           ROUTING_BATCH: ${{ inputs.routing_batch }}
           NATIVE_SQL: ${{ inputs.native_sql && 'true' || 'false' }}
           ROUTING_COPY: ${{ inputs.routing_copy && 'true' || 'false' }}
         run: |
           [[ "$API_SOURCE" =~ ^[0-9a-f]{40}$ ]]
+          if [[ "$ROUTING_STORE" == PostgreSQLOASIS ]]; then
+            readonly reviewed_revision='39658164f8027ba75d5bc74caaf20b9067bd5fff'
+            [[ "$DIRECT" == core-stores && "$ROUTING_ASK" == true && "$NATIVE_SQL" == false && "$ROUTING_COPY" == false &&
+               "$ROUTING_SITE_SOURCE" == e88918b431fea48d9bc2e2eed9aa77ee8b3f5982 &&
+               "$REQUESTED_API_SOURCE" == "$reviewed_revision" && "$API_SOURCE" == "$reviewed_revision" ]] || exit 1
+          fi
           if [[ "$ROUTING_BATCH" != none && "$ROUTING_COPY" != true ]]; then
             [[ "$NATIVE_SQL" == true && ( "$ROUTING_BATCH" == time-series || "$ROUTING_BATCH" == vector ||
                "$ROUTING_BATCH" == cloud-objects || "$ROUTING_BATCH" == teaching-runtimes ) ]] || exit 1
@@ -162,7 +172,8 @@ jobs:
           set -euo pipefail
           [[ "$ROUTING_SITE_SOURCE" =~ ^[0-9a-f]{40}$ ]]
           if [[ "$ROUTING_ASK" == true ]]; then
-            [[ "$ROUTING_SCENARIO" == postgres-search-federation && "$ROUTING_COPY" == false ]]
+            [[ ( "$ROUTING_SCENARIO" == postgres-search-federation ||
+                 ( "$ROUTING_SCENARIO" == core-stores && "$ROUTING_STORE" == PostgreSQLOASIS ) ) && "$ROUTING_COPY" == false ]]
           fi
           if [[ "$ROUTING_STORE" != none ]]; then
             [[ "$ROUTING_SCENARIO" == core-stores && "$ROUTING_COPY" == false ]]

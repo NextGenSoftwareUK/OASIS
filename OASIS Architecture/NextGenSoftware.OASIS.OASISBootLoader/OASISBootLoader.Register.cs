@@ -142,6 +142,13 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
                                 overrideConnectionString ?? OASISDNA?.OASIS?.StorageProviders?.SQLServerDBOASIS?.ConnectionString);
                             break;
 
+                        case ProviderType.PostgreSQLOASIS:
+                            var postgresConnection = overrideConnectionString ?? OASISDNA?.OASIS?.StorageProviders?.PostgreSQLOASIS?.ConnectionString;
+                            if (string.IsNullOrWhiteSpace(postgresConnection))
+                                throw new InvalidOperationException("PostgreSQL storage requires its configured connection string.");
+                            result.Result = new API.Providers.PostgreSQLOASIS.PostgreSQLOASIS(postgresConnection);
+                            break;
+
                         case ProviderType.SQLLiteDBOASIS:
                             {
                                 //TODO: need to fix or re-write SQLLiteDBOASIS Provider ASAP!
