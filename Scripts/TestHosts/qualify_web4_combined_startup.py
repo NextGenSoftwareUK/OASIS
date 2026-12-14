@@ -8098,6 +8098,11 @@ const limits = () => ({
                     expected_public['visibleRouting'] = routing_proof
                 if provider == 'MonadOASIS':
                     expected_public['exactMonadReplicaAccounts'] = 2
+                    if prepared_routes:
+                        query_proof = provider_proof['routedMonadQueries']
+                        assert query_proof['recordId'] in copies
+                        expected_public['routedMonadQueries'] = {
+                            'recordId': query_proof['recordId'], 'typedCopies': 3, 'sqlCopies': 3, 'foreignRows': 0}
                 assert provider_proof == expected_public
                 ids.extend(copies)
             if urbit_source is not None:
