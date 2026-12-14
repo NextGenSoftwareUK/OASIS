@@ -37,6 +37,8 @@ internal sealed class AnkrCeloFinalizedBlockQuerySource : OASISProvider, ICosmic
     private readonly Guid owner;
     private readonly EvmNativeBlockMetadataReader reader = new(global::NextGenSoftware.OASIS.API.Core.Enums.ProviderType.AnkrOASIS);
     private readonly BoundedPublicKeyValueQuery query;
+    private readonly SemaphoreSlim activationGate = new(1, 1);
+    private volatile IReadOnlyDictionary<Guid, string>? verified;
 
     internal AnkrCeloFinalizedBlockQuerySource(Guid owner)
     {
@@ -46,7 +48,7 @@ internal sealed class AnkrCeloFinalizedBlockQuerySource : OASISProvider, ICosmic
         ProviderName = QueryProviderType.ToString();
         ProviderDescription = "Reviewed public Celo finalized block metadata read through Ankr.";
         ProviderCategory = new EnumValue<ProviderCategory>(global::NextGenSoftware.OASIS.API.Core.Enums.ProviderCategory.StorageAndNetwork);
-        query = new BoundedPublicKeyValueQuery(QueryProviderType, ReadAsync, Catalogue.Count, Catalogue.Keys.ToHashSet());
+        query = new BoundedPublicKeyValueQuery(QueryProviderType, ReadVerifiedAsync, Catalogue.Count, Catalogue.Keys.ToHashSet());
     }
 
     public ProviderType QueryProviderType => global::NextGenSoftware.OASIS.API.Core.Enums.ProviderType.AnkrOASIS;
@@ -58,10 +60,43 @@ internal sealed class AnkrCeloFinalizedBlockQuerySource : OASISProvider, ICosmic
 
     public async Task<OASISResult<bool>> ActivateQuerySourceAsync(CancellationToken cancellationToken)
     {
-        IsProviderActivated = false;
-        var result = await query.VerifyProbeAsync(LogicalId(85000000), cancellationToken);
-        IsProviderActivated = !result.IsError && result.Result;
-        return result;
+        await activationGate.WaitAsync(cancellationToken);
+        try
+        {
+            if (verified == null)
+            {
+                var expected = Catalogue.Values.OrderBy(row => row.Height).ToArray();
+                var result = await reader.ReadNativeRecordsAsync(Source, null, expected.Length,
+                    new NativeConnection { ["heights"] = string.Join(",", expected.Select(row => HeightText(row.Height))) },
+                    cancellationToken);
+                cancellationToken.ThrowIfCancellationRequested();
+                var rows = result.Result?.Records;
+                if (result.IsError || rows == null || rows.Count != expected.Length)
+                    return new(false) { IsError = true, ErrorCode = result.ErrorCode,
+                        Message = "Ankr did not return the reviewed finalized Celo block catalogue." };
+
+                var admitted = new Dictionary<Guid, string>(expected.Length);
+                for (var i = 0; i < expected.Length; i++)
+                {
+                    var block = expected[i];
+                    var row = rows[i];
+                    if (row.NativeKey != HeightText(block.Height) ||
+                        (block.Hash != null && !Equals(row.Fields["CeloBlockHash"], block.Hash)) ||
+                        (block.ParentHash != null && !Equals(row.Fields["CeloParentHash"], block.ParentHash)))
+                        return new(false) { IsError = true, ErrorCode = "CQL_SOURCE_UNAVAILABLE",
+                            Message = "Ankr did not return the reviewed finalized Celo block identity." };
+                    admitted.Add(LogicalId(block.Height), Project(block.Height, row));
+                }
+                // The fixed finalized catalogue is published only after every native identity passes.
+                verified = admitted;
+            }
+            IsProviderActivated = true;
+            return new(true);
+        }
+        finally
+        {
+            activationGate.Release();
+        }
     }
 
     public override OASISResult<bool> ActivateProvider() => ActivateProviderAsync().GetAwaiter().GetResult();
@@ -79,28 +114,24 @@ internal sealed class AnkrCeloFinalizedBlockQuerySource : OASISProvider, ICosmic
         int maximumResults = 100, CancellationToken cancellationToken = default) where T : IHolon =>
         query.ExecuteAsync(plan, maximumResults, IsProviderActivated, false, cancellationToken);
 
-    private async Task<string> ReadAsync(Guid id, CancellationToken cancellationToken)
+    private Task<string> ReadVerifiedAsync(Guid id, CancellationToken cancellationToken)
     {
-        if (!Catalogue.TryGetValue(id, out var expected))
-            throw new InvalidDataException("The selected holon is outside the reviewed Ankr block catalogue.");
-
-        var height = expected.Height.ToString(CultureInfo.InvariantCulture);
-        var result = await reader.ReadNativeRecordsAsync(Source, null, 1,
-            new NativeConnection { ["heights"] = height }, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        if (result.IsError || result.Result?.Records.SingleOrDefault() is not { } row || row.NativeKey != height ||
-            (expected.Hash != null && !Equals(row.Fields["CeloBlockHash"], expected.Hash)) ||
-            (expected.ParentHash != null && !Equals(row.Fields["CeloParentHash"], expected.ParentHash)))
-            throw new InvalidDataException("Ankr did not return the reviewed finalized Celo block.");
+        if (verified?.TryGetValue(id, out var payload) != true)
+            throw new InvalidDataException("The selected holon is outside the reviewed Ankr block catalogue.");
+        return Task.FromResult(payload);
+    }
 
-        return JsonSerializer.Serialize(new
+    private string Project(long height, NativeRecord row) =>
+        JsonSerializer.Serialize(new
         {
-            id, createdByAvatarId = owner, isPublic = true, holonType = 0,
-            name = "Celo block " + height,
+            id = LogicalId(height), createdByAvatarId = owner, isPublic = true, holonType = 0,
+            name = "Celo block " + HeightText(height),
             description = "Finalized Celo block metadata read through Ankr",
             metaData = row.Fields.Where(field => field.Key != "name").ToDictionary(field => field.Key, field => field.Value)
         });
-    }
+
+    private static string HeightText(long height) => height.ToString(CultureInfo.InvariantCulture);
 
     private static Guid LogicalId(long height) =>
         Guid.ParseExact(Convert.ToHexString(SHA256.HashData(
