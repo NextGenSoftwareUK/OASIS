@@ -8075,6 +8075,14 @@ const limits = () => ({
                     metadata_key = profiles_by_provider[provider]['metadataKey']
                     field = 'Id' if metadata_key is None else 'metadata.' + metadata_key
                     expected_public['nativeSql'] = {'source': provider, 'field': field, 'rows': 1}
+                if ask_browser and provider == 'ActivityPubOASIS':
+                    public_ask = provider_proof['publicAsk']
+                    assert type(public_ask['rows']) is int and 1 <= public_ask['rows'] <= 3
+                    assert type(public_ask['warmPromptTokens']) is int and public_ask['warmPromptTokens'] > 0
+                    assert public_ask == {'source': provider, 'field': 'metadata.MastodonStatusId',
+                                          'rows': public_ask['rows'], 'warmPromptTokens': public_ask['warmPromptTokens'],
+                                          'web6Digest': os.environ['OASIS_SANDBOX_ASK_WEB6_DIGEST']}
+                    expected_public['publicAsk'] = public_ask
                 if prepared_routes:
                     routing_proof = provider_proof['visibleRouting']
                     validate_sandbox_routing(routing_proof, ['MongoDBOASIS', *proof['replicaProviders']], True)
