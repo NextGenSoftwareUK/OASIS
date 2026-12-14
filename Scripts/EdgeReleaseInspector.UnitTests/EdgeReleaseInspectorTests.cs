@@ -77,6 +77,91 @@ namespace EdgeReleaseInspector.UnitTests
         }
 
         [TestMethod]
+        public void CompleteSqliteMvpRelease_WritesEveryReportAndChecksum()
+        {
+            using var fixture = new ReleaseFixture(AppContext.BaseDirectory).WriteEverything("SqliteMvp");
+            var (exit, _, err) = fixture.Run("SqliteMvp");
+            Assert.AreEqual(0, exit, err);
+            using var report = JsonDocument.Parse(File.ReadAllText(Path.Combine(fixture.Output, "acceptance-report.json")));
+            Assert.AreEqual("SqliteMvp", report.RootElement.GetProperty("profile").GetString());
+            Assert.AreEqual("abc123", report.RootElement.GetProperty("commit").GetString());
+            Assert.AreEqual(7, report.RootElement.GetProperty("releasePackages").GetArrayLength());
+            Assert.AreEqual(2, report.RootElement.GetProperty("ogEngineNativeProfiles").GetArrayLength());
+            Assert.AreEqual(JsonValueKind.Null, report.RootElement.GetProperty("holoOasisHApp").ValueKind);
+            using var sbom = JsonDocument.Parse(File.ReadAllText(Path.Combine(fixture.Output, "sbom.spdx.json")));
+            StringAssert.Contains(sbom.RootElement.GetProperty("documentNamespace").GetString(), "abc123");
+            var sums = File.ReadAllText(Path.Combine(fixture.Output, "SHA256SUMS.txt"));
+            StringAssert.Contains(sums, "acceptance-report.json");
+            StringAssert.Contains(sums, "dna.trx");
+            StringAssert.Contains(sums, ReleaseFixture.Hash(Path.Combine(fixture.Output, "dna.trx")));
+        }
+
+        [TestMethod]
+        public void CompleteHoloEnabledRelease_IsTheDefaultProfileAndRecordsTheHApp()
+        {
+            using var fixture = new ReleaseFixture(AppContext.BaseDirectory).WriteEverything("HoloEnabled");
+            var (exit, _, err) = fixture.Run();
+            Assert.AreEqual(0, exit, err);
+            using var report = JsonDocument.Parse(File.ReadAllText(Path.Combine(fixture.Output, "acceptance-report.json")));
+            Assert.AreEqual("HoloEnabled", report.RootElement.GetProperty("profile").GetString());
+            Assert.AreEqual("abc123", report.RootElement.GetProperty("holoOasisHApp").GetProperty("sourceCommit").GetString());
+            Assert.AreEqual(9, report.RootElement.GetProperty("releasePackages").GetArrayLength());
+            Assert.AreEqual(23, report.RootElement.GetProperty("testResults").GetArrayLength());
+        }
+
+        [TestMethod]
+        public void FailedTestReport_RefusesTheRelease()
+        {
+            using var fixture = new ReleaseFixture(AppContext.BaseDirectory).WriteEverything("SqliteMvp");
+            fixture.WriteReport("dna.trx", total: 1200, executed: 1200, passed: 1199, failed: 1);
+            var (exit, _, err) = fixture.Run("SqliteMvp");
+            Assert.AreNotEqual(0, exit);
+            StringAssert.Contains(err, "only completed, passing tests");
+            Assert.IsFalse(File.Exists(Path.Combine(fixture.Output, "acceptance-report.json")));
+        }
+
+        [TestMethod]
+        public void TooFewExecutedTests_RefusesTheRelease()
+        {
+            using var fixture = new ReleaseFixture(AppContext.BaseDirectory).WriteEverything("SqliteMvp");
+            fixture.WriteReport("core-hyperdrive.trx", total: 10, executed: 10, passed: 10);
+            var (exit, _, err) = fixture.Run("SqliteMvp");
+            Assert.AreNotEqual(0, exit);
+            StringAssert.Contains(err, "core-hyperdrive.trx");
+            StringAssert.Contains(err, "at least 300");
+        }
+
+        [TestMethod]
+        public void HAppThatDoesNotMatchItsManifest_RefusesTheRelease()
+        {
+            using var fixture = new ReleaseFixture(AppContext.BaseDirectory).WriteEverything("HoloEnabled");
+            fixture.WriteHApp(matchingHash: false);
+            var (exit, _, err) = fixture.Run("HoloEnabled");
+            Assert.AreNotEqual(0, exit);
+            StringAssert.Contains(err, "does not match its verified build manifest");
+        }
+
+        [TestMethod]
+        public void UnityPackageMissingAnAsset_RefusesTheRelease()
+        {
+            using var fixture = new ReleaseFixture(AppContext.BaseDirectory).WriteEverything("SqliteMvp");
+            fixture.WriteUnity(new[] { "Runtime/Plugins/iOS/OASISEdgeKeychain.mm" });
+            var (exit, _, err) = fixture.Run("SqliteMvp");
+            Assert.AreNotEqual(0, exit);
+            StringAssert.Contains(err, "OASISEdgeKeychain.mm");
+        }
+
+        [TestMethod]
+        public void MissingTestReport_RefusesTheRelease()
+        {
+            using var fixture = new ReleaseFixture(AppContext.BaseDirectory).WriteEverything("SqliteMvp");
+            File.Delete(Path.Combine(fixture.Output, "dna.trx"));
+            var (exit, _, err) = fixture.Run("SqliteMvp");
+            Assert.AreNotEqual(0, exit);
+            StringAssert.Contains(err, "required release test report is missing");
+        }
+
+        [TestMethod]
         public void ServerOnlyLibraryInTheEdgeDependencyClosure_IsRefused()
         {
             var depsPath = Path.Combine(_work, "EdgeReleaseInspector.deps.json");
