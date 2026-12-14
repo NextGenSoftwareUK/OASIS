@@ -65,7 +65,9 @@ Disk space on David's PC is shared by every Claude session, GPT agent and subage
 - Check free space (`df -h /c`) before a large build. Under 15 GB, clean up first; under 8 GB, stop building and clean up.
 - In your work log and final report, say what you cleaned up and anything you left in place and why.
 
-## Only three databases: store data in holons through the managers (David, 14 December 2026)
+## Only three databases: store data in holons through the managers (RED LINE, David, 14 December 2026)
+
+**RED LINE: all data is holons.** No feature, service or agent stores data any other way: no raw MongoDB collections, no direct database clients, no side tables, not even inside the three databases. Holons and their metadata, through the managers and the Data API, support transactions, unique claims and atomic revision-checked updates (for example HolonManager.UpdateSystemRecordAsync). If a capability seems missing, find it in Core first; if it is truly missing, add it to Core properly. Never bypass holons, and never call a bypass a necessary exception.
 
 OASIS uses exactly three MongoDB databases: `OASISAPI_DEV`, `OASISAPI_STAGING` and `OASISAPI_LIVE`, one per environment, named only by `DBName` in that environment's DNA. The public WEB4 sandbox's `OASISAPI_SANDBOX` is the one approved exception. Never create another database, and never hardcode a database name in code (`GetDatabase("oasis_...")`, separate connection strings, per-feature or per-service databases). Gardens, places, OLAND, subscription accounting and the per-WEB outboxes broke this rule and are being moved back.
 
