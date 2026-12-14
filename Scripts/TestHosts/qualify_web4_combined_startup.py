@@ -2874,7 +2874,55 @@ def seed_owned_azure_cosmos(docker, network, marker, created, directory, source)
         raise RuntimeError('The owned Cosmos DB gateway did not preserve the verified native TLS endpoint.')
     return {'storage': {'ServiceEndpoint': endpoint, 'AuthKey': public_key.group(1),
                         'DBName': 'oasis-sandy-track9-' + uuid4().hex,
-                        'CollectionNames': 'avatarItems,avatarDetailItems,holonItems'}, 'ca': ca}
+                        'CollectionNames': 'avatarItems,avatarDetailItems,holonItems'},
+            'ca': ca, 'proxy_ip': proxy_ip}
+
+
+def verify_owned_cosmos_row(seed, record, owner, *, is_public=False):
+    import base64
+    import hmac
+    from email.utils import formatdate
+    from urllib.parse import quote
+
+    if set(record) != {'id', 'name'} or str(UUID(record['id'])) != record['id']:
+        raise RuntimeError('Azure Cosmos DB requires the exact browser save receipt.')
+    identifier = record['id']
+    storage = seed['storage']
+    database = storage['DBName']
+    if not re.fullmatch(r'oasis-sandy-track9-[0-9a-f]{32}', database):
+        raise RuntimeError('Native Cosmos readback requires the isolated fixture database.')
+    endpoint = 'https://cosmos-owned:8443'
+    if storage['ServiceEndpoint'] != endpoint or not seed['proxy_ip'].is_private:
+        raise RuntimeError('Native Cosmos readback requires the isolated emulator gateway.')
+    resource = f'dbs/{database}/colls/holonItems/docs/{identifier}'
+    date = formatdate(usegmt=True)
+    message = f'get\ndocs\n{resource}\n{date.lower()}\n\n'.encode('ascii')
+    signature = base64.b64encode(hmac.digest(base64.b64decode(storage['AuthKey'], validate=True),
+                                             message, 'sha256')).decode('ascii')
+    authorization = quote('type=master&ver=1.0&sig=' + signature, safe='')
+    args = ['curl', '--silent', '--show-error', '--noproxy', '*', '--max-time', '8',
+            '--cacert', str(seed['ca']), '--resolve', f'cosmos-owned:8443:{seed["proxy_ip"]}',
+            '--header', 'x-ms-date: ' + date, '--header', 'x-ms-version: 2018-12-31',
+            '--header', 'x-ms-documentdb-partitionkey: ' + json.dumps([identifier]),
+            '--write-out', '\n%{http_code}']
+
+    def read(*headers):
+        reply = subprocess.run([*args, *headers, endpoint + '/' + resource], capture_output=True,
+                               text=True, timeout=12)
+        if reply.returncode:
+            raise RuntimeError(f'Native Cosmos readback transport failed (curl exit {reply.returncode}).')
+        body, _, status = reply.stdout.rpartition('\n')
+        return int(status), body
+
+    status, body = read('--header', 'Authorization: ' + authorization)
+    anonymous, _ = read()
+    if status != 200 or anonymous not in (401, 403):
+        raise RuntimeError(f'Native Cosmos readback or authentication failed (HTTP {status}, {anonymous}).')
+    row = json.loads(body)
+    if (row.get('id'), row.get('Id'), row.get('Name'), row.get('CreatedByAvatarId'), row.get('IsPublic')) != (
+            identifier, identifier, record['name'], owner, is_public):
+        raise RuntimeError('The native Cosmos DB document did not preserve the exact reviewed browser identity.')
+    return {'source': 'AzureCosmosDBOASIS', 'exactNativeRow': True, 'unauthenticatedNativeReadDenied': True}
 
 
 def seed_owned_firebase(docker, network, marker, created, directory):
@@ -8012,7 +8060,7 @@ def main():
                     if routing_storage is None:
                         routing_storage = {routed_store: {'ConnectionString': connection}}
                 configure_sandbox_browser(fixture_env, marker, neo_password, routing_storage=routing_storage)
-                if routed_store in ('FirebaseOASIS', 'LitestreamOASIS', 'RavenDBOASIS') and os.environ.get('OASIS_SANDBOX_BROWSER_ASK') == 'true':
+                if routed_store in ('FirebaseOASIS', 'LitestreamOASIS', 'RavenDBOASIS', 'AzureCosmosDBOASIS') and os.environ.get('OASIS_SANDBOX_BROWSER_ASK') == 'true':
                     storage_query_id = str(uuid4())
                     fixture_env['CQL_PUBLIC_READ_CATALOGUES_JSON'] = json.dumps({routed_store: [storage_query_id]})
                     request = {'provider': routed_store, 'orderBy': 'None', 'take': 1, 'includeMetadata': True,
@@ -8520,12 +8568,17 @@ const limits = () => ({
                     proof['firebaseNativeTeachingRecord'] = verify_owned_firebase_row(firebase_seed,
                         {'id': storage_query_id, 'name': 'Owned Firebase teaching record'},
                         cohort['ownerAvatarId'], is_public=True)
-            for provider, receipt_key in (('AWSOASIS', 'legacyAwsNative'),
-                                          ('AzureCosmosDBOASIS', 'azureCosmosNative')):
-                if provider in (routing_storage or {}):
-                    if set(native_record) != {'id', 'name'} or str(UUID(native_record['id'])) != native_record['id']:
-                        raise RuntimeError(provider + ' requires the exact browser-native row receipt.')
-                    proof[receipt_key] = {'source': provider, 'exactNativeRow': True, 'foreignPrivateRows': 0}
+            if 'AWSOASIS' in (routing_storage or {}):
+                if set(native_record) != {'id', 'name'} or str(UUID(native_record['id'])) != native_record['id']:
+                    raise RuntimeError('AWSOASIS requires the exact browser-native row receipt.')
+                proof['legacyAwsNative'] = {'source': 'AWSOASIS', 'exactNativeRow': True, 'foreignPrivateRows': 0}
+            if azure_cosmos_seed is not None:
+                proof['azureCosmosNative'] = verify_owned_cosmos_row(
+                    azure_cosmos_seed, native_record, cohort['ownerAvatarId'])
+                if storage_query_id:
+                    proof['azureCosmosNativeTeachingRecord'] = verify_owned_cosmos_row(azure_cosmos_seed,
+                        {'id': storage_query_id, 'name': 'Owned AzureCosmosDB teaching record'},
+                        cohort['ownerAvatarId'], is_public=True)
             if raven_gateway_seed is not None:
                 proof['nativeRavenGateway'] = verify_owned_raven_row(
                     raven_gateway_seed, native_record, cohort['ownerAvatarId'])
