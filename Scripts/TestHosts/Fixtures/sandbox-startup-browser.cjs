@@ -387,6 +387,7 @@ async function run(tls) {
     let visitorId;
     let version;
     const publicSources = {};
+    const publicProofBeforeFailedAsk = {};
     const publicFailures = [];
     const failedPublicStages = {};
     const failedPublicQueries = {};
@@ -767,10 +768,6 @@ async function run(tls) {
               stage = 'prepared-copy-routing';
               result.visibleRouting = await verifyVisibleRouting(owner, visitor, { provider: profile.provider, copies: copyFacts });
             }
-            if (publicMetadataAsk) {
-              stage = 'public-metadata-ask';
-              result.publicAsk = await verifyPublicMetadataAsk(owner, profile);
-            }
             stage = 'privacy';
             const foreign = await publicRows(visitor, profile, 'records', true);
             assert.equal(foreign.length, 3);
@@ -778,7 +775,14 @@ async function run(tls) {
             assert.deepEqual(picked(foreign, 'MongoDBOASIS'), []);
             for (const provider of allProviders) await readReplicas(visitor, result.copies, 0, provider);
             assert.equal(observedPosts['/api/data/save-holon'] - before, 2);
-            publicSources[profile.provider] = { ...result, foreignPrivateRows: 0 };
+            const validated = { ...result, foreignPrivateRows: 0 };
+            if (publicMetadataAsk) {
+              stage = 'public-metadata-ask';
+              publicProofBeforeFailedAsk[profile.provider] = validated;
+              validated.publicAsk = await verifyPublicMetadataAsk(owner, profile);
+              delete publicProofBeforeFailedAsk[profile.provider];
+            }
+            publicSources[profile.provider] = validated;
           } catch (error) {
             publicFailures.push(profile.provider);
             failedPublicStages[profile.provider] = stage;
@@ -798,7 +802,7 @@ async function run(tls) {
     process.stdout.write(JSON.stringify({ originalOwnerRenderedPrivateRow: true, pairedPhysicalCopies: 3,
       replicaProviders, sqliteReadinessRetries, foreignPrivateRows: 0, sandboxSessionsRevoked: 2,
       publicSources, ...(nativeGuidFederation ? { nativeGuidFederation } : {}), ...(privateUrbit ? { privateUrbit } : {}), ...(coreStorage ? { coreStorage } : {}),
-      failedPublicSources: publicFailures, failedPublicStages, failedPublicQueries,
+      publicProofBeforeFailedAsk, failedPublicSources: publicFailures, failedPublicStages, failedPublicQueries,
       cohort: { ownerAvatarId: owner.avatarId, visitorAvatarId: visitorId, recordId: id, version } }) + '\n');
     if (publicFailures.length) {
       throw new Error('Public browser checks failed for ' + publicFailures.join(', '));
