@@ -8079,6 +8079,8 @@ const limits = () => ({
                     expected_public['nativeSql'] = {'source': provider, 'field': field, 'rows': 1}
                     if provider == 'FilecoinOASIS':
                         expected_public['nativeSql']['finalizedFilecoinRows'] = 1
+                    if provider == 'ZcashOASIS':
+                        expected_public['nativeSql']['zcashBlockRows'] = 1
                 if ask_browser and not native_guid_federation:
                     public_ask = provider_proof['publicAsk']
                     metadata_key = profiles_by_provider[provider]['metadataKey']
@@ -8090,6 +8092,8 @@ const limits = () => ({
                                     'web6Digest': os.environ['OASIS_SANDBOX_ASK_WEB6_DIGEST']}
                     if provider == 'FilecoinOASIS':
                         expected_ask['finalizedFilecoinRows'] = public_ask['rows']
+                    if provider == 'ZcashOASIS':
+                        expected_ask['zcashBlockRows'] = public_ask['rows']
                     assert public_ask == expected_ask
                     expected_public['publicAsk'] = public_ask
                 if prepared_routes:
@@ -8099,6 +8103,8 @@ const limits = () => ({
                 if provider == 'FilecoinOASIS':
                     expected_public['finalizedFilecoin'] = {'nativeRows': 3, 'replicaPayloads': 2,
                                                            'ownerPrivate': True}
+                if provider == 'ZcashOASIS':
+                    expected_public['zcashBlocks'] = {'nativeRows': 3, 'replicaPayloads': 2, 'ownerPrivate': True}
                 assert provider_proof == expected_public
                 ids.extend(copies)
             if urbit_source is not None:
