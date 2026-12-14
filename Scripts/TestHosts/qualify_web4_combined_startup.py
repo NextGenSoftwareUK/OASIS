@@ -1,13 +1,14 @@
 """Cloud-only combined WEB4/OpenVINO startup with fresh isolated accounting data."""
 import argparse, bz2, ipaddress, json, os, re, secrets, subprocess, tempfile, time
 from pathlib import Path
-from contextlib import ExitStack, closing
+from contextlib import ExitStack, closing, contextmanager
 from concurrent.futures import ThreadPoolExecutor
 from http.client import HTTPConnection, HTTPException, HTTPSConnection
 from base64 import b64encode
 from hashlib import file_digest, sha256
 from uuid import UUID, uuid4
-import socket
+import socket, ssl, threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from owned_web5_startup import OwnedApiBridge, OwnedWeb5Process, run_owned_browser
 from owned_docker_resources import missing_resource
 
@@ -4297,6 +4298,62 @@ def seed_owned_d1(docker, network, marker, created, directory, source):
     if request(['PRIVATE-OTHER'])[0] != 400 or request(exact, method='POST')[0] != 405:
         raise RuntimeError('The D1 Worker did not reject out-of-catalogue selection and writes.')
     return {'symbols': exact, 'owner': str(uuid4()), 'ca': ca}
+
+
+@contextmanager
+def owned_zksync_os_bridge(work, gateway):
+    """Expose only native metadata reads from the runner-owned ZKsync L2."""
+    host = 'zksync-os-rpc'
+    if not ipaddress.ip_address(gateway).is_private:
+        raise ValueError('The owned ZKsync bridge must bind a private runner network.')
+    tls, ca = owned_fixture_tls(work, host)
+    methods = {'eth_chainId', 'eth_getBlockByNumber', 'eth_getCode', 'eth_call'}
+
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *_args):
+            pass
+
+        def do_POST(self):
+            length = self.headers.get('Content-Length', '')
+            if (self.path != '/' or not length.isascii() or not length.isdecimal()
+                    or len(length) > 5 or not 0 < int(length) <= 16384):
+                self.send_error(400)
+                return
+            self.connection.settimeout(10)
+            try:
+                body = self.rfile.read(int(length))
+                request = json.loads(body)
+                if (not isinstance(request, dict) or request.get('jsonrpc') != '2.0'
+                        or request.get('method') not in methods or not isinstance(request.get('params'), list)):
+                    self.send_error(403)
+                    return
+                with closing(HTTPConnection('127.0.0.1', 3050, timeout=10)) as upstream:
+                    upstream.request('POST', '/', body, {'Content-Type': 'application/json'})
+                    reply = upstream.getresponse()
+                    payload = reply.read(1048577)
+                    if reply.status != 200 or len(payload) > 1048576:
+                        self.send_error(502)
+                        return
+                self.send_response(200)
+                self.send_header('Content-Type', 'application/json')
+                self.send_header('Content-Length', str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
+            except (OSError, HTTPException, ValueError):
+                self.close_connection = True
+
+    with ThreadingHTTPServer((gateway, 0), Handler) as server:
+        tls_context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        tls_context.minimum_version = ssl.TLSVersion.TLSv1_2
+        tls_context.load_cert_chain(tls / 'server.pem', tls / 'server.key')
+        server.socket = tls_context.wrap_socket(server.socket, server_side=True)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            yield f'https://{host}:{server.server_port}/', ca
+        finally:
+            server.shutdown()
+            thread.join(timeout=5)
 
 
 def owned_fixture_tls(work, host):
