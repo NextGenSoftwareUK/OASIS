@@ -526,7 +526,12 @@ async function run(tls) {
         && reply.request().method() === 'POST', { timeout: 115000 });
       await page.locator('#ask-generate').click();
       const reply = await response;
-      if (question) assert.deepEqual(reply.request().postDataJSON().rowSearchProviders, providers);
+      const askRequest = reply.request().postDataJSON();
+      assert.equal(askRequest.execute, false);
+      const requestedScope = question ? 'rowSearchProviders' : 'pointLookupProviders';
+      const otherScope = question ? 'pointLookupProviders' : 'rowSearchProviders';
+      assert.deepEqual(askRequest[requestedScope], providers);
+      assert.equal(askRequest[otherScope], undefined);
       const body = await reply.json().catch(() => null);
       if (reply.status() !== 200) {
         const error = cqlFailure(endpoint, reply.status(), body?.result?.errorCode ?? body?.errorCode);

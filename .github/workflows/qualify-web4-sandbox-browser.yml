@@ -150,6 +150,7 @@ jobs:
         if: inputs.routing_ask || inputs.routing_site_source != '' || inputs.routing_copy || inputs.routing_store != 'none'
         env:
           ROUTING_SITE_SOURCE: ${{ inputs.routing_site_source }}
+          REQUESTED_API_SOURCE: ${{ inputs.api_source }}
           ROUTING_SCENARIO: ${{ matrix.candidate }}
           ROUTING_STORE: ${{ inputs.routing_store }}
           NATIVE_SQL: ${{ inputs.native_sql && 'true' || 'false' }}
@@ -159,6 +160,10 @@ jobs:
           set -euo pipefail
           [[ "$ROUTING_SITE_SOURCE" =~ ^[0-9a-f]{40}$ ]]
           if [[ "$ROUTING_ASK" == true ]]; then
+            if [[ "$ROUTING_SCENARIO" == core-store-queries || "$ROUTING_SCENARIO" == core-stores ]]; then
+              [[ "$REQUESTED_API_SOURCE" =~ ^[0-9a-f]{40}$ && "$REQUESTED_API_SOURCE" == "$API_SOURCE" &&
+                 "$ROUTING_SITE_SOURCE" == a85bfb6e46197070ced5e51b4ee63dc5e4dbd603 && "$NATIVE_SQL" == false ]] || exit 1
+            fi
             [[ ( "$ROUTING_SCENARIO" == postgres-search-federation || "$ROUTING_SCENARIO" == core-store-queries ||
                  ( "$ROUTING_SCENARIO" == core-stores && "$ROUTING_STORE" == SQLServerDBOASIS ) ) && "$ROUTING_COPY" == false ]]
           fi
