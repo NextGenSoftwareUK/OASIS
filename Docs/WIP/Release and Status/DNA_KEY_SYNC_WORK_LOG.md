@@ -115,3 +115,6 @@ changed. Rules and tooling: `Docs/Devs/OASIS_DNA_Reference.md`, section "Keeping
   HerzId.Enabled is false on live dev/staging/production and no HerzID was ever issued, so the rotation needs no
   re-seal (HerzID doc section 10, with a re-seal design for later). Railway untouched; David rotates.
 - Open: merge #640, #648, STAR-ODK#38 when CI is green; then STAR gitlink + manifest; HerzID doc to master.
+- 14 Dec: HyperDriveMode default -> OASISHyperDrive2 (WEB4 needs session-bound tokens, V2 only). C# default, empty
+  normalisation, all 24 OASIS copies (OASIS#650), 2 STAR templates (STAR-ODK#39), DEV/LIVE backups. Guard test added.
+  Open: staging WEB4-10 still Legacy -> needs David's yes + his staging Mongo rotation first.
