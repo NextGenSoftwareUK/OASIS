@@ -1,25 +1,25 @@
 # OASIS MCP Tool Catalog
 
-This catalog is generated from the `[McpServerTool]` registrations in the OASIS MCP Server. It is the authoritative inventory for the 520 callable commands shipped across WEB4–WEB10.
+This catalog is generated from the `[McpServerTool]` registrations in the OASIS MCP Server. It is the authoritative inventory for the 518 callable commands shipped across WEB4–WEB10.
 
 | Layer | Tools | Scope |
 |---|---:|---|
-| WEB4 | 354 | Identity, avatars, karma, holons, search, chat, wallets, keys, NFTs, data, providers and HyperDrive |
+| WEB4 | 352 | Identity, avatars, karma, holons, search, chat, wallets, keys, NFTs, data, providers and HyperDrive |
 | WEB5 | 97 | STAR, OAPPs, quests, missions, inventory, NFTs, zomes, templates, libraries, runtimes and games |
 | WEB6 | 44 | AI providers, completion, embeddings, FAHRN agents, BRAID memory, orchestration, DID/VC and external memory |
 | WEB7 | 9 | Consent-based symbiosis sessions, bio-signals and collective-consciousness spaces |
 | WEB8 | 10 | Galactic mesh nodes, routing, relay and protocol translation |
 | WEB9 | 3 | Singularity state and convergence |
 | WEB10 | 3 | Source connection and universal state |
-| **Total** | **520** | |
+| **Total** | **518** | |
 
 All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISResult<T>` envelope: successful calls set `isError` to `false` and place data in `result`; failures set `isError` to `true` and explain the cause in `message`.
 
 Every command carries the MCP tool annotations `readOnlyHint`, `destructiveHint`, `idempotentHint` and `openWorldHint`, so a client can tell reads from writes. Commands that send, burn, bridge, transfer, mint, purchase or delete, and the generic `web<n>_api_call` gateways, are marked destructive: configure your client to ask you before it runs them.
 
-MCP callers are already signed in by their bearer token, so there is no sign-in command. Results never carry passwords, session tokens, private keys or recovery phrases; wallet private keys stay available to their owner through the REST API only.
+MCP callers are already signed in by their bearer token, so there is no sign-in or token command. Results never carry passwords, session or access tokens, second sign-in step secrets or recovery codes, private keys or recovery phrases; wallet private keys stay available to their owner through the REST API only.
 
-## WEB4 commands (354)
+## WEB4 commands (352)
 
 | Command | Description |
 |---|---|
@@ -261,10 +261,8 @@ MCP callers are already signed in by their bearer token, so there is no sign-in 
 | `web4_nft_send` | WEB4: sends (transfers) a Web4 NFT to another wallet. sendRequestJson fields: NFTId (GUID), ToWalletAddress or ToAvatarId, optionally Message. |
 | `web4_notification_get` | WEB4: retrieves notifications for an avatar, newest first (paginated). |
 | `web4_notification_mark_read` | WEB4: marks a set of notifications as read. notificationIdsJson is a JSON array of GUID strings. |
-| `web4_oidc_authorize` | WEB4 OIDC: runs the authorization-code step for an already-authenticated avatar and returns the redirect location carrying the short-lived code (and state). responseType must be 'code'. |
 | `web4_oidc_discovery` | WEB4 OIDC: returns the OpenID Connect discovery document (/.well-known/openid-configuration). Requires OIDC to be enabled in OASISDNA. |
 | `web4_oidc_jwks` | WEB4 OIDC: returns the JSON Web Key Set (JWKS) used to verify OASIS-issued tokens. |
-| `web4_oidc_token` | WEB4 OIDC: exchanges an authorization code or refresh token for a JWT access token. grantType is 'authorization_code' (needs code, clientId, redirectUri) or 'refresh_token' (needs refreshToken). |
 | `web4_oidc_userinfo` | WEB4 OIDC: returns the UserInfo claims (sub, name, email, id, did, herzid, herzid_clearance) for the avatar the bearer token belongs to. |
 | `web4_oland_delete` | WEB4/OLand: deletes an OLand parcel by olandId on behalf of avatarId. |
 | `web4_oland_get_price` | WEB4/OLand: gets the price for purchasing a given count of OLand parcels. couponCode is optional. |
@@ -489,7 +487,7 @@ MCP callers are already signed in by their bearer token, so there is no sign-in 
 | `web6_braid_find_graph` | WEB6 Holonic BRAID: looks up the shared reasoning graph already generated for a task type, if any (lookup-or-create pattern - zero generation cost on a hit). |
 | `web6_braid_record_outcome` | WEB6 Holonic BRAID: feeds a real solver outcome back into a graph's quality metadata via EMA (updates avg_solver_accuracy). |
 | `web6_braid_save_graph` | WEB6 Holonic BRAID: stores a newly generated Mermaid reasoning graph in the shared library for a task type (the Generator step of the two-stage BRAID protocol). |
-| `web6_complete` | WEB6: routes a unified chat completion request to whichever AI provider/model best fits (98 integrated providers, 27 billable today with reviewed prices: OpenAI, Anthropic, Gemini, Groq, Mistral, XAI, Ollama, Cohere, AzureOpenAI, HuggingFace, AWSBedrock, Cerebras, TogetherAI, Perplexity, SambaNova, OpenRouter, DeepSeek, ElevenLabs, RunwayML, Black Forest Labs, Bittensor, GaiaNet, Venice AI, Alibaba Qwen, Doubao, MiniMax, Zhipu AI, Baidu ERNIE, Naver HyperCLOVA X, and 70+ more, or 'auto'). 522 MCP tools total across WEB4–WEB10. |
+| `web6_complete` | WEB6: routes a unified chat completion request to whichever AI provider/model best fits (98 integrated providers, 27 billable today with reviewed prices: OpenAI, Anthropic, Gemini, Groq, Mistral, XAI, Ollama, Cohere, AzureOpenAI, HuggingFace, AWSBedrock, Cerebras, TogetherAI, Perplexity, SambaNova, OpenRouter, DeepSeek, ElevenLabs, RunwayML, Black Forest Labs, Bittensor, GaiaNet, Venice AI, Alibaba Qwen, Doubao, MiniMax, Zhipu AI, Baidu ERNIE, Naver HyperCLOVA X, and 70+ more, or 'auto'). 518 MCP tools total across WEB4–WEB10. |
 | `web6_embed` | WEB6: generates embeddings for one or more texts via the configured provider (OpenAI, Cohere, or HuggingFace). Returns float arrays suitable for semantic search, RAG pipelines, or cosine-similarity comparisons. |
 | `web6_estimate_cost` | WEB6: estimates the USD cost of a completion call before executing it, based on expected token counts and the provider's current pricing. Use this before long or expensive calls. |
 | `web6_fahrn_dispatch` | WEB6 FAHRN: dispatches a problem to the reasoning network. The controller agent scores eligible agents, picks Serial/Parallel/Decomposed execution, runs loop detection, assembles the final Mermaid plan and updates every involved agent's score via EMA. |
