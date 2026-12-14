@@ -146,6 +146,9 @@ EXAMPLE_BODIES = {
     "/api/data/query-cql/sql": {"query": "SELECT * FROM MongoDBOASIS WHERE Name LIKE @pattern ESCAPE '!' LIMIT 5",
                                 "parameters": {"pattern": "Book_%!%"}, "execute": False},
     "/api/data/query-cql/ask": {"question": "Show five records from MongoDB", "execute": False},
+    # A private key goes in the body, never in the URL.
+    "/api/Keys/get-private-wifi": {"source": "{{privateKeyBase64}}"},
+    "/api/Keys/decode-private-wif": {"data": "{{privateKeyWif}}"},
 }
 
 
