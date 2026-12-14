@@ -2514,7 +2514,7 @@ Decision needed: is lumina-j5-bootstrap MIT (then add an MIT `LICENSE` file to t
 
 ## OPORTAL Founder activation and resend fixture
 
-12 December 2026. Restore the isolated Founders dev Redis connection and confirm it before issuing fixtures. Verify that the dev deployment resolves the approved isolated Redis service through `REDIS_URL`. Keep the value in the deployment secret store. The public config route returned HTTP 503 with “Redis connection failed.” [Dev endpoint](https://dev.founders.oasisomniverse.one/api/config)
+12 December 2026. Restore the isolated Founders dev Redis connection and confirm it before issuing fixtures. Verify that the dev deployment resolves the approved isolated Redis service through `REDIS_URL`. Keep the value in the deployment secret store. The public config route returned HTTP 503 with “Redis connection failed.” Vercel runtime logs identified `WRONGPASS invalid username-password pair`. Update `REDIS_URL` using the current credential for the isolated dev Redis instance through the deployment secret store. [Dev endpoint](https://dev.founders.oasisomniverse.one/api/config)
 
 Provide a fresh Founder activation key and an expired activation key for the controlled dev mailbox, and confirm that the dev Founders service uses isolated account storage. The dev Founders activation page is reachable, and the connected owned mailbox already received the separate WEB4 recovery email. The official dev Founder page offers a no-payment gift flow for emails with an approved tier override. An owner-issued dev gift override for a new controlled mailbox and run-owned test wallet could supply a fresh activation fixture. Resend still needs an expired activation key. Configure existing CI custody for any required credentials.
 
