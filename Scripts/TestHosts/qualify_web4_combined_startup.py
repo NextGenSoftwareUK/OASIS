@@ -8094,13 +8094,17 @@ const limits = () => ({
                     expected_public['nativeSql'] = {'source': provider, 'field': field, 'rows': 1}
                 if prepared_routes:
                     routing_proof = provider_proof['visibleRouting']
-                    validate_sandbox_routing(routing_proof, ['MongoDBOASIS', *proof['replicaProviders']], True)
+                    route_to_validate = dict(routing_proof)
+                    if four_sources:
+                        routed_record = route_to_validate.pop('recordId')
+                        assert routed_record in copies
+                    validate_sandbox_routing(route_to_validate, ['MongoDBOASIS', *proof['replicaProviders']], True)
                     expected_public['visibleRouting'] = routing_proof
                 if four_sources:
                     snapshot_providers = ['MongoDBOASIS', *proof['replicaProviders']]
                     count = len(snapshot_providers)
                     expected_public['ownerSnapshot'] = {
-                        'replicaProviders': snapshot_providers, 'foreignPrivateRows': 0,
+                        'recordId': routed_record, 'replicaProviders': snapshot_providers, 'foreignPrivateRows': 0,
                         'typedCqlCopies': count, 'sqlCopies': count, 'askCopies': count,
                         'web6Digest': os.environ['OASIS_SANDBOX_ASK_WEB6_DIGEST'],
                     }
