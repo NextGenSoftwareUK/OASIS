@@ -26,6 +26,8 @@ namespace NextGenSoftware.OASIS.API.DNA
         /// Push services this ONODE will send to. A subscription's endpoint is a URL the avatar supplies and the server calls,
         /// so only https hosts equal to, or under, one of these names are accepted (Chrome, Firefox, Safari, Edge by default).
         /// </summary>
+        // Replace, not append: a configured list must not be added to the defaults on load (and grow on every save).
+        [Newtonsoft.Json.JsonProperty(ObjectCreationHandling = Newtonsoft.Json.ObjectCreationHandling.Replace)]
         public List<string> AllowedEndpointHostSuffixes { get; set; } = new List<string>
             { "fcm.googleapis.com", "push.services.mozilla.com", "push.apple.com", "notify.windows.com" };
     }

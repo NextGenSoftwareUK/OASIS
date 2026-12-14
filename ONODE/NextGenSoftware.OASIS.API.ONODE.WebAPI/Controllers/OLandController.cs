@@ -172,13 +172,14 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [Route("delete-oland/{olandId}")]
         public async Task<OASISResult<IHolon>> DeleteOlandAsync(Guid avatarId, Guid olandId)
         {
-            return await OLandManager.DeleteOlandAsync(olandId, avatarId);
+            // The authenticated Wizard is the acting avatar. The avatarId query value is kept for existing clients and ignored.
+            return await OLandManager.DeleteOlandAsync(olandId, AvatarId);
         }
 
         [Authorize(AvatarType.Wizard)]
         [HttpPost]
         [Route("save-oland")]
-        public async Task<OASISResult<string>> SaveOlandAsync(IOLand request)
+        public async Task<OASISResult<string>> SaveOlandAsync([FromBody] NextGenSoftware.OASIS.API.Core.Objects.Oland request)
         {
             return await OLandManager.SaveOlandAsync(request);
         }
@@ -186,7 +187,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [Authorize(AvatarType.Wizard)]
         [HttpPost]
         [Route("update-oland")]
-        public async Task<OASISResult<string>> UpdateOlandAsync(IOLand request)
+        public async Task<OASISResult<string>> UpdateOlandAsync([FromBody] NextGenSoftware.OASIS.API.Core.Objects.Oland request)
         {
             return await OLandManager.UpdateOlandAsync(request);
         }

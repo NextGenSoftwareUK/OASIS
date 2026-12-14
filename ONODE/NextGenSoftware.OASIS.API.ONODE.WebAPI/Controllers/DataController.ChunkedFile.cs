@@ -151,7 +151,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 if (request.Index < 0 || request.Index >= manifest.ChunkIds.Count)
                     return TestDataHelper.CreateErrorResponse<byte[]>("Chunk index is out of range.", null, HttpStatusCode.BadRequest);
 
-                var chunk = await HolonManager.LoadFileAsync(manifest.ChunkIds[request.Index], AvatarId);
+                var chunk = await HolonManager.LoadFileAsync(manifest.ChunkIds[request.Index], await ChunkReaderAsync(request.Id));
                 return HttpResponseHelper.FormatResponse(chunk, HttpStatusCode.OK, request.ShowDetailedSettings);
             }
             finally
@@ -210,10 +210,22 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         }
 
         /// <summary>
+        /// The avatar whose read access covers a chunked file's chunks. save-chunked-file accepts only the uploader's own
+        /// chunks, so a caller already allowed to read the file (its owner, a sharee, anyone for a public file, or a
+        /// Wizard) reads the chunks as the file's creator; Core then checks each chunk against that avatar.
+        /// </summary>
+        private async Task<Guid> ChunkReaderAsync(Guid fileId)
+        {
+            var holon = await HolonManager.LoadHolonAsync(fileId);
+            Guid owner = holon?.Result?.CreatedByAvatarId ?? Guid.Empty;
+            return owner != Guid.Empty ? owner : AvatarId;
+        }
+
+        /// <summary>
         /// Rebuilds a chunked file in memory so older clients calling load-file still get the whole file.
         /// Returns the original result untouched when the bytes are not a manifest.
         /// </summary>
-        private async Task<OASISResult<byte[]>> ExpandChunkedFileAsync(OASISResult<byte[]> file)
+        private async Task<OASISResult<byte[]>> ExpandChunkedFileAsync(Guid fileId, OASISResult<byte[]> file)
         {
             if (file == null || file.IsError || file.Result == null)
                 return file;
@@ -222,10 +234,11 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             if (manifest == null)
                 return file;
 
+            Guid chunkReader = await ChunkReaderAsync(fileId);
             using var assembled = new MemoryStream(checked((int)Math.Min(manifest.TotalSize, int.MaxValue)));
             foreach (var chunkId in manifest.ChunkIds)
             {
-                var chunk = await HolonManager.LoadFileAsync(chunkId, AvatarId);
+                var chunk = await HolonManager.LoadFileAsync(chunkId, chunkReader);
                 if (chunk.IsError || chunk.Result == null)
                     return new OASISResult<byte[]> { IsError = true, Message = $"Chunk {chunkId} could not be loaded: {chunk.Message}" };
                 assembled.Write(chunk.Result, 0, chunk.Result.Length);

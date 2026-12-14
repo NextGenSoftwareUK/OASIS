@@ -32,6 +32,8 @@ public sealed class WalletUnlockLockIdTests
         return (new WalletManager(null, dna, providers), provider);
     }
 
+    private static readonly Guid Caller = Guid.NewGuid();
+
     private static UnlockWeb4TokenRequest Request(Guid lockId) => new UnlockWeb4TokenRequest
     {
         ProviderType = new EnumValue<ProviderType>(ProviderType.HashgraphOASIS),
@@ -46,7 +48,7 @@ public sealed class WalletUnlockLockIdTests
         var (manager, provider) = Build(escrowCapable: true);
         var request = Request(Guid.Empty);
 
-        var result = asynchronous ? await manager.UnlockTokenAsync(request) : manager.UnlockToken(request);
+        var result = asynchronous ? await manager.UnlockTokenAsync(Caller, request) : manager.UnlockToken(Caller, request);
 
         Assert.True(result.IsError);
         Assert.Equal("OASIS_ESCROW_LOCK_ID_REQUIRED", result.ErrorCode);
@@ -62,7 +64,7 @@ public sealed class WalletUnlockLockIdTests
         var (manager, provider) = Build(escrowCapable: false);
         var request = Request(Guid.NewGuid());
 
-        var result = asynchronous ? await manager.UnlockTokenAsync(request) : manager.UnlockToken(request);
+        var result = asynchronous ? await manager.UnlockTokenAsync(Caller, request) : manager.UnlockToken(Caller, request);
 
         Assert.True(result.IsError);
         Assert.Equal("OASIS_ESCROW_CAPABILITY_REQUIRED", result.ErrorCode);
@@ -76,7 +78,7 @@ public sealed class WalletUnlockLockIdTests
         var (manager, provider) = Build(escrowCapable: true);
         var request = Request(Guid.NewGuid());
 
-        var result = await manager.UnlockTokenAsync(request);
+        var result = await manager.UnlockTokenAsync(Caller, request);
 
         Assert.False(result.IsError);
         provider.Verify(p => p.UnlockTokenAsync(It.IsAny<IUnlockWeb3TokenRequest>()), Times.Once);

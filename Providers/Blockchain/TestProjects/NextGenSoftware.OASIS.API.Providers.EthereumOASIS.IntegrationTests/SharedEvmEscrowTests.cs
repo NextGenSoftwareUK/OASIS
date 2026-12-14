@@ -47,7 +47,7 @@ public partial class EthereumOASISIntegrationTests
                 var nonce=(await web3.Eth.Transactions.GetTransactionCount.SendRequestAsync(owner)).Value;
                 var request=new LockWeb4TokenRequest{ProviderType=new EnumValue<ProviderType>(ProviderType.PolygonOASIS),LockId=id,LockedByAvatarId=actor,Web3TokenId=Guid.NewGuid(),Amount=1.25m,
                     TokenAddress=token.Address,EscrowContractAddress=provider.TokenEscrowContractAddress,FromWalletPrivateKey=PrivateKey,FromWalletAddress=owner};
-                var locked=synchronous ? wallets.LockToken(request):await wallets.LockTokenAsync(request);
+                var locked=synchronous ? wallets.LockToken(actor,request):await wallets.LockTokenAsync(actor,request);
                 if(badRuntime)
                 {
                     Assert.IsTrue(locked.IsError);Assert.IsNull(locked.Result);Assert.AreEqual("HYPERDRIVE_PAYLOAD_INVALID",locked.ErrorCode);
@@ -66,7 +66,7 @@ public partial class EthereumOASISIntegrationTests
                 var denied=await provider.UnlockTokenAsync(unlock);Assert.IsTrue(denied.IsError);Assert.AreEqual(StorageLifecycleConflictException.ErrorCode,denied.ErrorCode);
                 Assert.AreEqual(beforeDenied,(await web3.Eth.Transactions.GetTransactionCount.SendRequestAsync(owner)).Value);
                 provider.ExplicitKeys=new(){"0x"+new string('2',64),PrivateKey,PrivateKey[2..]};
-                var released=synchronous ? wallets.UnlockToken(unlock):await wallets.UnlockTokenAsync(unlock);
+                var released=synchronous ? wallets.UnlockToken(actor,unlock):await wallets.UnlockTokenAsync(actor,unlock);
                 Assert.IsFalse(released.IsError,released.Exception?.ToString()??released.Message);Assert.IsTrue(released.IsSaved);
                 var native=await web3.Eth.Transactions.GetTransactionByHash.SendRequestAsync(released.Result.TransactionResult);
                 Assert.AreEqual(owner.ToLowerInvariant(),native.From.ToLowerInvariant());

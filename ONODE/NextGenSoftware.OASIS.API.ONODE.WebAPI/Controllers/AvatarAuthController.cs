@@ -88,22 +88,36 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
 
             bool exposeDiagnostics = RegistrationDiagnosticsExposedToClient(callerIsWizard);
 
-            var result = await AvatarManager.RegisterAsync(
-                model.Title,
-                model.FirstName,
-                model.LastName,
-                model.Email,
-                model.Password,
-                model.Username,
-                avatarType,
-                OASISType.OASISAPIREST,
-                callerIsWizard: callerIsWizard,
-                // Suppression is honoured for a Wizard caller. For anyone else it is honoured only when the operator
-                // enabled programmatic signup AND this is a positively identified development server AND the email is
-                // a ".invalid" address (see ProgrammaticVerificationPolicy); otherwise it is ignored and the email is sent.
-                suppressVerificationEmail: Services.ProgrammaticVerificationPolicy.ShouldSuppress(
-                    model.SuppressVerificationEmail, callerIsWizard, model.Email, ProgrammaticVerificationAllowed())
-            );
+            // Suppression is honoured for a Wizard caller. For anyone else it is honoured only when the operator
+            // enabled programmatic signup AND this is a positively identified development server AND the email is
+            // a ".invalid" address (see ProgrammaticVerificationPolicy); otherwise it is ignored and the email is sent.
+            bool suppressVerificationEmail = Services.ProgrammaticVerificationPolicy.ShouldSuppress(
+                model.SuppressVerificationEmail, callerIsWizard, model.Email, ProgrammaticVerificationAllowed());
+
+            // Any type other than User goes through Core's admin path, which re-checks the caller's stored Wizard role.
+            var result = avatarType == AvatarType.User
+                ? await AvatarManager.RegisterAsync(
+                    model.Title,
+                    model.FirstName,
+                    model.LastName,
+                    model.Email,
+                    model.Password,
+                    model.Username,
+                    avatarType,
+                    OASISType.OASISAPIREST,
+                    callerIsWizard: callerIsWizard,
+                    suppressVerificationEmail: suppressVerificationEmail)
+                : await AvatarManager.RegisterAvatarAsWizardAsync(
+                    AvatarId,
+                    model.Title,
+                    model.FirstName,
+                    model.LastName,
+                    model.Email,
+                    model.Password,
+                    model.Username,
+                    avatarType,
+                    OASISType.OASISAPIREST,
+                    suppressVerificationEmail: suppressVerificationEmail);
 
             if (exposeDiagnostics)
                 result.InnerMessages.InsertRange(0, diagMessages);

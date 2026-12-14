@@ -20,31 +20,28 @@ namespace NextGenSoftware.OASIS.API.DNA
         /// <summary>Full path to OASIS_DNA.json after the last successful <see cref="LoadDNA(string)"/> (for single-file apps where CWD/BaseDirectory differ from the publish folder).</summary>
         public static string LastResolvedOASISDnaPhysicalPath { get; private set; }
 
-        /// <summary>When install path (e.g. /usr/local/bin/DNA/) is read-only, resolve to user config path so load/save succeed.</summary>
+        /// <summary>The environment variable that names the OASIS DNA file to load and save (see Docs/Devs/OASIS_DNA_Reference.md).</summary>
+        public const string OASISDNAPathEnvironmentVariable = "OASIS_DNA_PATH";
+
+        /// <summary>
+        /// The full path of an OASIS DNA file: a rooted path as given, a relative path under the app root. The same file
+        /// is read and written whether or not its folder is writable. An app installed in a read-only folder (for example
+        /// the STAR CLI under /usr/local/lib or Program Files) points <see cref="OASISDNAPathEnvironmentVariable"/> at a
+        /// writable copy; a save to a read-only file fails with an error that says so.
+        /// </summary>
         public static string ResolveEffectiveOASISDNAPath(string requestedPath)
         {
             if (string.IsNullOrWhiteSpace(requestedPath)) return requestedPath;
             string appRoot = AppPathHelper.ResolveAppRootDirectory();
-            string fullPath = Path.IsPathRooted(requestedPath)
+            return Path.IsPathRooted(requestedPath)
                 ? Path.GetFullPath(requestedPath)
                 : Path.GetFullPath(Path.Combine(appRoot, requestedPath.Replace('\\', Path.DirectorySeparatorChar)));
-            string dir = Path.GetDirectoryName(fullPath);
-            if (!string.IsNullOrEmpty(dir) && AppPathHelper.IsDirectoryWritable(dir))
-                return fullPath;
-            string userPath = Path.Combine(GetUserDNADirectory(), "OASIS_DNA.json");
-            try
-            {
-                if (File.Exists(fullPath) && !File.Exists(userPath))
-                    File.Copy(fullPath, userPath);
-            }
-            catch { /* non-fatal */ }
-            return userPath;
         }
 
-        private static string GetUserDNADirectory()
-        {
-            return AppPathHelper.GetUserDataSubDirectory("oasis-star-cli", "DNA");
-        }
+        private static string NotWritableHint(Exception ex, string path) =>
+            ex is UnauthorizedAccessException || ex is IOException
+                ? $" The OASIS DNA file {path} could not be written. If the app is installed in a read-only folder, set {OASISDNAPathEnvironmentVariable} to a writable copy of the file."
+                : string.Empty;
 
 #if !NETSTANDARD2_1
         private static OASISResult<OASISDNA> GetSystemOASISDNA()
@@ -338,27 +335,14 @@ namespace NextGenSoftware.OASIS.API.DNA
             return result;
         }
 
-        /// <summary>If candidate's directory is not writable (e.g. install path), return user path and copy file if needed.</summary>
-        private static string EnsureWritableOASISDNAPath(string candidate)
-        {
-            if (string.IsNullOrEmpty(candidate)) return candidate;
-            string dir = Path.GetDirectoryName(candidate);
-            if (!string.IsNullOrEmpty(dir) && AppPathHelper.IsDirectoryWritable(dir))
-                return candidate;
-            string userPath = Path.Combine(GetUserDNADirectory(), "OASIS_DNA.json");
-            try
-            {
-                if (File.Exists(candidate) && !File.Exists(userPath))
-                    File.Copy(candidate, userPath);
-            }
-            catch { /* non-fatal */ }
-            return userPath;
-        }
-
         private static string ResolveOasisDnaPhysicalPath()
         {
-            // Prefer DNA next to the real executable (publish/linux-x64/DNA/). Single-file extract dirs
-            // under /tmp/.net/... are ephemeral — SecretKey must persist beside star, not in extract.
+            // The file this process loaded is the file its secret key is persisted to.
+            if (!string.IsNullOrEmpty(LastResolvedOASISDnaPhysicalPath) && File.Exists(LastResolvedOASISDnaPhysicalPath))
+                return LastResolvedOASISDnaPhysicalPath;
+
+            // Nothing loaded yet: prefer DNA next to the real executable (publish/linux-x64/DNA/). Single-file extract
+            // dirs under /tmp/.net/... are ephemeral, so SecretKey must persist beside star, not in the extract dir.
             string candidate = null;
             try
             {
@@ -380,9 +364,6 @@ namespace NextGenSoftware.OASIS.API.DNA
             }
             catch { /* non-fatal */ }
 
-            if (string.IsNullOrEmpty(candidate) && !string.IsNullOrEmpty(LastResolvedOASISDnaPhysicalPath) && File.Exists(LastResolvedOASISDnaPhysicalPath))
-                candidate = LastResolvedOASISDnaPhysicalPath;
-
             if (string.IsNullOrEmpty(candidate))
             {
                 string rel = string.IsNullOrWhiteSpace(OASISDNAPath)
@@ -403,7 +384,7 @@ namespace NextGenSoftware.OASIS.API.DNA
                 }
             }
 
-            return EnsureWritableOASISDNAPath(candidate);
+            return candidate;
         }
 
         private static async Task<OASISResult<bool>> PersistSecretKeyWithJObjectAsync(string oasisdnaPath, string newSecretKey)
@@ -499,9 +480,10 @@ namespace NextGenSoftware.OASIS.API.DNA
                 {
                     result.Result = true;
                     result.IsWarning = true;
-                    result.Message = string.IsNullOrEmpty(jResult.Message)
+                    result.Message = (string.IsNullOrEmpty(jResult.Message)
                         ? "SecretKey generated in memory; could not write OASIS_DNA.json (read-only or permission)."
-                        : jResult.Message;
+                        : jResult.Message)
+                        + $" Sessions will not survive a restart. If the app is installed in a read-only folder, set {OASISDNAPathEnvironmentVariable} to a writable copy of {path}.";
                     return result;
                 }
 
@@ -625,7 +607,7 @@ namespace NextGenSoftware.OASIS.API.DNA
             }
             catch (Exception ex)
             {
-                OASISErrorHandling.HandleError(ref result, $"Error occured in OASISDNAManager.LoadDNA. Reason: {ex.Message}");
+                OASISErrorHandling.HandleError(ref result, $"{errorMessage}{ex.Message}{NotWritableHint(ex, ResolveEffectiveOASISDNAPath(OASISDNAPath))}");
             }
 
             return result;
@@ -662,7 +644,7 @@ namespace NextGenSoftware.OASIS.API.DNA
             }
             catch (Exception ex)
             {
-                OASISErrorHandling.HandleError(ref result, $"Error occured in OASISDNAManager.LoadDNA. Reason: {ex.Message}");
+                OASISErrorHandling.HandleError(ref result, $"{errorMessage}{ex.Message}{NotWritableHint(ex, ResolveEffectiveOASISDNAPath(OASISDNAPath))}");
             }
 
             return result;

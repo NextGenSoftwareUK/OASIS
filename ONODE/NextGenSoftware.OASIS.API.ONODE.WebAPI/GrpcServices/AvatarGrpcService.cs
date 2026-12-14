@@ -25,18 +25,34 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
                 var avatarType = Security.NodeRoutingGuard.IsWizard(context.GetHttpContext())
                     ? ParseEnum(request.AvatarType, AvatarType.User) : AvatarType.User;
 
-                var result = await AvatarManager.RegisterAsync(
-                    request.Title,
-                    request.FirstName,
-                    request.LastName,
-                    request.Email,
-                    request.Password,
-                    request.Username,
-                    avatarType,
-                    OASISType.OASISAPIgRPC,
-                    suppressVerificationEmail: Services.ProgrammaticVerificationPolicy.ShouldSuppress(
-                        request.SuppressVerificationEmail, false, request.Email,
-                        bool.TryParse(Environment.GetEnvironmentVariable("OASIS_ALLOW_PROGRAMMATIC_VERIFICATION"), out var allowed) && allowed));
+                bool suppressVerificationEmail = Services.ProgrammaticVerificationPolicy.ShouldSuppress(
+                    request.SuppressVerificationEmail, false, request.Email,
+                    bool.TryParse(Environment.GetEnvironmentVariable("OASIS_ALLOW_PROGRAMMATIC_VERIFICATION"), out var allowed) && allowed);
+
+                // Any type other than User goes through Core's admin path with the authenticated caller, whose stored
+                // Wizard role Core checks again.
+                var result = avatarType == AvatarType.User
+                    ? await AvatarManager.RegisterAsync(
+                        request.Title,
+                        request.FirstName,
+                        request.LastName,
+                        request.Email,
+                        request.Password,
+                        request.Username,
+                        avatarType,
+                        OASISType.OASISAPIgRPC,
+                        suppressVerificationEmail: suppressVerificationEmail)
+                    : await AvatarManager.RegisterAvatarAsWizardAsync(
+                        Helpers.AuthenticatedRequestAvatar.RequireId(context.GetHttpContext()),
+                        request.Title,
+                        request.FirstName,
+                        request.LastName,
+                        request.Email,
+                        request.Password,
+                        request.Username,
+                        avatarType,
+                        OASISType.OASISAPIgRPC,
+                        suppressVerificationEmail: suppressVerificationEmail);
 
                 return result.IsError
                     ? new AvatarResponse { IsError = true, Message = result.Message }
