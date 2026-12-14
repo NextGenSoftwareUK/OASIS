@@ -40,6 +40,46 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 NextGenSoftware.OASIS.API.Providers.PgVectorOASIS.PgVectorOASIS.ForOwnedSandboxQueries(pgVectorSecret)));
         }
 
+        var zillizOrigin = configuration["CQL_ZILLIZ_QUERY_ORIGIN"];
+        var zillizReader = configuration["CQL_ZILLIZ_QUERY_READER_TOKEN"];
+        var zillizProbe = configuration["CQL_ZILLIZ_QUERY_PROBE_ID"];
+        if (zillizOrigin != null || zillizReader != null || zillizProbe != null)
+        {
+            if (string.IsNullOrWhiteSpace(zillizOrigin) || string.IsNullOrWhiteSpace(zillizReader) ||
+                !Guid.TryParseExact(zillizProbe, "D", out var zillizProbeId) || zillizProbeId == Guid.Empty)
+                throw new InvalidOperationException("Managed Zilliz CQL requires its reviewed origin, restricted reader and probe.");
+
+            services.AddSingleton<CqlReadSourceProfile>(sp =>
+            {
+                var catalogue = sp.GetServices<CqlPublicReadCatalogue>()
+                    .SingleOrDefault(policy => policy.Provider == ProviderType.ZillizOASIS)
+                    ?? throw new InvalidOperationException("Managed Zilliz CQL requires an explicit public read catalogue.");
+                return new CqlReadSourceProfile(new Providers.ZillizOASIS.ZillizQuerySource(
+                    zillizOrigin, zillizReader, zillizProbeId, catalogue.CopyRecordIds().ToHashSet()));
+            });
+        }
+
+        var nileReader = configuration["CQL_NILE_QUERY_CONNECTION_STRING"];
+        var nileHost = configuration["CQL_NILE_QUERY_HOST"];
+        var nileDatabase = configuration["CQL_NILE_QUERY_DATABASE"];
+        var nileProbe = configuration["CQL_NILE_QUERY_PROBE_ID"];
+        if (nileReader != null || nileHost != null || nileDatabase != null || nileProbe != null)
+        {
+            if (string.IsNullOrWhiteSpace(nileReader) || string.IsNullOrWhiteSpace(nileHost) ||
+                string.IsNullOrWhiteSpace(nileDatabase) ||
+                !Guid.TryParseExact(nileProbe, "D", out var nileProbeId) || nileProbeId == Guid.Empty)
+                throw new InvalidOperationException("Managed Nile CQL requires its reviewed TLS reader, database and probe.");
+            services.AddSingleton<CqlReadSourceProfile>(sp =>
+            {
+                var catalogue = sp.GetServices<CqlPublicReadCatalogue>()
+                    .SingleOrDefault(policy => policy.Provider == ProviderType.NileOASIS);
+                if (catalogue == null || !catalogue.CopyRecordIds().Contains(nileProbeId))
+                    throw new InvalidOperationException("Managed Nile CQL requires a reviewed catalogue containing the probe.");
+                return new CqlReadSourceProfile(new NileHostedQuerySource(
+                    nileReader, nileHost, nileDatabase, nileProbeId));
+            });
+        }
+
         if (configuration["CQL_MILVUS_LOCAL_READER_PASSWORD"] is string milvusSecret)
         {
             if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(milvusSecret, @"\AAa7![0-9a-f]{24}\z"))
@@ -746,6 +786,25 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 throw new InvalidOperationException("The owned Fly.io Postgres reader requires sandbox mode and a restricted database password.");
             services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
                 Providers.FlyIOOASIS.FlyIOOASIS.ForOwnedSandboxQueries(flyPostgresReader)));
+        }
+
+        var motherDuckDatabase = configuration["CQL_MOTHERDUCK_QUERY_DATABASE"];
+        var motherDuckReader = configuration["CQL_MOTHERDUCK_QUERY_READER_TOKEN"];
+        var motherDuckProbe = configuration["CQL_MOTHERDUCK_QUERY_PROBE_ID"];
+        if (motherDuckDatabase != null || motherDuckReader != null || motherDuckProbe != null)
+        {
+            if (!sandboxEnabled || string.IsNullOrWhiteSpace(motherDuckDatabase) ||
+                string.IsNullOrWhiteSpace(motherDuckReader) ||
+                !Guid.TryParseExact(motherDuckProbe, "D", out var probeId) || probeId == Guid.Empty)
+                throw new InvalidOperationException("The MotherDuck query source requires sandbox mode, an explicit database, a restricted reader and a public probe.");
+            services.AddSingleton<CqlReadSourceProfile>(provider =>
+            {
+                var catalogue = provider.GetServices<CqlPublicReadCatalogue>()
+                    .SingleOrDefault(entry => entry.Provider == ProviderType.MotherDuckOASIS)
+                    ?? throw new InvalidOperationException("MotherDuck CQL requires an explicit public catalogue.");
+                return new CqlReadSourceProfile(new Providers.MotherDuckOASIS.MotherDuckQuerySource(
+                    motherDuckDatabase, motherDuckReader, probeId, catalogue.CopyRecordIds().ToHashSet()));
+            });
         }
 
         var xataHostname = configuration["CQL_XATA_OWNED_HOSTNAME"];

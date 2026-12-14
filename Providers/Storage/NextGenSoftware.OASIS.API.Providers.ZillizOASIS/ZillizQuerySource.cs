@@ -33,7 +33,11 @@ public sealed class ZillizQuerySource : ZillizOASIS, ICosmicQueryStorageProvider
         return handler;
     }
 
-    public ZillizQuerySource(string endpoint, string token, Guid probeId) : base(endpoint ?? "", token)
+    public ZillizQuerySource(string endpoint, string token, Guid probeId)
+        : this(endpoint, token, probeId, null) { }
+
+    public ZillizQuerySource(string endpoint, string token, Guid probeId, IReadOnlySet<Guid> catalogue)
+        : base(endpoint ?? "", token)
     {
         if (!Uri.TryCreate(endpoint, UriKind.Absolute, out var origin) ||
             origin.Scheme != Uri.UriSchemeHttps || origin.Port is not (443 or 19530) ||
@@ -42,8 +46,12 @@ public sealed class ZillizQuerySource : ZillizOASIS, ICosmicQueryStorageProvider
             !Regex.IsMatch(token ?? "", @"\A[A-Za-z0-9._~-]{1,4096}\z") || probeId == Guid.Empty)
             throw new ArgumentException("Zilliz requires a managed cluster endpoint, restricted API key and public probe.");
 
+        if (catalogue != null && (catalogue.Count is < 1 or > 128 || catalogue.Contains(Guid.Empty) ||
+                                  !catalogue.Contains(probeId)))
+            throw new ArgumentException("The managed Zilliz probe must belong to a bounded public catalogue.");
+
         this.probeId = probeId;
-        query = new BoundedPublicKeyValueQuery(QueryProviderType, ReadAsync);
+        query = new BoundedPublicKeyValueQuery(QueryProviderType, ReadAsync, 1, catalogue);
 
         async Task<string> ReadAsync(Guid id, CancellationToken cancellationToken)
         {
@@ -78,6 +86,8 @@ public sealed class ZillizQuerySource : ZillizOASIS, ICosmicQueryStorageProvider
 
     public ProviderType QueryProviderType => Core.Enums.ProviderType.ZillizOASIS;
     public CosmicQueryCapabilities QueryCapabilities => BoundedIdentityCqlCompiler.Capabilities;
+    public bool AdmitsPublicIdentityLookup<T>(CosmicQuery<T> queryPlan) where T : IHolon =>
+        query.AdmitsPublicIdentityLookup(queryPlan);
 
     public override OASISResult<bool> ActivateProvider() => ActivateProviderAsync().GetAwaiter().GetResult();
     public override Task<OASISResult<bool>> ActivateProviderAsync() => ActivateQuerySourceAsync(default);
