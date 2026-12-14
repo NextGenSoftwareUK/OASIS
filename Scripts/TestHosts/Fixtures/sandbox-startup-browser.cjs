@@ -848,10 +848,6 @@ async function run(tls) {
               stage = 'prepared-copy-routing';
               result.visibleRouting = await verifyVisibleRouting(owner, visitor, { provider: profile.provider, copies: copyFacts });
             }
-            if (process.env.OASIS_SANDBOX_BROWSER_ASK === 'true' && publicMetadataAskProviders.has(profile.provider)) {
-              stage = 'public-metadata-ask';
-              result.publicAsk = await verifyPublicNativeAsk(owner, profile);
-            }
             stage = 'privacy';
             const foreign = await publicRows(visitor, profile, 'records', true);
             assert.equal(foreign.length, 3);
@@ -860,6 +856,10 @@ async function run(tls) {
             for (const provider of allProviders) await readReplicas(visitor, result.copies, 0, provider);
             assert.equal(observedPosts['/api/data/save-holon'] - before, 2);
             publicSources[profile.provider] = { ...result, foreignPrivateRows: 0 };
+            if (process.env.OASIS_SANDBOX_BROWSER_ASK === 'true' && publicMetadataAskProviders.has(profile.provider)) {
+              stage = 'public-metadata-ask';
+              publicSources[profile.provider].publicAsk = await verifyPublicNativeAsk(owner, profile);
+            }
           } catch (error) {
             publicFailures.push(profile.provider);
             failedPublicStages[profile.provider] = stage;
