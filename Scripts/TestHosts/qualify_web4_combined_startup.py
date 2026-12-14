@@ -151,7 +151,7 @@ def mastodon_public_status_ids():
     return ids
 
 
-def configure_owned_zksync_os(environment, deployment):
+def configure_owned_zksync_os(environment, deployment, endpoint):
     if (set(deployment) != {'chainId', 'genesisHash', 'modules'} or deployment['chainId'] != '6565'
             or not re.fullmatch(r'0x[0-9a-f]{64}', deployment['genesisHash'])):
         raise ValueError('Invalid owned ZKsync OS deployment identity.')
@@ -165,7 +165,8 @@ def configure_owned_zksync_os(environment, deployment):
     if len(set(addresses)) != 3 or 'CQL_ZKSYNC_SSO_PUBLIC_SOURCE_JSON' in environment:
         raise ValueError('Select one current validator catalogue with distinct addresses.')
     environment['CQL_ZKSYNC_OS_VALIDATORS_JSON'] = json.dumps(dict(
-        deployment, rpcUrl='https://zksync-os-rpc/', sourceOwner=str(uuid4())), separators=(',', ':'))
+        deployment, rpcUrl=endpoint, sourceOwner=str(uuid4())), separators=(',', ':'))
+    environment['SSL_CERT_FILE'] = '/run/oasis-zksync-os-ca.pem'
     return [str(UUID(bytes=sha256(('zksync-sso-finalized-validators:' + address).encode('ascii')).digest()[:16]))
             for address in addresses]
 
@@ -1329,7 +1330,7 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         provider = 'ZkSyncSSOOASIS'
         if provider not in requested:
             raise ValueError('Select the ZKsync SSO provider for its owned validator fixture.')
-        keys = configure_owned_zksync_os(environment, zksync_os_seed)
+        keys = configure_owned_zksync_os(environment, *zksync_os_seed)
         catalogues = [row for row in catalogues if row[0] != provider]
         catalogues.append((provider, None, None, keys, 30000, {}))
     if not requested or len(requested) != len(selected_providers) or not requested <= {row[0] for row in catalogues}:
@@ -4324,7 +4325,8 @@ def owned_zksync_os_bridge(work, gateway):
                 body = self.rfile.read(int(length))
                 request = json.loads(body)
                 if (not isinstance(request, dict) or request.get('jsonrpc') != '2.0'
-                        or request.get('method') not in methods or not isinstance(request.get('params'), list)):
+                        or not isinstance(request.get('method'), str) or request['method'] not in methods
+                        or not isinstance(request.get('params'), list)):
                     self.send_error(403)
                     return
                 with closing(HTTPConnection('127.0.0.1', 3050, timeout=10)) as upstream:
@@ -7381,6 +7383,16 @@ def main():
         'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'GarnetOASIS', 'PocketBaseOASIS', 'MeilisearchOASIS', 'TypesenseOASIS', 'QdrantOASIS', 'SolrOASIS', 'ChromaOASIS', 'SurrealDBOASIS', 'ElasticsearchOASIS', 'CouchDBOASIS', 'TimescaleDBOASIS', 'CouchbaseOASIS', 'ArangoDBOASIS', 'OpenSearchOASIS', 'CassandraOASIS', 'ScyllaDBOASIS', 'DuckDBOASIS', 'SQLServerDBOASIS', 'CockroachDBOASIS', 'ClickHouseOASIS', 'InfluxDBOASIS', 'WeaviateOASIS', 'RavenDBOASIS', 'MemcachedOASIS', 'OracleDBOASIS', 'SOLIDOASIS', 'IPFSOASIS', 'TemporalOASIS', 'GOMapOASIS', 'AppwriteOASIS', 'RedisOASIS', 'ValKeyOASIS', 'HoloOASIS', 'SupabaseOASIS', 'CloudflareD1OASIS', 'ConvexOASIS', 'PlanetScaleOASIS', 'TRONOASIS', 'TablelandOASIS', 'DenoDeployOASIS', 'PineconeOASIS', 'CloudflareOASIS', 'FastlyOASIS', 'CeramicOASIS', 'NeonOASIS', 'BasechainOASIS',
         'NetlifyBlobsOASIS', 'FaunaOASIS', 'NileOASIS', 'FlyIOOASIS', 'OnionOASIS', 'Web3CoreOASIS', 'PolybaseOASIS', 'LocalFileOASIS', 'ReservoirOASIS',
     }
+    zksync_os_deployment = None
+    if descriptor := os.environ.get('OASIS_SANDBOX_ZKSYNC_OS_DEPLOYMENT'):
+        if not sandbox_site or public_providers != ('ZkSyncSSOOASIS',) or o.profile != 'cql-api':
+            raise ValueError('Select only the owned ZKsync OS validator browser scope.')
+        deployment_file = Path(descriptor).resolve(strict=True)
+        if not deployment_file.is_relative_to(Path(os.environ['RUNNER_TEMP']).resolve(strict=True)):
+            raise ValueError('The owned ZKsync OS descriptor must be runner-temporary data.')
+        with deployment_file.open(encoding='ascii') as reader:
+            zksync_os_deployment = json.loads(reader.read(4097))
+        local_providers.add('ZkSyncSSOOASIS')
     external_providers = tuple(provider for provider in public_providers if provider not in local_providers)
     nats_seed = None
     dapr_plan = None
@@ -7635,6 +7647,19 @@ def main():
             tableland_seed = seed_owned_tableland(docker, network, marker, created, tmp, root) if 'TablelandOASIS' in public_providers else None
             tableland_mount = [] if tableland_seed is None else [
                 '--mount', f"type=bind,src={tableland_seed['ca']},dst=/run/oasis-tableland-ca.pem,readonly"]
+            zksync_os_seed = None
+            zksync_os_mount = []
+            if zksync_os_deployment is not None:
+                owned_network = json.loads(docker('network', 'inspect', network).stdout)[0]
+                if not owned_network['Internal'] or owned_network['Labels']['oasis.startup.owner'] != marker:
+                    raise RuntimeError('The ZKsync bridge requires the isolated browser network.')
+                gateway = owned_network['IPAM']['Config'][0]['Gateway']
+                zksync_work = Path(tmp) / 'zksync-os'
+                zksync_work.mkdir(mode=0o700)
+                endpoint, certificate = processes.enter_context(owned_zksync_os_bridge(zksync_work, gateway))
+                zksync_os_seed = (zksync_os_deployment, endpoint)
+                zksync_os_mount = ['--add-host', f'zksync-os-rpc:{gateway}', '--mount',
+                                   f'type=bind,src={certificate},dst=/run/oasis-zksync-os-ca.pem,readonly']
             tron_seed = seed_owned_tron(docker, network, marker, created, tmp) if 'TRONOASIS' in public_providers else None
             tron_mount = [] if tron_seed is None else [
                 '--mount', f"type=bind,src={tron_seed['ca']},dst=/run/oasis-tron-ca.pem,readonly"]
@@ -7729,7 +7754,7 @@ def main():
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
                     browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids,
-                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed, couchdb_seed=couchdb_seed, timescale_seed=timescale_seed, couchbase_seed=couchbase_seed, arangodb_seed=arangodb_seed, opensearch_seed=opensearch_seed, wide_column_seeds=wide_column_seeds, duckdb_seed=duckdb_seed, sqlserver_seed=sqlserver_seed, cockroach_seed=cockroach_seed, clickhouse_seed=clickhouse_seed, influx_seed=influx_seed, weaviate_seed=weaviate_seed, ravendb_seed=ravendb_seed, memcached_seed=memcached_seed, oracle_seed=oracle_seed, solid_seed=solid_seed, ipfs_seed=ipfs_seed, temporal_seed=temporal_seed, gomap_seed=gomap_seed, appwrite_seed=appwrite_seed, holo_seed=holo_seed, supabase_seed=supabase_seed, d1_seed=d1_seed, convex_seed=convex_seed, vitess_seed=vitess_seed, tron_seed=tron_seed, tableland_seed=tableland_seed, deno_seed=deno_seed, pinecone_seed=pinecone_seed, workers_kv_seed=workers_kv_seed, fastly_seed=fastly_seed, netlify_seed=netlify_seed, fauna_seed=fauna_seed, nile_seed=nile_seed, fly_seed=fly_seed, onion_seed=onion_seed, web3core_seed=web3core_seed, polybase_seed=polybase_seed, ceramic_seed=ceramic_seed, neon_seed=neon_seed, basechain_seed=basechain_seed, reservoir_seed=reservoir_seed)
+                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed, couchdb_seed=couchdb_seed, timescale_seed=timescale_seed, couchbase_seed=couchbase_seed, arangodb_seed=arangodb_seed, opensearch_seed=opensearch_seed, wide_column_seeds=wide_column_seeds, duckdb_seed=duckdb_seed, sqlserver_seed=sqlserver_seed, cockroach_seed=cockroach_seed, clickhouse_seed=clickhouse_seed, influx_seed=influx_seed, weaviate_seed=weaviate_seed, ravendb_seed=ravendb_seed, memcached_seed=memcached_seed, oracle_seed=oracle_seed, solid_seed=solid_seed, ipfs_seed=ipfs_seed, temporal_seed=temporal_seed, gomap_seed=gomap_seed, appwrite_seed=appwrite_seed, holo_seed=holo_seed, supabase_seed=supabase_seed, d1_seed=d1_seed, convex_seed=convex_seed, vitess_seed=vitess_seed, tron_seed=tron_seed, tableland_seed=tableland_seed, deno_seed=deno_seed, pinecone_seed=pinecone_seed, workers_kv_seed=workers_kv_seed, fastly_seed=fastly_seed, netlify_seed=netlify_seed, fauna_seed=fauna_seed, nile_seed=nile_seed, fly_seed=fly_seed, onion_seed=onion_seed, web3core_seed=web3core_seed, polybase_seed=polybase_seed, ceramic_seed=ceramic_seed, neon_seed=neon_seed, basechain_seed=basechain_seed, reservoir_seed=reservoir_seed, zksync_os_seed=zksync_os_seed)
             if popup_breadth or popup_group != 'none':
                 # This explicit new-image scenario needs collection authority under passive boot.
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
@@ -7898,7 +7923,7 @@ def main():
                 assert result == {'ids': [dapr_plan['prefix'] + suffix for suffix in ('e', '1', '2')],
                                   'records': 4, 'recoveryVerified': True}
             docker('create','--name',api,'--label','oasis.startup.owner='+marker,'--network',network,
-                '--memory','3g','--cpus','2','--env-file',str(envfile),*data_mount,*lance_mount,*cockroach_mount,*ravendb_mounts,*gomap_mount,*holo_mount,*supabase_mount,*d1_mount,*convex_mount,*vitess_mount,*tron_mount,*tableland_mount,*deno_mount,*pinecone_mount,*workers_kv_mount,*fastly_mount,*netlify_mount,*polybase_mount,*fauna_mount,*fly_mount,*ceramic_mount,*neon_mount,*basechain_mount,*reservoir_mount,image)
+                '--memory','3g','--cpus','2','--env-file',str(envfile),*data_mount,*lance_mount,*cockroach_mount,*ravendb_mounts,*gomap_mount,*holo_mount,*supabase_mount,*d1_mount,*convex_mount,*vitess_mount,*tron_mount,*zksync_os_mount,*tableland_mount,*deno_mount,*pinecone_mount,*workers_kv_mount,*fastly_mount,*netlify_mount,*polybase_mount,*fauna_mount,*fly_mount,*ceramic_mount,*neon_mount,*basechain_mount,*reservoir_mount,image)
             created.append(('container', api))
             if lance_seed is not None:
                 docker('cp', str(lance_seed['managedProbe']), api + ':/app/LanceSdkProbe.dll')
