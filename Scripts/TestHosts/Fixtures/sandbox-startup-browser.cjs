@@ -707,6 +707,11 @@ async function run(tls) {
           };
           assert.equal(loaded.request().postDataJSON().providerType, provider);
           assert.equal(loaded.status(), 200, JSON.stringify(observed));
+          if (prepared?.reportRecordId) {
+            assert.equal(loaded.request().postDataJSON().id, routedRecordId);
+            assert.equal(result?.result?.id, routedRecordId);
+            assert.equal(route?.Succeeded, true, JSON.stringify(observed));
+          }
           assert.equal(route?.InitialProvider, provider, JSON.stringify(observed));
           assert.ok(routingProviders.includes(route?.ServingProvider) && route.ServingProvider !== provider,
             JSON.stringify(observed));
@@ -720,8 +725,28 @@ async function run(tls) {
       }
       let balancedReads;
       if (process.env.OASIS_SANDBOX_BROWSER_BALANCING === 'true') {
-        await page.locator('#fo-balance').click();
-        await page.locator('#fo-balance-note').getByText(routingProviders.length + ' of ' + routingProviders.length + ' sandbox providers served these reads.', { exact: true }).waitFor();
+        const balanceResponses = [];
+        const captureBalance = reply => {
+          if (new URL(reply.url()).pathname !== '/api/data/load-holon' || reply.request().method() !== 'POST') return;
+          const request = reply.request().postDataJSON();
+          if (request.loadBalancingStrategy === 'RoundRobin') balanceResponses.push({ request, reply });
+        };
+        if (prepared?.reportRecordId) page.on('response', captureBalance);
+        try {
+          await page.locator('#fo-balance').click();
+          await page.locator('#fo-balance-note').getByText(routingProviders.length + ' of ' + routingProviders.length + ' sandbox providers served these reads.', { exact: true }).waitFor();
+        } finally {
+          if (prepared?.reportRecordId) page.off('response', captureBalance);
+        }
+        if (prepared?.reportRecordId) {
+          assert.equal(balanceResponses.length, routingProviders.length);
+          for (const { request, reply } of balanceResponses) {
+            assert.equal(request.id, routedRecordId);
+            assert.equal(reply.status(), 200);
+            const body = await reply.json();
+            assert.equal(body.result?.result?.id, routedRecordId);
+          }
+        }
         balancedReads = await page.locator('#fo-balance-results tbody tr td:nth-child(2)').allTextContents();
         assert.deepEqual([...balancedReads].sort(), [...routingProviders].sort());
       }
