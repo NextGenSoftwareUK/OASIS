@@ -518,7 +518,15 @@ public static class CqlReviewedNetworkReadSourceRegistration
             if (!sandboxEnabled || configuration["CQL_ZKSYNC_SSO_PUBLIC_SOURCE_JSON"] != null)
                 throw new InvalidOperationException("Select only one reviewed ZKsync SSO source in sandbox mode.");
             services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
-                new ZkSyncOsValidatorQuerySource(ssoValidators)));
+                ReviewedNativeCatalogueQuerySource.ZkSyncOs(ssoValidators)));
+        }
+
+        if (configuration["CQL_ORION_SETTLEMENTS_JSON"] is string orionSettlements)
+        {
+            if (!sandboxEnabled)
+                throw new InvalidOperationException("Reviewed Orion settlement metadata requires sandbox mode.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                ReviewedNativeCatalogueQuerySource.OrionSettlements(orionSettlements)));
         }
 
         if (configuration["CQL_INFURA_ETHEREUM_CATALOGUE_OWNER"] is string infuraOwner)

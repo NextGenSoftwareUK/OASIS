@@ -1,6 +1,7 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
@@ -13,6 +14,7 @@ using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Objects.NativeData;
 using NextGenSoftware.OASIS.API.Core.Queries;
+using NextGenSoftware.OASIS.API.Providers.OrionProtocolOASIS;
 using NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS;
 using NextGenSoftware.OASIS.Common;
 using NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
@@ -20,51 +22,91 @@ using NextGenSoftware.Utilities;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Cql;
 
-internal sealed class ZkSyncOsValidatorQuerySource : OASISProvider, ICosmicQueryStorageProvider,
+internal sealed class ReviewedNativeCatalogueQuerySource : OASISProvider, ICosmicQueryStorageProvider,
     ICosmicReadOnlyQueryActivation
 {
-    private const string Source = "zksync-sso-finalized-validators";
+    private readonly string source;
+    private readonly string recordLabel;
     private readonly Guid owner;
     private readonly NativeConnection connection;
-    private readonly ZkSyncSsoNativeValidatorReader reader = new();
+    private readonly INativeDataImportProvider reader;
     private readonly BoundedPublicKeyValueQuery query;
     private readonly Dictionary<string, Guid> identities;
     private readonly SemaphoreSlim activationGate = new(1, 1);
     private volatile IReadOnlyDictionary<Guid, string>? verified;
 
-    internal ZkSyncOsValidatorQuerySource(string configuration)
+    internal static ReviewedNativeCatalogueQuerySource ZkSyncOs(string configuration)
     {
-        if (Encoding.UTF8.GetByteCount(configuration) > 4096)
-            throw new ArgumentException("The reviewed ZKsync OS catalogue exceeds its configuration budget.");
-        using var document = JsonDocument.Parse(configuration, new JsonDocumentOptions { MaxDepth = 5 });
+        using var document = ParseConfiguration(configuration);
         var root = document.RootElement;
-        if (root.EnumerateObject().Count() != 4 ||
-            !Guid.TryParseExact(root.GetProperty("sourceOwner").GetString(), "D", out var sourceOwner) ||
-            sourceOwner == Guid.Empty)
-            throw new ArgumentException("The reviewed ZKsync OS catalogue requires an explicit projection owner.");
-
-        owner = sourceOwner;
-        var modules = root.GetProperty("modules");
-        if (modules.ValueKind != JsonValueKind.Array || modules.GetArrayLength() != 3)
-            throw new ArgumentException("The browser catalogue requires exactly three reviewed validators.");
-        connection = new NativeConnection
+        var owner = ProjectionOwner(root, 4);
+        var modules = ThreeRecords(root, "modules");
+        var connection = new NativeConnection
         {
             ["rpcUrl"] = root.GetProperty("rpcUrl").GetString()!,
             ["chainId"] = root.GetProperty("chainId").GetString()!,
             ["genesisHash"] = root.GetProperty("genesisHash").GetString()!,
             ["modules"] = modules.GetRawText()
         };
+        return new(new ZkSyncSsoNativeValidatorReader(), "zksync-sso-finalized-validators", owner, connection,
+            modules.EnumerateArray().Select(module => module.GetProperty("address").GetString()!),
+            "ZKsync OS validator", "Reviewed finalized ZKsync OS validator metadata.");
+    }
+
+    internal static ReviewedNativeCatalogueQuerySource OrionSettlements(string configuration)
+    {
+        using var document = ParseConfiguration(configuration);
+        var root = document.RootElement;
+        var owner = ProjectionOwner(root, 2);
+        var events = ThreeRecords(root, "events");
+        var connection = new NativeConnection { ["events"] = events.GetRawText() };
+        return new(new OrionNativeTradeReader(), "orion-ethereum-trades", owner, connection,
+            events.EnumerateArray().Select(entry => entry.GetProperty("transactionHash").GetString()!.ToLowerInvariant()
+                + ":" + entry.GetProperty("logIndex").GetInt32().ToString(CultureInfo.InvariantCulture)),
+            "Orion Exchange settlement", "Reviewed finalized Orion Exchange settlement metadata.");
+    }
+
+    private ReviewedNativeCatalogueQuerySource(INativeDataImportProvider reader, string source, Guid owner,
+        NativeConnection connection, IEnumerable<string> nativeKeys, string recordLabel, string description)
+    {
+        this.reader = reader;
+        this.source = source;
+        this.owner = owner;
+        this.connection = connection;
+        this.recordLabel = recordLabel;
         _ = reader.DescribeNativeConnection(connection);
-        identities = modules.EnumerateArray()
-            .Select(module => module.GetProperty("address").GetString()!)
-            .ToDictionary(address => address, LogicalId, StringComparer.Ordinal);
+        identities = nativeKeys.ToDictionary(key => key, key => LogicalId(source, key), StringComparer.Ordinal);
 
         ProviderType = new EnumValue<ProviderType>(QueryProviderType);
         ProviderName = QueryProviderType.ToString();
-        ProviderDescription = "Reviewed finalized ZKsync OS validator metadata.";
+        ProviderDescription = description;
         ProviderCategory = new EnumValue<ProviderCategory>(global::NextGenSoftware.OASIS.API.Core.Enums.ProviderCategory.StorageAndNetwork);
         query = new BoundedPublicKeyValueQuery(QueryProviderType, ReadVerifiedAsync, identities.Count,
             identities.Values.ToHashSet());
+    }
+
+    private static JsonDocument ParseConfiguration(string configuration)
+    {
+        if (Encoding.UTF8.GetByteCount(configuration) > 4096)
+            throw new ArgumentException("The reviewed native catalogue exceeds its configuration budget.");
+        return JsonDocument.Parse(configuration, new JsonDocumentOptions { MaxDepth = 5 });
+    }
+
+    private static Guid ProjectionOwner(JsonElement root, int propertyCount)
+    {
+        if (root.EnumerateObject().Count() != propertyCount ||
+            !Guid.TryParseExact(root.GetProperty("sourceOwner").GetString(), "D", out var owner) ||
+            owner == Guid.Empty)
+            throw new ArgumentException("The reviewed native catalogue requires an explicit projection owner.");
+        return owner;
+    }
+
+    private static JsonElement ThreeRecords(JsonElement root, string field)
+    {
+        var records = root.GetProperty(field);
+        if (records.ValueKind != JsonValueKind.Array || records.GetArrayLength() != 3)
+            throw new ArgumentException("The browser catalogue requires exactly three reviewed native records.");
+        return records;
     }
 
     public ProviderType QueryProviderType => reader.NativeDataProviderType;
@@ -79,23 +121,23 @@ internal sealed class ZkSyncOsValidatorQuerySource : OASISProvider, ICosmicQuery
         try
         {
             IsProviderActivated = false;
-            var result = await reader.ReadNativeRecordsAsync(Source, null, identities.Count, connection, cancellationToken);
+            var result = await reader.ReadNativeRecordsAsync(source, null, identities.Count, connection, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             if (result.IsError)
                 return new(false) { IsError = true, ErrorCode = result.ErrorCode,
-                    Message = "The native ZKsync OS validator read failed." };
+                    Message = $"The native {ProviderName} catalogue read failed." };
 
             var rows = result.Result?.Records;
             if (rows == null || rows.Count != identities.Count || result.Result!.ContinuationToken != null ||
                 !identities.Keys.ToHashSet(StringComparer.Ordinal).SetEquals(rows.Select(row => row.NativeKey)))
-                return new(false) { IsError = true, ErrorCode = "CQL_ZKSYNC_SSO_CATALOGUE_MISMATCH",
-                    Message = "The complete reviewed ZKsync OS validator catalogue was not returned." };
+                return new(false) { IsError = true, ErrorCode = "CQL_NATIVE_CATALOGUE_MISMATCH",
+                    Message = "The complete reviewed native catalogue was not returned." };
 
             verified = rows.ToDictionary(row => identities[row.NativeKey], row => JsonSerializer.Serialize(new
             {
                 id = identities[row.NativeKey], createdByAvatarId = owner, isPublic = true, holonType = 0,
-                name = "ZKsync OS validator " + row.NativeKey,
-                description = "Finalized metadata for an approved ZKsync OS validator",
+                name = recordLabel + " " + row.NativeKey,
+                description = ProviderDescription,
                 metaData = row.Fields
             }));
             IsProviderActivated = true;
@@ -126,11 +168,11 @@ internal sealed class ZkSyncOsValidatorQuerySource : OASISProvider, ICosmicQuery
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (verified?.TryGetValue(id, out var payload) != true)
-            throw new InvalidDataException("The selected holon is outside the verified ZKsync OS validator catalogue.");
+            throw new InvalidDataException("The selected holon is outside the verified native catalogue.");
         return Task.FromResult(payload);
     }
 
-    private static Guid LogicalId(string address) =>
+    private static Guid LogicalId(string source, string key) =>
         Guid.ParseExact(Convert.ToHexString(SHA256.HashData(
-            Encoding.UTF8.GetBytes(Source + ":" + address)).AsSpan(0, 16)), "N");
+            Encoding.UTF8.GetBytes(source + ":" + key)).AsSpan(0, 16)), "N");
 }
