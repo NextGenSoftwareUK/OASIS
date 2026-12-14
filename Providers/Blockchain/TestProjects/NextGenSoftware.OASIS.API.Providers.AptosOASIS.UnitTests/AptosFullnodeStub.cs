@@ -34,7 +34,9 @@ internal sealed class AptosFullnodeStub : IDisposable
     /// <summary>When false, only the ledger and the aptos_account ABI are served; every other route answers 500.</summary>
     public bool ServeTransactions { get; init; }
 
-    /// <summary>The OASIS Move record payload (canonical JSON) returned by get_record, or null for "no record".</summary>
+    /// <summary>The OASIS Move record payload (canonical JSON) returned by get_record, or null for "no record". Like the
+    /// Move module, a submitted upsert_record replaces it with its payload and a submitted delete_record removes it, so
+    /// a later read sees the last write. The stub keeps one record, whatever its key.</summary>
     public string? Record { get; set; }
 
     public int Submissions => Requests.Count(request => request == "POST /v1/transactions");
@@ -118,6 +120,58 @@ internal sealed class AptosFullnodeStub : IDisposable
         return (500, "{\"message\":\"stub\",\"error_code\":\"internal_error\",\"vm_error_code\":null}");
     }
 
+    /// <summary>Applies the OASIS record write carried by a submitted transaction, as the Move module does.</summary>
+    private void ApplyRecordWrite(byte[] transaction)
+    {
+        var upsert = EntryFunctionArguments(transaction, "upsert_record");
+        if (upsert is { Count: 3 })
+        {
+            Record = Encoding.UTF8.GetString(MoveBytes(upsert[2]));
+            return;
+        }
+        if (EntryFunctionArguments(transaction, "delete_record") is { Count: 2 }) Record = null;
+    }
+
+    /// <summary>The BCS arguments of the named entry function in a signed transaction, or null when it calls another.
+    /// The function name is a length-prefixed string followed by the type arguments and the argument vectors.</summary>
+    private static List<byte[]>? EntryFunctionArguments(byte[] transaction, string function)
+    {
+        var name = new[] { (byte)function.Length }.Concat(Encoding.ASCII.GetBytes(function)).ToArray();
+        var at = transaction.AsSpan().IndexOf(name);
+        if (at < 0) return null;
+        var position = at + name.Length;
+        if (Uleb128(transaction, ref position) != 0) return null;
+        var count = Uleb128(transaction, ref position);
+        var arguments = new List<byte[]>();
+        for (var index = 0; index < count; index++)
+        {
+            var length = Uleb128(transaction, ref position);
+            arguments.Add(transaction[position..(position + length)]);
+            position += length;
+        }
+        return arguments;
+    }
+
+    /// <summary>A Move vector&lt;u8&gt; argument: its BCS length, then its bytes.</summary>
+    private static byte[] MoveBytes(byte[] argument)
+    {
+        var position = 0;
+        var length = Uleb128(argument, ref position);
+        return argument[position..(position + length)];
+    }
+
+    private static int Uleb128(byte[] bytes, ref int position)
+    {
+        int value = 0, shift = 0;
+        while (true)
+        {
+            var next = bytes[position++];
+            value |= (next & 0x7f) << shift;
+            if ((next & 0x80) == 0) return value;
+            shift += 7;
+        }
+    }
+
     private async Task ServeAsync()
     {
         while (!_stop.IsCancellationRequested)
@@ -131,7 +185,11 @@ internal sealed class AptosFullnodeStub : IDisposable
             using var buffer = new MemoryStream();
             await context.Request.InputStream.CopyToAsync(buffer);
             var isLedger = method == "GET" && path.TrimEnd('/') == "/v1";
-            if (method == "POST" && path.TrimEnd('/') == "/v1/transactions") LastSubmission = buffer.ToArray();
+            if (method == "POST" && path.TrimEnd('/') == "/v1/transactions")
+            {
+                LastSubmission = buffer.ToArray();
+                if (ServeTransactions) ApplyRecordWrite(LastSubmission);
+            }
             if (Recording && !isLedger) Requests.Enqueue($"{method} {path.ToLowerInvariant()}");
             var (status, body) = Answer(method, context.Request.Url!.AbsolutePath, buffer.ToArray());
             var bytes = Encoding.UTF8.GetBytes(body);

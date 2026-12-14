@@ -191,6 +191,59 @@ public class AptosOwnerKeyTests
     }
 
     [TestMethod]
+    public async Task NftSend_MakesTheRecipientTheHolder_SoTheFormerHoldersKeyNoLongerMovesIt()
+    {
+        var (provider, hot, node) = await StartAsync();
+        using (node)
+        {
+            var firstKey = NewKey();
+            var secondKey = NewKey();
+            var second = new Ed25519Account(secondKey);
+            node.Record = NftRecord("nft1", hot, new Ed25519Account(firstKey).Address.ToString());
+
+            var sent = await provider.SendNFTAsync(new SendWeb3NFTRequest { TokenId = "nft1", ToWalletAddress = second.Address.ToString(), OwnerPrivateKey = firstKey.ToString() });
+            Assert.IsFalse(sent.IsError, sent.Message);
+            Assert.AreEqual(1, node.Submissions);
+
+            // The node now holds the record the send wrote: the former holder can neither send nor burn it.
+            var resent = await provider.SendNFTAsync(new SendWeb3NFTRequest { TokenId = "nft1", ToWalletAddress = "0x2", OwnerPrivateKey = firstKey.ToString() });
+            Assert.AreEqual(OwnershipNotProven, resent.ErrorCode, resent.Message);
+            var burned = await provider.BurnNFTAsync(new BurnWeb3NFTRequest { NFTTokenAddress = "nft1", OwnerPublicKey = "", OwnerPrivateKey = firstKey.ToString(), OwnerSeedPhrase = "" });
+            Assert.AreEqual(OwnershipNotProven, burned.ErrorCode, burned.Message);
+            Assert.AreEqual(1, node.Submissions, string.Join(", ", node.Requests));
+
+            var onward = await provider.SendNFTAsync(new SendWeb3NFTRequest { TokenId = "nft1", ToWalletAddress = "0x2", OwnerPrivateKey = secondKey.ToString() });
+            Assert.IsFalse(onward.IsError, onward.Message);
+            Assert.AreEqual(2, node.Submissions);
+        }
+    }
+
+    [TestMethod]
+    public async Task NftSend_MatchesTheHolderWhateverTheAddressCaseOrLeadingZeros()
+    {
+        var (provider, hot, node) = await StartAsync();
+        using (node)
+        {
+            // An address with a leading zero nibble, so it also has a shorter written form.
+            Ed25519PrivateKey key;
+            do key = NewKey(); while (!Canonical(new Ed25519Account(key).Address).StartsWith("0x0", StringComparison.Ordinal));
+            var holder = new Ed25519Account(key).Address;
+            var forms = new[] { "0x" + Canonical(holder)[2..].ToUpperInvariant(), Normalized(holder) };
+
+            foreach (var form in forms)
+            {
+                node.Record = NftRecord("nft1", hot, form);
+                var sent = await provider.SendNFTAsync(new SendWeb3NFTRequest
+                {
+                    TokenId = "nft1", FromWalletAddress = form, ToWalletAddress = "0x2", OwnerPrivateKey = key.ToString()
+                });
+                Assert.IsFalse(sent.IsError, $"Holder written as {form}: {sent.Message}");
+            }
+            Assert.AreEqual(forms.Length, node.Submissions);
+        }
+    }
+
+    [TestMethod]
     public async Task NftBurn_IsSignedOnlyForTheHolder()
     {
         var (provider, hot, node) = await StartAsync();
