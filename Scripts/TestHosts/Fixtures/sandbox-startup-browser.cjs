@@ -663,9 +663,18 @@ async function run(tls) {
       assert.deepEqual(await readSqlFederation(visitor, route.recordId, providers), []);
       const { page } = owner;
       await page.getByRole('tab', { name: 'Failover & Replication' }).click();
+      const handoffCompile = page.waitForResponse(response => response.url() === origin + '/api/data/query-cql/sql'
+        && response.request().method() === 'POST' && response.request().postDataJSON()?.execute === false);
       await page.locator('#fo-query-copy').click();
+      const compiled = await handoffCompile;
+      assert.equal(compiled.status(), 200);
       await page.waitForFunction(id => document.querySelector('#cql-text').value.includes(id)
         && document.activeElement?.id === 'cql-text', route.recordId);
+      const handedOffSql = await page.locator('#cql-text').inputValue();
+      assert.equal(compiled.request().postDataJSON().query, handedOffSql);
+      const plan = (await compiled.json()).result;
+      assert.equal(plan.path, 'data/query-cql/federation');
+      assert.deepEqual([...plan.body.providers].sort(), [...providers].sort());
       const handedOff = await queryRows(page, '/api/data/query-cql/federation', '#cql-run-text');
       exact(handedOff.map(item => item.selected));
       await page.getByRole('tab', { name: 'Failover & Replication' }).click();
@@ -677,13 +686,15 @@ async function run(tls) {
       const { page: guest } = visitor;
       await guest.locator('[data-tab="cql"]').click();
       await guest.locator('#cql-text-editor').evaluate(editor => { editor.open = true; });
-      await guest.locator('#cql-text').fill(draft.statement);
-      assert.deepEqual(await queryRows(guest, '/api/data/query-cql/federation', '#cql-run-text'), []);
+      for (const statement of [handedOffSql, draft.statement]) {
+        await guest.locator('#cql-text').fill(statement);
+        assert.deepEqual(await queryRows(guest, '/api/data/query-cql/federation', '#cql-run-text'), []);
+      }
       const web6Digest = process.env.OASIS_SANDBOX_ASK_WEB6_DIGEST;
       assert.match(web6Digest, /^sha256:[a-f0-9]{64}$/);
       return { recordId: route.recordId, providers, typedCqlCopies: 4, sqlCopies: 4,
         askCopies: draft.copies.length, foreignPrivateRows: 0, warmPromptTokens: draft.warmPromptTokens,
-        handoffSqlCopies: handedOff.length, handoffAskMode: 'guid', web6Digest };
+        handoffSqlCopies: handedOff.length, handoffAskMode: 'guid', handoffForeignRows: 0, web6Digest };
     }
 
     async function verifyVisitorCannotRoute(visitorPage, recordId) {
