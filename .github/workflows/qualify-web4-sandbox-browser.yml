@@ -116,7 +116,7 @@ jobs:
             [[ "$NATIVE_SQL" == true && "$ROUTING_ASK" == true && "$ROUTING_COPY" == false ]] || exit 1
           fi
           if [[ "$DIRECT" == tableland ]]; then
-            readonly reviewed_revision='745bc3293b66c68b8aca1eb27cb4bf9c4c60b484'
+            readonly reviewed_revision='6d81e586eba4f99efd7721288666633b0427c19d'
             [[ "$ROUTING_ASK" == true && "$NATIVE_SQL" == true && "$ROUTING_COPY" == false &&
                "$API_SOURCE" == "$reviewed_revision" ]] || exit 1
           fi
@@ -177,6 +177,9 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$ROUTING_SITE_SOURCE" =~ ^[0-9a-f]{40}$ ]]
+          if [[ "$ROUTING_SCENARIO" == tableland ]]; then
+            [[ "$ROUTING_SITE_SOURCE" == 72116d7245f006c9e32e5c968605492046cb5fbc ]] || exit 1
+          fi
           if [[ "$ROUTING_BATCH" == native-edge-store-ask || "$ROUTING_SCENARIO" == tableland ]]; then
             [[ "$REQUESTED_API_SOURCE" =~ ^[0-9a-f]{40}$ && "$REQUESTED_API_SOURCE" == "$API_SOURCE" ]]
           fi
