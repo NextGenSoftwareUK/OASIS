@@ -66,6 +66,30 @@
     [['NostrOASIS'], 'NostrOASIS supports SELECT * with equality or IN on metadata.NostrEventId, LIMIT and OFFSET. Use only supplied 64-character lowercase hexadecimal event IDs, at most eight. Omit COUNT and ORDER BY.'],
   ];
 
+  function publicExampleInstructions(provider, field) {
+    const prefix = 'SELECT * FROM ' + provider + ' WHERE ' + field;
+    return instructions + ' For this public example use exactly one of the following statement forms.\n'
+      + prefix + " = '<key>' LIMIT <count>\n"
+      + prefix + " IN ('<first key>', '<second key>') LIMIT <count>\n"
+      + "Copy each key verbatim from the question, including GUID hyphens, letter case and leading zeros. Put single quotes around every key, even GUIDs and numeric-looking keys. "
+      + 'Use one IN list for multiple keys. Replace <count> with the requested number without quotes. '
+      + 'Keep the provider and field unquoted. Do not use markdown, aliases, sorting, aggregation or a second condition. '
+      + 'Numeric-looking keys are string values, so a key of 123 is written as \'123\'. Do not turn it into a number. '
+      + 'A requested timeout is required in the statement, after LIMIT. For example, a limit of 3 and a timeout of 30000 milliseconds end with LIMIT 3 TIMEOUT 30000. Use the actual values from the question.';
+  }
+
+  function rowSearchInstructions(providers, fields) {
+    const list = providers.join(', ');
+    const choices = fields.join(', ');
+    return instructions + ' For this row search, use all and only these providers: ' + list + '. '
+      + 'Write SELECT * FROM ' + list + ' WHERE <field> = \'<value>\' LIMIT <count>. '
+      + 'Replace the placeholders using the exact requested text or key and a count from 1 to 100. '
+      + 'The shared searchable fields are ' + choices + '. Use IN for an explicit list of exact values. '
+      + (fields.includes('Name') ? " Use Name LIKE '%text%' when the question asks for names containing text." : '')
+      + ' Keep one row per provider copy. Do not add sorting, a projection, another condition or a virtual mapping. '
+      + 'If the question needs another field or operation, output UNSUPPORTED.';
+  }
+
   function pointLookupInstructions(providers) {
     const sources = providers.join(', ');
     return instructions + ' For this ID lookup, select all fields from these sources in one statement: ' + sources + '.'
@@ -340,5 +364,5 @@
       }
     };
   }
-  root.CqlAsk = { init, queryInstructions, pointLookupInstructions };
+  root.CqlAsk = { init, queryInstructions, pointLookupInstructions, publicExampleInstructions, rowSearchInstructions };
 })(globalThis);
