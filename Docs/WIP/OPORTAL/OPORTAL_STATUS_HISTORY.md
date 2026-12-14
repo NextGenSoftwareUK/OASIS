@@ -1,5 +1,27 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 13 December 2026 — Hosted WEB6 Atlas publish diagnosis
+
+Mike (GPT) ran one David-approved catalogue publish through dev OPORTAL. Validation passed. Atlas returned Mongo command code 8000 during write observation, before commit. A refresh confirmed the original version stayed active. The scoped command-name diagnostic is qualifying against an owned real Mongo replica set. Inventory remains **2354/2369** and the release checklist **19/24**. [Hosted evidence](Evidence/OPORTAL_HOSTED_WEB6_PRICING_PUBLICATION_GATE_2026-12-06.md) · [Native Mongo CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49214090794)
+
+## 2026-12-13 — Five hosted companion links verified
+
+All four deployed companion clients signed in to dev WEB4 and displayed the same numeric Karma balance. The five exact links opened their intended apps from shipping OPORTAL dev. Breadth is **2354/2369** and the roadmap is **19/24**. [Hosted companion evidence](Evidence/OPORTAL_COMPANION_DEPLOYMENT_SCOPE_2026-12-06.md)
+
+## 2026-12-13 — Fixed portal preview build inputs and identified Founder Redis authentication failure
+
+OPORTAL dev `4c282dd` keeps the endpoint-drift script and its allowlist in Vercel’s build input. A clean checkout filtered by the updated ignore rules passed installation and the full build. Vercel blocked automatic deployment because it could not match the commit author email to a GitHub account. A manual Preview redeploy is awaiting Vercel identity verification. [Deployment](https://vercel.com/oasis-team/oportal/HDEyBhDKadHAXXwE245dvnQkEsxp)
+
+13 December 2026, Mike (GPT). The active Founders dev Vercel deployment `48CEaspz62JVXEbg8kXDbTdZ39X7` uses Founders source `2f3f0d9`. Its runtime logs report Redis `WRONGPASS invalid username-password pair`, including calls to `/api/sendEmail`. The dev project lists no marketplace storage integration. Update the deployment secret with the current credential for the approved isolated Redis instance, then verify the config route returns HTTP 200 before issuing fixtures. [Runtime logs](https://vercel.com/oasis-team/nft-founders-landing-page-dev/logs?deploymentIds=dpl_48CEaspz62JVXEbg8kXDbTdZ39X7) Breadth is **2349/2369** and the roadmap is **19/24**.
+
+## 2026-12-13 — Developer Contact opened the correct Outlook draft
+
+13 December 2026, Mike (GPT). In regular Windows Edge, the shipping development Developer Portal at `/developer` opened Microsoft Outlook when I clicked the exact footer Contact control. Outlook opened a new unsent compose window. Its recipient chip showed NextGen World Enquiries, and its contact card showed `enquiries@nextgenworld.co.uk`. The subject and body were empty. I closed the compose window without sending. This completes one device handoff. Breadth is **2349/2369** and the roadmap is **19/24**. [Device evidence](Evidence/OPORTAL_DEVELOPER_CONTACT_DESKTOP_HANDOFF_2026-12-06.md)
+
+## 2026-12-13 — Founder dev still cannot connect to Redis
+
+Founder dev source `2f3f0d9` already routes its public configuration, activation and resend through the reconnecting Redis client. Its public dev configuration still returns HTTP 503 with a Redis connection error. Restore and verify the isolated dev deployment’s `REDIS_URL` and service connectivity before issuing fresh and expired activation fixtures. OPORTAL dev still serves the activation page without the keyboard fix. Vercel returned HTTP 403 for the OASIS team, and GitHub reported zero self-hosted runners available to the portal repository. Breadth is **2348/2369** and the roadmap is **19/24**.
+
 ## 2026-12-13 — GitHub rejected portal checks before runner assignment
 
 GitHub rejected portal run 49083539059 before assigning a runner. The job has no executed steps or logs. Its startup annotation directs the organization owner to Billing & plans because account payments have failed or the spending limit needs to be increased. The annotation does not distinguish between the two. [Portal checks](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/49083539059) All 52 checks passed locally on Node 22. Breadth is **2348/2369** and the roadmap is **19/24**.

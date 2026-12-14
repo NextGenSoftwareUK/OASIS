@@ -26,10 +26,6 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         private readonly Services.Sandbox.SandboxSubscriptionLifecycle subscriptions;
 
         public SandboxController(Services.Sandbox.SandboxSubscriptionLifecycle subscriptions) => this.subscriptions = subscriptions;
-        /// <summary>How long a provider stays offline before it restores itself, so a demo can never leave it down.</summary>
-
-        /// <summary>The databases sandbox demo avatars use for failover, replication and load balancing.</summary>
-
         /// <summary>The providers a demo avatar routes across (DNA OASIS.Sandbox.Providers), in the comma-separated form HyperDrive settings use.</summary>
         private static string SandboxProviders() => string.Join(", ", SandboxOptions.Providers());
 
@@ -60,16 +56,16 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 return BadRequest(new OASISResult<IAvatar> { IsError = true, Message = $"Could not create a sandbox avatar: {registerResult.Message}" });
 
             IAvatar avatar = registerResult.Result;
-            // Demo avatars route only across the sandbox's three databases (their own HyperDrive settings), so a
-            // visitor's saves and failovers never touch the chains or other providers in the node's DNA lists.
+            // The issued routing cohort is also returned to the demo page, so it can show exactly these stores.
+            var sandboxProviders = SandboxProviders();
             OASISResult<Dictionary<string, object>> routing = AvatarHyperDriveSettings.Normalize(new Dictionary<string, object>
             {
                 [AvatarHyperDriveSettings.AutoFailoverEnabled] = true,
                 [AvatarHyperDriveSettings.AutoReplicationEnabled] = true,
                 [AvatarHyperDriveSettings.AutoLoadBalancingEnabled] = true,
-                [AvatarHyperDriveSettings.AutoFailoverProviders] = SandboxProviders(),
-                [AvatarHyperDriveSettings.AutoReplicationProviders] = SandboxProviders(),
-                [AvatarHyperDriveSettings.LoadBalancingProviders] = SandboxProviders()
+                [AvatarHyperDriveSettings.AutoFailoverProviders] = sandboxProviders,
+                [AvatarHyperDriveSettings.AutoReplicationProviders] = sandboxProviders,
+                [AvatarHyperDriveSettings.LoadBalancingProviders] = sandboxProviders
             }, provider => ProviderManager.Instance.GetStorageProvider(provider) != null);
             if (routing.IsError)
                 return BadRequest(new OASISResult<IAvatar> { IsError = true, Message = $"This node cannot host the sandbox: {routing.Message}" });
@@ -89,6 +85,11 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
 
             OASISResult<IAvatar> authResult = await Program.AvatarManager.AuthenticateAsync(username, password, HttpContext.Connection.RemoteIpAddress?.ToString());
 
+            if (authResult?.IsError == false)
+            {
+                authResult.MetaData ??= new Dictionary<string, string>();
+                authResult.MetaData["sandboxRoutingProviders"] = sandboxProviders;
+            }
             return CompleteSession(HttpContext, authResult);
         }
 

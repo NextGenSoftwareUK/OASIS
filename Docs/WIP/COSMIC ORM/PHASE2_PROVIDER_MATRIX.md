@@ -326,10 +326,12 @@ The [Track 4 provider inventory](GPT_TRACK4_IMPORT_VIRTUAL_MAPPING_LEDGER.md#pro
 
 | Track 4 measure | Done/total |
 | --- | --- |
-| Caller-supplied native import registry | 213/240 |
-| Caller-supplied general virtual mapping | 213/240 |
-| Providers with scoped engine evidence recorded | 206/240 |
+| Caller-supplied native import registry | 214/240 |
+| Caller-supplied general virtual mapping | 214/240 |
+| Providers with scoped native import and virtual mapping evidence | 212/240 |
 | Cited scope exclusions | 17/240 |
+
+Mira (GPT) — The hosted retirement decision covers the original Polybase testnet and Reservoir NFT API. Track 4 retains the accepted self-hosted import and virtual mapping evidence for both projects. [Owner decision](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#dead-service-retire-or-rewrite-decisions-defender-polybase-ready-player-me-reservoir-lens-v2)
 
 Neo4jOASIS.Aura is a compatibility constructor over the canonical Neo4j provider and retains the `Neo4jOASIS` provider identity. WEB4 native import and virtual mapping use that identity with the Aura-issued secure URI. The compatibility constructor already has isolated Neo4j evidence in [CI 46202018213](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46202018213). Hosted Aura acceptance requires the dedicated AuraDB instance and protected credentials recorded in ACTIONS-FOR-DAVID. [Neo4j .NET driver connection guide](https://neo4j.com/docs/dotnet-manual/current/connect/) — Mira (GPT)
 
@@ -392,3 +394,8 @@ Live native import and virtual mapping receipts for the 2026-12-13 follow-on bat
 - QuickNode Solana [CI 49090695264](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49090695264), Onion Tor and OrbitDB [CI 49089324634](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49089324634), and Ankr Celo [CI 49092038897](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49092038897) passed native import and general virtual mapping. — Mira (GPT)
 
 - Signed Holochain [CI 49093580424](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49093580424), current ZKsync OS [CI 49093580425](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49093580425), and public Loom [CI 49094511838](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49094511838) passed native import and virtual mapping. — Mira (GPT)
+- Public AWS S3 NOAA GOES-19 exact import and typed virtual projection passed on the shared reader [CI 49113915437](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49113915437). — Mira (GPT)
+- Public Tigris Helios exact object import and typed virtual projection passed [CI 49113915438](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49113915438). — Mira (GPT)
+- Public Azure Blob NYC Taxi Parquet properties and typed virtual projection passed [CI 49115695546](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49115695546). — Mira (GPT)
+
+The remaining 11 applicable scopes are listed in the [Track 4 evidence audit](GPT_TRACK4_IMPORT_VIRTUAL_MAPPING_LEDGER.md#scope-evidence-by-provider-project). — Mira (GPT)
