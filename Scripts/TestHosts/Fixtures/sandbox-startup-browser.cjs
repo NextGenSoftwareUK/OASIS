@@ -438,12 +438,18 @@ async function run(tls) {
         vm.runInContext(await fs.readFile(path.join(webApi, 'Text', filename), 'utf8'), context);
       const content = vm.runInContext(compiled[1].replace(/""/g, '"'), context);
       assert.ok(typeof content === 'string' && content.includes('currently available WEB4 providers'));
+      const health = await fetch(new URL('/api/tags', bridge), { signal: AbortSignal.timeout(10000) });
+      assert.equal(health.status, 200, 'The owned Ollama bridge did not reach the model runtime');
+      const started = Date.now();
       const response = await fetch(new URL('/v1/chat/completions', bridge), {
-        method: 'POST', redirect: 'error', signal: AbortSignal.timeout(240000),
+        method: 'POST', redirect: 'error', signal: AbortSignal.timeout(420000),
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ model: 'llama3.2', messages: [
           { role: 'system', content }, { role: 'user', content: 'Say hello.' },
         ], max_tokens: 1, temperature: 0, stream: false })
+      }).catch(error => {
+        throw new Error('Owned Ollama canonical-prompt warm-up failed after ' + Math.round((Date.now() - started) / 1000)
+          + 's for ' + content.length + ' characters (' + error.name + ')');
       });
       assert.equal(response.status, 200, 'The pinned runner model failed to warm with the canonical system prompt');
       const warm = await response.json();
