@@ -1,6 +1,6 @@
 # Track 9 live routing and query coverage
 
-The historical [Track 9 ledger](GPT_SANDBOX_TRACK_9_LEDGER.md) records 195/226 provider qualifications. The [remaining 31 prerequisites](SANDBOX_PROVIDER_DEMO_ROADMAP.md#remaining-31-track-9-provider-qualifications) are retained. The new browser scenario requires visible routing and real SQL, typed CQL and WEB6 Ask results. Sandy (GPT)
+The historical [Track 9 ledger](GPT_SANDBOX_TRACK_9_LEDGER.md) records 196/226 provider qualifications. The [remaining 30 prerequisites](SANDBOX_PROVIDER_DEMO_ROADMAP.md#remaining-30-track-9-provider-qualifications) are retained. The new browser scenario requires visible routing and real SQL, typed CQL and WEB6 Ask results. Sandy (GPT)
 
 The [HyperDrive feature matrix](../HyperDrive-Providers/HYPERDRIVE_FEATURE_MATRIX.md) pairs real providers with SQLite. Exact identity matching finds 131/226 inventory providers with a matrix row, including 130/226 with all three checks passing. BigQuery has three failing cells in that snapshot. These engine tests do not exercise the WEB4 sandbox browser. Sandy (GPT)
 
@@ -28,11 +28,11 @@ Original-owner snapshots from CouchDB, PostgreSQL and CockroachDB passed in thei
 
 Redis and ValKey passed [49181762669](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49181762669). Elasticsearch, Typesense and Meilisearch each passed their own jobs in [49183279572](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183279572). Native ActivityPub reply counts were preserved through an exact private snapshot, federation and routing in [49183721765](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183721765). Sandy (GPT)
 
-Development `417d86e11e` integrated the verified routing and query changes and Railway reported a successful WEB4 deploy. Web4Site `7eb1372ba0` shipped the visible balancing and prepared-copy controls to the [public sandbox](https://web4.oasisomniverse.one/web4-sandbox.html). The accepted lossless ActivityPub snapshot fix from Web4Site `2d501c6756` is publicly served. The static public page verification used no database requests. Track 9 remains **195/226** under its historical provider gate. Sandy (GPT)
+Development `417d86e11e` integrated the verified routing and query changes and Railway reported a successful WEB4 deploy. Web4Site `7eb1372ba0` shipped the visible balancing and prepared-copy controls to the [public sandbox](https://web4.oasisomniverse.one/web4-sandbox.html). The accepted lossless ActivityPub snapshot fix from Web4Site `2d501c6756` is publicly served. The static public page verification used no database requests. Track 9 remains **196/226** under its historical provider gate. Sandy (GPT)
 
 [Owned SQL Server browser CI 49183949973](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183949973) verified real replica writes to SQL Server, MongoDB, Neo4j and SQLite, failover with each store offline in turn, and one round-robin read served by each store. The four-store test used WEB4 `30f3da0130` and Web4Site `eb113a1038`. The host still supplies the cohort and explicit tariffs for its configured stores. Sandy (GPT)
 
-The expanded browser routing evidence covers **127 provider identities**. 6 were writable HyperDrive targets in owned CI. The other 121 supplied original-owner private copies with verified replication, failover and round-robin reads. Historical provider qualification remains **195/226**. Sandy (GPT)
+The expanded browser routing evidence covers **128 provider identities**. 6 were writable HyperDrive targets in owned CI. The other 122 supplied original-owner private copies with verified replication, failover and round-robin reads. Historical provider qualification remains **196/226**. Sandy (GPT)
 
 ## Provider-level browser routing receipts
 
@@ -137,7 +137,7 @@ Owned CI verified exact native Id lookups and zero foreign private rows in the W
 
 ## Exact provider crosswalk
 
-Engine results come from the separate reference matrix. Browser routing is verified for 122/226 providers in this roster. 5 additional provider identities appear below. Native browser routing means the named provider served the record from its own storage. Private copy means the sandbox routed the original owner’s saved snapshot through MongoDB, Neo4j and SQLite. Typed CQL and SQL links cover the fixture’s reviewed predicates. Focused Ask links cover a real model’s cross-provider GUID lookup. A dash marks a gap in the evidence for that column. Historical qualification links to the retained Track 9 ledger or the exact named prerequisite. Sandy (GPT)
+Engine results come from the separate reference matrix. Browser routing is verified for 123/226 providers in this roster. 5 additional provider identities appear below. Native browser routing means the named provider served the record from its own storage. Private copy means the sandbox routed the original owner’s saved snapshot through MongoDB, Neo4j and SQLite. Typed CQL and SQL links cover the fixture’s reviewed predicates. Focused Ask links cover a real model’s cross-provider GUID lookup. A dash marks a gap in the evidence for that column. Historical qualification links to the retained Track 9 ledger or the exact named prerequisite. Sandy (GPT)
 
 | Provider | Engine mode | Replication | Load balancing | Failover | Browser routing | Typed CQL | Browser SQL | Real Ask | Historical qualification |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -339,7 +339,7 @@ Engine results come from the separate reference matrix. Browser routing is verif
 | SubqueryOASIS | — | — | — | — | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47571222613) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
 | EigenLayerOASIS | — | — | — | — | — | [Retained](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47508257275) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
 | EspressoSystemsOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192759372) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192759372) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
-| AnkrOASIS | — | — | — | — | — | — | — | — | [Named prerequisite](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#ankr-native-web4-cql-access) |
+| AnkrOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49209431322) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49209431322) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49209431322) | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
 | NansenOASIS | — | — | — | — | — | — | — | — | [Named prerequisite](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#authorized-native-analytics-and-privy-teaching-access-for-web4-cql) |
 | GoldskyOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49196306706) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49196306706) | — | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
 | TigrisOASIS | compatible | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49185322033) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49185322033) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192627960) | — | [Verified](GPT_SANDBOX_TRACK_9_LEDGER.md#provider-count-reconciliation) |
