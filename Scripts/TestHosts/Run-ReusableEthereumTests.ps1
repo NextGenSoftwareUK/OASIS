@@ -86,7 +86,7 @@ try {
     if($report.LastWriteTimeUtc -lt $started){throw 'Native report is stale.'}
     [xml]$trx=Get-Content -LiteralPath $report.FullName
     $counts=$trx.TestRun.ResultSummary.Counters
-    if([int]$counts.total -ne 300 -or [int]$counts.passed -ne 300 -or [int]$counts.notExecuted -ne 0 -or (Test-Path -LiteralPath $keyDeletePending)){throw 'Expected300passing cases (284previous plus16controlled export selector cases), no skips or pending original deletion.'}
+    if([int]$counts.total -ne 303 -or [int]$counts.passed -ne 303 -or [int]$counts.notExecuted -ne 0 -or (Test-Path -LiteralPath $keyDeletePending)){throw 'Expected303passing cases (284previous plus16controlled export selector cases plus3owner-signed legacy EVM cases), no skips or pending original deletion.'}
     & $node (Join-Path $PSScriptRoot 'verify-web3core-pages.cjs')
     if($LASTEXITCODE){throw 'Web3Core native page verification failed.'}
     $web3Started=[DateTime]::UtcNow
