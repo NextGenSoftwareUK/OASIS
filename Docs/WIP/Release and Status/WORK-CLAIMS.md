@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Restore Atlas-compatible WEB6 catalogue namespace lookup | OPORTAL / WEB6 Mongo admission | local: Mike (GPT), session 01a243d0-2f33-7ba2-920c-8ee067b4cf1d | work/mike-web6-atlas-namespace | 2026-12-14T18:24:19.264Z | IN PROGRESS. Hosted dev publish returned Atlas code 8000 on listCollections. Qualify scoped exact-name fallback with UUID validation. |
 | Show progress, timeouts and retry in the WEB4 and WEB6 sandboxes | WEB4 and WEB6 sandbox UI | local: Sandy (GPT) | work/sandy-track9 | 2026-12-14T18:16:12.636Z | IN PROGRESS. Update the WEB4 page and both WEB6 copies. Sandy (GPT) |
 | Implement RavenDB transaction-bound HyperDrive replica delivery | Track 9 WEB4 sandbox | local: Sandy (GPT) | work/sandy-track9-ravendb-bound-replica | 2026-12-14T17:16:03.653Z | IN PROGRESS. Add RavenDB native bound identity and optimistic transaction for original-owner replica rows, lineage and receipts. The Track 4 read and import scopes stay with their existing owners. Sandy (GPT) |
 | Admit the reviewed Mapbox export in the Core CQL tariff registry | Track 9 WEB4 sandbox | local: Sandy (GPT) | work/sandy-track9-mapbox-tariff | 2026-12-14T17:11:18.308Z | IN PROGRESS. Add Mapbox to the bounded explicit query tariff allowlist at the tested Core pin. Preserve the configured provider and tariff requirements. Sandy (GPT) |
