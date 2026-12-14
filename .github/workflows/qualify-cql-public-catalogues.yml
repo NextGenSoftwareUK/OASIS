@@ -86,7 +86,7 @@ jobs:
           root = ET.parse('TestResults/CqlPublicReadCatalogueCurrent/motherduck.trx').getroot()
           results = root.findall('.//{*}UnitTestResult')
           assert results and all(result.get('outcome') == 'Passed' for result in results)
-          assert sum('CqlMotherDuckHostedAdmissionTests' in result.get('testName', '') for result in results) == 5
+          assert sum('CqlMotherDuckHostedAdmissionTests' in result.get('testName', '') for result in results) == 7
           assert any('Web4DuckDbClientOpensARealEngineAndReadsABoundValue' in result.get('testName', '')
                      for result in results)
           assert any('CqlDuckDbHostedAdmissionTests' in result.get('testName', '') for result in results)
