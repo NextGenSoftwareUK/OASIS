@@ -581,7 +581,14 @@ async function run(tls) {
       const plan = JSON.parse(await page.locator('#cql-request').inputValue());
       assert.equal(plan.identityMode, 'PreserveCopies');
       assert.deepEqual([...plan.providers].sort(), [...providers].sort());
-      if (record) assert.ok(plan.source.filters.some(filter => filter.field === 'Id' && filter.value === record));
+      if (fromPrivateHandoff) {
+        assert.equal(plan.scope, 'Named');
+        assert.deepEqual(plan.source.filters, [
+          { field: 'Id', scalar: 'Guid', operator: 'Equal', value: record },
+        ]);
+      } else if (record) {
+        assert.ok(plan.source.filters.some(filter => filter.field === 'Id' && filter.value === record));
+      }
       const rows = await queryRows(page, '/api/data/query-cql/federation');
       return { copies: rows.map(item => item.selected), warmPromptTokens, statement, handoffMode };
     }
