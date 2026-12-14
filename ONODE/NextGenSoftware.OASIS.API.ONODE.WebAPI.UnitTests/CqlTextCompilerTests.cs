@@ -278,15 +278,15 @@ public class CqlTextCompilerTests
     [InlineData("FilecoinOASIS", "FilecoinAccountAddress", "0x0000000000000000000000000000000000000001")]
     public void ReviewedPublicAskPromptIncludesOnlyTheSelectedNativeExample(string provider, string field, string key)
     {
-        var source = $$"""
-            [{"provider":"{{{provider}}}","available":true,"queryOnly":true,
-              "textKeyProfile":{"metadataKey":"{{{field}}}","maximumKeyCharacters":128,"maximumSetKeys":8},
+        var source = """
+            [{"provider":"REVIEWED_PROVIDER","available":true,"queryOnly":true,
+              "textKeyProfile":{"metadataKey":"REVIEWED_FIELD","maximumKeyCharacters":128,"maximumSetKeys":8},
               "examples":[{"id":"public-records","operation":"Rows","request":{
-                "provider":"{{{provider}}}","orderBy":"None","take":1,"includeMetadata":true,
+                "provider":"REVIEWED_PROVIDER","orderBy":"None","take":1,"includeMetadata":true,
                 "maximumDurationMilliseconds":30000,
-                "filters":[{"metadataPath":["{{{field}}}"],"scalar":"String","operator":"Equal","value":"{{{key}}}"}]}}]},
+                "filters":[{"metadataPath":["REVIEWED_FIELD"],"scalar":"String","operator":"Equal","value":"REVIEWED_KEY"}]}}]},
              {"provider":"MongoDBOASIS","available":true}]
-            """;
+            """.Replace("REVIEWED_PROVIDER", provider).Replace("REVIEWED_FIELD", field).Replace("REVIEWED_KEY", key);
         var reviewed = compiler.ExampleTexts(source)[$"{provider}/public-records"];
         var prompt = compiler.SystemPrompt(source, provider, publicExample: true);
         prompt.Should().Contain(reviewed).And.Contain($"metadata.{field} = '{key}' LIMIT 1 TIMEOUT 30000")
