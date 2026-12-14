@@ -986,6 +986,11 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
             string? path = null, string? query = null, string? body = null)
             => dispatcher.InvokeAsync(new RestRoute[] { new("GET", "/api/messaging/groups") },
                 RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("messagingGroupInvitations")]
+        public Task<RestOperationResult> MessagingGroupInvitations([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("GET", "/api/messaging/groups/invitations") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
         [GraphQLName("messagingGroupMessages")]
         public Task<RestOperationResult> MessagingGroupMessages([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
             string? path = null, string? query = null, string? body = null)
@@ -2347,6 +2352,16 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
         public Task<RestOperationResult> MessagingCreateGroup([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
             string? path = null, string? query = null, string? body = null)
             => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/messaging/groups") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("messagingAcceptGroupInvitation")]
+        public Task<RestOperationResult> MessagingAcceptGroupInvitation([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/messaging/groups/{conversationId}/accept") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("messagingDeclineGroupInvitation")]
+        public Task<RestOperationResult> MessagingDeclineGroupInvitation([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/messaging/groups/{conversationId}/decline") },
                 RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
         [GraphQLName("messagingLeaveGroup")]
         public Task<RestOperationResult> MessagingLeaveGroup([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,

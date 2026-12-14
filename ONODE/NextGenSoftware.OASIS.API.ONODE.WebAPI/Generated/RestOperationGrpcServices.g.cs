@@ -513,6 +513,8 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/messaging/current-avatar/summary") }, request, context);
         public override Task<RestResponse> Groups(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/messaging/groups") }, request, context);
+        public override Task<RestResponse> GroupInvitations(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/messaging/groups/invitations") }, request, context);
         public override Task<RestResponse> GroupMessages(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/messaging/groups/{conversationId}/messages") }, request, context);
         public override Task<RestResponse> Presence(RestRequest request, ServerCallContext context)
@@ -525,6 +527,10 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/messaging/sync") }, request, context);
         public override Task<RestResponse> CreateGroup(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/messaging/groups") }, request, context);
+        public override Task<RestResponse> AcceptGroupInvitation(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/messaging/groups/{conversationId}/accept") }, request, context);
+        public override Task<RestResponse> DeclineGroupInvitation(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/messaging/groups/{conversationId}/decline") }, request, context);
         public override Task<RestResponse> LeaveGroup(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/messaging/groups/{conversationId}/leave") }, request, context);
         public override Task<RestResponse> AddGroupMembers(RestRequest request, ServerCallContext context)

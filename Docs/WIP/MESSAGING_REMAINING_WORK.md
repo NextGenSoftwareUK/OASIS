@@ -76,6 +76,18 @@ Note: on 8 December the ledger on Development still showed the 29 November list.
   `revokeDeviceKey`, `getMyDevices` and `revokeDevice`.
 - Open: batch 2 (Nearby plugin), batch 3 (closed-app push), store accounts (G5).
 
+### 2026-12-14 (batch B4: group consent, storage-layer paging, send limits)
+- Group consent: a person added to a group is invited and must accept. New `groups/invitations`, `groups/{id}/accept`,
+  `groups/{id}/decline`; members, reads, message loads and fan-out use accepted members only.
+- Paging: sync, message lists, conversation list, summary and group messages are answered by the provider through typed
+  queries (filter, cursor, order and page window); the full-history loader is gone. Conversation records now hold the
+  newest message and activity time, written at send time.
+- Send limits: `OASIS.Messaging` DNA (60 a minute, 5000 a day, 200 invitations a day), counted from stored records;
+  `MESSAGE_RATE_LIMITED` is HTTP 429 with `Retry-After` on WEB4.
+- Open: messages stored before this change have no `messageReceivedTicks` and need a one-off backfill to appear in
+  paged reads; two ONODE instances can still race on one conversation record (single-process lock only); OChat and the
+  UI kits must show invitations; the gRPC and GraphQL chat/message sends take a caller-supplied sender id.
+
 ### 2026-12-09 (OChat batch 3: push to a closed app)
 - WEB4 (OASIS branch `work/messaging-safety-ui`): `api/messaging/push-subscriptions` (POST register, GET list, DELETE one,
   GET `vapid-public-key`), scoped to the caller, `OASISResult<T>`. `MessagingPushService` hooks `MessageStored`, sends Web

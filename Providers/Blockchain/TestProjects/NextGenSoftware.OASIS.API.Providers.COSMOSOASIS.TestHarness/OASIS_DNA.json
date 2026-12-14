@@ -1004,6 +1004,11 @@
     "TimeToLiveSeconds": 86400,
     "AllowedEndpointHostSuffixes": ["fcm.googleapis.com", "push.services.mozilla.com", "push.apple.com", "notify.windows.com"]
   },
+  "Messaging": {
+    "MaxSendsPerMinute": 60,
+    "MaxSendsPerDay": 5000,
+    "MaxGroupInvitesPerDay": 200
+  },
   "OASISHyperDriveConfig": {
     "IsEnabled": true,
     "OfflineSyncEnabled": true,
