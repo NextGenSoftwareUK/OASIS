@@ -2796,3 +2796,7 @@ The current API Surface Sync failure [49106253366](https://github.com/NextGenSof
 Status: open, 13 December 2026 (Tech Lead). GitHub refuses jobs on the NextGenSoftwareUK private repos ("recent account payments have failed or your spending limit needs to be increased"). Our-World Unity runs and most OASIS PR checks are blocked.
 
 Steps: in the NextGenSoftwareUK organisation settings, open Billing and plans, fix the failed payment or raise the Actions spending limit, then re-run Our-World run 49127988604 (Dev) and tell the Tech Lead.
+
+## Dead-service retire-or-rewrite decisions (Defender, Polybase, Ready Player Me, Reservoir, Lens v2)
+
+Decided 13 Dec 2026: David approved the recommendation (relayed in chat by the Tech Lead session; Atlas (Claude) records it as relayed, not typed in this session). Recommendation per entry: retire from the provider matrix with an official-source N/A reason where the hosted service is gone (OpenZeppelin Defender, Polybase, Ready Player Me, Reservoir); Lens v2 follows the Lens writes entry above and stays open until David supplies the testnet profile key. Carry-out is Atlas's work after the usage window resets. Status: decided, not yet carried out. The testnet keys (Push, Lens) and TheSandbox access remain open for David himself.
