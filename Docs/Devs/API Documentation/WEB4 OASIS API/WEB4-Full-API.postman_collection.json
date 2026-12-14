@@ -10190,7 +10190,7 @@
           }
         },
         {
-          "name": "Decode Private Wif  [POST /api/Keys/decode-private-wif/{data}]",
+          "name": "Decode Private Wif  [POST /api/Keys/decode-private-wif]",
           "request": {
             "method": "POST",
             "header": [
@@ -10207,10 +10207,10 @@
                 "value": "{{$guid}}"
               }
             ],
-            "url": "{{web4BaseUrl}}/api/Keys/decode-private-wif/{{data}}",
+            "url": "{{web4BaseUrl}}/api/Keys/decode-private-wif",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"data\": \"{{privateKeyWif}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -10762,7 +10762,7 @@
           }
         },
         {
-          "name": "Get Private Wif  [POST /api/Keys/get-private-wifi/{source}]",
+          "name": "Get Private Wif  [POST /api/Keys/get-private-wifi]",
           "request": {
             "method": "POST",
             "header": [
@@ -10779,10 +10779,10 @@
                 "value": "{{$guid}}"
               }
             ],
-            "url": "{{web4BaseUrl}}/api/Keys/get-private-wifi/{{source}}",
+            "url": "{{web4BaseUrl}}/api/Keys/get-private-wifi",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"source\": \"{{privateKeyBase64}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
