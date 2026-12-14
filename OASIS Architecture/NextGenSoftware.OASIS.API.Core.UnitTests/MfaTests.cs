@@ -5,10 +5,12 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using NextGenSoftware.OASIS.API.DNA;
-using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Mfa;
+using NextGenSoftware.OASIS.API.Core.Interfaces;
+using NextGenSoftware.OASIS.API.Core.Security.Mfa;
+using NextGenSoftware.OASIS.Common;
 using Xunit;
 
-namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests;
+namespace NextGenSoftware.OASIS.API.Core.UnitTests;
 
 public sealed class MfaTests
 {
@@ -208,4 +210,33 @@ public sealed class MfaTests
     }
 
     [Fact] public void DnaDefaultsAreOff() { var s = new MfaSettings(); Assert.False(s.Enabled); Assert.Empty(s.Apps); Assert.Empty(s.AvatarTypesThatCannotDisable); Assert.Equal(6, s.CodeDigits); }
+
+    [Fact]
+    public void AHostThatCannotAskForTheCodeRefusesAPendingSecondStep()
+    {
+        var challenge = new OASISResult<IAvatar>
+        {
+            Result = new Holons.Avatar { Id = Avatar, MetaData = new Dictionary<string, object> { [AvatarSecondFactor.RequiredKey] = true, [AvatarSecondFactor.ChallengeKey] = "challenge" } }
+        };
+
+        var refused = AvatarSecondFactor.RefuseChallenge(challenge, "STAR beam-in");
+
+        Assert.True(refused.IsError);
+        Assert.Null(refused.Result);
+        Assert.Contains("second sign-in step", refused.Message);
+        Assert.Contains("STAR beam-in", refused.Message);
+    }
+
+    [Fact]
+    public void ASignInWithoutASecondStepIsLeftAsItIs()
+    {
+        var avatar = new Holons.Avatar { Id = Avatar, JwtToken = "jwt" };
+        var signedIn = AvatarSecondFactor.RefuseChallenge(new OASISResult<IAvatar> { Result = avatar }, "STAR beam-in");
+        Assert.False(signedIn.IsError);
+        Assert.Same(avatar, signedIn.Result);
+
+        var failed = AvatarSecondFactor.RefuseChallenge(new OASISResult<IAvatar> { IsError = true, Message = "wrong password" }, "STAR beam-in");
+        Assert.True(failed.IsError);
+        Assert.Equal("wrong password", failed.Message);
+    }
 }
