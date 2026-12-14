@@ -209,6 +209,10 @@
 <ItemGroup><ProjectReference Include="../../Providers/Storage/NextGenSoftware.OASIS.API.Providers.SQLServerDBOASIS/NextGenSoftware.OASIS.API.Providers.SQLServerDBOASIS.csproj" /></ItemGroup>
 <ItemGroup><ProjectReference Include="../../Providers/Storage/NextGenSoftware.OASIS.API.Providers.DuckDBOASIS/NextGenSoftware.OASIS.API.Providers.DuckDBOASIS.csproj" /></ItemGroup>
 <ItemGroup><ProjectReference Include="../../Providers/Storage/NextGenSoftware.OASIS.API.Providers.MotherDuckOASIS/NextGenSoftware.OASIS.API.Providers.MotherDuckOASIS.csproj" /></ItemGroup>
+<ItemGroup>
+  <!-- MotherDuck's hosted service requires a supported DuckDB client in this process. -->
+  <PackageReference Include="DuckDB.NET.Data.Full" Version="1.4.4" />
+</ItemGroup>
 <ItemGroup><ProjectReference Include="../../Providers/Storage/NextGenSoftware.OASIS.API.Providers.CouchDBOASIS/NextGenSoftware.OASIS.API.Providers.CouchDBOASIS.csproj" /></ItemGroup>
 <ItemGroup><ProjectReference Include="../../Providers/Storage/NextGenSoftware.OASIS.API.Providers.ChromaOASIS/NextGenSoftware.OASIS.API.Providers.ChromaOASIS.csproj" /></ItemGroup>
 <ItemGroup><ProjectReference Include="../../Providers/Storage/NextGenSoftware.OASIS.API.Providers.PouchDBOASIS/NextGenSoftware.OASIS.API.Providers.PouchDBOASIS.csproj" /></ItemGroup>
