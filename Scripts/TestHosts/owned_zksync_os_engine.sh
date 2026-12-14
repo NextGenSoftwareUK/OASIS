@@ -11,6 +11,10 @@ cleanup() {
   [[ "$fixture" == "$RUNNER_TEMP"/oasis-sandy-zksync-* && ! -L "$fixture" ]]
   if [[ -f "$fixture/owner.yml" ]]; then
     "${compose[@]}" down --volumes --remove-orphans
+    local compose_label="com.docker.compose.project=$COMPOSE_PROJECT_NAME"
+    [[ -z "$(docker ps -aq --filter "label=$compose_label")" ]]
+    [[ -z "$(docker volume ls -q --filter "label=$compose_label")" ]]
+    [[ -z "$(docker network ls -q --filter "label=$compose_label")" ]]
   fi
   rm -rf -- "$fixture"
 }
@@ -43,6 +47,15 @@ export SANDY_SSO_L1_STATE="$fixture/l1-state.json"
 gzip -dc "$stack/dev/zksyncos/l1-state.json.gz" > "$SANDY_SSO_L1_STATE"
 jq -e "type == \"object\"" "$SANDY_SSO_L1_STATE" >/dev/null
 "${compose[@]}" up -d l1 zksyncos
+for specification in l1:5010 zksyncos:3050; do
+  service=${specification%:*}
+  port=${specification#*:}
+  container=$("${compose[@]}" ps -q "$service")
+  docker inspect "$container" | jq -e --arg port "$port" '
+    length == 1 and .[0].Config.Labels.owner == "sandy-gpt"
+    and .[0].HostConfig.PortBindings == {($port + "/tcp"): [{HostIp: "127.0.0.1", HostPort: $port}]}
+  ' >/dev/null
+done
 rpc=http://127.0.0.1:3050
 for try in {1..60}; do
   if [[ "$(cast chain-id --rpc-url "$rpc" 2>/dev/null || true)" == 6565 ]]; then break; fi
