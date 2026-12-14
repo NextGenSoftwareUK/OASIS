@@ -259,11 +259,18 @@ async function run(tls) {
       assertPublicKeys(picked(all, profile.provider), profile, 3);
       assertPublicKeys(picked(subset, profile.provider), profile, 2);
       const checkFilecoin = profile.provider === 'FilecoinOASIS';
+      const checkZcash = profile.provider === 'ZcashOASIS';
+      if (checkZcash) native.forEach(row => zcashFacts(profile, row));
       if (checkFilecoin) {
         const nativeFacts = native.map(row => filecoinFacts(profile, row));
         assert.equal(new Set(nativeFacts.map(row => row.hash)).size, 1);
         assert.equal(new Set(nativeFacts.map(row => row.height)).size, 1);
       }
+      const zcashPrivateFacts = row => {
+        assert.equal(row.createdByAvatarId, owner.avatarId);
+        assert.equal(row.isPublic, false);
+        return zcashFacts(profile, row);
+      };
       const filecoinPrivateFacts = row => {
         assert.equal(row.createdByAvatarId, owner.avatarId);
         assert.equal(row.isPublic, false);
@@ -273,6 +280,7 @@ async function run(tls) {
         id: row.id, name: row.name, description: row.description, version: row.version,
         ...(profile.provider === 'ActivityPubOASIS' ? { repliesCount: row.metadata?.MastodonRepliesCount } : {}),
         ...(checkFilecoin ? { filecoin: filecoinPrivateFacts(row) } : {}),
+        ...(checkZcash ? { zcash: zcashPrivateFacts(row) } : {}),
       })).sort((a, b) => a.id.localeCompare(b.id));
       const copies = copyFacts(picked(all, 'MongoDBOASIS'));
       assert.equal(copies.length, 2);
@@ -291,6 +299,8 @@ async function run(tls) {
       }
       return { native: [3, 2], paired: [5, 4], copies: ids, replicaProviders, copyFacts: copies,
         ...(checkFilecoin ? { finalizedFilecoin: { nativeRows: native.length, replicaPayloads: copies.length,
+          ownerPrivate: true } } : {}),
+        ...(checkZcash ? { zcashBlocks: { nativeRows: native.length, replicaPayloads: copies.length,
           ownerPrivate: true } } : {}) };
     }
     async function waitForUrbitOwner(owner) {
@@ -405,6 +415,19 @@ async function run(tls) {
     const publicFailures = [];
     const failedPublicStages = {};
     const failedPublicQueries = {};
+    function zcashFacts(profile, { metadata }) {
+      const hash = metadata?.ZcashBlockHash;
+      const index = profile.keys.indexOf(hash);
+      assert.ok(index >= 0, 'Zcash row must match a reviewed block hash');
+      assert.equal(String(metadata.ZcashBlockHeight), String(index + 1));
+      assert.equal(metadata.ZcashGenesisHash, '00040fe8ec8471911baa1db1266ea15dd06b4a8a5c453883c000b031973dce08');
+      const timestamp = String(metadata.ZcashBlockTimestamp);
+      assert.match(timestamp, /^[1-9][0-9]*$/);
+      assert.equal(metadata.ZcashObservationPolicy, 'indexer-reported-public-block-summary');
+      assert.equal(String(metadata.ZcashProofVerified), 'false');
+      return { hash, height: index + 1, timestamp };
+    }
+
     function filecoinFacts(profile, { metadata }) {
       const account = metadata?.FilecoinAccountAddress;
       assert.ok(profile.keys.includes(account));
@@ -435,8 +458,10 @@ async function run(tls) {
       assert.equal(compiled?.body?.provider, profile.provider);
       assertPublicKeys(rows, profile, 1);
       const finalized = profile.provider === 'FilecoinOASIS' ? rows.map(row => filecoinFacts(profile, row)) : null;
+      const blocks = profile.provider === 'ZcashOASIS' ? rows.map(row => zcashFacts(profile, row)) : null;
       return { source: profile.provider, field: key, rows: rows.length,
-        ...(finalized ? { finalizedFilecoinRows: finalized.length } : {}) };
+        ...(finalized ? { finalizedFilecoinRows: finalized.length } : {}),
+        ...(blocks ? { zcashBlockRows: blocks.length } : {}) };
     }
     async function readSqlFederation({ page }, record, providers = allProviders) {
       const endpoint = '/api/data/query-cql/sql';
@@ -587,8 +612,10 @@ async function run(tls) {
       assertPublicKeys(rows, { ...profile, keys }, keys.length);
       const finalized = profile.provider === 'FilecoinOASIS' ? rows.map(row => filecoinFacts(profile, row)) : null;
       if (finalized) assert.equal(new Set(finalized.map(row => row.hash)).size, 1);
+      const blocks = profile.provider === 'ZcashOASIS' ? rows.map(row => zcashFacts(profile, row)) : null;
       return { source: profile.provider, field, rows: rows.length, warmPromptTokens,
         ...(finalized ? { finalizedFilecoinRows: finalized.length } : {}),
+        ...(blocks ? { zcashBlockRows: blocks.length } : {}),
         web6Digest: process.env.OASIS_SANDBOX_ASK_WEB6_DIGEST };
     }
 
