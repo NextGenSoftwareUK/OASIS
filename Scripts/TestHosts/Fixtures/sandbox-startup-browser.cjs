@@ -258,26 +258,15 @@ async function run(tls) {
       assertPublicKeys(picked(all, profile.provider), profile, 3);
       assertPublicKeys(picked(subset, profile.provider), profile, 2);
       const checkFilecoin = profile.provider === 'FilecoinOASIS';
-      const filecoinFacts = ({ metadata }) => {
-        const account = metadata?.FilecoinAccountAddress;
-        assert.ok(profile.keys.includes(account));
-        assert.equal(metadata.FilecoinChainId, '0x13a');
-        assert.equal(metadata.FilecoinCommitment, 'finalized');
-        assert.match(metadata.FilecoinBlockHash, /^0x[a-f0-9]{64}$/);
-        assert.match(String(metadata.FilecoinBlockNumber), /^[1-9][0-9]*$/);
-        assert.match(String(metadata.FilecoinBalanceWei), /^(?:0|[1-9][0-9]*)$/);
-        return { account, hash: metadata.FilecoinBlockHash,
-          height: String(metadata.FilecoinBlockNumber), balance: String(metadata.FilecoinBalanceWei) };
-      };
       if (checkFilecoin) {
-        const nativeFacts = native.map(filecoinFacts);
+        const nativeFacts = native.map(row => filecoinFacts(profile, row));
         assert.equal(new Set(nativeFacts.map(row => row.hash)).size, 1);
         assert.equal(new Set(nativeFacts.map(row => row.height)).size, 1);
       }
       const copyFacts = rows => rows.map(row => ({
         id: row.id, name: row.name, description: row.description, version: row.version,
         ...(profile.provider === 'ActivityPubOASIS' ? { repliesCount: row.metadata?.MastodonRepliesCount } : {}),
-        ...(checkFilecoin ? { filecoin: filecoinFacts(row) } : {}),
+        ...(checkFilecoin ? { filecoin: filecoinFacts(profile, row) } : {}),
       })).sort((a, b) => a.id.localeCompare(b.id));
       const copies = copyFacts(picked(all, 'MongoDBOASIS'));
       assert.equal(copies.length, 2);
@@ -409,6 +398,18 @@ async function run(tls) {
     const publicFailures = [];
     const failedPublicStages = {};
     const failedPublicQueries = {};
+    function filecoinFacts(profile, { metadata }) {
+      const account = metadata?.FilecoinAccountAddress;
+      assert.ok(profile.keys.includes(account));
+      assert.equal(metadata.FilecoinChainId, '0x13a');
+      assert.equal(metadata.FilecoinCommitment, 'finalized');
+      assert.match(metadata.FilecoinBlockHash, /^0x[a-f0-9]{64}$/);
+      assert.match(String(metadata.FilecoinBlockNumber), /^[1-9][0-9]*$/);
+      assert.match(String(metadata.FilecoinBalanceWei), /^(?:0|[1-9][0-9]*)$/);
+      return { account, hash: metadata.FilecoinBlockHash,
+        height: String(metadata.FilecoinBlockNumber), balance: String(metadata.FilecoinBalanceWei) };
+    }
+
     async function readNativeKeySql({ page }, profile) {
       const key = profile.metadataKey === null ? 'Id' : 'metadata.' + profile.metadataKey;
       const value = profile.keys[0].replace(/'/g, "''");
@@ -426,7 +427,9 @@ async function run(tls) {
       assert.equal(compiled?.path, 'data/query-cql');
       assert.equal(compiled?.body?.provider, profile.provider);
       assertPublicKeys(rows, profile, 1);
-      return { source: profile.provider, field: key, rows: rows.length };
+      const finalized = profile.provider === 'FilecoinOASIS' ? rows.map(row => filecoinFacts(profile, row)) : null;
+      return { source: profile.provider, field: key, rows: rows.length,
+        ...(finalized ? { finalizedFilecoinRows: finalized.length } : {}) };
     }
     async function readSqlFederation({ page }, record, providers = allProviders) {
       const endpoint = '/api/data/query-cql/sql';
@@ -575,7 +578,10 @@ async function run(tls) {
       await page.getByText('POST /api/data/query-cql', { exact: true }).waitFor();
       const rows = await queryRows(page, '/api/data/query-cql');
       assertPublicKeys(rows, { ...profile, keys }, keys.length);
+      const finalized = profile.provider === 'FilecoinOASIS' ? rows.map(row => filecoinFacts(profile, row)) : null;
+      if (finalized) assert.equal(new Set(finalized.map(row => row.hash)).size, 1);
       return { source: profile.provider, field, rows: rows.length, warmPromptTokens,
+        ...(finalized ? { finalizedFilecoinRows: finalized.length } : {}),
         web6Digest: process.env.OASIS_SANDBOX_ASK_WEB6_DIGEST };
     }
 
