@@ -161,7 +161,7 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$ROUTING_SITE_SOURCE" =~ ^[0-9a-f]{40}$ ]]
-          readonly reviewed_revision='745bc3293b66c68b8aca1eb27cb4bf9c4c60b484'
+          readonly reviewed_revision='0392a7b00a137e8fb8681f3af892222deb298397'
           if [[ "$ROUTING_SCENARIO" == mapbox-export ]]; then
             [[ "$ROUTING_SITE_SOURCE" == 9af2602593254ae589671c44f781540296387e1b &&
                "$REQUESTED_API_SOURCE" == "$reviewed_revision" ]]
