@@ -109,3 +109,9 @@ changed. Rules and tooling: `Docs/Devs/OASIS_DNA_Reference.md`, section "Keeping
 - railway-dna-sync.js gains --set Dotted.Path=json (one existing scalar, in place, verified): OASIS#640.
 - Left: staging and production on the next release (normal release hold); Scripts/Sandbox join/split (Sandy (GPT));
   OASIS_DNA_Reference.md on master taken whole from Development at the release merge.
+- Exposed HerzId QEA seed (EXPOSED_SECRETS item 4): blanked in all 24 DNA copies that held it (22 OASIS, OASIS#648; 2 STAR
+  templates, STAR-ODK#38). QeaSealService no longer falls back to the JWT secret or a fixed string: empty seed = clear
+  error, register/verify return 503 (QeaSealServiceTests 4/4). Scan of every public DNA copy: no other real secret.
+  HerzId.Enabled is false on live dev/staging/production and no HerzID was ever issued, so the rotation needs no
+  re-seal (HerzID doc section 10, with a re-seal design for later). Railway untouched; David rotates.
+- Open: merge #640, #648, STAR-ODK#38 when CI is green; then STAR gitlink + manifest; HerzID doc to master.
