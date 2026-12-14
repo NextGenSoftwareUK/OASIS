@@ -150,6 +150,16 @@ EXAMPLE_BODIES = {
 
 
 CHECKOUT_PROVIDER_DESCRIPTION = "HTTP 503 CHECKOUT_PROVIDER_UNAVAILABLE when WEB4 has no Stripe configuration. The original attempt is preserved."
+SERVER_FILE_DESCRIPTION = (
+    "Always returns an error (isError: true) on the hosted API: it never reads or writes a file at a path the caller "
+    "names. Import with POST /api/nft/import-web4-nft/{importedByAvatarId} (the NFT JSON in the body); get an NFT's JSON "
+    "with GET /api/nft/load-nft-by-id/{id}."
+)
+SERVER_FILE_ROUTES = {
+    ("POST", "/api/nft/import-web4-nft-from-file/{importedbyavatarid}/{fullpathtooasisnftjsonfile}"),
+    ("POST", "/api/nft/export-web4-nft-to-file/{oasisnftid}/{fullpathtoexportto}"),
+    ("POST", "/api/nft/export-web4-nft"),
+}
 CHECKOUT_PROVIDER_ROUTES = {
     ("GET", "/api/subscription/checkout/session/{sessionid}"),
     ("POST", "/api/subscription/checkout/operations/{operationid}/reconcile"),
@@ -178,6 +188,8 @@ def build():
                 request["description"] = "nodeDefaults includes sealedHistoryAvailable, versionPurgeAvailable, and versionPurgeAfterDays from the active WEB4 policies."
             if key in CHECKOUT_PROVIDER_ROUTES:
                 request["description"] = CHECKOUT_PROVIDER_DESCRIPTION
+            if key in SERVER_FILE_ROUTES:
+                request["description"] = SERVER_FILE_DESCRIPTION
             if key == ("GET", "/v1/admin/config/catalogue"):
                 request["description"] = "Reads the published catalogue from the WEB6 pricing authority. An unavailable authority returns HTTP 503 with code PRICING_UNAVAILABLE."
             if key == ("POST", "/api/data/query-cql/ask"):

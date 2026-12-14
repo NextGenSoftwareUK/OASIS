@@ -71,6 +71,8 @@ All responses are wrapped in `OASISResult<T>`.
 - **Import Web4 NFT from JSON file**
   - `POST /api/nft/import-web4-nft-from-file/{importedByAvatarId}/{fullPathToOASISNFTJsonFile}`
   - Optional `providerType` route param
+  - The hosted API never reads a file at a path the caller names, so it answers this route with an error
+    (`isError: true`). Send the NFT JSON to `import-web4-nft` instead. The STAR CLI reads local files on your own machine.
 
 - **Import Web4 NFT object**
   - `POST /api/nft/import-web4-nft/{importedByAvatarId}`
@@ -78,10 +80,14 @@ All responses are wrapped in `OASISResult<T>`.
 
 - **Export Web4 NFT to JSON file**
   - `POST /api/nft/export-web4-nft-to-file/{oasisNFTId}/{fullPathToExportTo}`
+  - The hosted API never writes a file at a path the caller names, so it answers this route with an error
+    (`isError: true`). Load the NFT (`GET /api/nft/load-nft-by-id/{id}`) to get its JSON. The STAR CLI writes local files on your own
+    machine.
 
 - **Export Web4 NFT object**
   - `POST /api/nft/export-web4-nft`
   - Body: `IWeb4NFT` + `fullPathToExportTo`
+  - Refused on the hosted API for the same reason as `export-web4-nft-to-file`.
 
 - **Load Web3 NFT by ID**
   - `GET /api/nft/load-web3-nft-by-id/{id}`

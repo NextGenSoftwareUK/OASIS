@@ -785,7 +785,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         }
 
         /// <summary>
-        /// Imports a Web4 NFT from a JSON file.
+        /// Imports a Web4 NFT from a JSON file on the machine that runs the API. The hosted API never reads a file at a path
+        /// the caller names, so there it always returns an error (isError: true): send the NFT JSON to
+        /// import-web4-nft/{importedByAvatarId} instead.
         /// </summary>
         /// <param name="importedByAvatarId">The avatar ID importing the NFT.</param>
         /// <param name="fullPathToOASISNFTJsonFile">Full path to the JSON file containing the NFT data.</param>
@@ -831,7 +833,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         }
 
         /// <summary>
-        /// Exports a Web4 NFT to a JSON file.
+        /// Exports a Web4 NFT to a JSON file on the machine that runs the API. The hosted API never writes a file at a path
+        /// the caller names, so there it always returns an error (isError: true): get the NFT's JSON from
+        /// load-nft-by-id/{id} instead.
         /// </summary>
         /// <param name="oasisNFTId">The ID of the NFT to export.</param>
         /// <param name="fullPathToExportTo">Full path where the JSON file should be saved.</param>
@@ -848,7 +852,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         }
 
         /// <summary>
-        /// Exports a Web4 NFT object.
+        /// Exports a Web4 NFT object to a JSON file on the machine that runs the API. The hosted API never writes a file at a
+        /// path the caller names, so there it always returns an error (isError: true): get the NFT's JSON from
+        /// load-nft-by-id/{id} instead.
         /// </summary>
         /// <param name="oasisNFT">The Web4 NFT object to export.</param>
         /// <param name="fullPathToExportTo">Full path where the JSON file should be saved.</param>
