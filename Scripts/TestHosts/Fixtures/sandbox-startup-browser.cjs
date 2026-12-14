@@ -279,15 +279,42 @@ async function run(tls) {
         const payload = holonymPayload(row);
         return [payload.id, payload.digest];
       }) : []);
+      const checkZkSyncOS = profile.provider === 'ZkSyncSSOOASIS' && profile.metadataKey === null;
+      const validatorFacts = row => {
+        const metadata = row.metadata;
+        assert.match(metadata?.ZkSyncSsoContractAddress, /^0x[a-f0-9]{40}$/);
+        assert.equal(String(metadata.ZkSyncSsoChainId), '6565');
+        assert.equal(metadata.ZkSyncSsoModuleType, 'validator');
+        assert.match(metadata.ZkSyncSsoBytecodeSha256, /^[a-f0-9]{64}$/);
+        assert.match(String(metadata.ZkSyncSsoFinalizedBlock), /^[1-9][0-9]*$/);
+        assert.match(metadata.ZkSyncSsoFinalizedBlockHash, /^0x[a-f0-9]{64}$/);
+        return {
+          address: metadata.ZkSyncSsoContractAddress,
+          chainId: String(metadata.ZkSyncSsoChainId),
+          moduleType: metadata.ZkSyncSsoModuleType,
+          runtimeSha256: metadata.ZkSyncSsoBytecodeSha256,
+          finalizedBlock: String(metadata.ZkSyncSsoFinalizedBlock),
+          finalizedHash: metadata.ZkSyncSsoFinalizedBlockHash
+        };
+      };
+      const nativeValidators = new Map(checkZkSyncOS ? native.map(row => {
+        const validator = validatorFacts(row);
+        return [validator.address, validator];
+      }) : []);
+      if (checkZkSyncOS) assert.equal(nativeValidators.size, 3);
       const copyFacts = rows => rows.map(row => ({
         id: row.id, name: row.name, description: row.description, version: row.version,
         ...(profile.provider === 'ActivityPubOASIS' ? { repliesCount: row.metadata?.MastodonRepliesCount } : {}),
         ...(checkHolonym ? { holonym: holonymPayload(row) } : {}),
+        ...(checkZkSyncOS ? { validator: validatorFacts(row) } : {}),
         ...(mapFields.length ? { mapPayload: mapPayload(row) } : {}),
       })).sort((a, b) => a.id.localeCompare(b.id));
       const copies = copyFacts(picked(all, 'MongoDBOASIS'));
       assert.equal(copies.length, 2);
       if (checkHolonym) for (const row of copies) assert.equal(row.holonym.digest, nativeHolonym.get(row.holonym.id));
+      if (checkZkSyncOS) for (const row of copies) {
+        assert.deepEqual(row.validator, nativeValidators.get(row.validator.address));
+      }
       if (mapFields.length) {
         for (const copy of copies) {
           assert.equal(typeof copy.mapPayload[mapFields[1]], 'string');
