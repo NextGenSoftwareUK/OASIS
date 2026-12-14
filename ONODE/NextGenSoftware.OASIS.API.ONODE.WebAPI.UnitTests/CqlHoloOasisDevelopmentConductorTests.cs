@@ -33,6 +33,42 @@ public sealed class CqlHoloOasisDevelopmentConductorTests
         Assert.Null(HoloOasisDevelopmentConductor.CreateIfEnabled(new ConfigurationBuilder().Build()));
     }
 
+    [Theory]
+    [InlineData("/data/COSMIC/HoloOasisCql")]
+    [InlineData("/data/COSMIC/HoloOasisCql/tools")]
+    [InlineData("/data/COSMIC")]
+    [InlineData("/data")]
+    [InlineData("/data/COSMIC/HoloNETSandbox/state")]
+    [InlineData("/data/COSMIC/HoloOasisCql/state/../../Other")]
+    [InlineData("")]
+    public void RefusesToDeleteAnythingButTheTeachingConductorFolders(string path)
+    {
+        Assert.ThrowsAny<Exception>(() => HoloOasisDevelopmentConductor.RemoveTeachingDirectory(path));
+    }
+
+    [HoloOasisLinuxConductorFact]
+    public void DeletesOnlyTheTeachingStateFolderAndKeepsTheDownloadedConductor()
+    {
+        Assert.True(OperatingSystem.IsLinux());
+        var state = HoloOasisDevelopmentConductor.ConductorDataDirectory;
+        var tools = "/data/COSMIC/HoloOasisCql/tools/keep-test";
+        Directory.CreateDirectory(Path.Combine(state, "databases"));
+        IoFile.WriteAllText(Path.Combine(state, "databases", "wasm.db"), "old");
+        Directory.CreateDirectory(Path.GetDirectoryName(tools)!);
+        IoFile.WriteAllText(tools, "keep");
+        try
+        {
+            HoloOasisDevelopmentConductor.RemoveTeachingDirectory(state);
+            Assert.False(Directory.Exists(state));
+            Assert.True(IoFile.Exists(tools));
+            HoloOasisDevelopmentConductor.RemoveTeachingDirectory(state); // already gone: nothing to do
+        }
+        finally
+        {
+            IoFile.Delete(tools);
+        }
+    }
+
     [Fact]
     public void StartupMilestoneReportsTheFurthestKnownStageWithoutCopyingNativeOutput()
     {
@@ -125,7 +161,10 @@ public sealed class CqlHoloOasisDevelopmentConductorTests
             await hosted.StartAsync(default);
             try
             {
-                Assert.Equal(originalCell, await VerifyManagedReaderAsync(hosted, configuration, ids));
+                // Every start begins with empty teaching state: the same hApp (same DNA) under a new agent.
+                var restarted = await VerifyManagedReaderAsync(hosted, configuration, ids);
+                Assert.Equal(originalCell.Dna, restarted.Dna);
+                Assert.NotEqual(originalCell.Agent, restarted.Agent);
             }
             finally
             {
