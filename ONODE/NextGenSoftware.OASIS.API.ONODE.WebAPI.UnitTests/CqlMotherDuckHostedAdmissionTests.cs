@@ -1,3 +1,4 @@
+using DuckDB.NET.Data;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using NextGenSoftware.OASIS.API.Core.Enums;
@@ -36,6 +37,20 @@ public class CqlMotherDuckHostedAdmissionTests
         Assert.Throws<InvalidOperationException>(() =>
             services.AddReviewedNetworkReadSources(MotherDuckConfiguration(probe), sandboxEnabled));
         Assert.DoesNotContain(services, descriptor => descriptor.ServiceType == typeof(CqlReadSourceProfile));
+    }
+
+    [Fact]
+    public async Task Web4DuckDbClientOpensARealEngineAndReadsABoundValue()
+    {
+        await using var database = new DuckDBConnection("Data Source=:memory:");
+        await database.OpenAsync();
+        await using var query = database.CreateCommand();
+        query.CommandText = "SELECT version()";
+        Assert.StartsWith("v1.4.4", Assert.IsType<string>(await query.ExecuteScalarAsync()));
+
+        query.CommandText = "SELECT $probe::VARCHAR";
+        query.Parameters.Add(new DuckDBParameter("probe", "motherduck-web4"));
+        Assert.Equal("motherduck-web4", await query.ExecuteScalarAsync());
     }
 
     private static IConfiguration MotherDuckConfiguration(string? probe = "3ffdabbb-f3d0-4076-b0dd-f7240a32f1a5")
