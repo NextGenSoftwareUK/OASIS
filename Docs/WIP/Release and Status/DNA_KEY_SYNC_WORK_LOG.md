@@ -93,3 +93,8 @@ changed. Rules and tooling: `Docs/Devs/OASIS_DNA_Reference.md`, section "Keeping
   transient submodule-pin drift (no drift now). CI re-running.
 - Still open: WEB4 dev (full key set as two parts, then Sidecars.HoloNET = true and remove OASIS_SANDBOX_HOLONET) waits
   for #618 to merge and deploy. Staging/production on the release.
+- BACKUP DEV and LIVE: +19 keys each (the #616 Sidecars set and others added on Development since 13 Dec); values and
+  comments unchanged, dated .bak beside each. check_dna_key_sync.py: 26/26 copies match.
+- sync-dna-copies.js fixed (commit 53b32b8603 on the #618 branch): it wrote Railway dev OASIS_DNA_JSON as one value, which
+  would break services now split into parts. It now writes local files only; railway-dna-sync.js is the one Railway
+  writer. Its WEB4 key read joins parts and names the project/environment; absent local copies are reported by name.
