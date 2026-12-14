@@ -71,7 +71,8 @@
     return instructions + ' For this public example use exactly one of the following statement forms.\n'
       + prefix + " = '<key>' LIMIT <count>\n"
       + prefix + " IN ('<first key>', '<second key>') LIMIT <count>\n"
-      + 'Replace the placeholders with the exact quoted keys and numeric count requested. For more than two keys extend the IN list. '
+      + "Copy each key verbatim from the question, including GUID hyphens, letter case and leading zeros. Put single quotes around every key, even GUIDs and numeric-looking keys. "
+      + 'Use one IN list for multiple keys. Replace <count> with the requested number without quotes. '
       + 'Keep the provider and field unquoted. Do not use markdown, aliases, sorting, aggregation or a second condition. '
       + 'If the question names a timeout, append TIMEOUT followed by the numeric milliseconds without a unit.';
   }
