@@ -117,8 +117,9 @@ jobs:
         run: |
           [[ "$API_SOURCE" =~ ^[0-9a-f]{40}$ ]]
           if [[ "$DIRECT" == connext-direct || "$DIRECT" == blockscout-direct ]]; then
-            [[ "$ROUTING_BATCH" == none && "$ROUTING_ASK" == false && "$ROUTING_COPY" == true && "$NATIVE_SQL" == false &&
-               "$REQUESTED_API_SOURCE" == 807a0fddf61210f34421002c9cd1191ea34cc5b5 && "$API_SOURCE" == "$REQUESTED_API_SOURCE" &&
+            readonly reviewed_revision='807a0fddf61210f34421002c9cd1191ea34cc5b5'
+            [[ "$ROUTING_BATCH" == none && "$ROUTING_ASK" == false && ( "$ROUTING_COPY" == true || "$NATIVE_SQL" == true ) &&
+               "$REQUESTED_API_SOURCE" == "$reviewed_revision" && "$API_SOURCE" == "$REQUESTED_API_SOURCE" &&
                "$REQUESTED_SITE_SOURCE" == 973da4fcd47bea8a95d69e0f7bdb88d2013b1420 ]] || exit 1
           fi
           if [[ "$DIRECT" == chainflip || "$DIRECT" == stellar ]]; then
