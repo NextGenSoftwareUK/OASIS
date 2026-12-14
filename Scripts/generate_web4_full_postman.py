@@ -147,6 +147,18 @@ EXAMPLE_BODIES = {
                                 "parameters": {"pattern": "Book_%!%"}, "execute": False},
     "/api/data/query-cql/ask": {"question": "Show five records from MongoDB", "execute": False},
 }
+# A private key travels only in the JSON body. Set walletPrivateKey in a local environment, never in the collection.
+for _selector in ("{avatarId}", "username/{username}", "email/{email}"):
+    EXAMPLE_BODIES[f"/api/Wallet/avatar/{_selector}/import/private-key"] = {
+        "key": "{{walletPrivateKey}}", "providerToImportTo": "EthereumOASIS"}
+for _selector in ("{avatarId}", "username/{username}", "email/{email}"):
+    EXAMPLE_BODIES[f"/api/Wallet/avatar/{_selector}/wallet/{{walletId}}"] = {
+        "name": "Main Ethereum wallet", "description": "Renamed from Postman"}
+
+PRIVATE_KEY_IMPORT_DESCRIPTION = ("Send the private key only in this JSON body. A request that carries key in the query string "
+                                  "is refused with HTTP 400 PRIVATE_KEY_IN_URL, because URLs are kept in access and proxy logs.")
+WALLET_UPDATE_DESCRIPTION = ("Changes the wallet's name and description. Leave walletProviderType out: a wallet's chain cannot change, "
+                             "and a different chain is refused with HTTP 400 WALLET_CHAIN_IMMUTABLE.")
 
 
 CHECKOUT_PROVIDER_DESCRIPTION = "HTTP 503 CHECKOUT_PROVIDER_UNAVAILABLE when WEB4 has no Stripe configuration. The original attempt is preserved."
@@ -182,6 +194,10 @@ def build():
                 request["description"] = "Reads the published catalogue from the WEB6 pricing authority. An unavailable authority returns HTTP 503 with code PRICING_UNAVAILABLE."
             if key == ("POST", "/api/data/query-cql/ask"):
                 request["description"] = "Set pointLookupProviders to two to eight ready providers and include one record GUID in question to draft an exact federated lookup. This scope is exclusive with publicExample and virtualMappingId."
+            if verb == "POST" and path.lower().startswith("/api/wallet/avatar/") and path.lower().endswith("/import/private-key"):
+                request["description"] = PRIVATE_KEY_IMPORT_DESCRIPTION
+            if verb == "PUT" and path.lower().startswith("/api/wallet/avatar/") and path.lower().endswith("/wallet/{walletid}"):
+                request["description"] = WALLET_UPDATE_DESCRIPTION
             if path.lower() == "/api/avatar/version-purge":
                 request["description"] = "The response includes enabled and days. Explicit null means the avatar inherits that setting."
             if verb in ("POST", "PUT", "PATCH"):

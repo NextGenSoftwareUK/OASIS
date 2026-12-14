@@ -118,7 +118,11 @@ Dictionary<ProviderType, List<IProviderWallet>>
     - `POST /api/wallet/avatar/username/{username}/import/private-key`
   - By email:
     - `POST /api/wallet/avatar/email/{email}/import/private-key`
-  - Parameters: `key`, `providerToImportTo`
+  - Body (`ImportPrivateKeyRequest`): `{ "key": "<private key>", "providerToImportTo": "EthereumOASIS" }`
+  - The private key goes only in the JSON body. URLs are kept in access and proxy logs, so a request that
+    still carries `key` in the query string is refused with HTTP 400 and error code `PRIVATE_KEY_IN_URL`
+    before anything is read or stored. Send the key again in the body (and treat the refused key as exposed).
+  - The response never contains the private key.
 
 - **Import wallet using public key**
   - By avatar ID:
@@ -172,7 +176,11 @@ These map directly to the `CreateWalletForAvatar*` and `UpdateWalletForAvatar*` 
 
 - **Update wallet for avatar by ID**
   - `PUT /api/wallet/avatar/{avatarId}/wallet/{walletId}`
-  - Body: `UpdateWalletRequest`
+  - Body: `UpdateWalletRequest` - `{ "name": "...", "description": "..." }`
+  - A wallet's chain is fixed when it is created. `walletProviderType` is optional: leave it out to keep
+    the chain. A value that differs from the stored chain is refused with HTTP 400 and error code
+    `WALLET_CHAIN_IMMUTABLE`, and nothing is saved. An unknown `walletId` returns HTTP 404 `WALLET_NOT_FOUND`.
+    To move funds to another chain, create a wallet on that chain.
 
 - **Update wallet for avatar by username**
   - `PUT /api/wallet/avatar/username/{username}/wallet/{walletId}`

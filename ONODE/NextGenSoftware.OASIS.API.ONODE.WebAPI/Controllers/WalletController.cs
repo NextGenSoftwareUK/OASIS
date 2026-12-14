@@ -17,6 +17,7 @@ using NextGenSoftware.OASIS.API.Core.Managers;
 using NextGenSoftware.OASIS.API.Core.Objects.Wallet.Requests;
 using NextGenSoftware.OASIS.API.Core.Objects.Wallet.Responses;
 using NextGenSoftware.OASIS.Common;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Filters;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Helpers;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services;
 using NextGenSoftware.OASIS.API.Providers.SOLANAOASIS;
@@ -32,6 +33,16 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
     public class WalletController : OASISControllerBase
     {
         private WalletManager _walletManager = null;
+
+        public WalletController()
+        {
+        }
+
+        /// <summary>Runs the controller over a given wallet manager (a host that owns its storage provider).</summary>
+        internal WalletController(WalletManager walletManager)
+        {
+            _walletManager = walletManager ?? throw new ArgumentNullException(nameof(walletManager));
+        }
 
         public WalletManager WalletManager
         {
@@ -374,6 +385,28 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         private OASISResult<T> RejectWalletKeyRead<T>() =>
             RejectWalletAccess<T>("Only the authenticated wallet owner can request private keys.");
 
+        private OASISResult<IProviderWallet> RejectImportRequest()
+        {
+            Response.StatusCode = StatusCodes.Status400BadRequest;
+            return new OASISResult<IProviderWallet>
+            {
+                IsError = true,
+                ErrorCode = "IMPORT_REQUEST_INVALID",
+                Message = "The JSON body must give the private key in \"key\" and the chain in \"providerToImportTo\"."
+            };
+        }
+
+        /// <summary>Sets the HTTP status for a wallet update result: 400 for a chain change, 404 for an unknown wallet.</summary>
+        private OASISResult<IProviderWallet> WithUpdateStatus(OASISResult<IProviderWallet> result)
+        {
+            if (result?.ErrorCode == WalletManager.WalletChainImmutableErrorCode)
+                Response.StatusCode = StatusCodes.Status400BadRequest;
+            else if (result?.ErrorCode == WalletManager.WalletNotFoundErrorCode)
+                Response.StatusCode = StatusCodes.Status404NotFound;
+
+            return result;
+        }
+
         private OASISResult<T> RejectWalletAccess<T>(string message)
         {
             Response.StatusCode = StatusCodes.Status403Forbidden;
@@ -477,69 +510,78 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         ///     Import a wallet using private key by avatar ID.
         /// </summary>
         /// <param name="avatarId">The avatar ID.</param>
-        /// <param name="key">The private key.</param>
-        /// <param name="providerToImportTo">The provider type to import to.</param>
-        /// <returns>OASIS result containing the wallet ID or error details.</returns>
+        /// <param name="request">The private key and the chain to import it to, in the JSON body. A key in the URL is refused.</param>
+        /// <returns>OASIS result containing the imported wallet (never its key) or error details.</returns>
         /// <response code="200">Wallet imported successfully</response>
-        /// <response code="400">Error importing wallet</response>
+        /// <response code="400">Error importing wallet, or PRIVATE_KEY_IN_URL when the key was sent in the query string</response>
         /// <response code="401">Unauthorized - authentication required</response>
         [Authorize]
+        [RejectKeyInQueryString]
         [HttpPost("avatar/{avatarId}/import/private-key")]
-        [ProducesResponseType(typeof(OASISResult<Guid>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(OASISResult<IProviderWallet>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(OASISResult<string>), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(OASISResult<string>), StatusCodes.Status401Unauthorized)]
-        public OASISResult<IProviderWallet> ImportWalletUsingPrivateKeyById(Guid avatarId, string key, ProviderType providerToImportTo)
+        public OASISResult<IProviderWallet> ImportWalletUsingPrivateKeyById(Guid avatarId, [FromBody] ImportPrivateKeyRequest request)
         {
             if (!OwnsWalletAvatar(avatarId))
                 return RejectWalletAccess<IProviderWallet>("Only the authenticated wallet owner can change wallet settings.");
 
-            return WalletManager.ImportWalletUsingPrivateKeyById(avatarId, key, providerToImportTo);
+            if (request == null || string.IsNullOrWhiteSpace(request.Key) || !request.ProviderToImportTo.HasValue)
+                return RejectImportRequest();
+
+            return WalletManager.ImportWalletUsingPrivateKeyById(avatarId, request.Key, request.ProviderToImportTo.Value);
         }
 
         /// <summary>
         ///     Import a wallet using private key by username.
         /// </summary>
         /// <param name="username">The avatar username.</param>
-        /// <param name="key">The private key.</param>
-        /// <param name="providerToImportTo">The provider type to import to.</param>
-        /// <returns>OASIS result containing the wallet ID or error details.</returns>
+        /// <param name="request">The private key and the chain to import it to, in the JSON body. A key in the URL is refused.</param>
+        /// <returns>OASIS result containing the imported wallet (never its key) or error details.</returns>
         /// <response code="200">Wallet imported successfully</response>
-        /// <response code="400">Error importing wallet</response>
+        /// <response code="400">Error importing wallet, or PRIVATE_KEY_IN_URL when the key was sent in the query string</response>
         /// <response code="401">Unauthorized - authentication required</response>
         [Authorize]
+        [RejectKeyInQueryString]
         [HttpPost("avatar/username/{username}/import/private-key")]
-        [ProducesResponseType(typeof(OASISResult<Guid>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(OASISResult<IProviderWallet>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(OASISResult<string>), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(OASISResult<string>), StatusCodes.Status401Unauthorized)]
-        public OASISResult<IProviderWallet> ImportWalletUsingPrivateKeyByUsername(string username, string key, ProviderType providerToImportTo)
+        public OASISResult<IProviderWallet> ImportWalletUsingPrivateKeyByUsername(string username, [FromBody] ImportPrivateKeyRequest request)
         {
             if (!OwnsWalletIdentity(username, Avatar?.Username))
                 return RejectWalletAccess<IProviderWallet>("Only the authenticated wallet owner can change wallet settings.");
 
-            return WalletManager.ImportWalletUsingPrivateKeyById(AvatarId, key, providerToImportTo);
+            if (request == null || string.IsNullOrWhiteSpace(request.Key) || !request.ProviderToImportTo.HasValue)
+                return RejectImportRequest();
+
+            return WalletManager.ImportWalletUsingPrivateKeyById(AvatarId, request.Key, request.ProviderToImportTo.Value);
         }
 
         /// <summary>
         ///     Import a wallet using private key by email.
         /// </summary>
         /// <param name="email">The avatar email.</param>
-        /// <param name="key">The private key.</param>
-        /// <param name="providerToImportTo">The provider type to import to.</param>
-        /// <returns>OASIS result containing the wallet ID or error details.</returns>
+        /// <param name="request">The private key and the chain to import it to, in the JSON body. A key in the URL is refused.</param>
+        /// <returns>OASIS result containing the imported wallet (never its key) or error details.</returns>
         /// <response code="200">Wallet imported successfully</response>
-        /// <response code="400">Error importing wallet</response>
+        /// <response code="400">Error importing wallet, or PRIVATE_KEY_IN_URL when the key was sent in the query string</response>
         /// <response code="401">Unauthorized - authentication required</response>
         [Authorize]
+        [RejectKeyInQueryString]
         [HttpPost("avatar/email/{email}/import/private-key")]
-        [ProducesResponseType(typeof(OASISResult<Guid>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(OASISResult<IProviderWallet>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(OASISResult<string>), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(OASISResult<string>), StatusCodes.Status401Unauthorized)]
-        public OASISResult<IProviderWallet> ImportWalletUsingPrivateKeyByEmail(string email, string key, ProviderType providerToImportTo)
+        public OASISResult<IProviderWallet> ImportWalletUsingPrivateKeyByEmail(string email, [FromBody] ImportPrivateKeyRequest request)
         {
             if (!OwnsWalletIdentity(email, Avatar?.Email))
                 return RejectWalletAccess<IProviderWallet>("Only the authenticated wallet owner can change wallet settings.");
 
-            return WalletManager.ImportWalletUsingPrivateKeyById(AvatarId, key, providerToImportTo);
+            if (request == null || string.IsNullOrWhiteSpace(request.Key) || !request.ProviderToImportTo.HasValue)
+                return RejectImportRequest();
+
+            return WalletManager.ImportWalletUsingPrivateKeyById(AvatarId, request.Key, request.ProviderToImportTo.Value);
         }
 
         /// <summary>
@@ -1006,13 +1048,14 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [HttpPut("avatar/{avatarId}/wallet/{walletId}")]
         [ProducesResponseType(typeof(OASISResult<IProviderWallet>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(OASISResult<string>), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(OASISResult<string>), StatusCodes.Status404NotFound)]
         public async Task<OASISResult<IProviderWallet>> UpdateWalletForAvatarByIdAsync(Guid avatarId, Guid walletId, [FromBody] UpdateWalletRequest request, ProviderType providerTypeToLoadSave = ProviderType.Default)
         {
             if (avatarId != AvatarId && Avatar?.AvatarType?.Value != AvatarType.Wizard)
                 return new OASISResult<IProviderWallet> { IsError = true, Message = "Unauthorized. You can only update your own wallet." };
             if (request == null)
                 return new OASISResult<IProviderWallet> { IsError = true, Message = "The request body is required. Please provide a valid JSON body with Name, Description, and optional WalletProviderType." };
-            return await WalletManager.UpdateWalletForAvatarByIdAsync(avatarId, walletId, request.Name, request.Description, request.WalletProviderType, providerTypeToLoadSave);
+            return WithUpdateStatus(await WalletManager.UpdateWalletForAvatarByIdAsync(avatarId, walletId, request.Name, request.Description, request.WalletProviderType, providerTypeToLoadSave));
         }
 
         /// <summary>
@@ -1027,13 +1070,14 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [HttpPut("avatar/username/{username}/wallet/{walletId}")]
         [ProducesResponseType(typeof(OASISResult<IProviderWallet>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(OASISResult<string>), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(OASISResult<string>), StatusCodes.Status404NotFound)]
         public async Task<OASISResult<IProviderWallet>> UpdateWalletForAvatarByUsernameAsync(string username, Guid walletId, [FromBody] UpdateWalletRequest request, ProviderType providerTypeToLoadSave = ProviderType.Default)
         {
             if (username != Avatar?.Username && Avatar?.AvatarType?.Value != AvatarType.Wizard)
                 return new OASISResult<IProviderWallet> { IsError = true, Message = "Unauthorized. You can only update your own wallet." };
             if (request == null)
                 return new OASISResult<IProviderWallet> { IsError = true, Message = "The request body is required. Please provide a valid JSON body with Name, Description, and optional WalletProviderType." };
-            return await WalletManager.UpdateWalletForAvatarByUsernameAsync(username, walletId, request.Name, request.Description, request.WalletProviderType, providerTypeToLoadSave);
+            return WithUpdateStatus(await WalletManager.UpdateWalletForAvatarByUsernameAsync(username, walletId, request.Name, request.Description, request.WalletProviderType, providerTypeToLoadSave));
         }
 
         /// <summary>
@@ -1048,13 +1092,14 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [HttpPut("avatar/email/{email}/wallet/{walletId}")]
         [ProducesResponseType(typeof(OASISResult<IProviderWallet>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(OASISResult<string>), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(OASISResult<string>), StatusCodes.Status404NotFound)]
         public async Task<OASISResult<IProviderWallet>> UpdateWalletForAvatarByEmailAsync(string email, Guid walletId, [FromBody] UpdateWalletRequest request, ProviderType providerTypeToLoadSave = ProviderType.Default)
         {
             if (email != Avatar?.Email && Avatar?.AvatarType?.Value != AvatarType.Wizard)
                 return new OASISResult<IProviderWallet> { IsError = true, Message = "Unauthorized. You can only update your own wallet." };
             if (request == null)
                 return new OASISResult<IProviderWallet> { IsError = true, Message = "The request body is required. Please provide a valid JSON body with Name, Description, and optional WalletProviderType." };
-            return await WalletManager.UpdateWalletForAvatarByEmailAsync(email, walletId, request.Name, request.Description, request.WalletProviderType, providerTypeToLoadSave);
+            return WithUpdateStatus(await WalletManager.UpdateWalletForAvatarByEmailAsync(email, walletId, request.Name, request.Description, request.WalletProviderType, providerTypeToLoadSave));
         }
     }
 
@@ -1073,12 +1118,26 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
     }
 
     /// <summary>
-    /// Update wallet request model
+    /// Update wallet request model. A wallet's chain is fixed when it is created: leave
+    /// <see cref="WalletProviderType"/> out, or give the wallet's own chain to confirm it. A different chain is
+    /// refused with WALLET_CHAIN_IMMUTABLE.
     /// </summary>
     public class UpdateWalletRequest
     {
         public string Name { get; set; }
         public string Description { get; set; }
-        public ProviderType WalletProviderType { get; set; }
+        public ProviderType? WalletProviderType { get; set; }
+    }
+
+    /// <summary>
+    /// Import wallet request model. The private key travels in the JSON body only, never in the URL.
+    /// </summary>
+    public class ImportPrivateKeyRequest
+    {
+        /// <summary>The private key to import. It is stored encrypted and never returned.</summary>
+        public string Key { get; set; }
+
+        /// <summary>The chain the key belongs to, for example EthereumOASIS.</summary>
+        public ProviderType? ProviderToImportTo { get; set; }
     }
 }

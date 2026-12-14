@@ -1,21 +1,21 @@
 # OASIS MCP Tool Catalog
 
-This catalog is generated from the `[McpServerTool]` registrations in the OASIS MCP Server. It is the authoritative inventory for the 531 callable commands shipped across WEB4–WEB10.
+This catalog is generated from the `[McpServerTool]` registrations in the OASIS MCP Server. It is the authoritative inventory for the 527 callable commands shipped across WEB4–WEB10.
 
 | Layer | Tools | Scope |
 |---|---:|---|
-| WEB4 | 365 | Identity, avatars, karma, holons, search, chat, wallets, keys, NFTs, data, providers and HyperDrive |
+| WEB4 | 361 | Identity, avatars, karma, holons, search, chat, wallets, keys, NFTs, data, providers and HyperDrive |
 | WEB5 | 97 | STAR, OAPPs, quests, missions, inventory, NFTs, zomes, templates, libraries, runtimes and games |
 | WEB6 | 44 | AI providers, completion, embeddings, FAHRN agents, BRAID memory, orchestration, DID/VC and external memory |
 | WEB7 | 9 | Consent-based symbiosis sessions, bio-signals and collective-consciousness spaces |
 | WEB8 | 10 | Galactic mesh nodes, routing, relay and protocol translation |
 | WEB9 | 3 | Singularity state and convergence |
 | WEB10 | 3 | Source connection and universal state |
-| **Total** | **531** | |
+| **Total** | **527** | |
 
 All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISResult<T>` envelope: successful calls set `isError` to `false` and place data in `result`; failures set `isError` to `true` and explain the cause in `message`.
 
-## WEB4 commands (365)
+## WEB4 commands (361)
 
 | Command | Description |
 |---|---|
@@ -119,8 +119,8 @@ All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISRes
 | `web4_data_load_holons_for_parent` | WEB4 COSMIC ORM: loads all child holons of a given parent by its GUID id. holonType filters to a specific subtype. |
 | `web4_data_save` | WEB4: saves a custom key/value string to the current avatar's data store. avatarId must match the authenticated avatar. |
 | `web4_data_save_file` | WEB4: saves binary file data to OASIS storage and returns the holon GUID that identifies it. Provide the file bytes as a Base64-encoded string. |
-| `web4_data_save_holons_bulk` | WEB4: saves a collection of holons in a single bulk call. holonsJson should be a JSON array of Holon objects. |
-| `web4_data_set_provider_key` | WEB4: saves a holon identified by an existing GUID and associates it with the given provider key. holonJson should be a JSON Holon object including its Id. |
+| `web4_data_save_holons_bulk` | WEB4: saves a collection of holons in a single bulk call. holonsJson should be a JSON array of Holon objects. You can only save holons you created; every holon in the saved graphs, including children, must be new or yours. |
+| `web4_data_set_provider_key` | WEB4: saves a holon identified by an existing GUID and associates it with the given provider key. holonJson should be a JSON Holon object including its Id. You can only save holons you created. |
 | `web4_egg_discover` | WEB4: discovers a new egg for an avatar. avatarId is the GUID. eggType is an EggType enum value. name is the egg name. locationId is the GUID of the location. locationName is the display name of the location. discoveryMethod is an EggDiscoveryMethod value (default: 'Exploration'). |
 | `web4_egg_get_all` | WEB4: gets all eggs hidden in the OASIS. avatarId is the GUID of the requesting avatar. |
 | `web4_egg_get_current_quest_leaderboard` | WEB4: gets the leaderboard for the current egg quest(s) for an avatar by GUID id. |
@@ -166,9 +166,9 @@ All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISRes
 | `web4_holochain_get_avatar_id_for_agent_id` | WEB4 Holochain: looks up the OASIS Avatar GUID for a given Holochain agent ID. |
 | `web4_holochain_get_private_keys` | WEB4 Holochain: gets the Holochain agent private key(s) for a given avatar by GUID id. |
 | `web4_holochain_link_agent_id` | WEB4 Holochain: links a Holochain agent ID (public key) to an OASIS Avatar by GUID id. walletId is the GUID of the wallet to link to. |
-| `web4_holon_delete` | WEB4 COSMIC ORM: deletes (soft-deletes by default) a holon. |
+| `web4_holon_delete` | WEB4 COSMIC ORM: deletes (soft-deletes by default) a holon. You can only delete holons you created. |
 | `web4_holon_load` | WEB4 COSMIC ORM: loads a holon by id. |
-| `web4_holon_save` | WEB4 COSMIC ORM: saves (creates or updates) a holon. holonJson should be a JSON object matching the Holon shape (Id, Name, Description, HolonType, MetaData, etc). |
+| `web4_holon_save` | WEB4 COSMIC ORM: saves (creates or updates) a holon. holonJson should be a JSON object matching the Holon shape (Id, Name, Description, HolonType, MetaData, etc). You can only save holons you created, and every child holon in the saved graph must be new or yours; a holon with an Id that belongs to another avatar is refused. |
 | `web4_holon_search` | WEB4 COSMIC ORM: searches holons by a free-text search term. holonType defaults to 'All'. |
 | `web4_karma_activity_feed` | WEB4: gets a paged karma activity feed for an avatar, newest first. Defaults: limit=50, offset=0. |
 | `web4_karma_add` | WEB4: adds karma to an avatar. sourceType is a KarmaSourceType enum value (e.g. 'Action', 'Event', 'API'). |
@@ -182,7 +182,7 @@ All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISRes
 | `web4_key_clear_cache` | WEB4 Keys: clears the KeyManager's internal cache of resolved keys. |
 | `web4_key_create` | WEB4 Keys: creates a new key record (holon) for an avatar. avatarId is the owning avatar's GUID. keyName is the label. keyType is an arbitrary type string. |
 | `web4_key_decode_private_wif` | WEB4 Keys: decodes a private key from WIF (Wallet Import Format) encoding. data is the WIF-encoded string. |
-| `web4_key_delete` | WEB4 Keys: soft-deletes a key record holon by its GUID id. |
+| `web4_key_delete` | WEB4 Keys: soft-deletes a key record holon by its GUID id. You can only delete key records you created. |
 | `web4_key_encode_signature` | WEB4 Keys: encodes raw signature bytes into the OASIS signature string format. sourceBase64 is the Base64-encoded source bytes. |
 | `web4_key_generate_and_link_by_email` | WEB4: generates a key pair with a wallet address and links it to an avatar by email. |
 | `web4_key_generate_and_link_by_id` | WEB4: generates a key pair with a wallet address and links the keys to an avatar by GUID id. |
@@ -224,7 +224,7 @@ All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISRes
 | `web4_key_link_wallet_address_by_id` | WEB4 Keys: links a provider wallet address to an avatar by GUID id. providerType is a ProviderType enum (e.g. 'Ethereum', 'Solana'). |
 | `web4_key_link_wallet_address_by_username` | WEB4 Keys: links a provider wallet address to an avatar by username. |
 | `web4_key_list_all` | WEB4 Keys: lists all key record holons for an avatar by GUID id. Returns id, name, type, createdAt, isActive for each key. |
-| `web4_key_update` | WEB4 Keys: updates an existing key record holon. keyId is the GUID of the key holon. keyName and keyType are the new values. |
+| `web4_key_update` | WEB4 Keys: updates an existing key record holon. keyId is the GUID of the key holon; it must be a key record you created. keyName and keyType are the new values. |
 | `web4_level_calculate` | WEB4: calculates the OASIS level for a given karma value. |
 | `web4_level_lookup` | WEB4: returns the full karma-to-level lookup table: { level → minimumKarmaRequired }. |
 | `web4_map_draw_2d_sprite_hud` | WEB4/Map: draws a 2D sprite on the Our World HUD at position (x, y). |
@@ -334,7 +334,7 @@ All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISRes
 | `web4_provider_set_auto_replicate_all` | WEB4: enables or disables auto-replication across ALL registered providers. |
 | `web4_provider_set_auto_replicate_list` | WEB4: enables or disables auto-replication for a comma-separated list of provider type names (e.g. MongoDBOASIS,IPFSOASIS). |
 | `web4_provider_unregister_type` | WEB4: unregisters a provider by type name, removing it from the active provider list. |
-| `web4_search` | WEB4: searches real OASIS records. searchParamsJson matches SearchParams: searchOnlyForCurrentAvatar, recursive, filterByMetaData and searchGroups with kind text/number/date. Text groups carry searchQuery, searchHolons/searchAvatars and typed holonSearchParams/avatarSearchParams. Caller identity is authenticated; child graphs are not eagerly loaded. |
+| `web4_search` | WEB4: searches real OASIS records. searchParamsJson matches SearchParams: searchOnlyForCurrentAvatar, recursive, filterByMetaData and searchGroups with kind text/number/date. Text groups carry searchQuery, searchHolons/searchAvatars and typed holonSearchParams/avatarSearchParams. Runs as the authenticated caller: returns only holons the caller may read and other avatars as public directory entries (id, username, names), never tokens, password hashes or key material; child graphs are not eagerly loaded. |
 | `web4_seeds_get_transactions` | WEB4: retrieves all SEEDS transactions for the specified avatar GUID. |
 | `web4_seeds_save_transaction` | WEB4: saves a SEEDS token transaction for an avatar. avatarId (GUID) and avatarUserName identify the avatar; amount is the SEEDS amount; memo is optional. |
 | `web4_settings_get_all` | WEB4: gets all OASIS settings (HyperDrive, notifications, privacy, subscription, system) for an avatar by GUID id. |
@@ -373,15 +373,11 @@ All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISRes
 | `web4_wallet_get_portfolio_value` | WEB4: gets the total portfolio value across all wallets for an avatar. Calls the WEB4 REST API (returns sample data when UseTestDataWhenLiveDataNotAvailable is enabled on the server). |
 | `web4_wallet_get_tokens` | WEB4: gets tokens held in a specific wallet. Returns sample data when UseTestDataWhenLiveDataNotAvailable is enabled on the server. |
 | `web4_wallet_get_total_balance` | WEB4: gets an avatar's total balance summed across every provider wallet. |
-| `web4_wallet_import_key` | WEB4: imports a wallet using a private key for an avatar. Provide avatarId, privateKey, and the providerType to import to, e.g. 'EthereumOASIS'. |
-| `web4_wallet_load_by_email` | WEB4: loads all provider wallets for an avatar by email address. |
-| `web4_wallet_load_by_username` | WEB4: loads all provider wallets for an avatar by username. |
+| `web4_wallet_load_by_email` | WEB4: loads all provider wallets for an avatar by email address. Private keys are never decrypted or returned. |
+| `web4_wallet_load_by_username` | WEB4: loads all provider wallets for an avatar by username. Private keys are never decrypted or returned. |
 | `web4_wallet_load_provider_wallets` | WEB4: loads every provider wallet for an avatar, grouped by provider type. Set showOnlyDefault=true to return only the default wallet per provider. |
 | `web4_wallet_set_default` | WEB4: sets the default wallet for an avatar by avatarId and walletId. Provide providerType name, e.g. 'EthereumOASIS'. |
 | `web4_wallet_token_burn` | WEB4: burns (destroys) a token on the specified blockchain provider. requestJson must match BurnWeb4TokenRequest: { AvatarId, TokenId, Amount, ProviderType, etc. }. |
-| `web4_wallet_token_import_by_email` | WEB4: imports a wallet for an avatar (by email) using a secret phrase. providerType defaults to 'Default'. |
-| `web4_wallet_token_import_by_id` | WEB4: imports a wallet for an avatar (by avatar ID) using a secret phrase. providerType defaults to 'Default'. |
-| `web4_wallet_token_import_by_username` | WEB4: imports a wallet for an avatar (by username) using a secret phrase. providerType defaults to 'Default'. |
 | `web4_wallet_token_lock` | WEB4: locks a token on the specified blockchain provider so it cannot be transferred. requestJson must match LockWeb4TokenRequest. |
 | `web4_wallet_token_unlock` | WEB4: unlocks a previously locked token on the specified blockchain provider. requestJson must match UnlockWeb4TokenRequest. |
 
@@ -496,7 +492,7 @@ All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISRes
 | `web6_braid_find_graph` | WEB6 Holonic BRAID: looks up the shared reasoning graph already generated for a task type, if any (lookup-or-create pattern - zero generation cost on a hit). |
 | `web6_braid_record_outcome` | WEB6 Holonic BRAID: feeds a real solver outcome back into a graph's quality metadata via EMA (updates avg_solver_accuracy). |
 | `web6_braid_save_graph` | WEB6 Holonic BRAID: stores a newly generated Mermaid reasoning graph in the shared library for a task type (the Generator step of the two-stage BRAID protocol). |
-| `web6_complete` | WEB6: routes a unified chat completion request to whichever AI provider/model best fits (98 integrated providers, 27 billable today with reviewed prices: OpenAI, Anthropic, Gemini, Groq, Mistral, XAI, Ollama, Cohere, AzureOpenAI, HuggingFace, AWSBedrock, Cerebras, TogetherAI, Perplexity, SambaNova, OpenRouter, DeepSeek, ElevenLabs, RunwayML, Black Forest Labs, Bittensor, GaiaNet, Venice AI, Alibaba Qwen, Doubao, MiniMax, Zhipu AI, Baidu ERNIE, Naver HyperCLOVA X, and 70+ more, or 'auto'). 531 MCP tools total across WEB4–WEB10. |
+| `web6_complete` | WEB6: routes a unified chat completion request to whichever AI provider/model best fits (98 integrated providers, 27 billable today with reviewed prices: OpenAI, Anthropic, Gemini, Groq, Mistral, XAI, Ollama, Cohere, AzureOpenAI, HuggingFace, AWSBedrock, Cerebras, TogetherAI, Perplexity, SambaNova, OpenRouter, DeepSeek, ElevenLabs, RunwayML, Black Forest Labs, Bittensor, GaiaNet, Venice AI, Alibaba Qwen, Doubao, MiniMax, Zhipu AI, Baidu ERNIE, Naver HyperCLOVA X, and 70+ more, or 'auto'). 527 MCP tools total across WEB4–WEB10. |
 | `web6_embed` | WEB6: generates embeddings for one or more texts via the configured provider (OpenAI, Cohere, or HuggingFace). Returns float arrays suitable for semantic search, RAG pipelines, or cosine-similarity comparisons. |
 | `web6_estimate_cost` | WEB6: estimates the USD cost of a completion call before executing it, based on expected token counts and the provider's current pricing. Use this before long or expensive calls. |
 | `web6_fahrn_dispatch` | WEB6 FAHRN: dispatches a problem to the reasoning network. The controller agent scores eligible agents, picks Serial/Parallel/Decomposed execution, runs loop detection, assembles the final Mermaid plan and updates every involved agent's score via EMA. |

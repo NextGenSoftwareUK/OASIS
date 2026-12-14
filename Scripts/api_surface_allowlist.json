@@ -8,7 +8,10 @@
    "WEB4 * /api/stripe/webhook*": "payment provider callback",
    "WEB4 * /api/subscription/webhook*": "payment provider callback",
    "WEB6 * /v1/channels/webhooks/{provider}*": "inbound channel webhook",
-   "WEB6 GET /.well-known/*": "discovery document"
+   "WEB6 GET /.well-known/*": "discovery document",
+   "WEB4 POST /api/wallet/avatar/*/import/private-key": "carries a private key: agents never handle wallet key material",
+   "WEB4 POST /api/wallet/avatar/*/import/secret-phrase": "carries a recovery phrase: agents never handle wallet key material",
+   "WEB4 GET /api/wallet/avatar/*{decryptprivatekeys}*": "can return decrypted private keys: agents never handle wallet key material"
   },
   "postman": {
    "WEB4 POST /api/subscription/usage/allowance-delegated": "internal: consuming services only, authenticated by service identity"
