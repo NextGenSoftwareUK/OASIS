@@ -535,6 +535,9 @@ async function run(tls) {
         && reply.request().method() === 'POST', { timeout: 115000 });
       await page.locator('#ask-generate').click();
       const reply = await response;
+      const askRequest = reply.request().postDataJSON();
+      assert.equal(askRequest.execute, false);
+      assert.deepEqual(askRequest.pointLookupProviders, providers);
       const body = await reply.json().catch(() => null);
       if (reply.status() !== 200) {
         const error = cqlFailure(endpoint, reply.status(), body?.result?.errorCode ?? body?.errorCode);
@@ -559,7 +562,7 @@ async function run(tls) {
       return { copies: rows.map(item => item.selected), warmPromptTokens };
     }
 
-    async function verifyNativeGuidFederation({ page }) {
+    async function verifyNativeGuidFederation({ page }, visitor) {
       const names = {
         ElasticsearchOASIS: 'Owned Elasticsearch record 1',
         LocalFileOASIS: 'LocalFile teaching row 1',
@@ -587,15 +590,22 @@ async function run(tls) {
         if (providers.includes('ReservoirOASIS'))
           assert.equal(copies.find(copy => copy.provider === 'ReservoirOASIS').row.metadata?.ReservoirTokenId, '91');
       };
-      await page.locator('[data-tab="cql"]').click();
-      await page.locator('#cql-preset').selectOption('federation');
-      const body = { scope: 'Named', providers, identityMode: 'PreserveCopies', take: providers.length,
-        maximumProviderAttempts: providers.length, source: { orderBy: 'None', take: 1, includeMetadata: true,
-          filters: [{ field: 'Id', scalar: 'Guid', operator: 'Equal', value: record }] } };
-      await page.locator('#cql-request').fill(JSON.stringify(body));
-      exact((await queryRows(page, '/api/data/query-cql/federation')).map(copy => copy.selected));
-      exact(await readSqlFederation({ page }, record, providers));
+      async function assertExactPublicCopies(context) {
+        await context.locator('[data-tab="cql"]').click();
+        await context.locator('#cql-preset').selectOption('federation');
+        const body = { scope: 'Named', providers, identityMode: 'PreserveCopies', take: providers.length,
+          maximumProviderAttempts: providers.length, source: { orderBy: 'None', take: 1, includeMetadata: true,
+            filters: [{ field: 'Id', scalar: 'Guid', operator: 'Equal', value: record }] } };
+        await context.locator('#cql-request').fill(JSON.stringify(body));
+        exact((await queryRows(context, '/api/data/query-cql/federation')).map(copy => copy.selected));
+        exact(await readSqlFederation({ page: context }, record, providers));
+      }
+      await assertExactPublicCopies(page);
       const receipt = { providers, typedCqlCopies: providers.length, sqlCopies: providers.length };
+      if (providers.length === 4) {
+        await assertExactPublicCopies(visitor.page);
+        receipt.visitorPublicCopies = providers.length;
+      }
       if (process.env.OASIS_SANDBOX_BROWSER_ASK === 'true') {
         const { copies, warmPromptTokens } = await readAskFederation({ page }, record, providers);
         exact(copies);
@@ -812,7 +822,7 @@ async function run(tls) {
             ...(ordinarySqlServerFederation ? { ordinarySqlServerFederation } : {}) };
           if (visibleRouting) coreStorage.visibleRouting = await verifyVisibleRouting(owner, visitor);
         }
-        if (process.env.OASIS_SANDBOX_BROWSER_NATIVE_GUID_FEDERATION === 'true') nativeGuidFederation = await verifyNativeGuidFederation(owner);
+        if (process.env.OASIS_SANDBOX_BROWSER_NATIVE_GUID_FEDERATION === 'true') nativeGuidFederation = await verifyNativeGuidFederation(owner, visitor);
         for (const profile of publicProfiles) {
           const before = observedPosts['/api/data/save-holon'];
           let stage = 'native';

@@ -8011,6 +8011,8 @@ const limits = () => ({
                 source_count = len(public_providers)
                 expected_native = {'providers': sorted(public_providers),
                                    'typedCqlCopies': source_count, 'sqlCopies': source_count}
+                if source_count == 4:
+                    expected_native['visitorPublicCopies'] = 4
                 if ask_browser:
                     warm_tokens = native_guid_federation['warmPromptTokens']
                     assert type(warm_tokens) is int and warm_tokens > 0
