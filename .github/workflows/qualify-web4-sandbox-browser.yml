@@ -110,6 +110,8 @@ jobs:
         run: |
           [[ "$API_SOURCE" =~ ^[0-9a-f]{40}$ ]]
           if [[ ( "$DIRECT" == filecoin || "$DIRECT" == zcash ) && "$ROUTING_BATCH" == none ]]; then
+            readonly reviewed_revision='745bc3293b66c68b8aca1eb27cb4bf9c4c60b484'
+            [[ "$API_SOURCE" == "$reviewed_revision" ]] || exit 1
             [[ "$ROUTING_ASK" == true && "$NATIVE_SQL" == true && "$ROUTING_COPY" == false ]] || exit 1
             [[ "$REQUESTED_API_SOURCE" =~ ^[0-9a-f]{40}$ && "$REQUESTED_API_SOURCE" == "$API_SOURCE" ]] || exit 1
           fi
