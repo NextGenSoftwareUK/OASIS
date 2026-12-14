@@ -133,26 +133,21 @@ public partial class AptosOASIS
     public OASISResult<IWeb3NFTTransactionResponse> UnlockNFT(IUnlockWeb3NFTRequest request) => EscrowCapabilityRequired<IWeb3NFTTransactionResponse>("unlock NFTs");
     public Task<OASISResult<IWeb3NFTTransactionResponse>> UnlockNFTAsync(IUnlockWeb3NFTRequest request) => Task.FromResult(UnlockNFT(request));
 
-    /// <summary>Bridge leg out of Aptos: marks the NFT withdrawn, only for the holder proven by its own key.</summary>
-    public async Task<OASISResult<BridgeTransactionResponse>> WithdrawNFTAsync(string nftTokenAddress, string tokenId, string senderAccountAddress, string senderPrivateKey)
-    {
-        try
-        {
-            var held = await LoadNftHeldByKeyAsync(string.IsNullOrWhiteSpace(tokenId) ? nftTokenAddress : tokenId, senderPrivateKey, senderAccountAddress, "NFT withdrawal");
-            if (held.IsError) return BridgeResult(null, true, held.Message, held.ErrorCode);
-            var nft = held.Result;
-            nft.MetaData ??= new(); nft.MetaData["aptos:locked"] = bool.TrueString; nft.MetaData["aptos:lock-avatar"] = Guid.Empty.ToString();
-            var saved = await SaveNftAsync(nft);
-            return BridgeResult(saved.Hash, false, "Aptos NFT withdrawn by its holder.");
-        }
-        catch (Exception ex) { return BridgeResult(null, true, $"Error withdrawing Aptos NFT: {ex.Message}"); }
-    }
+    /// <summary>The bridge leg out of Aptos, which must hold the NFT until the bridge releases or returns it. Aptos has
+    /// no id-bound escrow to hold it in, and the release (deposit) and the rollback (unlock) are refused, so the
+    /// withdrawal is refused before any request: a marker that send and burn do not honour would report a hold while
+    /// the NFT stays transferable, and one they did honour could never be lifted.</summary>
+    public Task<OASISResult<BridgeTransactionResponse>> WithdrawNFTAsync(string nftTokenAddress, string tokenId, string senderAccountAddress, string senderPrivateKey) =>
+        Task.FromResult(EscrowRefused("hold NFTs for a bridge withdrawal"));
 
     /// <summary>A custody payout. Aptos holds no NFT in id-bound escrow to release, so it is refused before any request.</summary>
-    public Task<OASISResult<BridgeTransactionResponse>> DepositNFTAsync(string nftTokenAddress, string tokenId, string receiverAccountAddress, string sourceTransactionHash = null)
+    public Task<OASISResult<BridgeTransactionResponse>> DepositNFTAsync(string nftTokenAddress, string tokenId, string receiverAccountAddress, string sourceTransactionHash = null) =>
+        Task.FromResult(EscrowRefused("release NFTs from custody"));
+
+    private static OASISResult<BridgeTransactionResponse> EscrowRefused(string operation)
     {
-        var refused = EscrowCapabilityRequired<BridgeTransactionResponse>("release NFTs from custody");
-        return Task.FromResult(BridgeResult(null, true, refused.Message, refused.ErrorCode));
+        var refused = EscrowCapabilityRequired<BridgeTransactionResponse>(operation);
+        return BridgeResult(null, true, refused.Message, refused.ErrorCode);
     }
 
     public async Task<OASISResult<BridgeTransactionResponse>> WithdrawAsync(decimal amount, string senderAccountAddress, string senderPrivateKey)

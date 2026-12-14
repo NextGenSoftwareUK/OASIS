@@ -266,25 +266,28 @@ public class AptosOwnerKeyTests
     }
 
     [TestMethod]
-    public async Task NftWithdraw_IsSignedOnlyForTheHolder()
+    public async Task NftWithdraw_EvenByTheHolder_IsRefusedAsNotEscrowCapable_WithoutContactingTheNode()
     {
         var (provider, hot, node) = await StartAsync();
         using (node)
         {
             var holderKey = NewKey();
             var holder = new Ed25519Account(holderKey);
-            node.Record = NftRecord("nft1", hot, holder.Address.ToString());
+            var record = NftRecord("nft1", hot, holder.Address.ToString());
+            node.Record = record;
 
-            var refused = await provider.WithdrawNFTAsync("nft1", "nft1", holder.Address.ToString(), NewKey().ToString());
-            Assert.IsTrue(refused.IsError);
-            Assert.AreEqual(OwnershipNotProven, refused.ErrorCode);
-            var empty = await provider.WithdrawNFTAsync("nft1", "nft1", holder.Address.ToString(), "");
-            Assert.AreEqual(OwnershipNotProven, empty.ErrorCode);
-            Assert.AreEqual(0, node.Submissions, string.Join(", ", node.Requests));
-
-            var withdrawn = await provider.WithdrawNFTAsync("nft1", "nft1", holder.Address.ToString(), holderKey.ToString());
-            Assert.IsFalse(withdrawn.IsError, withdrawn.Message);
-            Assert.AreEqual(1, node.Submissions);
+            // A bridge withdrawal must hold the NFT until it is released or returned. Aptos has no id-bound escrow to
+            // hold it, and release (deposit) and unlock are refused, so a withdrawal would report a hold that nothing
+            // enforces while the NFT stays transferable.
+            foreach (var key in new[] { holderKey.ToString(), NewKey().ToString(), "" })
+            {
+                var withdrawn = await provider.WithdrawNFTAsync("nft1", "nft1", holder.Address.ToString(), key);
+                Assert.IsTrue(withdrawn.IsError);
+                Assert.AreEqual(EscrowCapabilityRequired, withdrawn.ErrorCode, withdrawn.Message);
+                Assert.IsFalse(withdrawn.Result?.IsSuccessful ?? false);
+            }
+            Assert.AreEqual(0, node.Requests.Count, string.Join(", ", node.Requests));
+            Assert.AreEqual(record, node.Record, "A refused withdrawal writes no lock marker.");
         }
     }
 
