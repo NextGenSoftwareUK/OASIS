@@ -2776,7 +2776,7 @@ def seed_owned_firebase(docker, network, marker, created, directory):
             'ca': ca, 'request': request}
 
 
-def verify_owned_firebase_row(seed, record, owner):
+def verify_owned_firebase_row(seed, record, owner, *, is_public=False):
     if set(record) != {'id', 'name'} or str(UUID(record['id'])) != record['id']:
         raise RuntimeError('Firebase requires the exact browser save receipt.')
     resource = '/oasis_holons/' + record['id'] + '.json'
@@ -2786,8 +2786,8 @@ def verify_owned_firebase_row(seed, record, owner):
     document = json.loads(raw)
     if not isinstance(document, dict) or (
             document.get('id'), document.get('name'), document.get('createdByAvatarId'), document.get('isPublic')) != (
-                record['id'], record['name'], owner, False):
-        raise RuntimeError('The Firebase RTDB engine did not retain the exact private browser-created row.')
+                record['id'], record['name'], owner, is_public):
+        raise RuntimeError('The Firebase RTDB engine did not retain the exact browser-created row.')
     return {'runtime': 'Realtime Database emulator 4.11.2', 'source': 'FirebaseOASIS',
             'exactNativeRow': True, 'anonymousNativeReadDenied': True}
 
@@ -7603,6 +7603,7 @@ def main():
             data_mount = []
             litestream_work = None
             firebase_seed = None
+            firebase_query_id = None
             gun_ids = None
             orbit_seed = None
             teaching = tuple(provider for provider in public_providers if provider in ('GUNOASIS', 'OrbitDBOASIS'))
@@ -7810,6 +7811,14 @@ def main():
                     if routing_storage is None:
                         routing_storage = {routed_store: {'ConnectionString': connection}}
                 configure_sandbox_browser(fixture_env, marker, neo_password, routing_storage=routing_storage)
+                if firebase_seed is not None and os.environ.get('OASIS_SANDBOX_BROWSER_ASK') == 'true':
+                    firebase_query_id = str(uuid4())
+                    fixture_env['CQL_PUBLIC_READ_CATALOGUES_JSON'] = json.dumps({'FirebaseOASIS': [firebase_query_id]})
+                    request = {'provider': 'FirebaseOASIS', 'orderBy': 'None', 'take': 1, 'includeMetadata': True,
+                               'filters': [{'field': 'Id', 'scalar': 'Guid', 'operator': 'Equal',
+                                            'value': firebase_query_id}]}
+                    fixture_env['CQL_HOSTED_QUERY_EXAMPLES__FirebaseOASIS'] = json.dumps([{
+                        'id': 'public-records', 'label': 'Owned Firebase teaching record', 'request': request}])
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
                     browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids,
@@ -8113,6 +8122,8 @@ const limits = () => ({
             browser_env = dict(os.environ, OASIS_STARTUP_API_URL=bridge.url,
                                OASIS_SANDBOX_BROWSER_PUBLIC_PROFILES=json.dumps(browser_profiles))
             browser_env.pop('OASIS_SANDBOX_URBIT_BROWSER_SOURCE', None)
+            if firebase_query_id:
+                browser_env['OASIS_SANDBOX_FIREBASE_QUERY_ID'] = firebase_query_id
             if urbit_source is None:
                 browser = run_owned_browser(browser_command, browser_env, timeout=150 + 70 * len(public_providers))
             else:
@@ -8212,6 +8223,12 @@ const limits = () => ({
                     expected_core['ordinarySqlServerFederation'] = {
                         'providers': providers + ['SQLServerDBOASIS'], 'sqlCopies': 4,
                         'typedCqlCopies': 4, 'foreignRows': 0}
+                if firebase_query_id:
+                    assert native_record['id'] != firebase_query_id
+                    expected_core['firebaseQueries'] = {
+                        'source': 'FirebaseOASIS', 'recordId': firebase_query_id, 'typedRows': 1,
+                        'sqlRows': 1, 'askRows': 1,
+                        'web6Digest': os.environ['OASIS_SANDBOX_ASK_WEB6_DIGEST']}
                 assert core_storage == expected_core
             else:
                 assert core_storage is None
@@ -8278,6 +8295,10 @@ const limits = () => ({
                     litestream_work, native_record, cohort['ownerAvatarId'])
             if firebase_seed is not None:
                 proof['firebaseNative'] = verify_owned_firebase_row(firebase_seed, native_record, cohort['ownerAvatarId'])
+                if firebase_query_id:
+                    proof['firebaseNativeTeachingRecord'] = verify_owned_firebase_row(firebase_seed,
+                        {'id': firebase_query_id, 'name': 'Owned Firebase teaching record'},
+                        cohort['ownerAvatarId'], is_public=True)
             proof['sqliteReadinessRetries'] = sqlite_readiness_retries
             if core_storage is not None:
                 proof['coreStorage'] = core_storage
