@@ -1,0 +1,358 @@
+name: NFT mint devnet end to end
+
+# Runs WEB4 from this source against a disposable MongoDB and Solana DEVNET only, then makes the same avatar and
+# mint calls the Founders site makes today (api/oasis.js, lib/mint.js). It tests the code as it is: no fix is applied.
+# Every key is generated in the job and discarded with it. No repository secret is used except the private submodule token.
+
+on:
+  push:
+    branches: [test/nft-mint-devnet-e2e]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nft-mint-devnet-e2e
+  cancel-in-progress: false
+
+jobs:
+  mint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    services:
+      mongo:
+        image: mongo:8.0.15
+        ports:
+          - 27017:27017
+    env:
+      SOLANA_RPC: https://api.devnet.solana.com
+      WEB4_PORT: '7777'
+      MONGO_DB: oasis_ci
+    steps:
+      - name: Choose the scratch directory
+        shell: bash
+        run: echo "E2E_DIR=$RUNNER_TEMP/nft-e2e" >> "$GITHUB_ENV"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          path: OASIS
+          submodules: true
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - name: Read the exact dependency pins
+        id: dependency
+        working-directory: OASIS
+        run: |
+          python3 -B Scripts/validate_railway_dependency_manifest.py --require-gitlinks
+          grep -E '^(LIBRARIES_COMMIT|HOLOCHAIN_COMMIT)=[0-9a-f]{40}$' Docker/oasis-dependency-versions.env >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependency.outputs.LIBRARIES_COMMIT }}
+          path: NextGenSoftware-Libraries
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependency.outputs.HOLOCHAIN_COMMIT }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Write the end to end driver
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$E2E_DIR"
+          chmod 700 "$E2E_DIR"
+          cat > "$E2E_DIR/e2e.mjs" <<'NODE'
+          import crypto from 'node:crypto';
+          import fs from 'node:fs';
+          import { execFileSync } from 'node:child_process';
+
+          const RPC = process.env.SOLANA_RPC;
+          const BASE = `http://127.0.0.1:${process.env.WEB4_PORT}`;
+          const DIR = process.env.E2E_DIR;
+          const TOKEN_PROGRAM = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
+          const ALPHABET = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+          const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+          const mask = (v) => { if (v) console.log(`::add-mask::${v}`); return v; };
+
+          function b58(buf) {
+            let n = BigInt('0x' + Buffer.from(buf).toString('hex'));
+            let out = '';
+            while (n > 0n) { out = ALPHABET[Number(n % 58n)] + out; n /= 58n; }
+            for (const b of buf) { if (b === 0) out = '1' + out; else break; }
+            return out;
+          }
+
+          // A Solana keypair in the form the OASIS Solana provider takes: the public address and the 64 byte
+          // expanded private key (clamped SHA-512 of the seed), both base58.
+          function newKeypair() {
+            const { publicKey, privateKey } = crypto.generateKeyPairSync('ed25519');
+            const seed = privateKey.export({ format: 'der', type: 'pkcs8' }).subarray(-32);
+            const pub = publicKey.export({ format: 'der', type: 'spki' }).subarray(-32);
+            const h = crypto.createHash('sha512').update(seed).digest();
+            const a = Buffer.from(h.subarray(0, 32));
+            a[0] &= 248; a[31] &= 127; a[31] |= 64;
+            return { address: b58(pub), privateKey: b58(Buffer.concat([a, h.subarray(32)])) };
+          }
+
+          // Every failure names the step, the HTTP status and the OASIS message. Bodies are never printed whole.
+          class StepError extends Error {}
+          function fail(step, status, message) {
+            console.log(`::error title=${step}::HTTP ${status ?? 'n/a'}: ${message}`);
+            throw new StepError(`${step}: HTTP ${status ?? 'n/a'}: ${message}`);
+          }
+          const g = (o, k) => { if (!o || typeof o !== 'object') return undefined; const key = Object.keys(o).find((x) => x.toLowerCase() === k.toLowerCase()); return key ? o[key] : undefined; };
+          // The WEB4 envelope is { result: { isError, message, result: <payload> } }; accept the flat form too.
+          function inner(body) { const r = g(body, 'result'); return r && typeof r === 'object' && g(r, 'isError') !== undefined ? r : body; }
+
+          async function http(step, method, path, { body, jwt, timeoutMs = 60000, okStatuses = [200] } = {}) {
+            let res;
+            try {
+              res = await fetch(BASE + path, {
+                method,
+                headers: { 'Content-Type': 'application/json', ...(jwt ? { Authorization: `Bearer ${jwt}` } : {}) },
+                body: body ? JSON.stringify(body) : undefined,
+                signal: AbortSignal.timeout(timeoutMs)
+              });
+            } catch (e) { fail(step, undefined, `request failed: ${e.message}`); }
+            const text = await res.text();
+            let json = null; try { json = JSON.parse(text); } catch { /* not JSON */ }
+            const env = json ? inner(json) : null;
+            const message = (env && (g(env, 'message') || g(env, 'detailedMessage'))) || (json && g(json, 'message')) || text.slice(0, 200).replace(/\s+/g, ' ');
+            if (!okStatuses.includes(res.status)) fail(step, res.status, message);
+            return { status: res.status, json, env, message };
+          }
+          function ok(step, r) {
+            if (!r.env || g(r.env, 'isError') === true) fail(step, r.status, r.message || 'OASIS returned isError');
+            return g(r.env, 'result');
+          }
+
+          async function rpc(method, params) {
+            const res = await fetch(RPC, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }), signal: AbortSignal.timeout(30000) });
+            const text = await res.text();
+            let j; try { j = JSON.parse(text); } catch { return { status: res.status, error: { message: text.slice(0, 200) } }; }
+            return { status: res.status, ...j };
+          }
+
+          const cmd = process.argv[2];
+
+          if (cmd === 'keys') {
+            const oasis = newKeypair();
+            const buyer = newKeypair();
+            mask(oasis.privateKey);
+            fs.writeFileSync(`${DIR}/keys.json`, JSON.stringify({ oasisAddress: oasis.address, oasisPrivateKey: oasis.privateKey, buyerAddress: buyer.address }), { mode: 0o600 });
+            console.log(`OASIS devnet account: ${oasis.address}`);
+            console.log(`Buyer devnet address: ${buyer.address}`);
+          }
+
+          else if (cmd === 'airdrop') {
+            const keys = JSON.parse(fs.readFileSync(`${DIR}/keys.json`, 'utf8'));
+            const lamports = 1_000_000_000;
+            let signature = null; let last = '';
+            for (let attempt = 1; attempt <= 5 && !signature; attempt++) {
+              const r = await rpc('requestAirdrop', [keys.oasisAddress, lamports]);
+              if (r.result) signature = r.result;
+              else { last = `HTTP ${r.status}: ${r.error?.message ?? 'no result'}`; console.log(`Airdrop attempt ${attempt}/5 refused: ${last}`); await sleep(15000); }
+            }
+            if (!signature) fail('airdrop', undefined, `the public devnet faucet refused five attempts (rate limited or empty). Last answer: ${last}. Re-run later.`);
+            for (let i = 0; i < 30; i++) {
+              const b = await rpc('getBalance', [keys.oasisAddress, { commitment: 'confirmed' }]);
+              if ((b.result?.value ?? 0) >= lamports) { console.log(`Airdrop confirmed: ${signature}, balance ${b.result.value} lamports`); process.exit(0); }
+              await sleep(4000);
+            }
+            fail('airdrop', undefined, `airdrop ${signature} was accepted but the balance did not arrive within 2 minutes`);
+          }
+
+          else if (cmd === 'e2e') {
+            const keys = JSON.parse(fs.readFileSync(`${DIR}/keys.json`, 'utf8'));
+            const rand = crypto.randomBytes(5).toString('hex');
+            const summary = { network: 'solana-devnet', recipient: keys.buyerAddress, oasisAccount: keys.oasisAddress };
+            const password = mask(crypto.randomBytes(18).toString('base64url') + 'aA1!');
+
+            const register = async (step, jwt, email, username) => {
+              const r = await http(step, 'POST', '/api/avatar/register', { jwt, body: {
+                Title: 'Mx', FirstName: 'Founder', LastName: 'User', Email: email, Username: username,
+                Password: password, ConfirmPassword: password, AvatarType: 'User', AcceptTerms: true, SuppressVerificationEmail: true } });
+              const avatar = ok(step, r);
+              const id = g(avatar, 'avatarId') || g(avatar, 'id');
+              const token = mask(g(avatar, 'verificationToken') || g(r.env, 'verificationToken') || null);
+              if (!id) fail(step, r.status, 'registration succeeded but no avatar id was returned');
+              if (!token) fail(step, r.status, 'registration returned no verificationToken (HideVerificationToken or emails misconfigured)');
+              return { id, token, username };
+            };
+            const verify = async (step, token) => ok(step, await http(step, 'GET', `/api/avatar/verify-email?token=${encodeURIComponent(token)}`));
+            const login = async (step, username) => {
+              const r = await http(step, 'POST', '/api/avatar/authenticate', { body: { username, password } });
+              const a = ok(step, r);
+              const jwt = mask(g(a, 'jwtToken'));
+              if (!jwt) fail(step, r.status, 'authenticate returned no jwtToken');
+              return jwt;
+            };
+
+            // 1. The platform avatar the Founders backend signs in as. It must be a Wizard; the first Wizard cannot be
+            //    created through the API, so the CI database is seeded the way the migration fixtures do it: a stored role.
+            const platform = await register('platform register', null, `platform-${rand}@oasis-ci.invalid`, `platform${rand}`);
+            await verify('platform verify email', platform.token);
+            const js = `
+              const d = db.getSiblingDB(${JSON.stringify(process.env.MONGO_DB)});
+              const c = d.getCollectionNames().find((n) => n.toLowerCase() === 'avatar');
+              if (!c) { print('NO_AVATAR_COLLECTION ' + d.getCollectionNames().join(',')); quit(2); }
+              const a = d.getCollection(c).findOne({ Username: ${JSON.stringify(platform.username)} });
+              if (!a) { print('NO_AVATAR'); quit(3); }
+              const t = a.AvatarType; let n;
+              if (t && typeof t === 'object') { n = {}; for (const k of Object.keys(t)) { const v = t[k]; n[k] = v === 'User' ? 'Wizard' : (typeof v !== 'string' && Number(v) === 1 ? 0 : v); } }
+              else n = (t === 'User') ? 'Wizard' : (Number(t) === 1 ? 0 : t);
+              d.getCollection(c).updateOne({ _id: a._id }, { $set: { AvatarType: n } });
+              print('ROLE ' + JSON.stringify(d.getCollection(c).findOne({ _id: a._id }).AvatarType));`;
+            const container = execFileSync('docker', ['ps', '-q', '--filter', 'ancestor=mongo:8.0.15']).toString().trim().split('\n')[0];
+            if (!container) fail('platform wizard seed', undefined, 'the MongoDB service container was not found');
+            let seeded;
+            try { seeded = execFileSync('docker', ['exec', container, 'mongosh', '--quiet', '--eval', js]).toString().trim(); }
+            catch (e) { fail('platform wizard seed', undefined, `mongosh failed: ${String(e.stdout || e.message).slice(0, 300)}`); }
+            console.log(seeded);
+            const platformJwt = await login('platform authenticate', platform.username);
+
+            // 2. What api/oasis.js does for the buyer: look the avatar up by email, otherwise register, verify, authenticate.
+            const buyerEmail = `buyer-${rand}@oasis-ci.invalid`;
+            const lookup = await http('buyer lookup by email', 'GET', `/api/Avatar/GetAvatarByEmail/${encodeURIComponent(buyerEmail)}`, { jwt: platformJwt, okStatuses: [200, 404] });
+            const existing = lookup.status === 404 ? null : (g(lookup.env, 'isError') === true ? null : g(lookup.env, 'result'));
+            if (lookup.status === 200 && g(lookup.env, 'isError') === true && !/not found|unauthorized|does not exist|failed to load/i.test(lookup.message || ''))
+              fail('buyer lookup by email', lookup.status, lookup.message);
+            if (existing && (g(existing, 'avatarId') || g(existing, 'id'))) fail('buyer lookup by email', 200, 'a fresh buyer email already has an avatar');
+            const buyer = await register('buyer register', platformJwt, buyerEmail, `buyer${rand}`);
+            await verify('buyer verify email', buyer.token);
+            await login('buyer authenticate', buyer.username);
+            summary.avatarId = buyer.id;
+
+            // 3. The mint request: buildMintPayload (lib/mint.js) plus the fields prepare() in api/oasis.js adds.
+            //    No CollectionPublicKey: the Founders devnet collection is not available to a throwaway account.
+            const payload = {
+              Title: 'OASIS Founder Access NFT CI', Description: 'OASIS Founder Access NFT - CI devnet check', Symbol: 'OASISFNDR',
+              OnChainProvider: 'SolanaOASIS', NFTStandardType: 'SPL', OffChainProvider: 'MongoDBOASIS', NFTOffChainMetaType: 'ExternalJSONURL',
+              JSONMetaDataURL: 'https://example.com/metadata/tier-supporter.json', ImageUrl: 'https://example.com/images/supporter.png', ThumbnailUrl: 'https://example.com/images/supporter.png',
+              NumberToMint: 1, StoreNFTMetaDataOnChain: false,
+              SendToAddressAfterMinting: keys.buyerAddress,
+              WaitTillNFTVerified: true, WaitForNFTToVerifyInSeconds: 60,
+              WaitTillNFTSent: true, WaitForNFTToSendInSeconds: 60, AttemptToSendEveryXSeconds: 5,
+              MetaData: { tier: 'supporter', badge: 'Supporter', email: buyerEmail, orderId: `ci-${rand}`, paymentSignature: 'GIFT', earlyBird: 'false' },
+              MintedByAvatarId: buyer.id, SendToAvatarAfterMintingId: buyer.id, Price: 0,
+              WaitForNFTToMintInSeconds: 120, FreezeMetadata: true
+            };
+            const mint = await http('mint-nft', 'POST', '/api/nft/mint-nft', { jwt: platformJwt, body: payload, timeoutMs: 420000 });
+            const minted = g(mint.env, 'isError') === true ? null : g(mint.env, 'result');
+            const nft = Array.isArray(g(minted, 'web3NFTs')) ? g(minted, 'web3NFTs')[0] : null;
+            const mintTx = g(nft, 'mintTransactionHash'); const sendTx = g(nft, 'sendNFTTransactionHash');
+            if (g(mint.env, 'isError') === true) fail('mint-nft', mint.status, mint.message || 'OASIS returned isError');
+            if (!mintTx || /error/i.test(mintTx)) fail('mint-nft', mint.status, `no valid mint transaction hash (got "${String(mintTx).slice(0, 120)}")`);
+            if (!sendTx || /error/i.test(sendTx)) fail('mint-nft', mint.status, `no valid send transaction hash (got "${String(sendTx).slice(0, 120)}")`);
+            Object.assign(summary, { mintAddress: g(nft, 'nftTokenAddress') || g(nft, 'mintAddress') || null, mintTransaction: mintTx, sendTransaction: sendTx });
+            console.log(`Mint transaction: ${mintTx}`);
+            console.log(`Send transaction: ${sendTx}`);
+
+            // 4. On chain: the buyer address must hold one token with zero decimals.
+            let held = null; let lastErr = '';
+            for (let i = 0; i < 15 && !held; i++) {
+              const r = await rpc('getTokenAccountsByOwner', [keys.buyerAddress, { programId: TOKEN_PROGRAM }, { encoding: 'jsonParsed', commitment: 'confirmed' }]);
+              if (r.error) lastErr = `HTTP ${r.status}: ${r.error.message}`;
+              held = (r.result?.value ?? []).map((v) => v.account.data.parsed.info).find((info) => info.tokenAmount.amount === '1' && info.tokenAmount.decimals === 0) ?? null;
+              if (!held) await sleep(6000);
+            }
+            if (!held) fail('on chain check', undefined, `the buyer address ${keys.buyerAddress} holds no NFT on devnet after the mint reported success. ${lastErr}`);
+            summary.mintAddress = held.mint;
+            console.log(`Buyer ${keys.buyerAddress} holds token ${held.mint} on devnet`);
+            fs.writeFileSync(`${DIR}/summary.json`, JSON.stringify(summary, null, 2));
+            console.log('PASS');
+          }
+          NODE
+
+      - name: Generate the devnet keypairs
+        shell: bash
+        run: node "$E2E_DIR/e2e.mjs" keys
+
+      - name: Fund the OASIS devnet account (capped retries)
+        shell: bash
+        run: node "$E2E_DIR/e2e.mjs" airdrop
+
+      - name: Write the CI only DNA
+        working-directory: OASIS
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B - <<'PY'
+          import json, os, secrets
+          src = 'OASIS Architecture/NextGenSoftware.OASIS.API.DNA/Default/OASIS_DNA.json'
+          dna = json.load(open(src, encoding='utf-8-sig'))
+          keys = json.load(open(os.environ['E2E_DIR'] + '/keys.json'))
+          o = dna['OASIS']
+          sp = o['StorageProviders']
+          sp['MongoDBOASIS'].update({'ConnectionString': 'mongodb://127.0.0.1:27017', 'DBName': os.environ['MONGO_DB']})
+          sp['SolanaOASIS'].update({'ConnectionString': os.environ['SOLANA_RPC'], 'PrivateKey': keys['oasisPrivateKey'], 'PublicKey': keys['oasisAddress']})
+          for k in ('AutoReplicationProviders', 'AutoLoadBalanceProviders', 'AutoFailOverProviders', 'AutoFailOverLocalProviders'):
+              sp[k] = 'MongoDBOASIS'
+          sp['AutoReplicationEnabled'] = False
+          sp['AutoLoadBalanceEnabled'] = False
+          o['Security']['SecretKey'] = secrets.token_urlsafe(64)
+          o['Security']['HideVerificationToken'] = False
+          o['Email']['DisableAllEmails'] = True
+          out = os.environ['E2E_DIR'] + '/OASIS_DNA.json'
+          json.dump(dna, open(out, 'w'), indent=2)
+          os.chmod(out, 0o600)
+          print('CI DNA written: Mongo %s, Solana %s' % (sp['MongoDBOASIS']['ConnectionString'], sp['SolanaOASIS']['ConnectionString']))
+          PY
+
+      - name: Publish WEB4 from this source
+        working-directory: OASIS
+        shell: bash
+        run: |
+          set -euo pipefail
+          dna='OASIS Architecture/NextGenSoftware.OASIS.API.DNA/OASIS_DNA.json'
+          if [ ! -f "$dna" ]; then cp 'OASIS Architecture/NextGenSoftware.OASIS.API.DNA/Default/OASIS_DNA.json' "$dna"; fi
+          dotnet publish ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/NextGenSoftware.OASIS.API.ONODE.WebAPI.csproj -c Release -m:2 -nr:false -p:UseSharedCompilation=false -p:UseAppHost=false -o "$E2E_DIR/web4"
+          cp "$E2E_DIR/OASIS_DNA.json" "$E2E_DIR/web4/OASIS_DNA.json"
+
+      - name: Start WEB4
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$E2E_DIR/web4"
+          PORT="$WEB4_PORT" nohup dotnet NextGenSoftware.OASIS.API.ONODE.WebAPI.dll > "$E2E_DIR/web4.log" 2>&1 &
+          echo $! > "$E2E_DIR/web4.pid"
+          for i in $(seq 1 90); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$WEB4_PORT/" || true)
+            if [ "$code" != "000" ]; then echo "WEB4 answered HTTP $code after $((i*2))s"; exit 0; fi
+            if ! kill -0 "$(cat "$E2E_DIR/web4.pid")" 2>/dev/null; then echo "::error title=Start WEB4::the process exited"; tail -n 60 "$E2E_DIR/web4.log"; exit 1; fi
+            sleep 2
+          done
+          echo "::error title=Start WEB4::no answer within 180 s"; tail -n 60 "$E2E_DIR/web4.log"; exit 1
+
+      - name: Avatar calls and one devnet mint, as the Founders site makes them
+        shell: bash
+        run: node "$E2E_DIR/e2e.mjs" e2e
+
+      - name: Show the end of the WEB4 log on failure
+        if: failure()
+        shell: bash
+        run: |
+          # Key material and tokens are masked by the runner; the DNA file itself is never printed.
+          tail -n 120 "$E2E_DIR/web4.log" 2>/dev/null | sed -E 's/(Bearer |token=|password[^,]{0,3})[A-Za-z0-9._~+\/=-]+/\1[masked]/Ig' || true
+
+      - name: Stop WEB4
+        if: always()
+        shell: bash
+        run: |
+          if [ -f "$E2E_DIR/web4.pid" ]; then kill "$(cat "$E2E_DIR/web4.pid")" 2>/dev/null || true; fi
+          rm -f "$E2E_DIR/keys.json" "$E2E_DIR/OASIS_DNA.json" "$E2E_DIR/web4/OASIS_DNA.json"
+
+      - name: Upload the summary
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nft-mint-devnet-e2e-summary
+          path: ${{ runner.temp }}/nft-e2e/summary.json
+          if-no-files-found: warn
+          retention-days: 14
