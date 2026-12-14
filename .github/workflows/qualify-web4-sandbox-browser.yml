@@ -179,6 +179,10 @@ jobs:
           else
             [[ "$ROUTING_SCENARIO" == core-stores || "$ROUTING_SCENARIO" == postgres-search-federation || "$NATIVE_SQL" == true ]]
           fi
+      - name: Verify the QuickNode catalogue setup
+        if: matrix.candidate == 'quicknode-solana'
+        working-directory: Scripts/TestHosts
+        run: python3 -B -m unittest test_web4_combined_startup.StartupProbeTests.test_quicknode_solana_catalogue_enrolls_an_owner_and_exact_public_guids
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: NextGenSoftwareUK/Web4Site
