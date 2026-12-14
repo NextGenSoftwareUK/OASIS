@@ -78,4 +78,54 @@ public class SupabaseNativeCqlCompilerTests
     [TestMethod]
     public void AnotherAuthorityIsRefused()
         => Assert.IsTrue(SupabaseNativeCqlCompiler.Compile(Query(), ProviderType.PostgreSQLOASIS).IsError);
+
+    [TestMethod]
+    public void IdEqualityAndItsNegationUseEqAndNeq()
+    {
+        var id = Guid.NewGuid();
+        var equal = Filter(Query().Where(h => h.Id == id));
+        var notEqual = Filter(Query().Where(h => !(h.Id == id)));
+        StringAssert.Contains(equal, "id.eq.\"" + id.ToString("D") + "\"");
+        StringAssert.Contains(notEqual, "id.neq.\"" + id.ToString("D") + "\"");
+    }
+
+    [TestMethod]
+    public void IdMembershipAndItsNegationUseInAndNotIn()
+    {
+        var ids = new[] { Guid.NewGuid(), Guid.NewGuid() };
+        var member = Filter(Query().Where(h => ids.Contains(h.Id)));
+        var notMember = Filter(Query().Where(h => !ids.Contains(h.Id)));
+        StringAssert.Contains(member, "id.in.(" + ids[0].ToString("D") + "," + ids[1].ToString("D") + ")");
+        StringAssert.Contains(notMember, "id.not.in.(" + ids[0].ToString("D") + "," + ids[1].ToString("D") + ")");
+    }
+
+    [TestMethod]
+    public void AnEmptyMembershipIsTheConstantFalseAndItsNegationTheConstantTrue()
+    {
+        var none = Array.Empty<Guid>();
+        StringAssert.Contains(Filter(Query().Where(h => none.Contains(h.Id))), "id.is.null");
+        StringAssert.Contains(Filter(Query().Where(h => !none.Contains(h.Id))), "id.not.is.null");
+    }
+
+    [TestMethod]
+    public void LogicalPredicatesJoinWithAndOrAndNegationAppliesDeMorgan()
+    {
+        var a = Guid.NewGuid();
+        var b = Guid.NewGuid();
+        var and = Filter(Query().Where(h => h.Id == a && h.Id == b));
+        var or = Filter(Query().Where(h => h.Id == a || h.Id == b));
+        var notAnd = Filter(Query().Where(h => !(h.Id == a && h.Id == b)));
+        var notOr = Filter(Query().Where(h => !(h.Id == a || h.Id == b)));
+        StringAssert.Contains(and, "and(id.eq.\"" + a.ToString("D") + "\"" + ",id.eq.\"" + b.ToString("D") + "\"" + ")");
+        StringAssert.Contains(or, "or(id.eq.\"" + a.ToString("D") + "\"" + ",id.eq.\"" + b.ToString("D") + "\"" + ")");
+        StringAssert.Contains(notAnd, "or(id.neq.\"" + a.ToString("D") + "\"" + ",id.neq.\"" + b.ToString("D") + "\"" + ")");
+        StringAssert.Contains(notOr, "and(id.neq.\"" + a.ToString("D") + "\"" + ",id.neq.\"" + b.ToString("D") + "\"" + ")");
+    }
+
+    [TestMethod]
+    public void ConstantPredicatesCompileToTheIdNullChecks()
+    {
+        StringAssert.Contains(Filter(Query().Where(h => true)), "id.not.is.null");
+        StringAssert.Contains(Filter(Query().Where(h => false)), "id.is.null");
+    }
 }
