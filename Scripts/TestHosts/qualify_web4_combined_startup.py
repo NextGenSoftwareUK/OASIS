@@ -7824,9 +7824,9 @@ def main():
                 created.append(('container', provisioner))
                 result = json.loads(docker('start', '--attach', provisioner, timeout=180).stdout)
                 assert result == {'ids': [dapr_plan['prefix'] + suffix for suffix in ('e', '1', '2')],
+                                  'records': 4, 'recoveryVerified': True}
             supabase_mount = [] if supabase_seed is None else [
                 '--mount', f"type=bind,src={supabase_seed['ca']},dst=/run/oasis-supabase-ca.pem,readonly"]
-                                  'records': 4, 'recoveryVerified': True}
             docker('create','--name',api,'--label','oasis.startup.owner='+marker,'--network',network,
                 '--memory','3g','--cpus','2','--env-file',str(envfile),*data_mount,*lance_mount,*cockroach_mount,*ravendb_mounts,*gomap_mount,*holo_mount,*supabase_mount,*d1_mount,*convex_mount,*vitess_mount,*tron_mount,*tableland_mount,*deno_mount,*pinecone_mount,*workers_kv_mount,*fastly_mount,*netlify_mount,*polybase_mount,*fauna_mount,*fly_mount,*ceramic_mount,*neon_mount,*basechain_mount,*reservoir_mount,image)
             created.append(('container', api))
