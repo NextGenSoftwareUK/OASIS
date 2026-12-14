@@ -12,7 +12,7 @@ using NextGenSoftware.OASIS.API.Core.Objects.Wallet.Requests;
 
 namespace NextGenSoftware.OASIS.API.Providers.EthereumOASIS.IntegrationTests;
 
-// Real-chain checks (CI Anvil) that legacy EVM token and NFT operations are signed only by their owner's key, move exactly
+// Real-chain checks (CI local Hardhat chain) that legacy EVM token and NFT operations are signed only by their owner's key, move exactly
 // what was asked, and report the chain's real outcome.
 public partial class EthereumOASISIntegrationTests
 {
@@ -121,7 +121,7 @@ public partial class EthereumOASISIntegrationTests
                 Assert.IsTrue(waited < TimeSpan.FromSeconds(20), "The withdrawal was never submitted.");
                 await Task.Delay(100); waited += TimeSpan.FromMilliseconds(100);
             }
-            await rpc.SendRequestAsync<bool>(new Nethereum.JsonRpc.Client.RpcRequest(2, "anvil_setCode", pool, "0x60006000fd"));
+            await rpc.SendRequestAsync<bool>(new Nethereum.JsonRpc.Client.RpcRequest(2, "hardhat_setCode", pool, "0x60006000fd"));
             await rpc.SendRequestAsync<string>(new Nethereum.JsonRpc.Client.RpcRequest(3, "evm_mine"));
             var result = await pending.WaitAsync(TimeSpan.FromSeconds(30));
 
@@ -133,7 +133,7 @@ public partial class EthereumOASISIntegrationTests
         }
         finally
         {
-            await rpc.SendRequestAsync<bool>(new Nethereum.JsonRpc.Client.RpcRequest(4, "anvil_setCode", pool, "0x"));
+            await rpc.SendRequestAsync<bool>(new Nethereum.JsonRpc.Client.RpcRequest(4, "hardhat_setCode", pool, "0x"));
             if (automineOff) await rpc.SendRequestAsync<bool>(new Nethereum.JsonRpc.Client.RpcRequest(5, "evm_setAutomine", true));
         }
     }
