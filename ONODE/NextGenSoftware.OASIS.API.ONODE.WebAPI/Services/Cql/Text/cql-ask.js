@@ -66,6 +66,16 @@
     [['NostrOASIS'], 'NostrOASIS supports SELECT * with equality or IN on metadata.NostrEventId, LIMIT and OFFSET. Use only supplied 64-character lowercase hexadecimal event IDs, at most eight. Omit COUNT and ORDER BY.'],
   ];
 
+  function publicExampleInstructions(provider, field) {
+    const prefix = 'SELECT * FROM ' + provider + ' WHERE ' + field;
+    return instructions + ' For this public example use exactly one of the following statement forms.\n'
+      + prefix + " = '<key>' LIMIT <count>\n"
+      + prefix + " IN ('<first key>', '<second key>') LIMIT <count>\n"
+      + 'Replace the placeholders with the exact quoted keys and numeric count requested. For more than two keys extend the IN list. '
+      + 'Keep the provider and field unquoted. Do not use markdown, aliases, sorting, aggregation or a second condition. '
+      + 'If the question names a timeout, append TIMEOUT followed by the numeric milliseconds without a unit.';
+  }
+
   function pointLookupInstructions(providers) {
     const sources = providers.join(', ');
     return instructions + ' For this ID lookup, select all fields from these sources in one statement: ' + sources + '.'
@@ -340,5 +350,5 @@
       }
     };
   }
-  root.CqlAsk = { init, queryInstructions, pointLookupInstructions };
+  root.CqlAsk = { init, queryInstructions, pointLookupInstructions, publicExampleInstructions };
 })(globalThis);
