@@ -8059,6 +8059,8 @@ const limits = () => ({
             native_sql = os.environ.get('OASIS_SANDBOX_BROWSER_NATIVE_SQL') == 'true'
             if native_sql:
                 public_stages += ('native-sql',)
+            if ask_browser:
+                public_stages += ('public-ask',)
             if prepared_routes:
                 public_stages += ('prepared-copy-routing',)
             assert all(stage in public_stages for stage in failed_stages.values())
