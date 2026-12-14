@@ -77,3 +77,4 @@ Scripts/TestHosts/Fixtures/IpfsSandboxSeed/IpfsSandboxSeed.csproj
 Scripts/TestHosts/Fixtures/MinioSandboxSeed/MinioSandboxSeed.csproj
 Scripts/TestHosts/Fixtures/RedisValkeySandboxSeed/RedisValkeySandboxSeed.csproj
 Scripts/TestHosts/Fixtures/SolidSandboxSeed/SolidSandboxSeed.csproj
+Scripts/TestHosts/Fixtures/SurrealSandboxSeed/SurrealSandboxSeed.csproj

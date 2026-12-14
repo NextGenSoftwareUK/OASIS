@@ -216,6 +216,7 @@ jobs:
             CloudflareOASIS) fixture=WorkersKvSandbox ;;
             DenoDeployOASIS) fixture=DenoKvSandbox ;;
             ReservoirOASIS) fixture=ReservoirSandbox ;;
+            SurrealDBOASIS) fixture=SurrealSandboxSeed ;;
             *) fixture= ;;
           esac
           if [[ -n "$fixture" ]]; then cp -r "$source/Fixtures/$fixture" "$target/Fixtures/"; fi
