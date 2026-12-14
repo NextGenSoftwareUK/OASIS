@@ -280,6 +280,7 @@ async function run(tls) {
         return [payload.id, payload.digest];
       }) : []);
       const stableFields = {
+        StellarOASIS: ['StellarLedgerSequence', 'StellarLedgerHash', 'StellarParentHash', 'StellarNetworkPassphrase'],
         ConnextOASIS: ['ConnextTransferId', 'ConnextOriginChainId', 'ConnextOriginTransactionHash',
           'ConnextOriginBlockHash', 'ConnextOriginBlockNumber', 'ConnextOriginLogIndex'],
         BlockscoutOASIS: ['BlockscoutAddress', 'BlockscoutReportedAddress', 'BlockscoutIsContract',
@@ -470,7 +471,7 @@ async function run(tls) {
       if (profile.provider === 'StellarOASIS') {
         stellarLedgerHash = rows[0].metadata?.StellarLedgerHash;
         assert.equal(stellarLedgerHash, 'c8deae88416e676c30358bef81cfbb7aa78546a7713d3c252653591e3c3340ce');
-        assert.match(rows[0].metadata?.StellarParentHash, /^[0-9a-f]{64}$/);
+        assert.equal(rows[0].metadata?.StellarParentHash, '4cc75f196c333bcc325fc90d1a42ea39209513e7ad1696c1866573d90a74d768');
         assert.equal(rows[0].metadata?.StellarNetworkPassphrase, 'Public Global Stellar Network ; September 2015');
       }
       return { source: profile.provider, field: key, rows: rows.length,
