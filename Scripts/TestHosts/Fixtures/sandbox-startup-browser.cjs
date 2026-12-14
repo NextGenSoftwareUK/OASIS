@@ -397,15 +397,7 @@ async function run(tls) {
       const result = { native: [3, 2], paired: [5, 4], copies: ids, replicaProviders, foreignPrivateRows: 0,
         foreignNativeDenied: true, ownerSessionReused: true };
       if (process.env.OASIS_SANDBOX_BROWSER_PRIVATE_ROUTING === 'true') {
-        const visitorPage = visitor.page;
-        await visitorPage.getByRole('tab', { name: 'Failover & Replication' }).click();
-        await visitorPage.getByText('Use an existing private holon', { exact: true }).click();
-        await visitorPage.locator('#fo-private-id').fill(expectedCopies[0].id);
-        await visitorPage.locator('#fo-private-load').click();
-        await visitorPage.waitForFunction(() => document.querySelector('#fo-save-note').textContent.includes('is missing'));
-        assert.equal(await visitorPage.getByRole('cell', { name: 'STORED', exact: true }).count(), 0);
-        assert.equal(await visitorPage.locator('#fo-load').isDisabled(), true);
-        assert.equal(await visitorPage.locator('#fo-balance').isDisabled(), true);
+        await verifyVisitorCannotRoute(visitor.page, expectedCopies[0].id);
         result.visibleRouting = await verifyVisibleRouting(owner, visitor, { privateRecord: true, copies: expectedCopies });
         result.foreignRoutingDenied = true;
       }
@@ -610,11 +602,23 @@ async function run(tls) {
       return (await queryRows(page, '/api/data/query-cql/federation')).map(item => item.selected);
     }
 
+    async function verifyVisitorCannotRoute(visitorPage, recordId) {
+      await visitorPage.getByRole('tab', { name: 'Failover & Replication' }).click();
+      await visitorPage.getByText('Use an existing private holon', { exact: true }).click();
+      await visitorPage.locator('#fo-private-id').fill(recordId);
+      await visitorPage.locator('#fo-private-load').click();
+      await visitorPage.waitForFunction(() => document.querySelector('#fo-save-note').textContent.includes('is missing'));
+      assert.equal(await visitorPage.getByRole('cell', { name: 'STORED', exact: true }).count(), 0);
+      assert.equal(await visitorPage.locator('#fo-load').isDisabled(), true);
+      assert.equal(await visitorPage.locator('#fo-balance').isDisabled(), true);
+    }
+
     async function verifyVisibleRouting(owner, visitor, prepared = null) {
       const page = owner.page;
       const additionalStore = process.env.OASIS_SANDBOX_BROWSER_ROUTING_STORE;
       const routingProviders = additionalStore && additionalStore !== 'none' ? [...allProviders, additionalStore] : allProviders;
       let demoName = title + ' routing';
+      let nativePostgresRecord;
       if (prepared) {
         if (prepared.privateRecord) {
           await page.getByRole('tab', { name: 'Failover & Replication' }).click();
@@ -644,7 +648,16 @@ async function run(tls) {
         const write = page.waitForResponse(reply => new URL(reply.url()).pathname === '/api/data/save-holon'
           && reply.request().method() === 'POST');
         await page.locator('#fo-save').click();
-        assert.equal((await write).status(), 200, 'The visible replication save failed');
+        const saved = await write;
+        assert.equal(saved.status(), 200, 'The visible replication save failed');
+        if (additionalStore === 'PostgreSQLOASIS') {
+          const row = (await saved.json()).result.result;
+          assert.match(row.id, /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i);
+          assert.equal(row.name, demoName);
+          assert.equal(row.createdByAvatarId, owner.avatarId);
+          assert.equal(row.isPublic, false);
+          nativePostgresRecord = { recordId: row.id, recordName: row.name };
+        }
       }
       assert.deepEqual((await page.locator('#fo-provider option').allTextContents()).sort(), [...routingProviders].sort());
       for (const provider of routingProviders) {
@@ -701,8 +714,12 @@ async function run(tls) {
         balancedReads = await page.locator('#fo-balance-results tbody tr td:nth-child(2)').allTextContents();
         assert.deepEqual([...balancedReads].sort(), [...routingProviders].sort());
       }
+      if (nativePostgresRecord) {
+        await verifyVisitorCannotRoute(visitor.page, nativePostgresRecord.recordId);
+        nativePostgresRecord.foreignRecordDenied = true;
+      }
       return { storedCopies: routingProviders, failoverSources, visitorFaultsIsolated: true,
-        ...(balancedReads ? { balancedReads } : {}) };
+        ...(balancedReads ? { balancedReads } : {}), ...nativePostgresRecord };
     }
 
 
