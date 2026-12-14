@@ -13,6 +13,8 @@ on:
       - 'STAR ODK'
       - 'Docs/Devs/OASIS_DNA_Reference.md'
       - 'Scripts/check_dna_key_sync.py'
+      - 'Docker/entrypoint*.sh'
+      - 'Scripts/test_docker_entrypoint_dna.py'
       - '.github/workflows/dna-key-sync.yml'
   pull_request:
     paths:
@@ -21,6 +23,8 @@ on:
       - 'STAR ODK'
       - 'Docs/Devs/OASIS_DNA_Reference.md'
       - 'Scripts/check_dna_key_sync.py'
+      - 'Docker/entrypoint*.sh'
+      - 'Scripts/test_docker_entrypoint_dna.py'
       - '.github/workflows/dna-key-sync.yml'
   workflow_dispatch:
 
@@ -44,3 +48,5 @@ jobs:
             submodule update --init --depth 1 "STAR ODK"
       - name: Compare DNA key names
         run: python3 Scripts/check_dna_key_sync.py --require-submodules --list
+      - name: Entrypoints join split DNA and export it whole
+        run: python3 -B -m unittest discover -s Scripts -p test_docker_entrypoint_dna.py -v

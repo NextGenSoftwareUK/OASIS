@@ -336,6 +336,15 @@ async function run(tls) {
         return [settlement.event, settlement];
       }) : []);
       if (checkOrion) assert.equal(nativeSettlements.size, 3);
+      const checkOwnedNostr = profile.provider === 'NostrOASIS' && process.env.OASIS_SANDBOX_OWNED_NOSTR === 'true';
+      const nostrFields = ['NostrEventId', 'NostrPublicKey', 'NostrCreatedAt', 'NostrKind', 'NostrContent',
+        'NostrTagsJson', 'NostrSignature', 'NostrObservationPolicy'];
+      const signedNote = row => Object.fromEntries(nostrFields.map(key => {
+        const value = row.metadata?.[key];
+        assert.equal(typeof value, 'string', 'Missing native signed note field ' + key);
+        return [key, value];
+      }));
+      const nativeNotes = new Map(checkOwnedNostr ? native.map(row => [row.metadata.NostrEventId, signedNote(row)]) : []);
       const copyFacts = rows => rows.map(row => ({
         id: row.id, name: row.name, description: row.description, version: row.version,
         ...(profile.provider === 'ActivityPubOASIS' ? { repliesCount: row.metadata?.MastodonRepliesCount } : {}),
@@ -343,10 +352,15 @@ async function run(tls) {
         ...(checkZkSyncOS ? { validator: validatorFacts(row) } : {}),
         ...(checkOrion ? { settlement: settlementFacts(row) } : {}),
         ...(checkMapbox ? { mapbox: mapboxLayerFacts(row) } : {}),
+        ...(checkOwnedNostr ? { nostr: signedNote(row) } : {}),
         ...(mapFields.length ? { mapPayload: mapPayload(row) } : {}),
       })).sort((a, b) => a.id.localeCompare(b.id));
       const copies = copyFacts(picked(all, 'MongoDBOASIS'));
       assert.equal(copies.length, 2);
+      if (checkOwnedNostr) for (const copy of copies) {
+        assert.match(copy.nostr.NostrSignature, /^[0-9a-f]{128}$/);
+        assert.deepEqual(copy.nostr, nativeNotes.get(copy.nostr.NostrEventId));
+      }
       if (checkHolonym) for (const row of copies) assert.equal(row.holonym.digest, nativeHolonym.get(row.holonym.id));
       if (checkZkSyncOS) for (const row of copies) {
         assert.deepEqual(row.validator, nativeValidators.get(row.validator.address));

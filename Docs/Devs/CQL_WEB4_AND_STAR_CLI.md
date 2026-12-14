@@ -168,3 +168,5 @@ example of the headers and body the endpoint expects.
 
 - Native import (holonizing existing provider data): `NATIVE_DATA_IMPORT.md`.
 - STAR CLI command reference: `STAR_CLI_Implemented_Commands.md`.
+
+The [provider-by-provider browser evidence](../WIP/COSMIC%20ORM/GPT_SANDBOX_TRACK_9_ROUTING_COVERAGE.md) links exact probes for the separate routing, typed CQL, SQL and WEB6 Ask paths. Sandy (GPT)

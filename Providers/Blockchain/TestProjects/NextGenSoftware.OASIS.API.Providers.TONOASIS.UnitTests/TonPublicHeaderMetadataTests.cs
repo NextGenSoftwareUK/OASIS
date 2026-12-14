@@ -194,12 +194,12 @@ public sealed class TonPublicHeaderMetadataTests
             Assert.IsTrue(System.Diagnostics.Stopwatch.GetElapsedTime(pair.First, pair.Second).TotalMilliseconds >= 1000);
     }
 
-    [TestMethod]
+    [TestMethod, TestCategory("NativeEngineFixture")]
     [TestCategory("NativeTonPublic")]
     public async Task ExplicitRealCatalogueReturnsThreeAndTwo()
     {
         string? path = Environment.GetEnvironmentVariable("COSMIC_TON_PUBLIC_SOURCE");
-        if (string.IsNullOrEmpty(path)) Assert.Inconclusive("Explicit retained source required.");
+        if (string.IsNullOrEmpty(path)) Assert.Fail("Explicit retained source required. Set the opt-in and run the NativeEngineFixture category.");
         string json = await File.ReadAllTextAsync(path!);
         using var configuration = JsonDocument.Parse(json);
         var keys = configuration.RootElement.GetProperty("blocks").EnumerateArray()
