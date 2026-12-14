@@ -8081,6 +8081,8 @@ const limits = () => ({
                     metadata_key = profiles_by_provider[provider]['metadataKey']
                     field = 'Id' if metadata_key is None else 'metadata.' + metadata_key
                     expected_public['nativeSql'] = {'source': provider, 'field': field, 'rows': 1}
+                    if provider == 'StellarOASIS':
+                        expected_public['nativeSql']['stellarLedgerHash'] = 'c8deae88416e676c30358bef81cfbb7aa78546a7713d3c252653591e3c3340ce'
                 if prepared_routes:
                     routing_proof = provider_proof['visibleRouting']
                     validate_sandbox_routing(routing_proof, ['MongoDBOASIS', *proof['replicaProviders']], True)
