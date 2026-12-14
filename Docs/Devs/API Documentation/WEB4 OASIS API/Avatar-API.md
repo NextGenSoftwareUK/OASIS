@@ -963,7 +963,7 @@ An optional second sign-in step using an authenticator app (TOTP, 6-digit codes)
 1. `POST /api/avatar/authenticate` (password) - for an avatar WITHOUT MFA nothing changes. For an avatar with MFA the reply has no `jwtToken` or `refreshToken`; instead `result.metaData` holds `mfaRequired: true` and a single-use `mfaChallengeToken` (valid 5 minutes by default).
 2. `POST /api/avatar/authenticate-mfa` with `{ "challengeToken": "...", "code": "123456" }` (or `"recoveryCode": "ABCDE-FGHIJ"`). On success the reply is the normal signed-in avatar with the JWT and refresh token.
 
-The same second step applies to `authenticate-did`. gRPC `Authenticate` cannot complete a second step, so it refuses MFA avatars with an error. `refresh-token` and `authenticate-token` still work from a session that already passed MFA. Resetting a password does NOT remove MFA.
+The same second step applies to `authenticate-did`. It is enforced in OASIS Core's sign-in (`AvatarManager`), before any token is issued, so no host that signs avatars in (WEB4, WEB5 STAR, WEB6, the STAR CLI) can issue tokens without it. If MFA is on in the DNA but the MFA store cannot be checked, the sign-in is refused rather than let through without the step. Hosts that cannot ask for the code refuse an MFA avatar with an error instead: gRPC `Authenticate` and STAR beam-in (the STAR CLI). The hosted MCP has no sign-in tool, and the `oasis-mcp` proxy cannot answer a second step, so an avatar with MFA uses `OASIS_BEARER_TOKEN` there. `refresh-token` and `authenticate-token` still work from a session that already passed MFA. Resetting a password does NOT remove MFA.
 
 ### Management endpoints (signed in)
 

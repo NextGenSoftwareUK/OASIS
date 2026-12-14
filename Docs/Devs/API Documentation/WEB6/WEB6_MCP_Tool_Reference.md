@@ -5,11 +5,13 @@
 WEB5–WEB10 now share WEB4's operation-ID reserve → execute → settle protocol. Billable calls require a validated bearer and stable `Idempotency-Key`; consuming services use distinct service credentials and durable settlement outboxes. The old `authorize-request` counter is retired (410). See the [sequence, accounting and recovery contract](../../../WIP/Subscriptions/WEB4_SUBSCRIPTION_USAGE_LEDGER.md) and [configuration, historical migration, live tests and operational runbook](../../../WIP/Subscriptions/WEB4_SUBSCRIPTION_USAGE_OPERATIONS.md). Provider measurements and reviewed price catalogues must be configured before enabling paid execution.
 
 
-The OASIS MCP Server exposes **531 callable typed tools** covering WEB4 through WEB10. They run in the hosted WEB6 service at `/mcp` as the calling avatar and are metered through the WEB4 subscription ledger. This guide provides detailed examples and parameter guidance for the major tool families. The [generated complete command catalog](MCP_TOOL_CATALOG.md) lists every registered command and its source description.
+The OASIS MCP Server exposes **520 callable typed tools** covering WEB4 through WEB10. They run in the hosted WEB6 service at `/mcp` as the calling avatar and are metered through the WEB4 subscription ledger. This guide provides detailed examples and parameter guidance for the major tool families. The [generated complete command catalog](MCP_TOOL_CATALOG.md) lists every registered command and its source description.
 
 All tools return a JSON-serialised `OASISResult<T>` envelope. On success, `isError` is `false` and the data is in `result`. On failure, `isError` is `true` and `message` describes the problem.
 
-Install: `npm install -g @oasisomniverse/mcp-server` or `dotnet tool install -g NextGenSoftware.OASIS.MCP.Server`, then set `OASIS_USERNAME`/`OASIS_PASSWORD` (or `OASIS_BEARER_TOKEN`) in your IDE MCP config. Tools run in the hosted WEB6 service at `/mcp` as your avatar and are metered by your WEB4 subscription; HTTP MCP clients can call `https://api.web6.oasisomniverse.one/mcp` directly with a bearer token.
+MCP callers are already signed in by their bearer token, so there is no sign-in tool. Results never carry passwords, session tokens, private keys or recovery phrases, and the `web<n>_api_call` gateways cannot reach the sign-in, token or private-key routes; wallet private keys stay available to their owner through the WEB4 REST API only. Tools that record a session take its IP address from your connection, never from an argument.
+
+Install: `npm install -g @oasisomniverse/mcp-server` or `dotnet tool install -g NextGenSoftware.OASIS.MCP.Server`, then give it an OASIS token through `OASIS_BEARER_TOKEN`, supplied from your client's secret prompt or your environment rather than typed into the config file (`OASIS_USERNAME`/`OASIS_PASSWORD` also work but put your password in the config). Every tool carries MCP annotations (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`); set your client to ask before it runs a destructive one. Tools run in the hosted WEB6 service at `/mcp` as your avatar and are metered by your WEB4 subscription; HTTP MCP clients can call `https://api.web6.oasisomniverse.one/mcp` directly with a bearer token.
 
 ---
 
@@ -30,19 +32,6 @@ Register a new OASIS avatar.
 | `lastName` | string | no | Last name |
 
 **Returns:** The created avatar object including its assigned GUID.
-
----
-
-#### `web4_avatar_authenticate`
-Authenticate an avatar. Returns the avatar including its JWT token.
-
-**Parameters:**
-| Name | Type | Required | Description |
-|---|---|---|---|
-| `username` | string | yes | Username or email |
-| `password` | string | yes | Password |
-
-**Returns:** Avatar object with `jwtToken` field.
 
 ---
 
@@ -1184,38 +1173,32 @@ Links a provider public key to an avatar by email address.
 ---
 
 #### `web4_key_link_private_key_by_id`
-Links a provider private key to an avatar by GUID id. Set `showPrivateKey=true` to return the key in the response.
-**Parameters:** `walletId` (GUID), `avatarId` (GUID), `providerType` (string), `providerPrivateKey` (string), `showPrivateKey` (bool, default false)
+Links a provider private key to an avatar by GUID id. The response never contains the key.
+**Parameters:** `walletId` (GUID), `avatarId` (GUID), `providerType` (string), `providerPrivateKey` (string)
 
 ---
 
 #### `web4_key_link_private_key_by_username`
-Links a provider private key to an avatar by username.
-**Parameters:** `walletId` (GUID), `username` (string), `providerType` (string), `providerPrivateKey` (string), `showPrivateKey` (bool, default false)
+Links a provider private key to an avatar by username. The response never contains the key.
+**Parameters:** `walletId` (GUID), `username` (string), `providerType` (string), `providerPrivateKey` (string)
 
 ---
 
 #### `web4_key_generate_and_link_by_id`
-Generates a key pair with a wallet address and links the keys to an avatar by GUID id.
-**Parameters:** `avatarId` (GUID), `providerType` (string), `showPublicKey` (bool, default true), `showPrivateKey` (bool, default false)
+Generates a key pair with a wallet address and links the keys to an avatar by GUID id. The response carries the public key and wallet address, never the private key or recovery words.
+**Parameters:** `avatarId` (GUID), `providerType` (string)
 
 ---
 
 #### `web4_key_generate_and_link_by_username`
-Generates a key pair with a wallet address and links it to an avatar by username.
-**Parameters:** `username` (string), `providerType` (string), `showPublicKey` (bool, default true), `showPrivateKey` (bool, default false)
+Generates a key pair with a wallet address and links it to an avatar by username. The response carries the public key and wallet address, never the private key or recovery words.
+**Parameters:** `username` (string), `providerType` (string)
 
 ---
 
 #### `web4_key_generate_and_link_by_email`
-Generates a key pair with a wallet address and links it to an avatar by email.
-**Parameters:** `email` (string), `providerType` (string), `showPublicKey` (bool, default true), `showPrivateKey` (bool, default false)
-
----
-
-#### `web4_key_generate_keypair_with_wallet`
-Generates a standalone key pair plus a wallet address for a given provider type (does not link to any avatar).
-**Parameters:** `providerType` (string)
+Generates a key pair with a wallet address and links it to an avatar by email. The response carries the public key and wallet address, never the private key or recovery words.
+**Parameters:** `email` (string), `providerType` (string)
 
 ---
 

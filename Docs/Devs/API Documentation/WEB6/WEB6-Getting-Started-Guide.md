@@ -490,7 +490,7 @@ ws.on('message', (data) => {
 
 WEB6 self-registers as an MCP orchestrator on startup. Every FAHRN agent, memory provider and protocol adapter is exposed as an MCP tool — auto-discovered by Claude Code, Cursor, Continue and any MCP-compatible host.
 
-**Hosted MCP endpoint (all 531 tools, for cloud agents and claude.ai connectors):**
+**Hosted MCP endpoint (all 520 tools, for cloud agents and claude.ai connectors):**
 
 ```
 POST https://api.web6.oasisomniverse.one/mcp                    — MCP JSON-RPC (Streamable HTTP, stateless)
@@ -513,18 +513,20 @@ Every `tools/call` runs as the avatar in the bearer token and is metered through
 }
 ```
 
-**IDE config via the stdio proxy** (`npm install -g @oasisomniverse/mcp-server`), which signs in and renews your token for you:
+**IDE config via the stdio proxy** (`npm install -g @oasisomniverse/mcp-server`). Give it a token from your environment or your client's secret prompt rather than typing a password into the config file:
 
 ```json
 {
   "mcpServers": {
     "oasis": {
       "command": "oasis-mcp",
-      "env": { "OASIS_USERNAME": "your-avatar-username-or-email", "OASIS_PASSWORD": "your-avatar-password" }
+      "env": { "OASIS_BEARER_TOKEN": "${env:OASIS_BEARER_TOKEN}" }
     }
   }
 }
 ```
+
+Every tool carries the MCP annotations `readOnlyHint`, `destructiveHint`, `idempotentHint` and `openWorldHint`. Tools that send, burn, bridge, transfer, mint, purchase or delete, and the `web<n>_api_call` gateways, are destructive: set your client to ask before it runs them. There is no sign-in tool, and results never carry passwords, session tokens or private keys.
 
 ---
 
@@ -1016,7 +1018,7 @@ See [Section 12](#12-spinning-up-your-own-onode) for the full ONODE configuratio
 | Resource | Description |
 |----------|-------------|
 | [WEB6 REST API Reference](WEB6_REST_API_Reference.md) | Full endpoint docs — request/response shapes, auth, gRPC and GraphQL |
-| [WEB6 MCP Tool Reference](WEB6_MCP_Tool_Reference.md) | All 531 MCP tools — parameters and return values |
+| [WEB6 MCP Tool Reference](WEB6_MCP_Tool_Reference.md) | All 520 MCP tools — parameters and return values |
 | [WEB6 User Guide](WEB6_User_Guide.md) | Common workflows, environment setup, recipes |
 | [WEB6 for Leela AI](WEB6-Leela-AI-Integration-Guide.md) | Cost reduction playbook — Bedrock swap, BRAID/caching, holonic document storage |
 | [Holonic Braid Whitepaper](https://web6.oasisomniverse.one/holonic-braid-whitepaper.html) | Deep technical detail on BRAID, FAHRN, holonic memory |
