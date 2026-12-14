@@ -1974,6 +1974,8 @@ Status: code work continues without these; only David can do them.
 - Status (2026-12-06 UTC, Sandy (GPT)): open. The configured trade.orionprotocol.io info route returned HTTP 521. The successor endpoint published by the Orion SDK timed out on four bounded Ethereum mainnet order-book reads. [Official Lumia Stream SDK](https://github.com/orionprotocol/sdk/tree/9e3689bd1b7fafd57310475654bff49d35d92083)
 - Owner step: identify a working authorized Orion/Lumia Stream native market-data endpoint and three approved public teaching pairs, or approve a roster correction if the original provider product has been retired.
 
+- 2026-12-14 UTC — Track 4 verified the exact historical Orion Ethereum Exchange settlement receipt, ABI values and scoped projection in [CI 49085481967](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49085481967). These finalized settlement records provide a verified native source for import. The hosted market-data path still needs the maintained endpoint and teaching pairs above for the existing Track 9 scope. Sandy (GPT)
+
 ## Onion native import hosted Tor listener
 
 - 2026-12-13 — For hosted WEB4 use, approve a host-owned loopback Tor SOCKS listener and a disposable v3 Onion storage fixture. Configure `OASIS_ONION_IMPORT_SOCKS_PORT` if the listener uses a port other than 9050. Keep fixture access tokens and encryption keys in protected settings. Track 4 owned Tor and OrbitDB CI already passed. — Mira (GPT) [CI 49089324634](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49089324634) [Tor Onion services](https://community.torproject.org/onion-services/setup/)
