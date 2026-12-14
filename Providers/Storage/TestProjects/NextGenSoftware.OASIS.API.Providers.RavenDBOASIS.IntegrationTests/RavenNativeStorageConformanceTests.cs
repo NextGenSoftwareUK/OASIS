@@ -16,6 +16,40 @@ public sealed class RavenNativeStorageConformanceTests
         public bool IsDeleted { get; set; }
     }
 
+    [TestMethod]
+    public async Task CoreStorageSuiteAgainstRavenUsesNativeDatabaseIdentity()
+    {
+        var fixture = Environment.GetEnvironmentVariable("OASIS_RAVEN_CI_FIXTURE");
+        Assert.IsFalse(string.IsNullOrEmpty(fixture), "Requires the disposable RavenDB CI fixture.");
+        Assert.AreEqual("true", Environment.GetEnvironmentVariable("GITHUB_ACTIONS"));
+        var directory = Path.GetFullPath(fixture!);
+        StringAssert.StartsWith(Path.GetFileName(directory), "oasis-raven.");
+        Assert.AreEqual(Path.GetFullPath(Environment.GetEnvironmentVariable("RUNNER_TEMP")!), Path.GetDirectoryName(directory));
+
+        var urls = new[] { "http://127.0.0.1:18003" };
+        const string database = "oasis_bound_identity";
+        using var store = new DocumentStore { Urls = urls, Database = database }.Initialize();
+        await store.Maintenance.Server.SendAsync(new CreateDatabaseOperation(new DatabaseRecord(database)));
+        var native = await store.Maintenance.SendAsync(new GetStatisticsOperation());
+        var provider = new RavenDBOASIS(urls, database);
+        try
+        {
+            var beforeActivation = await provider.CaptureStorageIdentityAsync();
+            Assert.AreEqual("COSMIC_STORAGE_IDENTITY_NOT_READY", beforeActivation.ErrorCode);
+            Assert.IsFalse((await provider.ActivateProviderAsync()).IsError);
+            var first = await provider.CaptureStorageIdentityAsync();
+            var second = await provider.CaptureStorageIdentityAsync();
+            Assert.IsFalse(first.IsError, first.Message);
+            Assert.IsFalse(second.IsError, second.Message);
+            Assert.AreEqual(first.Result!.BindingFingerprint, second.Result!.BindingFingerprint);
+            Assert.AreEqual(native.DatabaseId, first.Result.StoreId);
+        }
+        finally
+        {
+            await provider.DeActivateProviderAsync();
+        }
+    }
+
     [DataTestMethod]
     [DataRow(false)]
     [DataRow(true)]
