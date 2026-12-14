@@ -552,6 +552,14 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 new InfuraEthereumFinalizedBlockQuerySource(owner, project, projectSecret)));
         }
 
+        if (configuration["CQL_QUICKNODE_SOLANA_CATALOGUE_OWNER"] is string quickNodeOwner)
+        {
+            if (!sandboxEnabled || !Guid.TryParseExact(quickNodeOwner, "D", out var owner) || owner == Guid.Empty ||
+                configuration["CQL_QUICKNODE_PUBLIC_SOURCE_JSON"] != null)
+                throw new InvalidOperationException("QuickNode Solana requires sandbox mode, a catalogue owner and exclusive source selection.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(new QuickNodeSolanaAccountQuerySource(owner)));
+        }
+
         if (configuration["CQL_AZTEC_FINALIZED_CATALOGUE_OWNER"] is string aztecOwner)
         {
             if (!sandboxEnabled || !Guid.TryParseExact(aztecOwner, "D", out var owner) || owner == Guid.Empty)
