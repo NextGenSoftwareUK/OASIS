@@ -9,6 +9,11 @@ on:
       routing_site_source:
         description: Exact Web4Site commit SHA for the expanded routing browser scenario
         type: string
+      routing_store:
+        description: Additional writable store for the isolated core browser cohort
+        default: none
+        type: choice
+        options: [none, SQLServerDBOASIS, OracleDBOASIS]
       routing_copy:
         description: Route existing owner-scoped snapshots from the owned provider scenario
         default: false
@@ -127,14 +132,18 @@ jobs:
           path: sandbox-api-source
           persist-credentials: false
       - name: Validate the owned routing website source
-        if: inputs.routing_site_source != '' || inputs.routing_copy
+        if: inputs.routing_site_source != '' || inputs.routing_copy || inputs.routing_store != 'none'
         env:
           ROUTING_SITE_SOURCE: ${{ inputs.routing_site_source }}
           ROUTING_SCENARIO: ${{ matrix.candidate }}
+          ROUTING_STORE: ${{ inputs.routing_store }}
           ROUTING_COPY: ${{ inputs.routing_copy && 'true' || 'false' }}
         run: |
           set -euo pipefail
           [[ "$ROUTING_SITE_SOURCE" =~ ^[0-9a-f]{40}$ ]]
+          if [[ "$ROUTING_STORE" != none ]]; then
+            [[ "$ROUTING_SCENARIO" == core-stores && "$ROUTING_COPY" == false ]]
+          fi
           if [[ "$ROUTING_COPY" == true ]]; then
             [[ "$ROUTING_SCENARIO" != core-stores && "$ROUTING_SCENARIO" != core-store-queries ]]
           else
@@ -195,6 +204,7 @@ jobs:
           OASIS_SANDBOX_NATS_SEED_DIRECTORY: ${{ runner.temp }}/oasis-sandy-nats-seed
           OASIS_SANDBOX_BROWSER_CORE_STORES: ${{ (matrix.candidate == 'core-stores' || matrix.candidate == 'core-store-queries') && 'true' || 'false' }}
           OASIS_SANDBOX_BROWSER_QUERY_ONLY: ${{ matrix.candidate == 'core-store-queries' && 'true' || 'false' }}
+          OASIS_SANDBOX_BROWSER_ROUTING_STORE: ${{ inputs.routing_store }}
           OASIS_SANDBOX_BROWSER_BALANCING: ${{ inputs.routing_site_source != '' && 'true' || 'false' }}
           OASIS_SANDBOX_BROWSER_NATIVE_SQL: ${{ inputs.native_sql && 'true' || 'false' }}
           OASIS_SANDBOX_BROWSER_PREPARED_ROUTING: ${{ inputs.routing_copy && 'true' || 'false' }}

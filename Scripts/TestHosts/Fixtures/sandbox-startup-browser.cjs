@@ -464,7 +464,8 @@ async function run(tls) {
 
     async function verifyVisibleRouting(owner, visitor, prepared = null) {
       const page = owner.page;
-      const routingProviders = allProviders;
+      const additionalStore = process.env.OASIS_SANDBOX_BROWSER_ROUTING_STORE;
+      const routingProviders = additionalStore && additionalStore !== 'none' ? [...allProviders, additionalStore] : allProviders;
       let demoName = title + ' routing';
       if (prepared) {
         await page.locator('[data-tab="cql"]').click();
