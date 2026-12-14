@@ -516,6 +516,8 @@ async function run(tls) {
       'TimescaleDBOASIS', 'ClickHouseOASIS', 'InfluxDBOASIS', 'DruidOASIS',
       'MinIOOASIS', 'AppwriteOASIS', 'GoogleCloudOASIS', 'TigrisOASIS',
       'ArangoDBOASIS', 'CouchbaseOASIS', 'PocketBaseOASIS', 'SolrOASIS',
+      'CouchDBOASIS', 'SurrealDBOASIS', 'CockroachDBOASIS', 'DuckDBOASIS',
+      'OpenSearchOASIS', 'TypesenseOASIS', 'MeilisearchOASIS',
     ]);
     if (process.env.OASIS_SANDBOX_BROWSER_ASK === 'true' && !coreStores &&
         process.env.OASIS_SANDBOX_BROWSER_NATIVE_GUID_FEDERATION !== 'true') {
