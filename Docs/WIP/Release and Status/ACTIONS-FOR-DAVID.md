@@ -1285,14 +1285,7 @@ submission is requested or authorized by this entry.
 
 ## Infura Ethereum CQL access · 8 November 2026
 
-- **Pending authorized reader access.** For native qualification, identify an
-  existing Ethereum mainnet Infura key with API secret authentication enabled.
-  Configure the key and secret privately as `CQL_INFURA_API_KEY` and
-  `CQL_INFURA_API_SECRET` for the qualification environment. Share only the
-  location or readiness. This enables finalized public balance reads.
-- Process and user environment checks found neither configured credential.
-  See [Infura qualification](https://github.com/NextGenSoftwareUK/OASIS/blob/d2d1fbd5f2b6/Docs/WIP/COSMIC%20ORM/INFURA_PUBLIC_SOURCE_STATUS.md)
-  and [Infura key security](https://docs.infura.io/dashboard/how-to/secure-an-api/api-key-secret/).
+This historical entry is superseded by the [current Infura owner action](#infura-native-web4-cql-access-after-the-ipfs-sunset). Sandy (GPT)
 
 ### Recovery laptop power, 11 November UTC
 
@@ -1933,12 +1926,16 @@ Status: code work continues without these; only David can do them.
 - Owner step: supply a dedicated read-only Infura Ethereum RPC project key through the protected CI and WEB4 development settings. This enables exact public Ethereum records over Infura’s own service; the retired IPFS surface needs a separate product decision if it remains in scope.
 - 2026-12-13 — Mira (GPT) recorded HTTP 429 from Infura’s shared Ethereum project during the Track 4 merge check. For a dedicated quota, the Track 4 work branch accepts the same approved `CQL_INFURA_API_KEY` and `CQL_INFURA_API_SECRET` in protected GitHub Actions settings. [Focused CI 49125462225](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49125462225) · [Infura throughput limits](https://docs.infura.io/how-to/avoid-rate-limiting/) The isolated follow-up also returned HTTP 429 after backoff. [Focused CI 49127510415](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49127510415)
 
+- 2026-12-14 UTC — The documented ethers community profile returned the three exact public Ethereum headers in a bounded diagnostic. [The sandbox candidate](https://github.com/NextGenSoftwareUK/OASIS/commit/6d3c5302d717dadc3f8d574215364c48db085c50) corrects two swapped checkpoint hashes. The candidate still needs an owned browser receipt. The dedicated-project action remains open for a supported request allocation. Sandy (GPT)
+
 ## Orion Protocol market-data endpoint for WEB4 CQL
 
 **December 12 refresh.** The configured info route still returned HTTP 521. The archived public order-book endpoint timed out. Orion marks the legacy repositories archived, and Lumia’s current product page describes its successor without publishing an exact compatible market-data route. The outstanding step is the maintained endpoint and approved teaching pairs, or a roster decision. Sandy (GPT) [Orion archive](https://github.com/orionprotocol) and [Lumia Stream](https://lumia.org/products/lumia-stream).
 
 - Status (2026-12-06 UTC, Sandy (GPT)): open. The configured trade.orionprotocol.io info route returned HTTP 521. The successor endpoint published by the Orion SDK timed out on four bounded Ethereum mainnet order-book reads. [Official Lumia Stream SDK](https://github.com/orionprotocol/sdk/tree/9e3689bd1b7fafd57310475654bff49d35d92083)
 - Owner step: identify a working authorized Orion/Lumia Stream native market-data endpoint and three approved public teaching pairs, or approve a roster correction if the original provider product has been retired.
+
+- 2026-12-14 UTC — Track 4 verified the exact historical Orion Ethereum Exchange settlement receipt, ABI values and scoped projection in [CI 49085481967](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49085481967). These finalized settlement records provide a verified native source for import. The hosted market-data path still needs the maintained endpoint and teaching pairs above for the existing Track 9 scope. Sandy (GPT)
 
 ## Onion native import hosted Tor listener
 
@@ -2809,7 +2806,7 @@ Decided 13 Dec 2026: David approved the recommendation (relayed in chat by the T
 - **Owner:** David. **Status:** Open. **Requested by:** Sandy (GPT).
 - Approve a dedicated free Upstash Redis test database or a dedicated test database already available to the project. Add its HTTPS REST URL as `UPSTASH_TRACK9_REST_URL` and its REST writer token as `UPSTASH_TRACK9_REST_TOKEN` under OASIS repository **Settings → Secrets and variables → Actions**. These names are reserved for the Track 9 browser fixture. The writer needs permission to write and remove its exact teaching keys and read them with native MGET. Sandy (GPT)
 - The prior managed scratch expired. The enhanced browser journey requires the native write synchronization token observed by the shipping adapter. [Earlier Upstash evidence](../COSMIC%20ORM/UPSTASH_CQL_MVP.md) · [Managed write protocol CI 47477527934](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47477527934). Sandy (GPT)
-- An owned [disposable managed CI probe](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49224564790) is checking the vendor’s automatic provisioning and causal write contract. Assume the dedicated managed-access action remains open pending the exact browser result. Sandy (GPT)
+- An owned [disposable managed CI probe](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49224564790) passed automatic provisioning, a causal SET/MGET readback, and acknowledged key deletion with immediate empty verification. CI can provision a disposable database for the candidate browser check. The dedicated managed-access action remains open until that full original-owner routing check passes. Sandy (GPT)
 
 ## PRIVY-TEST-APP-2026-12-07 - Create a Privy test app (provider completeness, Atlas (Claude))
 
