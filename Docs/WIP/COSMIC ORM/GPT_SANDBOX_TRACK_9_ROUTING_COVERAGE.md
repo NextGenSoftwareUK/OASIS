@@ -64,6 +64,8 @@ The expanded browser routing evidence covers **48 providers**. Four were writabl
 | OpenSearchOASIS | [Exact native GUID lookup](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49187992414) | Exact browser keys and subset | In progress | Sandy (GPT) |
 | ElasticsearchOASIS, PostgreSQLOASIS | [Two exact native sources for one GUID](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49188805480) | Two exact native sources for the same GUID. | In progress | Sandy (GPT) |
 
+Individual native SQL lookups also passed for [PostgreSQL, CouchDB, SurrealDB and CockroachDB](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49188808919). The EVM account jobs verified real [Ethereum, Base and Avalanche native SQL lookups](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189331369) using each provider’s own address field. This brings expanded SQL browser evidence to 14 distinct providers, including the federation and OpenSearch scopes above. Sandy (GPT)
+
 ## Exact provider crosswalk
 
 Engine cells are copied from the signed reference matrix linked above. A dash indicates no exact identity in that snapshot. The browser ledger will cite the new browser receipt by provider when CI passes. Sandy (GPT)
