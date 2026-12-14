@@ -499,6 +499,7 @@ async function run(tls) {
       const additionalStore = process.env.OASIS_SANDBOX_BROWSER_ROUTING_STORE;
       const routingProviders = additionalStore && additionalStore !== 'none' ? [...allProviders, additionalStore] : allProviders;
       let demoName = title + ' routing';
+      let litestreamRow;
       if (prepared) {
         await page.locator('[data-tab="cql"]').click();
         const direct = page.waitForResponse(reply => new URL(reply.url()).pathname === '/api/data/load-holon'
@@ -521,7 +522,17 @@ async function run(tls) {
         const write = page.waitForResponse(reply => new URL(reply.url()).pathname === '/api/data/save-holon'
           && reply.request().method() === 'POST');
         await page.locator('#fo-save').click();
-        assert.equal((await write).status(), 200, 'The visible replication save failed');
+        const written = await write;
+        assert.equal(written.status(), 200, 'The visible replication save failed');
+        if (additionalStore === 'LitestreamOASIS') {
+          const payload = await written.json();
+          const saved = payload.result?.result ?? payload.result;
+          assert.match(saved.id, /^[a-f0-9-]{36}$/i);
+          assert.equal(saved.name, demoName);
+          assert.equal(saved.createdByAvatarId, owner.avatarId);
+          assert.equal(saved.isPublic, false);
+          litestreamRow = { id: saved.id, name: demoName };
+        }
       }
       assert.deepEqual((await page.locator('#fo-provider option').allTextContents()).sort(), [...routingProviders].sort());
       for (const provider of routingProviders) {
@@ -578,8 +589,16 @@ async function run(tls) {
         balancedReads = await page.locator('#fo-balance-results tbody tr td:nth-child(2)').allTextContents();
         assert.deepEqual([...balancedReads].sort(), [...routingProviders].sort());
       }
+      if (litestreamRow) {
+        const rows = await readReplicas(owner, litestreamRow.id, 1, 'LitestreamOASIS');
+        assert.equal(rows[0].id, litestreamRow.id);
+        assert.equal(rows[0].name, litestreamRow.name);
+        assert.equal(rows[0].createdByAvatarId, owner.avatarId);
+        assert.equal(rows[0].isPublic, false);
+        assert.equal((await read(visitor, litestreamRow.id, 'LitestreamOASIS')).length, 0);
+      }
       return { storedCopies: routingProviders, failoverSources, visitorFaultsIsolated: true,
-        ...(balancedReads ? { balancedReads } : {}) };
+        ...(balancedReads ? { balancedReads } : {}), ...(litestreamRow ? { litestreamRow } : {}) };
     }
 
 

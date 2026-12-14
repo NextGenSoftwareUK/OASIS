@@ -2704,6 +2704,55 @@ def seed_owned_postgres_variant(sql, reader, password, provider):
     return {'ids': ids[:3], 'password': password}
 
 
+def verify_owned_litestream_replica(work, record, owner):
+    import io
+    import sqlite3
+    import tarfile
+    from contextlib import closing
+    from urllib.request import urlopen
+
+    if set(record) != {'id', 'name'} or str(UUID(record['id'])) != record['id']:
+        raise RuntimeError('Litestream requires the exact browser save receipt.')
+    archive_url = ('https://github.com/benbjohnson/litestream/releases/download/v0.5.17/'
+                   'litestream-0.5.17-linux-x86_64.tar.gz')
+    with urlopen(archive_url, timeout=60) as response:
+        archive = response.read(32 * 1024 * 1024 + 1)
+    if sha256(archive).hexdigest() != 'cfb371176d164437ae869f8351cfde49bd1804ae71c61923f75c9cba9c9c006d':
+        raise RuntimeError('The native Litestream archive failed its exact digest check.')
+    runtime = work / 'litestream'
+    with tarfile.open(fileobj=io.BytesIO(archive), mode='r:gz') as bundle:
+        member = bundle.getmember('litestream')
+        if not member.isfile():
+            raise RuntimeError('Expected the first-party Litestream executable.')
+        with bundle.extractfile(member) as executable:
+            runtime.write_bytes(executable.read())
+    runtime.chmod(0o700)
+
+    source, replica, restored = work / 'source.db', work / 'replica', work / 'restored.db'
+    def row(database):
+        with closing(sqlite3.connect(database.as_uri() + '?mode=ro', uri=True)) as connection:
+            return connection.execute('SELECT data_json FROM oasis_holons WHERE id = ? AND is_deleted = 0',
+                                      (record['id'],)).fetchone()
+
+    original = row(source)
+    if original is None:
+        raise RuntimeError('The browser row was not written to the native Litestream storage target.')
+    projection = json.loads(original[0])
+    if (projection.get('id'), projection.get('name'), projection.get('createdByAvatarId'), projection.get('isPublic', False)) != (
+            record['id'], record['name'], owner, False):
+        raise RuntimeError('The native Litestream row did not preserve the private browser identity.')
+    replication = subprocess.run([str(runtime), 'replicate', '-exec', '/usr/bin/sleep 5',
+                                  str(source), replica.as_uri()], capture_output=True, text=True, timeout=80)
+    if replication.returncode or re.search(r'level=ERROR|shutdown sync failed', replication.stdout + replication.stderr):
+        raise RuntimeError('The native Litestream daemon did not acknowledge replication.')
+    subprocess.run([str(runtime), 'restore', '-o', str(restored), replica.as_uri()],
+                   check=True, capture_output=True, text=True, timeout=80)
+    if row(restored) != original:
+        raise RuntimeError('The restored Litestream replica did not contain the exact original browser row.')
+    return {'runtime': '0.5.17', 'source': 'LitestreamOASIS', 'exactRestoredRow': True,
+            'privateOwnerPreserved': True}
+
+
 def seed_owned_polybase(docker, network, marker, created, directory, source):
     import shutil
     import urllib.error
@@ -7464,6 +7513,7 @@ def main():
                 assert ipaddress.ip_address(selected_ip).version==4 and ipaddress.ip_address(selected_ip).is_private
                 mongo_uri='mongodb://'+selected_ip+':27017/?replicaSet=rs0&directConnection=true'
             data_mount = []
+            litestream_work = None
             gun_ids = None
             orbit_seed = None
             teaching = tuple(provider for provider in public_providers if provider in ('GUNOASIS', 'OrbitDBOASIS'))
@@ -7646,6 +7696,19 @@ def main():
                             storage_schema=root / 'Providers/Cloud/NextGenSoftware.OASIS.API.Providers.SupabaseOASIS')
                         fixture_env['SSL_CERT_FILE'] = '/run/oasis-supabase-ca.pem'
                         routing_storage = {routed_store: supabase_seed['storage']}
+                    elif routed_store == 'LitestreamOASIS':
+                        import sqlite3
+                        from contextlib import closing
+
+                        litestream_work = Path(tmp) / 'owned-litestream'
+                        litestream_work.mkdir(mode=0o777)
+                        litestream_work.chmod(0o777)
+                        litestream_database = litestream_work / 'source.db'
+                        with closing(sqlite3.connect(litestream_database)) as database:
+                            if database.execute('PRAGMA journal_mode=WAL').fetchone() != ('wal',):
+                                raise RuntimeError('Native Litestream requires SQLite WAL mode.')
+                        litestream_database.chmod(0o666)
+                        routing_storage = {routed_store: {'DatabasePath': '/run/oasis-litestream/source.db'}}
                     elif routed_store == 'DynamoDBOASIS':
                         routing_storage = {routed_store: seed_owned_dynamodb(
                             docker, network, marker, created, routing_writer=True)}
@@ -7825,10 +7888,12 @@ def main():
                 result = json.loads(docker('start', '--attach', provisioner, timeout=180).stdout)
                 assert result == {'ids': [dapr_plan['prefix'] + suffix for suffix in ('e', '1', '2')],
                                   'records': 4, 'recoveryVerified': True}
+            litestream_mount = [] if litestream_work is None else [
+                '--mount', f'type=bind,src={litestream_work},dst=/run/oasis-litestream']
             supabase_mount = [] if supabase_seed is None else [
                 '--mount', f"type=bind,src={supabase_seed['ca']},dst=/run/oasis-supabase-ca.pem,readonly"]
             docker('create','--name',api,'--label','oasis.startup.owner='+marker,'--network',network,
-                '--memory','3g','--cpus','2','--env-file',str(envfile),*data_mount,*lance_mount,*cockroach_mount,*ravendb_mounts,*gomap_mount,*holo_mount,*supabase_mount,*d1_mount,*convex_mount,*vitess_mount,*tron_mount,*tableland_mount,*deno_mount,*pinecone_mount,*workers_kv_mount,*fastly_mount,*netlify_mount,*polybase_mount,*fauna_mount,*fly_mount,*ceramic_mount,*neon_mount,*basechain_mount,*reservoir_mount,image)
+                '--memory','3g','--cpus','2','--env-file',str(envfile),*data_mount,*lance_mount,*cockroach_mount,*ravendb_mounts,*gomap_mount,*holo_mount,*supabase_mount,*litestream_mount,*d1_mount,*convex_mount,*vitess_mount,*tron_mount,*tableland_mount,*deno_mount,*pinecone_mount,*workers_kv_mount,*fastly_mount,*netlify_mount,*polybase_mount,*fauna_mount,*fly_mount,*ceramic_mount,*neon_mount,*basechain_mount,*reservoir_mount,image)
             created.append(('container', api))
             if lance_seed is not None:
                 docker('cp', str(lance_seed['managedProbe']), api + ':/app/LanceSdkProbe.dll')
@@ -8044,6 +8109,8 @@ const limits = () => ({
                     expected_core['sqlFederation'] = {'providers': providers, 'exactCopies': 3, 'foreignRows': 0}
                 if visible_routing:
                     routing_proof = core_storage['visibleRouting']
+                    if litestream_work is not None:
+                        litestream_record = routing_proof.pop('litestreamRow')
                     validate_sandbox_routing(routing_proof, providers + list(routing_storage or {}), True)
                     expected_core['visibleRouting'] = routing_proof
                 if os.environ.get('OASIS_SANDBOX_BROWSER_ROUTING_STORE') == 'SQLServerDBOASIS':
@@ -8111,6 +8178,9 @@ const limits = () => ({
                 proof['memcachedNativeValuesAndCasUnchanged'] = True
             if 'DynamoDBOASIS' in public_proof:
                 proof['dynamoPricing'] = verify_owned_dynamo_pricing(docker, mongo, marker)
+            if litestream_work is not None:
+                proof['litestreamReplica'] = verify_owned_litestream_replica(
+                    litestream_work, litestream_record, cohort['ownerAvatarId'])
             proof['sqliteReadinessRetries'] = sqlite_readiness_retries
             if core_storage is not None:
                 proof['coreStorage'] = core_storage
