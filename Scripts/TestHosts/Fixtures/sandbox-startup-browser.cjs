@@ -528,6 +528,8 @@ async function run(tls) {
         const chosen = await selected.evaluate(element => Array.from(element.selectedOptions, option => option.value));
         assert.deepEqual(chosen.sort(), [...providers].sort());
       } else {
+        if (!await page.locator('#ask-scope-mode').isVisible())
+          await page.locator('details.ask-controls > summary').click();
         await page.locator('#ask-scope-mode').selectOption(question ? 'rows' : 'guid');
         assert.equal((await selected.selectOption(providers)).length, providers.length);
         await page.locator('#ask-question').fill(question ??
@@ -847,6 +849,7 @@ async function run(tls) {
             if (process.env.OASIS_SANDBOX_BROWSER_ASK === 'true') {
               await owner.page.locator('[data-tab="ask"]').click();
               const askMode = owner.page.locator('#ask-scope-mode');
+              if (!await askMode.isVisible()) await owner.page.locator('details.ask-controls > summary').click();
               await askMode.selectOption('rows');
               const previousAskMode = await askMode.inputValue();
               assert.equal(previousAskMode, 'rows');
