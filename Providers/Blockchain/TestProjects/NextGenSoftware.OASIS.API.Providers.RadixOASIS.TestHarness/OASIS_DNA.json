@@ -645,7 +645,7 @@
         },
         "OASISSystemAccountId": "",
         "OASISAPIURL": "https://oasisweb4.one/api",
-    "HyperDriveMode": "Legacy",
+    "HyperDriveMode": "OASISHyperDrive2",
     "ReplicationRules": {
       "Mode": "Auto",
       "IsEnabled": true,

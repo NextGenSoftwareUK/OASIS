@@ -163,7 +163,7 @@ Configure `OASIS.StorageProviders.DynamoDBOASIS` to enroll the DynamoDB provider
 
 The HyperDrive is the intelligent multi-provider orchestration layer — it sits above the raw `StorageProviders` config and applies scoring-based provider selection.
 
-> **Note:** `HyperDriveMode` defaults to `"Legacy"`, which uses the older manager-specific provider paths. The only other valid value is `"OASISHyperDrive2"`. DNA loading rejects unknown values instead of silently selecting a different runtime.
+> **Note:** `HyperDriveMode` defaults to `"OASISHyperDrive2"` (since 14 December 2026). WEB4 sign-in needs it: JwtMiddleware accepts only session-bound tokens, which are issued and validated only in V2. The only other valid value is `"Legacy"`, which uses the older manager-specific provider paths and cannot sign in to WEB4. DNA loading rejects unknown values instead of silently selecting a different runtime.
 
 | Setting | Status | Description |
 |---|---|---|
@@ -205,8 +205,8 @@ The HyperDrive is the intelligent multi-provider orchestration layer — it sits
 
 | Value | Effect |
 |---|---|
-| `"Legacy"` | **Current setting.** Uses the StorageProviders auto-failover/load-balance logic. HyperDrive config above is ignored. |
-| `"OASISHyperDrive2"` | Activates the v2 direct-provider routing pipeline. Keep this opt-in until the migration and release gates in `OASIS_EDGE_RUNTIME_OFFLINE_SYNC_ARCHITECTURE.md` pass. |
+| `"OASISHyperDrive2"` | **Default** (class, empty value and every shipped DNA copy). The v2 direct-provider routing pipeline, and the only mode that issues the session-bound tokens WEB4 requires. `DNATests.DefaultHyperDriveMode_IsV2_SoSessionBoundSignInWorks` fails if the default changes. |
+| `"Legacy"` | Uses the StorageProviders auto-failover/load-balance logic; HyperDrive config above is ignored. WEB4 signed-in calls return 401 in this mode. |
 
 ---
 
@@ -572,7 +572,7 @@ Checkout creates a Stripe Checkout session; Stripe's `checkout.session.completed
 | 🟡 Medium | `RemoveOldRefreshTokensAfterXDays: 0` — refresh tokens never purged, will accumulate in DB |
 | 🟡 Medium | `DataPermissions` framework is wired but all permission lists are empty — no field/holon restrictions enforced |
 | 🟡 Medium | Solana keys differ between LIVE and DEV backups — verify which is the canonical live keypair |
-| 🟠 Low | `HyperDriveMode: Legacy` — the full intelligent HyperDrive is built but not activated |
+| ✅ Done | `HyperDriveMode` defaults to `OASISHyperDrive2` (14 December 2026) |
 | 🟠 Low | `EnableFAHRN: false` and `EnableHolonicBraid: false` — powerful features ready but off |
 | 🟠 Low | `SettingsLookupHolonId` is all zeros — DNA-from-network feature not yet wired |
 | 🟠 Low | Ethereum/Arbitrum/Rootstock/Polygon all use shared test private keys — need separate mainnet keys before going live on those chains |
@@ -1262,7 +1262,7 @@ keys invalidates every existing subscription (browsers re-subscribe on their nex
 | `OASIS.StorageProviders.SOLIDOASIS.ClientSecretEnvironmentVariable` | string | `"OASIS_SOLID_CLIENT_SECRET"` |
 | `OASIS.StorageProviders.SOLIDOASIS.BearerTokenEnvironmentVariable` | string | `"OASIS_SOLID_BEARER_TOKEN"` |
 | `OASIS.StorageProviders.SOLIDOASIS.ConnectionString` | string | `""` |
-| `OASIS.HyperDriveMode` | string | `"Legacy"` |
+| `OASIS.HyperDriveMode` | string | `"OASISHyperDrive2"` |
 | `OASIS.ReplicationRules` | section |  |
 | `OASIS.ReplicationRules.Mode` | string | `"Auto"` |
 | `OASIS.ReplicationRules.IsEnabled` | bool | `true` |
