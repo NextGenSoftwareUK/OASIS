@@ -75,6 +75,7 @@ The expanded browser routing evidence covers **89 providers**. 6 were writable H
 | Original-owner copy | DaprOASIS, SafeOASIS, PinataOASIS, AlchemyOASIS | [49193193643](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49193193643) | Sandy (GPT) |
 | Original-owner copy | GOMapOASIS | [49195384223](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49195384223) | Sandy (GPT) |
 | Original-owner copy | WorldIDOASIS | [49195631152](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49195631152) | Sandy (GPT) |
+[Ritual browser CI 49195414154](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49195414154) returned HTTP 503 with CQL_QUERY_FAILED in the original-owner paired CQL request. Expanded routing evidence is pending a stable reviewed native RPC path. Sandy (GPT)
 
 ## Browser query evidence
 
