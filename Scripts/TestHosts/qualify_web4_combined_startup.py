@@ -72,7 +72,7 @@ def validate_sandbox_routing(proof, providers, require_balance):
     assert set(proof) == fields
 
 
-def configure_sandbox_browser(environment, marker, neo_password, *, routing_storage=None):
+def configure_sandbox_browser(environment, marker, neo_password, *, routing_storage=None, public_federation=()):
     """Configure only the runner-owned sandbox stores and the exercised API routes."""
     sandbox_dna = json.loads(environment['OASIS_DNA_JSON'])
     stores = ['MongoDBOASIS', 'SQLLiteDBOASIS', 'Neo4jOASIS']
@@ -112,7 +112,7 @@ def configure_sandbox_browser(environment, marker, neo_password, *, routing_stor
         {'method': 'POST', 'path': '/api/data/save-holon',
          'policy': dict(query, maximumProviderAttempts=16)},
         {'method': 'POST', 'path': '/api/data/query-cql/federation',
-         'policy': dict(query, maximumProviderAttempts=len(stores))},
+         'policy': dict(query, maximumProviderAttempts=max(len(stores), len(public_federation)))},
     ]
     environment['PREPARED_STORAGE_ADMISSION_JSON'] = json.dumps(sandbox_admission, separators=(',', ':'))
 
@@ -7642,7 +7642,8 @@ def main():
                         raise RuntimeError('Unknown additional routing store: ' + routed_store)
                     if routing_storage is None:
                         routing_storage = {routed_store: {'ConnectionString': connection}}
-                configure_sandbox_browser(fixture_env, marker, neo_password, routing_storage=routing_storage)
+                configure_sandbox_browser(fixture_env, marker, neo_password, routing_storage=routing_storage,
+                                          public_federation=public_providers if native_guid_federation else ())
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
                     browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids,
