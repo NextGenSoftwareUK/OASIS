@@ -17,6 +17,10 @@ Design, cleanup rules and every setting: [SANDBOX_DEMO_AVATARS.md](../../SANDBOX
 | POST | `/api/sandbox/providers/{provider}/online` | Bearer | Brings it back immediately |
 | POST | `/api/sandbox/native-demo` | Bearer | Idempotently writes the demo shop (customers, products, orders) so Native Data can import it |
 
+A successful session response includes `metaData.sandboxRoutingProviders`. This is the comma-separated roster issued to that avatar for replication, failover and load balancing. The default roster is MongoDB, SQLite and Neo4j. Hosts can issue other admitted storage providers through `OASIS.Sandbox.Providers` with corresponding storage tariffs. Sandy (GPT)
+
+In the browser, use the issued roster to choose an outage and read back the demo holon. The load response includes the serving provider in `result.metaData.hyperDriveRoute`. The same controls can route an original-owner private copy prepared from a CQL source. The displayed serving provider identifies the store that actually served that copy. Sandy (GPT)
+
 ## HoloNET sandbox
 
 Fixed HoloNET operations on the Holochain conductor WEB4 runs for HoloOASIS: the "With WEB4" mode of [sandbox.holonet.oasisomniverse.one](https://sandbox.holonet.oasisomniverse.one).

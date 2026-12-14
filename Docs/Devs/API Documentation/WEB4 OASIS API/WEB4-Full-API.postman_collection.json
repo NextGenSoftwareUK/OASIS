@@ -3918,6 +3918,7 @@
               }
             ],
             "url": "{{web4BaseUrl}}/api/data/query-cql/ask",
+            "description": "Set pointLookupProviders to two to eight ready providers and include one record GUID in question to draft an exact federated lookup. This scope is exclusive with publicExample and virtualMappingId.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"question\": \"Show five records from MongoDB\",\n  \"execute\": false\n}",
