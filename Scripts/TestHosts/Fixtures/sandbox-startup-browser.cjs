@@ -855,6 +855,9 @@ async function run(tls) {
                 privateRecord: true, copies: [{ id, name: title }]
               });
               await owner.page.locator('#fo-ask-copy').click();
+              await owner.page.waitForFunction(recordId => document.querySelector('#ask-scope-mode').value === 'guid'
+                && document.querySelector('#ask-question').value.includes(recordId)
+                && document.activeElement?.id === 'ask-question', id);
               const { copies, statement, warmPromptTokens, handoffMode } = await readAskFederation(owner, id, providers, null, true);
               assert.deepEqual(copies.map(copy => copy.provider).sort(), [...providers].sort());
               for (const copy of copies) exactCopy(copy.row);
