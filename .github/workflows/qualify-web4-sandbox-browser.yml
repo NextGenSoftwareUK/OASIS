@@ -234,7 +234,7 @@ jobs:
           source="$GITHUB_WORKSPACE/Scripts/TestHosts"
           target=Scripts/TestHosts
           mkdir -p "$target/Fixtures"
-          cp "$source"/{qualify_web4_full_package,qualify_web4_combined_startup,owned_docker_resources,owned_web5_startup,owned_overpass_proxy,owned_reservoir_startup}.py "$target/"
+          cp "$source"/{qualify_web4_full_package,qualify_web4_combined_startup,owned_docker_resources,owned_web5_startup,owned_overpass_proxy,owned_reservoir_startup,owned_sandbox_ask}.py "$target/"
           cp "$source/Fixtures/sandbox-startup-browser.cjs" "$target/Fixtures/"
           if [[ "$OASIS_SANDBOX_BROWSER_PUBLIC_PROVIDERS" == "MinIOOASIS" ]]; then
             cp -r "$source/Fixtures/MinioSandboxSeed" "$target/Fixtures/"
