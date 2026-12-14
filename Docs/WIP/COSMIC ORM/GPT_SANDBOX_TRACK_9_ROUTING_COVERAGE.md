@@ -105,6 +105,8 @@ The Upstash storage candidate can exercise visible routing separately from nativ
 
 The [managed Upstash candidate](https://github.com/NextGenSoftwareUK/OASIS/commit/790bafc6a55c4a6191843074c52737f06cf91119) now requires a public teaching ID, a distinct original-owner private routing ID, direct native encrypted readback, and one exact result per browser query editor. Its pending gates are a commit-only WEB4 image and one owned browser run with routing, the pinned Web4Site and real WEB6 Ask enabled. The provider lookup regression uses the real backend compiler. No qualifying browser receipt exists yet. Sandy (GPT)
 
+[Infura browser CI 49209435019](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49209435019) failed during native activation. A bounded read through the official ethers community Infura profile returned the Ethereum headers at heights 19694600, 24031164 and 24031165. It showed that the code had swapped the pinned hashes for the first two heights. [Candidate 6d3c5302d7](https://github.com/NextGenSoftwareUK/OASIS/commit/6d3c5302d717dadc3f8d574215364c48db085c50) binds all three hashes to the observed heights and keeps the adjacent parent check. This fixes the rejected catalogue invariant and still needs an exact browser receipt. The separate dedicated Infura project scope is still open. Sandy (GPT)
+
 ## Browser query evidence
 
 | Exact source scope | SQL entered in the browser | Typed CQL | Real WEB6 Ask | Sign-off |
