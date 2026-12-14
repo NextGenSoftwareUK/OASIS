@@ -27,7 +27,6 @@ internal static class EvmTokenEscrow
         internal bool IsActivated;
         internal string TokenAbi;
         internal Func<Task<OASISResult<bool>>> Activate;
-        internal Func<Guid,OASISResult<List<string>>> Keys;
         internal Func<Account,Web3> Client;
         internal Func<Web3,Account,Function,string,string,object[],Action<string>,Task<TransactionReceipt>> Submit;
         internal Func<string,Guid,IEnumerable<string>,ITransactionResponse> Response;
@@ -43,7 +42,7 @@ internal static class EvmTokenEscrow
     """;
 
     internal static async Task<OASISResult<ITransactionResponse>> ExecuteAsync(Options options, Guid id, string tokenAddress,
-        string requestedEscrow, Guid avatarId, string key, string sender, decimal amount, bool unlock)
+        string requestedEscrow, Guid avatarId, string key, string sender, decimal amount, bool unlock, IReadOnlyList<string> releaseKeys)
     {
         var result = new OASISResult<ITransactionResponse>();
         var confirmed = new List<string>();
@@ -61,11 +60,16 @@ internal static class EvmTokenEscrow
             Account account=null;
             if (unlock)
             {
-                var keys = options.Keys(avatarId);
-                if (keys.IsError) { OASISErrorHandling.HandleError(ref result, keys.Message, keys.Exception); result.ErrorCode = keys.ErrorCode; return result; }
-                if (keys.Result == null || keys.Result.Count == 0 || keys.Result.Any(string.IsNullOrWhiteSpace))
-                    throw new ArgumentException("Release requires authorized depositor signing wallets.");
-                candidates=keys.Result.Select(value=>new Account(value,options.ChainId)).GroupBy(value=>value.Address,StringComparer.OrdinalIgnoreCase).Select(group=>group.First()).ToList();
+                // The releasing avatar's keys come in the request, resolved by WalletManager for the authenticated caller.
+                if (releaseKeys == null || releaseKeys.Count == 0)
+                {
+                    OASISErrorHandling.HandleError(ref result, "Release requires the releasing avatar's signing keys. Nothing was submitted.");
+                    result.ErrorCode = "OWNER_KEY_REQUIRED";
+                    return result;
+                }
+                if (releaseKeys.Any(string.IsNullOrWhiteSpace))
+                    throw new ArgumentException("Release signing keys must not be blank.");
+                candidates=releaseKeys.Select(value=>new Account(value,options.ChainId)).GroupBy(value=>value.Address,StringComparer.OrdinalIgnoreCase).Select(group=>group.First()).ToList();
             }
             else
             {

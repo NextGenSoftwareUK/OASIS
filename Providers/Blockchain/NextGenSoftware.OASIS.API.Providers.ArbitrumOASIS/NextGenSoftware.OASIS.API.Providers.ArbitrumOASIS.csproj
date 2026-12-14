@@ -45,6 +45,9 @@
     <PackageReference Include="Nethereum.RPC" Version="7.0.0" />
     <Compile Include="..\NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS\src\EvmTransactionStatus.cs" Link="Shared\EvmTransactionStatus.cs" />
     <Compile Include="..\NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS\src\EvmOperationRpc.cs" Link="Shared\EvmOperationRpc.cs" />
+    <Compile Include="..\NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS\src\EvmMintAccountSelection.cs" Link="Shared\EvmMintAccountSelection.cs" />
+    <Compile Include="..\NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS\src\Web3NftTokenId.cs" Link="Shared\Web3NftTokenId.cs" />
+    <Compile Include="..\NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS\src\EvmOwnerSignedOperations.cs" Link="Shared\EvmOwnerSignedOperations.cs" />
     <PackageReference Include="Nethereum.Web3" Version="7.0.0" />
     <PackageReference Include="Nethereum.Signer" Version="7.0.0" />
     <PackageReference Include="Nethereum.HdWallet" Version="7.0.0" />

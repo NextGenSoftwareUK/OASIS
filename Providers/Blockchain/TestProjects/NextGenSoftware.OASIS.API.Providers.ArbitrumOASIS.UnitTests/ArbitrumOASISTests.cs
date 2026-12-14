@@ -48,13 +48,6 @@ namespace NextGenSoftware.OASIS.API.Providers.ArbitrumOASIS.UnitTests
         }
 
         [TestMethod]
-        [Ignore("GetPlayersNearMe not on provider")]
-        public void GetPlayersNearMe_ShouldReturnNotSupported()
-        {
-            Assert.IsTrue(true);
-        }
-
-        [TestMethod]
         public async Task SendTransaction_ShouldReturnNotSupported()
         {
             var result = await _provider.SendTransactionAsync("0x0", "0x0", 0m, "test");
@@ -76,30 +69,6 @@ namespace NextGenSoftware.OASIS.API.Providers.ArbitrumOASIS.UnitTests
             var result = await _provider.MintNFTAsync(mintRequest);
             Assert.IsTrue(result.IsError);
         }
-
-        [TestMethod]
-        [Ignore("LoadNFTAsync not on provider")]
-        public async Task LoadNFT_ShouldReturnNotSupported() => await Task.CompletedTask;
-
-        [TestMethod]
-        [Ignore("LoadNFTAsync not on provider")]
-        public async Task LoadNFTByHash_ShouldReturnNotSupported() => await Task.CompletedTask;
-
-        [TestMethod]
-        [Ignore("LoadAllNFTsForAvatarAsync not on provider")]
-        public async Task LoadAllNFTsForAvatar_ShouldReturnNotSupported() => await Task.CompletedTask;
-
-        [TestMethod]
-        [Ignore("LoadAllGeoNFTsForAvatarAsync not on provider")]
-        public async Task LoadAllGeoNFTsForAvatar_ShouldReturnNotSupported() => await Task.CompletedTask;
-
-        [TestMethod]
-        [Ignore("PlaceGeoNFTAsync not on provider")]
-        public async Task PlaceGeoNFT_ShouldReturnNotSupported() => await Task.CompletedTask;
-
-        [TestMethod]
-        [Ignore("MintAndPlaceGeoNFTAsync not on provider")]
-        public async Task MintAndPlaceGeoNFT_ShouldReturnNotSupported() => await Task.CompletedTask;
 
         [TestMethod]
         public async Task Search_ShouldReturnNotSupported()

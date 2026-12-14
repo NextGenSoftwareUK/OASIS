@@ -50,6 +50,7 @@ using static NextGenSoftware.Utilities.KeyHelper;
 namespace NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS;
 
 using NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
+using NextGenSoftware.OASIS.Providers.Shared.Evm;
 
 public partial class Web3CoreOASISBaseProvider
 {
@@ -234,46 +235,12 @@ public partial class Web3CoreOASISBaseProvider
         OASISResult<ITransactionResponse> result = new();
         string errorMessage = "Error in SendTransactionAsync method in Web3CoreOASIS sending transaction. Reason: ";
 
-        if (amount <= 0)
-        {
-            OASISErrorHandling.HandleError(
-                ref result, Web3CoreOASISBaseProviderHelper.InvalidAmountError);
-            return result;
-        }
-
-        if (_web3CoreOASIS is null)
-        {
-            OASISErrorHandling.HandleError(
-                ref result, Web3CoreOASISBaseProviderHelper.ProviderNotActivatedError);
-            return result;
-        }
-
-        try
-        {
-            TransactionReceipt transactionResult = await _web3CoreOASIS.SendTransactionAsync(toWalletAddress, amount);
-
-            if (transactionResult.HasErrors() is true)
-            {
-                result.Message = string.Concat(errorMessage, "Web3CoreOASIS transaction performing failed! " +
-                                 $"From: {transactionResult.From}, To: {transactionResult.To}, Amount: {amount}." +
-                                 $"Reason: {transactionResult.Logs}");
-                OASISErrorHandling.HandleError(ref result, result.Message);
-                return result;
-            }
-
-            result.Result.TransactionResult = transactionResult.TransactionHash;
-            TransactionHelper.CheckForTransactionErrors(ref result, true, errorMessage);
-        }
-        catch (RpcResponseException ex)
-        {
-            OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, ex.RpcError), ex);
-        }
-        catch (Exception ex)
-        {
-            OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, ex.Message), ex);
-        }
-
-        return result;
+        // This overload carries no key for fromWalletAddress, and the configured key never signs on another wallet's
+        // behalf, so it cannot send. Use SendTokenAsync with the owner's key, or a send by avatar.
+        OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage,
+            $"A send from {fromWalletAddress} needs that wallet's own key. Nothing was submitted."));
+        result.ErrorCode = Web3CoreOASISBaseProviderHelper.OwnerKeyRequiredErrorCode;
+        return await Task.FromResult(result);
     }
 
     public OASISResult<ITransactionResponse> SendTransactionByDefaultWallet(Guid fromAvatarId, Guid toAvatarId, decimal amount)
@@ -298,15 +265,18 @@ public partial class Web3CoreOASISBaseProvider
             return result;
         }
 
-        OASISResult<IProviderWallet> senderAvatarPrivateKeysResult = WalletManager.RequireDefaultWallet(await WalletManager.Instance.GetAvatarDefaultWalletByIdAsync(fromAvatarId, Core.Enums.ProviderType.EthereumOASIS), fromAvatarId.ToString(), Core.Enums.ProviderType.EthereumOASIS);
-        OASISResult<IProviderWallet> receiverAvatarAddressesResult = WalletManager.RequireDefaultWallet(await WalletManager.Instance.GetAvatarDefaultWalletByIdAsync(toAvatarId, Core.Enums.ProviderType.EthereumOASIS), toAvatarId.ToString(), Core.Enums.ProviderType.EthereumOASIS);
-
+        // The sender's key signs the transaction, so it is loaded decrypted (the wallet holds only ciphertext).
+        // Only the authenticated caller's own wallet on this chain may sign.
+        OASISResult<IProviderWallet> senderAvatarPrivateKeysResult = WalletManager.RequireCallerSigningWallet(fromAvatarId, WalletManager.RequireDefaultWallet(await WalletManager.Instance.GetAvatarDefaultWalletByIdAsync(fromAvatarId, this.ProviderType.Value, showPrivateKeys: true), fromAvatarId.ToString(), this.ProviderType.Value), this.ProviderType.Value);
         if (senderAvatarPrivateKeysResult.IsError)
         {
             OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, senderAvatarPrivateKeysResult.Message),
                 senderAvatarPrivateKeysResult.Exception);
+            result.ErrorCode = senderAvatarPrivateKeysResult.ErrorCode;
             return result;
         }
+
+        OASISResult<IProviderWallet> receiverAvatarAddressesResult = WalletManager.RequireDefaultWallet(await WalletManager.Instance.GetAvatarDefaultWalletByIdAsync(toAvatarId, this.ProviderType.Value), toAvatarId.ToString(), this.ProviderType.Value);
 
         if (receiverAvatarAddressesResult.IsError)
         {
@@ -627,19 +597,16 @@ public partial class Web3CoreOASISBaseProvider
             return result;
         }
 
+        if (string.IsNullOrWhiteSpace(senderAccountPrivateKey))
+            return EvmOwnerSignedOperations.Refused<ITransactionResponse>(Web3CoreOASISBaseProviderHelper.OwnerKeyRequiredErrorCode,
+                string.Concat(errorMessage, "The sender's own key is required to sign this transaction."));
+
         try
         {
-            Web3CoreOASIS web3CoreInstance = new(senderAccountPrivateKey, _hostURI, _contractAddress, Web3CoreOASISBaseProviderHelper.Abi);
+            // The sender's key signs on this provider's chain (its chain id), and the receipt decides the outcome.
+            Web3CoreOASIS web3CoreInstance = _web3CoreOASIS.ForContractTransaction(senderAccountPrivateKey, _contractAddress, Web3CoreOASISBaseProviderHelper.Abi);
             TransactionReceipt receipt = await web3CoreInstance.SendTransactionAsync(receiverAccountAddress, amount);
-
-            if (receipt.HasErrors() is true)
-            {
-                OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, receipt.Logs));
-                return result;
-            }
-
-            result.Result.TransactionResult = receipt.TransactionHash;
-            TransactionHelper.CheckForTransactionErrors(ref result, true, errorMessage);
+            return EvmOwnerSignedOperations.ReceiptOutcome(receipt, "Transaction sent successfully.", errorMessage);
         }
         catch (Exception ex)
         {

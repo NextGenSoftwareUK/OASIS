@@ -27,7 +27,9 @@ public class EthereumNftRequestSnapshotControlledTests
         typeof(EthereumOASIS).GetProperty("IsProviderActivated")!.SetValue(provider, true);
         var intent = new MintWeb3NFTRequest { MintedByAvatarId = Guid.NewGuid(), SendToAddressAfterMinting = Other,
             CollectionPublicKey = explicitCollection ? Other : null, JSONMetaData = "{\"name\":\"Oak 🌳\"}",
-            JSONMetaDataURL="ipfs://original-metadata", StoreNFTMetaDataOnChain=storeMetadata, MemoText = "original metadata" };
+            JSONMetaDataURL="ipfs://original-metadata", StoreNFTMetaDataOnChain=storeMetadata, MemoText = "original metadata",
+            // Two minter keys, so the provider awaits the default-wallet read before signing; the request changes then.
+            SigningPrivateKeys = new List<string> { Key, Nethereum.Signer.EthECKey.GenerateKey().GetPrivateKey() } };
         var originalJson = Newtonsoft.Json.JsonConvert.SerializeObject(new {
             intent.JSONMetaDataURL, JSONMetaData=storeMetadata==true?intent.JSONMetaData:null });
         const string abi = "[{\"type\":\"function\",\"name\":\"mint\",\"inputs\":[{\"name\":\"to\",\"type\":\"address\"},{\"name\":\"metadataJson\",\"type\":\"string\"}],\"outputs\":[],\"stateMutability\":\"nonpayable\"}]";
@@ -56,8 +58,8 @@ public class EthereumNftRequestSnapshotControlledTests
     {
         public Action? OnResolve;
         public AuthorizedMintProvider() : base(Url, Key, 31337, Contract) { }
-        protected override NextGenSoftware.OASIS.Common.OASISResult<List<string>> ResolveTokenSigningKeys(Guid avatarId)
-        { OnResolve?.Invoke(); return new() { Result = new() { Key } }; }
+        protected override Task<NextGenSoftware.OASIS.Common.OASISResult<string>> ResolveDefaultTokenMintWalletAsync(Guid avatarId)
+        { OnResolve?.Invoke(); return Task.FromResult(new NextGenSoftware.OASIS.Common.OASISResult<string> { Result = new Account(Key, 31337).Address }); }
     }
 
     [DataTestMethod, DataRow(false), DataRow(true)]

@@ -98,7 +98,7 @@ namespace NextGenSoftware.OASIS.API.Providers.OptimismOASIS
     /// This class is kept only for reference and backward compatibility and is no longer used by OASIS at runtime.
     /// The new OptimismOASIS provider below delegates all logic to the shared Web3CoreOASISBaseProvider and generic Web3Core contract.
     /// </summary>
-    public partial class OptimismOASIS_Legacy : OASISStorageProviderBase, IOASISStorageProvider, IOASISNETProvider, IOASISBlockchainStorageProvider, IOASISSmartContractProvider, IOASISNFTProvider
+    public partial class OptimismOASIS_Legacy : OASISStorageProviderBase, IOASISStorageProvider, IOASISNETProvider, IOASISBlockchainStorageProvider, IOASISSmartContractProvider, IOASISNFTProvider, IOASISMinterSignedNFTProvider
     {
         private readonly HttpClient _httpClient;
         private readonly string _rpcEndpoint;

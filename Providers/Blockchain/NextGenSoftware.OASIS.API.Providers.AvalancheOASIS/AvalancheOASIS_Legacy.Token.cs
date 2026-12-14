@@ -47,6 +47,8 @@ using System.Text;
 
 using NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS;
 
+using NextGenSoftware.OASIS.Providers.Shared.Evm;
+
 namespace NextGenSoftware.OASIS.API.Providers.AvalancheOASIS;
 
 public sealed partial class AvalancheOASIS_Legacy
@@ -171,70 +173,26 @@ public sealed partial class AvalancheOASIS_Legacy
         return MintTokenAsync(request).Result;
     }
 
+    /// <summary>Mints <c>Amount</c> of an existing ERC-20 (<c>TokenAddress</c>) to <c>ToWalletAddress</c>, signed by one of
+    /// the minter's keys in <c>SigningPrivateKeys</c>. The provider's configured key never mints on a user's behalf.</summary>
     public async Task<OASISResult<ITransactionResponse>> MintTokenAsync(IMintWeb3TokenRequest request)
     {
-        var result = new OASISResult<ITransactionResponse>(new TransactionResponse());
         string errorMessage = "Error in MintTokenAsync method in AvalancheOASIS. Reason: ";
-
         try
         {
-            if (!IsProviderActivated || _web3Client == null)
-            {
-                OASISErrorHandling.HandleError(ref result, "Avalanche provider is not activated");
-                return result;
-            }
-
-            if (request == null || request.MetaData == null || 
-                !request.MetaData.ContainsKey("TokenAddress") || string.IsNullOrWhiteSpace(request.MetaData["TokenAddress"]?.ToString()) ||
-                !request.MetaData.ContainsKey("MintToWalletAddress") || string.IsNullOrWhiteSpace(request.MetaData["MintToWalletAddress"]?.ToString()))
-            {
-                OASISErrorHandling.HandleError(ref result, "Token address and mint to wallet address are required in MetaData");
-                return result;
-            }
-
-            var tokenAddress = request.MetaData["TokenAddress"].ToString();
-            var mintToWalletAddress = request.MetaData["MintToWalletAddress"].ToString();
-            var amount = request.MetaData?.ContainsKey("Amount") == true && decimal.TryParse(request.MetaData["Amount"]?.ToString(), out var amt) ? amt : 0m;
-
-            // Get private key from request MetaData or use OASIS account
-            string privateKey = _chainPrivateKey;
-            if (request.MetaData?.ContainsKey("OwnerPrivateKey") == true && !string.IsNullOrWhiteSpace(request.MetaData["OwnerPrivateKey"]?.ToString()))
-                privateKey = request.MetaData["OwnerPrivateKey"].ToString();
-
-            var senderAccount = new Account(privateKey);
-            var web3Client = new Web3(senderAccount, _hostURI);
-
-            // ERC20 mint function ABI
-            var erc20Abi = "[{\"constant\":false,\"inputs\":[{\"name\":\"_to\",\"type\":\"address\"},{\"name\":\"_amount\",\"type\":\"uint256\"}],\"name\":\"mint\",\"outputs\":[],\"type\":\"function\"}]";
-            var erc20Contract = web3Client.Eth.GetContract(erc20Abi, tokenAddress);
-            var decimalsFunction = erc20Contract.GetFunction("decimals");
-            var decimals = await decimalsFunction.CallAsync<byte>();
-            var multiplier = BigInteger.Pow(10, decimals);
-            var amountBigInt = new BigInteger(amount * (decimal)multiplier);
-            var mintFunction = erc20Contract.GetFunction("mint");
-            var receipt = await mintFunction.SendTransactionAndWaitForReceiptAsync(
-                senderAccount.Address, 
-                new HexBigInteger(600000), 
-                null, 
-                null, 
-                mintToWalletAddress, 
-                amountBigInt);
-
-            if (receipt.HasErrors() == true)
-            {
-                OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, "ERC-20 mint failed."));
-                return result;
-            }
-
-            result.Result.TransactionResult = receipt.TransactionHash;
-            result.IsError = false;
-            result.Message = "Token minted successfully on Avalanche.";
+            return await EvmOwnerSignedOperations.MintErc20Async(request, _chainId, () => IsProviderActivated && _web3Client != null, SignerClient,
+                async () =>
+                {
+                    var wallet = await WalletManager.Instance.GetAvatarDefaultWalletByIdAsync(request.MintedByAvatarId, Core.Enums.ProviderType.AvalancheOASIS);
+                    return new OASISResult<string> { Result = wallet.Result?.WalletAddress, IsError = wallet.IsError, Message = wallet.Message, Exception = wallet.Exception, ErrorCode = wallet.ErrorCode };
+                }, _gasLimit, errorMessage);
         }
         catch (Exception ex)
         {
+            var result = new OASISResult<ITransactionResponse>();
             OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, ex.Message), ex);
+            return result;
         }
-        return result;
     }
 
     public OASISResult<ITransactionResponse> BurnToken(IBurnWeb3TokenRequest request)
@@ -242,194 +200,35 @@ public sealed partial class AvalancheOASIS_Legacy
         return BurnTokenAsync(request).Result;
     }
 
+    /// <summary>Burns exactly <c>Amount</c> (scaled by the token's decimals), signed by <c>OwnerPrivateKey</c>, whose address
+    /// must equal <c>FromWalletAddress</c>.</summary>
     public async Task<OASISResult<ITransactionResponse>> BurnTokenAsync(IBurnWeb3TokenRequest request)
     {
-        var result = new OASISResult<ITransactionResponse>(new TransactionResponse());
         string errorMessage = "Error in BurnTokenAsync method in AvalancheOASIS. Reason: ";
-
         try
         {
-            if (!IsProviderActivated || _web3Client == null)
-            {
-                OASISErrorHandling.HandleError(ref result, "Avalanche provider is not activated");
-                return result;
-            }
-
-            if (request == null || string.IsNullOrWhiteSpace(request.TokenAddress) || 
-                string.IsNullOrWhiteSpace(request.OwnerPrivateKey))
-            {
-                OASISErrorHandling.HandleError(ref result, "Token address and owner private key are required");
-                return result;
-            }
-
-            var senderAccount = new Account(request.OwnerPrivateKey);
-            var web3Client = new Web3(senderAccount, _hostURI);
-
-            // ERC20 burn function ABI
-            var erc20Abi = "[{\"constant\":false,\"inputs\":[{\"name\":\"_amount\",\"type\":\"uint256\"}],\"name\":\"burn\",\"outputs\":[],\"type\":\"function\"}]";
-            var erc20Contract = web3Client.Eth.GetContract(erc20Abi, request.TokenAddress);
-            var decimalsFunction = erc20Contract.GetFunction("decimals");
-            var decimals = await decimalsFunction.CallAsync<byte>();
-            var multiplier = BigInteger.Pow(10, decimals);
-            // IBurnWeb3TokenRequest doesn't have Amount property, so we'll burn the full balance
-            var balanceFunction = erc20Contract.GetFunction("balanceOf");
-            var balance = await balanceFunction.CallAsync<BigInteger>(senderAccount.Address);
-            var amountBigInt = balance;
-            var burnFunction = erc20Contract.GetFunction("burn");
-            var receipt = await burnFunction.SendTransactionAndWaitForReceiptAsync(
-                senderAccount.Address, 
-                new HexBigInteger(600000), 
-                null, 
-                null, 
-                amountBigInt);
-
-            if (receipt.HasErrors() == true)
-            {
-                OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, "ERC-20 burn failed."));
-                return result;
-            }
-
-            result.Result.TransactionResult = receipt.TransactionHash;
-            result.IsError = false;
-            result.Message = "Token burned successfully on Avalanche.";
+            return await EvmOwnerSignedOperations.BurnErc20Async(request, _chainId, () => IsProviderActivated && _web3Client != null, SignerClient, _gasLimit, errorMessage);
         }
         catch (Exception ex)
         {
+            var result = new OASISResult<ITransactionResponse>();
             OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, ex.Message), ex);
+            return result;
         }
-        return result;
     }
 
-    public OASISResult<ITransactionResponse> LockToken(ILockWeb3TokenRequest request)
-    {
-        return LockTokenAsync(request).Result;
-    }
+    // There is no reviewed token escrow on the legacy Avalanche provider: a lock moved the owner's whole balance to the
+    // storage contract and an unlock paid out from the configured account. Both refuse explicitly; nothing is submitted.
+    public OASISResult<ITransactionResponse> LockToken(ILockWeb3TokenRequest request) => EvmOwnerSignedOperations.TokenEscrowUnsupported("AvalancheOASIS", "lock");
 
-    public async Task<OASISResult<ITransactionResponse>> LockTokenAsync(ILockWeb3TokenRequest request)
-    {
-        var result = new OASISResult<ITransactionResponse>(new TransactionResponse());
-        string errorMessage = "Error in LockTokenAsync method in AvalancheOASIS. Reason: ";
+    public Task<OASISResult<ITransactionResponse>> LockTokenAsync(ILockWeb3TokenRequest request) => Task.FromResult(EvmOwnerSignedOperations.TokenEscrowUnsupported("AvalancheOASIS", "lock"));
 
-        try
-        {
-            if (!IsProviderActivated || _web3Client == null)
-            {
-                OASISErrorHandling.HandleError(ref result, "Avalanche provider is not activated");
-                return result;
-            }
+    public OASISResult<ITransactionResponse> UnlockToken(IUnlockWeb3TokenRequest request) => EvmOwnerSignedOperations.TokenEscrowUnsupported("AvalancheOASIS", "unlock");
 
-            if (request == null || string.IsNullOrWhiteSpace(request.TokenAddress) || 
-                string.IsNullOrWhiteSpace(request.FromWalletPrivateKey))
-            {
-                OASISErrorHandling.HandleError(ref result, "Token address and from wallet private key are required");
-                return result;
-            }
+    public Task<OASISResult<ITransactionResponse>> UnlockTokenAsync(IUnlockWeb3TokenRequest request) => Task.FromResult(EvmOwnerSignedOperations.TokenEscrowUnsupported("AvalancheOASIS", "unlock"));
 
-            // Lock token by transferring to bridge pool (OASIS account)
-            // ILockWeb3TokenRequest doesn't have Amount property, so we'll lock the full balance
-            var web3Client = new Web3(new Account(request.FromWalletPrivateKey), _hostURI);
-            var erc20Abi = "[{\"constant\":true,\"inputs\":[{\"name\":\"_owner\",\"type\":\"address\"}],\"name\":\"balanceOf\",\"outputs\":[{\"name\":\"balance\",\"type\":\"uint256\"}],\"type\":\"function\"}]";
-            var erc20Contract = web3Client.Eth.GetContract(erc20Abi, request.TokenAddress);
-            var balanceFunction = erc20Contract.GetFunction("balanceOf");
-            var account = new Account(request.FromWalletPrivateKey);
-            var balance = await balanceFunction.CallAsync<BigInteger>(account.Address);
-            var decimalsFunction = erc20Contract.GetFunction("decimals");
-            var decimals = await decimalsFunction.CallAsync<byte>();
-            var multiplier = BigInteger.Pow(10, decimals);
-            var amount = (decimal)(balance / multiplier);
-            
-            var sendRequest = new SendWeb3TokenRequest
-            {
-                FromTokenAddress = request.TokenAddress,
-                FromWalletPrivateKey = request.FromWalletPrivateKey,
-                ToWalletAddress = _contractAddress ?? "0x0000000000000000000000000000000000000000", // Use contract address as bridge pool
-                Amount = amount
-            };
-
-            var sendResult = await SendTokenAsync(sendRequest);
-            if (!sendResult.IsError)
-            {
-                // Persist the lock record so UnlockTokenAsync can retrieve address and amount.
-                var lockHolon = new Holon
-                {
-                    Name = $"LockedToken_{request.Web3TokenId}",
-                    MetaData = new Dictionary<string, object>
-                    {
-                        ["avalancheLockRecord"] = true,
-                        ["web3TokenId"] = request.Web3TokenId.ToString(),
-                        ["fromWalletAddress"] = request.FromWalletAddress ?? "",
-                        ["lockedAmount"] = amount.ToString()
-                    }
-                };
-                await HolonManager.Instance.SaveHolonAsync(lockHolon, request.LockedByAvatarId);
-            }
-            return sendResult;
-        }
-        catch (Exception ex)
-        {
-            OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, ex.Message), ex);
-        }
-        return result;
-    }
-
-    public OASISResult<ITransactionResponse> UnlockToken(IUnlockWeb3TokenRequest request)
-    {
-        return UnlockTokenAsync(request).Result;
-    }
-
-    public async Task<OASISResult<ITransactionResponse>> UnlockTokenAsync(IUnlockWeb3TokenRequest request)
-    {
-        var result = new OASISResult<ITransactionResponse>(new TransactionResponse());
-        string errorMessage = "Error in UnlockTokenAsync method in AvalancheOASIS. Reason: ";
-
-        try
-        {
-            if (!IsProviderActivated || _web3Client == null)
-            {
-                OASISErrorHandling.HandleError(ref result, "Avalanche provider is not activated");
-                return result;
-            }
-
-            if (request == null || string.IsNullOrWhiteSpace(request.TokenAddress))
-            {
-                OASISErrorHandling.HandleError(ref result, "Token address is required");
-                return result;
-            }
-            
-            // Load the lock record saved by LockTokenAsync to retrieve address and amount.
-            var lockRecords = await HolonManager.Instance.LoadHolonsByMetaDataAsync("web3TokenId", request.Web3TokenId.ToString());
-            if (lockRecords.IsError || lockRecords.Result == null || !lockRecords.Result.Any())
-            {
-                OASISErrorHandling.HandleError(ref result, $"No locked token record found for Web3TokenId {request.Web3TokenId}.");
-                return result;
-            }
-            var lockRecord = lockRecords.Result.First();
-            var unlockedToWalletAddress = lockRecord.MetaData.ContainsKey("fromWalletAddress") ? lockRecord.MetaData["fromWalletAddress"]?.ToString() : "";
-            decimal.TryParse(lockRecord.MetaData.ContainsKey("lockedAmount") ? lockRecord.MetaData["lockedAmount"]?.ToString() : "0", out var amount);
-
-            if (string.IsNullOrWhiteSpace(unlockedToWalletAddress))
-            {
-                OASISErrorHandling.HandleError(ref result, "Unlocked to wallet address is missing from the locked token record.");
-                return result;
-            }
-
-            // Unlock token by transferring from bridge pool (OASIS account) to recipient
-            var sendRequest = new SendWeb3TokenRequest
-            {
-                FromTokenAddress = request.TokenAddress,
-                FromWalletPrivateKey = _chainPrivateKey, // OASIS account private key
-                ToWalletAddress = unlockedToWalletAddress,
-                Amount = amount
-            };
-
-            return await SendTokenAsync(sendRequest);
-        }
-        catch (Exception ex)
-        {
-            OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, ex.Message), ex);
-        }
-        return result;
-    }
+    /// <summary>A client that signs only with <paramref name="account"/>.</summary>
+    private Web3 SignerClient(Account account) => new(account, _hostURI);
 
     public OASISResult<double> GetBalance(IGetWeb3WalletBalanceRequest request)
     {
@@ -559,55 +358,26 @@ public sealed partial class AvalancheOASIS_Legacy
         return BurnNFTAsync(request).Result;
     }
 
+    /// <summary>Burns an NFT, signed by the owner's key; the key's wallet must be the token's on-chain owner.</summary>
     public async Task<OASISResult<IWeb3NFTTransactionResponse>> BurnNFTAsync(IBurnWeb3NFTRequest request)
     {
-        var result = new OASISResult<IWeb3NFTTransactionResponse>(new Web3NFTTransactionResponse());
         string errorMessage = "Error in BurnNFTAsync method in AvalancheOASIS. Reason: ";
-
         try
         {
-            if (!IsProviderActivated || _web3Client == null)
+            var contract = string.IsNullOrWhiteSpace(request?.NFTTokenAddress) ? _contractAddress : request.NFTTokenAddress;
+            var burned = await EvmOwnerSignedOperations.BurnNftAsync(request, contract, _chainId, () => IsProviderActivated && _web3Client != null,
+                () => _web3Client, SignerClient, _gasLimit, errorMessage);
+            return new OASISResult<IWeb3NFTTransactionResponse>
             {
-                OASISErrorHandling.HandleError(ref result, "Avalanche provider is not activated");
-                return result;
-            }
-
-            if (request == null || string.IsNullOrWhiteSpace(request.NFTTokenAddress) || 
-                string.IsNullOrWhiteSpace(request.OwnerPrivateKey))
-            {
-                OASISErrorHandling.HandleError(ref result, "NFT token address and owner private key are required");
-                return result;
-            }
-
-            var senderAccount = new Account(request.OwnerPrivateKey);
-            var web3Client = new Web3(senderAccount, _hostURI);
-
-            // ERC721 burn function ABI
-            var erc721Abi = "[{\"constant\":false,\"inputs\":[{\"name\":\"_tokenId\",\"type\":\"uint256\"}],\"name\":\"burn\",\"outputs\":[],\"type\":\"function\"}]";
-            var erc721Contract = web3Client.Eth.GetContract(erc721Abi, request.NFTTokenAddress);
-            var tokenId = BigInteger.Parse(request.Web3NFTId.ToString());
-            var burnFunction = erc721Contract.GetFunction("burn");
-            var receipt = await burnFunction.SendTransactionAndWaitForReceiptAsync(
-                senderAccount.Address, 
-                new HexBigInteger(600000), 
-                null, 
-                null, 
-                tokenId);
-
-            if (receipt.HasErrors() == true)
-            {
-                OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, "ERC-721 burn failed."));
-                return result;
-            }
-
-            result.Result.TransactionResult = receipt.TransactionHash;
-            result.IsError = false;
-            result.Message = "NFT burned successfully on Avalanche.";
+                IsError = burned.IsError, ErrorCode = burned.ErrorCode, Message = burned.Message, IsSaved = !burned.IsError,
+                Result = burned.IsError ? null : new Web3NFTTransactionResponse { TransactionResult = burned.Result.TransactionResult }
+            };
         }
         catch (Exception ex)
         {
+            var result = new OASISResult<IWeb3NFTTransactionResponse>();
             OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, ex.Message), ex);
+            return result;
         }
-        return result;
     }
 }

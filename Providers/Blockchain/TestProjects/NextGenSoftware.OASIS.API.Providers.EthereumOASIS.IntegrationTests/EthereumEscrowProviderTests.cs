@@ -87,7 +87,10 @@ public partial class EthereumOASISIntegrationTests
             foreach(var hash in response.NativeTransactions)
                 Assert.AreEqual(BigInteger.One,(await web3.Eth.Transactions.GetTransactionReceipt.SendRequestAsync(hash)).Status.Value);
             var unlockRequest=new UnlockWeb4TokenRequest {ProviderType=request.ProviderType,LockId=id,UnlockedByAvatarId=actor,TokenAddress=token.Address,EscrowContractAddress=escrow.Address};
+            // WalletManager resolves the releasing caller's own keys and passes them in the request (covered by the Core
+            // unlock tests); here the provider is handed an outsider's key, then the depositor's.
             provider.SigningKey=Nethereum.Signer.EthECKey.GenerateKey().GetPrivateKey();
+            unlockRequest.SigningPrivateKeys=provider.ReleaseKeys();
             var outsider=new Account(provider.SigningKey,ChainId).Address;
             var funding=await web3.TransactionManager.SendTransactionAsync(new TransactionInput {
                 From=owner,To=outsider,Value=new HexBigInteger(BigInteger.Pow(10,18)),Gas=new HexBigInteger(21000) });
@@ -101,7 +104,8 @@ public partial class EthereumOASISIntegrationTests
             Assert.IsFalse((await escrow.GetFunction("deposits").CallDeserializingToObjectAsync<EthereumEscrowDeposit>(nativeId)).Released);
             provider.SigningKey=PrivateKey;
             provider.MultipleWallets=scenario=="multi-wallet";
-            var released=synchronous ? wallets.UnlockToken(unlockRequest):await wallets.UnlockTokenAsync(unlockRequest);
+            unlockRequest.SigningPrivateKeys=provider.ReleaseKeys();
+            var released=synchronous ? provider.UnlockToken(unlockRequest):await provider.UnlockTokenAsync(unlockRequest);
             if(scenario=="unlock-loss")
             {
                 Assert.IsTrue(released.IsError);Assert.IsNull(released.Result);
@@ -145,23 +149,27 @@ public partial class EthereumOASISIntegrationTests
         var locked=await provider.LockTokenAsync(null!);var released=await provider.UnlockTokenAsync(null!);
         Assert.IsTrue(locked.IsError);Assert.IsTrue(released.IsError);
         Assert.AreEqual("HYPERDRIVE_PAYLOAD_INVALID",locked.ErrorCode);Assert.AreEqual(locked.ErrorCode,released.ErrorCode);
-        Assert.AreEqual(0,provider.KeyCalls);Assert.IsFalse(provider.IsProviderActivated);
+        Assert.IsFalse(provider.IsProviderActivated);
         provider.TokenEscrowContractAddress="0x"+new string('2',40);
         var redirected=await provider.LockTokenAsync(new LockWeb3TokenRequest {
             LockId=Guid.NewGuid(),LockedByAvatarId=Guid.NewGuid(),Amount=1,TokenAddress="0x"+new string('4',40),
             EscrowContractAddress="0x"+new string('3',40) });
         Assert.IsTrue(redirected.IsError);Assert.AreEqual("HYPERDRIVE_PAYLOAD_INVALID",redirected.ErrorCode);
-        Assert.AreEqual(0,provider.KeyCalls);Assert.IsFalse(provider.IsProviderActivated);
+        Assert.IsFalse(provider.IsProviderActivated);
+        var keyless=await provider.UnlockTokenAsync(new UnlockWeb3TokenRequest {
+            LockId=Guid.NewGuid(),UnlockedByAvatarId=Guid.NewGuid(),TokenAddress="0x"+new string('4',40),EscrowContractAddress="0x"+new string('2',40) });
+        Assert.IsTrue(keyless.IsError);Assert.AreEqual("OWNER_KEY_REQUIRED",keyless.ErrorCode);Assert.IsFalse(provider.IsProviderActivated);
     }
 
     private sealed class EscrowFixtureProvider(string host,string key,BigInteger chain,string storage) : EthereumOASIS(host,key,chain,storage)
     {
-        public string? LoseStage;public TransactionReceipt? Receipt;public int KeyCalls;
+        public string? LoseStage;public TransactionReceipt? Receipt;
         public string SigningKey=PrivateKey;
         public bool MultipleWallets;
         public readonly IOException Cause=new("Owned escrow response loss after actual confirmation.");
-        protected override OASISResult<List<string>> ResolveTokenSigningKeys(Guid avatarId)
-        {KeyCalls++;return new OASISResult<List<string>>(MultipleWallets ? new List<string>{Nethereum.Signer.EthECKey.GenerateKey().GetPrivateKey(),SigningKey,SigningKey}:new List<string>{SigningKey});}
+        // The releasing caller's keys as WalletManager hands them over in the request.
+        public List<string> ReleaseKeys()
+            =>MultipleWallets ? new List<string>{Nethereum.Signer.EthECKey.GenerateKey().GetPrivateKey(),SigningKey,SigningKey}:new List<string>{SigningKey};
         protected override async Task<TransactionReceipt> PollEscrowReceiptAsync(Web3 web3,string hash,string stage)
         {var receipt=await base.PollEscrowReceiptAsync(web3,hash,stage);if(stage==LoseStage){Receipt=receipt;throw Cause;}return receipt;}
     }

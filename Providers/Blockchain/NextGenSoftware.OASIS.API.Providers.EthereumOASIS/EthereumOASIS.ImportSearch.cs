@@ -364,34 +364,32 @@ namespace NextGenSoftware.OASIS.API.Providers.EthereumOASIS
 
         public async Task<OASISResult<ITransactionResponse>> SendTransactionByEmailAsync(string fromAvatarEmail, string toAvatarEmail, decimal amount)
         {
-            var result = new OASISResult<ITransactionResponse>();
             string errorMessage = "Error in SendTransactionByEmailAsync method in EthereumOASIS sending transaction. Reason: ";
 
-            var senderAvatarPrivateKeysResult = KeyManager.GetProviderUniqueStorageKeyForAvatarByEmail(fromAvatarEmail, Core.Enums.ProviderType.EthereumOASIS);
-            var receiverAvatarAddressesResult = KeyManager.GetProviderPublicKeysForAvatarByEmail(toAvatarEmail, Core.Enums.ProviderType.EthereumOASIS);
-            
-            if (senderAvatarPrivateKeysResult.IsError)
-            {
-                OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, senderAvatarPrivateKeysResult.Message),
-                    senderAvatarPrivateKeysResult.Exception);
-                return result;
-            }
+            // The sender's key signs the transaction, so it is loaded decrypted (the wallet holds only ciphertext).
+            // Only the authenticated caller's own Ethereum wallet may sign.
+            var senderWallet = WalletManager.RequireDefaultWallet(await WalletManager.GetAvatarDefaultWalletByEmailAsync(fromAvatarEmail, Core.Enums.ProviderType.EthereumOASIS, showPrivateKeys: true), fromAvatarEmail, Core.Enums.ProviderType.EthereumOASIS);
+            if (!senderWallet.IsError)
+                senderWallet = WalletManager.RequireCallerSigningWallet(senderWallet.Result.AvatarId, senderWallet, Core.Enums.ProviderType.EthereumOASIS);
+            if (senderWallet.IsError)
+                return SendRefused(errorMessage, senderWallet);
 
-            if (receiverAvatarAddressesResult.IsError)
-            {
-                OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, receiverAvatarAddressesResult.Message),
-                    receiverAvatarAddressesResult.Exception);
-                return result;
-            }
+            var receiverWallet = WalletManager.RequireDefaultWallet(await WalletManager.GetAvatarDefaultWalletByEmailAsync(toAvatarEmail, Core.Enums.ProviderType.EthereumOASIS), toAvatarEmail, Core.Enums.ProviderType.EthereumOASIS);
+            if (receiverWallet.IsError)
+                return SendRefused(errorMessage, receiverWallet);
 
-            var senderAvatarPrivateKey = senderAvatarPrivateKeysResult.Result;
-            var receiverAvatarAddress = receiverAvatarAddressesResult.Result[0];
-            result = await SendEthereumTransaction(senderAvatarPrivateKey, receiverAvatarAddress, amount);
-            
-            if(result.IsError)
+            var result = await SendEthereumTransaction(senderWallet.Result.PrivateKey, receiverWallet.Result.WalletAddress, amount);
+            if (result.IsError)
                 OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, result.Message), result.Exception);
-            
             return result;
+        }
+
+        private static OASISResult<ITransactionResponse> SendRefused(string errorMessage, OASISResult<IProviderWallet> lookup)
+        {
+            var refused = new OASISResult<ITransactionResponse>();
+            OASISErrorHandling.HandleError(ref refused, string.Concat(errorMessage, lookup.Message), lookup.Exception);
+            refused.ErrorCode = lookup.ErrorCode;
+            return refused;
         }
 
         public OASISResult<ITransactionResponse> SendTransactionByEmail(string fromAvatarEmail, string toAvatarEmail, decimal amount)
@@ -409,22 +407,15 @@ namespace NextGenSoftware.OASIS.API.Providers.EthereumOASIS
             var result = new OASISResult<ITransactionResponse>();
             string errorMessage = "Error in SendTransactionByDefaultWalletAsync method in EthereumOASIS sending transaction. Reason: ";
 
-            var senderAvatarPrivateKeysResult = WalletManager.RequireDefaultWallet(await WalletManager.GetAvatarDefaultWalletByIdAsync(fromAvatarId, Core.Enums.ProviderType.EthereumOASIS), fromAvatarId.ToString(), Core.Enums.ProviderType.EthereumOASIS);
-            var receiverAvatarAddressesResult = WalletManager.RequireDefaultWallet(await WalletManager.GetAvatarDefaultWalletByIdAsync(toAvatarId, Core.Enums.ProviderType.EthereumOASIS), toAvatarId.ToString(), Core.Enums.ProviderType.EthereumOASIS);
-            
+            // The sender's key signs the transaction, so it is loaded decrypted (the wallet holds only ciphertext).
+            // Only the authenticated caller's own Ethereum wallet may sign.
+            var senderAvatarPrivateKeysResult = Core.Managers.WalletManager.RequireCallerSigningWallet(fromAvatarId, WalletManager.RequireDefaultWallet(await WalletManager.GetAvatarDefaultWalletByIdAsync(fromAvatarId, Core.Enums.ProviderType.EthereumOASIS, showPrivateKeys: true), fromAvatarId.ToString(), Core.Enums.ProviderType.EthereumOASIS), Core.Enums.ProviderType.EthereumOASIS);
             if (senderAvatarPrivateKeysResult.IsError)
-            {
-                OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, senderAvatarPrivateKeysResult.Message),
-                    senderAvatarPrivateKeysResult.Exception);
-                return result;
-            }
+                return SendRefused(errorMessage, senderAvatarPrivateKeysResult);
 
+            var receiverAvatarAddressesResult = WalletManager.RequireDefaultWallet(await WalletManager.GetAvatarDefaultWalletByIdAsync(toAvatarId, Core.Enums.ProviderType.EthereumOASIS), toAvatarId.ToString(), Core.Enums.ProviderType.EthereumOASIS);
             if (receiverAvatarAddressesResult.IsError)
-            {
-                OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, receiverAvatarAddressesResult.Message),
-                    receiverAvatarAddressesResult.Exception);
-                return result;
-            }
+                return SendRefused(errorMessage, receiverAvatarAddressesResult);
 
             var senderAvatarPrivateKey = senderAvatarPrivateKeysResult.Result.PrivateKey;
             var receiverAvatarAddress = receiverAvatarAddressesResult.Result.WalletAddress;
@@ -441,64 +432,46 @@ namespace NextGenSoftware.OASIS.API.Providers.EthereumOASIS
             return SendTransactionAsync(fromWalletAddress, toWalletAddress, amount, memoText).Result;
         }
 
-        public async Task<OASISResult<ITransactionResponse>> SendTransactionAsync(string fromWalletAddress, string toWalletAddress, decimal amount, string memoText)
+        // This overload carries no key for fromWalletAddress, and the configured key never signs on another wallet's behalf,
+        // so it cannot send. Use SendTokenAsync with the owner's key, or a send by avatar.
+        public Task<OASISResult<ITransactionResponse>> SendTransactionAsync(string fromWalletAddress, string toWalletAddress, decimal amount, string memoText)
         {
             var result = new OASISResult<ITransactionResponse>();
-            string errorMessage = "Error in SendTransactionAsync method in EthereumOASIS sending transaction. Reason: ";
-
-            try
-            {
-                if (Web3Client == null)
-                    throw new InvalidOperationException("EthereumOASIS is not activated; ActivateProvider must succeed before sending transactions.");
-
-                // Note: memoText can be encoded into data field; EtherTransferService does not include data
-                var transactionResult = await Web3Client.Eth.GetEtherTransferService()
-                    .TransferEtherAndWaitForReceiptAsync(toWalletAddress, amount);
-
-                if (transactionResult.HasErrors() is true)
-                {
-                    result.Message = string.Concat(errorMessage, "Ethereum transaction performing failed! " +
-                                     $"From: {transactionResult.From}, To: {transactionResult.To}, Amount: {amount}." +
-                                     $"Reason: {transactionResult.Logs}");
-                    OASISErrorHandling.HandleError(ref result, result.Message);
-                    return result;
-                }
-
-                result.Result.TransactionResult = transactionResult.TransactionHash;
-                TransactionHelper.CheckForTransactionErrors(ref result, true, errorMessage);
-            }
-            catch (RpcResponseException ex)
-            {
-                OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, ex.RpcError), ex);
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, ex.Message), ex);
-            }
-
-            return result;
+            OASISErrorHandling.HandleError(ref result, $"Error in SendTransactionAsync method in EthereumOASIS sending transaction. Reason: A send from {fromWalletAddress} needs that wallet's own key. Nothing was submitted.");
+            result.ErrorCode = OwnerKeyRequiredErrorCode;
+            return Task.FromResult(result);
         }
-        
+
         private async Task<OASISResult<ITransactionResponse>> SendEthereumTransaction(string senderAccountPrivateKey, string receiverAccountAddress, decimal amount)
         {
-            var result = new OASISResult<ITransactionResponse>();
+            var result = new OASISResult<ITransactionResponse>(new NextGenSoftware.OASIS.API.Core.Objects.Wallet.Responses.TransactionResponse());
             string errorMessage = "Error in SendEthereumTransaction method in EthereumOASIS sending transaction. Reason: ";
             try
             {
-                var senderEthAccount = new Account(senderAccountPrivateKey);
-                var web3Client = CreateWeb3WithAccount(senderEthAccount, HostURI);
-                
-                var transactionResult = await web3Client.Eth.GetEtherTransferService()
-                    .TransferEtherAndWaitForReceiptAsync(receiverAccountAddress, amount);
-                
-                if (transactionResult.HasErrors() is true)
+                if (string.IsNullOrWhiteSpace(senderAccountPrivateKey))
                 {
-                    OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, transactionResult.Logs));
+                    OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, "The sender's key is required. Nothing was submitted."));
+                    result.ErrorCode = OwnerKeyRequiredErrorCode;
                     return result;
                 }
 
-                result.Result.TransactionResult = transactionResult.TransactionHash;
-                TransactionHelper.CheckForTransactionErrors(ref result, true, errorMessage);
+                // The sender's own account signs, bound to the configured chain.
+                var senderEthAccount = new Account(senderAccountPrivateKey, ChainId);
+                var web3Client = CreateWeb3WithAccount(senderEthAccount, HostURI);
+
+                var receipt = await web3Client.Eth.GetEtherTransferService()
+                    .TransferEtherAndWaitForReceiptAsync(receiverAccountAddress, amount);
+
+                result.Result.TransactionResult = receipt?.TransactionHash;
+                if (receipt?.Status?.Value != 1)
+                {
+                    OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, receipt == null
+                        ? "The transaction returned no receipt, so its outcome is unknown."
+                        : $"The transaction {receipt.TransactionHash} was mined but reverted."));
+                    result.ErrorCode = "NATIVE_TRANSACTION_REVERTED";
+                    return result;
+                }
+                result.Message = "Transaction sent successfully.";
             }
             catch (Exception ex)
             {

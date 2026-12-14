@@ -152,9 +152,10 @@ public partial class EthereumOASISIntegrationTests
                 Assert.AreNotEqual(address,token.Address);
                 var before=await token.GetFunction("balanceOf").CallAsync<BigInteger>(recipient);
                 var supply=await token.GetFunction("totalSupply").CallAsync<BigInteger>();
-                var request=new MintWeb3TokenRequest{MintedByAvatarId=Guid.NewGuid(),TokenAddress=token.Address,ToWalletAddress=recipient,Amount=2.345678m};
+                var request=new MintWeb3TokenRequest{MintedByAvatarId=Guid.NewGuid(),TokenAddress=token.Address,ToWalletAddress=recipient,Amount=2.345678m,
+                    SigningPrivateKeys=provider.MinterKeys()};
+                provider.Avatar=request.MintedByAvatarId;
                 var minted=synchronous ? provider.MintToken(request):await provider.MintTokenAsync(request);
-                Assert.AreEqual(request.MintedByAvatarId,provider.Avatar);
                 var raw=2345678*BigInteger.Pow(10,decimals-6);
                 if(noop)
                 {
@@ -181,8 +182,8 @@ public partial class EthereumOASISIntegrationTests
     private sealed class SharedMintFixture(string host,string configuredKey,string address):Web3CoreOASISBaseProvider(host,configuredKey,address,31337)
     {
         public Guid Avatar;public bool MultipleWallets;public int DefaultReads;public List<string>? ExplicitKeys;
-        protected override OASISResult<List<string>> ResolveErc20MintSigningKeys(Guid avatarId)
-        {Avatar=avatarId;return new OASISResult<List<string>>{Result=ExplicitKeys??(MultipleWallets ? new(){"0x"+new string('2',64),PrivateKey,PrivateKey[2..]}:new(){PrivateKey})};}
+        // The minter's keys as WalletManager hands them over in the request.
+        public List<string> MinterKeys()=>ExplicitKeys??(MultipleWallets ? new(){"0x"+new string('2',64),PrivateKey,PrivateKey[2..]}:new(){PrivateKey});
         protected override Task<OASISResult<string>> ResolveDefaultErc20MintWalletAsync(Guid avatarId)
         {Assert.AreEqual(Avatar,avatarId);DefaultReads++;return Task.FromResult(new OASISResult<string>{Result=new Nethereum.Web3.Accounts.Account(PrivateKey,ChainId).Address});}
     }

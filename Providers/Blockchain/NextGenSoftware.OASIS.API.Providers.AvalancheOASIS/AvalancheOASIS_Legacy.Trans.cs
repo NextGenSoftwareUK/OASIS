@@ -47,117 +47,59 @@ using System.Text;
 
 using NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS;
 
+using NextGenSoftware.OASIS.Providers.Shared.Evm;
+
 namespace NextGenSoftware.OASIS.API.Providers.AvalancheOASIS;
 
 public sealed partial class AvalancheOASIS_Legacy
 {
     public OASISResult<ITransactionResponse> SendTransactionByUsername(string fromAvatarUsername, string toAvatarUsername, decimal amount)
-    {
-        return SendTransactionByUsernameAsync(fromAvatarUsername, toAvatarUsername, amount).Result;
-    }
+        => SendTransactionByUsernameAsync(fromAvatarUsername, toAvatarUsername, amount, "AVAX").Result;
 
     public OASISResult<ITransactionResponse> SendTransactionByUsername(string fromAvatarUsername, string toAvatarUsername, decimal amount, string token)
-    {
-        return SendTransactionByUsernameAsync(fromAvatarUsername, toAvatarUsername, amount, token).Result;
-    }
+        => SendTransactionByUsernameAsync(fromAvatarUsername, toAvatarUsername, amount, token).Result;
 
-    public async Task<OASISResult<ITransactionResponse>> SendTransactionByUsernameAsync(string fromAvatarUsername, string toAvatarUsername, decimal amount)
-    {
-        OASISResult<ITransactionResponse> result = new();
-        string errorMessage = "Error in SendTransactionByUsernameAsync method in AvalancheOASIS sending transaction. Reason: ";
-
-        OASISResult<List<string>> senderAvatarPrivateKeysResult = KeyManager.Instance.GetProviderPrivateKeysForAvatarByUsername(fromAvatarUsername, this.ProviderType.Value);
-        OASISResult<List<string>> receiverAvatarAddressesResult = KeyManager.Instance.GetProviderPublicKeysForAvatarByUsername(toAvatarUsername, this.ProviderType.Value);
-
-        if (senderAvatarPrivateKeysResult.IsError)
-        {
-            OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, senderAvatarPrivateKeysResult.Message),
-                senderAvatarPrivateKeysResult.Exception);
-            return result;
-        }
-
-        if (receiverAvatarAddressesResult.IsError)
-        {
-            OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, receiverAvatarAddressesResult.Message),
-                receiverAvatarAddressesResult.Exception);
-            return result;
-        }
-
-        string senderAvatarPrivateKey = senderAvatarPrivateKeysResult.Result[0];
-        string receiverAvatarAddress = receiverAvatarAddressesResult.Result[0];
-        result = await SendAvalancheTransaction(senderAvatarPrivateKey, receiverAvatarAddress, amount);
-
-        if (result.IsError)
-            OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, result.Message), result.Exception);
-
-        return result;
-    }
+    public Task<OASISResult<ITransactionResponse>> SendTransactionByUsernameAsync(string fromAvatarUsername, string toAvatarUsername, decimal amount)
+        => SendTransactionByUsernameAsync(fromAvatarUsername, toAvatarUsername, amount, "AVAX");
 
     public async Task<OASISResult<ITransactionResponse>> SendTransactionByUsernameAsync(string fromAvatarUsername, string toAvatarUsername, decimal amount, string token)
-    {
-        var result = new OASISResult<ITransactionResponse>();
-        try
-        {
-            if (!IsProviderActivated)
-            {
-                var activateResult = await ActivateProviderAsync();
-                if (activateResult.IsError)
-                {
-                    OASISErrorHandling.HandleError(ref result, $"Failed to activate Avalanche provider: {activateResult.Message}");
-                    return result;
-                }
-            }
-
-            // Get avatar wallets by username
-            var fromWalletResult = await WalletManager.Instance.GetAvatarDefaultWalletByUsernameAsync(fromAvatarUsername, false, false, false, this.ProviderType.Value);
-            var toWalletResult = WalletManager.RequireDefaultWallet(await WalletManager.Instance.GetAvatarDefaultWalletByUsernameAsync(toAvatarUsername, false, false, false, this.ProviderType.Value), toAvatarUsername, this.ProviderType.Value);
-
-            if (fromWalletResult.IsError || toWalletResult.IsError)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Error getting avatar wallets: {fromWalletResult.Message} {toWalletResult.Message}");
-                return result;
-            }
-
-            // Send transaction using Avalanche client
-            var transactionResult = await _web3Client.Eth.GetEtherTransferService()
-                .TransferEtherAndWaitForReceiptAsync(toWalletResult.Result.WalletAddress, amount);
-            if (transactionResult.HasErrors() == true)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Error sending transaction: {transactionResult.Logs}");
-                return result;
-            }
-
-            result.Result.TransactionResult = transactionResult.TransactionHash;
-            result.IsError = false;
-            result.Message = "Transaction sent successfully by username from Avalanche";
-        }
-        catch (Exception ex)
-        {
-            OASISErrorHandling.HandleError(ref result, $"Error sending transaction by username from Avalanche: {ex.Message}", ex);
-        }
-        return result;
-    }
+        => await SendFromCallerDefaultWalletAsync("SendTransactionByUsernameAsync", token, amount,
+            await WalletManager.Instance.GetAvatarDefaultWalletByUsernameAsync(fromAvatarUsername, false, true, false, Core.Enums.ProviderType.AvalancheOASIS),
+            WalletManager.RequireDefaultWallet(await WalletManager.Instance.GetAvatarDefaultWalletByUsernameAsync(toAvatarUsername, false, false, false, Core.Enums.ProviderType.AvalancheOASIS), toAvatarUsername, Core.Enums.ProviderType.AvalancheOASIS),
+            fromAvatarUsername);
 
     private async Task<OASISResult<ITransactionResponse>> SendAvalancheTransaction(string senderAccountPrivateKey, string receiverAccountAddress, decimal amount)
     {
-        OASISResult<ITransactionResponse> result = new();
+        OASISResult<ITransactionResponse> result = new(new TransactionResponse());
         string errorMessage = "Error in SendAvalancheTransaction method in AvalancheOASIS sending transaction. Reason: ";
 
         try
         {
-            Account senderEthAccount = new(senderAccountPrivateKey);
-
-            TransactionReceipt receipt = await _web3Client.Eth.GetEtherTransferService()
-                .TransferEtherAndWaitForReceiptAsync(receiverAccountAddress, amount);
-
-            if (receipt.HasErrors() is true)
+            if (!IsProviderActivated || _web3Client == null)
             {
-                OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, receipt.Logs));
-                return result;
+                var activateResult = await ActivateProviderAsync();
+                if (activateResult.IsError)
+                {
+                    OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, $"Failed to activate Avalanche provider: {activateResult.Message}"));
+                    return result;
+                }
             }
 
-            result.Result.TransactionResult = receipt.TransactionHash;
-            TransactionHelper.CheckForTransactionErrors(ref result, true, errorMessage);
+            // The sender's own account signs; the provider's configured client is never used for a user's send.
+            Account senderAccount = new(senderAccountPrivateKey, _chainId);
+            TransactionReceipt receipt = await new Web3(senderAccount, _hostURI).Eth.GetEtherTransferService()
+                .TransferEtherAndWaitForReceiptAsync(receiverAccountAddress, amount);
+
+            result.Result.TransactionResult = receipt?.TransactionHash;
+            if (receipt?.Status?.Value != 1)
+            {
+                OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, receipt == null
+                    ? "The transaction returned no receipt, so its outcome is unknown."
+                    : $"The transaction {receipt.TransactionHash} was mined but reverted."));
+                result.ErrorCode = "NATIVE_TRANSACTION_REVERTED";
+                return result;
+            }
+            result.Message = "Transaction sent successfully.";
         }
         catch (Exception ex)
         {
@@ -171,6 +113,8 @@ public sealed partial class AvalancheOASIS_Legacy
         => SendNFTAsync(transaction).Result;
 
 
+    /// <summary>Transfers an NFT of the storage contract, signed by the owner's key. The key's address must equal
+    /// <c>FromWalletAddress</c> and the token's on-chain owner; no native value is attached.</summary>
     public async Task<OASISResult<IWeb3NFTTransactionResponse>> SendNFTAsync(ISendWeb3NFTRequest transaction)
     {
         OASISResult<IWeb3NFTTransactionResponse> result = new();
@@ -178,63 +122,34 @@ public sealed partial class AvalancheOASIS_Legacy
 
         try
         {
-            Function sendNftFunction = _contract.GetFunction(AvalancheContractHelper.SendNftFuncName);
+            var owner = await EvmOwnerSignedOperations.NftOwnerAsync(transaction?.OwnerPrivateKey, transaction?.TokenId, transaction?.FromWalletAddress, true,
+                _chainId, () => IsProviderActivated && _web3Client != null, () => _web3Client, _contractAddress, errorMessage);
+            if (owner.IsError)
+                return EvmOwnerSignedOperations.Refused<IWeb3NFTTransactionResponse>(owner.ErrorCode, owner.Message);
+            if (!Nethereum.Util.AddressUtil.Current.IsValidEthereumAddressHexFormat(transaction.ToWalletAddress))
+                return EvmOwnerSignedOperations.Refused<IWeb3NFTTransactionResponse>(EvmOwnerSignedOperations.InvalidRequestErrorCode, string.Concat(errorMessage, "A valid recipient address is required. Nothing was submitted."));
 
-            HexBigInteger gasEstimate = await sendNftFunction.EstimateGasAsync(
-                from: transaction.FromWalletAddress,
-                gas: null,
-                value: null,
-                transaction.FromWalletAddress,
-                transaction.ToWalletAddress,
-                transaction.TokenId,
-                this.ProviderType.Value.ToString(),
-                this.ProviderType.Value.ToString(),
-                transaction.Amount,
-                transaction.MemoText
-            );
-            HexBigInteger gasPrice = await _web3Client.Eth.GasPrice.SendRequestAsync();
+            var (account, tokenId) = owner.Result;
+            Function sendNftFunction = new Web3(account, _hostURI).Eth.GetContract(AvalancheContractHelper.Abi, _contractAddress).GetFunction(AvalancheContractHelper.SendNftFuncName);
+            object[] args = { account.Address, transaction.ToWalletAddress, tokenId, this.ProviderType.Value.ToString(), this.ProviderType.Value.ToString(), BigInteger.One, transaction.MemoText ?? string.Empty };
+            HexBigInteger gasEstimate = await sendNftFunction.EstimateGasAsync(account.Address, null, new HexBigInteger(0), args);
+            TransactionReceipt txReceipt = await sendNftFunction.SendTransactionAndWaitForReceiptAsync(account.Address, gasEstimate, new HexBigInteger(0), null, args);
 
-            TransactionReceipt txReceipt = await sendNftFunction.SendTransactionAndWaitForReceiptAsync(
-                from: transaction.FromWalletAddress,
-                gas: gasEstimate,
-                value: gasPrice,
-                receiptRequestCancellationToken: null,
-                transaction.FromWalletAddress,
-                transaction.ToWalletAddress,
-                transaction.TokenId,
-                this.ProviderType.Value.ToString(),
-                this.ProviderType.Value.ToString(),
-                transaction.Amount,
-                transaction.MemoText
-            );
+            var outcome = EvmOwnerSignedOperations.ReceiptOutcome(txReceipt, "NFT sent successfully.", errorMessage);
+            if (outcome.IsError)
+                return EvmOwnerSignedOperations.Refused<IWeb3NFTTransactionResponse>(outcome.ErrorCode, outcome.Message);
 
-            if (txReceipt.HasErrors() is true && txReceipt.Logs.Any())
+            result.Result = new Web3NFTTransactionResponse
             {
-                OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, txReceipt.Status));
-                return result;
-            }
-
-            IWeb3NFTTransactionResponse response = new Web3NFTTransactionResponse
-            {
-                Web3NFT = new Web3NFT()
-                {
-                    MemoText = transaction.MemoText,
-                    MintTransactionHash = txReceipt.TransactionHash
-                },
+                Web3NFT = new Web3NFT() { MemoText = transaction.MemoText, NFTTokenAddress = _contractAddress, TokenId = tokenId.ToString(), SendNFTTransactionHash = txReceipt.TransactionHash },
                 TransactionResult = txReceipt.TransactionHash
             };
-
-            result.Result = response;
             result.IsError = false;
             result.IsSaved = true;
         }
         catch (RpcResponseException ex)
         {
             OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, ex.RpcError.Data), ex);
-        }
-        catch (SmartContractCustomErrorRevertException ex)
-        {
-            OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, ex.ExceptionEncodedData), ex);
         }
         catch (Exception ex)
         {
@@ -355,95 +270,17 @@ public sealed partial class AvalancheOASIS_Legacy
     }
 
     // NFT-specific lock/unlock methods
+    // There is no reviewed NFT escrow on the legacy Avalanche provider: a lock or unlock moved a token from or to an
+    // empty address with no owner key. Both refuse explicitly; nothing is read or submitted.
     public OASISResult<IWeb3NFTTransactionResponse> LockNFT(ILockWeb3NFTRequest request)
-    {
-        return LockNFTAsync(request).Result;
-    }
+        => EvmOwnerSignedOperations.NftEscrowUnsupported<IWeb3NFTTransactionResponse>("AvalancheOASIS", "lock");
 
-    public async Task<OASISResult<IWeb3NFTTransactionResponse>> LockNFTAsync(ILockWeb3NFTRequest request)
-    {
-        var result = new OASISResult<IWeb3NFTTransactionResponse>(new Web3NFTTransactionResponse());
-        try
-        {
-            if (!IsProviderActivated || _web3Client == null)
-            {
-                OASISErrorHandling.HandleError(ref result, "Avalanche provider is not activated");
-                return result;
-            }
-
-            // Lock NFT by transferring to bridge pool
-            var bridgePoolAddress = _contractAddress ?? "0x0000000000000000000000000000000000000000";
-            var sendRequest = new SendWeb3NFTRequest
-            {
-                FromNFTTokenAddress = request.NFTTokenAddress,
-                FromWalletAddress = string.Empty,
-                ToWalletAddress = bridgePoolAddress,
-                TokenAddress = request.NFTTokenAddress,
-                TokenId = request.Web3NFTId.ToString(),
-                Amount = 1
-            };
-
-            var sendResult = await SendNFTAsync(sendRequest);
-            if (sendResult.IsError || sendResult.Result == null)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Failed to lock NFT: {sendResult.Message}", sendResult.Exception);
-                return result;
-            }
-
-            result.IsError = false;
-            result.Result.TransactionResult = sendResult.Result.TransactionResult;
-        }
-        catch (Exception ex)
-        {
-            OASISErrorHandling.HandleError(ref result, $"Error locking NFT: {ex.Message}", ex);
-        }
-        return result;
-    }
+    public Task<OASISResult<IWeb3NFTTransactionResponse>> LockNFTAsync(ILockWeb3NFTRequest request)
+        => Task.FromResult(EvmOwnerSignedOperations.NftEscrowUnsupported<IWeb3NFTTransactionResponse>("AvalancheOASIS", "lock"));
 
     public OASISResult<IWeb3NFTTransactionResponse> UnlockNFT(IUnlockWeb3NFTRequest request)
-    {
-        return UnlockNFTAsync(request).Result;
-    }
+        => EvmOwnerSignedOperations.NftEscrowUnsupported<IWeb3NFTTransactionResponse>("AvalancheOASIS", "unlock");
 
-    public async Task<OASISResult<IWeb3NFTTransactionResponse>> UnlockNFTAsync(IUnlockWeb3NFTRequest request)
-    {
-        var result = new OASISResult<IWeb3NFTTransactionResponse>(new Web3NFTTransactionResponse());
-        try
-        {
-            if (!IsProviderActivated || _web3Client == null)
-            {
-                OASISErrorHandling.HandleError(ref result, "Avalanche provider is not activated");
-                return result;
-            }
-
-            // Unlock NFT by transferring from bridge pool back to owner
-            var bridgePoolAddress = _contractAddress ?? "0x0000000000000000000000000000000000000000";
-            var sendRequest = new SendWeb3NFTRequest
-            {
-                FromNFTTokenAddress = request.NFTTokenAddress,
-                FromWalletAddress = bridgePoolAddress,
-                ToWalletAddress = string.Empty,
-                TokenAddress = request.NFTTokenAddress,
-                TokenId = request.Web3NFTId.ToString(),
-                Amount = 1
-            };
-
-            var sendResult = await SendNFTAsync(sendRequest);
-            if (sendResult.IsError || sendResult.Result == null)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Failed to unlock NFT: {sendResult.Message}", sendResult.Exception);
-                return result;
-            }
-
-            result.IsError = false;
-            result.Result.TransactionResult = sendResult.Result.TransactionResult;
-        }
-        catch (Exception ex)
-        {
-            OASISErrorHandling.HandleError(ref result, $"Error unlocking NFT: {ex.Message}", ex);
-        }
-        return result;
-    }
-
-    // NFT Bridge Methods
+    public Task<OASISResult<IWeb3NFTTransactionResponse>> UnlockNFTAsync(IUnlockWeb3NFTRequest request)
+        => Task.FromResult(EvmOwnerSignedOperations.NftEscrowUnsupported<IWeb3NFTTransactionResponse>("AvalancheOASIS", "unlock"));
 }

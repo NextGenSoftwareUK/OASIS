@@ -90,13 +90,7 @@ namespace NextGenSoftware.OASIS.API.Providers.EthereumOASIS
                 var transactionReceipt = await web3.Eth.GetEtherTransferService()
                     .TransferEtherAndWaitForReceiptAsync(bridgePoolAddress, amount, 2);
 
-                result.Result = new BridgeTransactionResponse
-                {
-                    TransactionId = transactionReceipt.TransactionHash,
-                    IsSuccessful = transactionReceipt.Status.Value == 1,
-                    Status = transactionReceipt.Status.Value == 1 ? BridgeTransactionStatus.Completed : BridgeTransactionStatus.Canceled
-                };
-                result.IsError = false;
+                result = BridgeTransferOutcome(transactionReceipt);
             }
             catch (Exception ex)
             {
@@ -153,13 +147,7 @@ namespace NextGenSoftware.OASIS.API.Providers.EthereumOASIS
                 var transactionReceipt = await Web3Client.Eth.GetEtherTransferService()
                     .TransferEtherAndWaitForReceiptAsync(receiverAccountAddress, amount, 2);
 
-                result.Result = new BridgeTransactionResponse
-                {
-                    TransactionId = transactionReceipt.TransactionHash,
-                    IsSuccessful = transactionReceipt.Status.Value == 1,
-                    Status = transactionReceipt.Status.Value == 1 ? BridgeTransactionStatus.Completed : BridgeTransactionStatus.Canceled
-                };
-                result.IsError = false;
+                result = BridgeTransferOutcome(transactionReceipt);
             }
             catch (Exception ex)
             {
@@ -314,16 +302,17 @@ public Task<OASISResult<BridgeTransactionStatus>> GetTransactionStatusAsync(stri
                     && (!Nethereum.Util.AddressUtil.Current.IsValidEthereumAddressHexFormat(requestedCollection)
                         || string.Equals(requestedCollection, "0x" + new string('0', 40), StringComparison.OrdinalIgnoreCase)))
                     throw new ArgumentException("An explicitly supplied NFT collection must be a nonzero contract address.");
-                // Reuse the existing KeyManager/default-wallet policy, not the first key in storage.
-                var keysResult = ResolveTokenSigningKeys(minter);
-                if (keysResult.IsError)
+                // The minter's proven keys come in the request: NFTManager resolves them for the authenticated minter
+                // (IOASISMinterSignedNFTProvider). The provider never looks keys up from MintedByAvatarId.
+                var signingKeys = transaction.SigningPrivateKeys;
+                if (signingKeys == null || signingKeys.Count == 0)
                 {
-                    OASISErrorHandling.HandleError(ref result, keysResult.Message, keysResult.Exception);
-                    result.ErrorCode = keysResult.ErrorCode;
+                    OASISErrorHandling.HandleError(ref result, "The minting avatar's signing keys are required. Nothing was submitted.");
+                    result.ErrorCode = OwnerKeyRequiredErrorCode;
                     return result;
                 }
                 var selected = await NextGenSoftware.OASIS.Providers.Shared.Evm.EvmMintAccountSelection.SelectAsync(
-                    keysResult.Result, ChainId, () => ResolveDefaultTokenMintWalletAsync(minter));
+                    signingKeys.ToList(), ChainId, () => ResolveDefaultTokenMintWalletAsync(minter));
                 if (selected.IsError)
                 {
                     OASISErrorHandling.HandleError(ref result, selected.Message, selected.Exception);
@@ -485,152 +474,44 @@ public Task<OASISResult<BridgeTransactionStatus>> GetTransactionStatusAsync(stri
             return LockNFTAsync(request).Result;
         }
 
-        public async Task<OASISResult<IWeb3NFTTransactionResponse>> LockNFTAsync(ILockWeb3NFTRequest request)
-        {
-            var result = new OASISResult<IWeb3NFTTransactionResponse>(new Web3NFTTransactionResponse());
-            string errorMessage = "Error in LockNFTAsync method in EthereumOASIS. Reason: ";
-
-            try
-            {
-                if (!IsProviderActivated)
-                {
-                    var activateResult = ActivateProvider();
-                    if (activateResult.IsError)
-                    {
-                        OASISErrorHandling.HandleError(ref result, $"Failed to activate Ethereum provider: {activateResult.Message}");
-                        return result;
-                    }
-                }
-                if (Web3Client == null)
-                {
-                    OASISErrorHandling.HandleError(ref result, "Ethereum Web3Client is not initialized");
-                    return result;
-                }
-
-                if (request == null || string.IsNullOrWhiteSpace(request.NFTTokenAddress))
-                {
-                    OASISErrorHandling.HandleError(ref result, "NFT token address is required");
-                    return result;
-                }
-
-                // Lock NFT by transferring to bridge pool address
-                var bridgePoolAddress = _contractAddress ?? ContractAddress ?? "0x0000000000000000000000000000000000000000";
-                
-                var sendRequest = new SendWeb3NFTRequest
-                {
-                    TokenAddress = request.NFTTokenAddress,
-                    FromWalletAddress = "", // Will be retrieved from KeyManager
-                    ToWalletAddress = bridgePoolAddress
-                };
-
-                // Get owner address from KeyManager
-                var keysResult = KeyManager.GetProviderPrivateKeysForAvatarById(request.LockedByAvatarId, Core.Enums.ProviderType.EthereumOASIS);
-                if (keysResult.IsError || keysResult.Result == null || keysResult.Result.Count == 0)
-                {
-                    OASISErrorHandling.HandleError(ref result, "Could not retrieve private key for avatar");
-                    return result;
-                }
-
-                var senderAccount = new Account(keysResult.Result[0], ChainId);
-                sendRequest.FromWalletAddress = senderAccount.Address;
-
-                return await SendNFTAsync(sendRequest);
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, ex.Message), ex);
-            }
-            return result;
-        }
+        // There is no reviewed NFT escrow on Ethereum: a lock moved a token with a key looked up from the request's
+        // avatar id, and an unlock paid out token 0 from the configured account. Both refuse explicitly; nothing is
+        // read or submitted.
+        public Task<OASISResult<IWeb3NFTTransactionResponse>> LockNFTAsync(ILockWeb3NFTRequest request)
+            => Task.FromResult(NftEscrowUnsupported("lock"));
 
         public OASISResult<IWeb3NFTTransactionResponse> UnlockNFT(IUnlockWeb3NFTRequest request)
+            => NftEscrowUnsupported("unlock");
+
+        public Task<OASISResult<IWeb3NFTTransactionResponse>> UnlockNFTAsync(IUnlockWeb3NFTRequest request)
+            => Task.FromResult(NftEscrowUnsupported("unlock"));
+
+        private static OASISResult<IWeb3NFTTransactionResponse> NftEscrowUnsupported(string operation) => new()
         {
-            return UnlockNFTAsync(request).Result;
-        }
+            IsError = true, ErrorCode = "OASIS_ESCROW_CAPABILITY_REQUIRED",
+            Message = $"EthereumOASIS has no reviewed NFT escrow, so it cannot {operation} an NFT. Nothing was submitted."
+        };
 
-        public async Task<OASISResult<IWeb3NFTTransactionResponse>> UnlockNFTAsync(IUnlockWeb3NFTRequest request)
+        // A bridge transfer reports the chain's outcome: a missing or failed receipt is an error, never a success.
+        private static OASISResult<BridgeTransactionResponse> BridgeTransferOutcome(Nethereum.RPC.Eth.DTOs.TransactionReceipt receipt)
         {
-            var result = new OASISResult<IWeb3NFTTransactionResponse>(new Web3NFTTransactionResponse());
-            string errorMessage = "Error in UnlockNFTAsync method in EthereumOASIS. Reason: ";
-
-            try
+            var succeeded = receipt?.Status?.Value == 1;
+            var outcome = new OASISResult<BridgeTransactionResponse>(new BridgeTransactionResponse
             {
-                if (!IsProviderActivated)
-                {
-                    var activateResult = ActivateProvider();
-                    if (activateResult.IsError)
-                    {
-                        OASISErrorHandling.HandleError(ref result, $"Failed to activate Ethereum provider: {activateResult.Message}");
-                        return result;
-                    }
-                }
-                if (Web3Client == null)
-                {
-                    OASISErrorHandling.HandleError(ref result, "Ethereum Web3Client is not initialized");
-                    return result;
-                }
-
-                if (request == null || string.IsNullOrWhiteSpace(request.NFTTokenAddress))
-                {
-                    OASISErrorHandling.HandleError(ref result, "NFT token address is required");
-                    return result;
-                }
-
-                // Unlock NFT by transferring from bridge pool to receiver
-                // In a real implementation, the receiver address would come from the request or be determined by the bridge
-                var bridgePoolAddress = _contractAddress ?? ContractAddress ?? "0x0000000000000000000000000000000000000000";
-                
-                // Get receiver address from KeyManager
-                var keysResult = KeyManager.GetProviderPrivateKeysForAvatarById(request.UnlockedByAvatarId, Core.Enums.ProviderType.EthereumOASIS);
-                if (keysResult.IsError || keysResult.Result == null || keysResult.Result.Count == 0)
-                {
-                    OASISErrorHandling.HandleError(ref result, "Could not retrieve private key for avatar");
-                    return result;
-                }
-
-                var receiverAccount = new Account(keysResult.Result[0], ChainId);
-                
-                var sendRequest = new SendWeb3NFTRequest
-                {
-                    TokenAddress = request.NFTTokenAddress,
-                    FromWalletAddress = bridgePoolAddress,
-                    ToWalletAddress = receiverAccount.Address
-                };
-
-                // Use OASIS account to send from bridge pool
-                var oasisAccount = _oasisAccount ?? new Account(ChainPrivateKey, ChainId);
-                var web3 = CreateWeb3WithAccount(oasisAccount, HostURI);
-                
-                var erc721Abi = @"[{""constant"":false,""inputs"":[{""name"":""_from"",""type"":""address""},{""name"":""_to"",""type"":""address""},{""name"":""_tokenId"",""type"":""uint256""}],""name"":""transferFrom"",""outputs"":[],""payable"":false,""stateMutability"":""nonpayable"",""type"":""function""}]";
-                var erc721Contract = web3.Eth.GetContract(erc721Abi, request.NFTTokenAddress);
-                var transferFunction = erc721Contract.GetFunction("transferFrom");
-
-                // Token ID would need to be retrieved from the NFT record
-                var tokenId = BigInteger.Zero; // Should be retrieved from request.Web3NFTId
-
-                var receipt = await transferFunction.SendTransactionAndWaitForReceiptAsync(
-                    oasisAccount.Address,
-                    new HexBigInteger(600000),
-                    null,
-                    null,
-                    bridgePoolAddress,
-                    receiverAccount.Address,
-                    tokenId);
-
-                if (receipt.HasErrors() == true)
-                {
-                    OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, "ERC-721 unlock transfer failed."));
-                    return result;
-                }
-
-                result.Result.TransactionResult = receipt.TransactionHash;
-                TransactionHelper.CheckForTransactionErrors(ref result, true, errorMessage);
-            }
-            catch (Exception ex)
+                TransactionId = receipt?.TransactionHash ?? string.Empty,
+                IsSuccessful = succeeded,
+                Status = succeeded ? BridgeTransactionStatus.Completed : BridgeTransactionStatus.Canceled
+            });
+            if (!succeeded)
             {
-                OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, ex.Message), ex);
+                outcome.IsError = true;
+                outcome.ErrorCode = "NATIVE_TRANSACTION_REVERTED";
+                outcome.Message = receipt == null
+                    ? "The transfer returned no receipt, so its outcome is unknown."
+                    : $"The transfer {receipt.TransactionHash} was mined but reverted (status {receipt.Status?.Value.ToString() ?? "missing"}).";
+                outcome.Result.ErrorMessage = outcome.Message;
             }
-            return result;
+            return outcome;
         }
 
         public async Task<OASISResult<BridgeTransactionResponse>> WithdrawNFTAsync(string nftTokenAddress, string tokenId, string senderAccountAddress, string senderPrivateKey)

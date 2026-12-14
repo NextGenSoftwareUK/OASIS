@@ -329,7 +329,15 @@ public sealed partial class ArbitrumOASIS
             int holonEntityId = HashUtility.GetNumericHash(holon.Id.ToString());
             string holonId = holon.Id.ToString();
 
-            OASISResult<IProviderWallet> fromAccountWallet = WalletManager.RequireDefaultWallet(await WalletManager.Instance.GetAvatarDefaultWalletByIdAsync(holon.Id, this.ProviderType.Value), holon.Id.ToString(), this.ProviderType.Value);
+            // The holon is written from the saving avatar's wallet: the avatar that last modified it, else its creator.
+            Guid savingAvatarId = holon.ModifiedByAvatarId != Guid.Empty ? holon.ModifiedByAvatarId : holon.CreatedByAvatarId;
+            if (savingAvatarId == Guid.Empty)
+            {
+                OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, $"Holon {holon.Id} has no creating or modifying avatar, so there is no wallet to write it from."));
+                return result;
+            }
+
+            OASISResult<IProviderWallet> fromAccountWallet = WalletManager.RequireDefaultWallet(await WalletManager.Instance.GetAvatarDefaultWalletByIdAsync(savingAvatarId, this.ProviderType.Value), savingAvatarId.ToString(), this.ProviderType.Value);
             if (fromAccountWallet.IsError)
             {
                 OASISErrorHandling.HandleError(

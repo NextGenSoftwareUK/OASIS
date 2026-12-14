@@ -215,12 +215,13 @@ namespace NextGenSoftware.OASIS.API.Providers.EthereumOASIS
 
             try
             {
-                var senderPrivateKeysResult = KeyManager.GetProviderPrivateKeysForAvatarByUsername(fromAvatarEmail, Core.Enums.ProviderType.EthereumOASIS);
-                if (senderPrivateKeysResult.IsError || senderPrivateKeysResult.Result == null || senderPrivateKeysResult.Result.Count == 0)
-                {
-                    OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, senderPrivateKeysResult.Message), senderPrivateKeysResult.Exception);
-                    return result;
-                }
+                // The sender is found by email; its key signs, so it is loaded decrypted (the wallet holds only ciphertext),
+                // and only when the sender is the authenticated caller.
+                var senderWallet = WalletManager.RequireDefaultWallet(await WalletManager.GetAvatarDefaultWalletByEmailAsync(fromAvatarEmail, Core.Enums.ProviderType.EthereumOASIS, showPrivateKeys: true), fromAvatarEmail, Core.Enums.ProviderType.EthereumOASIS);
+                if (!senderWallet.IsError)
+                    senderWallet = WalletManager.RequireCallerSigningWallet(senderWallet.Result.AvatarId, senderWallet, Core.Enums.ProviderType.EthereumOASIS);
+                if (senderWallet.IsError)
+                    return SendRefused(errorMessage, senderWallet);
 
                 var toWalletResult = await WalletHelper.GetWalletAddressForAvatarByEmailAsync(WalletManager, Core.Enums.ProviderType.EthereumOASIS, toAvatarEmail);
                 if (toWalletResult.IsError || string.IsNullOrWhiteSpace(toWalletResult.Result))
@@ -229,7 +230,7 @@ namespace NextGenSoftware.OASIS.API.Providers.EthereumOASIS
                     return result;
                 }
 
-                var senderPrivateKey = senderPrivateKeysResult.Result[0];
+                var senderPrivateKey = senderWallet.Result.PrivateKey;
                 var toAddress = toWalletResult.Result;
 
                 if (!string.IsNullOrWhiteSpace(token))

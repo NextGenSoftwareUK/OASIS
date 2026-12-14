@@ -33,9 +33,8 @@ public partial class EthereumOASISIntegrationTests
                     var before = await token.GetFunction("balanceOf").CallAsync<BigInteger>(recipient);
                     var supply = await token.GetFunction("totalSupply").CallAsync<BigInteger>();
                     var request = new MintWeb3TokenRequest { MintedByAvatarId = Guid.NewGuid(), TokenAddress = token.Address,
-                        ToWalletAddress = recipient, Amount = 2.345678m };
+                        ToWalletAddress = recipient, Amount = 2.345678m, SigningPrivateKeys = provider.MinterKeys() };
                     var minted = synchronous ? provider.MintToken(request) : await provider.MintTokenAsync(request);
-                    Assert.AreEqual(request.MintedByAvatarId, provider.LastAvatar);
                     var units = 2345678 * BigInteger.Pow(10, decimals - 6);
                     if (normal)
                     {
@@ -73,29 +72,24 @@ public partial class EthereumOASISIntegrationTests
             var invalid = await provider.MintTokenAsync(request);
             Assert.IsTrue(invalid.IsError); Assert.IsNull(invalid.Result);
             Assert.AreEqual("HYPERDRIVE_PAYLOAD_INVALID", invalid.ErrorCode);
-            Assert.AreEqual(0, provider.KeyCalls); Assert.IsFalse(provider.IsProviderActivated);
+            Assert.IsFalse(provider.IsProviderActivated);
         }
-        provider.DenySigner = true;
+        // Without the minter's keys in the request nothing is signed; the provider resolves no keys itself.
         var denied = await provider.MintTokenAsync(new MintWeb3TokenRequest {
             MintedByAvatarId=Guid.NewGuid(),Amount=2,TokenAddress="0x"+new string('1',40),ToWalletAddress="0x"+new string('2',40) });
         Assert.IsTrue(denied.IsError); Assert.IsNull(denied.Result);
-        Assert.AreEqual("OASIS_PRIVATE_KEY_ACCESS_DENIED", denied.ErrorCode);
-        Assert.AreSame(provider.Cause, denied.Exception); Assert.IsFalse(provider.IsProviderActivated);
+        Assert.AreEqual("OWNER_KEY_REQUIRED", denied.ErrorCode);
+        Assert.IsFalse(provider.IsProviderActivated);
     }
 
     private sealed class MintFixtureProvider(string host, string key, BigInteger chain, string address)
         : EthereumOASIS(host, key, chain, address)
     {
-        public Guid LastAvatar;
-        public int KeyCalls;
-        public bool LoseReceipt, DenySigner,MultipleWallets;
+        public bool LoseReceipt, MultipleWallets;
         public readonly IOException Cause = new("Owned mint signer/receipt fault.");
-        protected override OASISResult<List<string>> ResolveTokenSigningKeys(Guid avatarId)
-        {
-            LastAvatar=avatarId;KeyCalls++;
-            return DenySigner ? new OASISResult<List<string>> {IsError=true,ErrorCode="OASIS_PRIVATE_KEY_ACCESS_DENIED",Exception=Cause,Message="Owned denied signer"}
-                : new OASISResult<List<string>>(MultipleWallets ? new List<string>{Nethereum.Signer.EthECKey.GenerateKey().GetPrivateKey(),PrivateKey}:new List<string> {PrivateKey});
-        }
+        // The minter's keys as WalletManager hands them over in the request.
+        public List<string> MinterKeys()
+            => MultipleWallets ? new List<string>{Nethereum.Signer.EthECKey.GenerateKey().GetPrivateKey(),PrivateKey}:new List<string> {PrivateKey};
         protected override Task<OASISResult<string>> ResolveDefaultTokenMintWalletAsync(Guid avatarId)
             =>Task.FromResult(new OASISResult<string>{Result=new Account(PrivateKey,ChainId).Address});
         protected override async Task<TransactionReceipt> PollTokenReceiptAsync(Web3 web3, string hash)

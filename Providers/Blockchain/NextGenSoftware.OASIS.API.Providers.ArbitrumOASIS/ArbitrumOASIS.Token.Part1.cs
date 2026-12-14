@@ -50,6 +50,8 @@ using static NextGenSoftware.Utilities.KeyHelper;
 using NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS;
 
 
+using NextGenSoftware.OASIS.Providers.Shared.Evm;
+
 namespace NextGenSoftware.OASIS.API.Providers.ArbitrumOASIS;
 public sealed partial class ArbitrumOASIS
 {
@@ -133,73 +135,26 @@ public sealed partial class ArbitrumOASIS
         return MintTokenAsync(request).Result;
     }
 
+    /// <summary>Mints <c>Amount</c> of an existing ERC-20 (<c>TokenAddress</c>) to <c>ToWalletAddress</c>, signed by one of
+    /// the minter's keys in <c>SigningPrivateKeys</c>. The provider never resolves keys from <c>MintedByAvatarId</c>.</summary>
     public async Task<OASISResult<ITransactionResponse>> MintTokenAsync(IMintWeb3TokenRequest request)
     {
-        var result = new OASISResult<ITransactionResponse>(new TransactionResponse());
         string errorMessage = "Error in MintTokenAsync method in ArbitrumOASIS. Reason: ";
-
         try
         {
-            if (!IsProviderActivated || _web3Client == null)
-            {
-                OASISErrorHandling.HandleError(ref result, "Arbitrum provider is not activated");
-                return result;
-            }
-
-            if (request == null)
-            {
-                OASISErrorHandling.HandleError(ref result, "Mint request is required");
-                return result;
-            }
-
-            // Get token address from contract address or use default
-            var tokenAddress = _contractAddress ?? "0x0000000000000000000000000000000000000000";
-            
-            // Get private key from KeyManager using MintedByAvatarId
-            var keysResult = KeyManager.Instance.GetProviderPrivateKeysForAvatarById(request.MintedByAvatarId, Core.Enums.ProviderType.ArbitrumOASIS);
-            if (keysResult.IsError || keysResult.Result == null || keysResult.Result.Count == 0)
-            {
-                OASISErrorHandling.HandleError(ref result, "Could not retrieve private key for avatar");
-                return result;
-            }
-
-            var senderAccount = new Account(keysResult.Result[0]);
-            var web3Client = new Web3(senderAccount, _hostURI);
-            var mintToAddress = senderAccount.Address; // Use sender address as default
-            var mintAmount = 1m; // Default amount
-
-            // ERC20 mint function ABI
-            var erc20Abi = "[{\"constant\":false,\"inputs\":[{\"name\":\"_to\",\"type\":\"address\"},{\"name\":\"_value\",\"type\":\"uint256\"}],\"name\":\"mint\",\"outputs\":[{\"name\":\"\",\"type\":\"bool\"}],\"type\":\"function\"},{\"constant\":true,\"inputs\":[],\"name\":\"decimals\",\"outputs\":[{\"name\":\"\",\"type\":\"uint8\"}],\"type\":\"function\"}]";
-            var erc20Contract = web3Client.Eth.GetContract(erc20Abi, tokenAddress);
-            var decimalsFunction = erc20Contract.GetFunction("decimals");
-            var decimals = await decimalsFunction.CallAsync<byte>();
-            var multiplier = BigInteger.Pow(10, decimals);
-            var amountBigInt = new BigInteger(mintAmount * (decimal)multiplier);
-            var mintFunction = erc20Contract.GetFunction("mint");
-            var receipt = await mintFunction.SendTransactionAndWaitForReceiptAsync(
-                senderAccount.Address, 
-                _gasLimit, 
-                null, 
-                null, 
-                mintToAddress, 
-                amountBigInt);
-
-            if (receipt.HasErrors() == true)
-            {
-                OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, "ERC-20 mint failed."));
-                return result;
-            }
-
-            result.Result.TransactionResult = receipt.TransactionHash;
-            result.IsError = false;
-            result.Message = "Token minted successfully.";
-            TransactionHelper.CheckForTransactionErrors(ref result, true, errorMessage);
+            return await EvmOwnerSignedOperations.MintErc20Async(request, _chainId, () => IsProviderActivated && _web3Client != null, SignerClient,
+                async () =>
+                {
+                    var wallet = await WalletManager.Instance.GetAvatarDefaultWalletByIdAsync(request.MintedByAvatarId, Core.Enums.ProviderType.ArbitrumOASIS);
+                    return new OASISResult<string> { Result = wallet.Result?.WalletAddress, IsError = wallet.IsError, Message = wallet.Message, Exception = wallet.Exception, ErrorCode = wallet.ErrorCode };
+                }, _gasLimit, errorMessage);
         }
         catch (Exception ex)
         {
+            var result = new OASISResult<ITransactionResponse>();
             OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, ex.Message), ex);
+            return result;
         }
-        return result;
     }
 
     public OASISResult<ITransactionResponse> BurnToken(IBurnWeb3TokenRequest request)
@@ -207,192 +162,38 @@ public sealed partial class ArbitrumOASIS
         return BurnTokenAsync(request).Result;
     }
 
+    /// <summary>Burns exactly <c>Amount</c> (scaled by the token's decimals) from the owner's wallet, signed by
+    /// <c>OwnerPrivateKey</c>. The key's address must equal <c>FromWalletAddress</c>.</summary>
     public async Task<OASISResult<ITransactionResponse>> BurnTokenAsync(IBurnWeb3TokenRequest request)
     {
-        var result = new OASISResult<ITransactionResponse>(new TransactionResponse());
         string errorMessage = "Error in BurnTokenAsync method in ArbitrumOASIS. Reason: ";
-
         try
         {
-            if (!IsProviderActivated || _web3Client == null)
-            {
-                OASISErrorHandling.HandleError(ref result, "Arbitrum provider is not activated");
-                return result;
-            }
-
-            if (request == null || string.IsNullOrWhiteSpace(request.TokenAddress) || 
-                string.IsNullOrWhiteSpace(request.OwnerPrivateKey))
-            {
-                OASISErrorHandling.HandleError(ref result, "Token address and owner private key are required");
-                return result;
-            }
-
-            var senderAccount = new Account(request.OwnerPrivateKey);
-            var web3Client = new Web3(senderAccount, _hostURI);
-
-            // ERC20 burn function ABI
-            var erc20Abi = "[{\"constant\":false,\"inputs\":[{\"name\":\"_value\",\"type\":\"uint256\"}],\"name\":\"burn\",\"outputs\":[{\"name\":\"\",\"type\":\"bool\"}],\"type\":\"function\"},{\"constant\":true,\"inputs\":[],\"name\":\"decimals\",\"outputs\":[{\"name\":\"\",\"type\":\"uint8\"}],\"type\":\"function\"}]";
-            var erc20Contract = web3Client.Eth.GetContract(erc20Abi, request.TokenAddress);
-            var decimalsFunction = erc20Contract.GetFunction("decimals");
-            var decimals = await decimalsFunction.CallAsync<byte>();
-            var multiplier = BigInteger.Pow(10, decimals);
-            // Get burn amount from token balance
-            var balanceOfFunction = erc20Contract.GetFunction("balanceOf");
-            var balance = await balanceOfFunction.CallAsync<BigInteger>(senderAccount.Address);
-            var burnAmount = balance > 0 ? (decimal)balance / (decimal)multiplier : 1m;
-            var amountBigInt = new BigInteger(burnAmount * (decimal)multiplier);
-            var burnFunction = erc20Contract.GetFunction("burn");
-            var receipt = await burnFunction.SendTransactionAndWaitForReceiptAsync(
-                senderAccount.Address, 
-                _gasLimit, 
-                null, 
-                null, 
-                amountBigInt);
-
-            if (receipt.HasErrors() == true)
-            {
-                OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, "ERC-20 burn failed."));
-                return result;
-            }
-
-            result.Result.TransactionResult = receipt.TransactionHash;
-            result.IsError = false;
-            result.Message = "Token burned successfully.";
-            TransactionHelper.CheckForTransactionErrors(ref result, true, errorMessage);
+            return await EvmOwnerSignedOperations.BurnErc20Async(request, _chainId, () => IsProviderActivated && _web3Client != null, SignerClient, _gasLimit, errorMessage);
         }
         catch (Exception ex)
         {
+            var result = new OASISResult<ITransactionResponse>();
             OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, ex.Message), ex);
+            return result;
         }
-        return result;
     }
 
-    public OASISResult<ITransactionResponse> LockToken(ILockWeb3TokenRequest request)
-    {
-        return LockTokenAsync(request).Result;
-    }
+    // There is no reviewed token escrow on the legacy Arbitrum provider: a lock moved the owner's whole balance to the
+    // storage contract and an unlock paid out from the configured account. Both refuse explicitly; nothing is submitted.
+    public OASISResult<ITransactionResponse> LockToken(ILockWeb3TokenRequest request) => EvmOwnerSignedOperations.TokenEscrowUnsupported("ArbitrumOASIS", "lock");
 
-    public async Task<OASISResult<ITransactionResponse>> LockTokenAsync(ILockWeb3TokenRequest request)
-    {
-        var result = new OASISResult<ITransactionResponse>(new TransactionResponse());
-        string errorMessage = "Error in LockTokenAsync method in ArbitrumOASIS. Reason: ";
+    public Task<OASISResult<ITransactionResponse>> LockTokenAsync(ILockWeb3TokenRequest request) => Task.FromResult(EvmOwnerSignedOperations.TokenEscrowUnsupported("ArbitrumOASIS", "lock"));
 
-        try
-        {
-            if (!IsProviderActivated || _web3Client == null)
-            {
-                OASISErrorHandling.HandleError(ref result, "Arbitrum provider is not activated");
-                return result;
-            }
+    public OASISResult<ITransactionResponse> UnlockToken(IUnlockWeb3TokenRequest request) => EvmOwnerSignedOperations.TokenEscrowUnsupported("ArbitrumOASIS", "unlock");
 
-            if (request == null || string.IsNullOrWhiteSpace(request.TokenAddress) || 
-                string.IsNullOrWhiteSpace(request.FromWalletPrivateKey))
-            {
-                OASISErrorHandling.HandleError(ref result, "Token address and from wallet private key are required");
-                return result;
-            }
+    public Task<OASISResult<ITransactionResponse>> UnlockTokenAsync(IUnlockWeb3TokenRequest request) => Task.FromResult(EvmOwnerSignedOperations.TokenEscrowUnsupported("ArbitrumOASIS", "unlock"));
 
-            // Get token balance to determine lock amount
-            var erc20Abi = "[{\"constant\":true,\"inputs\":[{\"name\":\"_owner\",\"type\":\"address\"}],\"name\":\"balanceOf\",\"outputs\":[{\"name\":\"balance\",\"type\":\"uint256\"}],\"type\":\"function\"},{\"constant\":true,\"inputs\":[],\"name\":\"decimals\",\"outputs\":[{\"name\":\"\",\"type\":\"uint8\"}],\"type\":\"function\"}]";
-            var senderAccount = new Account(request.FromWalletPrivateKey);
-            var web3Client = new Web3(senderAccount, _hostURI);
-            var erc20Contract = web3Client.Eth.GetContract(erc20Abi, request.TokenAddress);
-            var balanceOfFunction = erc20Contract.GetFunction("balanceOf");
-            var balance = await balanceOfFunction.CallAsync<BigInteger>(senderAccount.Address);
-            var decimalsFunction = erc20Contract.GetFunction("decimals");
-            var decimals = await decimalsFunction.CallAsync<byte>();
-            var multiplier = BigInteger.Pow(10, decimals);
-            var lockAmount = balance > 0 ? (decimal)balance / (decimal)multiplier : 1m;
+    /// <summary>The operation must be signed by its owner and no owner key was supplied.</summary>
+    public const string OwnerKeyRequiredErrorCode = EvmOwnerSignedOperations.OwnerKeyRequiredErrorCode;
 
-            // Lock token by transferring to bridge pool
-            var bridgePoolAddress = _contractAddress ?? "0x0000000000000000000000000000000000000000";
-            var sendRequest = new SendWeb3TokenRequest
-            {
-                FromTokenAddress = request.TokenAddress,
-                FromWalletPrivateKey = request.FromWalletPrivateKey,
-                ToWalletAddress = bridgePoolAddress,
-                Amount = lockAmount
-            };
-
-            return await SendTokenAsync(sendRequest);
-        }
-        catch (Exception ex)
-        {
-            OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, ex.Message), ex);
-        }
-        return result;
-    }
-
-    public OASISResult<ITransactionResponse> UnlockToken(IUnlockWeb3TokenRequest request)
-    {
-        return UnlockTokenAsync(request).Result;
-    }
-
-    public async Task<OASISResult<ITransactionResponse>> UnlockTokenAsync(IUnlockWeb3TokenRequest request)
-    {
-        var result = new OASISResult<ITransactionResponse>(new TransactionResponse());
-        string errorMessage = "Error in UnlockTokenAsync method in ArbitrumOASIS. Reason: ";
-
-        try
-        {
-            if (!IsProviderActivated || _web3Client == null)
-            {
-                OASISErrorHandling.HandleError(ref result, "Arbitrum provider is not activated");
-                return result;
-            }
-
-            if (request == null || string.IsNullOrWhiteSpace(request.TokenAddress))
-            {
-                OASISErrorHandling.HandleError(ref result, "Token address is required");
-                return result;
-            }
-
-            // Get recipient address from KeyManager using UnlockedByAvatarId
-            var toWalletResult = await WalletHelper.GetWalletAddressForAvatarAsync(WalletManager.Instance, Core.Enums.ProviderType.ArbitrumOASIS, request.UnlockedByAvatarId);
-            if (toWalletResult.IsError || string.IsNullOrWhiteSpace(toWalletResult.Result))
-            {
-                OASISErrorHandling.HandleError(ref result, "Could not retrieve wallet address for avatar");
-                return result;
-            }
-
-            // Unlock token by transferring from bridge pool to recipient
-            var bridgePoolAddress = _contractAddress ?? "0x0000000000000000000000000000000000000000";
-            var bridgePoolPrivateKey = _chainPrivateKey ?? string.Empty;
-
-            if (string.IsNullOrWhiteSpace(bridgePoolPrivateKey))
-            {
-                OASISErrorHandling.HandleError(ref result, "Bridge pool private key is not configured");
-                return result;
-            }
-
-            // Get unlock amount from bridge pool balance
-            var erc20Abi = "[{\"constant\":true,\"inputs\":[{\"name\":\"_owner\",\"type\":\"address\"}],\"name\":\"balanceOf\",\"outputs\":[{\"name\":\"balance\",\"type\":\"uint256\"}],\"type\":\"function\"},{\"constant\":true,\"inputs\":[],\"name\":\"decimals\",\"outputs\":[{\"name\":\"\",\"type\":\"uint8\"}],\"type\":\"function\"}]";
-            var bridgeAccount = new Account(bridgePoolPrivateKey);
-            var web3Client = new Web3(bridgeAccount, _hostURI);
-            var erc20Contract = web3Client.Eth.GetContract(erc20Abi, request.TokenAddress);
-            var balanceOfFunction = erc20Contract.GetFunction("balanceOf");
-            var balance = await balanceOfFunction.CallAsync<BigInteger>(bridgeAccount.Address);
-            var decimalsFunction = erc20Contract.GetFunction("decimals");
-            var decimals = await decimalsFunction.CallAsync<byte>();
-            var multiplier = BigInteger.Pow(10, decimals);
-            var unlockAmount = balance > 0 ? (decimal)balance / (decimal)multiplier : 1m;
-
-            var sendRequest = new SendWeb3TokenRequest
-            {
-                FromTokenAddress = request.TokenAddress,
-                FromWalletPrivateKey = bridgePoolPrivateKey,
-                ToWalletAddress = toWalletResult.Result,
-                Amount = unlockAmount
-            };
-
-            return await SendTokenAsync(sendRequest);
-        }
-        catch (Exception ex)
-        {
-            OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, ex.Message), ex);
-        }
-        return result;
-    }
+    /// <summary>A client that signs only with <paramref name="account"/>.</summary>
+    private Web3 SignerClient(Account account) => EvmOperationRpc.Create(account, _hostURI);
 
     public OASISResult<double> GetBalance(IGetWeb3WalletBalanceRequest request)
     {

@@ -41,6 +41,8 @@ using Nethereum.Hex.HexConvertors.Extensions;
 using System.Numerics;
 using NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS;
 
+using NextGenSoftware.OASIS.Providers.Shared.Evm;
+
 namespace NextGenSoftware.OASIS.API.Providers.OptimismOASIS
 {
     public partial class OptimismOASIS_Legacy
@@ -57,13 +59,10 @@ namespace NextGenSoftware.OASIS.API.Providers.OptimismOASIS
 
             try
             {
-                if (!_isActivated || _web3Client == null)
-                {
-                    OASISErrorHandling.HandleError(ref result, "Optimism provider is not activated");
-                    return result;
-                }
+                if (string.IsNullOrWhiteSpace(transaction?.OwnerPrivateKey))
+                    return EvmOwnerSignedOperations.Refused<IWeb3NFTTransactionResponse>(EvmOwnerSignedOperations.OwnerKeyRequiredErrorCode, string.Concat(errorMessage, "The NFT owner's private key is required. Nothing was submitted."));
 
-                if (transaction == null || string.IsNullOrWhiteSpace(transaction.TokenAddress) ||
+                if (string.IsNullOrWhiteSpace(transaction.TokenAddress) ||
                     string.IsNullOrWhiteSpace(transaction.ToWalletAddress) ||
                     string.IsNullOrWhiteSpace(transaction.FromWalletAddress))
                 {
@@ -71,23 +70,17 @@ namespace NextGenSoftware.OASIS.API.Providers.OptimismOASIS
                     return result;
                 }
 
-                // Get private key for sender
-                var keysResult = KeyManager.GetProviderPrivateKeysForAvatarById(Guid.Empty, Core.Enums.ProviderType.OptimismOASIS);
-                string privateKey = null;
-                if (keysResult.IsError || keysResult.Result == null || keysResult.Result.Count == 0)
+                // The owner's key signs, and it must belong to the sending wallet; no other key is ever used.
+                var senderAccount = new Account(transaction.OwnerPrivateKey, BigInteger.Parse(_chainId));
+                if (!string.Equals(senderAccount.Address, transaction.FromWalletAddress, StringComparison.OrdinalIgnoreCase))
+                    return EvmOwnerSignedOperations.Refused<IWeb3NFTTransactionResponse>(EvmOwnerSignedOperations.InvalidRequestErrorCode, string.Concat(errorMessage, "The owner key does not belong to the sending wallet. Nothing was submitted."));
+
+                if (!_isActivated || _web3Client == null)
                 {
-                    if (transaction is SendWeb3NFTRequest sendRequest && !string.IsNullOrWhiteSpace(sendRequest.FromWalletAddress))
-                    {
-                        OASISErrorHandling.HandleError(ref result, "Could not retrieve private key for sender wallet");
-                        return result;
-                    }
-                }
-                else
-                {
-                    privateKey = keysResult.Result[0];
+                    OASISErrorHandling.HandleError(ref result, "Optimism provider is not activated");
+                    return result;
                 }
 
-                var senderAccount = new Account(privateKey, BigInteger.Parse(_chainId));
                 var web3 = new Web3(senderAccount, _rpcEndpoint);
 
                 // ERC-721 transferFrom function ABI
@@ -105,11 +98,9 @@ namespace NextGenSoftware.OASIS.API.Providers.OptimismOASIS
                     transaction.ToWalletAddress,
                     tokenId);
 
-                if (receipt.HasErrors() == true)
-                {
-                    OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, "ERC-721 transfer failed."));
-                    return result;
-                }
+                var sent = EvmOwnerSignedOperations.ReceiptOutcome(receipt, "NFT sent.", errorMessage);
+                if (sent.IsError)
+                    return EvmOwnerSignedOperations.Refused<IWeb3NFTTransactionResponse>(sent.ErrorCode, sent.Message);
 
                 result.Result.TransactionResult = receipt.TransactionHash;
                 if (result.Result is Web3NFTTransactionResponse concreteResponse)
@@ -141,27 +132,32 @@ namespace NextGenSoftware.OASIS.API.Providers.OptimismOASIS
 
             try
             {
-                if (!_isActivated || _web3Client == null)
-                {
-                    OASISErrorHandling.HandleError(ref result, "Optimism provider is not activated");
-                    return result;
-                }
-
                 if (transaction == null)
                 {
                     OASISErrorHandling.HandleError(ref result, "Mint request is required");
                     return result;
                 }
 
-                // Get private key from KeyManager using MintedByAvatarId
-                var keysResult = KeyManager.GetProviderPrivateKeysForAvatarById(transaction.MintedByAvatarId, Core.Enums.ProviderType.OptimismOASIS);
-                if (keysResult.IsError || keysResult.Result == null || keysResult.Result.Count == 0)
+                if (transaction.SigningPrivateKeys == null || transaction.SigningPrivateKeys.Count == 0)
+                    return EvmOwnerSignedOperations.Refused<IWeb3NFTTransactionResponse>(EvmOwnerSignedOperations.OwnerKeyRequiredErrorCode, string.Concat(errorMessage, "The minting avatar's signing keys are required. Nothing was submitted."));
+
+                if (!_isActivated || _web3Client == null)
                 {
-                    OASISErrorHandling.HandleError(ref result, "Could not retrieve private key for avatar");
+                    OASISErrorHandling.HandleError(ref result, "Optimism provider is not activated");
                     return result;
                 }
 
-                var senderAccount = new Account(keysResult.Result[0], BigInteger.Parse(_chainId));
+                // The minter's keys come in the request, resolved by the manager for the authenticated caller; the
+                // provider never resolves keys from MintedByAvatarId.
+                var selected = await EvmMintAccountSelection.SelectAsync(transaction.SigningPrivateKeys.ToList(), BigInteger.Parse(_chainId), async () =>
+                {
+                    var wallet = await WalletManager.Instance.GetAvatarDefaultWalletByIdAsync(transaction.MintedByAvatarId, Core.Enums.ProviderType.OptimismOASIS);
+                    return new OASISResult<string> { Result = wallet.Result?.WalletAddress, IsError = wallet.IsError, Message = wallet.Message, Exception = wallet.Exception, ErrorCode = wallet.ErrorCode };
+                });
+                if (selected.IsError)
+                    return EvmOwnerSignedOperations.Refused<IWeb3NFTTransactionResponse>(selected.ErrorCode, string.Concat(errorMessage, selected.Message));
+
+                var senderAccount = selected.Result;
                 var web3 = new Web3(senderAccount, _rpcEndpoint);
 
                 // Use contract address or default NFT contract
@@ -184,11 +180,9 @@ namespace NextGenSoftware.OASIS.API.Providers.OptimismOASIS
                     mintToAddress,
                     tokenId);
 
-                if (receipt.HasErrors() == true)
-                {
-                    OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, "ERC-721 mint failed."));
-                    return result;
-                }
+                var minted = EvmOwnerSignedOperations.ReceiptOutcome(receipt, "NFT minted.", errorMessage);
+                if (minted.IsError)
+                    return EvmOwnerSignedOperations.Refused<IWeb3NFTTransactionResponse>(minted.ErrorCode, minted.Message);
 
                 result.Result.TransactionResult = receipt.TransactionHash;
                 result.Result.Web3NFT = new Web3NFT
@@ -263,73 +257,32 @@ namespace NextGenSoftware.OASIS.API.Providers.OptimismOASIS
             return BurnNFTAsync(request).Result;
         }
 
+        /// <summary>Burns an NFT (<c>TokenId</c> on <c>NFTTokenAddress</c>), signed by <c>OwnerPrivateKey</c>, whose wallet
+        /// must be the token's on-chain owner.</summary>
         public async Task<OASISResult<IWeb3NFTTransactionResponse>> BurnNFTAsync(IBurnWeb3NFTRequest request)
         {
-            var result = new OASISResult<IWeb3NFTTransactionResponse>(new Web3NFTTransactionResponse());
             string errorMessage = "Error in BurnNFTAsync method in OptimismOASIS. Reason: ";
-
             try
             {
-                if (!_isActivated || _web3Client == null)
+                var chainId = BigInteger.Parse(_chainId);
+                var burned = await EvmOwnerSignedOperations.BurnNftAsync(request, request?.NFTTokenAddress, chainId, () => _isActivated && _web3Client != null,
+                    () => _web3Client, account => new Web3(account, _rpcEndpoint), new HexBigInteger(600000), errorMessage);
+                if (burned.IsError)
+                    return EvmOwnerSignedOperations.Refused<IWeb3NFTTransactionResponse>(burned.ErrorCode, burned.Message);
+                return new OASISResult<IWeb3NFTTransactionResponse>(new Web3NFTTransactionResponse
                 {
-                    OASISErrorHandling.HandleError(ref result, "Optimism provider is not activated");
-                    return result;
-                }
-
-                if (request == null || string.IsNullOrWhiteSpace(request.NFTTokenAddress))
-                {
-                    OASISErrorHandling.HandleError(ref result, "NFT token address is required");
-                    return result;
-                }
-
-                // Get private key from KeyManager
-                var keysResult = KeyManager.GetProviderPrivateKeysForAvatarById(request.BurntByAvatarId, Core.Enums.ProviderType.OptimismOASIS);
-                if (keysResult.IsError || keysResult.Result == null || keysResult.Result.Count == 0)
-                {
-                    OASISErrorHandling.HandleError(ref result, "Could not retrieve private key for avatar");
-                    return result;
-                }
-
-                var senderAccount = new Account(keysResult.Result[0], BigInteger.Parse(_chainId));
-                var web3 = new Web3(senderAccount, _rpcEndpoint);
-
-                // ERC-721 burn function ABI (assuming contract has burn function)
-                var erc721Abi = @"[{""constant"":false,""inputs"":[{""name"":""_tokenId"",""type"":""uint256""}],""name"":""burn"",""outputs"":[],""payable"":false,""stateMutability"":""nonpayable"",""type"":""function""}]";
-                var erc721Contract = web3.Eth.GetContract(erc721Abi, request.NFTTokenAddress);
-                var burnFunction = erc721Contract.GetFunction("burn");
-
-                // Token ID: use Web3NFTId converted to BigInteger for burn (or pass on-chain token id via metadata if needed)
-                var tokenId = request.Web3NFTId != Guid.Empty ? new BigInteger(request.Web3NFTId.ToByteArray().Take(16).ToArray()) : BigInteger.Zero;
-
-                var receipt = await burnFunction.SendTransactionAndWaitForReceiptAsync(
-                    senderAccount.Address,
-                    new HexBigInteger(600000),
-                    null,
-                    null,
-                    tokenId);
-
-                if (receipt.HasErrors() == true)
-                {
-                    OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, "ERC-721 burn failed."));
-                    return result;
-                }
-
-                result.Result.TransactionResult = receipt.TransactionHash;
-                result.Result.Web3NFT = new Web3NFT
-                {
-                    NFTTokenAddress = request.NFTTokenAddress
-                };
-                result.IsError = false;
-                result.Message = $"NFT burned successfully on Optimism. Transaction hash: {receipt.TransactionHash}";
+                    TransactionResult = burned.Result.TransactionResult,
+                    Web3NFT = new Web3NFT { NFTTokenAddress = request.NFTTokenAddress }
+                })
+                { Message = $"NFT burned successfully on Optimism. Transaction hash: {burned.Result.TransactionResult}" };
             }
             catch (Exception ex)
             {
+                var result = new OASISResult<IWeb3NFTTransactionResponse>();
                 OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, ex.Message), ex);
+                return result;
             }
-            return result;
         }
-
-
 
         public override OASISResult<IAvatar> SaveAvatar(IAvatar avatar)
         {

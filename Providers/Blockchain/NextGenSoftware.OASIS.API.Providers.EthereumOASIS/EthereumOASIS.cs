@@ -48,7 +48,7 @@ using Nethereum.RPC.Accounts;
 
 namespace NextGenSoftware.OASIS.API.Providers.EthereumOASIS
 {
-    public partial class EthereumOASIS : OASISStorageProviderBase, IOASISDBStorageProvider, IOASISNETProvider, IOASISSuperStar, IOASISBlockchainStorageProvider, IOASISNFTProvider
+    public partial class EthereumOASIS : OASISStorageProviderBase, IOASISDBStorageProvider, IOASISNETProvider, IOASISSuperStar, IOASISBlockchainStorageProvider, IOASISNFTProvider, IOASISMinterSignedNFTProvider
     {
         public Web3 Web3Client;
         private NextGenSoftwareOASISService _nextGenSoftwareOasisService;

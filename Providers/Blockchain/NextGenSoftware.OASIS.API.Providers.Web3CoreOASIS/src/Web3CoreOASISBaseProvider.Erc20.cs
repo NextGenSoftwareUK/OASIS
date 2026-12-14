@@ -30,9 +30,6 @@ public partial class Web3CoreOASISBaseProvider
     {"type":"function","name":"approve","inputs":[{"type":"address"},{"type":"uint256"}],"outputs":[{"type":"bool"}],"stateMutability":"nonpayable"}]
     """;
 
-    protected virtual OASISResult<List<string>> ResolveErc20MintSigningKeys(Guid avatarId)
-        =>KeyManager.Instance.GetProviderPrivateKeysForAvatarById(avatarId,ProviderType.Value);
-
     protected virtual async Task<OASISResult<string>> ResolveDefaultErc20MintWalletAsync(Guid avatarId)
     {
         var wallet=await WalletManager.Instance.GetAvatarDefaultWalletByIdAsync(avatarId,ProviderType.Value);
@@ -51,10 +48,15 @@ public partial class Web3CoreOASISBaseProvider
                 || string.Equals(request.ToWalletAddress,"0x"+new string('0',40),StringComparison.OrdinalIgnoreCase))
                 throw new ArgumentException("A minter avatar, explicit existing token, nonzero recipient and positive amount are required.");
             if(!_expectedChainId.HasValue || _expectedChainId.Value<=0) throw new InvalidOperationException("ERC20 minting requires an explicit chain identity.");
-            var keys=ResolveErc20MintSigningKeys(request.MintedByAvatarId);
-            if(keys.IsError){OASISErrorHandling.HandleError(ref result,keys.Message,keys.Exception);result.ErrorCode=keys.ErrorCode;return result;}
+            // The minter's keys come in the request; the provider never resolves them from MintedByAvatarId.
+            var keys=request.SigningPrivateKeys;
+            if(keys==null || keys.Count==0)
+            {
+                OASISErrorHandling.HandleError(ref result,"The minting avatar's signing keys are required. Nothing was submitted.");
+                result.ErrorCode=Web3CoreOASISBaseProviderHelper.OwnerKeyRequiredErrorCode;return result;
+            }
             var selected=await NextGenSoftware.OASIS.Providers.Shared.Evm.EvmMintAccountSelection.SelectAsync(
-                keys.Result,_expectedChainId.Value,()=>ResolveDefaultErc20MintWalletAsync(request.MintedByAvatarId));
+                keys.ToList(),_expectedChainId.Value,()=>ResolveDefaultErc20MintWalletAsync(request.MintedByAvatarId));
             if(selected.IsError){OASISErrorHandling.HandleError(ref result,selected.Message,selected.Exception);result.ErrorCode=selected.ErrorCode;return result;}
             return await ExecuteExplicitErc20Async(selected.Result,request.TokenAddress,request.ToWalletAddress,request.Amount,ExplicitTokenMutation.Mint);
         }

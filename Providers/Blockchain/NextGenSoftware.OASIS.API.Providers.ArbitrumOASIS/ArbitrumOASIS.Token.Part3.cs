@@ -178,13 +178,7 @@ public sealed partial class ArbitrumOASIS
             var transactionReceipt = await web3.Eth.GetEtherTransferService()
                 .TransferEtherAndWaitForReceiptAsync(bridgePoolAddress, amount, 2);
 
-            result.Result = new BridgeTransactionResponse
-            {
-                TransactionId = transactionReceipt.TransactionHash,
-                IsSuccessful = transactionReceipt.Status.Value == 1,
-                Status = transactionReceipt.Status.Value == 1 ? BridgeTransactionStatus.Completed : BridgeTransactionStatus.Canceled
-            };
-            result.IsError = false;
+            result = BridgeTransferOutcome(transactionReceipt);
         }
         catch (Exception ex)
         {
@@ -227,13 +221,7 @@ public sealed partial class ArbitrumOASIS
             var transactionReceipt = await _web3Client.Eth.GetEtherTransferService()
                 .TransferEtherAndWaitForReceiptAsync(receiverAccountAddress, amount, 2);
 
-            result.Result = new BridgeTransactionResponse
-            {
-                TransactionId = transactionReceipt.TransactionHash,
-                IsSuccessful = transactionReceipt.Status.Value == 1,
-                Status = transactionReceipt.Status.Value == 1 ? BridgeTransactionStatus.Completed : BridgeTransactionStatus.Canceled
-            };
-            result.IsError = false;
+            result = BridgeTransferOutcome(transactionReceipt);
         }
         catch (Exception ex)
         {
@@ -247,6 +235,28 @@ public sealed partial class ArbitrumOASIS
             };
         }
         return result;
+    }
+
+    // A bridge transfer reports the chain's outcome: a missing or failed receipt is an error, never a success.
+    private static OASISResult<BridgeTransactionResponse> BridgeTransferOutcome(TransactionReceipt receipt)
+    {
+        var succeeded = receipt?.Status?.Value == 1;
+        var outcome = new OASISResult<BridgeTransactionResponse>(new BridgeTransactionResponse
+        {
+            TransactionId = receipt?.TransactionHash ?? string.Empty,
+            IsSuccessful = succeeded,
+            Status = succeeded ? BridgeTransactionStatus.Completed : BridgeTransactionStatus.Canceled
+        });
+        if (!succeeded)
+        {
+            outcome.IsError = true;
+            outcome.ErrorCode = "NATIVE_TRANSACTION_REVERTED";
+            outcome.Message = receipt == null
+                ? "The transfer returned no receipt, so its outcome is unknown."
+                : $"The transfer {receipt.TransactionHash} was mined but reverted.";
+            outcome.Result.ErrorMessage = outcome.Message;
+        }
+        return outcome;
     }
 
 public Task<OASISResult<BridgeTransactionStatus>> GetTransactionStatusAsync(string transactionHash, CancellationToken token = default)

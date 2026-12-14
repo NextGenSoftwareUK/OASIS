@@ -94,6 +94,14 @@ public partial class Web3CoreOASISBaseProvider
             return result;
         }
 
+        // The owner's key signs the transfer; the configured key never signs on another wallet's behalf.
+        if (string.IsNullOrWhiteSpace(transaction.OwnerPrivateKey))
+        {
+            OASISErrorHandling.HandleError(ref result, "The NFT owner's private key is required to sign the transfer. Nothing was submitted.");
+            result.ErrorCode = Web3CoreOASISBaseProviderHelper.OwnerKeyRequiredErrorCode;
+            return result;
+        }
+
         if (_web3CoreOASIS is null)
         {
             OASISErrorHandling.HandleError(
@@ -114,17 +122,14 @@ public partial class Web3CoreOASISBaseProvider
             if (!AddressUtil.Current.IsValidEthereumAddressHexFormat(target))
                 throw new ArgumentException("NFT token-contract address is invalid.");
             var externalContract = !string.Equals(target, _contractAddress, StringComparison.OrdinalIgnoreCase);
-            var signingKey = string.IsNullOrWhiteSpace(transaction.OwnerPrivateKey) ? _chainPrivateKey : transaction.OwnerPrivateKey;
-            if (!string.IsNullOrWhiteSpace(transaction.OwnerPrivateKey))
+            var signingKey = transaction.OwnerPrivateKey;
+            var ownerAccount = new Account(signingKey, _expectedChainId);
+            if (!string.Equals(ownerAccount.Address, signer.SigningAddress, StringComparison.OrdinalIgnoreCase))
             {
-                var owner = new Account(transaction.OwnerPrivateKey, _expectedChainId);
-                if (!string.Equals(owner.Address, signer.SigningAddress, StringComparison.OrdinalIgnoreCase))
-                {
-                    if (signer.HasNativePreparation)
-                        throw new InvalidOperationException("NFT signer differs from the admitted native preparation owner.");
-                    signer = signer.ForNftTransaction(transaction.OwnerPrivateKey, _contractAddress,
-                        Web3CoreOASISBaseProviderHelper.Abi);
-                }
+                if (signer.HasNativePreparation)
+                    throw new InvalidOperationException("NFT signer differs from the admitted native preparation owner.");
+                signer = signer.ForNftTransaction(signingKey, _contractAddress,
+                    Web3CoreOASISBaseProviderHelper.Abi);
             }
             if (!string.Equals(signer.SigningAddress, transaction.FromWalletAddress, StringComparison.OrdinalIgnoreCase))
             {
@@ -423,14 +428,16 @@ public partial class Web3CoreOASISBaseProvider
 
     public Task<OASISResult<ITransactionResponse>> LockTokenAsync(ILockWeb3TokenRequest request)
         =>ExecuteTokenEscrowAsync(request?.LockId??Guid.Empty,request?.TokenAddress,request?.EscrowContractAddress,
-            request?.LockedByAvatarId??Guid.Empty,request?.FromWalletPrivateKey,request?.FromWalletAddress,request?.Amount??0,false);
+            request?.LockedByAvatarId??Guid.Empty,request?.FromWalletPrivateKey,request?.FromWalletAddress,request?.Amount??0,false,null);
 
     public OASISResult<ITransactionResponse> UnlockToken(IUnlockWeb3TokenRequest request)
         =>UnlockTokenAsync(request).GetAwaiter().GetResult();
 
+    // The release is signed with the releasing avatar's own keys, which WalletManager resolves for the authenticated
+    // caller and passes in the request; the provider never looks keys up from UnlockedByAvatarId.
     public Task<OASISResult<ITransactionResponse>> UnlockTokenAsync(IUnlockWeb3TokenRequest request)
         =>ExecuteTokenEscrowAsync(request?.LockId??Guid.Empty,request?.TokenAddress,request?.EscrowContractAddress,
-            request?.UnlockedByAvatarId??Guid.Empty,null,null,0,true);
+            request?.UnlockedByAvatarId??Guid.Empty,null,null,0,true,request?.SigningPrivateKeys);
 
     public OASISResult<double> GetBalance(IGetWeb3WalletBalanceRequest request)
     {

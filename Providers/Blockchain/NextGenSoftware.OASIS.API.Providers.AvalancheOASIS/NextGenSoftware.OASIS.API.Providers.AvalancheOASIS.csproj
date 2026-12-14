@@ -54,6 +54,11 @@
     <ProjectReference Include="..\..\..\OASIS Architecture\NextGenSoftware.OASIS.Common\NextGenSoftware.OASIS.Common.csproj" />
     <ProjectReference Include="..\NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS\NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS\src\EvmMintAccountSelection.cs" Link="Shared\EvmMintAccountSelection.cs" />
+    <Compile Include="..\NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS\src\Web3NftTokenId.cs" Link="Shared\Web3NftTokenId.cs" />
+    <Compile Include="..\NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS\src\EvmOwnerSignedOperations.cs" Link="Shared\EvmOwnerSignedOperations.cs" />
+  </ItemGroup>
 
   <ItemGroup>
     <None Update="README.md">
