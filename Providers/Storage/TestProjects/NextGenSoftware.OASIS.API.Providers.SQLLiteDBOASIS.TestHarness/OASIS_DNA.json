@@ -107,7 +107,6 @@
         "Issuer": "",
         "ProviderName": "OASIS",
         "Enabled": false,
-        "AccessTokenLifetimeSeconds": 0,
         "AuthorizationCodeLifetimeSeconds": 60,
         "Clients": []
       },

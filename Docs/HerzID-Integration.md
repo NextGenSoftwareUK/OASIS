@@ -19,21 +19,21 @@
 **How it works in five steps:**
 
 ```
-1. User clicks "Login with OASIS" on your app
-2. Your app redirects to GET /oauth/authorize?client_id=...&redirect_uri=... (a registered client and a registered redirect URI)
-3. OASIS validates the user, issues a single-use code (60 seconds) for that client and redirect URI, redirects back
-4. Your app exchanges the code via POST /oauth/token → gets access_token + id_token
-5. Your app can call GET /oauth/userinfo with the access_token to get the user's identity
+1. The user signs in to OASIS (POST /api/avatar/authenticate, plus the second step when MFA is on) and your app holds the OASIS access token
+2. Your app calls GET /oauth/authorize?response_type=code&client_id=...&redirect_uri=...&state=... with that token (a registered client and a registered redirect URI)
+3. OASIS issues a single-use code (60 seconds) for that client and redirect URI and redirects to the redirect URI with the code and the state
+4. Your app exchanges the code via POST /oauth/token → gets access_token + refresh_token (a new OASIS session)
+5. Your app calls GET /oauth/userinfo (or any WEB4 endpoint) with the access_token to get the user's identity
 ```
 
-The `id_token` is a signed JWT that includes standard claims: `sub` (user ID), `email`, `name`, and in OASIS: `did`, `herzid`, `herzid_clearance`. Any OIDC library (auth0, nextauth, passport.js) works out of the box.
+No `id_token` is issued yet. The access token is the avatar's WEB4 session token, signed with the instance's own secret, so the client never verifies it itself: it gets the identity claims from `GET /oauth/userinfo`, which returns `sub` (user ID), `email`, `name`, and in OASIS: `did`, `herzid`, `herzid_clearance`. An OIDC library that requires an `id_token` cannot be used until OASIS issues one.
 
 **OASIS as an identity provider:** The five standard endpoints added in Phase 1:
 
 | Endpoint | Purpose |
 |---|---|
 | `GET /.well-known/openid-configuration` | Discovery document — tells clients where everything is |
-| `GET /oauth/jwks` | Public keys for verifying tokens |
+| `GET /oauth/jwks` | The key set; empty, because tokens are signed with a secret that never leaves the server |
 | `GET /oauth/userinfo` | Returns the logged-in user's identity claims |
 | `GET /oauth/authorize` | Starts the login flow, issues auth code (registered clients and exact redirect URIs only) |
 | `POST /oauth/token` | Exchanges code for tokens (the client authenticates; the refresh token is a new one) |

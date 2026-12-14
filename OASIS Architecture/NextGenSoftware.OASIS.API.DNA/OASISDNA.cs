@@ -477,8 +477,6 @@ namespace NextGenSoftware.OASIS.API.DNA
         public string ProviderName { get; set; } = "OASIS";
         /// <summary>When true the /.well-known/openid-configuration, /oauth/jwks, /oauth/userinfo, /oauth/authorize and /oauth/token endpoints are active.</summary>
         public bool Enabled { get; set; } = false;
-        /// <summary>Access token lifetime in seconds for OAuth authorisation-code grants (defaults to JwtTokenExpirationMinutes × 60).</summary>
-        public int AccessTokenLifetimeSeconds { get; set; } = 0;
         /// <summary>Seconds an authorisation code stays valid after /oauth/authorize issues it. A code works once, for the client and redirect URI it was issued to. Default 60.</summary>
         public int AuthorizationCodeLifetimeSeconds { get; set; } = 60;
         /// <summary>The OAuth clients allowed to use this OASIS instance as their sign-in. A client that is not listed here is refused, and a redirect URI is only used when it equals one of the client's RedirectUris exactly. Default: none, so nothing can sign in through /oauth/authorize until a client is registered.</summary>

@@ -47,10 +47,13 @@ internal sealed class OidcTestHost : IDisposable
 
     public static string Sha256(string value) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value))).ToLowerInvariant();
 
-    public OidcTestHost(Action<OidcSettings>? configure = null)
+    /// <param name="configure">Changes to the OIDC settings.</param>
+    /// <param name="mode">The HyperDrive mode. WEB4 serves bearer tokens only in V2, where a session token is bound to the
+    /// provider that stored its refresh credential (here the local file store).</param>
+    public OidcTestHost(Action<OidcSettings>? configure = null, string mode = HyperDriveModes.Legacy)
     {
         Dna = new OASISDNA();
-        Dna.OASIS.HyperDriveMode = HyperDriveModes.Legacy;
+        Dna.OASIS.HyperDriveMode = mode;
         Dna.OASIS.StorageProviders = new StorageProviderSettings { ProviderMethodCallTimeOutSeconds = 30 };
         Dna.OASIS.Email ??= new EmailSettings();
         Dna.OASIS.Email.DisableAllEmails = true;
@@ -78,6 +81,8 @@ internal sealed class OidcTestHost : IDisposable
         var providers = new ProviderManager(null, Dna) { IsAutoFailOverEnabled = false, IsAutoLoadBalanceEnabled = false, IsAutoReplicationEnabled = false };
         Assert.True(providers.RegisterProvider(Store));
         Assert.False(providers.SetAndActivateCurrentStorageProvider(Store).IsError);
+        if (mode == HyperDriveModes.V2)
+            Assert.True(providers.SetAutoFailOverForProvidersForAvatarLogin(true, new[] { ProviderType.LocalFileOASIS }));
         Manager = (AvatarManager)Activator.CreateInstance(typeof(AvatarManager),
             BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public, null, new object[] { Store, Dna, providers }, null)!;
 

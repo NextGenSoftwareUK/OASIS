@@ -79,6 +79,42 @@ public sealed class OidcProtocolTests
         Assert.Equal("no-store", controller.Response.Headers.CacheControl.ToString());
     }
 
+    // ── the access token is a WEB4 session token ──────────────────────────────
+
+    [Theory]
+    [InlineData(OidcTestHost.Issuer)]
+    [InlineData("")]
+    public async Task The_access_token_from_a_code_is_accepted_by_WEB4_and_bound_to_the_new_session(string issuer)
+    {
+        using var host = new OidcTestHost(oidc => oidc.Issuer = issuer, HyperDriveModes.V2);
+
+        var access = OidcTestHost.Prop(await host.Controller().Token(CodeForm(SignIn(host))), "access_token");
+
+        var principal = OasisJwtValidation.Validate(access, host.Dna.OASIS.Security.SecretKey, host.Dna.OASIS.Security.Oidc.Issuer);
+        Assert.True(AvatarSessionIdentity.TryReadBinding(principal, out var sessionId, out var authority), "The access token carries no session binding.");
+        var session = await host.Manager.LoadAvatarForAccessSessionAsync(host.Signer.Id, sessionId, authority);
+        Assert.False(session.IsError, session.Message);
+        Assert.Equal(host.Signer.Id, session.Result.Id);
+    }
+
+    [Fact]
+    public async Task The_access_token_from_the_refresh_grant_is_bound_to_the_rotated_session()
+    {
+        using var host = new OidcTestHost(mode: HyperDriveModes.V2);
+        var first = await host.Controller().Token(CodeForm(SignIn(host)));
+        var refreshForm = new OidcTokenRequest
+        {
+            grant_type = "refresh_token", refresh_token = OidcTestHost.Prop(first, "refresh_token"),
+            client_id = OidcTestHost.ConfidentialId, client_secret = OidcTestHost.ConfidentialSecret
+        };
+
+        var access = OidcTestHost.Prop(await host.Controller().Token(refreshForm), "access_token");
+
+        var principal = OasisJwtValidation.Validate(access, host.Dna.OASIS.Security.SecretKey, host.Dna.OASIS.Security.Oidc.Issuer);
+        Assert.True(AvatarSessionIdentity.TryReadBinding(principal, out var sessionId, out var authority));
+        Assert.False((await host.Manager.LoadAvatarForAccessSessionAsync(host.Signer.Id, sessionId, authority)).IsError);
+    }
+
     // ── authorize: errors go back to the registered redirect URI ──────────────
 
     [Theory]
@@ -177,5 +213,22 @@ public sealed class OidcProtocolTests
         Assert.Contains(problems, p => p.Contains("'http://public.example/cb'"));
         Assert.Contains(problems, p => p.Contains("registered twice"));
         Assert.Contains(problems, p => p.Contains("'b' has no RedirectUris"));
+    }
+
+    // ── token: a public client always proves the code with PKCE ───────────────
+
+    [Fact]
+    public async Task A_public_clients_code_without_a_challenge_is_never_exchanged()
+    {
+        using var host = new OidcTestHost();
+        // A code issued before the client became public (or by any path that skipped PKCE) carries no challenge.
+        var code = OidcController.CodeStore.Issue(host.Signer.Id, OidcTestHost.PublicId, OidcTestHost.PublicRegistered, null, 60);
+
+        var result = await host.Controller().Token(new OidcTokenRequest
+        {
+            grant_type = "authorization_code", code = code, client_id = OidcTestHost.PublicId, redirect_uri = OidcTestHost.PublicRegistered
+        });
+
+        Assert.Equal("invalid_grant", OidcTestHost.Error(result));
     }
 }

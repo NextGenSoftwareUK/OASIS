@@ -1,15 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
-using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.WebUtilities;
-using Microsoft.IdentityModel.Tokens;
+using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Managers;
 using NextGenSoftware.OASIS.API.DNA;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Models;
@@ -200,8 +198,6 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 return NotFound(new { error = "OIDC not enabled on this OASIS instance." });
 
             var security = OASISDNAManager.OASISDNA?.OASIS?.Security;
-            var key      = Encoding.ASCII.GetBytes(security?.SecretKey ?? "");
-            var issuer   = ResolveIssuer();
 
             // The client authenticates first, on every grant: a registered client, and its secret when it has one.
             var client = AuthenticateClient(security?.Oidc, form);
@@ -211,38 +207,26 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 return StatusCode(StatusCodes.Status401Unauthorized, new { error = "invalid_client" });
             }
 
-            var lifetimeSecs = security?.Oidc?.AccessTokenLifetimeSeconds > 0
-                ? security.Oidc.AccessTokenLifetimeSeconds
-                : (security?.JwtTokenExpirationMinutes ?? 15) * 60;
             var ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
 
             if (form.grant_type == "authorization_code")
             {
-                // The code is taken (and so spent) once; it must have been issued to this client for this redirect_uri.
+                // The code is taken (and so spent) once; it must have been issued to this client for this redirect_uri. A code
+                // with a challenge needs its verifier, and a public client's code always does: it has no secret to prove itself.
                 var grant = CodeStore.TryTake(form.code);
                 if (grant == null ||
                     !string.Equals(grant.ClientId, client.ClientId, StringComparison.Ordinal) ||
                     !string.Equals(grant.RedirectUri, form.redirect_uri ?? "", StringComparison.Ordinal) ||
-                    (!string.IsNullOrEmpty(grant.CodeChallenge) && !OidcAuthorizationCodeStore.VerifierMatches(grant.CodeChallenge, form.code_verifier)))
+                    ((!string.IsNullOrEmpty(grant.CodeChallenge) || !OidcClientRegistry.IsConfidential(client)) &&
+                     !OidcAuthorizationCodeStore.VerifierMatches(grant.CodeChallenge, form.code_verifier)))
                     return BadRequest(new { error = "invalid_grant" });
 
                 // A new session for the avatar: a new refresh token whose hash is stored. The stored credentials are never returned.
                 var session = await AvatarManager.IssueSessionAsync(grant.AvatarId, ip);
-                if (session.IsError || session.Result == null || string.IsNullOrEmpty(session.Result.RefreshToken))
+                if (session.IsError || !IsSession(session.Result))
                     return BadRequest(new { error = "invalid_grant", error_description = "A session could not be started for the avatar." });
 
-                var avatar = session.Result;
-                var accessToken = BuildAccessToken(avatar.Id.ToString(), avatar.Email, avatar.FullName,
-                    avatar.DID, avatar.HerzId, avatar.HerzClearanceLevel, issuer, key, lifetimeSecs);
-
-                return Ok(new
-                {
-                    access_token  = accessToken,
-                    token_type    = "Bearer",
-                    expires_in    = lifetimeSecs,
-                    refresh_token = avatar.RefreshToken,
-                    scope         = form.scope ?? "openid profile email herzid",
-                });
+                return Ok(TokenResponse(session.Result, form.scope));
             }
 
             if (form.grant_type == "refresh_token")
@@ -250,22 +234,12 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 if (string.IsNullOrEmpty(form.refresh_token))
                     return BadRequest(new { error = "invalid_request", error_description = "refresh_token required." });
 
+                // The refresh token is rotated: the session gets a new one and a new access token for it.
                 var refreshResult = AvatarManager.RefreshToken(form.refresh_token, ip);
-                if (refreshResult.IsError || refreshResult.Result == null)
+                if (refreshResult.IsError || !IsSession(refreshResult.Result))
                     return BadRequest(new { error = "invalid_grant" });
 
-                var avatar = refreshResult.Result;
-                var accessToken = BuildAccessToken(avatar.Id.ToString(), avatar.Email, avatar.FullName,
-                    avatar.DID, avatar.HerzId, avatar.HerzClearanceLevel, issuer, key, lifetimeSecs);
-
-                return Ok(new
-                {
-                    access_token  = accessToken,
-                    token_type    = "Bearer",
-                    expires_in    = lifetimeSecs,
-                    refresh_token = avatar.RefreshToken ?? form.refresh_token,
-                    scope         = form.scope ?? "openid profile email herzid",
-                });
+                return Ok(TokenResponse(refreshResult.Result, form.scope));
             }
 
             return BadRequest(new { error = "unsupported_grant_type" });
@@ -312,37 +286,25 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             return Redirect(location);
         }
 
-        private static string BuildAccessToken(string avatarId, string email, string name,
-            string did, string herzId, int herzClearance,
-            string issuer, byte[] key, int lifetimeSecs)
+        /// <summary>True for a sign-in or refresh response from the AvatarManager: it holds the session's access token and its
+        /// new refresh token.</summary>
+        private static bool IsSession(IAvatar session)
+            => session != null && !string.IsNullOrEmpty(session.JwtToken) && !string.IsNullOrEmpty(session.RefreshToken);
+
+        /// <summary>The token response for a session. The access token is the session's own WEB4 token from the AvatarManager,
+        /// bound to the session (so every WEB4 endpoint, userinfo included, accepts it and a revoked session ends it), with
+        /// the issuer and lifetime WEB4 checks.</summary>
+        private static object TokenResponse(IAvatar session, string scope)
         {
-            var claims = new List<Claim>
+            var expires = new JwtSecurityTokenHandler().ReadJwtToken(session.JwtToken).ValidTo;
+            return new
             {
-                new Claim("id",                      avatarId),
-                new Claim(JwtRegisteredClaimNames.Sub,   avatarId),
-                new Claim(JwtRegisteredClaimNames.Email, email   ?? ""),
-                new Claim(JwtRegisteredClaimNames.Name,  name    ?? ""),
+                access_token  = session.JwtToken,
+                token_type    = "Bearer",
+                expires_in    = Math.Max(0, (int)(expires - DateTime.UtcNow).TotalSeconds),
+                refresh_token = session.RefreshToken,
+                scope         = scope ?? "openid profile email herzid",
             };
-
-            if (!string.IsNullOrEmpty(did))
-                claims.Add(new Claim("did", did));
-
-            if (!string.IsNullOrEmpty(herzId))
-            {
-                claims.Add(new Claim("herzid",           herzId));
-                claims.Add(new Claim("herzid_clearance", herzClearance.ToString()));
-            }
-
-            var descriptor = new SecurityTokenDescriptor
-            {
-                Subject            = new ClaimsIdentity(claims),
-                Expires            = DateTime.UtcNow.AddSeconds(lifetimeSecs),
-                Issuer             = issuer,
-                Audience           = issuer,
-                SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(key), SecurityAlgorithms.HmacSha256Signature)
-            };
-            var handler = new JwtSecurityTokenHandler();
-            return handler.WriteToken(handler.CreateToken(descriptor));
         }
     }
 
