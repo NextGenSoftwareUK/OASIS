@@ -399,12 +399,17 @@ async function run(tls) {
       assert.deepEqual(JSON.parse(await page.locator('#cql-text-parameters').inputValue()), {});
       const response = page.waitForResponse(reply => reply.url() === origin + endpoint
         && reply.request().method() === 'POST');
-      const rows = await queryRows(page, '/api/data/query-cql', '#cql-run-text');
+      await page.locator('#cql-compile').click();
       const reply = await response;
-      assert.equal(reply.status(), 200);
-      const compiled = (await reply.json()).result;
+      const responseBody = await reply.json();
+      if (reply.status() !== 200)
+        throw cqlFailure(endpoint, reply.status(), responseBody?.result?.errorCode ?? responseBody?.errorCode);
+      const compiled = responseBody.result;
       assert.equal(compiled?.path, 'data/query-cql');
       assert.equal(compiled?.body?.provider, profile.provider);
+      await page.waitForFunction(expected => JSON.stringify(JSON.parse(document.querySelector('#cql-request').value))
+        === JSON.stringify(expected), compiled.body);
+      const rows = await queryRows(page, '/api/data/query-cql');
       assertPublicKeys(rows, profile, 1);
       return { source: profile.provider, field: key, rows: rows.length };
     }
