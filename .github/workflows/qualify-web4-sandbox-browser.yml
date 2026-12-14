@@ -114,7 +114,7 @@ jobs:
           if [[ "$ROUTING_STORE" == PostgreSQLOASIS ]]; then
             [[ "$DIRECT" == core-stores && "$ROUTING_ASK" == true && "$NATIVE_SQL" == false && "$ROUTING_COPY" == false &&
                "$ROUTING_SITE_SOURCE" == 9af2602593254ae589671c44f781540296387e1b &&
-               "$REQUESTED_API_SOURCE" == 4ebe56b62e6c29c6f4363bc0616905614831ce78 && "$API_SOURCE" == "$REQUESTED_API_SOURCE" ]] || exit 1
+               "$REQUESTED_API_SOURCE" == 6b8cf35bfd3d09d62b1c2e5f451c0ae4617b878d && "$API_SOURCE" == "$REQUESTED_API_SOURCE" ]] || exit 1
           fi
           if [[ "$ROUTING_BATCH" != none && "$ROUTING_COPY" != true ]]; then
             [[ "$NATIVE_SQL" == true && ( "$ROUTING_BATCH" == time-series || "$ROUTING_BATCH" == vector ||
