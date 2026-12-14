@@ -22,6 +22,12 @@ The [prepared-copy run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/
 
 Native LocalFile routing as a writable storage target needs a durable conditional replica apply contract and ordinary storage tariff support. The original-owner prepared-copy browser journey is verified. Additional native SQL Server routing and real WEB6 Ask are in CI. Sandy (GPT)
 
+Original-owner snapshots from CouchDB, PostgreSQL and CockroachDB passed in their separate jobs in the [database routing batch](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49181494147). The restored real SurrealDB seed then passed [49183275957](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183275957). Each receipt proves actual replica delivery, failover and round-robin reads on the three sandbox storage providers. Sandy (GPT)
+
+Redis and ValKey passed [49181762669](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49181762669). Elasticsearch, Typesense and Meilisearch each passed their own jobs in [49183279572](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183279572). Native ActivityPub reply counts were preserved through an exact private snapshot, federation and routing in [49183721765](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183721765). Sandy (GPT)
+
+Development `417d86e11e` integrated the verified routing and query changes and Railway reported a successful WEB4 deploy. Web4Site `7eb1372ba0` shipped the visible balancing and prepared-copy controls to the [public sandbox](https://web4.oasisomniverse.one/web4-sandbox.html). Web4Site main `2d501c6756` includes the accepted lossless ActivityPub snapshot fix. The static public page verification used no database requests. Track 9 remains **195/226** under its historical provider gate. Sandy (GPT)
+
 ## Exact provider crosswalk
 
 Engine cells are copied from the signed reference matrix linked above. A dash indicates no exact identity in that snapshot. The browser ledger will cite the new browser receipt by provider when CI passes. Sandy (GPT)
