@@ -18,16 +18,21 @@ public sealed class MotherDuckQuerySource : MotherDuckOASIS, ICosmicQueryStorage
     private readonly BoundedPublicKeyValueQuery query;
     private readonly Guid probeId;
 
+    public MotherDuckQuerySource(string database, string readerToken, Guid probeId)
+        : this(database, readerToken, probeId, null) { }
+
     public MotherDuckQuerySource(string database, string readerToken, Guid probeId, IReadOnlySet<Guid> admittedRecordIds)
         : base("md:" + database)
     {
         if (database is not { Length: > 0 and <= 63 } || !char.IsAsciiLetter(database[0]) ||
             !database.All(c => char.IsAsciiLetterOrDigit(c) || c == '_') ||
             readerToken is not { Length: > 0 and <= 4096 } ||
-            readerToken.Any(c => c is < '!' or > '~') || probeId == Guid.Empty ||
-            admittedRecordIds is not { Count: > 0 and <= 128 } || admittedRecordIds.Contains(Guid.Empty) ||
-            !admittedRecordIds.Contains(probeId))
+            readerToken.Any(c => c is < '!' or > '~') || probeId == Guid.Empty)
             throw new ArgumentException("An explicit MotherDuck database, restricted reader and public probe are required.");
+
+        if (admittedRecordIds != null && (admittedRecordIds.Count is < 1 or > 128 ||
+                                          admittedRecordIds.Contains(Guid.Empty) || !admittedRecordIds.Contains(probeId)))
+            throw new ArgumentException("The MotherDuck probe must belong to a bounded public catalogue.");
 
         this.probeId = probeId;
         var connectionString = $"Data Source=md:{database}?motherduck_token={Uri.EscapeDataString(readerToken)}";
