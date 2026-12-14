@@ -40,6 +40,25 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 NextGenSoftware.OASIS.API.Providers.PgVectorOASIS.PgVectorOASIS.ForOwnedSandboxQueries(pgVectorSecret)));
         }
 
+        var zillizOrigin = configuration["CQL_ZILLIZ_QUERY_ORIGIN"];
+        var zillizReader = configuration["CQL_ZILLIZ_QUERY_READER_TOKEN"];
+        var zillizProbe = configuration["CQL_ZILLIZ_QUERY_PROBE_ID"];
+        if (zillizOrigin != null || zillizReader != null || zillizProbe != null)
+        {
+            if (string.IsNullOrWhiteSpace(zillizOrigin) || string.IsNullOrWhiteSpace(zillizReader) ||
+                !Guid.TryParseExact(zillizProbe, "D", out var zillizProbeId) || zillizProbeId == Guid.Empty)
+                throw new InvalidOperationException("Managed Zilliz CQL requires its reviewed origin, restricted reader and probe.");
+
+            services.AddSingleton<CqlReadSourceProfile>(sp =>
+            {
+                var catalogue = sp.GetServices<CqlPublicReadCatalogue>()
+                    .SingleOrDefault(policy => policy.Provider == ProviderType.ZillizOASIS)
+                    ?? throw new InvalidOperationException("Managed Zilliz CQL requires an explicit public read catalogue.");
+                return new CqlReadSourceProfile(new Providers.ZillizOASIS.ZillizQuerySource(
+                    zillizOrigin, zillizReader, zillizProbeId, catalogue.CopyRecordIds().ToHashSet()));
+            });
+        }
+
         if (configuration["CQL_MILVUS_LOCAL_READER_PASSWORD"] is string milvusSecret)
         {
             if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(milvusSecret, @"\AAa7![0-9a-f]{24}\z"))
