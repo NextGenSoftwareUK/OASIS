@@ -785,18 +785,19 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         }
 
         /// <summary>
-        /// Imports a Web4 NFT from a JSON file.
+        /// Imports a Web4 NFT from the content of an NFT JSON file (as the export routes return it), sent as the request body.
         /// </summary>
+        /// <remarks>The server reads no file: a server path chosen by the caller is no longer accepted.</remarks>
         /// <param name="importedByAvatarId">The avatar ID importing the NFT.</param>
-        /// <param name="fullPathToOASISNFTJsonFile">Full path to the JSON file containing the NFT data.</param>
+        /// <param name="oasisNFTFileContent">The content of the NFT JSON file.</param>
         /// <param name="providerType">The provider type to use.</param>
         /// <returns>OASIS result containing the imported NFT or error information.</returns>
         [Authorize]
         [HttpPost]
-        [Route("import-web4-nft-from-file/{importedByAvatarId}/{fullPathToOASISNFTJsonFile}")]
+        [Route("import-web4-nft-from-file/{importedByAvatarId}")]
         [ProducesResponseType(typeof(OASISResult<IWeb4NFT>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(OASISResult<string>), StatusCodes.Status400BadRequest)]
-        public async Task<OASISResult<IWeb4NFT>> ImportWeb4NFTFromFileAsync(Guid importedByAvatarId, string fullPathToOASISNFTJsonFile, ProviderType providerType = ProviderType.Default)
+        public async Task<OASISResult<IWeb4NFT>> ImportWeb4NFTFromFileAsync(Guid importedByAvatarId, [FromBody] Web4NFT oasisNFTFileContent, ProviderType providerType = ProviderType.Default)
         {
             if (importedByAvatarId != AvatarId && Avatar?.AvatarType?.Value != AvatarType.Wizard)
             {
@@ -804,7 +805,12 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 return new OASISResult<IWeb4NFT> { IsError = true, ErrorCode = "AVATAR_OPERATION_FORBIDDEN",
                     Message = "Forbidden. You can only import NFTs for your own avatar." };
             }
-            return await NFTManager.ImportWeb4NFTAsync(importedByAvatarId, fullPathToOASISNFTJsonFile, providerType, Core.Enums.ResponseFormatType.SimpleText);
+            if (oasisNFTFileContent == null)
+            {
+                Response.StatusCode = StatusCodes.Status400BadRequest;
+                return new OASISResult<IWeb4NFT> { IsError = true, Message = "The body must be the content of an NFT JSON file." };
+            }
+            return await NFTManager.ImportWeb4NFTAsync(importedByAvatarId, oasisNFTFileContent, providerType, Core.Enums.ResponseFormatType.SimpleText);
         }
 
         /// <summary>

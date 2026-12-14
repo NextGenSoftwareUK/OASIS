@@ -53,4 +53,69 @@ public sealed class NftExportRouteTests
         Assert.Equal(before, Directory.EnumerateFiles(Path.GetTempPath(), "*.json", SearchOption.TopDirectoryOnly).Count());
         Assert.True((await new NftController().ExportWeb4NFTAsync(null!)).IsError);
     }
+
+    [Fact]
+    public void No_nft_route_takes_a_server_path_or_file_name_from_the_caller()
+    {
+        var offenders = typeof(NftController).GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+            .Where(method => method.GetCustomAttributes<HttpMethodAttribute>().Any())
+            .Where(method => method.GetParameters().Any(parameter => parameter.ParameterType == typeof(string) &&
+                (parameter.Name!.Contains("path", StringComparison.OrdinalIgnoreCase) || parameter.Name.EndsWith("File", StringComparison.OrdinalIgnoreCase))) ||
+                (method.GetCustomAttribute<RouteAttribute>()?.Template ?? "").Contains("path", StringComparison.OrdinalIgnoreCase) ||
+                (method.GetCustomAttribute<RouteAttribute>()?.Template ?? "").Contains("JsonFile", StringComparison.OrdinalIgnoreCase))
+            .Select(method => method.Name)
+            .ToList();
+
+        Assert.Empty(offenders);
+    }
+
+    [Fact]
+    public void The_grpc_import_from_file_request_carries_the_content_and_no_path()
+    {
+        var request = typeof(NextGenSoftware.OASIS.API.ONODE.WebAPI.Grpc.ImportNftFromFileRequest);
+
+        Assert.Null(request.GetProperty("FilePath"));
+        Assert.NotNull(request.GetProperty("Json"));
+    }
+
+    [Fact]
+    public async Task Importing_from_a_file_takes_the_files_content_in_the_body_for_the_callers_own_avatar_only()
+    {
+        var caller = Guid.NewGuid();
+        var http = new Microsoft.AspNetCore.Http.DefaultHttpContext();
+        http.Items["Avatar"] = new NextGenSoftware.OASIS.API.Core.Holons.Avatar
+        {
+            Id = caller, Username = "importer",
+            AvatarType = new NextGenSoftware.Utilities.EnumValue<NextGenSoftware.OASIS.API.Core.Enums.AvatarType>(NextGenSoftware.OASIS.API.Core.Enums.AvatarType.User)
+        };
+        var controller = new NftController { ControllerContext = new ControllerContext { HttpContext = http } };
+        var content = new NextGenSoftware.OASIS.API.Core.Objects.NFT.Web4NFT { Id = Guid.NewGuid(), Title = "Import fixture" };
+
+        var forOther = await controller.ImportWeb4NFTFromFileAsync(Guid.NewGuid(), content);
+
+        Assert.True(forOther.IsError);
+        Assert.Equal("AVATAR_OPERATION_FORBIDDEN", forOther.ErrorCode);
+        Assert.Equal(403, http.Response.StatusCode);
+
+        var noContent = await controller.ImportWeb4NFTFromFileAsync(caller, null!);
+
+        Assert.True(noContent.IsError);
+        Assert.Equal(400, http.Response.StatusCode);
+    }
+
+    [Fact]
+    public async Task The_grpc_import_checks_the_avatar_id_and_the_content_before_importing()
+    {
+        var service = new NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices.NftGrpcService();
+
+        var badId = await service.ImportWeb4NFTFromFile(
+            new NextGenSoftware.OASIS.API.ONODE.WebAPI.Grpc.ImportNftFromFileRequest { ImportedByAvatarId = "not-a-guid", Json = "{}" }, null!);
+        var noContent = await service.ImportWeb4NFTFromFile(
+            new NextGenSoftware.OASIS.API.ONODE.WebAPI.Grpc.ImportNftFromFileRequest { ImportedByAvatarId = Guid.NewGuid().ToString(), Json = "" }, null!);
+
+        Assert.True(badId.IsError);
+        Assert.Contains("GUID", badId.Message);
+        Assert.True(noContent.IsError);
+        Assert.Contains("content of an NFT JSON file", noContent.Message);
+    }
 }

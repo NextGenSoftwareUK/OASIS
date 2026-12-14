@@ -234,7 +234,7 @@ POST   /api/nft/place-geo-nft                                                  #
 POST   /api/nft/mint-and-place-geo-nft                                         # Mint and place GeoNFT
 POST   /api/nft/remint-nft                                                     # Remint NFT
 POST   /api/nft/import-web3-nft                                                # Import Web3 NFT
-POST   /api/nft/import-web4-nft-from-file/{importedByAvatarId}/{fullPath}      # Import Web4 NFT from file
+POST   /api/nft/import-web4-nft-from-file/{importedByAvatarId}                 # Import Web4 NFT file content (JSON body, no server file)
 POST   /api/nft/import-web4-nft/{importedByAvatarId}                           # Import Web4 NFT object
 POST   /api/nft/export-web4-nft-to-file/{oasisNFTId}                            # Export Web4 NFT (returned as JSON, no server file)
 POST   /api/nft/export-web4-nft                                                # Export Web4 NFT object

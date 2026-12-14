@@ -69,8 +69,9 @@ All responses are wrapped in `OASISResult<T>`.
   - Calls `NFTManager.ImportWeb3NFTAsync`
 
 - **Import Web4 NFT from JSON file**
-  - `POST /api/nft/import-web4-nft-from-file/{importedByAvatarId}/{fullPathToOASISNFTJsonFile}`
-  - Optional `providerType` route param
+  - `POST /api/nft/import-web4-nft-from-file/{importedByAvatarId}`
+  - Body: the content of the NFT JSON file (`Web4NFT`, as the export routes return it). The server reads no file, so there is no path to send.
+  - Optional `providerType` query param. Only the importing avatar itself (or a Wizard) may import for `importedByAvatarId`.
 
 - **Import Web4 NFT object**
   - `POST /api/nft/import-web4-nft/{importedByAvatarId}`

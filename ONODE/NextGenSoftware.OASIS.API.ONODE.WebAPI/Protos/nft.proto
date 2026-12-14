@@ -41,7 +41,7 @@ message NftByHashRequest { string hash = 1; string provider_type = 2; }
 message NftByAvatarRequest { string avatar_id = 1; string provider_type = 2; }
 message NftByAddressRequest { string mint_wallet_address = 1; string provider_type = 2; }
 message NftJsonRequest { string json = 1; string provider_type = 2; }
-message ImportNftFromFileRequest { string imported_by_avatar_id = 1; string file_path = 2; string provider_type = 3; }
+message ImportNftFromFileRequest { reserved 2; reserved "file_path"; string imported_by_avatar_id = 1; string provider_type = 3; string json = 4; }
 message ImportNftByAvatarRequest { string imported_by_avatar_id = 1; string json = 2; string provider_type = 3; }
 // The export returns the NFT in the response; the server writes no file, so there is no path to choose.
 message ExportNftRequest { reserved 2; reserved "export_path"; string nft_id = 1; string provider_type = 3; }
