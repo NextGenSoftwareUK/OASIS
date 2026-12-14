@@ -122,8 +122,8 @@ public sealed partial class ArbitrumOASIS
         OASISResult<ITransactionResponse> result = new();
         string errorMessage = "Error in SendTransactionByDefaultWalletAsync method in EthereumOASIS sending transaction. Reason: ";
 
-        OASISResult<IProviderWallet> senderAvatarPrivateKeysResult = await WalletManager.Instance.GetAvatarDefaultWalletByIdAsync(fromAvatarId, Core.Enums.ProviderType.EthereumOASIS);
-        OASISResult<IProviderWallet> receiverAvatarAddressesResult = await WalletManager.Instance.GetAvatarDefaultWalletByIdAsync(toAvatarId, Core.Enums.ProviderType.EthereumOASIS);
+        OASISResult<IProviderWallet> senderAvatarPrivateKeysResult = WalletManager.RequireDefaultWallet(await WalletManager.Instance.GetAvatarDefaultWalletByIdAsync(fromAvatarId, Core.Enums.ProviderType.EthereumOASIS), fromAvatarId.ToString(), Core.Enums.ProviderType.EthereumOASIS);
+        OASISResult<IProviderWallet> receiverAvatarAddressesResult = WalletManager.RequireDefaultWallet(await WalletManager.Instance.GetAvatarDefaultWalletByIdAsync(toAvatarId, Core.Enums.ProviderType.EthereumOASIS), toAvatarId.ToString(), Core.Enums.ProviderType.EthereumOASIS);
 
         if (senderAvatarPrivateKeysResult.IsError)
         {
@@ -175,8 +175,8 @@ public sealed partial class ArbitrumOASIS
             }
 
             // Get wallet addresses for emails using WalletHelper
-            var fromWalletResult = await WalletManager.Instance.GetAvatarDefaultWalletByEmailAsync(fromAvatarEmail, Core.Enums.ProviderType.ArbitrumOASIS);
-            var toWalletResult = await WalletManager.Instance.GetAvatarDefaultWalletByEmailAsync(toAvatarEmail, Core.Enums.ProviderType.ArbitrumOASIS);
+            var fromWalletResult = WalletManager.RequireDefaultWallet(await WalletManager.Instance.GetAvatarDefaultWalletByEmailAsync(fromAvatarEmail, Core.Enums.ProviderType.ArbitrumOASIS), fromAvatarEmail, Core.Enums.ProviderType.ArbitrumOASIS);
+            var toWalletResult = WalletManager.RequireDefaultWallet(await WalletManager.Instance.GetAvatarDefaultWalletByEmailAsync(toAvatarEmail, Core.Enums.ProviderType.ArbitrumOASIS), toAvatarEmail, Core.Enums.ProviderType.ArbitrumOASIS);
             
             if (fromWalletResult.IsError || toWalletResult.IsError)
             {
@@ -222,8 +222,8 @@ public sealed partial class ArbitrumOASIS
             }
 
             // Get wallet addresses for emails using WalletHelper
-            var fromWalletResult = await WalletManager.Instance.GetAvatarDefaultWalletByEmailAsync(fromAvatarEmail, Core.Enums.ProviderType.ArbitrumOASIS);
-            var toWalletResult = await WalletManager.Instance.GetAvatarDefaultWalletByEmailAsync(toAvatarEmail, Core.Enums.ProviderType.ArbitrumOASIS);
+            var fromWalletResult = WalletManager.RequireDefaultWallet(await WalletManager.Instance.GetAvatarDefaultWalletByEmailAsync(fromAvatarEmail, Core.Enums.ProviderType.ArbitrumOASIS), fromAvatarEmail, Core.Enums.ProviderType.ArbitrumOASIS);
+            var toWalletResult = WalletManager.RequireDefaultWallet(await WalletManager.Instance.GetAvatarDefaultWalletByEmailAsync(toAvatarEmail, Core.Enums.ProviderType.ArbitrumOASIS), toAvatarEmail, Core.Enums.ProviderType.ArbitrumOASIS);
             
             if (fromWalletResult.IsError || toWalletResult.IsError)
             {

@@ -409,8 +409,8 @@ namespace NextGenSoftware.OASIS.API.Providers.EthereumOASIS
             var result = new OASISResult<ITransactionResponse>();
             string errorMessage = "Error in SendTransactionByDefaultWalletAsync method in EthereumOASIS sending transaction. Reason: ";
 
-            var senderAvatarPrivateKeysResult = await WalletManager.GetAvatarDefaultWalletByIdAsync(fromAvatarId, Core.Enums.ProviderType.EthereumOASIS);
-            var receiverAvatarAddressesResult = await WalletManager.GetAvatarDefaultWalletByIdAsync(toAvatarId, Core.Enums.ProviderType.EthereumOASIS);
+            var senderAvatarPrivateKeysResult = WalletManager.RequireDefaultWallet(await WalletManager.GetAvatarDefaultWalletByIdAsync(fromAvatarId, Core.Enums.ProviderType.EthereumOASIS), fromAvatarId.ToString(), Core.Enums.ProviderType.EthereumOASIS);
+            var receiverAvatarAddressesResult = WalletManager.RequireDefaultWallet(await WalletManager.GetAvatarDefaultWalletByIdAsync(toAvatarId, Core.Enums.ProviderType.EthereumOASIS), toAvatarId.ToString(), Core.Enums.ProviderType.EthereumOASIS);
             
             if (senderAvatarPrivateKeysResult.IsError)
             {

@@ -429,9 +429,9 @@ namespace NextGenSoftware.OASIS.API.Providers.EOSIOOASIS
                 "Error in SendTransactionByDefaultWalletAsync method in EosioOasis sending transaction. Reason: ";
 
             var fromWalletResult =
-                await WalletManager.GetAvatarDefaultWalletByIdAsync(fromAvatarId, Core.Enums.ProviderType.EOSIOOASIS);
+                WalletManager.RequireDefaultWallet(await WalletManager.GetAvatarDefaultWalletByIdAsync(fromAvatarId, Core.Enums.ProviderType.EOSIOOASIS), fromAvatarId.ToString(), Core.Enums.ProviderType.EOSIOOASIS);
             var toWalletResult =
-                await WalletManager.GetAvatarDefaultWalletByIdAsync(toAvatarId, Core.Enums.ProviderType.EOSIOOASIS);
+                WalletManager.RequireDefaultWallet(await WalletManager.GetAvatarDefaultWalletByIdAsync(toAvatarId, Core.Enums.ProviderType.EOSIOOASIS), toAvatarId.ToString(), Core.Enums.ProviderType.EOSIOOASIS);
 
             if (fromWalletResult.IsError)
             {
