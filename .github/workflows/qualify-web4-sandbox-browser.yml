@@ -111,7 +111,7 @@ jobs:
         run: |
           [[ "$API_SOURCE" =~ ^[0-9a-f]{40}$ ]]
           if [[ "$ROUTING_STORE" == PostgreSQLOASIS ]]; then
-            [[ "$DIRECT" == core-stores && "$ROUTING_SITE_SOURCE" =~ ^[0-9a-f]{40}$ &&
+            [[ "$DIRECT" == core-stores && "$ROUTING_SITE_SOURCE" == 9af2602593254ae589671c44f781540296387e1b &&
                "$REQUESTED_API_SOURCE" == b7740fe00d4b1800363c2a2ef5a82a8165b46a67 && "$API_SOURCE" == "$REQUESTED_API_SOURCE" ]] || exit 1
           fi
           if [[ "$ROUTING_BATCH" != none && "$ROUTING_COPY" != true ]]; then
