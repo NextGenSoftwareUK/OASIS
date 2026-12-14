@@ -279,15 +279,34 @@ async function run(tls) {
         const payload = holonymPayload(row);
         return [payload.id, payload.digest];
       }) : []);
+      const stableFields = {
+        ConnextOASIS: ['ConnextTransferId', 'ConnextOriginChainId', 'ConnextOriginTransactionHash',
+          'ConnextOriginBlockHash', 'ConnextOriginBlockNumber', 'ConnextOriginLogIndex'],
+        BlockscoutOASIS: ['BlockscoutAddress', 'BlockscoutReportedAddress', 'BlockscoutIsContract',
+          'BlockscoutObservationPolicy', 'BlockscoutConsensusVerified']
+      }[profile.provider];
+      const stableNativePayload = row => stableFields.map(field => {
+        assert.ok(Object.hasOwn(row.metadata, field), 'Missing reviewed native field ' + field);
+        return row.metadata[field];
+      });
+      const stableNativeRecords = new Map(stableFields ? native.map(row => {
+        const payload = stableNativePayload(row);
+        return [payload[0], payload];
+      }) : []);
+      if (stableFields) assert.equal(stableNativeRecords.size, 3);
       const copyFacts = rows => rows.map(row => ({
         id: row.id, name: row.name, description: row.description, version: row.version,
         ...(profile.provider === 'ActivityPubOASIS' ? { repliesCount: row.metadata?.MastodonRepliesCount } : {}),
         ...(checkHolonym ? { holonym: holonymPayload(row) } : {}),
+        ...(stableFields ? { nativePayload: stableNativePayload(row) } : {}),
         ...(mapFields.length ? { mapPayload: mapPayload(row) } : {}),
       })).sort((a, b) => a.id.localeCompare(b.id));
       const copies = copyFacts(picked(all, 'MongoDBOASIS'));
       assert.equal(copies.length, 2);
       if (checkHolonym) for (const row of copies) assert.equal(row.holonym.digest, nativeHolonym.get(row.holonym.id));
+      if (stableFields) for (const { nativePayload } of copies) {
+        assert.deepEqual(nativePayload, stableNativeRecords.get(nativePayload[0]));
+      }
       if (mapFields.length) {
         for (const copy of copies) {
           assert.equal(typeof copy.mapPayload[mapFields[1]], 'string');
@@ -310,7 +329,8 @@ async function run(tls) {
       for (const provider of replicaProviders) {
         assert.deepEqual(copyFacts(await readReplicas(owner, ids, 2, provider)), copies);
       }
-      return { native: [3, 2], paired: [5, 4], copies: ids, replicaProviders, copyFacts: copies };
+      return { native: [3, 2], paired: [5, 4], copies: ids, replicaProviders, copyFacts: copies,
+        ...(stableFields ? { exactNativeReplicaPayloads: copies.length } : {}) };
     }
     async function waitForUrbitOwner(owner) {
       const state = await fs.realpath(urbitState);
