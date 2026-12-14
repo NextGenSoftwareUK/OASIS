@@ -144,6 +144,7 @@ namespace NextGenSoftware.OASIS.API.DNA
     public class SupabaseOASISSettings : ProviderSettingsBase
     {
         public string ApiKey { get; set; }
+        public bool IsVersionControlEnabled { get; set; }
     }
 
     public class OracleDBOASISSettings : ProviderSettingsBase
