@@ -65,6 +65,12 @@ public class PersistedPrivateKeyValueBackend : IKeyValueBackend, IDisposable
         if (_private.IsValueCreated) _private.Value.Dispose();
     }
 
+    public Task<bool> ApplyAtomicChangesAsync(IReadOnlyList<AtomicKeyValueChange> changes, CancellationToken token = default)
+    {
+        ArgumentNullException.ThrowIfNull(changes);
+        return Resolve(token).ApplyAtomicChangesAsync(changes, token);
+    }
+
     private sealed class Conditional:PersistedPrivateKeyValueBackend,IConditionalKeyValueBackend
     {
         public Conditional(IKeyValueBackend inner,Func<byte[]> resolver):base(inner,resolver){}
