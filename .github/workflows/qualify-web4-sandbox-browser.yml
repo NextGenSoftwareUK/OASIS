@@ -109,10 +109,23 @@ jobs:
           NATS_SEED: ${{ inputs.nats_seed_run }}
           DIRECT: ${{ matrix.candidate }}
           ROUTING_BATCH: ${{ inputs.routing_batch }}
+          REQUESTED_API_SOURCE: ${{ inputs.api_source }}
+          REQUESTED_SITE_SOURCE: ${{ inputs.routing_site_source }}
+          ROUTING_ASK: ${{ inputs.routing_ask }}
           NATIVE_SQL: ${{ inputs.native_sql && 'true' || 'false' }}
           ROUTING_COPY: ${{ inputs.routing_copy && 'true' || 'false' }}
         run: |
           [[ "$API_SOURCE" =~ ^[0-9a-f]{40}$ ]]
+          if [[ "$DIRECT" == chainflip || "$DIRECT" == stellar ]]; then
+            [[ "$ROUTING_BATCH" == none && "$ROUTING_ASK" == false &&
+               "$REQUESTED_API_SOURCE" =~ ^[0-9a-f]{40}$ && "$REQUESTED_API_SOURCE" == "$API_SOURCE" &&
+               "$REQUESTED_SITE_SOURCE" =~ ^[0-9a-f]{40}$ ]] || exit 1
+            if [[ "$DIRECT" == chainflip ]]; then
+              [[ "$ROUTING_COPY" == true && "$NATIVE_SQL" == false ]] || exit 1
+            else
+              [[ "$ROUTING_COPY" == false && "$NATIVE_SQL" == true ]] || exit 1
+            fi
+          fi
           if [[ "$ROUTING_BATCH" != none && "$ROUTING_COPY" != true ]]; then
             [[ "$NATIVE_SQL" == true && ( "$ROUTING_BATCH" == time-series || "$ROUTING_BATCH" == vector || "$ROUTING_BATCH" == local-databases || "$ROUTING_BATCH" == public-chains || "$ROUTING_BATCH" == evm-layers || "$ROUTING_BATCH" == native-key-value-sql || "$ROUTING_BATCH" == native-index-sql || "$ROUTING_BATCH" == native-edge-sql || "$ROUTING_BATCH" == native-attestation-sql || "$ROUTING_BATCH" == native-public-ledger-sql || "$ROUTING_BATCH" == native-bridge-sql ) ]] || exit 1
           fi
