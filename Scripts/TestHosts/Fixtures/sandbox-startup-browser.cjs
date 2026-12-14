@@ -521,12 +521,13 @@ async function run(tls) {
       return warm.usage.prompt_tokens;
     }
 
-    async function readAskFederation({ page }, record, providers = allProviders) {
+    async function readAskFederation({ page }, record, providers = allProviders, priorWarmTokens = null) {
       const endpoint = '/api/data/query-cql/ask';
-      const warmPromptTokens = await warmOwnedAsk(page, providers);
+      const warmPromptTokens = priorWarmTokens ?? await warmOwnedAsk(page, providers);
       await page.locator('[data-tab="ask"]').click();
       const selected = page.locator('#ask-point-lookup-providers');
-      await selected.locator('..').locator('summary').click();
+      const details = selected.locator('..');
+      if (!(await details.evaluate(element => element.open))) await details.locator('summary').click();
       assert.equal((await selected.selectOption(providers)).length, providers.length);
       await page.locator('#ask-question').fill(
         'Show all fields for the record whose ID is ' + record + ' in ' + providers.join(', ') +
@@ -559,8 +560,9 @@ async function run(tls) {
       await page.waitForFunction(() => document.querySelector('#ask-preview').disabled === false);
       await page.locator('#ask-preview').click();
       await page.getByText('POST /api/data/query-cql/federation', { exact: true }).waitFor();
+      const query = await page.locator('#cql-request').inputValue();
       const rows = await queryRows(page, '/api/data/query-cql/federation');
-      return { copies: rows.map(item => item.selected), warmPromptTokens };
+      return { copies: rows.map(item => item.selected), query, warmPromptTokens };
     }
 
     async function verifyNativeGuidFederation({ page }, visitor) {
@@ -824,6 +826,7 @@ async function run(tls) {
           if (visibleRouting) coreStorage.visibleRouting = await verifyVisibleRouting(owner, visitor);
         }
         if (process.env.OASIS_SANDBOX_BROWSER_NATIVE_GUID_FEDERATION === 'true') nativeGuidFederation = await verifyNativeGuidFederation(owner, visitor);
+        let privateAskWarmTokens = null;
         for (const profile of publicProfiles) {
           const before = observedPosts['/api/data/save-holon'];
           let stage = 'native';
@@ -845,8 +848,7 @@ async function run(tls) {
                 ['sqlCopies', session => readSqlFederation(session, expected.id)],
               ];
               const ownerSnapshot = { replicaProviders: allProviders, foreignPrivateRows: 0 };
-              for (const [mode, readSnapshot] of queries) {
-                const copies = await readSnapshot(owner);
+              const assertOwnedCopies = copies => {
                 assert.deepEqual(copies.map(copy => copy.provider).sort(), [...allProviders].sort());
                 for (const { row } of copies) {
                   assert.equal(row.id, expected.id);
@@ -855,8 +857,26 @@ async function run(tls) {
                   assert.equal(row.createdByAvatarId, owner.avatarId);
                   assert.equal(row.isPublic, false);
                 }
+              };
+              for (const [mode, readSnapshot] of queries) {
+                const copies = await readSnapshot(owner);
+                assertOwnedCopies(copies);
                 assert.deepEqual(await readSnapshot(visitor), []);
                 ownerSnapshot[mode] = copies.length;
+              }
+              if (nativeGuidFederation.web6Digest) {
+                stage = 'private-snapshot-ask';
+                const draft = await readAskFederation(owner, expected.id, allProviders, privateAskWarmTokens);
+                privateAskWarmTokens = draft.warmPromptTokens;
+                assertOwnedCopies(draft.copies);
+
+                // Replay the exact Ask preview under a separate authenticated session.
+                await visitor.page.locator('[data-tab="cql"]').click();
+                await visitor.page.locator('#cql-preset').selectOption('federation');
+                await visitor.page.locator('#cql-request').fill(draft.query);
+                assert.deepEqual(await queryRows(visitor.page, '/api/data/query-cql/federation'), []);
+                ownerSnapshot.askCopies = draft.copies.length;
+                ownerSnapshot.web6Digest = nativeGuidFederation.web6Digest;
               }
               result.ownerSnapshot = ownerSnapshot;
             }
