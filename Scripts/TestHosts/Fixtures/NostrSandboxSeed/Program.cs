@@ -11,9 +11,9 @@ var ids = new List<string>(3);
 for (var index = 1; index <= 3; index++)
 {
     var result = await publisher.PublishNoteAsync("Owned WEB4 CQL routing note " + index);
-    if (result.IsError || !Regex.IsMatch(result.Result ?? "", @"\A[0-9a-f]{64}\z"))
+    if (result.IsError || result.Result is not { } signedId || !Regex.IsMatch(signedId, @"\A[0-9a-f]{64}\z"))
         throw new InvalidOperationException("The real relay did not acknowledge the signed note.");
-    ids.Add(result.Result);
+    ids.Add(signedId);
 }
 if (ids.Distinct(StringComparer.Ordinal).Count() != 3)
     throw new InvalidOperationException("The owned relay did not acknowledge three unique events.");

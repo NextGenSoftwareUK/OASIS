@@ -4459,6 +4459,7 @@ def seed_owned_nostr(docker, network, marker, created, directory, api_image, sou
     output = build_owned_api_seed(docker, marker, created, work, api_image, project, (
         'NextGenSoftware.OASIS.API.Providers.NostrOASIS', 'NextGenSoftware.OASIS.API.Core',
         'NextGenSoftware.OASIS.Common', 'NextGenSoftware.Utilities',
+        'NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage',
     ), 'NostrSeedReferences')
     publisher = marker + '_nostr_publisher'
     api = '/app/NextGenSoftware.OASIS.API.ONODE.WebAPI'
