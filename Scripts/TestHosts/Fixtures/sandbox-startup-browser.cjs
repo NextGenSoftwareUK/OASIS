@@ -618,6 +618,7 @@ async function run(tls) {
       const additionalStore = process.env.OASIS_SANDBOX_BROWSER_ROUTING_STORE;
       const routingProviders = additionalStore && additionalStore !== 'none' ? [...allProviders, additionalStore] : allProviders;
       let demoName = title + ' routing';
+      let routedStarknetId;
       if (prepared) {
         await page.locator('[data-tab="cql"]').click();
         const direct = page.waitForResponse(reply => new URL(reply.url()).pathname === '/api/data/load-holon'
@@ -634,6 +635,7 @@ async function run(tls) {
         assert.equal(receipt.result.result.createdByAvatarId, owner.avatarId);
         assert.equal(receipt.result.result.isPublic, false);
         demoName = exact.name;
+        if (prepared.provider === 'StarknetOASIS') routedStarknetId = exact.id;
       } else {
         await page.getByRole('tab', { name: 'Failover & Replication' }).click();
         await page.locator('#fo-name').fill(demoName);
@@ -679,6 +681,11 @@ async function run(tls) {
           };
           assert.equal(loaded.request().postDataJSON().providerType, provider);
           assert.equal(loaded.status(), 200, JSON.stringify(observed));
+          if (routedStarknetId) {
+            assert.equal(loaded.request().postDataJSON().id, routedStarknetId);
+            assert.equal(result?.result?.id, routedStarknetId);
+            assert.equal(route?.Succeeded, true);
+          }
           assert.equal(route?.InitialProvider, provider, JSON.stringify(observed));
           assert.ok(routingProviders.includes(route?.ServingProvider) && route.ServingProvider !== provider,
             JSON.stringify(observed));
@@ -698,7 +705,7 @@ async function run(tls) {
         assert.deepEqual([...balancedReads].sort(), [...routingProviders].sort());
       }
       return { storedCopies: routingProviders, failoverSources, visitorFaultsIsolated: true,
-        ...(balancedReads ? { balancedReads } : {}) };
+        ...(balancedReads ? { balancedReads } : {}), ...(routedStarknetId ? { routedStarknetId } : {}) };
     }
 
 
@@ -799,7 +806,29 @@ async function run(tls) {
             }
             if (routesPreparedCopy) {
               stage = 'prepared-copy-routing';
-              result.visibleRouting = await verifyVisibleRouting(owner, visitor, { provider: profile.provider, copies: copyFacts });
+              const { routedStarknetId, ...routing } = await verifyVisibleRouting(owner, visitor,
+                { provider: profile.provider, copies: copyFacts });
+              result.visibleRouting = routing;
+              if (routedStarknetId) {
+                const sourceCopy = copyFacts.find(copy => copy.id === routedStarknetId);
+                const exact = row => {
+                  assert.equal(row.id, routedStarknetId);
+                  assert.equal(row.name, sourceCopy.name);
+                  assert.equal(row.createdByAvatarId, owner.avatarId);
+                  assert.equal(row.isPublic, false);
+                  assert.equal(row.metadata?.StarknetBlockHash, sourceCopy.starknetHeader.hash);
+                };
+                for (const store of allProviders) {
+                  const [row] = await readReplicas(owner, [routedStarknetId], 1, store);
+                  exact(row);
+                }
+                const copies = await readSqlFederation(owner, routedStarknetId);
+                assert.deepEqual(copies.map(copy => copy.provider).sort(), [...allProviders].sort());
+                for (const copy of copies) exact(copy.row);
+                assert.deepEqual(await readSqlFederation(visitor, routedStarknetId), []);
+                result.routedStarknetQueries = { recordId: routedStarknetId, typedCopies: allProviders.length,
+                  sqlCopies: copies.length, foreignRows: 0 };
+              }
             }
             stage = 'privacy';
             const foreign = await publicRows(visitor, profile, 'records', true);
