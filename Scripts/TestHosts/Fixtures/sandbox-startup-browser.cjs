@@ -43,6 +43,8 @@ async function run(tls) {
   const queryOnly = process.env.OASIS_SANDBOX_BROWSER_QUERY_ONLY === 'true';
   if (queryOnly) assert.equal(coreStores, true);
   const visibleRouting = coreStores && !queryOnly && process.env.OASIS_SANDBOX_BROWSER_BALANCING === 'true';
+  const routeSqlServerQueryRecord = visibleRouting && process.env.OASIS_SANDBOX_BROWSER_ROUTING_STORE === 'SQLServerDBOASIS'
+    && process.env.OASIS_SANDBOX_BROWSER_ASK === 'true';
   const routesPreparedCopy = process.env.OASIS_SANDBOX_BROWSER_PREPARED_ROUTING === 'true';
   if (routesPreparedCopy) assert.ok(publicProfiles.length > 0 && !coreStores, 'Prepared routing requires an owned native example');
   assert.ok(!urbitState || !publicProfiles.length, 'Run the private Urbit browser separately');
@@ -50,7 +52,7 @@ async function run(tls) {
   let origin;
   const expectedPosts = {
     '/api/sandbox/session': 2,
-    '/api/data/save-holon': 1 + 2 * (publicProfiles.length + Number(Boolean(urbitState)) + Number(coreStores)) + Number(visibleRouting),
+    '/api/data/save-holon': 1 + 2 * (publicProfiles.length + Number(Boolean(urbitState)) + Number(coreStores)) + Number(visibleRouting && !routeSqlServerQueryRecord),
     '/api/avatar/revoke-token': 2
   };
   const observedPosts = Object.fromEntries(Object.keys(expectedPosts).map(route => [route, 0]));
@@ -613,10 +615,17 @@ async function run(tls) {
       const routingProviders = additionalStore && additionalStore !== 'none' ? [...allProviders, additionalStore] : allProviders;
       let demoName = title + ' routing';
       if (prepared) {
-        await page.locator('[data-tab="cql"]').click();
+        if (prepared.privateRecord) {
+          await page.getByRole('tab', { name: 'Failover & Replication' }).click();
+          await page.getByText('Use an existing private holon', { exact: true }).click();
+          await page.locator('#fo-private-id').fill(prepared.copies[0].id);
+        } else {
+          await page.locator('[data-tab="cql"]').click();
+        }
         const direct = page.waitForResponse(reply => new URL(reply.url()).pathname === '/api/data/load-holon'
           && reply.request().method() === 'POST');
-        await page.getByRole('button', { name: 'TRY HYPERDRIVE ON MY ' + prepared.provider + ' COPY' }).click();
+        if (prepared.privateRecord) await page.locator('#fo-private-load').click();
+        else await page.getByRole('button', { name: 'TRY HYPERDRIVE ON MY ' + prepared.provider + ' COPY' }).click();
         const response = await direct;
         const receipt = await response.json();
         const id = response.request().postDataJSON().id;
@@ -643,6 +652,7 @@ async function run(tls) {
         assert.equal(await row.getByText(demoName, { exact: true }).count(), 1);
       }
 
+      const recordId = prepared?.privateRecord ? prepared.copies[0].id : null;
       const failoverSources = [];
       for (const provider of routingProviders) {
         await page.locator('#fo-provider').selectOption(provider);
@@ -673,6 +683,11 @@ async function run(tls) {
           };
           assert.equal(loaded.request().postDataJSON().providerType, provider);
           assert.equal(loaded.status(), 200, JSON.stringify(observed));
+          if (recordId) {
+            assert.equal(loaded.request().postDataJSON().id, recordId);
+            assert.equal(result?.result?.id, recordId);
+            assert.equal(route?.Succeeded, true, JSON.stringify(observed));
+          }
           assert.equal(route?.InitialProvider, provider, JSON.stringify(observed));
           assert.ok(routingProviders.includes(route?.ServingProvider) && route.ServingProvider !== provider,
             JSON.stringify(observed));
@@ -686,8 +701,28 @@ async function run(tls) {
       }
       let balancedReads;
       if (process.env.OASIS_SANDBOX_BROWSER_BALANCING === 'true') {
-        await page.locator('#fo-balance').click();
-        await page.locator('#fo-balance-note').getByText(routingProviders.length + ' of ' + routingProviders.length + ' sandbox providers served these reads.', { exact: true }).waitFor();
+        const balanceResponses = [];
+        const captureBalance = reply => {
+          if (new URL(reply.url()).pathname !== '/api/data/load-holon' || reply.request().method() !== 'POST') return;
+          const request = reply.request().postDataJSON();
+          if (request.loadBalancingStrategy === 'RoundRobin') balanceResponses.push({ request, reply });
+        };
+        if (recordId) page.on('response', captureBalance);
+        try {
+          await page.locator('#fo-balance').click();
+          await page.locator('#fo-balance-note').getByText(routingProviders.length + ' of ' + routingProviders.length + ' sandbox providers served these reads.', { exact: true }).waitFor();
+        } finally {
+          if (recordId) page.off('response', captureBalance);
+        }
+        if (recordId) {
+          assert.equal(balanceResponses.length, routingProviders.length);
+          for (const { request, reply } of balanceResponses) {
+            assert.equal(request.id, recordId);
+            assert.equal(reply.status(), 200);
+            const body = await reply.json();
+            assert.equal(body.result?.result?.id, recordId);
+          }
+        }
         balancedReads = await page.locator('#fo-balance-results tbody tr td:nth-child(2)').allTextContents();
         assert.deepEqual([...balancedReads].sort(), [...routingProviders].sort());
       }
@@ -819,7 +854,24 @@ async function run(tls) {
             ...(rowSearchAsk ? { rowSearchAsk } : {}),
             ...(fourStoreAsk ? { fourStoreAsk } : {}),
             ...(ordinarySqlServerFederation ? { ordinarySqlServerFederation } : {}) };
-          if (visibleRouting) coreStorage.visibleRouting = await verifyVisibleRouting(owner, visitor);
+          if (routeSqlServerQueryRecord) {
+            coreStorage.visibleRouting = await verifyVisibleRouting(owner, visitor, {
+              privateRecord: true, copies: [{ id, name: title }]
+            });
+            const { page: guest } = visitor;
+            await guest.getByRole('tab', { name: 'Failover & Replication' }).click();
+            await guest.getByText('Use an existing private holon', { exact: true }).click();
+            await guest.locator('#fo-private-id').fill(id);
+            await guest.locator('#fo-private-load').click();
+            await guest.waitForFunction(() => document.querySelector('#fo-save-note').textContent.includes('is missing'));
+            assert.equal(await guest.getByRole('cell', { name: 'STORED', exact: true }).count(), 0);
+            assert.equal(await guest.locator('#fo-load').isDisabled(), true);
+            assert.equal(await guest.locator('#fo-balance').isDisabled(), true);
+            fourStoreAsk.routedRecordId = id;
+            fourStoreAsk.foreignRoutingDenied = true;
+          } else if (visibleRouting) {
+            coreStorage.visibleRouting = await verifyVisibleRouting(owner, visitor);
+          }
         }
         if (process.env.OASIS_SANDBOX_BROWSER_NATIVE_GUID_FEDERATION === 'true') nativeGuidFederation = await verifyNativeGuidFederation(owner);
         for (const profile of publicProfiles) {
