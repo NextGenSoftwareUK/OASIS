@@ -724,8 +724,8 @@ The PostgreSQL reader also reports exact scalar catalog types, nullability and p
 
 ## Sandbox
 
-`POST api/sandbox/native-demo` (sandbox nodes only) writes a fixed demo shop: MongoDB `SANDBOX_NATIVE_APPS` gets
-`customers` (ObjectId keys), `products` (SKU keys, decimal prices, tag arrays) and `orders` (numeric keys, nested items);
+`POST api/sandbox/native-demo` (sandbox nodes only) writes a fixed demo shop: MongoDB `OASISAPI_SANDBOX` (the sandbox has one database, so `NativeImportDBName` equals `DBName` and native import is limited to `native_import_*` collections there) gets
+`native_import_customers` (ObjectId keys), `native_import_products` (SKU keys, decimal prices, tag arrays) and `native_import_orders` (numeric keys, nested items);
 when configured, the SQLite native file gets `suppliers` and Neo4j gets `ShopLoyaltyMember` nodes. The
 sandbox page's Import tab seeds it, previews native records beside their holons, imports, and re-imports to show that
 holons are updated rather than duplicated. Choosing "Import my own database" swaps the demo shop for a form for any of the ten database types: a MongoDB, Neo4j, Cosmos, SOLID, ActivityPub, IPFS, Solana or Arweave connection, or an uploaded SQLite or DuckDB file. The same preview, mapping and import steps then run against the visitor's own data.

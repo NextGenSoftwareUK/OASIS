@@ -93,7 +93,7 @@ def preflight(environment, token):
         require(bool(expected_user), "Staging-only database credential policy is not configured; deployment blocked")
         for service in CONFIG["services"].values():
             values = service_variables(environment, service, token)
-            validate_staging_variables(values, expected_db, CONFIG["stagingIsolation"]["accountingDbName"] if service == CONFIG["services"]["4"] else None, expected_user)
+            validate_staging_variables(values, expected_db, expected_user)
 
 
 def service_variables(environment, service, token):
@@ -112,17 +112,15 @@ def mongo_username(values):
     return urllib.parse.unquote(urllib.parse.urlsplit(connection).username or "")
 
 
-def validate_staging_variables(values, expected_db, expected_accounting=None, expected_user=None):
+def validate_staging_variables(values, expected_db, expected_user=None):
     require(bool(expected_db) and mongo_database(values) == expected_db, "Staging Mongo database does not match approved isolation policy")
     if expected_user:
         require(mongo_username(values) == expected_user, "Staging database credential does not match reviewed staging-only identity")
-    if expected_accounting:
-        require(values.get("SUBSCRIPTION_MONGODB_DATABASE") == expected_accounting,
-                "Staging subscription accounting database does not match approved isolation policy")
-        accounting_uri = values.get("SUBSCRIPTION_MONGODB_CONNECTION_STRING")
-        if accounting_uri and expected_user:
-            require(urllib.parse.unquote(urllib.parse.urlsplit(accounting_uri).username or "") == expected_user,
-                    "Staging accounting credential does not match reviewed staging-only identity")
+    # OASIS has one main database per environment (DNA MongoDBOASIS.DBName); a separate accounting database or
+    # connection string is a policy violation, not a setting to validate.
+    for legacy in ("SUBSCRIPTION_MONGODB_DATABASE", "SUBSCRIPTION_MONGODB_CONNECTION_STRING",
+                   "SUBSCRIPTION_OUTBOX_DATABASE", "SUBSCRIPTION_OUTBOX_MONGO_CONNECTION_STRING"):
+        require(not values.get(legacy), f"Staging must not set {legacy}: OASIS uses only the main MongoDBOASIS database")
     dna = json.loads(values.get("OASIS_DNA_JSON", "{}"))
     embedded_stripe = dna.get("OASIS", {}).get("SubscriptionConfig", {}).get("Stripe", {})
     for stripe_key in (values.get("STRIPE_SECRET_KEY", ""), embedded_stripe.get("SecretKey", "")):
@@ -149,7 +147,7 @@ def checked_staging_webhook(token, activate=False):
     values = service_variables("staging", CONFIG["services"]["4"], token)
     isolation = CONFIG["stagingIsolation"]
     require(bool(isolation["mongoUsername"]), "Reviewed staging database identity is required before webhook activation")
-    validate_staging_variables(values, isolation["mongoDbName"], isolation["accountingDbName"], isolation["mongoUsername"])
+    validate_staging_variables(values, isolation["mongoDbName"], isolation["mongoUsername"])
     expected = CONFIG["stagingStripeWebhook"]
     key = values.get("STRIPE_SECRET_KEY", "")
     endpoint = stripe_endpoint(key, expected["id"])
@@ -283,9 +281,6 @@ def main():
             require(stage_db and prod_db and stage_db != prod_db, "Staging and production database names are not isolated")
             require(mongo_username(stage_variables) and mongo_username(stage_variables) != mongo_username(prod_variables),
                     "Staging and production must not share a database credential identity")
-            if service == CONFIG["services"]["4"]:
-                require(stage_variables.get("SUBSCRIPTION_MONGODB_DATABASE") != prod_variables.get("SUBSCRIPTION_MONGODB_DATABASE", "oasis_subscription_accounting"),
-                        "Staging and production accounting databases are not isolated")
         # Recheck staged identity and contracts after human approval, before any production write.
         acceptance(report, stage_token)
         require(checked_staging_webhook(stage_token) == report["stripeWebhook"], "Staging test webhook drifted after acceptance")

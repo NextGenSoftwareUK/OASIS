@@ -10,7 +10,7 @@ public sealed class WorldscapeNativeCreditBudgetTests
         string uri=Environment.GetEnvironmentVariable("OURWORLD_PLACES_NATIVE_TEST_MONGO_URI");
         Assert.False(string.IsNullOrWhiteSpace(uri),"This explicitly selected native control requires the existing development Mongo connection in process memory.");
         var settings=MongoClientSettings.FromConnectionString(uri);settings.ServerSelectionTimeout=TimeSpan.FromSeconds(8);
-        var ledger=new MongoClient(settings).GetDatabase("oasis_places").GetCollection<BsonDocument>("provider_daily_budget_controls");
+        var ledger=new MongoClient(settings).GetDatabase("unit_test_places").GetCollection<BsonDocument>("place_provider_daily_budget_controls");
         const string owner="our-world-places-credit-control-20261102";
         var budget=new MongoPlaceCreditBudget(ledger,owner);string id=budget.CurrentId;
         var filter=Builders<BsonDocument>.Filter.Eq("_id",id)&Builders<BsonDocument>.Filter.Eq("owner",owner);

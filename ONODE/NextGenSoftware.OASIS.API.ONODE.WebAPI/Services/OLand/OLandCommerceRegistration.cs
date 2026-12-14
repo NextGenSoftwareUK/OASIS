@@ -27,7 +27,7 @@ public static class OLandCommerceRegistration
             return settings;
         });
         services.AddSingleton<IOLandOrderStore>(s => new MongoOLandOrderStore(NextGenSoftware.OASIS.API.Core.Services.Hosting.IdleAwareMongo.Create(SubscriptionMongoConfiguration.ConnectionString(configuration)),
-            s.GetRequiredService<OLandCommerceSettings>().MongoDatabase));
+            SubscriptionMongoConfiguration.DatabaseName(configuration)));
         services.AddSingleton<IOLandPaymentGateway>(s =>
         {
             var settings = s.GetRequiredService<OLandCommerceSettings>();

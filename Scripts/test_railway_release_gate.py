@@ -73,13 +73,14 @@ class ReleaseGateContracts(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     gate.assert_current(item, "not-a-real-token")
 
-    def test_accounting_cannot_silently_use_production_default(self):
+    def test_separate_accounting_or_outbox_database_settings_are_rejected(self):
         import json
-        values = {'OASIS_DNA_JSON': json.dumps({'OASIS': {'StorageProviders': {'MongoDBOASIS': {'DBName': 'staging'}}}})}
-        with self.assertRaisesRegex(ValueError, 'accounting'):
-            gate.validate_staging_variables(values, 'staging', 'staging_accounting')
-        values['SUBSCRIPTION_MONGODB_DATABASE'] = 'staging_accounting'
-        gate.validate_staging_variables(values, 'staging', 'staging_accounting')
+        values = {'OASIS_DNA_JSON': json.dumps({'OASIS': {'StorageProviders': {'MongoDBOASIS': {'DBName': 'OASISAPI_STAGING'}}}})}
+        gate.validate_staging_variables(values, 'OASISAPI_STAGING')
+        for legacy in ('SUBSCRIPTION_MONGODB_DATABASE', 'SUBSCRIPTION_MONGODB_CONNECTION_STRING',
+                       'SUBSCRIPTION_OUTBOX_DATABASE', 'SUBSCRIPTION_OUTBOX_MONGO_CONNECTION_STRING'):
+            with self.assertRaisesRegex(ValueError, legacy):
+                gate.validate_staging_variables(dict(values, **{legacy: 'x'}), 'OASISAPI_STAGING')
 
     def test_database_identity_must_match_reviewed_staging_user(self):
         import json
@@ -141,7 +142,7 @@ class ReleaseGateContracts(unittest.TestCase):
         config['stagingIsolation']['mongoUsername'] = 'stage_user'
         values = {'OASIS_DNA_JSON': json.dumps({'OASIS': {'StorageProviders': {'MongoDBOASIS': {
             'DBName': config['stagingIsolation']['mongoDbName'], 'ConnectionString': 'mongodb://stage_user:fictional@localhost/staging'}}}}),
-            'STRIPE_SECRET_KEY': 'sk_test_fictional', 'SUBSCRIPTION_MONGODB_DATABASE': config['stagingIsolation']['accountingDbName']}
+            'STRIPE_SECRET_KEY': 'sk_test_fictional'}
         endpoint = {'id': config['stagingStripeWebhook']['id'], 'url': config['stagingStripeWebhook']['url'],
                     'api_version': config['stagingStripeWebhook']['apiVersion'], 'livemode': False, 'status': 'disabled'}
         for change in ({'url': 'https://foreign.invalid'}, {'livemode': True}):

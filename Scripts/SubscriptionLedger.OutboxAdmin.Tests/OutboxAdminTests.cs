@@ -22,10 +22,16 @@ public sealed class OutboxAdminTests : IDisposable
     public OutboxAdminTests() => File.WriteAllText(_dnaPath, JsonSerializer.Serialize(new { OASIS = new { Security = new { SecretKey = Secret, Oidc = new { Issuer } } } }));
     public void Dispose() => File.Delete(_dnaPath);
 
-    private IConfiguration Config(string token = null, string allowed = null, string mongo = null, string database = null) => new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string> {
-        ["OASIS_DNA_PATH"] = _dnaPath, ["SUBSCRIPTION_ADMIN_BEARER_TOKEN"] = token ?? Token(),
-        ["SUBSCRIPTION_ADMIN_AVATAR_IDS"] = allowed ?? _actor, ["SUBSCRIPTION_OUTBOX_MONGO_CONNECTION_STRING"] = mongo,
-        ["SUBSCRIPTION_OUTBOX_DATABASE"] = database }).Build();
+    private IConfiguration Config(string token = null, string allowed = null, string mongo = null, string database = null)
+    {
+        // The operator tool resolves the one main Mongo database from the deployed DNA, like the services do.
+        File.WriteAllText(_dnaPath, JsonSerializer.Serialize(new { OASIS = new { Security = new { SecretKey = Secret, Oidc = new { Issuer } },
+            StorageProviders = new { MongoDBOASIS = new { ConnectionString = mongo, DBName = database } } } }));
+        NextGenSoftware.OASIS.API.DNA.OASISDNAManager.OASISDNA = null;
+        return new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string> {
+            ["OASIS_DNA_PATH"] = _dnaPath, ["SUBSCRIPTION_ADMIN_BEARER_TOKEN"] = token ?? Token(),
+            ["SUBSCRIPTION_ADMIN_AVATAR_IDS"] = allowed ?? _actor }).Build();
+    }
     private string Token(string secret = Secret, string issuer = Issuer, string audience = Issuer, bool admin = true,
         string subject = null, string id = null, DateTime? expires = null, DateTime? notBefore = null, string algorithm = SecurityAlgorithms.HmacSha256, bool duplicateSubject = false, string identityAlias = null)
     {
@@ -139,7 +145,7 @@ public sealed class OutboxAdminTests : IDisposable
         string database = "usage_operator_test_" + Guid.NewGuid().ToString("N");
         try
         {
-            var store = new MongoUsageOutboxStore(connection, database); await store.InitializeAsync(default);
+            var store = new MongoUsageOutboxStore(connection, database, "WEB6"); await store.InitializeAsync(default);
             var settlement = new UsageSettlementRequest { OperationId = _operation, UserId = Guid.NewGuid().ToString("D"), ConsumingService = "WEB6", Outcome = "succeeded", ActualCostUsd = 0.25m };
             var operation = new UsageOutboxOperation { Id = _operation, UserId = settlement.UserId, Service = "WEB6", Fingerprint = new string('a', 64),
                 State = "deadletter", Settlement = settlement, ExecutionOwner = Guid.NewGuid().ToString("D"), CreatedAtUtc = DateTime.UtcNow, UpdatedAtUtc = DateTime.UtcNow, LastError = "401 credential rotated" };

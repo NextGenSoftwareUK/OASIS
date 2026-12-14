@@ -75,11 +75,19 @@ namespace NextGenSoftware.OASIS.API.Providers.TelegramOASIS
 
                     _botClient = new TelegramBotClient(_botToken);
 
+                    // The database is the OASIS main database named in the connection string (MongoDBOASIS.DBName); Telegram has its own collections in it.
+                    string databaseName = new MongoUrl(_mongoConnectionString).DatabaseName;
+                    if (string.IsNullOrWhiteSpace(databaseName))
+                    {
+                        OASISErrorHandling.HandleError(ref result, "The MongoDB connection string must name the OASIS main database (mongodb://host/<DBName>).");
+                        return result;
+                    }
+
                     var mongoClient = new MongoClient(_mongoConnectionString);
-                    _database = mongoClient.GetDatabase("TelegramOASIS");
+                    _database = mongoClient.GetDatabase(databaseName);
                     _telegramAvatars = _database.GetCollection<TelegramAvatar>("telegram_avatars");
                     _telegramGroups = _database.GetCollection<TelegramGroup>("telegram_groups");
-                    _achievements = _database.GetCollection<Achievement>("achievements");
+                    _achievements = _database.GetCollection<Achievement>("telegram_achievements");
 
                     CreateIndexes();
 

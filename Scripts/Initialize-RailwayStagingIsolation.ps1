@@ -1,8 +1,7 @@
 param([switch]$Apply)
 $ErrorActionPreference = 'Stop'
 trap { Write-Error ('Staging isolation failed: ' + $_.Exception.GetType().Name + '. No secrets are included in this diagnostic.') -ErrorAction Continue; exit 1 }
-$appDatabase = 'oasis_staging'
-$ledgerDatabase = 'oasis_subscription_accounting_staging'
+$appDatabase = 'OASISAPI_STAGING'  # the one main staging database; accounting, outboxes and features use collections in it
 $marker = '_staging_isolation'
 
 # Reuse already-built MongoDB driver assemblies; no installation, download or build.
@@ -41,8 +40,7 @@ foreach ($service in $services) {
     $prodDna = $prodValues.OASIS_DNA_JSON | ConvertFrom-Json
     $stageDna = $stageValues.OASIS_DNA_JSON | ConvertFrom-Json
     if (-not $stageDna.OASIS.StorageProviders.MongoDBOASIS.ConnectionString) { throw 'Missing staging Mongo configuration' }
-    if ($prodDna.OASIS.StorageProviders.MongoDBOASIS.DBName -in @($appDatabase,$ledgerDatabase)) { throw 'Target overlaps production database' }
-    if ($prodValues.SUBSCRIPTION_MONGODB_DATABASE -in @($appDatabase,$ledgerDatabase)) { throw 'Target overlaps production accounting database' }
+    if ($prodDna.OASIS.StorageProviders.MongoDBOASIS.DBName -in @($appDatabase)) { throw 'Target overlaps production database' }
     $productionBaseline[$service.serviceName] = $prodValues.OASIS_DNA_JSON
     $stageDna.OASIS.StorageProviders.MongoDBOASIS.DBName = $appDatabase
     $plans += [pscustomobject]@{service=$service.serviceName;dna=$stageDna;values=$stageValues}
@@ -57,7 +55,7 @@ $settings.ConnectTimeout = [TimeSpan]::FromSeconds(10)
 $client = [MongoDB.Driver.MongoClient]::new($settings)
 $cancel = [Threading.CancellationToken]::None
 
-foreach ($name in @($appDatabase,$ledgerDatabase)) {
+foreach ($name in @($appDatabase)) {
     if ($name -notmatch '^oasis(_subscription_accounting)?_staging$') { throw 'Invalid staging target' }
     $database = $client.GetDatabase($name, $null)
     $cursor = $database.ListCollectionNames([MongoDB.Driver.ListCollectionNamesOptions]::new(), $cancel)
@@ -76,16 +74,10 @@ if ($Apply) {
     foreach ($plan in $plans) {
         Set-StagingVariable $plan.service 'OASIS_DNA_JSON' ($plan.dna | ConvertTo-Json -Depth 100 -Compress)
         if ($plan.service -eq 'WEB4 OASIS API') {
-            # The accounting owner resolves these explicit settings independently of app DBName.
-            Set-StagingVariable $plan.service 'SUBSCRIPTION_MONGODB_DATABASE' $ledgerDatabase
             Set-StagingVariable $plan.service 'SUBSCRIPTION_LEDGER_INITIAL_STATE' 'empty-new-installation'
-            if ($plan.values.SUBSCRIPTION_MONGODB_CONNECTION_STRING) {
-                Set-StagingVariable $plan.service 'SUBSCRIPTION_MONGODB_CONNECTION_STRING' $connection
-            }
         }
         $readback = Read-ServiceVariables $plan.service staging
         if (($readback.OASIS_DNA_JSON | ConvertFrom-Json).OASIS.StorageProviders.MongoDBOASIS.DBName -ne $appDatabase) { throw 'Staging app database readback mismatch' }
-        if ($plan.service -eq 'WEB4 OASIS API' -and $readback.SUBSCRIPTION_MONGODB_DATABASE -ne $ledgerDatabase) { throw 'Staging accounting database readback mismatch' }
         $prodReadback = Read-ServiceVariables $plan.service production
         if ($prodReadback.OASIS_DNA_JSON -cne $productionBaseline[$plan.service]) { throw 'Production DNA changed concurrently; investigate without overwriting it' }
         "$($plan.service): staging database configuration verified; production DNA unchanged; no deployment triggered"

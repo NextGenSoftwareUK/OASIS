@@ -23,8 +23,8 @@ public sealed class GeoapifyPlaceSource
     {
         key=configuration["GEOAPIFY_API_KEY"];
         if(string.IsNullOrWhiteSpace(key))throw new InvalidOperationException("Geoapify's free-project key is not configured.");
-        budget=new MongoPlaceCreditBudget(NextGenSoftware.OASIS.API.Core.Services.Hosting.IdleAwareMongo.Create(SubscriptionMongoConfiguration.ConnectionString(configuration)).GetDatabase("oasis_places")
-            .GetCollection<BsonDocument>("provider_daily_budget"));
+        budget=new MongoPlaceCreditBudget(NextGenSoftware.OASIS.API.Core.Services.Hosting.IdleAwareMongo.Create(SubscriptionMongoConfiguration.ConnectionString(configuration)).GetDatabase(SubscriptionMongoConfiguration.DatabaseName(configuration))
+            .GetCollection<BsonDocument>("place_provider_daily_budget"));
     }
     public async Task<WorldscapePlace[]> Search(string category,double latitude,double longitude,CancellationToken token)
     {

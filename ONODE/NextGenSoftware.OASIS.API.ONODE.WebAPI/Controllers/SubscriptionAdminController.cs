@@ -181,7 +181,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             if (service is not ("WEB5" or "WEB6" or "WEB7" or "WEB8" or "WEB9" or "WEB10"))
                 throw new ArgumentException("Service must be WEB5 through WEB10.");
             return new MongoUsageOutboxStore(UsageOutboxConfiguration.ConnectionString(_configuration),
-                UsageOutboxConfiguration.DatabaseName(_configuration, service));
+                UsageOutboxConfiguration.DatabaseName(_configuration, service), service);
         }
 
         private async Task<IActionResult> Execute<T>(Func<Task<T>> query)

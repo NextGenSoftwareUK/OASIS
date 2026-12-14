@@ -1,0 +1,20 @@
+name: Single Mongo database
+
+# OASIS uses only its environment's main Mongo database (AGENTS.md, "Only three databases").
+on:
+  pull_request:
+  push:
+    branches: [Development, master]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: false
+      - name: No literal GetDatabase, separate Mongo setting or legacy database name in product code
+        run: python3 Scripts/check_single_mongo_database.py

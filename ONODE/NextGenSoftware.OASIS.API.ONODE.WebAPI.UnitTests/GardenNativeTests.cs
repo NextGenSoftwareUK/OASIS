@@ -12,7 +12,7 @@ public sealed class GardenNativeTests
     {
         string uri=Environment.GetEnvironmentVariable("OURWORLD_PLACES_NATIVE_TEST_MONGO_URI");
         var settings=MongoClientSettings.FromConnectionString(uri);settings.ServerSelectionTimeout=TimeSpan.FromSeconds(8);
-        var client=new MongoClient(settings);var db=client.GetDatabase("oasis_gardens");
+        var client=new MongoClient(settings);var db=client.GetDatabase("unit_test_gardens");
         const string prefix="controls_20261102_";
         Guid actor=Guid.Parse("9d1ba4cc-a701-4167-aec5-128503c72cd8"),helper=Guid.Parse("d3b92720-643f-4681-aa2e-055c6dd73e43"),plantId=Guid.Parse("da2a5684-2646-43eb-a057-a563295247fd");
         string a=actor.ToString("D"),b=helper.ToString("D"),p=plantId.ToString("D");var f=Builders<BsonDocument>.Filter;

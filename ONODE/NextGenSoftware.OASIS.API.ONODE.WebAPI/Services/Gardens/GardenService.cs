@@ -43,7 +43,7 @@ public sealed class GardenService
     private readonly IMongoDatabase db;
     private readonly WorldscapePlaceCatalogue places;
     private readonly Lazy<Task> indexes;
-    private readonly string prefix="";
+    private readonly string prefix="garden_";
     private readonly Func<string,double,double,CancellationToken,Task<WorldscapePlace>> resolve;
     private readonly Func<Guid,Guid,Guid,int,string,DateTime,Task<NextGenSoftware.OASIS.Common.OASISResult<long>>> credit;
     private IMongoCollection<BsonDocument> Plants=>db.GetCollection<BsonDocument>(prefix+"plants");
@@ -54,7 +54,7 @@ public sealed class GardenService
     public GardenService(IConfiguration configuration,WorldscapePlaceCatalogue places)
     {
         client=NextGenSoftware.OASIS.API.Core.Services.Hosting.IdleAwareMongo.Create(SubscriptionMongoConfiguration.ConnectionString(configuration));
-        db=client.GetDatabase("oasis_gardens").WithWriteConcern(WriteConcern.WMajority);
+        db=client.GetDatabase(SubscriptionMongoConfiguration.DatabaseName(configuration)).WithWriteConcern(WriteConcern.WMajority);
         this.places=places;
         GardenRules.Configure(configuration.GetSection("Gardens:Species").Get<SeedSpecies[]>());
         resolve=async(id,lat,lon,t)=>{var place=await places.Resolve(id,lat,lon,t);await OsmPlaceGeometry.Enrich(place,t);return place;};

@@ -189,15 +189,15 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             OASISResult<IOASISStorageProvider> resolved = ProviderManager.Instance.ResolveStorageProvider(ProviderType.MongoDBOASIS);
             if (resolved.IsError || resolved.Result is not MongoDBOASIS mongo || mongo.Database?.MongoClient == null)
                 return BadRequest(new OASISResult<Dictionary<string, long>> { IsError = true, Message = $"MongoDBOASIS is not available: {resolved.Message}" });
-            if (string.IsNullOrWhiteSpace(mongo.NativeImportDatabaseName) || mongo.NativeImportDatabaseName == mongo.DBName)
-                return BadRequest(new OASISResult<Dictionary<string, long>> { IsError = true, Message = "The sandbox DNA must set MongoDBOASIS.NativeImportDBName to a database other than the OASIS one." });
+            if (string.IsNullOrWhiteSpace(mongo.NativeImportDatabaseName))
+                return BadRequest(new OASISResult<Dictionary<string, long>> { IsError = true, Message = "The sandbox DNA must set MongoDBOASIS.NativeImportDBName (the sandbox uses OASISAPI_SANDBOX; native import then reads only its native_import_* collections)." });
 
             IMongoDatabase database = mongo.Database.MongoClient.GetDatabase(mongo.NativeImportDatabaseName);
             var counts = new Dictionary<string, long>
             {
-                ["customers"] = await Upsert(database, "customers", NativeDemoCustomers()),
-                ["products"] = await Upsert(database, "products", NativeDemoProducts()),
-                ["orders"] = await Upsert(database, "orders", NativeDemoOrders())
+                ["customers"] = await Upsert(database, MongoDBOASIS.SameDatabaseNativePrefix + "customers", NativeDemoCustomers()),
+                ["products"] = await Upsert(database, MongoDBOASIS.SameDatabaseNativePrefix + "products", NativeDemoProducts()),
+                ["orders"] = await Upsert(database, MongoDBOASIS.SameDatabaseNativePrefix + "orders", NativeDemoOrders())
             };
 
             // The same pretend shop keeps its suppliers in its own SQLite file and its loyalty graph in Neo4j, so the

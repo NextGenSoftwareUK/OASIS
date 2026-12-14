@@ -2830,3 +2830,14 @@ Steps:
 ### ZKsync SSO deployment for the current WEB4 sandbox
 
 14 December 2026 UTC. The reviewed SSO v0.4.3 catalogue was on Era Sepolia chain 300. The pinned public RPC now serves chain 312, and all three reviewed addresses returned empty code at its finalized block 43000. Provide an official replacement deployment manifest for the account factory, passkey validator and session validator on chain 312, or identify an approved archive endpoint that still reports chain 300 and serves the reviewed contracts. For a replacement deployment, include each validator’s implementation address. Existing historical qualification is retained. [Official ZKsync testnet migration](https://www.zksync.io/blog/zksync-era-testnet-chain-312). Sandy (GPT)
+
+## THREE-DATABASES-2026-12-14 - Railway variables and old Atlas databases (Three-databases session, Claude)
+
+Status: open, 14 December 2026. Needs the new build deployed on staging and production first.
+
+Why: OASIS now uses only its environment's main database (`MongoDBOASIS.DBName`). The code no longer reads `SUBSCRIPTION_MONGODB_*` or `SUBSCRIPTION_OUTBOX_*`, and no longer opens a feature database.
+
+Steps once staging and production run the new build:
+1. In Railway (dev, staging, production, every WEB4-WEB10 service) delete: SUBSCRIPTION_MONGODB_CONNECTION_STRING, SUBSCRIPTION_MONGODB_DATABASE, SUBSCRIPTION_OUTBOX_MONGO_CONNECTION_STRING, SUBSCRIPTION_OUTBOX_DATABASE. Ignored if left, but the release gate now rejects them on staging.
+2. Staging DNA `MongoDBOASIS.DBName` must be OASISAPI_STAGING (the gate checks it); the sandbox DNA must use OASISAPI_SANDBOX for both DBName and NativeImportDBName.
+3. Drop the old Atlas databases (no live data): oasis_subscription_accounting, oasis_subscription_accounting_staging, oasis_gardens, oasis_places, oasis_oland, oasis_staging, oasis_web4_subscription_outbox to oasis_web10_subscription_outbox (7), SANDBOX_NATIVE_APPS, TelegramOASIS if present, and any `usage_*` or `worker_pause_*` test leftovers.

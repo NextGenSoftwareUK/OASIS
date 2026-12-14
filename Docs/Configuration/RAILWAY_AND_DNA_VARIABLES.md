@@ -83,7 +83,7 @@ About 290 variables. Grouped:
 (ChainId, NativeSymbol, NativeDecimals, NativeAmountUnit, NativePaymentEvidenceEnabled, NftStandard, TreasuryAddress).
 These duplicate DNA `OASIS.OLand`. The `OLAND__` value wins.
 
-**Staging only:** `SUBSCRIPTION_LEDGER_INITIAL_STATE` and `SUBSCRIPTION_MONGODB_DATABASE` point staging at its own subscription ledger
+**Staging only:** `SUBSCRIPTION_LEDGER_INITIAL_STATE` initialises an empty subscription ledger. There is no separate accounting database or connection setting any more (`SUBSCRIPTION_MONGODB_*` and `SUBSCRIPTION_OUTBOX_*` are removed): subscription accounting, the per-service usage outboxes, gardens, places and OLAND commerce all use the main database named by `MongoDBOASIS.DBName` in `OASIS_DNA_JSON` (`OASISAPI_DEV`, `OASISAPI_STAGING`, `OASISAPI_LIVE`, or `OASISAPI_SANDBOX` for the public sandbox), each in its own collections. Delete the old variables from Railway.
 (`SubscriptionMongoConfiguration.cs`).
 
 ### Neo4j

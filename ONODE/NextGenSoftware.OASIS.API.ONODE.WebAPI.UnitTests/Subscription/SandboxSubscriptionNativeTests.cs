@@ -152,7 +152,7 @@ public class SandboxSubscriptionNativeTests : IAsyncLifetime
         var user = Guid.NewGuid().ToString("D");
         await ledger.CreateSandboxSubscriptionAsync(user, clock.Now, clock.Now.AddHours(24), default);
         var uri = Environment.GetEnvironmentVariable("OASIS_MONGO_REPLICA_SET_CONNECTION")!;
-        var outbox = new MongoUsageOutboxStore(uri, Database);
+        var outbox = new MongoUsageOutboxStore(uri, Database, "WEB4");
         await outbox.InitializeAsync(default);
         var http = new Microsoft.AspNetCore.Http.DefaultHttpContext();
         http.User = new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity(new[] {

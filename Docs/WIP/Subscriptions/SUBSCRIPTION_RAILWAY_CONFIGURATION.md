@@ -41,10 +41,12 @@ Railway already has `OASIS_DNA_JSON`, the existing `STRIPE_*` variables, and `GI
 
 The ledger creates dedicated collections in the same MongoDB instance. It does not store accounting records in the shared `holons` collection.
 
-| Owner | Default database |
+All of it lives in the single main database of the environment (`MongoDBOASIS.DBName`: `OASISAPI_DEV`, `OASISAPI_STAGING`, `OASISAPI_LIVE`), as collections (changed 14 December 2026; the earlier `oasis_subscription_accounting` and `oasis_web*_subscription_outbox` databases are gone).
+
+| Owner | Collections |
 |---|---|
-| WEB4 ledger and billing | `oasis_subscription_accounting` |
-| WEB5-WEB10 outboxes | `oasis_web5_subscription_outbox` through `oasis_web10_subscription_outbox` |
+| WEB4 ledger and billing | the `subscription_*` ledger collections |
+| WEB4-WEB10 outboxes | `subscription_usage_outbox_v1_web4` through `subscription_usage_outbox_v1_web10` |
 
 WEB6 pricing is loaded from `Configuration/web6-model-catalogue.json` inside the deployed application. The source file is **`WEB6/NextGenSoftware.OASIS.Web6.Core/Configuration/web6-model-catalogue.json`**, locally `C:\Source\OASIS\WEB6\NextGenSoftware.OASIS.Web6.Core\Configuration\web6-model-catalogue.json`. [Open the JSON in the WEB6 repository](https://github.com/NextGenSoftwareUK/OASIS-WEB6/blob/Development/NextGenSoftware.OASIS.Web6.Core/Configuration/web6-model-catalogue.json). No Railway price variable is required.
 
@@ -246,10 +248,7 @@ After development passes:
 
 | Variable | Why it is unnecessary |
 |---|---|
-| `SUBSCRIPTION_MONGODB_CONNECTION_STRING` | Optional override; normal deployment reuses MongoDB from `OASIS_DNA_JSON`. |
-| `SUBSCRIPTION_MONGODB_DATABASE` | Optional override; WEB4 uses `oasis_subscription_accounting`. |
-| `SUBSCRIPTION_OUTBOX_MONGO_CONNECTION_STRING` | Optional override; consumers reuse the DNA MongoDB connection. |
-| `SUBSCRIPTION_OUTBOX_DATABASE` | Optional override; each consumer has a dedicated default. |
+| `SUBSCRIPTION_MONGODB_*`, `SUBSCRIPTION_OUTBOX_*` | Removed. Connection and database always come from `OASIS_DNA_JSON` (`MongoDBOASIS.ConnectionString`, `DBName`). Delete them from Railway. |
 | Duplicate Stripe keys or `STRIPE_PRICE_*` | Existing OASIS DNA and Railway Stripe settings are reused. |
 | `WEB6_MODEL_CATALOGUE_PATH` | The reviewed JSON catalogue is deployed at its default path. |
 | `SUBSCRIPTION_MIGRATION_APPROVAL_KEY` | Historical migration is unnecessary for this confirmed empty installation. |

@@ -41,9 +41,7 @@ def configuration(root, mongo, marker, profile='full'):
         'routes':[{'method':'POST','path':'/api/data/query-cql','policy':policy}]}
     env = {'OASIS_DNA_JSON':json.dumps(dna,separators=(',',':')),
         'PREPARED_STORAGE_ADMISSION_JSON':json.dumps(admission,separators=(',',':')),
-        'SUBSCRIPTION_USAGE_ENABLED':'true','SUBSCRIPTION_MONGODB_CONNECTION_STRING':mongo,
-        'SUBSCRIPTION_MONGODB_DATABASE':marker+'_accounting',
-        'SUBSCRIPTION_OUTBOX_MONGO_CONNECTION_STRING':mongo,'SUBSCRIPTION_OUTBOX_DATABASE':marker+'_outbox',
+        'SUBSCRIPTION_USAGE_ENABLED':'true',
         'SUBSCRIPTION_LEDGER_INITIAL_STATE':'empty-new-installation',
         'PORT':'8080','ASPNETCORE_URLS':'http://+:8080'}
     if profile == 'full':
@@ -368,8 +366,6 @@ console.log(JSON.stringify(b));
                     'ASPNETCORE_ENVIRONMENT': 'Production', 'ASPNETCORE_FORWARDEDHEADERS_ENABLED': 'true',
                     'WEB4_API_BASE_URL': 'http://127.0.0.1:8080', 'SUBSCRIPTION_USAGE_ENABLED': 'true',
                     'SUBSCRIPTION_SERVICE_KEY_WEB6': fixture_env['SUBSCRIPTION_SERVICE_KEY_WEB6'],
-                    'SUBSCRIPTION_OUTBOX_MONGO_CONNECTION_STRING': mongo_uri,
-                    'SUBSCRIPTION_OUTBOX_DATABASE': marker+'_web6_outbox'
                 }
                 web6_temp = processes.enter_context(tempfile.TemporaryDirectory(prefix='oasis-web6-',dir=os.environ['RUNNER_TEMP']))
                 web6_envfile = Path(web6_temp)/'web6-environment'
@@ -402,10 +398,7 @@ console.log(JSON.stringify(b));
                 direct_mongo='mongodb://'+mongo_ip+':27017/?replicaSet=rs0&directConnection=true'
                 web5_dna=json.loads(fixture_env['OASIS_DNA_JSON'])
                 web5_dna['OASIS']['StorageProviders']['MongoDBOASIS']['ConnectionString']=direct_mongo
-                web5_environment=dict(fixture_env, WEB4_API_BASE_URL=bridge.url,
-                    SUBSCRIPTION_MONGODB_CONNECTION_STRING=direct_mongo,
-                    SUBSCRIPTION_OUTBOX_MONGO_CONNECTION_STRING=direct_mongo,
-                    SUBSCRIPTION_OUTBOX_DATABASE=marker+'_web5_outbox')
+                web5_environment=dict(fixture_env, WEB4_API_BASE_URL=bridge.url)
                 web5_admission=json.loads(web5_environment['PREPARED_STORAGE_ADMISSION_JSON'])
                 web5_admission['authoritativeProvider']='MongoDBOASIS'
                 if popup_group in ('web5-celestial','web5-diff','web5-records','map-geo'):

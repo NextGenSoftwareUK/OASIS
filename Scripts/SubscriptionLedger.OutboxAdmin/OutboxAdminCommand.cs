@@ -26,9 +26,9 @@ public static class OutboxAdminCommand
             using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             deadline.CancelAfter(TimeSpan.FromSeconds(30));
             string actor = await AuthenticateAdministratorAsync(configuration, deadline.Token);
-            string connection = Required(configuration, "SUBSCRIPTION_OUTBOX_MONGO_CONNECTION_STRING");
-            string database = Required(configuration, "SUBSCRIPTION_OUTBOX_DATABASE");
-            var store = new MongoUsageOutboxStore(connection, database);
+            string connection = UsageOutboxConfiguration.ConnectionString(configuration);
+            string database = UsageOutboxConfiguration.DatabaseName(configuration, args[1]);
+            var store = new MongoUsageOutboxStore(connection, database, args[1]);
             // No InitializeAsync here: the operator role needs find/update on the existing outbox, not schema-management privileges.
             await store.RequeueDeadletterAsync(args[1], args[2], args[3], actor, args[4], deadline.Token);
             await output.WriteLineAsync(JsonSerializer.Serialize(new { isError = false, code = "DEADLETTER_REQUEUED", service = args[1], operationId = args[2], actionId = args[3], actor,
