@@ -1,8 +1,13 @@
 name: Code coverage
 
-# Line and branch coverage (coverlet) for the Core, ONODE and STAR unit test projects, a per-project table published as an
-# artifact and in the job summary, and a gate that fails when any project's coverage falls below
-# Scripts/CI/coverage-baseline.json. Raise the baseline by dispatching with update_baseline and committing the result.
+# Line and branch coverage (coverlet) for the Core, ONODE, STAR, WEB7-WEB10, tool and every provider unit test project, a
+# per-project table published as an artifact and in the job summary, and a gate that fails when any project's coverage falls
+# below Scripts/CI/coverage-baseline.json. Raise the baseline by dispatching with update_baseline and committing the result.
+#
+# One run, three stages: plan validates Scripts/CI/coverage-shards.json (the only list of measured projects) and turns it
+# into a matrix; each shard runs its projects in parallel with only the engines its projects need and uploads its raw
+# Cobertura reports; report downloads every shard's reports and runs coverage_summary.py once over all of them, so lines
+# and branches are merged per assembly across every project exactly as before.
 on:
   push:
     branches: [ Development, master ]
@@ -24,9 +29,34 @@ permissions:
   contents: read
 
 jobs:
-  coverage:
+  plan:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 10
+    outputs:
+      matrix: ${{ steps.shards.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: OASIS
+          persist-credentials: false
+      - name: Validate the shard list and build the matrix
+        id: shards
+        working-directory: OASIS
+        run: |
+          set -euo pipefail
+          python3 Scripts/CI/test_coverage_shards.py
+          # Every *.UnitTests project in the repository must be in exactly one shard (or excluded with a reason).
+          python3 Scripts/CI/coverage_shards.py validate
+          echo "matrix=$(python3 Scripts/CI/coverage_shards.py matrix)" >> "$GITHUB_OUTPUT"
+
+  shard:
+    needs: plan
+    name: shard (${{ matrix.shard }}, ${{ matrix.projects }} projects)
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -53,9 +83,11 @@ jobs:
         with:
           dotnet-version: '10.0.x'
       - name: Prepare the WEB4 controller artifact the ONODE tests load
+        if: ${{ matrix.web4_controller }}
         working-directory: OASIS
         run: dotnet build "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/NextGenSoftware.OASIS.API.ONODE.WebAPI.csproj" --configuration Release -m:2 -nr:false -p:UseSharedCompilation=false -v:minimal
-      - name: Start the owned replica-set Mongo the provider unit tests require
+      - name: Start the owned replica-set Mongo the shard's unit tests require
+        if: ${{ matrix.mongo }}
         run: |
           set -euo pipefail
           docker run --detach --name coverage-mongo -p 127.0.0.1:27029:27029 -p 127.0.0.1:27017:27029 mongo:8.0.15 --port 27029 --replSet oasisRecoveryRs --bind_ip_all
@@ -65,11 +97,17 @@ jobs:
           done
           docker exec coverage-mongo mongosh --port 27029 --quiet --eval 'rs.initiate({_id:"oasisRecoveryRs",members:[{_id:0,host:"127.0.0.1:27029"}]})'
           for attempt in $(seq 1 60); do
-            if docker exec coverage-mongo mongosh --port 27029 --quiet --eval 'if(!db.hello().isWritablePrimary) quit(1)' >/dev/null 2>&1; then exit 0; fi
+            if docker exec coverage-mongo mongosh --port 27029 --quiet --eval 'if(!db.hello().isWritablePrimary) quit(1)' >/dev/null 2>&1; then
+              uri='mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000'
+              echo "SUBSCRIPTION_TEST_MONGODB_URI=$uri" >> "$GITHUB_ENV"
+              echo "OASIS_COORDINATOR_TEST_MONGODB_URI=$uri" >> "$GITHUB_ENV"
+              exit 0
+            fi
             sleep 1
           done
           exit 1
       - name: Start the real CockroachDB engine the CockroachDB provider unit tests require
+        if: ${{ matrix.cockroach }}
         run: |
           set -euo pipefail
           docker run --detach --name coverage-cockroach --network host cockroachdb/cockroach:v25.4.23 start-single-node --insecure --listen-addr=127.0.0.1:26257 --http-addr=127.0.0.1:8080
@@ -79,118 +117,70 @@ jobs:
           done
           docker logs coverage-cockroach | tail -20
           exit 1
-      - name: Run the unit tests with coverage
+      - name: Run the shard's unit tests with coverage
         working-directory: OASIS
         env:
-          SUBSCRIPTION_TEST_MONGODB_URI: mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000
-          OASIS_COORDINATOR_TEST_MONGODB_URI: mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000
+          SHARD: ${{ matrix.shard }}
         run: |
           set -euo pipefail
-          test_projects=(
-            "OASIS Architecture/NextGenSoftware.OASIS.API.Core.UnitTests/NextGenSoftware.OASIS.API.Core.UnitTests.csproj"
-            "OASIS Architecture/NextGenSoftware.OASIS.API.DNA.UnitTests/NextGenSoftware.OASIS.API.DNA.UnitTests.csproj"
-            "OASIS Architecture/NextGenSoftware.OASIS.Common.UnitTests/NextGenSoftware.OASIS.Common.UnitTests.csproj"
-            "OASIS Architecture/NextGenSoftware.OASIS.OASISBootLoader.UnitTests/NextGenSoftware.OASIS.OASISBootLoader.UnitTests.csproj"
-            "ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests/NextGenSoftware.OASIS.API.ONODE.Core.Tests/NextGenSoftware.OASIS.API.ONODE.Core.Tests.csproj"
-            "ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.csproj"
-            "STAR ODK/NextGenSoftware.OASIS.STAR.UnitTests/NextGenSoftware.OASIS.STAR.UnitTests.csproj"
-            "STAR ODK/NextGenSoftware.OASIS.STAR.CLI.UnitTests/NextGenSoftware.OASIS.STAR.CLI.UnitTests.csproj"
-            "STAR ODK/NextGenSoftware.OASIS.STAR.CLI.Lib.UnitTests/NextGenSoftware.OASIS.STAR.CLI.Lib.UnitTests.csproj"
-            "STAR ODK/NextGenSoftware.OASIS.STAR.STARDNA.UnitTests/NextGenSoftware.OASIS.STAR.STARDNA.UnitTests.csproj"
-            "STAR ODK/NextGenSoftware.OASIS.STAR.WebAPI.UnitTests/NextGenSoftware.OASIS.STAR.WebAPI.UnitTests.csproj"
-            "OASIS Architecture/NextGenSoftware.OASIS.HyperDrive.Synchronization.UnitTests/NextGenSoftware.OASIS.HyperDrive.Synchronization.UnitTests.csproj"
-            "OASIS Architecture/NextGenSoftware.OASIS.ONET.UnitTests/NextGenSoftware.OASIS.ONET.UnitTests.csproj"
-            "WEB7/NextGenSoftware.OASIS.Web7.Core.UnitTests/NextGenSoftware.OASIS.Web7.Core.UnitTests.csproj"
-            "WEB8/NextGenSoftware.OASIS.Web8.Core.UnitTests/NextGenSoftware.OASIS.Web8.Core.UnitTests.csproj"
-            "WEB9/NextGenSoftware.OASIS.Web9.Core.UnitTests/NextGenSoftware.OASIS.Web9.Core.UnitTests.csproj"
-            "WEB7/NextGenSoftware.OASIS.Web7.WebAPI.UnitTests/NextGenSoftware.OASIS.Web7.WebAPI.UnitTests.csproj"
-            "WEB8/NextGenSoftware.OASIS.Web8.WebAPI.UnitTests/NextGenSoftware.OASIS.Web8.WebAPI.UnitTests.csproj"
-            "WEB9/NextGenSoftware.OASIS.Web9.WebAPI.UnitTests/NextGenSoftware.OASIS.Web9.WebAPI.UnitTests.csproj"
-            "WEB10/NextGenSoftware.OASIS.Web10.WebAPI.UnitTests/NextGenSoftware.OASIS.Web10.WebAPI.UnitTests.csproj"
-            "WEB10/NextGenSoftware.OASIS.Web10.Core.UnitTests/NextGenSoftware.OASIS.Web10.Core.UnitTests.csproj"
-            "Providers/Other/TestProjects/NextGenSoftware.OASIS.API.Core.ARC.Membrane.UnitTests/NextGenSoftware.OASIS.API.Core.ARC.Membrane.UnitTests.csproj"
-            "Providers/Other/TestProjects/NextGenSoftware.OASIS.API.Core.Apollo.Server.UnitTests/NextGenSoftware.OASIS.API.Core.Apollo.Server.UnitTests.csproj"
-            "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.CrossChain.ProtocolTests/NextGenSoftware.OASIS.API.Providers.CrossChain.ProtocolTests.csproj"
-            "Scripts/EdgeReleaseInspector.UnitTests/EdgeReleaseInspector.UnitTests.csproj"
-            "Scripts/EdgeReleaseInspector.IntegrationTests/EdgeReleaseInspector.IntegrationTests.csproj"
-            "Tools/MongoReplicaSetCoordinator.UnitTests/MongoReplicaSetCoordinator.UnitTests.csproj"
-            "Tools/MongoReplicaSetCoordinator.IntegrationTests/MongoReplicaSetCoordinator.IntegrationTests.csproj"
-            "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.CosmosBlockChainOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.CosmosBlockChainOASIS.UnitTests.csproj"
-            "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.SOLANAOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.SOLANAOASIS.UnitTests.csproj"
-            "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.SupabaseOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.SupabaseOASIS.UnitTests.csproj"
-            "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.AWSOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.AWSOASIS.UnitTests.csproj"
-            "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.AWSS3OASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.AWSS3OASIS.UnitTests.csproj"
-            "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.CloudflareD1OASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.CloudflareD1OASIS.UnitTests.csproj"
-            "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.DynamoDBOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.DynamoDBOASIS.UnitTests.csproj"
-            "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.NeonOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.NeonOASIS.UnitTests.csproj"
-            "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.PocketBaseOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.PocketBaseOASIS.UnitTests.csproj"
-            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.DuckDBOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.DuckDBOASIS.UnitTests.csproj"
-            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.NileOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.NileOASIS.UnitTests.csproj"
-            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.RavenDBOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.RavenDBOASIS.UnitTests.csproj"
-            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.SolrOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.SolrOASIS.UnitTests.csproj"
-            "Providers/Maps/TestProjects/NextGenSoftware.OASIS.API.Providers.MapPlatforms.UnitTests/NextGenSoftware.OASIS.API.Providers.MapPlatforms.UnitTests.csproj"
-            "Tools/OasisDnaTrim.IntegrationTests/OasisDnaTrim.IntegrationTests.csproj"
-            "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS.UnitTests.csproj"
-            "Providers/Other/TestProjects/NextGenSoftware.OASIS.API.Providers.UrbitOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.UrbitOASIS.UnitTests.csproj"
-            "Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.UnitTests/NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.UnitTests.csproj"
-            "Providers/Social/TestProjects/NextGenSoftware.OASIS.API.Providers.NostrOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.NostrOASIS.UnitTests.csproj"
-            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.ArangoDBOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.ArangoDBOASIS.UnitTests.csproj"
-            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.ArcadeDBOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.ArcadeDBOASIS.UnitTests.csproj"
-            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.CassandraOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.CassandraOASIS.UnitTests.csproj"
-            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.ChromaOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.ChromaOASIS.UnitTests.csproj"
-            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.ClickHouseOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.ClickHouseOASIS.UnitTests.csproj"
-            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.CockroachDBOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.CockroachDBOASIS.UnitTests.csproj"
-            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.CouchbaseOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.CouchbaseOASIS.UnitTests.csproj"
-            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.DenoDeployOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.DenoDeployOASIS.UnitTests.csproj"
-            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.DragonflyOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.DragonflyOASIS.UnitTests.csproj"
-            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.ElasticsearchOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.ElasticsearchOASIS.UnitTests.csproj"
-            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.FlyIOOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.FlyIOOASIS.UnitTests.csproj"
-            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.GarnetOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.GarnetOASIS.UnitTests.csproj"
-            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.KeyDBOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.KeyDBOASIS.UnitTests.csproj"
-            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MeilisearchOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.MeilisearchOASIS.UnitTests.csproj"
-            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MilvusOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.MilvusOASIS.UnitTests.csproj"
-            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MinIOOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.MinIOOASIS.UnitTests.csproj"
-            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.OpenSearchOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.OpenSearchOASIS.UnitTests.csproj"
-            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.OracleDBOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.OracleDBOASIS.UnitTests.csproj"
-            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.PgVectorOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.PgVectorOASIS.UnitTests.csproj"
-            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.PineconeOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.PineconeOASIS.UnitTests.csproj"
-            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.PlanetScaleOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.PlanetScaleOASIS.UnitTests.csproj"
-            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS.UnitTests.csproj"
-            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.QdrantOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.QdrantOASIS.UnitTests.csproj"
-            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.RedisOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.RedisOASIS.UnitTests.csproj"
-            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.SQLServerDBOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.SQLServerDBOASIS.UnitTests.csproj"
-            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.ScyllaDBOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.ScyllaDBOASIS.UnitTests.csproj"
-            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.TimescaleDBOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.TimescaleDBOASIS.UnitTests.csproj"
-            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.TypesenseOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.TypesenseOASIS.UnitTests.csproj"
-            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.ValKeyOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.ValKeyOASIS.UnitTests.csproj"
-            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.WeaviateOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.WeaviateOASIS.UnitTests.csproj"
-          )
+          # Scripts/CI/coverage-shards.json lists the projects and any per-project filter. The default filter excludes the
+          # NativeEngineFixture tests: native import tests need an owned engine fixture from the qualification workflows,
+          # never this offline run. The overrides also keep the public-network tests (Solana, AWS S3, CrossChain live and
+          # qualified-catalogue tests) out, because they need a retained source catalogue or a live network.
+          mapfile -t entries < <(python3 Scripts/CI/coverage_shards.py list "$SHARD")
+          (( ${#entries[@]} )) || { echo "Shard $SHARD lists no projects."; exit 1; }
           # Every project runs even when one fails, so a single run reports every failure; the step then fails.
           failed=()
-          for project in "${test_projects[@]}"; do
+          for entry in "${entries[@]}"; do
+            project="${entry%%$'\t'*}"
+            filter=(--filter "${entry#*$'\t'}")
+            if [[ ! -f "$project" ]]; then echo "::error::$project is listed in coverage-shards.json but does not exist"; failed+=("$project"); continue; fi
             # The Cosmos tests run the real signing SDK from the build output, so its packages are installed there first.
             if [[ "$project" == *CosmosBlockChainOASIS.UnitTests* ]]; then
               dotnet build "$project" --configuration Release -m:2 -nr:false -p:UseSharedCompilation=false
               npm ci --prefix "$(dirname "$project")/bin/Release/net10.0/CosmosSdkBridge" --no-audit --no-fund
             fi
-            # The public-network tests need a retained source catalogue, so they are not part of this offline run.
-            # Native import tests need an owned engine fixture from the qualification workflows, never this offline run.
-            filter=(--filter "TestCategory!=NativeEngineFixture")
-            [[ "$project" != *AWSOASIS.UnitTests* ]] || filter=(--filter "TestCategory!=NativeEngineFixture&TestCategory!=LocalNative&TestCategory!=AwsS3PublicNative")
-            [[ "$project" != *CrossChain.ProtocolTests* ]] || filter=(--filter "TestCategory!=NativeEngineFixture&TestCategory!=LiveNetwork&TestCategory!=QualifiedCatalogue")
-            [[ "$project" != *SOLANAOASIS.UnitTests* ]] || filter=(--filter "TestCategory!=NativeEngineFixture&TestCategory!=SolanaPublicAccountsNative&TestCategory!=SolanaPublicCSharpDemoNative")
             dotnet test "$project" --configuration Release -m:2 -nr:false -p:UseSharedCompilation=false "${filter[@]}" \
               --collect:"XPlat Code Coverage" --results-directory "$RUNNER_TEMP/coverage" || failed+=("$project")
           done
           if (( ${#failed[@]} )); then printf 'FAILED: %s\n' "${failed[@]}"; exit 1; fi
-      - name: Per-project coverage table and no-drop gate
+      - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
+        with:
+          name: coverage-raw-${{ matrix.shard }}
+          path: ${{ runner.temp }}/coverage/**/coverage.cobertura.xml
+          if-no-files-found: error
+          retention-days: 7
+
+  report:
+    needs: [ plan, shard ]
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      # The same checkout path as the shards, so the source paths in every report resolve for the merge and the HTML report.
+      - uses: actions/checkout@v7
+        with:
+          path: OASIS
+          submodules: recursive
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      - name: Download every shard's raw coverage
+        uses: actions/download-artifact@v7
+        with:
+          pattern: coverage-raw-*
+          path: ${{ runner.temp }}/coverage
+      - name: Per-project coverage table and no-drop gate
         working-directory: OASIS
         env:
           UPDATE_BASELINE: ${{ inputs.update_baseline && '--update-baseline' || '' }}
         run: |
           set -euo pipefail
           python3 Scripts/CI/test_coverage_summary.py
+          echo "Shard reports: $(find "$RUNNER_TEMP/coverage" -name coverage.cobertura.xml | wc -l)"
           status=0
           python3 Scripts/CI/coverage_summary.py "$RUNNER_TEMP/coverage" Scripts/CI/coverage-baseline.json "$RUNNER_TEMP/coverage-summary" $UPDATE_BASELINE || status=$?
           cat "$RUNNER_TEMP/coverage-summary/coverage-summary.md" >> "$GITHUB_STEP_SUMMARY"
