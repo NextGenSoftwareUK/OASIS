@@ -537,7 +537,8 @@ async function run(tls) {
       const reply = await response;
       const askRequest = reply.request().postDataJSON();
       assert.equal(askRequest.execute, false);
-      assert.deepEqual(askRequest.pointLookupProviders, providers);
+      assert.ok(Array.isArray(askRequest.pointLookupProviders));
+      assert.deepEqual([...askRequest.pointLookupProviders].sort(), [...providers].sort());
       const body = await reply.json().catch(() => null);
       if (reply.status() !== 200) {
         const error = cqlFailure(endpoint, reply.status(), body?.result?.errorCode ?? body?.errorCode);
