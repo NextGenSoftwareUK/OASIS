@@ -16,6 +16,8 @@
 [Dd]ebugPublic/
 [Rr]elease/
 [Rr]eleases/
+# Release notes are docs, not build output.
+!/Docs/Releases/
 x64/
 x86/
 bld/
@@ -324,10 +326,28 @@ scripts/.env
 scripts/deployed-addresses.json
 *.key
 *.pem
+# Files named after private keys or secrets (private-key.json, client_secret.json, a "secrets" file with no
+# extension) stay out of git. Source code, workflows and docs are not secrets just because their name says
+# "private" or "secret" (PrivateKeyValueBackend.cs, a private-setter test, a secret-store class), so they are
+# tracked like any other file. Scripts/check_ignored_source_files.py keeps it that way in CI.
 *private*
 *secret*
-!ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Helpers/AvatarSecretJsonContracts.cs
-!OASIS Architecture/NextGenSoftware.OASIS.Edge.Runtime/LinuxSecretServiceSecureSessionStore.cs
+!*private*.cs
+!*secret*.cs
+!*private*.csproj
+!*secret*.csproj
+!*private*.proto
+!*secret*.proto
+!*private*.ts
+!*secret*.ts
+!*private*.tsx
+!*secret*.tsx
+!*private*.py
+!*secret*.py
+!*private*.md
+!*secret*.md
+!/.github/workflows/*private*.yml
+!/.github/workflows/*secret*.yml
 STAR ODK/NextGenSoftware.OASIS.STAR.CLI/publishwin-x64/vcruntime140_1.dll
 STAR ODK/NextGenSoftware.OASIS.STAR.CLI/publishwin-x64/vcruntime140.dll
 STAR ODK/NextGenSoftware.OASIS.STAR.CLI/publishwin-x64/star.pdb
