@@ -80,27 +80,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             if (!OidcEnabled)
                 return NotFound(new { error = "OIDC not enabled on this OASIS instance." });
 
-            var secret = OASISDNAManager.OASISDNA?.OASIS?.Security?.SecretKey ?? "";
-            var keyBytes = Encoding.ASCII.GetBytes(secret);
-            // HMAC-SHA256 symmetric key — represented as an oct JWK.
-            using var hmac = new HMACSHA256(keyBytes);
-            var k = Base64UrlEncoder.Encode(keyBytes);
-            var jwks = new
-            {
-                keys = new[]
-                {
-                    new
-                    {
-                        kty = "oct",
-                        use = "sig",
-                        alg = "HS256",
-                        k,
-                        kid = "oasis-1"
-                    }
-                }
-            };
-
-            return Ok(jwks);
+            // Tokens are signed with the instance's HMAC secret (OASIS.Security.SecretKey). A symmetric key can only be checked by
+            // someone who holds it, and whoever holds it can sign tokens, so it never leaves the server: the key set is empty.
+            // A client reads the avatar's claims from /oauth/userinfo with its access token.
+            return Ok(new { keys = Array.Empty<object>() });
         }
 
         // ── UserInfo ──────────────────────────────────────────────────────────
@@ -210,6 +193,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [Consumes("application/x-www-form-urlencoded")]
         public async Task<IActionResult> Token([FromForm] OidcTokenRequest form)
         {
+            // Token responses carry credentials, so no cache may keep one, error or not (RFC 6749 5.1 and 5.2).
+            Response.Headers.CacheControl = "no-store";
+            Response.Headers.Pragma = "no-cache";
+
             if (!OidcEnabled)
                 return NotFound(new { error = "OIDC not enabled on this OASIS instance." });
 
