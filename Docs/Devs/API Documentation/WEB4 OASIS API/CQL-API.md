@@ -105,6 +105,8 @@ The typed filter accepts an optional escape string and a pattern of at most 512 
 
 The bounded SQL-like named federation can include an admitted SQLServerDBOASIS source with the same Id GUID predicate as the other named providers. Use one equality or an IN list on Id, omit ORDER BY and aggregation, and stay within the advertised bounds. The original owner’s browser returned four exact copies across MongoDB, Neo4j, SQLite and SQL Server while an independent visitor returned zero private rows. Sandy (GPT) [Owned browser CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197389615)
 
+Polygon and Arbitrum use the active profile’s key. For the reviewed finalized-header source the native key is the logical Id GUID. An account profile uses its advertised account-address metadata field. Sandy (GPT) [Owned header browser CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49198727782)
+
 ## STAR CLI
 
 `star cql variants`, `star cql example`, `star cql run <variant> --file query.json [--web4 <url>] [--idempotency-key <key>]`.

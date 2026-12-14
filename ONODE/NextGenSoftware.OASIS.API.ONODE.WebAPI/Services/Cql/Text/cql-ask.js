@@ -50,7 +50,9 @@
     [['SQLServerDBOASIS'], 'For ordinary SQL Server rows use SELECT * with a single bounded Id equality or IN on supplied GUIDs, and no ORDER BY or aggregation. A compatible multi-provider row query can share the same Id predicate.'],
     [['HoloOASIS'], 'HoloOASIS supports SELECT * with optional Id equality or IN, LIMIT and OFFSET. Use IDs supplied by the user. Do not invent IDs or use other filters, COUNT, or ORDER BY with HoloOASIS.'],
     [['SolanaOASIS'], 'SolanaOASIS supports SELECT * with optional metadata.SolanaAccountAddress equality or IN, LIMIT and OFFSET. Use addresses supplied by the user. Do not invent addresses or use other filters, COUNT, or ORDER BY with SolanaOASIS.'],
-    [['EthereumOASIS', 'PolygonOASIS', 'ArbitrumOASIS'], 'EthereumOASIS, PolygonOASIS, and ArbitrumOASIS support SELECT * with LIMIT and OFFSET and an optional equality or IN filter on their own metadata key: EthereumAccountAddress, PolygonAccountAddress, or ArbitrumAccountAddress. Use only addresses supplied by the user. Do not use COUNT, ORDER BY, or mix account networks.'],
+    ...['Ethereum', 'Polygon', 'Arbitrum'].map(chain => [[chain + 'OASIS'],
+      chain + 'OASIS supports SELECT * with LIMIT and OFFSET and an optional equality or IN filter on metadata.'
+        + chain + 'AccountAddress. Use only addresses supplied by the user. Omit COUNT and ORDER BY.']),
     [['BNBChainOASIS', 'AvalancheOASIS', 'BaseOASIS', 'OptimismOASIS'], 'BNBChainOASIS, AvalancheOASIS, BaseOASIS and OptimismOASIS support SELECT * with one equality or IN filter on their respective metadata key: BNBChainAccountAddress, AvalancheAccountAddress, BaseAccountAddress or OptimismAccountAddress. Use at most eight distinct supplied 0x addresses. Use LIMIT and OFFSET without COUNT or ORDER BY, and query each account network separately.'],
     [['SuiOASIS', 'AptosOASIS', 'StarknetOASIS', 'FantomOASIS'], 'SuiOASIS and AptosOASIS use metadata.SuiObjectId or metadata.AptosAccountAddress with quoted 0x followed by 64 lowercase hexadecimal digits. StarknetOASIS uses metadata.StarknetBlockHash with a quoted canonical lowercase 0x field element. FantomOASIS uses metadata.FantomAccountAddress with a quoted 0x address. Use SELECT * with one equality or IN filter of at most eight distinct supplied keys, and no COUNT or ORDER BY.'],
     [['AlgorandOASIS', 'FilecoinOASIS', 'ZcashOASIS', 'RadixOASIS'], 'AlgorandOASIS, FilecoinOASIS, ZcashOASIS and RadixOASIS support SELECT * with one equality or IN filter on metadata.AlgorandAddress, metadata.FilecoinAccountAddress, metadata.ZcashBlockHash or metadata.RadixResourceAddress respectively. Use up to eight distinct supplied keys and quote each key. Use an uppercase Algorand address, a 0x Filecoin EVM address, a lowercase 64-digit Zcash block hash, or a Mainnet resource_rdx1 Radix address. Do not invent keys or use COUNT or ORDER BY.'],
@@ -73,7 +75,8 @@
       + ' If the question needs another operation or field, output UNSUPPORTED.';
   }
 
-  function queryInstructions(providers) {
+  function queryInstructions(providers, identityProviders = []) {
+    const identity = new Set(identityProviders);
     const ready = new Set(providers);
     const joinProvider = databaseProviders.find(provider => ready.has(provider));
     return [instructions,
@@ -87,7 +90,7 @@
         'For an exact same-provider INNER JOIN, LEFT JOIN, RIGHT JOIN or FULL OUTER JOIN on MongoDBOASIS, SQLLiteDBOASIS or Neo4jOASIS, use two aliased (SELECT * FROM provider ... LIMIT n) inputs with explicit LIMIT 1 through 10 in each. Both inputs must use the same available provider. Each input may use OFFSET 0 through 1000 after LIMIT. Put the offset on its specific input. A join input may use bounded AND/OR/NOT and parentheses, but no relationship predicates inside the input. Select qualified columns with distinct aliases. Combine ON comparisons with AND and OR. AND binds more tightly than OR, so A AND B OR C matches when both A and B match or C matches. Use parentheses when OR must bind before AND. The expanded clause must contain at most eight comparisons. An OR join returns each matching pair once even when multiple conditions match. Use = on compatible scalar fields. For matching signed integer fields, also use <>, <, <=, > or >=. FULL OUTER JOIN includes unmatched rows from both inputs. For a Cartesian product of two bounded inputs, use CROSS JOIN without ON. Use CHILD JOIN without ON for visible children of the admitted left parents. The right LIMIT applies after scoping that relationship. For result paging, append ORDER BY selected aliases or qualified expressions with GUID, STRING, INT32, INT64, UINT64, DATETIME or BOOLEAN types and LIMIT n OFFSET m outside both inputs. For known typed metadata use CAST(l.metadata.path AS INT64) and the same declared type on the other side. For known nullable Boolean fields, use CAST(l.metadata.enabled AS BOOLEAN) IS NOT DISTINCT FROM CAST(r.metadata.enabled AS BOOLEAN). Use the same null-safe operators with matching nullable GUID, UTC timestamp, signed integer, UINT64 or DECIMAL metadata. Text joins can also use l.Description IS NOT DISTINCT FROM r.Description or matching metadata CASTs AS STRING. IS NOT DISTINCT FROM matches null to null. IS DISTINCT FROM matches one null to a value or two differing values.',
         `Example: SELECT l.Id AS LeftId, r.Id AS RightId FROM (SELECT * FROM ${joinProvider} ORDER BY Id LIMIT 2) AS l LEFT JOIN (SELECT * FROM ${joinProvider} ORDER BY Id LIMIT 2) AS r ON l.Id = r.Id AND l.Version = r.Version`
       ] : []),
-      ...providerInstructions.filter(([names]) => names.some(provider => ready.has(provider))).map(([, rule]) => rule)
+      ...providerInstructions.filter(([names]) => names.some(provider => ready.has(provider) && !identity.has(provider))).map(([, rule]) => rule)
     ].join('\n');
   }
 

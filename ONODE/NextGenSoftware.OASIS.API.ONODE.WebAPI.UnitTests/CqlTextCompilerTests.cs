@@ -11,6 +11,34 @@ public class CqlTextCompilerTests
 {
     private readonly CqlTextCompiler compiler = new();
 
+    [Theory]
+    [InlineData("PolygonOASIS", "PolygonAccountAddress", "218da804-89fd-863e-9df4-cb8ff525994d")]
+    [InlineData("ArbitrumOASIS", "ArbitrumAccountAddress", "5b2c001e-bf19-8ef7-8988-2b12937ac5a5")]
+    public void ReviewedHeaderProfilesRetainTheirGuidSqlAndTheDefaultAccountContract(string provider, string field, string id)
+    {
+        var catalogue = System.Text.Json.JsonSerializer.Serialize(new[] { new
+        {
+            provider, available = true, queryOnly = true, examples = new[] { new
+            {
+                id = "public-records", operation = "Rows", request = new
+                {
+                    provider, orderBy = "None", includeMetadata = true,
+                    filters = new[] { new { field = "Id", scalar = "Guid", @operator = "Equal", value = id } }
+                }
+            } }
+        } });
+        var header = compiler.Compile($"SELECT * FROM {provider} WHERE Id = '{id}' LIMIT 1", sourcesJson: catalogue);
+        header.Body.GetProperty("filters")[0].GetProperty("value").GetString().Should().Be(id);
+        compiler.SystemPrompt(catalogue, provider).Should().Contain(provider + ":Id").And.NotContain(field);
+        var account = compiler.Compile(
+            $"SELECT * FROM {provider} WHERE metadata.{field} = '0x000000000000000000000000000000000000dEaD' LIMIT 1");
+        account.Body.GetProperty("filters")[0].GetProperty("metadataPath")[0].GetString().Should().Be(field);
+        var invalid = () => compiler.Compile(
+            $"SELECT * FROM {provider} WHERE metadata.{field} = '0x000000000000000000000000000000000000dEaD' LIMIT 1",
+            sourcesJson: catalogue);
+        invalid.Should().Throw<CqlTextException>();
+    }
+
     [Fact]
     public void FocusedAskUsesOnlyReadyGuidSourcesAndRetainsTheExactLookup()
     {
