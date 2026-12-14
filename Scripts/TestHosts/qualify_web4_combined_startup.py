@@ -150,7 +150,26 @@ def mastodon_public_status_ids():
     return ids
 
 
-def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None, couchbase_seed=None, arangodb_seed=None, opensearch_seed=None, wide_column_seeds=None, duckdb_seed=None, sqlserver_seed=None, cockroach_seed=None, clickhouse_seed=None, influx_seed=None, weaviate_seed=None, ravendb_seed=None, memcached_seed=None, oracle_seed=None, solid_seed=None, ipfs_seed=None, temporal_seed=None, gomap_seed=None, appwrite_seed=None, holo_seed=None, supabase_seed=None, d1_seed=None, convex_seed=None, vitess_seed=None, tron_seed=None, tableland_seed=None, deno_seed=None, pinecone_seed=None, workers_kv_seed=None, fastly_seed=None, netlify_seed=None, fauna_seed=None, nile_seed=None, fly_seed=None, onion_seed=None, web3core_seed=None, polybase_seed=None, ceramic_seed=None, neon_seed=None, basechain_seed=None, reservoir_seed=None):
+def configure_owned_zksync_os(environment, deployment):
+    if (set(deployment) != {'chainId', 'genesisHash', 'modules'} or deployment['chainId'] != '6565'
+            or not re.fullmatch(r'0x[0-9a-f]{64}', deployment['genesisHash'])):
+        raise ValueError('Invalid owned ZKsync OS deployment identity.')
+    modules = deployment['modules']
+    if (not isinstance(modules, list) or len(modules) != 3 or any(
+            not isinstance(module, dict) or set(module) != {'address', 'runtimeSha256'}
+            or not re.fullmatch(r'0x[0-9a-f]{40}', module['address'])
+            or not re.fullmatch(r'[0-9a-f]{64}', module['runtimeSha256']) for module in modules)):
+        raise ValueError('Three reviewed ZKsync OS validators are required.')
+    addresses = sorted(module['address'] for module in modules)
+    if len(set(addresses)) != 3 or 'CQL_ZKSYNC_SSO_PUBLIC_SOURCE_JSON' in environment:
+        raise ValueError('Select one current validator catalogue with distinct addresses.')
+    environment['CQL_ZKSYNC_OS_VALIDATORS_JSON'] = json.dumps(dict(
+        deployment, rpcUrl='https://zksync-os-rpc/', sourceOwner=str(uuid4())), separators=(',', ':'))
+    return [str(UUID(bytes=sha256(('zksync-sso-finalized-validators:' + address).encode('ascii')).digest()[:16]))
+            for address in addresses]
+
+
+def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None, couchbase_seed=None, arangodb_seed=None, opensearch_seed=None, wide_column_seeds=None, duckdb_seed=None, sqlserver_seed=None, cockroach_seed=None, clickhouse_seed=None, influx_seed=None, weaviate_seed=None, ravendb_seed=None, memcached_seed=None, oracle_seed=None, solid_seed=None, ipfs_seed=None, temporal_seed=None, gomap_seed=None, appwrite_seed=None, holo_seed=None, supabase_seed=None, d1_seed=None, convex_seed=None, vitess_seed=None, tron_seed=None, tableland_seed=None, deno_seed=None, pinecone_seed=None, workers_kv_seed=None, fastly_seed=None, netlify_seed=None, fauna_seed=None, nile_seed=None, fly_seed=None, onion_seed=None, web3core_seed=None, polybase_seed=None, ceramic_seed=None, neon_seed=None, basechain_seed=None, reservoir_seed=None, zksync_os_seed=None):
     """Enroll the selected reviewed read-only catalogues for the owned browser."""
     admission = json.loads(environment['PREPARED_STORAGE_ADMISSION_JSON'])
     accounts = ['eosio', 'eosio.token', 'eosio.msig']
@@ -1305,6 +1324,13 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
                            CQL_NATS_PUBLIC_SOURCE_PASSWORD=secrets.token_urlsafe(32),
                            CQL_NATS_PUBLIC_SOURCE_JSON=descriptor,
                            OASIS_SANDBOX_NATS_BOOTSTRAP_JSON=bootstrap)
+    if zksync_os_seed is not None:
+        provider = 'ZkSyncSSOOASIS'
+        if provider not in requested:
+            raise ValueError('Select the ZKsync SSO provider for its owned validator fixture.')
+        keys = configure_owned_zksync_os(environment, zksync_os_seed)
+        catalogues = [row for row in catalogues if row[0] != provider]
+        catalogues.append((provider, None, None, keys, 30000, {}))
     if not requested or len(requested) != len(selected_providers) or not requested <= {row[0] for row in catalogues}:
         raise ValueError('Select distinct supported browser catalogue providers.')
     dna = json.loads(environment['OASIS_DNA_JSON'])
