@@ -402,3 +402,32 @@ The stored seal is the alphanumeric character. The `✦` glyph shown to users is
 **No Redis:** All persistence goes through the OASIS Data Provider layer (HolonManager). No external cache required.
 
 **Backwards compatibility:** All new fields on IAvatar/Avatar default to null/0/empty. All endpoints return 404 when `HerzId.Enabled = false`. Existing OASIS deployments are completely unaffected.
+
+## 10. Rotating the QEA seed and re-sealing
+
+The seed is the only secret in a HerzID. A seal is an HMAC of the seed, so after the seed changes, every seal made with
+the old seed fails `GET /api/herzid/verify/{herzId}` until it is re-sealed. There is no fallback: with no seed set,
+register and verify return 503 naming `OASIS.Security.HerzId.QeaPrivateSeed` / `OASIS_HERZID_QEA_SEED`.
+
+**State on 14 December 2026.** The old seed was committed in public DNA copies and is now blanked in every repo copy
+(OASIS#648, STAR-ODK#38). `HerzId.Enabled` is `false` on WEB4 dev, staging and production, and while it is false every
+HerzID endpoint returns 404, so no HerzID can be issued now. Staging and production still hold the old seed in their DNA;
+dev holds none. Whether any HerzIDs were issued in an earlier period when HerzID was enabled is being checked from the
+WEB4 logs. If none were, rotating needs no re-seal: set the new seed, and nothing else changes.
+
+**Rotation steps.**
+1. Generate a new seed (at least 32 random bytes, base64) and set it in the WEB4 DNA for each environment with the
+   hidden-input rotation script. Never commit it.
+2. If HerzIDs exist, re-seal them (below) before enabling HerzID or announcing the change.
+3. Remove the old seed from every environment.
+
+**What a re-seal command needs** (not built yet; build it only if HerzIDs exist):
+- Access to every avatar with `HerzId` set, through HolonManager on the environment's provider, read and write.
+- Both seeds, held in memory only: the old one to confirm each stored seal before changing it, the new one to compute
+  the replacement. A seal that does not verify under the old seed is reported, not rewritten.
+- For each avatar: recompute the seal from the stored sequential number, country code, QEA profile and
+  `HerzIdAssignedDate`; replace only the last character of `HerzId`; save; read back and verify under the new seed.
+- A dry-run mode that reports counts (found, would change, would not verify) without writing, and an idempotent apply
+  (an avatar already valid under the new seed is skipped), so a stopped run can be resumed.
+- Members see a changed final character on their HerzID. If the Wiccian QEA Registry is configured, it holds certificates
+  for the old seals, and they must be re-issued with the same seed.
