@@ -158,6 +158,11 @@ for _selector in ("{avatarId}", "username/{username}", "email/{email}"):
     EXAMPLE_BODIES[f"/api/Wallet/avatar/{_selector}/wallet/{{walletId}}"] = {
         "name": "Main Ethereum wallet", "description": "Renamed from Postman"}
 
+# Base58Check decoding takes the string (often a WIF private key) in the JSON body too.
+EXAMPLE_BODIES["/api/Keys/base58-check-decode"] = {"data": "{{privateKeyWif}}"}
+WIF_KEY_DESCRIPTION = ("Send the key only in this JSON body, never in the URL: URLs are kept in access and proxy logs, "
+                       "and a key in the query string is refused with HTTP 400 PRIVATE_KEY_IN_URL.")
+
 PRIVATE_KEY_IMPORT_DESCRIPTION = ("Send the private key only in this JSON body. A request that carries key in the query string "
                                   "is refused with HTTP 400 PRIVATE_KEY_IN_URL, because URLs are kept in access and proxy logs.")
 WALLET_UPDATE_DESCRIPTION = ("Changes the wallet's name and description. Leave walletProviderType out: a wallet's chain cannot change, "
@@ -199,6 +204,8 @@ def build():
                 request["description"] = "Set pointLookupProviders to two to eight ready providers and include one record GUID in question to draft an exact federated lookup. This scope is exclusive with publicExample and virtualMappingId."
             if verb == "POST" and path.lower().startswith("/api/wallet/avatar/") and path.lower().endswith("/import/private-key"):
                 request["description"] = PRIVATE_KEY_IMPORT_DESCRIPTION
+            if verb == "POST" and path.lower() in ("/api/keys/get-private-wifi", "/api/keys/decode-private-wif", "/api/keys/base58-check-decode"):
+                request["description"] = WIF_KEY_DESCRIPTION
             if verb == "PUT" and path.lower().startswith("/api/wallet/avatar/") and path.lower().endswith("/wallet/{walletid}"):
                 request["description"] = WALLET_UPDATE_DESCRIPTION
             if path.lower() == "/api/avatar/version-purge":

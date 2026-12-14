@@ -11,7 +11,8 @@
    "WEB6 GET /.well-known/*": "discovery document",
    "WEB4 POST /api/wallet/avatar/*/import/private-key": "carries a private key: agents never handle wallet key material",
    "WEB4 POST /api/wallet/avatar/*/import/secret-phrase": "carries a recovery phrase: agents never handle wallet key material",
-   "WEB4 GET /api/wallet/avatar/*{decryptprivatekeys}*": "can return decrypted private keys: agents never handle wallet key material"
+   "WEB4 GET /api/wallet/avatar/*{decryptprivatekeys}*": "can return decrypted private keys: agents never handle wallet key material",
+   "WEB4 * *private-wif*": "converts private keys to and from WIF; private keys stay out of MCP"
   },
   "postman": {
    "WEB4 POST /api/subscription/usage/allowance-delegated": "internal: consuming services only, authenticated by service identity"
