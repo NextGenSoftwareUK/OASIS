@@ -8,6 +8,11 @@ on:
       - "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.LitestreamOASIS.IntegrationTests/LitestreamCqlBreadthNativeTests.cs"
       - ".github/workflows/qualify-cosmic-litestream-breadth-native.yml"
   workflow_dispatch:
+    inputs:
+      bound_replica:
+        description: Verify bound private replica delivery and a real Litestream restore
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -46,6 +51,7 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - name: Verify Litestream (SQLite) CQL breadth natively
+        if: "!inputs.bound_replica"
         working-directory: OASIS
         shell: bash
         run: |
@@ -57,6 +63,49 @@ jobs:
           ns={'t':'http://microsoft.com/schemas/VisualStudio/TeamTest/2010'}
           c=ET.parse('TestResults/LitestreamBreadth/litestream-breadth.trx').getroot().find('.//t:Counters',ns)
           assert c.get('passed')=='1' and c.get('total')=='1' and c.get('inconclusive') in (None,'0'), 'The native breadth journey must pass'
+          PY
+      - name: Verify the native Litestream primary and restored private replica
+        if: inputs.bound_replica
+        working-directory: OASIS
+        shell: bash
+        run: |
+          set -euo pipefail
+          fixture="$(mktemp -d "$RUNNER_TEMP/sandy-litestream-bound.XXXXXXXX")"
+          cleanup() {
+            status=$?
+            if [[ "$fixture" == "$RUNNER_TEMP"/sandy-litestream-bound.* ]]; then rm -rf -- "$fixture" || status=1; fi
+            exit "$status"
+          }
+          trap cleanup EXIT
+          curl --fail --silent --show-error --location --proto "=https" --max-time 90 \
+            https://github.com/benbjohnson/litestream/releases/download/v0.5.17/litestream-0.5.17-linux-x86_64.tar.gz \
+            --output "$fixture/litestream.tar.gz"
+          printf '%s  %s\n' cfb371176d164437ae869f8351cfde49bd1804ae71c61923f75c9cba9c9c006d "$fixture/litestream.tar.gz" | sha256sum --check
+          tar -xzf "$fixture/litestream.tar.gz" -C "$fixture" litestream
+          test_project="Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.LitestreamOASIS.IntegrationTests"
+          dotnet build "$test_project" --artifacts-path "$fixture/build" -m:2 -nr:false -p:UseSharedCompilation=false
+          export OASIS_LITESTREAM_BOUND_STATE="$fixture"
+          python3 -B - "$fixture/primary.db" <<'PY'
+          import sqlite3, sys
+          with sqlite3.connect(sys.argv[1]) as db:
+              assert db.execute("PRAGMA journal_mode=WAL").fetchone()[0] == "wal"
+              db.execute("CREATE TABLE owned_fixture_marker(id INTEGER PRIMARY KEY)")
+          PY
+          printf -v writer "%q " dotnet test "$test_project" --no-build --artifacts-path "$fixture/build" \
+            --filter "FullyQualifiedName~LitestreamBoundReplicaNativeTests.WriteBoundPrivateRecordDuringReplication" \
+            --results-directory "$fixture/results" --logger "trx;LogFileName=write.trx"
+          timeout 180 "$fixture/litestream" replicate -exec "$writer" "$fixture/primary.db" "file://$fixture/replica"
+          test -f "$fixture/bound-replica.json"
+          timeout 60 "$fixture/litestream" restore -o "$fixture/restored.db" "file://$fixture/replica"
+          dotnet test "$test_project" --no-build --artifacts-path "$fixture/build" \
+            --filter "FullyQualifiedName~LitestreamBoundReplicaNativeTests.RestoredDatabaseRetainsExactPrivateRecordAndReceipt" \
+            --results-directory "$fixture/results" --logger "trx;LogFileName=restore.trx"
+          python3 -B - "$fixture/results" <<'PY'
+          import pathlib, sys, xml.etree.ElementTree as ET
+          for name in ("write.trx", "restore.trx"):
+              counters = ET.parse(pathlib.Path(sys.argv[1]) / name).find(".//{*}Counters")
+              assert counters is not None and counters.get("passed") == counters.get("total") == "1", name
+          print("LITESTREAM_BOUND_REPLICA_RESTORE_PASS")
           PY
       - uses: actions/upload-artifact@v7
         if: always()
