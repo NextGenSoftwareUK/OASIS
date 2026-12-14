@@ -142,6 +142,18 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
                                 overrideConnectionString ?? OASISDNA?.OASIS?.StorageProviders?.SQLServerDBOASIS?.ConnectionString);
                             break;
 
+                        case ProviderType.UpstashOASIS:
+                            var upstashOrigin = OASISDNA?.OASIS?.StorageProviders?.UpstashOASIS?.ConnectionString;
+                            if (string.IsNullOrWhiteSpace(upstashOrigin))
+                                throw new InvalidOperationException("Upstash storage requires its configured REST origin.");
+                            if (overrideConnectionString != null && !string.Equals(overrideConnectionString, upstashOrigin, StringComparison.Ordinal))
+                                throw new ArgumentException("Upstash credentials can only be used with the configured origin.", nameof(overrideConnectionString));
+                            var upstashToken = Environment.GetEnvironmentVariable("OASIS_UPSTASH_REST_TOKEN");
+                            if (string.IsNullOrWhiteSpace(upstashToken))
+                                throw new InvalidOperationException("Upstash storage requires a REST token in the process environment.");
+                            result.Result = new API.Providers.UpstashOASIS.UpstashOASIS(upstashOrigin, upstashToken);
+                            break;
+
                         case ProviderType.SQLLiteDBOASIS:
                             {
                                 //TODO: need to fix or re-write SQLLiteDBOASIS Provider ASAP!
