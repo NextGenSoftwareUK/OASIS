@@ -133,7 +133,7 @@ jobs:
           if [[ "$ROUTING_COPY" == true ]]; then
             [[ "$ROUTING_SCENARIO" != core-stores && "$ROUTING_SCENARIO" != core-store-queries ]]
           else
-            [[ "$ROUTING_SCENARIO" == core-stores ]]
+            [[ "$ROUTING_SCENARIO" == core-stores || "$ROUTING_SCENARIO" == postgres-search-federation ]]
           fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
