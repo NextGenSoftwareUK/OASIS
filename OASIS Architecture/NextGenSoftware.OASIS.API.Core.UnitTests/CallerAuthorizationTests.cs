@@ -249,6 +249,94 @@ public sealed class CallerAuthorizationTests
         Assert.Equal(new byte[] { 1, 2, 3 }, result.Result);
     }
 
+    // ---- PB-7: a chunked file exposes only chunks its own creator stored -----------------------------------------
+
+    private static Holon StoreChunk(World world, Guid owner, params byte[] data)
+    {
+        var chunk = world.StoreFile(owner);
+        chunk.MetaData["data"] = data;
+        return chunk;
+    }
+
+    [Fact]
+    public async Task AReadableFileCannotExposeARecordStoredByAnotherAvatar()
+    {
+        // A file's chunk list is data its writers control. Reading the chunks as the file's creator let a Wizard's
+        // public file (or any file a Wizard created) expose any record named in its list.
+        var world = Build();
+        var wizard = world.StoreAvatar(AvatarType.Wizard);
+        var reader = world.StoreAvatar(AvatarType.User);
+        var file = world.StoreFile(wizard, isPublic: true);
+        var secret = world.StoreFile(world.StoreAvatar(AvatarType.User));
+
+        var one = await world.Holon().LoadFileChunkAsync(file.Id, secret.Id, reader);
+        var all = await world.Holon().LoadFileChunksAsync(file.Id, new[] { secret.Id }, reader);
+
+        Assert.Equal(HolonManager.FileChunkForbiddenErrorCode, one.ErrorCode);
+        Assert.Null(one.Result);
+        Assert.Equal(HolonManager.FileChunkForbiddenErrorCode, all.ErrorCode);
+        Assert.Null(all.Result);
+    }
+
+    [Fact]
+    public async Task AFileReaderGetsTheChunksTheFilesCreatorStoredInOrder()
+    {
+        var world = Build();
+        var owner = world.StoreAvatar(AvatarType.User);
+        var reader = world.StoreAvatar(AvatarType.User);
+        var file = world.StoreFile(owner, isPublic: true);
+        var first = StoreChunk(world, owner, 1, 2);
+        var second = StoreChunk(world, owner, 3);
+
+        var all = await world.Holon().LoadFileChunksAsync(file.Id, new[] { first.Id, second.Id }, reader);
+        var one = await world.Holon().LoadFileChunkAsync(file.Id, second.Id, reader);
+
+        Assert.False(all.IsError, all.Message);
+        Assert.Equal(new byte[] { 1, 2, 3 }, all.Result);
+        Assert.False(one.IsError, one.Message);
+        Assert.Equal(new byte[] { 3 }, one.Result);
+    }
+
+    [Fact]
+    public async Task ChunksOfAFileTheCallerCannotReadAreRefused()
+    {
+        var world = Build();
+        var owner = world.StoreAvatar(AvatarType.User);
+        var file = world.StoreFile(owner);
+        var chunk = StoreChunk(world, owner, 9);
+
+        var stranger = await world.Holon().LoadFileChunkAsync(file.Id, chunk.Id, world.StoreAvatar(AvatarType.User));
+        var anonymous = await world.Holon().LoadFileChunkAsync(file.Id, chunk.Id, Guid.Empty);
+
+        Assert.Equal(HolonManager.FileReadForbiddenErrorCode, stranger.ErrorCode);
+        Assert.Null(stranger.Result);
+        Assert.Equal(HolonManager.FileReadForbiddenErrorCode, anonymous.ErrorCode);
+    }
+
+    [Fact]
+    public async Task DeletingAFilesChunksRemovesOnlyRecordsItsCreatorStored()
+    {
+        var world = Build();
+        world.Storage.Setup(p => p.DeleteHolonAsync(It.IsAny<Guid>()))
+            .ReturnsAsync((Guid id) => new OASISResult<IHolon>(world.Holons[id]) { IsSaved = true });
+        world.Storage.Setup(p => p.DeleteHolon(It.IsAny<Guid>()))
+            .Returns((Guid id) => new OASISResult<IHolon>(world.Holons[id]) { IsSaved = true });
+        var owner = world.StoreAvatar(AvatarType.User);
+        var foreign = world.StoreFile(world.StoreAvatar(AvatarType.User));
+        var chunk = StoreChunk(world, owner, 1);
+
+        var refused = await world.Holon().DeleteFileChunkAsync(foreign.Id, owner, owner);
+
+        Assert.Equal(HolonManager.FileChunkForbiddenErrorCode, refused.ErrorCode);
+        Assert.DoesNotContain(world.Storage.Invocations, call => call.Method.Name.StartsWith("DeleteHolon"));
+
+        var deleted = await world.Holon().DeleteFileChunkAsync(chunk.Id, owner, owner);
+
+        Assert.False(deleted.IsError, deleted.Message);
+        Assert.Contains(world.Storage.Invocations, call => call.Method.Name.StartsWith("DeleteHolon") && Equals(call.Arguments[0], chunk.Id));
+        Assert.DoesNotContain(world.Storage.Invocations, call => call.Method.Name.StartsWith("DeleteHolon") && Equals(call.Arguments[0], foreign.Id));
+    }
+
     // ---- PB-6 / PB-10: who may change a record a manager acts on by id -----------------------------------------
 
     [Fact]
