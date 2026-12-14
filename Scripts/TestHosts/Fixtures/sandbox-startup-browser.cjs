@@ -257,9 +257,15 @@ async function run(tls) {
       assert.equal(subset.length, 4);
       assertPublicKeys(picked(all, profile.provider), profile, 3);
       assertPublicKeys(picked(subset, profile.provider), profile, 2);
+      const checksMonad = profile.provider === 'MonadOASIS';
+      if (checksMonad) {
+        const accounts = native.map(row => monadAccount(profile, row));
+        assert.equal(new Set(accounts.map(account => account.hash)).size, 1);
+      }
       const copyFacts = rows => rows.map(row => ({
         id: row.id, name: row.name, description: row.description, version: row.version,
         ...(profile.provider === 'ActivityPubOASIS' ? { repliesCount: row.metadata?.MastodonRepliesCount } : {}),
+        ...(checksMonad ? { monad: monadAccount(profile, row) } : {}),
       })).sort((a, b) => a.id.localeCompare(b.id));
       const copies = copyFacts(picked(all, 'MongoDBOASIS'));
       assert.equal(copies.length, 2);
@@ -276,7 +282,8 @@ async function run(tls) {
       for (const provider of replicaProviders) {
         assert.deepEqual(copyFacts(await readReplicas(owner, ids, 2, provider)), copies);
       }
-      return { native: [3, 2], paired: [5, 4], copies: ids, replicaProviders, copyFacts: copies };
+      return { native: [3, 2], paired: [5, 4], copies: ids, replicaProviders, copyFacts: copies,
+        ...(checksMonad ? { exactMonadReplicaAccounts: copies.length } : {}) };
     }
     async function waitForUrbitOwner(owner) {
       const state = await fs.realpath(urbitState);
@@ -390,6 +397,19 @@ async function run(tls) {
     const publicFailures = [];
     const failedPublicStages = {};
     const failedPublicQueries = {};
+    function monadAccount(profile, { metadata }) {
+      const address = metadata?.MonadAccountAddress;
+      assert.ok(profile.keys.includes(address));
+      assert.equal(metadata.MonadChainId, '0x8f');
+      assert.equal(metadata.MonadCommitment, 'finalized');
+      assert.match(metadata.MonadBlockHash, /^0x[0-9a-f]{64}$/);
+      const block = String(metadata.MonadBlockNumber);
+      const balance = String(metadata.MonadBalanceWei);
+      assert.match(block, /^[1-9][0-9]*$/);
+      assert.match(balance, /^(?:0|[1-9][0-9]*)$/);
+      return { address, hash: metadata.MonadBlockHash, block, balance };
+    }
+
     async function readNativeKeySql({ page }, profile) {
       const key = profile.metadataKey === null ? 'Id' : 'metadata.' + profile.metadataKey;
       const value = profile.keys[0].replace(/'/g, "''");
@@ -407,7 +427,8 @@ async function run(tls) {
       assert.equal(compiled?.path, 'data/query-cql');
       assert.equal(compiled?.body?.provider, profile.provider);
       assertPublicKeys(rows, profile, 1);
-      return { source: profile.provider, field: key, rows: rows.length };
+      return { source: profile.provider, field: key, rows: rows.length,
+        ...(profile.provider === 'MonadOASIS' ? { finalizedMonadAccounts: rows.map(row => monadAccount(profile, row)).length } : {}) };
     }
     async function readSqlFederation({ page }, record, providers = allProviders) {
       const endpoint = '/api/data/query-cql/sql';
@@ -530,11 +551,23 @@ async function run(tls) {
       const reply = await asked;
       assert.deepEqual(reply.request().postDataJSON(), { question, execute: false, provider: profile.provider, publicExample: true });
       assert.equal(reply.status(), 200, 'Real WEB6 did not draft the public native query: ' + await page.locator('#ask-status').textContent());
+      const statement = (await reply.json()).result?.sql;
+      assert.ok(typeof statement === 'string' && statement.trim());
+      await page.waitForFunction(() => !document.querySelector('#ask-preview').disabled);
+      const compilation = page.waitForResponse(response => response.url() === origin + '/api/data/query-cql/sql'
+        && response.request().method() === 'POST' && response.request().postDataJSON()?.execute === false);
       await page.locator('#ask-preview').click();
+      const compiled = await compilation;
+      assert.equal(compiled.status(), 200);
+      assert.equal(compiled.request().postDataJSON().query, statement);
+      await page.waitForFunction(text => document.querySelector('#cql-text').value === text, statement);
       await page.getByText('POST /api/data/query-cql', { exact: true }).waitFor();
       const rows = await queryRows(page, '/api/data/query-cql');
       assertPublicKeys(rows, { ...profile, keys }, keys.length);
+      const accounts = profile.provider === 'MonadOASIS' ? rows.map(row => monadAccount(profile, row)) : null;
+      if (accounts) assert.equal(new Set(accounts.map(account => account.hash)).size, 1);
       return { source: profile.provider, field, rows: rows.length, warmPromptTokens,
+        ...(accounts ? { finalizedMonadAccounts: accounts.length } : {}),
         web6Digest: process.env.OASIS_SANDBOX_ASK_WEB6_DIGEST };
     }
 
