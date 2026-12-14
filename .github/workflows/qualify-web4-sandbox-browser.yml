@@ -112,9 +112,12 @@ jobs:
           ROUTING_COPY: ${{ inputs.routing_copy && 'true' || 'false' }}
         run: |
           [[ "$API_SOURCE" =~ ^[0-9a-f]{40}$ ]]
-          if [[ "$DIRECT" == starknet && "$ROUTING_BATCH" == none && "$ROUTING_ASK" == true ]]; then
-            [[ "$NATIVE_SQL" == true && "$ROUTING_COPY" == true &&
-               "$API_SOURCE" == 745bc3293b66c68b8aca1eb27cb4bf9c4c60b484 ]] || exit 1
+          if [[ "$DIRECT" == starknet && "$ROUTING_BATCH" == none ]]; then
+            readonly reviewed_revision='745bc3293b66c68b8aca1eb27cb4bf9c4c60b484'
+            readonly reviewed_site_revision='9af2602593254ae589671c44f781540296387e1b'
+            [[ "$NATIVE_SQL" == true && "$ROUTING_COPY" == true && "$ROUTING_ASK" == true &&
+               "$API_SOURCE" == "$reviewed_revision" && "$REQUESTED_API_SOURCE" == "$reviewed_revision" &&
+               "$ROUTING_SITE_SOURCE" == "$reviewed_site_revision" ]] || exit 1
           fi
           if [[ "$ROUTING_BATCH" == native-public-app-sql-ask || "$ROUTING_BATCH" == native-header-sql-ask || "$ROUTING_BATCH" == native-network-sql-ask ]]; then
             [[ "$NATIVE_SQL" == true && "$ROUTING_ASK" == true && "$ROUTING_COPY" == false ]] || exit 1
