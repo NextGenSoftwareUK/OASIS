@@ -32,7 +32,7 @@ Development `417d86e11e` integrated the verified routing and query changes and R
 
 [Owned SQL Server browser CI 49183949973](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183949973) verified real replica writes to SQL Server, MongoDB, Neo4j and SQLite, failover with each store offline in turn, and one round-robin read served by each store. The four-store test used WEB4 `30f3da0130` and Web4Site `eb113a1038`. The host still supplies the cohort and explicit tariffs for its configured stores. Sandy (GPT)
 
-The expanded browser routing evidence covers **89 providers**. 6 were writable HyperDrive targets in owned CI. The other 83 supplied original-owner private copies with verified replication, failover and round-robin reads. Historical provider qualification remains **195/226**. Sandy (GPT)
+The expanded browser routing evidence covers **109 provider identities**. 6 were writable HyperDrive targets in owned CI. The other 103 supplied original-owner private copies with verified replication, failover and round-robin reads. Historical provider qualification remains **195/226**. Sandy (GPT)
 
 ## Provider-level browser routing receipts
 
@@ -77,7 +77,17 @@ The expanded browser routing evidence covers **89 providers**. 6 were writable H
 | Original-owner copy | DaprOASIS, SafeOASIS, PinataOASIS, AlchemyOASIS | [49193193643](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49193193643) | Sandy (GPT) |
 | Original-owner copy | GOMapOASIS | [49195384223](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49195384223) | Sandy (GPT) |
 | Original-owner copy | WorldIDOASIS | [49195631152](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49195631152) | Sandy (GPT) |
+| Original-owner copy | MapLibreOASIS | [49195387154](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49195387154) | Sandy (GPT) |
+| Original-owner copy | GitcoinPassportOASIS, ReclaimProtocolOASIS | [49195631152](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49195631152) | Sandy (GPT) |
+| Original-owner copy | HolonymOASIS | [49199382311](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49199382311) | Sandy (GPT) |
+| Original-owner copy | AWSS3OASIS, OracleObjectStorageOASIS, AzureStorageOASIS, CloudinaryOASIS | [49195782480](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49195782480) | Sandy (GPT) |
+| Original-owner copy | GoldskyOASIS, AlgoliaOASIS, GelatoNetworkOASIS | [49196306706](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49196306706) | Sandy (GPT) |
+| Original-owner copy | LivepeerOASIS, FhenixOASIS, ImmutableZkEVMOASIS, ChainlinkFunctionsOASIS | [49197262573](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197262573) | Sandy (GPT) |
+| Original-owner copy | PushProtocolOASIS, DiscordOASIS, DecentralandOASIS | [49197895762](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197895762) | Sandy (GPT) |
+| Original-owner copy | GUNOASIS, LanceDBOASIS | [49200066651](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49200066651) | Sandy (GPT) |
 [Ritual browser CI 49195414154](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49195414154) returned HTTP 503 with CQL_QUERY_FAILED in the original-owner paired CQL request. Expanded routing evidence is pending a stable reviewed native RPC path. Sandy (GPT)
+
+[Owned Holonym browser CI 49199382311](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49199382311) preserved the reviewed native attestation fields exactly in the original owner’s two private replicas and verified all three visible routing behaviours. Sandy (GPT)
 
 ## Browser query evidence
 
@@ -86,243 +96,254 @@ The expanded browser routing evidence covers **89 providers**. 6 were writable H
 | MongoDBOASIS, Neo4jOASIS, SQLLiteDBOASIS | [One exact owner copy per store](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49177536847) | Nine exact copies across three records. Zero private results for the visitor. | [Three exact copies from real WEB6 inference](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49193338656) | Sandy (GPT) |
 | LocalFileOASIS, ReservoirOASIS | [Two exact native sources for one GUID](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49177739050) | Two exact native sources for the same GUID. | [Two exact native rows from real WEB6 inference](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192584865) | Sandy (GPT) |
 | OpenSearchOASIS | [Exact native GUID lookup](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49187992414) | Exact browser keys and subset | In progress | Sandy (GPT) |
-| ElasticsearchOASIS, PostgreSQLOASIS | [Two exact native sources for one GUID](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49188805480) | Two exact native sources for the same GUID. | In progress | Sandy (GPT) |
+| ElasticsearchOASIS, PostgreSQLOASIS | [Two exact native sources for one GUID](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49188805480) | Two exact native sources for the same GUID. | [Two exact native rows from real WEB6 inference](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197791327) | Sandy (GPT) |
+| MongoDBOASIS, Neo4jOASIS, SQLLiteDBOASIS, SQLServerDBOASIS | [Four exact native rows](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197389615) | Four exact owner copies and zero foreign rows. | Three-store focused Ask is verified separately. | Sandy (GPT) |
 
 Individual native SQL lookups also passed for [PostgreSQL, CouchDB, SurrealDB and CockroachDB](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49188808919). The EVM account jobs verified real [Ethereum, Base and Avalanche native SQL lookups](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189331369) using each provider’s own address field. Sandy (GPT)
 
 SOLID and IPFS also passed their native SQL jobs in [49189331369](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189331369). ArangoDB, Couchbase, PocketBase and Solr passed [49189334472](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189334472). [Appwrite native SQL](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192627960) also returned its exact reviewed GUID. The complete [object-storage SQL batch](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192627960) also verified MinIO, Google Cloud Storage and Tigris. The [public-protocol SQL run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192631534) verified EOSIO, TON, Hedera and ActivityPub. Sandy (GPT)
 
-[Time-series browser CI 49196698722](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49196698722) verified exact native SQL GUID results from TimescaleDB, ClickHouse and InfluxDB. [Vector browser CI 49196701603](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49196701603) verified the same operation on PgVector and Qdrant. Expanded native SQL browser evidence now covers 33 provider identities. Sandy (GPT)
+[Time-series browser CI 49196698722](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49196698722) verified exact native SQL GUID results from TimescaleDB, ClickHouse and InfluxDB. [Vector browser CI 49196701603](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49196701603) verified the same operation on PgVector and Qdrant. [Four-store SQL Server CI 49197389615](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197389615) adds native SQL Server to the verified SQL cohort. Druid and Milvus passed the remaining jobs in those two cohorts. [Owned Polygon and Arbitrum header browser CI 49198727782](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49198727782) verified each exact native header GUID through the SQL editor. Expanded native SQL browser evidence now covers 38 provider identities. Sandy (GPT)
 
 ## Exact provider crosswalk
 
-Engine cells are copied from the signed reference matrix linked above. A dash indicates no exact identity in that snapshot. The browser ledger will cite the new browser receipt by provider when CI passes. Sandy (GPT)
+Engine results come from the separate reference matrix. Browser routing is verified for 104/226 providers in this roster. 5 additional provider identities appear below. Native browser routing means the named provider served the record from its own storage. Private copy means the sandbox routed the original owner’s saved snapshot through MongoDB, Neo4j and SQLite. Typed CQL and SQL links cover the fixture’s reviewed predicates. Focused Ask links cover a real model’s cross-provider GUID lookup. A dash marks a gap in the evidence for that column. Sandy (GPT)
 
-| Provider | Engine mode | Replication | Load balancing | Failover |
-| --- | --- | --- | --- | --- |
-| SolanaOASIS | native | pass | pass | pass |
-| ArbitrumOASIS | native | pass | pass | pass |
-| AvalancheOASIS | native | pass | pass | pass |
-| BaseOASIS | native | pass | pass | pass |
-| EthereumOASIS | native | pass | pass | pass |
-| PolygonOASIS | native | pass | pass | pass |
-| EOSIOOASIS | native | pass | pass | pass |
-| TelosOASIS | native | pass | pass | pass |
-| SEEDSOASIS | native | pass | pass | pass |
-| LoomOASIS | — | — | — | — |
-| TONOASIS | native | pass | pass | pass |
-| StellarOASIS | native | pass | pass | pass |
-| BlockStackOASIS | native | pass | pass | pass |
-| HashgraphOASIS | native | pass | pass | pass |
-| ElrondOASIS | native | pass | pass | pass |
-| TRONOASIS | native | pass | pass | pass |
-| CosmosBlockChainOASIS | native | pass | pass | pass |
-| RootstockOASIS | native | pass | pass | pass |
-| ChainLinkOASIS | — | — | — | — |
-| CardanoOASIS | native | pass | pass | pass |
-| PolkadotOASIS | — | — | — | — |
-| BitcoinOASIS | native | pass | pass | pass |
-| NEAROASIS | native | pass | pass | pass |
-| SuiOASIS | native | pass | pass | pass |
-| AptosOASIS | native | pass | pass | pass |
-| OptimismOASIS | native | pass | pass | pass |
-| AbstractOASIS | native | pass | pass | pass |
-| BNBChainOASIS | native | pass | pass | pass |
-| FantomOASIS | native | pass | pass | pass |
-| StarknetOASIS | native | pass | pass | pass |
-| AztecOASIS | native | pass | pass | pass |
-| MidenOASIS | native | pass | pass | pass |
-| ZcashOASIS | native | pass | pass | pass |
-| RadixOASIS | native | pass | pass | pass |
-| TelegramOASIS | native | pass | pass | pass |
-| XRPLOASIS | native | pass | pass | pass |
-| MonadOASIS | native | pass | pass | pass |
-| LineaOASIS | native | pass | pass | pass |
-| ScrollOASIS | native | pass | pass | pass |
-| ZkSyncOASIS | native | pass | pass | pass |
-| MoralisOASIS | — | — | — | — |
-| IPFSOASIS | native | pass | pass | pass |
-| PinataOASIS | — | — | — | — |
-| HoloOASIS | native | pass | pass | pass |
-| MongoDBOASIS | native | pass | pass | pass |
-| Neo4jOASIS | native | pass | pass | pass |
-| SQLLiteDBOASIS | native | pass | pass | pass |
-| SQLServerDBOASIS | native | pass | pass | pass |
-| OracleDBOASIS | native | pass | pass | pass |
-| GoogleCloudOASIS | native | pass | pass | pass |
-| AzureStorageOASIS | native | pass | pass | pass |
-| AzureCosmosDBOASIS | native | pass | pass | pass |
-| AWSOASIS | native | pass | pass | pass |
-| UrbitOASIS | native | pass | pass | pass |
-| ThreeFoldOASIS | native | pass | pass | pass |
-| ArweaveOASIS | native | pass | pass | pass |
-| PLANOASIS | — | — | — | — |
-| GOMapOASIS | — | — | — | — |
-| MapboxOASIS | — | — | — | — |
-| WRLD3DOASIS | — | — | — | — |
-| CargoOASIS | — | — | — | — |
-| OrionProtocolOASIS | — | — | — | — |
-| OnionOASIS | native | pass | pass | pass |
-| HoloWebOASIS | — | — | — | — |
-| SOLIDOASIS | native | pass | pass | pass |
-| ActivityPubOASIS | — | — | — | — |
-| ScuttlebuttOASIS | native | pass | pass | pass |
-| LocalFileOASIS | native | pass | pass | pass |
-| FarcasterOASIS | — | — | — | — |
-| NostrOASIS | native | pass | pass | pass |
-| LensOASIS | — | — | — | — |
-| BlueSkyOASIS | native | pass | pass | pass |
-| MatrixOASIS | native | pass | pass | pass |
-| FilecoinOASIS | native | pass | pass | pass |
-| AlgorandOASIS | native | pass | pass | pass |
-| CeramicOASIS | native | pass | pass | pass |
-| BasechainOASIS | native | pass | pass | pass |
-| DiscordOASIS | — | — | — | — |
-| TheGraphOASIS | — | — | — | — |
-| WorldIDOASIS | — | — | — | — |
-| LitProtocolOASIS | — | — | — | — |
-| StoryProtocolOASIS | — | — | — | — |
-| SeiOASIS | native | pass | pass | pass |
-| CelestiaOASIS | native | pass | pass | pass |
-| EclipseOASIS | native | pass | pass | pass |
-| PushProtocolOASIS | — | — | — | — |
-| ENSOASIS | — | — | — | — |
-| AlchemyOASIS | — | — | — | — |
-| InfuraOASIS | — | — | — | — |
-| SafeOASIS | — | — | — | — |
-| TablelandOASIS | native | pass | pass | pass |
-| WakuOASIS | — | — | — | — |
-| LivepeerOASIS | — | — | — | — |
-| AkashOASIS | — | — | — | — |
-| BerachainOASIS | native | pass | pass | pass |
-| PrivyOASIS | — | — | — | — |
-| LayerZeroOASIS | — | — | — | — |
-| GitcoinPassportOASIS | — | — | — | — |
-| PolybaseOASIS | — | — | — | — |
-| LensV2OASIS | — | — | — | — |
-| SuiZkLoginOASIS | — | — | — | — |
-| ZkSyncSSOOASIS | — | — | — | — |
-| PostgreSQLOASIS | native | pass | pass | pass |
-| FirebaseOASIS | native | pass | pass | pass |
-| SupabaseOASIS | native | pass | pass | pass |
-| CloudflareOASIS | — | — | — | — |
-| PocketBaseOASIS | native | pass | pass | pass |
-| TursoOASIS | native | pass | pass | pass |
-| AppwriteOASIS | native | pass | pass | pass |
-| PlanetScaleOASIS | native | pass | pass | pass |
-| OrbitDBOASIS | native | pass | pass | pass |
-| GUNOASIS | native | pass | pass | pass |
-| CockroachDBOASIS | native | pass | pass | pass |
-| SurrealDBOASIS | native | pass | pass | pass |
-| RavenDBOASIS | native | pass | pass | pass |
-| CassandraOASIS | native | pass | pass | pass |
-| CloudflareD1OASIS | native | pass | pass | pass |
-| ConvexOASIS | native | pass | pass | pass |
-| FaunaOASIS | native | pass | pass | pass |
-| NeonOASIS | native | pass | pass | pass |
-| QdrantOASIS | native | pass | pass | pass |
-| WeaviateOASIS | native | pass | pass | pass |
-| InfluxDBOASIS | native | pass | pass | pass |
-| TimescaleDBOASIS | native | pass | pass | pass |
-| ElasticsearchOASIS | native | pass | pass | pass |
-| DynamoDBOASIS | native | pass | pass | pass |
-| CouchbaseOASIS | native | pass | pass | pass |
-| UpstashOASIS | — | — | — | — |
-| ScyllaDBOASIS | native | pass | pass | pass |
-| MinIOOASIS | native | pass | pass | pass |
-| CloudinaryOASIS | — | — | — | — |
-| LitestreamOASIS | — | — | — | — |
-| PouchDBOASIS | native | pass | pass | pass |
-| MeilisearchOASIS | native | pass | pass | pass |
-| TypesenseOASIS | native | pass | pass | pass |
-| ClickHouseOASIS | native | pass | pass | pass |
-| RedisOASIS | native | pass | pass | pass |
-| MemcachedOASIS | native | pass | pass | pass |
-| KeyDBOASIS | native | pass | pass | pass |
-| OpenSearchOASIS | native | pass | pass | pass |
-| AlgoliaOASIS | — | — | — | — |
-| SolrOASIS | native | pass | pass | pass |
-| ArangoDBOASIS | native | pass | pass | pass |
-| QuestDBOASIS | native | pass | pass | pass |
-| CouchDBOASIS | native | pass | pass | pass |
-| XataOASIS | — | — | — | — |
-| PineconeOASIS | native | pass | pass | pass |
-| MilvusOASIS | native | pass | pass | pass |
-| ChromaOASIS | native | pass | pass | pass |
-| LanceDBOASIS | native | pass | pass | pass |
-| PgVectorOASIS | native | pass | pass | pass |
-| MarqoOASIS | native | pass | pass | pass |
-| ZillizOASIS | native | pass | pass | pass |
-| ArcadeDBOASIS | native | pass | pass | pass |
-| DuckDBOASIS | native | pass | pass | pass |
-| MotherDuckOASIS | — | — | — | — |
-| SnowflakeOASIS | — | — | — | — |
-| BigQueryOASIS | compatible | fail | fail | fail |
-| RedshiftOASIS | — | — | — | — |
-| DatabricksOASIS | — | — | — | — |
-| DruidOASIS | native | pass | pass | pass |
-| PinotOASIS | native | pass | pass | pass |
-| DragonflyOASIS | native | pass | pass | pass |
-| ValKeyOASIS | native | pass | pass | pass |
-| GarnetOASIS | native | pass | pass | pass |
-| AxelarOASIS | — | — | — | — |
-| WormholeOASIS | — | — | — | — |
-| FhenixOASIS | native | pass | pass | pass |
-| Web3CoreOASIS | native | pass | pass | pass |
-| FastlyOASIS | native | pass | pass | pass |
-| DenoDeployOASIS | native | pass | pass | pass |
-| GoogleMapsOASIS | — | — | — | — |
-| HEREMapsOASIS | — | — | — | — |
-| MapLibreOASIS | — | — | — | — |
-| NianticLightshipOASIS | — | — | — | — |
-| CivicOASIS | — | — | — | — |
-| ReclaimProtocolOASIS | — | — | — | — |
-| ChainflipOASIS | — | — | — | — |
-| deBridgeOASIS | — | — | — | — |
-| StargateOASIS | — | — | — | — |
-| SynapseOASIS | — | — | — | — |
-| PolygonIDOASIS | — | — | — | — |
-| zkPassOASIS | — | — | — | — |
-| HolonymOASIS | — | — | — | — |
-| VercelKVOASIS | — | — | — | — |
-| NetlifyBlobsOASIS | native | pass | pass | pass |
-| FlyIOOASIS | native | pass | pass | pass |
-| LayerZeroV2OASIS | — | — | — | — |
-| HyperlaneOASIS | — | — | — | — |
-| ConnextOASIS | — | — | — | — |
-| SelfProtocolOASIS | — | — | — | — |
-| ProofOfHumanityOASIS | — | — | — | — |
-| QuickNodeOASIS | — | — | — | — |
-| TenderlyOASIS | — | — | — | — |
-| MoralisStreamsOASIS | — | — | — | — |
-| SubqueryOASIS | — | — | — | — |
-| EigenLayerOASIS | — | — | — | — |
-| EspressoSystemsOASIS | — | — | — | — |
-| AnkrOASIS | — | — | — | — |
-| NansenOASIS | — | — | — | — |
-| GoldskyOASIS | — | — | — | — |
-| TigrisOASIS | compatible | pass | pass | pass |
-| NileOASIS | native | pass | pass | pass |
-| ENSOffchainOASIS | — | — | — | — |
-| PrivyServerWalletsOASIS | — | — | — | — |
-| NATSJetStreamOASIS | native | pass | pass | pass |
-| TemporalOASIS | — | — | — | — |
-| DaprOASIS | native | pass | pass | pass |
-| IntelOpenVINOOASIS | — | — | — | — |
-| CovalentOASIS | — | — | — | — |
-| DuneAnalyticsOASIS | — | — | — | — |
-| ReservoirOASIS | — | — | — | — |
-| BlockscoutOASIS | — | — | — | — |
-| ZapperOASIS | — | — | — | — |
-| OpenZeppelinDefenderOASIS | — | — | — | — |
-| GelatoNetworkOASIS | — | — | — | — |
-| ChainlinkFunctionsOASIS | — | — | — | — |
-| ReadyPlayerMeOASIS | — | — | — | — |
-| DecentralandOASIS | — | — | — | — |
-| TheSandboxOASIS | — | — | — | — |
-| BittensorOASIS | — | — | — | — |
-| GaladrielOASIS | — | — | — | — |
-| RitualOASIS | — | — | — | — |
-| HostedOASISSync | — | — | — | — |
-| OracleObjectStorageOASIS | — | — | — | — |
-| AWSS3OASIS | compatible | pass | pass | pass |
+| Provider | Engine mode | Replication | Load balancing | Failover | Browser routing | Typed CQL | Browser SQL | Real Ask |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| SolanaOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189404895) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189404895) | — | — |
+| ArbitrumOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184013230) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184013230) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49198727782) | — |
+| AvalancheOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184013230) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184013230) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189331369) | — |
+| BaseOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184013230) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184013230) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189331369) | — |
+| EthereumOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184013230) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184013230) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189331369) | — |
+| PolygonOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184013230) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184013230) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49198727782) | — |
+| EOSIOOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184428650) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184428650) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192631534) | — |
+| TelosOASIS | native | pass | pass | pass | — | — | — | — |
+| SEEDSOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192963559) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192963559) | — | — |
+| LoomOASIS | — | — | — | — | — | — | — | — |
+| TONOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184428650) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184428650) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192631534) | — |
+| StellarOASIS | native | pass | pass | pass | — | — | — | — |
+| BlockStackOASIS | native | pass | pass | pass | — | — | — | — |
+| HashgraphOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184428650) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184428650) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192631534) | — |
+| ElrondOASIS | native | pass | pass | pass | — | — | — | — |
+| TRONOASIS | native | pass | pass | pass | — | — | — | — |
+| CosmosBlockChainOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189404895) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189404895) | — | — |
+| RootstockOASIS | native | pass | pass | pass | — | — | — | — |
+| ChainLinkOASIS | — | — | — | — | — | — | — | — |
+| CardanoOASIS | native | pass | pass | pass | — | — | — | — |
+| PolkadotOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189404895) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189404895) | — | — |
+| BitcoinOASIS | native | pass | pass | pass | — | — | — | — |
+| NEAROASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189404895) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189404895) | — | — |
+| SuiOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49190431724) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49190431724) | — | — |
+| AptosOASIS | native | pass | pass | pass | — | — | — | — |
+| OptimismOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49188976956) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49188976956) | — | — |
+| AbstractOASIS | native | pass | pass | pass | — | — | — | — |
+| BNBChainOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49188976956) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49188976956) | — | — |
+| FantomOASIS | native | pass | pass | pass | — | — | — | — |
+| StarknetOASIS | native | pass | pass | pass | — | — | — | — |
+| AztecOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49191227924) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49191227924) | — | — |
+| MidenOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192759372) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192759372) | — | — |
+| ZcashOASIS | native | pass | pass | pass | — | — | — | — |
+| RadixOASIS | native | pass | pass | pass | — | — | — | — |
+| TelegramOASIS | native | pass | pass | pass | — | — | — | — |
+| XRPLOASIS | native | pass | pass | pass | — | — | — | — |
+| MonadOASIS | native | pass | pass | pass | — | — | — | — |
+| LineaOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49188976956) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49188976956) | — | — |
+| ScrollOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49188976956) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49188976956) | — | — |
+| ZkSyncOASIS | native | pass | pass | pass | — | — | — | — |
+| MoralisOASIS | — | — | — | — | — | — | — | — |
+| IPFSOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184013230) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184013230) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189331369) | — |
+| PinataOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49193193643) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49193193643) | — | — |
+| HoloOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192494902) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192494902) | — | — |
+| MongoDBOASIS | native | pass | pass | pass | [Native](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183949973) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49177536847) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49177536847) | [Focused](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49193338656) |
+| Neo4jOASIS | native | pass | pass | pass | [Native](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183949973) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49177536847) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49177536847) | [Focused](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49193338656) |
+| SQLLiteDBOASIS | native | pass | pass | pass | [Native](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183949973) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49177536847) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49177536847) | [Focused](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49193338656) |
+| SQLServerDBOASIS | native | pass | pass | pass | [Native](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183949973) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197389615) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197389615) | — |
+| OracleDBOASIS | native | pass | pass | pass | [Native](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189154377) | — | — | — |
+| GoogleCloudOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49185322033) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49185322033) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192627960) | — |
+| AzureStorageOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49195782480) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49195782480) | — | — |
+| AzureCosmosDBOASIS | native | pass | pass | pass | — | — | — | — |
+| AWSOASIS | native | pass | pass | pass | — | — | — | — |
+| UrbitOASIS | native | pass | pass | pass | — | — | — | — |
+| ThreeFoldOASIS | native | pass | pass | pass | — | — | — | — |
+| ArweaveOASIS | native | pass | pass | pass | — | — | — | — |
+| PLANOASIS | — | — | — | — | — | — | — | — |
+| GOMapOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49195384223) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49195384223) | — | — |
+| MapboxOASIS | — | — | — | — | — | — | — | — |
+| WRLD3DOASIS | — | — | — | — | — | — | — | — |
+| CargoOASIS | — | — | — | — | — | — | — | — |
+| OrionProtocolOASIS | — | — | — | — | — | — | — | — |
+| OnionOASIS | native | pass | pass | pass | — | — | — | — |
+| HoloWebOASIS | — | — | — | — | — | — | — | — |
+| SOLIDOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184013230) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184013230) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189331369) | — |
+| ActivityPubOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184428650) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184428650) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192631534) | — |
+| ScuttlebuttOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184125861) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184125861) | — | — |
+| LocalFileOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49180329960) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49180329960) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49177739050) | [Focused](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192584865) |
+| FarcasterOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49190431724) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49190431724) | — | — |
+| NostrOASIS | native | pass | pass | pass | — | — | — | — |
+| LensOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49190431724) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49190431724) | — | — |
+| BlueSkyOASIS | native | pass | pass | pass | — | — | — | — |
+| MatrixOASIS | native | pass | pass | pass | — | — | — | — |
+| FilecoinOASIS | native | pass | pass | pass | — | — | — | — |
+| AlgorandOASIS | native | pass | pass | pass | — | — | — | — |
+| CeramicOASIS | native | pass | pass | pass | — | — | — | — |
+| BasechainOASIS | native | pass | pass | pass | — | — | — | — |
+| DiscordOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197895762) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197895762) | — | — |
+| TheGraphOASIS | — | — | — | — | — | — | — | — |
+| WorldIDOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49195631152) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49195631152) | — | — |
+| LitProtocolOASIS | — | — | — | — | — | — | — | — |
+| StoryProtocolOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192759372) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192759372) | — | — |
+| SeiOASIS | native | pass | pass | pass | — | — | — | — |
+| CelestiaOASIS | native | pass | pass | pass | — | — | — | — |
+| EclipseOASIS | native | pass | pass | pass | — | — | — | — |
+| PushProtocolOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197895762) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197895762) | — | — |
+| ENSOASIS | — | — | — | — | — | — | — | — |
+| AlchemyOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49193193643) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49193193643) | — | — |
+| InfuraOASIS | — | — | — | — | — | — | — | — |
+| SafeOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49193193643) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49193193643) | — | — |
+| TablelandOASIS | native | pass | pass | pass | — | — | — | — |
+| WakuOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49190603885) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49190603885) | — | — |
+| LivepeerOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197262573) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197262573) | — | — |
+| AkashOASIS | — | — | — | — | — | — | — | — |
+| BerachainOASIS | native | pass | pass | pass | — | — | — | — |
+| PrivyOASIS | — | — | — | — | — | — | — | — |
+| LayerZeroOASIS | — | — | — | — | — | — | — | — |
+| GitcoinPassportOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49195631152) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49195631152) | — | — |
+| PolybaseOASIS | — | — | — | — | — | — | — | — |
+| LensV2OASIS | — | — | — | — | — | — | — | — |
+| SuiZkLoginOASIS | — | — | — | — | — | — | — | — |
+| ZkSyncSSOOASIS | — | — | — | — | — | — | — | — |
+| PostgreSQLOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49181494147) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49181494147) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49188805480) | [Focused](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197791327) |
+| FirebaseOASIS | native | pass | pass | pass | — | — | — | — |
+| SupabaseOASIS | native | pass | pass | pass | — | — | — | — |
+| CloudflareOASIS | — | — | — | — | — | — | — | — |
+| PocketBaseOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49186238004) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49186238004) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189334472) | — |
+| TursoOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189641774) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189641774) | — | — |
+| AppwriteOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49185322033) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49185322033) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192627960) | — |
+| PlanetScaleOASIS | native | pass | pass | pass | — | — | — | — |
+| OrbitDBOASIS | native | pass | pass | pass | — | — | — | — |
+| GUNOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49200066651) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49200066651) | — | — |
+| CockroachDBOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49181494147) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49181494147) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49188808919) | — |
+| SurrealDBOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183275957) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183275957) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49188808919) | — |
+| RavenDBOASIS | native | pass | pass | pass | — | — | — | — |
+| CassandraOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189641774) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189641774) | — | — |
+| CloudflareD1OASIS | native | pass | pass | pass | — | — | — | — |
+| ConvexOASIS | native | pass | pass | pass | — | — | — | — |
+| FaunaOASIS | native | pass | pass | pass | — | — | — | — |
+| NeonOASIS | native | pass | pass | pass | — | — | — | — |
+| QdrantOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49185318524) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49185318524) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49196701603) | — |
+| WeaviateOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49190684902) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49190684902) | — | — |
+| InfluxDBOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184346499) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184346499) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49196698722) | — |
+| TimescaleDBOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184346499) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184346499) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49196698722) | — |
+| ElasticsearchOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183279572) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183279572) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49188805480) | [Focused](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197791327) |
+| DynamoDBOASIS | native | pass | pass | pass | [Native](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192026389) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49186241083) | — | — |
+| CouchbaseOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49186238004) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49186238004) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189334472) | — |
+| UpstashOASIS | — | — | — | — | — | — | — | — |
+| ScyllaDBOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189641774) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189641774) | — | — |
+| MinIOOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49185322033) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49185322033) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192627960) | — |
+| CloudinaryOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49195782480) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49195782480) | — | — |
+| LitestreamOASIS | — | — | — | — | — | — | — | — |
+| PouchDBOASIS | native | pass | pass | pass | — | — | — | — |
+| MeilisearchOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183279572) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183279572) | — | — |
+| TypesenseOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183279572) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183279572) | — | — |
+| ClickHouseOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184346499) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184346499) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49196698722) | — |
+| RedisOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49181762669) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49181762669) | — | — |
+| MemcachedOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49186241083) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49186241083) | — | — |
+| KeyDBOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49188691692) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49188691692) | — | — |
+| OpenSearchOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183279572) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183279572) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49187992414) | — |
+| AlgoliaOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49196306706) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49196306706) | — | — |
+| SolrOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49186238004) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49186238004) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189334472) | — |
+| ArangoDBOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49186238004) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49186238004) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189334472) | — |
+| QuestDBOASIS | native | pass | pass | pass | — | — | — | — |
+| CouchDBOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49181494147) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49181494147) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49188808919) | — |
+| XataOASIS | — | — | — | — | — | — | — | — |
+| PineconeOASIS | native | pass | pass | pass | — | — | — | — |
+| MilvusOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49185318524) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49185318524) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49196701603) | — |
+| ChromaOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49191848816) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49191848816) | — | — |
+| LanceDBOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49200066651) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49200066651) | — | — |
+| PgVectorOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49185318524) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49185318524) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49196701603) | — |
+| MarqoOASIS | native | pass | pass | pass | — | — | — | — |
+| ZillizOASIS | native | pass | pass | pass | — | — | — | — |
+| ArcadeDBOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49190684902) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49190684902) | — | — |
+| DuckDBOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189641774) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189641774) | — | — |
+| MotherDuckOASIS | — | — | — | — | — | — | — | — |
+| SnowflakeOASIS | — | — | — | — | — | — | — | — |
+| BigQueryOASIS | compatible | fail | fail | fail | — | — | — | — |
+| RedshiftOASIS | — | — | — | — | — | — | — | — |
+| DatabricksOASIS | — | — | — | — | — | — | — | — |
+| DruidOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184346499) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184346499) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49196698722) | — |
+| PinotOASIS | native | pass | pass | pass | — | — | — | — |
+| DragonflyOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49188691692) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49188691692) | — | — |
+| ValKeyOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49181762669) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49181762669) | — | — |
+| GarnetOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49188691692) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49188691692) | — | — |
+| AxelarOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192759372) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192759372) | — | — |
+| WormholeOASIS | — | — | — | — | — | — | — | — |
+| FhenixOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197262573) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197262573) | — | — |
+| Web3CoreOASIS | native | pass | pass | pass | — | — | — | — |
+| FastlyOASIS | native | pass | pass | pass | — | — | — | — |
+| DenoDeployOASIS | native | pass | pass | pass | — | — | — | — |
+| GoogleMapsOASIS | — | — | — | — | — | — | — | — |
+| HEREMapsOASIS | — | — | — | — | — | — | — | — |
+| MapLibreOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49195387154) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49195387154) | — | — |
+| NianticLightshipOASIS | — | — | — | — | — | — | — | — |
+| CivicOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192963559) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192963559) | — | — |
+| ReclaimProtocolOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49195631152) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49195631152) | — | — |
+| ChainflipOASIS | — | — | — | — | — | — | — | — |
+| deBridgeOASIS | — | — | — | — | — | — | — | — |
+| StargateOASIS | — | — | — | — | — | — | — | — |
+| SynapseOASIS | — | — | — | — | — | — | — | — |
+| PolygonIDOASIS | — | — | — | — | — | — | — | — |
+| zkPassOASIS | — | — | — | — | — | — | — | — |
+| HolonymOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49199382311) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49199382311) | — | — |
+| VercelKVOASIS | — | — | — | — | — | — | — | — |
+| NetlifyBlobsOASIS | native | pass | pass | pass | — | — | — | — |
+| FlyIOOASIS | native | pass | pass | pass | — | — | — | — |
+| LayerZeroV2OASIS | — | — | — | — | — | — | — | — |
+| HyperlaneOASIS | — | — | — | — | — | — | — | — |
+| ConnextOASIS | — | — | — | — | — | — | — | — |
+| SelfProtocolOASIS | — | — | — | — | — | — | — | — |
+| ProofOfHumanityOASIS | — | — | — | — | — | — | — | — |
+| QuickNodeOASIS | — | — | — | — | — | — | — | — |
+| TenderlyOASIS | — | — | — | — | — | — | — | — |
+| MoralisStreamsOASIS | — | — | — | — | — | — | — | — |
+| SubqueryOASIS | — | — | — | — | — | — | — | — |
+| EigenLayerOASIS | — | — | — | — | — | — | — | — |
+| EspressoSystemsOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192759372) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192759372) | — | — |
+| AnkrOASIS | — | — | — | — | — | — | — | — |
+| NansenOASIS | — | — | — | — | — | — | — | — |
+| GoldskyOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49196306706) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49196306706) | — | — |
+| TigrisOASIS | compatible | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49185322033) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49185322033) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192627960) | — |
+| NileOASIS | native | pass | pass | pass | — | — | — | — |
+| ENSOffchainOASIS | — | — | — | — | — | — | — | — |
+| PrivyServerWalletsOASIS | — | — | — | — | — | — | — | — |
+| NATSJetStreamOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49190600812) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49190600812) | — | — |
+| TemporalOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192494902) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192494902) | — | — |
+| DaprOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49193193643) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49193193643) | — | — |
+| IntelOpenVINOOASIS | — | — | — | — | — | — | — | — |
+| CovalentOASIS | — | — | — | — | — | — | — | — |
+| DuneAnalyticsOASIS | — | — | — | — | — | — | — | — |
+| ReservoirOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49180340717) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49180340717) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49177739050) | [Focused](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192584865) |
+| BlockscoutOASIS | — | — | — | — | — | — | — | — |
+| ZapperOASIS | — | — | — | — | — | — | — | — |
+| OpenZeppelinDefenderOASIS | — | — | — | — | — | — | — | — |
+| GelatoNetworkOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49196306706) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49196306706) | — | — |
+| ChainlinkFunctionsOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197262573) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197262573) | — | — |
+| ReadyPlayerMeOASIS | — | — | — | — | — | — | — | — |
+| DecentralandOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197895762) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197895762) | — | — |
+| TheSandboxOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192963559) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192963559) | — | — |
+| BittensorOASIS | — | — | — | — | — | — | — | — |
+| GaladrielOASIS | — | — | — | — | — | — | — | — |
+| RitualOASIS | — | — | — | — | — | — | — | — |
+| HostedOASISSync | — | — | — | — | — | — | — | — |
+| OracleObjectStorageOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49195782480) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49195782480) | — | — |
+| AWSS3OASIS | compatible | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49195782480) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49195782480) | — | — |
+
+## Additional provider identities outside the 226-provider crosswalk
+
+| Provider | Engine mode | Replication | Load balancing | Failover | Browser routing | Typed CQL | Browser SQL | Real Ask |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| EASOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192081842) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192081842) | — | — |
+| FlowOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192081842) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192081842) | — | — |
+| ImmutableZkEVMOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197262573) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197262573) | — | — |
+| RoninOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192081842) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192081842) | — | — |
+| SignProtocolOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192081842) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192081842) | — | — |
