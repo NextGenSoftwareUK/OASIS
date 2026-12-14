@@ -326,4 +326,43 @@ public sealed class MfaTests
         Assert.True(failed.IsError);
         Assert.Equal("wrong password", failed.Message);
     }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task WhenAppsAreListedARequestWithoutAVerifiedAppStillNeedsTheSecondStep(string appId)
+    {
+        // The app id is only ever a verified one (the host sets it after checking the app's key). Nothing the client sends
+        // can take a sign-in out of the second step, so a request with no verified app is treated like a listed app.
+        var (service, _, _, _) = await Enrolled(s => s.Apps = new() { "piper" });
+        Assert.True(await service.NeedsSecondStepAsync(Avatar, appId));
+    }
+
+    [Fact]
+    public async Task AttemptsAndLockoutsBelongToTheAvatarWhateverAppIdTheRequestCarries()
+    {
+        var (service, store, secret, _) = await Enrolled(s => { s.MaxFailedCodes = 3; s.CooldownSeconds = 60; s.MaxChallengeAttempts = 99; s.Apps = new() { "piper", "other" }; });
+        var token = await service.CreateChallengeAsync(Avatar, null);
+        var before = OASISRequestContext.AppId;
+        try
+        {
+            foreach (var appId in new[] { "piper", "other", null })
+            {
+                OASISRequestContext.AppId = appId;
+                Assert.False((await service.VerifyAsync(token, "000000", null)).Success);
+            }
+            OASISRequestContext.AppId = "piper";
+            var locked = await service.VerifyAsync(token, CodeNow(secret), null);
+            Assert.False(locked.Success);
+            Assert.Contains("Too many", locked.Error);
+        }
+        finally { OASISRequestContext.AppId = before; }
+
+        // One record per avatar holds the secret, the counter and the lock; none of the stored shapes carries an app.
+        Assert.Equal(new[] { Avatar }, store.Records.Keys.ToArray());
+        Assert.DoesNotContain(typeof(MfaRecord).GetProperties(), p => p.Name.Contains("App", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(typeof(MfaChallenge).GetProperties(), p => p.Name.Contains("App", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(typeof(MfaEvent).GetProperties(), p => p.Name.Contains("App", StringComparison.OrdinalIgnoreCase));
+    }
 }

@@ -3091,7 +3091,7 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
         [GraphQLName("nftExportWeb4NFTToFileAsync")]
         public Task<RestOperationResult> NftExportWeb4NFTToFileAsync([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
             string? path = null, string? query = null, string? body = null)
-            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/Nft/export-web4-nft-to-file/{oasisNFTId}/{fullPathToExportTo}") },
+            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/Nft/export-web4-nft-to-file/{oasisNFTId}") },
                 RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
         [GraphQLName("nftGeoNFTCollectionStatus")]
         public Task<RestOperationResult> NftGeoNFTCollectionStatus([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
@@ -3101,7 +3101,7 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
         [GraphQLName("nftImportWeb4NFTFromFileAsync")]
         public Task<RestOperationResult> NftImportWeb4NFTFromFileAsync([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
             string? path = null, string? query = null, string? body = null)
-            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/Nft/import-web4-nft-from-file/{importedByAvatarId}/{fullPathToOASISNFTJsonFile}") },
+            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/Nft/import-web4-nft-from-file/{importedByAvatarId}") },
                 RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
         [GraphQLName("nftImportWeb4NFTAsync")]
         public Task<RestOperationResult> NftImportWeb4NFTAsync([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,

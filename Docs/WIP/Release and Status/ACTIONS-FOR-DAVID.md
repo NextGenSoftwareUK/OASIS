@@ -2927,3 +2927,25 @@ The current API Surface Sync failure [49106253366](https://github.com/NextGenSof
 ## Legacy ZKsync Era Sepolia SSO fixture — Mira (GPT)
 
 - 2026-12-13 — Mira (GPT) needs an approved Era Sepolia archive endpoint if the legacy SSO release must be qualified again. Its verified genesis is still served, but all three pinned v0.4.3 addresses returned empty bytecode at finalized block `0xa41f`. Current ZKsync OS retains its separate verified engine CI. The legacy case is an explicit manual fixture. [Failed legacy CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49106253451) · [ZKsync network details](https://docs.zksync.io/zksync-network/zksync-era/network-details)
+
+## OIDC-CLIENTS-2026-12-14 - Register the OAuth clients in the live DNA (Security audit 3 (Claude))
+
+Status: waiting on David, 14 December 2026. Code is on branch `security/oidc-signin-checks` (not merged yet).
+
+`/oauth/authorize` and `/oauth/token` now serve only the clients listed in `OASIS.Security.Oidc.Clients`. Every DNA template ships with an empty list, so OAuth sign-in stays closed until a client is listed. No OASIS app, site, portal or SDK sample in our repositories uses these endpoints (checked 14 December 2026): they sign in with `/api/avatar/authenticate`, which this change does not touch. Only external apps (the HERZ apps) could be using OAuth.
+
+Do these in order on the WEB4 service in Railway, dev first and then production:
+
+1. Before deploying the branch, open `OASIS_DNA_JSON` and look at `OASIS.Security.Oidc.Enabled`.
+   - `false`, or no `Oidc` section: nothing to change. Deploy as normal and stop here.
+   - `true`: do step 2 before you deploy, or every app that signs in through OAuth stops working.
+2. Only when `Enabled` is `true`: ask the HERZ team which apps use "Login with OASIS". For each one add an entry to `OASIS.Security.Oidc.Clients`:
+   - `ClientId`: the client id the app sends.
+   - `Name`: the app's name.
+   - `RedirectUris`: every callback URL the app uses, one per environment, exactly as the app sends it (https; http only for localhost; no `#`).
+   - `ClientSecretSha256`: for an app with its own server (it keeps a client secret), the lower-case hex SHA-256 of that secret. Leave it empty for a browser or mobile app; that app must use PKCE (S256).
+   Also add `"AuthorizationCodeLifetimeSeconds": 60`. Leave `Issuer` as it is (WEB4 checks every access token against it). `AccessTokenLifetimeSeconds` is no longer read, so you may delete it. Never put a client secret itself in the DNA or send it to an agent; only its SHA-256.
+3. Deploy the branch.
+4. Tell the HERZ app owners what changed for them: the app signs the avatar in to OASIS first and calls `/oauth/authorize` with that OASIS token; errors come back to the app's redirect URI with its state; the access token from `/oauth/token` is a normal WEB4 session token; there is no `id_token`, so the app reads the user from `/oauth/userinfo`. `Docs/OASIS-Avatar-SSO-HerzID-Integration-Guide.md` describes the flow.
+
+Nothing else in the branch needs a setting. `OASIS.Security.Mfa.Apps` lists the apps whose sign-ins need the second step. When the list is set, a sign-in skips the second step only when it comes from an app that proves who it is (it sends `X-OASIS-App-Id` with its `X-OASIS-App-Key`) and that app is not in the list; a sign-in from no verified app always asks for the second step. PIPER and the WEB4 subscription client already send both headers. STAR beam-in and ignite always check the password.

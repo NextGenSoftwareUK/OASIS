@@ -984,7 +984,7 @@ The same second step applies to `authenticate-did`. It is enforced in OASIS Core
 | Enabled | false | Master switch. Off = no sign-in path asks for a second step and the store is never touched. |
 | Issuer | OASIS | Name shown in the authenticator app. |
 | AvatarTypesThatCannotDisable | [] | e.g. ["Wizard"]: these must use an administrator reset. |
-| Apps | [] | App ids (`X-OASIS-App-Id`) whose sign-ins ask for the second step; empty = all. |
+| Apps | [] | App ids whose sign-ins ask for the second step; empty = all. When set, only a sign-in from a listed app that proves its identity (`X-OASIS-App-Id` with its matching `X-OASIS-App-Key`) is scoped to those apps; a request with no verified app, or a header alone, always gets the second step, so a client cannot skip it by leaving out or changing the header. |
 | CodeDigits / TimeStepSeconds / AllowedDriftSteps | 6 / 30 / 1 | TOTP parameters. |
 | ChallengeTtlSeconds | 300 | How long a sign-in challenge lasts. |
 | MaxChallengeAttempts | 5 | Wrong codes before a challenge is destroyed. |

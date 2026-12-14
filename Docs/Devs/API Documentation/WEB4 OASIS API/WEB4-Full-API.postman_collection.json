@@ -13207,7 +13207,7 @@
           }
         },
         {
-          "name": "Export Web4 N F T To File  [POST /api/Nft/export-web4-nft-to-file/{oasisNFTId}/{fullPathToExportTo}]",
+          "name": "Export Web4 N F T To File  [POST /api/Nft/export-web4-nft-to-file/{oasisNFTId}]",
           "request": {
             "method": "POST",
             "header": [
@@ -13224,7 +13224,7 @@
                 "value": "{{$guid}}"
               }
             ],
-            "url": "{{web4BaseUrl}}/api/Nft/export-web4-nft-to-file/{{oasisNFTId}}/{{fullPathToExportTo}}",
+            "url": "{{web4BaseUrl}}/api/Nft/export-web4-nft-to-file/{{oasisNFTId}}",
             "body": {
               "mode": "raw",
               "raw": "{}",
@@ -13344,7 +13344,7 @@
           }
         },
         {
-          "name": "Import Web4 N F T From File  [POST /api/Nft/import-web4-nft-from-file/{importedByAvatarId}/{fullPathToOASISNFTJsonFile}]",
+          "name": "Import Web4 N F T From File  [POST /api/Nft/import-web4-nft-from-file/{importedByAvatarId}]",
           "request": {
             "method": "POST",
             "header": [
@@ -13361,7 +13361,7 @@
                 "value": "{{$guid}}"
               }
             ],
-            "url": "{{web4BaseUrl}}/api/Nft/import-web4-nft-from-file/{{importedByAvatarId}}/{{fullPathToOASISNFTJsonFile}}",
+            "url": "{{web4BaseUrl}}/api/Nft/import-web4-nft-from-file/{{importedByAvatarId}}",
             "body": {
               "mode": "raw",
               "raw": "{}",
