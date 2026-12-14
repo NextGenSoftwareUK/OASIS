@@ -66,14 +66,26 @@
     [['NostrOASIS'], 'NostrOASIS supports SELECT * with equality or IN on metadata.NostrEventId, LIMIT and OFFSET. Use only supplied 64-character lowercase hexadecimal event IDs, at most eight. Omit COUNT and ORDER BY.'],
   ];
 
+  const publicKeyExamples = {
+    Id: ['aaaaaaaa-0000-4000-8000-000000000001', 'bbbbbbbb-0000-4000-8000-000000000002',
+      'cccccccc-0000-4000-8000-000000000003'],
+    'metadata.HederaAccountId': ['0.0.12345', '0.0.12346', '0.0.12347'],
+    'metadata.EOSIOAccountName': ['example11111', 'example22222', 'example33333'],
+    'metadata.TonBlockRootHash': ['A'.repeat(43) + '=', 'B'.repeat(42) + 'A=', 'C'.repeat(42) + 'A='],
+  };
+  const evmAccountFields = new Set(['Ethereum', 'Polygon', 'Arbitrum', 'BNBChain', 'Avalanche',
+    'Base', 'Optimism', 'Fantom'].map(chain => 'metadata.' + chain + 'AccountAddress'));
+  const evmAccountExamples = ['1', '2', '3'].map(digit => '0x' + digit.repeat(40));
+
   function publicExampleInstructions(provider, field, reviewedTimeout) {
     const prefix = 'SELECT * FROM ' + provider + ' WHERE ' + field;
     const timeout = Number.isInteger(reviewedTimeout) && reviewedTimeout > 0 && reviewedTimeout <= 30000
       ? ' TIMEOUT ' + reviewedTimeout : '';
-    const examples = field === 'Id'
-      ? prefix + " = 'aaaaaaaa-0000-4000-8000-000000000001' LIMIT 1" + timeout + "\n"
-        + prefix + " IN ('aaaaaaaa-0000-4000-8000-000000000001', 'bbbbbbbb-0000-4000-8000-000000000002', "
-        + "'cccccccc-0000-4000-8000-000000000003') LIMIT 3" + timeout + "\n"
+    const keys = Object.hasOwn(publicKeyExamples, field) ? publicKeyExamples[field]
+      : evmAccountFields.has(field) ? evmAccountExamples : null;
+    const examples = keys
+      ? prefix + " = '" + keys[0] + "' LIMIT 1" + timeout + "\n"
+        + prefix + " IN (" + keys.map(key => "'" + key + "'").join(', ') + ") LIMIT 3" + timeout + "\n"
       : prefix + " = '<key>' LIMIT <count>" + timeout + "\n"
         + prefix + " IN ('<first key>', '<second key>') LIMIT <count>" + timeout + "\n";
     const deadline = timeout ? 'End this example with' + timeout + ', as shown. '
