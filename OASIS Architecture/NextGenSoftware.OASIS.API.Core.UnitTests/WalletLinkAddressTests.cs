@@ -386,6 +386,34 @@ public sealed class WalletLinkAddressTests
         // SendBoundNFTAsync and SendBoundTokenAsync both resolve their signer through this single method.
     }
 
+    // Generating a key pair for another avatar (a Wizard acting on its behalf) links it the same way as linking a key
+    // on its behalf: the wallet is never made that avatar's default.
+    [Fact]
+    public void AKeyPairAWizardGeneratesForAnotherAvatarIsNeverTheDefault()
+    {
+        var rig = NewRig();
+        var avatar = NewAvatar(rig);
+
+        var generated = rig.Keys.GenerateKeyPairWithWalletAddressAndLinkProviderKeysToAvatarById(avatar.Id, ProviderType.SolanaOASIS, linkedOnBehalfOfAnotherAvatar: true);
+
+        Assert.False(generated.IsError, generated.Message);
+        var wallet = Assert.Single(avatar.ProviderWallets[ProviderType.SolanaOASIS]);
+        Assert.Contains(wallet.Id, rig.KeyedWalletsAtLastSave);
+        Assert.False(wallet.IsDefaultWallet);
+    }
+
+    [Fact]
+    public void AKeyAWizardImportsForAnotherAvatarIsNeverTheDefault()
+    {
+        var rig = NewRig();
+        var avatar = NewAvatar(rig);
+
+        var imported = rig.Wallets.ImportWalletUsingPrivateKeyById(avatar.Id, PrivateKeyWif, ProviderType.SolanaOASIS, linkedOnBehalfOfAnotherAvatar: true);
+
+        Assert.False(imported.IsError, imported.Message);
+        Assert.False(Assert.Single(avatar.ProviderWallets[ProviderType.SolanaOASIS]).IsDefaultWallet);
+    }
+
     // A default-wallet lookup succeeds with no wallet (a warning) when the avatar has no default for the provider.
     // RequireDefaultWallet turns that into an OASISResult error, so a caller never reads a missing wallet.
     [Fact]

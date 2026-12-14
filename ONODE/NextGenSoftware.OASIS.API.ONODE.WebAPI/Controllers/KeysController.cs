@@ -134,7 +134,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             if (isValid && avatarID != AvatarId && Avatar?.AvatarType?.Value != AvatarType.Wizard)
                 return new OASISResult<IProviderWallet>() { IsError = true, Message = "Unauthorized. You can only manage keys for your own avatar." };
             if (isValid)
-                return KeyManager.GenerateKeyPairWithWalletAddressAndLinkProviderKeysToAvatarById(avatarID, providerTypeToLinkTo, generateKeyPairAndLinkProviderKeysToAvatarParams.ShowPublicKey, generateKeyPairAndLinkProviderKeysToAvatarParams.ShowPrivateKey);
+                return KeyManager.GenerateKeyPairWithWalletAddressAndLinkProviderKeysToAvatarById(avatarID, providerTypeToLinkTo, generateKeyPairAndLinkProviderKeysToAvatarParams.ShowPublicKey, generateKeyPairAndLinkProviderKeysToAvatarParams.ShowPrivateKey, linkedOnBehalfOfAnotherAvatar: avatarID != AvatarId);
             else
                 return new OASISResult<IProviderWallet>() { IsError = true, Message = errorMessage };
         }
@@ -147,7 +147,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             if (isValid && generateKeyPairAndLinkProviderKeysToAvatarParams.AvatarUsername != Avatar?.Username && Avatar?.AvatarType?.Value != AvatarType.Wizard)
                 return new OASISResult<IProviderWallet>() { IsError = true, Message = "Unauthorized. You can only manage keys for your own avatar." };
             if (isValid)
-                return KeyManager.GenerateKeyPairWithWalletAddressAndLinkProviderKeysToAvatarByUsername(generateKeyPairAndLinkProviderKeysToAvatarParams.AvatarUsername, providerTypeToLinkTo, generateKeyPairAndLinkProviderKeysToAvatarParams.ShowPublicKey, generateKeyPairAndLinkProviderKeysToAvatarParams.ShowPrivateKey);
+                return KeyManager.GenerateKeyPairWithWalletAddressAndLinkProviderKeysToAvatarByUsername(generateKeyPairAndLinkProviderKeysToAvatarParams.AvatarUsername, providerTypeToLinkTo, generateKeyPairAndLinkProviderKeysToAvatarParams.ShowPublicKey, generateKeyPairAndLinkProviderKeysToAvatarParams.ShowPrivateKey, linkedOnBehalfOfAnotherAvatar: generateKeyPairAndLinkProviderKeysToAvatarParams.AvatarUsername != Avatar?.Username);
             else
                 return new OASISResult<IProviderWallet>() { IsError = true, Message = errorMessage };
         }
@@ -160,7 +160,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             if (isValid && generateKeyPairAndLinkProviderKeysToAvatarParams.AvatarEmail != Avatar?.Email && Avatar?.AvatarType?.Value != AvatarType.Wizard)
                 return new OASISResult<IProviderWallet>() { IsError = true, Message = "Unauthorized. You can only manage keys for your own avatar." };
             if (isValid)
-                return KeyManager.GenerateKeyPairWithWalletAddressAndLinkProviderKeysToAvatarByEmail(generateKeyPairAndLinkProviderKeysToAvatarParams.AvatarEmail, providerTypeToLinkTo, generateKeyPairAndLinkProviderKeysToAvatarParams.ShowPublicKey, generateKeyPairAndLinkProviderKeysToAvatarParams.ShowPrivateKey);
+                return KeyManager.GenerateKeyPairWithWalletAddressAndLinkProviderKeysToAvatarByEmail(generateKeyPairAndLinkProviderKeysToAvatarParams.AvatarEmail, providerTypeToLinkTo, generateKeyPairAndLinkProviderKeysToAvatarParams.ShowPublicKey, generateKeyPairAndLinkProviderKeysToAvatarParams.ShowPrivateKey, linkedOnBehalfOfAnotherAvatar: generateKeyPairAndLinkProviderKeysToAvatarParams.AvatarEmail != Avatar?.Email);
             else
                 return new OASISResult<IProviderWallet>() { IsError = true, Message = errorMessage };
         }
@@ -597,7 +597,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             (bool isValid, ProviderType providerTypeToLinkTo, Guid avatarID, string errorMessage) = ValidateParams(p);
             if (isValid && avatarID != AvatarId && Avatar?.AvatarType?.Value != AvatarType.Wizard)
                 return new OASISResult<IProviderWallet>() { IsError = true, Message = "Unauthorized. You can only manage keys for your own avatar." };
-            return isValid ? KeyManager.GenerateKeyPairWithWalletAddressAndLinkProviderKeysToAvatarById(avatarID, providerTypeToLinkTo, p.ShowPublicKey, p.ShowPrivateKey, p.ShowSecretRecoveryWords) : new OASISResult<IProviderWallet>() { IsError = true, Message = errorMessage };
+            return isValid ? KeyManager.GenerateKeyPairWithWalletAddressAndLinkProviderKeysToAvatarById(avatarID, providerTypeToLinkTo, p.ShowPublicKey, p.ShowPrivateKey, p.ShowSecretRecoveryWords, linkedOnBehalfOfAnotherAvatar: avatarID != AvatarId) : new OASISResult<IProviderWallet>() { IsError = true, Message = errorMessage };
         }
 
         [Authorize]
@@ -607,7 +607,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             (bool isValid, ProviderType providerTypeToLinkTo, Guid avatarID, string errorMessage) = ValidateParams(p);
             if (isValid && p.AvatarUsername != Avatar?.Username && Avatar?.AvatarType?.Value != AvatarType.Wizard)
                 return new OASISResult<IProviderWallet>() { IsError = true, Message = "Unauthorized. You can only manage keys for your own avatar." };
-            return isValid ? KeyManager.GenerateKeyPairWithWalletAddressAndLinkProviderKeysToAvatarByUsername(p.AvatarUsername, providerTypeToLinkTo, p.ShowPublicKey, p.ShowPrivateKey, p.ShowSecretRecoveryWords) : new OASISResult<IProviderWallet>() { IsError = true, Message = errorMessage };
+            return isValid ? KeyManager.GenerateKeyPairWithWalletAddressAndLinkProviderKeysToAvatarByUsername(p.AvatarUsername, providerTypeToLinkTo, p.ShowPublicKey, p.ShowPrivateKey, p.ShowSecretRecoveryWords, linkedOnBehalfOfAnotherAvatar: p.AvatarUsername != Avatar?.Username) : new OASISResult<IProviderWallet>() { IsError = true, Message = errorMessage };
         }
 
         [Authorize]
@@ -617,7 +617,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             (bool isValid, ProviderType providerTypeToLinkTo, Guid avatarID, string errorMessage) = ValidateParams(p);
             if (isValid && p.AvatarEmail != Avatar?.Email && Avatar?.AvatarType?.Value != AvatarType.Wizard)
                 return new OASISResult<IProviderWallet>() { IsError = true, Message = "Unauthorized. You can only manage keys for your own avatar." };
-            return isValid ? KeyManager.GenerateKeyPairWithWalletAddressAndLinkProviderKeysToAvatarByEmail(p.AvatarEmail, providerTypeToLinkTo, p.ShowPublicKey, p.ShowPrivateKey, p.ShowSecretRecoveryWords) : new OASISResult<IProviderWallet>() { IsError = true, Message = errorMessage };
+            return isValid ? KeyManager.GenerateKeyPairWithWalletAddressAndLinkProviderKeysToAvatarByEmail(p.AvatarEmail, providerTypeToLinkTo, p.ShowPublicKey, p.ShowPrivateKey, p.ShowSecretRecoveryWords, linkedOnBehalfOfAnotherAvatar: p.AvatarEmail != Avatar?.Email) : new OASISResult<IProviderWallet>() { IsError = true, Message = errorMessage };
         }
 
         [Authorize]
