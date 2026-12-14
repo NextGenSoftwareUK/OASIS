@@ -26,7 +26,7 @@ on:
         description: Run the existing owned cases in this bounded batch
         default: none
         type: choice
-        options: [none, databases, search, public-networks, time-series, vector, object-storage, document-stores, key-value, evm-layers, public-chains, local-databases, public-catalogues, network-ecosystems, integration-sources]
+        options: [none, databases, search, public-networks, time-series, vector, object-storage, document-stores, key-value, evm-layers, public-chains, local-databases, public-catalogues, network-ecosystems, integration-sources, public-attestations, cloud-objects, chain-oracle-media]
       waku_seed_run:
         description: Successful owned Waku Store native archive run ID
         required: false
@@ -76,6 +76,9 @@ jobs:
             inputs.routing_batch == 'public-catalogues' && '["farcaster-native","lens-chain","sui-objects","aztec-finalized"]' ||
             inputs.routing_batch == 'network-ecosystems' && '["flow","ronin","eas","sign-protocol"]' ||
             inputs.routing_batch == 'integration-sources' && '["dapr-native","safe","pinata","alchemy-nft"]' ||
+            inputs.routing_batch == 'public-attestations' && '["world-id","reclaim","human-passport","holonym"]' ||
+            inputs.routing_batch == 'cloud-objects' && '["azure-blob-public","oracle-objects","aws-s3","cloudinary"]' ||
+            inputs.routing_batch == 'chain-oracle-media' && '["immutable-zkevm","integration-fhenix","livepeer","chainlink-functions"]' ||
             format('["{0}"]', inputs.direct_candidate)
           ) }}
     concurrency:
