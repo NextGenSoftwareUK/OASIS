@@ -6,6 +6,7 @@ using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Interfaces.Search;
 using NextGenSoftware.OASIS.API.Core.Managers;
 using NextGenSoftware.OASIS.API.Core.Objects.Search;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Security;
 using NextGenSoftware.OASIS.Common;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Helpers;
@@ -24,6 +25,10 @@ internal static class AuthenticatedSearchExecution
 
         // AvatarId identifies the caller, never an identity supplied by the request body.
         parameters.AvatarId = avatar.Id;
+        // The active storage provider is shared by every request on the node: only a Wizard may switch it.
+        var routing = NodeRoutingGuard.Check(context, providerType, setGlobally);
+        if (routing != ApiSurfaceAuthorization.Decision.Allowed)
+            return Error("NODE_ROUTING_FORBIDDEN", ApiSurfaceAuthorization.Message(routing));
         try
         {
             IOASISStorageProvider selected = null;

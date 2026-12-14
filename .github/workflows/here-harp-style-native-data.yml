@@ -1,0 +1,73 @@
+name: HERE HARP style definition import and virtual mapping
+on:
+  workflow_dispatch:
+  push:
+    branches: [Development, work/mira-track4]
+    paths:
+      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core'
+      - 'Directory.Build.targets'
+      - 'Docker/oasis-dependency-versions.env'
+      - 'Providers/Maps/NextGenSoftware.OASIS.API.Providers.HEREMapsOASIS/**'
+      - 'Providers/Shared/NativeImport/NativeJsonFile.cs'
+      - 'Providers/Maps/TestProjects/NextGenSoftware.OASIS.API.Providers.HEREMapsOASIS.UnitTests/HereNativeStyleImportTests.cs'
+      - '.github/workflows/here-harp-style-native-data.yml'
+permissions:
+  contents: read
+
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: OASIS
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the recorded Libraries revision
+        id: dependencies
+        run: |
+          revision="$(sed -n 's/^LIBRARIES_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$revision" >> "$GITHUB_OUTPUT"
+          holochain="$(sed -n 's/^HOLOCHAIN_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$holochain" =~ ^[a-f0-9]{40}$ ]]
+          echo "holochain=$holochain" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.holochain }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Verify definitions in the pinned HERE Night style
+        run: |
+          fixture="$(mktemp -d "$RUNNER_TEMP/here-harp-style-track4.XXXXXXXX")"
+          cleanup() {
+            status=$?
+            [[ "$fixture" == "$RUNNER_TEMP"/here-harp-style-track4.* ]] && rm -rf -- "$fixture"
+            exit "$status"
+          }
+          trap cleanup EXIT
+          origin="https://raw.githubusercontent.com/heremaps/maps-api-for-javascript-examples/7243e03ca4cf34369d271fa03f83fe3c5866e3ce/change-harp-style-at-load/data/night.json"
+          curl --fail --silent --show-error --location --max-time 30 -o "$fixture/night.json" "$origin"
+          (cd "$fixture"; printf '%s\n' '3b43abcd3034be0c7fc6c498ac73dc2460b899128cc2c58a3954b605f03c7d01  night.json' | sha256sum -c)
+          export OASIS_HERE_HARP_NIGHT_STYLE="$fixture/night.json"
+          dotnet test Providers/Maps/TestProjects/NextGenSoftware.OASIS.API.Providers.HEREMapsOASIS.UnitTests \
+            --artifacts-path "$fixture/build" --filter "FullyQualifiedName~HereNativeStyleImportTests" --results-directory "$fixture/results" \
+            -p:RunRequiresSetting=true -m:2 -nr:false -p:UseSharedCompilation=false --logger "trx;LogFileName=here-harp-style.trx"
+          grep -q 'total="1"[^>]*passed="1"' "$fixture/results/here-harp-style.trx"
