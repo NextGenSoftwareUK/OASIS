@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Qualify Miden, Espresso, Axelar, Ritual and Story owner-copy browser routing | Track 9 WEB4 sandbox | local: Sandy (GPT) | work/sandy-track9-routing-cohorts | 2026-12-14T01:35:38.015Z | IN PROGRESS. Check the reviewed native public chain records and real private-copy replication, outage isolation and round-robin routing. Sandy (GPT) |
 | Qualify Temporal, GOMap, Holo and OpenVINO owner-copy browser routing | Track 9 WEB4 sandbox | local: Sandy (GPT) | work/sandy-track9-routing-cohorts | 2026-12-14T01:33:18.924Z | IN PROGRESS. Exercise the reviewed owned runtimes and verify real original-owner copies, replicas, failover and rotation in the browser. Sandy (GPT) |
 | Qualify native Kubo storage in the live WEB4 HyperDrive browser cohort | Track 9 WEB4 sandbox | local: Sandy (GPT) | work/sandy-track9-ipfs-routing | 2026-12-14T01:31:50.849Z | IN PROGRESS. Reuse the isolated encrypted Kubo repository to verify native replica writes, failover and round-robin reads. Sandy (GPT) |
 | Qualify Flow, Ronin, EAS and Sign Protocol owner-copy browser routing | Track 9 WEB4 sandbox | local: Sandy (GPT) | work/sandy-track9-routing-cohorts | 2026-12-14T01:29:41.117Z | IN PROGRESS. Verify the reviewed public native records and exact owner-copy delivery, failover and rotation in the browser. Sandy (GPT) |
