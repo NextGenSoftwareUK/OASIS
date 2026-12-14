@@ -129,6 +129,8 @@ Some typed CQL links are marked Retained. Those runs are the accepted shipping-b
 
 The retained typed browser record still needs an exact owned CI link for Azure Cosmos DB, the legacy AWS DynamoDB identity, Firebase Realtime Database, RavenDB, Upstash and Litestream. Existing native or local-browser results remain attached to their original scope in the provider sandbox status. Sandy (GPT)
 
+Upstash enhanced routing needs native managed access with the REST write synchronization token. [Required Actions credentials](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#managed-upstash-credentials-for-web4-cql-browser-routing). Sandy (GPT)
+
 ## Exact provider crosswalk
 
 Engine results come from the separate reference matrix. Browser routing is verified for 117/226 providers in this roster. 5 additional provider identities appear below. Native browser routing means the named provider served the record from its own storage. Private copy means the sandbox routed the original owner’s saved snapshot through MongoDB, Neo4j and SQLite. Typed CQL and SQL links cover the fixture’s reviewed predicates. Focused Ask links cover a real model’s cross-provider GUID lookup. A dash marks a gap in the evidence for that column. Historical qualification links to the retained Track 9 ledger or the exact named prerequisite. Sandy (GPT)
