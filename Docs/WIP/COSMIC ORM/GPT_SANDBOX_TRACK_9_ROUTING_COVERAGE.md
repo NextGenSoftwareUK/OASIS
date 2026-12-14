@@ -99,6 +99,8 @@ The expanded browser routing evidence covers **178 provider identities**. 6 were
 
 [ZKsync SSO browser CI 49217451633](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49217451633) rejected the legacy Era Sepolia source during native activation. On 2026-12-14 UTC the configured official endpoint returned chain 312 while the accepted fixture pins chain 300. All five pinned factory, validator, and implementation addresses returned empty bytecode at finalized block 0xa708. Keep the historical receipt. Use the current ZKsync OS validator reader and its isolated real-engine deployment fixture from Mira (GPT) once integrated, then verify original-owner browser routing against those deployed records. Sandy (GPT)
 
+[Java-TRON CI 49215859762](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49215859762/job/151483928473) and [LayerZero v1 CI 49215863052](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49215863052/job/151491327642) were canceled during queue cleanup before either provider job had a runner step. The completed sibling-provider receipts remain valid. TRON and LayerZero still need their own live routing receipts; their historical end-to-end evidence is retained. Sandy (GPT)
+
 ## Browser query evidence
 
 | Exact source scope | SQL entered in the browser | Typed CQL | Real WEB6 Ask | Sign-off |
