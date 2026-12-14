@@ -8056,11 +8056,13 @@ const limits = () => ({
                         'providers': providers + ['SQLServerDBOASIS'], 'sqlCopies': 4,
                         'typedCqlCopies': 4, 'foreignRows': 0}
                     if ask_browser:
+                        assert visible_routing
                         focused_ask = core_storage['fourStoreAsk']
                         tokens = focused_ask['warmPromptTokens']
                         assert type(tokens) is int and tokens > 0
                         expected_core['fourStoreAsk'] = {'providers': providers + ['SQLServerDBOASIS'],
                             'exactCopies': 4, 'foreignRows': 0, 'warmPromptTokens': tokens,
+                            'routedRecordId': cohort['recordId'], 'foreignRoutingDenied': True,
                             'web6Digest': os.environ['OASIS_SANDBOX_ASK_WEB6_DIGEST']}
                 assert core_storage == expected_core
             else:
