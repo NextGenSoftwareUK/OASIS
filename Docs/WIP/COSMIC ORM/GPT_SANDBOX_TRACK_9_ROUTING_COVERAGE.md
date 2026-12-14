@@ -30,7 +30,7 @@ Development `417d86e11e` integrated the verified routing and query changes and R
 
 [Owned SQL Server browser CI 49183949973](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183949973) verified real replica writes to SQL Server, MongoDB, Neo4j and SQLite, failover with each store offline in turn, and one round-robin read served by each store. The four-store test used WEB4 `30f3da0130` and Web4Site `eb113a1038`. The host still supplies the cohort and explicit tariffs for its configured stores. Sandy (GPT)
 
-The expanded browser routing evidence covers **70 providers**. 6 were writable HyperDrive targets in owned CI. The other 64 supplied original-owner private copies with verified replication, failover and round-robin reads. Historical provider qualification remains **195/226**. Sandy (GPT)
+The expanded browser routing evidence covers **73 providers**. 6 were writable HyperDrive targets in owned CI. The other 67 supplied original-owner private copies with verified replication, failover and round-robin reads. Historical provider qualification remains **195/226**. Sandy (GPT)
 
 ## Provider-level browser routing receipts
 
@@ -67,6 +67,7 @@ The expanded browser routing evidence covers **70 providers**. 6 were writable H
 | Original-owner copy | AztecOASIS | [49191227924](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49191227924) | Sandy (GPT) |
 | Native writable cohort | DynamoDBOASIS | [49192026389](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192026389) | Sandy (GPT) |
 | Original-owner copy | ChromaOASIS | [49191848816](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49191848816) | Sandy (GPT) |
+| Original-owner copy | EASOASIS, FlowOASIS, RoninOASIS | [49192081842](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192081842) | Sandy (GPT) |
 
 ## Browser query evidence
 
