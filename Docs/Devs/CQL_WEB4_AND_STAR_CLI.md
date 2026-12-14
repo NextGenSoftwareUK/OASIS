@@ -84,6 +84,8 @@ WEB4 sandbox page uses these server routes. For reviewed public examples, WEB4 c
 
 A focused federated ID lookup takes `pointLookupProviders` with two to eight distinct ready providers. Give the question one record GUID. The API checks that the draft preserves that exact ID and all selected sources. Use the focused scope by itself. Sandy (GPT)
 
+Send rowSearchProviders with one to eight ready providers to draft a bounded row search on a field shared by the selected sources. On MongoDB, Neo4j and SQLite, Ask can search the Name field with an exact match or text containment. WEB4 rejects drafts that change the selected sources, use an unavailable field or exceed the result bound. Sandy (GPT)
+
 `X-OASIS-CQL-Parse-Ms` is the server time spent compiling the text. The scripts are parsed once per process.
 
 `X-OASIS-CQL-Scalar-Alias` carries the `AS` name of a scalar result. Errors: 400 `CQL_SQL_INVALID`, 422
