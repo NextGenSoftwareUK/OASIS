@@ -21,6 +21,7 @@ public class AptosOwnerKeyTests
 {
     private const string EscrowCapabilityRequired = "OASIS_ESCROW_CAPABILITY_REQUIRED";
     private const string OwnershipNotProven = "WALLET_OWNERSHIP_NOT_PROVEN";
+    private const string AddressInvalid = "APTOS_ADDRESS_INVALID";
 
     private static Ed25519PrivateKey NewKey() =>
         new("0x" + Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)).ToLowerInvariant(), strict: false);
@@ -350,6 +351,37 @@ public class AptosOwnerKeyTests
             Assert.AreEqual(3m, (decimal)stored["Balances"]![holder]!);
             Assert.AreEqual(10m, (decimal)stored["Balances"]![Normalized(hot.Address)]!);
             Assert.AreEqual(13m, (decimal)stored["Supply"]!);
+        }
+    }
+
+    [TestMethod]
+    public async Task Transfers_ToAnythingButAnAptosAddress_AreRefusedBeforeAnyRequest()
+    {
+        var (provider, hot, node) = await StartAsync();
+        using (node)
+        {
+            var holderKey = NewKey();
+            var holder = new Ed25519Account(holderKey);
+            node.Record = TokenRecord("OASIS", new Dictionary<string, decimal> { [Normalized(holder.Address)] = 5m });
+
+            foreach (var recipient in new[] { "not-an-address", "0x", "0xg", "0x" + new string('1', 65), "1234", "0x1/../x" })
+            {
+                // A custom-token credit to a string that is not an account address could never be spent again.
+                foreach (var token in new[] { "OASIS", null })
+                {
+                    var sent = await provider.SendTokenAsync(new SendWeb3TokenRequest
+                    {
+                        FromTokenAddress = token, ToWalletAddress = recipient, Amount = 1, OwnerPrivateKey = holderKey.ToString()
+                    });
+                    Assert.AreEqual(AddressInvalid, sent.ErrorCode, $"{token ?? "APT"} to '{recipient}': {sent.Message}");
+                }
+                var paidOut = await provider.DepositAsync(1, recipient);
+                Assert.AreEqual(AddressInvalid, paidOut.ErrorCode, $"Bridge payout to '{recipient}': {paidOut.Message}");
+                Assert.IsFalse(paidOut.Result?.IsSuccessful ?? false);
+                var nft = await provider.SendNFTAsync(new SendWeb3NFTRequest { TokenId = "nft1", ToWalletAddress = recipient, OwnerPrivateKey = holderKey.ToString() });
+                Assert.AreEqual(AddressInvalid, nft.ErrorCode, $"NFT to '{recipient}': {nft.Message}");
+            }
+            Assert.AreEqual(0, node.Requests.Count, "An invalid recipient must not reach the node: " + string.Join(", ", node.Requests));
         }
     }
 

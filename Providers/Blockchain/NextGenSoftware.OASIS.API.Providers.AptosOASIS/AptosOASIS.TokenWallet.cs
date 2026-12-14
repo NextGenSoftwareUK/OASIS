@@ -110,6 +110,10 @@ public partial class AptosOASIS
     private async Task<OASISResult<ITransactionResponse>> TransferAsync(Ed25519Account signer, string toWalletAddress,
         decimal amount, string tokenAddress)
     {
+        // Every transfer pays an account address, checked before any request: a custom-token credit to anything else
+        // would debit the sender for a balance no key could ever spend.
+        if (CanonicalAccountAddress(toWalletAddress) == null)
+            return TxRefused(AddressInvalidErrorCode, "ToWalletAddress must be an Aptos account address: 0x and 1 to 64 hex digits.");
         if (string.IsNullOrWhiteSpace(tokenAddress) || tokenAddress == "0x1::aptos_coin::AptosCoin")
         {
             var octas = checked((ulong)decimal.Round(amount * 100_000_000m, 0, MidpointRounding.AwayFromZero));

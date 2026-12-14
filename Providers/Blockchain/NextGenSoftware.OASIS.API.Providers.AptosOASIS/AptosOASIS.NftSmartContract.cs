@@ -168,7 +168,7 @@ public partial class AptosOASIS
             return BridgeResult(null, true, $"Withdrawal private key is invalid: {ex.Message}");
         }
         var sent = await SendTokenAsync(new SendWeb3TokenRequest { FromWalletAddress = senderAccountAddress, ToWalletAddress = _contractAddress, Amount = amount, OwnerPrivateKey = senderPrivateKey });
-        return BridgeResult(sent.Result?.TransactionResult, sent.IsError, sent.Message);
+        return BridgeResult(sent.Result?.TransactionResult, sent.IsError, sent.Message, sent.ErrorCode);
     }
 
     /// <summary>Bridge payout: the one transfer the configured (treasury) account signs.</summary>
@@ -180,7 +180,7 @@ public partial class AptosOASIS
             if (amount <= 0 || string.IsNullOrWhiteSpace(receiverAccountAddress))
                 return BridgeResult(null, true, "A positive amount and receiver address are required.");
             var sent = await TransferAsync(_account, receiverAccountAddress, amount, null);
-            return BridgeResult(sent.Result?.TransactionResult, sent.IsError, sent.Message);
+            return BridgeResult(sent.Result?.TransactionResult, sent.IsError, sent.Message, sent.ErrorCode);
         }
         catch (Exception ex) { return BridgeResult(null, true, $"Error paying out Aptos deposit: {ex.Message}"); }
     }
