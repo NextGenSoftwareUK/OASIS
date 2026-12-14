@@ -15,7 +15,7 @@ public partial class PostgreSQLOASIS : ICommittedHolonReplicaReceiptStorageProvi
         CommittedHolonReplicaReceiptReadRequest request, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        if (request == null || request.ExpectedStorage.Authority != Core.Enums.ProviderType.PostgreSQLOASIS)
+        if (request == null || ProviderType.Value != ReplicaAuthority || request.ExpectedStorage.Authority != ReplicaAuthority)
             return new() { IsError = true, ErrorCount = 1, ErrorCode = "COSMIC_REPLICA_RECEIPT_OPTIONS_INVALID",
                 Message = "An exact PostgreSQL replica receipt intent and binding are required." };
 
