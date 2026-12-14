@@ -41,6 +41,7 @@ async function run(tls) {
   const urbitState = process.env.OASIS_SANDBOX_URBIT_BROWSER_STATE;
   const coreStores = process.env.OASIS_SANDBOX_BROWSER_CORE_STORES === 'true';
   const storageQueryId = process.env.OASIS_SANDBOX_STORAGE_QUERY_ID;
+  const additionalStore = process.env.OASIS_SANDBOX_BROWSER_ROUTING_STORE;
   const queryOnly = process.env.OASIS_SANDBOX_BROWSER_QUERY_ONLY === 'true';
   if (queryOnly) assert.equal(coreStores, true);
   const visibleRouting = coreStores && !queryOnly && process.env.OASIS_SANDBOX_BROWSER_BALANCING === 'true';
@@ -593,7 +594,6 @@ async function run(tls) {
 
     async function verifyVisibleRouting(owner, visitor, prepared = null) {
       const page = owner.page;
-      const additionalStore = process.env.OASIS_SANDBOX_BROWSER_ROUTING_STORE;
       const routingProviders = additionalStore && additionalStore !== 'none' ? [...allProviders, additionalStore] : allProviders;
       let demoName = title + ' routing';
       let nativeRoutingRow;
