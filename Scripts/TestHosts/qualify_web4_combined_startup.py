@@ -8101,6 +8101,13 @@ const limits = () => ({
                         assert routed_queries['recordId'] in copies
                         expected_public['routedStarknetQueries'] = {
                             'recordId': routed_queries['recordId'], 'typedCopies': 3, 'sqlCopies': 3, 'foreignRows': 0}
+                        if ask_browser and provider not in pre_ask_proof:
+                            routed_ask = provider_proof['routedStarknetAsk']
+                            tokens = routed_ask['warmPromptTokens']
+                            assert type(tokens) is int and tokens > 0
+                            expected_public['routedStarknetAsk'] = {
+                                'recordId': routed_queries['recordId'], 'exactCopies': 3, 'foreignRows': 0,
+                                'warmPromptTokens': tokens, 'web6Digest': os.environ['OASIS_SANDBOX_ASK_WEB6_DIGEST']}
                 assert provider_proof == expected_public
                 ids.extend(copies)
             if urbit_source is not None:
