@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Preserve exact native ActivityPub reply counts in owner-scoped demo snapshots | Track 9 WEB4 sandbox | local: Sandy (GPT) | work/sandy-track9-activitypub-metadata | 2026-12-14T00:14:13.094Z | IN PROGRESS. Preserve bounded typed metadata through actual preparation, federation, and replica routing. Sandy (GPT) |
 | Batch real provider snapshot routing checks without GitHub API polling | Track 9 WEB4 sandbox | local: Sandy (GPT) | work/sandy-track9-routing-cohorts | 2026-12-13T23:52:25.696Z | IN PROGRESS. Run existing owned provider fixtures in bounded parallel batches with exact browser receipts. Sandy (GPT) |
 | Integrate the accepted core-store and mixed-native browser query scenarios | Track 9 WEB4 sandbox | local: Sandy (GPT) | work/sandy-track9-verified-browser-queries | 2026-12-13T23:34:04.041Z | IN PROGRESS. Isolate the two accepted SQL and typed CQL scenarios for a small Development batch. Sandy (GPT) |
 | Verify free-text Ask across the native LocalFile and Reservoir teaching sources | Track 9 WEB4 sandbox | local: Sandy (GPT) | work/sandy-track9-native-ask | 2026-12-13T23:18:52.109Z | IN PROGRESS. Use real WEB6 inference to select both native sources by their shared configured GUID, and verify the exact browser results. Sandy (GPT) |
