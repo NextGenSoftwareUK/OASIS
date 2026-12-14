@@ -99,8 +99,8 @@ jobs:
           set -euo pipefail
           host="$(mktemp -d "$RUNNER_TEMP/oasis-motherduck-app.XXXXXXXX")"
           trap 'rm -rf -- "$host"' EXIT
-          dotnet build Scripts/TestHosts/Verify-OwnedMotherDuckWeb4.cs --output "$host" \
-            -m:2 -nr:false -p:UseSharedCompilation=false
+          MSBUILDDISABLENODEREUSE=1 dotnet build Scripts/TestHosts/Verify-OwnedMotherDuckWeb4.cs --output "$host" \
+            -p:BuildInParallel=false -p:UseSharedCompilation=false
           python3 -B Scripts/TestHosts/qualify_owned_motherduck_lite.py \
             --web4-host "$host/Verify-OwnedMotherDuckWeb4.dll"
       - name: Verify catalogues, DuckDB admission and native failure diagnostics
