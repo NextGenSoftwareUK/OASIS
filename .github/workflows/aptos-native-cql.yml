@@ -1,4 +1,4 @@
-name: Aptos native CQL on a local testnet restart
+name: Aptos local testnet - native CQL restart and official SDK provider suite
 
 on:
   workflow_dispatch:
@@ -11,6 +11,8 @@ on:
     paths:
       - "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.AptosOASIS/**"
       - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.AptosOASIS.IntegrationTests/AptosCql*.cs"
+      - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.AptosOASIS.IntegrationTests/AptosOASISIntegrationTests.cs"
+      - "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.AptosOASIS.UnitTests/**"
       - ".github/workflows/aptos-native-cql.yml"
 
 permissions:
@@ -103,3 +105,110 @@ jobs:
           PY
           done
           test -f "$OASIS_APTOS_CQL_STATE/demo-seed.json"
+
+  official-sdk:
+    # The provider's unit tests (loopback stub node) and its official SDK suite (AptosOASISIntegrationTests,
+    # OfficialSdk_*) against a disposable local testnet: NFT and token owner-key checks, refused locks, transfers,
+    # bridge payout and status, holon and avatar storage. Local accounts only; no mainnet, no secrets but checkout.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the pinned companion revisions
+        id: dependencies
+        run: |
+          libraries="$(sed -n 's/^LIBRARIES_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          holochain="$(sed -n 's/^HOLOCHAIN_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          [[ "$libraries" =~ ^[a-f0-9]{40}$ && "$holochain" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$libraries" >> "$GITHUB_OUTPUT"
+          echo "holochain=$holochain" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.holochain }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Unit tests against the loopback stub node
+        working-directory: OASIS
+        shell: bash
+        run: |
+          set -euo pipefail
+          results="$(mktemp -d "$RUNNER_TEMP/aptos-unit.XXXXXXXX")"
+          dotnet test Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.AptosOASIS.UnitTests \
+            -m:2 -nr:false -p:UseSharedCompilation=false --results-directory "$results" --logger "trx;LogFileName=unit.trx"
+          python3 - "$results/unit.trx" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          c = ET.parse(sys.argv[1]).find(".//{*}Counters").attrib
+          if c["failed"] != "0" or c["error"] != "0" or int(c["passed"]) < 1:
+              raise SystemExit(f"Aptos unit tests did not pass: {c}")
+          print(f"Aptos unit tests: {c['passed']}/{c['total']} passed")
+          PY
+          rm -rf -- "$results"
+      - name: Official SDK provider suite against a disposable local testnet
+        working-directory: OASIS
+        shell: bash
+        run: |
+          set -euo pipefail
+          tools="$(mktemp -d "$RUNNER_TEMP/aptos-sdk.XXXXXXXX")"
+          node_pid=""
+          cleanup() {
+            status=$?
+            if [[ -n "$node_pid" ]]; then kill "$node_pid" 2>/dev/null || true; wait "$node_pid" 2>/dev/null || true; fi
+            if (( status != 0 )) && [[ -f "$tools/node.log" ]]; then tail -n 40 "$tools/node.log" || true; fi
+            [[ "$tools" == "$RUNNER_TEMP"/aptos-sdk.* ]] && rm -rf -- "$tools"
+            exit "$status"
+          }
+          trap cleanup EXIT
+          curl -fsSL -o "$tools/aptos.zip" \
+            https://github.com/aptos-labs/aptos-core/releases/download/aptos-cli-v9.6.0/aptos-cli-9.6.0-Ubuntu-24.04-x86_64.zip
+          unzip -q "$tools/aptos.zip" -d "$tools/bin"
+          aptos="$tools/bin/aptos"
+          "$aptos" --version
+          (cd "$tools" && "$aptos" node run-local-testnet --with-faucet --force-restart --assume-yes --no-txn-stream \
+            --test-dir "$tools/testnet" > "$tools/node.log" 2>&1) &
+          node_pid=$!
+          for attempt in $(seq 1 120); do
+            if curl -fsS http://127.0.0.1:8080/v1 >/dev/null 2>&1 && curl -fsS http://127.0.0.1:8081/ >/dev/null 2>&1; then break; fi
+            [[ "$attempt" != 120 ]]; sleep 2
+          done
+          repo="$PWD"
+          workdir="$tools/account"; mkdir -p "$workdir"
+          cp -r Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.AptosOASIS/contracts/. "$workdir"/
+          cd "$workdir"
+          "$aptos" init --profile oasis --network local --assume-yes >/dev/null
+          address="$(sed -n 's/^ *account: *//p' .aptos/config.yaml | head -1)"
+          key="$(sed -n 's/^ *private_key: *"\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' .aptos/config.yaml | head -1)"
+          [[ -n "$address" && -n "$key" ]]
+          "$aptos" move publish --profile oasis --named-addresses oasis=oasis --assume-yes >/dev/null
+          "$aptos" move run --profile oasis --function-id "0x${address#0x}::oasis::initialize" --assume-yes >/dev/null
+          cd "$repo"
+          export OASIS_APTOS_RPC_ENDPOINT="http://127.0.0.1:8080/v1"
+          export OASIS_APTOS_PRIVATE_KEY="${key#ed25519-priv-}"
+          export OASIS_APTOS_CONTRACT_ADDRESS="0x${address#0x}" OASIS_APTOS_ACCOUNT_ADDRESS="0x${address#0x}"
+          echo "::add-mask::$OASIS_APTOS_PRIVATE_KEY"
+          dotnet test Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.AptosOASIS.IntegrationTests \
+            --filter 'FullyQualifiedName~.AptosOASISIntegrationTests.OfficialSdk_' \
+            -m:2 -nr:false -p:UseSharedCompilation=false \
+            --results-directory "$tools/results" --logger "trx;LogFileName=official-sdk.trx"
+          python3 - "$tools/results/official-sdk.trx" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          c = ET.parse(sys.argv[1]).find(".//{*}Counters").attrib
+          if c["total"] != "10" or c["passed"] != "10":
+              raise SystemExit(f"Expected all 10 official SDK provider tests to pass: {c}")
+          print("Aptos official SDK provider suite passed on a local testnet")
+          PY
