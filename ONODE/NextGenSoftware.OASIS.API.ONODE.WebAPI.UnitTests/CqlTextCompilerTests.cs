@@ -241,6 +241,7 @@ public class CqlTextCompilerTests
     [InlineData("UpstashOASIS")]
     [InlineData("FirebaseOASIS")]
     [InlineData("LitestreamOASIS")]
+    [InlineData("RavenDBOASIS")]
     public void OrdinaryTextRequiresAReadyReviewedIdentityCatalogue(string provider)
     {
         const string id = "11111111-1111-4111-8111-111111111111";
