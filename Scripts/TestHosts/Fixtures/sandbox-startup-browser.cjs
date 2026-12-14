@@ -35,6 +35,8 @@ async function run(tls) {
       ? keys.every(key => /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(key))
       : typeof metadataKey === 'string' && /^[A-Za-z][A-Za-z0-9_.]{0,63}$/.test(metadataKey))));
   assert.equal(new Set(publicProfiles.map(row => row.provider)).size, publicProfiles.length);
+  if (process.env.OASIS_SANDBOX_BROWSER_NATIVE_SQL === 'true')
+    assert.ok(publicProfiles.length > 0, 'Native SQL requires at least one owned provider profile');
 
   const urbitState = process.env.OASIS_SANDBOX_URBIT_BROWSER_STATE;
   const coreStores = process.env.OASIS_SANDBOX_BROWSER_CORE_STORES === 'true';
@@ -387,6 +389,25 @@ async function run(tls) {
     const publicFailures = [];
     const failedPublicStages = {};
     const failedPublicQueries = {};
+    async function readNativeKeySql({ page }, profile) {
+      const key = profile.metadataKey === null ? 'Id' : 'metadata.' + profile.metadataKey;
+      const value = profile.keys[0].replace(/'/g, "''");
+      const endpoint = '/api/data/query-cql/sql';
+      await page.locator('[data-tab="cql"]').click();
+      await page.locator('#cql-text-editor').evaluate(editor => { editor.open = true; });
+      await page.locator('#cql-text').fill("SELECT * FROM " + profile.provider + " WHERE " + key + " = '" + value + "' LIMIT 1");
+      assert.deepEqual(JSON.parse(await page.locator('#cql-text-parameters').inputValue()), {});
+      const response = page.waitForResponse(reply => reply.url() === origin + endpoint
+        && reply.request().method() === 'POST');
+      const rows = await queryRows(page, '/api/data/query-cql', '#cql-run-text');
+      const reply = await response;
+      assert.equal(reply.status(), 200);
+      const compiled = (await reply.json()).result;
+      assert.equal(compiled?.path, 'data/query-cql');
+      assert.equal(compiled?.body?.provider, profile.provider);
+      assertPublicKeys(rows, profile, 1);
+      return { source: profile.provider, field: key, rows: rows.length };
+    }
     async function readSqlFederation({ page }, record, providers = allProviders) {
       const endpoint = '/api/data/query-cql/sql';
       const sql = "SELECT * FROM " + providers.join(', ') + " WHERE Id = '" + record + "'"
@@ -620,6 +641,10 @@ async function run(tls) {
           let stage = 'native';
           try {
             const { copyFacts, ...result } = await preparePublicCopies(owner, profile, current => { stage = current; });
+            if (process.env.OASIS_SANDBOX_BROWSER_NATIVE_SQL === 'true') {
+              stage = 'native-sql';
+              result.nativeSql = await readNativeKeySql(owner, profile);
+            }
             if (routesPreparedCopy) {
               stage = 'prepared-copy-routing';
               result.visibleRouting = await verifyVisibleRouting(owner, visitor, { provider: profile.provider, copies: copyFacts });
