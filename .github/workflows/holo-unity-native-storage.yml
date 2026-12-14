@@ -10,6 +10,7 @@ on:
       - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.HoloOASIS/**'
       - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.HoloOASIS.Unity/**'
       - 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.HoloOASIS.IntegrationTests/**'
+      - 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.HoloOASIS.Unity.IntegrationTests/**'
       - 'Scripts/TestHosts/run_holo_unity_native.py'
   workflow_dispatch:
   workflow_call:
@@ -77,7 +78,7 @@ jobs:
           $results = Join-Path $env:RUNNER_TEMP ("oasis-holo-unity-{0}-{1}/results" -f $env:GITHUB_RUN_ID,$env:GITHUB_RUN_ATTEMPT)
           & Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner holo-unity-native-ci -Operation {
             $client = '../holochain-client-csharp/NextGenSoftware.Holochain.HoloNET.Client.Tests/NextGenSoftware.Holochain.HoloNET.Client.Tests.csproj'
-            $project = 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.HoloOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.HoloOASIS.IntegrationTests.csproj'
+            $project = 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.HoloOASIS.Unity.IntegrationTests/NextGenSoftware.OASIS.API.Providers.HoloOASIS.Unity.IntegrationTests.csproj'
             $happ = 'Providers/Network/NextGenSoftware.OASIS.API.Providers.HoloOASIS/OASIS_hAPP/oasis.happ'
             & Scripts/test_holonet_live_release.ps1 -Project $client -Happ $happ -ResultsDirectory $results -DesktopProject $project -HoloUnityConformance
           }

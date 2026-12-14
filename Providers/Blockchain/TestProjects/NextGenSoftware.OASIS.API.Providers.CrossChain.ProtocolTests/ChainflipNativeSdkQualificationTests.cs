@@ -51,17 +51,19 @@ public class ChainflipNativeSdkQualificationTests
     public void EvidenceDirectoryResolvesToTheActualWorktreeBeforeNativeRequests()
     {
         string root = RepositoryRoot(AppContext.BaseDirectory);
-        Assert.IsTrue(Directory.Exists(Path.Combine(root, "LocalState/COSMIC")));
+        // LocalState/ is gitignored (created only by local sandbox runs), so the checkout marker is the tracked probe script.
+        Assert.IsTrue(File.Exists(Path.Combine(root, "Scripts/Sandbox/Probe-ChainflipPublicReadiness.py")));
         Assert.IsTrue(File.Exists(Path.Combine(root, "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.ChainflipOASIS/ChainflipOASIS.cs")));
         Assert.IsFalse(root.EndsWith(Path.Combine("Providers", "Blockchain")));
         Assert.ThrowsException<InvalidOperationException>(() => RepositoryRoot(Path.GetPathRoot(root)));
     }
 
-    [TestMethod]
+    // LiveNetwork + explicit opt-in: reads chainflip-swap.chainflip.io with the shipping SDK; needs COSMIC_CHAINFLIP_NATIVE=original-sdk-qualification.
+    [TestMethod, TestCategory("LiveNetwork")]
     public async Task OriginalShippingSdkReadsExplicitHistoricalSwapsWithoutCredentialsOrDispatch()
     {
-        if (Environment.GetEnvironmentVariable("COSMIC_CHAINFLIP_NATIVE") != "original-sdk-qualification")
-            Assert.Inconclusive("Explicit original production SDK qualification; never an automatic native retry.");
+        Assert.AreEqual("original-sdk-qualification", Environment.GetEnvironmentVariable("COSMIC_CHAINFLIP_NATIVE"),
+            "Explicit original production SDK qualification; never an automatic native retry.");
         var root = RepositoryRoot(AppContext.BaseDirectory);
         var directory = Path.Combine(root, "TestResults/ChainflipPublicSourceCurrent");
         Directory.CreateDirectory(directory);

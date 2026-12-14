@@ -83,6 +83,7 @@ jobs:
         working-directory: OASIS
         env:
           SUBSCRIPTION_TEST_MONGODB_URI: mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000
+          OASIS_COORDINATOR_TEST_MONGODB_URI: mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000
         run: |
           set -euo pipefail
           test_projects=(
@@ -102,9 +103,18 @@ jobs:
             "WEB7/NextGenSoftware.OASIS.Web7.Core.UnitTests/NextGenSoftware.OASIS.Web7.Core.UnitTests.csproj"
             "WEB8/NextGenSoftware.OASIS.Web8.Core.UnitTests/NextGenSoftware.OASIS.Web8.Core.UnitTests.csproj"
             "WEB9/NextGenSoftware.OASIS.Web9.Core.UnitTests/NextGenSoftware.OASIS.Web9.Core.UnitTests.csproj"
+            "WEB7/NextGenSoftware.OASIS.Web7.WebAPI.UnitTests/NextGenSoftware.OASIS.Web7.WebAPI.UnitTests.csproj"
+            "WEB8/NextGenSoftware.OASIS.Web8.WebAPI.UnitTests/NextGenSoftware.OASIS.Web8.WebAPI.UnitTests.csproj"
+            "WEB9/NextGenSoftware.OASIS.Web9.WebAPI.UnitTests/NextGenSoftware.OASIS.Web9.WebAPI.UnitTests.csproj"
+            "WEB10/NextGenSoftware.OASIS.Web10.WebAPI.UnitTests/NextGenSoftware.OASIS.Web10.WebAPI.UnitTests.csproj"
             "WEB10/NextGenSoftware.OASIS.Web10.Core.UnitTests/NextGenSoftware.OASIS.Web10.Core.UnitTests.csproj"
             "Providers/Other/TestProjects/NextGenSoftware.OASIS.API.Core.ARC.Membrane.UnitTests/NextGenSoftware.OASIS.API.Core.ARC.Membrane.UnitTests.csproj"
             "Providers/Other/TestProjects/NextGenSoftware.OASIS.API.Core.Apollo.Server.UnitTests/NextGenSoftware.OASIS.API.Core.Apollo.Server.UnitTests.csproj"
+            "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.CrossChain.ProtocolTests/NextGenSoftware.OASIS.API.Providers.CrossChain.ProtocolTests.csproj"
+            "Scripts/EdgeReleaseInspector.UnitTests/EdgeReleaseInspector.UnitTests.csproj"
+            "Scripts/EdgeReleaseInspector.IntegrationTests/EdgeReleaseInspector.IntegrationTests.csproj"
+            "Tools/MongoReplicaSetCoordinator.UnitTests/MongoReplicaSetCoordinator.UnitTests.csproj"
+            "Tools/MongoReplicaSetCoordinator.IntegrationTests/MongoReplicaSetCoordinator.IntegrationTests.csproj"
             "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.CosmosBlockChainOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.CosmosBlockChainOASIS.UnitTests.csproj"
             "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.SOLANAOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.SOLANAOASIS.UnitTests.csproj"
             "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.SupabaseOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.SupabaseOASIS.UnitTests.csproj"
@@ -118,6 +128,8 @@ jobs:
             "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.NileOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.NileOASIS.UnitTests.csproj"
             "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.RavenDBOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.RavenDBOASIS.UnitTests.csproj"
             "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.SolrOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.SolrOASIS.UnitTests.csproj"
+            "Providers/Maps/TestProjects/NextGenSoftware.OASIS.API.Providers.MapPlatforms.UnitTests/NextGenSoftware.OASIS.API.Providers.MapPlatforms.UnitTests.csproj"
+            "Tools/OasisDnaTrim.IntegrationTests/OasisDnaTrim.IntegrationTests.csproj"
             "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS.UnitTests.csproj"
             "Providers/Other/TestProjects/NextGenSoftware.OASIS.API.Providers.UrbitOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.UrbitOASIS.UnitTests.csproj"
             "Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.UnitTests/NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.UnitTests.csproj"
@@ -165,6 +177,7 @@ jobs:
             # Native import tests need an owned engine fixture from the qualification workflows, never this offline run.
             filter=(--filter "TestCategory!=NativeEngineFixture")
             [[ "$project" != *AWSOASIS.UnitTests* ]] || filter=(--filter "TestCategory!=NativeEngineFixture&TestCategory!=LocalNative&TestCategory!=AwsS3PublicNative")
+            [[ "$project" != *CrossChain.ProtocolTests* ]] || filter=(--filter "TestCategory!=NativeEngineFixture&TestCategory!=LiveNetwork&TestCategory!=QualifiedCatalogue")
             [[ "$project" != *SOLANAOASIS.UnitTests* ]] || filter=(--filter "TestCategory!=NativeEngineFixture&TestCategory!=SolanaPublicAccountsNative&TestCategory!=SolanaPublicCSharpDemoNative")
             dotnet test "$project" --configuration Release -m:2 -nr:false -p:UseSharedCompilation=false "${filter[@]}" \
               --collect:"XPlat Code Coverage" --results-directory "$RUNNER_TEMP/coverage" || failed+=("$project")
