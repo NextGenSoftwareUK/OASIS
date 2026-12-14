@@ -24,6 +24,12 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         {
         }
 
+        /// <summary>Uses the given manager instead of booting the default provider (tests).</summary>
+        internal ShareController(HolonManager holonManager)
+        {
+            _holonManager = holonManager;
+        }
+
         private HolonManager HolonManager
         {
             get
@@ -116,7 +122,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
 
             try
             {
-                var all = await HolonManager.LoadAllHolonsAsync(HolonType.All, loadChildren: false, recursive: false);
+                var all = await HolonManager.LoadAllHolonsAsync(HolonType.All, loadChildren: false, recursive: false, systemRead: true);
                 if (all.IsError && all.Result == null)
                 {
                     OASISErrorHandling.HandleError(ref result, $"Unable to load holons. Reason: {all.Message}");
@@ -285,10 +291,11 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
 
             try
             {
-                // avatarId: Guid.Empty skips the creator-only visibility filter; HolonAccess applies the real rule.
+                // Read as the caller: the manager keeps what they may see (a share grants the read), then the share list
+                // itself is checked below.
                 var loaded = await HolonManager.LoadHolonsByMetaDataAsync(
                     HolonAccess.SharedWithIndexKey(AvatarId), HolonAccess.SharedWithIndexValue,
-                    HolonType.All, loadChildren: false, recursive: false, avatarId: Guid.Empty);
+                    HolonType.All, loadChildren: false, recursive: false, avatarId: AvatarId);
                 if (loaded.IsError && loaded.Result == null)
                 {
                     OASISErrorHandling.HandleError(ref result, $"Error loading holons shared with you. Reason: {loaded.Message}");

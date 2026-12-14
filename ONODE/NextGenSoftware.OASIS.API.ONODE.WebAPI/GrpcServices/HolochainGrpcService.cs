@@ -5,6 +5,7 @@ using Grpc.Core;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Managers;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Grpc;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Helpers;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
 {
@@ -65,7 +66,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
                 var result = CreateKeyManager().GetAvatarForProviderPublicKey(request.AgentId, ProviderType.HoloOASIS);
                 return Task.FromResult(result.IsError
                     ? new JsonResponse { IsError = true, Message = result.Message }
-                    : new JsonResponse { Json = JsonSerializer.Serialize(result.Result) });
+                    : new JsonResponse { Json = JsonSerializer.Serialize(result.Result, AvatarSecretJsonContracts.Options) });
             }
             catch (Exception ex) { return Task.FromResult(new JsonResponse { IsError = true, Message = ex.Message }); }
         }
