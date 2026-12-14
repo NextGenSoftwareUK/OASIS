@@ -995,7 +995,8 @@ The same second step applies to `authenticate-did`. It is enforced in OASIS Core
 ### Security notes
 
 - State lives in the MongoDBOASIS database named in the DNA (collections `AvatarMfa`, `AvatarMfaChallenges`, `AvatarMfaEvents`), not on the avatar, so API users cannot read or edit it. The TOTP secret is AES-GCM encrypted with a key derived from `Security.SecretKey`; recovery codes are stored as hashes; codes, secrets and challenge tokens are never logged.
-- A code cannot be reused (replay protection), a challenge is single use, and wrong codes trigger a per-challenge limit and a per-avatar cool-down.
+- Setting up an authenticator needs `Security.SecretKey` in the DNA: without it `mfa/enrol` returns 400 and nothing is stored. Changing the key later makes the stored secrets unreadable, so those avatars then need an administrator reset.
+- A code cannot be reused (replay protection), a challenge is single use, and wrong codes trigger a per-challenge limit and a per-avatar cool-down. The store claims each code and recovery code once, so two sign-ins sent at the same time cannot both use it, and every wrong code counts toward the cool-down.
 - Not covered: someone with direct database access plus the DNA secret key could read secrets; a lost device and lost recovery codes need an administrator reset. Disabling currently needs a signed-in session plus a code (no extra password prompt).
 
 ## Data history settings (sealed history and version purge)
