@@ -172,7 +172,7 @@ def configure_owned_zksync_os(environment, deployment, endpoint):
             for address in addresses]
 
 
-def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None, couchbase_seed=None, arangodb_seed=None, opensearch_seed=None, wide_column_seeds=None, duckdb_seed=None, sqlserver_seed=None, cockroach_seed=None, clickhouse_seed=None, influx_seed=None, weaviate_seed=None, ravendb_seed=None, memcached_seed=None, oracle_seed=None, solid_seed=None, ipfs_seed=None, temporal_seed=None, gomap_seed=None, appwrite_seed=None, holo_seed=None, supabase_seed=None, d1_seed=None, convex_seed=None, vitess_seed=None, tron_seed=None, tableland_seed=None, deno_seed=None, pinecone_seed=None, workers_kv_seed=None, fastly_seed=None, netlify_seed=None, fauna_seed=None, nile_seed=None, fly_seed=None, onion_seed=None, web3core_seed=None, polybase_seed=None, ceramic_seed=None, neon_seed=None, basechain_seed=None, reservoir_seed=None, zksync_os_seed=None):
+def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nostr_seed=None, nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None, couchbase_seed=None, arangodb_seed=None, opensearch_seed=None, wide_column_seeds=None, duckdb_seed=None, sqlserver_seed=None, cockroach_seed=None, clickhouse_seed=None, influx_seed=None, weaviate_seed=None, ravendb_seed=None, memcached_seed=None, oracle_seed=None, solid_seed=None, ipfs_seed=None, temporal_seed=None, gomap_seed=None, appwrite_seed=None, holo_seed=None, supabase_seed=None, d1_seed=None, convex_seed=None, vitess_seed=None, tron_seed=None, tableland_seed=None, deno_seed=None, pinecone_seed=None, workers_kv_seed=None, fastly_seed=None, netlify_seed=None, fauna_seed=None, nile_seed=None, fly_seed=None, onion_seed=None, web3core_seed=None, polybase_seed=None, ceramic_seed=None, neon_seed=None, basechain_seed=None, reservoir_seed=None, zksync_os_seed=None):
     """Enroll the selected reviewed read-only catalogues for the owned browser."""
     admission = json.loads(environment['PREPARED_STORAGE_ADMISSION_JSON'])
     accounts = ['eosio', 'eosio.token', 'eosio.msig']
@@ -473,8 +473,9 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
          {'apiUrl': 'https://eth.blockscout.com/api/v2/', 'addresses': blockscout_addresses}),
         ('ThreeFoldOASIS', 'CQL_THREEFOLD_PUBLIC_SOURCE_JSON', 'ThreeFoldNodeId', threefold_node_ids, 30000,
          {'apiUrl': 'https://gridproxy.grid.tf/', 'nodeIds': threefold_node_ids}),
-        ('NostrOASIS', 'CQL_NOSTR_PUBLIC_SOURCE_JSON', 'NostrEventId', nostr_event_ids, 30000,
-         {'relayUrl': 'wss://relay.damus.io/', 'eventIds': nostr_event_ids}),
+        ('NostrOASIS', 'CQL_NOSTR_PUBLIC_SOURCE_JSON', 'NostrEventId', (nostr_seed['ids'] if nostr_seed else nostr_event_ids), 30000,
+         {'relayUrl': nostr_seed['url'] if nostr_seed else 'wss://relay.damus.io/',
+          'eventIds': nostr_seed['ids'] if nostr_seed else nostr_event_ids}),
         ('ChainflipOASIS', 'CQL_CHAINFLIP_PUBLIC_SOURCE_JSON', 'ChainflipSwapId', chainflip_swap_ids, 30000,
          {'apiUrl': 'https://chainflip-swap.chainflip.io/', 'swapIds': chainflip_swap_ids}),
         ('RitualOASIS', 'CQL_RITUAL_PUBLIC_SOURCE_JSON', 'RitualBlockHeight',
@@ -4512,6 +4513,72 @@ def seed_owned_holo(docker, network, marker, created, directory, api_image, sour
     return {'ids': receipt['ids'], 'configuration': receipt['configuration'], 'ca': ca}
 
 
+def seed_owned_nostr(docker, network, marker, created, directory, api_image, source):
+    work = Path(directory) / 'nostr'
+    work.mkdir(mode=0o700)
+    labels = ['--label', 'oasis.startup.owner=' + marker, '--label', 'owner=sandy-gpt', '--network', network]
+    relay_image = 'docker.io/scsibug/nostr-rs-relay@sha256:03f54bfbffff80a50db62c9287913bd25a2dec08033b56d2122bc2550363d5c5'
+    relay = marker + '_nostr'
+    docker('create', '--name', relay, *labels, '--network-alias', 'nostr-engine',
+           '--memory', '256m', '--cpus', '1', relay_image, timeout=180)
+    created.append(('container', relay))
+    docker('start', relay)
+
+    hostname = 'nostr-owned'
+    tls, ca = owned_fixture_tls(work, hostname)
+    config = tls / 'owned.conf'
+    config.write_text(
+        "map $http_upgrade $nostr_connection { default upgrade; '' close; }\n"
+        'server {\n  listen 8443 ssl;\n  server_name nostr-owned;\n'
+        '  ssl_certificate /owned/server.pem;\n  ssl_certificate_key /owned/server.key;\n'
+        '  location / {\n    proxy_http_version 1.1;\n    proxy_set_header Upgrade $http_upgrade;\n'
+        '    proxy_set_header Connection $nostr_connection;\n    proxy_pass http://nostr-engine:8080;\n  }\n}\n'
+    )
+    gateway = marker + '_nostr_https'
+    nginx = 'docker.io/library/nginx@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10'
+    docker('create', '--name', gateway, *labels, '--network-alias', hostname,
+           '--memory', '128m', '--cpus', '1', '--mount', f'type=bind,src={tls},dst=/owned,readonly',
+           '--mount', f'type=bind,src={config},dst=/etc/nginx/conf.d/default.conf,readonly', nginx, timeout=180)
+    created.append(('container', gateway))
+    docker('start', gateway)
+    for name in (relay, gateway):
+        state = json.loads(docker('inspect', name).stdout)[0]
+        assert set(state['NetworkSettings']['Networks']) == {network}
+        assert not state['HostConfig']['PortBindings']
+    address = state['NetworkSettings']['Networks'][network]['IPAddress']
+    deadline = time.monotonic() + 45
+    while True:
+        ready = subprocess.run(['curl', '-fsS', '--noproxy', '*', '--max-time', '5',
+                                '--resolve', f'{hostname}:8443:{address}', '--cacert', str(ca),
+                                '--header', 'Accept: application/nostr+json', f'https://{hostname}:8443/'],
+                               capture_output=True, text=True, timeout=7)
+        if not ready.returncode and json.loads(ready.stdout).get('supported_nips'):
+            break
+        if time.monotonic() >= deadline:
+            raise RuntimeError('The isolated TLS Nostr relay did not become ready.')
+        time.sleep(1)
+
+    project = source / 'Scripts/TestHosts/Fixtures/NostrSandboxSeed/NostrSandboxSeed.csproj'
+    output = build_owned_api_seed(docker, marker, created, work, api_image, project, (
+        'NextGenSoftware.OASIS.API.Providers.NostrOASIS', 'NextGenSoftware.OASIS.API.Core',
+        'NextGenSoftware.OASIS.Common', 'NextGenSoftware.Utilities',
+        'NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage',
+    ), 'NostrSeedReferences')
+    publisher = marker + '_nostr_publisher'
+    api = '/app/NextGenSoftware.OASIS.API.ONODE.WebAPI'
+    url = f'wss://{hostname}:8443/'
+    docker('create', '--name', publisher, *labels, '--entrypoint', 'dotnet',
+           '--mount', f'type=bind,src={ca},dst=/run/oasis-nostr-ca.pem,readonly',
+           '--env', 'SSL_CERT_FILE=/run/oasis-nostr-ca.pem', api_image,
+           'exec', '--runtimeconfig', api + '.runtimeconfig.json', '--depsfile', api + '.deps.json',
+           '/app/NostrSandboxSeed.dll', url)
+    created.append(('container', publisher))
+    docker('cp', str(output / 'NostrSandboxSeed.dll'), publisher + ':/app/NostrSandboxSeed.dll')
+    ids = json.loads(docker('start', '-a', publisher, timeout=80).stdout)
+    assert len(ids) == len(set(ids)) == 3 and all(re.fullmatch(r'[a-f0-9]{64}', event) for event in ids)
+    return {'ids': ids, 'url': url, 'ca': ca}
+
+
 def seed_owned_gomap(docker, network, marker, created, directory, api_image, source):
     engine = 'docker.io/osrm/osrm-backend@sha256:bdfa60e64ae1376bff6ff5605991be50600132a27469a4a9e77c23afd3a6d555'
     proxy = 'docker.io/library/nginx@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10'
@@ -7411,6 +7478,11 @@ def main():
         with deployment_file.open(encoding='ascii') as reader:
             zksync_os_deployment = json.loads(reader.read(4097))
         local_providers.add('ZkSyncSSOOASIS')
+    owned_nostr = os.environ.get('OASIS_SANDBOX_OWNED_NOSTR') == 'true'
+    if owned_nostr and set(public_providers) != {'NostrOASIS'}:
+        raise RuntimeError('The owned relay needs exactly its own browser candidate.')
+    if owned_nostr:
+        local_providers.add('NostrOASIS')
     external_providers = tuple(provider for provider in public_providers if provider not in local_providers)
     nats_seed = None
     dapr_plan = None
@@ -7696,6 +7768,9 @@ def main():
             holo_seed = seed_owned_holo(docker, network, marker, created, tmp, image, root) if 'HoloOASIS' in public_providers else None
             holo_mount = [] if holo_seed is None else [
                 '--mount', f"type=bind,src={holo_seed['ca']},dst=/run/oasis-holo-ca.pem,readonly"]
+            nostr_seed = seed_owned_nostr(docker, network, marker, created, tmp, image, root) if owned_nostr else None
+            nostr_mount = [] if nostr_seed is None else [
+                '--mount', f"type=bind,src={nostr_seed['ca']},dst=/run/oasis-nostr-ca.pem,readonly"]
             gomap_seed = seed_owned_gomap(docker, network, marker, created, tmp, image, root) if 'GOMapOASIS' in public_providers else None
             temporal_seed = seed_owned_temporal(docker, network, marker, created, tmp, image, root) if 'TemporalOASIS' in public_providers else None
             ipfs_seed = seed_owned_ipfs(docker, marker, created, tmp, image, root) if 'IPFSOASIS' in public_providers else None
@@ -7771,7 +7846,9 @@ def main():
                 configure_sandbox_browser(fixture_env, marker, neo_password, routing_storage=routing_storage)
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
-                    browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids,
+                    if nostr_seed is not None:
+                        fixture_env['SSL_CERT_FILE'] = '/run/oasis-nostr-ca.pem'
+                    browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids, nostr_seed=nostr_seed,
                                                                nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed, couchdb_seed=couchdb_seed, timescale_seed=timescale_seed, couchbase_seed=couchbase_seed, arangodb_seed=arangodb_seed, opensearch_seed=opensearch_seed, wide_column_seeds=wide_column_seeds, duckdb_seed=duckdb_seed, sqlserver_seed=sqlserver_seed, cockroach_seed=cockroach_seed, clickhouse_seed=clickhouse_seed, influx_seed=influx_seed, weaviate_seed=weaviate_seed, ravendb_seed=ravendb_seed, memcached_seed=memcached_seed, oracle_seed=oracle_seed, solid_seed=solid_seed, ipfs_seed=ipfs_seed, temporal_seed=temporal_seed, gomap_seed=gomap_seed, appwrite_seed=appwrite_seed, holo_seed=holo_seed, supabase_seed=supabase_seed, d1_seed=d1_seed, convex_seed=convex_seed, vitess_seed=vitess_seed, tron_seed=tron_seed, tableland_seed=tableland_seed, deno_seed=deno_seed, pinecone_seed=pinecone_seed, workers_kv_seed=workers_kv_seed, fastly_seed=fastly_seed, netlify_seed=netlify_seed, fauna_seed=fauna_seed, nile_seed=nile_seed, fly_seed=fly_seed, onion_seed=onion_seed, web3core_seed=web3core_seed, polybase_seed=polybase_seed, ceramic_seed=ceramic_seed, neon_seed=neon_seed, basechain_seed=basechain_seed, reservoir_seed=reservoir_seed, zksync_os_seed=zksync_os_seed)
             if popup_breadth or popup_group != 'none':
                 # This explicit new-image scenario needs collection authority under passive boot.
@@ -7941,7 +8018,7 @@ def main():
                 assert result == {'ids': [dapr_plan['prefix'] + suffix for suffix in ('e', '1', '2')],
                                   'records': 4, 'recoveryVerified': True}
             docker('create','--name',api,'--label','oasis.startup.owner='+marker,'--network',network,
-                '--memory','3g','--cpus','2','--env-file',str(envfile),*data_mount,*lance_mount,*cockroach_mount,*ravendb_mounts,*gomap_mount,*holo_mount,*supabase_mount,*d1_mount,*convex_mount,*vitess_mount,*tron_mount,*zksync_os_mount,*tableland_mount,*deno_mount,*pinecone_mount,*workers_kv_mount,*fastly_mount,*netlify_mount,*polybase_mount,*fauna_mount,*fly_mount,*ceramic_mount,*neon_mount,*basechain_mount,*reservoir_mount,image)
+                '--memory','3g','--cpus','2','--env-file',str(envfile),*data_mount,*lance_mount,*cockroach_mount,*ravendb_mounts,*nostr_mount,*gomap_mount,*holo_mount,*supabase_mount,*d1_mount,*convex_mount,*vitess_mount,*tron_mount,*zksync_os_mount,*tableland_mount,*deno_mount,*pinecone_mount,*workers_kv_mount,*fastly_mount,*netlify_mount,*polybase_mount,*fauna_mount,*fly_mount,*ceramic_mount,*neon_mount,*basechain_mount,*reservoir_mount,image)
             created.append(('container', api))
             if lance_seed is not None:
                 docker('cp', str(lance_seed['managedProbe']), api + ':/app/LanceSdkProbe.dll')
