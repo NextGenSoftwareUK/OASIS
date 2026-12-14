@@ -8109,6 +8109,7 @@ const limits = () => ({
             proof = json.loads(browser.stdout)
             cohort = proof.pop('cohort')
             public_proof = proof.pop('publicSources')
+            pre_ask_proof = proof.pop('publicProofBeforeFailedAsk')
             failed_public = proof.pop('failedPublicSources')
             failed_stages = proof.pop('failedPublicStages')
             failed_queries = proof.pop('failedPublicQueries')
@@ -8170,6 +8171,8 @@ const limits = () => ({
                 public_stages += ('native-sql',)
             if prepared_routes:
                 public_stages += ('prepared-copy-routing',)
+            if ask_browser:
+                public_stages += ('public-metadata-ask',)
             assert all(stage in public_stages for stage in failed_stages.values())
             assert isinstance(failed_queries, dict) and set(failed_queries) <= set(failed_public)
             for failure in failed_queries.values():
@@ -8177,9 +8180,11 @@ const limits = () => ({
                 assert 100 <= failure['status'] <= 599
                 assert failure['code'] is None or re.fullmatch(r'[A-Z0-9_]{3,80}', failure['code'])
             assert not set(public_proof).intersection(failed_public)
+            assert set(pre_ask_proof) == {provider for provider, stage in failed_stages.items()
+                                          if stage == 'public-metadata-ask'}
             assert set(public_proof).union(failed_public) == {profile['provider'] for profile in browser_profiles}
             profiles_by_provider = {profile['provider']: profile for profile in browser_profiles}
-            for provider, provider_proof in public_proof.items():
+            for provider, provider_proof in {**public_proof, **pre_ask_proof}.items():
                 copies = provider_proof['copies']
                 assert len(copies) == 2 and len(set(copies + ids)) == len(ids) + 2
                 assert all(re.fullmatch(r'[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}', value, re.IGNORECASE)
@@ -8190,6 +8195,16 @@ const limits = () => ({
                     metadata_key = profiles_by_provider[provider]['metadataKey']
                     field = 'Id' if metadata_key is None else 'metadata.' + metadata_key
                     expected_public['nativeSql'] = {'source': provider, 'field': field, 'rows': 1}
+                if ask_browser and not native_guid_federation and provider not in pre_ask_proof:
+                    public_ask = provider_proof['publicAsk']
+                    metadata_key = profiles_by_provider[provider]['metadataKey']
+                    expected_field = 'Id' if metadata_key is None else 'metadata.' + metadata_key
+                    assert type(public_ask['rows']) is int and 1 <= public_ask['rows'] <= 3
+                    assert type(public_ask['warmPromptTokens']) is int and public_ask['warmPromptTokens'] > 0
+                    assert public_ask == {'source': provider, 'field': expected_field,
+                                          'rows': public_ask['rows'], 'warmPromptTokens': public_ask['warmPromptTokens'],
+                                          'web6Digest': os.environ['OASIS_SANDBOX_ASK_WEB6_DIGEST']}
+                    expected_public['publicAsk'] = public_ask
                 if prepared_routes:
                     routing_proof = provider_proof['visibleRouting']
                     validate_sandbox_routing(routing_proof, ['MongoDBOASIS', *proof['replicaProviders']], True)
@@ -8230,6 +8245,8 @@ const limits = () => ({
             if native_guid_federation is not None:
                 proof['nativeGuidFederation'] = native_guid_federation
             proof['publicSources'] = public_proof
+            if pre_ask_proof:
+                proof['publicProofBeforeFailedAsk'] = pre_ask_proof
             proof['failedPublicSources'] = failed_public
             proof['failedPublicStages'] = failed_stages
             proof['failedPublicQueries'] = failed_queries
