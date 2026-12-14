@@ -2790,7 +2790,7 @@ def seed_owned_raven_gateway(docker, network, marker, created, directory):
             'ca': ca, 'pfx': client_pfx, 'request': request, 'database': database}
 
 
-def verify_owned_raven_row(seed, record, owner):
+def verify_owned_raven_row(seed, record, owner, *, is_public=False):
     if set(record) != {'id', 'name'} or str(UUID(record['id'])) != record['id']:
         raise RuntimeError('RavenDB requires the exact browser save receipt.')
     path = '/databases/' + seed['database'] + '/docs?id=OasisHolons%2F' + record['id']
@@ -2802,8 +2802,8 @@ def verify_owned_raven_row(seed, record, owner):
         raise RuntimeError('The native RavenDB document did not resolve exactly one browser record.')
     document = json.loads(records[0]['DataJson'])
     if (document.get('id'), document.get('name'), document.get('createdByAvatarId'), document.get('isPublic')) != (
-            record['id'], record['name'], owner, False):
-        raise RuntimeError('The native RavenDB engine did not retain the exact private browser record.')
+            record['id'], record['name'], owner, is_public):
+        raise RuntimeError('The native RavenDB engine did not retain the exact reviewed browser record and visibility.')
     return {'source': 'RavenDBOASIS', 'exactNativeRow': True, 'unauthenticatedNativeReadDenied': True}
 
 
@@ -2949,7 +2949,7 @@ def seed_owned_firebase(docker, network, marker, created, directory):
             'ca': ca, 'request': request}
 
 
-def verify_owned_firebase_row(seed, record, owner):
+def verify_owned_firebase_row(seed, record, owner, *, is_public=False):
     if set(record) != {'id', 'name'} or str(UUID(record['id'])) != record['id']:
         raise RuntimeError('Firebase requires the exact browser save receipt.')
     resource = '/oasis_holons/' + record['id'] + '.json'
@@ -2959,13 +2959,13 @@ def verify_owned_firebase_row(seed, record, owner):
     document = json.loads(raw)
     if not isinstance(document, dict) or (
             document.get('id'), document.get('name'), document.get('createdByAvatarId'), document.get('isPublic')) != (
-                record['id'], record['name'], owner, False):
-        raise RuntimeError('The Firebase RTDB engine did not retain the exact private browser-created row.')
+                record['id'], record['name'], owner, is_public):
+        raise RuntimeError('The Firebase RTDB engine did not retain the exact browser-created row.')
     return {'runtime': 'Realtime Database emulator 4.11.2', 'source': 'FirebaseOASIS',
             'exactNativeRow': True, 'anonymousNativeReadDenied': True}
 
 
-def verify_owned_litestream_replica(work, record, owner):
+def verify_owned_litestream_replica(work, record, owner, teaching_id=None):
     import io
     import sqlite3
     import tarfile
@@ -2990,12 +2990,12 @@ def verify_owned_litestream_replica(work, record, owner):
     runtime.chmod(0o700)
 
     source, replica, restored = work / 'source.db', work / 'replica', work / 'restored.db'
-    def row(database):
+    def row(database, row_id):
         with closing(sqlite3.connect(database.as_uri() + '?mode=ro', uri=True)) as connection:
             return connection.execute('SELECT data_json FROM oasis_holons WHERE id = ? AND is_deleted = 0',
-                                      (record['id'],)).fetchone()
+                                      (row_id,)).fetchone()
 
-    original = row(source)
+    original = row(source, record['id'])
     if original is None:
         raise RuntimeError('The browser row was not written to the native Litestream storage target.')
     projection = json.loads(original[0])
@@ -3008,10 +3008,20 @@ def verify_owned_litestream_replica(work, record, owner):
         raise RuntimeError('The native Litestream daemon did not acknowledge replication.')
     subprocess.run([str(runtime), 'restore', '-o', str(restored), replica.as_uri()],
                    check=True, capture_output=True, text=True, timeout=80)
-    if row(restored) != original:
+    if row(restored, record['id']) != original:
         raise RuntimeError('The restored Litestream replica did not contain the exact original browser row.')
-    return {'runtime': '0.5.17', 'source': 'LitestreamOASIS', 'exactRestoredRow': True,
-            'privateOwnerPreserved': True}
+    proof = {'runtime': '0.5.17', 'source': 'LitestreamOASIS', 'exactRestoredRow': True,
+             'privateOwnerPreserved': True}
+    if teaching_id is not None:
+        teaching = row(source, teaching_id)
+        if teaching is None or row(restored, teaching_id) != teaching:
+            raise RuntimeError('The public teaching row was missing from the native Litestream source or replica.')
+        projection = json.loads(teaching[0])
+        if (projection.get('id'), projection.get('name'), projection.get('createdByAvatarId'),
+                projection.get('isPublic')) != (teaching_id, 'Owned Litestream teaching record', owner, True):
+            raise RuntimeError('The native Litestream teaching row did not preserve the public record identity.')
+        proof['exactRestoredTeachingRow'] = True
+    return proof
 
 
 def seed_owned_polybase(docker, network, marker, created, directory, source):
@@ -7778,6 +7788,7 @@ def main():
             firebase_seed = None
             azure_cosmos_seed = None
             raven_gateway_seed = None
+            storage_query_id = None
             gun_ids = None
             orbit_seed = None
             teaching = tuple(provider for provider in public_providers if provider in ('GUNOASIS', 'OrbitDBOASIS'))
@@ -7945,6 +7956,14 @@ def main():
                 for provider in ('KeyDBOASIS', 'DragonflyOASIS', 'GarnetOASIS', 'RedisOASIS', 'ValKeyOASIS') if provider in public_providers
             }
             fixture_env=configuration(root,mongo_uri,marker,o.profile)
+            ask_browser = os.environ.get('OASIS_SANDBOX_BROWSER_ASK') == 'true'
+            if ask_browser:
+                if not sandbox_site or os.environ.get('OASIS_SANDBOX_BROWSER_BALANCING') != 'true':
+                    raise RuntimeError('Owned Ask requires a pinned browser candidate.')
+                from owned_sandbox_ask import start_model
+                model_address = start_model(docker, marker, network, created)
+                fixture_env['OASIS_WEB6_BASE_URL'] = 'http://127.0.0.1:8081'
+                fixture_env['SUBSCRIPTION_SERVICE_KEY_WEB6'] = secrets.token_hex(32)
             if sandbox_site:
                 routed_store = os.environ.get('OASIS_SANDBOX_BROWSER_ROUTING_STORE') or 'none'
                 routing_storage = None
@@ -7993,6 +8012,15 @@ def main():
                     if routing_storage is None:
                         routing_storage = {routed_store: {'ConnectionString': connection}}
                 configure_sandbox_browser(fixture_env, marker, neo_password, routing_storage=routing_storage)
+                if routed_store in ('FirebaseOASIS', 'LitestreamOASIS', 'RavenDBOASIS') and os.environ.get('OASIS_SANDBOX_BROWSER_ASK') == 'true':
+                    storage_query_id = str(uuid4())
+                    fixture_env['CQL_PUBLIC_READ_CATALOGUES_JSON'] = json.dumps({routed_store: [storage_query_id]})
+                    request = {'provider': routed_store, 'orderBy': 'None', 'take': 1, 'includeMetadata': True,
+                               'filters': [{'field': 'Id', 'scalar': 'Guid', 'operator': 'Equal',
+                                            'value': storage_query_id}]}
+                    fixture_env['CQL_HOSTED_QUERY_EXAMPLES__' + routed_store] = json.dumps([{
+                        'id': 'public-records', 'label': 'Owned ' + routed_store.removesuffix('OASIS') + ' teaching record',
+                        'request': request}])
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
                     browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids,
@@ -8301,8 +8329,16 @@ const limits = () => ({
             browser_env = dict(os.environ, OASIS_STARTUP_API_URL=bridge.url,
                                OASIS_SANDBOX_BROWSER_PUBLIC_PROFILES=json.dumps(browser_profiles))
             browser_env.pop('OASIS_SANDBOX_URBIT_BROWSER_SOURCE', None)
+            if storage_query_id:
+                browser_env['OASIS_SANDBOX_STORAGE_QUERY_ID'] = storage_query_id
+            if ask_browser:
+                from owned_sandbox_ask import start_web6
+                start_web6(docker, processes, marker, api, mongo_uri, fixture_env, created)
+                model_bridge = processes.enter_context(OwnedApiBridge(model_address, port=11434))
+                browser_env['OASIS_SANDBOX_OLLAMA_WARM_URL'] = model_bridge.url
             if urbit_source is None:
-                browser = run_owned_browser(browser_command, browser_env, timeout=150 + 70 * len(public_providers))
+                browser = run_owned_browser(browser_command, browser_env,
+                                            timeout=150 + 70 * len(public_providers) + (300 if ask_browser else 0))
             else:
                 owned_network = urbit_source['network']
                 info = json.loads(docker('network', 'inspect', owned_network).stdout)[0]
@@ -8362,7 +8398,13 @@ const limits = () => ({
             core_storage = proof.pop('coreStorage', None)
             native_guid_federation = proof.pop('nativeGuidFederation', None)
             if os.environ.get('OASIS_SANDBOX_BROWSER_NATIVE_GUID_FEDERATION') == 'true':
-                assert native_guid_federation == {'providers': sorted(public_providers), 'typedCqlCopies': 2, 'sqlCopies': 2}
+                expected_native = {'providers': sorted(public_providers), 'typedCqlCopies': 2, 'sqlCopies': 2}
+                if ask_browser:
+                    warm_tokens = native_guid_federation['warmPromptTokens']
+                    assert type(warm_tokens) is int and warm_tokens > 0
+                    expected_native.update(askCopies=2, web6Digest=os.environ['OASIS_SANDBOX_ASK_WEB6_DIGEST'],
+                                           warmPromptTokens=warm_tokens)
+                assert native_guid_federation == expected_native
             else:
                 assert native_guid_federation is None
             sqlite_readiness_retries = proof.pop('sqliteReadinessRetries')
@@ -8400,6 +8442,14 @@ const limits = () => ({
                     expected_core['ordinarySqlServerFederation'] = {
                         'providers': providers + ['SQLServerDBOASIS'], 'sqlCopies': 4,
                         'typedCqlCopies': 4, 'foreignRows': 0}
+                if storage_query_id:
+                    assert native_record['id'] != storage_query_id
+                    warm_tokens = core_storage['nativeStorageQueries']['warmPromptTokens']
+                    assert type(warm_tokens) is int and warm_tokens > 0
+                    expected_core['nativeStorageQueries'] = {
+                        'source': routed_store, 'recordId': storage_query_id, 'typedRows': 1,
+                        'sqlRows': 1, 'askRows': 1, 'warmPromptTokens': warm_tokens,
+                        'web6Digest': os.environ['OASIS_SANDBOX_ASK_WEB6_DIGEST']}
                 assert core_storage == expected_core
             else:
                 assert core_storage is None
@@ -8463,9 +8513,13 @@ const limits = () => ({
                 proof['dynamoPricing'] = verify_owned_dynamo_pricing(docker, mongo, marker)
             if litestream_work is not None:
                 proof['litestreamReplica'] = verify_owned_litestream_replica(
-                    litestream_work, native_record, cohort['ownerAvatarId'])
+                    litestream_work, native_record, cohort['ownerAvatarId'], storage_query_id)
             if firebase_seed is not None:
                 proof['firebaseNative'] = verify_owned_firebase_row(firebase_seed, native_record, cohort['ownerAvatarId'])
+                if storage_query_id:
+                    proof['firebaseNativeTeachingRecord'] = verify_owned_firebase_row(firebase_seed,
+                        {'id': storage_query_id, 'name': 'Owned Firebase teaching record'},
+                        cohort['ownerAvatarId'], is_public=True)
             for provider, receipt_key in (('AWSOASIS', 'legacyAwsNative'),
                                           ('AzureCosmosDBOASIS', 'azureCosmosNative')):
                 if provider in (routing_storage or {}):
@@ -8475,6 +8529,10 @@ const limits = () => ({
             if raven_gateway_seed is not None:
                 proof['nativeRavenGateway'] = verify_owned_raven_row(
                     raven_gateway_seed, native_record, cohort['ownerAvatarId'])
+                if storage_query_id:
+                    proof['nativeRavenTeachingRecord'] = verify_owned_raven_row(raven_gateway_seed,
+                        {'id': storage_query_id, 'name': 'Owned RavenDB teaching record'},
+                        cohort['ownerAvatarId'], is_public=True)
             proof['sqliteReadinessRetries'] = sqlite_readiness_retries
             if core_storage is not None:
                 proof['coreStorage'] = core_storage

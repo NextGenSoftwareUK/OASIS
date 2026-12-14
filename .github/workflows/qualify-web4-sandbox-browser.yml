@@ -9,6 +9,10 @@ on:
       routing_site_source:
         description: Exact Web4Site commit SHA for the expanded routing browser scenario
         type: string
+      routing_ask:
+        description: Run real WEB6 Ask against the owned PostgreSQL and Elasticsearch fixtures
+        default: false
+        type: boolean
       routing_store:
         description: Additional writable store for the isolated core browser cohort
         default: none
@@ -53,7 +57,7 @@ permissions:
 jobs:
   owned-browser:
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ inputs.direct_candidate == 'polybase-native' && 45 || inputs.direct_candidate == 'onion-native' && 30 || 20 }}
+    timeout-minutes: ${{ inputs.routing_ask && 35 || inputs.direct_candidate == 'polybase-native' && 45 || inputs.direct_candidate == 'onion-native' && 30 || 20 }}
     name: Owned WEB4 browser (${{ matrix.candidate }})
     strategy:
       fail-fast: false
@@ -140,16 +144,24 @@ jobs:
           path: sandbox-api-source
           persist-credentials: false
       - name: Validate the owned routing website source
-        if: inputs.routing_site_source != '' || inputs.routing_copy || inputs.routing_store != 'none'
+        if: inputs.routing_ask || inputs.routing_site_source != '' || inputs.routing_copy || inputs.routing_store != 'none'
         env:
           ROUTING_SITE_SOURCE: ${{ inputs.routing_site_source }}
           ROUTING_SCENARIO: ${{ matrix.candidate }}
           ROUTING_STORE: ${{ inputs.routing_store }}
           NATIVE_SQL: ${{ inputs.native_sql && 'true' || 'false' }}
           ROUTING_COPY: ${{ inputs.routing_copy && 'true' || 'false' }}
+          ROUTING_ASK: ${{ inputs.routing_ask && 'true' || 'false' }}
+          REQUESTED_API_SOURCE: ${{ inputs.api_source }}
         run: |
           set -euo pipefail
           [[ "$ROUTING_SITE_SOURCE" =~ ^[0-9a-f]{40}$ ]]
+          if [[ "$ROUTING_ASK" == true && ( "$ROUTING_STORE" == FirebaseOASIS || "$ROUTING_STORE" == LitestreamOASIS || "$ROUTING_STORE" == RavenDBOASIS ) ]]; then
+            [[ "$ROUTING_SCENARIO" == core-stores && "$ROUTING_COPY" == false ]]
+            [[ "$REQUESTED_API_SOURCE" =~ ^[0-9a-f]{40}$ && "$API_SOURCE" == "$REQUESTED_API_SOURCE" ]]
+          elif [[ "$ROUTING_ASK" == true ]]; then
+            [[ "$ROUTING_SCENARIO" == postgres-search-federation && "$ROUTING_COPY" == false ]]
+          fi
           if [[ "$ROUTING_STORE" != none ]]; then
             [[ "$ROUTING_SCENARIO" == core-stores && "$ROUTING_COPY" == false ]]
           fi
@@ -191,6 +203,9 @@ jobs:
           digest="$(docker buildx imagetools inspect "$image" | awk '$1 == "Digest:" && !seen++ { print $2 }')"
           [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
           printf 'API_DIGEST=%s\n' "$digest" >> "$GITHUB_ENV"
+      - name: Select the previously verified immutable WEB6 Ask image
+        if: inputs.routing_ask
+        run: printf 'OASIS_SANDBOX_ASK_WEB6_DIGEST=%s\n' sha256:366af3d87e75832df0e451869118272c3a8d3bd670da0f66e36a46febf140b28 >> "$GITHUB_ENV"
       - uses: actions/setup-dotnet@v4
         if: matrix.candidate == 'temporal' || matrix.candidate == 'holo' || matrix.candidate == 'gomap' || matrix.candidate == 'ipfs' || matrix.candidate == 'solid' || matrix.candidate == 'redis-valkey' || matrix.candidate == 'lancedb' || matrix.candidate == 'surrealdb' || matrix.candidate == 'minio' || matrix.candidate == 'scuttlebutt' || matrix.candidate == 'redis-family' || matrix.candidate == 'keydb' || matrix.candidate == 'dragonfly' || matrix.candidate == 'garnet'
         with:
@@ -215,6 +230,7 @@ jobs:
           OASIS_SANDBOX_BROWSER_QUERY_ONLY: ${{ matrix.candidate == 'core-store-queries' && 'true' || 'false' }}
           OASIS_SANDBOX_BROWSER_ROUTING_STORE: ${{ inputs.routing_store }}
           OASIS_SANDBOX_BROWSER_BALANCING: ${{ inputs.routing_site_source != '' && 'true' || 'false' }}
+          OASIS_SANDBOX_BROWSER_ASK: ${{ inputs.routing_ask && 'true' || 'false' }}
           OASIS_SANDBOX_BROWSER_NATIVE_SQL: ${{ inputs.native_sql && 'true' || 'false' }}
           OASIS_SANDBOX_BROWSER_PREPARED_ROUTING: ${{ inputs.routing_copy && 'true' || 'false' }}
           OASIS_SANDBOX_BROWSER_NATIVE_GUID_FEDERATION: ${{ (matrix.candidate == 'native-guid-federation' || matrix.candidate == 'postgres-search-federation') && 'true' || 'false' }}
@@ -226,7 +242,7 @@ jobs:
           source="$GITHUB_WORKSPACE/Scripts/TestHosts"
           target=Scripts/TestHosts
           mkdir -p "$target/Fixtures"
-          cp "$source"/{qualify_web4_full_package,qualify_web4_combined_startup,owned_docker_resources,owned_web5_startup,owned_overpass_proxy,owned_reservoir_startup}.py "$target/"
+          cp "$source"/{qualify_web4_full_package,qualify_web4_combined_startup,owned_docker_resources,owned_web5_startup,owned_overpass_proxy,owned_reservoir_startup,owned_sandbox_ask}.py "$target/"
           cp "$source/Fixtures/sandbox-startup-browser.cjs" "$target/Fixtures/"
           if [[ "$OASIS_SANDBOX_BROWSER_PUBLIC_PROVIDERS" == "MinIOOASIS" ]]; then
             cp -r "$source/Fixtures/MinioSandboxSeed" "$target/Fixtures/"
