@@ -5,6 +5,8 @@ using MongoDB.Driver;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Helpers;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
+using NextGenSoftware.OASIS.API.Core.Managers;
+using NextGenSoftware.OASIS.API.DNA;
 using NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories;
 
 namespace NextGenSoftware.OASIS.KeyRotation.IntegrationTests;
@@ -157,6 +159,8 @@ public class MongoKeyRotationTests
         Assert.AreEqual(ExitCodes.Clean, dryExit, dryText);
         Assert.AreEqual("old", (string?)dryRun["dnaKeyMatches"]);
         Assert.AreEqual(3, (int)dryRun["records"]!);
+        Assert.AreEqual(3, (long)dryRun["recordsInStore"]!, "The run reached every avatar.");
+        Assert.AreEqual(0, (int)dryRun["unhandledSecretValues"]!, "The provider stores wallet secrets only where the tool rotates them.");
         Assert.AreEqual(3, Count(dryRun, FieldKind.PrivateKey, "current", "oldKey"));
         Assert.AreEqual(2, Count(dryRun, FieldKind.PrivateKey, "archive", "oldKey"));
         Assert.AreEqual(1, Count(dryRun, FieldKind.SecretRecoveryPhrase, "current", "oldKey"));
@@ -190,16 +194,34 @@ public class MongoKeyRotationTests
                 AssertArchiveChecksumsVerify(rotated[i]);
         }
 
-        // The provider loads the rotated avatar, and Core with the new key reads its secrets.
+        // The provider loads the rotated avatar, and Core's WalletManager, configured with the new key, decrypts it.
         var seeder = await Seeder.StartAsync(_connection, _database);
-        foreach (var (id, secrets) in plaintexts)
+        var rotatedDna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS { Security = new SecuritySettings
         {
-            var loaded = await seeder.Provider.LoadAvatarAsync(id);
-            Assert.IsFalse(loaded.IsError, loaded.Message);
-            var values = loaded.Result.ProviderWallets.Values.SelectMany(list => list)
-                .SelectMany(wallet => new[] { wallet.PrivateKey, wallet.SecretRecoveryPhrase }).Where(value => value != null)
-                .Select(value => Keys.DecryptWalletSecret(value!, newSettings)).ToList();
-            CollectionAssert.AreEquivalent(secrets, values);
+            OASISProviderPrivateKeys = newSettings, AvatarPassword = newSettings
+        } } };
+        OASISDNA? previousDna = ProviderManager.Instance.OASISDNA;
+        ProviderManager.Instance.OASISDNA = rotatedDna;
+        try
+        {
+            var walletManager = new WalletManager(null, rotatedDna);
+            foreach (var (id, secrets) in plaintexts)
+            {
+                var loaded = await seeder.Provider.LoadAvatarAsync(id);
+                Assert.IsFalse(loaded.IsError, loaded.Message);
+                var values = new List<string>();
+                foreach (IProviderWallet wallet in loaded.Result.ProviderWallets.Values.SelectMany(list => list))
+                {
+                    var read = walletManager.GetWalletThatPublicKeyBelongsTo(wallet.PublicKey, loaded.Result, showPrivateKey: true, showSecretWords: true);
+                    Assert.IsFalse(read.IsError, read.Message);
+                    values.AddRange(new[] { read.Result.PrivateKey, read.Result.SecretRecoveryPhrase }.OfType<string>());
+                }
+                CollectionAssert.AreEquivalent(secrets, values);
+            }
+        }
+        finally
+        {
+            ProviderManager.Instance.OASISDNA = previousDna;
         }
 
         // The backup holds ciphertext only.

@@ -81,8 +81,23 @@ internal sealed class RotationReport
     /// <summary>Rollback only: backup entries whose record no longer exists.</summary>
     [JsonPropertyName("recordsMissing")] public int RecordsMissing { get; set; }
 
-    /// <summary>False when the run stopped at --max-batches before reading every record.</summary>
+    /// <summary>False when the run stopped at --max-batches, or at a verification failure, before reading every record.</summary>
     [JsonPropertyName("complete")] public bool Complete { get; set; } = true;
+
+    /// <summary>True when the run stopped at a verification failure; nothing was written after it.</summary>
+    [JsonPropertyName("stoppedOnVerifyFailure")] public bool StoppedOnVerifyFailure { get; set; }
+
+    /// <summary>
+    /// Rotation runs that read every record: how many records the store held at the end. It must equal
+    /// <see cref="Records"/>; a difference means records were not reached (or the data changed during the run).
+    /// </summary>
+    [JsonPropertyName("recordsInStore")] public long? RecordsInStore { get; set; }
+
+    /// <summary>
+    /// Non-empty strings under a secret-looking field name (PrivateKey, SecretRecoveryPhrase, mnemonic, seed phrase)
+    /// that are not at a location the tool rotates, for example a legacy field. They are not rotated; investigate.
+    /// </summary>
+    [JsonPropertyName("unhandledSecretValues")] public int UnhandledSecretValues { get; set; }
 
     [JsonPropertyName("fields")] public Dictionary<FieldKind, FieldPlaceCounts> Fields { get; } = new();
 
@@ -90,7 +105,8 @@ internal sealed class RotationReport
     [JsonPropertyName("result")] public string Result => HasProblems ? "problems" : Complete ? "clean" : "incomplete";
 
     [JsonIgnore]
-    internal bool HasProblems => ShapeProblems > 0 || RecordsMissing > 0
+    internal bool HasProblems => ShapeProblems > 0 || RecordsMissing > 0 || StoppedOnVerifyFailure || UnhandledSecretValues > 0
+        || (RecordsInStore is long held && held != Records)
         || Fields.Values.Any(place => place.Current.Problems > 0 || place.Archive.Problems > 0);
 
     internal string ToJson() => JsonSerializer.Serialize(this, new JsonSerializerOptions

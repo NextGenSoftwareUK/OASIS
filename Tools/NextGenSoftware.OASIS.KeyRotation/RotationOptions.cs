@@ -25,11 +25,13 @@ internal sealed class RotationOptions
                           already under the new key, when that is supplied). Writes nothing.
           --execute       Re-encrypts. Requires --backup: a new local file that receives each record's old and new
                           ciphertext before the record is written. Keep it offline: the old key decrypts it.
+                          Stops at the first value that fails verification; nothing is written after it.
           --rollback      Restores the old ciphertext from a backup wherever the new ciphertext is still stored.
           --batch-size    Records read per batch (default 100).
           --max-batches   Stop after this many batches; run again to continue (already-rotated values are skipped).
 
-        Output is a JSON report of counts only. Exit codes: 0 clean, 1 problems found or the run failed,
+        Output is a JSON report of counts only. A complete run also checks it reached every record (recordsInStore)
+        and counts secret-looking values outside the rotated fields (unhandledSecretValues); either is a problem. Exit codes: 0 clean, 1 problems found or the run failed,
         2 invalid arguments or configuration, 3 stopped at --max-batches (run again to continue).
         """;
 

@@ -216,15 +216,89 @@ public class RotationEngineTests
     }
 
     [TestMethod]
-    public async Task A_value_that_does_not_read_back_is_a_verify_failure()
+    public async Task A_value_that_does_not_read_back_is_a_verify_failure_and_stops_the_run()
     {
         MemoryStore store = WalletStore(false);
-        store.ReadBackOverride = (id, location, value) => id == "b" && location == PrivateKey0 ? "tampered" : value;
+        string untouched = store.Get("b", PrivateKey0)!;
+        store.ReadBackOverride = (id, location, value) => id == "a" && location == PrivateKey0 ? "tampered" : value;
         using BackupWriter backup = NewBackup(store);
 
         RotationReport report = await Engine(false).RotateAsync(store, 100, null, backup, CancellationToken.None);
 
         Assert.AreEqual(1, report.Fields[FieldKind.PrivateKey].Current.VerifyFailures);
+        Assert.IsTrue(report.StoppedOnVerifyFailure);
+        Assert.IsFalse(report.Complete);
+        Assert.IsNull(report.RecordsInStore, "A stopped run does not claim to have reached every record.");
+        Assert.AreEqual(1, report.Records, "Nothing is read or written after the failure.");
+        Assert.AreEqual(1, store.Applies);
+        Assert.AreEqual(untouched, store.Get("b", PrivateKey0));
+        Assert.AreEqual("problems", report.Result);
+    }
+
+    [TestMethod]
+    public async Task A_replacement_that_fails_its_check_is_never_written_and_stops_the_run()
+    {
+        MemoryStore store = WalletStore(false);
+        var before = store.Snapshot();
+        using BackupWriter backup = NewBackup(store);
+        var engine = new RotationEngine(KeySet.OASISProviderPrivateKeys, Keys.OldSettings(false), Keys.NewSettings(false), new OldKeyEncryptingCipher());
+
+        RotationReport report = await engine.RotateAsync(store, 100, null, backup, CancellationToken.None);
+
+        Assert.AreEqual(0, store.Applies);
+        Assert.AreEqual(0, backup.Entries);
+        Assert.AreEqual(1, report.Records);
+        Assert.AreEqual(1, report.Fields[FieldKind.PrivateKey].Current.VerifyFailures);
+        Assert.IsTrue(report.StoppedOnVerifyFailure);
+        Assert.AreEqual("problems", report.Result);
+        foreach (var (id, values) in before)
+            foreach (var (location, value) in values)
+                Assert.AreEqual(value, store.Get(id, location));
+    }
+
+    /// <summary>A broken encryption: "re-encrypts" under the old key, so the replacement is not the new key's.</summary>
+    private sealed class OldKeyEncryptingCipher : IFieldCipher
+    {
+        private readonly ProviderSecretCipher _real = new();
+
+        public bool CarriesRijndaelLayer(string stored, NextGenSoftware.OASIS.API.DNA.EncryptionSettings settings) => _real.CarriesRijndaelLayer(stored, settings);
+
+        public string? TryDecrypt(string stored, NextGenSoftware.OASIS.API.DNA.EncryptionSettings settings) => _real.TryDecrypt(stored, settings);
+
+        public string Encrypt(string plaintext, NextGenSoftware.OASIS.API.DNA.EncryptionSettings settings) => _real.Encrypt(plaintext, Keys.OldSettings(false));
+    }
+
+    [TestMethod]
+    public async Task A_complete_run_checks_it_reached_every_record()
+    {
+        MemoryStore store = WalletStore(false);
+
+        RotationReport clean = await Engine(false).RotateAsync(store, 2, null, null, CancellationToken.None);
+        Assert.AreEqual(3, clean.RecordsInStore);
+        Assert.AreEqual("clean", clean.Result, clean.ToJson());
+
+        store.CountOverride = 4;
+        RotationReport gap = await Engine(false).RotateAsync(store, 2, null, null, CancellationToken.None);
+        Assert.AreEqual(3, gap.Records);
+        Assert.AreEqual(4, gap.RecordsInStore);
+        Assert.AreEqual("problems", gap.Result);
+
+        RotationReport partial = await Engine(false).RotateAsync(store, 1, 1, null, CancellationToken.None);
+        Assert.IsNull(partial.RecordsInStore, "A run stopped at --max-batches is not checked for completeness.");
+        Assert.AreEqual("incomplete", partial.Result);
+    }
+
+    [TestMethod]
+    public async Task Unhandled_secret_values_are_reported_and_the_known_values_still_rotate()
+    {
+        MemoryStore store = WalletStore(false);
+        store.UnhandledSecretValues["a"] = 2;
+        using BackupWriter backup = NewBackup(store);
+
+        RotationReport report = await Engine(false).RotateAsync(store, 100, null, backup, CancellationToken.None);
+
+        Assert.AreEqual(2, report.UnhandledSecretValues);
+        Assert.AreEqual(3, report.Fields[FieldKind.PrivateKey].Current.Rotated);
         Assert.AreEqual("problems", report.Result);
     }
 
@@ -361,6 +435,27 @@ public class RotationEngineTests
         Assert.AreEqual(1, rollback.Fields[FieldKind.PrivateKey].Current.Conflicts);
         Assert.AreEqual(1, rollback.RecordsMissing);
         Assert.AreEqual(KeyA, CoreWalletCrypto.Decrypt(store.Get("a", PrivateKey0)!, Keys.OldSettings(false)));
+        Assert.AreEqual("problems", rollback.Result);
+    }
+
+    [TestMethod]
+    public async Task Rollback_stops_at_a_restored_value_that_does_not_read_back()
+    {
+        MemoryStore store = WalletStore(false);
+        string path = Path.Combine(_directory, "rotation.jsonl");
+        using (BackupWriter backup = BackupWriter.Create(path, new BackupHeader(BackupHeader.FormatName, BackupHeader.CurrentVersion, KeySet.OASISProviderPrivateKeys, store.Kind, store.Target, DateTimeOffset.UtcNow)))
+            await Engine(false).RotateAsync(store, 100, null, backup, CancellationToken.None);
+
+        var (_, entries) = BackupReader.Read(path);
+        string rotatedB = store.Get("b", PrivateKey0)!;
+        int appliesBefore = store.Applies;
+        store.ReadBackOverride = (id, location, value) => id == "a" && location == PrivateKey0 && store.Applies > appliesBefore ? "tampered" : value;
+
+        RotationReport rollback = await Engine(false).RollbackAsync(store, entries, execute: true, CancellationToken.None);
+
+        Assert.IsTrue(rollback.StoppedOnVerifyFailure);
+        Assert.AreEqual(1, rollback.Records);
+        Assert.AreEqual(rotatedB, store.Get("b", PrivateKey0), "Nothing is restored after the failure.");
         Assert.AreEqual("problems", rollback.Result);
     }
 

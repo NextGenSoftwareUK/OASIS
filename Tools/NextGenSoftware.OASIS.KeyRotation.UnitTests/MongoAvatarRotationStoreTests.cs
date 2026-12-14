@@ -78,6 +78,32 @@ public class MongoAvatarRotationStoreTests
     }
 
     [TestMethod]
+    public void Secret_looking_values_the_tool_does_not_rotate_are_counted()
+    {
+        var store = new MongoAvatarRotationStore(Context(), KeySet.OASISProviderPrivateKeys);
+        BsonDocument previous = Avatar(new BsonArray { Wallet("k-old", null) });
+        previous["ProviderPrivateKey"] = new BsonArray { new BsonArray { 3, "legacy-old" } };
+        BsonDocument wallet = Wallet("k1", "p1");
+        wallet["PrivateKeyWif"] = "wif";
+        wallet["EncryptedMnemonic"] = "";
+        BsonDocument document = Avatar(new BsonArray { wallet });
+        document["ProviderPrivateKey"] = new BsonArray { new BsonArray { 3, "legacy" }, new BsonArray { 4, BsonNull.Value } };
+        document["MetaData"] = new BsonDocument { { "seedPhrase", "words" }, { "PublicKey", "not a secret" } };
+        document["OasisHolonRevisionArchive"] = Archive(previous);
+
+        RotationRecord record = store.ToRecord(document);
+
+        // The legacy map (current and archived), the unknown wallet field and the metadata seed phrase; not the
+        // rotated PrivateKey/SecretRecoveryPhrase values, empty strings, nulls or non-secret names.
+        Assert.AreEqual(4, record.UnhandledSecretValues);
+        Assert.AreEqual(0, record.ShapeProblems);
+        Assert.AreEqual(3, record.Values.Count(value => value.Value != null));
+
+        var passwords = new MongoAvatarRotationStore(Context(), KeySet.AvatarPassword);
+        Assert.AreEqual(0, passwords.ToRecord(document).UnhandledSecretValues, "Only the wallet key set looks for wallet secrets.");
+    }
+
+    [TestMethod]
     public void Passwords_are_found_in_the_record_and_archived_revisions_only_for_the_password_key_set()
     {
         var store = new MongoAvatarRotationStore(Context(), KeySet.AvatarPassword);

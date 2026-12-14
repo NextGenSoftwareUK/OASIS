@@ -30,6 +30,11 @@ namespace NextGenSoftware.OASIS.KeyRotation;
 /// archived revision is left as it was. Recomputed checksums use the provider's own rule (MongoNativeHolonHistory:
 /// uppercase hex SHA-256 of the revision's BSON).
 /// </para>
+/// <para>
+/// For the wallet key set the whole document is read, so a secret-looking field anywhere else (a legacy
+/// <c>ProviderPrivateKey</c> map, an unknown wallet field) is counted as an unhandled secret value instead of
+/// being missed.
+/// </para>
 /// </summary>
 internal sealed class MongoAvatarRotationStore : IRotationStore
 {
@@ -41,7 +46,12 @@ internal sealed class MongoAvatarRotationStore : IRotationStore
 
     private readonly IMongoCollection<BsonDocument> _avatars;
     private readonly IReadOnlyList<FieldKind> _fields;
-    private readonly ProjectionDefinition<BsonDocument> _projection;
+
+    /// <summary>The fields read for the password key set; null (the whole document) for the wallet key set.</summary>
+    private readonly ProjectionDefinition<BsonDocument>? _projection;
+
+    /// <summary>Field-name parts (lowercase) that mark a value as a wallet secret wherever it is stored.</summary>
+    private static readonly string[] SecretNameParts = { "privatekey", "secretrecoveryphrase", "secretwords", "mnemonic", "seedphrase" };
 
     public MongoAvatarRotationStore(MongoDbContext context, KeySet keySet)
     {
@@ -51,9 +61,9 @@ internal sealed class MongoAvatarRotationStore : IRotationStore
         _fields = KeySets.Fields(keySet);
         Target = $"{context.MongoDB.DatabaseNamespace.DatabaseName}/{collection}";
 
-        var projection = Builders<BsonDocument>.Projection.Include("_id").Include(ArchiveField);
-        projection = _fields.Contains(FieldKind.Password) ? projection.Include(PasswordField) : projection;
-        _projection = _fields.Any(IsWalletField) ? projection.Include(WalletsField) : projection;
+        _projection = _fields.Any(IsWalletField)
+            ? null
+            : Builders<BsonDocument>.Projection.Include("_id").Include(ArchiveField).Include(PasswordField);
     }
 
     public string Kind => "MongoDB";
@@ -70,10 +80,9 @@ internal sealed class MongoAvatarRotationStore : IRotationStore
                 ? Builders<BsonDocument>.Filter.Empty
                 : Builders<BsonDocument>.Filter.Gt("_id", last);
 
-            List<BsonDocument> documents = await _avatars.Find(filter)
+            List<BsonDocument> documents = await Projected(_avatars.Find(filter)
                 .Sort(Builders<BsonDocument>.Sort.Ascending("_id"))
-                .Limit(batchSize)
-                .Project(_projection)
+                .Limit(batchSize))
                 .ToListAsync(cancellationToken);
 
             if (documents.Count == 0)
@@ -86,12 +95,17 @@ internal sealed class MongoAvatarRotationStore : IRotationStore
 
     public async Task<RotationRecord?> ReadAsync(string id, CancellationToken cancellationToken)
     {
-        BsonDocument? document = await _avatars.Find(new BsonDocument("_id", ParseId(id)))
-            .Project(_projection)
+        BsonDocument? document = await Projected(_avatars.Find(new BsonDocument("_id", ParseId(id))))
             .FirstOrDefaultAsync(cancellationToken);
 
         return document == null ? null : ToRecord(document);
     }
+
+    public Task<long> CountAsync(CancellationToken cancellationToken)
+        => _avatars.CountDocumentsAsync(FilterDefinition<BsonDocument>.Empty, cancellationToken: cancellationToken);
+
+    private IFindFluent<BsonDocument, BsonDocument> Projected(IFindFluent<BsonDocument, BsonDocument> find)
+        => _projection == null ? find : find.Project(_projection);
 
     public StoreWrite Plan(RotationRecord record, IReadOnlyList<FieldChange> changes)
     {
@@ -193,7 +207,61 @@ internal sealed class MongoAvatarRotationStore : IRotationStore
             }
         }
 
-        return new RotationRecord(FormatId(document["_id"]), values, problems, document);
+        int unhandled = 0;
+
+        if (_fields.Any(IsWalletField))
+        {
+            var handled = new HashSet<string>(values.Select(value => value.Location.Path), StringComparer.Ordinal);
+            unhandled = CountUnhandledSecrets(document, string.Empty, handled, inSecretField: false, root: true);
+
+            if (document.TryGetValue(ArchiveField, out BsonValue archived) && archived.IsBsonDocument
+                && archived.AsBsonDocument.TryGetValue("records", out BsonValue entries) && entries.IsBsonArray)
+            {
+                for (int index = 0; index < entries.AsBsonArray.Count; index++)
+                {
+                    // Every revision is searched, including one whose checksum failed (already a shape problem).
+                    if (entries.AsBsonArray[index].IsBsonDocument
+                        && entries.AsBsonArray[index].AsBsonDocument.TryGetValue("bson", out BsonValue snapshot) && snapshot.IsBsonDocument)
+                    {
+                        unhandled += CountUnhandledSecrets(snapshot, ArchiveSnapshotPrefix(index)[..^1], handled, inSecretField: false, root: false);
+                    }
+                }
+            }
+        }
+
+        return new RotationRecord(FormatId(document["_id"]), values, problems, document, unhandled);
+    }
+
+    /// <summary>
+    /// Non-empty strings at or below a field whose name looks like a wallet secret, at paths not in <paramref name="handled"/>.
+    /// The revision archive is skipped at the document root; its snapshots are searched separately.
+    /// </summary>
+    private static int CountUnhandledSecrets(BsonValue value, string path, HashSet<string> handled, bool inSecretField, bool root)
+    {
+        if (value.IsString)
+            return inSecretField && value.AsString.Length > 0 && !handled.Contains(path) ? 1 : 0;
+
+        int count = 0;
+
+        if (value.IsBsonDocument)
+        {
+            foreach (BsonElement element in value.AsBsonDocument)
+            {
+                if (root && element.Name == ArchiveField)
+                    continue;
+
+                string name = element.Name.ToLowerInvariant();
+                count += CountUnhandledSecrets(element.Value, path.Length == 0 ? element.Name : path + "." + element.Name, handled,
+                    inSecretField || SecretNameParts.Any(part => name.Contains(part, StringComparison.Ordinal)), root: false);
+            }
+        }
+        else if (value.IsBsonArray)
+        {
+            for (int i = 0; i < value.AsBsonArray.Count; i++)
+                count += CountUnhandledSecrets(value.AsBsonArray[i], path + "." + i, handled, inSecretField, root: false);
+        }
+
+        return count;
     }
 
     private void Collect(BsonDocument document, int? archiveIndex, string prefix, List<StoredValue> values, ref int problems)

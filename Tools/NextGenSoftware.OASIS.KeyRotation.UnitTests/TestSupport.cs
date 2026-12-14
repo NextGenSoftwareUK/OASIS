@@ -79,6 +79,13 @@ internal sealed class MemoryStore : IRotationStore
     public Task<RotationRecord?> ReadAsync(string id, CancellationToken cancellationToken)
         => Task.FromResult(_records.ContainsKey(id) ? ToRecord(id, ReadBackOverride) : null);
 
+    /// <summary>Records the store reports holding: the real count, or an override to simulate records never reached.</summary>
+    public long? CountOverride { get; set; }
+
+    public Dictionary<string, int> UnhandledSecretValues { get; } = new();
+
+    public Task<long> CountAsync(CancellationToken cancellationToken) => Task.FromResult(CountOverride ?? _records.Count);
+
     public StoreWrite Plan(RotationRecord record, IReadOnlyList<FieldChange> changes)
         => new(record.Id, changes, Array.Empty<ChecksumChange>());
 
@@ -100,7 +107,7 @@ internal sealed class MemoryStore : IRotationStore
 
     private RotationRecord ToRecord(string id, Func<string, FieldLocation, string?, string?>? overrideValue)
         => new(id, _records[id].Select(pair => new StoredValue(pair.Key, overrideValue == null ? pair.Value : overrideValue(id, pair.Key, pair.Value))).ToList(),
-            ShapeProblems.GetValueOrDefault(id), id);
+            ShapeProblems.GetValueOrDefault(id), id, UnhandledSecretValues.GetValueOrDefault(id));
 }
 
 internal sealed class FixedPrompt : ISecretPrompt

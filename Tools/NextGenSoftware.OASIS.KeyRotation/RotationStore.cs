@@ -14,12 +14,13 @@ internal sealed record StoredValue(FieldLocation Location, string? Value);
 /// <summary>One record as read from the store: its encrypted values and anything the store could not interpret.</summary>
 internal sealed class RotationRecord
 {
-    public RotationRecord(string id, IReadOnlyList<StoredValue> values, int shapeProblems, object storeState)
+    public RotationRecord(string id, IReadOnlyList<StoredValue> values, int shapeProblems, object storeState, int unhandledSecretValues = 0)
     {
         Id = id;
         Values = values;
         ShapeProblems = shapeProblems;
         StoreState = storeState;
+        UnhandledSecretValues = unhandledSecretValues;
     }
 
     /// <summary>The store's id for the record (written to the backup, never to the report).</summary>
@@ -32,6 +33,12 @@ internal sealed class RotationRecord
     /// revision archive entry whose checksum does not verify. A record with problems is counted but never written.
     /// </summary>
     public int ShapeProblems { get; }
+
+    /// <summary>
+    /// Non-empty strings under a secret-looking field name that are not among <see cref="Values"/>: copies of secrets
+    /// the tool does not know how to rotate. Reported; they do not stop the known values from being rotated.
+    /// </summary>
+    public int UnhandledSecretValues { get; }
 
     /// <summary>The store's own copy of the record, used to plan a guarded write.</summary>
     internal object StoreState { get; }
@@ -72,6 +79,9 @@ internal interface IRotationStore : IAsyncDisposable
     IAsyncEnumerable<IReadOnlyList<RotationRecord>> ReadBatchesAsync(int batchSize, CancellationToken cancellationToken);
 
     Task<RotationRecord?> ReadAsync(string id, CancellationToken cancellationToken);
+
+    /// <summary>How many records the store holds now (the completeness check of a full run).</summary>
+    Task<long> CountAsync(CancellationToken cancellationToken);
 
     /// <summary>The exact guarded write for <paramref name="changes"/>, including recomputed archive checksums. Writes nothing.</summary>
     StoreWrite Plan(RotationRecord record, IReadOnlyList<FieldChange> changes);
