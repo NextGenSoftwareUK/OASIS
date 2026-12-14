@@ -396,7 +396,9 @@ async function run(tls) {
         assert.deepEqual(copyFacts(await readReplicas(owner, ids, 2, provider)), copies);
       }
       return { native: [3, 2], paired: [5, 4], copies: ids, replicaProviders, copyFacts: copies,
-        ...(checkMapbox ? { mapboxExport: { style: 'basic-v8', reviewedLayers: 3, exactReplicaPayloads: copies.length } } : {}) };
+        ...(checkMapbox ? { mapboxExport: { style: 'basic-v8', reviewedLayers: 3,
+          layerIds: [...nativeMapbox.keys()].sort(), sourceRecordIds: native.map(row => row.id).sort(),
+          exactReplicaPayloads: copies.length } } : {}) };
     }
     async function waitForUrbitOwner(owner) {
       const state = await fs.realpath(urbitState);
