@@ -220,6 +220,26 @@ public class AptosOwnerKeyTests
     }
 
     [TestMethod]
+    public async Task NftSend_OfARecordThatNamesAnotherKey_WritesNothing()
+    {
+        var (provider, hot, node) = await StartAsync();
+        using (node)
+        {
+            // The configured account writes the record to the key the record names. A record found under one key that
+            // names another must not let the holder it lists rewrite that other NFT.
+            var callerKey = NewKey();
+            node.Record = NftRecord("someone-elses-nft", hot, new Ed25519Account(callerKey).Address.ToString());
+
+            var sent = await provider.SendNFTAsync(new SendWeb3NFTRequest { TokenId = "nft1", ToWalletAddress = "0x2", OwnerPrivateKey = callerKey.ToString() });
+            var burned = await provider.BurnNFTAsync(new BurnWeb3NFTRequest { NFTTokenAddress = "nft1", OwnerPublicKey = "", OwnerPrivateKey = callerKey.ToString(), OwnerSeedPhrase = "" });
+
+            Assert.IsTrue(sent.IsError, "A send must write only the record it proved ownership of.");
+            Assert.IsTrue(burned.IsError);
+            Assert.AreEqual(0, node.Submissions, string.Join(", ", node.Requests));
+        }
+    }
+
+    [TestMethod]
     public async Task NftSend_MatchesTheHolderWhateverTheAddressCaseOrLeadingZeros()
     {
         var (provider, hot, node) = await StartAsync();

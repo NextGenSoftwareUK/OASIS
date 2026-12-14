@@ -38,6 +38,10 @@ public partial class AptosOASIS
         if (string.IsNullOrWhiteSpace(key)) return new() { IsError = true, Message = "The NFT token address or id is required." };
         var loaded = await LoadOnChainNFTDataAsync(key);
         if (loaded.Result is not Web3NFT nft) return new() { IsError = true, Message = loaded.Message, Exception = loaded.Exception };
+        // The record is written back under the key it names, so it must name the key it was found under: ownership is
+        // proven for exactly the record the write replaces.
+        if (!string.Equals(nft.NFTTokenAddress, key, StringComparison.Ordinal))
+            return new() { IsError = true, Message = $"The Aptos NFT record under '{key}' names another token address; the {operation} was not submitted." };
         if (NormalizeAddress(NftHolder(nft)) != NormalizeAddress(signer.Result.Address.ToString()))
             return OwnershipNotProven<Web3NFT>($"OwnerPrivateKey does not control the wallet that holds this NFT; the {operation} was not submitted.");
         return new(nft);
