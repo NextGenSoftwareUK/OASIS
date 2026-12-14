@@ -8058,6 +8058,8 @@ const limits = () => ({
                 public_stages += ('prepared-copy-routing',)
             if ask_browser:
                 public_stages += ('public-metadata-ask',)
+                if prepared_routes:
+                    public_stages += ('private-snapshot-ask',)
             assert all(stage in public_stages for stage in failed_stages.values())
             assert isinstance(failed_queries, dict) and set(failed_queries) <= set(failed_public)
             for failure in failed_queries.values():
@@ -8066,7 +8068,7 @@ const limits = () => ({
                 assert failure['code'] is None or re.fullmatch(r'[A-Z0-9_]{3,80}', failure['code'])
             assert not set(public_proof).intersection(failed_public)
             assert set(pre_ask_proof) == {provider for provider, stage in failed_stages.items()
-                                          if stage == 'public-metadata-ask'}
+                                          if stage in ('public-metadata-ask', 'private-snapshot-ask')}
             assert set(public_proof).union(failed_public) == {profile['provider'] for profile in browser_profiles}
             profiles_by_provider = {profile['provider']: profile for profile in browser_profiles}
             for provider, provider_proof in {**public_proof, **pre_ask_proof}.items():
@@ -8080,7 +8082,8 @@ const limits = () => ({
                     metadata_key = profiles_by_provider[provider]['metadataKey']
                     field = 'Id' if metadata_key is None else 'metadata.' + metadata_key
                     expected_public['nativeSql'] = {'source': provider, 'field': field, 'rows': 1}
-                if ask_browser and not native_guid_federation and provider not in pre_ask_proof:
+                if (ask_browser and not native_guid_federation and
+                        (provider not in pre_ask_proof or failed_stages.get(provider) == 'private-snapshot-ask')):
                     public_ask = provider_proof['publicAsk']
                     metadata_key = profiles_by_provider[provider]['metadataKey']
                     expected_field = 'Id' if metadata_key is None else 'metadata.' + metadata_key
