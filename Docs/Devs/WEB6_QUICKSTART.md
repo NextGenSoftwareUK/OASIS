@@ -202,4 +202,4 @@ curl -X POST https://api.web6.oasisomniverse.one/v1/fahrn/solve \
 | Holonic Memory (fractal Session→Earth) | `WEB6/NextGenSoftware.OASIS.Web6.Core/Memory/HolonicMemoryManager.cs` |
 | WEB4 Holon CRUD | `Docs/Devs/API Documentation/WEB5 STAR API/Holons-API.md` |
 | OASISDNA reference | `Docs/Devs/DNA_SYSTEM_GUIDE.md` |
-| Try it live (no install) | `https://sandbox.oasisomniverse.one` |
+| Try it live (no install) | `https://web6.oasisomniverse.one/web6-sandbox.html` |

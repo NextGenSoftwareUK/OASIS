@@ -47,11 +47,7 @@
 - **WEB6 Quick-Start Guide** — `Docs/Devs/WEB6_QUICKSTART.md`
   Five-step walkthrough covering: boot OASIS, register avatar, seed FAHRN agent pool, `DispatchAsync`, save result as Holon. Includes `OASIS_DNA.json` config block, full C# example, REST curl examples, and dispatch-mode reference table.
 
-- **OASIS Sandbox playground** — `Oportal-DevPortal/sandbox/index.html`
-  Live developer playground deployed at `https://sandbox.oasisomniverse.one`. Terminal-style UI with 10 pre-built examples spanning all three API layers:
-  - WEB6: FAHRN Dispatch (serial), FAHRN Dispatch (parallel), SkillOpt Evolve
-  - WEB5: Create Mission, Create Celestial Body, Mint NFT
-  - WEB4: Save Holon, Load Holon, Register Avatar, HyperDrive Status
+- **OASIS Sandbox playground** — The current [WEB6 sandbox](https://web6.oasisomniverse.one/web6-sandbox.html) is hosted by Web6Site. The [OPORTAL Developer Portal](https://oportal.oasisomniverse.one/devportal) lists the standalone sandboxes.
 
 ### Documentation
 

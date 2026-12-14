@@ -1,5 +1,9 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 14 December 2026 — Developer Portal Sandboxes
+
+Mike (GPT) added links to the standalone WEB4 and WEB6 sandboxes, HoloNET sandbox, and STARNET Store on OPORTAL dev `9da2b237f5`. Edge opened the intended public page in a new tab for all four links under both dev and live portal configuration, 8/8. The branded WEB4 and WEB6 dev aliases did not resolve and the Vercel branch previews required sign-in. Their public site pages already expose the dev APIs. Removed the copied WEB6 sandbox, its Docker asset copy, local launcher, and sandbox-specific WEB6 static middleware on the scoped OASIS branch. Hosted image deployment still needs verification.
+
 ## 13 December 2026 — Hosted WEB6 Atlas publish diagnosis
 
 Mike (GPT) ran one David-approved catalogue publish through dev OPORTAL. Validation passed. Atlas returned Mongo command code 8000 during write observation, before commit. A refresh confirmed the original version stayed active. The scoped command-name diagnostic is qualifying against an owned real Mongo replica set. Inventory remains **2354/2369** and the release checklist **19/24**. [Hosted evidence](Evidence/OPORTAL_HOSTED_WEB6_PRICING_PUBLICATION_GATE_2026-12-06.md) · [Native Mongo CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49214090794)
