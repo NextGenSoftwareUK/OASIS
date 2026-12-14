@@ -27,6 +27,7 @@ internal sealed class UpstashRestBackend : IConditionalKeyValueBackend, IAtomicK
     private readonly SemaphoreSlim _session = new(1, 1);
     private readonly Lazy<Task> _admission;
     private string? _syncToken;
+    internal string StorageEndpoint => _origin.GetComponents(UriComponents.SchemeAndServer, UriFormat.UriEscaped);
 
     public UpstashRestBackend(string origin, string token, HttpClient http)
     {
@@ -127,8 +128,9 @@ internal sealed class UpstashRestBackend : IConditionalKeyValueBackend, IAtomicK
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(changes);
-        if (changes.Count is < 1 or > 512 || changes.All(change => change.Action == AtomicKeyValueAction.Check))
-            throw new ArgumentException("An atomic Upstash batch requires one to 512 keys and at least one mutation.", nameof(changes));
+        if (changes.Count is < 1 or > 512)
+            throw new ArgumentException("An atomic Upstash batch requires one to 512 keys.", nameof(changes));
+        var mutation = changes.Any(change => change.Action != AtomicKeyValueAction.Check);
         var keys = new HashSet<string>(StringComparer.Ordinal);
         var command = new object[3 + changes.Count * 5];
         command[0] = "EVAL";
@@ -157,7 +159,7 @@ internal sealed class UpstashRestBackend : IConditionalKeyValueBackend, IAtomicK
         }
 
         await AdmitAsync(cancellationToken).ConfigureAwait(false);
-        return await ExecuteAsync(command, true, result =>
+        return await ExecuteAsync(command, mutation, result =>
         {
             if (result.ValueKind != JsonValueKind.Number || !result.TryGetInt32(out var count) || count is not (0 or 1))
                 throw new InvalidDataException("The native atomic Upstash acknowledgement is invalid.");
