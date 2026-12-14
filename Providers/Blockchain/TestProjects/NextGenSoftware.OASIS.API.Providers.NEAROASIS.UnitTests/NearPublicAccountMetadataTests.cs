@@ -107,12 +107,12 @@ public sealed class NearPublicAccountMetadataTests
             new Uri("https://example.invalid/"),"mainnet",new[] { "Upper.Near" },Guid.NewGuid()));
     }
 
-    [TestMethod]
+    [TestMethod, TestCategory("NativeEngineFixture")]
     [TestCategory("NativeNearPublic")]
     public async Task ExistingConfiguredNativeSourceReturnsThreeAndFilteredTwo()
     {
         var path = Environment.GetEnvironmentVariable("COSMIC_NEAR_PUBLIC_SOURCE");
-        if (string.IsNullOrEmpty(path)) Assert.Inconclusive("Explicit retained native catalogue required.");
+        if (string.IsNullOrEmpty(path)) Assert.Fail("Explicit retained native catalogue required. Set the opt-in and run the NativeEngineFixture category.");
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(60));
         using var output = new StringWriter();
         var result = await CosmicCqlDemo.NearPublicWalkthrough.RunAsync(path!,output,deadline.Token);

@@ -97,16 +97,17 @@ jobs:
             "Providers/Other/TestProjects/NextGenSoftware.OASIS.API.Core.Apollo.Server.UnitTests/NextGenSoftware.OASIS.API.Core.Apollo.Server.UnitTests.csproj"
             "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.CosmosBlockChainOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.CosmosBlockChainOASIS.UnitTests.csproj"
             "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.SOLANAOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.SOLANAOASIS.UnitTests.csproj"
+            "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.AWSOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.AWSOASIS.UnitTests.csproj"
             "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.SupabaseOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.SupabaseOASIS.UnitTests.csproj"
+            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.DuckDBOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.DuckDBOASIS.UnitTests.csproj"
+            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.NileOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.NileOASIS.UnitTests.csproj"
+            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.RavenDBOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.RavenDBOASIS.UnitTests.csproj"
+            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.SolrOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.SolrOASIS.UnitTests.csproj"
             "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.AWSS3OASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.AWSS3OASIS.UnitTests.csproj"
             "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.CloudflareD1OASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.CloudflareD1OASIS.UnitTests.csproj"
             "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.DynamoDBOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.DynamoDBOASIS.UnitTests.csproj"
             "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.NeonOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.NeonOASIS.UnitTests.csproj"
             "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.PocketBaseOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.PocketBaseOASIS.UnitTests.csproj"
-            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.DuckDBOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.DuckDBOASIS.UnitTests.csproj"
-            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.NileOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.NileOASIS.UnitTests.csproj"
-            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.RavenDBOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.RavenDBOASIS.UnitTests.csproj"
-            "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.SolrOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.SolrOASIS.UnitTests.csproj"
             "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS.UnitTests.csproj"
             "Providers/Other/TestProjects/NextGenSoftware.OASIS.API.Providers.UrbitOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.UrbitOASIS.UnitTests.csproj"
             "Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.UnitTests/NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.UnitTests.csproj"
@@ -153,6 +154,7 @@ jobs:
             # The public-network tests need a retained source catalogue, so they are not part of this offline run.
             # Native import tests need an owned engine fixture from the qualification workflows, never this offline run.
             filter=(--filter "TestCategory!=NativeEngineFixture")
+            [[ "$project" != *AWSOASIS.UnitTests* ]] || filter=(--filter "TestCategory!=NativeEngineFixture&TestCategory!=LocalNative&TestCategory!=AwsS3PublicNative")
             [[ "$project" != *SOLANAOASIS.UnitTests* ]] || filter=(--filter "TestCategory!=NativeEngineFixture&TestCategory!=SolanaPublicAccountsNative&TestCategory!=SolanaPublicCSharpDemoNative")
             dotnet test "$project" --configuration Release -m:2 -nr:false -p:UseSharedCompilation=false "${filter[@]}" \
               --collect:"XPlat Code Coverage" --results-directory "$RUNNER_TEMP/coverage" || failed+=("$project")
