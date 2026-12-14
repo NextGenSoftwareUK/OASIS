@@ -233,7 +233,8 @@ async function run(tls) {
       const { page } = owner;
       await page.locator('[data-tab="cql"]').click();
       markStage('native');
-      assertPublicKeys(await publicRows(owner, profile, 'records', false), profile, 3);
+      const native = await publicRows(owner, profile, 'records', false);
+      assertPublicKeys(native, profile, 3);
       assertPublicKeys(await publicRows(owner, profile, 'subset', false), profile, 2);
       await page.locator('#cql-preset').selectOption('host:mongo-public-records');
       markStage('preparation');
@@ -256,12 +257,27 @@ async function run(tls) {
       assert.equal(subset.length, 4);
       assertPublicKeys(picked(all, profile.provider), profile, 3);
       assertPublicKeys(picked(subset, profile.provider), profile, 2);
+      const mapFields = profile.provider === 'GOMapOASIS'
+        ? ['GOMapRouteKey', 'GOMapRouteJson', 'GOMapResponseSha256', 'GOMapDistanceMetres', 'GOMapDurationSeconds']
+        : profile.provider === 'MapLibreOASIS'
+          ? ['MapLibreStyleKey', 'MapLibreStyleJson', 'MapLibreStyleJsonSha256', 'MapLibreContentBytes']
+          : [];
+      const mapPayload = row => Object.fromEntries(mapFields.map(key => [key, row.metadata?.[key]]));
+      const observedMaps = new Map(mapFields.length ? native.map(row => [row.metadata[mapFields[0]], mapPayload(row)]) : []);
       const copyFacts = rows => rows.map(row => ({
         id: row.id, name: row.name, description: row.description, version: row.version,
         ...(profile.provider === 'ActivityPubOASIS' ? { repliesCount: row.metadata?.MastodonRepliesCount } : {}),
+        ...(mapFields.length ? { mapPayload: mapPayload(row) } : {}),
       })).sort((a, b) => a.id.localeCompare(b.id));
       const copies = copyFacts(picked(all, 'MongoDBOASIS'));
       assert.equal(copies.length, 2);
+      for (const copy of copies.filter(() => mapFields.length)) {
+        assert.equal(typeof copy.mapPayload[mapFields[1]], 'string');
+        assert.ok(copy.mapPayload[mapFields[1]].length > 0);
+        assert.match(copy.mapPayload[mapFields[2]], /^[0-9a-f]{64}$/i);
+        assert.ok(mapFields.slice(3).every(key => Number.isFinite(copy.mapPayload[key])));
+        assert.deepEqual(copy.mapPayload, observedMaps.get(copy.mapPayload[mapFields[0]]));
+      }
       assert.deepEqual(copyFacts(picked(subset, 'MongoDBOASIS')), copies);
       const ids = copies.map(row => row.id);
       assert.equal(new Set(ids).size, 2);
