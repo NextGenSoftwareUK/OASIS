@@ -180,6 +180,22 @@ These rules hold for every STARNET package type (OAPPs, templates, runtimes, lib
   (STAR) and WEB6 hosts, including the hosted WEB6 MCP `web5_*_download` and `web5_*_download_and_install` tools,
   refuse a download, install or export path that names any other folder. The STAR CLI, which runs on your own machine
   for you alone, uses the folders you name.
+- **Updates save only the editable fields.** An update (STAR API `PUT`, or the manager's `UpdateAsync`) loads the stored
+  record, checks that you own it, copies only the editable fields (name, description, and the like) from your body onto
+  it and saves that record alone. The body's children, DNA (id, author, publish, download and hash fields), `HolonType`
+  and the protected MetaData keys are ignored, and holons the body names as children are never written.
+- **Create takes no graph or DNA state from the body.** A new record has no children from the body, its DNA is built
+  fresh (the author is you, and the publish, download, install and hash fields start empty), and an existing id is
+  refused.
+- **A downloaded or installed version is never rebuilt.** Publishing with `edit` set rebuilds the package and records a
+  new hash, so it is refused once the version has been downloaded or installed: publish the change as a new version.
+  Until then an edit can still change the version.
+- **A publish names its folder.** A publish that builds a package needs `fullPathToPublishTo`; an empty one is refused
+  instead of writing beside the working folder.
+- **The package has its own record.** Publishing to a storage provider saves the package as a new record (bytes as base64
+  text in its MetaData, `PackageForSTARNETHolonId` naming the version) and links it from the version's DNA MetaData
+  (`PackageHolonId`, `PackageHolonProviderType`). A download uses it when the record itself holds no bytes; the hash
+  check above still applies.
 
 ### **Installation Types**
 - **Web Applications**: Run in browser
