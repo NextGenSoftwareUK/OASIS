@@ -85,12 +85,12 @@ public class HyperlanePublicMessageMetadataTests
         CollectionAssert.AreEqual(keys, result.Result.Select(row => row.ProviderUniqueStorageKey[ProviderType.HyperlaneOASIS]).ToArray());
         Assert.IsTrue(result.Result.All(row => row.IsPublic && row.CreatedByAvatarId == owner));
     }
-    [TestMethod]
+    // QualifiedCatalogue: needs OASIS_HYPERLANE_NATIVE_CQL_SOURCE (a qualified Explorer catalogue JSON) supplied by the qualification workflow.
+    [TestMethod, TestCategory("QualifiedCatalogue")]
     public async Task QualifiedExplorerCatalogueExecutesNativeCql()
     {
         var json = Environment.GetEnvironmentVariable("OASIS_HYPERLANE_NATIVE_CQL_SOURCE");
-        if (string.IsNullOrWhiteSpace(json))
-            Assert.Inconclusive("An explicitly qualified Explorer catalogue is required.");
+        Assert.IsFalse(string.IsNullOrWhiteSpace(json), "An explicitly qualified Explorer catalogue is required.");
 
         using var source = HyperlanePublicMessageMetadataSource.FromJson(json);
         using var document = JsonDocument.Parse(json);

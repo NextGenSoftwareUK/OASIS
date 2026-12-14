@@ -74,10 +74,14 @@ namespace NextGenSoftware.OASIS.API.Providers.CrossChain.ProtocolTests
         public async Task Tracking_keeps_only_stargate_sent_layerzero_messages()
         {
             var (provider, _) = Create("key-1");
-            var transfers = await provider.GetTransfersBySourceTxAsync("0xknown");
+            var transfers = await provider.GetTransfersBySourceTxAsync("0x4a37d3cc87b4976025e39af37c3124380229d299667c40dc84b39cb224cbffab");
             Assert.IsFalse(transfers.IsError, transfers.Message);
-            Assert.AreEqual(1, transfers.Result.Count, "the fixture holds one Stargate and one USDT0 message");
+            Assert.AreEqual(1, transfers.Result.Count, "the fixture's Stargate message is found by its own source tx");
             Assert.IsTrue(transfers.Result.All(t => t.Protocol == "stargate" && t.SenderApplication == "stargate"));
+
+            var usdt0 = await provider.GetTransfersBySourceTxAsync("0x0f24606eda687daa02376d64888de26a41433f6670f9a941e812b3d49b667168");
+            Assert.IsFalse(usdt0.IsError, usdt0.Message);
+            Assert.AreEqual(0, usdt0.Result.Count, "the fixture's USDT0 message is not Stargate-sent and is dropped");
         }
     }
 }
