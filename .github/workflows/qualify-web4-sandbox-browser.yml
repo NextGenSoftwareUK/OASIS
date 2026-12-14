@@ -162,7 +162,7 @@ jobs:
           if [[ "$ROUTING_ASK" == true ]]; then
             if [[ "$ROUTING_SCENARIO" == core-store-queries || "$ROUTING_SCENARIO" == core-stores ]]; then
               [[ "$REQUESTED_API_SOURCE" =~ ^[0-9a-f]{40}$ && "$REQUESTED_API_SOURCE" == "$API_SOURCE" &&
-                 "$ROUTING_SITE_SOURCE" == a85bfb6e46197070ced5e51b4ee63dc5e4dbd603 && "$NATIVE_SQL" == false ]] || exit 1
+                 "$ROUTING_SITE_SOURCE" == e88918b431fea48d9bc2e2eed9aa77ee8b3f5982 && "$NATIVE_SQL" == false ]] || exit 1
             fi
             [[ ( "$ROUTING_SCENARIO" == postgres-search-federation || "$ROUTING_SCENARIO" == core-store-queries ||
                  ( "$ROUTING_SCENARIO" == core-stores && "$ROUTING_STORE" == SQLServerDBOASIS ) ) && "$ROUTING_COPY" == false ]]
