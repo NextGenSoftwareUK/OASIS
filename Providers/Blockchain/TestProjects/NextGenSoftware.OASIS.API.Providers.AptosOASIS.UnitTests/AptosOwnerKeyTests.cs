@@ -311,6 +311,31 @@ public class AptosOwnerKeyTests
     }
 
     [TestMethod]
+    public async Task NftMint_ForARecipientAvatarWithoutItsAddress_IsRefusedNotMintedToTheMintAccount()
+    {
+        var (provider, _, node) = await StartAsync();
+        using (node)
+        {
+            // The NFT manager checks the address is linked to the recipient avatar and sets SendToAddressAfterMinting.
+            // An avatar named without that address must not leave the NFT with OASIS's own mint account instead.
+            var requests = new[]
+            {
+                new MintWeb3NFTRequest { Title = "throwaway", Symbol = "OASIS", SendToAvatarAfterMintingId = Guid.NewGuid() },
+                new MintWeb3NFTRequest { Title = "throwaway", Symbol = "OASIS", SendToAvatarAfterMintingUsername = "recipient" },
+                new MintWeb3NFTRequest { Title = "throwaway", Symbol = "OASIS", SendToAvatarAfterMintingEmail = "recipient@example.test" }
+            };
+
+            foreach (var request in requests)
+            {
+                var minted = await provider.MintNFTAsync(request);
+                Assert.IsTrue(minted.IsError, "A recipient avatar without its address must not be minted to the mint account.");
+                Assert.AreEqual(AddressInvalid, minted.ErrorCode, minted.Message);
+            }
+            Assert.AreEqual(0, node.Requests.Count, string.Join(", ", node.Requests));
+        }
+    }
+
+    [TestMethod]
     public async Task TokenBurn_WithoutAKey_IsRefusedBeforeAnyRequest()
     {
         var (provider, hot, node) = await StartAsync();

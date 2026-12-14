@@ -57,6 +57,12 @@ public partial class AptosOASIS
             if (!_isActivated) return NftError("Aptos provider is not activated.");
             if (!string.IsNullOrWhiteSpace(request.SendToAddressAfterMinting) && CanonicalAccountAddress(request.SendToAddressAfterMinting) == null)
                 return new() { IsError = true, ErrorCode = AddressInvalidErrorCode, Message = "SendToAddressAfterMinting must be an Aptos account address." };
+            // The NFT manager is the one recipient rule: it checks the address is linked to the recipient avatar and sets
+            // SendToAddressAfterMinting. A recipient avatar without that address is refused, never minted to the mint account.
+            if (string.IsNullOrWhiteSpace(request.SendToAddressAfterMinting) && (request.SendToAvatarAfterMintingId != Guid.Empty
+                    || !string.IsNullOrWhiteSpace(request.SendToAvatarAfterMintingUsername) || !string.IsNullOrWhiteSpace(request.SendToAvatarAfterMintingEmail)))
+                return new() { IsError = true, ErrorCode = AddressInvalidErrorCode, Message = "A recipient avatar was given without SendToAddressAfterMinting. "
+                    + "Mint through the NFT manager: it checks the address is linked to the recipient avatar (or uses its default wallet) and sets it." };
             var id = Guid.NewGuid();
             var nft = new Web3NFT
             {
