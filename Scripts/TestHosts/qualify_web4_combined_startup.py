@@ -483,9 +483,9 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
     ]
     requested = set(selected_providers)
     mixed_native = os.environ.get('OASIS_SANDBOX_BROWSER_NATIVE_GUID_FEDERATION') == 'true'
-    if mixed_native and requested != {'LocalFileOASIS', 'ReservoirOASIS'}:
-        raise RuntimeError('The exact native GUID federation needs LocalFile and Reservoir')
-    shared_native_id = str(uuid4()) if mixed_native else None
+    if mixed_native and requested not in ({'LocalFileOASIS', 'ReservoirOASIS'}, {'ElasticsearchOASIS', 'PostgreSQLOASIS'}):
+        raise RuntimeError('The exact native GUID federation needs an approved pair')
+    shared_native_id = str(uuid4()) if mixed_native and 'LocalFileOASIS' in requested else None
     if 'HolonymOASIS' in requested:
         # Stable HolonymAttestationQuerySource.LogicalId values for the three reviewed public attestations.
         ids = ['273e1902-e327-87f7-8b20-d9df9ab70322', 'ab332d6f-860f-889b-b9da-5cb77786495e',
@@ -5767,7 +5767,7 @@ def seed_owned_couchdb(docker, network, marker, created):
     return {'ids': ids, 'password': reader}
 
 
-def seed_owned_elasticsearch(docker, network, marker, created):
+def seed_owned_elasticsearch(docker, network, marker, created, *, shared_id=None):
     image = 'docker.elastic.co/elasticsearch/elasticsearch@sha256:13b4a40bb095774f5fda635e45fd5677cc6a26565e42b24997b0c72b88e75984'
     name = marker + '_elasticsearch'
     writer, reader = secrets.token_hex(32), secrets.token_hex(32)
@@ -5810,7 +5810,7 @@ def seed_owned_elasticsearch(docker, network, marker, created):
     assert request('PUT', '/_security/role/oasisreader', 'elastic', writer, role)['role']['created']
     assert request('PUT', '/_security/user/oasisreader', 'elastic', writer,
                    {'password': reader, 'roles': ['oasisreader']})['created']
-    ids = [str(uuid4()) for _ in range(3)]
+    ids = [shared_id or str(uuid4()), str(uuid4()), str(uuid4())]
     actor = str(uuid4())
     for index, identity in enumerate(ids):
         row = {'Id': identity, 'Name': f'Owned Elasticsearch record {index + 1}',
@@ -6973,7 +6973,7 @@ process.once('SIGTERM', () => server.close());
     return {'ids': ids, 'password': reader_password}
 
 
-def seed_owned_postgres(docker, network, marker, created, *, vector, timescale=False):
+def seed_owned_postgres(docker, network, marker, created, *, vector, timescale=False, shared_id=None):
     assert not (vector and timescale)
     provider = 'timescale' if timescale else 'pgvector' if vector else 'postgres'
     image = 'pgvector/pgvector:pg17' if vector else 'postgres:17'
@@ -7000,7 +7000,7 @@ def seed_owned_postgres(docker, network, marker, created, *, vector, timescale=F
             raise RuntimeError(f'Owned {provider} engine was not ready.')
         time.sleep(1)
     owner = str(uuid4())
-    ids = [str(uuid4()) for _ in range(3)]
+    ids = [shared_id or str(uuid4()), str(uuid4()), str(uuid4())]
     if vector:
         document_column = 'doc'
         statements = [
@@ -7247,6 +7247,9 @@ def main():
     core_stores = os.environ.get('OASIS_SANDBOX_BROWSER_CORE_STORES') == 'true'
     selection = '' if core_stores else os.environ.get('OASIS_SANDBOX_BROWSER_PUBLIC_PROVIDERS', '')
     public_providers = tuple(selection.split(',')) if selection else ()
+    search_guid_pair = (os.environ.get('OASIS_SANDBOX_BROWSER_NATIVE_GUID_FEDERATION') == 'true'
+                        and set(public_providers) == {'ElasticsearchOASIS', 'PostgreSQLOASIS'})
+    shared_search_id = str(uuid4()) if search_guid_pair else None
     urbit_source = read_urbit_browser_source()
     assert urbit_source is None or (sandbox_site and not public_providers and o.profile == 'cql-api')
     local_providers = {
@@ -7460,7 +7463,7 @@ def main():
             minio_seed = seed_owned_minio(docker, network, marker, created, tmp, image, root) if 'MinIOOASIS' in public_providers else None
             lance_seed = seed_owned_lancedb(docker, marker, created, tmp, image) if 'LanceDBOASIS' in public_providers else None
             marqo_ids = seed_owned_marqo(docker, network, marker, created) if 'MarqoOASIS' in public_providers else None
-            postgres_seed = seed_owned_postgres(docker, network, marker, created, vector=False) if 'PostgreSQLOASIS' in public_providers else None
+            postgres_seed = seed_owned_postgres(docker, network, marker, created, vector=False, shared_id=shared_search_id) if 'PostgreSQLOASIS' in public_providers else None
             turso_seed = seed_owned_turso(docker, network, marker, created, tmp) if 'TursoOASIS' in public_providers else None
             druid_ids = seed_owned_analytical_provider(seed_owned_druid, 'druid', docker, network, marker, created, tmp, out) if 'DruidOASIS' in public_providers else None
             pinot_ids = seed_owned_analytical_provider(seed_owned_pinot, 'pinot', docker, network, marker, created, tmp, out) if 'PinotOASIS' in public_providers else None
@@ -7563,7 +7566,7 @@ def main():
             couchbase_seed = seed_owned_couchbase(docker, network, marker, created) if 'CouchbaseOASIS' in public_providers else None
             timescale_seed = seed_owned_postgres(docker, network, marker, created, vector=False, timescale=True) if 'TimescaleDBOASIS' in public_providers else None
             couchdb_seed = seed_owned_couchdb(docker, network, marker, created) if 'CouchDBOASIS' in public_providers else None
-            elasticsearch_seed = seed_owned_elasticsearch(docker, network, marker, created) if 'ElasticsearchOASIS' in public_providers else None
+            elasticsearch_seed = seed_owned_elasticsearch(docker, network, marker, created, shared_id=shared_search_id) if 'ElasticsearchOASIS' in public_providers else None
             surrealdb_seed = seed_owned_surrealdb(docker, network, marker, created, tmp, image, root) if 'SurrealDBOASIS' in public_providers else None
             chroma_seed = seed_owned_chroma(docker, network, marker, created, tmp, root) if 'ChromaOASIS' in public_providers else None
             solr_seed = seed_owned_solr(docker, network, marker, created, tmp) if 'SolrOASIS' in public_providers else None
@@ -7936,7 +7939,7 @@ const limits = () => ({
             core_storage = proof.pop('coreStorage', None)
             native_guid_federation = proof.pop('nativeGuidFederation', None)
             if os.environ.get('OASIS_SANDBOX_BROWSER_NATIVE_GUID_FEDERATION') == 'true':
-                assert native_guid_federation == {'providers': ['LocalFileOASIS', 'ReservoirOASIS'], 'typedCqlCopies': 2, 'sqlCopies': 2}
+                assert native_guid_federation == {'providers': sorted(public_providers), 'typedCqlCopies': 2, 'sqlCopies': 2}
             else:
                 assert native_guid_federation is None
             sqlite_readiness_retries = proof.pop('sqliteReadinessRetries')

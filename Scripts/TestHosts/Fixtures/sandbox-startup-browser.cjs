@@ -411,7 +411,10 @@ async function run(tls) {
     }
 
     async function verifyNativeGuidFederation({ page }) {
-      const providers = ['LocalFileOASIS', 'ReservoirOASIS'];
+      const names = publicProfiles.some(profile => profile.provider === 'PostgreSQLOASIS')
+        ? { ElasticsearchOASIS: 'Owned Elasticsearch record 1', PostgreSQLOASIS: 'Owned postgres record 1' }
+        : { LocalFileOASIS: 'LocalFile teaching row 1' };
+      const providers = names.PostgreSQLOASIS ? Object.keys(names) : ['LocalFileOASIS', 'ReservoirOASIS'];
       assert.deepEqual(publicProfiles.map(profile => profile.provider).sort(), providers);
       const record = publicProfiles.find(profile => profile.provider === providers[0]).keys[0];
       assert.equal(publicProfiles.find(profile => profile.provider === providers[1]).keys[0], record);
@@ -421,8 +424,10 @@ async function run(tls) {
           assert.equal(copy.row.id, record);
           assert.equal(copy.row.isPublic, true);
         }
-        assert.equal(copies.find(copy => copy.provider === providers[0]).row.name, 'LocalFile teaching row 1');
-        assert.equal(copies.find(copy => copy.provider === providers[1]).row.metadata?.ReservoirTokenId, '91');
+        for (const [provider, name] of Object.entries(names))
+          assert.equal(copies.find(copy => copy.provider === provider).row.name, name);
+        if (providers.includes('ReservoirOASIS'))
+          assert.equal(copies.find(copy => copy.provider === 'ReservoirOASIS').row.metadata?.ReservoirTokenId, '91');
       };
       await page.locator('[data-tab="cql"]').click();
       await page.locator('#cql-preset').selectOption('federation');
