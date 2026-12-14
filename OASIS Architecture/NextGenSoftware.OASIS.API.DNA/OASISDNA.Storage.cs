@@ -54,6 +54,8 @@ namespace NextGenSoftware.OASIS.API.DNA
         public ProviderSettingsBase PocketBaseOASIS { get; set; }
         public ProviderSettingsBase TursoOASIS { get; set; }
         public ProviderSettingsBase SQLServerDBOASIS { get; set; }
+        public ProviderSettingsBase PostgreSQLOASIS { get; set; }
+        public ProviderSettingsBase UpstashOASIS { get; set; }
         public SQLLiteDBOASISSettings SQLLiteDBOASIS { get; set; }
         public FirebaseOASISSettings FirebaseOASIS { get; set; }
         public LitestreamOASISSettings LitestreamOASIS { get; set; }
