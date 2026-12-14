@@ -12,7 +12,7 @@ name: NFT mint devnet end to end (linked buyer wallet)
 
 on:
   push:
-    branches: [test/nft-mint-devnet-e2e-linked]
+    branches: [test/nft-mint-devnet-e2e-linked, test/nft-mint-devnet-e2e-link-default]
   workflow_dispatch:
 
 permissions:
