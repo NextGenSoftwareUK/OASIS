@@ -158,10 +158,14 @@ These rules hold for every STARNET package type (OAPPs, templates, runtimes, lib
 
 - **Hash recorded at publish.** When a version is published, STARNET records the SHA-256 of its package in the
   published record's DNA (`PackageSHA256`, lower-case hex). The package's own DNA file never carries it (a file cannot
-  hold its own hash).
+  hold its own hash). An OAPP's self-contained packages get their own hashes, recorded the same way
+  (`SelfContainedPackageSHA256` and `SelfContainedFullPackageSHA256` in the DNA's MetaData). Saving changes to a package
+  never changes a recorded hash: only publishing records one.
 - **Checked before use.** Every download, served package (`GET api/starnet/{type}/{id}/package`) and install compares
   the package bytes with that hash and refuses a package that differs. A version published before hashes were recorded
-  has none, so it is refused as well; its author publishes it again to make it installable.
+  has none, so it is refused as well; its author publishes it again to make it installable. An install copies the
+  package once into a private file, and reads its DNA, checks its hash and unpacks it from that one copy, so a file
+  changed after the check is never what gets installed.
 - **Cloud copies are write-once.** A package is stored in the cloud bucket as `{id}_v{versionSequence}_{sha256}.{ext}`,
   never under a name the author chose, and an existing object is never replaced. Only the creator of a package can
   publish a version of it.

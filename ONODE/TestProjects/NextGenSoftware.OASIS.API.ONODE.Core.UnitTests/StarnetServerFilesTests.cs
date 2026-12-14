@@ -42,7 +42,85 @@ public sealed class StarnetServerFilesTests : IDisposable
     {
         ServerFiles.ResetToDefault();
         Environment.SetEnvironmentVariable("STARNET_PACKAGE_STORE", null);
+        Environment.SetEnvironmentVariable("OASIS_SERVER_ID", null);
         if (Directory.Exists(_root)) Directory.Delete(_root, true);
+        if (_defaultHost != null && Directory.Exists(_defaultHost)) Directory.Delete(_defaultHost, true);
+    }
+
+    private string? _defaultHost;
+
+    /// <summary>This test's own default host folder (under the system temp folder), as a host named by OASIS_SERVER_ID gets.</summary>
+    private string DefaultHost()
+    {
+        string id = "starnet-files-test-" + Guid.NewGuid().ToString("N");
+        Environment.SetEnvironmentVariable("OASIS_SERVER_ID", id);
+        _defaultHost = Path.Combine(Path.GetTempPath(), "oasis-server", id);
+        Directory.CreateDirectory(_defaultHost);
+        return _defaultHost;
+    }
+
+    /// <summary>A process id that no running process has.</summary>
+    private static int NotRunningProcessId()
+    {
+        for (int pid = 4_000_037; pid > 3_000_000; pid -= 7)
+        {
+            try { using var process = System.Diagnostics.Process.GetProcessById(pid); if (process.HasExited) return pid; }
+            catch (ArgumentException) { return pid; }
+        }
+        throw new InvalidOperationException("Every process id that was tried is running.");
+    }
+
+    [Fact]
+    public void AFolderWhoseProcessIsStillRunningIsNeverRemovedEvenWhenItsProcessIdReadsAsEnded()
+    {
+        string host = DefaultHost();
+        // Another live process of this host whose process id no longer reads as running here (the id was reused after a
+        // restart, or the process runs in another PID namespace). It holds the lock on its folder for as long as it runs.
+        string live = Path.Combine(host, NotRunningProcessId() + "-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(live);
+        File.WriteAllText(Path.Combine(live, "in-use.txt"), "a running process's file");
+
+        using (new FileStream(live + ".lock", FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None))
+        {
+            ServerFiles.ResetToDefault();
+            string mine = ServerFiles.TempFolder(); // this process makes its own root, and clears folders of ended processes
+
+            Assert.True(ServerFiles.CanUse(Path.Combine(mine, "x.txt")));
+            Assert.True(File.Exists(Path.Combine(live, "in-use.txt")), "the folder of a running process was removed");
+        }
+    }
+
+    [Fact]
+    public void AFolderLeftByAnEndedProcessIsRemoved()
+    {
+        string host = DefaultHost();
+        string ended = Path.Combine(host, NotRunningProcessId() + "-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(ended);
+        File.WriteAllText(Path.Combine(ended, "left.txt"), "left behind");
+        File.WriteAllText(ended + ".lock", ""); // nobody holds it: its process has ended
+
+        ServerFiles.ResetToDefault();
+        ServerFiles.TempFolder();
+
+        Assert.False(Directory.Exists(ended), "an ended process's folder was left behind");
+        Assert.False(File.Exists(ended + ".lock"));
+    }
+
+    [Fact]
+    public void TwoProcessesOfOneHostNeverShareOrRemoveEachOthersFolders()
+    {
+        string host = DefaultHost();
+        ServerFiles.ResetToDefault();
+        string first = ServerFiles.TempFolder();
+        File.WriteAllText(Path.Combine(first, "first.txt"), "the first process's file");
+
+        // A second start of the same host in this process stands in for a second process: the first one's lock is still held.
+        ServerFiles.ResetToDefault(releaseFolder: false);
+        string second = ServerFiles.TempFolder();
+
+        Assert.NotEqual(Path.GetDirectoryName(first), Path.GetDirectoryName(second));
+        Assert.True(File.Exists(Path.Combine(first, "first.txt")), "a second process of the host removed the first one's files");
+        Assert.Equal(host, Path.GetDirectoryName(Path.GetDirectoryName(second)));
     }
 
     [Fact]

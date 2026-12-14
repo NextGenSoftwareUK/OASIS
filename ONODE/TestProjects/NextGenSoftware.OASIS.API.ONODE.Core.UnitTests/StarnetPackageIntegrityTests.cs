@@ -1,9 +1,12 @@
 using System.IO.Compression;
 using System.Security.Cryptography;
+using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Objects;
+using NextGenSoftware.OASIS.API.ONODE.Core.Enums.STARNETHolon;
+using NextGenSoftware.OASIS.API.ONODE.Core.Events.STARNETHolon;
 using NextGenSoftware.OASIS.API.ONODE.Core.Holons;
 using NextGenSoftware.OASIS.API.ONODE.Core.Managers;
 using NextGenSoftware.OASIS.API.ONODE.Core.Managers.Base;
@@ -44,7 +47,7 @@ public sealed class StarnetPackageIntegrityTests : IDisposable
 
     private static string Sha256(string file) => Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(file))).ToLowerInvariant();
 
-    private async Task<OAPP> PublishAsync(OAPPManager manager, Guid avatar, string name, string? source = null)
+    private async Task<OAPP> PublishAsync(OAPPManager manager, Guid avatar, string name, string? source = null, bool sync = false)
     {
         source ??= At("src", Guid.NewGuid().ToString("N"));
         if (!Directory.Exists(source))
@@ -53,7 +56,9 @@ public sealed class StarnetPackageIntegrityTests : IDisposable
             Assert.False(created.IsError, created.Message);
         }
         File.WriteAllText(Path.Combine(source, "app.txt"), "the package's own file " + Guid.NewGuid());
-        var published = await manager.PublishAsync(avatar, source, "", At("pub", Guid.NewGuid().ToString("N")), false, true, true, true, binaryProviderType: ProviderType.None);
+        string publishTo = At("pub", Guid.NewGuid().ToString("N"));
+        var published = sync ? manager.Publish(avatar, source, "", publishTo, false, true, true, true, binaryProviderType: ProviderType.None)
+                             : await manager.PublishAsync(avatar, source, "", publishTo, false, true, true, true, binaryProviderType: ProviderType.None);
         Assert.False(published.IsError, published.Message);
         return published.Result;
     }
@@ -235,8 +240,10 @@ public sealed class StarnetPackageIntegrityTests : IDisposable
         Assert.Contains(objects, o => o.StartsWith(theirs.STARNETDNA.Id.ToString("N")) && Sha256(_cloud.PathOf(_manager.STARNETHolonGoogleBucket, o)) == theirs.STARNETDNA.PackageSHA256);
     }
 
-    [Fact]
-    public async Task OnlyThePackagesCreatorCanPublishAVersionOfIt()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task OnlyThePackagesCreatorCanPublishAVersionOfIt(bool sync)
     {
         string source = At("src", "shared");
         await PublishAsync(_manager, _avatar, "brick", source);
@@ -245,10 +252,148 @@ public sealed class StarnetPackageIntegrityTests : IDisposable
         otherManager.PackageCloudStore = _cloud;
         int before = _cloud.Objects(_manager.STARNETHolonGoogleBucket).Count();
 
-        var published = await otherManager.PublishAsync(other, source, "", At("pub", "other"), false, true, true, true, binaryProviderType: ProviderType.None);
+        var published = sync ? otherManager.Publish(other, source, "", At("pub", "other"), false, true, true, true, binaryProviderType: ProviderType.None)
+                             : await otherManager.PublishAsync(other, source, "", At("pub", "other"), false, true, true, true, binaryProviderType: ProviderType.None);
 
         Assert.True(published.IsError, "someone other than the creator published a version of the package");
         Assert.Equal(before, _cloud.Objects(_manager.STARNETHolonGoogleBucket).Count());
+    }
+
+    /// <summary>The record as a caller of the update API sends it back: a detached copy rebuilt from JSON.</summary>
+    private static OAPP DetachedCopy(OAPP record)
+    {
+        var settings = new JsonSerializerSettings { ReferenceLoopHandling = ReferenceLoopHandling.Ignore, TypeNameHandling = TypeNameHandling.None };
+        var copy = JsonConvert.DeserializeObject<OAPP>(JsonConvert.SerializeObject(record, settings), settings)!;
+        copy.STARNETDNA = JsonConvert.DeserializeObject<STARNETDNA>(JsonConvert.SerializeObject(record.STARNETDNA, settings), settings);
+        return copy;
+    }
+
+    private void SetSourceVersion(string source, string version)
+    {
+        string file = Path.Combine(source, _manager.STARNETDNAFileName);
+        JObject dna = JObject.Parse(File.ReadAllText(file));
+        dna["Version"] = version;
+        File.WriteAllText(file, dna.ToString());
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheAuthorCannotChangeThePublishedHashOfAVersion(bool sync)
+    {
+        var published = await PublishAsync(_manager, _avatar, "brick");
+        string recorded = published.STARNETDNA.PackageSHA256;
+        var sent = DetachedCopy((await _manager.LoadAsync(_avatar, published.STARNETDNA.Id, published.STARNETDNA.VersionSequence)).Result);
+        sent.Description = "edited by the author";
+        sent.STARNETDNA.PackageSHA256 = new string('a', 64);
+
+        var updated = sync ? _manager.Update(_avatar, sent) : await _manager.UpdateAsync(_avatar, sent);
+
+        Assert.False(updated.IsError, updated.Message);
+        var stored = DetachedCopy((await _manager.LoadAsync(_avatar, published.STARNETDNA.Id, published.STARNETDNA.VersionSequence)).Result);
+        Assert.Equal("edited by the author", stored.Description);
+        Assert.Equal(recorded, stored.STARNETDNA.PackageSHA256);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ASecondVersionIsPublishedWithTheHashOfItsOwnPackage(bool sync)
+    {
+        string source = At("src", "versions");
+        var first = await PublishAsync(_manager, _avatar, "brick", source, sync);
+        string firstHash = first.STARNETDNA.PackageSHA256;
+        SetSourceVersion(source, "1.0.1");
+
+        var second = await PublishAsync(_manager, _avatar, "brick", source, sync);
+
+        Assert.Equal(2, second.STARNETDNA.VersionSequence);
+        Assert.Equal(Sha256(second.STARNETDNA.PublishedPath), second.STARNETDNA.PackageSHA256);
+        Assert.NotEqual(firstHash, second.STARNETDNA.PackageSHA256);
+        Assert.Equal(firstHash, (await _manager.LoadAsync(_avatar, first.STARNETDNA.Id, 1)).Result.STARNETDNA.PackageSHA256);
+        Assert.Equal(second.STARNETDNA.PackageSHA256, (await _manager.LoadAsync(_avatar, first.STARNETDNA.Id, 2)).Result.STARNETDNA.PackageSHA256);
+    }
+
+    // ── Self-contained OAPP packages ───────────────────────────────────────
+
+    /// <summary>Creates an OAPP with an embedded runtime and publishes it with a self-contained package, as the STAR CLI does.</summary>
+    private async Task<(STARNETDNA Record, string Package, string SelfContained)> PublishSelfContainedAsync(string launchTarget = "brick.exe")
+    {
+        string source = At("src", Guid.NewGuid().ToString("N"));
+        var created = await _manager.CreateAsync(_avatar, "brick", "d", OAPPType.GeneratedCodeOnly, source);
+        Assert.False(created.IsError, created.Message);
+        File.WriteAllText(Path.Combine(source, "app.txt"), "the package's own file");
+        Directory.CreateDirectory(Path.Combine(source, "Runtimes"));
+        File.WriteAllText(Path.Combine(source, "Runtimes", "runtime.txt"), "an embedded runtime");
+        string publishTo = At("pub", Guid.NewGuid().ToString("N"));
+
+        var published = await _manager.PublishOAPPAsync(_avatar, source, launchTarget, publishTo, edit: false, registerOnSTARNET: true,
+            dotnetPublish: false, generateSource: false, uploadSourceToSTARNET: false, generateBinary: true, generateSelfContainedBinary: true,
+            binaryProviderType: ProviderType.None);
+
+        Assert.False(published.IsError, published.Message);
+        var record = (await _manager.LoadAsync(_avatar, created.Result.STARNETDNA.Id, 1)).Result;
+        return ((STARNETDNA)record.STARNETDNA, Path.Combine(publishTo, "brick_v1.0.0.oapp"), Path.Combine(publishTo, "brick (Self Contained)_v1.0.0.oapp"));
+    }
+
+    [Fact]
+    public async Task ASelfContainedPackageIsRecordedWithItsVersionAndCanBeInstalled()
+    {
+        var (record, package, selfContained) = await PublishSelfContainedAsync();
+
+        Assert.Equal(Sha256(package), record.PackageSHA256);
+        Assert.Equal(Sha256(selfContained), record.MetaData[OAPPManager.SelfContainedPackageSHA256Key]?.ToString());
+
+        var installed = await _manager.InstallAsync(_avatar, selfContained, At("i"), true, null, false, ProviderType.Default);
+
+        Assert.False(installed.IsError, installed.Message);
+        Assert.True(File.Exists(At("i", "brick_v1.0.0", "runtime.txt")), "the self-contained package was not the one installed");
+    }
+
+    [Fact]
+    public async Task ASelfContainedPackageThatChangedAfterPublishingIsNotInstalled()
+    {
+        var (_, _, selfContained) = await PublishSelfContainedAsync();
+        using (var zip = ZipFile.Open(selfContained, ZipArchiveMode.Update))
+        using (var writer = new StreamWriter(zip.CreateEntry("added-later.txt").Open()))
+            writer.Write("not what the author published");
+
+        var installed = await _manager.InstallAsync(_avatar, selfContained, At("i"), true, null, false, ProviderType.Default);
+
+        Assert.True(installed.IsError, "a self-contained package that differs from the published one was installed");
+        Assert.False(Directory.Exists(At("i", "brick_v1.0.0")));
+    }
+
+    [Fact]
+    public async Task TheAuthorCannotChangeTheHashOfASelfContainedPackage()
+    {
+        var (record, _, selfContained) = await PublishSelfContainedAsync();
+        var sent = DetachedCopy((await _manager.LoadAsync(_avatar, record.Id, 1)).Result);
+        sent.STARNETDNA.MetaData[OAPPManager.SelfContainedPackageSHA256Key] = new string('b', 64);
+
+        Assert.False((await _manager.UpdateAsync(_avatar, sent)).IsError);
+
+        var stored = DetachedCopy((await _manager.LoadAsync(_avatar, record.Id, 1)).Result);
+        Assert.Equal(Sha256(selfContained), stored.STARNETDNA.MetaData[OAPPManager.SelfContainedPackageSHA256Key]?.ToString());
+    }
+
+    [Fact]
+    public async Task AnOAPPIsPublishedWithTheLaunchTargetAndToTheFolderGiven()
+    {
+        string launchTarget = "launch-" + Guid.NewGuid().ToString("N") + ".exe";
+
+        try
+        {
+            var (record, package, _) = await PublishSelfContainedAsync(launchTarget);
+
+            Assert.Equal(launchTarget, record.LaunchTarget);
+            Assert.True(File.Exists(package), package);
+            Assert.False(Directory.Exists(Path.GetFullPath(launchTarget)), "a folder was made from the launch target");
+        }
+        finally
+        {
+            if (Directory.Exists(Path.GetFullPath(launchTarget))) Directory.Delete(Path.GetFullPath(launchTarget), true);
+        }
     }
 
     [Fact]
@@ -302,9 +447,12 @@ public sealed class StarnetPackageIntegrityTests : IDisposable
     {
         var published = await PublishAsync(_manager, _avatar, "brick");
         string package = published.STARNETDNA.PublishedPath;
-        var stored = await _manager.LoadAsync(_avatar, published.STARNETDNA.Id, published.STARNETDNA.VersionSequence);
-        stored.Result.STARNETDNA.PackageSHA256 = null; // a record from before hashes were kept
-        Assert.False((await _manager.UpdateAsync(_avatar, stored.Result)).IsError);
+        // A record from before hashes were kept. No update can clear a recorded hash, so it is written to the store directly.
+        var legacy = (OAPP)StarnetTestManagers.Stored(_holons[published.Id]);
+        var legacyDNA = legacy.STARNETDNA;
+        legacyDNA.PackageSHA256 = null;
+        legacy.STARNETDNA = legacyDNA;
+        _holons[legacy.Id] = legacy;
 
         var installed = await _manager.InstallAsync(_avatar, package, At("i"), true, null, false, ProviderType.Default);
         var served = await _manager.DownloadPackageAsync(_avatar, published.STARNETDNA.Id, published.STARNETDNA.VersionSequence);
@@ -314,6 +462,44 @@ public sealed class StarnetPackageIntegrityTests : IDisposable
         Assert.False(Directory.Exists(At("i", "brick_v1.0.0")));
         Assert.True(served.IsError);
         Assert.Contains("publish it again", served.Message);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task APackageFileChangedAfterItWasCheckedIsNotWhatGetsInstalled(bool sync)
+    {
+        var published = await PublishAsync(_manager, _avatar, "brick");
+        string package = At("downloads", "brick_v1.0.0.oapp");
+        Directory.CreateDirectory(At("downloads"));
+        File.Copy(published.STARNETDNA.PublishedPath, package);
+        string planted = At("planted.oapp");
+        File.Copy(package, planted);
+        using (var zip = ZipFile.Open(planted, ZipArchiveMode.Update))
+        using (var writer = new StreamWriter(zip.CreateEntry("planted.txt").Open()))
+            writer.Write("never checked against the published hash");
+
+        // Someone with write access to the file swaps it after the check and before it is unpacked.
+        void Swap(object sender, STARNETHolonInstallStatusEventArgs e)
+        {
+            if (e.Status == STARNETHolonInstallStatus.Decompressing)
+                File.Copy(planted, package, true);
+        }
+
+        _manager.OnInstallStatusChanged += Swap;
+        try
+        {
+            var installed = sync ? _manager.Install(_avatar, package, At("i"), true, null, false, ProviderType.Default)
+                                 : await _manager.InstallAsync(_avatar, package, At("i"), true, null, false, ProviderType.Default);
+
+            Assert.False(installed.IsError, installed.Message);
+            Assert.True(File.Exists(At("i", "brick_v1.0.0", "app.txt")));
+            Assert.False(File.Exists(At("i", "brick_v1.0.0", "planted.txt")), "bytes that were never checked were installed");
+        }
+        finally
+        {
+            _manager.OnInstallStatusChanged -= Swap;
+        }
     }
 
     [Fact]
