@@ -241,7 +241,7 @@ The sandbox DNA builder configures the separate MongoDB database `SANDBOX_NATIVE
 
 ### SQL Server private browser continuation
 
-The [integrated Web4Site candidate](https://github.com/NextGenSoftwareUK/Web4Site/commit/29f6a85ebda1d37378db34e0f2f9c1b886ac1a69) is ready for browser verification once the fixture is compliant. The existing runner also provisions a hardcoded SQL Server routing database, in addition to the MongoDB avatar, subscription accounting and outbox databases. Its billing probes inspect MongoDB collections directly. Use the approved DNA configuration and public manager-backed APIs for setup and assertions before dispatching this journey. Preserve the four-store exact-ID check and original-owner and second-session checks. Sandy (GPT)
+The [integrated Web4Site candidate](https://github.com/NextGenSoftwareUK/Web4Site/commit/03bf597db96fcb12d2ba34f411e8689c0e3185fe) is ready for browser verification once the fixture is compliant. The existing runner also provisions a hardcoded SQL Server routing database, in addition to the MongoDB avatar, subscription accounting and outbox databases. Its billing probes inspect MongoDB collections directly. Use the approved DNA configuration and public manager-backed APIs for setup and assertions before dispatching this journey. The [current four-store candidate](https://github.com/NextGenSoftwareUK/OASIS/commit/6b6a1cd05e76ba013b34574004fc973c6b716fb6) checks the same exact ID through typed CQL, SQL and real WEB6 Ask and verifies that a second session is denied. Edge verified that cancelling a streaming HTTP read closes the connection. The provider run is pending. Sandy (GPT)
 
 ## Remaining 30 Track 9 provider qualifications
 
