@@ -619,7 +619,7 @@ async function run(tls) {
       return receipt;
     }
 
-    async function readTypedSqlServerCohort({ page }, record, providers) {
+    async function readNamedTypedFederation({ page }, record, providers) {
       const body = { scope: 'Named', providers, identityMode: 'PreserveCopies',
         take: providers.length, maximumProviderAttempts: providers.length,
         source: { orderBy: 'None', includeMetadata: true, take: 1,
@@ -809,11 +809,11 @@ async function run(tls) {
           let ordinarySqlServerFederation;
           if (process.env.OASIS_SANDBOX_BROWSER_ROUTING_STORE === 'SQLServerDBOASIS') {
             const providers = [...allProviders, 'SQLServerDBOASIS'];
-            for (const copies of [await readTypedSqlServerCohort(owner, id, providers), await readSqlFederation(owner, id, providers)]) {
+            for (const copies of [await readNamedTypedFederation(owner, id, providers), await readSqlFederation(owner, id, providers)]) {
               assert.deepEqual(copies.map(copy => copy.provider).sort(), [...providers].sort());
               for (const copy of copies) exactCopy(copy.row);
             }
-            assert.deepEqual(await readTypedSqlServerCohort(visitor, id, providers), []);
+            assert.deepEqual(await readNamedTypedFederation(visitor, id, providers), []);
             assert.deepEqual(await readSqlFederation(visitor, id, providers), []);
             ordinarySqlServerFederation = { providers, sqlCopies: 4, typedCqlCopies: 4, foreignRows: 0 };
           }
@@ -836,6 +836,29 @@ async function run(tls) {
             if (routesPreparedCopy) {
               stage = 'prepared-copy-routing';
               result.visibleRouting = await verifyVisibleRouting(owner, visitor, { provider: profile.provider, copies: copyFacts });
+            }
+            if (nativeGuidFederation?.providers.length === 4) {
+              stage = 'private-snapshot-query';
+              const expected = copyFacts[0];
+              const queries = [
+                ['typedCqlCopies', session => readNamedTypedFederation(session, expected.id, allProviders)],
+                ['sqlCopies', session => readSqlFederation(session, expected.id)],
+              ];
+              const ownerSnapshot = { replicaProviders: allProviders, foreignPrivateRows: 0 };
+              for (const [mode, readSnapshot] of queries) {
+                const copies = await readSnapshot(owner);
+                assert.deepEqual(copies.map(copy => copy.provider).sort(), [...allProviders].sort());
+                for (const { row } of copies) {
+                  assert.equal(row.id, expected.id);
+                  assert.equal(row.name, expected.name);
+                  assert.equal(row.version, expected.version);
+                  assert.equal(row.createdByAvatarId, owner.avatarId);
+                  assert.equal(row.isPublic, false);
+                }
+                assert.deepEqual(await readSnapshot(visitor), []);
+                ownerSnapshot[mode] = copies.length;
+              }
+              result.ownerSnapshot = ownerSnapshot;
             }
             stage = 'privacy';
             const foreign = await publicRows(visitor, profile, 'records', true);
