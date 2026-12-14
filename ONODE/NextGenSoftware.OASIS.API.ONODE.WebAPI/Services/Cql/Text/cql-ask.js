@@ -76,6 +76,9 @@
       'resource_rdx1ngqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqznwvwtp',
       'resource_rdx1ngqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqrwccmkn',
     ],
+    'metadata.AxelarBlockHeight': ['120001', '120002', '120003'],
+    'metadata.MidenBlockHeight': ['120001', '120002', '120003'],
+    'metadata.EspressoBlockHeight': ['120001', '120002', '120003'],
     'metadata.NostrEventId': ['1', '2', '3'].map(digit => digit.repeat(64)),
     'metadata.ZcashBlockHash': ['1', '2', '3'].map(digit => digit.repeat(64)),
     'metadata.PolkadotBlockHash': ['1', '2', '3'].map(digit => '0x' + digit.repeat(64)),
@@ -85,7 +88,7 @@
     'metadata.TonBlockRootHash': ['A'.repeat(43) + '=', 'B'.repeat(42) + 'A=', 'C'.repeat(42) + 'A='],
   };
   const evmAccountFields = new Set([
-    ...['Ethereum', 'Polygon', 'Arbitrum', 'BNBChain', 'Avalanche', 'Base', 'Optimism', 'Fantom', 'Filecoin']
+    ...['Ethereum', 'Polygon', 'Arbitrum', 'BNBChain', 'Avalanche', 'Base', 'Optimism', 'Fantom', 'Filecoin', 'Linea', 'Scroll']
       .map(chain => 'metadata.' + chain + 'AccountAddress'),
     'metadata.LensV2ContractAddress',
   ]);
