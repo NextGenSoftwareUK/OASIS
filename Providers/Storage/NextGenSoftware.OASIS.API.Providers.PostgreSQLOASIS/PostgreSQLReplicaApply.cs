@@ -42,7 +42,7 @@ public partial class PostgreSQLOASIS : IBoundCommittedHolonReplicaStorageProvide
             token.ThrowIfCancellationRequested();
             CommittedHolonReplicaPlan.ValidateNativeDestination(request, expectedStorage);
             var plan = CommittedHolonReplicaPlan.Create(request, ReplicaAuthority);
-            if (!IsProviderActivated)
+            if (!IsProviderActivated || ProviderType.Value != ReplicaAuthority)
                 throw new InvalidOperationException("Activate the enrolled PostgreSQL database before applying a replica.");
 
             await using var connection = CreateConnection();
