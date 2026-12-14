@@ -64,6 +64,28 @@ public sealed class NFTRecipientWalletTests
         Assert.Contains("not linked", result.Message);
     }
 
+    // Base58 is case-sensitive and the address goes to the chain as given, so the match is exact (Ordinal, untrimmed).
+    [Theory]
+    [InlineData("linkedwalletaddress1111111111111111111111")]
+    [InlineData("LINKEDWALLETADDRESS1111111111111111111111")]
+    [InlineData(" LinkedWalletAddress1111111111111111111111")]
+    [InlineData("LinkedWalletAddress1111111111111111111111 ")]
+    public async Task AddressDifferingInCaseOrWhitespaceIsRefused(string address)
+    {
+        var result = await Resolve(Guid.NewGuid(), address, Wallets(Wallet(Default, true), Wallet(Linked, false)));
+        Assert.True(result.IsError);
+        Assert.Contains("not linked", result.Message);
+        Assert.Null(result.Result);
+    }
+
+    [Fact]
+    public async Task NoAddressAndMoreThanOneDefaultWalletIsRefused()
+    {
+        var result = await Resolve(Guid.NewGuid(), null, Wallets(Wallet(Default, true), Wallet(Linked, true)));
+        Assert.True(result.IsError);
+        Assert.Null(result.Result);
+    }
+
     [Fact]
     public async Task AddressLinkedForAnotherProviderIsRefused()
     {
