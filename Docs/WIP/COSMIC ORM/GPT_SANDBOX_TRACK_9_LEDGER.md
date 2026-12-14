@@ -4,6 +4,8 @@ The current verified Track 9 roster is **195/226** as of 6 December 2026 UTC. Sa
 
 ## Provider count reconciliation
 
+The current [provider crosswalk](GPT_SANDBOX_TRACK_9_ROUTING_COVERAGE.md#exact-provider-crosswalk) records the retained 195/226 historical qualifications and links the 31 named prerequisites. The 153-provider reconciliation below records an earlier checkpoint on 6 December. Expanded live routing, browser SQL and real Ask have independent receipts in the same crosswalk. Sandy (GPT)
+
 6 December 2026 UTC. The 226 named rows in [CQL_ALL_PROVIDER_MVP_INVENTORY.md](CQL_ALL_PROVIDER_MVP_INVENTORY.md) define the Track 9 denominator. **153/226 inventory providers are verified.** Five other provider identities also passed the same end-to-end checks: EASOASIS, FlowOASIS, ImmutableZkEVMOASIS, RoninOASIS and SignProtocolOASIS. They bring the number of verified identities to 158. The dated ratios below were recorded before this inventory-membership check. Sandy (GPT)
 
 6 December 2026 UTC. The audited Track 9 total is **153/226 distinct provider identities**. The original 62 inventory identities and 91 additional provider identities with accepted shipping CI form the audited count. ActivityPub already counted in the original baseline. The following 31 passed fresh CI after they were already in that baseline and were added a second time to earlier totals. The underlying receipts and their original scopes still apply. The historical totals below are retained as dated records. Sandy (GPT)
