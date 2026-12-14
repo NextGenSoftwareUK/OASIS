@@ -27,7 +27,9 @@ public static class SqlServerCqlCompiler
         new[] {
             new CosmicQueryFieldCapability("Id", typeof(Guid), Equality, Array.Empty<CosmicQueryStringOperator>(), supportsOrdering: true),
             new CosmicQueryFieldCapability("Name", typeof(string), Equality, AllStringOperations, supportsOrdering: true),
-            new CosmicQueryFieldCapability("Description", typeof(string), Equality, AllStringOperations, supportsOrdering: true)
+            new CosmicQueryFieldCapability("Description", typeof(string), Equality, AllStringOperations, supportsOrdering: true),
+            new CosmicQueryFieldCapability("IsPublic", typeof(bool), new[] { CosmicQueryComparisonOperator.Equal }),
+            new CosmicQueryFieldCapability("CreatedByAvatarId", typeof(Guid), new[] { CosmicQueryComparisonOperator.Equal })
         }, new[] {
             new CosmicQueryMetadataCapability(typeof(string), Equality, AllStringOperations),
             new CosmicQueryMetadataCapability(typeof(long), AllComparisons),
@@ -105,7 +107,14 @@ public static class SqlServerCqlCompiler
                 // The canonical SQL Server codec uses camelCase fields but preserves
                 // dictionary keys. Each metadata parent must be an object, not an array.
                 var segments = path.IsMetadata ? new[] { "metaData" }.Concat(path.Segments).ToArray()
-                    : new[] { path.Segments.Single() == "Name" ? "name" : "description" };
+                    : new[] { path.Segments.Single() switch
+                    {
+                        "Name" => "name",
+                        "Description" => "description",
+                        "IsPublic" => "isPublic",
+                        "CreatedByAvatarId" => "createdByAvatarId",
+                        _ => throw new ArgumentException("Unknown canonical SQL Server CQL field.")
+                    } };
                 if (segments.Any(segment => segment.Contains('\0')))
                     throw new ArgumentException("SQL Server metadata keys cannot contain NUL.");
                 return segments;
@@ -160,6 +169,11 @@ public static class SqlServerCqlCompiler
                 // CLR string inequality is the complement of equality (null and absent are unequal).
                 return comparison.Operator == CosmicQueryComparisonOperator.NotEqual ? "(NOT " + equal + ")" : equal;
             }
+            string GuidEquality(CosmicQueryPath path, Guid expected)
+            {
+                var argument = Parameter(expected, SqlDbType.UniqueIdentifier);
+                return Leaf(path, 1, value => "DATALENGTH(" + value + ")=72 AND TRY_CONVERT(uniqueidentifier," + value + ")=" + argument);
+            }
             string Predicate(CosmicQueryPredicate predicate) => predicate switch {
                 CosmicQueryBoolean boolean => boolean.Value ? "1=1" : "1=0",
                 CosmicQueryLogical logical => "(" + Predicate(logical.Left) + (logical.IsAnd ? " AND " : " OR ") + Predicate(logical.Right) + ")",
@@ -168,9 +182,12 @@ public static class SqlServerCqlCompiler
                     => throw new ArgumentException("SQL Server CQL null literals are not admitted."),
                 CosmicQueryComparison comparison when comparison.Path.ValueType == typeof(Guid) && !comparison.Path.IsMetadata && comparison.Path.Segments.Single() == "Id"
                     => (comparison.Operator == CosmicQueryComparisonOperator.NotEqual ? "Id<>" : "Id=") + Parameter(comparison.Literal.Value, SqlDbType.UniqueIdentifier),
+                CosmicQueryComparison comparison when !comparison.Path.IsMetadata &&
+                    comparison.Path.ValueType == typeof(Guid) && comparison.Path.Segments.Single() == "CreatedByAvatarId"
+                    => GuidEquality(comparison.Path, (Guid)comparison.Literal.Value),
                 CosmicQueryComparison comparison when comparison.Path.ValueType == typeof(string) => StringComparison(comparison),
                 CosmicQueryComparison comparison when comparison.Path.IsMetadata && comparison.Path.ValueType == typeof(long) => Int64Comparison(comparison),
-                CosmicQueryComparison comparison when comparison.Path.IsMetadata && comparison.Path.ValueType == typeof(bool) => BooleanComparison(comparison),
+                CosmicQueryComparison comparison when comparison.Path.ValueType == typeof(bool) => BooleanComparison(comparison),
                 CosmicQueryStringMatch match => StringMatch(match),
                 CosmicQueryMembership membership when !membership.Path.IsMetadata && membership.Path.Segments.Single() == "Id"
                     => membership.Values.Count == 0 ? "1=0" : "Id IN (" + string.Join(",", membership.Values.Select(value => Parameter(value.Value, SqlDbType.UniqueIdentifier))) + ")",
@@ -190,7 +207,7 @@ public static class SqlServerCqlCompiler
             var visibility = ownerOrPublic
                 ? " AND EXISTS (SELECT 1 FROM OPENJSON(DataJson) AS visibility WHERE " +
                     "(visibility.[key]" + binary + "=N'isPublic' AND visibility.[type]=3 AND visibility.[value]=N'true') OR " +
-                    "(visibility.[key]" + binary + "=N'createdByAvatarId' AND visibility.[type]=1 AND " +
+                    "(visibility.[key]" + binary + "=N'createdByAvatarId' AND visibility.[type]=1 AND DATALENGTH(visibility.[value])=72 AND " +
                     "TRY_CONVERT(uniqueidentifier,visibility.[value])=" + Parameter(access.ActorId, SqlDbType.UniqueIdentifier) + "))"
                 : "";
             command.CommandText = "SELECT Id,DataJson,IsDeleted FROM OASISHolons WHERE (" + catalogue + ") AND IsDeleted=0" + visibility +
