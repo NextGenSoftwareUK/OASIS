@@ -518,8 +518,9 @@ async function run(tls) {
       const warmPromptTokens = await warmOwnedAsk(page, providers, question !== null);
       await page.locator('[data-tab="ask"]').click();
       const selected = page.locator('#ask-point-lookup-providers');
-      await selected.locator('..').locator('summary').click();
-      if (question) await page.locator('#ask-scope-mode').selectOption('rows');
+      const details = selected.locator('..');
+      if (!(await details.evaluate(element => element.open))) await details.locator('summary').click();
+      await page.locator('#ask-scope-mode').selectOption(question ? 'rows' : 'guid');
       assert.equal((await selected.selectOption(providers)).length, providers.length);
       await page.locator('#ask-question').fill(question ??
         'Show all fields for the record whose ID is ' + record + ' in ' + providers.join(', ') +
@@ -532,7 +533,7 @@ async function run(tls) {
       assert.equal(askRequest.execute, false);
       const requestedScope = question ? 'rowSearchProviders' : 'pointLookupProviders';
       const otherScope = question ? 'pointLookupProviders' : 'rowSearchProviders';
-      assert.deepEqual(askRequest[requestedScope], providers);
+      assert.deepEqual([...askRequest[requestedScope]].sort(), [...providers].sort());
       assert.equal(askRequest[otherScope], undefined);
       const body = await reply.json().catch(() => null);
       if (reply.status() !== 200) {
@@ -551,11 +552,23 @@ async function run(tls) {
         if (reason) error.message += ' (' + reason + ')';
         throw error;
       }
-      await page.waitForFunction(() => document.querySelector('#ask-preview').disabled === false);
+      const statement = body?.result?.sql;
+      assert.ok(typeof statement === 'string' && statement.trim());
+      await page.waitForFunction(() => !document.querySelector('#ask-preview').disabled);
+      const compiling = page.waitForResponse(response => response.url() === origin + '/api/data/query-cql/sql'
+        && response.request().method() === 'POST' && response.request().postDataJSON()?.execute === false);
       await page.locator('#ask-preview').click();
+      const compileReply = await compiling;
+      assert.equal(compileReply.status(), 200);
+      assert.equal(compileReply.request().postDataJSON().query, statement);
+      await page.waitForFunction(text => document.querySelector('#cql-text').value === text, statement);
       await page.getByText('POST /api/data/query-cql/federation', { exact: true }).waitFor();
+      const plan = JSON.parse(await page.locator('#cql-request').inputValue());
+      assert.equal(plan.identityMode, 'PreserveCopies');
+      assert.deepEqual([...plan.providers].sort(), [...providers].sort());
+      if (record) assert.ok(plan.source.filters.some(filter => filter.field === 'Id' && filter.value === record));
       const rows = await queryRows(page, '/api/data/query-cql/federation');
-      return { copies: rows.map(item => item.selected), warmPromptTokens, statement: body?.result?.sql };
+      return { copies: rows.map(item => item.selected), warmPromptTokens, statement };
     }
 
     async function verifyNativeGuidFederation({ page }) {
