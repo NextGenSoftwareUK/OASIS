@@ -5,6 +5,7 @@ forwards plaintext HTTP or a destination outside the selected catalogue.
 """
 import http.server
 import ipaddress
+import re
 import select
 import socket
 import threading
@@ -12,7 +13,7 @@ import time
 
 
 class OwnedOverpassProxy:
-    def __init__(self, gateway, *, public_providers=()):
+    def __init__(self, gateway, *, public_providers=(), managed_upstash_host=None):
         if not ipaddress.ip_address(gateway).is_private:
             raise ValueError('Owned Docker gateway must be private.')
         public_hosts = {
@@ -135,8 +136,13 @@ class OwnedOverpassProxy:
         }
         if len(set(public_providers)) != len(public_providers) or any(p not in public_hosts for p in public_providers):
             raise ValueError('Choose distinct reviewed public catalogues.')
+        if managed_upstash_host is not None and (public_providers or
+                not re.fullmatch(r'[a-z0-9-]+\.upstash\.io', managed_upstash_host)):
+            raise ValueError('The managed Upstash bridge can only admit its one exact host.')
         count = len(public_providers)
         self.destinations = tuple(host for p in public_providers for host in public_hosts[p]) if count else ('overpass-api.de:443',)
+        if managed_upstash_host is not None:
+            self.destinations = (managed_upstash_host + ':443',)
         # Ronin closes TLS between RPCs. The full journey includes idempotent
         # preparation and repeated owner/visitor reads, each with a chain proof.
         # Aztec connects for three activation RPCs and repeated exact-key block reads.
@@ -150,6 +156,10 @@ class OwnedOverpassProxy:
         # These anonymous catalogue checks deliberately space requests and reuse TLS connections.
         paced_uses = {'BittensorOASIS', 'ENSOffchainOASIS', 'SafeOASIS'}
         self.maximum_tunnel_seconds = 180 if paced_uses.intersection(public_providers) else 45
+        if managed_upstash_host is not None:
+            self.maximum_connections = 12
+            self.maximum_window = 360
+            self.maximum_tunnel_seconds = 180
         self.maximum_bytes = 5 * 1024 * 1024
         self.client = None
         self.lock = threading.Lock()

@@ -7350,6 +7350,10 @@ def main():
     web5_app=os.environ.get('OASIS_STARTUP_WEB5_APP', '')
     sandbox_site = os.environ.get('OASIS_SANDBOX_SITE_ROOT', '')
     core_stores = os.environ.get('OASIS_SANDBOX_BROWSER_CORE_STORES') == 'true'
+    routed_store = os.environ.get('OASIS_SANDBOX_BROWSER_ROUTING_STORE') or 'none'
+    upstash_fixture = None
+    if routed_store == 'UpstashOASIS' and not (sandbox_site and core_stores):
+        raise RuntimeError('Managed Upstash needs the exact isolated core browser scenario.')
     selection = '' if core_stores else os.environ.get('OASIS_SANDBOX_BROWSER_PUBLIC_PROVIDERS', '')
     public_providers = tuple(selection.split(',')) if selection else ()
     search_guid_pair = (os.environ.get('OASIS_SANDBOX_BROWSER_NATIVE_GUID_FEDERATION') == 'true'
@@ -7483,13 +7487,17 @@ def main():
                 if time.monotonic()>deadline:
                     raise RuntimeError('Owned Overpass readiness deadline.')
                 time.sleep(2)
-        elif popup_group == 'map-places' or external_providers:
+        elif popup_group == 'map-places' or external_providers or routed_store == 'UpstashOASIS':
             from owned_overpass_proxy import OwnedOverpassProxy
+            if routed_store == 'UpstashOASIS':
+                from owned_upstash_sandbox import OwnedUpstashSandbox
+                upstash_fixture = OwnedUpstashSandbox()
             selected_network=json.loads(docker('network','inspect',network).stdout)[0]
             assert selected_network['Internal'] is True and selected_network['Labels']['oasis.startup.owner']==marker
             catalogue_proxy=processes.enter_context(OwnedOverpassProxy(
                 selected_network['IPAM']['Config'][0]['Gateway'],
-                public_providers=external_providers))
+                public_providers=external_providers,
+                managed_upstash_host=upstash_fixture.host if upstash_fixture else None))
         docker('create','--name',mongo,'--label','oasis.startup.owner='+marker,'--network',network,
             '--network-alias','mongo','--memory','1g','mongo:8.0.15','--replSet','rs0','--bind_ip_all',timeout=180);created.append(('container',mongo));docker('start',mongo)
         deadline=time.monotonic()+60
@@ -7701,7 +7709,6 @@ def main():
                 fixture_env["OASIS_WEB6_BASE_URL"] = "http://127.0.0.1:8081"
                 fixture_env["SUBSCRIPTION_SERVICE_KEY_WEB6"] = secrets.token_hex(32)
             if sandbox_site:
-                routed_store = os.environ.get('OASIS_SANDBOX_BROWSER_ROUTING_STORE') or 'none'
                 routing_storage = None
                 if routed_store != 'none':
                     if public_providers or not core_stores:
@@ -7713,6 +7720,10 @@ def main():
                     elif routed_store == 'DynamoDBOASIS':
                         routing_storage = {routed_store: seed_owned_dynamodb(
                             docker, network, marker, created, routing_writer=True)}
+                    elif routed_store == 'UpstashOASIS':
+                        fixture_env.update(OASIS_UPSTASH_REST_TOKEN=upstash_fixture.token,
+                                           OASIS_UPSTASH_STORAGE_KEY=upstash_fixture.encryption_key)
+                        routing_storage = {routed_store: {'ConnectionString': upstash_fixture.endpoint}}
                     else:
                         raise RuntimeError('Unknown additional routing store: ' + routed_store)
                     if routing_storage is None:
@@ -8121,7 +8132,14 @@ const limits = () => ({
                     expected_core['sqlFederation'] = {'providers': providers, 'exactCopies': 3, 'foreignRows': 0}
                 if visible_routing:
                     routing_proof = core_storage['visibleRouting']
-                    validate_sandbox_routing(routing_proof, providers + list(routing_storage or {}), True)
+                    route_fields = routing_proof
+                    if upstash_fixture is not None:
+                        assert routing_proof['foreignRecordDenied'] is True
+                        assert routing_proof['recordId'] not in (*ids, *core_ids)
+                        proof['upstashNativeRouting'] = upstash_fixture.verify_native_record(routing_proof['recordId'])
+                        route_fields = {key: value for key, value in routing_proof.items()
+                                        if key not in {'recordId', 'foreignRecordDenied'}}
+                    validate_sandbox_routing(route_fields, providers + list(routing_storage or {}), True)
                     expected_core['visibleRouting'] = routing_proof
                 if os.environ.get('OASIS_SANDBOX_BROWSER_ROUTING_STORE') == 'SQLServerDBOASIS':
                     expected_core['ordinarySqlServerFederation'] = {
@@ -8503,7 +8521,10 @@ print(JSON.stringify(facts));
             assert absent(kind,name)
         if fixture_workspace is not None:
             fixture_workspace.cleanup()
-        (out/'cleanup.json').write_text(json.dumps({'ownedContainersAbsent':True,'ownedNetworkAbsent':True,'ephemeralDatabaseVolumesRemoved':True,'web5ProcessStopped':web5_process is None or web5_process.process.poll() is not None,'web5DnaAbsent':web5_process is None or not web5_process.dna_path.exists()}))
+        if upstash_fixture is not None:
+            upstash_fixture.cleanup()
+        (out/'cleanup.json').write_text(json.dumps({**({'managedUpstashKeysEmpty': True} if upstash_fixture else {}),
+                                                   'ownedContainersAbsent':True,'ownedNetworkAbsent':True,'ephemeralDatabaseVolumesRemoved':True,'web5ProcessStopped':web5_process is None or web5_process.process.poll() is not None,'web5DnaAbsent':web5_process is None or not web5_process.dna_path.exists()}))
         if shutdown_error:
             raise RuntimeError('Owned process cleanup failed ('+shutdown_error+').')
 

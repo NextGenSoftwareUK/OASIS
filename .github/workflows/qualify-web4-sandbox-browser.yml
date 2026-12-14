@@ -17,7 +17,7 @@ on:
         description: Additional writable store for the isolated core browser cohort
         default: none
         type: choice
-        options: [none, SQLServerDBOASIS, OracleDBOASIS, DynamoDBOASIS]
+        options: [none, SQLServerDBOASIS, OracleDBOASIS, DynamoDBOASIS, UpstashOASIS]
       routing_copy:
         description: Route existing owner-scoped snapshots from the owned provider scenario
         default: false
@@ -101,12 +101,17 @@ jobs:
           STORY: ${{ inputs.story_candidate }}
           WAKU_SEED: ${{ inputs.waku_seed_run }}
           NATS_SEED: ${{ inputs.nats_seed_run }}
+          ROUTING_STORE: ${{ inputs.routing_store }}
+          ROUTING_SITE_SOURCE: ${{ inputs.routing_site_source }}
           DIRECT: ${{ matrix.candidate }}
           ROUTING_BATCH: ${{ inputs.routing_batch }}
           NATIVE_SQL: ${{ inputs.native_sql && 'true' || 'false' }}
           ROUTING_COPY: ${{ inputs.routing_copy && 'true' || 'false' }}
         run: |
           [[ "$API_SOURCE" =~ ^[0-9a-f]{40}$ ]]
+          if [[ "$ROUTING_STORE" == UpstashOASIS ]]; then
+            [[ "$DIRECT" == core-stores && "$ROUTING_SITE_SOURCE" =~ ^[0-9a-f]{40}$ ]] || exit 1
+          fi
           if [[ "$ROUTING_BATCH" != none && "$ROUTING_COPY" != true ]]; then
             [[ "$NATIVE_SQL" == true && ( "$ROUTING_BATCH" == time-series || "$ROUTING_BATCH" == vector ||
                "$ROUTING_BATCH" == cloud-objects || "$ROUTING_BATCH" == teaching-runtimes ) ]] || exit 1
@@ -280,6 +285,9 @@ jobs:
             *) fixture= ;;
           esac
           if [[ -n "$fixture" ]]; then cp -r "$source/Fixtures/$fixture" "$target/Fixtures/"; fi
+          if [[ "$OASIS_SANDBOX_BROWSER_ROUTING_STORE" == UpstashOASIS ]]; then
+            cp "$source/probe_owned_upstash_scratch.py" "$source/owned_upstash_sandbox.py" "$target/"
+          fi
           teaching=()
           if [[ "$TEACHING_IMAGE" == true ]]; then teaching+=(--teaching-image); fi
           python3 -B "$target/qualify_web4_full_package.py" --source "$API_SOURCE" --digest "$API_DIGEST" --profile "$STARTUP_PROFILE" "${teaching[@]}"
