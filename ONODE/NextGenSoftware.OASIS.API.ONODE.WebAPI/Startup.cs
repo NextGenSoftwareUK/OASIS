@@ -40,6 +40,18 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI
         internal static void ConfigureMvcFilters(Microsoft.AspNetCore.Mvc.MvcOptions options)
             => options.Filters.Add(new Filters.NodeRoutingAuthorizationFilter());
 
+        /// <summary>The JSON the REST API writes. Tests use this too, so they check exactly what clients receive.</summary>
+        internal static void ConfigureApiJson(System.Text.Json.JsonSerializerOptions options)
+        {
+            options.IgnoreNullValues = true;
+            options.ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles;
+            options.Converters.Add(new ISTARNETDNAJsonConverter());
+            options.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter(allowIntegerValues: true));
+            Helpers.HolonJsonContracts.Configure(options);
+            NextGenSoftware.OASIS.API.Core.Objects.Search.SearchJsonContracts.Configure(options);
+            Helpers.AvatarSecretJsonContracts.Configure(options);
+        }
+
         internal const string SessionCookieOrigin = "https://web4.oasisomniverse.one";
 
         internal static CorsPolicyBuilder ConfigureSessionCookieCorsPolicy(CorsPolicyBuilder policy)
@@ -139,16 +151,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI
                 x.Filters.Add(new Filters.TestDataResponseFilter());
                 ConfigureMvcFilters(x);
             })
-                .AddJsonOptions(x =>
-                {
-                    x.JsonSerializerOptions.IgnoreNullValues = true;
-                    x.JsonSerializerOptions.ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles;
-                    x.JsonSerializerOptions.Converters.Add(new ISTARNETDNAJsonConverter());
-                    x.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter(allowIntegerValues: true));
-                    Helpers.HolonJsonContracts.Configure(x.JsonSerializerOptions);
-                    NextGenSoftware.OASIS.API.Core.Objects.Search.SearchJsonContracts.Configure(x.JsonSerializerOptions);
-                    Helpers.AvatarSecretJsonContracts.Configure(x.JsonSerializerOptions);
-                });
+                .AddJsonOptions(x => ConfigureApiJson(x.JsonSerializerOptions));
             services.AddAutoMapper(_ => { }, AppDomain.CurrentDomain.GetAssemblies());
             services.AddSwaggerGen(c =>
             {

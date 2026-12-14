@@ -68,10 +68,17 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             }
         }
 
+        /// <summary>
+        ///     Register a new avatar. The response's <c>result.result</c> is the new avatar; it also carries
+        ///     <c>verificationToken</c> next to the avatar's fields when the caller may verify the avatar without the emailed
+        ///     link: a Wizard caller, or a permitted programmatic signup (<c>suppressVerificationEmail:true</c> on a development
+        ///     server with the operator switch on and a ".invalid" email). Every other registration gets no token and verifies
+        ///     through the email. No other avatar response ever carries the token.
+        /// </summary>
         [HttpPost("register")]
         [ProducesResponseType(typeof(OASISHttpResponseMessage<IAvatar>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(OASISHttpResponseMessage<string>), StatusCodes.Status400BadRequest)]
-        public async Task<OASISHttpResponseMessage<IAvatar>> Register(RegisterRequest model)
+        public async Task<OASISHttpResponseMessage<RegisteredAvatar>> Register(RegisterRequest model)
         {
             bool callerIsWizard = Avatar?.AvatarType.Value == AvatarType.Wizard;
             // Only a Wizard caller may specify a non-User avatar type; all other registrations are forced to User
@@ -88,6 +95,13 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
 
             bool exposeDiagnostics = RegistrationDiagnosticsExposedToClient(callerIsWizard);
 
+            // Suppression is honoured for a Wizard caller. For anyone else it is honoured only when the operator
+            // enabled programmatic signup AND this is a positively identified development server AND the email is
+            // a ".invalid" address (see ProgrammaticVerificationPolicy); otherwise it is ignored and the email is sent.
+            bool suppressVerificationEmail = Services.ProgrammaticVerificationPolicy.ShouldSuppress(
+                model.SuppressVerificationEmail, callerIsWizard, model.Email,
+                Services.ProgrammaticVerificationPolicy.OperatorEnabled(_configuration));
+
             var result = await AvatarManager.RegisterAsync(
                 model.Title,
                 model.FirstName,
@@ -98,17 +112,14 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 avatarType,
                 OASISType.OASISAPIREST,
                 callerIsWizard: callerIsWizard,
-                // Suppression is honoured for a Wizard caller. For anyone else it is honoured only when the operator
-                // enabled programmatic signup AND this is a positively identified development server AND the email is
-                // a ".invalid" address (see ProgrammaticVerificationPolicy); otherwise it is ignored and the email is sent.
-                suppressVerificationEmail: Services.ProgrammaticVerificationPolicy.ShouldSuppress(
-                    model.SuppressVerificationEmail, callerIsWizard, model.Email, ProgrammaticVerificationAllowed())
+                suppressVerificationEmail: suppressVerificationEmail
             );
 
             if (exposeDiagnostics)
                 result.InnerMessages.InsertRange(0, diagMessages);
 
-            return HttpResponseHelper.FormatResponse(result);
+            return HttpResponseHelper.FormatResponse(RegisteredAvatar.From(result,
+                Services.ProgrammaticVerificationPolicy.MayReceiveVerificationToken(callerIsWizard, suppressVerificationEmail)));
         }
 
         /// <summary>
@@ -147,19 +158,6 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             }
 
             return diagMessages;
-        }
-
-        /// <summary>
-        /// Whether a non-Wizard caller may set suppressVerificationEmail:true (programmatic signup).
-        /// Enabled with OASIS_ALLOW_PROGRAMMATIC_VERIFICATION=true / OASIS:AllowProgrammaticVerification=true, and even then
-        /// only on a development server for ".invalid" emails (ProgrammaticVerificationPolicy). This is just the operator switch.
-        /// </summary>
-        private bool ProgrammaticVerificationAllowed()
-        {
-            if (bool.TryParse(Environment.GetEnvironmentVariable("OASIS_ALLOW_PROGRAMMATIC_VERIFICATION"), out var fromEnv) && fromEnv)
-                return true;
-
-            return _configuration?.GetValue<bool>("OASIS:AllowProgrammaticVerification", false) ?? false;
         }
 
         /// <summary>
@@ -238,13 +236,14 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// <param name="model">Registration details including username, email, password, and optional provider preferences.</param>
         /// <param name="providerType">The OASIS provider type to use for registration.</param>
         /// <param name="setGlobally">Whether to set this provider globally for all future requests.</param>
-        /// <returns>OASIS result containing the newly created avatar or error details.</returns>
+        /// <returns>OASIS result containing the newly created avatar (with <c>verificationToken</c> only as described for
+        /// <c>POST api/avatar/register</c>) or error details.</returns>
         /// <response code="200">Avatar successfully registered</response>
         /// <response code="400">Invalid registration data or user already exists</response>
         [HttpPost("register/{providerType}/{setGlobally}")]
         [ProducesResponseType(typeof(OASISHttpResponseMessage<IAvatar>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(OASISHttpResponseMessage<string>), StatusCodes.Status400BadRequest)]
-        public async Task<OASISHttpResponseMessage<IAvatar>> Register(RegisterRequest model, ProviderType providerType, bool setGlobally = false)
+        public async Task<OASISHttpResponseMessage<RegisteredAvatar>> Register(RegisterRequest model, ProviderType providerType, bool setGlobally = false)
         {
             await GetAndActivateProviderAsync(providerType, setGlobally);
             return await Register(model);

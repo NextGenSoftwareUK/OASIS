@@ -381,9 +381,27 @@ Authorization: Bearer YOUR_TOKEN
   2. the server is **positively identified as a development server**: `OASIS_ENVIRONMENT` is `development` or `dev`, or `ASPNETCORE_ENVIRONMENT` is `Development`, or Railway's `RAILWAY_ENVIRONMENT_NAME` is `development` or `dev`. `OASIS_ENVIRONMENT` or `RAILWAY_ENVIRONMENT_NAME` set to `production`, `prod` or `live` always wins and means live. With no such signal the server counts as live (fail closed);
   3. the registering email's domain ends in **`.invalid`** (the reserved TLD that can never receive mail), for example `staff1@piper.invalid`. Look-alikes such as `a@b.invalid.com`, `a.invalid@b.com` and address lists are refused.
 
-The gRPC `Register` call follows the same rule (it has no Wizard exception). Server-internal sandbox registrations are unaffected.
+The gRPC `Register` call follows the same rule, including the Wizard case, and reads the same operator switch. Server-internal sandbox registrations are unaffected.
 
-**What you get back.** When the email is suppressed (or the server cannot send one), the register response `result` carries `verificationToken`; when an email is sent, the token is never returned. Complete verification with `GET /api/avatar/verify-email?token=...` (or `POST /api/avatar/verify-email` with `{ "token": "..." }`); the avatar can then authenticate as normal.
+**What you get back.** The register response carries the new avatar's `verificationToken` only when the caller may verify it without the emailed link: a **Wizard** caller, or a request whose `suppressVerificationEmail` was honoured as above. It sits next to the avatar's fields, at `result.result.verificationToken`:
+
+```json
+{
+  "result": {
+    "isError": false,
+    "isSaved": true,
+    "message": "Avatar Created Successfully. No verification email was sent, so the verificationToken is returned here - POST it to /api/avatar/verify-email to activate the avatar before logging in.",
+    "result": {
+      "id": "6f1c2a4e-0000-0000-0000-000000000000",
+      "username": "piper_test_slp_01",
+      "email": "slp01@piper.invalid",
+      "verificationToken": "C0FFEE..."
+    }
+  }
+}
+```
+
+(Avatar fields shortened.) In every other case the key is left out: the avatar verifies through the emailed link. If the server could not send that email, the response `message` says so (and still carries no token). The token is never written in any other avatar response (load, search, update, authenticate and the rest). In gRPC, `Register` returns `RegisterAvatarResponse`, whose `verification_token` (field 4) follows the same rule; fields 1 to 3 are the same as `AvatarResponse`. Complete verification with `GET /api/avatar/verify-email?token=...` (or `POST /api/avatar/verify-email` with `{ "token": "..." }`); the avatar can then authenticate as normal.
 
 **Worked example: creating many test accounts (PIPER does this).** PIPER creates test staff accounts for each role so its admin screens can be tested without mailboxes. On the dev server:
 
@@ -400,7 +418,7 @@ Content-Type: application/json
 }
 ```
 
-The response `result.verificationToken` is the token. Then:
+The response `result.result.verificationToken` is the token. Then:
 
 ```http
 GET /api/avatar/verify-email?token=THE_TOKEN

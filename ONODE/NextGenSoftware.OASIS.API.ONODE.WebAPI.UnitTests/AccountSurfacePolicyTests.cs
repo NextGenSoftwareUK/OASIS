@@ -286,7 +286,7 @@ public class AccountSurfacePolicyTests
     private static string Address(WebApplication app)
         => app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.Single();
 
-    private static async Task<(string Status, byte[] Body)> CallGrpc(string method, IMessage message, AvatarType? caller)
+    internal static async Task<(string Status, byte[] Body)> CallGrpc(string method, IMessage message, AvatarType? caller)
     {
         var builder = WebApplication.CreateBuilder();
         builder.Logging.ClearProviders();

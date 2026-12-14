@@ -146,9 +146,18 @@ EXAMPLE_BODIES = {
     "/api/data/query-cql/sql": {"query": "SELECT * FROM MongoDBOASIS WHERE Name LIKE @pattern ESCAPE '!' LIMIT 5",
                                 "parameters": {"pattern": "Book_%!%"}, "execute": False},
     "/api/data/query-cql/ask": {"question": "Show five records from MongoDB", "execute": False},
+    "/api/avatar/register": {"title": "Mx", "firstName": "Test", "lastName": "Buyer", "email": "buyer01@yourapp.invalid",
+                             "username": "test_buyer_01", "password": "a-long-test-password",
+                             "confirmPassword": "a-long-test-password", "acceptTerms": True,
+                             "suppressVerificationEmail": True},
 }
 
 
+REGISTER_DESCRIPTION = (
+    "Returns the new avatar at result.result. result.result.verificationToken is included only for a Wizard caller, "
+    "or when suppressVerificationEmail:true was honoured (operator switch OASIS_ALLOW_PROGRAMMATIC_VERIFICATION on, a "
+    "development server and a .invalid email); POST it to /api/avatar/verify-email. Every other registration gets no "
+    "token and verifies through the emailed link.")
 CHECKOUT_PROVIDER_DESCRIPTION = "HTTP 503 CHECKOUT_PROVIDER_UNAVAILABLE when WEB4 has no Stripe configuration. The original attempt is preserved."
 CHECKOUT_PROVIDER_ROUTES = {
     ("GET", "/api/subscription/checkout/session/{sessionid}"),
@@ -188,6 +197,8 @@ def build():
                     "with shared searchable fields. Choose only one drafting scope. Public examples use "
                     "provider and publicExample; saved virtual mappings use provider and virtualMappingId. "
                     "See the WEB4 Native Data, Sandbox and CQL collection for executable private examples.")
+            if path.lower().startswith("/api/avatar/register"):
+                request["description"] = REGISTER_DESCRIPTION
             if path.lower() == "/api/avatar/version-purge":
                 request["description"] = "The response includes enabled and days. Explicit null means the avatar inherits that setting."
             if verb in ("POST", "PUT", "PATCH"):
