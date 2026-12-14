@@ -7,6 +7,7 @@
 - [Keypair & Wallet Address Generation](#keypair--wallet-address-generation)
 - [Lookup by Keys](#lookup-by-keys)
 - [WIF & Encoding Utilities](#wif--encoding-utilities)
+- [Key Records](#key-records)
 
 ## Overview
 
@@ -27,25 +28,25 @@ All responses are wrapped in `OASISResult<T>`.
 ## Cache & Provider Key Linking
 
 - **Clear key cache**
-  - `POST /api/keys/clear_cache`
+  - `POST /api/keys/clear-cache`
   - Calls `KeyManager.ClearCache`
 
 - **Link provider public key to avatar (by ID)**
-  - `POST /api/keys/link_provider_public_key_to_avatar_by_id`
+  - `POST /api/keys/link-provider-public-key-to-avatar-by-id`
   - Body: `LinkProviderKeyToAvatarParams`
   - Calls `KeyManager.LinkProviderPublicKeyToAvatarById`
 
 - **Link provider public key to avatar (by username)**
-  - `POST /api/keys/link_provider_public_key_to_avatar_by_username`
+  - `POST /api/keys/link-provider-public-key-to-avatar-by-username`
 
 - **Link provider public key to avatar (by email)**
-  - `POST /api/keys/link_provider_public_key_to_avatar_by_email`
+  - `POST /api/keys/link-provider-public-key-to-avatar-by-email`
 
 - **Link provider private key to avatar (by ID)**
-  - `POST /api/keys/link_provider_private_key_to_avatar_by_id`
+  - `POST /api/keys/link-provider-private-key-to-avatar-by-id`
 
 - **Link provider private key to avatar (by username)**
-  - `POST /api/keys/link_provider_private_key_to_avatar_by_username`
+  - `POST /api/keys/link-provider-private-key-to-avatar-by-username`
 
 > The email-based private key endpoint is intentionally commented out for security reasons in the controller.
 
@@ -54,46 +55,42 @@ All responses are wrapped in `OASISResult<T>`.
 ## Keypair & Wallet Address Generation
 
 - **Generate keypair and link provider keys to avatar (by ID)**
-  - `POST /api/keys/generate_keypair_and_link_provider_keys_to_avatar_by_id`
+  - `POST /api/keys/generate-keypair-and-link-provider-keys-to-avatar-by-id`
   - Body: `LinkProviderKeyToAvatarParams`
   - Calls `KeyManager.GenerateKeyPairAndLinkProviderKeysToAvatarById`
 
 - **Generate keypair and link provider keys to avatar (by username)**
-  - `POST /api/keys/generate_keypair_and_link_provider_keys_to_avatar_by_username`
+  - `POST /api/keys/generate-keypair-and-link-provider-keys-to-avatar-by-username`
 
 - **Generate keypair and link provider keys to avatar (by email)**
-  - `POST /api/keys/generate_keypair_and_link_provider_keys_to_avatar_by_email`
+  - `POST /api/keys/generate-keypair-and-link-provider-keys-to-avatar-by-email`
 
 - **Generate keypair with wallet address & link to avatar (by ID)**
-  - `POST /api/keys/generate_keypair_with_wallet_address_and_link_provider_keys_to_avatar_by_id`
+  - `POST /api/keys/generate-keypair-with-wallet-address-and-link-provider-keys-to-avatar-by-id`
 
 - **Generate keypair with wallet address & link to avatar (by username)**
-  - `POST /api/keys/generate_keypair_with_wallet_address_and_link_provider_keys_to_avatar_by_username`
+  - `POST /api/keys/generate-keypair-with-wallet-address-and-link-provider-keys-to-avatar-by-username`
 
 - **Generate keypair with wallet address & link to avatar (by email)**
-  - `POST /api/keys/generate_keypair_with_wallet_address_and_link_provider_keys_to_avatar_by_email`
+  - `POST /api/keys/generate-keypair-with-wallet-address-and-link-provider-keys-to-avatar-by-email`
 
 - **Generate keypair for provider (no avatar linkage)**
-  - `POST /api/keys/generate_keypair_for_provider/{providerType}`
-  - Returns `KeyPair`
-
-- **Generate raw keypair**
-  - `POST /api/keys/generate_keypair/{keyPrefix}`
+  - `POST /api/keys/generate-keypair-for-provider/{providerType}`
   - Returns `KeyPair`
 
 - **Generate keypair with wallet address (no avatar linkage)**
-  - `POST /api/keys/generate_keypair_with_wallet_address_for_provider/{providerType}`
+  - `POST /api/keys/generate-keypair-with-wallet-address-for-provider/{providerType}`
   - Returns `IKeyPairAndWallet`
 
 - **Link provider wallet address to avatar (by ID)**
-  - `POST /api/keys/link_provider_wallet_address_to_avatar_by_id`
+  - `POST /api/keys/link-provider-wallet-address-to-avatar-by-id`
   - Calls `KeyManager.LinkProviderWalletAddressToAvatarById`
 
 - **Link provider wallet address to avatar (by username)**
-  - `POST /api/keys/link_provider_wallet_address_to_avatar_by_username`
+  - `POST /api/keys/link-provider-wallet-address-to-avatar-by-username`
 
 - **Link provider wallet address to avatar (by email)**
-  - `POST /api/keys/link_provider_wallet_address_to_avatar_by_email`
+  - `POST /api/keys/link-provider-wallet-address-to-avatar-by-email`
 
 ---
 
@@ -103,84 +100,105 @@ These endpoints resolve avatars or keys from provider-specific storage/public/pr
 
 - **Get provider unique storage key for avatar**
   - By ID:
-    - `GET /api/keys/get_provider_unique_storage_key_for_avatar_by_id`
+    - `GET /api/keys/get-provider-unique-storage-key-for-avatar-by-id`
   - By username:
-    - `GET /api/keys/get_provider_unique_storage_key_for_avatar_by_username`
+    - `GET /api/keys/get-provider-unique-storage-key-for-avatar-by-username`
   - By email:
-    - `GET /api/keys/get_provider_unique_storage_key_for_avatar_by_email`
+    - `GET /api/keys/get-provider-unique-storage-key-for-avatar-by-email`
 
 - **Get provider private key(s) for avatar**
   - By ID:
-    - `GET /api/keys/get_provider_private_key_for_avatar_by_id`
+    - `GET /api/keys/get-provider-private-key-for-avatar-by-id`
   - By username:
-    - `GET /api/keys/get_provider_private_key_for_avatar_by_username`
+    - `GET /api/keys/get-provider-private-key-for-avatar-by-username`
   - (Email variant is intentionally commented out)
 
 - **Get provider public keys for avatar**
   - By ID:
-    - `GET /api/keys/get_provider_public_keys_for_avatar_by_id`
+    - `GET /api/keys/get-provider-public-keys-for-avatar-by-id`
   - By username:
-    - `GET /api/keys/get_provider_public_keys_for_avatar_by_username`
+    - `GET /api/keys/get-provider-public-keys-for-avatar-by-username`
   - By email:
-    - `GET /api/keys/get_provider_public_keys_for_avatar_by_email`
+    - `GET /api/keys/get-provider-public-keys-for-avatar-by-email`
 
 - **Get all provider public keys for avatar**
   - By ID:
-    - `GET /api/keys/get_all_provider_public_keys_for_avatar_by_id/{id}`
+    - `GET /api/keys/get-all-provider-public-keys-for-avatar-by-id/{id}`
   - By username:
-    - `GET /api/keys/get_all_provider_public_keys_for_avatar_by_username/{username}`
+    - `GET /api/keys/get-all-provider-public-keys-for-avatar-by-username/{username}`
   - By email:
-    - `GET /api/keys/get_all_provider_public_keys_for_avatar_by_email/{email}`
+    - `GET /api/keys/get-all-provider-public-keys-for-avatar-by-email/{email}`
 
 - **Get all provider private keys for avatar**
   - By ID:
-    - `GET /api/keys/get_all_provider_private_keys_for_avatar_by_id/{id}`
+    - `GET /api/keys/get-all-provider-private-keys-for-avatar-by-id/{id}`
   - By username:
-    - `GET /api/keys/get_all_provider_private_keys_for_avatar_by_username/{username}`
+    - `GET /api/keys/get-all-provider-private-keys-for-avatar-by-username/{username}`
 
 - **Get all provider unique storage keys for avatar**
   - By ID:
-    - `GET /api/keys/get_all_provider_unique_storage_keys_for_avatar_by_id/{id}`
+    - `GET /api/keys/get-all-provider-unique-storage-keys-for-avatar-by-id/{id}`
   - By username:
-    - `GET /api/keys/get_all_provider_unique_storage_keys_for_avatar_by_username/{username}`
+    - `GET /api/keys/get-all-provider-unique-storage-keys-for-avatar-by-username/{username}`
   - By email:
-    - `GET /api/keys/get_all_provider_unique_storage_keys_for_avatar_by_email/{email}`
+    - `GET /api/keys/get-all-provider-unique-storage-keys-for-avatar-by-email/{email}`
 
 - **Reverse lookup from unique storage key**
-  - `GET /api/keys/get_avatar_id_for_provider_unique_storage_key/{providerKey}`
-  - `GET /api/keys/get_avatar_username_for_provider_unique_storage_key/{providerKey}`
-  - `GET /api/keys/get_avatar_email_for_provider_unique_storage_key/{providerKey}`
-  - `GET /api/keys/get_avatar_for_provider_unique_storage_key/{providerKey}`
+  - `GET /api/keys/get-avatar-id-for-provider-unique-storage-key/{providerKey}`
+  - `GET /api/keys/get-avatar-username-for-provider-unique-storage-key/{providerKey}`
+  - `GET /api/keys/get-avatar-email-for-provider-unique-storage-key/{providerKey}`
+  - `GET /api/keys/get-avatar-for-provider-unique-storage-key/{providerKey}`
 
 - **Reverse lookup from public key**
-  - `GET /api/keys/get_avatar_id_for_provider_public_key/{providerKey}`
-  - `GET /api/keys/get_avatar_username_for_provider_public_key/{providerKey}`
-  - `GET /api/keys/get_avatar_email_for_provider_public_key/{providerKey}`
-  - `GET /api/keys/get_avatar_for_provider_public_key/{providerKey}`
+  - `GET /api/keys/get-avatar-id-for-provider-public-key/{providerKey}`
+  - `GET /api/keys/get-avatar-username-for-provider-public-key/{providerKey}`
+  - `GET /api/keys/get-avatar-email-for-provider-public-key/{providerKey}`
+  - `GET /api/keys/get-avatar-for-provider-public-key/{providerKey}`
 
 ---
 
 ## WIF & Encoding Utilities
 
 - **Get private WIF**
-  - `POST /api/keys/get_private_wifi/{source}`
-  - Body: `byte[] source` (raw private key bytes)
+  - `POST /api/keys/get-private-wifi`
+  - Body: `PrivateWifRequest` (`source`: the raw private key bytes, base64 in JSON)
+  - The private key goes in the request body, never in the URL, so it is not written to access logs or proxies.
 
 - **Get public WIF**
-  - `POST /api/keys/get_public_wifi`
+  - `POST /api/keys/get-public-wifi`
   - Body: `WifParams` (`publicKey`, `prefix`)
 
 - **Decode private WIF**
-  - `POST /api/keys/decode_private_wif/{data}`
+  - `POST /api/keys/decode-private-wif`
+  - Body: `DecodePrivateWifRequest` (`data`: the WIF string)
   - Returns `byte[]`
 
 - **Base58 check decode**
-  - `POST /api/keys/base58_check_decode/{data}`
+  - `POST /api/keys/base58-check-decode/{data}`
   - Returns `byte[]`
 
 - **Encode signature**
-  - `POST /api/keys/encode_signature/{source}`
+  - `POST /api/keys/encode-signature/{source}`
   - Returns `string`
+
+---
+
+## Key Records
+
+Key records are labelled entries for the signed-in avatar (they hold no key material).
+
+- **List key records**
+  - `GET /api/keys/all`
+- **Create a key record**
+  - `POST /api/keys/create`
+  - Body: `CreateKeyRequest`
+- **Update a key record**
+  - `PUT /api/keys/{keyId}`
+  - Body: `UpdateKeyRequest`
+- **Delete a key record**
+  - `DELETE /api/keys/{keyId}`
+- **Key statistics**
+  - `GET /api/keys/stats`
 
 > For DTOs see `NextGenSoftware.OASIS.API.ONODE.WebAPI.Models.Keys.*` and  
 > `NextGenSoftware.OASIS.API.Core.Objects.KeyPair`.
