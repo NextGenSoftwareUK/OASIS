@@ -342,7 +342,10 @@ async function run(tls) {
         assert.match(slot, /^[1-9][0-9]*$/);
         return { address, owner: metadata.SolanaAccountOwner, executable: metadata.SolanaExecutable, slot };
       };
-      if (checkQuickNode) assert.equal(new Set(native.map(row => quickNodeAccount(row).address)).size, 3);
+      const nativeQuickNode = checkQuickNode ? native.map(row => ({
+        ...quickNodeAccount(row), recordId: row.id
+      })).sort((a, b) => a.address.localeCompare(b.address)) : [];
+      if (checkQuickNode) assert.equal(new Set(nativeQuickNode.map(row => row.address)).size, 3);
       const checkOrion = profile.provider === 'OrionProtocolOASIS';
       const settlementFacts = row => {
         const metadata = row.metadata;
@@ -390,6 +393,12 @@ async function run(tls) {
       if (checkOrion) for (const row of copies) {
         assert.deepEqual(row.settlement, nativeSettlements.get(row.settlement.event));
       }
+      if (checkQuickNode) for (const { quickNodeAccount: saved } of copies) {
+        const source = nativeQuickNode.find(row => row.address === saved.address);
+        assert.ok(source, 'The snapshot must come from a reviewed native QuickNode account');
+        assert.equal(saved.owner, source.owner);
+        assert.equal(saved.executable, source.executable);
+      }
       if (checkMapbox) for (const row of copies) {
         assert.deepEqual(row.mapbox, nativeMapbox.get(row.mapbox.layer));
       }
@@ -417,7 +426,8 @@ async function run(tls) {
       }
       return { native: [3, 2], paired: [5, 4], copies: ids, replicaProviders, copyFacts: copies,
         ...(checkMapbox ? { mapboxExport: { style: 'basic-v8', reviewedLayers: 3, exactReplicaPayloads: copies.length } } : {}),
-        ...(checkQuickNode ? { quickNodeSolana: { commitment: 'finalized', accounts: 3, exactReplicaPayloads: copies.length } } : {}) };
+        ...(checkQuickNode ? { quickNodeSolana: { commitment: 'finalized', accounts: 3,
+          nativeAccounts: nativeQuickNode, exactReplicaPayloads: copies.length } } : {}) };
     }
     async function waitForUrbitOwner(owner) {
       const state = await fs.realpath(urbitState);
