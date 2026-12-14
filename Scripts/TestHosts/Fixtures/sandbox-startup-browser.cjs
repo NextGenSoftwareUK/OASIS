@@ -520,8 +520,10 @@ async function run(tls) {
       const selected = page.locator('#ask-point-lookup-providers');
       const details = selected.locator('..');
       if (!(await details.evaluate(element => element.open))) await details.locator('summary').click();
+      let handoffMode;
       if (fromPrivateHandoff) {
-        assert.equal(await page.locator('#ask-scope-mode').inputValue(), 'guid');
+        handoffMode = await page.locator('#ask-scope-mode').inputValue();
+        assert.equal(handoffMode, 'guid');
         assert.ok((await page.locator('#ask-question').inputValue()).includes(record));
         const chosen = await selected.evaluate(element => Array.from(element.selectedOptions, option => option.value));
         assert.deepEqual(chosen.sort(), [...providers].sort());
@@ -537,6 +539,7 @@ async function run(tls) {
       await page.locator('#ask-generate').click();
       const reply = await response;
       const askRequest = reply.request().postDataJSON();
+      assert.equal(askRequest.question, await page.locator('#ask-question').inputValue());
       assert.equal(askRequest.execute, false);
       const requestedScope = question ? 'rowSearchProviders' : 'pointLookupProviders';
       const otherScope = question ? 'pointLookupProviders' : 'rowSearchProviders';
@@ -575,7 +578,7 @@ async function run(tls) {
       assert.deepEqual([...plan.providers].sort(), [...providers].sort());
       if (record) assert.ok(plan.source.filters.some(filter => filter.field === 'Id' && filter.value === record));
       const rows = await queryRows(page, '/api/data/query-cql/federation');
-      return { copies: rows.map(item => item.selected), warmPromptTokens, statement };
+      return { copies: rows.map(item => item.selected), warmPromptTokens, statement, handoffMode };
     }
 
     async function verifyNativeGuidFederation({ page }) {
@@ -843,13 +846,16 @@ async function run(tls) {
             ordinarySqlServerFederation = { providers, sqlCopies: 4, typedCqlCopies: 4, foreignRows: 0 };
             if (process.env.OASIS_SANDBOX_BROWSER_ASK === 'true') {
               await owner.page.locator('[data-tab="ask"]').click();
-              await owner.page.locator('#ask-scope-mode').selectOption('rows');
+              const askMode = owner.page.locator('#ask-scope-mode');
+              await askMode.selectOption('rows');
+              const previousAskMode = await askMode.inputValue();
+              assert.equal(previousAskMode, 'rows');
               await owner.page.locator('#ask-question').fill('Find stored rows whose name contains the word second.');
               sqlServerRouting = await verifyVisibleRouting(owner, visitor, {
                 privateRecord: true, copies: [{ id, name: title }]
               });
               await owner.page.locator('#fo-ask-copy').click();
-              const { copies, statement, warmPromptTokens } = await readAskFederation(owner, id, providers, null, true);
+              const { copies, statement, warmPromptTokens, handoffMode } = await readAskFederation(owner, id, providers, null, true);
               assert.deepEqual(copies.map(copy => copy.provider).sort(), [...providers].sort());
               for (const copy of copies) exactCopy(copy.row);
               await visitor.page.locator('[data-tab="cql"]').click();
@@ -857,6 +863,7 @@ async function run(tls) {
               await visitor.page.locator('#cql-text').fill(statement);
               assert.deepEqual(await queryRows(visitor.page, '/api/data/query-cql/federation', '#cql-run-text'), []);
               fourStoreAsk = { providers, exactCopies: 4, foreignRows: 0, warmPromptTokens,
+                handoff: { before: previousAskMode, after: handoffMode },
                 web6Digest: process.env.OASIS_SANDBOX_ASK_WEB6_DIGEST };
             }
           }
