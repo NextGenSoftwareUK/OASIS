@@ -181,7 +181,7 @@ def build():
             if key == ("GET", "/v1/admin/config/catalogue"):
                 request["description"] = "Reads the published catalogue from the WEB6 pricing authority. An unavailable authority returns HTTP 503 with code PRICING_UNAVAILABLE."
             if key == ("POST", "/api/data/query-cql/ask"):
-                request["description"] = "Set pointLookupProviders to two to eight ready providers and include one record GUID in question to draft an exact federated lookup. This scope is exclusive with publicExample and virtualMappingId."
+                request["description"] = "Set pointLookupProviders to two to eight ready providers and include one record GUID in question to draft an exact federated lookup. This scope is exclusive with publicExample and virtualMappingId. Alternatively, set rowSearchProviders to one to eight ready providers to draft a bounded row search on a field shared by every provider. The two scopes are mutually exclusive."
             if path.lower() == "/api/avatar/version-purge":
                 request["description"] = "The response includes enabled and days. Explicit null means the avatar inherits that setting."
             if verb in ("POST", "PUT", "PATCH"):

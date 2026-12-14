@@ -471,7 +471,7 @@ async function run(tls) {
       return executed;
     }
 
-    async function warmOwnedAsk(page, providers) {
+    async function warmOwnedAsk(page, providers, rowSearch) {
       const bridge = new URL(process.env.OASIS_SANDBOX_OLLAMA_WARM_URL);
       assert.equal(bridge.protocol, 'http:');
       assert.equal(bridge.hostname, '127.0.0.1');
@@ -479,14 +479,18 @@ async function run(tls) {
       assert.ok(Array.isArray(catalogue.result) && catalogue.result.some(source => source.available));
       const webApi = path.resolve(__dirname, '../../../ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Cql');
       const compiler = await fs.readFile(path.join(webApi, 'CqlTextCompiler.cs'), 'utf8');
-      const compiled = compiler.match(/private const string PointLookupPromptScript = @"([\s\S]*?)";\r?\n/);
+      const compiled = rowSearch
+        ? compiler.match(/private const string RowSearchPromptScript = @"([\s\S]*?)";\r?\n/)
+        : compiler.match(/private const string PointLookupPromptScript = @"([\s\S]*?)";\r?\n/);
       assert.ok(compiled, 'The owned fixture must use the shipped WEB4 Ask prompt');
       const vm = require('node:vm');
-      const context = vm.createContext({ sourcesJson: JSON.stringify(catalogue.result), pointProvidersJson: JSON.stringify(providers) });
+      const context = vm.createContext({ sourcesJson: JSON.stringify(catalogue.result),
+        pointProvidersJson: JSON.stringify(providers), rowProvidersJson: JSON.stringify(providers) });
       for (const filename of ['cql-text.js', 'cql-ask.js'])
         vm.runInContext(await fs.readFile(path.join(webApi, 'Text', filename), 'utf8'), context);
-      const content = vm.runInContext(compiled[1].replace(/""/g, '"'), context);
-      assert.ok(typeof content === 'string' && content.includes('For this ID lookup') && content.length <= 1400);
+      const compiledPrompt = vm.runInContext(compiled[1].replace(/""/g, '"'), context);
+      const content = rowSearch ? JSON.parse(compiledPrompt).prompt : compiledPrompt;
+      assert.ok(typeof content === 'string' && content.includes(rowSearch ? 'For this row search' : 'For this ID lookup') && content.length <= 1400);
       const health = await fetch(new URL('/api/tags', bridge), { signal: AbortSignal.timeout(10000) });
       assert.equal(health.status, 200, 'The owned Ollama bridge did not reach the model runtime');
       const started = Date.now();
@@ -507,20 +511,22 @@ async function run(tls) {
       return warm.usage.prompt_tokens;
     }
 
-    async function readAskFederation({ page }, record, providers = allProviders) {
+    async function readAskFederation({ page }, record, providers = allProviders, question = null) {
       const endpoint = '/api/data/query-cql/ask';
-      const warmPromptTokens = await warmOwnedAsk(page, providers);
+      const warmPromptTokens = await warmOwnedAsk(page, providers, question !== null);
       await page.locator('[data-tab="ask"]').click();
       const selected = page.locator('#ask-point-lookup-providers');
       await selected.locator('..').locator('summary').click();
+      if (question) await page.locator('#ask-scope-mode').selectOption('rows');
       assert.equal((await selected.selectOption(providers)).length, providers.length);
-      await page.locator('#ask-question').fill(
+      await page.locator('#ask-question').fill(question ??
         'Show all fields for the record whose ID is ' + record + ' in ' + providers.join(', ') +
         '. Keep one copy per provider and return up to ' + providers.length + ' copies.');
       const response = page.waitForResponse(reply => reply.url() === origin + endpoint
         && reply.request().method() === 'POST', { timeout: 115000 });
       await page.locator('#ask-generate').click();
       const reply = await response;
+      if (question) assert.deepEqual(reply.request().postDataJSON().rowSearchProviders, providers);
       const body = await reply.json().catch(() => null);
       if (reply.status() !== 200) {
         const error = cqlFailure(endpoint, reply.status(), body?.result?.errorCode ?? body?.errorCode);
@@ -542,7 +548,7 @@ async function run(tls) {
       await page.locator('#ask-preview').click();
       await page.getByText('POST /api/data/query-cql/federation', { exact: true }).waitFor();
       const rows = await queryRows(page, '/api/data/query-cql/federation');
-      return { copies: rows.map(item => item.selected), warmPromptTokens };
+      return { copies: rows.map(item => item.selected), warmPromptTokens, statement: body?.result?.sql };
     }
 
     async function verifyNativeGuidFederation({ page }) {
@@ -776,9 +782,25 @@ async function run(tls) {
             assert.deepEqual(await readSqlFederation(visitor, id, providers), []);
             ordinarySqlServerFederation = { providers, sqlCopies: 4, typedCqlCopies: 4, foreignRows: 0 };
           }
+          let rowSearchAsk;
+          if (queryOnly && process.env.OASIS_SANDBOX_BROWSER_ASK === 'true') {
+            const question = 'Find stored rows whose name contains the word second in ' + allProviders.join(', ') +
+              '. Show up to three results and keep one copy per provider.';
+            const { copies, warmPromptTokens, statement } = await readAskFederation(owner, null, allProviders, question);
+            assert.deepEqual(copies.map(copy => copy.provider).sort(), [...allProviders].sort());
+            for (const copy of copies) exactRows([copy.row], [ids[1]]);
+            assert.equal(typeof statement, 'string');
+            await visitor.page.locator('[data-tab="cql"]').click();
+            await visitor.page.locator('#cql-text-editor').evaluate(editor => { editor.open = true; });
+            await visitor.page.locator('#cql-text').fill(statement);
+            assert.deepEqual(await queryRows(visitor.page, '/api/data/query-cql/federation', '#cql-run-text'), []);
+            rowSearchAsk = { providers: allProviders, exactCopies: copies.length, foreignRows: 0, warmPromptTokens,
+              web6Digest: process.env.OASIS_SANDBOX_ASK_WEB6_DIGEST };
+          }
           coreStorage = { ids, providers: allProviders, native: [3, 2], federation: [9, 6],
             replicas: replicaProviders, exactReplicaRows: 3, foreignPrivateRows: 0,
             ...(sqlFederation ? { sqlFederation } : {}),
+            ...(rowSearchAsk ? { rowSearchAsk } : {}),
             ...(ordinarySqlServerFederation ? { ordinarySqlServerFederation } : {}) };
           if (visibleRouting) coreStorage.visibleRouting = await verifyVisibleRouting(owner, visitor);
         }

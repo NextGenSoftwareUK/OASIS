@@ -8039,6 +8039,12 @@ const limits = () => ({
                                  'exactReplicaRows': 3, 'foreignPrivateRows': 0}
                 query_only = os.environ.get('OASIS_SANDBOX_BROWSER_QUERY_ONLY') == 'true'
                 visible_routing = not query_only and os.environ.get('OASIS_SANDBOX_BROWSER_BALANCING') == 'true'
+                if query_only and ask_browser:
+                    row_ask = core_storage['rowSearchAsk']
+                    tokens = row_ask['warmPromptTokens']
+                    assert type(tokens) is int and tokens > 0
+                    expected_core['rowSearchAsk'] = {'providers': providers, 'exactCopies': 3, 'foreignRows': 0,
+                        'warmPromptTokens': tokens, 'web6Digest': os.environ['OASIS_SANDBOX_ASK_WEB6_DIGEST']}
                 if query_only or visible_routing:
                     expected_core['sqlFederation'] = {'providers': providers, 'exactCopies': 3, 'foreignRows': 0}
                 if visible_routing:

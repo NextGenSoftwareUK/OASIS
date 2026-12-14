@@ -36,6 +36,8 @@ For Ask, send `question` and set `execute` to `false` to review the draft. Set `
 
 For a focused federated ID lookup, send `pointLookupProviders` with two to eight distinct ready providers and put one D-format record GUID in `question`. Pick providers that expose the same GUID identity contract. Choose this scope on its own. WEB4 verifies the exact ID, named providers and result bound in the generated query before it can run. Sandy (GPT)
 
+Send rowSearchProviders with one to eight ready providers to draft a bounded row search on a field shared by the selected sources. On MongoDB, Neo4j and SQLite, Ask can search the Name field with an exact match or text containment. WEB4 rejects drafts that change the selected sources, use an unavailable field or exceed the result bound. Sandy (GPT)
+
 On releases with mixed computed aggregates, SQL for a saved virtual mapping supports ungrouped `MIN` and `MAX` over text COALESCE or a Boolean CASE with literal text branches. It also supports `SUM` and `AVG` over Int32 COALESCE. The existing mixed projection endpoint reduces the winning stored or virtual value once per logical identity and returns one scalar. The coalesced replacement participates in the reduction and an integer average uses the decimal domain. Ask can draft these shapes using known mapped field types and the supplied mapping ID.
 
 Grouped mixed queries can reduce an already projected computed value after the stored and virtual records
