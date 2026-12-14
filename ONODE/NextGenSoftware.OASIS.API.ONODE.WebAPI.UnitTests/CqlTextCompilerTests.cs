@@ -212,6 +212,32 @@ public class CqlTextCompilerTests
     }
 
     [Fact]
+    public void OrdinaryUpstashTextRequiresAReadyReviewedIdentityCatalogue()
+    {
+        const string id = "11111111-1111-4111-8111-111111111111";
+        const string query = "SELECT * FROM UpstashOASIS WHERE Id = '" + id + "' LIMIT 1";
+        const string source = """
+            [{"provider":"UpstashOASIS","available":true,"queryOnly":false,"federationAvailable":true,
+              "examples":[{"id":"public-records","operation":"Rows","request":{
+                "provider":"UpstashOASIS","orderBy":"None","take":1,"includeMetadata":true,
+                "filters":[{"field":"Id","scalar":"Guid","operator":"Equal","value":"11111111-1111-4111-8111-111111111111"}]}}]}]
+            """;
+        var compiled = compiler.Compile(query, sourcesJson: source);
+        compiled.Path.Should().Be("data/query-cql");
+        compiled.Body.GetProperty("filters")[0].GetProperty("value").GetString().Should().Be(id);
+        compiler.MatchesPublicExample(compiled, source, "UpstashOASIS").Should().BeTrue();
+        compiler.SystemPrompt(source, "UpstashOASIS", publicExample: true).Should()
+            .Contain("SELECT * FROM UpstashOASIS WHERE Id =").And.NotContain(id);
+
+        var offline = source.Replace("\"available\":true", "\"available\":false");
+        var unreviewed = source.Replace("public-records", "unreviewed");
+        compiler.SystemPrompt(offline, "UpstashOASIS", publicExample: true).Should().BeNull();
+        compiler.SystemPrompt(unreviewed, "UpstashOASIS", publicExample: true).Should().BeNull();
+        Action unbounded = () => compiler.Compile("SELECT * FROM UpstashOASIS LIMIT 1", sourcesJson: source);
+        unbounded.Should().Throw<CqlTextException>().WithMessage("*bounded Id*");
+    }
+
+    [Fact]
     public void SystemPromptNarrowsToAMappingProviderAndExampleTextsAreOptional()
     {
         const string sources = "[{\"provider\":\"MongoDBOASIS\",\"available\":true},{\"provider\":\"Neo4jOASIS\",\"available\":true}]";
