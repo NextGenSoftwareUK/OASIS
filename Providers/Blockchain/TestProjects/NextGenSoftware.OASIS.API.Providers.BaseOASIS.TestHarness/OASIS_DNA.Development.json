@@ -868,7 +868,7 @@
       "GroupCacheSeconds": 15
     },
     "Sandbox": {
-      "Sidecars": { "OnDemand": false, "IdleMinutes": 10, "AlwaysOn": "" },
+      "Sidecars": { "OnDemand": false, "IdleMinutes": 10, "AlwaysOn": "", "IPFS": false, "Solid": false, "PouchDB": false, "OrbitDB": false, "Gun": false, "Waku": false, "DuckDB": false, "NATS": false, "Dapr": false, "OpenVINO": false, "HoloNET": false },
       "EnableDevelopmentWeb4Preview": false,
       "Enabled": false,
       "Providers": "MongoDBOASIS, SQLLiteDBOASIS, Neo4jOASIS",

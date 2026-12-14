@@ -18,13 +18,10 @@ fi
 if [ -d /data ] && [ ! -d /data/COSMIC ]; then
     mkdir -p /data/COSMIC && chmod 700 /data/COSMIC
 fi
-for value in "${OASIS_SANDBOX_IPFS:-false}" "${OASIS_SANDBOX_SOLID:-false}" "${OASIS_SANDBOX_POUCHDB:-false}" \
-    "${OASIS_SANDBOX_ORBITDB:-false}" "${OASIS_SANDBOX_GUN:-false}" "${OASIS_SANDBOX_WAKU:-false}" "${OASIS_SANDBOX_DUCKDB:-false}" "${OASIS_SANDBOX_NATS:-false}" "${OASIS_SANDBOX_DAPR:-false}" "${OASIS_SANDBOX_OPENVINO:-false}" "${OASIS_SANDBOX_HOLONET:-false}"; do
-    case "$value" in
-        true|false) ;;
-        *) echo "Invalid native sandbox runtime flag" >&2; exit 1 ;;
-    esac
-done
+# Each sandbox sidecar is switched on by OASIS.Sandbox.Sidecars.<Name> in the DNA, or by OASIS_SANDBOX_<NAME>=true|false,
+# which overrides the DNA. Docker/sandbox-sidecar-switches.cjs decides once and every later reader uses the exported result.
+switches=$(node /app/sandbox-sidecar-switches.cjs /app/OASIS_DNA.json) || { echo "Invalid native sandbox runtime flag" >&2; exit 1; }
+eval "$switches"
 if [ "${OASIS_SANDBOX_IPFS:-false}" = true ] || [ "${OASIS_SANDBOX_SOLID:-false}" = true ] || \
     [ "${OASIS_SANDBOX_POUCHDB:-false}" = true ] || [ "${OASIS_SANDBOX_ORBITDB:-false}" = true ] || \
     [ "${OASIS_SANDBOX_GUN:-false}" = true ] || [ "${OASIS_SANDBOX_WAKU:-false}" = true ] || \
