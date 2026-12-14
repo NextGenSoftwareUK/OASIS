@@ -71,6 +71,11 @@
       'cccccccc-0000-4000-8000-000000000003'],
     'metadata.SolanaAccountAddress': ['2', '3', '4'].map(digit => '1'.repeat(31) + digit),
     'metadata.CosmosValidatorAddress': ["cosmosvaloper1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqptpqlku","cosmosvaloper1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqz9j4fcr","cosmosvaloper1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqrcypu93"],
+    'metadata.RadixResourceAddress': [
+      'resource_rdx1t5qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqphn2zyg',
+      'resource_rdx1ngqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqznwvwtp',
+      'resource_rdx1ngqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqrwccmkn',
+    ],
     'metadata.ZcashBlockHash': ['1', '2', '3'].map(digit => digit.repeat(64)),
     'metadata.PolkadotBlockHash': ['1', '2', '3'].map(digit => '0x' + digit.repeat(64)),
     'metadata.NearAccountId': ['example-one.near', 'example-two.near', 'example-three.near'],
