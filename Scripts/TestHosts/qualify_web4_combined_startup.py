@@ -1,13 +1,14 @@
 """Cloud-only combined WEB4/OpenVINO startup with fresh isolated accounting data."""
 import argparse, bz2, ipaddress, json, os, re, secrets, subprocess, tempfile, time
 from pathlib import Path
-from contextlib import ExitStack, closing
+from contextlib import ExitStack, closing, contextmanager
 from concurrent.futures import ThreadPoolExecutor
 from http.client import HTTPConnection, HTTPException, HTTPSConnection
-from base64 import b64encode
+from base64 import b64decode, b64encode
 from hashlib import file_digest, sha256
 from uuid import UUID, uuid4
-import socket
+import socket, ssl, threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from owned_web5_startup import OwnedApiBridge, OwnedWeb5Process, run_owned_browser
 from owned_docker_resources import missing_resource
 
@@ -150,7 +151,28 @@ def mastodon_public_status_ids():
     return ids
 
 
-def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None, couchbase_seed=None, arangodb_seed=None, opensearch_seed=None, wide_column_seeds=None, duckdb_seed=None, sqlserver_seed=None, cockroach_seed=None, clickhouse_seed=None, influx_seed=None, weaviate_seed=None, ravendb_seed=None, memcached_seed=None, oracle_seed=None, solid_seed=None, ipfs_seed=None, temporal_seed=None, gomap_seed=None, appwrite_seed=None, holo_seed=None, supabase_seed=None, d1_seed=None, convex_seed=None, vitess_seed=None, tron_seed=None, tableland_seed=None, deno_seed=None, pinecone_seed=None, workers_kv_seed=None, fastly_seed=None, netlify_seed=None, fauna_seed=None, nile_seed=None, fly_seed=None, onion_seed=None, web3core_seed=None, polybase_seed=None, ceramic_seed=None, neon_seed=None, basechain_seed=None, reservoir_seed=None):
+def configure_owned_zksync_os(environment, deployment, endpoint):
+    if (set(deployment) != {'chainId', 'genesisHash', 'modules'} or deployment['chainId'] != '6565'
+            or not re.fullmatch(r'0x[0-9a-f]{64}', deployment['genesisHash'])):
+        raise ValueError('Invalid owned ZKsync OS deployment identity.')
+    modules = deployment['modules']
+    if (not isinstance(modules, list) or len(modules) != 3 or any(
+            not isinstance(module, dict) or set(module) != {'address', 'runtimeSha256'}
+            or not re.fullmatch(r'0x[0-9a-f]{40}', module['address'])
+            or not re.fullmatch(r'[0-9a-f]{64}', module['runtimeSha256']) for module in modules)):
+        raise ValueError('Three reviewed ZKsync OS validators are required.')
+    addresses = sorted(module['address'] for module in modules)
+    if len(set(addresses)) != 3 or 'CQL_ZKSYNC_SSO_PUBLIC_SOURCE_JSON' in environment:
+        raise ValueError('Select one current validator catalogue with distinct addresses.')
+    environment['CQL_ZKSYNC_OS_VALIDATORS_JSON'] = json.dumps(dict(
+        deployment, rpcUrl=endpoint, sourceOwner=str(uuid4())), separators=(',', ':'))
+    environment['SSL_CERT_FILE'] = '/run/oasis-zksync-os-ca.pem'
+    identity_scope = f"zksync-sso-finalized-validators:{deployment['chainId']}:{deployment['genesisHash']}"
+    return [str(UUID(bytes=sha256((identity_scope + ':' + address).encode('ascii')).digest()[:16]))
+            for address in addresses]
+
+
+def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None, couchbase_seed=None, arangodb_seed=None, opensearch_seed=None, wide_column_seeds=None, duckdb_seed=None, sqlserver_seed=None, cockroach_seed=None, clickhouse_seed=None, influx_seed=None, weaviate_seed=None, ravendb_seed=None, memcached_seed=None, oracle_seed=None, solid_seed=None, ipfs_seed=None, temporal_seed=None, gomap_seed=None, appwrite_seed=None, holo_seed=None, supabase_seed=None, d1_seed=None, convex_seed=None, vitess_seed=None, tron_seed=None, tableland_seed=None, deno_seed=None, pinecone_seed=None, workers_kv_seed=None, fastly_seed=None, netlify_seed=None, fauna_seed=None, nile_seed=None, fly_seed=None, onion_seed=None, web3core_seed=None, polybase_seed=None, ceramic_seed=None, neon_seed=None, basechain_seed=None, reservoir_seed=None, zksync_os_seed=None):
     """Enroll the selected reviewed read-only catalogues for the owned browser."""
     admission = json.loads(environment['PREPARED_STORAGE_ADMISSION_JSON'])
     accounts = ['eosio', 'eosio.token', 'eosio.msig']
@@ -1305,6 +1327,48 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
                            CQL_NATS_PUBLIC_SOURCE_PASSWORD=secrets.token_urlsafe(32),
                            CQL_NATS_PUBLIC_SOURCE_JSON=descriptor,
                            OASIS_SANDBOX_NATS_BOOTSTRAP_JSON=bootstrap)
+    if 'MapboxOASIS' in requested:
+        from urllib.request import urlopen
+
+        url = ('https://raw.githubusercontent.com/mapbox/mapbox-gl-styles/'
+               'cdaa4c195b007a59129c812843be141c4d9a1978/styles/basic-v8.json')
+        digest = '8809296411421fa35d2e07c4d5cc8a729b33b721abae3a8d7b065e7348204582'
+        with urlopen(url, timeout=25) as response:
+            if response.geturl() != url:
+                raise RuntimeError('Mapbox Basic style export redirected from its pinned official URL.')
+            archive = response.read(24577)
+        if len(archive) != 23859 or sha256(archive).hexdigest() != digest:
+            raise RuntimeError('The official Mapbox Basic v8 export digest does not match the reviewed source.')
+        scope = 'mapbox-style-layers:basic-v8:' + digest
+        layer_ids = ('background', 'landuse_overlay_national_park', 'landuse_park')
+        keys = [str(UUID(bytes=sha256((scope + ':' + layer).encode('ascii')).digest()[:16])) for layer in layer_ids]
+        environment.update(CQL_MAPBOX_BASIC_STYLE_OWNER=str(uuid4()),
+                           CQL_MAPBOX_BASIC_STYLE_BASE64=b64encode(archive).decode('ascii'))
+        catalogues.append(('MapboxOASIS', None, None, keys, 30000, {}))
+    if 'OrionProtocolOASIS' in requested:
+        events = [
+            {'transactionHash': '0xa51fad3a95a6b1e2054e76d7ffb7e00be95afde4d212966dab64653aa508599b',
+             'blockHash': '0x0b12c8ef990702d986fbee23380d6df337110223c908a82fcb64e525578eb51f',
+             'blockNumber': 15500684, 'logIndex': 65},
+            {'transactionHash': '0x5defa3704b8ee53b1cab33d0721ad14c2160da6a308f2fcc709dcfcc2f83b80e',
+             'blockHash': '0xba65a75d0797079fa28beb4ed97e6cdfe0f93fe4c1eb7c2a304cb7d308e7d6f6',
+             'blockNumber': 15503530, 'logIndex': 690},
+            {'transactionHash': '0x5052282f46f1110912ab71d56e7d66013d2caa53c8420379687e52c1bc123576',
+             'blockHash': '0xd24425742e284a21097b486da4914f4fc78982197ea9d518c35c8a70820fe409',
+             'blockNumber': 19178692, 'logIndex': 157},
+        ]
+        keys = [str(UUID(bytes=sha256(('orion-ethereum-trades:' + event['transactionHash'] + ':' +
+                                      str(event['logIndex'])).encode('ascii')).digest()[:16])) for event in events]
+        environment['CQL_ORION_SETTLEMENTS_JSON'] = json.dumps(
+            {'sourceOwner': str(uuid4()), 'events': events}, separators=(',', ':'))
+        catalogues.append(('OrionProtocolOASIS', None, None, keys, 30000, {}))
+    if zksync_os_seed is not None:
+        provider = 'ZkSyncSSOOASIS'
+        if provider not in requested:
+            raise ValueError('Select the ZKsync SSO provider for its owned validator fixture.')
+        keys = configure_owned_zksync_os(environment, *zksync_os_seed)
+        catalogues = [row for row in catalogues if row[0] != provider]
+        catalogues.append((provider, None, None, keys, 30000, {}))
     if not requested or len(requested) != len(selected_providers) or not requested <= {row[0] for row in catalogues}:
         raise ValueError('Select distinct supported browser catalogue providers.')
     dna = json.loads(environment['OASIS_DNA_JSON'])
@@ -4271,6 +4335,63 @@ def seed_owned_d1(docker, network, marker, created, directory, source):
     if request(['PRIVATE-OTHER'])[0] != 400 or request(exact, method='POST')[0] != 405:
         raise RuntimeError('The D1 Worker did not reject out-of-catalogue selection and writes.')
     return {'symbols': exact, 'owner': str(uuid4()), 'ca': ca}
+
+
+@contextmanager
+def owned_zksync_os_bridge(work, gateway):
+    """Expose only native metadata reads from the runner-owned ZKsync L2."""
+    host = 'zksync-os-rpc'
+    if not ipaddress.ip_address(gateway).is_private:
+        raise ValueError('The owned ZKsync bridge must bind a private runner network.')
+    tls, ca = owned_fixture_tls(work, host)
+    methods = {'eth_chainId', 'eth_getBlockByNumber', 'eth_getCode', 'eth_call'}
+
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *_args):
+            pass
+
+        def do_POST(self):
+            length = self.headers.get('Content-Length', '')
+            if (self.path != '/' or not length.isascii() or not length.isdecimal()
+                    or len(length) > 5 or not 0 < int(length) <= 16384):
+                self.send_error(400)
+                return
+            self.connection.settimeout(10)
+            try:
+                body = self.rfile.read(int(length))
+                request = json.loads(body)
+                if (not isinstance(request, dict) or request.get('jsonrpc') != '2.0'
+                        or not isinstance(request.get('method'), str) or request['method'] not in methods
+                        or not isinstance(request.get('params'), list)):
+                    self.send_error(403)
+                    return
+                with closing(HTTPConnection('127.0.0.1', 3050, timeout=10)) as upstream:
+                    upstream.request('POST', '/', body, {'Content-Type': 'application/json'})
+                    reply = upstream.getresponse()
+                    payload = reply.read(1048577)
+                    if reply.status != 200 or len(payload) > 1048576:
+                        self.send_error(502)
+                        return
+                self.send_response(200)
+                self.send_header('Content-Type', 'application/json')
+                self.send_header('Content-Length', str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
+            except (OSError, HTTPException, ValueError):
+                self.close_connection = True
+
+    with ThreadingHTTPServer((gateway, 0), Handler) as server:
+        tls_context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        tls_context.minimum_version = ssl.TLSVersion.TLSv1_2
+        tls_context.load_cert_chain(tls / 'server.pem', tls / 'server.key')
+        server.socket = tls_context.wrap_socket(server.socket, server_side=True)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            yield f'https://{host}:{server.server_port}/', ca
+        finally:
+            server.shutdown()
+            thread.join(timeout=5)
 
 
 def owned_fixture_tls(work, host):
@@ -7296,8 +7417,18 @@ def main():
         'PgVectorOASIS', 'ArcadeDBOASIS', 'MilvusOASIS', 'MinIOOASIS',
         'LanceDBOASIS', 'MarqoOASIS', 'PostgreSQLOASIS', 'TursoOASIS',
         'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'GarnetOASIS', 'PocketBaseOASIS', 'MeilisearchOASIS', 'TypesenseOASIS', 'QdrantOASIS', 'SolrOASIS', 'ChromaOASIS', 'SurrealDBOASIS', 'ElasticsearchOASIS', 'CouchDBOASIS', 'TimescaleDBOASIS', 'CouchbaseOASIS', 'ArangoDBOASIS', 'OpenSearchOASIS', 'CassandraOASIS', 'ScyllaDBOASIS', 'DuckDBOASIS', 'SQLServerDBOASIS', 'CockroachDBOASIS', 'ClickHouseOASIS', 'InfluxDBOASIS', 'WeaviateOASIS', 'RavenDBOASIS', 'MemcachedOASIS', 'OracleDBOASIS', 'SOLIDOASIS', 'IPFSOASIS', 'TemporalOASIS', 'GOMapOASIS', 'AppwriteOASIS', 'RedisOASIS', 'ValKeyOASIS', 'HoloOASIS', 'SupabaseOASIS', 'CloudflareD1OASIS', 'ConvexOASIS', 'PlanetScaleOASIS', 'TRONOASIS', 'TablelandOASIS', 'DenoDeployOASIS', 'PineconeOASIS', 'CloudflareOASIS', 'FastlyOASIS', 'CeramicOASIS', 'NeonOASIS', 'BasechainOASIS',
-        'NetlifyBlobsOASIS', 'FaunaOASIS', 'NileOASIS', 'FlyIOOASIS', 'OnionOASIS', 'Web3CoreOASIS', 'PolybaseOASIS', 'LocalFileOASIS', 'ReservoirOASIS',
+        'NetlifyBlobsOASIS', 'FaunaOASIS', 'NileOASIS', 'FlyIOOASIS', 'OnionOASIS', 'Web3CoreOASIS', 'PolybaseOASIS', 'LocalFileOASIS', 'ReservoirOASIS', 'MapboxOASIS',
     }
+    zksync_os_deployment = None
+    if descriptor := os.environ.get('OASIS_SANDBOX_ZKSYNC_OS_DEPLOYMENT'):
+        if not sandbox_site or public_providers != ('ZkSyncSSOOASIS',) or o.profile != 'cql-api':
+            raise ValueError('Select only the owned ZKsync OS validator browser scope.')
+        deployment_file = Path(descriptor).resolve(strict=True)
+        if not deployment_file.is_relative_to(Path(os.environ['RUNNER_TEMP']).resolve(strict=True)):
+            raise ValueError('The owned ZKsync OS descriptor must be runner-temporary data.')
+        with deployment_file.open(encoding='ascii') as reader:
+            zksync_os_deployment = json.loads(reader.read(4097))
+        local_providers.add('ZkSyncSSOOASIS')
     external_providers = tuple(provider for provider in public_providers if provider not in local_providers)
     nats_seed = None
     dapr_plan = None
@@ -7552,6 +7683,19 @@ def main():
             tableland_seed = seed_owned_tableland(docker, network, marker, created, tmp, root) if 'TablelandOASIS' in public_providers else None
             tableland_mount = [] if tableland_seed is None else [
                 '--mount', f"type=bind,src={tableland_seed['ca']},dst=/run/oasis-tableland-ca.pem,readonly"]
+            zksync_os_seed = None
+            zksync_os_mount = []
+            if zksync_os_deployment is not None:
+                owned_network = json.loads(docker('network', 'inspect', network).stdout)[0]
+                if not owned_network['Internal'] or owned_network['Labels']['oasis.startup.owner'] != marker:
+                    raise RuntimeError('The ZKsync bridge requires the isolated browser network.')
+                gateway = owned_network['IPAM']['Config'][0]['Gateway']
+                zksync_work = Path(tmp) / 'zksync-os'
+                zksync_work.mkdir(mode=0o700)
+                endpoint, certificate = processes.enter_context(owned_zksync_os_bridge(zksync_work, gateway))
+                zksync_os_seed = (zksync_os_deployment, endpoint)
+                zksync_os_mount = ['--add-host', f'zksync-os-rpc:{gateway}', '--mount',
+                                   f'type=bind,src={certificate},dst=/run/oasis-zksync-os-ca.pem,readonly']
             tron_seed = seed_owned_tron(docker, network, marker, created, tmp) if 'TRONOASIS' in public_providers else None
             tron_mount = [] if tron_seed is None else [
                 '--mount', f"type=bind,src={tron_seed['ca']},dst=/run/oasis-tron-ca.pem,readonly"]
@@ -7646,7 +7790,7 @@ def main():
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
                     browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids,
-                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed, couchdb_seed=couchdb_seed, timescale_seed=timescale_seed, couchbase_seed=couchbase_seed, arangodb_seed=arangodb_seed, opensearch_seed=opensearch_seed, wide_column_seeds=wide_column_seeds, duckdb_seed=duckdb_seed, sqlserver_seed=sqlserver_seed, cockroach_seed=cockroach_seed, clickhouse_seed=clickhouse_seed, influx_seed=influx_seed, weaviate_seed=weaviate_seed, ravendb_seed=ravendb_seed, memcached_seed=memcached_seed, oracle_seed=oracle_seed, solid_seed=solid_seed, ipfs_seed=ipfs_seed, temporal_seed=temporal_seed, gomap_seed=gomap_seed, appwrite_seed=appwrite_seed, holo_seed=holo_seed, supabase_seed=supabase_seed, d1_seed=d1_seed, convex_seed=convex_seed, vitess_seed=vitess_seed, tron_seed=tron_seed, tableland_seed=tableland_seed, deno_seed=deno_seed, pinecone_seed=pinecone_seed, workers_kv_seed=workers_kv_seed, fastly_seed=fastly_seed, netlify_seed=netlify_seed, fauna_seed=fauna_seed, nile_seed=nile_seed, fly_seed=fly_seed, onion_seed=onion_seed, web3core_seed=web3core_seed, polybase_seed=polybase_seed, ceramic_seed=ceramic_seed, neon_seed=neon_seed, basechain_seed=basechain_seed, reservoir_seed=reservoir_seed)
+                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed, couchdb_seed=couchdb_seed, timescale_seed=timescale_seed, couchbase_seed=couchbase_seed, arangodb_seed=arangodb_seed, opensearch_seed=opensearch_seed, wide_column_seeds=wide_column_seeds, duckdb_seed=duckdb_seed, sqlserver_seed=sqlserver_seed, cockroach_seed=cockroach_seed, clickhouse_seed=clickhouse_seed, influx_seed=influx_seed, weaviate_seed=weaviate_seed, ravendb_seed=ravendb_seed, memcached_seed=memcached_seed, oracle_seed=oracle_seed, solid_seed=solid_seed, ipfs_seed=ipfs_seed, temporal_seed=temporal_seed, gomap_seed=gomap_seed, appwrite_seed=appwrite_seed, holo_seed=holo_seed, supabase_seed=supabase_seed, d1_seed=d1_seed, convex_seed=convex_seed, vitess_seed=vitess_seed, tron_seed=tron_seed, tableland_seed=tableland_seed, deno_seed=deno_seed, pinecone_seed=pinecone_seed, workers_kv_seed=workers_kv_seed, fastly_seed=fastly_seed, netlify_seed=netlify_seed, fauna_seed=fauna_seed, nile_seed=nile_seed, fly_seed=fly_seed, onion_seed=onion_seed, web3core_seed=web3core_seed, polybase_seed=polybase_seed, ceramic_seed=ceramic_seed, neon_seed=neon_seed, basechain_seed=basechain_seed, reservoir_seed=reservoir_seed, zksync_os_seed=zksync_os_seed)
             if popup_breadth or popup_group != 'none':
                 # This explicit new-image scenario needs collection authority under passive boot.
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
@@ -7815,7 +7959,7 @@ def main():
                 assert result == {'ids': [dapr_plan['prefix'] + suffix for suffix in ('e', '1', '2')],
                                   'records': 4, 'recoveryVerified': True}
             docker('create','--name',api,'--label','oasis.startup.owner='+marker,'--network',network,
-                '--memory','3g','--cpus','2','--env-file',str(envfile),*data_mount,*lance_mount,*cockroach_mount,*ravendb_mounts,*gomap_mount,*holo_mount,*supabase_mount,*d1_mount,*convex_mount,*vitess_mount,*tron_mount,*tableland_mount,*deno_mount,*pinecone_mount,*workers_kv_mount,*fastly_mount,*netlify_mount,*polybase_mount,*fauna_mount,*fly_mount,*ceramic_mount,*neon_mount,*basechain_mount,*reservoir_mount,image)
+                '--memory','3g','--cpus','2','--env-file',str(envfile),*data_mount,*lance_mount,*cockroach_mount,*ravendb_mounts,*gomap_mount,*holo_mount,*supabase_mount,*d1_mount,*convex_mount,*vitess_mount,*tron_mount,*zksync_os_mount,*tableland_mount,*deno_mount,*pinecone_mount,*workers_kv_mount,*fastly_mount,*netlify_mount,*polybase_mount,*fauna_mount,*fly_mount,*ceramic_mount,*neon_mount,*basechain_mount,*reservoir_mount,image)
             created.append(('container', api))
             if lance_seed is not None:
                 docker('cp', str(lance_seed['managedProbe']), api + ':/app/LanceSdkProbe.dll')
@@ -8001,6 +8145,7 @@ const limits = () => ({
             proof = json.loads(browser.stdout)
             cohort = proof.pop('cohort')
             public_proof = proof.pop('publicSources')
+            pre_ask_proof = proof.pop('publicProofBeforeFailedAsk')
             failed_public = proof.pop('failedPublicSources')
             failed_stages = proof.pop('failedPublicStages')
             failed_queries = proof.pop('failedPublicQueries')
@@ -8062,6 +8207,8 @@ const limits = () => ({
                 public_stages += ('native-sql',)
             if prepared_routes:
                 public_stages += ('prepared-copy-routing',)
+            if ask_browser:
+                public_stages += ('public-metadata-ask',)
             assert all(stage in public_stages for stage in failed_stages.values())
             assert isinstance(failed_queries, dict) and set(failed_queries) <= set(failed_public)
             for failure in failed_queries.values():
@@ -8069,9 +8216,11 @@ const limits = () => ({
                 assert 100 <= failure['status'] <= 599
                 assert failure['code'] is None or re.fullmatch(r'[A-Z0-9_]{3,80}', failure['code'])
             assert not set(public_proof).intersection(failed_public)
+            assert set(pre_ask_proof) == {provider for provider, stage in failed_stages.items()
+                                          if stage == 'public-metadata-ask'}
             assert set(public_proof).union(failed_public) == {profile['provider'] for profile in browser_profiles}
             profiles_by_provider = {profile['provider']: profile for profile in browser_profiles}
-            for provider, provider_proof in public_proof.items():
+            for provider, provider_proof in {**public_proof, **pre_ask_proof}.items():
                 copies = provider_proof['copies']
                 assert len(copies) == 2 and len(set(copies + ids)) == len(ids) + 2
                 assert all(re.fullmatch(r'[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}', value, re.IGNORECASE)
@@ -8082,11 +8231,46 @@ const limits = () => ({
                     metadata_key = profiles_by_provider[provider]['metadataKey']
                     field = 'Id' if metadata_key is None else 'metadata.' + metadata_key
                     expected_public['nativeSql'] = {'source': provider, 'field': field, 'rows': 1}
+                if ask_browser and not native_guid_federation and provider not in pre_ask_proof:
+                    public_ask = provider_proof['publicAsk']
+                    metadata_key = profiles_by_provider[provider]['metadataKey']
+                    expected_field = 'Id' if metadata_key is None else 'metadata.' + metadata_key
+                    assert type(public_ask['rows']) is int and 1 <= public_ask['rows'] <= 3
+                    assert type(public_ask['warmPromptTokens']) is int and public_ask['warmPromptTokens'] > 0
+                    expected_ask = {'source': provider, 'field': expected_field, 'rows': public_ask['rows'],
+                                    'warmPromptTokens': public_ask['warmPromptTokens'],
+                                    'web6Digest': os.environ['OASIS_SANDBOX_ASK_WEB6_DIGEST']}
+                    if provider == 'MapboxOASIS':
+                        expected_ask['exactMapboxLayers'] = public_ask['exactMapboxLayers']
+                    assert public_ask == expected_ask
+                    expected_public['publicAsk'] = public_ask
                 if prepared_routes:
                     routing_proof = provider_proof['visibleRouting']
                     validate_sandbox_routing(routing_proof, ['MongoDBOASIS', *proof['replicaProviders']], True)
                     expected_public['visibleRouting'] = routing_proof
+                if provider == 'MapboxOASIS':
+                    archive = b64decode(fixture_env['CQL_MAPBOX_BASIC_STYLE_BASE64'], validate=True)
+                    archive_digest = sha256(archive).hexdigest()
+                    layer_ids = ['background', 'landuse_overlay_national_park', 'landuse_park']
+                    scope = 'mapbox-style-layers:basic-v8:' + archive_digest
+                    source_by_layer = {layer: str(UUID(bytes=sha256((scope + ':' + layer).encode('ascii')).digest()[:16]))
+                                       for layer in layer_ids}
+                    source_ids = sorted(source_by_layer.values())
+                    if native_sql:
+                        expected_public['nativeSql']['exactMapboxLayers'] = [
+                            layer for layer, record_id in source_by_layer.items()
+                            if record_id == profiles_by_provider[provider]['keys'][0]]
+                        assert len(expected_public['nativeSql']['exactMapboxLayers']) == 1
+                    if ask_browser and provider not in pre_ask_proof:
+                        layers = public_ask['exactMapboxLayers']
+                        assert layers == sorted(set(layers)) and len(layers) == public_ask['rows']
+                        assert all(layer in source_by_layer for layer in layers)
+                    expected_public['mapboxExport'] = {'style': 'basic-v8', 'reviewedLayers': 3,
+                                                        'layerIds': layer_ids, 'sourceRecordIds': source_ids,
+                                                        'exactReplicaPayloads': 2}
                 assert provider_proof == expected_public
+                if provider == 'MapboxOASIS':
+                    provider_proof['mapboxExport']['archiveSha256'] = archive_digest
                 ids.extend(copies)
             if urbit_source is not None:
                 expected_urbit = {'native': [3, 2], 'paired': [5, 4], 'copies': private_urbit['copies'],
@@ -8122,6 +8306,8 @@ const limits = () => ({
             if native_guid_federation is not None:
                 proof['nativeGuidFederation'] = native_guid_federation
             proof['publicSources'] = public_proof
+            if pre_ask_proof:
+                proof['publicProofBeforeFailedAsk'] = pre_ask_proof
             proof['failedPublicSources'] = failed_public
             proof['failedPublicStages'] = failed_stages
             proof['failedPublicQueries'] = failed_queries

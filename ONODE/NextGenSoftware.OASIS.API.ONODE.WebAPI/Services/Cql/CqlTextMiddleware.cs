@@ -62,7 +62,7 @@ public sealed class CqlTextMiddleware
         var execute = true;
         string provider = null, mapping = null;
         var publicExample = false;
-        string[] pointLookupProviders = null;
+        string[] pointLookupProviders = null, rowSearchProviders = null;
         var pointLookupId = Guid.Empty;
         try
         {
@@ -77,6 +77,8 @@ public sealed class CqlTextMiddleware
                 else if (ask && property.Name.Equals("publicExample", StringComparison.OrdinalIgnoreCase)) publicExample = property.Value.GetBoolean();
                 else if (ask && property.Name.Equals("pointLookupProviders", StringComparison.OrdinalIgnoreCase))
                     pointLookupProviders = property.Value.EnumerateArray().Select(item => item.GetString()).ToArray();
+                else if (ask && property.Name.Equals("rowSearchProviders", StringComparison.OrdinalIgnoreCase))
+                    rowSearchProviders = property.Value.EnumerateArray().Select(item => item.GetString()).ToArray();
             }
         }
         catch (Exception error) when (error is JsonException or InvalidOperationException)
@@ -125,9 +127,22 @@ public sealed class CqlTextMiddleware
                     "A federated ID lookup needs two to eight distinct providers and one non-empty record GUID.");
         }
 
-        var prompt = sources == null ? null : pointLookupProviders == null
+        if (rowSearchProviders != null &&
+            (pointLookupProviders != null || mapping != null || publicExample || !string.IsNullOrEmpty(provider) ||
+             rowSearchProviders.Length is < 1 or > 8 || rowSearchProviders.Any(string.IsNullOrWhiteSpace) ||
+             rowSearchProviders.Distinct(StringComparer.Ordinal).Count() != rowSearchProviders.Length))
+            return CqlTextOutcome.Fail(400, "CQL_REQUEST_INVALID",
+                "A row search needs one to eight distinct providers and cannot use another drafting scope.");
+
+        var rowScope = sources != null && rowSearchProviders != null
+            ? compiler.RowSearchPrompt(sources, rowSearchProviders) : null;
+        if (rowSearchProviders != null && rowScope == null)
+            return CqlTextOutcome.Fail(422, "CQL_ASK_UNSUPPORTED",
+                "The selected providers are unavailable or share no searchable field.");
+
+        var prompt = rowScope?.Prompt ?? (sources == null ? null : pointLookupProviders == null
             ? compiler.SystemPrompt(sources, only, mapping, publicExample)
-            : compiler.PointLookupPrompt(sources, pointLookupProviders);
+            : compiler.PointLookupPrompt(sources, pointLookupProviders));
         if (prompt == null && pointLookupProviders != null)
             return CqlTextOutcome.Fail(422, "CQL_ASK_UNSUPPORTED",
                 "A selected provider is unavailable or does not support a federated ID lookup.");
@@ -145,6 +160,9 @@ public sealed class CqlTextMiddleware
             if (pointLookupProviders != null && !CqlTextCompiler.MatchesPointLookup(query, pointLookupProviders, pointLookupId))
                 return CqlTextOutcome.Fail(422, "CQL_ASK_UNSUPPORTED",
                     "The draft did not preserve the exact ID and selected providers. Nothing was run.");
+            if (rowScope is { } scope && !CqlTextCompiler.MatchesRowSearch(query, rowSearchProviders, scope.Fields))
+                return CqlTextOutcome.Fail(422, "CQL_ASK_UNSUPPORTED",
+                    "The draft did not preserve the selected sources and one supported row predicate. Nothing was run.");
             if (publicExample && !compiler.MatchesPublicExample(query, sources, provider))
                 return CqlTextOutcome.Fail(422, "CQL_ASK_UNSUPPORTED",
                     "The draft did not preserve the reviewed public example. Nothing was run.");

@@ -83,7 +83,10 @@
     const profiles = Object.create(null);
     for (const source of sources) {
       const { provider, textKeyProfile } = source;
-      if (!source.available || !source.queryOnly ||
+      // Reviewed GUID examples exercise the existing native bounded-key contract.
+      const ordinaryIdentityCatalogue = (provider === 'UpstashOASIS' || provider === 'FirebaseOASIS' || provider === 'LitestreamOASIS' || provider === 'RavenDBOASIS' || provider === 'AzureCosmosDBOASIS' || provider === 'AWSOASIS' || provider === 'SupabaseOASIS')
+        && source.federationAvailable && !textKeyProfile;
+      if (!source.available || (!source.queryOnly && !ordinaryIdentityCatalogue) ||
           (providers.includes(provider) && !dualModeHeaders.has(provider)) ||
           !/^[A-Za-z][A-Za-z0-9]{0,39}$/.test(provider) || ['Default', 'None'].includes(provider)) continue;
       if (!textKeyProfile) {

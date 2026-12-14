@@ -279,15 +279,84 @@ async function run(tls) {
         const payload = holonymPayload(row);
         return [payload.id, payload.digest];
       }) : []);
+      const checkZkSyncOS = profile.provider === 'ZkSyncSSOOASIS' && profile.metadataKey === null;
+      const validatorFacts = row => {
+        const metadata = row.metadata;
+        assert.match(metadata?.ZkSyncSsoContractAddress, /^0x[a-f0-9]{40}$/);
+        assert.equal(String(metadata.ZkSyncSsoChainId), '6565');
+        assert.equal(metadata.ZkSyncSsoModuleType, 'validator');
+        assert.match(metadata.ZkSyncSsoBytecodeSha256, /^[a-f0-9]{64}$/);
+        assert.match(String(metadata.ZkSyncSsoFinalizedBlock), /^[1-9][0-9]*$/);
+        assert.match(metadata.ZkSyncSsoFinalizedBlockHash, /^0x[a-f0-9]{64}$/);
+        return {
+          address: metadata.ZkSyncSsoContractAddress,
+          chainId: String(metadata.ZkSyncSsoChainId),
+          moduleType: metadata.ZkSyncSsoModuleType,
+          runtimeSha256: metadata.ZkSyncSsoBytecodeSha256,
+          finalizedBlock: String(metadata.ZkSyncSsoFinalizedBlock),
+          finalizedHash: metadata.ZkSyncSsoFinalizedBlockHash
+        };
+      };
+      const nativeValidators = new Map(checkZkSyncOS ? native.map(row => {
+        const validator = validatorFacts(row);
+        return [validator.address, validator];
+      }) : []);
+      if (checkZkSyncOS) assert.equal(nativeValidators.size, 3);
+      const checkMapbox = profile.provider === 'MapboxOASIS';
+      const nativeMapbox = new Map(checkMapbox ? native.map(row => {
+        const layer = mapboxLayerFacts(row, true);
+        return [layer.layer, layer];
+      }) : []);
+      if (checkMapbox) assert.equal(nativeMapbox.size, 3);
+      const checkOrion = profile.provider === 'OrionProtocolOASIS';
+      const settlementFacts = row => {
+        const metadata = row.metadata;
+        assert.equal(String(metadata?.OrionChainId), '1');
+        assert.equal(metadata.OrionExchange, '0xb5599f568d3f3e6113b286d010d2bca40a7745aa');
+        for (const key of ['OrionTransactionHash', 'OrionBlockHash'])
+          assert.match(metadata[key], /^0x[a-f0-9]{64}$/);
+        for (const key of ['OrionBuyer', 'OrionSeller', 'OrionBaseAsset', 'OrionQuoteAsset'])
+          assert.match(metadata[key], /^0x[a-f0-9]{40}$/);
+        const rawAmounts = ['OrionFilledPriceRaw', 'OrionFilledAmountRaw', 'OrionQuoteAmountRaw'];
+        for (const key of rawAmounts) assert.match(metadata[key], /^(?:0|[1-9][0-9]*)$/);
+        const blockNumber = String(metadata.OrionBlockNumber);
+        const logIndex = String(metadata.OrionLogIndex);
+        assert.match(blockNumber, /^[1-9][0-9]*$/);
+        assert.match(logIndex, /^(?:0|[1-9][0-9]*)$/);
+        return {
+          event: metadata.OrionTransactionHash + ':' + logIndex,
+          blockNumber, blockHash: metadata.OrionBlockHash,
+          buyer: metadata.OrionBuyer, seller: metadata.OrionSeller,
+          baseAsset: metadata.OrionBaseAsset, quoteAsset: metadata.OrionQuoteAsset,
+          amounts: rawAmounts.map(key => metadata[key])
+        };
+      };
+      const nativeSettlements = new Map(checkOrion ? native.map(row => {
+        const settlement = settlementFacts(row);
+        return [settlement.event, settlement];
+      }) : []);
+      if (checkOrion) assert.equal(nativeSettlements.size, 3);
       const copyFacts = rows => rows.map(row => ({
         id: row.id, name: row.name, description: row.description, version: row.version,
         ...(profile.provider === 'ActivityPubOASIS' ? { repliesCount: row.metadata?.MastodonRepliesCount } : {}),
         ...(checkHolonym ? { holonym: holonymPayload(row) } : {}),
+        ...(checkZkSyncOS ? { validator: validatorFacts(row) } : {}),
+        ...(checkOrion ? { settlement: settlementFacts(row) } : {}),
+        ...(checkMapbox ? { mapbox: mapboxLayerFacts(row) } : {}),
         ...(mapFields.length ? { mapPayload: mapPayload(row) } : {}),
       })).sort((a, b) => a.id.localeCompare(b.id));
       const copies = copyFacts(picked(all, 'MongoDBOASIS'));
       assert.equal(copies.length, 2);
       if (checkHolonym) for (const row of copies) assert.equal(row.holonym.digest, nativeHolonym.get(row.holonym.id));
+      if (checkZkSyncOS) for (const row of copies) {
+        assert.deepEqual(row.validator, nativeValidators.get(row.validator.address));
+      }
+      if (checkOrion) for (const row of copies) {
+        assert.deepEqual(row.settlement, nativeSettlements.get(row.settlement.event));
+      }
+      if (checkMapbox) for (const row of copies) {
+        assert.deepEqual(row.mapbox, nativeMapbox.get(row.mapbox.layer));
+      }
       if (mapFields.length) {
         for (const copy of copies) {
           assert.equal(typeof copy.mapPayload[mapFields[1]], 'string');
@@ -310,7 +379,10 @@ async function run(tls) {
       for (const provider of replicaProviders) {
         assert.deepEqual(copyFacts(await readReplicas(owner, ids, 2, provider)), copies);
       }
-      return { native: [3, 2], paired: [5, 4], copies: ids, replicaProviders, copyFacts: copies };
+      return { native: [3, 2], paired: [5, 4], copies: ids, replicaProviders, copyFacts: copies,
+        ...(checkMapbox ? { mapboxExport: { style: 'basic-v8', reviewedLayers: 3,
+          layerIds: [...nativeMapbox.keys()].sort(), sourceRecordIds: native.map(row => row.id).sort(),
+          exactReplicaPayloads: copies.length } } : {}) };
     }
     async function waitForUrbitOwner(owner) {
       const state = await fs.realpath(urbitState);
@@ -435,9 +507,33 @@ async function run(tls) {
     let visitorId;
     let version;
     const publicSources = {};
+    const publicProofBeforeFailedAsk = {};
     const publicFailures = [];
     const failedPublicStages = {};
     const failedPublicQueries = {};
+    function mapboxLayerFacts(row, nativeRecord = false) {
+      const metadata = row.metadata;
+      assert.equal(metadata?.MapboxStyleId, 'basic-v8');
+      const expected = {
+        background: ['background', 0, null, null],
+        landuse_overlay_national_park: ['fill', 1, 'mapbox', 'landuse_overlay'],
+        landuse_park: ['fill', 2, 'mapbox', 'landuse'],
+      };
+      const layer = metadata.MapboxLayerId;
+      assert.ok(Object.hasOwn(expected, layer), 'Unreviewed Mapbox layer');
+      if (nativeRecord) {
+        const scope = 'mapbox-style-layers:basic-v8:8809296411421fa35d2e07c4d5cc8a729b33b721abae3a8d7b065e7348204582';
+        const id = createHash('sha256').update(scope + ':' + layer).digest('hex').slice(0, 32)
+          .replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5');
+        assert.equal(row.id, id);
+      }
+      assert.equal(row.name, 'Mapbox Basic style layer ' + layer);
+      const values = [metadata.MapboxLayerType, Number(metadata.MapboxLayerOrder),
+        metadata.MapboxLayerSource ?? null, metadata.MapboxSourceLayer ?? null];
+      assert.deepEqual(values, expected[layer]);
+      return { style: metadata.MapboxStyleId, layer, values };
+    }
+
     async function readNativeKeySql({ page }, profile) {
       const key = profile.metadataKey === null ? 'Id' : 'metadata.' + profile.metadataKey;
       const value = profile.keys[0].replace(/'/g, "''");
@@ -460,7 +556,8 @@ async function run(tls) {
         === JSON.stringify(expected), compiled.body);
       const rows = await queryRows(page, '/api/data/query-cql');
       assertPublicKeys(rows, profile, 1);
-      return { source: profile.provider, field: key, rows: rows.length };
+      return { source: profile.provider, field: key, rows: rows.length,
+        ...(profile.provider === 'MapboxOASIS' ? { exactMapboxLayers: rows.map(row => mapboxLayerFacts(row, true).layer).sort() } : {}) };
     }
     async function readSqlFederation({ page }, record, providers = allProviders) {
       const endpoint = '/api/data/query-cql/sql';
@@ -485,7 +582,7 @@ async function run(tls) {
       return executed;
     }
 
-    async function warmOwnedAsk(page, providers) {
+    async function warmOwnedAsk(page, providers, publicExample = false) {
       const bridge = new URL(process.env.OASIS_SANDBOX_OLLAMA_WARM_URL);
       assert.equal(bridge.protocol, 'http:');
       assert.equal(bridge.hostname, '127.0.0.1');
@@ -493,14 +590,18 @@ async function run(tls) {
       assert.ok(Array.isArray(catalogue.result) && catalogue.result.some(source => source.available));
       const webApi = path.resolve(__dirname, '../../../ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Cql');
       const compiler = await fs.readFile(path.join(webApi, 'CqlTextCompiler.cs'), 'utf8');
-      const compiled = compiler.match(/private const string PointLookupPromptScript = @"([\s\S]*?)";\r?\n/);
+      const promptName = publicExample ? 'SystemPromptScript' : 'PointLookupPromptScript';
+      const compiled = compiler.match(new RegExp(String.raw`private const string ${promptName} = @"([\s\S]*?)";\r?\n`));
       assert.ok(compiled, 'The owned fixture must use the shipped WEB4 Ask prompt');
       const vm = require('node:vm');
-      const context = vm.createContext({ sourcesJson: JSON.stringify(catalogue.result), pointProvidersJson: JSON.stringify(providers) });
+      const context = vm.createContext({ sourcesJson: JSON.stringify(catalogue.result),
+        pointProvidersJson: JSON.stringify(providers), only: providers[0], example: publicExample, mappingId: '' });
       for (const filename of ['cql-text.js', 'cql-ask.js'])
         vm.runInContext(await fs.readFile(path.join(webApi, 'Text', filename), 'utf8'), context);
       const content = vm.runInContext(compiled[1].replace(/""/g, '"'), context);
-      assert.ok(typeof content === 'string' && content.includes('For this ID lookup') && content.length <= 1400);
+      assert.equal(typeof content, 'string');
+      assert.ok(publicExample ? content.includes('For this public example') && content.length <= 3500
+        : content.includes('For this ID lookup') && content.length <= 1400);
       const health = await fetch(new URL('/api/tags', bridge), { signal: AbortSignal.timeout(10000) });
       assert.equal(health.status, 200, 'The owned Ollama bridge did not reach the model runtime');
       const started = Date.now();
@@ -559,6 +660,44 @@ async function run(tls) {
       return { copies: rows.map(item => item.selected), warmPromptTokens };
     }
 
+    const publicMetadataAsk = process.env.OASIS_SANDBOX_BROWSER_ASK === 'true' && !coreStores &&
+      process.env.OASIS_SANDBOX_BROWSER_NATIVE_GUID_FEDERATION !== 'true';
+    if (publicMetadataAsk) assert.ok(publicProfiles.length > 0, 'Public Ask requires a native profile.');
+
+    async function verifyPublicNativeAsk({ page }, profile) {
+      const field = profile.metadataKey === null ? 'Id' : 'metadata.' + profile.metadataKey;
+      if (profile.metadataKey !== null) assert.match(profile.metadataKey, /^[A-Za-z][A-Za-z0-9_]*$/);
+      const warmPromptTokens = await warmOwnedAsk(page, [profile.provider], true);
+      await page.locator('[data-tab="ask"]').click();
+      await page.locator('#ask-example-provider').selectOption(profile.provider);
+      await page.locator('#ask-use-example').click();
+      const question = await page.locator('#ask-question').inputValue();
+      const keys = profile.keys.filter(key => question.includes(JSON.stringify(key)));
+      assert.ok(keys.length > 0, 'The public example should name actual fixture keys');
+      const asked = page.waitForResponse(reply => reply.url() === origin + '/api/data/query-cql/ask'
+        && reply.request().method() === 'POST', { timeout: 55000 });
+      await page.locator('#ask-generate').click();
+      const reply = await asked;
+      assert.deepEqual(reply.request().postDataJSON(), { question, execute: false, provider: profile.provider, publicExample: true });
+      assert.equal(reply.status(), 200, 'Real WEB6 did not draft the public native query: ' + await page.locator('#ask-status').textContent());
+      const statement = (await reply.json()).result?.sql;
+      assert.ok(typeof statement === 'string' && statement.trim());
+      await page.waitForFunction(() => !document.querySelector('#ask-preview').disabled);
+      const compiled = page.waitForResponse(response => response.url() === origin + '/api/data/query-cql/sql'
+        && response.request().method() === 'POST' && response.request().postDataJSON()?.execute === false);
+      await page.locator('#ask-preview').click();
+      const compilation = await compiled;
+      assert.equal(compilation.status(), 200);
+      assert.equal(compilation.request().postDataJSON().query, statement);
+      await page.waitForFunction(text => document.querySelector('#cql-text').value === text, statement);
+      await page.getByText('POST /api/data/query-cql', { exact: true }).waitFor();
+      const rows = await queryRows(page, '/api/data/query-cql');
+      assertPublicKeys(rows, { ...profile, keys }, keys.length);
+      return { source: profile.provider, field, rows: rows.length, warmPromptTokens,
+        ...(profile.provider === 'MapboxOASIS' ? { exactMapboxLayers: rows.map(row => mapboxLayerFacts(row, true).layer).sort() } : {}),
+        web6Digest: process.env.OASIS_SANDBOX_ASK_WEB6_DIGEST };
+    }
+
     async function verifyNativeGuidFederation({ page }) {
       const names = publicProfiles.some(profile => profile.provider === 'PostgreSQLOASIS')
         ? { ElasticsearchOASIS: 'Owned Elasticsearch record 1', PostgreSQLOASIS: 'Owned postgres record 1' }
@@ -615,6 +754,7 @@ async function run(tls) {
       const additionalStore = process.env.OASIS_SANDBOX_BROWSER_ROUTING_STORE;
       const routingProviders = additionalStore && additionalStore !== 'none' ? [...allProviders, additionalStore] : allProviders;
       let demoName = title + ' routing';
+      let preparedId;
       if (prepared) {
         if (prepared.privateRecord) {
           await page.getByRole('tab', { name: 'Failover & Replication' }).click();
@@ -638,6 +778,7 @@ async function run(tls) {
         assert.equal(receipt.result.result.createdByAvatarId, owner.avatarId);
         assert.equal(receipt.result.result.isPublic, false);
         demoName = exact.name;
+        preparedId = exact.id;
       } else {
         await page.getByRole('tab', { name: 'Failover & Replication' }).click();
         await page.locator('#fo-name').fill(demoName);
@@ -683,6 +824,8 @@ async function run(tls) {
           };
           assert.equal(loaded.request().postDataJSON().providerType, provider);
           assert.equal(loaded.status(), 200, JSON.stringify(observed));
+          if (preparedId) assert.equal(result?.result?.id, preparedId,
+            "Failover must return the same original-owner prepared holon.");
           assert.equal(route?.InitialProvider, provider, JSON.stringify(observed));
           assert.ok(routingProviders.includes(route?.ServingProvider) && route.ServingProvider !== provider,
             JSON.stringify(observed));
@@ -824,7 +967,14 @@ async function run(tls) {
             assert.deepEqual(picked(foreign, 'MongoDBOASIS'), []);
             for (const provider of allProviders) await readReplicas(visitor, result.copies, 0, provider);
             assert.equal(observedPosts['/api/data/save-holon'] - before, 2);
-            publicSources[profile.provider] = { ...result, foreignPrivateRows: 0 };
+            const validated = { ...result, foreignPrivateRows: 0 };
+            if (publicMetadataAsk) {
+              stage = 'public-metadata-ask';
+              publicProofBeforeFailedAsk[profile.provider] = validated;
+              validated.publicAsk = await verifyPublicNativeAsk(owner, profile);
+              delete publicProofBeforeFailedAsk[profile.provider];
+            }
+            publicSources[profile.provider] = validated;
           } catch (error) {
             publicFailures.push(profile.provider);
             failedPublicStages[profile.provider] = stage;
@@ -844,7 +994,7 @@ async function run(tls) {
     process.stdout.write(JSON.stringify({ originalOwnerRenderedPrivateRow: true, pairedPhysicalCopies: 3,
       replicaProviders, sqliteReadinessRetries, foreignPrivateRows: 0, sandboxSessionsRevoked: 2,
       publicSources, ...(nativeGuidFederation ? { nativeGuidFederation } : {}), ...(privateUrbit ? { privateUrbit } : {}), ...(coreStorage ? { coreStorage } : {}),
-      failedPublicSources: publicFailures, failedPublicStages, failedPublicQueries,
+      publicProofBeforeFailedAsk, failedPublicSources: publicFailures, failedPublicStages, failedPublicQueries,
       cohort: { ownerAvatarId: owner.avatarId, visitorAvatarId: visitorId, recordId: id, version } }) + '\n');
     if (publicFailures.length) {
       throw new Error('Public browser checks failed for ' + publicFailures.join(', '));
