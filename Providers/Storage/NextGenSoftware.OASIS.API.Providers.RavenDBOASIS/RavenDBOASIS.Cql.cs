@@ -102,7 +102,7 @@ public partial class RavenDBOASIS : ICosmicQueryStorageProvider
                     decodedBytes = checked(decodedBytes + Encoding.UTF8.GetByteCount(record.DataJson));
                     if (decodedBytes > 4 * 1024 * 1024)
                         return Error("CQL_QUERY_LIMIT", "Complete decoded payload exceeds 4 MiB.");
-                    var row = Des<Holon>(record.DataJson);
+                    var row = ReadStoredHolon(record.DataJson);
                     if (row == null || row.Id != selected.Result[index] || !plan.Query.ReadAccess.CanRead(row))
                         throw new InvalidDataException("Native holon differs from read authority.");
                     if (record.IsDeleted || row.IsDeleted) continue;
@@ -152,7 +152,7 @@ public partial class RavenDBOASIS : ICosmicQueryStorageProvider
                 throw new InvalidDataException("RavenDB returned a document outside the authorized catalogue.");
             decodedBytes = checked(decodedBytes + Encoding.UTF8.GetByteCount(record.DataJson));
             if (decodedBytes > 4 * 1024 * 1024) return Error("CQL_QUERY_LIMIT", "Complete decoded payload exceeds 4 MiB.");
-            var row = Des<Holon>(record.DataJson);
+            var row = ReadStoredHolon(record.DataJson);
             if (row == null || "OasisHolons/" + row.Id.ToString("D") != record.Id || row.IsDeleted || !plan.Query.ReadAccess.CanRead(row))
                 throw new InvalidDataException("Native holon differs from read authority.");
             row.Children = Array.Empty<IHolon>();

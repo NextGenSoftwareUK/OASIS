@@ -104,6 +104,9 @@ namespace NextGenSoftware.OASIS.API.Providers.RavenDBOASIS
         private static string Ser(object o) => JsonSerializer.Serialize(o, _jsonOpts);
         private static T? Des<T>(string? json) => json == null ? default : JsonSerializer.Deserialize<T>(json, _jsonOpts);
 
+        private static Holon? ReadStoredHolon(string? json)
+            => json == null ? null : StoredRecordJson.DeserializeStored<Holon>(json);
+
         // ─── Document envelope classes ────────────────────────────────────────────
 
         private class AvatarDoc
@@ -486,7 +489,7 @@ namespace NextGenSoftware.OASIS.API.Providers.RavenDBOASIS
                 using var session = GetStore().OpenAsyncSession();
                 var doc = await session.LoadAsync<HolonDoc>($"OasisHolons/{id}");
                 if (doc == null || doc.IsDeleted) { OASISErrorHandling.HandleError(ref result, $"RavenDBOASIS: No holon for ID '{id}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
-                var holon = Des<Holon>(doc.DataJson); if (holon == null) { OASISErrorHandling.HandleError(ref result, "RavenDBOASIS: Deserialise failed."); return result; }
+                var holon = ReadStoredHolon(doc.DataJson); if (holon == null) { OASISErrorHandling.HandleError(ref result, "RavenDBOASIS: Deserialise failed."); return result; }
                 result.Result = holon; result.IsError = false; result.IsLoaded = true; result.LoadedCount = 1; result.Message = "RavenDBOASIS: Holon loaded.";
             }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"RavenDBOASIS: {ex.Message}"); }
@@ -509,7 +512,7 @@ namespace NextGenSoftware.OASIS.API.Providers.RavenDBOASIS
                 var query = session.Query<HolonDoc>().Customize(query => query.WaitForNonStaleResults()).Where(d => !d.IsDeleted);
                 if (type != HolonType.All) query = query.Where(d => d.HolonType == (int)type);
                 var docs = await query.ToListAsync();
-                var holons = docs.Select(d => Des<Holon>(d.DataJson)).Where(h => h != null).Cast<IHolon>().ToList();
+                var holons = docs.Select(d => ReadStoredHolon(d.DataJson)).Where(h => h != null).Cast<IHolon>().ToList();
                 result.Result = holons; result.IsError = false; result.IsLoaded = true; result.LoadedCount = holons.Count; result.Message = $"RavenDBOASIS: Loaded {holons.Count} holon(s).";
             }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"RavenDBOASIS: {ex.Message}"); }
@@ -528,7 +531,7 @@ namespace NextGenSoftware.OASIS.API.Providers.RavenDBOASIS
                 var query = session.Query<HolonDoc>().Customize(query => query.WaitForNonStaleResults()).Where(d => !d.IsDeleted && d.ParentHolonId == parentStr);
                 if (type != HolonType.All) query = query.Where(d => d.HolonType == (int)type);
                 var docs = await query.ToListAsync();
-                var holons = docs.Select(d => Des<Holon>(d.DataJson)).Where(h => h != null).Cast<IHolon>().ToList();
+                var holons = docs.Select(d => ReadStoredHolon(d.DataJson)).Where(h => h != null).Cast<IHolon>().ToList();
                 result.Result = holons; result.IsError = false; result.IsLoaded = true; result.LoadedCount = holons.Count; result.Message = $"RavenDBOASIS: Loaded {holons.Count} holon(s) for parent '{id}'.";
             }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"RavenDBOASIS: {ex.Message}"); }
@@ -560,7 +563,7 @@ namespace NextGenSoftware.OASIS.API.Providers.RavenDBOASIS
                     result.Message = $"RavenDBOASIS: No live holon to delete for ID '{id}'.";
                     return result;
                 }
-                var holon = Des<Holon>(doc.DataJson)
+                var holon = ReadStoredHolon(doc.DataJson)
                     ?? throw new InvalidDataException("RavenDB holon data is missing.");
                 holon.DeletedDate = DateTime.UtcNow;
                 doc.IsDeleted = true;

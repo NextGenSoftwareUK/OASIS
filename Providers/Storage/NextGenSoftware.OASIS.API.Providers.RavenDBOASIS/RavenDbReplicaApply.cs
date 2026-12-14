@@ -126,7 +126,7 @@ public partial class RavenDBOASIS : IBoundCommittedHolonReplicaStorageProvider, 
                 CosmicConcurrency.SetProviderRevisionId(row, ReplicaAuthority, Guid.NewGuid());
                 row.InstanceSavedOnProviderType = new EnumValue<ProviderType>(ReplicaAuthority);
                 var json = StoredRecordJson.Serialize<IHolon>(row);
-                var stored = Des<Holon>(json) ?? throw new InvalidDataException("RavenDB replica could not be decoded.");
+                var stored = ReadStoredHolon(json) ?? throw new InvalidDataException("RavenDB replica could not be decoded.");
                 plan.ValidateAcknowledgedRecord(stored);
 
                 if (hardDelete)
@@ -221,7 +221,7 @@ public partial class RavenDBOASIS : IBoundCommittedHolonReplicaStorageProvider, 
     private static Holon? ReadReplicaHolon(HolonDoc? document, Guid id)
     {
         if (document == null) return null;
-        var row = Des<Holon>(document.DataJson);
+        var row = ReadStoredHolon(document.DataJson);
         if (row == null || row.Id != id || row.ParentHolonId.ToString("D") != document.ParentHolonId ||
             (int)row.HolonType != document.HolonType || row.IsDeleted != document.IsDeleted)
             throw new InvalidDataException("RavenDB replica fields differ from the stored record.");
