@@ -58,6 +58,7 @@ namespace NextGenSoftware.OASIS.API.DNA
         public OracleDBOASISSettings OracleDBOASIS { get; set; }
         public OracleObjectStorageOASISSettings OracleObjectStorageOASIS { get; set; }
         public IPFSOASISSettings IPFSOASIS { get; set; }
+        public SupabaseOASISSettings SupabaseOASIS { get; set; }
         public Neo4jOASISSettings Neo4jOASIS { get; set; }
         public SolanaOASISSettings SolanaOASIS { get; set; }
         public CargoOASISSettings CargoOASIS { get; set; }
@@ -135,6 +136,11 @@ namespace NextGenSoftware.OASIS.API.DNA
         public ProviderConnectionMode ConnectionMode { get; set; } = ProviderConnectionMode.External;
         /// <summary>Address used when ConnectionMode is Local.</summary>
         public string LocalAddress { get; set; } = "";
+    }
+
+    public class SupabaseOASISSettings : ProviderSettingsBase
+    {
+        public string ApiKey { get; set; }
     }
 
     public class OracleDBOASISSettings : ProviderSettingsBase

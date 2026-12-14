@@ -76,6 +76,18 @@
       + 'If the question names a timeout, append TIMEOUT followed by the numeric milliseconds without a unit.';
   }
 
+  function rowSearchInstructions(providers, fields) {
+    const list = providers.join(', ');
+    const choices = fields.join(', ');
+    return instructions + ' For this row search, use all and only these providers: ' + list + '. '
+      + 'Write SELECT * FROM ' + list + ' WHERE <field> = \'<value>\' LIMIT <count>. '
+      + 'Replace the placeholders using the exact requested text or key and a count from 1 to 100. '
+      + 'The shared searchable fields are ' + choices + '. Use IN for an explicit list of exact values. '
+      + (fields.includes('Name') ? " Use Name LIKE '%text%' when the question asks for names containing text." : '')
+      + ' Keep one row per provider copy. Do not add sorting, a projection, another condition or a virtual mapping. '
+      + 'If the question needs another field or operation, output UNSUPPORTED.';
+  }
+
   function pointLookupInstructions(providers) {
     const sources = providers.join(', ');
     return instructions + ' For this ID lookup, select all fields from these sources in one statement: ' + sources + '.'
@@ -350,5 +362,5 @@
       }
     };
   }
-  root.CqlAsk = { init, queryInstructions, pointLookupInstructions, publicExampleInstructions };
+  root.CqlAsk = { init, queryInstructions, pointLookupInstructions, publicExampleInstructions, rowSearchInstructions };
 })(globalThis);
