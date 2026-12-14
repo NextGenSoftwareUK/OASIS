@@ -21,6 +21,8 @@ OASIS reads and writes one DNA file, and never switches to another one on its ow
 
 Until December 2026 OASIS silently loaded and saved a per-user copy whenever the app folder was not writable. That fallback is gone: an app that relied on it sets `OASIS_DNA_PATH`.
 
+The STAR CLI's own `STAR_DNA.json` follows the same rule with the `STAR_DNA_PATH` environment variable, which the STAR CLI installers set to a per-user copy next to the OASIS DNA one (see `STAR ODK/NextGenSoftware.OASIS.STAR.STARDNA/DNA/README_STAR_DNA.md`).
+
 ---
 
 ## Top-Level Fields
