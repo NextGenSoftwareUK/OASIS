@@ -685,8 +685,9 @@ async function run(tls) {
       process.env.OASIS_SANDBOX_BROWSER_NATIVE_GUID_FEDERATION !== 'true';
     if (publicMetadataAsk) assert.ok(publicProfiles.length > 0, 'Public Ask requires a native profile.');
 
-    async function verifyPublicMetadataAsk({ page }, profile) {
-      assert.match(profile.metadataKey, /^[A-Za-z][A-Za-z0-9_]*$/);
+    async function verifyPublicNativeAsk({ page }, profile) {
+      const field = profile.metadataKey === null ? 'Id' : 'metadata.' + profile.metadataKey;
+      if (profile.metadataKey !== null) assert.match(profile.metadataKey, /^[A-Za-z][A-Za-z0-9_]*$/);
       const warmPromptTokens = await warmOwnedAsk(page, [profile.provider], true);
       await page.locator('[data-tab="ask"]').click();
       await page.locator('#ask-example-provider').selectOption(profile.provider);
@@ -700,11 +701,20 @@ async function run(tls) {
       const reply = await asked;
       assert.deepEqual(reply.request().postDataJSON(), { question, execute: false, provider: profile.provider, publicExample: true });
       assert.equal(reply.status(), 200, 'Real WEB6 did not draft the public native query: ' + await page.locator('#ask-status').textContent());
+      const statement = (await reply.json()).result?.sql;
+      assert.ok(typeof statement === 'string' && statement.trim());
+      await page.waitForFunction(() => !document.querySelector('#ask-preview').disabled);
+      const compiled = page.waitForResponse(response => response.url() === origin + '/api/data/query-cql/sql'
+        && response.request().method() === 'POST' && response.request().postDataJSON()?.execute === false);
       await page.locator('#ask-preview').click();
+      const compilation = await compiled;
+      assert.equal(compilation.status(), 200);
+      assert.equal(compilation.request().postDataJSON().query, statement);
+      await page.waitForFunction(text => document.querySelector('#cql-text').value === text, statement);
       await page.getByText('POST /api/data/query-cql', { exact: true }).waitFor();
       const rows = await queryRows(page, '/api/data/query-cql');
       assertPublicKeys(rows, { ...profile, keys }, keys.length);
-      return { source: profile.provider, field: 'metadata.' + profile.metadataKey, rows: rows.length, warmPromptTokens,
+      return { source: profile.provider, field, rows: rows.length, warmPromptTokens,
         web6Digest: process.env.OASIS_SANDBOX_ASK_WEB6_DIGEST };
     }
 
@@ -981,7 +991,7 @@ async function run(tls) {
             if (publicMetadataAsk) {
               stage = 'public-metadata-ask';
               publicProofBeforeFailedAsk[profile.provider] = validated;
-              validated.publicAsk = await verifyPublicMetadataAsk(owner, profile);
+              validated.publicAsk = await verifyPublicNativeAsk(owner, profile);
               delete publicProofBeforeFailedAsk[profile.provider];
             }
             publicSources[profile.provider] = validated;
