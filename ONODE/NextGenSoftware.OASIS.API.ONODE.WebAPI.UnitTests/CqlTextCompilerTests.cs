@@ -237,29 +237,32 @@ public class CqlTextCompilerTests
         compiler.SystemPrompt(offline, "XataOASIS").Should().BeNull();
     }
 
-    [Fact]
-    public void OrdinaryUpstashTextRequiresAReadyReviewedIdentityCatalogue()
+    [Theory]
+    [InlineData("UpstashOASIS")]
+    [InlineData("FirebaseOASIS")]
+    [InlineData("LitestreamOASIS")]
+    public void OrdinaryTextRequiresAReadyReviewedIdentityCatalogue(string provider)
     {
         const string id = "11111111-1111-4111-8111-111111111111";
-        const string query = "SELECT * FROM UpstashOASIS WHERE Id = '" + id + "' LIMIT 1";
-        const string source = """
-            [{"provider":"UpstashOASIS","available":true,"queryOnly":false,"federationAvailable":true,
+        var query = $"SELECT * FROM {provider} WHERE Id = '{id}' LIMIT 1";
+        var source = """
+            [{"provider":"DEMO_PROVIDER","available":true,"queryOnly":false,"federationAvailable":true,
               "examples":[{"id":"public-records","operation":"Rows","request":{
-                "provider":"UpstashOASIS","orderBy":"None","take":1,"includeMetadata":true,
+                "provider":"DEMO_PROVIDER","orderBy":"None","take":1,"includeMetadata":true,
                 "filters":[{"field":"Id","scalar":"Guid","operator":"Equal","value":"11111111-1111-4111-8111-111111111111"}]}}]}]
-            """;
+            """.Replace("DEMO_PROVIDER", provider);
         var compiled = compiler.Compile(query, sourcesJson: source);
         compiled.Path.Should().Be("data/query-cql");
         compiled.Body.GetProperty("filters")[0].GetProperty("value").GetString().Should().Be(id);
-        compiler.MatchesPublicExample(compiled, source, "UpstashOASIS").Should().BeTrue();
-        compiler.SystemPrompt(source, "UpstashOASIS", publicExample: true).Should()
-            .Contain("SELECT * FROM UpstashOASIS WHERE Id =").And.NotContain(id);
+        compiler.MatchesPublicExample(compiled, source, provider).Should().BeTrue();
+        compiler.SystemPrompt(source, provider, publicExample: true).Should()
+            .Contain($"SELECT * FROM {provider} WHERE Id =").And.NotContain(id);
 
         var offline = source.Replace("\"available\":true", "\"available\":false");
         var unreviewed = source.Replace("public-records", "unreviewed");
-        compiler.SystemPrompt(offline, "UpstashOASIS", publicExample: true).Should().BeNull();
-        compiler.SystemPrompt(unreviewed, "UpstashOASIS", publicExample: true).Should().BeNull();
-        Action unbounded = () => compiler.Compile("SELECT * FROM UpstashOASIS LIMIT 1", sourcesJson: source);
+        compiler.SystemPrompt(offline, provider, publicExample: true).Should().BeNull();
+        compiler.SystemPrompt(unreviewed, provider, publicExample: true).Should().BeNull();
+        Action unbounded = () => compiler.Compile($"SELECT * FROM {provider} LIMIT 1", sourcesJson: source);
         unbounded.Should().Throw<CqlTextException>().WithMessage("*bounded Id*");
     }
 

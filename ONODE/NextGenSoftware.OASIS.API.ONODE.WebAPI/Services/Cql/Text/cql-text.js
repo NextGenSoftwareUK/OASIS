@@ -84,7 +84,7 @@
     for (const source of sources) {
       const { provider, textKeyProfile } = source;
       // Reviewed GUID examples exercise the existing native bounded-key contract.
-      const ordinaryIdentityCatalogue = (provider === 'UpstashOASIS' || provider === 'FirebaseOASIS')
+      const ordinaryIdentityCatalogue = (provider === 'UpstashOASIS' || provider === 'FirebaseOASIS' || provider === 'LitestreamOASIS')
         && source.federationAvailable && !textKeyProfile;
       if (!source.available || (!source.queryOnly && !ordinaryIdentityCatalogue) ||
           (providers.includes(provider) && !dualModeHeaders.has(provider)) ||
