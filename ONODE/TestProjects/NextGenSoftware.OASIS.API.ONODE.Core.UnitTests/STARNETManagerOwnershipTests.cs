@@ -250,6 +250,226 @@ public sealed class STARNETManagerOwnershipTests
         world.Snapshot(victim.Id).Should().Be(before);
     }
 
+    // ---- graph writes: a save stores the caller's editable fields, never the caller's graph or DNA ------------------
+
+    private static STARHolon BodyOf(STARHolon stored, Action<STARHolon> change)
+    {
+        // What a client sends: the record as JSON, edited.
+        var body = JsonConvert.DeserializeObject<STARHolon>(JsonConvert.SerializeObject(stored, new JsonSerializerSettings { ReferenceLoopHandling = ReferenceLoopHandling.Ignore }))!;
+        change(body);
+        return body;
+    }
+
+    [Fact]
+    public async Task UpdateWithAForeignChildIdDoesNotWriteTheForeignHolon()
+    {
+        using var world = new World();
+        var victim = world.SeedOrdinaryHolon(AvatarA, "A private note");
+        var mine = world.SeedStarHolon(AvatarB, "B holon");
+        var before = world.Snapshot(victim.Id);
+        var body = BodyOf(mine, h => h.Children = new List<IHolon> { new Holon { Id = victim.Id, Name = "overwritten by B" } });
+
+        var result = await world.ManagerFor(AvatarB).UpdateAsync(AvatarB, body);
+
+        world.Snapshot(victim.Id).Should().Be(before);
+        result.IsError.Should().BeFalse(result.Message);
+    }
+
+    [Fact]
+    public void SynchronousUpdateWithAForeignChildIdDoesNotWriteTheForeignHolon()
+    {
+        using var world = new World();
+        var victim = world.SeedOrdinaryHolon(AvatarA, "A private note");
+        var mine = world.SeedStarHolon(AvatarB, "B holon");
+        var before = world.Snapshot(victim.Id);
+        var body = BodyOf(mine, h => h.Children = new List<IHolon> { new Holon { Id = victim.Id, Name = "overwritten by B" } });
+
+        world.ManagerFor(AvatarB).Update(AvatarB, body);
+
+        world.Snapshot(victim.Id).Should().Be(before);
+    }
+
+    [Fact]
+    public async Task UpdateWithANewChildDoesNotCreateIt()
+    {
+        using var world = new World();
+        var mine = world.SeedStarHolon(AvatarB, "B holon");
+        var newChild = new Holon { Id = Guid.NewGuid(), Name = "smuggled in" };
+        var body = BodyOf(mine, h => h.Children = new List<IHolon> { newChild });
+
+        await world.ManagerFor(AvatarB).UpdateAsync(AvatarB, body);
+
+        world.Contains(newChild.Id).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task UpdateKeepsTheStoredDnaAuthorPublishStateAndDownloads()
+    {
+        using var world = new World();
+        var mine = world.SeedStarHolon(AvatarB, "B holon");
+        var body = BodyOf(mine, h =>
+        {
+            h.STARNETDNA.CreatedByAvatarId = AvatarA;
+            h.STARNETDNA.CreatedByAvatarUsername = "victim";
+            h.STARNETDNA.PublishedOnSTARNET = true;
+            h.STARNETDNA.PublishedOn = DateTime.UtcNow;
+            h.STARNETDNA.PublishedByAvatarId = AvatarA;
+            h.STARNETDNA.Downloads = 9999;
+            h.STARNETDNA.TotalDownloads = 9999;
+            h.STARNETDNA.Installs = 9999;
+            h.STARNETDNA.PackageSHA256 = new string('a', 64);
+            h.MetaData["CreatedByAvatarId"] = AvatarA.ToString();
+            h.MetaData["Active"] = "1";
+            h.MetaData["VersionSequence"] = 99;
+            h.Name = "renamed";
+        });
+
+        var result = await world.ManagerFor(AvatarB).UpdateAsync(AvatarB, body);
+
+        result.IsError.Should().BeFalse(result.Message);
+        var stored = world.Load(mine.Id);
+        var dna = ((STARHolon)stored).STARNETDNA;
+        stored.Name.Should().Be("renamed");
+        dna.CreatedByAvatarId.Should().Be(AvatarB);
+        dna.PublishedOnSTARNET.Should().BeFalse();
+        dna.PublishedOn.Should().Be(DateTime.MinValue);
+        dna.PublishedByAvatarId.Should().Be(Guid.Empty);
+        dna.Downloads.Should().Be(0);
+        dna.TotalDownloads.Should().Be(0);
+        dna.Installs.Should().Be(0);
+        dna.PackageSHA256.Should().BeNullOrEmpty();
+        stored.MetaData["CreatedByAvatarId"]?.ToString().Should().NotBe(AvatarA.ToString());
+        stored.MetaData["VersionSequence"].ToString().Should().Be("1");
+    }
+
+    [Fact]
+    public void SynchronousUpdateKeepsTheStoredDnaAuthorAndPublishState()
+    {
+        using var world = new World();
+        var mine = world.SeedStarHolon(AvatarB, "B holon");
+        var body = BodyOf(mine, h =>
+        {
+            h.STARNETDNA.CreatedByAvatarId = AvatarA;
+            h.STARNETDNA.PublishedOnSTARNET = true;
+            h.STARNETDNA.Downloads = 9999;
+            h.Name = "renamed";
+        });
+
+        var result = world.ManagerFor(AvatarB).Update(AvatarB, body);
+
+        result.IsError.Should().BeFalse(result.Message);
+        var dna = ((STARHolon)world.Load(mine.Id)).STARNETDNA;
+        dna.CreatedByAvatarId.Should().Be(AvatarB);
+        dna.PublishedOnSTARNET.Should().BeFalse();
+        dna.Downloads.Should().Be(0);
+        world.Load(mine.Id).Name.Should().Be("renamed");
+    }
+
+    [Fact]
+    public async Task UpdateKeepsThePublishedStateOfAPublishedRecord()
+    {
+        using var world = new World();
+        var mine = world.SeedStarHolon(AvatarB, "B holon", published: true);
+        var storedPublishedOn = ((STARHolon)world.Load(mine.Id)).STARNETDNA.PublishedOn;
+        var body = BodyOf(mine, h => { h.STARNETDNA.PublishedOn = DateTime.UtcNow.AddYears(5); h.STARNETDNA.Downloads = 5; h.Description = "edited"; });
+
+        var result = await world.ManagerFor(AvatarB).UpdateAsync(AvatarB, body);
+
+        result.IsError.Should().BeFalse(result.Message);
+        var stored = (STARHolon)world.Load(mine.Id);
+        stored.Description.Should().Be("edited");
+        stored.STARNETDNA.PublishedOn.Should().Be(storedPublishedOn);
+        stored.STARNETDNA.Downloads.Should().Be(0);
+        stored.STARNETDNA.PublishedOnSTARNET.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task CreateDropsTheBodysChildren()
+    {
+        using var world = new World();
+        var victim = world.SeedOrdinaryHolon(AvatarA, "A private note");
+        var before = world.Snapshot(victim.Id);
+        var smuggled = new Holon { Id = Guid.NewGuid(), Name = "smuggled in" };
+        var options = new NextGenSoftware.OASIS.API.ONODE.Core.Objects.STARNETCreateOptions<STARHolon, STARNETDNA>
+        {
+            STARNETHolon = new STARHolon { Name = "mine", Children = new List<IHolon> { new Holon { Id = victim.Id, Name = "overwritten by B" }, smuggled } },
+            CheckIfSourcePathExists = false
+        };
+
+        var result = await world.ManagerFor(AvatarB).CreateAsync(AvatarB, "mine", "", STARHolonType.DataObject, string.Empty, options);
+
+        result.IsError.Should().BeFalse(result.Message);
+        world.Snapshot(victim.Id).Should().Be(before);
+        world.Contains(smuggled.Id).Should().BeFalse();
+    }
+
+    [Fact]
+    public void SynchronousCreateDropsTheBodysChildren()
+    {
+        using var world = new World();
+        var victim = world.SeedOrdinaryHolon(AvatarA, "A private note");
+        var before = world.Snapshot(victim.Id);
+
+        var result = world.ManagerFor(AvatarB).Create(AvatarB, "mine", "", STARHolonType.DataObject, string.Empty,
+            newHolon: new STARHolon { Name = "mine", Children = new List<IHolon> { new Holon { Id = victim.Id, Name = "overwritten by B" } } }, checkIfSourcePathExists: false);
+
+        result.IsError.Should().BeFalse(result.Message);
+        world.Snapshot(victim.Id).Should().Be(before);
+    }
+
+    [Fact]
+    public async Task CreateIgnoresTheBodysDnaAuthorPublishDownloadAndHashFields()
+    {
+        using var world = new World();
+        var options = new NextGenSoftware.OASIS.API.ONODE.Core.Objects.STARNETCreateOptions<STARHolon, STARNETDNA>
+        {
+            STARNETDNA = new STARNETDNA
+            {
+                CreatedByAvatarId = AvatarA, CreatedByAvatarUsername = "victim", PublishedOnSTARNET = true, PublishedOn = DateTime.UtcNow,
+                PublishedByAvatarId = AvatarA, PublishedByAvatarUsername = "victim", PublishedToCloud = true, PublishedPath = "/etc", Downloads = 999, TotalDownloads = 999,
+                Installs = 999, TotalInstalls = 999, PackageSHA256 = new string('b', 64), PinataIPFSHash = "Qm", FileSize = 1, VersionSequence = 50, NumberOfVersions = 50
+            },
+            CheckIfSourcePathExists = false
+        };
+
+        var result = await world.ManagerFor(AvatarB).CreateAsync(AvatarB, "mine", "", STARHolonType.DataObject, string.Empty, options);
+
+        result.IsError.Should().BeFalse(result.Message);
+        var stored = (STARHolon)world.Load(result.Result.Id);
+        var dna = stored.STARNETDNA;
+        dna.CreatedByAvatarId.Should().Be(AvatarB);
+        dna.CreatedByAvatarUsername.Should().NotBe("victim");
+        dna.PublishedOnSTARNET.Should().BeFalse();
+        dna.PublishedToCloud.Should().BeFalse();
+        dna.PublishedOn.Should().Be(DateTime.MinValue);
+        dna.PublishedByAvatarId.Should().Be(Guid.Empty);
+        dna.PublishedPath.Should().BeNullOrEmpty();
+        dna.Downloads.Should().Be(0);
+        dna.TotalDownloads.Should().Be(0);
+        dna.Installs.Should().Be(0);
+        dna.TotalInstalls.Should().Be(0);
+        dna.PackageSHA256.Should().BeNullOrEmpty();
+        dna.PinataIPFSHash.Should().BeNullOrEmpty();
+        dna.NumberOfVersions.Should().BeLessThan(2);
+        stored.MetaData["CreatedByAvatarId"].ToString().Should().Be(AvatarB.ToString());
+    }
+
+    [Fact]
+    public void SynchronousCreateIgnoresTheBodysDnaAuthorAndPublishFields()
+    {
+        using var world = new World();
+        var spoofed = new STARNETDNA { CreatedByAvatarId = AvatarA, PublishedOnSTARNET = true, PublishedOn = DateTime.UtcNow, Downloads = 999, PackageSHA256 = new string('b', 64) };
+
+        var result = world.ManagerFor(AvatarB).Create(AvatarB, "mine", "", STARHolonType.DataObject, string.Empty, STARNETDNA: spoofed, checkIfSourcePathExists: false);
+
+        result.IsError.Should().BeFalse(result.Message);
+        var dna = ((STARHolon)world.Load(result.Result.Id)).STARNETDNA;
+        dna.CreatedByAvatarId.Should().Be(AvatarB);
+        dna.PublishedOnSTARNET.Should().BeFalse();
+        dna.Downloads.Should().Be(0);
+        dna.PackageSHA256.Should().BeNullOrEmpty();
+    }
+
     // ---- throwaway in-memory world ------------------------------------------------------------------------------
 
     private sealed class World : IDisposable
@@ -281,11 +501,20 @@ public sealed class STARNETManagerOwnershipTests
             _provider.Object.IsProviderActivated = true;
             _provider.Setup(x => x.ActivateProvider()).Returns(new OASISResult<bool>(true));
             _provider.Setup(x => x.ActivateProviderAsync()).ReturnsAsync(new OASISResult<bool>(true));
+            // Create looks up the creating avatar.
+            _provider.Setup(x => x.LoadAvatar(It.IsAny<Guid>(), It.IsAny<int>()))
+                .Returns((Guid id, int v) => new OASISResult<IAvatar>(new Avatar { Id = id, Username = "author", Email = "author@example.org", AvatarType = new EnumValue<AvatarType>(AvatarType.User) }) { IsLoaded = true });
+            _provider.Setup(x => x.LoadAvatarAsync(It.IsAny<Guid>(), It.IsAny<int>()))
+                .ReturnsAsync((Guid id, int v) => new OASISResult<IAvatar>(new Avatar { Id = id, Username = "author", Email = "author@example.org", AvatarType = new EnumValue<AvatarType>(AvatarType.User) }) { IsLoaded = true });
+            ProviderManager.Instance.IsAutoFailOverEnabled = ProviderManager.Instance.IsAutoReplicationEnabled = ProviderManager.Instance.IsAutoLoadBalanceEnabled = false;
+            ProviderManager.Instance.RegisterProvider(_provider.Object);
+            ProviderManager.Instance.SetAndActivateCurrentStorageProvider(_provider.Object);
+            typeof(AvatarManager).GetField("_instance", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.SetValue(null, null);
 
             _provider.Setup(x => x.SaveHolon(It.IsAny<IHolon>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>()))
-                .Returns((IHolon h, bool a, bool b, int c, bool d, bool e) => new OASISResult<IHolon>(Put(h)));
+                .Returns((IHolon h, bool saveChildren, bool recursive, int c, bool d, bool e) => new OASISResult<IHolon>(Put(h, saveChildren, recursive)));
             _provider.Setup(x => x.SaveHolonAsync(It.IsAny<IHolon>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>()))
-                .ReturnsAsync((IHolon h, bool a, bool b, int c, bool d, bool e) => new OASISResult<IHolon>(Put(h)));
+                .ReturnsAsync((IHolon h, bool saveChildren, bool recursive, int c, bool d, bool e) => new OASISResult<IHolon>(Put(h, saveChildren, recursive)));
             _provider.Setup(x => x.LoadHolon(It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>()))
                 .Returns((Guid id, bool a, bool b, int c, bool d, bool e, int v) => LoadById(id));
             _provider.Setup(x => x.LoadHolonAsync(It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>()))
@@ -313,10 +542,14 @@ public sealed class STARNETManagerOwnershipTests
         public string Snapshot(Guid id) => _store[id].Json;
         public Holon Load(Guid id) => (Holon)JsonConvert.DeserializeObject(_store[id].Json, _store[id].Type, Json)!;
 
-        private IHolon Put(IHolon holon)
+        // Like a real provider, a save with saveChildren stores the children of the graph it is given too.
+        private IHolon Put(IHolon holon, bool saveChildren = false, bool recursive = false)
         {
             if (holon.Id == Guid.Empty) holon.Id = Guid.NewGuid();
             _store[holon.Id] = (holon.GetType(), JsonConvert.SerializeObject(holon, Json));
+            if (saveChildren && holon.Children != null)
+                foreach (var child in holon.Children)
+                    if (child != null) Put(child, recursive, recursive);
             return holon;
         }
 

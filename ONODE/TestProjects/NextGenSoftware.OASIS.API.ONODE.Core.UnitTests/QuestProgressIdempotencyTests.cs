@@ -174,7 +174,7 @@ public sealed class QuestProgressIdempotencyTests
             HolonType holonType = HolonType.Default, ProviderType providerType = ProviderType.Default) =>
             Task.FromResult(new OASISResult<Quest>(_quest));
 
-        public override Task<OASISResult<Quest>> UpdateAsync(Guid avatarId, Quest holon,
+        protected internal override Task<OASISResult<Quest>> UpdateStoredAsync(Guid avatarId, Quest holon,
             bool updateDNAJSONFile = false, string STARNETDNAJSONName = "Default",
             ProviderType providerType = ProviderType.Default)
         {
