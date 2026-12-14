@@ -115,6 +115,9 @@ jobs:
           if [[ "$ROUTING_BATCH" == native-public-app-sql-ask || "$ROUTING_BATCH" == native-header-sql-ask ]]; then
             [[ "$NATIVE_SQL" == true && "$ROUTING_ASK" == true && "$ROUTING_COPY" == false ]] || exit 1
           fi
+          if [[ "$DIRECT" == tableland ]]; then
+            [[ "$ROUTING_ASK" == true && "$NATIVE_SQL" == true && "$ROUTING_COPY" == false ]] || exit 1
+          fi
           if [[ "$ROUTING_BATCH" == native-identity-ask || "$ROUTING_BATCH" == native-edge-store-ask ]]; then
             [[ "$ROUTING_ASK" == true && "$NATIVE_SQL" == false && "$ROUTING_COPY" == false ]] || exit 1
           fi
@@ -172,7 +175,7 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$ROUTING_SITE_SOURCE" =~ ^[0-9a-f]{40}$ ]]
-          if [[ "$ROUTING_BATCH" == native-edge-store-ask ]]; then
+          if [[ "$ROUTING_BATCH" == native-edge-store-ask || "$ROUTING_SCENARIO" == tableland ]]; then
             [[ "$REQUESTED_API_SOURCE" =~ ^[0-9a-f]{40}$ && "$REQUESTED_API_SOURCE" == "$API_SOURCE" ]]
           fi
           if [[ "$ROUTING_ASK" == true ]]; then
