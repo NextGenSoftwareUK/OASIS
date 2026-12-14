@@ -258,12 +258,13 @@ async function run(tls) {
       assert.equal(subset.length, 4);
       assertPublicKeys(picked(all, profile.provider), profile, 3);
       assertPublicKeys(picked(subset, profile.provider), profile, 2);
-      const mapFields = {
+      const snapshotFields = {
         GOMapOASIS: ['GOMapRouteKey', 'GOMapRouteJson', 'GOMapResponseSha256', 'GOMapDistanceMetres', 'GOMapDurationSeconds'],
         MapLibreOASIS: ['MapLibreStyleKey', 'MapLibreStyleJson', 'MapLibreStyleJsonSha256', 'MapLibreContentBytes'],
+        PolygonIDOASIS: ['PolygonIdSchemaKey', 'PolygonIdSchemaJson', 'PolygonIdSchemaJsonSha256', 'PolygonIdContentBytes'],
       }[profile.provider] ?? [];
-      const mapPayload = row => Object.fromEntries(mapFields.map(key => [key, row.metadata?.[key]]));
-      const observedMaps = new Map(mapFields.length ? native.map(row => [row.metadata[mapFields[0]], mapPayload(row)]) : []);
+      const snapshotPayload = row => Object.fromEntries(snapshotFields.map(key => [key, row.metadata?.[key]]));
+      const observedSnapshots = new Map(snapshotFields.length ? native.map(row => [row.metadata[snapshotFields[0]], snapshotPayload(row)]) : []);
       const checkHolonym = profile.provider === 'HolonymOASIS';
       const holonymFields = ['HolonymNativeId', 'HolonymSchemaId', 'HolonymChainId', 'HolonymAttester',
         'HolonymCircuitIdRaw', 'HolonymPublicValuesJson', 'HolonymDataHex', 'HolonymTransactionHash',
@@ -283,18 +284,22 @@ async function run(tls) {
         id: row.id, name: row.name, description: row.description, version: row.version,
         ...(profile.provider === 'ActivityPubOASIS' ? { repliesCount: row.metadata?.MastodonRepliesCount } : {}),
         ...(checkHolonym ? { holonym: holonymPayload(row) } : {}),
-        ...(mapFields.length ? { mapPayload: mapPayload(row) } : {}),
+        ...(snapshotFields.length ? { snapshotPayload: snapshotPayload(row) } : {}),
       })).sort((a, b) => a.id.localeCompare(b.id));
       const copies = copyFacts(picked(all, 'MongoDBOASIS'));
       assert.equal(copies.length, 2);
       if (checkHolonym) for (const row of copies) assert.equal(row.holonym.digest, nativeHolonym.get(row.holonym.id));
-      if (mapFields.length) {
+      if (snapshotFields.length) {
         for (const copy of copies) {
-          assert.equal(typeof copy.mapPayload[mapFields[1]], 'string');
-          assert.ok(copy.mapPayload[mapFields[1]].length > 0);
-          assert.match(copy.mapPayload[mapFields[2]], /^[0-9a-f]{64}$/i);
-          assert.ok(mapFields.slice(3).every(key => Number.isFinite(copy.mapPayload[key])));
-          assert.deepEqual(copy.mapPayload, observedMaps.get(copy.mapPayload[mapFields[0]]));
+          assert.equal(typeof copy.snapshotPayload[snapshotFields[1]], 'string');
+          assert.ok(copy.snapshotPayload[snapshotFields[1]].length > 0);
+          assert.match(copy.snapshotPayload[snapshotFields[2]], /^[0-9a-f]{64}$/i);
+          assert.ok(snapshotFields.slice(3).every(key => Number.isFinite(copy.snapshotPayload[key])));
+          assert.deepEqual(copy.snapshotPayload, observedSnapshots.get(copy.snapshotPayload[snapshotFields[0]]));
+          if (profile.provider === 'PolygonIDOASIS') {
+            assert.equal(createHash('sha256').update(copy.snapshotPayload.PolygonIdSchemaJson).digest('hex'),
+              copy.snapshotPayload.PolygonIdSchemaJsonSha256);
+          }
         }
       }
       assert.deepEqual(copyFacts(picked(subset, 'MongoDBOASIS')), copies);
