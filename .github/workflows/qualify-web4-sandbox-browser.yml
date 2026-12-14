@@ -30,7 +30,7 @@ on:
         description: Run the existing owned cases in this bounded batch
         default: none
         type: choice
-        options: [none, databases, search, public-networks, time-series, vector, object-storage, document-stores, key-value, evm-layers, public-chains, local-databases, public-catalogues, network-ecosystems, integration-sources, cloud-objects, database-native-ask, search-native-ask, native-account-sql-ask, native-content-sql-ask]
+        options: [none, databases, search, public-networks, time-series, vector, object-storage, document-stores, key-value, evm-layers, public-chains, local-databases, public-catalogues, network-ecosystems, integration-sources, cloud-objects, database-native-ask, search-native-ask, native-account-sql-ask, native-content-sql-ask, native-public-app-sql-ask]
       waku_seed_run:
         description: Successful owned Waku Store native archive run ID
         required: false
@@ -74,6 +74,7 @@ jobs:
             inputs.routing_batch == 'vector' && '["milvus","pgvector","qdrant"]' ||
             inputs.routing_batch == 'native-account-sql-ask' && '["zcash","radix","algorand","filecoin"]' ||
             inputs.routing_batch == 'native-content-sql-ask' && '["discord","telegram-posts","loom-video","lens-v2"]' ||
+            inputs.routing_batch == 'native-public-app-sql-ask' && '["maplibre","civic","decentraland","the-sandbox"]' ||
             inputs.routing_batch == 'database-native-ask' && '["couchdb","surrealdb","cockroachdb","duckdb"]' ||
             inputs.routing_batch == 'search-native-ask' && '["opensearch","typesense","meilisearch"]' ||
             inputs.routing_batch == 'object-storage' && '["minio","appwrite","gcs-public","tigris-public"]' ||
@@ -103,12 +104,16 @@ jobs:
           NATS_SEED: ${{ inputs.nats_seed_run }}
           DIRECT: ${{ matrix.candidate }}
           ROUTING_BATCH: ${{ inputs.routing_batch }}
+          NATIVE_SQL: ${{ inputs.native_sql && 'true' || 'false' }}
           ROUTING_ASK: ${{ inputs.routing_ask && 'true' || 'false' }}
           ROUTING_COPY: ${{ inputs.routing_copy && 'true' || 'false' }}
         run: |
           [[ "$API_SOURCE" =~ ^[0-9a-f]{40}$ ]]
+          if [[ "$ROUTING_BATCH" == native-public-app-sql-ask ]]; then
+            [[ "$NATIVE_SQL" == true && "$ROUTING_ASK" == true && "$ROUTING_COPY" == false ]] || exit 1
+          fi
           if [[ "$ROUTING_BATCH" != none && "$ROUTING_COPY" != true ]]; then
-            [[ "$ROUTING_BATCH" =~ ^(public-chains|cloud-objects|time-series|object-storage|document-stores|database-native-ask|search-native-ask|native-account-sql-ask|native-content-sql-ask)$ && "$ROUTING_ASK" == true ]] || exit 1
+            [[ "$ROUTING_BATCH" =~ ^(public-chains|cloud-objects|time-series|object-storage|document-stores|database-native-ask|search-native-ask|native-account-sql-ask|native-content-sql-ask|native-public-app-sql-ask)$ && "$ROUTING_ASK" == true ]] || exit 1
           fi
           count=0
           if [[ "$STORY" == true ]]; then count=$((count + 1)); fi
@@ -160,7 +165,7 @@ jobs:
           set -euo pipefail
           [[ "$ROUTING_SITE_SOURCE" =~ ^[0-9a-f]{40}$ ]]
           if [[ "$ROUTING_ASK" == true ]]; then
-            [[ ( "$ROUTING_SCENARIO" == postgres-search-federation || "$ROUTING_SCENARIO" == activitypub || "$ROUTING_SCENARIO" == solana || "$ROUTING_SCENARIO" == cosmos || "$ROUTING_SCENARIO" == polkadot || "$ROUTING_SCENARIO" == near || "$ROUTING_SCENARIO" == timescale || "$ROUTING_SCENARIO" == clickhouse || "$ROUTING_SCENARIO" == influxdb || "$ROUTING_SCENARIO" == druid || "$ROUTING_SCENARIO" == azure-blob-public || "$ROUTING_SCENARIO" == oracle-objects || "$ROUTING_SCENARIO" == aws-s3 || "$ROUTING_SCENARIO" == cloudinary || "$ROUTING_SCENARIO" == minio || "$ROUTING_SCENARIO" == appwrite || "$ROUTING_SCENARIO" == gcs-public || "$ROUTING_SCENARIO" == tigris-public || "$ROUTING_SCENARIO" == arangodb || "$ROUTING_SCENARIO" == couchbase || "$ROUTING_SCENARIO" == pocketbase || "$ROUTING_SCENARIO" == solr || "$ROUTING_SCENARIO" == couchdb || "$ROUTING_SCENARIO" == surrealdb || "$ROUTING_SCENARIO" == cockroachdb || "$ROUTING_SCENARIO" == duckdb || "$ROUTING_SCENARIO" == opensearch || "$ROUTING_SCENARIO" == typesense || "$ROUTING_SCENARIO" == meilisearch || "$ROUTING_SCENARIO" == zcash || "$ROUTING_SCENARIO" == radix || "$ROUTING_SCENARIO" == algorand || "$ROUTING_SCENARIO" == filecoin || "$ROUTING_SCENARIO" == discord || "$ROUTING_SCENARIO" == telegram-posts || "$ROUTING_SCENARIO" == loom-video || "$ROUTING_SCENARIO" == lens-v2 ) && "$ROUTING_COPY" == false ]]
+            [[ ( "$ROUTING_SCENARIO" == postgres-search-federation || "$ROUTING_SCENARIO" == activitypub || "$ROUTING_SCENARIO" == solana || "$ROUTING_SCENARIO" == cosmos || "$ROUTING_SCENARIO" == polkadot || "$ROUTING_SCENARIO" == near || "$ROUTING_SCENARIO" == timescale || "$ROUTING_SCENARIO" == clickhouse || "$ROUTING_SCENARIO" == influxdb || "$ROUTING_SCENARIO" == druid || "$ROUTING_SCENARIO" == azure-blob-public || "$ROUTING_SCENARIO" == oracle-objects || "$ROUTING_SCENARIO" == aws-s3 || "$ROUTING_SCENARIO" == cloudinary || "$ROUTING_SCENARIO" == minio || "$ROUTING_SCENARIO" == appwrite || "$ROUTING_SCENARIO" == gcs-public || "$ROUTING_SCENARIO" == tigris-public || "$ROUTING_SCENARIO" == arangodb || "$ROUTING_SCENARIO" == couchbase || "$ROUTING_SCENARIO" == pocketbase || "$ROUTING_SCENARIO" == solr || "$ROUTING_SCENARIO" == couchdb || "$ROUTING_SCENARIO" == surrealdb || "$ROUTING_SCENARIO" == cockroachdb || "$ROUTING_SCENARIO" == duckdb || "$ROUTING_SCENARIO" == opensearch || "$ROUTING_SCENARIO" == typesense || "$ROUTING_SCENARIO" == meilisearch || "$ROUTING_SCENARIO" == zcash || "$ROUTING_SCENARIO" == radix || "$ROUTING_SCENARIO" == algorand || "$ROUTING_SCENARIO" == filecoin || "$ROUTING_SCENARIO" == discord || "$ROUTING_SCENARIO" == telegram-posts || "$ROUTING_SCENARIO" == loom-video || "$ROUTING_SCENARIO" == lens-v2 || "$ROUTING_SCENARIO" == maplibre || "$ROUTING_SCENARIO" == civic || "$ROUTING_SCENARIO" == decentraland || "$ROUTING_SCENARIO" == the-sandbox ) && "$ROUTING_COPY" == false ]]
           fi
           if [[ "$ROUTING_STORE" != none ]]; then
             [[ "$ROUTING_SCENARIO" == core-stores && "$ROUTING_COPY" == false ]]
