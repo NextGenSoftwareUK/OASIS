@@ -30,7 +30,7 @@ on:
         description: Run the existing owned cases in this bounded batch
         default: none
         type: choice
-        options: [none, databases, search, public-networks, time-series, vector, object-storage, document-stores, key-value, evm-layers, public-chains, local-databases, public-catalogues, network-ecosystems, integration-sources, public-attestations, cloud-objects, chain-oracle-media, teaching-runtimes, edge-key-value]
+        options: [none, databases, search, public-networks, time-series, vector, object-storage, document-stores, key-value, evm-layers, public-chains, local-databases, public-catalogues, network-ecosystems, integration-sources, public-attestations, cloud-objects, chain-oracle-media, teaching-runtimes, edge-key-value, postgres-edge-vector]
       waku_seed_run:
         description: Successful owned Waku Store native archive run ID
         required: false
@@ -76,6 +76,7 @@ jobs:
             inputs.routing_batch == 'key-value' && '["redis-family","memcached","dynamodb"]' ||
             inputs.routing_batch == 'evm-layers' && '["bnb-chain","optimism","linea","scroll"]' ||
             inputs.routing_batch == 'public-chains' && '["solana","cosmos","polkadot","near"]' ||
+            inputs.routing_batch == 'postgres-edge-vector' && '["neon-native","fly-postgres","fastly-kv","pinecone"]' ||
             inputs.routing_batch == 'local-databases' && '["cassandra","scylladb","duckdb","turso"]' ||
             inputs.routing_batch == 'public-catalogues' && '["farcaster-native","lens-chain","sui-objects","aztec-finalized"]' ||
             inputs.routing_batch == 'network-ecosystems' && '["flow","ronin","eas","sign-protocol"]' ||
@@ -108,7 +109,7 @@ jobs:
         run: |
           [[ "$API_SOURCE" =~ ^[0-9a-f]{40}$ ]]
           if [[ "$ROUTING_BATCH" != none && "$ROUTING_COPY" != true ]]; then
-            [[ "$NATIVE_SQL" == true && ( "$ROUTING_BATCH" == time-series || "$ROUTING_BATCH" == vector || "$ROUTING_BATCH" == local-databases ) ]] || exit 1
+            [[ "$NATIVE_SQL" == true && ( "$ROUTING_BATCH" == time-series || "$ROUTING_BATCH" == vector || "$ROUTING_BATCH" == local-databases || "$ROUTING_BATCH" == postgres-edge-vector ) ]] || exit 1
           fi
           count=0
           if [[ "$STORY" == true ]]; then count=$((count + 1)); fi
