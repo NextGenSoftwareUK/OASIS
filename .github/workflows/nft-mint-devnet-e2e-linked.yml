@@ -290,7 +290,7 @@ jobs:
               const id = g(avatar, 'avatarId') || g(avatar, 'id');
               const token = mask(g(avatar, 'verificationToken') || g(r.env, 'verificationToken') || null);
               if (!id) fail(step, r.status, 'registration succeeded but no avatar id was returned');
-              if (!token) fail(step, r.status, 'registration returned no verificationToken (HideVerificationToken or emails misconfigured)');
+              if (!token) fail(step, r.status, 'registration returned no verificationToken at result.result.verificationToken (programmatic verification not enabled on this WEB4)');
               return { id, token, username };
             };
             const verify = async (step, token) => ok(step, await http(step, 'GET', `/api/avatar/verify-email?token=${encodeURIComponent(token)}`));
@@ -502,7 +502,11 @@ jobs:
         run: |
           set -euo pipefail
           cd "$E2E_DIR/web4"
-          PORT="$WEB4_PORT" nohup dotnet NextGenSoftware.OASIS.API.ONODE.WebAPI.dll > "$E2E_DIR/web4.log" 2>&1 &
+          # The platform and buyer avatars register with SuppressVerificationEmail and .invalid emails, as the Founders
+          # site does on its dev server. WEB4 honours that, and returns the verification token, only on a server marked
+          # as development with programmatic verification switched on (ProgrammaticVerificationPolicy).
+          OASIS_ENVIRONMENT=development OASIS_ALLOW_PROGRAMMATIC_VERIFICATION=true \
+            PORT="$WEB4_PORT" nohup dotnet NextGenSoftware.OASIS.API.ONODE.WebAPI.dll > "$E2E_DIR/web4.log" 2>&1 &
           echo $! > "$E2E_DIR/web4.pid"
           for i in $(seq 1 90); do
             code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$WEB4_PORT/" || true)
@@ -788,7 +792,7 @@ jobs:
               const id = g(avatar, 'avatarId') || g(avatar, 'id');
               const token = mask(g(avatar, 'verificationToken') || g(r.env, 'verificationToken') || null);
               if (!id) fail(step, r.status, 'registration succeeded but no avatar id was returned');
-              if (!token) fail(step, r.status, 'registration returned no verificationToken (HideVerificationToken or emails misconfigured)');
+              if (!token) fail(step, r.status, 'registration returned no verificationToken at result.result.verificationToken (programmatic verification not enabled on this WEB4)');
               return { id, token, username };
             };
             const verify = async (step, token) => ok(step, await http(step, 'GET', `/api/avatar/verify-email?token=${encodeURIComponent(token)}`));
@@ -983,7 +987,11 @@ jobs:
         run: |
           set -euo pipefail
           cd "$E2E_DIR/web4"
-          PORT="$WEB4_PORT" nohup dotnet NextGenSoftware.OASIS.API.ONODE.WebAPI.dll > "$E2E_DIR/web4.log" 2>&1 &
+          # The platform and buyer avatars register with SuppressVerificationEmail and .invalid emails, as the Founders
+          # site does on its dev server. WEB4 honours that, and returns the verification token, only on a server marked
+          # as development with programmatic verification switched on (ProgrammaticVerificationPolicy).
+          OASIS_ENVIRONMENT=development OASIS_ALLOW_PROGRAMMATIC_VERIFICATION=true \
+            PORT="$WEB4_PORT" nohup dotnet NextGenSoftware.OASIS.API.ONODE.WebAPI.dll > "$E2E_DIR/web4.log" 2>&1 &
           echo $! > "$E2E_DIR/web4.pid"
           for i in $(seq 1 90); do
             code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$WEB4_PORT/" || true)
