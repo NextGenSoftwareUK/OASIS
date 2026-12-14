@@ -94,12 +94,6 @@ public partial class SuiOASIS
         return result;
     }
 
-    private Task<OASISResult<string>> MintRecipientAsync(IMintWeb3NFTRequest request,string signer)
-        =>NftMintRecipient.ResolveAsync(request,signer,
-            id=>WalletManager.GetAvatarDefaultWalletByIdAsync(id,Core.Enums.ProviderType.SuiOASIS),
-            username=>WalletManager.GetAvatarDefaultWalletByUsernameAsync(username,providerType:Core.Enums.ProviderType.SuiOASIS),
-            email=>WalletManager.GetAvatarDefaultWalletByEmailAsync(email,Core.Enums.ProviderType.SuiOASIS),SameSuiAddress);
-
     public OASISResult<IWeb3NFTTransactionResponse> MintNFT(IMintWeb3NFTRequest request)
         => MintNFTAsync(request).GetAwaiter().GetResult();
 
@@ -168,7 +162,8 @@ public partial class SuiOASIS
             var signingKey = await TokenSigningKeyAsync(actor, suppliedKey);
             var signer = await InvokeSdkAsync("restoreKey", new { privateKey = signingKey });
             var creator = signer.GetProperty("address").GetString();
-            var resolvedRecipient = await MintRecipientAsync(request, creator);
+            // NFTManager.ValidateNFTRequest is the one recipient rule and sets SendToAddressAfterMinting.
+            var resolvedRecipient = NftMintRecipient.Resolve(request, creator);
             if(resolvedRecipient.IsError)return OASISResultHelper.CopyOASISResultOnlyWithNoInnerResult<string,IWeb3NFTTransactionResponse>(resolvedRecipient);
             var recipient=resolvedRecipient.Result;
             var metadata = new Web3NFT
