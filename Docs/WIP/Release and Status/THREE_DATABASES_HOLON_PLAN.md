@@ -27,3 +27,9 @@ Red line (AGENTS.md, David): no raw Mongo collections, not even inside the main 
 
 ## Progress (done/total)
 Survey 1/1. Core gaps 0/3. Outboxes 0/1. Billing ledger 0/30 files. Gardens/places/OLAND 0/3. Tests, docs 0/3.
+
+## Review notes carried into the holon work (Sonnet High review of the interim billing change)
+- Ledger scope (`oasis_ledger_scope`) is now DBName: old-scope Stripe objects are ignored (confirm no live Stripe objects before prod); release gate must assert staging and prod DBName differ; local runs sharing OASISAPI_DEV share a scope.
+- Validate MongoDBOASIS.DBName eagerly at WEB4-WEB10 startup (clear failure, not a 500 from a singleton).
+- Drain pending/executing/recovery-required outbox operations before dropping old outbox databases (idempotency records).
+- Check nothing enumerates the whole database (CQL "Ask your data", native import) now that more data shares it.
