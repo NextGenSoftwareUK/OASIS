@@ -331,6 +331,8 @@ The [Track 4 provider inventory](GPT_TRACK4_IMPORT_VIRTUAL_MAPPING_LEDGER.md#pro
 | Providers with scoped native import and virtual mapping evidence | 212/240 |
 | Cited scope exclusions | 17/240 |
 
+Mira (GPT) — The hosted retirement decision covers the original Polybase testnet and Reservoir NFT API. Track 4 retains the accepted self-hosted import and virtual mapping evidence for both projects. [Owner decision](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#dead-service-retire-or-rewrite-decisions-defender-polybase-ready-player-me-reservoir-lens-v2)
+
 Neo4jOASIS.Aura is a compatibility constructor over the canonical Neo4j provider and retains the `Neo4jOASIS` provider identity. WEB4 native import and virtual mapping use that identity with the Aura-issued secure URI. The compatibility constructor already has isolated Neo4j evidence in [CI 46202018213](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46202018213). Hosted Aura acceptance requires the dedicated AuraDB instance and protected credentials recorded in ACTIONS-FOR-DAVID. [Neo4j .NET driver connection guide](https://neo4j.com/docs/dotnet-manual/current/connect/) — Mira (GPT)
 
 VercelKVOASIS remains in the inventory as a compatibility provider for saved configurations. Vercel sunset its own KV product and moved existing stores to Upstash Redis in December 2024. The VercelKV native reader delegates to Upstash REST, so an independent Vercel-hosted engine qualification is excluded. [Vercel Redis migration](https://vercel.com/docs/redis) — Mira (GPT)

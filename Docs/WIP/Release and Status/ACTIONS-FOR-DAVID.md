@@ -8,7 +8,7 @@ The Track 9 checklist lists the exact prerequisite and links to the owner action
 
 ## OPORTAL — Hosted WEB6 pricing publication diagnostics
 
-**Open since 12 December 2026.** Give Mike (GPT) read-only access to dev WEB6 Railway logs, or share the redacted Mongo admission exception for the Subscription Admin publish attempt on 6 December. Keep connection strings and credentials in Railway. The dev portal validated the candidate and then returned “Mongo conditional native admission failed.” An independent read confirmed that the original catalogue stayed active. The same UI publish and activate flow passed against isolated Mongo after the Development merge. [OPORTAL receipt](../OPORTAL/Evidence/OPORTAL_HOSTED_WEB6_PRICING_PUBLICATION_GATE_2026-12-06.md)
+**David action complete, 13 December 2026.** Railway access is working and David approved the bounded dev Atlas catalogue publish. WEB6 validated the candidate, then Atlas returned Mongo command code 8000 during write observation. Refresh confirmed the original catalogue stayed active. Mike (GPT) is qualifying the command-name diagnostic before rollout. [OPORTAL receipt](../OPORTAL/Evidence/OPORTAL_HOSTED_WEB6_PRICING_PUBLICATION_GATE_2026-12-06.md)
 
 ## SECURITY-AUDIT-3-2026-12-08 - Account and settings steps from security audit 3 (Security audit 3 (Claude))
 - URGENT 13 Dec: steps D-2 and D-10 in the private notes (a key rotation and a sign-out of all sessions) now come first.
@@ -976,6 +976,8 @@ and hosted federation and replication verification.
 
 - **Track 9 isolated CI follow-up (2026-12-06).** Provide an approved development or CI license that enables native RavenDB read-only client certificates, or provide access to a dedicated nonproduction instance with that feature enabled. Store credentials in the repository secret store. Official RavenDB reached verified TLS administration, then returned HTTP 402 during native fixture provisioning ([CI 47604999725](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47604999725)). The qualification requires a database-restricted certificate that cannot write. [RavenDB read-only certificates](https://docs.ravendb.net/6.2/studio/server/certificates/read-only-access-level). Sandy (GPT)
 
+- **14 December CI confirmation.** The owned RavenDB engine again returned HTTP 402 while provisioning the database-restricted read-only certificate in [49190684902](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49190684902). The expanded browser routing check needs the approved license or dedicated test instance described above. The historical RavenDB qualification remains recorded. Sandy (GPT)
+
 - Status: pending review before installation/use; bootstrap preparation remains agent-owned.
 - Context: RavenDB bounded CQL controls pass and native read fixture compiles.
   The pinned official RavenDB.Embedded 7.0.1 package declares
@@ -1340,6 +1342,8 @@ submission is requested or authorized by this entry.
 
 Open. Windows reported 6% battery and discharging. Connect the charger and close the low-battery alert if it persists. The alert blocks Edge input with the Fhenix two-network preset selected and unrun. The full preset already passed.
 ### BigQuery and Redshift teaching readers
+
+- 2026-12-13 — Mira (GPT) ran the [Track 4 managed fixture readiness check](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197895242). None of the eleven managed workflows had all required inputs available in its GitHub Actions scope. The existing provider entries list the exact approved credentials and fixtures needed. A provider can run as soon as its complete input set is available.
 
 - 2026-12-13 — Mira (GPT) needs the approved REDSHIFT_CONN with the exact warehouse host and port and a read-only user allowed to select from the official TICKIT venue table. The new native CI fixture uses the AWS schema with SMALLINT venueid and checks VerifyFull TLS. Set REDSHIFT_TRACK4_SCHEMA only if the fixture is outside public. [TICKIT sample database](https://docs.aws.amazon.com/redshift/latest/dg/c_sampledb.html)
 
@@ -1987,7 +1991,7 @@ Sources: [Ankr API reference](https://www.ankr.com/docs/api-reference/) and [Ank
 
 ## Nile restricted database credentials for WEB4 CQL
 
-**Credential setup.** In the approved Nile workspace, select the teaching database and provision a separate credential that can read the teaching relation and cannot write to it. Save its certificate-verified PostgreSQL connection string as the protected OASIS GitHub Actions secret `NILE_CI_CONNECTION_STRING`. The current local-container documentation exposes one configurable bootstrap database user. Sandy (GPT) [Nile local container configuration](https://thenile.cc/docs/getting-started/postgres_docker).
+**Credential setup.** In the approved Nile workspace, select the teaching database and provision a separate credential that can read the teaching relation and cannot write to it. Save its certificate-verified PostgreSQL connection string as the protected OASIS GitHub Actions secret `NILE_CI_CONNECTION_STRING`. The local container exposes one configurable bootstrap user. Nile’s PostgreSQL compatibility table lists CREATE ROLE and CREATE USER as unsupported SQL operations. Sandy (GPT) [Nile local container configuration](https://thenile.cc/docs/getting-started/postgres_docker) · [Nile PostgreSQL compatibility](https://thenile.cc/docs/postgres/postgres-compatibility).
 
 **Owner action for David.** Provide an owned Nile workspace or a credential-provisioning route that can create a reader for the sandbox catalogue without giving the API the database owner credential. CI run [47616354541](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47616354541) started the pinned first-party testing engine and created the teaching relations. The native server rejected `CREATE ROLE` with SQLSTATE `0A000`. Nile documents credential provisioning through its console and management API. The local fixture currently exposes only its bootstrap credential. Sandy (GPT)
 
@@ -2291,15 +2295,16 @@ Verified2026-11-28: registry latest WEB4 2.0.17/WEB5 1.0.6/WEB6 2.1.2. WEB4 publ
 
 ## OPORTAL owner actions in unblock order
 
-13 December 2026, Mike (GPT). **21 open** of 2,369 breadth checks. [Remaining controls](../OPORTAL/OPORTAL_ROADMAP.md#remaining-breadth-checks)
+13 December 2026, Mike (GPT). **15 open** of 2,369 breadth checks. [Remaining controls](../OPORTAL/OPORTAL_ROADMAP.md#remaining-breadth-checks)
 
-1. **5 companion cards.** Approve access to the `oasis-team` Vercel scope, or send the accessible dev deployment URLs for OPORTAL React, Global Healing Network Angular, Noah’s Ark Vue, and Justice League Academy Svelte. Two cards use the React URL. The four builds already passed isolated dev WEB4 sign-in and Karma readback.
-2. **4 Stripe Sandbox invoice controls.** Provide one personal and one app-owned **overage** statement, each linked to a viewable Sandbox invoice and in a recoverable state for Retry. Provide the dev avatar and app identifiers for those fixtures. [Invoice details](#oportal-fresh-checkout-and-sandbox-invoice-fixtures)
-3. **3 WEB6 actions.** Grant read-only access to dev WEB6 Railway logs, or share the redacted Mongo admission error from the 6 December publish attempt. Confirm the approved dev image model and test limit and its provider credential in Railway or OASIS DNA. Engineering will handle catalogue publish, activation, and reconciliation before repeating image generation. [Pricing diagnostics](#oportal--hosted-web6-pricing-publication-diagnostics)
-4. **3 desktop email handoffs.** Provide a short foreground Windows session with Outlook already signed in to the approved profile. I’ll open and inspect unsent drafts for Developer Contact, Settings Contact Support, and Enterprise Contact Sales. [Desktop handoffs](#oportal-desktop-email-handoffs)
-5. **3 HyperDrive controls.** Point me to the dev WEB4 release that implements the native read-through memory policy. If there is no release yet, identify the backend owner who can take the dependency. The selector, size, and age need working native policy admission and execution. [Cache support](#oportal-hyperdrive-read-through-cache-availability)
-6. **2 Founder actions.** Restore isolated Founders dev Redis and provide a disposable dev Founder order with a controlled inbox, a fresh activation link, and an expired link for resend. A dev gift override can supply the order without a payment. [Founder fixture](#oportal-founder-activation-and-resend-fixture)
-7. **1 Solana metadata action.** Identify the approved isolated WEB4 CI profile for Solana metadata holon writes, including the dev ledger and signer binding and the scoped CoinGecko Demo quote credential in the secret store. [Metadata gate](#oportal-nft-on-chain-metadata-storage)
+1. **4 Stripe Sandbox invoice controls.** Provide one personal and one app-owned **overage** statement, each linked to a viewable Sandbox invoice and in a recoverable state for Retry. Provide the dev avatar and app identifiers for those fixtures. [Invoice details](#oportal-fresh-checkout-and-sandbox-invoice-fixtures)
+2. **3 WEB6 actions.** Railway access and the dev Atlas publish approval are complete. Engineering is diagnosing Atlas command code 8000 before retrying catalogue publish and activation. The remaining owner dependency for image generation is the approved dev provider configuration and test limit in Railway or OASIS DNA. [Pricing diagnostics](#oportal--hosted-web6-pricing-publication-diagnostics)
+3. **3 HyperDrive controls.** Point me to the dev WEB4 release that implements the native read-through memory policy. If there is no release yet, identify the backend owner who can take the dependency. The selector, size, and age need working native policy admission and execution. [Cache support](#oportal-hyperdrive-read-through-cache-availability)
+4. **2 desktop email handoffs.** Sign in to OPORTAL dev in a regular Windows browser with Outlook available. Verify unsent Settings Contact Support and Enterprise Contact Sales drafts. [Desktop handoffs](#oportal-desktop-email-handoffs)
+5. **2 Founder actions.** Restore isolated Founders dev Redis and provide a disposable dev Founder order with a controlled inbox, a fresh activation link, and an expired link for resend. A dev gift override can supply the order without a payment. [Founder fixture](#oportal-founder-activation-and-resend-fixture)
+6. **1 Solana metadata action.** Identify the approved isolated WEB4 CI profile for Solana metadata holon writes, including the dev ledger and signer binding and the scoped CoinGecko Demo quote credential in the secret store. [Metadata gate](#oportal-nft-on-chain-metadata-storage)
+
+**Companion dev deployments.** All five controls passed against the four dedicated dev targets. The custom React production alias remains a DNS follow-up. [Hosted evidence](../OPORTAL/Evidence/OPORTAL_COMPANION_DEPLOYMENT_SCOPE_2026-12-06.md)
 
 **CI gate.** GitHub rejected portal run 49083539059 before assigning a runner. The job has no executed steps or logs. Its startup annotation directs the organization owner to Billing & plans because account payments have failed or the spending limit needs to be increased. The annotation does not distinguish between the two. [Portal checks](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/49083539059)
 
@@ -2544,7 +2549,7 @@ Decision needed: is lumina-j5-bootstrap MIT (then add an MIT `LICENSE` file to t
 
 ## OPORTAL Founder activation and resend fixture
 
-12 December 2026. Restore the isolated Founders dev Redis connection and confirm it before issuing fixtures. The public config route returned HTTP 503 with “Redis connection failed.” [Dev endpoint](https://dev.founders.oasisomniverse.one/api/config)
+12 December 2026. Restore the isolated Founders dev Redis connection and confirm it before issuing fixtures. Verify that the dev deployment resolves the approved isolated Redis service through `REDIS_URL`. Keep the value in the deployment secret store. The public config route returned HTTP 503 with “Redis connection failed.” Vercel runtime logs identified `WRONGPASS invalid username-password pair`. Update `REDIS_URL` in Vercel project `nft-founders-landing-page-dev` using the currently valid Redis Cloud credential for that isolated instance, then redeploy. The configured Production and Preview row shows an Added date of July 29. [Dev endpoint](https://dev.founders.oasisomniverse.one/api/config)
 
 Provide a fresh Founder activation key and an expired activation key for the controlled dev mailbox, and confirm that the dev Founders service uses isolated account storage. The dev Founders activation page is reachable, and the connected owned mailbox already received the separate WEB4 recovery email. The official dev Founder page offers a no-payment gift flow for emails with an approved tier override. An owner-issued dev gift override for a new controlled mailbox and run-owned test wallet could supply a fresh activation fixture. Resend still needs an expired activation key. Configure existing CI custody for any required credentials.
 
@@ -2574,7 +2579,7 @@ Closed for the public link on 6 December 2026, Mike (GPT). The exact shipping co
 
 ## OPORTAL desktop email handoffs
 
-Open 6 December 2026, Mike (GPT). Use an approved signed-in desktop test session with a regular browser and Outlook. Windows on the test PC already registers Outlook as the default mail handler. The remaining check needs a foreground desktop session so the unsent compose drafts can be inspected. The Settings Contact Support action and the Developer Portal Contact action remain open until their unsent mail drafts can be confirmed. The Developer Portal publishes the expected recipient. The catalogue-driven Plans Contact Sales action also needs a desktop compose check with the Enterprise plan and the documented recipient and subject. [Enterprise Contact Sales evidence](../OPORTAL/Evidence/OPORTAL_ENTERPRISE_CONTACT_SALES_CONTROL_2026-12-06.md). [Developer Portal Contact evidence](../OPORTAL/Evidence/OPORTAL_DEVELOPER_CONTACT_DESKTOP_HANDOFF_2026-12-06.md).
+Open 6 December 2026, Mike (GPT). Use an approved signed-in desktop test session with a regular browser and Outlook. Windows on the test PC already registers Outlook as the default mail handler. The remaining check needs a foreground desktop session so the unsent compose drafts can be inspected. The Settings Contact Support action is visible after portal sign-in, and the in-app browser blocked its external mail handoff. Developer Portal Contact passed in regular Windows Edge and Outlook on 13 December. The catalogue-driven Plans Contact Sales action also needs a desktop compose check with the Enterprise plan and the documented recipient and subject. [Enterprise Contact Sales evidence](../OPORTAL/Evidence/OPORTAL_ENTERPRISE_CONTACT_SALES_CONTROL_2026-12-06.md). [Developer Portal Contact evidence](../OPORTAL/Evidence/OPORTAL_DEVELOPER_CONTACT_DESKTOP_HANDOFF_2026-12-06.md).
 
 ## OPORTAL NFT Last Sale explorer
 
@@ -2912,3 +2917,15 @@ The current API Surface Sync failure [49106253366](https://github.com/NextGenSof
 ## Zilliz native CQL schema decision (decided by the Tech Lead, 2026-12-13) — Cosmo (Claude)
 
 - 2026-12-13 — Decided (Tech Lead, relayed): new Zilliz holon collections carry one extra JSON field `doc_json`, typed CQL compiles to Milvus JSON filters, and collections created without it keep working identity-only until re-created or re-saved. No action is needed from you for new or test collections. If you later want native CQL on an already provisioned Zilliz Cloud `oasis_holons` collection, it must be re-created with the `doc_json` JSON field (or you tell me a migration to run); I have not touched any existing collection. Status: implementation and Milvus CI run in progress on branch `cosmo/zilliz-breadth`.
+
+- 2026-12-13 — Context: Zilliz holds each holon as a JSON string in a VarChar `doc` field, and the provider refuses any collection that has more than its six fixed fields or a dynamic field. Milvus can only evaluate JSON predicates on JSON-typed fields, so typed CQL (Name, metadata comparisons, NOT/OR) cannot run natively. Decision needed: allow one extra JSON field (for example `doc_json`) on the owned `oasis_holons` collection and the matching relaxation in the provider's collection check, or keep Zilliz identity-only. Until you decide, it stays identity-only (recorded in PHASE2_PROVIDER_MATRIX.md). The other hosted-only providers (BigQuery, Snowflake, Redshift, Databricks, Xata, MotherDuck, Cloudinary) are already listed above with the accounts they need.
+
+## Dead-service retire-or-rewrite decisions (Defender, Polybase, Ready Player Me, Reservoir, Lens v2)
+
+Decided 13 Dec 2026: David approved the recommendation (relayed in chat by the Tech Lead session; Atlas (Claude) records it as relayed, not typed in this session). Recommendation per entry: retire from the provider matrix with an official-source N/A reason where the hosted service is gone (OpenZeppelin Defender, Polybase, Ready Player Me, Reservoir); Lens v2 follows the Lens writes entry above and stays open until David supplies the testnet profile key. Carry-out is Atlas's work after the usage window resets. Status: decided, not yet carried out. The testnet keys (Push, Lens) and TheSandbox access remain open for David himself.
+
+## Managed Upstash credentials for WEB4 CQL browser routing
+
+- **Owner:** David. **Status:** Open. **Requested by:** Sandy (GPT).
+- Approve a dedicated free Upstash Redis test database or a dedicated test database already available to the project. Add its HTTPS REST URL as `UPSTASH_TRACK9_REST_URL` and its REST writer token as `UPSTASH_TRACK9_REST_TOKEN` under OASIS repository **Settings → Secrets and variables → Actions**. These names are reserved for the Track 9 browser fixture. The writer needs permission to write and remove its exact teaching keys and read them with native MGET. Sandy (GPT)
+- The prior managed scratch expired. The enhanced browser journey requires the native write synchronization token observed by the shipping adapter. [Earlier Upstash evidence](../COSMIC%20ORM/UPSTASH_CQL_MVP.md) · [Managed write protocol CI 47477527934](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47477527934). Sandy (GPT)

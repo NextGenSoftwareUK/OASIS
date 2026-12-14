@@ -1,9 +1,8 @@
 # Sandbox demo avatars: creation, limits and cleanup
 
-The public WEB4 sandbox lets a visitor try everything with one click, no account needed. `POST api/sandbox/session` creates a
+The public WEB4 sandbox lets visitors try the configured provider demos without an account. `POST api/sandbox/session` creates a
 throwaway verified avatar named `sandbox-<8 hex>` with the email `sandbox-<8 hex>@sandbox.oasisomniverse.one` and a random
-password, routes it across the sandbox's three databases (MongoDB, SQLite, Neo4j) with its own HyperDrive settings, and signs it
-in. These endpoints exist only where DNA has `OASIS.Sandbox.Enabled` set to true; everywhere else they answer 404.
+password. WEB4 assigns the host’s sandbox roster as the avatar’s HyperDrive settings and signs the avatar in. The session response includes the issued roster in `metaData.sandboxRoutingProviders`. The sandbox endpoints require `OASIS.Sandbox.Enabled` in the host DNA. Sandy (GPT)
 
 ## Limits on creating them
 
