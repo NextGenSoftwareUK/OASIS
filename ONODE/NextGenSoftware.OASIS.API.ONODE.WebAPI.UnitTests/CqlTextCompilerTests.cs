@@ -225,13 +225,11 @@ public class CqlTextCompilerTests
         filter.GetProperty("value").GetArrayLength().Should().Be(2);
         compiler.MatchesPublicExample(compiled, sources, "XataOASIS").Should().BeTrue();
         compiler.SystemPrompt(sources, "XataOASIS", publicExample: true).Should()
-            .Contain("XataOASIS:Id(40)").And.NotContain("XataOASIS:metadata.Id")
-            .And.Contain("SELECT * FROM XataOASIS WHERE Id IN ('aaaaaaaa-0000-4000-8000-000000000001',")
-            .And.Contain("This reviewed example has no TIMEOUT clause.")
-            .And.NotContain("11111111-1111-4111-8111-111111111111");
+            .Contain(text).And.NotContain("metadata.Id").And.NotContain("TIMEOUT 30000");
         var deadlineSource = sources.Replace("\"orderBy\":\"None\",", "\"orderBy\":\"None\",\"maximumDurationMilliseconds\":30000,");
+        var deadlineText = compiler.ExampleTexts(deadlineSource)["XataOASIS/public-records"];
         compiler.SystemPrompt(deadlineSource, "XataOASIS", publicExample: true).Should()
-            .Contain("LIMIT 3 TIMEOUT 30000").And.Contain("End this example with TIMEOUT 30000");
+            .Contain(deadlineText).And.Contain("LIMIT 25 TIMEOUT 30000");
 
         Action unbounded = () => compiler.Compile("SELECT * FROM XataOASIS LIMIT 2", sourcesJson: sources);
         unbounded.Should().Throw<CqlTextException>().WithMessage("*bounded Id*");
@@ -265,7 +263,7 @@ public class CqlTextCompilerTests
         compiled.Body.GetProperty("filters")[0].GetProperty("value").GetString().Should().Be(id);
         compiler.MatchesPublicExample(compiled, source, provider).Should().BeTrue();
         compiler.SystemPrompt(source, provider, publicExample: true).Should()
-            .Contain($"SELECT * FROM {provider} WHERE Id =").And.NotContain(id);
+            .Contain(query).And.NotContain("metadata.Id");
 
         var offline = source.Replace("\"available\":true", "\"available\":false");
         var unreviewed = source.Replace("public-records", "unreviewed");
@@ -273,6 +271,27 @@ public class CqlTextCompilerTests
         compiler.SystemPrompt(unreviewed, provider, publicExample: true).Should().BeNull();
         Action unbounded = () => compiler.Compile($"SELECT * FROM {provider} LIMIT 1", sourcesJson: source);
         unbounded.Should().Throw<CqlTextException>().WithMessage("*bounded Id*");
+    }
+
+    [Theory]
+    [InlineData("StarknetOASIS", "StarknetBlockHash", "0x2a70fb03fe363a2d6be843343a1d81ce6abeda1e9bd5cc6ad8fa9f45e30fdeb")]
+    [InlineData("FilecoinOASIS", "FilecoinAccountAddress", "0x0000000000000000000000000000000000000001")]
+    public void ReviewedPublicAskPromptIncludesOnlyTheSelectedNativeExample(string provider, string field, string key)
+    {
+        var source = $$"""
+            [{"provider":"{{{provider}}}","available":true,"queryOnly":true,
+              "textKeyProfile":{"metadataKey":"{{{field}}}","maximumKeyCharacters":128,"maximumSetKeys":8},
+              "examples":[{"id":"public-records","operation":"Rows","request":{
+                "provider":"{{{provider}}}","orderBy":"None","take":1,"includeMetadata":true,
+                "maximumDurationMilliseconds":30000,
+                "filters":[{"metadataPath":["{{{field}}}"],"scalar":"String","operator":"Equal","value":"{{{key}}}"}]}}]},
+             {"provider":"MongoDBOASIS","available":true}]
+            """;
+        var reviewed = compiler.ExampleTexts(source)[$"{provider}/public-records"];
+        var prompt = compiler.SystemPrompt(source, provider, publicExample: true);
+        prompt.Should().Contain(reviewed).And.Contain($"metadata.{field} = '{key}' LIMIT 1 TIMEOUT 30000")
+            .And.NotContain("MongoDBOASIS");
+        compiler.MatchesPublicExample(compiler.Compile(reviewed, sourcesJson: source), source, provider).Should().BeTrue();
     }
 
     [Fact]
