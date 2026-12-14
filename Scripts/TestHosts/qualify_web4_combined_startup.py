@@ -1327,6 +1327,24 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
                            CQL_NATS_PUBLIC_SOURCE_PASSWORD=secrets.token_urlsafe(32),
                            CQL_NATS_PUBLIC_SOURCE_JSON=descriptor,
                            OASIS_SANDBOX_NATS_BOOTSTRAP_JSON=bootstrap)
+    if 'MapboxOASIS' in requested:
+        from urllib.request import urlopen
+
+        url = ('https://raw.githubusercontent.com/mapbox/mapbox-gl-styles/'
+               'cdaa4c195b007a59129c812843be141c4d9a1978/styles/basic-v8.json')
+        digest = '8809296411421fa35d2e07c4d5cc8a729b33b721abae3a8d7b065e7348204582'
+        with urlopen(url, timeout=25) as response:
+            if response.geturl() != url:
+                raise RuntimeError('Mapbox Basic style export redirected from its pinned official URL.')
+            archive = response.read(24577)
+        if len(archive) != 23859 or sha256(archive).hexdigest() != digest:
+            raise RuntimeError('The official Mapbox Basic v8 export digest does not match the reviewed source.')
+        scope = 'mapbox-style-layers:basic-v8:' + digest
+        layer_ids = ('background', 'landuse_overlay_national_park', 'landuse_park')
+        keys = [str(UUID(bytes=sha256((scope + ':' + layer).encode('ascii')).digest()[:16])) for layer in layer_ids]
+        environment.update(CQL_MAPBOX_BASIC_STYLE_OWNER=str(uuid4()),
+                           CQL_MAPBOX_BASIC_STYLE_BASE64=b64encode(archive).decode('ascii'))
+        catalogues.append(('MapboxOASIS', None, None, keys, 30000, {}))
     if 'OrionProtocolOASIS' in requested:
         events = [
             {'transactionHash': '0xa51fad3a95a6b1e2054e76d7ffb7e00be95afde4d212966dab64653aa508599b',
@@ -8227,6 +8245,9 @@ const limits = () => ({
                     routing_proof = provider_proof['visibleRouting']
                     validate_sandbox_routing(routing_proof, ['MongoDBOASIS', *proof['replicaProviders']], True)
                     expected_public['visibleRouting'] = routing_proof
+                if provider == 'MapboxOASIS':
+                    expected_public['mapboxExport'] = {'style': 'basic-v8', 'reviewedLayers': 3,
+                                                        'exactReplicaPayloads': 2}
                 assert provider_proof == expected_public
                 ids.extend(copies)
             if urbit_source is not None:
