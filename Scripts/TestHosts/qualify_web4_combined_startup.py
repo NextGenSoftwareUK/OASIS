@@ -2704,6 +2704,109 @@ def seed_owned_postgres_variant(sql, reader, password, provider):
     return {'ids': ids[:3], 'password': password}
 
 
+def seed_owned_raven_gateway(docker, network, marker, created, directory):
+    work = Path(directory) / 'raven-gateway'
+    work.mkdir(mode=0o700)
+    host = 'raven-owned-gateway'
+    tls, ca = owned_fixture_tls(work, host)
+    client_pem, client_key, client_pfx = (work / name for name in ('client.pem', 'client.key', 'client.pfx'))
+    client_csr = work / 'client.csr'
+    client_extensions = work / 'client.cnf'
+    client_extensions.write_text('basicConstraints=critical,CA:FALSE\n'
+                                 'keyUsage=critical,digitalSignature\nextendedKeyUsage=clientAuth\n')
+    for command in (
+        ['req', '-new', '-newkey', 'rsa:3072', '-nodes', '-subj', '/CN=Sandy-owned-test-client',
+         '-keyout', client_key, '-out', client_csr],
+        ['x509', '-req', '-in', client_csr, '-CA', ca, '-CAkey', work / 'ca.key',
+         '-CAcreateserial', '-days', '1', '-sha256', '-extfile', client_extensions, '-out', client_pem],
+        ['pkcs12', '-export', '-in', client_pem, '-inkey', client_key, '-certfile', ca,
+         '-passout', 'pass:', '-out', client_pfx],
+    ):
+        subprocess.run(['openssl', *map(str, command)], check=True, capture_output=True, timeout=35)
+
+    raven = 'docker.io/ravendb/ravendb@sha256:92bd726e9d0031f48c8203c9be660c9f9b361ff11b6b352a17ca4a861e366471'
+    nginx = 'docker.io/library/nginx@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10'
+    for image in (raven, nginx):
+        docker('pull', image, timeout=180)
+    labels = ['--label', 'oasis.startup.owner=' + marker, '--label', 'owner=sandy-gpt']
+    engine = marker + '_raven_gateway_engine'
+    volume = marker + '_raven_gateway_data'
+    docker('volume', 'create', *labels, volume)
+    created.append(('volume', volume))
+    docker('create', '--name', engine, *labels, '--network', network, '--network-alias', host,
+           '--mount', f'type=volume,src={volume},dst=/var/lib/ravendb/data',
+           '--env', 'RAVEN_Setup_Mode=None', '--env', 'RAVEN_Security_UnsecuredAccessAllowed=Local',
+           '--env', 'RAVEN_License_Eula_Accepted=true', '--env', 'RAVEN_ServerUrl=http://127.0.0.1:18003',
+           '--env', 'RAVEN_ServerUrl_Tcp=tcp://127.0.0.1:18888', raven)
+    created.append(('container', engine))
+    docker('start', engine)
+
+    config = work / 'nginx.conf'
+    config.write_text('events {}\nhttp { server { listen 8443 ssl; server_name ' + host + ';\n'
+                      'ssl_certificate /fixture/tls/server.pem; ssl_certificate_key /fixture/tls/server.key;\n'
+                      'ssl_client_certificate /fixture/ca.pem; ssl_verify_client on;\n'
+                      'location / { proxy_pass http://127.0.0.1:18003; } } }\n')
+    proxy = marker + '_raven_mtls'
+    docker('create', '--name', proxy, *labels, '--network', 'container:' + engine,
+           '--mount', f'type=bind,src={config},dst=/etc/nginx/nginx.conf,readonly',
+           '--mount', f'type=bind,src={tls},dst=/fixture/tls,readonly',
+           '--mount', f'type=bind,src={ca},dst=/fixture/ca.pem,readonly', nginx)
+    created.append(('container', proxy))
+    docker('start', proxy)
+    state = json.loads(docker('inspect', engine).stdout)[0]
+    address = ipaddress.IPv4Address(state['NetworkSettings']['Networks'][network]['IPAddress'])
+    if not address.is_private or state['Config']['Labels']['oasis.startup.owner'] != marker:
+        raise RuntimeError('The RavenDB client gateway requires the exact owned private network.')
+    endpoint = 'https://' + host + ':8443'
+    database = 'oasis-sandy-' + uuid4().hex
+
+    def request(resource, *, data=None, authorized=True):
+        args = ['curl', '--silent', '--show-error', '--noproxy', '*', '--max-time', '5',
+                '--cacert', str(ca), '--resolve', f'{host}:8443:{address}', '--write-out', '\n%{http_code}']
+        if authorized:
+            args += ['--cert', str(client_pem), '--key', str(client_key)]
+        if data is not None:
+            args += ['--request', 'PUT', '--header', 'Content-Type: application/json', '--data', json.dumps(data)]
+        result = subprocess.run([*args, endpoint + resource], capture_output=True, text=True, timeout=8)
+        if result.returncode:
+            return 0, None
+        body, _, status = result.stdout.rpartition('\n')
+        return int(status), body
+
+    for _ in range(90):
+        if request('/databases')[0] == 200:
+            break
+        time.sleep(1)
+    else:
+        raise RuntimeError('The native RavenDB engine did not acknowledge the authenticated gateway.')
+    if request('/databases', authorized=False)[0] not in (0, 400, 401, 403):
+        raise RuntimeError('The owned RavenDB gateway accepted an unauthenticated client.')
+    status, _ = request(f'/admin/databases?name={database}&replicationFactor=1&raft-request-id={uuid4()}',
+                        data={'DatabaseName': database, 'Settings': {}})
+    if status not in (200, 201):
+        raise RuntimeError('The owned RavenDB database was not created by the first-party engine.')
+    return {'storage': {'ConnectionString': endpoint, 'DatabaseName': database, 'UseConfiguredGateway': True,
+                        'ClientCertificatePath': '/run/oasis-raven-client.pfx'},
+            'ca': ca, 'pfx': client_pfx, 'request': request, 'database': database}
+
+
+def verify_owned_raven_row(seed, record, owner):
+    if set(record) != {'id', 'name'} or str(UUID(record['id'])) != record['id']:
+        raise RuntimeError('RavenDB requires the exact browser save receipt.')
+    path = '/databases/' + seed['database'] + '/docs?id=OasisHolons%2F' + record['id']
+    status, raw = seed['request'](path)
+    if status != 200 or seed['request'](path, authorized=False)[0] not in (0, 400, 401, 403):
+        raise RuntimeError('The native RavenDB document did not enforce the owned gateway certificate.')
+    records = json.loads(raw)['Results']
+    if len(records) != 1:
+        raise RuntimeError('The native RavenDB document did not resolve exactly one browser record.')
+    document = json.loads(records[0]['DataJson'])
+    if (document.get('id'), document.get('name'), document.get('createdByAvatarId'), document.get('isPublic')) != (
+            record['id'], record['name'], owner, False):
+        raise RuntimeError('The native RavenDB engine did not retain the exact private browser record.')
+    return {'source': 'RavenDBOASIS', 'exactNativeRow': True, 'unauthenticatedNativeReadDenied': True}
+
+
 def seed_owned_azure_cosmos(docker, network, marker, created, directory, source):
     work = Path(directory) / 'azure-cosmos'
     work.mkdir(mode=0o700)
@@ -7674,6 +7777,7 @@ def main():
             litestream_work = None
             firebase_seed = None
             azure_cosmos_seed = None
+            raven_gateway_seed = None
             gun_ids = None
             orbit_seed = None
             teaching = tuple(provider for provider in public_providers if provider in ('GUNOASIS', 'OrbitDBOASIS'))
@@ -7856,6 +7960,10 @@ def main():
                             storage_schema=root / 'Providers/Cloud/NextGenSoftware.OASIS.API.Providers.SupabaseOASIS')
                         fixture_env['SSL_CERT_FILE'] = '/run/oasis-supabase-ca.pem'
                         routing_storage = {routed_store: supabase_seed['storage']}
+                    elif routed_store == 'RavenDBOASIS':
+                        raven_gateway_seed = seed_owned_raven_gateway(docker, network, marker, created, tmp)
+                        fixture_env['SSL_CERT_FILE'] = '/run/oasis-raven-gateway-ca.pem'
+                        routing_storage = {routed_store: raven_gateway_seed['storage']}
                     elif routed_store == 'AzureCosmosDBOASIS':
                         azure_cosmos_seed = seed_owned_azure_cosmos(docker, network, marker, created, tmp, root)
                         fixture_env['SSL_CERT_FILE'] = '/run/oasis-cosmos-ca.pem'
@@ -8056,6 +8164,9 @@ def main():
                 result = json.loads(docker('start', '--attach', provisioner, timeout=180).stdout)
                 assert result == {'ids': [dapr_plan['prefix'] + suffix for suffix in ('e', '1', '2')],
                                   'records': 4, 'recoveryVerified': True}
+            raven_gateway_mount = [] if raven_gateway_seed is None else [
+                '--mount', f"type=bind,src={raven_gateway_seed['ca']},dst=/run/oasis-raven-gateway-ca.pem,readonly",
+                '--mount', f"type=bind,src={raven_gateway_seed['pfx']},dst=/run/oasis-raven-client.pfx,readonly"]
             azure_cosmos_mount = [] if azure_cosmos_seed is None else [
                 '--mount', f"type=bind,src={azure_cosmos_seed['ca']},dst=/run/oasis-cosmos-ca.pem,readonly"]
             firebase_mount = [] if firebase_seed is None else [
@@ -8065,7 +8176,7 @@ def main():
             supabase_mount = [] if supabase_seed is None else [
                 '--mount', f"type=bind,src={supabase_seed['ca']},dst=/run/oasis-supabase-ca.pem,readonly"]
             docker('create','--name',api,'--label','oasis.startup.owner='+marker,'--network',network,
-                '--memory','3g','--cpus','2','--env-file',str(envfile),*data_mount,*lance_mount,*cockroach_mount,*ravendb_mounts,*gomap_mount,*holo_mount,*supabase_mount,*litestream_mount,*firebase_mount,*azure_cosmos_mount,*d1_mount,*convex_mount,*vitess_mount,*tron_mount,*tableland_mount,*deno_mount,*pinecone_mount,*workers_kv_mount,*fastly_mount,*netlify_mount,*polybase_mount,*fauna_mount,*fly_mount,*ceramic_mount,*neon_mount,*basechain_mount,*reservoir_mount,image)
+                '--memory','3g','--cpus','2','--env-file',str(envfile),*data_mount,*lance_mount,*cockroach_mount,*ravendb_mounts,*gomap_mount,*holo_mount,*supabase_mount,*litestream_mount,*firebase_mount,*azure_cosmos_mount,*raven_gateway_mount,*d1_mount,*convex_mount,*vitess_mount,*tron_mount,*tableland_mount,*deno_mount,*pinecone_mount,*workers_kv_mount,*fastly_mount,*netlify_mount,*polybase_mount,*fauna_mount,*fly_mount,*ceramic_mount,*neon_mount,*basechain_mount,*reservoir_mount,image)
             created.append(('container', api))
             if lance_seed is not None:
                 docker('cp', str(lance_seed['managedProbe']), api + ':/app/LanceSdkProbe.dll')
@@ -8281,7 +8392,7 @@ const limits = () => ({
                     expected_core['sqlFederation'] = {'providers': providers, 'exactCopies': 3, 'foreignRows': 0}
                 if visible_routing:
                     routing_proof = core_storage['visibleRouting']
-                    if litestream_work is not None or firebase_seed is not None or any(p in (routing_storage or {}) for p in ('AWSOASIS', 'AzureCosmosDBOASIS')):
+                    if litestream_work is not None or firebase_seed is not None or any(p in (routing_storage or {}) for p in ('AWSOASIS', 'AzureCosmosDBOASIS', 'RavenDBOASIS')):
                         native_record = routing_proof.pop('nativeRoutingRow')
                     validate_sandbox_routing(routing_proof, providers + list(routing_storage or {}), True)
                     expected_core['visibleRouting'] = routing_proof
@@ -8361,6 +8472,9 @@ const limits = () => ({
                     if set(native_record) != {'id', 'name'} or str(UUID(native_record['id'])) != native_record['id']:
                         raise RuntimeError(provider + ' requires the exact browser-native row receipt.')
                     proof[receipt_key] = {'source': provider, 'exactNativeRow': True, 'foreignPrivateRows': 0}
+            if raven_gateway_seed is not None:
+                proof['nativeRavenGateway'] = verify_owned_raven_row(
+                    raven_gateway_seed, native_record, cohort['ownerAvatarId'])
             proof['sqliteReadinessRetries'] = sqlite_readiness_retries
             if core_storage is not None:
                 proof['coreStorage'] = core_storage
