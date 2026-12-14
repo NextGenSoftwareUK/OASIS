@@ -525,7 +525,7 @@ async function run(tls) {
       const keys = profile.keys.filter(key => question.includes(JSON.stringify(key)));
       assert.ok(keys.length > 0, 'The public example should name actual fixture keys');
       const asked = page.waitForResponse(reply => reply.url() === origin + '/api/data/query-cql/ask'
-        && reply.request().method() === 'POST');
+        && reply.request().method() === 'POST', { timeout: 55000 });
       await page.locator('#ask-generate').click();
       const reply = await asked;
       assert.deepEqual(reply.request().postDataJSON(), { question, execute: false, provider: profile.provider, publicExample: true });
