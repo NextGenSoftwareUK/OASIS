@@ -774,6 +774,62 @@ jobs:
       if: matrix.test != ''
       run: dotnet test "OASIS/ONODE/${{ matrix.test }}" --configuration Release --verbosity normal
 
+  # Native EndPoint: unit tests, then the integration tests that boot the real endpoint on a throwaway SQLite store.
+  # Both run with coverlet so the coverage report covers the endpoint.
+  test-native-endpoint:
+    name: Test Native EndPoint
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout OASIS
+      uses: actions/checkout@v7
+      with:
+        path: OASIS
+        submodules: recursive
+        token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+        persist-credentials: false
+
+    - name: Checkout NextGenSoftware-Libraries
+      uses: actions/checkout@v7
+      with:
+        repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+        path: NextGenSoftware-Libraries
+
+    - name: Read pinned holochain-client-csharp commit
+      id: holochain-pin
+      run: echo "commit=$(sed -n 's/^HOLOCHAIN_COMMIT=//p' "$GITHUB_WORKSPACE/OASIS/Docker/oasis-dependency-versions.env")" >> "$GITHUB_OUTPUT"
+
+    - name: Checkout holochain-client-csharp
+      uses: actions/checkout@v7
+      with:
+        repository: holochain-open-dev/holochain-client-csharp
+        path: holochain-client-csharp
+        ref: ${{ steps.holochain-pin.outputs.commit }}
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: ${{ env.DOTNET_VERSION }}
+
+    - name: Unit tests with coverage
+      run: >
+        dotnet test "OASIS/Native EndPoint/NextGenSoftware.OASIS.API.Native.Integrated.EndPoint.UnitTests/NextGenSoftware.OASIS.API.Native.Integrated.EndPoint.UnitTests.csproj"
+        --configuration Release --verbosity normal -m:2 -nr:false -p:UseSharedCompilation=false
+        --collect:"XPlat Code Coverage" --results-directory "$RUNNER_TEMP/native-endpoint-coverage"
+
+    - name: Integration tests with coverage
+      run: >
+        dotnet test "OASIS/Native EndPoint/NextGenSoftware.OASIS.API.Native.Integrated.EndPoint.IntegrationTests/NextGenSoftware.OASIS.API.Native.Integrated.EndPoint.IntegrationTests.csproj"
+        --configuration Release --verbosity normal -m:2 -nr:false -p:UseSharedCompilation=false
+        --collect:"XPlat Code Coverage" --results-directory "$RUNNER_TEMP/native-endpoint-coverage"
+
+    - uses: actions/upload-artifact@v7
+      if: always()
+      with:
+        name: native-endpoint-coverage
+        path: ${{ runner.temp }}/native-endpoint-coverage
+        retention-days: 30
+
   # Build and Test STAR ODK Projects
   test-star-odk:
     name: Test STAR ODK
@@ -1033,7 +1089,7 @@ jobs:
   build-and-package:
     name: Build and Package
     runs-on: ubuntu-latest
-    needs: [test-oasis-architecture, test-onode, test-star-odk, integration-tests, test-starapi-client]
+    needs: [test-oasis-architecture, test-onode, test-native-endpoint, test-star-odk, integration-tests, test-starapi-client]
     if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
     
     steps:

@@ -64,7 +64,7 @@ namespace NextGenSoftware.OASIS.API.Native.EndPoint
                     if (IsOASISBooted)
                         _avatar = new AvatarManager(ProviderManager.Instance.CurrentStorageProvider, OASISBootLoader.OASISBootLoader.OASISDNA);
                     else
-                        throw new OASISException("OASIS is not booted. Please boot the OASIS before accessing the Avatar property!");
+                        throw new OASISException("OASIS is not booted. Please boot the OASIS before accessing the Avatars property!");
                 }
 
                 return _avatar;
