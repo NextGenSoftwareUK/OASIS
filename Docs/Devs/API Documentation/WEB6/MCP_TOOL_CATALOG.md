@@ -1,17 +1,17 @@
 # OASIS MCP Tool Catalog
 
-This catalog is generated from the `[McpServerTool]` registrations in the OASIS MCP Server. It is the authoritative inventory for the 518 callable commands shipped across WEB4–WEB10.
+This catalog is generated from the `[McpServerTool]` registrations in the OASIS MCP Server. It is the authoritative inventory for the 514 callable commands shipped across WEB4–WEB10.
 
 | Layer | Tools | Scope |
 |---|---:|---|
-| WEB4 | 352 | Identity, avatars, karma, holons, search, chat, wallets, keys, NFTs, data, providers and HyperDrive |
+| WEB4 | 348 | Identity, avatars, karma, holons, search, chat, wallets, keys, NFTs, data, providers and HyperDrive |
 | WEB5 | 97 | STAR, OAPPs, quests, missions, inventory, NFTs, zomes, templates, libraries, runtimes and games |
 | WEB6 | 44 | AI providers, completion, embeddings, FAHRN agents, BRAID memory, orchestration, DID/VC and external memory |
 | WEB7 | 9 | Consent-based symbiosis sessions, bio-signals and collective-consciousness spaces |
 | WEB8 | 10 | Galactic mesh nodes, routing, relay and protocol translation |
 | WEB9 | 3 | Singularity state and convergence |
 | WEB10 | 3 | Source connection and universal state |
-| **Total** | **518** | |
+| **Total** | **514** | |
 
 All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISResult<T>` envelope: successful calls set `isError` to `false` and place data in `result`; failures set `isError` to `true` and explain the cause in `message`.
 
@@ -19,7 +19,7 @@ Every command carries the MCP tool annotations `readOnlyHint`, `destructiveHint`
 
 MCP callers are already signed in by their bearer token, so there is no sign-in or token command. Results never carry passwords, session or access tokens, second sign-in step secrets or recovery codes, private keys or recovery phrases; wallet private keys stay available to their owner through the REST API only.
 
-## WEB4 commands (352)
+## WEB4 commands (348)
 
 | Command | Description |
 |---|---|
@@ -364,15 +364,11 @@ MCP callers are already signed in by their bearer token, so there is no sign-in 
 | `web4_wallet_get_portfolio_value` | WEB4: gets the total portfolio value across all wallets for an avatar. Calls the WEB4 REST API (returns sample data when UseTestDataWhenLiveDataNotAvailable is enabled on the server). |
 | `web4_wallet_get_tokens` | WEB4: gets tokens held in a specific wallet. Returns sample data when UseTestDataWhenLiveDataNotAvailable is enabled on the server. |
 | `web4_wallet_get_total_balance` | WEB4: gets an avatar's total balance summed across every provider wallet. |
-| `web4_wallet_import_key` | WEB4: imports a wallet using a private key for an avatar. Provide avatarId, privateKey, and the providerType to import to, e.g. 'EthereumOASIS'. |
 | `web4_wallet_load_by_email` | WEB4: loads all provider wallets for an avatar by email address. Private keys are never decrypted or returned. |
 | `web4_wallet_load_by_username` | WEB4: loads all provider wallets for an avatar by username. Private keys are never decrypted or returned. |
 | `web4_wallet_load_provider_wallets` | WEB4: loads every provider wallet for an avatar, grouped by provider type. Set showOnlyDefault=true to return only the default wallet per provider. Never returns private keys or recovery phrases. |
 | `web4_wallet_set_default` | WEB4: sets the default wallet for an avatar by avatarId and walletId. Provide providerType name, e.g. 'EthereumOASIS'. |
 | `web4_wallet_token_burn` | WEB4: burns (destroys) a token on the specified blockchain provider. requestJson must match BurnWeb4TokenRequest: { AvatarId, TokenId, Amount, ProviderType, etc. }. |
-| `web4_wallet_token_import_by_email` | WEB4: imports a wallet for an avatar (by email) using a secret phrase. providerType defaults to 'Default'. |
-| `web4_wallet_token_import_by_id` | WEB4: imports a wallet for an avatar (by avatar ID) using a secret phrase. providerType defaults to 'Default'. |
-| `web4_wallet_token_import_by_username` | WEB4: imports a wallet for an avatar (by username) using a secret phrase. providerType defaults to 'Default'. |
 | `web4_wallet_token_lock` | WEB4: locks a token on the specified blockchain provider so it cannot be transferred. requestJson must match LockWeb4TokenRequest. |
 | `web4_wallet_token_unlock` | WEB4: unlocks a previously locked token on the specified blockchain provider. requestJson must match UnlockWeb4TokenRequest. |
 
@@ -487,7 +483,7 @@ MCP callers are already signed in by their bearer token, so there is no sign-in 
 | `web6_braid_find_graph` | WEB6 Holonic BRAID: looks up the shared reasoning graph already generated for a task type, if any (lookup-or-create pattern - zero generation cost on a hit). |
 | `web6_braid_record_outcome` | WEB6 Holonic BRAID: feeds a real solver outcome back into a graph's quality metadata via EMA (updates avg_solver_accuracy). |
 | `web6_braid_save_graph` | WEB6 Holonic BRAID: stores a newly generated Mermaid reasoning graph in the shared library for a task type (the Generator step of the two-stage BRAID protocol). |
-| `web6_complete` | WEB6: routes a unified chat completion request to whichever AI provider/model best fits (98 integrated providers, 27 billable today with reviewed prices: OpenAI, Anthropic, Gemini, Groq, Mistral, XAI, Ollama, Cohere, AzureOpenAI, HuggingFace, AWSBedrock, Cerebras, TogetherAI, Perplexity, SambaNova, OpenRouter, DeepSeek, ElevenLabs, RunwayML, Black Forest Labs, Bittensor, GaiaNet, Venice AI, Alibaba Qwen, Doubao, MiniMax, Zhipu AI, Baidu ERNIE, Naver HyperCLOVA X, and 70+ more, or 'auto'). 518 MCP tools total across WEB4–WEB10. |
+| `web6_complete` | WEB6: routes a unified chat completion request to whichever AI provider/model best fits (98 integrated providers, 27 billable today with reviewed prices: OpenAI, Anthropic, Gemini, Groq, Mistral, XAI, Ollama, Cohere, AzureOpenAI, HuggingFace, AWSBedrock, Cerebras, TogetherAI, Perplexity, SambaNova, OpenRouter, DeepSeek, ElevenLabs, RunwayML, Black Forest Labs, Bittensor, GaiaNet, Venice AI, Alibaba Qwen, Doubao, MiniMax, Zhipu AI, Baidu ERNIE, Naver HyperCLOVA X, and 70+ more, or 'auto'). 514 MCP tools total across WEB4–WEB10. |
 | `web6_embed` | WEB6: generates embeddings for one or more texts via the configured provider (OpenAI, Cohere, or HuggingFace). Returns float arrays suitable for semantic search, RAG pipelines, or cosine-similarity comparisons. |
 | `web6_estimate_cost` | WEB6: estimates the USD cost of a completion call before executing it, based on expected token counts and the provider's current pricing. Use this before long or expensive calls. |
 | `web6_fahrn_dispatch` | WEB6 FAHRN: dispatches a problem to the reasoning network. The controller agent scores eligible agents, picks Serial/Parallel/Decomposed execution, runs loop detection, assembles the final Mermaid plan and updates every involved agent's score via EMA. |

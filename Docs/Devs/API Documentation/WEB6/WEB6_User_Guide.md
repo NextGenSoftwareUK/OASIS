@@ -18,7 +18,7 @@ WEB6 is the AI Abstraction & Orchestration Layer of the OASIS Omniverse. It give
 - **Holonic BRAID shared memory** — agents across sessions share a growing library of Mermaid reasoning graphs. Over time, the network gets better at your specific problem types.
 - **Fractal holonic memory** — structured, hierarchical memory from session level all the way up to a shared planetary Earth holon, with consent-governed membrane rules controlling what propagates upward.
 - **External memory** — plug in Mem0, Zep, Letta, LangMem, Graphiti, Qdrant, or Weaviate as memory backends. WEB6 searches them all and injects the relevant context into your prompts automatically.
-- **518 MCP tools** — the entire WEB4–WEB10 stack is available directly in Cursor, VS Code, and Claude Desktop.
+- **514 MCP tools** — the entire WEB4–WEB10 stack is available directly in Cursor, VS Code, and Claude Desktop.
 
 ---
 
@@ -49,7 +49,7 @@ Add to your IDE config (`~/.cursor/mcp.json`, `.vscode/mcp.json`, or `claude_des
 }
 ```
 
-Restart your IDE. The 518 OASIS tools now appear in the tool list. Each carries the MCP annotations `readOnlyHint`, `destructiveHint`, `idempotentHint` and `openWorldHint`; set your client to ask before it runs a destructive tool (send, burn, bridge, transfer, mint, purchase, delete and the `web<n>_api_call` gateways).
+Restart your IDE. The 514 OASIS tools now appear in the tool list. Each carries the MCP annotations `readOnlyHint`, `destructiveHint`, `idempotentHint` and `openWorldHint`; set your client to ask before it runs a destructive tool (send, burn, bridge, transfer, mint, purchase, delete and the `web<n>_api_call` gateways).
 
 `oasis-mcp` is a stdio proxy to the hosted endpoint `https://api.web6.oasisomniverse.one/mcp`. Every tool runs server-side **as your avatar** and is **billed to your WEB4 subscription** (AI tools on measured tokens, everything else as one API request), so you need no OASIS DNA or AI provider keys. Tools that act on an avatar only accept your own avatar ID, email or username unless you are a Wizard, and bulk/administration tools are Wizard-only. `OASIS_USERNAME` and `OASIS_PASSWORD` also work (the proxy then renews the token itself), but they put your password in the config; avatars with a second sign-in step must use `OASIS_BEARER_TOKEN`. See the [MCP Server README](README.md) for every option.
 
@@ -504,7 +504,7 @@ Ensure the server has `app.UseWebSockets()` enabled (it does by default). Check 
 ## See also
 
 - [WEB6 REST API Reference](WEB6_REST_API_Reference.md) — full endpoint docs with request/response shapes
-- [WEB6 MCP Tool Reference](WEB6_MCP_Tool_Reference.md) — detailed examples plus the complete 518-command catalog
+- [WEB6 MCP Tool Reference](WEB6_MCP_Tool_Reference.md) — detailed examples plus the complete 514-command catalog
 - [WEB6 GitHub README](README.md)
 - [MCP Server README](README.md)
 - [WEB4 API Docs](../WEB4%20OASIS%20API/README.md)

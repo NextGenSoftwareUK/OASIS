@@ -9,6 +9,7 @@ using NextGenSoftware.OASIS.API.Core.Managers;
 using NextGenSoftware.OASIS.API.Core.Objects.Wallet.Requests;
 using NextGenSoftware.OASIS.Common;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Helpers;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Filters;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
 {
@@ -27,6 +28,16 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 Message = $"Forbidden. You can only {operation} tokens for your own avatar." };
         }
         private WalletManager _walletManager;
+
+        public WalletTokenController()
+        {
+        }
+
+        /// <summary>Runs the controller over a given wallet manager (a host that owns its storage provider).</summary>
+        internal WalletTokenController(WalletManager walletManager)
+        {
+            _walletManager = walletManager ?? throw new ArgumentNullException(nameof(walletManager));
+        }
 
         private WalletManager WalletManager
         {
@@ -139,9 +150,11 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         // ─────────────────────────────────────────────────────────────────────────
 
         /// <summary>
-        /// Imports a wallet for an avatar by secret phrase (by avatar ID).
+        /// Imports a wallet for an avatar by secret phrase (by avatar ID). The phrase goes in the JSON body only; a
+        /// phrase or key in the query string is refused with 400 PRIVATE_KEY_IN_URL.
         /// </summary>
         [Authorize]
+        [RejectKeyInQueryString]
         [HttpPost("avatar/{avatarId}/import/secret-phrase")]
         [ProducesResponseType(typeof(OASISResult<IProviderWallet>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(OASISResult<string>), StatusCodes.Status400BadRequest)]
@@ -157,6 +170,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// Imports a wallet for an avatar by secret phrase (by username).
         /// </summary>
         [Authorize]
+        [RejectKeyInQueryString]
         [HttpPost("avatar/username/{username}/import/secret-phrase")]
         [ProducesResponseType(typeof(OASISResult<IProviderWallet>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(OASISResult<string>), StatusCodes.Status400BadRequest)]
@@ -172,6 +186,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// Imports a wallet for an avatar by secret phrase (by email).
         /// </summary>
         [Authorize]
+        [RejectKeyInQueryString]
         [HttpPost("avatar/email/{email}/import/secret-phrase")]
         [ProducesResponseType(typeof(OASISResult<IProviderWallet>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(OASISResult<string>), StatusCodes.Status400BadRequest)]

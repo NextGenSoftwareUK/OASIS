@@ -54,6 +54,8 @@ Base: /api/wallet
 
 `POST /api/wallet/avatar/{avatarId}/create-wallet` takes `CreateWalletRequest`, including `name`, `description`, `walletProviderType`, `generateKeyPair` and `isDefaultWallet`. The avatar must own the target identity or have the existing Wizard authority. The selected provider must be configured and registered for native blockchain key generation. Key generation itself does not require activating chain storage.
 
+A wallet created with `generateKeyPair=false` is watch-only (OASIS holds no private key for it), so it cannot be created as the default: `isDefaultWallet=true` with `generateKeyPair=false` is refused with error code `WALLET_NOT_PROVEN` and nothing is saved.
+
 With `generateKeyPair=true`, missing, failed or incomplete native keys stop creation before a wallet is saved. Generic keys from another network are never substituted. A created wallet contains the requested provider's actual keys/address; private material follows the existing encrypted storage and owner-read controls.
 
 The shared native key contract returns keys/address, not a recovery mnemonic. New wallets therefore do not receive an unrelated random recovery phrase. An optional phrase is decrypted only when present; existing stored records are not rewritten. Use the supported private-key export/import path where the provider does not supply recoverable seed material.
@@ -89,6 +91,12 @@ Dictionary<ProviderType, List<IProviderWallet>>
 
 - **Save provider wallets for avatar by email**
   - `POST /api/wallet/avatar/email/{email}/wallets`
+
+  The save routes keep the stored private keys and recovery phrases, refuse an address, public key or chain change
+  on a wallet OASIS holds the key for (`WALLET_REWRITE_REFUSED`), and refuse a new wallet that carries a key. Only a
+  wallet OASIS holds the private key for can become a default: a new wallet, or a stored watch-only wallet that was
+  not already its chain's default, sent with `isDefaultWallet: true` is refused with `WALLET_NOT_PROVEN` and nothing
+  is saved. A watch-only wallet that already is its chain's default stays the default when the list is saved back.
 
 ---
 
@@ -127,7 +135,11 @@ Dictionary<ProviderType, List<IProviderWallet>>
     - `POST /api/wallet/avatar/username/{username}/import/private-key`
   - By email:
     - `POST /api/wallet/avatar/email/{email}/import/private-key`
-  - Parameters: `key`, `providerToImportTo`
+  - Body (`ImportPrivateKeyRequest`): `{ "key": "<private key>", "providerToImportTo": "EthereumOASIS" }`
+  - The private key goes only in the JSON body. URLs are kept in access and proxy logs, so a request that
+    still carries `key` in the query string is refused with HTTP 400 and error code `PRIVATE_KEY_IN_URL`
+    before anything is read or stored. Send the key again in the body (and treat the refused key as exposed).
+  - The response never contains the private key.
 
 - **Import wallet using public key**
   - By avatar ID:
@@ -182,7 +194,11 @@ These map directly to the `CreateWalletForAvatar*` and `UpdateWalletForAvatar*` 
 
 - **Update wallet for avatar by ID**
   - `PUT /api/wallet/avatar/{avatarId}/wallet/{walletId}`
-  - Body: `UpdateWalletRequest`
+  - Body: `UpdateWalletRequest` - `{ "name": "...", "description": "..." }`
+  - A wallet's chain is fixed when it is created. `walletProviderType` is optional: leave it out to keep
+    the chain. A value that differs from the stored chain is refused with HTTP 400 and error code
+    `WALLET_CHAIN_IMMUTABLE`, and nothing is saved. An unknown `walletId` returns HTTP 404 `WALLET_NOT_FOUND`.
+    To move funds to another chain, create a wallet on that chain.
 
 - **Update wallet for avatar by username**
   - `PUT /api/wallet/avatar/username/{username}/wallet/{walletId}`

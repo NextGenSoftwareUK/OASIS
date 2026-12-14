@@ -59,7 +59,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
 {
     public static partial class OASISBootLoader
     {
-        private static OASISResult<IOASISStorageProvider> RegisterProviderInternal(ProviderType providerType, string overrideConnectionString = null, bool forceRegister = false, string polkadotPublicHeaderConfiguration = null)
+        internal static OASISResult<IOASISStorageProvider> RegisterProviderInternal(ProviderType providerType, string overrideConnectionString = null, bool forceRegister = false, string polkadotPublicHeaderConfiguration = null)
         {
             OASISResult<IOASISStorageProvider> result = new OASISResult<IOASISStorageProvider>();
 
@@ -223,11 +223,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
 
                         case ProviderType.TelosOASIS:
                             {
-                                var telosProvider = new TelosOASIS(
-                                    OASISDNA.OASIS.StorageProviders.EOSIOOASIS.ConnectionString,
-                                    OASISDNA.OASIS.StorageProviders.EOSIOOASIS.AccountName,
-                                    OASISDNA.OASIS.StorageProviders.EOSIOOASIS.ChainId,
-                                    OASISDNA.OASIS.StorageProviders.EOSIOOASIS.AccountPrivateKey);
+                                var telosProvider = TelosProviderFactory.CreateTelos(OASISDNA.OASIS.StorageProviders.TelosOASIS, overrideConnectionString);
                                 telosProvider.OnStorageProviderError += TelosOASIS_StorageProviderError;
                                 result.Result = telosProvider;
                             }
@@ -235,11 +231,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
 
                         case ProviderType.SEEDSOASIS:
                             {
-                                var seedsProvider = new SEEDSOASIS(new TelosOASIS(
-                                    OASISDNA.OASIS.StorageProviders.TelosOASIS.RpcEndpoint ?? OASISDNA.OASIS.StorageProviders.TelosOASIS.ConnectionString,
-                                    OASISDNA.OASIS.StorageProviders.TelosOASIS.AccountName,
-                                    OASISDNA.OASIS.StorageProviders.TelosOASIS.ChainId,
-                                    OASISDNA.OASIS.StorageProviders.TelosOASIS.AccountPrivateKey));
+                                var seedsProvider = TelosProviderFactory.CreateSeeds(OASISDNA.OASIS.StorageProviders.TelosOASIS, overrideConnectionString);
                                 seedsProvider.OnStorageProviderError += SEEDSOASIS_StorageProviderError;
                                 result.Result = seedsProvider;
                             }
@@ -640,17 +632,6 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
                             result.Result = suiProvider;
                         }
                         break;
-
-                        //case ProviderType.TelosOASIS:
-                        //    {
-                        //        TelosOASIS telosOASIS = new TelosOASIS(
-                        //            OASISDNA.OASIS.StorageProviders.TelosOASIS.RpcEndpoint,
-                        //            OASISDNA.OASIS.StorageProviders.TelosOASIS.Network,
-                        //            OASISDNA.OASIS.StorageProviders.TelosOASIS.ChainId,
-                        //            "");
-                        //        result.Result = telosOASIS;
-                        //    }
-                        //    break;
 
                         case ProviderType.GoogleCloudOASIS:
                             {

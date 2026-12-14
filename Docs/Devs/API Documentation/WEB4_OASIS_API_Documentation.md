@@ -581,7 +581,7 @@ GET /api/keys/get-avatar-for-provider-public-key/{providerKey}
 POST /api/keys/get-private-wifi
 POST /api/keys/get-public-wifi
 POST /api/keys/decode-private-wif
-POST /api/keys/base58-check-decode/{data}
+POST /api/keys/base58-check-decode
 POST /api/keys/encode-signature/{source}
 ```
 

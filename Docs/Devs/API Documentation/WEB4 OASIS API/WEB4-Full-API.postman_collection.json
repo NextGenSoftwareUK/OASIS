@@ -10100,7 +10100,7 @@
           }
         },
         {
-          "name": "Base58 Check Decode  [POST /api/Keys/base58-check-decode/{data}]",
+          "name": "Base58 Check Decode  [POST /api/Keys/base58-check-decode]",
           "request": {
             "method": "POST",
             "header": [
@@ -10117,10 +10117,11 @@
                 "value": "{{$guid}}"
               }
             ],
-            "url": "{{web4BaseUrl}}/api/Keys/base58-check-decode/{{data}}",
+            "url": "{{web4BaseUrl}}/api/Keys/base58-check-decode",
+            "description": "Send the key only in this JSON body, never in the URL: URLs are kept in access and proxy logs, and a key in the query string is refused with HTTP 400 PRIVATE_KEY_IN_URL.",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"data\": \"{{privateKeyWif}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -10208,6 +10209,7 @@
               }
             ],
             "url": "{{web4BaseUrl}}/api/Keys/decode-private-wif",
+            "description": "Send the key only in this JSON body, never in the URL: URLs are kept in access and proxy logs, and a key in the query string is refused with HTTP 400 PRIVATE_KEY_IN_URL.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"data\": \"{{privateKeyWif}}\"\n}",
@@ -10780,6 +10782,7 @@
               }
             ],
             "url": "{{web4BaseUrl}}/api/Keys/get-private-wifi",
+            "description": "Send the key only in this JSON body, never in the URL: URLs are kept in access and proxy logs, and a key in the query string is refused with HTTP 400 PRIVATE_KEY_IN_URL.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"source\": \"{{privateKeyBase64}}\"\n}",
@@ -19747,9 +19750,10 @@
               }
             ],
             "url": "{{web4BaseUrl}}/api/Wallet/avatar/email/{{email}}/import/private-key",
+            "description": "Send the private key only in this JSON body. A request that carries key in the query string is refused with HTTP 400 PRIVATE_KEY_IN_URL, because URLs are kept in access and proxy logs.",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"key\": \"{{walletPrivateKey}}\",\n  \"providerToImportTo\": \"EthereumOASIS\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -19807,9 +19811,10 @@
               }
             ],
             "url": "{{web4BaseUrl}}/api/Wallet/avatar/email/{{email}}/wallet/{{walletId}}",
+            "description": "Changes the wallet's name and description. Leave walletProviderType out: a wallet's chain cannot change, and a different chain is refused with HTTP 400 WALLET_CHAIN_IMMUTABLE.",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"name\": \"Main Ethereum wallet\",\n  \"description\": \"Renamed from Postman\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -19978,9 +19983,10 @@
               }
             ],
             "url": "{{web4BaseUrl}}/api/Wallet/avatar/username/{{username}}/import/private-key",
+            "description": "Send the private key only in this JSON body. A request that carries key in the query string is refused with HTTP 400 PRIVATE_KEY_IN_URL, because URLs are kept in access and proxy logs.",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"key\": \"{{walletPrivateKey}}\",\n  \"providerToImportTo\": \"EthereumOASIS\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -20038,9 +20044,10 @@
               }
             ],
             "url": "{{web4BaseUrl}}/api/Wallet/avatar/username/{{username}}/wallet/{{walletId}}",
+            "description": "Changes the wallet's name and description. Leave walletProviderType out: a wallet's chain cannot change, and a different chain is refused with HTTP 400 WALLET_CHAIN_IMMUTABLE.",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"name\": \"Main Ethereum wallet\",\n  \"description\": \"Renamed from Postman\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -20145,9 +20152,10 @@
               }
             ],
             "url": "{{web4BaseUrl}}/api/Wallet/avatar/{{avatarId}}/import/private-key",
+            "description": "Send the private key only in this JSON body. A request that carries key in the query string is refused with HTTP 400 PRIVATE_KEY_IN_URL, because URLs are kept in access and proxy logs.",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"key\": \"{{walletPrivateKey}}\",\n  \"providerToImportTo\": \"EthereumOASIS\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -20222,9 +20230,10 @@
               }
             ],
             "url": "{{web4BaseUrl}}/api/Wallet/avatar/{{avatarId}}/wallet/{{walletId}}",
+            "description": "Changes the wallet's name and description. Leave walletProviderType out: a wallet's chain cannot change, and a different chain is refused with HTTP 400 WALLET_CHAIN_IMMUTABLE.",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"name\": \"Main Ethereum wallet\",\n  \"description\": \"Renamed from Postman\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

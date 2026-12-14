@@ -50,6 +50,10 @@ All responses are wrapped in `OASISResult<T>`.
 
 > The email-based private key endpoint is intentionally commented out for security reasons in the controller.
 
+The two private-key link routes take the key only in the JSON body (`providerKey`). A request that also carries a key in
+the query string, as `providerKey` or under any private-key, WIF or recovery-phrase name, is refused with HTTP 400 and
+error code `PRIVATE_KEY_IN_URL`.
+
 ---
 
 ## Keypair & Wallet Address Generation
@@ -174,8 +178,13 @@ These endpoints resolve avatars or keys from provider-specific storage/public/pr
   - Returns `byte[]`
 
 - **Base58 check decode**
-  - `POST /api/keys/base58-check-decode/{data}`
+  - `POST /api/keys/base58-check-decode`
+  - Body: `Base58CheckDecodeRequest` (`data`: the Base58Check string, often a WIF private key)
   - Returns `byte[]`
+
+The three private-key helpers above refuse a request that also carries a key in the query string (for example `?wif=`,
+`?privateKey=`, or the body field name itself: `?source=` or `?data=`) with HTTP 400 and error code `PRIVATE_KEY_IN_URL`. The old forms that took the key as a path segment
+(`get-private-wifi/{source}`, `decode-private-wif/{data}`, `base58-check-decode/{data}`) no longer exist.
 
 - **Encode signature**
   - `POST /api/keys/encode-signature/{source}`
