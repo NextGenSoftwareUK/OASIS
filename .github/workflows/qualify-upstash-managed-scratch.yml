@@ -1,6 +1,11 @@
 name: Qualify the managed Upstash scratch write protocol
 
 on:
+  push:
+    branches: [work/sandy-track9-upstash-managed-routing]
+    paths:
+      - '.github/workflows/qualify-upstash-managed-scratch.yml'
+      - 'Scripts/TestHosts/probe_owned_upstash_scratch.py'
   workflow_dispatch:
 
 permissions:
