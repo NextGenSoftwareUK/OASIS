@@ -527,9 +527,9 @@ async function run(tls) {
       assert.ok(publicMetadataAskProviders.has(publicProfiles[0].provider), 'The selected public provider must be checked by real Ask.');
     }
 
-    async function verifyPublicMetadataAsk({ page }, profile) {
+    async function verifyPublicNativeAsk({ page }, profile) {
       const field = profile.metadataKey === null ? 'Id' : 'metadata.' + profile.metadataKey;
-      assert.match(field, /^(?:Id|metadata\.[A-Za-z][A-Za-z0-9_]*)$/);
+      if (profile.metadataKey !== null) assert.match(profile.metadataKey, /^[A-Za-z][A-Za-z0-9_]*$/);
       const warmPromptTokens = await warmOwnedAsk(page, [profile.provider], true);
       await page.locator('[data-tab="ask"]').click();
       await page.locator('#ask-example-provider').selectOption(profile.provider);
@@ -538,12 +538,21 @@ async function run(tls) {
       const keys = profile.keys.filter(key => question.includes(JSON.stringify(key)));
       assert.ok(keys.length > 0, 'The public example should name actual fixture keys');
       const asked = page.waitForResponse(reply => reply.url() === origin + '/api/data/query-cql/ask'
-        && reply.request().method() === 'POST');
+        && reply.request().method() === 'POST', { timeout: 55000 });
       await page.locator('#ask-generate').click();
       const reply = await asked;
       assert.deepEqual(reply.request().postDataJSON(), { question, execute: false, provider: profile.provider, publicExample: true });
       assert.equal(reply.status(), 200, 'Real WEB6 did not draft the public native query: ' + await page.locator('#ask-status').textContent());
+      const statement = (await reply.json()).result?.sql;
+      assert.ok(typeof statement === 'string' && statement.trim());
+      await page.waitForFunction(() => !document.querySelector('#ask-preview').disabled);
+      const compiled = page.waitForResponse(response => response.url() === origin + '/api/data/query-cql/sql'
+        && response.request().method() === 'POST' && response.request().postDataJSON()?.execute === false);
       await page.locator('#ask-preview').click();
+      const compilation = await compiled;
+      assert.equal(compilation.status(), 200);
+      assert.equal(compilation.request().postDataJSON().query, statement);
+      await page.waitForFunction(text => document.querySelector('#cql-text').value === text, statement);
       await page.getByText('POST /api/data/query-cql', { exact: true }).waitFor();
       const rows = await queryRows(page, '/api/data/query-cql');
       assertPublicKeys(rows, { ...profile, keys }, keys.length);
@@ -782,7 +791,7 @@ async function run(tls) {
             }
             if (process.env.OASIS_SANDBOX_BROWSER_ASK === 'true' && publicMetadataAskProviders.has(profile.provider)) {
               stage = 'public-metadata-ask';
-              result.publicAsk = await verifyPublicMetadataAsk(owner, profile);
+              result.publicAsk = await verifyPublicNativeAsk(owner, profile);
             }
             stage = 'privacy';
             const foreign = await publicRows(visitor, profile, 'records', true);
