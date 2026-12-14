@@ -466,7 +466,15 @@ async function run(tls) {
         === JSON.stringify(expected), compiled.body);
       const rows = await queryRows(page, '/api/data/query-cql');
       assertPublicKeys(rows, profile, 1);
-      return { source: profile.provider, field: key, rows: rows.length };
+      let stellarLedgerHash;
+      if (profile.provider === 'StellarOASIS') {
+        stellarLedgerHash = rows[0].metadata?.StellarLedgerHash;
+        assert.equal(stellarLedgerHash, 'c8deae88416e676c30358bef81cfbb7aa78546a7713d3c252653591e3c3340ce');
+        assert.match(rows[0].metadata?.StellarParentHash, /^[0-9a-f]{64}$/);
+        assert.equal(rows[0].metadata?.StellarNetworkPassphrase, 'Public Global Stellar Network ; September 2015');
+      }
+      return { source: profile.provider, field: key, rows: rows.length,
+        ...(stellarLedgerHash ? { stellarLedgerHash } : {}) };
     }
     async function readSqlFederation({ page }, record, providers = allProviders) {
       const endpoint = '/api/data/query-cql/sql';
