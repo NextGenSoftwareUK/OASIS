@@ -3,6 +3,7 @@ using Npgsql;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
+using NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
 
 namespace NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS.IntegrationTests;
 
@@ -34,6 +35,10 @@ public class PostgreSqlBoundReplicaNativeTests
         var rejected = await provider.ApplyBoundCommittedHolonReplicaAsync(intent, wrong);
         Assert.AreEqual("COSMIC_REPLICA_STORAGE_BINDING_MISMATCH", rejected.ErrorCode);
         Assert.AreEqual(0L, await CountReplicaRows(connectionString, row.Id, intent.OperationId));
+        var absent = await provider.ReadCommittedHolonReplicaReceiptAsync(
+            new CommittedHolonReplicaReceiptReadRequest(intent, identity));
+        Assert.IsFalse(absent.IsError, absent.Message);
+        Assert.AreEqual(ConditionalHolonReceiptState.Absent, absent.Result.ReceiptState);
 
         var applied = await provider.ApplyBoundCommittedHolonReplicaAsync(intent, identity);
         Assert.IsFalse(applied.IsError, applied.Message + " " + applied.Exception);
@@ -52,11 +57,46 @@ public class PostgreSqlBoundReplicaNativeTests
         var receipt = await provider.ReadCommittedHolonReplicaReceiptAsync(
             new CommittedHolonReplicaReceiptReadRequest(intent, identity));
         Assert.IsFalse(receipt.IsError, receipt.Message);
-        Assert.IsNotNull(receipt.Result);
+        Assert.AreEqual(ConditionalHolonReceiptState.Committed, receipt.Result.ReceiptState);
         var wrongReceipt = await provider.ReadCommittedHolonReplicaReceiptAsync(
             new CommittedHolonReplicaReceiptReadRequest(intent, wrong));
         Assert.AreEqual("COSMIC_REPLICA_RECEIPT_STORAGE_MISMATCH", wrongReceipt.ErrorCode);
         Assert.AreEqual(3L, await CountReplicaRows(connectionString, row.Id, intent.OperationId));
+        var successor = new Holon { Id = row.Id, Name = "updated PostgreSQL replica", IsActive = true,
+            IsPublic = false, Version = 2, VersionId = Guid.NewGuid(), PreviousVersionId = Guid.NewGuid(),
+            CreatedByAvatarId = row.CreatedByAvatarId };
+        CosmicConcurrency.SetProviderRevisionId(successor, intent.SourceAuthority, Guid.NewGuid());
+        CommittedHolonReplicaRequest Next(ConditionalHolonOperation operation, Holon snapshot)
+            => new(Guid.NewGuid(), intent.SourceId, intent.SourceAuthority, intent.ActorId,
+                operation, new[] { snapshot }, saveChildren: false);
+
+        var divergent = Next(ConditionalHolonOperation.Save, successor);
+        var rejectedSuccessor = await provider.ApplyBoundCommittedHolonReplicaAsync(divergent, identity);
+        Assert.AreEqual("COSMIC_REPLICA_LINEAGE_CONFLICT", rejectedSuccessor.ErrorCode);
+        var divergentReceipt = await provider.ReadCommittedHolonReplicaReceiptAsync(
+            new CommittedHolonReplicaReceiptReadRequest(divergent, identity));
+        Assert.IsFalse(divergentReceipt.IsError, divergentReceipt.Message);
+        Assert.AreEqual(ConditionalHolonReceiptState.Absent, divergentReceipt.Result.ReceiptState);
+        Assert.AreEqual(row.VersionId, (await provider.LoadHolonAsync(row.Id, loadChildren: false)).Result?.VersionId);
+
+        successor.PreviousVersionId = row.VersionId;
+        var advanced = await provider.ApplyBoundCommittedHolonReplicaAsync(
+            Next(ConditionalHolonOperation.Save, successor), identity);
+        Assert.IsFalse(advanced.IsError, advanced.Message + " " + advanced.Exception);
+        Assert.AreEqual(successor.VersionId, (await provider.LoadHolonAsync(row.Id, loadChildren: false)).Result?.VersionId);
+
+        var tombstone = new Holon { Id = row.Id, Name = successor.Name, IsActive = false, IsPublic = false,
+            Version = 3, VersionId = Guid.NewGuid(), PreviousVersionId = successor.VersionId,
+            CreatedByAvatarId = row.CreatedByAvatarId, DeletedByAvatarId = intent.ActorId, DeletedDate = DateTime.UtcNow };
+        CosmicConcurrency.SetProviderRevisionId(tombstone, intent.SourceAuthority, Guid.NewGuid());
+        var deletion = Next(ConditionalHolonOperation.HardDelete, tombstone);
+        var deleted = await provider.ApplyBoundCommittedHolonReplicaAsync(deletion, identity);
+        Assert.IsTrue(!deleted.IsError && deleted.IsDeleted, deleted.Message + " " + deleted.Exception);
+        Assert.AreEqual(2L, await CountReplicaRows(connectionString, row.Id, deletion.OperationId));
+        var deleteReceipt = await provider.ReadCommittedHolonReplicaReceiptAsync(
+            new CommittedHolonReplicaReceiptReadRequest(deletion, identity));
+        Assert.IsFalse(deleteReceipt.IsError, deleteReceipt.Message);
+        Assert.AreEqual(ConditionalHolonReceiptState.Committed, deleteReceipt.Result.ReceiptState);
         Console.WriteLine("POSTGRES_BOUND_REPLICA_PASS");
     }
 
