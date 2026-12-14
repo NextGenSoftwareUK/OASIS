@@ -757,8 +757,14 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 string.IsNullOrWhiteSpace(motherDuckReader) ||
                 !Guid.TryParseExact(motherDuckProbe, "D", out var probeId) || probeId == Guid.Empty)
                 throw new InvalidOperationException("The MotherDuck query source requires sandbox mode, an explicit database, a restricted reader and a public probe.");
-            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
-                new Providers.MotherDuckOASIS.MotherDuckQuerySource(motherDuckDatabase, motherDuckReader, probeId)));
+            services.AddSingleton<CqlReadSourceProfile>(provider =>
+            {
+                var catalogue = provider.GetServices<CqlPublicReadCatalogue>()
+                    .SingleOrDefault(entry => entry.Provider == ProviderType.MotherDuckOASIS)
+                    ?? throw new InvalidOperationException("MotherDuck CQL requires an explicit public catalogue.");
+                return new CqlReadSourceProfile(new Providers.MotherDuckOASIS.MotherDuckQuerySource(
+                    motherDuckDatabase, motherDuckReader, probeId, catalogue.CopyRecordIds().ToHashSet()));
+            });
         }
 
         var xataHostname = configuration["CQL_XATA_OWNED_HOSTNAME"];
