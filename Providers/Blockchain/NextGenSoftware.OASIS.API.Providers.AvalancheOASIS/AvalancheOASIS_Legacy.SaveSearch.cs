@@ -468,8 +468,8 @@ public sealed partial class AvalancheOASIS_Legacy
             }
 
             // Get wallet addresses for both avatars
-            var fromAddress = await WalletHelper.GetWalletAddressForAvatarByEmailAsync(WalletManager.Instance, Core.Enums.ProviderType.AvalancheOASIS, fromAvatarEmail, _httpClient);
-            var toAddress = await WalletHelper.GetWalletAddressForAvatarByEmailAsync(WalletManager.Instance, Core.Enums.ProviderType.AvalancheOASIS, toAvatarEmail, _httpClient);
+            var fromAddress = await WalletHelper.GetWalletAddressForAvatarByEmailAsync(WalletManager.Instance, Core.Enums.ProviderType.AvalancheOASIS, fromAvatarEmail);
+            var toAddress = await WalletHelper.GetWalletAddressForAvatarByEmailAsync(WalletManager.Instance, Core.Enums.ProviderType.AvalancheOASIS, toAvatarEmail);
 
             if (fromAddress.IsError || toAddress.IsError)
             {

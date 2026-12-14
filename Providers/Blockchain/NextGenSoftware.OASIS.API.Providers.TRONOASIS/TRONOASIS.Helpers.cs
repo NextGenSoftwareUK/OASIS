@@ -9,5 +9,5 @@ public partial class TRONOASIS
 {
     private Task<OASISResult<string>> GetWalletAddressForAvatar(Guid avatarId)
         => WalletHelper.GetWalletAddressForAvatarAsync(WalletManager,
-            NextGenSoftware.OASIS.API.Core.Enums.ProviderType.TRONOASIS, avatarId, _httpClient);
+            NextGenSoftware.OASIS.API.Core.Enums.ProviderType.TRONOASIS, avatarId);
 }
