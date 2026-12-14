@@ -19,6 +19,9 @@ public sealed class MotherDuckQuerySource : MotherDuckOASIS, ICosmicQueryStorage
     private readonly Guid probeId;
 
     public MotherDuckQuerySource(string database, string readerToken, Guid probeId)
+        : this(database, readerToken, probeId, null) { }
+
+    public MotherDuckQuerySource(string database, string readerToken, Guid probeId, IReadOnlySet<Guid> catalogue)
         : base("md:" + database)
     {
         if (database is not { Length: > 0 and <= 63 } || !char.IsAsciiLetter(database[0]) ||
@@ -27,9 +30,13 @@ public sealed class MotherDuckQuerySource : MotherDuckOASIS, ICosmicQueryStorage
             readerToken.Any(c => c is < '!' or > '~') || probeId == Guid.Empty)
             throw new ArgumentException("An explicit MotherDuck database, restricted reader and public probe are required.");
 
+        if (catalogue != null && (catalogue.Count is < 1 or > 128 || catalogue.Contains(Guid.Empty) ||
+                                  !catalogue.Contains(probeId)))
+            throw new ArgumentException("The MotherDuck probe must belong to the bounded public catalogue.");
+
         this.probeId = probeId;
         var connectionString = $"Data Source=md:{database}?motherduck_token={Uri.EscapeDataString(readerToken)}";
-        query = new BoundedPublicKeyValueQuery(QueryProviderType, ReadAsync);
+        query = new BoundedPublicKeyValueQuery(QueryProviderType, ReadAsync, 1, catalogue);
 
         async Task<string> ReadAsync(Guid id, CancellationToken cancellationToken)
         {
@@ -54,6 +61,8 @@ public sealed class MotherDuckQuerySource : MotherDuckOASIS, ICosmicQueryStorage
 
     public ProviderType QueryProviderType => Core.Enums.ProviderType.MotherDuckOASIS;
     public CosmicQueryCapabilities QueryCapabilities => BoundedIdentityCqlCompiler.Capabilities;
+    public bool AdmitsPublicIdentityLookup<T>(CosmicQuery<T> queryPlan) where T : IHolon =>
+        query.AdmitsPublicIdentityLookup(queryPlan);
 
     public override OASISResult<bool> ActivateProvider() => ActivateProviderAsync().GetAwaiter().GetResult();
     public override Task<OASISResult<bool>> ActivateProviderAsync() => ActivateQuerySourceAsync(default);

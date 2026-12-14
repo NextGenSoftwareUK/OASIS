@@ -40,6 +40,25 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 NextGenSoftware.OASIS.API.Providers.PgVectorOASIS.PgVectorOASIS.ForOwnedSandboxQueries(pgVectorSecret)));
         }
 
+        var motherDuckDatabase = configuration["CQL_MOTHERDUCK_QUERY_DATABASE"];
+        var motherDuckReader = configuration["CQL_MOTHERDUCK_QUERY_READER_TOKEN"];
+        var motherDuckProbe = configuration["CQL_MOTHERDUCK_QUERY_PROBE_ID"];
+        if (motherDuckDatabase != null || motherDuckReader != null || motherDuckProbe != null)
+        {
+            if (string.IsNullOrWhiteSpace(motherDuckDatabase) || string.IsNullOrWhiteSpace(motherDuckReader) ||
+                !Guid.TryParseExact(motherDuckProbe, "D", out var motherDuckProbeId) || motherDuckProbeId == Guid.Empty)
+                throw new InvalidOperationException("Managed MotherDuck CQL requires its database, restricted reader and public probe.");
+
+            services.AddSingleton<CqlReadSourceProfile>(sp =>
+            {
+                var catalogue = sp.GetServices<CqlPublicReadCatalogue>()
+                    .SingleOrDefault(policy => policy.Provider == ProviderType.MotherDuckOASIS)
+                    ?? throw new InvalidOperationException("Managed MotherDuck CQL requires an explicit public read catalogue.");
+                return new CqlReadSourceProfile(new Providers.MotherDuckOASIS.MotherDuckQuerySource(
+                    motherDuckDatabase, motherDuckReader, motherDuckProbeId, catalogue.CopyRecordIds().ToHashSet()));
+            });
+        }
+
         var zillizOrigin = configuration["CQL_ZILLIZ_QUERY_ORIGIN"];
         var zillizReader = configuration["CQL_ZILLIZ_QUERY_READER_TOKEN"];
         var zillizProbe = configuration["CQL_ZILLIZ_QUERY_PROBE_ID"];
