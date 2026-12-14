@@ -141,6 +141,24 @@ public class PrivateKeyValueBackend : IKeyValueBackend, IDisposable
         _encrypted.Dispose();
     }
 
+    internal Task<bool> ApplyAtomicChangesAsync(IReadOnlyList<AtomicKeyValueChange> changes, CancellationToken token)
+    {
+        var opaque = new AtomicKeyValueChange[changes.Count];
+        for (var i = 0; i < changes.Count; i++)
+        {
+            var change = changes[i];
+            opaque[i] = change with
+            {
+                Key = PhysicalKey(change.Key),
+                Value = change.Action == AtomicKeyValueAction.Put
+                    ? EncodeValue(change.Key, change.Value ??
+                        throw new ArgumentException("A put requires a value.", nameof(changes)))
+                    : change.Value
+            };
+        }
+        return _encrypted.ApplyAtomicChangesAsync(opaque, token);
+    }
+
     private sealed class Conditional:PrivateKeyValueBackend,IConditionalKeyValueBackend
     {
         private readonly IConditionalKeyValueBackend _native;
