@@ -873,6 +873,10 @@ async function run(tls) {
               const handoffPlan = (await handoffReply.json()).result;
               assert.equal(handoffPlan.path, 'data/query-cql/federation');
               assert.deepEqual([...handoffPlan.body.providers].sort(), [...providers].sort());
+              assert.equal(handoffPlan.body.identityMode, 'PreserveCopies');
+              assert.deepEqual(handoffPlan.body.source.filters, [
+                { field: 'Id', scalar: 'Guid', operator: 'Equal', value: id },
+              ]);
               const handoffCopies = (await queryRows(page, '/api/data/query-cql/federation', '#cql-run-text'))
                 .map(item => item.selected);
               assert.deepEqual(handoffCopies.map(copy => copy.provider).sort(), [...providers].sort());
