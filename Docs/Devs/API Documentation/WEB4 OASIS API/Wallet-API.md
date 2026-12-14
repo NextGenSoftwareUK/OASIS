@@ -6,6 +6,7 @@
 - [Send & Transfer](#send--transfer)
 - [Avatar Wallet Management](#avatar-wallet-management)
 - [Default Wallets](#default-wallets)
+- [Token Locks](#token-locks)
 - [Import & Lookup](#import--lookup)
 - [Analytics & Chains](#analytics--chains)
 
@@ -36,12 +37,6 @@ Base: /api/wallet
   - `POST /api/wallet/transfer`
   - Body: `SendWeb4TokenRequest`
   - Delegates to `WalletManager.SendTokenAsync` for the authenticated avatar; provider capability, authorization and native transaction outcome apply.
-
-- **Lock a token**
-  - `POST /api/wallet/lock-token`
-  - Body: `LockWeb4TokenRequest`
-  - Calls `WalletManager.LockTokenAsync`
-  - A lock is held in an escrow keyed by its lock id, so it can be released later by that id. Only providers that support this escrow (`IOASISIdBoundTokenEscrowProvider`) can lock: Ethereum, Polygon, Rootstock, Avalanche, BNB Chain, Base, TRON, Hedera, Cosmos, NEAR and Sui, plus Arbitrum in HyperDrive V2 mode. Any other provider returns error code `OASIS_ESCROW_CAPABILITY_REQUIRED` and no transaction is submitted.
 
 ---
 
@@ -116,6 +111,12 @@ Dictionary<ProviderType, List<IProviderWallet>>
   All three set-default routes refuse a watch-only wallet (one OASIS holds no private key for, so control of its address is not proven) with error code `WALLET_NOT_PROVEN`; the stored default is left unchanged. Import the private key or generate the wallet with OASIS first.
 
   A default is per chain: setting one moves the default only among the wallets on that wallet's own chain, and defaults on other chains stay as they are, whatever `providerType` is passed.
+
+---
+
+## Token Locks
+
+`POST /api/wallet/lock-token` (body `LockWeb4TokenRequest`) calls `WalletManager.LockTokenAsync`. A lock is held in an escrow keyed by its lock id, so it can be released later by that id. Only providers that support this escrow (`IOASISIdBoundTokenEscrowProvider`) can lock: Ethereum, Polygon, Rootstock, Avalanche, BNB Chain, Base, TRON, Hedera, Cosmos, NEAR and Sui, plus Arbitrum in HyperDrive V2 mode. Any other provider returns error code `OASIS_ESCROW_CAPABILITY_REQUIRED` and no transaction is submitted. The gRPC and GraphQL lock operations and the MCP `web4_wallet_token_lock` tool follow the same rule.
 
 ---
 
