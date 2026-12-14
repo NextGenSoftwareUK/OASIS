@@ -280,13 +280,18 @@ jobs:
             TablelandOASIS) fixture=TablelandSandbox ;;
             CloudflareOASIS) fixture=WorkersKvSandbox ;;
             DenoDeployOASIS) fixture=DenoKvSandbox ;;
-            ReservoirOASIS) fixture=ReservoirSandbox ;;
             SurrealDBOASIS) fixture=SurrealSandboxSeed ;;
             ScuttlebuttOASIS) fixture=ScuttlebuttSandboxSeed ;;
             KeyDBOASIS|DragonflyOASIS|GarnetOASIS|KeyDBOASIS,DragonflyOASIS,GarnetOASIS) fixture=RedisFamilySandboxSeed ;;
             *) fixture= ;;
           esac
           if [[ -n "$fixture" ]]; then cp -r "$source/Fixtures/$fixture" "$target/Fixtures/"; fi
+          case ",$OASIS_SANDBOX_BROWSER_PUBLIC_PROVIDERS," in
+            *,ReservoirOASIS,*)
+              mkdir -p "$target/Fixtures/ReservoirSandbox"
+              cp -r "$source/Fixtures/ReservoirSandbox/." "$target/Fixtures/ReservoirSandbox/"
+              ;;
+          esac
           teaching=()
           if [[ "$TEACHING_IMAGE" == true ]]; then teaching+=(--teaching-image); fi
           python3 -B "$target/qualify_web4_full_package.py" --source "$API_SOURCE" --digest "$API_DIGEST" --profile "$STARTUP_PROFILE" "${teaching[@]}"
