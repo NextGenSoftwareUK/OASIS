@@ -512,10 +512,18 @@ async function run(tls) {
 
     const publicMetadataAskProviders = new Set([
       'ActivityPubOASIS', 'SolanaOASIS', 'CosmosBlockChainOASIS', 'PolkadotOASIS', 'NEAROASIS',
+      'AzureStorageOASIS', 'OracleObjectStorageOASIS', 'AWSS3OASIS', 'CloudinaryOASIS',
+      'TimescaleDBOASIS', 'ClickHouseOASIS', 'InfluxDBOASIS', 'DruidOASIS',
     ]);
+    if (process.env.OASIS_SANDBOX_BROWSER_ASK === 'true' && !coreStores &&
+        process.env.OASIS_SANDBOX_BROWSER_NATIVE_GUID_FEDERATION !== 'true') {
+      assert.equal(publicProfiles.length, 1, 'A reviewed public Ask job must run an exact native provider.');
+      assert.ok(publicMetadataAskProviders.has(publicProfiles[0].provider), 'The selected public provider must be checked by real Ask.');
+    }
 
     async function verifyPublicMetadataAsk({ page }, profile) {
-      assert.match(profile.metadataKey, /^[A-Za-z][A-Za-z0-9_]*$/);
+      const field = profile.metadataKey === null ? 'Id' : 'metadata.' + profile.metadataKey;
+      assert.match(field, /^(?:Id|metadata\.[A-Za-z][A-Za-z0-9_]*)$/);
       const warmPromptTokens = await warmOwnedAsk(page, [profile.provider], true);
       await page.locator('[data-tab="ask"]').click();
       await page.locator('#ask-example-provider').selectOption(profile.provider);
@@ -533,7 +541,7 @@ async function run(tls) {
       await page.getByText('POST /api/data/query-cql', { exact: true }).waitFor();
       const rows = await queryRows(page, '/api/data/query-cql');
       assertPublicKeys(rows, { ...profile, keys }, keys.length);
-      return { source: profile.provider, field: 'metadata.' + profile.metadataKey, rows: rows.length, warmPromptTokens,
+      return { source: profile.provider, field, rows: rows.length, warmPromptTokens,
         web6Digest: process.env.OASIS_SANDBOX_ASK_WEB6_DIGEST };
     }
 
