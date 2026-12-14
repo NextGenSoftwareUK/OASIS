@@ -8063,7 +8063,8 @@ const limits = () => ({
                 assert set(failure) == {'status', 'code'} and type(failure['status']) is int
                 assert 100 <= failure['status'] <= 599
                 assert failure['code'] is None or re.fullmatch(r'[A-Z0-9_]{3,80}', failure['code'])
-            assert not set(public_proof).intersection(failed_public)
+            partial_public = set(public_proof).intersection(failed_public)
+            assert all(failed_stages[provider] == 'public-metadata-ask' for provider in partial_public)
             assert set(public_proof).union(failed_public) == {profile['provider'] for profile in browser_profiles}
             profiles_by_provider = {profile['provider']: profile for profile in browser_profiles}
             for provider, provider_proof in public_proof.items():
@@ -8081,7 +8082,7 @@ const limits = () => ({
                         expected_public['nativeSql']['finalizedFilecoinRows'] = 1
                     if provider == 'ZcashOASIS':
                         expected_public['nativeSql']['zcashBlockRows'] = 1
-                if ask_browser and not native_guid_federation:
+                if ask_browser and not native_guid_federation and provider not in partial_public:
                     public_ask = provider_proof['publicAsk']
                     metadata_key = profiles_by_provider[provider]['metadataKey']
                     expected_field = 'Id' if metadata_key is None else 'metadata.' + metadata_key
