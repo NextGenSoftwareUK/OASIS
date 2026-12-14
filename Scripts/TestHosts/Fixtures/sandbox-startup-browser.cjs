@@ -518,6 +518,8 @@ async function run(tls) {
       'ArangoDBOASIS', 'CouchbaseOASIS', 'PocketBaseOASIS', 'SolrOASIS',
       'CouchDBOASIS', 'SurrealDBOASIS', 'CockroachDBOASIS', 'DuckDBOASIS',
       'OpenSearchOASIS', 'TypesenseOASIS', 'MeilisearchOASIS',
+      'ZcashOASIS', 'RadixOASIS', 'AlgorandOASIS', 'FilecoinOASIS',
+      'DiscordOASIS', 'TelegramOASIS', 'LoomOASIS', 'LensV2OASIS',
     ]);
     if (process.env.OASIS_SANDBOX_BROWSER_ASK === 'true' && !coreStores &&
         process.env.OASIS_SANDBOX_BROWSER_NATIVE_GUID_FEDERATION !== 'true') {
