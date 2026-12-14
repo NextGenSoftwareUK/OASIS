@@ -163,14 +163,15 @@ public sealed class CqlTextCompiler
   const stored = new Set(['MongoDBOASIS', 'Neo4jOASIS', 'SQLLiteDBOASIS', 'SQLServerDBOASIS']);
   if (!providers.every(provider => sources.some(source => source.provider === provider && source.available)
       && (stored.has(provider) || profiles[provider]?.scalar === 'Guid'))) return null;
-  return CqlAsk.pointLookupInstructions(providers);
+  return CqlAsk.pointLookupInstructions(providers, typeof pointLookupId === 'string' ? pointLookupId : undefined);
 })()";
 
     /// <summary>Prompt for a reviewed set of ready sources sharing the Id lookup contract.</summary>
-    public string PointLookupPrompt(string sourcesJson, string[] providers) => Run(engine =>
+    public string PointLookupPrompt(string sourcesJson, string[] providers, Guid? recordId = null) => Run(engine =>
     {
         engine.SetValue("sourcesJson", sourcesJson);
         engine.SetValue("pointProvidersJson", JsonSerializer.Serialize(providers));
+        if (recordId is { } id) engine.SetValue("pointLookupId", id.ToString("D"));
         var value = engine.Evaluate(PointLookupPromptScript);
         return value.IsNull() ? null : value.AsString();
     });

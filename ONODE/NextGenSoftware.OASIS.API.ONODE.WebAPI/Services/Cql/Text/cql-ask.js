@@ -133,12 +133,12 @@
       + 'If the question needs another field or operation, output UNSUPPORTED.';
   }
 
-  function pointLookupInstructions(providers) {
+  function pointLookupInstructions(providers, recordId = "<exact GUID>") {
     const sources = providers.join(', ');
     return instructions + ' For this ID lookup, select all fields from these sources in one statement: ' + sources + '.'
       + " Copy the user's exact GUID into a single Id equality. Retain one result per source."
       + " Use this format: SELECT * FROM " + sources
-      + " WHERE Id = '<exact GUID>' LIMIT " + providers.length + '.'
+      + " WHERE Id = '" + recordId + "' LIMIT " + providers.length + '.'
       + ' If the question needs another operation or field, output UNSUPPORTED.';
   }
 

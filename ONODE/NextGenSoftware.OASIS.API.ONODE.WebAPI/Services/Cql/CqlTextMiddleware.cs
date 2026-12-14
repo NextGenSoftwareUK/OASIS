@@ -142,7 +142,7 @@ public sealed class CqlTextMiddleware
 
         var prompt = rowScope?.Prompt ?? (sources == null ? null : pointLookupProviders == null
             ? compiler.SystemPrompt(sources, only, mapping, publicExample)
-            : compiler.PointLookupPrompt(sources, pointLookupProviders));
+            : compiler.PointLookupPrompt(sources, pointLookupProviders, pointLookupId));
         if (prompt == null && pointLookupProviders != null)
             return CqlTextOutcome.Fail(422, "CQL_ASK_UNSUPPORTED",
                 "A selected provider is unavailable or does not support a federated ID lookup.");

@@ -80,6 +80,8 @@ public class CqlTextCompilerTests
 
         var expectedId = Guid.Parse("1b216cb4-9d2a-4594-b08d-a12de58db311");
         var otherId = Guid.Parse("26ec08ed-fb88-4fa5-8040-e80be5682723");
+        compiler.PointLookupPrompt(sources, providers, expectedId).Should()
+            .Contain($"WHERE Id = '{expectedId:D}' LIMIT 2").And.NotContain("<exact GUID>");
         var exact = compiler.Compile($"SELECT * FROM MongoDBOASIS, Neo4jOASIS WHERE Id = '{expectedId:D}' LIMIT 2");
         CqlTextCompiler.MatchesPointLookup(exact, providers, expectedId).Should().BeTrue();
         CqlTextCompiler.MatchesPointLookup(exact, providers, otherId).Should().BeFalse();
