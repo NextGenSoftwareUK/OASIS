@@ -72,7 +72,7 @@ jobs:
             inputs.routing_batch == 'cloud-objects' && '["azure-blob-public","oracle-objects","aws-s3","cloudinary"]' ||
             inputs.routing_batch == 'time-series' && '["timescale","clickhouse","influxdb","druid"]' ||
             inputs.routing_batch == 'vector' && '["milvus","pgvector","qdrant"]' ||
-            inputs.routing_batch == 'native-account-sql-ask' && '["zcash","radix","algorand","filecoin"]' ||
+            inputs.routing_batch == 'native-account-sql-ask' && '["zcash","filecoin"]' ||
             inputs.routing_batch == 'native-content-sql-ask' && '["discord","telegram-posts","loom-video","lens-v2"]' ||
             inputs.routing_batch == 'database-native-ask' && '["couchdb","surrealdb","cockroachdb","duckdb"]' ||
             inputs.routing_batch == 'search-native-ask' && '["opensearch","typesense","meilisearch"]' ||
@@ -103,10 +103,14 @@ jobs:
           NATS_SEED: ${{ inputs.nats_seed_run }}
           DIRECT: ${{ matrix.candidate }}
           ROUTING_BATCH: ${{ inputs.routing_batch }}
+          REQUESTED_API_SOURCE: ${{ inputs.api_source }}
           ROUTING_ASK: ${{ inputs.routing_ask && 'true' || 'false' }}
           ROUTING_COPY: ${{ inputs.routing_copy && 'true' || 'false' }}
         run: |
           [[ "$API_SOURCE" =~ ^[0-9a-f]{40}$ ]]
+          if [[ "$ROUTING_BATCH" == native-account-sql-ask || "$ROUTING_BATCH" == native-content-sql-ask ]]; then
+            [[ "$REQUESTED_API_SOURCE" =~ ^[0-9a-f]{40}$ && "$REQUESTED_API_SOURCE" == "$API_SOURCE" ]] || exit 1
+          fi
           if [[ "$ROUTING_BATCH" != none && "$ROUTING_COPY" != true ]]; then
             [[ "$ROUTING_BATCH" =~ ^(public-chains|cloud-objects|time-series|object-storage|document-stores|database-native-ask|search-native-ask|native-account-sql-ask|native-content-sql-ask)$ && "$ROUTING_ASK" == true ]] || exit 1
           fi
