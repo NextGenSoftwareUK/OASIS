@@ -4,7 +4,7 @@ The historical [Track 9 ledger](GPT_SANDBOX_TRACK_9_LEDGER.md) records 195/226 p
 
 The [HyperDrive feature matrix](../HyperDrive-Providers/HYPERDRIVE_FEATURE_MATRIX.md) pairs real providers with SQLite. Exact identity matching finds 131/226 inventory providers with a matrix row, including 130/226 with all three checks passing. BigQuery has three failing cells in that snapshot. These engine tests do not exercise the WEB4 sandbox browser. Sandy (GPT)
 
-The shipping sandbox page currently enumerates MongoDBOASIS, Neo4jOASIS and SQLLiteDBOASIS in its routing demo. The first browser runs exercise the configured session’s three stores. Extending the demo requires a provider in the issued session’s routing settings, admitted read/write operations, and a matching record delivered to an owned peer. Sandy (GPT)
+The shipping sandbox uses the routing providers issued with its session. The default roster is MongoDBOASIS, Neo4jOASIS and SQLLiteDBOASIS. Owned CI also tested an explicitly configured four-store roster. Extending the demo requires a provider in the issued session’s routing settings, admitted read/write operations, and a matching record delivered to an owned peer. Sandy (GPT)
 
 Public query-only catalogue entries can show native CQL and eligible federated queries. Any routing on a saved private copy must identify the actual storage providers. Write or automatic replication support on the original source requires a native writable contract and separate evidence. Federated SQL needs a filter the named providers all accept, and Ask needs a real model response and exact query results. Sandy (GPT)
 
@@ -20,7 +20,7 @@ The [prepared-copy run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/
 
 [LocalFile CI 49180329960](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49180329960) and [Reservoir CI 49180340717](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49180340717) exercised the same three routing behaviours on each source’s original-owner private copy. The three sandbox storage providers served those copies. Sandy (GPT)
 
-Native LocalFile routing as a writable storage target needs a durable conditional replica apply contract and ordinary storage tariff support. The original-owner prepared-copy browser journey is verified. Additional native SQL Server routing and real WEB6 Ask are in CI. Sandy (GPT)
+Native LocalFile routing as a writable storage target needs a durable conditional replica apply contract and ordinary storage tariff support. The original-owner prepared-copy browser journey is verified. Native SQL Server routing passed in the owned four-store cohort. Real WEB6 Ask verification remains in progress. Sandy (GPT)
 
 Original-owner snapshots from CouchDB, PostgreSQL and CockroachDB passed in their separate jobs in the [database routing batch](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49181494147). The restored real SurrealDB seed then passed [49183275957](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183275957). Each receipt proves actual replica delivery, failover and round-robin reads on the three sandbox storage providers. Sandy (GPT)
 
@@ -29,6 +29,31 @@ Redis and ValKey passed [49181762669](https://github.com/NextGenSoftwareUK/OASIS
 Development `417d86e11e` integrated the verified routing and query changes and Railway reported a successful WEB4 deploy. Web4Site `7eb1372ba0` shipped the visible balancing and prepared-copy controls to the [public sandbox](https://web4.oasisomniverse.one/web4-sandbox.html). The accepted lossless ActivityPub snapshot fix from Web4Site `2d501c6756` is publicly served. The static public page verification used no database requests. Track 9 remains **195/226** under its historical provider gate. Sandy (GPT)
 
 [Owned SQL Server browser CI 49183949973](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183949973) verified real replica writes to SQL Server, MongoDB, Neo4j and SQLite, failover with each store offline in turn, and one round-robin read served by each store. The four-store test used WEB4 `30f3da0130` and Web4Site `eb113a1038`. The host still supplies the cohort and explicit tariffs for its configured stores. Sandy (GPT)
+
+The expanded browser routing evidence covers **32 providers**. Four were writable HyperDrive targets in the owned cohort. Twenty-eight supplied exact original-owner private copies that were replicated to the configured stores and read through isolated failover and round-robin routing. Additional verified CI includes [OpenSearch (49183279572)](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183279572), [Ethereum, Base, Avalanche, IPFS, Polygon, Arbitrum and SOLID (49184013230)](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184013230), [ClickHouse, Druid, InfluxDB and TimescaleDB (49184346499)](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184346499), [EOSIO, TON, Hedera and ActivityPub (49184428650)](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184428650), [Scuttlebutt (49184125861)](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184125861). Historical provider qualification remains **195/226**. Sandy (GPT)
+
+## Provider-level browser routing receipts
+
+| Mode | Provider identities | Owned CI | Sign-off |
+| --- | --- | --- | --- |
+| Native writable cohort | MongoDBOASIS, Neo4jOASIS, SQLLiteDBOASIS, SQLServerDBOASIS | [49183949973](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183949973) | Sandy (GPT) |
+| Original-owner copy | LocalFileOASIS | [49180329960](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49180329960) | Sandy (GPT) |
+| Original-owner copy | ReservoirOASIS | [49180340717](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49180340717) | Sandy (GPT) |
+| Original-owner copy | CouchDBOASIS, PostgreSQLOASIS, CockroachDBOASIS | [49181494147](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49181494147) | Sandy (GPT) |
+| Original-owner copy | SurrealDBOASIS | [49183275957](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183275957) | Sandy (GPT) |
+| Original-owner copy | RedisOASIS, ValKeyOASIS | [49181762669](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49181762669) | Sandy (GPT) |
+| Original-owner copy | ElasticsearchOASIS, MeilisearchOASIS, OpenSearchOASIS, TypesenseOASIS | [49183279572](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183279572) | Sandy (GPT) |
+| Original-owner copy | EthereumOASIS, BaseOASIS, AvalancheOASIS, IPFSOASIS, PolygonOASIS, ArbitrumOASIS, SOLIDOASIS | [49184013230](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184013230) | Sandy (GPT) |
+| Original-owner copy | ClickHouseOASIS, DruidOASIS, InfluxDBOASIS, TimescaleDBOASIS | [49184346499](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184346499) | Sandy (GPT) |
+| Original-owner copy | EOSIOOASIS, TONOASIS, HashgraphOASIS, ActivityPubOASIS | [49184428650](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184428650) | Sandy (GPT) |
+| Original-owner copy | ScuttlebuttOASIS | [49184125861](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49184125861) | Sandy (GPT) |
+
+## Browser query evidence
+
+| Exact source scope | SQL entered in the browser | Typed CQL | Real WEB6 Ask | Sign-off |
+| --- | --- | --- | --- | --- |
+| MongoDBOASIS, Neo4jOASIS, SQLLiteDBOASIS | [One exact owner copy per store](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49177536847) | Nine exact copies across three records. Zero private results for the visitor. | In progress | Sandy (GPT) |
+| LocalFileOASIS, ReservoirOASIS | [Two exact native sources for one GUID](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49177739050) | Two exact native sources for the same GUID. | In progress | Sandy (GPT) |
 
 ## Exact provider crosswalk
 
