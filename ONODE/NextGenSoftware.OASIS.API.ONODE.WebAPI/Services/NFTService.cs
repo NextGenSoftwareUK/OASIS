@@ -32,14 +32,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services
             Guid botAvatarId,
             ILogger<NFTService> logger = null)
         {
-            var handler = new HttpClientHandler();
-            if (baseUrl.Contains("localhost") || baseUrl.Contains("127.0.0.1"))
-            {
-                handler.ServerCertificateCustomValidationCallback =
-                    HttpClientHandler.DangerousAcceptAnyServerCertificateValidator;
-            }
-
-            _httpClient = new HttpClient(handler);
+            _httpClient = new HttpClient(CreateHandler(baseUrl));
             _httpClient.Timeout = TimeSpan.FromMinutes(2);
             _baseUrl = baseUrl;
             _avatarUsername = avatarUsername;
@@ -47,6 +40,18 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services
             _botAvatarId = botAvatarId;
             _logger = logger;
             _providersActivated = false;
+        }
+
+        internal static HttpClientHandler CreateHandler(string baseUrl)
+        {
+            var handler = new HttpClientHandler();
+            if (Uri.TryCreate(baseUrl, UriKind.Absolute, out var uri) && uri.IsLoopback)
+            {
+                handler.ServerCertificateCustomValidationCallback =
+                    HttpClientHandler.DangerousAcceptAnyServerCertificateValidator;
+            }
+
+            return handler;
         }
 
         private async Task<bool> EnsureAuthenticatedAsync()

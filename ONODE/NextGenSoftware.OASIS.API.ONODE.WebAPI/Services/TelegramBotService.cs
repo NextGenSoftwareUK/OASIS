@@ -54,11 +54,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services
             GoogleMapsService googleMapsService,
             IOptions<TimoRidesOptions> timoOptions)
         {
-            var handler = new System.Net.Http.HttpClientHandler
-            {
-                ServerCertificateCustomValidationCallback = (message, cert, chain, errors) => true
-            };
-            var telegramHttpClient = new System.Net.Http.HttpClient(handler)
+            var telegramHttpClient = new System.Net.Http.HttpClient(CreateHandler())
             {
                 Timeout = TimeSpan.FromSeconds(10)
             };
@@ -80,6 +76,11 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services
             {
                 Timeout = TimeSpan.FromSeconds(30)
             };
+        }
+
+        internal static System.Net.Http.HttpClientHandler CreateHandler()
+        {
+            return new System.Net.Http.HttpClientHandler();
         }
 
         public void StartReceiving()
