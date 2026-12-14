@@ -7589,7 +7589,7 @@ def main():
                 if not sandbox_site or os.environ.get("OASIS_SANDBOX_BROWSER_BALANCING") != "true":
                     raise RuntimeError("Owned Ask requires a pinned browser candidate")
                 from owned_sandbox_ask import start_model
-                start_model(docker, marker, network, created)
+                model_address = start_model(docker, marker, network, created)
                 fixture_env["OASIS_WEB6_BASE_URL"] = "http://127.0.0.1:8081"
                 fixture_env["SUBSCRIPTION_SERVICE_KEY_WEB6"] = secrets.token_hex(32)
             if sandbox_site:
@@ -7907,9 +7907,11 @@ const limits = () => ({
             if ask_browser:
                 from owned_sandbox_ask import start_web6
                 start_web6(docker, processes, marker, api, mongo_uri, fixture_env, created)
+                model_bridge = processes.enter_context(OwnedApiBridge(model_address, port=11434))
+                browser_env['OASIS_SANDBOX_OLLAMA_WARM_URL'] = model_bridge.url
             if urbit_source is None:
                 browser = run_owned_browser(browser_command, browser_env,
-                                            timeout=150 + 70 * len(public_providers) + (90 if ask_browser else 0))
+                                            timeout=150 + 70 * len(public_providers) + (360 if ask_browser else 0))
             else:
                 owned_network = urbit_source['network']
                 info = json.loads(docker('network', 'inspect', owned_network).stdout)[0]
@@ -7971,7 +7973,10 @@ const limits = () => ({
             if os.environ.get('OASIS_SANDBOX_BROWSER_NATIVE_GUID_FEDERATION') == 'true':
                 expected_native = {'providers': ['LocalFileOASIS', 'ReservoirOASIS'], 'typedCqlCopies': 2, 'sqlCopies': 2}
                 if ask_browser:
-                    expected_native.update(askCopies=2, web6Digest=os.environ['OASIS_SANDBOX_ASK_WEB6_DIGEST'])
+                    warm_tokens = native_guid_federation['warmPromptTokens']
+                    assert type(warm_tokens) is int and warm_tokens > 0
+                    expected_native.update(askCopies=2, web6Digest=os.environ['OASIS_SANDBOX_ASK_WEB6_DIGEST'],
+                                           warmPromptTokens=warm_tokens)
                 assert native_guid_federation == expected_native
             else:
                 assert native_guid_federation is None
