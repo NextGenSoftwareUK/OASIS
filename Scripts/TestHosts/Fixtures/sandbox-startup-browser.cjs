@@ -897,6 +897,20 @@ async function run(tls) {
               await owner.page.waitForFunction(recordId => document.querySelector('#ask-scope-mode').value === 'guid'
                 && document.querySelector('#ask-question').value.includes(recordId)
                 && document.activeElement?.id === 'ask-question', id);
+              const questionField = page.locator('#ask-question');
+              const originalQuestion = await questionField.inputValue();
+              const otherId = ids.find(recordId => recordId !== id);
+              assert.ok(otherId, 'The private Ask check needs a second fixture record.');
+              await questionField.fill(originalQuestion + ' Also include ' + otherId + '.');
+              const invalidAsk = page.waitForResponse(response => response.url() === origin + '/api/data/query-cql/ask'
+                && response.request().method() === 'POST');
+              await page.locator('#ask-generate').click();
+              const invalidReply = await invalidAsk;
+              assert.equal(invalidReply.status(), 400);
+              const invalidBody = await invalidReply.json();
+              assert.equal(invalidBody.result?.errorCode ?? invalidBody.errorCode, 'CQL_REQUEST_INVALID');
+              await page.waitForFunction(() => document.querySelector('#ask-preview').disabled);
+              await questionField.fill(originalQuestion);
               const { copies, statement, warmPromptTokens, handoffMode } = await readAskFederation(owner, id, providers, null, true);
               assert.deepEqual(copies.map(copy => copy.provider).sort(), [...providers].sort());
               for (const copy of copies) exactCopy(copy.row);
