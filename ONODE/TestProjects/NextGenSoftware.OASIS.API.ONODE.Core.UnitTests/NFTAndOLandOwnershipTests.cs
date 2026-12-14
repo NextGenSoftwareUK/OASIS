@@ -154,6 +154,85 @@ public sealed class NFTAndOLandOwnershipTests
         written.MetaData[nameof(Oland.PreviousId)].ToString().Should().Be(oland.Id.ToString());
     }
 
+    [Fact]
+    public async Task AnotherAvatarCannotAddToOrRemoveFromACollection()
+    {
+        using var world = new World();
+        var collection = world.Seed(Owner, HolonType.Web4NFTCollection);
+        var geoCollection = world.Seed(Owner, HolonType.Web4GeoNFTCollection);
+        var before = (world.Snapshot(collection.Id), world.Snapshot(geoCollection.Id));
+        var nfts = world.NFTs(Other);
+        var item = Guid.NewGuid();
+
+        var added = await nfts.AddWeb4NFTToCollectionAsync(collection.Id, item);
+        var removed = await nfts.RemoveWeb4NFTFromCollectionAsync(collection.Id, item);
+        var geoAdded = await nfts.AddWeb4GeoNFTToCollectionAsync(geoCollection.Id, item);
+        var geoRemoved = await nfts.RemoveWeb4GeoNFTFromCollectionAsync(geoCollection.Id, item);
+
+        added.ErrorCode.Should().Be(CallerHolonWrites.ForbiddenCode);
+        removed.ErrorCode.Should().Be(CallerHolonWrites.ForbiddenCode);
+        geoAdded.ErrorCode.Should().Be(CallerHolonWrites.ForbiddenCode);
+        geoRemoved.ErrorCode.Should().Be(CallerHolonWrites.ForbiddenCode);
+        (world.Snapshot(collection.Id), world.Snapshot(geoCollection.Id)).Should().Be(before);
+        world.Writes.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task TheOwnerCanAddToAndRemoveFromTheirCollection()
+    {
+        using var world = new World();
+        var item = Guid.NewGuid();
+        var empty = world.Seed(Owner, HolonType.Web4NFTCollection);
+        // Stored as providers return it: the id list in MetaData as a JSON string.
+        var holding = world.Seed(Owner, HolonType.Web4NFTCollection, nameof(Web4NFTCollection.Web4NFTIds), $"[\"{item}\"]");
+        var nfts = world.NFTs(Owner);
+
+        var added = await nfts.AddWeb4NFTToCollectionAsync(empty.Id, item);
+        var removed = await nfts.RemoveWeb4NFTFromCollectionAsync(holding.Id, item);
+
+        added.IsError.Should().BeFalse(added.Message);
+        added.Result.Web4NFTIds.Should().Contain(item.ToString());
+        removed.IsError.Should().BeFalse(removed.Message);
+        removed.Result.Web4NFTIds.Should().NotContain(item.ToString());
+    }
+
+    [Fact]
+    public async Task ACollectionUpdateIsSavedAsTheAvatarThatMadeIt()
+    {
+        // No process-wide logged-in avatar (a server has many callers): the save must use the authorised avatar.
+        using var world = new World();
+        var collection = world.Seed(Owner, HolonType.Web4NFTCollection);
+        var geoCollection = world.Seed(Owner, HolonType.Web4GeoNFTCollection);
+        var nfts = world.NFTs(Owner);
+
+        var updated = await nfts.UpdateWeb4NFTCollectionAsync(new UpdateWeb4NFTCollectionRequest { Id = collection.Id, Title = "renamed" });
+        var geoUpdated = await nfts.UpdateWeb4GeoNFTCollectionAsync(new NextGenSoftware.OASIS.API.Core.Objects.NFT.UpdateWeb4GeoNFTCollectionRequest { Id = geoCollection.Id, Title = "renamed" });
+
+        updated.IsError.Should().BeFalse(updated.Message);
+        geoUpdated.IsError.Should().BeFalse(geoUpdated.Message);
+        world.Load(collection.Id).ModifiedByAvatarId.Should().Be(Owner);
+        world.Load(geoCollection.Id).ModifiedByAvatarId.Should().Be(Owner);
+    }
+
+    [Fact]
+    public async Task AnOLandPurchaseIsStoredUnderTheIdItReturns()
+    {
+        using var world = new World();
+        var purchase = new OLandPurchase
+        {
+            AvatarId = Owner, AvatarUsername = "owner", OlandIds = new List<Guid> { Guid.NewGuid() }, Tiles = "1,2",
+            WalletAddress = "wallet", TransactionHash = "tx", PurchaseDate = DateTime.UtcNow, IsSucceedPurchase = true
+        };
+
+        var result = await world.OLands(Owner).PurchaseOlandAsync(purchase);
+
+        result.IsError.Should().BeFalse(result.Message);
+        result.Result.Should().NotBe(Guid.Empty);
+        var stored = world.All().Should().ContainSingle().Subject;
+        stored.Id.Should().Be(result.Result);
+        stored.MetaData["olandPurchaseId"].ToString().Should().Be(result.Result.ToString());
+    }
+
     private static Task<OASISResult<bool>> Delete(NFTManager nfts, HolonType type, Guid actor, Guid id) => type switch
     {
         HolonType.Web4NFT => nfts.DeleteWeb4NFTAsync(actor, id),
@@ -237,6 +316,14 @@ public sealed class NFTAndOLandOwnershipTests
         public Holon Seed(Guid owner, HolonType type)
         {
             var holon = new Holon(type) { Id = Guid.NewGuid(), Name = type.ToString(), CreatedByAvatarId = owner };
+            Put(holon);
+            return holon;
+        }
+
+        public Holon Seed(Guid owner, HolonType type, string metaDataKey, object metaDataValue)
+        {
+            var holon = new Holon(type) { Id = Guid.NewGuid(), Name = type.ToString(), CreatedByAvatarId = owner };
+            holon.MetaData[metaDataKey] = metaDataValue;
             Put(holon);
             return holon;
         }
