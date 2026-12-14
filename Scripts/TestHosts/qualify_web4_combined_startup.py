@@ -8156,6 +8156,14 @@ const limits = () => ({
                     expected_core['ordinarySqlServerFederation'] = {
                         'providers': providers + ['SQLServerDBOASIS'], 'sqlCopies': 4,
                         'typedCqlCopies': 4, 'foreignRows': 0}
+                if upstash_query_id:
+                    assert upstash_fixture is not None
+                    assert upstash_query_id != routing_proof['recordId']
+                    expected_core['upstashQueries'] = {
+                        'source': 'UpstashOASIS', 'recordId': upstash_query_id, 'typedRows': 1,
+                        'sqlRows': 1, 'askRows': 1,
+                        'web6Digest': os.environ['OASIS_SANDBOX_ASK_WEB6_DIGEST']}
+                    proof['upstashNativeTeachingRecord'] = upstash_fixture.verify_native_record(upstash_query_id)
                 assert core_storage == expected_core
             else:
                 assert core_storage is None
