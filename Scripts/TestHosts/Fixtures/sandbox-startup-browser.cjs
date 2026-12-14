@@ -678,6 +678,8 @@ async function run(tls) {
       const handedOff = await queryRows(page, '/api/data/query-cql/federation', '#cql-run-text');
       exact(handedOff.map(item => item.selected));
       await page.locator('[data-tab="ask"]').click();
+      if (!await page.locator('#ask-scope-mode').isVisible())
+        await page.locator('details.ask-controls > summary').click();
       await page.locator('#ask-scope-mode').selectOption('rows');
       assert.equal(await page.locator('#ask-scope-mode').inputValue(), 'rows');
       await page.getByRole('tab', { name: 'Failover & Replication' }).click();
