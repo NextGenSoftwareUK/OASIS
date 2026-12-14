@@ -103,6 +103,8 @@ The expanded browser routing evidence covers **178 provider identities**. 6 were
 
 The Upstash storage candidate can exercise visible routing separately from native querying. The provider implements bounded GUID queries via the shared identity compiler, and WEB4 CqlV1Compiler already enrolls Upstash for standalone unordered reads. The remaining work is to expose the configured adapter through the hosted catalogue and text discovery where authorized, then verify the same authorized record ID through typed CQL and browser SQL and a real Ask draft. Sandy (GPT)
 
+The [managed Upstash candidate](https://github.com/NextGenSoftwareUK/OASIS/commit/790bafc6a55c4a6191843074c52737f06cf91119) now requires a public teaching ID, a distinct original-owner private routing ID, direct native encrypted readback, and one exact result per browser query editor. Its pending gates are a commit-only WEB4 image and one owned browser run with routing, the pinned Web4Site and real WEB6 Ask enabled. The provider lookup regression uses the real backend compiler. No qualifying browser receipt exists yet. Sandy (GPT)
+
 ## Browser query evidence
 
 | Exact source scope | SQL entered in the browser | Typed CQL | Real WEB6 Ask | Sign-off |
