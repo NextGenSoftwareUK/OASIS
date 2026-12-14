@@ -8094,6 +8094,8 @@ const limits = () => ({
                     routing_proof = provider_proof['visibleRouting']
                     validate_sandbox_routing(routing_proof, ['MongoDBOASIS', *proof['replicaProviders']], True)
                     expected_public['visibleRouting'] = routing_proof
+                if provider == 'StarknetOASIS':
+                    expected_public['exactStarknetReplicaHeaders'] = 2
                 assert provider_proof == expected_public
                 ids.extend(copies)
             if urbit_source is not None:
