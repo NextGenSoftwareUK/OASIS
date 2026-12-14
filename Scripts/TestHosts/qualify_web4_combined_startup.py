@@ -7582,7 +7582,7 @@ def main():
                 if not sandbox_site or os.environ.get("OASIS_SANDBOX_BROWSER_BALANCING") != "true":
                     raise RuntimeError("Owned Ask requires the pinned core-store browser candidate")
                 from owned_sandbox_ask import start_model
-                start_model(docker, marker, network, created)
+                model_address = start_model(docker, marker, network, created)
                 fixture_env["OASIS_WEB6_BASE_URL"] = "http://127.0.0.1:8081"
                 fixture_env["SUBSCRIPTION_SERVICE_KEY_WEB6"] = secrets.token_hex(32)
             if sandbox_site:
@@ -7890,9 +7890,11 @@ const limits = () => ({
             if ask_browser:
                 from owned_sandbox_ask import start_web6
                 start_web6(docker, processes, marker, api, mongo_uri, fixture_env, created)
+                model_bridge = processes.enter_context(OwnedApiBridge(model_address, port=11434))
+                browser_env['OASIS_SANDBOX_OLLAMA_WARM_URL'] = model_bridge.url
             if urbit_source is None:
                 browser = run_owned_browser(browser_command, browser_env,
-                                            timeout=150 + 70 * len(public_providers) + (90 if ask_browser else 0))
+                                            timeout=150 + 70 * len(public_providers) + (360 if ask_browser else 0))
             else:
                 owned_network = urbit_source['network']
                 info = json.loads(docker('network', 'inspect', owned_network).stdout)[0]
@@ -7983,7 +7985,9 @@ const limits = () => ({
                     expected_core['sqlFederation'] = {'providers': providers, 'exactCopies': 3, 'foreignRows': 0}
                 if ask_browser:
                     expected_core['askFederation'] = {'providers': providers, 'exactCopies': 3,
-                                                      'web6Digest': os.environ['OASIS_SANDBOX_ASK_WEB6_DIGEST']}
+                                                      'web6Digest': os.environ['OASIS_SANDBOX_ASK_WEB6_DIGEST'],
+                                                      'warmPromptTokens': core_storage['askFederation']['warmPromptTokens']}
+                    assert type(expected_core['askFederation']['warmPromptTokens']) is int and expected_core['askFederation']['warmPromptTokens'] > 0
                 assert core_storage == expected_core
                 if visible_routing:
                     core_storage['visibleRouting'] = routing_proof

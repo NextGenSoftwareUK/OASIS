@@ -21,7 +21,7 @@ def start_model(docker, marker, network, created):
     created.append(('volume', volume))
     docker('create', '--name', container, *labels, '--network', 'bridge',
            '--volume', volume+':/root/.ollama', '--env', 'OLLAMA_NO_CLOUD=1',
-           '--env', 'OLLAMA_CONTEXT_LENGTH=16384', '--env', 'OLLAMA_NUM_PARALLEL=1',
+           '--env', 'OLLAMA_CONTEXT_LENGTH=16384', '--env', 'OLLAMA_NUM_PARALLEL=1', '--env', 'OLLAMA_KEEP_ALIVE=20m',
            _ML_IMAGE)
     created.append(('container', container))
     docker('start', container)
@@ -40,6 +40,7 @@ def start_model(docker, marker, network, created):
     state = json.loads(docker('inspect', container).stdout)[0]
     if set(state['NetworkSettings']['Networks']) != {network}:
         raise RuntimeError('Owned Ollama model must serve only on the internal network')
+    return state['NetworkSettings']['Networks'][network]['IPAddress']
 
 
 def start_web6(docker, processes, marker, api, mongo_uri, fixture_env, created):

@@ -424,8 +424,39 @@ async function run(tls) {
       return executed;
     }
 
+    async function warmOwnedAsk(page) {
+      const bridge = new URL(process.env.OASIS_SANDBOX_OLLAMA_WARM_URL);
+      assert.equal(bridge.protocol, 'http:');
+      assert.equal(bridge.hostname, '127.0.0.1');
+      const catalogue = await page.evaluate(() => call('GET', 'data/query-cql/providers'));
+      assert.ok(Array.isArray(catalogue.result) && catalogue.result.some(source => source.available));
+      const webApi = path.resolve(__dirname, '../../../ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Cql');
+      const compiler = await fs.readFile(path.join(webApi, 'CqlTextCompiler.cs'), 'utf8');
+      const compiled = compiler.match(/private const string SystemPromptScript = @"([\s\S]*?)";\r?\n/);
+      assert.ok(compiled, 'The owned fixture must use the shipped WEB4 Ask prompt');
+      const vm = require('node:vm');
+      const context = vm.createContext({ sourcesJson: JSON.stringify(catalogue.result), only: '', mappingId: '', example: false });
+      for (const filename of ['cql-text.js', 'cql-ask.js'])
+        vm.runInContext(await fs.readFile(path.join(webApi, 'Text', filename), 'utf8'), context);
+      const content = vm.runInContext(compiled[1].replace(/""/g, '"'), context);
+      assert.ok(typeof content === 'string' && content.includes('currently available WEB4 providers'));
+      const response = await fetch(new URL('/v1/chat/completions', bridge), {
+        method: 'POST', redirect: 'error', signal: AbortSignal.timeout(240000),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model: 'llama3.2', messages: [
+          { role: 'system', content }, { role: 'user', content: 'Say hello.' },
+        ], max_tokens: 1, temperature: 0, stream: false })
+      });
+      assert.equal(response.status, 200, 'The pinned runner model failed to warm with the canonical system prompt');
+      const warm = await response.json();
+      assert.ok(Number.isSafeInteger(warm.usage?.prompt_tokens) && warm.usage.prompt_tokens > 0
+        && warm.choices?.length === 1, 'The real model did not acknowledge the warm request');
+      return warm.usage.prompt_tokens;
+    }
+
     async function readAskFederation({ page }, record) {
       const endpoint = '/api/data/query-cql/ask';
+      const warmPromptTokens = await warmOwnedAsk(page);
       await page.locator('[data-tab="ask"]').click();
       await page.locator('#ask-question').fill(
         'Show all fields for the private record whose ID is ' + record + ' in '
@@ -455,7 +486,7 @@ async function run(tls) {
       await page.locator('#ask-preview').click();
       await page.getByText('POST /api/data/query-cql/federation', { exact: true }).waitFor();
       const rows = await queryRows(page, '/api/data/query-cql/federation');
-      return rows.map(item => item.selected);
+      return { copies: rows.map(item => item.selected), warmPromptTokens };
     }
 
     async function verifyVisibleRouting(owner, visitor, prepared = null) {
@@ -613,12 +644,12 @@ async function run(tls) {
           }
           let askFederation;
           if (process.env.OASIS_SANDBOX_BROWSER_ASK === 'true') {
-            const copies = await readAskFederation(owner, id);
+            const { copies, warmPromptTokens } = await readAskFederation(owner, id);
             assert.deepEqual(copies.map(copy => copy.provider).sort(), [...allProviders].sort());
             for (const copy of copies) exactCopy(copy.row);
             const web6Digest = process.env.OASIS_SANDBOX_ASK_WEB6_DIGEST;
             assert.match(web6Digest ?? "", /^sha256:[a-f0-9]{64}$/);
-            askFederation = { providers: allProviders, exactCopies: copies.length, web6Digest };
+            askFederation = { providers: allProviders, exactCopies: copies.length, web6Digest, warmPromptTokens };
           }
           coreStorage = { ids, providers: allProviders, native: [3, 2], federation: [9, 6],
             ...(askFederation ? { askFederation } : {}),
