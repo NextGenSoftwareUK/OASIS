@@ -40,6 +40,27 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 NextGenSoftware.OASIS.API.Providers.PgVectorOASIS.PgVectorOASIS.ForOwnedSandboxQueries(pgVectorSecret)));
         }
 
+        var nileReader = configuration["CQL_NILE_QUERY_CONNECTION_STRING"];
+        var nileHost = configuration["CQL_NILE_QUERY_HOST"];
+        var nileDatabase = configuration["CQL_NILE_QUERY_DATABASE"];
+        var nileProbe = configuration["CQL_NILE_QUERY_PROBE_ID"];
+        if (nileReader != null || nileHost != null || nileDatabase != null || nileProbe != null)
+        {
+            if (string.IsNullOrWhiteSpace(nileReader) || string.IsNullOrWhiteSpace(nileHost) ||
+                string.IsNullOrWhiteSpace(nileDatabase) ||
+                !Guid.TryParseExact(nileProbe, "D", out var nileProbeId) || nileProbeId == Guid.Empty)
+                throw new InvalidOperationException("Managed Nile CQL requires its reviewed TLS reader, database and probe.");
+            services.AddSingleton<CqlReadSourceProfile>(sp =>
+            {
+                var catalogue = sp.GetServices<CqlPublicReadCatalogue>()
+                    .SingleOrDefault(policy => policy.Provider == ProviderType.NileOASIS);
+                if (catalogue == null || !catalogue.CopyRecordIds().Contains(nileProbeId))
+                    throw new InvalidOperationException("Managed Nile CQL requires a reviewed catalogue containing the probe.");
+                return new CqlReadSourceProfile(new NileHostedQuerySource(
+                    nileReader, nileHost, nileDatabase, nileProbeId));
+            });
+        }
+
         if (configuration["CQL_MILVUS_LOCAL_READER_PASSWORD"] is string milvusSecret)
         {
             if (!sandboxEnabled || !System.Text.RegularExpressions.Regex.IsMatch(milvusSecret, @"\AAa7![0-9a-f]{24}\z"))
