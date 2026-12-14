@@ -560,40 +560,49 @@ async function run(tls) {
     }
 
     async function verifyNativeGuidFederation({ page }) {
-      const names = publicProfiles.some(profile => profile.provider === 'PostgreSQLOASIS')
-        ? { ElasticsearchOASIS: 'Owned Elasticsearch record 1', PostgreSQLOASIS: 'Owned postgres record 1' }
-        : { LocalFileOASIS: 'LocalFile teaching row 1' };
-      const providers = names.PostgreSQLOASIS ? Object.keys(names) : ['LocalFileOASIS', 'ReservoirOASIS'];
-      assert.deepEqual(publicProfiles.map(profile => profile.provider).sort(), providers);
-      const record = publicProfiles.find(profile => profile.provider === providers[0]).keys[0];
-      assert.equal(publicProfiles.find(profile => profile.provider === providers[1]).keys[0], record);
+      const names = {
+        ElasticsearchOASIS: 'Owned Elasticsearch record 1',
+        LocalFileOASIS: 'LocalFile teaching row 1',
+        PostgreSQLOASIS: 'Owned postgres record 1',
+      };
+      const providers = publicProfiles.map(profile => profile.provider).sort();
+      const cohorts = [
+        ['ElasticsearchOASIS', 'PostgreSQLOASIS'],
+        ['LocalFileOASIS', 'ReservoirOASIS'],
+        ['ElasticsearchOASIS', 'LocalFileOASIS', 'PostgreSQLOASIS', 'ReservoirOASIS'],
+      ];
+      assert.ok(cohorts.some(cohort => JSON.stringify(cohort) === JSON.stringify(providers)),
+        'Unexpected native GUID federation cohort');
+      const record = publicProfiles[0].keys[0];
+      for (const profile of publicProfiles) assert.equal(profile.keys[0], record, profile.provider);
       const exact = copies => {
         assert.deepEqual(copies.map(copy => copy.provider).sort(), providers);
         for (const copy of copies) {
           assert.equal(copy.row.id, record);
           assert.equal(copy.row.isPublic, true);
         }
-        for (const [provider, name] of Object.entries(names))
-          assert.equal(copies.find(copy => copy.provider === provider).row.name, name);
+        for (const copy of copies) {
+          if (Object.hasOwn(names, copy.provider)) assert.equal(copy.row.name, names[copy.provider]);
+        }
         if (providers.includes('ReservoirOASIS'))
           assert.equal(copies.find(copy => copy.provider === 'ReservoirOASIS').row.metadata?.ReservoirTokenId, '91');
       };
       await page.locator('[data-tab="cql"]').click();
       await page.locator('#cql-preset').selectOption('federation');
-      const body = { scope: 'Named', providers, identityMode: 'PreserveCopies', take: 2,
-        maximumProviderAttempts: 2, source: { orderBy: 'None', take: 2, includeMetadata: true,
+      const body = { scope: 'Named', providers, identityMode: 'PreserveCopies', take: providers.length,
+        maximumProviderAttempts: providers.length, source: { orderBy: 'None', take: 1, includeMetadata: true,
           filters: [{ field: 'Id', scalar: 'Guid', operator: 'Equal', value: record }] } };
       await page.locator('#cql-request').fill(JSON.stringify(body));
       exact((await queryRows(page, '/api/data/query-cql/federation')).map(copy => copy.selected));
       exact(await readSqlFederation({ page }, record, providers));
-      const receipt = { providers, typedCqlCopies: 2, sqlCopies: 2 };
+      const receipt = { providers, typedCqlCopies: providers.length, sqlCopies: providers.length };
       if (process.env.OASIS_SANDBOX_BROWSER_ASK === 'true') {
         const { copies, warmPromptTokens } = await readAskFederation({ page }, record, providers);
         exact(copies);
         receipt.warmPromptTokens = warmPromptTokens;
         const web6Digest = process.env.OASIS_SANDBOX_ASK_WEB6_DIGEST;
         assert.match(web6Digest ?? '', /^sha256:[a-f0-9]{64}$/);
-        receipt.askCopies = 2;
+        receipt.askCopies = copies.length;
         receipt.web6Digest = web6Digest;
       }
       return receipt;
