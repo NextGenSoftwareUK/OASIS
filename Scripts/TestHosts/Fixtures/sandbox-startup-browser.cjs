@@ -818,15 +818,15 @@ async function run(tls) {
                   assert.equal(row.isPublic, false);
                   assert.equal(row.metadata?.StarknetBlockHash, sourceCopy.starknetHeader.hash);
                 };
-                for (const store of allProviders) {
-                  const [row] = await readReplicas(owner, [routedStarknetId], 1, store);
-                  exact(row);
-                }
+                const typedCopies = (await read(owner, routedStarknetId, 'MongoDBOASIS', true)).map(item => item.selected);
+                assert.deepEqual(typedCopies.map(copy => copy.provider).sort(), [...allProviders].sort());
+                for (const copy of typedCopies) exact(copy.row);
+                assert.deepEqual(await read(visitor, routedStarknetId, 'MongoDBOASIS', true), []);
                 const copies = await readSqlFederation(owner, routedStarknetId);
                 assert.deepEqual(copies.map(copy => copy.provider).sort(), [...allProviders].sort());
                 for (const copy of copies) exact(copy.row);
                 assert.deepEqual(await readSqlFederation(visitor, routedStarknetId), []);
-                result.routedStarknetQueries = { recordId: routedStarknetId, typedCopies: allProviders.length,
+                result.routedStarknetQueries = { recordId: routedStarknetId, typedCopies: typedCopies.length,
                   sqlCopies: copies.length, foreignRows: 0 };
               }
             }
