@@ -7946,7 +7946,8 @@ const limits = () => ({
                     state = Path(state)
                     browser_env['OASIS_SANDBOX_URBIT_BROWSER_STATE'] = str(state)
                     with ThreadPoolExecutor(max_workers=1) as executor:
-                        running = executor.submit(run_owned_browser, browser_command, browser_env, timeout=255)
+                        duration = 355 if os.environ.get('OASIS_SANDBOX_BROWSER_PRIVATE_ROUTING') == 'true' else 255
+                        running = executor.submit(run_owned_browser, browser_command, browser_env, timeout=duration)
                         deadline = time.monotonic() + 45
                         owner_file = state / 'owner.json'
                         while not owner_file.is_file():
@@ -8068,9 +8069,14 @@ const limits = () => ({
                 assert provider_proof == expected_public
                 ids.extend(copies)
             if urbit_source is not None:
-                assert private_urbit == {'native': [3, 2], 'paired': [5, 4], 'copies': private_urbit['copies'],
-                                         'replicaProviders': proof['replicaProviders'], 'foreignPrivateRows': 0,
-                                         'foreignNativeDenied': True, 'ownerSessionReused': True}
+                expected_urbit = {'native': [3, 2], 'paired': [5, 4], 'copies': private_urbit['copies'],
+                                  'replicaProviders': proof['replicaProviders'], 'foreignPrivateRows': 0,
+                                  'foreignNativeDenied': True, 'ownerSessionReused': True}
+                if os.environ.get('OASIS_SANDBOX_BROWSER_PRIVATE_ROUTING') == 'true':
+                    route = private_urbit['visibleRouting']
+                    validate_sandbox_routing(route, ['MongoDBOASIS', *proof['replicaProviders']], True)
+                    expected_urbit.update(visibleRouting=route, foreignRoutingDenied=True)
+                assert private_urbit == expected_urbit
                 assert len(private_urbit['copies']) == 2 and len(set(private_urbit['copies'] + ids)) == len(ids) + 2
                 assert all(re.fullmatch(r'[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}', key)
                            for key in private_urbit['copies'])

@@ -393,8 +393,22 @@ async function run(tls) {
       await assert.rejects(privateUrbitRows(visitor, nativeIds), error =>
         error.cqlFailure?.status === 403 && error.cqlFailure.code === 'CQL_ACCESS_FORBIDDEN');
       for (const store of allProviders) assert.deepEqual(await read(visitor, ids, store), []);
-      return { native: [3, 2], paired: [5, 4], copies: ids, replicaProviders, foreignPrivateRows: 0,
+      const result = { native: [3, 2], paired: [5, 4], copies: ids, replicaProviders, foreignPrivateRows: 0,
         foreignNativeDenied: true, ownerSessionReused: true };
+      if (process.env.OASIS_SANDBOX_BROWSER_PRIVATE_ROUTING === 'true') {
+        const visitorPage = visitor.page;
+        await visitorPage.getByRole('tab', { name: 'Failover & Replication' }).click();
+        await visitorPage.getByText('Use an existing private holon', { exact: true }).click();
+        await visitorPage.locator('#fo-private-id').fill(expectedCopies[0].id);
+        await visitorPage.locator('#fo-private-load').click();
+        await visitorPage.waitForFunction(() => document.querySelector('#fo-save-note').textContent.includes('is missing'));
+        assert.equal(await visitorPage.getByRole('cell', { name: 'STORED', exact: true }).count(), 0);
+        assert.equal(await visitorPage.locator('#fo-load').isDisabled(), true);
+        assert.equal(await visitorPage.locator('#fo-balance').isDisabled(), true);
+        result.visibleRouting = await verifyVisibleRouting(owner, visitor, { privateRecord: true, copies: expectedCopies });
+        result.foreignRoutingDenied = true;
+      }
+      return result;
     }
 
     async function finish({ context, page }) {
@@ -517,10 +531,17 @@ async function run(tls) {
       const routingProviders = additionalStore && additionalStore !== 'none' ? [...allProviders, additionalStore] : allProviders;
       let demoName = title + ' routing';
       if (prepared) {
-        await page.locator('[data-tab="cql"]').click();
+        if (prepared.privateRecord) {
+          await page.getByRole('tab', { name: 'Failover & Replication' }).click();
+          await page.getByText('Use an existing private holon', { exact: true }).click();
+          await page.locator('#fo-private-id').fill(prepared.copies[0].id);
+        } else {
+          await page.locator('[data-tab="cql"]').click();
+        }
         const direct = page.waitForResponse(reply => new URL(reply.url()).pathname === '/api/data/load-holon'
           && reply.request().method() === 'POST');
-        await page.getByRole('button', { name: 'TRY HYPERDRIVE ON MY ' + prepared.provider + ' COPY' }).click();
+        if (prepared.privateRecord) await page.locator('#fo-private-load').click();
+        else await page.getByRole('button', { name: 'TRY HYPERDRIVE ON MY ' + prepared.provider + ' COPY' }).click();
         const response = await direct;
         const receipt = await response.json();
         const id = response.request().postDataJSON().id;
