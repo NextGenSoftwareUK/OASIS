@@ -101,7 +101,8 @@ public partial class PostgreSQLOASIS : ICosmicStorageIdentityProvider
             throw new InvalidDataException("The PostgreSQL store identity is empty.");
         var database = reader.GetString(1);
         var schema = reader.GetString(2);
-        var resource = string.Concat(database.Length, ":", database, schema);
+        var host = connection.Host.ToLowerInvariant();
+        var resource = FormattableString.Invariant($"{host.Length}:{host}:{connection.Port}:{database.Length}:{database}{schema}");
         return new(ReplicaAuthority, Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(resource))), storeId);
     }
 }
