@@ -1,6 +1,14 @@
 """Check the actual Upstash scratch service against the native write protocol."""
+import argparse
+import base64
 import json
+import os
+from pathlib import Path
 import re
+import secrets
+import subprocess
+import time
+import xml.etree.ElementTree as ET
 from urllib.error import HTTPError, URLError
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 from uuid import uuid4
@@ -137,5 +145,74 @@ def main():
                       'nativeMgetExactPositions': True, 'ownedKeyRemoved': True}))
 
 
+def owned_keys(endpoint, token):
+    cursor, keys = '0', set()
+    for _ in range(15):
+        page, _ = command(endpoint, token, ['SCAN', cursor, 'COUNT', '100'])
+        if not isinstance(page, list) or len(page) != 2 or not isinstance(page[1], list):
+            raise RuntimeError('The disposable Upstash scan returned an invalid page.')
+        cursor = str(page[0])
+        for key in page[1]:
+            if not isinstance(key, str) or not re.fullmatch(r'oasis/private/v1/[0-9a-f]{64}', key):
+                raise RuntimeError('The disposable Upstash database returned an unexpected key.')
+            keys.add(key)
+        if len(keys) > 16:
+            raise RuntimeError('The disposable Upstash replica fixture exceeded its key budget.')
+        if cursor == '0':
+            return sorted(keys)
+    raise RuntimeError('The disposable Upstash scan did not finish within its page budget.')
+
+
+def qualify_replica(fixture):
+    endpoint, token = provision()
+    if command(endpoint, token, ['DBSIZE'])[0] != 0:
+        raise RuntimeError('The newly issued Upstash database was not empty.')
+    storage_key = base64.b64encode(secrets.token_bytes(32)).decode('ascii')
+    environment = dict(os.environ, OASIS_OWNED_UPSTASH_ENDPOINT=endpoint,
+                       OASIS_OWNED_UPSTASH_TOKEN=token, OASIS_UPSTASH_STORAGE_KEY=storage_key)
+    passed = False
+    try:
+        test_project = ('Providers/Cloud/TestProjects/'
+                        'NextGenSoftware.OASIS.API.Providers.UpstashOASIS.IntegrationTests')
+        result = subprocess.run(['dotnet', 'test', test_project, '--no-build', '--artifacts-path',
+                                 str(fixture / 'build'), '--results-directory', str(fixture / 'results'),
+                                 '--filter', 'FullyQualifiedName~UpstashBoundReplicaNativeTests',
+                                 '-p:RunRequiresSetting=true', '--logger', 'trx;LogFileName=replica.trx'],
+                                env=environment, text=True, capture_output=True, timeout=240)
+        for value in (endpoint, token, storage_key):
+            result.stdout = result.stdout.replace(value, '[redacted]')
+            result.stderr = result.stderr.replace(value, '[redacted]')
+        if result.returncode:
+            print(result.stdout[-4000:] + result.stderr[-1000:])
+            raise RuntimeError('The real managed Upstash bound replica test failed.')
+        counters = ET.parse(fixture / 'results' / 'replica.trx').find('.//{*}Counters')
+        if counters is None or counters.get('total') != '1' or counters.get('passed') != '1':
+            raise RuntimeError('Exactly one real managed Upstash replica test must pass.')
+        passed = True
+    finally:
+        keys = []
+        for _ in range(8):
+            keys = owned_keys(endpoint, token)
+            if len(keys) >= 5:
+                break
+            time.sleep(0.5)
+        remaining, sync = (0, None)
+        if keys:
+            remaining, sync = command(endpoint, token, ['DEL', *keys])
+            if remaining != len(keys):
+                raise RuntimeError('Not all scanned Upstash fixture keys were deleted.')
+        if command(endpoint, token, ['DBSIZE'], sync=sync)[0] != 0:
+            raise RuntimeError('The disposable Upstash replica fixture retained keys after cleanup.')
+        if passed and len(keys) != 5:
+            raise RuntimeError('The fixture must retain only the identity, head and three receipts after hard delete.')
+    print(json.dumps({'managedBoundReplicaPassed': True, 'ownedFixtureKeysRemoved': len(keys)}))
+
+
 if __name__ == '__main__':
-    main()
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--replica-test', type=Path)
+    arguments = parser.parse_args()
+    if arguments.replica_test:
+        qualify_replica(arguments.replica_test)
+    else:
+        main()
