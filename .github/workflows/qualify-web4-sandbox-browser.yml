@@ -30,7 +30,7 @@ on:
         description: Run the existing owned cases in this bounded batch
         default: none
         type: choice
-        options: [none, databases, search, public-networks, time-series, vector, object-storage, document-stores, key-value, evm-layers, public-chains, local-databases, public-catalogues, network-ecosystems, integration-sources, public-attestations, cloud-objects, chain-oracle-media, teaching-runtimes, edge-key-value, native-key-value-sql]
+        options: [none, databases, search, public-networks, time-series, vector, object-storage, document-stores, key-value, evm-layers, public-chains, local-databases, public-catalogues, network-ecosystems, integration-sources, public-attestations, cloud-objects, chain-oracle-media, teaching-runtimes, edge-key-value, native-key-value-sql, native-index-sql, native-edge-sql, native-attestation-sql]
       waku_seed_run:
         description: Successful owned Waku Store native archive run ID
         required: false
@@ -73,6 +73,9 @@ jobs:
             inputs.routing_batch == 'vector' && '["milvus","pgvector","qdrant"]' ||
             inputs.routing_batch == 'object-storage' && '["minio","appwrite","gcs-public","tigris-public"]' ||
             inputs.routing_batch == 'document-stores' && '["arangodb","couchbase","pocketbase","solr"]' ||
+            inputs.routing_batch == 'native-index-sql' && '["arcadedb","weaviate","chroma"]' ||
+            inputs.routing_batch == 'native-edge-sql' && '["workers-kv","cloudflare-d1","deno-kv","tableland"]' ||
+            inputs.routing_batch == 'native-attestation-sql' && '["world-id","reclaim","human-passport","holonym"]' ||
             inputs.routing_batch == 'native-key-value-sql' && '["redis-family","redis-valkey","memcached"]' ||
             inputs.routing_batch == 'key-value' && '["redis-family","memcached","dynamodb"]' ||
             inputs.routing_batch == 'evm-layers' && '["bnb-chain","optimism","linea","scroll"]' ||
@@ -109,7 +112,7 @@ jobs:
         run: |
           [[ "$API_SOURCE" =~ ^[0-9a-f]{40}$ ]]
           if [[ "$ROUTING_BATCH" != none && "$ROUTING_COPY" != true ]]; then
-            [[ "$NATIVE_SQL" == true && ( "$ROUTING_BATCH" == time-series || "$ROUTING_BATCH" == vector || "$ROUTING_BATCH" == local-databases || "$ROUTING_BATCH" == public-chains || "$ROUTING_BATCH" == evm-layers || "$ROUTING_BATCH" == native-key-value-sql ) ]] || exit 1
+            [[ "$NATIVE_SQL" == true && ( "$ROUTING_BATCH" == time-series || "$ROUTING_BATCH" == vector || "$ROUTING_BATCH" == local-databases || "$ROUTING_BATCH" == public-chains || "$ROUTING_BATCH" == evm-layers || "$ROUTING_BATCH" == native-key-value-sql || "$ROUTING_BATCH" == native-index-sql || "$ROUTING_BATCH" == native-edge-sql || "$ROUTING_BATCH" == native-attestation-sql ) ]] || exit 1
           fi
           count=0
           if [[ "$STORY" == true ]]; then count=$((count + 1)); fi
