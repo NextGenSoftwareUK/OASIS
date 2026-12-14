@@ -27,7 +27,15 @@ public class ListSettingsLoadTests
             }
         });
         var reloaded = JsonConvert.SerializeObject(JsonConvert.DeserializeObject<OASISDNA>(saved));
-        Assert.True(JToken.DeepEquals(JToken.Parse(saved), JToken.Parse(reloaded)));
+        // The message carries both documents so a failure names the setting that changed.
+        Assert.True(JToken.DeepEquals(JToken.Parse(saved), JToken.Parse(reloaded)), $"saved:    {saved}{Environment.NewLine}reloaded: {reloaded}");
+    }
+
+    [Fact]
+    public void AConfiguredPushHostListReplacesTheDefault()
+    {
+        var dna = JsonConvert.DeserializeObject<OASISDNA>("{\"OASIS\":{\"MessagingPush\":{\"AllowedEndpointHostSuffixes\":[\"push.example.org\"]}}}");
+        Assert.Equal(new[] { "push.example.org" }, dna.OASIS.MessagingPush.AllowedEndpointHostSuffixes);
     }
 
     [Fact]

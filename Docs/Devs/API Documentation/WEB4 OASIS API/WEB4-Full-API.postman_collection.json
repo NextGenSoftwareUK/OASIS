@@ -3918,7 +3918,7 @@
               }
             ],
             "url": "{{web4BaseUrl}}/api/data/query-cql/ask",
-            "description": "Set pointLookupProviders to two to eight ready providers and include one record GUID in question to draft an exact federated lookup. This scope is exclusive with publicExample and virtualMappingId. Alternatively, set rowSearchProviders to one to eight ready providers to draft a bounded row search on a field shared by every provider. The two scopes are mutually exclusive.",
+            "description": "Set execute to false to review the generated SQL. Point lookup uses pointLookupProviders with two to eight distinct ready providers and one record GUID in question. On releases with row-search Ask, rowSearchProviders accepts one to eight distinct ready providers with shared searchable fields. Choose only one drafting scope. Public examples use provider and publicExample; saved virtual mappings use provider and virtualMappingId. See the WEB4 Native Data, Sandbox and CQL collection for executable private examples.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"question\": \"Show five records from MongoDB\",\n  \"execute\": false\n}",

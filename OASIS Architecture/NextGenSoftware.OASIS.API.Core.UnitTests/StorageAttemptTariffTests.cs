@@ -28,14 +28,15 @@ public sealed class StorageAttemptTariffTests
             "duplicate" => new[] { row, row },
             "unknown-operation" => new[] { row with { Operation = "DeleteEverything" } },
             "negative-price" => new[] { row with { CostUsd = -1 } },
-            "unsupported-provider" => new[] { row with { Provider = ProviderType.DynamoDBOASIS } },
+            // DynamoDB, SQL Server and Oracle are supported since the metered native storage cohort; LocalFile is not.
+            "unsupported-provider" => new[] { row with { Provider = ProviderType.LocalFileOASIS } },
             "disallowed-provider" => new[] { row with { Provider = ProviderType.MongoDBOASIS } },
             "missing-catalogue" => new[] { row with { CatalogueVersion = "" } },
             _ => Enumerable.Repeat(row, 10).ToArray()
         };
 
         Assert.Throws<ArgumentException>(() => StorageAttemptTariff.Capture(rows,
-            invalid == "unsupported-provider" ? new[] { ProviderType.DynamoDBOASIS } : new[] { ProviderType.SQLLiteDBOASIS }));
+            invalid == "unsupported-provider" ? new[] { ProviderType.LocalFileOASIS } : new[] { ProviderType.SQLLiteDBOASIS }));
     }
 
     [Theory]

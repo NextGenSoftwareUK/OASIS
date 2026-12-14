@@ -281,14 +281,28 @@ async function run(tls) {
         const payload = holonymPayload(row);
         return [payload.id, payload.digest];
       }) : []);
+      const checkOwnedNostr = profile.provider === 'NostrOASIS' && process.env.OASIS_SANDBOX_OWNED_NOSTR === 'true';
+      const nostrFields = ['NostrEventId', 'NostrPublicKey', 'NostrCreatedAt', 'NostrKind', 'NostrContent',
+        'NostrTagsJson', 'NostrSignature', 'NostrObservationPolicy'];
+      const signedNote = row => Object.fromEntries(nostrFields.map(key => {
+        const value = row.metadata?.[key];
+        assert.equal(typeof value, 'string', 'Missing native signed note field ' + key);
+        return [key, value];
+      }));
+      const nativeNotes = new Map(checkOwnedNostr ? native.map(row => [row.metadata.NostrEventId, signedNote(row)]) : []);
       const copyFacts = rows => rows.map(row => ({
         id: row.id, name: row.name, description: row.description, version: row.version,
         ...(profile.provider === 'ActivityPubOASIS' ? { repliesCount: row.metadata?.MastodonRepliesCount } : {}),
         ...(checkHolonym ? { holonym: holonymPayload(row) } : {}),
+        ...(checkOwnedNostr ? { nostr: signedNote(row) } : {}),
         ...(mapFields.length ? { mapPayload: mapPayload(row) } : {}),
       })).sort((a, b) => a.id.localeCompare(b.id));
       const copies = copyFacts(picked(all, 'MongoDBOASIS'));
       assert.equal(copies.length, 2);
+      if (checkOwnedNostr) for (const copy of copies) {
+        assert.match(copy.nostr.NostrSignature, /^[0-9a-f]{128}$/);
+        assert.deepEqual(copy.nostr, nativeNotes.get(copy.nostr.NostrEventId));
+      }
       if (checkHolonym) for (const row of copies) assert.equal(row.holonym.digest, nativeHolonym.get(row.holonym.id));
       if (mapFields.length) {
         for (const copy of copies) {
@@ -396,8 +410,22 @@ async function run(tls) {
       await assert.rejects(privateUrbitRows(visitor, nativeIds), error =>
         error.cqlFailure?.status === 403 && error.cqlFailure.code === 'CQL_ACCESS_FORBIDDEN');
       for (const store of allProviders) assert.deepEqual(await read(visitor, ids, store), []);
-      return { native: [3, 2], paired: [5, 4], copies: ids, replicaProviders, foreignPrivateRows: 0,
+      const result = { native: [3, 2], paired: [5, 4], copies: ids, replicaProviders, foreignPrivateRows: 0,
         foreignNativeDenied: true, ownerSessionReused: true };
+      if (process.env.OASIS_SANDBOX_BROWSER_PRIVATE_ROUTING === 'true') {
+        const visitorPage = visitor.page;
+        await visitorPage.getByRole('tab', { name: 'Failover & Replication' }).click();
+        await visitorPage.getByText('Use an existing private holon', { exact: true }).click();
+        await visitorPage.locator('#fo-private-id').fill(expectedCopies[0].id);
+        await visitorPage.locator('#fo-private-load').click();
+        await visitorPage.waitForFunction(() => document.querySelector('#fo-save-note').textContent.includes('is missing'));
+        assert.equal(await visitorPage.getByRole('cell', { name: 'STORED', exact: true }).count(), 0);
+        assert.equal(await visitorPage.locator('#fo-load').isDisabled(), true);
+        assert.equal(await visitorPage.locator('#fo-balance').isDisabled(), true);
+        result.visibleRouting = await verifyVisibleRouting(owner, visitor, { privateRecord: true, copies: expectedCopies });
+        result.foreignRoutingDenied = true;
+      }
+      return result;
     }
 
     async function finish({ context, page }) {

@@ -36,7 +36,7 @@ For Ask, send `question` and set `execute` to `false` to review the draft. Set `
 
 For a focused federated ID lookup, send `pointLookupProviders` with two to eight distinct ready providers and put one D-format record GUID in `question`. Pick providers that expose the same GUID identity contract. Choose this scope on its own. WEB4 verifies the exact ID, named providers and result bound in the generated query before it can run. Sandy (GPT)
 
-Send rowSearchProviders with one to eight ready providers to draft a bounded row search on a field shared by the selected sources. On MongoDB, Neo4j and SQLite, Ask can search the Name field with an exact match or text containment. WEB4 rejects drafts that change the selected sources, use an unavailable field or exceed the result bound. Sandy (GPT)
+On WEB4 releases with named row-search Ask, send `rowSearchProviders` with one to eight distinct ready providers. The providers must share searchable fields. Send this scope without `provider`, `pointLookupProviders`, `publicExample`, or `virtualMappingId`. A mixed or invalid scope returns HTTP 400. A provider set with no supported shared field or a draft outside the selected scope returns HTTP 422. Sandy (GPT)
 
 On releases with mixed computed aggregates, SQL for a saved virtual mapping supports ungrouped `MIN` and `MAX` over text COALESCE or a Boolean CASE with literal text branches. It also supports `SUM` and `AVG` over Int32 COALESCE. The existing mixed projection endpoint reduces the winning stored or virtual value once per logical identity and returns one scalar. The coalesced replacement participates in the reduction and an integer average uses the decimal domain. Ask can draft these shapes using known mapped field types and the supplied mapping ID.
 
@@ -116,3 +116,9 @@ Polygon and Arbitrum use the active profile’s key. For the reviewed finalized-
 ---
 
 **← Back to the [WEB4 API index](README.md)**
+
+## Existing private holons in the WEB4 browser
+
+In the [WEB4 sandbox](https://web4.oasisomniverse.one/web4-sandbox.html), open **Failover & Replication** and choose **Use an existing private holon**. The signed-in original owner supplies the source provider and holon ID. The browser checks the owner and privacy of the returned record before enabling the saved-copy routing controls. The owned Urbit browser scenario verified all three replicas, failover and balanced reads, and denied an independent visitor the private source and routed copies. Sandy (GPT) [Owned CI 49203491637](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49203491637)
+
+The [provider-by-provider browser evidence](../../../WIP/COSMIC%20ORM/GPT_SANDBOX_TRACK_9_ROUTING_COVERAGE.md) links each verified routing, typed CQL, SQL editor and real WEB6 Ask scenario. Sandy (GPT)
