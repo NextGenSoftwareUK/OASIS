@@ -1,9 +1,11 @@
 name: NFT mint devnet end to end (linked buyer wallet)
 
 # After the fix. Runs WEB4 from this source against a disposable MongoDB and Solana DEVNET only. The Founders flow now
-# links the buyer's wallet to the buyer avatar (as the buyer) before it mints, so the mint passes the rule that an explicit
-# recipient address must be a wallet linked to the recipient avatar. Also checks that an unlinked address is refused
-# with an OASISResult error and no chain call. The original test/nft-mint-devnet-e2e workflow stays as the before picture.
+# links the buyer's wallet to the buyer avatar before it mints, signed in as the platform Wizard (a new avatar cannot sign
+# in until its email is verified), so the mint passes the rule that an explicit recipient address must be a wallet linked
+# to the recipient avatar. Also checks that an unlinked address is refused with an OASISResult error and no chain call,
+# and that a User cannot link an address to another avatar. The original test/nft-mint-devnet-e2e workflow stays as the
+# before picture.
 # Every key is generated in the job and discarded with it. No repository secret is used except the private submodule token.
 
 on:
@@ -221,7 +223,8 @@ jobs:
             console.log(seeded);
             const platformJwt = await login('platform authenticate', platform.username);
 
-            // 2. What api/oasis.js does for the buyer: look the avatar up by email, otherwise register, verify, authenticate.
+            // 2. What api/oasis.js does for the buyer: look the avatar up by email, otherwise register it while signed in as
+            //    the platform avatar. The email stays unverified at mint; the buyer verifies it later through the activation link.
             const buyerEmail = `buyer-${rand}@oasis-ci.invalid`;
             const lookup = await http('buyer lookup by email', 'GET', `/api/Avatar/GetAvatarByEmail/${encodeURIComponent(buyerEmail)}`, { jwt: platformJwt, okStatuses: [200, 404] });
             const existing = lookup.status === 404 ? null : (g(lookup.env, 'isError') === true ? null : g(lookup.env, 'result'));
@@ -229,20 +232,29 @@ jobs:
               fail('buyer lookup by email', lookup.status, lookup.message);
             if (existing && (g(existing, 'avatarId') || g(existing, 'id'))) fail('buyer lookup by email', 200, 'a fresh buyer email already has an avatar');
             const buyer = await register('buyer register', platformJwt, buyerEmail, `buyer${rand}`);
-            await verify('buyer verify email', buyer.token);
-            const buyerJwt = await login('buyer authenticate', buyer.username);
             summary.avatarId = buyer.id;
 
-            // 2b. The Founders link step, as the buyer. First the buyer gets an ordinary default wallet (the first linked
-            //     wallet for a provider becomes the default), then the Founders wallet is linked and must stay non default.
+            // 2b. The Founders link step, signed in as the platform Wizard while the buyer avatar is still unverified. The
+            //     first linked wallet for a provider becomes the default, so an ordinary default wallet is linked first (a
+            //     returning buyer); the Founders wallet is then linked and must stay non default.
             const ZERO = '00000000-0000-0000-0000-000000000000';
-            const link = (step, jwt, address) => http(step, 'POST', '/api/keys/link-provider-wallet-address-to-avatar-by-id', { jwt,
-              body: { WalletId: ZERO, AvatarId: buyer.id, ProviderType: 'SolanaOASIS', WalletAddress: address } });
-            ok('link default wallet', await link('link default wallet', buyerJwt, keys.buyerDefaultAddress));
-            ok('link founders wallet', await link('link founders wallet', buyerJwt, keys.buyerAddress));
-            // A returning buyer with the same wallet: idempotent for the same avatar, as the buyer and as the platform Wizard.
-            ok('link founders wallet again (buyer)', await link('link founders wallet again (buyer)', buyerJwt, keys.buyerAddress));
-            ok('link founders wallet again (wizard)', await link('link founders wallet again (wizard)', platformJwt, keys.buyerAddress));
+            const link = (step, jwt, avatarId, address) => http(step, 'POST', '/api/keys/link-provider-wallet-address-to-avatar-by-id', { jwt,
+              okStatuses: [200, 400, 401, 403],
+              body: { WalletId: ZERO, AvatarId: avatarId, ProviderType: 'SolanaOASIS', WalletAddress: address } });
+            ok('link default wallet (wizard)', await link('link default wallet (wizard)', platformJwt, buyer.id, keys.buyerDefaultAddress));
+            ok('link founders wallet (wizard)', await link('link founders wallet (wizard)', platformJwt, buyer.id, keys.buyerAddress));
+            // A retry of the same order: idempotent for the same avatar.
+            ok('link founders wallet again (wizard)', await link('link founders wallet again (wizard)', platformJwt, buyer.id, keys.buyerAddress));
+
+            // Later the buyer verifies the email and signs in. The owner may link to its own avatar (idempotent here), but a
+            // User may not link an address to another avatar.
+            await verify('buyer verify email', buyer.token);
+            const buyerJwt = await login('buyer authenticate', buyer.username);
+            ok('link founders wallet again (owner)', await link('link founders wallet again (owner)', buyerJwt, buyer.id, keys.buyerAddress));
+            const foreign = await link('link to another avatar (must be refused)', buyerJwt, platform.id, keys.strangerAddress);
+            if (foreign.status === 200 && (!foreign.env || g(foreign.env, 'isError') !== true))
+              fail('link to another avatar (must be refused)', foreign.status, 'a User linked an address to another avatar');
+            console.log(`A User linking to another avatar was refused: HTTP ${foreign.status} ${String(foreign.message).slice(0, 120)}`);
 
             const walletsRes = await http('load buyer wallets', 'GET', `/api/wallet/avatar/${buyer.id}/wallets/false/false`, { jwt: buyerJwt });
             const walletMap = ok('load buyer wallets', walletsRes) || {};
