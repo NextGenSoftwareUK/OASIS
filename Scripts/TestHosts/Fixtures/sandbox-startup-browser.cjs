@@ -396,6 +396,7 @@ async function run(tls) {
     const publicSources = {};
     const publicFailures = [];
     const failedPublicStages = {};
+    const monadProofBeforeFailedAsk = {};
     const failedPublicQueries = {};
     function monadAccount(profile, { metadata }) {
       const address = metadata?.MonadAccountAddress;
@@ -498,7 +499,8 @@ async function run(tls) {
       const warmPromptTokens = await warmOwnedAsk(page, providers);
       await page.locator('[data-tab="ask"]').click();
       const selected = page.locator('#ask-point-lookup-providers');
-      await selected.locator('..').locator('summary').click();
+      const details = selected.locator('..');
+      if (!(await details.evaluate(element => element.open))) await details.locator('summary').click();
       assert.equal((await selected.selectOption(providers)).length, providers.length);
       await page.locator('#ask-question').fill(
         'Show all fields for the record whose ID is ' + record + ' in ' + providers.join(', ') +
@@ -507,6 +509,9 @@ async function run(tls) {
         && reply.request().method() === 'POST', { timeout: 115000 });
       await page.locator('#ask-generate').click();
       const reply = await response;
+      const request = reply.request().postDataJSON();
+      assert.equal(request.execute, false);
+      assert.deepEqual([...request.pointLookupProviders].sort(), [...providers].sort());
       const body = await reply.json().catch(() => null);
       if (reply.status() !== 200) {
         const error = cqlFailure(endpoint, reply.status(), body?.result?.errorCode ?? body?.errorCode);
@@ -524,11 +529,18 @@ async function run(tls) {
         if (reason) error.message += ' (' + reason + ')';
         throw error;
       }
+      const statement = body?.result?.sql;
+      assert.ok(typeof statement === 'string' && statement.trim());
       await page.waitForFunction(() => document.querySelector('#ask-preview').disabled === false);
+      const compilation = page.waitForResponse(response => response.url() === origin + '/api/data/query-cql/sql'
+        && response.request().method() === 'POST' && response.request().postDataJSON()?.execute === false);
       await page.locator('#ask-preview').click();
+      const compiled = await compilation;
+      assert.equal(compiled.status(), 200);
+      assert.equal(compiled.request().postDataJSON().query, statement);
       await page.getByText('POST /api/data/query-cql/federation', { exact: true }).waitFor();
       const rows = await queryRows(page, '/api/data/query-cql/federation');
-      return { copies: rows.map(item => item.selected), warmPromptTokens };
+      return { copies: rows.map(item => item.selected), warmPromptTokens, statement };
     }
 
     const publicMetadataAsk = process.env.OASIS_SANDBOX_BROWSER_ASK === 'true' && !coreStores &&
@@ -829,7 +841,7 @@ async function run(tls) {
                   sqlCopies: sql.length, foreignRows: 0 };
               }
             }
-            if (publicMetadataAsk) {
+            if (publicMetadataAsk && !result.routedMonadQueries) {
               stage = 'public-metadata-ask';
               result.publicAsk = await verifyPublicMetadataAsk(owner, profile);
             }
@@ -840,7 +852,33 @@ async function run(tls) {
             assert.deepEqual(picked(foreign, 'MongoDBOASIS'), []);
             for (const provider of allProviders) await readReplicas(visitor, result.copies, 0, provider);
             assert.equal(observedPosts['/api/data/save-holon'] - before, 2);
-            publicSources[profile.provider] = { ...result, foreignPrivateRows: 0 };
+            const accepted = { ...result, foreignPrivateRows: 0 };
+            if (publicMetadataAsk && result.routedMonadQueries) {
+              const { recordId } = result.routedMonadQueries;
+              const reviewed = copyFacts.find(copy => copy.id === recordId);
+              monadProofBeforeFailedAsk[profile.provider] = accepted;
+              stage = 'monad-public-ask';
+              accepted.publicAsk = await verifyPublicMetadataAsk(owner, profile);
+              stage = 'monad-private-ask';
+              const draft = await readAskFederation(owner, recordId);
+              assert.deepEqual(draft.copies.map(copy => copy.provider).sort(), [...allProviders].sort());
+              for (const { row } of draft.copies) {
+                assert.equal(row.id, recordId);
+                assert.equal(row.name, reviewed.name);
+                assert.equal(row.createdByAvatarId, owner.avatarId);
+                assert.equal(row.isPublic, false);
+                assert.deepEqual(monadAccount(profile, row), reviewed.monad);
+              }
+              const { page: guest } = visitor;
+              await guest.locator('[data-tab="cql"]').click();
+              await guest.locator('#cql-text-editor').evaluate(editor => { editor.open = true; });
+              await guest.locator('#cql-text').fill(draft.statement);
+              assert.deepEqual(await queryRows(guest, '/api/data/query-cql/federation', '#cql-run-text'), []);
+              accepted.routedMonadAsk = { recordId, exactCopies: draft.copies.length, foreignRows: 0,
+                warmPromptTokens: draft.warmPromptTokens, web6Digest: process.env.OASIS_SANDBOX_ASK_WEB6_DIGEST };
+              delete monadProofBeforeFailedAsk[profile.provider];
+            }
+            publicSources[profile.provider] = accepted;
           } catch (error) {
             publicFailures.push(profile.provider);
             failedPublicStages[profile.provider] = stage;
@@ -860,7 +898,7 @@ async function run(tls) {
     process.stdout.write(JSON.stringify({ originalOwnerRenderedPrivateRow: true, pairedPhysicalCopies: 3,
       replicaProviders, sqliteReadinessRetries, foreignPrivateRows: 0, sandboxSessionsRevoked: 2,
       publicSources, ...(nativeGuidFederation ? { nativeGuidFederation } : {}), ...(privateUrbit ? { privateUrbit } : {}), ...(coreStorage ? { coreStorage } : {}),
-      failedPublicSources: publicFailures, failedPublicStages, failedPublicQueries,
+      monadProofBeforeFailedAsk, failedPublicSources: publicFailures, failedPublicStages, failedPublicQueries,
       cohort: { ownerAvatarId: owner.avatarId, visitorAvatarId: visitorId, recordId: id, version } }) + '\n');
     if (publicFailures.length) {
       throw new Error('Public browser checks failed for ' + publicFailures.join(', '));
