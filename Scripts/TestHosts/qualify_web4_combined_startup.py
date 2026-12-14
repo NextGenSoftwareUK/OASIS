@@ -7536,6 +7536,7 @@ def seed_owned_dynamodb(docker, network, marker, created, *, routing_writer=Fals
     state = json.loads(docker('inspect', name).stdout)[0]
     assert state['Config']['Labels']['oasis.startup.owner'] == marker
     assert set(state['NetworkSettings']['Networks']) == {network}
+    assert not state['HostConfig']['PortBindings']
     address = ipaddress.IPv4Address(state['NetworkSettings']['Networks'][network]['IPAddress'])
     assert address.is_private and not address.is_loopback
     credentials = dict(os.environ, AWS_ACCESS_KEY_ID='sandbox', AWS_SECRET_ACCESS_KEY='sandboxLocal1',
@@ -7556,8 +7557,14 @@ def seed_owned_dynamodb(docker, network, marker, created, *, routing_writer=Fals
             raise RuntimeError('Owned DynamoDB Local was not ready.')
         time.sleep(1)
     if routing_writer:
-        return {'ServiceUrl': 'http://dynamodb:8000', 'Region': 'us-east-1',
-                'AccessKey': credentials['AWS_ACCESS_KEY_ID'], 'SecretKey': credentials['AWS_SECRET_ACCESS_KEY']}
+        def read(identifier):
+            key = json.dumps({'id': {'S': identifier}})
+            return json.loads(request('get-item', '--table-name', 'OasisHolons', '--key', key,
+                                      '--consistent-read').stdout).get('Item')
+
+        return {'storage': {'ServiceUrl': 'http://dynamodb:8000', 'Region': 'us-east-1',
+                            'AccessKey': credentials['AWS_ACCESS_KEY_ID'],
+                            'SecretKey': credentials['AWS_SECRET_ACCESS_KEY']}, 'read': read}
     table = json.loads(request('create-table', '--table-name', 'OasisHolons', '--billing-mode', 'PAY_PER_REQUEST',
                               '--key-schema', 'AttributeName=id,KeyType=HASH',
                               '--attribute-definitions', 'AttributeName=id,AttributeType=S').stdout)
@@ -7584,6 +7591,19 @@ def seed_owned_dynamodb(docker, network, marker, created, *, routing_writer=Fals
     capacity, = batch['ConsumedCapacity']
     assert capacity['TableName'] == 'OasisHolons' and capacity['CapacityUnits'] > 0
     return ids
+
+
+def verify_owned_legacy_aws_row(seed, record, owner, *, is_public=False):
+    if set(record) != {'id', 'name'} or str(UUID(record['id'])) != record['id']:
+        raise RuntimeError('Legacy AWS requires the exact browser save receipt.')
+    item = seed['read'](record['id'])
+    if item is None or item['id']['S'] != record['id']:
+        raise RuntimeError('The owned DynamoDB Local table does not contain the exact AWSOASIS item.')
+    document = json.loads(item['data_json']['S'])
+    if (document.get('Id'), document.get('Name'), document.get('CreatedByAvatarId'), document.get('IsPublic')) != (
+            record['id'], record['name'], owner, is_public):
+        raise RuntimeError('The native AWSOASIS item did not preserve the exact browser identity and visibility.')
+    return {'source': 'AWSOASIS', 'exactNativeRow': True, 'consistentNativeRead': True}
 
 
 def read_urbit_browser_source():
@@ -7835,6 +7855,7 @@ def main():
             litestream_work = None
             firebase_seed = None
             azure_cosmos_seed = None
+            routing_dynamo_seed = None
             raven_gateway_seed = None
             storage_query_id = None
             gun_ids = None
@@ -8053,14 +8074,14 @@ def main():
                         litestream_database.chmod(0o666)
                         routing_storage = {routed_store: {'DatabasePath': '/run/oasis-litestream/source.db'}}
                     elif routed_store in ('DynamoDBOASIS', 'AWSOASIS'):
-                        routing_storage = {routed_store: seed_owned_dynamodb(
-                            docker, network, marker, created, routing_writer=True)}
+                        routing_dynamo_seed = seed_owned_dynamodb(docker, network, marker, created, routing_writer=True)
+                        routing_storage = {routed_store: routing_dynamo_seed['storage']}
                     else:
                         raise RuntimeError('Unknown additional routing store: ' + routed_store)
                     if routing_storage is None:
                         routing_storage = {routed_store: {'ConnectionString': connection}}
                 configure_sandbox_browser(fixture_env, marker, neo_password, routing_storage=routing_storage)
-                if routed_store in ('FirebaseOASIS', 'LitestreamOASIS', 'RavenDBOASIS', 'AzureCosmosDBOASIS') and os.environ.get('OASIS_SANDBOX_BROWSER_ASK') == 'true':
+                if routed_store in ('FirebaseOASIS', 'LitestreamOASIS', 'RavenDBOASIS', 'AzureCosmosDBOASIS', 'AWSOASIS') and os.environ.get('OASIS_SANDBOX_BROWSER_ASK') == 'true':
                     storage_query_id = str(uuid4())
                     fixture_env['CQL_PUBLIC_READ_CATALOGUES_JSON'] = json.dumps({routed_store: [storage_query_id]})
                     request = {'provider': routed_store, 'orderBy': 'None', 'take': 1, 'includeMetadata': True,
@@ -8569,9 +8590,12 @@ const limits = () => ({
                         {'id': storage_query_id, 'name': 'Owned Firebase teaching record'},
                         cohort['ownerAvatarId'], is_public=True)
             if 'AWSOASIS' in (routing_storage or {}):
-                if set(native_record) != {'id', 'name'} or str(UUID(native_record['id'])) != native_record['id']:
-                    raise RuntimeError('AWSOASIS requires the exact browser-native row receipt.')
-                proof['legacyAwsNative'] = {'source': 'AWSOASIS', 'exactNativeRow': True, 'foreignPrivateRows': 0}
+                proof['legacyAwsNative'] = verify_owned_legacy_aws_row(
+                    routing_dynamo_seed, native_record, cohort['ownerAvatarId'])
+                if storage_query_id:
+                    proof['legacyAwsNativeTeachingRecord'] = verify_owned_legacy_aws_row(routing_dynamo_seed,
+                        {'id': storage_query_id, 'name': 'Owned AWS teaching record'},
+                        cohort['ownerAvatarId'], is_public=True)
             if azure_cosmos_seed is not None:
                 proof['azureCosmosNative'] = verify_owned_cosmos_row(
                     azure_cosmos_seed, native_record, cohort['ownerAvatarId'])

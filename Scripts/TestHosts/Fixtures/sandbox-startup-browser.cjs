@@ -473,7 +473,7 @@ async function run(tls) {
     }
 
     async function verifyOwnedStorageQueries(owner, provider, id) {
-      assert.ok(['FirebaseOASIS', 'LitestreamOASIS', 'RavenDBOASIS', 'AzureCosmosDBOASIS'].includes(provider));
+      assert.ok(['FirebaseOASIS', 'LitestreamOASIS', 'RavenDBOASIS', 'AzureCosmosDBOASIS', 'AWSOASIS'].includes(provider));
       const name = 'Owned ' + provider.replace(/OASIS$/, '') + ' teaching record';
       const written = await owner.page.evaluate(async ({ id, name, provider }) => {
         const response = await call('POST', 'data/save-holon', {
