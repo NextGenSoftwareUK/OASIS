@@ -226,7 +226,7 @@ Development `417d86e11e` integrated the verified routing and query changes and R
 
 [Owned SQL Server browser CI 49183949973](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183949973) verified real replica writes to SQL Server, MongoDB, Neo4j and SQLite, failover with each store offline in turn, and one round-robin read served by each store. The four-store test used WEB4 `30f3da0130` and Web4Site `eb113a1038`. The host still supplies the cohort and explicit tariffs for its configured stores. Sandy (GPT)
 
-The expanded browser routing evidence covers **45 providers**. Four were writable HyperDrive targets in the owned cohort. Forty-one supplied exact original-owner private copies that were replicated to the configured stores and read through isolated failover and round-robin routing. The [coverage crosswalk](GPT_SANDBOX_TRACK_9_ROUTING_COVERAGE.md) records the exact source identities and CI runs. Historical provider qualification remains **195/226**. Sandy (GPT)
+The expanded browser routing evidence covers **48 providers**. Four were writable HyperDrive targets in the owned cohort. Forty-four supplied exact original-owner private copies that were replicated to the configured stores and read through isolated failover and round-robin routing. The [coverage crosswalk](GPT_SANDBOX_TRACK_9_ROUTING_COVERAGE.md) records the exact source identities and CI runs. Historical provider qualification remains **195/226**. Sandy (GPT)
 
 ## Remaining 31 Track 9 provider qualifications
 
