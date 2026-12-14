@@ -257,12 +257,35 @@ async function run(tls) {
       assert.equal(subset.length, 4);
       assertPublicKeys(picked(all, profile.provider), profile, 3);
       assertPublicKeys(picked(subset, profile.provider), profile, 2);
+      const checksStarknet = profile.provider === 'StarknetOASIS';
+      const starknetHeader = ({ metadata }) => {
+        const hash = metadata?.StarknetBlockHash;
+        const reviewedIndex = profile.keys.indexOf(hash);
+        assert.ok(reviewedIndex >= 0);
+        assert.equal(String(metadata.StarknetBlockNumber), String(reviewedIndex + 1));
+        assert.equal(metadata.StarknetChainId, '0x534e5f4d41494e');
+        assert.equal(metadata.StarknetGenesisHash, '0x47c3637b57c2b079b93c61539950c17e868a28f46cdef28f88521067f21e943');
+        assert.equal(metadata.StarknetReportedStatus, 'ACCEPTED_ON_L1');
+        assert.match(metadata.StarknetParentHash, /^0x[0-9a-f]+$/);
+        assert.match(metadata.StarknetStateRoot, /^0x[0-9a-f]+$/);
+        return { hash, number: String(metadata.StarknetBlockNumber),
+          parent: metadata.StarknetParentHash, root: metadata.StarknetStateRoot };
+      };
+      const starknetHeaders = new Map(checksStarknet ? native.map(row => {
+        const header = starknetHeader(row);
+        return [header.hash, header];
+      }) : []);
+      if (checksStarknet) assert.equal(starknetHeaders.size, 3);
       const copyFacts = rows => rows.map(row => ({
         id: row.id, name: row.name, description: row.description, version: row.version,
         ...(profile.provider === 'ActivityPubOASIS' ? { repliesCount: row.metadata?.MastodonRepliesCount } : {}),
+        ...(checksStarknet ? { starknetHeader: starknetHeader(row) } : {}),
       })).sort((a, b) => a.id.localeCompare(b.id));
       const copies = copyFacts(picked(all, 'MongoDBOASIS'));
       assert.equal(copies.length, 2);
+      if (checksStarknet) for (const copy of copies) {
+        assert.deepEqual(copy.starknetHeader, starknetHeaders.get(copy.starknetHeader.hash));
+      }
       assert.deepEqual(copyFacts(picked(subset, 'MongoDBOASIS')), copies);
       const ids = copies.map(row => row.id);
       assert.equal(new Set(ids).size, 2);
@@ -276,7 +299,8 @@ async function run(tls) {
       for (const provider of replicaProviders) {
         assert.deepEqual(copyFacts(await readReplicas(owner, ids, 2, provider)), copies);
       }
-      return { native: [3, 2], paired: [5, 4], copies: ids, replicaProviders, copyFacts: copies };
+      return { native: [3, 2], paired: [5, 4], copies: ids, replicaProviders, copyFacts: copies,
+        ...(checksStarknet ? { exactStarknetReplicaHeaders: copies.length } : {}) };
     }
     async function waitForUrbitOwner(owner) {
       const state = await fs.realpath(urbitState);
@@ -531,7 +555,16 @@ async function run(tls) {
       const reply = await asked;
       assert.deepEqual(reply.request().postDataJSON(), { question, execute: false, provider: profile.provider, publicExample: true });
       assert.equal(reply.status(), 200, 'Real WEB6 did not draft the public native query: ' + await page.locator('#ask-status').textContent());
+      const statement = (await reply.json()).result?.sql;
+      assert.ok(typeof statement === 'string' && statement.trim());
+      await page.waitForFunction(() => !document.querySelector('#ask-preview').disabled);
+      const compilation = page.waitForResponse(response => response.url() === origin + '/api/data/query-cql/sql'
+        && response.request().method() === 'POST' && response.request().postDataJSON()?.execute === false);
       await page.locator('#ask-preview').click();
+      const compiled = await compilation;
+      assert.equal(compiled.status(), 200);
+      assert.equal(compiled.request().postDataJSON().query, statement);
+      await page.waitForFunction(text => document.querySelector('#cql-text').value === text, statement);
       await page.getByText('POST /api/data/query-cql', { exact: true }).waitFor();
       const rows = await queryRows(page, '/api/data/query-cql');
       assertPublicKeys(rows, { ...profile, keys }, keys.length);
