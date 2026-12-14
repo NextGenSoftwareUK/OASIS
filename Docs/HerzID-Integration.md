@@ -412,8 +412,10 @@ register and verify return 503 naming `OASIS.Security.HerzId.QeaPrivateSeed` / `
 **State on 14 December 2026.** The old seed was committed in public DNA copies and is now blanked in every repo copy
 (OASIS#648, STAR-ODK#38). `HerzId.Enabled` is `false` on WEB4 dev, staging and production, and while it is false every
 HerzID endpoint returns 404, so no HerzID can be issued now. Staging and production still hold the old seed in their DNA;
-dev holds none. Whether any HerzIDs were issued in an earlier period when HerzID was enabled is being checked from the
-WEB4 logs. If none were, rotating needs no re-seal: set the new seed, and nothing else changes.
+dev holds none. No HerzID has been issued: the register route is the only issuer and returns 404 while disabled,
+HerzIdSettings (added 13 September 2026) defaults to disabled, and the live Railway DNA and the DEV/LIVE backups back to
+8 December all have it disabled. Rotating the seed therefore needs no re-seal: set the new seed, and nothing else
+changes. Build the re-seal command below only if HerzID is enabled before the rotation.
 
 **Rotation steps.**
 1. Generate a new seed (at least 32 random bytes, base64) and set it in the WEB4 DNA for each environment with the
