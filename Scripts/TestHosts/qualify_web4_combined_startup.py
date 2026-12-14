@@ -7998,6 +7998,7 @@ const limits = () => ({
             proof = json.loads(browser.stdout)
             cohort = proof.pop('cohort')
             public_proof = proof.pop('publicSources')
+            monad_partial = proof.pop('monadProofBeforeFailedAsk')
             failed_public = proof.pop('failedPublicSources')
             failed_stages = proof.pop('failedPublicStages')
             failed_queries = proof.pop('failedPublicQueries')
@@ -8057,6 +8058,8 @@ const limits = () => ({
                 public_stages += ('prepared-copy-routing',)
             if ask_browser:
                 public_stages += ('public-metadata-ask',)
+                if prepared_routes:
+                    public_stages += ('monad-public-ask', 'monad-private-ask')
             assert all(stage in public_stages for stage in failed_stages.values())
             assert isinstance(failed_queries, dict) and set(failed_queries) <= set(failed_public)
             for failure in failed_queries.values():
@@ -8066,7 +8069,9 @@ const limits = () => ({
             assert not set(public_proof).intersection(failed_public)
             assert set(public_proof).union(failed_public) == {profile['provider'] for profile in browser_profiles}
             profiles_by_provider = {profile['provider']: profile for profile in browser_profiles}
-            for provider, provider_proof in public_proof.items():
+            assert set(monad_partial) == {provider for provider, stage in failed_stages.items()
+                                          if provider == 'MonadOASIS' and stage in ('monad-public-ask', 'monad-private-ask')}
+            for provider, provider_proof in {**public_proof, **monad_partial}.items():
                 copies = provider_proof['copies']
                 assert len(copies) == 2 and len(set(copies + ids)) == len(ids) + 2
                 assert all(re.fullmatch(r'[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}', value, re.IGNORECASE)
@@ -8079,7 +8084,7 @@ const limits = () => ({
                     expected_public['nativeSql'] = {'source': provider, 'field': field, 'rows': 1}
                     if provider == 'MonadOASIS':
                         expected_public['nativeSql']['finalizedMonadAccounts'] = 1
-                if ask_browser and not native_guid_federation:
+                if ask_browser and not native_guid_federation and failed_stages.get(provider) != 'monad-public-ask':
                     public_ask = provider_proof['publicAsk']
                     metadata_key = profiles_by_provider[provider]['metadataKey']
                     expected_field = 'Id' if metadata_key is None else 'metadata.' + metadata_key
@@ -8103,6 +8108,13 @@ const limits = () => ({
                         assert query_proof['recordId'] in copies
                         expected_public['routedMonadQueries'] = {
                             'recordId': query_proof['recordId'], 'typedCopies': 3, 'sqlCopies': 3, 'foreignRows': 0}
+                        if ask_browser and provider not in monad_partial:
+                            asked = provider_proof['routedMonadAsk']
+                            tokens = asked['warmPromptTokens']
+                            assert type(tokens) is int and tokens > 0
+                            expected_public['routedMonadAsk'] = {
+                                'recordId': query_proof['recordId'], 'exactCopies': 3, 'foreignRows': 0,
+                                'warmPromptTokens': tokens, 'web6Digest': os.environ['OASIS_SANDBOX_ASK_WEB6_DIGEST']}
                 assert provider_proof == expected_public
                 ids.extend(copies)
             if urbit_source is not None:
@@ -8134,6 +8146,8 @@ const limits = () => ({
             if native_guid_federation is not None:
                 proof['nativeGuidFederation'] = native_guid_federation
             proof['publicSources'] = public_proof
+            if monad_partial:
+                proof['monadProofBeforeFailedAsk'] = monad_partial
             proof['failedPublicSources'] = failed_public
             proof['failedPublicStages'] = failed_stages
             proof['failedPublicQueries'] = failed_queries
