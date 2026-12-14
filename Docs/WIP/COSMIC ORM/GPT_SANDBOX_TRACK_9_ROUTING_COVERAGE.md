@@ -32,7 +32,7 @@ Development `417d86e11e` integrated the verified routing and query changes and R
 
 [Owned SQL Server browser CI 49183949973](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183949973) verified real replica writes to SQL Server, MongoDB, Neo4j and SQLite, failover with each store offline in turn, and one round-robin read served by each store. The four-store test used WEB4 `30f3da0130` and Web4Site `eb113a1038`. The host still supplies the cohort and explicit tariffs for its configured stores. Sandy (GPT)
 
-The expanded browser routing evidence covers **103 provider identities**. 6 were writable HyperDrive targets in owned CI. The other 97 supplied original-owner private copies with verified replication, failover and round-robin reads. Historical provider qualification remains **195/226**. Sandy (GPT)
+The expanded browser routing evidence covers **104 provider identities**. 6 were writable HyperDrive targets in owned CI. The other 98 supplied original-owner private copies with verified replication, failover and round-robin reads. Historical provider qualification remains **195/226**. Sandy (GPT)
 
 ## Provider-level browser routing receipts
 
@@ -79,7 +79,7 @@ The expanded browser routing evidence covers **103 provider identities**. 6 were
 | Original-owner copy | WorldIDOASIS | [49195631152](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49195631152) | Sandy (GPT) |
 | Original-owner copy | MapLibreOASIS | [49195387154](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49195387154) | Sandy (GPT) |
 | Original-owner copy | GitcoinPassportOASIS, ReclaimProtocolOASIS | [49195631152](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49195631152) | Sandy (GPT) |
-| Original-owner copy | AWSS3OASIS, OracleObjectStorageOASIS, AzureStorageOASIS | [49195782480](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49195782480) | Sandy (GPT) |
+| Original-owner copy | AWSS3OASIS, OracleObjectStorageOASIS, AzureStorageOASIS, CloudinaryOASIS | [49195782480](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49195782480) | Sandy (GPT) |
 | Original-owner copy | GoldskyOASIS, AlgoliaOASIS, GelatoNetworkOASIS | [49196306706](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49196306706) | Sandy (GPT) |
 | Original-owner copy | LivepeerOASIS, FhenixOASIS, ImmutableZkEVMOASIS | [49197262573](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197262573) | Sandy (GPT) |
 | Original-owner copy | PushProtocolOASIS, DiscordOASIS | [49197895762](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197895762) | Sandy (GPT) |
@@ -105,7 +105,7 @@ SOLID and IPFS also passed their native SQL jobs in [49189331369](https://github
 
 ## Exact provider crosswalk
 
-Engine results come from the separate reference matrix. Browser routing is verified for 98/226 providers in this roster. 5 additional provider identities appear below. Native browser routing means the named provider served the record from its own storage. Private copy means the sandbox routed the original owner’s saved snapshot through MongoDB, Neo4j and SQLite. Typed CQL and SQL links cover the fixture’s reviewed predicates. Focused Ask links cover a real model’s cross-provider GUID lookup. A dash marks a gap in the evidence for that column. Sandy (GPT)
+Engine results come from the separate reference matrix. Browser routing is verified for 99/226 providers in this roster. 5 additional provider identities appear below. Native browser routing means the named provider served the record from its own storage. Private copy means the sandbox routed the original owner’s saved snapshot through MongoDB, Neo4j and SQLite. Typed CQL and SQL links cover the fixture’s reviewed predicates. Focused Ask links cover a real model’s cross-provider GUID lookup. A dash marks a gap in the evidence for that column. Sandy (GPT)
 
 | Provider | Engine mode | Replication | Load balancing | Failover | Browser routing | Typed CQL | Browser SQL | Real Ask |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -239,7 +239,7 @@ Engine results come from the separate reference matrix. Browser routing is verif
 | UpstashOASIS | — | — | — | — | — | — | — | — |
 | ScyllaDBOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189641774) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189641774) | — | — |
 | MinIOOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49185322033) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49185322033) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192627960) | — |
-| CloudinaryOASIS | — | — | — | — | — | — | — | — |
+| CloudinaryOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49195782480) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49195782480) | — | — |
 | LitestreamOASIS | — | — | — | — | — | — | — | — |
 | PouchDBOASIS | native | pass | pass | pass | — | — | — | — |
 | MeilisearchOASIS | native | pass | pass | pass | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183279572) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183279572) | — | — |
