@@ -17,7 +17,7 @@ on:
         description: Run the existing owned cases in this bounded batch
         default: none
         type: choice
-        options: [none, databases, search, public-networks, time-series, vector, object-storage, document-stores, key-value, evm-layers, public-chains, local-databases, public-catalogues, indexed-stores, network-ecosystems, service-runtimes]
+        options: [none, databases, search, public-networks, time-series, vector, object-storage, document-stores, key-value, evm-layers, public-chains, local-databases, public-catalogues, indexed-stores, network-ecosystems, service-runtimes, chain-headers]
       waku_seed_run:
         description: Successful owned Waku Store native archive run ID
         required: false
@@ -68,6 +68,7 @@ jobs:
             inputs.routing_batch == 'indexed-stores' && '["arcadedb","ravendb","weaviate","chroma"]' ||
             inputs.routing_batch == 'network-ecosystems' && '["flow","ronin","eas","sign-protocol"]' ||
             inputs.routing_batch == 'service-runtimes' && '["temporal","gomap","holo","openvino"]' ||
+            inputs.routing_batch == 'chain-headers' && '["headers","ritual","story-forward"]' ||
             format('["{0}"]', inputs.direct_candidate)
           ) }}
     concurrency:
