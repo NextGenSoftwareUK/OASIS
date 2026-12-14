@@ -21,7 +21,7 @@ on:
         description: Run the existing owned cases in this bounded batch
         default: none
         type: choice
-        options: [none, databases, search, public-networks, time-series]
+        options: [none, databases, search, public-networks, time-series, vector, object-storage, document-stores, key-value]
       waku_seed_run:
         description: Successful owned Waku Store native archive run ID
         required: false
@@ -61,6 +61,10 @@ jobs:
             inputs.routing_batch == 'search' && '["meilisearch","typesense","elasticsearch","opensearch"]' ||
             inputs.routing_batch == 'public-networks' && '["evm-accounts","polygon-arbitrum","solid","ipfs"]' ||
             inputs.routing_batch == 'time-series' && '["timescale","clickhouse","influxdb","druid"]' ||
+            inputs.routing_batch == 'vector' && '["milvus","pgvector","qdrant"]' ||
+            inputs.routing_batch == 'object-storage' && '["minio","appwrite","gcs-public","tigris-public"]' ||
+            inputs.routing_batch == 'document-stores' && '["arangodb","couchbase","pocketbase","solr"]' ||
+            inputs.routing_batch == 'key-value' && '["redis-family","memcached","dynamodb"]' ||
             format('["{0}"]', inputs.direct_candidate)
           ) }}
     concurrency:
