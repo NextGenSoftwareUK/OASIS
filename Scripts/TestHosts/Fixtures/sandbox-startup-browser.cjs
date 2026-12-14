@@ -674,6 +674,7 @@ async function run(tls) {
       const additionalStore = process.env.OASIS_SANDBOX_BROWSER_ROUTING_STORE;
       const routingProviders = additionalStore && additionalStore !== 'none' ? [...allProviders, additionalStore] : allProviders;
       let demoName = title + ' routing';
+      let preparedId;
       if (prepared) {
         if (prepared.privateRecord) {
           await page.getByRole('tab', { name: 'Failover & Replication' }).click();
@@ -697,6 +698,7 @@ async function run(tls) {
         assert.equal(receipt.result.result.createdByAvatarId, owner.avatarId);
         assert.equal(receipt.result.result.isPublic, false);
         demoName = exact.name;
+        preparedId = exact.id;
       } else {
         await page.getByRole('tab', { name: 'Failover & Replication' }).click();
         await page.locator('#fo-name').fill(demoName);
@@ -742,6 +744,8 @@ async function run(tls) {
           };
           assert.equal(loaded.request().postDataJSON().providerType, provider);
           assert.equal(loaded.status(), 200, JSON.stringify(observed));
+          if (preparedId) assert.equal(result?.result?.id, preparedId,
+            "Failover must return the same original-owner prepared holon.");
           assert.equal(route?.InitialProvider, provider, JSON.stringify(observed));
           assert.ok(routingProviders.includes(route?.ServingProvider) && route.ServingProvider !== provider,
             JSON.stringify(observed));
