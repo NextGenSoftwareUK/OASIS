@@ -739,6 +739,7 @@ async function run(tls) {
         assert.match(statement, new RegExp(handoffId));
 
         await visitor.page.locator('[data-tab="failover"]').click();
+        await visitor.page.getByText('Use an existing private holon', { exact: true }).click();
         await visitor.page.locator('#fo-private-id').fill(handoffId);
         await visitor.page.locator('#fo-private-load').click();
         await visitor.page.waitForFunction(() => document.querySelector('#fo-save-note').textContent.includes('is missing from one or more demo stores.'));
