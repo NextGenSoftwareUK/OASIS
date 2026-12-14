@@ -111,6 +111,8 @@ The Orion Exchange settlement browser case will reuse [the verified native reade
 
 The combined image contains the current ZKsync OS validator catalogue, exact Orion settlement catalogue, corrected Infura checkpoint mapping, reviewed Upstash query discovery and sanitized Ritual federation diagnostics. All seven manifest gitlinks match the exact image candidate. Orion uses `direct_candidate=orion-settlements` with the same pinned-site, visible-routing, native-SQL and real-Ask gates as the current ZKsync OS case. No browser receipt has been credited for either new catalogue. Sandy (GPT)
 
+The [Firebase emulator browser candidate](https://github.com/NextGenSoftwareUK/OASIS/commit/c116d97ea6afbefaa1ee8f0198cb0bff476aa1db) verifies the public teaching record through typed CQL, SQL, and real WEB6 Ask, independently verifies the private routing record in Realtime Database, and checks that anonymous native access is denied. It needs the combined [WEB4 API image](https://github.com/NextGenSoftwareUK/OASIS/commit/9992bf97cf54ffffbc6a7a586aeaa66fa760a429), plus one browser run with `direct_candidate=core-stores`, `routing_store=FirebaseOASIS`, the pinned site, and `routing_ask=true`. The local compiler accepted its reviewed GUID scope. No Firebase browser receipt has been credited for these gates. Sandy (GPT)
+
 ## Browser query evidence
 
 | Exact source scope | SQL entered in the browser | Typed CQL | Real WEB6 Ask | Sign-off |
