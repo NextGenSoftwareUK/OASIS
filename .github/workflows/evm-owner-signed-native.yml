@@ -5,7 +5,7 @@ name: EVM owner-signed token and NFT operations (local chain)
 on:
   workflow_dispatch:
   push:
-    branches: [Development, 'security/a3-b11-evm']
+    branches: [Development]
     paths:
       - '.github/workflows/evm-owner-signed-native.yml'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS/src/EvmOwnerSignedOperations.cs'
