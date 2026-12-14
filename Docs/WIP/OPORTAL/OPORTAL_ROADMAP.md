@@ -31,7 +31,7 @@ The Developer Portal is **1154/1160** and Subscription is **61/66**. Their remai
 | --- | ---: | --- |
 | Founder activation | 2 | Hosted dev Founders returns HTTP 503 from its Redis-backed configuration. Activate and resend also need fresh and expired keys in a controlled mailbox. [Hosted draft fields](Evidence/OPORTAL_HOSTED_FOUNDER_ACTIVATION_DRAFTS_2026-12-06.md) |
 | AI | 1 | Generate Image after the dev rollout, publication of an approved image unit in the active WEB6 catalogue, and confirmation of provider readiness. [Hosted receipt](Evidence/OPORTAL_HOSTED_WEB6_IMAGE_RECONCILIATION_2026-12-06.md) |
-| Developer Portal | 5 | Two React Portal links and the Angular GHN, Vue Noah’s Ark and Svelte JLA app links. [Control evidence](Evidence/OPORTAL_DEVELOPER_REMAINING_RESOURCE_AUDIT_2026-12-06.md) |
+| Developer Portal | 5 | Two React Portal links need the reviewed client deployed and its custom DNS configured. The Angular GHN, Vue Noah’s Ark and Svelte JLA links need framework-specific live deployments. [Control evidence](Evidence/OPORTAL_DEVELOPER_REMAINING_RESOURCE_AUDIT_2026-12-06.md) |
 | HyperDrive | 3 | Read-cache selection, size, and age after the native capability is available |
 | NFT Wallet | 1 | On-chain metadata holon persistence |
 | Settings | 1 | Contact Support desktop draft |
