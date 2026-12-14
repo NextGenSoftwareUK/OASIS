@@ -29,7 +29,7 @@ public sealed class BoundedPublicKeyValueQuery(ProviderType provider, Func<Guid,
     {
         if (recordIds == null) return false;
         var selection = BoundedIdentityCqlCompiler.Compile(query, provider, provider);
-        return !selection.IsError && selection.Result.All(recordIds.Contains);
+        return !selection.IsError && selection.Result.Count > 0 && selection.Result.All(recordIds.Contains);
     }
 
     public async Task<OASISResult<bool>> VerifyProbeAsync(Guid probe, CancellationToken cancellationToken)
