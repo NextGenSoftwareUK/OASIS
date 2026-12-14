@@ -43,7 +43,7 @@ public partial class PostgreSQLOASIS : ICosmicStorageIdentityProvider
         CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        if (!IsProviderActivated)
+        if (!IsProviderActivated || ProviderType.Value != ReplicaAuthority)
             return new() { IsError = true, ErrorCount = 1, ErrorCode = "COSMIC_STORAGE_IDENTITY_NOT_READY",
                 Message = "Activate PostgreSQL before enrolling its database for replication." };
 
