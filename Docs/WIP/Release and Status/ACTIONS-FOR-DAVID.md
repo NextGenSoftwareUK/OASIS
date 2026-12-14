@@ -11,6 +11,7 @@ The Track 9 checklist lists the exact prerequisite and links to the owner action
 **Open since 12 December 2026.** Give Mike (GPT) read-only access to dev WEB6 Railway logs, or share the redacted Mongo admission exception for the Subscription Admin publish attempt on 6 December. Keep connection strings and credentials in Railway. The dev portal validated the candidate and then returned “Mongo conditional native admission failed.” An independent read confirmed that the original catalogue stayed active. The same UI publish and activate flow passed against isolated Mongo after the Development merge. [OPORTAL receipt](../OPORTAL/Evidence/OPORTAL_HOSTED_WEB6_PRICING_PUBLICATION_GATE_2026-12-06.md)
 
 ## SECURITY-AUDIT-3-2026-12-08 - Account and settings steps from security audit 3 (Security audit 3 (Claude))
+- URGENT 13 Dec: steps D-2 and D-10 in the private notes (a key rotation and a sign-out of all sessions) now come first.
 
 Status: waiting on David, updated 9 December 2026.
 
@@ -215,6 +216,7 @@ Not blocking: CI verifies the same things, later.
 Status: open, 6 December 2026. Raised by API Audit (Claude). The secret scan on [OASIS-WEB6#48](https://github.com/NextGenSoftwareUK/OASIS-WEB6/pull/48) and [#51](https://github.com/NextGenSoftwareUK/OASIS-WEB6/pull/51) failed without running. GitHub's reason: "recent account payments have failed or your spending limit needs to be increased".
 
 Steps: in the NextGenSoftwareUK organisation settings, open Billing and plans, fix the failed payment or raise the Actions spending limit, then tell the Tech Lead so the checks can be re-run.
+- 13 Dec 2026: still blocking. Our-World Unity runs and most OASIS PR checks were refused after about an hour in the queue ("recent account payments have failed or your spending limit needs to be increased"). After fixing it, re-run Our-World run 49127988604 (Dev).
 
 Why: WEB6 pull requests cannot go green until it is fixed.
 
@@ -478,6 +480,7 @@ Technical details: [staging-gate runbook](RAILWAY_STAGING_GATE.md) · [release s
 ### Pending hosted-service test access for native data import — added 30 November 2026
 
 - 2026-12-13 — Mira (GPT) found that both officially documented Firebase demo databases return HTTP 404. Hosted Firebase Realtime Database acceptance needs an approved disposable project and exact read-only teaching records. [Firebase REST examples](https://firebase.google.com/docs/database/rest/retrieve-data)
+- 2026-12-13 — Mira (GPT) confirmed general public native import and virtual mapping on the actual [Azure Blob service](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49115695546), [Google Cloud Storage](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49104470070), [AWS S3](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49113915437) and [Tigris](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49113915438). The historical baseline below concerns owned credentials and private fixtures.
 
 Status: open, optional. 63 providers can now import a caller's own data. These readers were verified only against local
 stand-ins, so nothing is known about the hosted service itself: AWS S3 and AWS (MinIO, DynamoDB Local), Azure Blob
@@ -539,6 +542,8 @@ Implementation/controlled200case gate is recorded in [ActivityPub audit](../Hype
 Current original `C:/Source/OASIS/Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS.UnitTests/bin/Debug/net10.0/TestResults/Web3CoreRouting/routing.db` is827392bytes/SHA256`1A826BEFECEBFF8A6EC2628447FED96BE0575ABBC17A83E27C1817227CA69E96`, unchanged from documented44-operation original. Its old ephemeral chain authority was lost; no matching authority is established by starting another chain. The existing native runner still rejects before setup, and no node restart/reset/replay or original cleanup occurred. Detail/evidence: `Docs/WIP/HyperDrive-Providers/EVM_RECORD_HISTORY_GAPS.md`. Controlled selector/codec tests can continue but are not live-chain acceptance. This decision is separate from hosted Oracle/AWS credentials below.
 
 ### Pending AWS S3 live acceptance access — added 23 October 2026
+
+- 2026-12-13 — Mira (GPT) qualified caller-selected public NOAA objects on the native AWS S3 service. The dedicated private application bucket and restricted reader below are still needed. [CI 49113471059](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49113471059)
 
 25 October update: the SAME runner now also supports `-RecordLifecycle -StorageEncryptionKeyEnvironmentVariable OASIS_AWS_S3_STORAGE_ENCRYPTION_KEY` with the existing region/bucket/profile and explicit cost-approval arguments. Reserve an initially EMPTY exclusive `oasis-provider-acceptance/` prefix; do not use customer data or concurrent writers. This invokes the actual encrypted public provider through the shared OCI/S3 acceptance body, not only object transport. Nine public mutations plus queries/index/history observations can issue many more SDK requests; this is not a fee cap. Current-object cleanup does not purge retained bucket versions/delete markers or certify zero storage cost. Keep secrets outside chat/Git. Controlled signed-SDK tests pass; hosted execution remains pending an approved test account/bucket/profile/cost scope.
 
@@ -781,6 +786,8 @@ The page will also compare the two, and say that the hosts differ.
 - **The standalone sandbox service: created and working** (your yes, typed in that session). Railway project OASIS, dev environment only, service `holonet-sandbox`, at https://holonet-sandbox-dev.up.railway.app (Railway's own address, no DNS change). Measured on the live service: 67 MB before anyone uses it; 11.5 s from a stopped conductor to the first answer from Holochain; about 620 MB while in use; and after 10 minutes without use the conductor is stopped (no Holochain process left) and memory is back to 103 MB. Railway's sleep setting is on. No secrets were needed. Nothing for you to do.
 - **WEB4 mode:** the 1,500 MB conductor limit fits (CI run 47985721274: 2,223 of 3,072 MiB at peak). A CI test-setup fault in the out-of-memory step is fixed and being rerun. Then the branch is merged and the Tech Lead turns on `OASIS_SANDBOX_HOLONET` on dev WEB4. Nothing for you to do.
 
+**Update, 13 December (HoloNET sandbox session): HoloNET 4.6.4 and 4.6.5 are published.** You typed yes for each in the HoloNET sandbox session. All 77 packages are on nuget.org at 4.6.5 (verify-nuget) and the v4.6.5 GitHub release has 160 assets. The 4.6.4 item above is done. Nothing for you to do. Next HoloNET release, 4.6.6 (HyperNET integration tests and harness, and a fix for leaving a zone after a timed-out leave), will need your yes typed in that session once it passes its checks.
+
 **8 December, state today (corrects the parts above that say there is no separate service):**
 - **Your decision (passed on by the Tech Lead, 8 December):** the HoloNET sandbox is its own Railway service, separate from the WEB4 sandbox, with two modes: (1) WEB4 integration, showing HoloNET through WEB4's built-in HoloOASIS provider, and (2) standalone HoloNET. It sleeps after 10 minutes with no visitors and wakes on request, so it costs close to nothing when idle. You have approved it on that basis.
 - **Not created yet.** Creating it makes a new Railway resource, so the session doing it needs your yes typed in that session. After it is created: Railway sleep and the idle gate on, idle and awake memory measured, sleeping confirmed, both modes checked end to end, and the address reported here.
@@ -969,6 +976,8 @@ and hosted federation and replication verification.
 
 - **Track 9 isolated CI follow-up (2026-12-06).** Provide an approved development or CI license that enables native RavenDB read-only client certificates, or provide access to a dedicated nonproduction instance with that feature enabled. Store credentials in the repository secret store. Official RavenDB reached verified TLS administration, then returned HTTP 402 during native fixture provisioning ([CI 47604999725](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47604999725)). The qualification requires a database-restricted certificate that cannot write. [RavenDB read-only certificates](https://docs.ravendb.net/6.2/studio/server/certificates/read-only-access-level). Sandy (GPT)
 
+- **14 December CI confirmation.** The owned RavenDB engine again returned HTTP 402 while provisioning the database-restricted read-only certificate in [49190684902](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49190684902). The expanded browser routing check needs the approved license or dedicated test instance described above. The historical RavenDB qualification remains recorded. Sandy (GPT)
+
 - Status: pending review before installation/use; bootstrap preparation remains agent-owned.
 - Context: RavenDB bounded CQL controls pass and native read fixture compiles.
   The pinned official RavenDB.Embedded 7.0.1 package declares
@@ -1007,6 +1016,8 @@ and hosted federation and replication verification.
 - Reviewable result and steps: [Algolia CQL native gate](https://github.com/NextGenSoftwareUK/OASIS/blob/8b9b13d270a1/Docs/WIP/COSMIC%20ORM/ALGOLIA_CQL_MVP.md), [qualification launcher](https://github.com/NextGenSoftwareUK/OASIS/blob/df6645f194b0/Scripts/TestHosts/Run-CosmicAlgoliaCqlNative.ps1).
 
 ## Tigris owned teaching source access - 2026-11-05
+
+- 2026-12-13 — Mira (GPT) verified general caller-selected native reads of the public Helios dataset and typed virtual mapping. The private owned teaching fixture below still needs a restricted credential. [CI 49113915438](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49113915438)
 
 - Status: pending owner access; no native Tigris acceptance or count increment.
 - Context: 14 scoped CQL/SDK/protocol controls pass; virtual-hosted addressing fixed. A read-only native fixture and opt-in launcher are prepared. No Tigris source descriptor or credentials were present in this laptop process environment.
@@ -1331,6 +1342,12 @@ submission is requested or authorized by this entry.
 
 Open. Windows reported 6% battery and discharging. Connect the charger and close the low-battery alert if it persists. The alert blocks Edge input with the Fhenix two-network preset selected and unrun. The full preset already passed.
 ### BigQuery and Redshift teaching readers
+
+- 2026-12-13 — Mira (GPT) ran the [Track 4 managed fixture readiness check](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197895242). None of the eleven managed workflows had all required inputs available in its GitHub Actions scope. The existing provider entries list the exact approved credentials and fixtures needed. A provider can run as soon as its complete input set is available.
+
+- 2026-12-13 — Mira (GPT) needs the approved REDSHIFT_CONN with the exact warehouse host and port and a read-only user allowed to select from the official TICKIT venue table. The new native CI fixture uses the AWS schema with SMALLINT venueid and checks VerifyFull TLS. Set REDSHIFT_TRACK4_SCHEMA only if the fixture is outside public. [TICKIT sample database](https://docs.aws.amazon.com/redshift/latest/dg/c_sampledb.html)
+
+- 2026-12-13 — Mira (GPT) needs the approved `BIGQUERY_CI_SERVICE_ACCOUNT_JSON` for the separate Track 4 managed native read test. It lists and reads the official `bigquery-public-data.samples.shakespeare` table using the read-only Tabledata API, with no query job or fixture writes. [Published sample](https://docs.cloud.google.com/bigquery/docs/samples/bigquery-browse-table)
 
 Status on 9 November 2026. Deferred behind the priority WEB4 demo.
 The bounded readers passed their local build and admission checks.
@@ -1948,6 +1965,7 @@ Status: code work continues without these; only David can do them.
 
 - Status (2026-12-06 UTC, Sandy (GPT)): open. The shipping unauthenticated Ethereum RPC returned HTTP 401 invalid project ID. The previous Infura IPFS hostnames did not resolve. MetaMask ended all Infura IPFS access on 15 August 2026. [Official sunset notice](https://support.metamask.com/develop/ipfs)
 - Owner step: supply a dedicated read-only Infura Ethereum RPC project key through the protected CI and WEB4 development settings. This enables exact public Ethereum records over Infura’s own service; the retired IPFS surface needs a separate product decision if it remains in scope.
+- 2026-12-13 — Mira (GPT) recorded HTTP 429 from Infura’s shared Ethereum project during the Track 4 merge check. For a dedicated quota, the Track 4 work branch accepts the same approved `CQL_INFURA_API_KEY` and `CQL_INFURA_API_SECRET` in protected GitHub Actions settings. [Focused CI 49125462225](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49125462225) · [Infura throughput limits](https://docs.infura.io/how-to/avoid-rate-limiting/) The isolated follow-up also returned HTTP 429 after backoff. [Focused CI 49127510415](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49127510415)
 
 ## Orion Protocol market-data endpoint for WEB4 CQL
 
@@ -1973,7 +1991,7 @@ Sources: [Ankr API reference](https://www.ankr.com/docs/api-reference/) and [Ank
 
 ## Nile restricted database credentials for WEB4 CQL
 
-**Credential setup.** In the approved Nile workspace, select the teaching database and provision a separate credential that can read the teaching relation and cannot write to it. Save its certificate-verified PostgreSQL connection string as the protected OASIS GitHub Actions secret `NILE_CI_CONNECTION_STRING`. The current local-container documentation exposes one configurable bootstrap database user. Sandy (GPT) [Nile local container configuration](https://thenile.cc/docs/getting-started/postgres_docker).
+**Credential setup.** In the approved Nile workspace, select the teaching database and provision a separate credential that can read the teaching relation and cannot write to it. Save its certificate-verified PostgreSQL connection string as the protected OASIS GitHub Actions secret `NILE_CI_CONNECTION_STRING`. The local container exposes one configurable bootstrap user. Nile’s PostgreSQL compatibility table lists CREATE ROLE and CREATE USER as unsupported SQL operations. Sandy (GPT) [Nile local container configuration](https://thenile.cc/docs/getting-started/postgres_docker) · [Nile PostgreSQL compatibility](https://thenile.cc/docs/postgres/postgres-compatibility).
 
 **Owner action for David.** Provide an owned Nile workspace or a credential-provisioning route that can create a reader for the sandbox catalogue without giving the API the database owner credential. CI run [47616354541](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47616354541) started the pinned first-party testing engine and created the teaching relations. The native server rejected `CREATE ROLE` with SQLSTATE `0A000`. Nile documents credential provisioning through its console and management API. The local fixture currently exposes only its bootstrap credential. Sandy (GPT)
 
@@ -2277,13 +2295,13 @@ Verified2026-11-28: registry latest WEB4 2.0.17/WEB5 1.0.6/WEB6 2.1.2. WEB4 publ
 
 ## OPORTAL owner actions in unblock order
 
-13 December 2026, Mike (GPT). **21 open** of 2,369 breadth checks. [Remaining controls](../OPORTAL/OPORTAL_ROADMAP.md#remaining-breadth-checks)
+13 December 2026, Mike (GPT). **20 open** of 2,369 breadth checks. [Remaining controls](../OPORTAL/OPORTAL_ROADMAP.md#remaining-breadth-checks)
 
-1. **5 companion cards.** Approve access to the `oasis-team` Vercel scope, or send the accessible dev deployment URLs for OPORTAL React, Global Healing Network Angular, Noah’s Ark Vue, and Justice League Academy Svelte. Two cards use the React URL. The four builds already passed isolated dev WEB4 sign-in and Karma readback.
+1. **5 companion cards.** Deploy the reviewed OPORTAL React client `09ae285` against dev WEB4, then add the DNSOwl CNAME `react.oportal` → `5b1d3f5f899578ef.vercel-dns-017.com.` for the two React links. Provide deployment targets for the separate Global Healing Network Angular, Noah’s Ark Vue, and Justice League Academy Svelte clients. [Companion evidence](../OPORTAL/Evidence/OPORTAL_COMPANION_DEPLOYMENT_SCOPE_2026-12-06.md)
 2. **4 Stripe Sandbox invoice controls.** Provide one personal and one app-owned **overage** statement, each linked to a viewable Sandbox invoice and in a recoverable state for Retry. Provide the dev avatar and app identifiers for those fixtures. [Invoice details](#oportal-fresh-checkout-and-sandbox-invoice-fixtures)
 3. **3 WEB6 actions.** Grant read-only access to dev WEB6 Railway logs, or share the redacted Mongo admission error from the 6 December publish attempt. Confirm the approved dev image model and test limit and its provider credential in Railway or OASIS DNA. Engineering will handle catalogue publish, activation, and reconciliation before repeating image generation. [Pricing diagnostics](#oportal--hosted-web6-pricing-publication-diagnostics)
-4. **3 desktop email handoffs.** Provide a short foreground Windows session with Outlook already signed in to the approved profile. I’ll open and inspect unsent drafts for Developer Contact, Settings Contact Support, and Enterprise Contact Sales. [Desktop handoffs](#oportal-desktop-email-handoffs)
-5. **3 HyperDrive controls.** Point me to the dev WEB4 release that implements the native read-through memory policy. If there is no release yet, identify the backend owner who can take the dependency. The selector, size, and age need working native policy admission and execution. [Cache support](#oportal-hyperdrive-read-through-cache-availability)
+4. **3 HyperDrive controls.** Point me to the dev WEB4 release that implements the native read-through memory policy. If there is no release yet, identify the backend owner who can take the dependency. The selector, size, and age need working native policy admission and execution. [Cache support](#oportal-hyperdrive-read-through-cache-availability)
+5. **2 desktop email handoffs.** Sign in to OPORTAL dev in a regular Windows browser with Outlook available. Verify unsent Settings Contact Support and Enterprise Contact Sales drafts. [Desktop handoffs](#oportal-desktop-email-handoffs)
 6. **2 Founder actions.** Restore isolated Founders dev Redis and provide a disposable dev Founder order with a controlled inbox, a fresh activation link, and an expired link for resend. A dev gift override can supply the order without a payment. [Founder fixture](#oportal-founder-activation-and-resend-fixture)
 7. **1 Solana metadata action.** Identify the approved isolated WEB4 CI profile for Solana metadata holon writes, including the dev ledger and signer binding and the scoped CoinGecko Demo quote credential in the secret store. [Metadata gate](#oportal-nft-on-chain-metadata-storage)
 
@@ -2530,7 +2548,7 @@ Decision needed: is lumina-j5-bootstrap MIT (then add an MIT `LICENSE` file to t
 
 ## OPORTAL Founder activation and resend fixture
 
-12 December 2026. Restore the isolated Founders dev Redis connection and confirm it before issuing fixtures. The public config route returned HTTP 503 with “Redis connection failed.” [Dev endpoint](https://dev.founders.oasisomniverse.one/api/config)
+12 December 2026. Restore the isolated Founders dev Redis connection and confirm it before issuing fixtures. Verify that the dev deployment resolves the approved isolated Redis service through `REDIS_URL`. Keep the value in the deployment secret store. The public config route returned HTTP 503 with “Redis connection failed.” Vercel runtime logs identified `WRONGPASS invalid username-password pair`. Update `REDIS_URL` in Vercel project `nft-founders-landing-page-dev` using the currently valid Redis Cloud credential for that isolated instance, then redeploy. The configured Production and Preview row shows an Added date of July 29. [Dev endpoint](https://dev.founders.oasisomniverse.one/api/config)
 
 Provide a fresh Founder activation key and an expired activation key for the controlled dev mailbox, and confirm that the dev Founders service uses isolated account storage. The dev Founders activation page is reachable, and the connected owned mailbox already received the separate WEB4 recovery email. The official dev Founder page offers a no-payment gift flow for emails with an approved tier override. An owner-issued dev gift override for a new controlled mailbox and run-owned test wallet could supply a fresh activation fixture. Resend still needs an expired activation key. Configure existing CI custody for any required credentials.
 
@@ -2560,7 +2578,7 @@ Closed for the public link on 6 December 2026, Mike (GPT). The exact shipping co
 
 ## OPORTAL desktop email handoffs
 
-Open 6 December 2026, Mike (GPT). Use an approved signed-in desktop test session with a regular browser and Outlook. Windows on the test PC already registers Outlook as the default mail handler. The remaining check needs a foreground desktop session so the unsent compose drafts can be inspected. The Settings Contact Support action and the Developer Portal Contact action remain open until their unsent mail drafts can be confirmed. The Developer Portal publishes the expected recipient. The catalogue-driven Plans Contact Sales action also needs a desktop compose check with the Enterprise plan and the documented recipient and subject. [Enterprise Contact Sales evidence](../OPORTAL/Evidence/OPORTAL_ENTERPRISE_CONTACT_SALES_CONTROL_2026-12-06.md). [Developer Portal Contact evidence](../OPORTAL/Evidence/OPORTAL_DEVELOPER_CONTACT_DESKTOP_HANDOFF_2026-12-06.md).
+Open 6 December 2026, Mike (GPT). Use an approved signed-in desktop test session with a regular browser and Outlook. Windows on the test PC already registers Outlook as the default mail handler. The remaining check needs a foreground desktop session so the unsent compose drafts can be inspected. The Settings Contact Support action is visible after portal sign-in, and the in-app browser blocked its external mail handoff. Developer Portal Contact passed in regular Windows Edge and Outlook on 13 December. The catalogue-driven Plans Contact Sales action also needs a desktop compose check with the Enterprise plan and the documented recipient and subject. [Enterprise Contact Sales evidence](../OPORTAL/Evidence/OPORTAL_ENTERPRISE_CONTACT_SALES_CONTROL_2026-12-06.md). [Developer Portal Contact evidence](../OPORTAL/Evidence/OPORTAL_DEVELOPER_CONTACT_DESKTOP_HANDOFF_2026-12-06.md).
 
 ## OPORTAL NFT Last Sale explorer
 

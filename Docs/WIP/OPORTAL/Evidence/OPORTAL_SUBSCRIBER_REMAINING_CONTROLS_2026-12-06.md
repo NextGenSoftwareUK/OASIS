@@ -21,3 +21,7 @@ The spare Sandbox Bronze avatar also showed US$0.00 incurred and US$0.00 reserve
 A third owner-authorized dev avatar also authenticated successfully. The actual WEB4 personal statements and owned-app read routes both returned HTTP 200 with zero rows. Its identity and credentials are omitted. Existing accounts still do not supply any eligible invoice.
 
 The current subscription protocol CI exercises Stripe receipt parsing from supplied JSON and reconciliation against its local test ledger. The Railway helper validates test-mode webhook configuration. Neither path supplies owned personal or app overage invoices for the four remaining shipping invoice actions. The ordinary subscription checkout and invoice download receipts cover their own actions.
+
+13 December 2026, Mike (GPT). Signed-in dev WEB4 returned HTTP 200 with zero personal overage statements and zero active owned billing apps for the approved account. No invoice view or retry could be exercised with this account. No billing action was submitted.
+
+Two additional authorized spare accounts signed in and each returned zero personal overage statements and zero owned billing apps. The third spare did not return a signed-in session. No existing invoice fixture was available among the accounts successfully checked.

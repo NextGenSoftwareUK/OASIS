@@ -8,7 +8,7 @@ namespace NextGenSoftware.OASIS.API.Providers.SOLANAOASIS.UnitTests;
 [DoNotParallelize]
 public sealed class SolanaAgaveNativeImportTests
 {
-    [TestMethod]
+    [TestMethod, TestCategory("NativeEngineFixture")]
     public async Task ReadsFinalizedSystemAccountsAndProjectsOneExactBalance()
     {
         const string rpc = "https://127.0.0.1:18932";
